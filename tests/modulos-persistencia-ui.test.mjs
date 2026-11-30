@@ -46,6 +46,8 @@ const TAIL=`<script>
     ok('reimportar no duplica',md2.criaturas.length===2);
     ok('reimportar no deshace lo revisado',!md2.criaturas.find(c=>c.n==='Bicho Uno').pend&&md2.criaturas.find(c=>c.n==='Bicho Dos').pend);
     ok('modFusionar conserva lo añadido a mano',modFusionar({criaturas:[{n:'Mío',hp:1}]},{criaturas:[{n:'Otro',hp:2}]}).criaturas.length===2);
+    {const c=modFusionar({clases:[{n:'Bárbaro',d:'revisado',prog:{v:1}}]},{clases:[{n:'Bárbaro',d:'nuevo',prog:{v:2},subrec:{S:[{id:'x'}]}}]}).clases[0];
+     ok('reimportar actualiza la mecánica de la clase (prog, subrec…) y conserva su texto revisado',c.prog.v===2&&c.subrec&&c.subrec.S.length===1&&c.d==='revisado');}
     // la cuenta no sustituye un módulo con más contenido
     const remoto={on:{mdj:true},list:[{id:md.id,n:'Libro de prueba',criaturas:[{n:'Bicho Uno',pend:true}]}]};
     const mez=spValorSeguro('modulos',remoto);

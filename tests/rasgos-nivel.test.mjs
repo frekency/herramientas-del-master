@@ -51,3 +51,25 @@ test('casi todos los rasgos de la tabla de clase traen su texto',()=>{
   console.log('sin texto',vacios.length,'de',tot,vacios.slice(0,15).join(' | '));
   assert.ok(vacios.length<tot*0.15);
 });
+test('Orden primigenia: con la opción elegida no se añade el rasgo genérico, y se limpia en fichas antiguas',()=>{
+  const mk=r=>ficha('druida',1,{rasgos:r}),orden=f=>f.rasgos.filter(x=>/^orden primigenia/.test(fold(x.n)));
+  assert.deepEqual(orden(F.rasgosNivel(mk([{n:'Orden primigenia: Guardián',txt:'x',r:''}]),datos,textos)).map(x=>x.n),['Orden primigenia: Guardián']);
+  const vieja=F.rasgosNivel(mk([{n:'Orden primigenia',txt:'a\n—Espacios de conjuro por cada nivel de conjuro— Conjuros\n2 3 4',r:''},{n:'Orden primigenia: Naturalista',txt:'y',r:''}]),datos,textos);
+  assert.deepEqual(orden(vieja).map(x=>x.n),['Orden primigenia: Naturalista']);
+  const sola=orden(F.rasgosNivel(mk([]),datos,textos))[0];
+  assert.ok(sola&&!/Espacios de conjuro por cada nivel/.test(sola.txt));
+});
+test('recursos de subclase: Senda del fanático da la reserva de d12 de Guerrero de los dioses y la enlaza a su rasgo',()=>{
+  const r=(n,sub)=>{const f=F.rasgosNivel(ficha('barbaro',n,{subclase:sub}),datos,textos);return {f,q:f.recursos.find(x=>x.a==='barbaro:guerrero_dioses')};};
+  assert.equal(r(2,'Senda del fanático').q,undefined);                // todavía no tiene la subclase (nv 3)
+  assert.equal(r(3,'Senda del fanático').q.max,4);assert.equal(r(6,'Senda del fanático').q.max,5);
+  assert.equal(r(12,'Senda del fanático').q.max,6);assert.equal(r(17,'Senda del fanático').q.max,7);
+  assert.equal(r(6,'Senda del berserker').q,undefined);               // otra subclase no lo recibe
+  const {f,q}=r(6,'Senda del fanático'),g=f.rasgos.find(x=>fold(x.n)==='guerrero de los dioses');
+  assert.equal(g.r,q.id);assert.equal(q.rec,'largo');
+  const vieja=F.rasgosNivel(ficha('barbaro',6,{subclase:'Senda del fanático',rasgos:[{id:'x1',n:'Guerrero de los dioses',txt:'a',r:''}]}),datos,textos);
+  assert.equal(vieja.rasgos.find(x=>x.id==='x1').r,vieja.recursos.find(x=>x.a==='barbaro:guerrero_dioses').id);   // una ficha anterior se enlaza sola
+});
+test('los rasgos de la tabla empiezan con mayúscula (Subclase de bárbaro, no «subclase de bárbaro»)',()=>{
+  for(const c of ['barbaro','monje','paladin','picaro'])assert.ok(F.rasgosNivel(ficha(c,3),datos,textos).rasgos.some(r=>/^Subclase de /.test(r.n)),c);
+});

@@ -155,12 +155,15 @@ test('maestría con armas: lo elegido queda fijado hasta un descanso largo, que 
   assert.deepEqual(f.maestrias,['Hacha de mano','Hacha a dos manos']);
   const q=F.maestriaSet(f,'Hacha de mano',false,cupo);                      // fijada: no se quita
   assert.equal(q.ok,false);assert.equal(q.error,'mae_bloqueada');
-  assert.equal(F.maestriaSet(f,'Hacha de mano',false,cupo,true).ok,true);    // el máster sí puede
+  assert.equal(F.maestriaSet(f,'Hacha de mano',false,cupo,true).error,'mae_bloqueada');   // nadie la quita, ni el máster
   assert.equal(F.maestriaSet(f,'Espada larga',true,cupo).error,'sin_cupo');   // y sin hueco no se añade otra
+  assert.equal(F.maestriaCambiar(f,'Hacha de mano','Lanza').error,'mae_bloqueada');   // cambiar exige el descanso largo
   const d=F.descansoLargo(f,{}).f;assert.equal(d.maesCambio,1);               // el descanso largo da un cambio
-  const c=F.maestriaSet(d,'Hacha de mano',false,cupo);assert.equal(c.ok,true);assert.equal(c.f.maesCambio,0);
-  const g=F.maestriaSet(c.f,'Lanza',true,cupo).f;assert.deepEqual(g.maestrias,['Hacha a dos manos','Lanza']);
-  assert.equal(F.maestriaSet(g,'Lanza',false,cupo).error,'mae_bloqueada');    // ya gastó el cambio
+  assert.equal(F.maestriaSet(d,'Hacha de mano',false,cupo).error,'mae_bloqueada');   // tampoco entonces se quita: solo se cambia
+  const c=F.maestriaCambiar(d,'Hacha de mano','Lanza');assert.equal(c.ok,true);assert.equal(c.f.maesCambio,0);
+  assert.deepEqual(c.f.maestrias,['Lanza','Hacha a dos manos']);
+  assert.equal(F.maestriaCambiar(c.f,'Lanza','Espada larga').error,'mae_bloqueada');   // ya gastó el cambio
+  assert.equal(F.maestriaCambiar(d,'Hacha de mano','Hacha a dos manos').error,'ya_esta');   // no se cambia por una que ya tiene
 });
 
 test('decisiones pendientes: la maestría aparece al elegir/cambiar, se ofrece al descansar o subir y se puede renunciar',()=>{

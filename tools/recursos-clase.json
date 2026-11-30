@@ -11,6 +11,36 @@
       "cor": 1
     }
   ],
+  "Bárbaro > Senda del fanático": [
+    {
+      "id": "guerrero_dioses",
+      "n": "Guerrero de los dioses",
+      "nv": 3,
+      "max": {
+        "lv": {
+          "3": 4,
+          "6": 5,
+          "12": 6,
+          "17": 7
+        }
+      },
+      "rec": "largo"
+    },
+    {
+      "id": "presencia_ferviente",
+      "n": "Presencia ferviente",
+      "nv": 10,
+      "max": 1,
+      "rec": "largo"
+    },
+    {
+      "id": "furia_dioses",
+      "n": "Furia de los dioses",
+      "nv": 14,
+      "max": 1,
+      "rec": "largo"
+    }
+  ],
   "Bardo": [
     {
       "id": "inspiracion",
