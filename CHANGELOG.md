@@ -4,6 +4,10 @@ Todas las versiones de «Herramientas del Máster». El formato sigue [Keep a Ch
 
 Artifact publicado: https://claude.ai/artifact/N4KWLLNZUVYXCYNriSYwtP
 
+## [1.131.1] - 2026-11-30
+### Corregido
+- **Hoja de personaje impresa:** los rasgos de clase salen agrupados por nivel («Especie y otros», «Nivel 1», «Nivel 2»…) tanto en la lista de la hoja como en las páginas finales con su texto completo. Con varias clases, el título lleva el nombre de la clase.
+
 ## [1.131.0] - 2026-11-30
 ### Añadido
 - **Subir de nivel guiado.** El diálogo detecta lo que da cada nivel de clase, subclase y especie (rasgos, dotes, conjuros, recursos, formas de Forma salvaje…); los PG se eligen entre tirada y valor fijo, y todo lo que se decide al subir es obligatorio antes de confirmar. Incluye los lanzadores de un tercio (Caballero arcano y Embaucador arcano).
