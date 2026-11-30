@@ -8,6 +8,7 @@
 //   filas: [{nv, pb, rasgos:[], v:{id:valor}, esp:[n1..n9], pacto:{n,nv}}]   v: número, texto ('1d6', '+3 m') o null si «—»
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { conNiveles } from './niveles-clase.mjs';
 
 const ID0 = {
   'n.º de furias': 'furias', 'daño por furia': 'dano_furia', 'maestría con armas': 'maestrias', 'dado bárdico': 'inspiracion',
@@ -52,11 +53,22 @@ const EFECTOS = JSON.parse(readFileSync(new URL('./efectos-clase.json', import.m
 export function conProg(datos) {
   for (const x of datos.clases || []) {
     const p = progDe(x.d || ''); if (p) x.prog = p; else delete x.prog;
+    // rasgos de la tabla con inicial mayúscula («subclase de bárbaro» viene en minúscula del OCR)
+    if (p) for (const f of p.filas) f.rasgos = f.rasgos.map(n => n.charAt(0).toUpperCase() + n.slice(1));
     const r = RECURSOS[x.n];
     if (r) {
       for (const d of r) if (d.max && d.max.col && !(p && p.cols.some(c => c.id === d.max.col))) throw new Error(`${x.n}: el recurso ${d.id} usa la columna ${d.max.col}, que no existe en su tabla`);
       x.recursos = r;
     } else delete x.recursos;
+    // recursos de subclase: «Clase > Subclase» en recursos-clase.json → x.subrec = {subclase:[recurso…]}
+    const subrec = {};
+    for (const [k, v] of Object.entries(RECURSOS)) {
+      const [c, sn] = k.split(' > '); if (!sn || c !== x.n) continue;
+      if (!(x.sub || []).includes(sn)) throw new Error(`${x.n}: subclase «${sn}» desconocida en recursos-clase.json`);
+      for (const d of v) if (d.max && d.max.col && !(p && p.cols.some(c => c.id === d.max.col))) throw new Error(`${x.n} > ${sn}: el recurso ${d.id} usa la columna ${d.max.col}, que no existe en su tabla`);
+      subrec[sn] = v;
+    }
+    if (Object.keys(subrec).length) x.subrec = subrec; else delete x.subrec;
     const subs = {};
     for (const [k, v] of Object.entries(EFECTOS)) {
       const [c, sn] = k.split(' > '); if (!sn || c !== x.n) continue;
@@ -78,6 +90,7 @@ export function conProg(datos) {
       x.ef = e;
     } else delete x.ef;
   }
+  conNiveles(datos);   // x.niv y x.subniv: lo que pasa en cada nivel (tools/niveles-clase.json)
   return datos;
 }
 

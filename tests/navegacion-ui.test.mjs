@@ -60,7 +60,7 @@ const TAIL=`<script>
     await go('#utilidades');
     ok('el jugador conserva preferencias y cuenta',!!document.querySelector('#view-utilidades [data-act="pfopen"]'));
     await go('#campana/sesion');
-    ok('el jugador no ve Encuentros ni Jugadores en las pestañas de Campaña',![...document.querySelectorAll('#view-campana .cptabs')[0].querySelectorAll('a')].some(a=>/encuentros|jugadores/.test(a.getAttribute('href'))));
+    ok('el jugador ve solo Jugar y Grupo en Campaña, sin Encuentros ni Preparar',[...document.querySelectorAll('#view-campana .cptabs')[0].querySelectorAll('.cpsg')].map(x=>x.textContent).join()==='Jugar,Grupo'&&![...document.querySelectorAll('#view-campana .cptabs')[0].querySelectorAll('.cpt a')].some(a=>/encuentros/.test(a.getAttribute('href'))));
     await go('#combate');
     ok('el jugador no entra en el combate',location.hash==='#inicio');
     Store.campaigns.setRol(Store.campaigns.active(),'master');

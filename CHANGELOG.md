@@ -4,6 +4,22 @@ Todas las versiones de «Herramientas del Máster». El formato sigue [Keep a Ch
 
 Artifact publicado: https://claude.ai/artifact/N4KWLLNZUVYXCYNriSYwtP
 
+## [1.131.0] - 2026-11-30
+### Añadido
+- **Subir de nivel guiado.** El diálogo detecta lo que da cada nivel de clase, subclase y especie (rasgos, dotes, conjuros, recursos, formas de Forma salvaje…); los PG se eligen entre tirada y valor fijo, y todo lo que se decide al subir es obligatorio antes de confirmar. Incluye los lanzadores de un tercio (Caballero arcano y Embaucador arcano).
+- **Tres métodos para crear personaje:** paso a paso, constructor rápido (clase, especie y trasfondo; el resto al azar) y prefabricados (12 fichas de nivel 1 con «Ver ficha» y «Reclamar»).
+- **Monturas** en la hoja: las del Manual del Jugador con su capacidad o propias, con nombre, descripción, imagen e inventario propio con paso de objetos.
+- **Diario del personaje** como objeto simbólico del inventario, con categorías y páginas que se rellenan desde la hoja. **Objetos propios** con ataque, usos, cargas, propiedades mágicas y contenedores que reducen peso.
+- **Campaña vista por el jugador:** solo «Jugar» y «Grupo», con su diario y lo que el máster enseñe. **Panel de descanso** por personaje (qué recupera, decisiones pendientes y anotación de crafteo).
+- **Notas del máster por personaje** en «En juego», solo para el máster. Viajan en una clave aparte (`dmn:`): antes iban dentro de la ficha sincronizada y los jugadores podían leerlas por red.
+- **Recursos de subclase** (Guerrero de los dioses de la Senda del fanático) y rasgos de la hoja agrupados por nivel.
+### Cambiado
+- **Hoja de personaje impresa con el diseño de la hoja oficial de 2024:** cabecera con óvalo de nivel y escudo, columnas de características, página de magia, aspecto, equipo y monedas. «Rasgos de clase» lleva solo los nombres (con casillas de uso) y los textos completos van en páginas finales, junto con lo que no cabe en las cajas (conjuros, equipo, historia, notas).
+- **Maestría con armas:** una elegida no se quita, solo se cambia por otra tras un descanso largo, desde la ventana del asistente.
+- **Creador:** obliga a elegir trucos y conjuros de nivel 1 y nunca ofrece uno de un nivel que no se tiene.
+### Corregido
+- «Conocimiento primigenio» del Bárbaro ya no arrastra la tabla de la página; las fichas ya creadas se limpian al cargarse.
+
 ## [1.130.0] - 2026-11-27
 ### Añadido
 - **Salvaciones contra muerte.** A 0 PG el personaje cae inconsciente en vez de morir: botón «Tirar salvación contra muerte» (10 o más, éxito; 9 o menos, fallo; 1 natural, dos fallos; 20 natural, recupera 1 PG) con el contador de éxitos y fallos y la regla desplegable. El daño a 0 PG es un fallo (dos si es crítico) y quita el estado estable; la muerte instantánea se aplica cuando el daño que sobra iguala o supera los PG máximos.
