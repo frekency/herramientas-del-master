@@ -2965,7 +2965,9 @@ html.printing #printdoc{display:block;font:10.5pt/1.35 Georgia,'Times New Roman'
 #printdoc .hs-t::after{content:'';flex:1;border-top:.3mm solid #000}
 #printdoc .hs-ap{padding:1mm 0 6mm;font-size:8pt}
 #printdoc .hs-ra{columns:2;column-gap:7mm;font-size:8pt;line-height:1.3}
-#printdoc .hs-ra article{margin:0 0 3mm}#printdoc .hs-ra h5{margin:0 0 .8mm;font:700 9pt/1.2 Georgia,serif;border-bottom:.25mm solid #000;break-after:avoid}
+#printdoc .hs-ra article{margin:0 0 3mm}
+#printdoc .hs-gn{margin:2mm 0 1.6mm;font:700 7pt/1.2 Georgia,serif;letter-spacing:.14em;text-transform:uppercase;break-after:avoid}
+#printdoc .hs-gn::before{content:'';display:inline-block;width:1.4mm;height:1.4mm;margin-right:1.5mm;background:#000!important}#printdoc .hs-ra h5{margin:0 0 .8mm;font:700 9pt/1.2 Georgia,serif;border-bottom:.25mm solid #000;break-after:avoid}
 #printdoc .hs-ra p{margin:0 0 1mm;orphans:2;widows:2}
 #printdoc .hs-ra ul{margin:0 0 1mm;padding-left:4mm}
 #printdoc .hs-ra>div{break-inside:avoid}
@@ -3047,6 +3049,7 @@ html.printing #printdoc{display:block;font:10.5pt/1.35 Georgia,'Times New Roman'
 #printdoc .hn-ra{flex:1;min-height:0;overflow:hidden}
 #printdoc .hn-rn{list-style:none;margin:0;padding:0;columns:2;column-gap:4mm;font-size:7.4pt;line-height:1.2}
 #printdoc .hn-rn li{display:flex;justify-content:space-between;align-items:center;gap:1mm;break-inside:avoid;padding:.8mm 0;border-bottom:.12mm solid #999}
+#printdoc .hn-rn li.hn-gh{display:block;margin-top:1.2mm;padding:.4mm 0;border-bottom:.3mm solid #000;break-after:avoid;font:700 5.6pt/1.2 Georgia,serif;letter-spacing:.12em;text-transform:uppercase}
 #printdoc .hn-u{flex:none;white-space:nowrap}
 #printdoc .hn-u .hn-b{width:2.4mm;height:2.4mm;margin-left:.3mm}
 #printdoc .hn-nota{margin:1.2mm 0 0;font-size:5.8pt;font-style:italic}
@@ -4785,7 +4788,7 @@ html.app-escritorio.sb-min[data-view="mini"] .rmain{grid-template-columns:42px m
       <li><b>Diario del personaje</b> como objeto del inventario y objetos propios con ataque, usos y contenedores.</li>
       <li><b>Campaña vista por el jugador</b> (Jugar y Grupo) y panel de descanso con crafteo.</li>
       <li><b>Notas del máster por personaje</b> en la sesión, solo para el máster.</li>
-      <li><b>Hoja impresa con el diseño oficial de 2024.</b> Los rasgos de clase van por nombre y su texto completo en las páginas finales.</li></ul></li>
+      <li><b>Hoja impresa con el diseño oficial de 2024.</b> Los rasgos de clase van por nombre y por nivel, y su texto completo en las páginas finales.</li></ul></li>
     <li><h3>v1.130 <span>27 nov 2026</span></h3><ul>
       <li><b>Salvaciones contra muerte.</b> A 0 PG se cae inconsciente: botón para tirar la salvación (éxitos y fallos, 1 y 20 naturales, crítico y muerte instantánea) con la regla desplegable.</li>
       <li><b>Personaje muerto.</b> Con tres fallos o cansancio 6 la ficha se bloquea; el máster anota la causa y puede devolverlo a la vida. El historial de muertes se conserva.</li>
@@ -12546,9 +12549,16 @@ function prtHoja(f){
     +(f?f.ataques.slice(0,9).map(a=>'<tr><td class="noi18n">'+e(a.n)+'</td><td>'+sg(a.b)+'</td><td class="noi18n">'+e(a.dano+(a.tipo?' '+a.tipo:''))+'</td><td></td></tr>').join(''):'')
     +'<tr><td></td><td></td><td></td><td></td></tr>'.repeat(vacias)+'</tbody></table>');
   const rq=r=>f.recursos.find(x=>x.id===r.r)||f.recursos.find(x=>fold(x.n)===fold(r.n)),lig=new Set(f?f.rasgos.map(r=>(rq(r)||{}).id).filter(Boolean):[]),cas=q=>'<span class="hn-u">'+Array.from({length:Math.min(+q.max||0,12)},()=>box(0)).join('')+'</span>';
-  const rn=f?f.rasgos.map(r=>{const q=rq(r);return '<li><span>'+e(r.n)+'</span>'+(q?cas(q):'')+'</li>';})
-    .concat(f.recursos.filter(q=>!lig.has(q.id)).map(q=>'<li><span>'+e(q.n)+'</span>'+cas(q)+'</li>')).join(''):'';
-  const rs=f?f.rasgos.filter(r=>r.txt):[];
+  /* rasgos por nivel de clase (como en la pestaña de la ficha): lo que no sale de la tabla de clase (especie, dotes, manuales) va primero */
+  let niv=new Map();try{if(f)niv=pjRasNivel(f);}catch{}
+  const orden=f?Object.keys(Ficha.clases(f)):[],multi=orden.length>1;
+  const nvDe=r=>niv.get(fold(r.n))||niv.get(fold(String(r.n).split(': ')[0]))||null;
+  const rO=f?f.rasgos.map((r,i)=>{const x=nvDe(r);return {r,i,x,k:x?orden.indexOf(x.c)*100+x.nv:-1};}).sort((a,b)=>a.k-b.k||a.i-b.i):[];
+  const gTit=o=>o.x?(multi?o.x.nm+' · ':'')+T('Nivel')+' '+o.x.nv:T('Especie y otros');
+  let gk0=null;
+  const rn=f?rO.map(o=>{const q=rq(o.r),cab=o.k!==gk0?'<li class="hn-gh">'+e(gTit(o))+'</li>':'';gk0=o.k;return cab+'<li><span>'+e(o.r.n)+'</span>'+(q?cas(q):'')+'</li>';})
+    .concat(f.recursos.some(q=>!lig.has(q.id))?['<li class="hn-gh">'+esc(T('Recursos'))+'</li>'].concat(f.recursos.filter(q=>!lig.has(q.id)).map(q=>'<li><span>'+e(q.n)+'</span>'+cas(q)+'</li>')):[]).join(''):'';
+  const rs=rO.filter(o=>o.r.txt);
   const rasgos=cx('Rasgos de clase','hn-ra','<ul class="hn-rn noi18n">'+rn+'</ul>'+(rs.length?'<p class="hn-nota">'+esc(T('Cada rasgo, explicado, en las últimas páginas.'))+'</p>':''));
   h+='<div class="hn-rc"><div class="hn-4">'+stat('Iniciativa',f&&sg(P.mod(f.car.des)))+stat('Velocidad',f&&f.vel,1)+stat('Tamaño',f&&f.tamano,1)+stat('Percepción pasiva',f&&P.pasiva(f,'percepcion'))+'</div>'+armas+rasgos
     +'<div class="hn-2b">'+cx('Atributos de especie','hn-do','<div class="hn-nt noi18n">'+(f&&f.especie?e(f.especie):'')+'</div>')+cx('Dotes','hn-do','<div class="hn-nt noi18n">'+(f?f.dotes.map(e).join('<br>'):'')+'</div>')+'</div></div></div></div></div>';
@@ -12591,7 +12601,10 @@ function prtHoja(f){
       o+=li?'<li>'+x+'</li>':'<p>'+x+'</p>';}
     return o+(ul?'</ul>':'');};
   const ap=[];
-  if(rs.length)ap.push(sec('Rasgos explicados')+'<div class="hs-ra noi18n">'+rs.map(r=>'<article><h5>'+e(r.n)+'</h5>'+parr(r.txt)+'</article>').join('')+'</div>');
+  if(rs.length){let gh=null;   // un bloque por nivel de clase, con su título
+    ap.push(sec('Rasgos explicados')+'<div class="hs-ra noi18n">'+rs.map(o=>{
+      const t=o.k!==gh?'<h3 class="hs-gn">'+e(gTit(o))+'</h3>':'';gh=o.k;
+      return t+'<article><h5>'+e(o.r.n)+'</h5>'+parr(o.r.txt)+'</article>';}).join('')+'</div>');}
   if(cj.length>NS)ap.push(sec('Conjuros (continuación)')+spT(cj.slice(NS).map(spR).join('')));
   if(eqL.length>NE)ap.push(sec('Equipo (continuación)')+'<div class="hs-ra noi18n">'+eqL.slice(NE).join('')+'</div>');
   if(largo)ap.push(sec('Historia y personalidad')+'<div class="hs-ra noi18n">'+HIST.filter(([k])=>pr[k]).map(([k,l])=>'<article><h5>'+esc(T(l))+'</h5>'+parr(pr[k])+'</article>').join('')+'</div>');
