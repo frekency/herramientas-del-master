@@ -71,10 +71,10 @@ test('bono mágico: suma al ataque, al daño y a la CA; con sintonización solo 
   let f=base();for(const n of ['Espada +1','Cota +2','Anillo de protección'])f=F.invAnadir(f,{n,q:1}).f;
   const id=n=>f.inventario.find(i=>i.n===n).id;
   for(const n of ['Espada +1','Cota +2','Anillo de protección'])f=F.invMarcar(f,id(n),'eq',true).f;
-  const ca0=F.statblock(F.invMarcar(F.invMarcar(F.invMarcar(f,id('Espada +1'),'eq',false).f,id('Cota +2'),'eq',false).f,id('Anillo de protección'),'eq',false).f,{},eq,()=>null).ca;
+  const ca0=F.statblock(F.invMarcar(F.invMarcar(F.invMarcar(f,id('Espada +1'),'eq',false).f,id('Cota +2'),'eq',false).f,id('Anillo de protección'),'eq',false).f,{},eq,()=>null).ca.v;
   const a=F.statblock(f,{},eq,()=>null);
-  assert.equal(a.ca,F.statblock(f,{},n=>n==='Cota +2'?{...cota,mag:0}:n==='Anillo de protección'?{...anillo,bca:0}:eq(n),()=>null).ca+3);   // +2 de la cota y +1 del anillo
-  assert.ok(a.ca>ca0);
+  assert.equal(a.ca.v,F.statblock(f,{},n=>n==='Cota +2'?{...cota,mag:0}:n==='Anillo de protección'?{...anillo,bca:0}:eq(n),()=>null).ca.v+3);   // +2 de la cota y +1 del anillo
+  assert.ok(a.ca.v>ca0);
   const sin=F.statblock(f,{},eq,()=>null).autos.find(x=>x.n==='Espada +1');
   assert.ok(sin===undefined||sin.b===F.statblock(f,{},n=>n==='Espada +1'?{...espada,mag:0}:eq(n),()=>null).autos.find(x=>x.n==='Espada +1').b);   // sin sintonizar no suma
   f=F.invMarcar(f,id('Espada +1'),'sin',true).f;

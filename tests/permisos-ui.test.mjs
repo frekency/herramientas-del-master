@@ -20,7 +20,7 @@ localStorage.clear();for(const[k,v]of Object.entries(${JSON.stringify(STORE)}))l
 const TAIL=`<script>
 (async()=>{
   const R={c:[]},wait=ms=>new Promise(r=>setTimeout(r,ms)),ok=(n,v)=>R.c.push([n,!!v]);
-  const body=()=>document.getElementById('pj-body'),F=()=>PJC.find(x=>x.id==='c1');
+  const body=()=>document.getElementById('pj-body'),F=()=>PJC.find(x=>x.id==='c1'),inv=()=>F().inventario.filter(i=>!i.dia).length;   // sin el «Diario de…», que toda ficha lleva
   const rol=async v=>{const s=document.getElementById('pj-rol');s.value=v;s.dispatchEvent(new Event('change',{bubbles:true}));await wait(150);};
   const click=async sel=>{const b=document.querySelector(sel);if(!b)throw new Error('no hay '+sel);b.click();await wait(150);};
   const typeIn=async(sel,v)=>{const i=document.querySelector(sel);if(!i)throw new Error('no hay '+sel);i.value=v;i.dispatchEvent(new Event('change',{bubbles:true}));await wait(150);};
@@ -33,7 +33,7 @@ const TAIL=`<script>
     ok('PG: libre, se aplica directo',F().hp===Ficha.hpMax(F())-3&&F().pendientes.length===0);
     // con aprobación: inventario y oro
     document.getElementById('pji-n').value='Espada larga';await click('[data-act="pjinvadd"]');
-    ok('inventario: queda pendiente y la ficha aprobada no cambia',F().inventario.length===0&&F().pendientes.length===1);
+    ok('inventario: queda pendiente y la ficha aprobada no cambia',inv()===0&&F().pendientes.length===1);
     ok('el jugador ve su objeto y el aviso de pendiente',body().textContent.includes('Espada larga')&&!!body().querySelector('.pjpend [data-act="pjretirar"]'));
     await typeIn('[data-pjf="mon.po"]','50');
     ok('oro: pendiente',F().mon.po===0&&F().pendientes.length===2);
@@ -46,9 +46,9 @@ const TAIL=`<script>
     ok('el máster ve la bandeja con aceptar y rechazar',!!body().querySelector('.pjpend [data-act="pjaceptar"]')&&!!body().querySelector('[data-act="pjaceptartodo"]'));
     ok('el máster tiene su sección privada',!!body().querySelector('.pjdm'));
     await click('.pjpend [data-act="pjaceptar"]');
-    ok('aceptar aplica el cambio',F().pendientes.length===1&&(F().inventario.length===1||F().mon.po===50));
+    ok('aceptar aplica el cambio',F().pendientes.length===1&&(inv()===1||F().mon.po===50));
     await click('[data-act="pjrechazar"]');
-    ok('rechazar lo descarta',F().pendientes.length===0&&(F().inventario.length+(F().mon.po?1:0))===1);
+    ok('rechazar lo descarta',F().pendientes.length===0&&(inv()+(F().mon.po?1:0))===1);
     // política: el máster bloquea el inventario
     location.hash='#personajes';await wait(400);
     const sel=document.querySelector('[data-pjperm="inventario"]');sel.value='bloqueado';sel.dispatchEvent(new Event('change',{bubbles:true}));await wait(150);

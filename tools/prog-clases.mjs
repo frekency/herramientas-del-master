@@ -36,7 +36,7 @@ export function progDe(html) {
     return {
       cols: cols.map(({ id, n }) => ({ id, n })),
       filas: filas.map(r => {
-        const f = { nv: +r[0], pb: +String(r[1]).replace('+', ''), rasgos: r[2] === '—' ? [] : r[2].split(/,\s*(?![^()]*\))/).map(s => s.trim()).filter(Boolean), v: {} };
+        const f = { nv: +r[0], pb: +String(r[1]).replace('+', ''), rasgos: r[2] === '—' ? [] : r[2].split(/,\s*(?![^()]*\))/).map(s => s.trim()).filter(Boolean).map(n => n.charAt(0).toUpperCase() + n.slice(1)), v: {} };   // inicial mayúscula: «subclase de bárbaro» viene en minúscula del OCR
         for (const c of cols) f.v[c.id] = num(r[c.i]);
         if (slots.length) { const e = slots.map(i => +r[i] || 0); while (e.length && !e[e.length - 1]) e.pop(); f.esp = e; }
         if (iEsp >= 0) f.pacto = { n: +r[iEsp], nv: +r[iNv] };

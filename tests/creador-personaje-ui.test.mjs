@@ -22,6 +22,7 @@ const TAIL=`<script>
     ${MANUAL_JS}
     location.hash='#personajes';await wait(400);
     await click('[data-act="pjnew"]');
+    await click('.pjmet-op[data-v="std"]');
     ok('se abre el asistente en el paso 1 con 5 pasos',!!q('.pjw')&&q('.pjw-pasos').children.length===5&&q('[aria-current="step"]').textContent.includes('Clase')&&body().textContent.includes('Origen'));
     ok('no deja avanzar sin clase y el pie dice qué falta',sig().disabled&&q('.pjw-falta').textContent.includes('Elige una clase'));
     ok('cada tarjeta de clase indica su manual de origen (Manual del Jugador 2024)',document.querySelectorAll('.pjw-cls .pjw-fte').length===12&&[...document.querySelectorAll('.pjw-cls .pjw-fte')].every(e=>e.textContent.includes('Manual del Jugador 2024')));
@@ -63,9 +64,9 @@ const TAIL=`<script>
     ok('el elfo tiene linaje y sentidos agudos pendientes; la aptitud mágica aparece al elegir linaje',document.querySelectorAll('.pjw-rg.pend').length===2&&!q('[name="el-e:apt"]'));
     await click('[data-pjw="el"][data-k="e:linaje"][value="bosques"]');
     ok('con el linaje elegido sale la aptitud mágica (INT, SAB o CAR)',document.querySelectorAll('[data-k="e:apt"]').length===3&&document.querySelectorAll('.pjw-rg.pend').length===2);
-    await click('[data-pjw="el"][data-k="e:apt"][value="sab"]');await click('[data-pjw="el"][data-k="e:sentidos"][value="percepcion"]');
+    await click('[data-pjw="el"][data-k="e:apt"][value="sab"]');await click('[data-pjw="el"][data-k="e:sentidos"][value="perspicacia"]');   // Percepción ya la da la clase y no se repite
     ok('con todo elegido ya no queda nada pendiente',document.querySelectorAll('.pjw-rg.pend').length===0&&pjwPend(PJW,'e').length===0);
-    ok('el resumen da la competencia y la velocidad del elfo de los bosques',(r=>r.hab.percepcion===1&&r.vel==='10,5 m'&&r.rasgos.length===0&&r.origen.some(l=>l.includes('Linaje élfico: Elfo de los bosques')))(pjwResumen(Object.assign({},PJW,{cls:'guerrero',sk:['atletismo','historia']}))));   // los rasgos de especie los pone la ficha al crearse (Ficha.sincEspecie)
+    ok('el resumen da la competencia y la velocidad del elfo de los bosques',(r=>r.hab.perspicacia===1&&r.vel==='10,5 m'&&r.rasgos.length===0&&r.origen.some(l=>l.includes('Linaje élfico: Elfo de los bosques')))(pjwResumen(Object.assign({},PJW,{cls:'guerrero',sk:['atletismo','historia']}))));   // los rasgos de especie los pone la ficha al crearse (Ficha.sincEspecie)
     ok('el elfo de los bosques recibe «Saber druídico» sin elegirlo y se avisa en el paso de Origen',pjwCjEsp(PJW).some(x=>x.n==='Saber druídico')&&pjwMiHTML(PJW).includes('Tu especie te da sin elegirlos')&&pjwMiHTML(PJW).includes('Saber druídico'));
     ok('ese truco no se ofrece otra vez entre los de la clase (un druida elfo de los bosques no puede elegirlo)',!pjwCjLista(Object.assign({},PJW,{cls:'druida'}),'Druida',0,'c').some(s=>s.n==='Saber druídico')&&pjwCjLista(Object.assign({},PJW,{cls:'druida',esp:'Mediano'}),'Druida',0,'c').some(s=>s.n==='Saber druídico'));
     await abre('esp');await click(op('esp','Humano'));

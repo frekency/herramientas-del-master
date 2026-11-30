@@ -78,7 +78,7 @@ const TAIL=`<script>
     ok('el apartado abierto sigue abierto',!!body().querySelector('[data-pjdet="def"][open]'));
     // la ficha del combate lleva lo nuevo
     const c=Ficha.comoCombatiente(F());
-    ok('el combate recibe habilidades, ataque y defensas',c.sk.startsWith('Arcanos')&&c.a.length===1&&c.re==='Fuego'&&c.la==='Élfico');
+    ok('el combate recibe habilidades, ataque y defensas',c.sk.startsWith('Conocimiento arcano')&&c.a.length===1&&c.re==='Fuego'&&c.la==='Élfico');
     // jugador: el apartado bloqueado no se toca, el de aprobación queda pendiente
     await rol('jugador');
     ok('el jugador no ve el registro de cambios',!/Registro de cambios/.test(document.getElementById('pj-body').textContent));

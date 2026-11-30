@@ -7,7 +7,7 @@ import {execFile} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import {ROOT,PAGE} from './lib.mjs';
-import {testNav} from './lib.mjs';
+import {testNav,MANUAL_JS} from './lib.mjs';
 
 const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe',
   '/usr/bin/google-chrome','/usr/bin/chromium','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
@@ -21,6 +21,7 @@ const TAIL=`<script>
   const R={c:[]},wait=ms=>new Promise(r=>setTimeout(r,ms)),ok=(n,v)=>R.c.push([n,!!v]);
   try{
     await wait(1500);
+    ${MANUAL_JS}
     if(!pjCargado)pjLoad();
     for(let i=0;i<40&&!SPELL_LIST.length;i++)await wait(250);
     location.hash='#personajes';await wait(400);
@@ -39,8 +40,8 @@ const TAIL=`<script>
       pjEdit='new';
     }
     for(const k of Object.keys(CLSN)){
-      const antes=PJ.length+PJC.length;PJW=null;pjMetodo='rapido';pjEdit='new';PJM.cls=k;PJM.esp=compList('especies')[0].n;PJM.tf=compList('trasfondos')[0].n;PJM.donde='libre';pjwRapido();await wait(100);
-      const f=[...PJ,...PJC].slice(-1)[0];
+      const antes=PJ.length+PJC.length,ids0=new Set([...PJ,...PJC].map(x=>x.id));PJW=null;pjMetodo='rapido';pjEdit='new';PJM.cls=k;PJM.esp=compList('especies')[0].n;PJM.tf=compList('trasfondos')[0].n;PJM.donde='libre';pjwRapido();await wait(100);
+      const f=[...PJ,...PJC].find(x=>!ids0.has(x.id));   // la nueva (en libres o en campaña, no siempre la última)
       ok('el constructor rápido crea un '+k,PJ.length+PJC.length===antes+1&&f.metodo==='rapido'&&f.niveles[0].c===k);
       pjEdit='new';
     }
@@ -61,7 +62,7 @@ function serve(){
   return new Promise(ok=>srv.listen(0,'127.0.0.1',()=>ok(srv)));
 }
 
-testNav('los tres métodos de creación: paso a paso, constructor rápido y prefabricados',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},async()=>{
+testNav('los tres métodos de creación: paso a paso, constructor rápido y prefabricados',{manual:true,skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},async()=>{
   const srv=await serve(),port=srv.address().port,prof=mkdtempSync(path.join(os.tmpdir(),'hdm-metodo-'));
   try{
     const dom=await new Promise((ok,ko)=>execFile(BROWSER,['--headless','--disable-gpu','--no-first-run','--no-default-browser-check',
