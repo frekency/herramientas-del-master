@@ -96,7 +96,7 @@ test('el combate recibe habilidades, defensas, idiomas, ataques y la CD de la ma
   f=F.habilidadSet(f,'arcanos',1).f;f=F.salvacionSet(f,'con',true).f;f=F.listaAnadir(f,'defensas','res','Fuego').f;f=F.listaAnadir(f,'otras','idiomas','Élfico').f;
   f=F.ataqueAnadir(f,{n:'Daga',b:7,dano:'1d4+2',tipo:'perforante'}).f;f=F.editar(f,'magia.hab','sab').f;
   const c=F.comoCombatiente(f);
-  assert.equal(c.sk,'Arcanos +6');assert.equal(c.re,'Fuego');assert.equal(c.la,'Élfico');assert.equal(c.sv[2],5);assert.equal(c.pp,11);
+  assert.equal(c.sk,'Conocimiento arcano +6');assert.equal(c.re,'Fuego');assert.equal(c.la,'Élfico');assert.equal(c.sv[2],5);assert.equal(c.pp,11);
   assert.match(c.a[0][1],/\+7.*1d4\+2 de daño perforante/);assert.equal(c.spc.dc,12);
 });
 
@@ -141,7 +141,7 @@ test('la exportación a Markdown incluye los apartados de la ficha completa',()=
   f=F.conjuroAnadir?F.conjuroAnadir(f,'Bola de fuego').f:{...f,conjuros:['Bola de fuego']};
   f=F.norm({...f,conjuros:['Bola de fuego'],magia:{hab:'int',niv:{'Bola de fuego':3},prep:['Bola de fuego']},defensas:{res:['fuego']},otras:{idiomas:['Común','Élfico']},pers:{aspecto:'Alta y seria',historia:'Huyó\ndel gremio'},inventario:[{n:'Cuerda',q:2}],mon:{po:15}});
   const md=F.exportar(f,{formato:'md',idioma:'es'});
-  for(const t of ['**Salvaciones:**','**Habilidades:** Arcanos','★','**Ataques:**','- Bastón +5 · 1d6+2 contundente','- Recuperación arcana (1/1): Recupera espacios al descansar','**Conjuros:** Característica de lanzamiento INT','- 3º Bola de fuego ✓','**Resistencias:** fuego','**Idiomas:** Común, Élfico','**Inventario:**','- Cuerda ×2','15 po','**Aspecto:** Alta y seria','**Historia:** Huyó del gremio'])assert.ok(md.includes(t),t);
+  for(const t of ['**Salvaciones:**','**Habilidades:** Conocimiento arcano','★','**Ataques:**','- Bastón +5 · 1d6+2 contundente','- Recuperación arcana (1/1): Recupera espacios al descansar','**Conjuros:** Característica de lanzamiento INT','- 3º Bola de fuego ✓','**Resistencias:** fuego','**Idiomas:** Común, Élfico','**Inventario:**','- Cuerda ×2','15 po','**Aspecto:** Alta y seria','**Historia:** Huyó del gremio'])assert.ok(md.includes(t),t);
   assert.ok(F.exportar(f,{formato:'md',idioma:'en'}).includes('**Saving throws:**'));
   const vacia=F.exportar(mago({}),{formato:'md'});assert.ok(!vacia.includes('Ataques')&&!vacia.includes('Inventario')&&!vacia.includes('Habilidades'));
 });

@@ -44,7 +44,7 @@ const TAIL=`<script>
     await click('[data-act="pjprint"]');
     ok('la hoja se ve primero en la vista previa',!!document.querySelector('#prtprev iframe')&&/class="hoja|hs-pg|class="hs/.test(document.querySelector('#prtprev iframe').srcdoc));
     await click('[data-act="prtvgo"]');
-    ok('la hoja de un personaje se imprime rellena',d.querySelector('.hoja')&&d.textContent.includes('Lyra')&&d.textContent.includes('Arcanos')&&d.textContent.includes('+6'));
+    ok('la hoja de un personaje se imprime rellena',d.querySelector('.hoja')&&d.textContent.includes('Lyra')&&d.textContent.includes('Conocimiento arcano')&&d.textContent.includes('+6'));
     location.hash='#personajes';await wait(400);
     await click('[data-act="pjprintblank"]');
     ok('la hoja en blanco no lleva datos',d.querySelector('.hoja')&&!d.textContent.includes('Lyra')&&d.textContent.includes('Tirada de salvación'));

@@ -50,7 +50,7 @@ const TAIL=`<script>
     document.querySelector('#cp-det [data-act="diaadd"]').click();await wait(200);
     ok('puede añadir un capítulo a su diario',document.querySelectorAll('#cp-det .diacap').length===2&&diaGet('c1').cap.length===2);
     await go('#campana/jugadores');
-    ok('ve el grupo en solo lectura',!document.getElementById('view-jugadores').hidden&&document.querySelector('#grp-body .grpjug .pcard').textContent.includes('Lyra')&&getComputedStyle(document.querySelector('#view-jugadores [data-act="pcnew"]')).display==='none');
+    ok('ve el grupo en solo lectura',!document.getElementById('view-jugadores').hidden&&document.querySelector('#grp-body .grpjug .pcard').textContent.includes('Lyra')&&document.querySelector('#view-jugadores [data-act="pcnew"]').offsetParent===null);
     ok('el grupo no enseña PG ni CA',!document.querySelector('#grp-body').textContent.includes('PG')&&!document.querySelector('#grp-body .shield'));
     await go('#campana/encuentros');
     ok('los encuentros no son del jugador',location.hash==='#inicio');

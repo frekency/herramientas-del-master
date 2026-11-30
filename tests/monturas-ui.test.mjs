@@ -25,6 +25,7 @@ const TAIL=`<script>
   const setv=async(sel,v,ev)=>{const i=document.querySelector(sel);if(!i)throw new Error('no hay '+sel);i.value=v;i.dispatchEvent(new Event(ev||'change',{bubbles:true}));await wait(150);};
   try{
     await wait(1200);
+    pjReint=99;   // aquí no hay datos de clase: que la hoja no se repinte sola cada segundo esperándolos (borraría lo que se escribe)
     location.hash='#personajes/c1';await wait(500);
     ok('la hoja tiene la pestaña Monturas, entre Inventario y Notas',[...document.querySelectorAll('.pjtab')].map(x=>x.dataset.t).join().includes('inventario,monturas,notas'));
     await click('.pjtab[data-t="monturas"]');
