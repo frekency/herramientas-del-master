@@ -4,6 +4,18 @@ Todas las versiones de «Herramientas del Máster». El formato sigue [Keep a Ch
 
 Artifact publicado: https://claude.ai/artifact/N4KWLLNZUVYXCYNriSYwtP
 
+## [1.132.0] - 2026-12-01
+### Añadido
+- **Subir de nivel, completo:** el diálogo pide además idiomas (Explorador), herramientas (Maestro del combate), la maestría con armas que sube la tabla y aplica las competencias fijas del nivel (salvaciones, habilidades, armas, armaduras y herramientas). Las invocaciones del brujo que exigen un truco que cause daño o pida ataque solo se ofrecen si lo tienes.
+- **Dotes al subir de nivel:** solo se ofrecen las que cumples (requisitos y característica que suben, leídos del texto de la dote) y se aplican sus efectos (Resiliente, Experto en habilidades, Maestro de armas, Influencia feérica y sombría, Telepático, Telequinético, Lanzador ritual, Versado en un elemento, Don de la habilidad…).
+- **Efectos de dotes en la hoja:** Duro (+2 PG por nivel), Veloz (+3 m de velocidad) y Alerta (competencia a la iniciativa), también en el resumen del creador, el combate y la hoja impresa.
+- **Alto elfo:** tras un descanso largo se ofrece cambiar el truco del linaje; el cambio no se deshace al subir de nivel.
+### Corregido
+- **Especie:** el recurso del linaje se enlaza al rasgo de su nivel y lo que se borra a mano ya no reaparece al subir.
+- **Conocimiento primigenio** pasa a la clase Bárbaro (lo eligen todas las sendas).
+- **Diario del personaje:** borrar una página con texto pide confirmación.
+- **Decisiones de descanso:** el botón para dejarlo como está se llama «No cambiar nada y cerrar el aviso».
+
 ## [1.131.1] - 2026-11-30
 ### Corregido
 - **Hoja de personaje impresa:** los rasgos de clase salen agrupados por nivel («Especie y otros», «Nivel 1», «Nivel 2»…) tanto en la lista de la hoja como en las páginas finales con su texto completo. Con varias clases, el título lleva el nombre de la clase.

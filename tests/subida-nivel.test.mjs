@@ -110,3 +110,120 @@ test('los datos del módulo traen x.niv y x.subniv validados (node tools/niveles
     for(const d of e.da||[])if(d.t==='cj')for(const [n,q] of d.l)assert.ok(D.conjuros.some(x=>x.n===n&&x.lv===q),c.n+': '+n);
   }
 });
+
+/* ---- Idiomas, herramientas, maestría con armas, competencias fijas y dotes al subir de nivel ---- */
+const fuerte=(c,n,extra)=>ficha(c,n,{car:{fue:15,des:14,con:14,int:12,sab:16,car:10},...extra});
+const armasMae=[...new Set(D.objetos.filter(x=>x.arma&&x.arma.mae).map(x=>x.n))];
+test('Explorador 2: pide dos idiomas (Explorador hábil) y los anota en la hoja',()=>{
+  const nd=F.nivelDa(ficha('explorador',1),'explorador',datos,{},textos);
+  assert.ok(nd.pide.some(p=>p.t==='idioma'&&p.n===2));
+  const cj=conjuros(1,'Explorador')[0];
+  const r=F.subirNivel(ficha('explorador',1),{c:'explorador',hp:6},{pick:{estilo:['Defensa'],pericia:['percepcion'],idioma:['Elfo','Enano'],preparados:[cj]}},datos,textos);
+  assert.ok(r.ok,r.error);assert.ok(r.f.otras.idiomas.includes('Elfo')&&r.f.otras.idiomas.includes('Enano'));
+  assert.equal(F.subirNivel(ficha('explorador',1),{c:'explorador',hp:6},{pick:{estilo:['Defensa'],pericia:['percepcion'],idioma:['Elfo'],preparados:[cj]}},datos,textos).error,'faltan_elecciones');
+});
+test('Maestro del combate 3: herramienta de artesano y habilidad (Estudioso de la guerra)',()=>{
+  const nd=F.nivelDa(ficha('guerrero',2),'guerrero',datos,{subclase:'Maestro del combate'},textos);
+  assert.ok(nd.pide.some(p=>p.t==='herramienta'&&p.cat==='artesano'));
+  const h=nd.pide.find(p=>p.t==='habilidad');assert.ok(h.de.includes('atletismo')&&!h.de.includes('arcanos'));
+});
+test('Conocimiento primigenio es de la clase: todos los bárbaros eligen habilidad en el 3',()=>{
+  for(const sub of ['Senda del berserker','Senda del corazón salvaje','Senda del fanático']){
+    const nd=F.nivelDa(ficha('barbaro',2),'barbaro',datos,{subclase:sub},textos);
+    assert.equal(nd.pide.filter(p=>p.t==='habilidad').length,1,sub);
+  }
+});
+test('maestría con armas: la columna de la tabla pide un tipo de arma más (bárbaro y guerrero, nivel 4) y se aplica sin pasar el cupo',()=>{
+  for(const c of ['barbaro','guerrero']){
+    const f=ficha(c,3,{subclase:c==='barbaro'?'Senda del corazón salvaje':'Campeón',maestrias:armasMae.slice(0,c==='barbaro'?2:3)});
+    const nd=F.nivelDa(f,c,datos,{},textos),p=nd.pide.find(x=>x.t==='maestria');
+    assert.ok(p&&p.n===1,c);assert.equal(p.melee,c==='barbaro');
+    const r=F.subirNivel(f,{c,hp:6,mejora:{fue:2}},{pick:{maestria:[armasMae[10]]}},datos,textos);
+    assert.ok(r.ok,r.error);assert.ok(r.f.maestrias.includes(armasMae[10]));assert.equal(r.f.maestrias.length,f.maestrias.length+1);
+  }
+});
+test('competencias fijas del nivel: salvaciones, habilidades, armas, armaduras y herramientas',()=>{
+  const g=(c,n,sub)=>F.rasgosNivel(ficha(c,n,sub?{subclase:sub}:{}),datos,textos);
+  assert.ok(g('picaro',3,'Asesino').otras.herramientas.includes('Útiles de envenenador'));
+  assert.deepEqual(g('picaro',15).salvac.filter(a=>['sab','car'].includes(a)).sort(),['car','sab']);
+  assert.equal(g('monje',14).salvac.length,6);
+  const v=g('bardo',3,'Colegio del valor');assert.ok(v.otras.armas.includes('Marciales')&&v.otras.armaduras.includes('Escudos'));
+  const m=g('monje',3,'Guerrero de la misericordia');assert.equal(m.habil.medicina,1);assert.ok(m.otras.herramientas.includes('Útiles de herborista'));
+  assert.ok(g('explorador',7,'Acechador en la penumbra').salvac.includes('sab'));
+});
+test('brujo: las invocaciones que piden un truco que cause daño llevan la marca en los datos',()=>{
+  const p=F.nivelDa(ficha('brujo',1),'brujo',datos,{},textos).pide.find(x=>x.t==='lista');
+  assert.equal(p.meta['Descarga agónica'].truco,'dano');assert.equal(p.meta['Descarga ahuyentadora'].truco,'ataque');assert.equal(p.meta['Lanza sobrenatural'].truco,'dano');
+});
+test('dotes: requisitos y característica que sube salen del texto de la dote',()=>{
+  const d=n=>D.dotes.find(x=>x.n===n);
+  assert.deepEqual(F.doteLeer(d('Acechador')).ab,['des']);assert.deepEqual(F.doteLeer(d('Acechador')).req.car,['des']);
+  assert.deepEqual(F.doteLeer(d('Lanzador ritual')).req.car,['int','sab','car']);
+  assert.equal(F.doteLeer(d('Don de la velocidad')).tope,30);assert.equal(F.doteLeer(d('Don de la velocidad')).ab.length,6);
+  assert.ok(F.doteLeer(d('Versado en un elemento')).rep&&F.doteLeer(d('Mejora de característica')).rep);
+  const guerrero=fuerte('guerrero',3),mago=ficha('mago',3,{car:{fue:8,des:10,con:14,int:16,sab:10,car:10}});
+  const el=(f,nv=4)=>F.dotesElegibles(f,D.dotes,datos,nv).map(x=>x.n);
+  assert.ok(!el(guerrero).includes('Lanzador en combate')&&el(mago).includes('Lanzador en combate'),'pide lanzar conjuros');
+  assert.ok(!el(mago).includes('Acechador')&&el(guerrero).includes('Acechador'),'Destreza 13');
+  assert.ok(!el(guerrero).includes('Alerta')&&!el(guerrero).includes('Don de la velocidad')&&!el(guerrero).includes('Mejora de característica'));
+  assert.ok(el(fuerte('guerrero',18),19).includes('Don de la velocidad'),'los dones épicos desde el 19');
+  const r=F.subirNivel(mago,{c:'mago',hp:5,mejora:{dote:'Acechador'}},{dotes:D.dotes,pick:{}},datos,textos);
+  assert.equal(r.error,'dote_requisitos');assert.deepEqual(r.faltan,['Destreza 13']);
+});
+test('dotes: Resiliente sube la característica y da su salvación; no deja subir sin elegir',()=>{
+  const f=fuerte('guerrero',3),dotes=D.dotes;
+  const falta=F.subirNivel(f,{c:'guerrero',hp:6,mejora:{dote:'Resiliente'}},{dotes,pick:{maestria:[armasMae[0]]}},datos,textos);
+  assert.equal(falta.error,'faltan_elecciones');assert.deepEqual(falta.faltan,['dote.car']);
+  const r=F.subirNivel(f,{c:'guerrero',hp:6,mejora:{dote:'Resiliente'}},{dotes,pick:{'dote.car':['sab'],maestria:[armasMae[0]]}},datos,textos);
+  assert.ok(r.ok,r.error);assert.equal(r.f.car.sab,17);assert.ok(r.f.salvac.includes('sab'));assert.ok(r.f.dotes.includes('Resiliente'));
+});
+test('dotes: Experto en habilidades, Influencia feérica y Maestro de armas',()=>{
+  const dotes=D.dotes,m0=armasMae[0];
+  const e=F.subirNivel(fuerte('guerrero',3,{habil:{atletismo:1}}),{c:'guerrero',hp:6,mejora:{dote:'Experto en habilidades'}},{dotes,pick:{'dote.car':['fue'],'dote.hab':['sigilo'],'dote.per':['atletismo'],maestria:[m0]}},datos,textos);
+  assert.ok(e.ok,e.error);assert.equal(e.f.habil.sigilo,1);assert.equal(e.f.habil.atletismo,2);assert.equal(e.f.car.fue,16);
+  const car={fue:15,des:14,con:14,int:12,sab:10,car:10},cj=conjuros(1,'Mago').find(n=>['adivinacion','encantamiento'].includes(String(D.conjuros.find(x=>x.n===n).sch).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase()));
+  const i=F.subirNivel(ficha('guerrero',3,{car}),{c:'guerrero',hp:6,mejora:{dote:'Influencia feérica'}},{dotes,pick:{'dote.car':['sab'],'dote.cj':[cj],maestria:[m0]},lv:{[cj]:1}},datos,textos);
+  assert.ok(i.ok,i.error);assert.ok(i.f.conjuros.includes('Paso brumoso')&&i.f.magia.sp.includes('Paso brumoso')&&i.f.magia.sp.includes(cj));assert.equal(i.f.magia.hab,'sab','sin clase que lance conjuros, la aptitud es la que sube la dote');
+  const base=fuerte('guerrero',3,{maestrias:armasMae.slice(1,4)});
+  const w=F.subirNivel(base,{c:'guerrero',hp:6,mejora:{dote:'Maestro de armas'}},{dotes,pick:{'dote.car':['fue'],maestria:[m0],'dote.mae':[armasMae[9]]}},datos,textos);
+  assert.ok(w.ok,w.error);assert.equal(w.f.maestrias.length,5);assert.ok(w.f.maestrias.includes(armasMae[9]));
+  assert.equal(F.maestriaCupo(ficha('mago',3,{dotes:['Maestro de armas']}),datos),1,'la dote da una maestría aunque la clase no tenga');
+});
+test('dotes: Chef, Envenenador y Entrenamiento con armas marciales anotan sus competencias',()=>{
+  const f=ficha('mago',5,{dotes:['Chef','Envenenador','Entrenamiento con armas marciales']});
+  assert.ok(f.otras.herramientas.includes('Útiles de cocinero')&&f.otras.herramientas.includes('Útiles de envenenador'));assert.ok(f.otras.armas.includes('Marciales'));
+});
+test('especie: el recurso del linaje se enlaza al rasgo y lo borrado a mano no reaparece al subir',()=>{
+  const esp=D.especies.find(e=>e.n==='Elfo'),lvDe=n=>(D.conjuros.find(c=>c.n===n)||{}).lv;
+  const f=F.sincEspecie(ficha('guerrero',2,{especie:'Elfo',lin:{v:{linaje:'alto',apt:'int'}}}),esp,lvDe);
+  const r=F.subirNivel(f,{c:'guerrero',hp:6},{subclase:'Campeón'},datos,textos);assert.ok(r.ok,r.error);
+  const g=F.sincEspecie(F.rasgosNivel(r.f,datos,textos),esp,lvDe);
+  assert.ok(g.rasgos.find(x=>x.n==='Linaje élfico: Alto elfo').r,'enlaza el recurso de este nivel (Detectar magia)');
+  g.conjuros=g.conjuros.filter(c=>c!=='Detectar magia');g.magia.sp=g.magia.sp.filter(c=>c!=='Detectar magia');
+  const r2=F.subirNivel(g,{c:'guerrero',hp:6,mejora:{fue:2}},{pick:{maestria:[armasMae[0]]}},datos,textos);assert.ok(r2.ok,r2.error);
+  const g2=F.sincEspecie(F.rasgosNivel(r2.f,datos,textos),esp,lvDe);
+  assert.ok(!g2.conjuros.includes('Detectar magia'),'lo quitado a mano no vuelve');assert.ok(g2.conjuros.includes('Prestidigitación'));
+});
+
+/* ---- Efectos de dotes en la hoja y truco del Alto elfo ---- */
+test('dotes con efecto en la hoja: Duro suma 2 PG por nivel, Veloz 3 m de velocidad y Alerta la competencia a la iniciativa',()=>{
+  const base=ficha('guerrero',5),conDuro=ficha('guerrero',5,{dotes:['Duro']});
+  assert.equal(F.hpMax(conDuro),F.hpMax(base)+10,'2 por cada uno de los 5 niveles');
+  assert.equal(F.iniciativa(ficha('guerrero',5,{dotes:['Alerta']})),F.iniciativa(base)+F.prof(base));
+  assert.equal(F.velTxt(ficha('guerrero',5,{dotes:['Veloz'],vel:'9 m'})),'12 m');assert.equal(F.velTxt(ficha('guerrero',5,{vel:'9 m'})),'9 m');
+  assert.equal(F.velTxt(ficha('guerrero',5,{dotes:['Veloz'],vel:'10,5 m'})),'13,5 m');
+});
+test('Alto elfo: tras el descanso largo se ofrece cambiar el truco del linaje y el cambio no se deshace al subir',()=>{
+  const esp=D.especies.find(e=>e.n==='Elfo'),lvDe=n=>(D.conjuros.find(c=>c.n===n)||{}).lv;
+  let f=F.sincEspecie(ficha('guerrero',3,{especie:'Elfo',lin:{v:{linaje:'alto',apt:'int'}}}),esp,lvDe);
+  assert.ok(!F.decisiones(f,datos).some(d=>d.id==='truco-alto-elfo'),'antes del descanso no hay decisión');
+  f=F.descansoLargo(f).f;
+  assert.ok(F.decisiones(f,datos,'largo').some(d=>d.id==='truco-alto-elfo'));
+  const cp=D.conjuros.find(c=>c.lv===0&&c.cls.includes('Mago')&&c.n!=='Prestidigitación').n;
+  const r=F.trucoLinaje(f,cp);assert.ok(r.ok,r.error);
+  assert.ok(r.f.conjuros.includes(cp)&&!r.f.conjuros.includes('Prestidigitación'));assert.ok(r.f.magia.sp.includes(cp));assert.equal(r.f.lin.v.truco,cp);
+  assert.ok(!F.decisiones(r.f,datos,'largo').some(d=>d.id==='truco-alto-elfo'),'resuelta');
+  const g=F.sincEspecie(r.f,esp,lvDe);assert.ok(!g.conjuros.includes('Prestidigitación'),'la especie no lo vuelve a añadir');
+  assert.equal(F.trucoLinaje(ficha('guerrero',3),cp).error,'no_existe','solo el Alto elfo');
+  assert.equal(F.trucoLinaje(r.f,cp).error,'ya_esta');
+});

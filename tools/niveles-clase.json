@@ -570,61 +570,14 @@
   ]
  },
  "Explorador > Acechador en la penumbra": {
-  "3": [
+  "7": [
    {
+    "r": "Mente de hierro",
     "da": [
      {
-      "t": "cj",
-      "l": [
-       "Disfrazarse"
-      ]
-     }
-    ]
-   }
-  ],
-  "5": [
-   {
-    "da": [
-     {
-      "t": "cj",
-      "l": [
-       "Truco de la cuerda"
-      ]
-     }
-    ]
-   }
-  ],
-  "9": [
-   {
-    "da": [
-     {
-      "t": "cj",
-      "l": [
-       "Terror"
-      ]
-     }
-    ]
-   }
-  ],
-  "13": [
-   {
-    "da": [
-     {
-      "t": "cj",
-      "l": [
-       "Invisibilidad mejorada"
-      ]
-     }
-    ]
-   }
-  ],
-  "17": [
-   {
-    "da": [
-     {
-      "t": "cj",
-      "l": [
-       "Apariencia"
+      "t": "comp",
+      "salvac": [
+       "sab"
       ]
      }
     ]
@@ -1568,23 +1521,6 @@
       ]
      }
     ]
-   },
-   {
-    "pide": [
-     {
-      "t": "habilidad",
-      "n": 1,
-      "tit": "Conocimiento primigenio",
-      "de": [
-       "animales",
-       "atletismo",
-       "intimidacion",
-       "naturaleza",
-       "percepcion",
-       "supervivencia"
-      ]
-     }
-    ]
    }
   ],
   "6": [
@@ -1707,10 +1643,12 @@
         "req": "Pacto del filo"
        },
        "Descarga agónica": {
-        "min": 2
+        "min": 2,
+        "truco": "dano"
        },
        "Descarga ahuyentadora": {
-        "min": 2
+        "min": 2,
+        "truco": "ataque"
        },
        "Devorador de vida": {
         "min": 9,
@@ -1736,7 +1674,8 @@
         "req": "Pacto de la cadena"
        },
        "Lanza sobrenatural": {
-        "min": 2
+        "min": 2,
+        "truco": "dano"
        },
        "Lecciones de los primeros": {
         "min": 2
@@ -1797,10 +1736,12 @@
         "req": "Pacto del filo"
        },
        "Descarga agónica": {
-        "min": 2
+        "min": 2,
+        "truco": "dano"
        },
        "Descarga ahuyentadora": {
-        "min": 2
+        "min": 2,
+        "truco": "ataque"
        },
        "Devorador de vida": {
         "min": 9,
@@ -1826,7 +1767,8 @@
         "req": "Pacto de la cadena"
        },
        "Lanza sobrenatural": {
-        "min": 2
+        "min": 2,
+        "truco": "dano"
        },
        "Lecciones de los primeros": {
         "min": 2
@@ -1887,10 +1829,12 @@
         "req": "Pacto del filo"
        },
        "Descarga agónica": {
-        "min": 2
+        "min": 2,
+        "truco": "dano"
        },
        "Descarga ahuyentadora": {
-        "min": 2
+        "min": 2,
+        "truco": "ataque"
        },
        "Devorador de vida": {
         "min": 9,
@@ -1916,7 +1860,8 @@
         "req": "Pacto de la cadena"
        },
        "Lanza sobrenatural": {
-        "min": 2
+        "min": 2,
+        "truco": "dano"
        },
        "Lecciones de los primeros": {
         "min": 2
@@ -1977,10 +1922,12 @@
         "req": "Pacto del filo"
        },
        "Descarga agónica": {
-        "min": 2
+        "min": 2,
+        "truco": "dano"
        },
        "Descarga ahuyentadora": {
-        "min": 2
+        "min": 2,
+        "truco": "ataque"
        },
        "Devorador de vida": {
         "min": 9,
@@ -2006,7 +1953,8 @@
         "req": "Pacto de la cadena"
        },
        "Lanza sobrenatural": {
-        "min": 2
+        "min": 2,
+        "truco": "dano"
        },
        "Lecciones de los primeros": {
         "min": 2
@@ -2067,10 +2015,12 @@
         "req": "Pacto del filo"
        },
        "Descarga agónica": {
-        "min": 2
+        "min": 2,
+        "truco": "dano"
        },
        "Descarga ahuyentadora": {
-        "min": 2
+        "min": 2,
+        "truco": "ataque"
        },
        "Devorador de vida": {
         "min": 9,
@@ -2096,7 +2046,8 @@
         "req": "Pacto de la cadena"
        },
        "Lanza sobrenatural": {
-        "min": 2
+        "min": 2,
+        "truco": "dano"
        },
        "Lecciones de los primeros": {
         "min": 2
@@ -2171,10 +2122,12 @@
         "req": "Pacto del filo"
        },
        "Descarga agónica": {
-        "min": 2
+        "min": 2,
+        "truco": "dano"
        },
        "Descarga ahuyentadora": {
-        "min": 2
+        "min": 2,
+        "truco": "ataque"
        },
        "Devorador de vida": {
         "min": 9,
@@ -2200,7 +2153,8 @@
         "req": "Pacto de la cadena"
        },
        "Lanza sobrenatural": {
-        "min": 2
+        "min": 2,
+        "truco": "dano"
        },
        "Lecciones de los primeros": {
         "min": 2
@@ -2275,10 +2229,12 @@
         "req": "Pacto del filo"
        },
        "Descarga agónica": {
-        "min": 2
+        "min": 2,
+        "truco": "dano"
        },
        "Descarga ahuyentadora": {
-        "min": 2
+        "min": 2,
+        "truco": "ataque"
        },
        "Devorador de vida": {
         "min": 9,
@@ -2304,7 +2260,8 @@
         "req": "Pacto de la cadena"
        },
        "Lanza sobrenatural": {
-        "min": 2
+        "min": 2,
+        "truco": "dano"
        },
        "Lecciones de los primeros": {
         "min": 2
@@ -2391,10 +2348,12 @@
         "req": "Pacto del filo"
        },
        "Descarga agónica": {
-        "min": 2
+        "min": 2,
+        "truco": "dano"
        },
        "Descarga ahuyentadora": {
-        "min": 2
+        "min": 2,
+        "truco": "ataque"
        },
        "Devorador de vida": {
         "min": 9,
@@ -2420,7 +2379,8 @@
         "req": "Pacto de la cadena"
        },
        "Lanza sobrenatural": {
-        "min": 2
+        "min": 2,
+        "truco": "dano"
        },
        "Lecciones de los primeros": {
         "min": 2
@@ -2510,6 +2470,17 @@
       "tit": "Explorador hábil"
      }
     ]
+   },
+   {
+    "r": "Explorador hábil",
+    "pide": [
+     {
+      "t": "idioma",
+      "n": 2,
+      "de": "todos",
+      "tit": "Explorador hábil: idiomas"
+     }
+    ]
    }
   ],
   "9": [
@@ -2593,6 +2564,33 @@
       "tit": "Maniobras",
       "cls": "Guerrero",
       "n": 3
+     }
+    ]
+   },
+   {
+    "r": "Estudioso de la guerra",
+    "pide": [
+     {
+      "t": "herramienta",
+      "n": 1,
+      "cat": "artesano",
+      "tit": "Estudioso de la guerra: herramientas de artesano"
+     },
+     {
+      "t": "habilidad",
+      "n": 1,
+      "tit": "Estudioso de la guerra: habilidad",
+      "de": [
+       "acrobacias",
+       "animales",
+       "atletismo",
+       "historia",
+       "intimidacion",
+       "percepcion",
+       "perspicacia",
+       "persuasion",
+       "supervivencia"
+      ]
      }
     ]
    }
@@ -2971,6 +2969,20 @@
      {
       "t": "pericia",
       "n": 2
+     }
+    ]
+   }
+  ],
+  "15": [
+   {
+    "r": "Mente escurridiza",
+    "da": [
+     {
+      "t": "comp",
+      "salvac": [
+       "sab",
+       "car"
+      ]
      }
     ]
    }
@@ -3375,6 +3387,108 @@
      {
       "t": "estilo",
       "n": 1
+     }
+    ]
+   }
+  ]
+ },
+ "Bárbaro": {
+  "3": [
+   {
+    "r": "Conocimiento primigenio",
+    "pide": [
+     {
+      "t": "habilidad",
+      "n": 1,
+      "tit": "Conocimiento primigenio",
+      "de": [
+       "animales",
+       "atletismo",
+       "intimidacion",
+       "naturaleza",
+       "percepcion",
+       "supervivencia"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "Bardo > Colegio del valor": {
+  "3": [
+   {
+    "r": "Entrenamiento marcial",
+    "da": [
+     {
+      "t": "comp",
+      "otras": {
+       "armas": [
+        "Marciales"
+       ],
+       "armaduras": [
+        "Medias",
+        "Escudos"
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "Monje > Guerrero de la misericordia": {
+  "3": [
+   {
+    "r": "Instrumentos de misericordia",
+    "da": [
+     {
+      "t": "comp",
+      "habil": [
+       "medicina",
+       "perspicacia"
+      ],
+      "otras": {
+       "herramientas": [
+        "Útiles de herborista"
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "Pícaro > Asesino": {
+  "3": [
+   {
+    "r": "Herramientas de asesino",
+    "da": [
+     {
+      "t": "comp",
+      "otras": {
+       "herramientas": [
+        "Útiles de envenenador",
+        "Útiles para disfrazarse"
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "Monje": {
+  "14": [
+   {
+    "r": "Superviviente disciplinado",
+    "da": [
+     {
+      "t": "comp",
+      "salvac": [
+       "fue",
+       "des",
+       "con",
+       "int",
+       "sab",
+       "car"
+      ]
      }
     ]
    }
