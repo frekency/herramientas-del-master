@@ -6,11 +6,15 @@
 //   r      rasgo de la tabla (o de la subclase) al que pertenece; se comprueba que existe
 //   da     lo que se aplica solo:  {t:'cj', l:[[nombre,nivel]…], via?}  conjuros siempre preparados (el script pone el nivel del conjuro)
 //          {t:'vdformas', div}                       el VD máximo de las formas sube a nivel/div (Círculo de la luna)
+//          {t:'comp', salvac?, habil?, otras?}       competencias fijas: salvaciones ['sab'], habilidades ['medicina'], otras {armas, armaduras, herramientas:[nombres]}
 //   pide   lo que hay que elegir antes de subir:
 //            {t:'formas', n, vd, vuelo}                formas de Forma salvaje (bestias de VD ≤ vd; vuelo 1 = se permiten voladoras)
 //            {t:'pericia', n}                          n habilidades en las que ya eres competente pasan a pericia
 //            {t:'estilo', n}                           n dotes de estilo de combate
 //            {t:'habilidad', n, de?}                   n habilidades nuevas (de: lista de claves; sin ella, cualquiera)
+//            {t:'idioma', n, de?}                      n idiomas (de: 'estandar' = solo la tabla de idiomas estándar; 'todos' = también los inusuales)
+//            {t:'herramienta', n, cat}                 n herramientas (cat: 'artesano' | 'instrumento' | 'juego')
+//            La maestría con armas NO se declara: la pide la columna «maestrias» de la tabla de la clase.
 //            {t:'opcion', id, n, et?, ops:[{v,n,d?}]}  una opción de rasgo (se guarda en f.eleg[id]; con et se añade el rasgo «et: opción»)
 //            {t:'lista', id, n, et, cls, meta?}        n opciones de clase del compendio (invocaciones, metamagia, maniobras…) como rasgos «et: nombre»; meta: {nombre:{min,req}}
 //            {t:'truco'|'conjuro'|'libro', n, cls (o lista de clases), nivelMax?, esc?}   conjuros elegidos de la lista de esa clase (esc = escuela)
@@ -24,8 +28,8 @@ import { fileURLToPath } from 'node:url';
 
 const DATOS = JSON.parse(readFileSync(new URL('./niveles-clase.json', import.meta.url), 'utf8'));
 const fold = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-const TIPOS_DA = new Set(['cj', 'vdformas']);
-const TIPOS_PIDE = new Set(['formas', 'pericia', 'habilidad', 'estilo', 'opcion', 'lista', 'truco', 'conjuro', 'libro', 'arcanum']);
+const TIPOS_DA = new Set(['cj', 'vdformas', 'comp']);
+const TIPOS_PIDE = new Set(['formas', 'pericia', 'habilidad', 'idioma', 'herramienta', 'estilo', 'opcion', 'lista', 'truco', 'conjuro', 'libro', 'arcanum']);
 
 function evento(clase, ev, nv, spells, rasgos) {
   const e = { ...ev };
@@ -33,6 +37,7 @@ function evento(clase, ev, nv, spells, rasgos) {
   if (e.da) e.da = e.da.map(d => {
     if (!TIPOS_DA.has(d.t)) throw new Error(`${clase} ${nv}: da.${d.t} desconocido`);
     if (d.t === 'vdformas') { if (!(d.div >= 1)) throw new Error(`${clase} ${nv}: vdformas sin divisor`); return d; }
+    if (d.t === 'comp') { if (!d.salvac && !d.habil && !d.otras) throw new Error(`${clase} ${nv}: comp vacío`); return d; }
     return { ...d, l: d.l.map(n => { const q = spells.get(fold(Array.isArray(n) ? n[0] : n)); if (!q) throw new Error(`${clase} ${nv}: el conjuro «${n}» no está en el compendio`); return [q.n, q.lv]; }) };
   });
   if (e.pide) for (const p of e.pide) {

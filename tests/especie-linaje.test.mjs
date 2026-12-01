@@ -99,7 +99,7 @@ test('sincronizar es idempotente, no duplica y las fichas del primer asistente c
 });
 
 test('norm acota lin',()=>{
-  assert.deepEqual(F.norm({lin:'x'}).lin,{v:{},insp:false});
+  assert.deepEqual(F.norm({lin:'x'}).lin,{v:{},insp:false,ap:[]});
   const l=F.norm({lin:{v:{'a b':'x',ok:'y'.repeat(200),otro:5},insp:1}}).lin;
   assert.deepEqual(Object.keys(l.v),['ok']);assert.equal(l.v.ok.length,60);assert.equal(l.insp,true);
 });
