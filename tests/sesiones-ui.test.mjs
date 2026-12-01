@@ -14,7 +14,9 @@ const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Appli
   '/usr/bin/google-chrome','/usr/bin/chromium','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
 const BROWSER=BROWSERS.find(b=>existsSync(b));
 
-const STORE={'camp-notes-v1':{v:1,items:[{id:'s1',tipo:'sesion',nombre:'La mina',campos:{estado:'planeada',fecha:'2026-11-20'}}]},'camp-fichas-v1':[{v:1,id:'c1',nombre:'Lyra',origen:'campana',campana:'local',car:{fue:8,des:14,con:14,int:16,sab:10,car:10},niveles:[{c:'mago',hp:6}]}]};
+/* fecha dentro del mes en curso (el calendario enseña ese mes) y que no sea hoy, para que la barra no ofrezca «Hoy toca» */
+const FECHA=(()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+(d.getDate()===1?'02':'01');})();
+const STORE={'camp-notes-v1':{v:1,items:[{id:'s1',tipo:'sesion',nombre:'La mina',campos:{estado:'planeada',fecha:FECHA}}]},'camp-fichas-v1':[{v:1,id:'c1',nombre:'Lyra',origen:'campana',campana:'local',car:{fue:8,des:14,con:14,int:16,sab:10,car:10},niveles:[{c:'mago',hp:6}]}]};
 const head=`<script>window.__err=[];addEventListener('error',e=>__err.push(e.message));addEventListener('unhandledrejection',e=>__err.push(String(e.reason)));
 localStorage.clear();for(const[k,v]of Object.entries(${JSON.stringify(STORE)}))localStorage.setItem(k,JSON.stringify(v));</script>`;
 const TAIL=`<script>
@@ -55,7 +57,7 @@ const TAIL=`<script>
     location.hash='#campana/sesion';await wait(400);
     const cal=document.getElementById('cp-cal');
     ok('el calendario se ve en Sesiones y marca la jugada',!cal.hidden&&!!cal.querySelector('.cpcd i.jugada'));
-    const antes=notas().filter(n=>n.tipo==='sesion').length,hoyF=Notas.fechaDe(Date.now()),vacio=[...cal.querySelectorAll('.cpcd:not(.fuera)')].find(b=>!b.querySelector('i'));
+    const antes=notas().filter(n=>n.tipo==='sesion').length,hoyF=Notas.fechaDe(Date.now()),vacio=[...cal.querySelectorAll('.cpcd:not(.fuera)')].find(b=>!b.querySelector('i')&&!b.classList.contains('hoy'));
     vacio.click();await wait(300);
     ok('pulsar un día vacío planea una sesión ese día',notas().filter(n=>n.tipo==='sesion').length===antes+1&&notas().some(n=>n.campos.fecha===vacio.dataset.f&&n.campos.estado==='planeada'));
     // la de hoy se inicia desde la barra
