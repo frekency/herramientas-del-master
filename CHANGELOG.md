@@ -4,6 +4,10 @@ Todas las versiones de «Herramientas del Máster». El formato sigue [Keep a Ch
 
 Artifact publicado: https://claude.ai/artifact/N4KWLLNZUVYXCYNriSYwtP
 
+## [1.133.1] - 2026-12-02
+### Corregido
+- **Arranque de la web:** al abrir la app aparecían tres «minicargas» seguidas porque la página se recargaba sola hasta dos veces (bajada de datos de la cuenta y apertura de la campaña). Ahora esas recargas se juntan en una y la pantalla de carga se mantiene continua hasta que el arranque termina.
+
 ## [1.133.0] - 2026-12-02
 ### Cambiado
 - **Hoja del personaje en móvil:** los PG, con Daño, Curar y Temporales, aparecen en la primera pantalla y la barra de PG queda fija bajo la cabecera en Combate. Orden: identidad, PG, espacios, descansos, salvaciones y contenido; las acciones de hoja van al final. Las casillas de espacios y salvaciones tienen 44 px de pulsación, los espacios se agrupan por nivel y las características van en 3×2 compactas. La pestaña elegida se centra al pulsarla.
