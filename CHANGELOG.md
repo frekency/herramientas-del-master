@@ -4,6 +4,18 @@ Todas las versiones de «Herramientas del Máster». El formato sigue [Keep a Ch
 
 Artifact publicado: https://claude.ai/artifact/N4KWLLNZUVYXCYNriSYwtP
 
+## [1.133.0] - 2026-12-02
+### Cambiado
+- **Hoja del personaje en móvil:** los PG, con Daño, Curar y Temporales, aparecen en la primera pantalla y la barra de PG queda fija bajo la cabecera en Combate. Orden: identidad, PG, espacios, descansos, salvaciones y contenido; las acciones de hoja van al final. Las casillas de espacios y salvaciones tienen 44 px de pulsación, los espacios se agrupan por nivel y las características van en 3×2 compactas. La pestaña elegida se centra al pulsarla.
+- **Hoja del personaje en escritorio:** la columna izquierda queda bajo la cabecera con el retrato pequeño junto al nombre y se desplaza dentro de sí misma si no cabe. Statblock, Exportar e Imprimir pasan al menú «Hoja»; «Subir de nivel» sigue a la vista.
+- **Notas de la hoja:** Notas y Diario a la vista; Retrato, Identidad, Experiencia y Personalidad plegados (al tocar el retrato se abre su sección). Los estados, resistencias, inmunidades y vulnerabilidades se añaden desde un único «+ Añadir…». Los campos de ataque manual tienen etiqueta visible.
+- **Configuración DM:** el estado del personaje (Ha caído, Retirar), la copia de origen y el jugador asignado salen de la hoja y viven aquí; el jugador no los ve.
+- **Textos:** «Inspiración» en lugar de «Insp.», monedas con su nombre, «Copia de» y «Jugador: sin asignar», y la nota de efectos de clase ya no habla del ratón.
+- **Quitar un rasgo** pide confirmación y nombra el rasgo.
+### Corregido
+- El campo «Lugar de origen» de la personalidad no tenía etiqueta.
+- Dos campos de la hoja (anotación del máster y nombre del recurso) no tenían nombre accesible.
+
 ## [1.132.0] - 2026-12-01
 ### Añadido
 - **Subir de nivel, completo:** el diálogo pide además idiomas (Explorador), herramientas (Maestro del combate), la maestría con armas que sube la tabla y aplica las competencias fijas del nivel (salvaciones, habilidades, armas, armaduras y herramientas). Las invocaciones del brujo que exigen un truco que cause daño o pida ataque solo se ofrecen si lo tienes.
