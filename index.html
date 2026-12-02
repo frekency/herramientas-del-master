@@ -3842,6 +3842,84 @@ html.printing #printdoc{display:block;font:10.5pt/1.35 Georgia,'Times New Roman'
 .diapg{min-width:26px;text-align:center;color:var(--muted);font-variant-numeric:tabular-nums;border-right:1px solid var(--line);padding-right:8px}
 .diacap textarea{min-height:110px;resize:vertical;font-family:'Caveat','Segoe Script',cursive,sans-serif;font-size:18px;line-height:1.35}
 .pjdiaobj .pjitn{font-weight:600}
+/* ---- Hoja del personaje: columna fija que cabe, identidad compacta, objetivos táctiles y vista móvil ---- */
+.pjidtx{display:flex;flex-direction:column;gap:8px}
+.pjid{display:grid;grid-template-columns:72px minmax(0,1fr);grid-template-areas:"foto lnk" "foto txt";gap:4px 12px;align-items:start}
+.pjid .pjrethd{display:contents}
+.pjid .pjfoto{grid-area:foto;width:72px;height:72px;padding:3px}.pjid .pjfoto .pjav{font-size:26px}
+.pjid .pjrethd>.btn{grid-area:lnk;justify-self:end}
+.pjidtx{grid-area:txt}
+.pjrol .pjid .pjname{font-size:28px}
+.pjres{gap:10px}
+.pjrol .pjfilas>li{padding:10px 0}.pjrol .pjfilas>li:first-child{padding-top:4px}
+.pjres{top:calc(var(--barh,60px) + 8px);max-height:calc(100dvh - var(--barh,60px) - 16px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:2px 6px 2px 2px;margin:-2px -6px -2px -2px}
+.pjacc{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap}
+.pjmenu>summary{list-style:none;cursor:pointer;user-select:none}.pjmenu>summary::-webkit-details-marker{display:none}
+.pjmenu>summary::after{content:"";width:6px;height:6px;margin:-3px 0 0 6px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .15s}
+.pjmenu[open]>summary::after{transform:rotate(-135deg);margin-top:3px}
+.pjmenul{display:flex;flex-direction:column;gap:6px;margin-top:6px;min-width:190px}
+.pjmenu>summary:focus-visible,.pjmas>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pjmas{margin-top:6px}
+.pjmas>summary{display:flex;align-items:center;min-height:44px;cursor:pointer;list-style:none;color:var(--accent);font-size:14px}
+.pjmas>summary::-webkit-details-marker{display:none}
+.pjmas[open]>summary{color:var(--muted)}
+.pjnv{display:none}
+.pjatqform{align-items:flex-end}
+.pjatqform label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--muted)}
+.pjmon label{display:flex;flex-direction:column;gap:1px}.pjmon abbr{text-decoration:none}
+.pjmonn{font-size:11px;color:var(--muted);font-weight:400;text-transform:capitalize}
+.pjdupesp{display:none}   /* los espacios ya están en la columna fija; en móvil se vuelven a mostrar aquí (abajo) */
+@media (hover:none){.pjef[title]{white-space:normal;border-radius:12px}.pjef[title]::after{content:" · " attr(title);color:var(--muted);font-weight:400}}
+@media (pointer:coarse),(max-width:860px){
+  .pjrol .pips{gap:0;flex-wrap:wrap}
+  .pjrol .pip{position:relative;width:44px;height:44px;border:0;border-radius:0;background:none;transform:none}
+  .pjrol .pip::after{content:"";position:absolute;left:50%;top:50%;width:13px;height:13px;margin:-6.5px 0 0 -6.5px;transform:rotate(45deg);border:2px solid var(--fg);background:var(--fg)}
+  .pjrol .pip.off::after{background:transparent}
+  .pjrol .pip:focus-visible{outline:2px solid var(--accent);outline-offset:-4px}
+  .pjrol .pjfila-esp{flex-direction:column;align-items:stretch}
+  .pjrol .pjgrupos{flex-direction:column;flex-wrap:nowrap;gap:0;justify-content:flex-start}
+  .pjrol .pjgr{justify-content:space-between}.pjrol .pjgr small{font-size:14px}.pjnv{display:inline}
+  .pjrol .pjcirc{gap:0}
+  .pjrol .pjc{position:relative;width:44px;height:44px;border:0;border-radius:0;background:none}
+  .pjrol .pjc::after{content:"";position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:2px solid var(--fg)}
+  .pjrol .pjc:focus-visible{outline-offset:-4px}
+  .pjrol .pjcirc.pjcans6 .pjc{width:40px;height:44px}
+  .pjrol .pjmrow .pjc.on{background:none;border-color:transparent}
+  .pjrol .pjmrow.ex .pjc.on::after{background:var(--ok);border-color:var(--ok)}
+  .pjrol .pjmrow.fa .pjc.on::after{background:var(--crit);border-color:var(--crit)}
+  .pjrol .pjmrow.cans .pjc.on::after{background:var(--warn);border-color:var(--warn)}
+  .pjrol .pjmrow.cans{flex-wrap:wrap}.pjrol .pjcirc.pjcans6{width:100%;justify-content:space-between}
+  .pjrol .btn,.pjrol button.rl{min-height:44px}
+  .pjrol button.rl{min-width:44px}.pjrol .pjab .m .rl.pjrl,.pjrol .pjstv .rl.pjrl{min-height:0;min-width:0}
+  .pjrol .pjinsp{min-width:44px;min-height:44px;justify-content:center}
+}
+@media (max-width:860px){
+  .pjrol{padding:10px}
+  .pjrol .pjhoja{padding:24px 12px 16px}
+  .pjhoja::before{left:12px}.pjhoja::after{right:12px}
+  .pjrol .pjtabs{width:100%;margin:0 0 6px;padding:10px 16px;scroll-snap-type:x proximity;scrollbar-width:none}
+  .pjrol .pjtab{font-size:15px;padding:6px 8px;scroll-snap-align:center}
+  .pjlay{display:flex;flex-direction:column;align-items:stretch;gap:12px}
+  .pjres:not(.pjresmuerto){display:contents}
+  .pjid{order:1}
+  .pjidtx{gap:4px}
+  .pjrol .pjid .pjname{font-size:26px}
+  .pjvida{order:2}.pjres>.pjfilas{order:3}.pjres>.pjdesc{order:4}.pjres>.pjbox{order:5}.pjres>.pjmuerte{order:6}.pjmain{order:7}.pjres>.pjacc{order:8}
+  .pjrol .pjhpnum{font-size:34px}
+  .pjvida>.pjlbl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}   /* la etiqueta sigue para lectores de pantalla; el número ya se entiende y la barra fija gana altura */
+  .pjvida{gap:6px}
+  .pjrol .pjvact{display:grid;grid-template-columns:64px minmax(0,1fr);gap:6px;align-items:center}.pjrol .pjvact .pjtmpl{grid-column:1/-1}
+  .pjrol .pjvbtn{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.5fr);gap:4px}.pjrol .pjvbtn .btn{padding-inline:4px;font-size:14px}
+  .pjrol .pjvact #pj-amt{min-height:44px;font-size:16px}
+  .pjsheet[data-tab=combate] .pjvida{position:sticky;top:calc(var(--barh,64px) + 2px);z-index:4;background-color:var(--bg);padding:8px 0 10px;border-bottom:1px solid var(--line)}
+  .pjsheet[data-tab=conjuros] .pjfila-esp{display:none}
+  .pjdupesp{display:block}
+  .pjstrip{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 10px;padding-bottom:10px}
+  .pjabs{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .pjab{padding:8px 4px 10px;border-radius:14px}.pjab .m{font-size:30px}.pjab .k{font-size:12px}.pjab .lk{font-size:15px;padding:0 10px}
+  .pjlock{font-size:12px}
+}
+@media (max-height:560px){.pjsheet[data-tab=combate] .pjvida{position:static}}
 .grpjug{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
 .descpj{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 12px;display:flex;flex-direction:column;gap:10px}
 .descpj h4{margin:0}.descpj h5{margin:0 0 4px;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
@@ -4692,7 +4770,7 @@ html.app-escritorio.sb-min[data-view="mini"] .rmain{grid-template-columns:42px m
   </div>
 </header>
 
-<nav class="pagenav" aria-label="Secciones" data-blk=""><button type="button" class="navsearch" data-act="openbest" title="Buscar criaturas, conjuros, objetos, dotes, clases, especies y trasfondos"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg> <span>Buscar</span> <span class="nk noi18n">Ctrl K</span></button><a href="#campana" class="main" data-blk="campana"><svg class="ic" aria-hidden="true"><use href="#i-bq-camp"/></svg> <span>Campaña</span></a><a href="#personajes" class="main" data-blk="personajes"><svg class="ic" aria-hidden="true"><use href="#i-bq-pj"/></svg> <span>Personajes</span> <span class="navbadge" id="nav-pjb" hidden></span></a><a href="#compendio" class="main" data-blk="compendio"><svg class="ic" aria-hidden="true"><use href="#i-bq-comp"/></svg> <span>Compendio</span></a><a href="#utilidades" class="main" data-blk="utilidades"><svg class="ic" aria-hidden="true"><use href="#i-bq-util"/></svg> <span>Utilidades</span></a><button type="button" class="btn sm navpill noi18n" id="nav-cbpill" data-act="gocombate" hidden></button><span class="navsep"></span><a href="#combate" class="sub" data-blk="campana"><svg class="ic" aria-hidden="true"><use href="#i-sword"/></svg> Combate</a><a href="#mesa" class="sbmesa sub" data-blk="campana"><svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg> Ventana de mesa</a><a href="#referencia" class="sub" data-blk="compendio"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg> Referencia</a><a href="#homebrew" class="sub" data-blk="compendio"><svg class="ic" aria-hidden="true"><use href="#i-tool"/></svg> Homebrew</a><a href="#tablas" class="sub" data-blk="utilidades"><svg class="ic" aria-hidden="true"><use href="#i-d20"/></svg> Tablas</a><a href="#modulos" class="sub" data-blk="utilidades"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg> Módulos</a><a href="#revision" id="nav-rv" class="sub" data-blk="utilidades" hidden><svg class="ic" aria-hidden="true"><use href="#i-target"/></svg> Revisión</a><details class="navmore" id="navmore"><summary class="btn sm ghost"><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg> <span>Más</span></summary><div class="navmore-body"><button type="button" class="btn sm ghost lkbtn" id="safe-btn" data-act="safetoggle" title="Modo seguro: oculta PG, CA, estadísticas y ataques de las criaturas (para enseñar la pantalla a los jugadores)" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-eyeoff"/></svg><span class="nl">Modo seguro</span></button><button type="button" class="btn sm ghost lkbtn" id="lock-btn" data-act="lock" aria-label="Bloquear"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg><span class="nl">Bloquear</span></button><a href="#cambios" class="navver" title="Historial de cambios">v1.132</a></div></details><button type="button" class="btn sm acct" id="acct-btn" data-act="acopen" hidden><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg> Entrar</button><button type="button" class="btn sm navtoggle" data-act="navtoggle" aria-expanded="false" aria-label="Secciones"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg> <span>Menú</span></button></nav>
+<nav class="pagenav" aria-label="Secciones" data-blk=""><button type="button" class="navsearch" data-act="openbest" title="Buscar criaturas, conjuros, objetos, dotes, clases, especies y trasfondos"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg> <span>Buscar</span> <span class="nk noi18n">Ctrl K</span></button><a href="#campana" class="main" data-blk="campana"><svg class="ic" aria-hidden="true"><use href="#i-bq-camp"/></svg> <span>Campaña</span></a><a href="#personajes" class="main" data-blk="personajes"><svg class="ic" aria-hidden="true"><use href="#i-bq-pj"/></svg> <span>Personajes</span> <span class="navbadge" id="nav-pjb" hidden></span></a><a href="#compendio" class="main" data-blk="compendio"><svg class="ic" aria-hidden="true"><use href="#i-bq-comp"/></svg> <span>Compendio</span></a><a href="#utilidades" class="main" data-blk="utilidades"><svg class="ic" aria-hidden="true"><use href="#i-bq-util"/></svg> <span>Utilidades</span></a><button type="button" class="btn sm navpill noi18n" id="nav-cbpill" data-act="gocombate" hidden></button><span class="navsep"></span><a href="#combate" class="sub" data-blk="campana"><svg class="ic" aria-hidden="true"><use href="#i-sword"/></svg> Combate</a><a href="#mesa" class="sbmesa sub" data-blk="campana"><svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg> Ventana de mesa</a><a href="#referencia" class="sub" data-blk="compendio"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg> Referencia</a><a href="#homebrew" class="sub" data-blk="compendio"><svg class="ic" aria-hidden="true"><use href="#i-tool"/></svg> Homebrew</a><a href="#tablas" class="sub" data-blk="utilidades"><svg class="ic" aria-hidden="true"><use href="#i-d20"/></svg> Tablas</a><a href="#modulos" class="sub" data-blk="utilidades"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg> Módulos</a><a href="#revision" id="nav-rv" class="sub" data-blk="utilidades" hidden><svg class="ic" aria-hidden="true"><use href="#i-target"/></svg> Revisión</a><details class="navmore" id="navmore"><summary class="btn sm ghost"><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg> <span>Más</span></summary><div class="navmore-body"><button type="button" class="btn sm ghost lkbtn" id="safe-btn" data-act="safetoggle" title="Modo seguro: oculta PG, CA, estadísticas y ataques de las criaturas (para enseñar la pantalla a los jugadores)" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-eyeoff"/></svg><span class="nl">Modo seguro</span></button><button type="button" class="btn sm ghost lkbtn" id="lock-btn" data-act="lock" aria-label="Bloquear"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg><span class="nl">Bloquear</span></button><a href="#cambios" class="navver" title="Historial de cambios">v1.133</a></div></details><button type="button" class="btn sm acct" id="acct-btn" data-act="acopen" hidden><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg> Entrar</button><button type="button" class="btn sm navtoggle" data-act="navtoggle" aria-expanded="false" aria-label="Secciones"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg> <span>Menú</span></button></nav>
 <div id="sesbar" class="sesbar" role="status" hidden></div>
 <div id="relbar" class="sesbar" role="status" hidden></div>
 <div id="vistabar" class="vistabar" role="status" hidden><span></span><button type="button" class="btn sm" data-act="grpvistasalir">Salir de esta vista</button></div>
@@ -4903,6 +4981,11 @@ html.app-escritorio.sb-min[data-view="mini"] .rmain{grid-template-columns:42px m
   <div class="vhead"><h2>Historial de cambios</h2><span class="pcsub" id="cl-count"></span>
     <a class="btn" href="#inicio" style="margin-left:auto">← Inicio</a></div>
   <ol class="changelog" id="changelog-full">
+    <li><h3>v1.133 <span>2 dic 2026</span></h3><ul>
+      <li><b>Hoja del personaje en móvil.</b> Los PG, con Daño, Curar y Temporales, salen en la primera pantalla y su barra queda fija bajo la cabecera en Combate. Las casillas de espacios y salvaciones se pulsan mejor, los espacios se agrupan por nivel y las características ocupan menos.</li>
+      <li><b>Hoja en escritorio.</b> La columna izquierda queda bajo la cabecera con el retrato pequeño; Statblock, Exportar e Imprimir pasan al menú «Hoja».</li>
+      <li><b>Notas.</b> Notas y Diario a la vista; retrato, identidad, experiencia y personalidad plegados. Estados y resistencias se añaden desde un único «+ Añadir…».</li>
+      <li><b>Configuración DM.</b> Ha caído, Retirar, la copia de origen y el jugador asignado salen de la hoja y viven aquí. Quitar un rasgo pide confirmación.</li></ul></li>
     <li><h3>v1.132 <span>1 dic 2026</span></h3><ul>
       <li><b>Subir de nivel, completo.</b> Ahora también pide idiomas (Explorador), herramientas (Maestro del combate), la maestría con armas que da la tabla y las competencias fijas de cada nivel. Las invocaciones del brujo que exigen un truco solo se ofrecen si lo tienes.</li>
       <li><b>Dotes al subir.</b> Solo se ofrecen las que cumples (requisitos leídos de su texto) y se aplican sus efectos: característica que sube, competencias, conjuros, pericias y maestrías.</li>
@@ -8558,6 +8641,8 @@ $('#pc-spin').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefaul
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='pj-spin'){e.preventDefault();document.querySelector('[data-act="pjspadd"]').click();}
   else if(e.key==='Enter'&&e.target&&e.target.dataset&&e.target.dataset.pjenter!==undefined){e.preventDefault();const b=e.target.closest('.pjrow').parentElement.querySelector('[data-act^="pj"][data-act$="add"]');const mine=e.target.closest('.pjrow').querySelector('[data-act$="add"]');(mine||b)?.click();}});
 document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.pjdet){if(d.open)PJ_ABIERTO.add(d.dataset.pjdet);else PJ_ABIERTO.delete(d.dataset.pjdet);}},true);
+/* alto de la barra superior fija: la columna de la hoja y la barra de vida se pegan justo debajo, sin quedar tapadas */
+try{const b=document.querySelector('.bar');if(b&&window.ResizeObserver)new ResizeObserver(()=>document.documentElement.style.setProperty('--barh',b.offsetHeight+'px')).observe(b);}catch{}
 $('#pc-invin').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addPcInv();}});
 $('#pcform').addEventListener('submit',e=>{
   e.preventDefault();
@@ -9271,7 +9356,10 @@ function extraAct(act,b,c,e){
     case 'pjmuertenota':{const s=pjGet(pjSel);if(!s||PJROL!=='dm')break;if(pjCommit(Ficha.notaMuerte(s.f,($('#pjmuerte-nota')||{}).value,pjCtx()),s))toast(T('Anotado en el historial de muertes'));break;}
     case 'pjrevivir':{const s=pjGet(pjSel);if(!s||PJROL!=='dm')break;const pg=b.dataset.pg==='mano'?($('#pjrev-pg')||{}).value:b.dataset.pg;
       if(pjCommit(Ficha.revivir(s.f,{pg,via:b.dataset.via},pjCtx()),s)){pjTab='combate';pjRender();toast(s.f.nombre+': '+T('vuelve a la vida')+' ('+b.dataset.via+')',5000);}break;}
-    case 'pjtab':{const sh=b.closest('.pjsheet');if(!sh||!pjTabs().some(x=>x[0]===b.dataset.t))break;pjTab=b.dataset.t;sh.dataset.tab=pjTab;sh.querySelectorAll('.pjtab').forEach(x=>x.setAttribute('aria-selected',String(x.dataset.t===pjTab)));if(b.classList.contains('pjfoto'))sh.querySelector('.pjmain')?.scrollIntoView({block:'start'});break;}
+    case 'pjtab':{const sh=b.closest('.pjsheet');if(!sh||!pjTabs().some(x=>x[0]===b.dataset.t))break;pjTab=b.dataset.t;sh.dataset.tab=pjTab;sh.querySelectorAll('.pjtab').forEach(x=>x.setAttribute('aria-selected',String(x.dataset.t===pjTab)));
+      if(b.dataset.open){PJ_ABIERTO.add(b.dataset.open);const d=sh.querySelector('[data-pjdet="'+b.dataset.open+'"]');if(d)d.open=true;}   // el retrato abre su apartado plegado
+      if(b.classList.contains('pjtab'))b.scrollIntoView({inline:'center',block:'nearest'});   // en móvil las pestañas se desplazan: la elegida queda a la vista
+      if(b.classList.contains('pjfoto'))sh.querySelector('.pjmain')?.scrollIntoView({block:'start'});break;}
     case 'pjmuerte':{const s=pjGet(pjSel);if(!s)break;const k=b.dataset.k,n=+b.dataset.n;if(!['ex','fa'].includes(k))break;pjCommit(Ficha.editar(s.f,'muerte.'+k,s.f.muerte[k]===n?n-1:n,pjCtx()),s);break;}
     case 'pjagot':{const s=pjGet(pjSel);if(!s)break;const n=+b.dataset.n;pjCommit(Ficha.editar(s.f,'agot',s.f.agot===n?n-1:n,pjCtx()),s);break;}
     case 'pjrasadd':{const s=pjGet(pjSel),n=$('#pjg-n');if(!s||!n||!n.value.trim())break;pjCommit(Ficha.rasgoAnadir(s.f,{n:n.value,txt:$('#pjg-t').value,max:$('#pjg-m').value,rec:$('#pjg-r').value}),s);break;}
@@ -10108,7 +10196,7 @@ function pjEfectosHTML(f){
   for(const x of d.inmune)w.push(chip(T('Inmune')+': '+x.estados.join(', '),x.o,x.estado?'on':''));
   for(const x of d.cd)w.push(chip(x.n+' CD '+x.v,x.o));
   for(const x of d.avisos)w.push(chip(x.txt,x.o,'aviso'));
-  h+=(w.length?'<div class="pjrow pjefs">'+w.join('')+'</div>':'')+'<p class="pcsub">'+esc(T('Cada efecto muestra su origen al pasar el ratón. Los activos solo valen mientras dura el estado; se terminan con un descanso.'))+'</p></div>';
+  h+=(w.length?'<div class="pjrow pjefs">'+w.join('')+'</div>':'')+'<p class="pcsub">'+esc(T('Cada efecto indica de dónde viene. Los activos solo valen mientras dura el estado; se terminan con un descanso.'))+'</p></div>';
   return h;
 }
 /* statblock de un personaje: clase + equipo equipado (objetos del compendio), con el formato de una criatura del bestiario */
@@ -10353,8 +10441,8 @@ function pjRelHTML(f){
   if(f.origen==='campana'){
     const b=f.base&&PJ.find(x=>x.id===f.base),d=Grupos.dueno(GRP,f.id);
     return '<div class="pjbox pjrel"><div class="pjrow"><span class="pjtag pjtag-'+f.estado+'">'+esc(T(PJEST[f.estado]))+'</span>'
-      +'<span>'+esc(T('Versión base'))+': '+(b?'<a class="noi18n" href="#personajes/'+esc(b.id)+'">'+esc(b.nombre)+'</a>':'<span class="pcsub">'+esc(T(f.base?'ya no existe':'ninguna (se creó en la campaña)'))+'</span>')+'</span>'
-      +'<span>'+esc(T('Lo lleva'))+': '+(d?'<span class="noi18n">'+esc(d.m.n)+'</span> <span class="pcsub noi18n">('+esc(d.g.n)+')</span>':'<span class="pcsub">'+esc(T('nadie'))+'</span>')+'</span>'
+      +(b||f.base?'<span>'+esc(T('Copia de'))+': '+(b?'<a class="noi18n" href="#personajes/'+esc(b.id)+'">'+esc(b.nombre)+'</a>':'<span class="pcsub">'+esc(T('el original ya no existe'))+'</span>')+'</span>':'')   // sin original: no se muestra nada (se creó en la campaña)
+      +'<span>'+esc(T('Jugador'))+': '+(d?'<span class="noi18n">'+esc(d.m.n)+'</span> <span class="pcsub noi18n">('+esc(d.g.n)+')</span>':'<span class="pcsub">'+esc(T('sin asignar'))+'</span>')+'</span>'
       +(f.estado==='activo'?'<button type="button" class="btn sm danger" data-act="pjestado" data-e="caido" data-confirm>'+esc(T('Ha caído'))+'</button><button type="button" class="btn sm" data-act="pjestado" data-e="retirado">'+esc(T('Retirar'))+'</button>'
         :'<button type="button" class="btn sm" data-act="pjestado" data-e="activo">'+esc(T('Reactivar'))+'</button>')+'</div></div>';
   }
@@ -11096,8 +11184,8 @@ function pjAtqHTML(f){
   return (base?'<h4 class="pjsubt">'+esc(T('Automáticos físicos'))+' <small>'+esc(T('según la clase y lo que lleva equipado'))+'</small></h4>'+base:'')+pjAtqMagicosHTML(f)
    +'<h4 class="pjsubt pjsubm">'+esc(T('Manuales'))+' <small>'+esc(T('los añade el jugador o el máster'))+'</small></h4>'
    +(f.ataques.length?'<ul class="pjlist">'+f.ataques.map(li).join('')+'</ul>':'<p class="pcsub">'+esc(T('Ninguno todavía'))+'</p>')
-   +'<div class="pjrow"><input id="pja-n" data-pjenter maxlength="60" placeholder="'+esc(T('Nombre'))+'" aria-label="'+esc(T('Nombre'))+'" style="flex:1 1 140px"><input id="pja-b" type="number" min="-20" max="40" value="0" style="width:70px" aria-label="'+esc(T('Bonificador de ataque'))+'" title="'+esc(T('Bonificador de ataque'))+'">'
-   +'<input id="pja-d" data-pjenter maxlength="40" placeholder="1d8+3" aria-label="'+esc(T('Daño'))+'" style="width:100px"><input id="pja-t" data-pjenter maxlength="30" placeholder="'+esc(T('Tipo de daño'))+'" aria-label="'+esc(T('Tipo de daño'))+'" style="width:120px"><button type="button" class="btn" data-act="pjatqadd">'+esc(T('Añadir'))+'</button></div>';
+   +'<div class="pjrow pjatqform"><label style="flex:1 1 140px">'+esc(T('Nombre'))+'<input id="pja-n" data-pjenter maxlength="60"></label><label>'+esc(T('Bono de ataque'))+'<input id="pja-b" type="number" min="-20" max="40" value="0" style="width:70px"></label>'
+   +'<label>'+esc(T('Daño'))+'<input id="pja-d" data-pjenter maxlength="40" placeholder="1d8+3" style="width:100px"></label><label>'+esc(T('Tipo de daño'))+'<input id="pja-t" data-pjenter maxlength="30" style="width:120px"></label><button type="button" class="btn" data-act="pjatqadd">'+esc(T('Añadir ataque'))+'</button></div>';
 }
 /* Dotes con su descripción, igual que los rasgos: el texto sale del compendio (dotes) y se pliega si es largo. */
 function pjDotesHTML(f){
@@ -11157,7 +11245,7 @@ function pjRasNivel(f){
 function pjRasHTML(f){
   const li=r=>{const q=r.r&&f.recursos.find(x=>x.id===r.r);
     return '<li><span style="flex:1 1 240px;min-width:0"><b class="noi18n">'+esc(pjIni(r.n))+'</b>'+(q?' <small class="pcsub">'+esc(q.rec==='corto'?T('Descanso corto'):q.rec==='largo'?T('Descanso largo'):T('Sin recarga'))+'</small> '+pjPips(q.max,q.uso,'pjrec',' data-id="'+esc(q.id)+'"',pjRecBloq(q)):'')+(r.txt?(r.txt.length>200?'<details class="pjrastxt"><summary class="noi18n"><span class="pjrt-c">'+esc(r.txt.replace(/\*\*/g,'').replace(/^- /gm,'').replace(/N\.\? /g,'N.º ').replace(/\s+/g,' ').slice(0,170))+'…</span><span class="pjrt-o">'+esc(T('Ocultar'))+'</span></summary><div class="noi18n pjrtx">'+pjRasTxt(r.txt)+'</div></details>':'<div class="noi18n pjrtx">'+pjRasTxt(r.txt)+'</div>'):'')+(fold(r.n)==='maestria con armas'?pjMaesResumen(f):'')+'</span>'
-     +(PJROL==='dm'?'<button type="button" class="btn sm danger" data-act="pjrasdel" data-id="'+esc(r.id)+'" aria-label="'+esc(T('Quitar'))+'">×</button>':'')+'</li>';};
+     +(PJROL==='dm'?'<button type="button" class="btn sm danger" data-act="pjrasdel" data-confirm data-id="'+esc(r.id)+'" aria-label="'+esc(T('Quitar')+' «'+pjIni(r.n)+'»')+'" title="'+esc(T('Quitar este rasgo de la hoja'))+'">×</button>':'')+'</li>';};
   if(!f.rasgos.length)return '<p class="pcsub">'+esc(T('Sin rasgos.'))+'</p>';
   const niv=pjRasNivel(f),multi=Object.keys(Ficha.clases(f)).length>1,orden=Object.keys(Ficha.clases(f)),G=new Map();
   for(const r of f.rasgos){   // un bloque por nivel de clase; lo que no sale de la tabla (especie, dotes, manuales) va primero
@@ -11190,15 +11278,19 @@ function pjInmunidadesHTML(f){
     +(resto.length?'<div class="pjrow"><b class="pjlistn">'+esc(T('Otras'))+'</b>'+resto.map(v=>'<button type="button" class="chip noi18n" data-act="pjlistdel" data-c="defensas" data-k="inm" data-v="'+esc(v)+'" title="'+esc(T('Quitar'))+'">'+esc(v)+' ×</button>').join('')+'</div>':'');
 }
 function pjListaHTML(f,campo,claves){
-  return claves.map(k=>campo==='defensas'&&k==='inm'?pjInmunidadesHTML(f):campo==='otras'&&k==='idiomas'?'<div class="pjrow"><b class="pjlistn">'+esc(T(PJ_LISTA[k]))+'</b>'+(f.otras.idiomas.length?f.otras.idiomas.map(v=>'<span class="chip noi18n">'+esc(v)+'</span>').join(''):'<span class="pcsub">'+esc(T('Ninguno todavía'))+'</span>')+'<small class="pcsub">'+esc(T('Se amplían al subir de nivel.'))+'</small></div>':campo==='otras'&&(k==='armas'||k==='armaduras')?'<div class="pjrow"><b class="pjlistn">'+esc(T(PJ_LISTA[k]))+'</b><span class="pjsvls">'+(k==='armas'?PJ_ARMAS:PJ_ARMR).map(x=>'<span class="pjsvl"><span class="pjmk" aria-hidden="true">'+(f.otras[k].includes(x)?'◆':'◇')+'</span> '+esc(T(x))+'</span>').join('')+'</span></div>':'<div class="pjrow"><b class="pjlistn">'+esc(T(PJ_LISTA[k]))+'</b>'+f[campo][k].map(v=>'<button type="button" class="chip noi18n" data-act="pjlistdel" data-c="'+campo+'" data-k="'+k+'" data-v="'+esc(v)+'" title="'+esc(T('Quitar'))+'">'+esc(v)+' ×</button>').join('')
+  const fila=k=>campo==='defensas'&&k==='inm'?pjInmunidadesHTML(f):campo==='otras'&&k==='idiomas'?'<div class="pjrow"><b class="pjlistn">'+esc(T(PJ_LISTA[k]))+'</b>'+(f.otras.idiomas.length?f.otras.idiomas.map(v=>'<span class="chip noi18n">'+esc(v)+'</span>').join(''):'<span class="pcsub">'+esc(T('Ninguno todavía'))+'</span>')+'<small class="pcsub">'+esc(T('Se amplían al subir de nivel.'))+'</small></div>':campo==='otras'&&(k==='armas'||k==='armaduras')?'<div class="pjrow"><b class="pjlistn">'+esc(T(PJ_LISTA[k]))+'</b><span class="pjsvls">'+(k==='armas'?PJ_ARMAS:PJ_ARMR).map(x=>'<span class="pjsvl"><span class="pjmk" aria-hidden="true">'+(f.otras[k].includes(x)?'◆':'◇')+'</span> '+esc(T(x))+'</span>').join('')+'</span></div>':'<div class="pjrow"><b class="pjlistn">'+esc(T(PJ_LISTA[k]))+'</b>'+f[campo][k].map(v=>'<button type="button" class="chip noi18n" data-act="pjlistdel" data-c="'+campo+'" data-k="'+k+'" data-v="'+esc(v)+'" title="'+esc(T('Quitar'))+'">'+esc(v)+' ×</button>').join('')
    +(()=>{const g=campo==='defensas'?pjOpcionesLista(k):null;
      return g?'<select id="pjl-'+campo+'-'+k+'" aria-label="'+esc(T(PJ_LISTA[k]))+'" style="flex:1 1 160px;min-width:140px"><option value="">'+esc(T('Elige…'))+'</option>'
        +g.map(([t,L])=>{const o=L.filter(v=>!f[campo][k].includes(v)).map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join('');return t?'<optgroup label="'+esc(T(t))+'">'+o+'</optgroup>':o;}).join('')+'</select>'
        :'<input id="pjl-'+campo+'-'+k+'" data-pjenter maxlength="60" aria-label="'+esc(T(PJ_LISTA[k]))+'" style="flex:1 1 120px;min-width:100px">';})()
-   +'<button type="button" class="btn sm" data-act="pjlistadd" data-c="'+campo+'" data-k="'+k+'">'+esc(T('Añadir'))+'</button></div>').join('');
+   +'<button type="button" class="btn sm" data-act="pjlistadd" data-c="'+campo+'" data-k="'+k+'">'+esc(T('Añadir'))+'</button></div>';
+  if(campo!=='defensas')return claves.map(fila).join('');
+  /* estados, resistencias, inmunidades y vulnerabilidades: solo se ven las filas que tienen algo; el resto se despliega con un único «Añadir» */
+  const lleno=k=>f.defensas[k]&&f.defensas[k].length,con=claves.filter(lleno),sin=claves.filter(k=>!lleno(k));
+  return con.map(fila).join('')+(sin.length?'<details class="pjmas"><summary>+ '+esc(T('Añadir estado, resistencia, inmunidad o vulnerabilidad'))+'</summary>'+sin.map(fila).join('')+'</details>':'');
 }
 const PERS_CORTO_UI=['alineamiento','edad','altura','peso','ojos','piel','pelo'];
-const PJ_PERS={alineamiento:'Alineamiento',edad:'Edad',altura:'Altura',peso:'Peso',ojos:'Ojos',piel:'Piel',pelo:'Pelo',aspecto:'Aspecto',personalidad:'Personalidad',ideales:'Ideales',vinculos:'Vínculos',defectos:'Defectos',historia:'Historia'};
+const PJ_PERS={alineamiento:'Alineamiento',lugar:'Lugar de origen',edad:'Edad',altura:'Altura',peso:'Peso',ojos:'Ojos',piel:'Piel',pelo:'Pelo',aspecto:'Aspecto',personalidad:'Personalidad',ideales:'Ideales',vinculos:'Vínculos',defectos:'Defectos',historia:'Historia'};
 function pjPersHTML(f){
   return '<div class="pjrow">'+PERS_CORTO_UI.map(k=>'<label>'+esc(T(PJ_PERS[k]))+'<input data-pjf="pers.'+k+'" maxlength="60" value="'+esc(f.pers[k])+'"></label>').join('')+'</div>'
    +['lugar','aspecto','personalidad','ideales','vinculos','defectos','historia'].map(k=>'<h3>'+esc(T(PJ_PERS[k]))+'</h3><textarea data-pjf="pers.'+k+'" maxlength="3000" aria-label="'+esc(T(PJ_PERS[k]))+'">'+esc(f.pers[k])+'</textarea>').join('');
@@ -11338,8 +11430,8 @@ function pjRetratosHTML(f){
       +'<label class="btn sm">'+esc(T(r[t]?'Cambiar':'Añadir')+' '+lab)+'<input type="file" accept="image/*" hidden data-pjret="'+k+'|'+t+'"></label>'
       +(r[t]?'<button type="button" class="btn sm ghost" data-act="pjretrm" data-k="'+k+'" data-t="'+t+'" aria-label="'+esc(T('Quitar')+' '+lab)+'">×</button>':'')+'</span>';
     return '<div class="pjretrow"><b>'+esc(k?n:T('Normal'))+'</b>'+slot('tok',T('token'))+slot('img',T('retrato grande'))+'</div>';};
-  return '<div class="pjbox"><h3>'+esc(T('Retrato'))+'</h3><p class="pcsub">'+esc(T('El token es el cuadrado pequeño (combate y mesa); el retrato grande sale en la hoja. Cada estado puede traer los suyos y los sustituye mientras está activo; si falta uno, se usa el normal.'))+'</p>'
-    +fila('','')+ests.map(x=>fila(x[0],x[1])).join('')+'</div>';
+  return '<p class="pcsub">'+esc(T('El token es el cuadrado pequeño (combate y mesa); el retrato grande sale en la hoja. Cada estado puede traer los suyos y los sustituye mientras está activo; si falta uno, se usa el normal.'))+'</p>'
+    +fila('','')+ests.map(x=>fila(x[0],x[1])).join('');
 }
 /* Personaje muerto: aviso claro arriba, resumen reducido y, al máster, las formas de devolverlo a la vida. */
 const pjFecha=t=>t?new Date(t).toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'}):'';
@@ -11387,23 +11479,24 @@ function pjSheetHTML(f,lista){
   if(!pjTabs(f).some(x=>x[0]===pjTab))pjTab=pjTabs(f)[0][0];
   // ---- avisos (campaña, propuestas)
   const dead=Ficha.muerto(f);
-  let av=(dead?pjMuertoBanner(f):'')+pjRelHTML(f)+pjPendientesHTML(f);
+  const rel=pjRelHTML(f);   // en campaña (franja del máster: estado, versión base, quién lo lleva) va dentro de Configuración DM; las versiones de un personaje libre siguen arriba
+  let av=(dead?pjMuertoBanner(f):'')+(camp?'':rel)+pjPendientesHTML(f);
   if(camp)av+='<p class="pjlock">'+esc(T('Este personaje pertenece a la campaña: el nivel, los PG máximos y las características solo cambian al subir de nivel.'))+'</p>';
   // ---- resumen (columna izquierda)
-  let r='<aside class="pjres"><div class="pjrethd"><button type="button" class="pjfoto'+(rt.estado?' est':'')+'" data-act="pjtab" data-t="notas" title="'+esc(T('Cambiar retrato'))+'">'+(foto?'<img src="'+foto+'" alt="">':'<span class="pjav pjico">'+pjClsIco(f)+'</span>')+'</button>'
-   +'<a class="btn sm ghost" href="#personajes">← '+esc(T('Personajes'))+'</a></div>'
+  let r='<aside class="pjres"><div class="pjid"><div class="pjrethd"><button type="button" class="pjfoto'+(rt.estado?' est':'')+'" data-act="pjtab" data-t="notas" data-open="ret" title="'+esc(T('Cambiar retrato'))+'" aria-label="'+esc(T('Cambiar retrato'))+'">'+(foto?'<img src="'+foto+'" alt="">':'<span class="pjav pjico">'+pjClsIco(f)+'</span>')+'</button>'
+   +'<a class="btn sm ghost" href="#personajes">← '+esc(T('Personajes'))+'</a></div><div class="pjidtx">'
    +'<input class="pjname noi18n" data-pjf="nombre" value="'+esc(f.nombre)+'" maxlength="80" aria-label="'+esc(T('Nombre'))+'">'
    +'<p class="pjcls"><b>'+esc(pjCls(f))+'</b>'+(new Set(f.niveles.map(n=>n.c)).size>1?' · '+esc(T('Nivel'))+' '+N:'')+(f.subclase?' · '+esc(f.subclase):'')+'</p>'
    +(!f.subclase&&f.niveles[0]&&Ficha.nivelClase(f,f.niveles[0].c)>=3&&pjSubclases(f).length?'<label class="pjelige">'+esc(T('Toca elegir subclase'))+pjSubSel(f)+'</label>':'')
-   +'<p class="pjorg noi18n"><i>'+esc([pjEspNombre(f),f.trasfondo].filter(Boolean).join(' · '))+'</i> <span class="pjtag">'+esc(camp?T('De campaña'):T('Libre'))+'</span></p>'
+   +'<p class="pjorg noi18n"><i>'+esc([pjEspNombre(f),f.trasfondo].filter(Boolean).join(' · '))+'</i> <span class="pjtag">'+esc(camp?T('De campaña'):T('Libre'))+'</span>'+(camp&&f.estado!=='activo'?' <span class="pjtag pjtag-'+f.estado+'">'+esc(T(PJEST[f.estado]))+'</span>':'')+'</p>'
    +(f.muertes.length?'<p class="pjvuelto" title="'+esc(f.muertes.map(m=>pjFecha(m.t)+': '+m.causa+(m.nota?' ('+m.nota+')':'')).join(' · '))+'">'+esc(f.muertes.length>1?T('Ha muerto')+' '+f.muertes.length+' '+T('veces'):T('Ha muerto una vez'))+' · <span class="noi18n">'+esc(f.muertes[f.muertes.length-1].causa)+'</span></p>':'')
-   +'<div class="pjvida"><span class="pjlbl">'+esc(T('Puntos de vida'))+'</span><div class="pjrow"><span class="pjhpnum">'+f.hp+' / '+mx+(f.temp?'<b class="pjtmpv" title="'+esc(T('PG temporales'))+'">+'+f.temp+'</b>':'')+'</span>'+'<span class="pjstate">'+esc(T(pjEstado(f.hp,mx,f.muerte.fa>=3)))+'</span>'
-   +'<label class="pjinsp" title="'+esc(T('Inspiración'))+'"><input type="checkbox" data-pjchk="insp"'+(f.insp?' checked':'')+'><svg viewBox="0 0 24 30" width="22" height="27" aria-hidden="true"><path d="M12 2C12 2 4 12.5 4 19a8 8 0 0 0 16 0C20 12.5 12 2 12 2Z"/></svg><span>'+esc(T('Insp.'))+'</span></label></div>'
+   +'</div></div><div class="pjvida"><span class="pjlbl">'+esc(T('Puntos de vida'))+'</span><div class="pjrow"><span class="pjhpnum">'+f.hp+' / '+mx+(f.temp?'<b class="pjtmpv" title="'+esc(T('PG temporales'))+'">+'+f.temp+'</b>':'')+'</span>'+'<span class="pjstate">'+esc(T(pjEstado(f.hp,mx,f.muerte.fa>=3)))+'</span>'
+   +'<label class="pjinsp" title="'+esc(T('Inspiración'))+'"><input type="checkbox" data-pjchk="insp"'+(f.insp?' checked':'')+'><svg viewBox="0 0 24 30" width="22" height="27" aria-hidden="true"><path d="M12 2C12 2 4 12.5 4 19a8 8 0 0 0 16 0C20 12.5 12 2 12 2Z"/></svg><span>'+esc(T('Inspiración'))+'</span></label></div>'
    +'<div class="pjhp"><i class="'+pjHpCls(pct)+'" style="width:'+pct+'%"></i></div>'
    +'<div class="pjvact"><input id="pj-amt" type="number" min="1" value="1" aria-label="'+esc(T('Cantidad'))+'"><div class="pjvbtn"><button type="button" class="btn sm danger" data-act="pjdano">'+esc(T('Daño'))+'</button><button type="button" class="btn sm" data-act="pjcura">'+esc(T('Curar'))+'</button><button type="button" class="btn sm" data-act="pjtemp" title="'+esc(T('Suma la cantidad como PG temporales. No se acumulan: te quedas con el mayor'))+'">'+esc(T('Temporales'))+'</button></div>'
    +(f.temp?'<div class="pjtmpl"><span>'+esc(T('PG temporales'))+' <b>'+f.temp+'</b></span><button type="button" class="btn sm ghost" data-act="pjtempquitar" aria-label="'+esc(T('Quitar los PG temporales'))+'">'+esc(T('Quitar'))+'</button></div>':'')+'</div></div>'
    +'<ul class="pjfilas">'
-   +(esp.nivelCaster||esp.pact?'<li><span>'+esc(T('Espacios'))+'</span><span class="pjgrupos">'+esp.slots.map((n,i)=>n?'<span class="pjgr"><small>'+['I','II','III','IV','V','VI','VII','VIII','IX'][i]+'</small>'+pjPips(n,f.slotsUsados[i],'pjslot',' data-lv="'+(i+1)+'"',true)+'</span>':'').join('')
+   +(esp.nivelCaster||esp.pact?'<li class="pjfila-esp"><span>'+esc(T('Espacios'))+'</span><span class="pjgrupos">'+esp.slots.map((n,i)=>n?'<span class="pjgr"><small><span class="pjnv">'+esc(T('Nivel'))+' </span>'+['I','II','III','IV','V','VI','VII','VIII','IX'][i]+'</small>'+pjPips(n,f.slotsUsados[i],'pjslot',' data-lv="'+(i+1)+'"',true)+'</span>':'').join('')
      +(esp.pact?'<span class="pjgr"><small>'+esc(T('Pacto'))+'</small>'+pjPips(esp.pact.n,f.pactUsados,'pjpact','',true)+'</span>':'')+'</span></li>':'')
    +f.recursos.map(q=>'<li><span>'+esc(q.n)+'</span>'+pjPips(q.max,q.uso,'pjrec',' data-id="'+esc(q.id)+'"',pjRecBloq(q))+'</li>').join('')
    +Object.entries(dg).map(([c,q])=>'<li title="'+esc(T(CLSN[c]))+'"><span>'+esc(T('Dados de golpe'))+' <small class="pcsub">'+q.quedan+'d'+q.d+'</small></span>'+dots(q.total,q.usados)+'</li>').join('')
@@ -11413,7 +11506,8 @@ function pjSheetHTML(f,lista){
    +(pjRest?pjRestHTML(f,dg):'')
    +'<div class="pjmuerte" role="group" aria-label="'+esc(T('Salvaciones contra muerte'))+'"><span class="pjlbl">'+esc(T('Salvaciones contra muerte'))+'</span>'
    +['ex','fa'].map(k=>'<div class="pjmrow '+k+'"><span>'+esc(T(k==='ex'?'Éxitos':'Fallos'))+'</span><span class="pjcirc">'+[1,2,3].map(n=>'<button type="button" class="pjc'+(f.muerte[k]>=n?' on':'')+'" data-act="pjmuerte" data-k="'+k+'" data-n="'+n+'" aria-pressed="'+(f.muerte[k]>=n)+'" aria-label="'+esc(T(k==='ex'?'Éxito':'Fallo'))+' '+n+'"></button>').join('')+'</span></div>').join('')+'<div class="pjmrow cans"><span>'+esc(T('Cansancio'))+'</span><span class="pjcirc pjcans6">'+[1,2,3,4,5,6].map(n=>'<button type="button" class="pjc'+(f.agot>=n?' on':'')+'" data-act="pjagot" data-n="'+n+'" aria-pressed="'+(f.agot>=n)+'" aria-label="'+esc(T('Cansancio'))+' '+n+'"></button>').join('')+'</span></div></div>'
-   +'<div class="pjrow pjacc"><button type="button" class="btn sm primary" data-act="pjlevel">'+esc(T('Subir de nivel'))+'</button><button type="button" class="btn sm" data-act="pjstat">'+esc(T('Statblock'))+'</button><button type="button" class="btn sm" data-act="pjexport">'+esc(T('Exportar'))+'</button><button type="button" class="btn sm" data-act="pjprint">'+esc(T('Imprimir / guardar PDF'))+'</button></div></aside>';
+   +'<div class="pjacc"><button type="button" class="btn sm primary" data-act="pjlevel">'+esc(T('Subir de nivel'))+'</button>'
+   +'<details class="pjmenu"><summary class="btn sm">'+esc(T('Hoja'))+'</summary><div class="pjmenul"><button type="button" class="btn sm" data-act="pjstat">'+esc(T('Statblock'))+'</button><button type="button" class="btn sm" data-act="pjexport">'+esc(T('Exportar'))+'</button><button type="button" class="btn sm" data-act="pjprint">'+esc(T('Imprimir / guardar PDF'))+'</button></div></details></div></aside>';
   if(dead)r=pjMuertoAside(f,foto,N);   // ficha bloqueada: sin vida, descansos ni acciones
   // ---- franja de datos fijos
   const cc=pjCA(f),st=(l,v,u)=>'<div class="pjst"><span class="pjstl">'+esc(T(l))+'</span><b class="pjstv">'+(String(v).startsWith('<button')?v:esc(v))+(u?'<small>'+esc(u)+'</small>':'')+'</b></div>',vm=/^([\d.,]+)\s*(.*)$/.exec(String(cc.vel||f.vel).trim());
@@ -11426,40 +11520,41 @@ function pjSheetHTML(f,lista){
    +pjDet('hab','Habilidades y salvaciones',pjHabHTML(f),pjPend(f,'habil','salvac'))+pjDet('atq','Ataques',pjAtqHTML(f),pjPend(f,'ataques'))
    +pjDet('def','Estados, resistencias y vulnerabilidades',pjListaHTML(f,'defensas',Ficha.DEFS),pjPend(f,'defensas'));
   const pRecursosDM='<div class="pjbox"><h3>'+esc(T('Recursos'))+'</h3>'+(f.recursos.length?'<ul class="pjlist pjfilas">'+f.recursos.map(q=>'<li><span><b>'+esc(q.n)+'</b> <small class="pcsub">'+esc(recarga(q))+(q.cor?' · '+esc(T('1 en descanso corto')):'')+(q.a?' · '+esc(T('de la clase')):'')+'</small></span><span class="pjrow">'+pjPips(q.max,q.uso,'pjrec',' data-id="'+esc(q.id)+'"',pjRecBloq(q))+(q.a?'':'<button type="button" class="btn sm ghost" data-act="pjrecdel" data-id="'+esc(q.id)+'" aria-label="'+esc(T('Quitar'))+'">×</button>')+'</span></li>').join('')+'</ul>':'<p class="pcsub">'+esc(T('Sin recursos: ira, puntos de ki, inspiración…'))+'</p>')
-   +'<div class="pjrow"><input id="pjr-n" placeholder="'+esc(T('Nombre'))+'" maxlength="60"><input id="pjr-m" type="number" min="1" max="99" value="1" aria-label="'+esc(T('Usos'))+'"><select id="pjr-r" aria-label="'+esc(T('Recarga'))+'"><option value="largo">'+esc(T('Descanso largo'))+'</option><option value="corto">'+esc(T('Descanso corto'))+'</option><option value="">'+esc(T('Sin recarga'))+'</option></select><button type="button" class="btn sm" data-act="pjrecnew">'+esc(T('Añadir'))+'</button></div></div>';
+   +'<div class="pjrow"><input id="pjr-n" placeholder="'+esc(T('Nombre'))+'" aria-label="'+esc(T('Nombre del recurso'))+'" maxlength="60"><input id="pjr-m" type="number" min="1" max="99" value="1" aria-label="'+esc(T('Usos'))+'"><select id="pjr-r" aria-label="'+esc(T('Recarga'))+'"><option value="largo">'+esc(T('Descanso largo'))+'</option><option value="corto">'+esc(T('Descanso corto'))+'</option><option value="">'+esc(T('Sin recarga'))+'</option></select><button type="button" class="btn sm" data-act="pjrecnew">'+esc(T('Añadir'))+'</button></div></div>';
   const pRecursos=f.recursos.length?'<div class="pjbox"><h3>'+esc(T('Recursos'))+'</h3><ul class="pjlist pjfilas">'+f.recursos.map(q=>'<li><span><b>'+esc(q.n)+'</b> <small class="pcsub">'+esc(recarga(q))+(q.cor?' · '+esc(T('1 en descanso corto')):'')+'</small></span>'+pjPips(q.max,q.uso,'pjrec',' data-id="'+esc(q.id)+'"',pjRecBloq(q))+'</li>').join('')+'</ul></div>':'';
   const pFormas=pjFormasHTML(f),pRasgos=pjDet('ras','Rasgos y características de clase',pjRasHTML(f),pjPend(f,'rasgos'))+pRecursos+(pFormas?'<div class="pjbox"><h3>'+esc(T('Forma salvaje'))+'</h3>'+pFormas+'</div>':'')
    +'<div class="pjbox"><h3>'+esc(T('Dotes'))+'</h3>'+pjDotesHTML(f)+'</div>'
    +pjDet('otr','Idiomas y competencias',pjListaHTML(f,'otras',Ficha.OTRAS),pjPend(f,'otras'));
-  const pConjuros=(esp.nivelCaster||esp.pact?'<div class="pjbox"><h3>'+esc(T('Espacios de conjuro'))+'</h3><ul class="pjlist">'
+  const pConjuros=(esp.nivelCaster||esp.pact?'<div class="pjbox pjdupesp"><h3>'+esc(T('Espacios de conjuro'))+'</h3><ul class="pjlist">'
      +esp.slots.map((n,i)=>n?'<li><span>'+esc(T('Nivel'))+' '+(i+1)+'</span>'+pjPips(n,f.slotsUsados[i],'pjslot',' data-lv="'+(i+1)+'"',true)+'</li>':'').join('')
      +(esp.pact?'<li><span>'+esc(T('Magia de pacto'))+' ('+esc(T('nivel'))+' '+esp.pact.nivel+')</span>'+pjPips(esp.pact.n,f.pactUsados,'pjpact','',true)+'</li>':'')+'</ul></div>':'')
    +'<div class="pjbox"><h3>'+esc(T('Conjuros'))+pjPend(f,'conjuros','magia')+'</h3>'+pjMagiaHTML(f)
    +'<p class="pcsub">'+esc(T('Lo que lances en el combate gasta los espacios de esta ficha.'))+'</p></div>';
   const pInventario=pjInventarioHTML(f);
   const crit=pjCriterio(),sig=N<20?Ficha.XP[N]:0;
+  /* Notas: lo que se escribe a menudo (notas, diario, anotaciones del máster) va a la vista; retrato, identidad, experiencia y personalidad quedan plegados. */
   let pNotas='<div class="pjbox"><h3>'+esc(T('Notas'))+'</h3><textarea data-pjf="notas" maxlength="5000" aria-label="'+esc(T('Notas'))+'">'+esc(f.notas)+'</textarea></div>'
-   +pjRetratosHTML(f)
-   +'<div class="pjbox"><h3>'+esc(T('Identidad'))+'</h3><div class="pjrow"><label>'+esc(T('Especie'))+pjCompSel('especie','especies',f,'Especie')+'</label><label>'+esc(T('Trasfondo'))+pjCompSel('trasfondo','trasfondos',f,'Trasfondo')+'</label>'
-   +'<label>'+esc(T('Subclase'))+pjSubSel(f)+'</label><label>'+esc(T('Tamaño'))+inp('tamano',f.tamano,'',' maxlength="20" style="width:110px"')+'</label></div></div>'
-   +'<div class="pjbox"><h3>'+esc(camp?(crit==='xp'?T('Experiencia'):T('Hitos')):T('Experiencia'))+'</h3><div class="pjrow">'
-   +((!camp||crit==='xp')?'<label>XP'+inp('xp',f.xp,'number',' style="width:110px"')+'</label>'+(N<20?'<span class="pcsub">'+esc(T('Siguiente nivel'))+': '+sig+' XP</span>':'<span class="pcsub">'+esc(T('Nivel máximo'))+'</span>'):'')
-   +(camp&&crit==='hito'&&PJROL==='dm'?'<span>'+esc(T('Subidas concedidas'))+': <b>'+f.concedidas+'</b></span><button type="button" class="btn sm" data-act="pjconceder">'+esc(T('Conceder subida'))+'</button>':'')+'</div></div>'
-   +pjDet('per','Personaje: personalidad e historia',pjPersHTML(f),pjPend(f,'pers'));
-  if(!esJug()||diaGet(f.id).cap.length)pNotas+=pjDiarioHTML(f);   // el diario de otro personaje no es del jugador
+   +((!esJug()||diaGet(f.id).cap.length)?pjDiarioHTML(f):'');   // el diario de otro personaje no es del jugador
   if(camp&&PJROL==='dm'){
     const tp={evento:['Evento','⚡'],nota:['Nota','✎'],secreto:['Secreto','🗝']};
     pNotas+='<div class="pjbox pjdm"><h3>🔒 '+esc(T('Solo para el máster'))+' <span class="pjtag">'+esc(T('Los jugadores no lo ven'))+'</span></h3>'
      +'<p class="pcsub">'+esc(T('Eventos, secretos y cosas que le ocurren a este personaje. No se exporta ni se comparte.'))+'</p>'
      +'<div class="pjrow" style="align-items:stretch"><select id="pjdm-t" aria-label="'+esc(T('Tipo'))+'">'+Object.entries(tp).map(([k,v])=>'<option value="'+k+'">'+v[1]+' '+esc(T(v[0]))+'</option>').join('')+'</select>'
-     +'<textarea id="pjdm-x" maxlength="3000" placeholder="'+esc(T('Qué ha pasado…'))+'" style="flex:1 1 260px;min-height:56px"></textarea>'
+     +'<textarea id="pjdm-x" maxlength="3000" placeholder="'+esc(T('Qué ha pasado…'))+'" aria-label="'+esc(T('Anotación del máster'))+'" style="flex:1 1 260px;min-height:56px"></textarea>'
      +'<button type="button" class="btn primary" data-act="pjdmadd">'+esc(T('Anotar'))+'</button></div>'
      +(f.dm.length?'<ul class="pjlist pjdmlist">'+f.dm.slice().reverse().map(x=>'<li class="pjdme"><span class="pjdmi">'+tp[x.tipo][1]+'</span><span style="flex:1 1 200px;min-width:0"><small class="pcsub noi18n">'+esc(new Date(x.t).toLocaleString())+' · </small><small class="pcsub">'+esc(T(tp[x.tipo][0]))+'</small><br><span class="noi18n" style="white-space:pre-wrap">'+esc(x.txt)+'</span></span><button type="button" class="btn sm ghost" data-act="pjdmdel" data-id="'+esc(x.id)+'" aria-label="'+esc(T('Quitar'))+'">×</button></li>').join('')+'</ul>':'<p class="pcsub">'+esc(T('Todavía no has anotado nada.'))+'</p>')+'</div>';
   }
+  pNotas+=pjDet('ret','Retrato',pjRetratosHTML(f))
+   +pjDet('ide','Identidad','<div class="pjrow"><label>'+esc(T('Especie'))+pjCompSel('especie','especies',f,'Especie')+'</label><label>'+esc(T('Trasfondo'))+pjCompSel('trasfondo','trasfondos',f,'Trasfondo')+'</label>'
+    +'<label>'+esc(T('Subclase'))+pjSubSel(f)+'</label><label>'+esc(T('Tamaño'))+inp('tamano',f.tamano,'',' maxlength="20" style="width:110px"')+'</label></div>')
+   +pjDet('exp',camp?(crit==='xp'?'Experiencia':'Hitos'):'Experiencia','<div class="pjrow">'
+    +((!camp||crit==='xp')?'<label>XP'+inp('xp',f.xp,'number',' style="width:110px"')+'</label>'+(N<20?'<span class="pcsub">'+esc(T('Siguiente nivel'))+': '+sig+' XP</span>':'<span class="pcsub">'+esc(T('Nivel máximo'))+'</span>'):'')
+    +(camp&&crit==='hito'&&PJROL==='dm'?'<span>'+esc(T('Subidas concedidas'))+': <b>'+f.concedidas+'</b></span><button type="button" class="btn sm" data-act="pjconceder">'+esc(T('Conceder subida'))+'</button>':'')+'</div>')
+   +pjDet('per','Personaje: personalidad e historia',pjPersHTML(f),pjPend(f,'pers'));
   pNotas+='<div class="pjrow">'+(camp?'':'<button type="button" class="btn" data-act="pjtocamp">'+esc(T('Pasar a la campaña (copia)'))+'</button>')+'<button type="button" class="btn" data-act="pjdup">'+esc(T('Duplicar'))+'</button><button type="button" class="btn danger" data-act="pjdel" data-confirm>'+esc(T('Borrar personaje'))+'</button></div>'
 ;
   const pRegistro='<details class="pjbox"><summary>'+esc(T('Registro de cambios'))+' ('+f.registro.length+')</summary><ul class="pjlist">'+f.registro.slice(-40).reverse().map(x=>'<li><small class="pcsub noi18n">'+esc(new Date(x.t).toLocaleString())+(x.por?' · '+esc(x.por):'')+'</small><span class="noi18n">'+esc(x.a+(x.d?': '+x.d:''))+'</span></li>').join('')+'</ul></details>';
-  const pan={combate:pCombate,rasgos:pRasgos,conjuros:pConjuros,inventario:pInventario,monturas:pjMonturasHTML(f),notas:pNotas,dm:PJROL==='dm'?pjConfigDMHTML(f,pRecursosDM,pRegistro):''};
+  const pan={combate:pCombate,rasgos:pRasgos,conjuros:pConjuros,inventario:pInventario,monturas:pjMonturasHTML(f),notas:pNotas,dm:PJROL==='dm'?(camp?rel:'')+pjConfigDMHTML(f,pRecursosDM,pRegistro):''};
   return '<div class="pjsheet pjrol'+(dead?' pjmuerto':'')+'" data-tab="'+pjTab+'" style="--pj:'+col+'">'
    +'<nav class="pjtabs" role="tablist" aria-label="'+esc(T('Secciones de la hoja'))+'">'+pjTabs(f).map(([k,n])=>'<button type="button" role="tab" class="pjtab" data-act="pjtab" data-t="'+k+'" aria-selected="'+(k===pjTab)+'">'+esc(T(n))+'</button>').join('')+'</nav>'
    +'<div class="pjhoja">'+av+'<div class="pjlay">'+r+'<div class="pjmain">'+franja+pjTabs(f).map(([k])=>'<section class="pjpan" data-p="'+k+'" role="tabpanel">'+pan[k]+'</section>').join('')+'</div></div></div></div>';
@@ -11585,7 +11680,7 @@ function pjInventarioHTML(f){
   const lista=(t,ub,vacio)=>{const L=f.inventario.filter(i=>(ubDe(i)==='equipado')===(ub==='equipado'));
     return '<div class="pjbox"><h3>'+esc(T(t))+' <span class="pjtag">'+L.length+'</span> <small class="pcsub">'+esc(kg(L.reduce((a,i)=>a+pesoEf(i),0)))+'</small></h3>'+(L.length?'<ul class="pjlist">'+pjInvOrdenar(L,pesoDe).map(fila).join('')+'</ul>':'<p class="pcsub">'+esc(T(vacio))+'</p>')+'</div>';};
   const cls=c.nivel==='normal'?(c.pct>75?'warn':'ok'):'crit';
-  const bolsa='<div class="pjbox"><h3>'+esc(T('Bolsa'))+pjPend(f,'mon')+'</h3><div class="pjrow pjmon">'+Ficha.MON.slice().reverse().map(k=>'<label>'+k.toUpperCase()+'<input type="number" min="0" max="9999999" data-pjf="mon.'+k+'" value="'+f.mon[k]+'" style="width:84px"></label>').join('')+'</div>'
+  const bolsa='<div class="pjbox"><h3>'+esc(T('Bolsa'))+pjPend(f,'mon')+'</h3><div class="pjrow pjmon">'+Ficha.MON.slice().reverse().map(k=>{const nm={ppt:'platino',po:'oro',pe:'electro',pp:'plata',pc:'cobre'}[k]||k;return '<label title="'+esc(T('Piezas de '+nm))+'"><abbr title="'+esc(T('Piezas de '+nm))+'">'+k.toUpperCase()+'</abbr><small class="pjmonn">'+esc(T(nm))+'</small><input type="number" min="0" max="9999999" data-pjf="mon.'+k+'" value="'+f.mon[k]+'" aria-label="'+esc(T('Piezas de '+nm))+'" style="width:84px"></label>';}).join('')+'</div>'
    +'<p class="pjtotal">'+esc(T('En total'))+': <b>'+String(oro).replace('.',',')+' po</b></p>'
    +'<h3>'+esc(T('Carga'))+'</h3><div class="pjhp pjcarga"><i class="'+cls+'" style="width:'+Math.min(100,c.pct)+'%"></i></div>'
    +'<p class="pjcargat"><b>'+esc(kg(c.total))+'</b> / '+esc(kg(c.capacidad))+'</p>'

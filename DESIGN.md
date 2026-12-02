@@ -64,7 +64,7 @@ spacing:
 
 **Creative North Star: "La pantalla del máster"**
 
-La app es el maletín de un máster en mesa. Tiene dos niveles. La **portada** es la trasera de la pantalla del máster: un tablero de cuero con costura y pliegues donde cuelgan cuatro notas, cada una un papel distinto. El **resto de la app** es práctico y sencillo: papel limpio, tinta azul oscuro, una sola sans, cero adorno. El carácter se concentra en un único sitio para que el resto no estorbe al jugar.
+La app es el maletín de un máster en mesa. Tiene dos niveles. La **portada** es la trasera de la pantalla del máster: un tablero de cuero con costura y pliegues donde cuelgan cuatro notas, cada una un papel distinto. El **resto de la app** es práctico y sencillo: papel limpio, tinta azul oscuro, una sola sans, cero adorno. El carácter se concentra en dos sitios, la portada y la **hoja del personaje** (que conserva el cuero y el papel rasgado por decisión del Sr. Soto, 2026-12-01), para que el resto no estorbe al jugar.
 
 Estilo único «Limpio» (los demás temas se han eliminado), minimalista, con modo claro y oscuro.
 
@@ -93,7 +93,7 @@ Papel cálido, tinta azul marino y un cuero marrón oscuro; los pasteles de las 
 - **Resaltado amarillo** (#f0dc7c en claro, #e9cf55 en oscuro): pestaña activa, avisos y turno actual; el texto encima va siempre en tinta oscura. Confirmado por el Sr. Soto; no usar amarillos más cálidos (parecen mostaza) ni más pálidos.
 
 ### Named Rules
-**The Cuero Only Rule.** El cuero, los pasteles y la letra a mano no salen de la portada.
+**The Cuero Limits Rule.** El cuero, los pasteles y la letra a mano no salen de la portada ni de la hoja del personaje. En la hoja el cuero es marco y las pestañas de papel rasgado son el único adorno; el contenido va en superficie plana.
 **The Status Color Rule.** Rojo, ámbar y verde indican estado (peligro, aviso, correcto); nunca decoran títulos.
 
 ## Typography
@@ -128,13 +128,18 @@ Esquinas casi rectas en las notas (2px) y en el tablero (6px); controles de 10px
 ### Notas de la portada
 Cuatro papeles distintos sobre cuero. **Campaña:** post-it amarillo con chincheta roja y esquina doblada. **Personajes:** nota rosa con pliegue, chincheta azul descentrada. **Compendio:** hoja de cuaderno con renglones, margen rojo, agujeros de espiral y cinta. **Utilidades:** ficha verde con cinta en diagonal y marca de taza. Los accesos son renglones de nota con línea discontinua, no botones.
 
+### Hoja del personaje
+Marco de cuero, hoja de papel con dos chinchetas del color de la clase y pestañas de papel rasgado (Combate, Rasgos, Conjuros, Inventario, Monturas, Notas y, solo para el máster, Configuración DM). Escritorio: columna izquierda fija bajo la cabecera con retrato pequeño, PG, espacios, descansos y salvaciones contra muerte; si no cabe, se desplaza dentro de sí misma. Acciones raras (Statblock, Exportar, Imprimir) en el menú «Hoja»; «Subir de nivel» a la vista.
+Móvil (≤860px): una columna con el orden identidad, PG, espacios, descansos, salvaciones, contenido y acciones; en Combate la barra de PG (número, barra, cantidad, Daño, Curar, Temporales) queda fija bajo la cabecera. Casillas de espacios y salvaciones de 44px de pulsación con el dibujo pequeño; los espacios se agrupan por nivel («Nivel I»…). Las características van en 3×2 compactas.
+Lo que se escribe a menudo (notas, diario, anotaciones del máster) va a la vista; retrato, identidad, experiencia, personalidad y los formularios de añadir estados o resistencias quedan plegados. Estado, versión base y jugador asignado viven en Configuración DM, no sobre la hoja.
+
 ### Botones y controles (resto de la app)
 Sencillos: borde fino, 10px de radio, texto 13–14px. El principal en azul tinta; ninguno imita papel fuera de la portada.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** mantener el cuero, las chinchetas, la cinta y la letra a mano dentro de la portada.
+- **Do** mantener el cuero, las chinchetas, la cinta y la letra a mano dentro de la portada y la hoja del personaje.
 - **Do** dar a cada nota nueva una forma de sujeción y un desgaste propios.
 - **Do** usar texto en tinta sobre las notas y comprobar contraste ≥4.5:1.
 
