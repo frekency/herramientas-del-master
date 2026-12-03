@@ -201,3 +201,42 @@ test('inventario: objeto del compendio con sintonía, usos y munición',()=>{
   f=F.invUsar(f,m.id,3).f;assert.equal(f.inventario.find(i=>i.n==='Flechas').q,17);
   f=F.invUsar(f,m.id,99).f;assert.equal(f.inventario.find(i=>i.n==='Flechas').q,0);   // se queda a 0, no desaparece
 });
+
+// decisiones de conjuros tras descansar o subir de nivel (fallo que vio el Sr. Soto: un druida de nivel 2 podía coger conjuros de nivel 5):
+// solo entran conjuros hasta el nivel más alto que el personaje puede lanzar. Ficha.conjuroAnadir/conjuroSustituir no cambian (añadir a
+// mano en la pestaña Conjuros sigue siendo libre); el tope se aplica en la lista de la decisión y en su manejador
+test('nivel de conjuro más alto que puede lanzar: espacios, medios y terceros lanzadores, pacto y multiclase',()=>{
+  const pj=(c,n,o={})=>F.norm({id:'a',nombre:'X',niveles:Array.from({length:n},()=>({c,hp:5})),...o});
+  assert.equal(F.nivelConjMax(pj('druida',2)),1);
+  assert.equal(F.nivelConjMax(pj('druida',5)),3);
+  assert.equal(F.nivelConjMax(pj('mago',3)),2);
+  assert.equal(F.nivelConjMax(pj('brujo',5)),3,'brujo: el nivel de sus espacios de pacto');
+  assert.equal(F.nivelConjMax(pj('paladin',2)),1,'medio lanzador');
+  assert.equal(F.nivelConjMax(pj('guerrero',3,{subclase:'Caballero arcano'})),1,'subclase lanzadora');
+  assert.equal(F.nivelConjMax(pj('guerrero',2,{subclase:'Caballero arcano'})),0);
+  assert.equal(F.nivelConjMax(pj('barbaro',5)),0,'sin espacios, tope 0');
+  assert.equal(F.nivelConjMax(F.norm({id:'a',nombre:'X',niveles:[...Array(3)].map(()=>({c:'mago',hp:5})).concat([...Array(5)].map(()=>({c:'brujo',hp:5})))})),3,'multiclase: el mayor de espacios y pacto');
+  // el núcleo no se limita: añadir a mano un conjuro alto sigue funcionando
+  assert.ok(F.conjuroAnadir(pj('druida',2),'Bola de fuego',3).ok);
+});
+
+test('decisiones de conjuros: la lista y el manejador solo dejan entrar conjuros que puede lanzar (los trucos, sin tope)',()=>{
+  assert.match(PAGE,/const pjDecTope=\(f,id\)=>Math\.min\(Ficha\.nivelConjMax\(f\),PJ_DEC_TOPE\[id\]\|\|9\);/);
+  assert.match(PAGE,/const PJ_DEC_TOPE=\{'mago-maestria-cj':2\};/,'Maestría sobre conjuros: de nivel 1 y 2');
+  assert.match(PAGE,/const tope=pjDecTope\(f,id\),op=truco=>SPELL_LIST\.filter\(s=>\(truco\?!s\.lv:s\.lv>0&&s\.lv<=tope\)/);
+  assert.match(PAGE,/if\(p!=='truco'\)\{const tope=pjDecTope\(s\.f,k\.slice\(0,k\.lastIndexOf\('-'\)\)\);[^\n]*\n\s*if\(\+sp\.lv>tope\)\{toast\(tope\?T\('Tu personaje solo puede lanzar conjuros hasta el nivel'\)/);
+});
+
+// título del personaje (decisión del Sr. Soto, Grimorio): vacío = el lema de la clase. En campaña solo lo cambia el máster (como la
+// experiencia); en un personaje libre, su dueño. Se guarda en la ficha, así que sobrevive a exportar, importar y a la copia de campaña
+test('título del personaje: dato de la ficha, solo el máster en campaña, se conserva al exportar, importar y copiar a la campaña',()=>{
+  assert.equal(base().titulo,'','sin título por defecto (fichas guardadas antes: también vacío)');
+  assert.equal(base({titulo:'  Azote\u0007 del norte '+'x'.repeat(60)}).titulo.length,40,'recortado a 40 caracteres y sin controles');
+  const libre=F.editar(base(),'titulo','Archimaga de Luskan',{rol:'jugador'});assert.ok(libre.ok);assert.equal(libre.f.titulo,'Archimaga de Luskan');
+  const camp=F.aCampana(libre.f,{campana:'c',jugador:'j'});assert.equal(camp.titulo,'Archimaga de Luskan','la copia de campaña lo conserva');
+  assert.equal(F.editar(camp,'titulo','Otro',{rol:'jugador'}).error,'solo_dm');
+  assert.equal(F.editar(camp,'titulo','Otro',{rol:'dm'}).f.titulo,'Otro');
+  const c=F.cambiar(camp,{...camp,titulo:'Otro'},{rol:'jugador'},{});assert.equal(c.ok,false);assert.equal(c.campo,'titulo','tampoco como propuesta');
+  const im=F.importar(F.exportar(camp));assert.ok(im.ok);assert.equal(im.f.titulo,'Archimaga de Luskan');
+  assert.equal(F.editar(camp,'titulo','',{rol:'dm'}).f.titulo,'','vacío = vuelve el lema');
+});

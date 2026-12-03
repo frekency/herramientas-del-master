@@ -4,6 +4,17 @@ Todas las versiones de «Herramientas del Máster». El formato sigue [Keep a Ch
 
 Artifact publicado: https://claude.ai/artifact/N4KWLLNZUVYXCYNriSYwtP
 
+## [1.134.0] - 2026-12-03
+### Añadido
+- **Ficha como libro (estilo Grimorio):** la hoja del personaje se muestra como un libro de dos páginas con cintas de pestañas, paleta de comandos y anillos de recurso, con interruptor de estilo.
+- **Inconsciente a 0 PG:** la hoja se sustituye por una página completa del libro con las salvaciones contra muerte (panel explicativo, círculos de éxitos y fallos y controles de PG), sin cintas ni paginador activos. Desaparece al curarse o estabilizarse. Si el personaje muere, el aviso pasa a la columna izquierda y la derecha queda solo con el inventario.
+### Cambiado
+- **Columna izquierda de la hoja:** recursos, gemas y huecos de conjuro alineados a la derecha; píldora de estado ajustada al contenido; sello redondo y sutil de «De campaña»; retrato de clase más grande; nombre de solo lectura en la hoja (se edita en Notas › Identidad); sin el rótulo «Hoja de personaje»; Descanso bajo Cansancio.
+- **Rasgos:** sin círculos de uso en pantalla (siguen en el PDF). El libro es más estrecho (tope de 1260 px).
+- **Inventario:** filas en dos líneas y controles más pequeños con ratón (44 px en táctil); caben de 3 a 6 objetos por página en lugar de 2.
+### Corregido
+- La píldora «Equipado» mostraba el checkbox nativo en la ficha bloqueada de un personaje muerto.
+
 ## [1.133.1] - 2026-12-02
 ### Corregido
 - **Arranque de la web:** al abrir la app aparecían tres «minicargas» seguidas porque la página se recargaba sola hasta dos veces (bajada de datos de la cuenta y apertura de la campaña). Ahora esas recargas se juntan en una y la pantalla de carga se mantiene continua hasta que el arranque termina.
