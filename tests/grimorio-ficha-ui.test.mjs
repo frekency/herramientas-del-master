@@ -270,7 +270,12 @@ test('libro (encargo E): bloque propio con ámbito, rejilla de dos páginas, cin
   for(const {sel,cuerpo} of R){
     for(const s of selectores(sel)){
       // con los anillos encendidos a la vez, el libro esconde el anillo pequeño de PG y la cuenta de huecos: no se duplican
-      if(s.startsWith(AMBOS)){assert.equal(cuerpo.trim(),'display:none','con los dos interruptores solo se esconde: '+s);continue;}
+      // (y, desde la v1.134, el envoltorio .anillo-grupo de las gemas sigue alineado a la derecha como sin anillos)
+      if(s.startsWith(AMBOS)){
+        if(/\.anillo-grupo(>\.pips)?$/.test(s))assert.match(cuerpo.trim(),/^(justify-self:end;)?margin-left:auto;justify-content:flex-end$/,'con los dos interruptores el grupo de gemas solo se alinea: '+s);
+        else assert.equal(cuerpo.trim(),'display:none','con los dos interruptores solo se esconde: '+s);
+        continue;
+      }
       assert.ok(s.startsWith(LIBRO),'selector fuera de ámbito: '+s);
     }
     assert.ok(!/!important/.test(cuerpo),'sin !important: '+sel);
@@ -371,7 +376,7 @@ test('libro fiel al prototipo (encargo F1): páginas con scroll propio, pie, cre
   // (y su confirmación) y un paginador sin controles de la ficha (ni data-act ni data-pj*), con nombres accesibles y apagado en los extremos
   assert.match(PAGE,/\+\(gr&&grClase\(f\)\?' data-clase="'\+grClase\(f\)\+'"':''\)\+\(gr&&grNom\(f\)\?' data-grnom="'\+grNom\(f\)\+'"':''\)/);
   // (encargo H: el pie ya no lleva el atajo grande del descanso largo, que repetía el «Largo» de la fila Descanso)
-  assert.match(PAGE,/\+'<\/div><\/div>'\+\(gr\?grPieHTML\(\):''\)\+'<\/div><\/div>';/);
+  assert.match(PAGE,/\+'<\/div><\/div>'\+\(gr&&!inc\?grPieHTML\(\):''\)\+'<\/div><\/div>';/);
   const pie=PAGE.match(/function grPieHTML\(\)\{([\s\S]*?)\n\}\n/);assert.ok(pie,'falta grPieHTML');
   assert.equal((pie[1].match(/data-act=/g)||[]).length,0);
   assert.doesNotMatch(pie[1],/grdesc|pjlong/);
@@ -573,8 +578,9 @@ test('página del libro (encargo G): bloque propio con ámbito, mismo contenido 
   assert.match(PAGE,/function pjmPinta\(h\)\{const v=grVista&&document\.getElementById\('grv-body'\);if\(v\)grvPinta\(v,h\);else \$\('#pjm-body'\)\.innerHTML=h;\}/);
   assert.match(PAGE,/\}else if\(el\.closest\('#pjmodal'\)\|\|el\.closest\('#grv'\)\)\{/);
   // apagado: la hoja no lleva ni la marca ni la región
-  assert.match(PAGE,/const gv=gr&&grVista&&grVista\.id===f\.id&&!Ficha\.muerto\(f\)\?grVista:null;/);
-  assert.match(PAGE,/'<div class="pjmain">'\+\(gv\?grVistaHTML\(f,dg\):\(gr\?'':franja\)\+/);   // encargo H: con el Grimorio la franja va en la página 1 de la Hoja
+  // (v1.134: a 0 PG, con el personaje inconsciente, la página del libro son sus salvaciones contra muerte, no la vista de descanso)
+  assert.match(PAGE,/const gv=gr&&!inc&&grVista&&grVista\.id===f\.id&&!Ficha\.muerto\(f\)\?grVista:null;/);
+  assert.match(PAGE,/'<div class="pjmain">'\+\(inc\?pjIncHTML\(f\):gv\?grVistaHTML\(f,dg\):\(gr\?'':franja\)\+/);   // encargo H: con el Grimorio la franja va en la página 1 de la Hoja
   assert.match(PAGE,/\+\(pjRest&&!gv\?pjRestHTML\(f,dg\):''\)/);
 });
 
@@ -629,7 +635,7 @@ test('páginas interiores (encargo H): bloque propio con ámbito, una página a 
   assert.match(js,/e\.preventDefault\(\);e\.stopPropagation\(\);grIrPag\(sh,j\);\n\},true\);/,'← → Inicio Fin en el paginador o el cuerpo, sin mover el turno del combate');
   assert.match(js,/addEventListener\('beforeprint',/,'la impresión directa pinta la hoja de siempre');
   assert.doesNotMatch(js,/createElement\('dialog'\)|showModal|Capa\./,'las páginas no son diálogos');
-  assert.match(PAGE,/\+\(gr&&!gv\?' data-grpags':''\)/);
+  assert.match(PAGE,/\+\(gr&&!gv&&!inc\?' data-grpags':''\)/);   // (v1.134: a 0 PG la página es la de las salvaciones, sin paginador)
   // gemas pequeñas (retoque del Sr. Soto): sin la cuenta «3/3» a la vista (solo para el lector de pantalla), gemas de 14 px con el anillo de
   // metal fino y un objetivo de 24 px con ratón (botón de 44 px de alto en pantallas táctiles), a la derecha de su rótulo
   assert.ok(CSS.includes(AMBITO+' #pj-body>.pjsheet .pjres .pip{position:relative;width:14px;height:14px;margin:0 5px;border-width:2px;border-radius:50%;transform:none;box-shadow:0 0 0 1px var(--gr-metal)}'),'gema de 14 px con ratón');
@@ -832,7 +838,8 @@ const TAIL=`<script>
     // movimiento». Un 20 natural se fuerza con Math.random; sin efecto, el aviso queda igual que hoy, y con él, igual en cuanto se va
     {const T0=document.getElementById('toast'),rnd=Math.random,mm=window.matchMedia;
       const efectos=async on=>{const c=document.getElementById('pf-efectos');c.checked=on;c.dispatchEvent(new Event('change',{bubbles:true}));await wait(100);};
-      const tira=async(r)=>{Math.random=()=>r;try{body().querySelector('.pjsheet [data-roll="pjchk"]').click();}finally{Math.random=rnd;}await wait(30);};
+      // siempre la iniciativa: con el libro la primera tirada de la hoja es la de la Fuerza (las características van antes que la franja)
+      const tira=async(r)=>{Math.random=()=>r;try{body().querySelector('.pjsheet [data-roll="pjchk"][data-lbl="Iniciativa"]').click();}finally{Math.random=rnd;}await wait(30);};
       const fx=()=>document.querySelectorAll('.gr-efecto').length;
       if(document.getElementById('pjmodal').open)document.querySelector('#pjmodal [data-act="pjclose"]').click();
       location.hash='#personajes/l1';await wait(400);
@@ -944,7 +951,9 @@ const TAIL_LIBRO=`<script>
     for(const [k,n] of pjTabs()){await pestana(k);ok('título de la página y sin scroll horizontal: '+k,cs('.pjlay','::before').content.includes('"'+n+'"')&&document.documentElement.scrollWidth<=innerWidth);}
     // mismos controles que apagado en toda la hoja (encargo H: repartidos en páginas y pestañas; ya no se comparan pestaña por pestaña ni el
     // HTML: sin la cinta Hoja, los ids de las páginas, los data-pjdet de los plegables que pasan a ser páginas y lo que no se ve)
-    {const sinH=s=>s.split(',').filter(x=>!/data-pjdet=|data-act=pjtab data-t=hoja|^H3#grst-|data-pjf=titulo|data-act=pjtitrst/.test(x)).map(x=>x.replace(/ [vo]$/,'')).sort().join(',');
+    // (sin repetidos: un control está dos veces, «v» y «o», si en alguna pestaña se ve y en otra no; con el libro, los de las páginas que no
+    // son la primera nunca se ven al recorrer las cintas, y lo que se compara es qué controles hay, no cuántas veces se vieron)
+    {const sinH=s=>[...new Set(s.split(',').filter(x=>!/data-pjdet=|data-act=pjtab data-t=hoja|^H3#grst-|data-pjf=titulo|data-act=pjtitrst/.test(x)).map(x=>x.replace(/ [vo]$/,'')))].sort().join(',');
       const ctl1=[];for(const k of pjTabs().map(x=>x[0])){await pestana(k);ctl1.push(controles());}await pestana('combate');
       const uno=L=>[...new Set(L.join(',').split(',').filter(Boolean))].sort().join(',');
       ok('mismos controles en toda la hoja',sinH(uno(ctl1))===sinH(uno(Object.values(ctl0))));}
@@ -964,7 +973,7 @@ const TAIL_LIBRO=`<script>
       ok('F1/H: paginador accesible en la página 1 ('+t()+')',/^página 1 de [2-9]\d*$/.test(t())&&ant.getAttribute('aria-disabled')==='true'&&sig.getAttribute('aria-disabled')==='false'&&ant.getAttribute('aria-label')==='Página anterior'&&sig.getAttribute('aria-label')==='Página siguiente'&&cs('.grpag').display!=='none');
       ant.click();await wait(100);ok('H: «‹» en la primera página no hace nada',/^página 1 de/.test(t())&&grPagAct(sh())===0);
       sig.click();await wait(200);
-      ok('H: «›» pasa a la página 2, la anuncia y la pone arriba ('+t()+' · '+q('.grpag-av').textContent+')',/^página 2 de/.test(t())&&grPagAct(sh())===1&&ant.getAttribute('aria-disabled')==='false'&&/^Página 2 de \d+: \S/.test(q('.grpag-av').textContent)&&cu().scrollTop===0);
+      ok('H: «›» pasa a la página 2, la anuncia y la pone arriba ('+t()+' · '+q('.grpag-av').textContent+')',/^página 2 de/.test(t())&&grPagAct(sh())===1&&ant.getAttribute('aria-disabled')==='false'&&/^Página 2 de \\d+: \\S/.test(q('.grpag-av').textContent)&&cu().scrollTop===0);   // (dentro de una plantilla: \\d y \\S con la barra doble)
       // teclado, con el foco en el cuerpo de la página: ← y →, Fin e Inicio (y el foco pasa al cuerpo de la página nueva)
       await tecla('ArrowLeft');ok('H: ← vuelve a la página 1 con el foco en su cuerpo',/^página 1 de/.test(t())&&document.activeElement===cu());
       await tecla('End');ok('H: Fin va a la última («›» no disponible)',grPagAct(sh())===grPags(sh()).length-1&&sig.getAttribute('aria-disabled')==='true');
