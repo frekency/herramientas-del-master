@@ -44,7 +44,7 @@ const TAIL=`<script>
     ok('el máster tiene la pestaña Configuración DM con los formularios de rasgos y recursos',!!document.querySelector('.pjtab[data-t="dm"]')&&!!document.querySelector('.pjpan[data-p="dm"] #pjg-n')&&!!document.querySelector('.pjpan[data-p="dm"] #pjr-n'));
     document.getElementById('pjg-n').value='Recuperación arcana';document.getElementById('pjg-m').value='1';document.getElementById('pjg-t').value='Recupera espacios. **Una vez** al día.';
     await click('[data-act="pjrasadd"]');
-    ok('rasgo con usos: crea el recurso y muestra su casilla',F().rasgos.length===1&&F().recursos.length===1&&!!body().querySelector('[data-pjdet="ras"] [data-act="pjrec"]'));
+    ok('rasgo con usos: crea el recurso y muestra su casilla en la columna izquierda (no en la lista de rasgos)',F().rasgos.length===1&&F().recursos.length===1&&!!body().querySelector('.pjres [data-act="pjrec"]')&&!body().querySelector('[data-pjdet="ras"] [data-act="pjrec"]'));
     // listas libres
     document.getElementById('pjl-defensas-res').value='Fuego';await click('[data-act="pjlistadd"][data-k="res"]');
     ok('los idiomas no se añaden a mano: no hay campo y se amplían al subir de nivel',!document.getElementById('pjl-otras-idiomas'));
