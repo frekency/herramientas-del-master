@@ -4,6 +4,19 @@ Todas las versiones de «Herramientas del Máster». El formato sigue [Keep a Ch
 
 Artifact publicado: https://claude.ai/artifact/N4KWLLNZUVYXCYNriSYwtP
 
+## [1.135.0] - 2026-12-04
+### Añadido
+- **Nueva portada:** estantería de libros de cuero sobre mesa de madera, con una balda «Mesa del máster» solo para el máster (Jugar en mesa, dados rápidos, Módulos, Revisión, Preferencias, Cuenta, Novedades); torre de libros en pantallas estrechas; los libros aparecen según hay contenido; animación al abrir un libro, círculo arcano al jugar en mesa y menú de dados rápidos.
+### Cambiado
+- **Estilo único en toda la app:** madera, cuero y papel; tema oscuro único (se quita la opción de tema claro; la impresión sigue en claro).
+- **Sin campaña por defecto:** ya no se crea «Mi campaña»; la balda de campañas ofrece «Crear campaña».
+- **Personajes:** si no hay ninguno, al entrar se abre directamente «Nuevo personaje».
+- **Estilos siempre activos:** el Grimorio (ficha, compendio, campaña), la Mesa arcana y los anillos de combate quedan siempre activos; se quita «Estilos en preparación» y la casilla de efectos de Preferencias (el interruptor «Efectos» queda en la barra).
+- **Preferencias:** más ancha y baja, en dos columnas, con Modo seguro, Bloquear y Novedades; «Copias de seguridad» pasa a Mi cuenta; desaparece el menú «Más».
+- **Móvil:** barra superior solo con iconos y punto rojo en Campaña con combate en curso.
+- **Contraste y foco:** bordes de controles legibles, foco de latón y mejor contraste en toda la app.
+- **Escritorio:** la ventana de mesa usa la paleta de cuero.
+
 ## [1.134.1] - 2026-12-04
 ### Cambiado
 - **Cambios del personaje:** los cambios a un personaje (PG, objetos, descansos, subida de nivel, grupo, importar o copiar a la campaña) entran por una sola puerta que guarda, avisa a la mesa y actualiza el combate siempre en el mismo orden; el combate devuelve los PG a la ficha por la misma puerta.

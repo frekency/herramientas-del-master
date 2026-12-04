@@ -41,6 +41,8 @@ const TAIL=`<script>
     const opts=[...sel.options].map(o=>o.value).filter(Boolean);
     ok('las opciones son las del Bárbaro (Senda del berserker)',opts.length>=1&&opts.some(x=>/berserker/i.test(x))&&!opts.some(x=>/Colegio|Dominio|Círculo/i.test(x)));
     const n0=PJ[0].rasgos.length;
+    // encargo E6: las zonas de estilo están siempre activas; este flujo recorre la hoja de siempre (sus plegables data-pjdet), así que las quita
+    document.documentElement.removeAttribute('data-estilo');grEfectosPinta();
     pjSel='p1';location.hash='#personajes/p1';await wait(500);pjRender();await wait(300);
     const real=document.querySelector('#pj-body select[data-pjsub]');
     ok('el selector está en la hoja real',!!real);

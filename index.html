@@ -2202,10 +2202,11 @@ return {EFECTOS,crear};
 try{if(Store.get('app-sidebar')==='min')R.classList.add('sb-min');}catch(e){}})();
 </script>
 <script>try{const p=JSON.parse(Store.get('combat-prefs-v1')||'{}');if(p.lang)document.documentElement.lang=p.lang;
-  /* estilos opcionales en preparación (Grimorio, Mesa arcana y anillos de recurso): zonas activas en html[data-estilo]; sin ninguna, el atributo no existe. Lista de zonas: ESTILO_ZONAS.
+  /* zonas de estilo (Grimorio, Mesa arcana y anillos de recurso): siempre activas para todos, sin opción en Preferencias; van en html[data-estilo],
+     en el orden de ESTILO_ZONAS, puestas aquí para que la página no parpadee. La preferencia antigua «estilo» ya no se lee (se queda guardada, sin uso).
      El estilo base (madera, cuero y papel) es único y no tiene interruptor: html[data-base="cuero"] se pone siempre, junto a data-skin.
      El tema es oscuro y único: no hay atributo de tema ni se lee la preferencia antigua del tema (se queda en el almacenamiento, sin uso) */
-  const es=Array.isArray(p.estilo)?[...new Set(p.estilo.filter(z=>/^(grimorio-(ficha|compendio|campana)|mesa-arcana|anillos)$/.test(z)))]:[];if(es.length)document.documentElement.dataset.estilo=es.join(' ');}catch(e){}try{document.documentElement.dataset.skin='limpio';document.documentElement.dataset.base='cuero';const v=Store.get('combat-view');if(v)document.documentElement.dataset.view=v;}catch(e){}</script>
+}catch(e){}try{document.documentElement.dataset.estilo='grimorio-ficha grimorio-compendio grimorio-campana mesa-arcana anillos';}catch(e){}try{document.documentElement.dataset.skin='limpio';document.documentElement.dataset.base='cuero';const v=Store.get('combat-view');if(v)document.documentElement.dataset.view=v;}catch(e){}</script>
 <style>/* Layout: barra de turno fija arriba; columna principal con el orden de iniciativa y lateral con la ficha del turno, alta de criaturas, bandos y registro. Bestiario y editor en ventanas superpuestas. */
 :root{
   --bg:#17181c; --surface:#1e2025; --surface-2:#282a31; --line:#3a3d47;
@@ -2654,7 +2655,7 @@ dialog::backdrop{background:transparent;overflow:hidden;overscroll-behavior:cont
 .tbfill>summary{cursor:pointer;font-size:13px;color:var(--muted)}
 .tbfill-b{display:grid;gap:8px;margin-top:8px;max-width:520px}
 .tbfill textarea{background:var(--surface-2);border:1px solid var(--line);border-radius:7px;padding:8px;color:var(--fg);font-family:var(--f-num);font-size:12.5px}
-.pagenav .acct{margin-left:10px}
+.pagenav .acct{margin-left:auto}
 .acbody{display:grid;gap:10px}
 .acpane{display:grid;gap:10px}
 .acpane[hidden]{display:none}
@@ -2791,20 +2792,12 @@ dialog::backdrop{background:transparent;overflow:hidden;overscroll-behavior:cont
 .vbody.sb{border-radius:0 0 10px 10px;border-top:none}
 .vbody select{background:var(--surface-2);border:1px solid var(--line);border-radius:7px;padding:4px 8px}
 :root[data-view="mini"] .pagenav{padding-block:6px 0}
-.pagenav .navver{margin-left:auto;font-size:12px}/* «Más»: audio, modo seguro, bloqueo, preferencias y versión juntos */
 .pagenav .navsep{font-size:0!important;width:1px!important;height:18px!important;background:var(--line)!important;margin:0 8px!important;padding:0!important;align-self:center}/* en la barra de arriba, los grupos van separados por una raya; los rótulos se ven en la barra lateral y en el móvil */
 .rvpg{display:inline-flex;align-items:center;gap:6px;font-size:13px}
 .rvpg input{width:68px}
 .vistabar{position:sticky;top:0;z-index:60;display:flex;gap:12px;align-items:center;justify-content:center;padding:6px 12px;background:var(--accent);color:var(--accent-fg);font-size:14px}
 .vistabar .btn{color:inherit}
 .navbadge{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--accent);color:var(--accent-fg);font-size:11px;font-weight:700;line-height:18px;text-align:center}
-.pagenav .navmore{position:relative;margin-left:auto}
-.pagenav .navmore>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
-.pagenav .navmore>summary::-webkit-details-marker{display:none}
-.navmore-body{position:absolute;right:0;top:calc(100% + 6px);z-index:40;min-width:220px;display:grid;gap:2px;padding:6px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgb(0 0 0/.35)}
-.pagenav .navmore-body .btn,.pagenav .navmore-body a{display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;margin:0;order:0;border-radius:8px}
-.pagenav .navmore-body .nl{display:inline;margin:0}
-.pagenav .navmore-body .navver{font-size:12px;padding:6px 10px;color:var(--muted)}
 .bar .nav label.skin:not(.campsel){display:none}/* Vista y Estilo están en Preferencias *//* cabecera del combate en una sola fila: Grupo vive en Campaña y los botones se quedan en el icono */
 .bar .nav [data-act="openparty"],.bar .nav .campsel>span{display:none}
 @media (max-width:1000px){.bar .nav .bl{display:none}}
@@ -2975,7 +2968,7 @@ main.wrap .listhead{scroll-margin-top:100px}/* notas discretas: avisan sin quita
 .pagenav.open a{order:0;flex:1 1 calc(50% - 3px);display:flex;align-items:center;min-height:44px;background:var(--surface);border-color:var(--line);border-radius:10px;color:var(--fg)}
 .pagenav.open a.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--surface))}
 .pagenav.open .navsep{order:0;flex-basis:100%;margin:8px 0 0 2px}
-.pagenav.open .navver{flex:0 0 auto;margin:0;min-height:36px;font-size:12px;color:var(--muted)}/* turno en el móvil: «Después: …» bajo el turno actual y la ficha justo detrás */
+/* turno en el móvil: «Después: …» bajo el turno actual y la ficha justo detrás */
 .nextup{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);font-size:14px}
 .nextup .nl{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-right:2px}
 .nextup .nn{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
@@ -3088,18 +3081,23 @@ html:not([lang]) #loading [lang="es"],html[lang="es"] #loading [lang="es"],html[
 .pjperm summary{cursor:pointer;font-weight:600}
 .pjpermg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-top:8px}
 .pjpermg label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
-#lockscr{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;background:var(--base-mesa,#0d0c0b);color:var(--base-crema,#ece3d2);padding:16px}
+#lockscr{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;background:#0d0c0b;color:#ece3d2;padding:16px}
 #lockscr[hidden]{display:none}
 #lockscr .lkbox{text-align:center;max-width:420px;width:100%;display:grid;gap:12px;justify-items:center;animation:lkfloat 40s ease-in-out infinite alternate}
 #lockscr .lkic{width:72px;height:72px;stroke:currentColor;fill:none;stroke-width:1.4;opacity:.8}
 #lockscr h2{margin:0;font-size:26px}
 #lockscr p{margin:0;opacity:.8}
 #lockscr form{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
-#lockscr input{font-size:22px;text-align:center;letter-spacing:.3em;width:200px;padding:8px;border-radius:8px;border:1px solid var(--base-control,#6b6254);background:var(--base-papel,#1b1916);color:inherit}
+#lockscr input{font-size:22px;text-align:center;letter-spacing:.3em;width:200px;padding:8px;border-radius:8px;border:1px solid #6b6254;background:#1b1916;color:inherit}
 #lk-err{min-height:1.4em;color:#e58b7a}
 @keyframes lkfloat{from{transform:translate(-8vw,-6vh)}to{transform:translate(8vw,6vh)}}
 @media (prefers-reduced-motion:reduce){#lockscr .lkbox{animation:none}}
 #pf-lock:not([hidden]){display:grid;gap:10px;border-top:1px solid var(--line,#8884);padding-top:10px}
+.pf-izq{display:grid;gap:12px;align-content:start;min-width:0}/* Preferencias: Actualizaciones (con Novedades) y Pantalla (modo seguro), en la columna de la izquierda */
+#pf-pantalla:not([hidden]){display:grid;gap:8px;border-top:1px solid var(--line,#8884);padding-top:10px}
+#pf-pantalla .inline{justify-content:flex-start}
+.pf-nov{margin:0}
+.pf-nov .navver{font-weight:600}
 :root:not([data-page="campana"]):not([data-page="jugadores"]):not([data-page="encuentros"]) .sesbar:not(.on){display:none}
 .sesbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 16px;font-size:14px;border-bottom:1px solid var(--line,#8886)}
 .cpcal{border:1px solid var(--line,#8886);border-radius:10px;padding:8px;display:grid;gap:6px}
@@ -4349,14 +4347,14 @@ html.app-escritorio .pagenav .navsearch:hover{background:var(--surface-2)}
 html.app-escritorio .pagenav .navsearch .ic{width:18px;height:18px;flex:none}
 html.app-escritorio .pagenav .navsearch .nk{margin-left:auto;font-family:var(--f-num);font-size:11px;color:var(--muted)}
 html.app-escritorio.sb-min .pagenav .navsearch{font-size:0;justify-content:center;padding:10px 0;gap:0}
-html.app-escritorio.sb-min .pagenav .navsearch .nk,html.app-escritorio.sb-min .pagenav .nl{display:none}
-.pagenav .nl{display:none}
-html.app-escritorio .pagenav .nl{display:inline;margin-left:8px}/* navegación en cuatro bloques: Campaña, Personajes, Compendio y Utilidades; los enlaces «sub» solo se ven en su bloque */
+html.app-escritorio.sb-min .pagenav .navsearch .nk{display:none}
+/* navegación en cuatro bloques: Campaña, Personajes, Compendio y Utilidades; los enlaces «sub» solo se ven en su bloque */
 .pagenav a.main{font-weight:600;position:relative}
 .pagenav a.sub:not(.sv),.pagenav .navsep[hidden]{display:none}
 .pagenav .navpill{background:var(--bad,#c0392b);border-color:transparent;color:#fff;font-weight:600;white-space:nowrap}
 .pagenav .navpill:hover{background:var(--bad,#c0392b);color:#fff;filter:brightness(1.1)}
 .pagenav .navpill[hidden]{display:none}
+.pagenav .navdot{display:none}/* el punto del combate, solo en el móvil (≤ 680 px) */
 #view-inicio .hero{display:none}
 .bqs4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:16px;margin:6px 0 14px;min-height:0}
 .bq{display:flex;flex-direction:column;gap:10px;min-height:150px;padding:clamp(12px,1.8vw,22px);border:1px solid var(--line);border-radius:var(--r,12px);background:var(--surface);color:var(--fg);position:relative}
@@ -4414,14 +4412,21 @@ label.f.invchk input{width:auto}
 .us{color:var(--accent);font-size:13px;font-weight:600;text-align:right}
 .ud{grid-column:1/-1;color:var(--muted);font-size:14px}
 @media (max-width:680px){html:not(.app-escritorio) .pagenav .navtoggle{display:none}
-html:not(.app-escritorio) .pagenav a.main{display:flex;flex:1 1 calc(25% - 5px);min-width:0;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;padding:6px 2px;font-size:12px;text-align:center;border-radius:10px;background:var(--surface);border-color:var(--line)}
-html:not(.app-escritorio) .pagenav a.main .ic{width:22px;height:22px}
+/* la barra del móvil, solo con iconos: las cuatro secciones repartidas y la cuenta en una fila (el nombre de cada sección sigue ahí para el
+   lector de pantalla); la píldora del combate no cabe: un punto rojo en el icono de Campaña (navCombat) */
+html:not(.app-escritorio) .pagenav a.main{display:flex;flex:1 1 0;min-width:44px;order:0;align-items:center;justify-content:center;min-height:44px;padding:0 4px;text-align:center;border-radius:10px;background:var(--surface);border-color:var(--line)}
+html:not(.app-escritorio) .pagenav a.main .ic{width:24px;height:24px}
+html:not(.app-escritorio) .pagenav a.main>span:not(.navbadge):not(.navdot){position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 html:not(.app-escritorio) .pagenav a.main.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--surface))}
+html:not(.app-escritorio) .pagenav a.main .navbadge{position:absolute;top:2px;left:calc(50% + 4px)}
+html:not(.app-escritorio) .pagenav .navdot:not([hidden]){display:block;position:absolute;top:calc(50% - 16px);left:calc(50% + 6px);width:11px;height:11px;border-radius:50%;background:#ff5a47;box-shadow:0 0 0 2px var(--surface-2)}
+html:not(.app-escritorio) .pagenav #nav-cbpill{display:none}
+html:not(.app-escritorio) .pagenav .acct{order:1;flex:none}
+html:not(.app-escritorio) .pagenav :is(.navsep,a.sub){order:2}
 html:not(.app-escritorio) .pagenav .navsep{display:block;flex-basis:100%;width:100%!important;height:0!important;margin:0!important;background:none!important;font-size:0!important}
 html:not(.app-escritorio) .pagenav .navsep[hidden]{display:none}
-html:not(.app-escritorio) .pagenav a.sub.sv{display:inline-flex;align-items:center;gap:6px;order:0;min-height:44px}
+html:not(.app-escritorio) .pagenav a.sub.sv{display:inline-flex;align-items:center;gap:6px;order:2;min-height:44px}
 .cptabs a{min-height:44px}
-html:not(.app-escritorio) .pagenav .navmore>summary>span{display:none}
 html:not(.app-escritorio) .pagenav .acct{font-size:0;min-width:44px;min-height:44px;justify-content:center;padding:0 10px}
 html:not(.app-escritorio) .pagenav .acct .ic{width:20px;height:20px;font-size:16px}
 html:not(.app-escritorio) .pagenav a.sub.sv{padding-inline:10px}
@@ -4440,17 +4445,12 @@ html.app-escritorio .pagenav a{display:flex;align-items:center;gap:10px;padding:
 html.app-escritorio .pagenav a .ic{width:18px;height:18px;flex:none}
 html.app-escritorio .pagenav a.on{background:var(--accent);color:var(--accent-fg);font-weight:600}
 html.app-escritorio .pagenav .navsep{margin:12px 0 2px 10px!important;font-size:11px!important;width:auto!important;height:auto!important;background:none!important}
-html.app-escritorio .pagenav .navver{margin:0 0 0 10px;font-size:12px;padding:4px 0}
-html.app-escritorio .pagenav .navmore{margin:auto 0 0;order:2}
-html.app-escritorio .pagenav .navmore>summary{display:none}
-html.app-escritorio .pagenav .navmore-body .btn{order:0}
 html:not(.app-escritorio) .pagenav>a{padding:5px 9px}
-html.app-escritorio .pagenav .navmore-body{position:static;min-width:0;padding:0;border:0;box-shadow:none;background:none}
 html.app-escritorio .pagenav .btn{order:2;justify-content:flex-start;margin:0}
+html.app-escritorio .pagenav #acct-btn{margin-top:auto}/* la cuenta, al pie de la barra lateral */
 html.app-escritorio .pagenav .navtoggle{display:inline-flex;order:-1;margin-bottom:8px}
 html.app-escritorio.sb-min .pagenav a{font-size:0;justify-content:center;padding:10px 0;gap:0}
 html.app-escritorio.sb-min .pagenav .navsep{font-size:0!important;width:auto!important;height:1px!important;background:var(--line)!important;margin:8px 6px!important}
-html.app-escritorio.sb-min .pagenav .navver{display:none}
 html.app-escritorio.sb-min .pagenav .btn{font-size:0;justify-content:center;gap:0}
 html.app-escritorio.sb-min .pagenav .navtoggle span{display:none}
 html.app-escritorio .pagenav .navtoggle{background:none;border-color:transparent;color:var(--muted)}
@@ -4617,7 +4617,7 @@ html.app-escritorio.sb-min[data-view="mini"] .rmain{grid-template-columns:42px m
 [data-skin="limpio"] .qrcard{background:transparent;border:0;border-bottom:1px solid var(--cu-rule);border-radius:0}
 [data-skin="limpio"] .qrcard .qi{background:none}
 [data-skin="limpio"] .qrcard .qt{}
-[data-skin="limpio"] .toast{background:var(--base-crema,#e9cf55);color:var(--base-tinta-cuero,#1a1a12);border:0;border-radius:2px;box-shadow:0 8px 22px rgb(0 0 0/.45);}
+[data-skin="limpio"] .toast{background:#e9cf55;color:#1a1a12;border:0;border-radius:2px;box-shadow:0 8px 22px rgb(0 0 0/.45);}
 [data-skin="limpio"] .log li.round{color:var(--sb-rule)}
 @media (max-width:1399px){[data-skin="limpio"] body{background-image:none}}
 [data-skin="limpio"] .panel{padding:20px 4px;gap:14px}
@@ -4757,6 +4757,8 @@ html[data-estilo~="grimorio-ficha"] .pjsheet .pjab .m .rl.pjrl,html[data-estilo~
 html[data-estilo~="grimorio-ficha"] .pjsheet .rl:focus-visible{outline:2px solid var(--gr-acento);outline-offset:2px}
 /* campos: lo escrito va en tinta de pluma; la línea inferior y el resaltado del foco de «limpio» siguen, ya que toman ese mismo --fg */
 html[data-estilo~="grimorio-ficha"] .pjsheet .pjhoja input,html[data-estilo~="grimorio-ficha"] .pjsheet .pjhoja select,html[data-estilo~="grimorio-ficha"] .pjsheet .pjhoja textarea{--fg:var(--gr-escrito)}
+/* resaltado del campo enfocado: pizarra azulada fría en vez del latón oscuro del estilo base (el mismo de los diálogos, el creador y la lista) */
+html[data-estilo~="grimorio-ficha"] .pjsheet input,html[data-estilo~="grimorio-ficha"] .pjsheet select,html[data-estilo~="grimorio-ficha"] .pjsheet textarea{--hl:#4a5775;--on-hl:var(--gr-tinta)}
 /* listas: regla de libro entre filas, cebra muy suave (la sombra lateral alarga la franja sin mover nada) y marcador de los desplegables en lacre */
 html[data-estilo~="grimorio-ficha"] .pjsheet .pjfilas>li{border-top-color:var(--gr-linea)}
 html[data-estilo~="grimorio-ficha"] .pjsheet .pjfilas>li:nth-child(even),html[data-estilo~="grimorio-ficha"] .pjsheet .pjsplv .pjlist li:nth-child(even),html[data-estilo~="grimorio-ficha"] .pjsheet .pjit:nth-child(even){background-color:var(--gr-cebra);box-shadow:-6px 0 0 var(--gr-cebra),6px 0 0 var(--gr-cebra)}
@@ -4835,8 +4837,8 @@ html[data-estilo~="grimorio-ficha"] #pjmodal .mbox .btn.ghost:hover,html[data-es
 /* campos: lo escrito en tinta de pluma; la línea inferior y el resaltado del foco de «limpio» siguen */
 html[data-estilo~="grimorio-ficha"] #pjmodal .mbox input,html[data-estilo~="grimorio-ficha"] #pjmodal .mbox select,html[data-estilo~="grimorio-ficha"] #pjmodal .mbox textarea,html[data-estilo~="grimorio-ficha"] #pj-body>.pjw input,html[data-estilo~="grimorio-ficha"] #pj-body>.pjw select,html[data-estilo~="grimorio-ficha"] #pj-body>.pjw textarea,html[data-estilo~="grimorio-ficha"] #pj-body>.pjsec select{--fg:var(--gr-escrito)}
 /* resaltado del campo enfocado: pizarra azulada fría en vez del latón oscuro del estilo base (tinta encima 5,84:1; sobre el papel 2,46:1, como
-   el latón); solo en los campos de la hoja, el creador, la lista y el diálogo, para no cambiar el resto de usos de --hl */
-html[data-estilo~="grimorio-ficha"] :is(.pjsheet,#pj-body>.pjw,#pj-body>.pjsec,#pjmodal .mbox) :is(input,select,textarea){--hl:#4a5775;--on-hl:var(--gr-tinta)}
+   el latón); solo en los campos de la hoja (en su bloque), el creador, la lista y el diálogo, para no cambiar el resto de usos de --hl */
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjw input,html[data-estilo~="grimorio-ficha"] #pj-body>.pjw select,html[data-estilo~="grimorio-ficha"] #pj-body>.pjw textarea,html[data-estilo~="grimorio-ficha"] #pj-body>.pjsec input,html[data-estilo~="grimorio-ficha"] #pj-body>.pjsec select,html[data-estilo~="grimorio-ficha"] #pj-body>.pjsec textarea,html[data-estilo~="grimorio-ficha"] #pjmodal .mbox input,html[data-estilo~="grimorio-ficha"] #pjmodal .mbox select,html[data-estilo~="grimorio-ficha"] #pjmodal .mbox textarea{--hl:#4a5775;--on-hl:var(--gr-tinta)}
 /* pasos del creador: el actual es una cinta de tela en tinta (mismo botón, mismo tamaño; sin movimiento), los hechos en papel viejo */
 html[data-estilo~="grimorio-ficha"] #pj-body>.pjw .pjw-pasos button{font-family:var(--gr-serif)}
 html[data-estilo~="grimorio-ficha"] #pj-body>.pjw .pjw-pasos button.on{background-image:repeating-linear-gradient(0deg,rgb(0 0 0/.08) 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,rgb(255 255 255/.07) 0 1px,transparent 1px 3px),linear-gradient(180deg,rgb(255 255 255/.16),transparent 35%,rgb(0 0 0/.22));box-shadow:0 2px 3px var(--gr-lomo-sombra)}
@@ -5780,11 +5782,11 @@ html[data-base="cuero"]:not(.app-escritorio) .bar .nav{gap:8px}
 html[data-base="cuero"]:not(.app-escritorio) .bar .nav .pal-kbd{color:inherit}
 /* píldoras: fondo de cuero más oscuro, borde de costura y crema; la de la página en la que estás, crema con tinta */
 html[data-base="cuero"]:not(.app-escritorio) .bar .nav .btn,html[data-base="cuero"]:not(.app-escritorio) .bar .nav select,
-html[data-base="cuero"]:not(.app-escritorio) .pagenav a.main,html[data-base="cuero"]:not(.app-escritorio) .pagenav .navmore>summary,
+html[data-base="cuero"]:not(.app-escritorio) .pagenav a.main,
 html[data-base="cuero"]:not(.app-escritorio) .pagenav .acct,html[data-base="cuero"]:not(.app-escritorio) .pagenav .navtoggle,
 html[data-base="cuero"]:not(.app-escritorio) .pagenav a.sub,html[data-base="cuero"]:not(.app-escritorio) #grbar-est{position:relative;z-index:1;border:1px solid rgb(226 200 156/.5);background:rgb(0 0 0/.22);color:var(--gr-crema);font-family:var(--f-body);font-weight:600;box-shadow:none}
 html[data-base="cuero"]:not(.app-escritorio) .bar .nav .btn:hover,html[data-base="cuero"]:not(.app-escritorio) .bar .nav select:hover,
-html[data-base="cuero"]:not(.app-escritorio) .pagenav a.main:hover,html[data-base="cuero"]:not(.app-escritorio) .pagenav .navmore>summary:hover,
+html[data-base="cuero"]:not(.app-escritorio) .pagenav a.main:hover,
 html[data-base="cuero"]:not(.app-escritorio) .pagenav .acct:hover,html[data-base="cuero"]:not(.app-escritorio) .pagenav .navtoggle:hover,html[data-base="cuero"]:not(.app-escritorio) .pagenav a.sub:hover,html[data-base="cuero"]:not(.app-escritorio) #grbar-est:hover{border-color:var(--gr-crema);background:rgb(0 0 0/.36);color:var(--gr-crema)}
 html[data-base="cuero"]:not(.app-escritorio) .bar .nav select{min-height:44px;padding:0 12px;border-radius:999px;color-scheme:dark;font-size:14px}
 /* lo que está encendido (la página en la que estás) y la acción principal (Empezar / Siguiente del combate): crema con tinta */
@@ -5793,7 +5795,6 @@ html[data-base="cuero"]:not(.app-escritorio) .pagenav a.on:is(.main,.sub) .ic{co
 html[data-base="cuero"]:not(.app-escritorio) .bar .nav .btn.primary:hover,html[data-base="cuero"]:not(.app-escritorio) .pagenav a.on:is(.main,.sub):hover,html[data-base="cuero"]:not(.app-escritorio) #grbar-est[aria-current]:hover{border-color:#fff4dc;background:#fff4dc;color:var(--base-tinta-cuero)}
 html[data-base="cuero"]:not(.app-escritorio) .pagenav #nav-cbpill{position:relative;z-index:1;border:1px solid var(--gr-metal-brillo);background:var(--gr-lacre);color:#fff}
 html[data-base="cuero"]:not(.app-escritorio) :is(.bar,.pagenav) :focus-visible{outline:3px solid var(--gr-foco-cuero);outline-offset:3px}
-html[data-base="cuero"]:not(.app-escritorio) .pagenav .navmore{position:relative;z-index:2}
 html[data-base="cuero"]:not(.app-escritorio) #grbar{display:inline-flex;align-items:center;gap:8px 12px;flex-wrap:wrap}
 html[data-base="cuero"]:not(.app-escritorio) #grbar-est{display:inline-flex;align-items:center;text-decoration:none}
 /* interruptor «Efectos» como el del prototipo: la casilla real, invisible encima de la pista */
@@ -5806,7 +5807,7 @@ html[data-base="cuero"]:not(.app-escritorio) .grbar-ef input:checked+.grbar-pist
 html[data-base="cuero"]:not(.app-escritorio) .grbar-ef:has(input:focus-visible){outline:3px solid var(--gr-foco-cuero);outline-offset:3px;border-radius:99px}
 @media (min-width:681px){
   html[data-base="cuero"]:not(.app-escritorio) .bar .nav .btn,html[data-base="cuero"]:not(.app-escritorio) .pagenav a.main,
-  html[data-base="cuero"]:not(.app-escritorio) .pagenav .navmore>summary,html[data-base="cuero"]:not(.app-escritorio) .pagenav .acct,
+  html[data-base="cuero"]:not(.app-escritorio) .pagenav .acct,
   html[data-base="cuero"]:not(.app-escritorio) .pagenav #nav-cbpill,html[data-base="cuero"]:not(.app-escritorio) .pagenav a.sub,html[data-base="cuero"]:not(.app-escritorio) #grbar-est{min-height:44px;padding:0 16px;border-radius:999px;font-size:14px}
   html[data-base="cuero"]:not(.app-escritorio) .pagenav{gap:8px}
   html[data-base="cuero"]:not(.app-escritorio) .pagenav :is(a.main,a.sub){line-height:42px;white-space:nowrap}   /* centrado en la píldora de 44 px sin tocar su display (las subsecciones de otro bloque siguen ocultas) */
@@ -5819,12 +5820,12 @@ html[data-base="cuero"]:not(.app-escritorio) .grbar-ef:has(input:focus-visible){
   html[data-base="cuero"]:not(.app-escritorio) .bar-in{padding:10px 12px 4px}
   html[data-base="cuero"]:not(.app-escritorio) .pagenav{padding:4px 12px 14px}
   html[data-base="cuero"]:not(.app-escritorio) .bar-in{flex-wrap:wrap;gap:4px 8px}
-  html[data-base="cuero"]:not(.app-escritorio) .brand{flex:1 1 auto;min-width:auto;overflow:visible;white-space:normal;font-size:17px;letter-spacing:.05em}   /* el nombre entero: si no cabe junto a los botones, estos bajan */
+  html[data-base="cuero"]:not(.app-escritorio) .brand{flex:1 1 0;min-width:0;overflow:visible;white-space:normal;font-size:17px;line-height:1.1;letter-spacing:.05em}   /* el nombre entero, en dos líneas si no cabe, con la lupa y los efectos a su derecha: una fila menos */
   html[data-base="cuero"]:not(.app-escritorio) .bar .nav,html[data-base="cuero"]:not(.app-escritorio) #grbar{flex:none;flex-wrap:nowrap;gap:6px}
   html[data-base="cuero"]:not(.app-escritorio) .grbar-eft{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}   /* «Efectos» se sigue leyendo, solo se ve la pista */
   html[data-base="cuero"]:not(.app-escritorio) .bar .nav .btn{min-width:44px;min-height:44px;border-radius:999px}
   html[data-base="cuero"]:not(.app-escritorio) .pagenav a.main{border-radius:10px}
-  html[data-base="cuero"]:not(.app-escritorio) .pagenav .navmore>summary,html[data-base="cuero"]:not(.app-escritorio) .pagenav .acct{min-width:44px;min-height:44px;border-radius:999px}
+  html[data-base="cuero"]:not(.app-escritorio) .pagenav .acct{min-width:44px;min-height:44px;border-radius:999px}
   html[data-base="cuero"]:not(.app-escritorio) #grbar-est{display:none}
   html[data-base="cuero"]:not(.app-escritorio) .pagenav a.sub{border-radius:10px}
   /* combate en el móvil: las acciones bajan a una tira de cuero fija al pie, al alcance del pulgar (el tema y los efectos siguen en Preferencias) */
@@ -6093,6 +6094,29 @@ html[data-base="cuero"] .modal:where(:not(html[data-estilo~="grimorio-ficha"] :i
 html[data-base="cuero"] .modal:where(:not(html[data-estilo~="grimorio-ficha"] :is(#pjmodal,#pjvmodal),html.gate-web:not(.con-sesion) #acctmodal)) .mbody{border-radius:8px 8px 0 0}
 html[data-base="cuero"] .modal:where(:not(html[data-estilo~="grimorio-ficha"] :is(#pjmodal,#pjvmodal),html.gate-web:not(.con-sesion) #acctmodal)) .mbody:last-child{border-radius:8px}
 html[data-base="cuero"] .modal:where(:not(html[data-estilo~="grimorio-ficha"] :is(#pjmodal,#pjvmodal),html.gate-web:not(.con-sesion) #acctmodal)) .mfoot{border-radius:0 0 8px 8px}
+/* Preferencias (encargo E6): más ancha y más baja. Antes, 440px fijos en el style y todo en una columna; ahora, en pantallas anchas, las unidades
+   en una fila, Actualizaciones y Bloqueo lado a lado y los dos PIN (y el autobloqueo con el mensaje) en la misma fila. Hasta 723px de ventana
+   (la caja, por debajo de ~680px), una sola columna y casi todo el ancho, como los demás diálogos. Sin aire de sobra: títulos sin margen y
+   los avisos vacíos (#upd-msg, #lk-estado) no ocupan hueco */
+html[data-base="cuero"] #prefmodal>.mbox{width:min(840px,94vw);max-width:100%}
+html[data-base="cuero"] #prefmodal :is(.pf-sel,.pf-cols,.pf-par){display:grid;gap:10px 18px;min-width:0}
+html[data-base="cuero"] #prefmodal :is(#upd-box,#pf-pantalla,#pf-lock) h3{margin:0}
+html[data-base="cuero"] #prefmodal :is(#upd-box,#pf-pantalla,#pf-lock) p{margin:0}
+html[data-base="cuero"] #prefmodal :is(#upd-msg,#lk-estado):empty{display:none}
+@media (min-width:724px){
+  html[data-base="cuero"] #prefmodal .pf-sel{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) minmax(0,1fr)}
+  html[data-base="cuero"] #prefmodal .pf-cols{grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);align-items:start;border-top:1px solid var(--line);padding-top:12px}
+  html[data-base="cuero"] #prefmodal .pf-cols>#pf-lock{border-top:0;padding-top:0;border-left:1px solid var(--line);padding-left:18px}
+  html[data-base="cuero"] #prefmodal .pf-par{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:end}
+}
+@media (min-width:724px) and (max-width:800px){   /* hasta 800px, «Todas a la vez (metros · pies · casillas)» no cabe en un tercio: Distancias ocupa la fila y Vista y Peso van debajo */
+  html[data-base="cuero"] #prefmodal .pf-sel{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  html[data-base="cuero"] #prefmodal .pf-sel>label:first-child{grid-column:1/-1}
+}
+/* los campos del PIN, desactivados en la web: sin la opacidad .55 de «limpio» (dejaba el subrayado en 2,15:1 y el texto borroso). Se leen como
+   campos (fondo de papel algo más claro y subrayado --base-control, 3,45:1) y se distinguen de los activos por el trazo discontinuo y la tinta
+   suave (≥ 6:1) */
+html[data-base="cuero"] #pf-lock label.f :is(input,select):disabled{opacity:1;color:var(--base-tinta-suave);background-color:var(--base-papel-2);border-bottom:1.5px dashed var(--base-control);padding-inline:6px;cursor:not-allowed}
 /* la pantalla de bloqueo: tapa la página entera con la madera en penumbra y una placa de cuero con costura; el PIN, en papel */
 html[data-base="cuero"] #lockscr{background:linear-gradient(rgb(10 6 2/.55),rgb(10 6 2/.55)),var(--base-madera);color:var(--base-crema)}
 html[data-base="cuero"] #lockscr .lkbox{position:relative;box-sizing:border-box;padding:28px 24px 22px;border-radius:14px;
@@ -6105,6 +6129,8 @@ html[data-base="cuero"] #lockscr #lk-err{color:#ffb4a6}
 html[data-base="cuero"] #lockscr input{position:relative;z-index:1;border-color:rgb(226 200 156/.6);background:var(--surface);color:var(--fg)}
 html[data-base="cuero"] #lockscr .btn{position:relative;z-index:1;min-height:44px;border-color:var(--base-crema);background:var(--base-crema);color:var(--base-tinta-cuero)}
 html[data-base="cuero"] #lockscr :focus-visible{outline:3px solid var(--base-foco-cuero);outline-offset:3px}
+/* el aviso (toast): etiqueta crema con tinta de cuero, en vez del amarillo de «limpio» */
+html[data-base="cuero"] .toast{background:var(--base-crema);color:var(--base-tinta-cuero)}
 }
 </style>
 
@@ -6142,7 +6168,7 @@ html[data-base="cuero"] #lockscr :focus-visible{outline:3px solid var(--base-foc
   </div>
 </header>
 
-<nav class="pagenav" aria-label="Secciones" data-blk=""><button type="button" class="navsearch" data-act="openbest" title="Buscar criaturas, conjuros, objetos, dotes, clases, especies y trasfondos"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg> <span>Buscar</span> <span class="nk noi18n">Ctrl F</span></button><a href="#campana" class="main" data-blk="campana"><svg class="ic" aria-hidden="true"><use href="#i-bq-camp"/></svg> <span>Campaña</span></a><a href="#personajes" class="main" data-blk="personajes"><svg class="ic" aria-hidden="true"><use href="#i-bq-pj"/></svg> <span>Personajes</span> <span class="navbadge" id="nav-pjb" hidden></span></a><a href="#compendio" class="main" data-blk="compendio"><svg class="ic" aria-hidden="true"><use href="#i-bq-comp"/></svg> <span>Compendio</span></a><a href="#utilidades" class="main" data-blk="utilidades"><svg class="ic" aria-hidden="true"><use href="#i-bq-util"/></svg> <span>Utilidades</span></a><button type="button" class="btn sm navpill noi18n" id="nav-cbpill" data-act="gocombate" hidden></button><span class="navsep"></span><a href="#combate" class="sub" data-blk="campana"><svg class="ic" aria-hidden="true"><use href="#i-sword"/></svg> Combate</a><a href="#mesa" class="sbmesa sub" data-blk="campana"><svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg> Ventana de mesa</a><a href="#referencia" class="sub" data-blk="compendio"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg> Referencia</a><a href="#homebrew" class="sub" data-blk="compendio"><svg class="ic" aria-hidden="true"><use href="#i-tool"/></svg> Homebrew</a><a href="#tablas" class="sub" data-blk="utilidades"><svg class="ic" aria-hidden="true"><use href="#i-d20"/></svg> Tablas</a><a href="#modulos" class="sub" data-blk="utilidades"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg> Módulos</a><a href="#revision" id="nav-rv" class="sub" data-blk="utilidades" hidden><svg class="ic" aria-hidden="true"><use href="#i-target"/></svg> Revisión</a><details class="navmore" id="navmore"><summary class="btn sm ghost"><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg> <span>Más</span></summary><div class="navmore-body"><button type="button" class="btn sm ghost lkbtn" id="safe-btn" data-act="safetoggle" title="Modo seguro: oculta PG, CA, estadísticas y ataques de las criaturas (para enseñar la pantalla a los jugadores)" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-eyeoff"/></svg><span class="nl">Modo seguro</span></button><button type="button" class="btn sm ghost lkbtn" id="lock-btn" data-act="lock" aria-label="Bloquear"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg><span class="nl">Bloquear</span></button><a href="#cambios" class="navver" title="Historial de cambios">v1.134</a></div></details><button type="button" class="btn sm acct" id="acct-btn" data-act="acopen" hidden><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg> Entrar</button><button type="button" class="btn sm navtoggle" data-act="navtoggle" aria-expanded="false" aria-label="Secciones"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg> <span>Menú</span></button></nav>
+<nav class="pagenav" aria-label="Secciones" data-blk=""><button type="button" class="navsearch" data-act="openbest" title="Buscar criaturas, conjuros, objetos, dotes, clases, especies y trasfondos"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg> <span>Buscar</span> <span class="nk noi18n">Ctrl F</span></button><a href="#campana" class="main" data-blk="campana"><svg class="ic" aria-hidden="true"><use href="#i-bq-camp"/></svg> <span>Campaña</span><span class="navdot noi18n" hidden></span></a><a href="#personajes" class="main" data-blk="personajes"><svg class="ic" aria-hidden="true"><use href="#i-bq-pj"/></svg> <span>Personajes</span> <span class="navbadge" id="nav-pjb" hidden></span></a><a href="#compendio" class="main" data-blk="compendio"><svg class="ic" aria-hidden="true"><use href="#i-bq-comp"/></svg> <span>Compendio</span></a><a href="#utilidades" class="main" data-blk="utilidades"><svg class="ic" aria-hidden="true"><use href="#i-bq-util"/></svg> <span>Utilidades</span></a><button type="button" class="btn sm navpill noi18n" id="nav-cbpill" data-act="gocombate" hidden></button><span class="navsep"></span><a href="#combate" class="sub" data-blk="campana"><svg class="ic" aria-hidden="true"><use href="#i-sword"/></svg> Combate</a><a href="#mesa" class="sbmesa sub" data-blk="campana"><svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg> Ventana de mesa</a><a href="#referencia" class="sub" data-blk="compendio"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg> Referencia</a><a href="#homebrew" class="sub" data-blk="compendio"><svg class="ic" aria-hidden="true"><use href="#i-tool"/></svg> Homebrew</a><a href="#tablas" class="sub" data-blk="utilidades"><svg class="ic" aria-hidden="true"><use href="#i-d20"/></svg> Tablas</a><a href="#modulos" class="sub" data-blk="utilidades"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg> Módulos</a><a href="#revision" id="nav-rv" class="sub" data-blk="utilidades" hidden><svg class="ic" aria-hidden="true"><use href="#i-target"/></svg> Revisión</a><button type="button" class="btn sm acct" id="acct-btn" data-act="acopen" hidden><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg> Entrar</button><button type="button" class="btn sm navtoggle" data-act="navtoggle" aria-expanded="false" aria-label="Secciones"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg> <span>Menú</span></button></nav>
 <div id="sesbar" class="sesbar" role="status" hidden></div>
 <div id="relbar" class="sesbar" role="status" hidden></div>
 <div id="vistabar" class="vistabar" role="status" hidden><span></span><button type="button" class="btn sm" data-act="grpvistasalir">Salir de esta vista</button></div>
@@ -6174,7 +6200,7 @@ html[data-base="cuero"] #lockscr :focus-visible{outline:3px solid var(--base-foc
   </div>
   <div class="ugrid" aria-label="Ajustes">
     <button class="ucard" type="button" data-act="campopen"><span class="un">Campañas</span><span class="us" id="hs-camps"></span><span class="ud">Cambiar de campaña y crear otras.</span></button>
-    <button class="ucard" type="button" data-act="pfopen"><span class="un">Preferencias</span><span class="ud">Estilo, tema, vista, unidades y PIN.</span></button>
+    <button class="ucard" type="button" data-act="pfopen"><span class="un">Preferencias</span><span class="ud">Vista, unidades, modo seguro y PIN.</span></button>
     <button class="ucard" type="button" data-act="acopen"><span class="un">Cuenta y copias</span><span class="ud">Sincronización y copia de seguridad.</span></button>
     <a class="ucard" href="#cambios"><span class="un">Novedades</span><span class="us" id="hs-ver"></span><span class="ud">Historial de versiones.</span></a>
   </div>
@@ -6353,6 +6379,12 @@ html[data-base="cuero"] #lockscr :focus-visible{outline:3px solid var(--base-foc
   <div class="vhead"><h2>Historial de cambios</h2><span class="pcsub" id="cl-count"></span>
     <a class="btn" href="#inicio" style="margin-left:auto">← Inicio</a></div>
   <ol class="changelog" id="changelog-full">
+    <li><h3>v1.135 <span>4 dic 2026</span></h3><ul>
+      <li><b>Nueva portada.</b> Una estantería de libros de cuero sobre la mesa de madera; los libros aparecen según hay contenido y se abren con una animación. El máster tiene su balda «Mesa del máster» con Jugar en mesa, dados rápidos, Módulos, Revisión, Preferencias, Cuenta y Novedades. En pantallas estrechas, los libros se apilan en torre.</li>
+      <li><b>Un solo estilo.</b> Madera, cuero y papel en toda la app, con un único tema oscuro (al imprimir sigue saliendo en claro). El Grimorio, la Mesa arcana y los anillos de combate quedan siempre activos.</li>
+      <li><b>Campañas y personajes.</b> Ya no se crea «Mi campaña» por defecto: la balda de campañas ofrece «Crear campaña». Si no tienes personajes, al entrar se abre directamente «Nuevo personaje».</li>
+      <li><b>Preferencias.</b> Más ancha y en dos columnas, con Modo seguro, Bloquear y Novedades; las copias de seguridad pasan a Mi cuenta y desaparece el menú «Más».</li>
+      <li><b>Móvil y lectura.</b> Barra superior solo con iconos y punto rojo en Campaña si hay un combate en curso. Mejor contraste, bordes de controles legibles y foco de latón.</li></ul></li>
     <li><h3>v1.134 <span>3 dic 2026</span></h3><ul>
       <li><b>Ficha como libro.</b> La hoja del personaje se muestra como un libro de dos páginas con cintas de pestañas, paleta de comandos y anillos de recurso, con interruptor de estilo.</li>
       <li><b>Inconsciente a 0 PG.</b> La hoja se sustituye por una página completa con las salvaciones contra muerte y los controles de PG. Desaparece al curarse o estabilizarse; si el personaje muere, el aviso pasa a la columna izquierda.</li>
@@ -7253,7 +7285,7 @@ html[data-base="cuero"] #lockscr :focus-visible{outline:3px solid var(--base-foc
         <p style="margin:0">Has entrado como <b id="ac-user"></b> <span class="pcsub" id="ac-via"></span></p>
         <p class="pcsub" id="ac-sync" style="margin:0"></p>
         <p class="hint" style="display:block;margin:0">Tus personajes, criaturas, encuentros, tablas, módulos y el combate en curso se guardan en tu cuenta y te siguen a cualquier dispositivo donde entres.</p>
-        <div class="inline"><button type="button" class="btn" data-act="acapis" id="ac-apis-btn" hidden>Claves de APIs</button><button type="button" class="btn" data-act="pfopen"><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg> Preferencias</button><button type="button" class="btn" data-act="acsync">Sincronizar ahora</button><button type="button" class="btn" data-act="acgo" data-to="newpass">Cambiar contraseña</button><button type="button" class="btn danger" data-act="acout">Cerrar sesión</button></div>
+        <div class="inline"><button type="button" class="btn" data-act="acapis" id="ac-apis-btn" hidden>Claves de APIs</button><button type="button" class="btn" data-act="pfopen"><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg> Preferencias</button><button type="button" class="btn" data-act="acsync">Sincronizar ahora</button><button type="button" class="btn" data-act="openio">Copias de seguridad</button><button type="button" class="btn" data-act="acgo" data-to="newpass">Cambiar contraseña</button><button type="button" class="btn danger" data-act="acout">Cerrar sesión</button></div>
       </div>
       <div class="acex">
         <h3>Datos de ejemplo</h3>
@@ -7292,40 +7324,45 @@ html[data-base="cuero"] #lockscr :focus-visible{outline:3px solid var(--base-foc
 </dialog>
 
 <dialog class="modal" id="prefmodal" hidden aria-labelledby="pf-h">
-  <div class="mbox" style="width:min(440px,100%)">
+  <div class="mbox">
     <div class="mhead"><h2 id="pf-h">Preferencias</h2><button class="btn ghost" data-act="pfclose" aria-label="Cerrar">✕</button></div>
     <div class="mbody" style="display:grid;gap:12px">
+      <div class="pf-sel">
       <label class="f">Distancias<select id="pf-dist"><option value="all">Todas a la vez (metros · pies · casillas)</option><option value="m">Metros (5 pies = 1,5 m)</option><option value="ft">Pies</option><option value="sq">Casillas (1 casilla = 1,5 m = 5 pies)</option></select></label>
       <label class="f">Vista del combate<select id="pf-view"><option value="">Completa</option><option value="mini">Minimalista</option></select></label>
       <label class="f">Peso<select id="pf-peso"><option value="kg">Kilos (1 lb = 0,5 kg)</option><option value="lb">Libras</option></select></label>
-      <p class="hint" style="display:block;margin:0">Se aplica a todo lo que muestra la web: fichas, conjuros, objetos, tablas y tus módulos, escritos en la unidad que sea. Las distancias largas van en kilómetros o en millas (<span class="nou">1 milla = 1,5 km</span>). Al pasar el ratón por una medida convertida ves la original. Si entras con tu cuenta, tus preferencias se guardan en ella.</p>
-      <div id="pf-estilo" role="group" aria-labelledby="pf-estilo-h" style="display:grid;gap:8px">
-        <h3 id="pf-estilo-h">Estilos en preparación</h3>
-        <p class="hint" style="display:block;margin:0">Estilos opcionales que se están preparando: Grimorio (papel antiguo, letra de libro y letra a mano) para consultar y gestionar, Mesa arcana para el combate y anillos para ver de un vistazo los PG, los espacios de conjuro y los usos. Se activan por separado y se quitan cuando quieras; apagados, todo se ve como siempre.</p>
-        <p class="pcsub" id="pf-estilo-nada">Ya cambian algo los anillos (en la hoja del personaje y en el combate) y el Grimorio en la hoja del personaje, que en pantalla ancha se ve como un libro: el cuero es la cubierta, dentro hay dos páginas con lomo (a la izquierda el personaje, con su sello «De campaña» o «Libre», el anillo de PG, el escudo de CA y los huecos de conjuro; a la derecha la pestaña abierta) y las pestañas son cintas de colores que cuelgan del libro; en el móvil sigue siendo una sola página, con las cintas en fila. El libro tiene la altura de la ventana y crece con ella. Se abre por la cinta Hoja (características, salvaciones y habilidades, y competencias) y cada pestaña se reparte en páginas con su subtítulo (en Conjuros, una por nivel; en Monturas, cada montura y sus alforjas; en Configuración DM, una por apartado) que se pasan con «‹ página N de M ›» o con las flechas del teclado, sin desplazarse por dentro, y cada cinta se abre por su primera página; la izquierda sí se desplaza, llega hasta el pie y el descanso largo está en su fila Descanso (Corto, Largo). En el móvil las páginas de cada pestaña se ven seguidas, y el menú «Hoja» de la columna se llama «Imprimir y exportar» para no confundirlo con la cinta. Cada clase tiene su estilo: color, filetes y filigranas, su lema bajo el nombre y su marca de agua; el lema se puede cambiar por un título del personaje (lo pone el máster en Configuración DM; en un personaje libre, tú en Notas, Identidad). El descanso corto, las decisiones tras un descanso y la subida de nivel no se abren en una ventana: son una página más del libro, con su título, y al terminar o cancelar vuelves a la pestaña en la que estabas. Lleva papel, letra y colores, botones, campos, listas, conjuros y gemas en los espacios y los usos; también la lista de personajes, el creador y los diálogos del personaje (statblock, importar, exportar y la vista previa de los prefabricados). De la hoja ya no queda nada en preparación; sus efectos (un borrón de tinta al sacar un 20 natural y un sello de lacre al terminar un descanso largo; en el libro, la página derecha que gira al cambiar de cinta o con ‹ › (en el móvil, la hoja se desliza de lado) y su esquina doblada; el número de PG que se escribe a tinta y el anillo que se llena o se vacía poco a poco al curarse o recibir daño; los diálogos del personaje que entran suavemente y las filas de habilidades que se marcan al pasar por encima) tienen su propia casilla, al final, y nunca se ven si el sistema pide menos movimiento. El compendio, la campaña y el combate no cambian con este interruptor: van con el Grimorio del compendio, el de la campaña y la Mesa arcana, que siguen en preparación.</p>
-        <label class="chk"><input type="checkbox" data-pfestilo="grimorio-ficha"> Grimorio en la hoja del personaje</label>
-        <label class="chk"><input type="checkbox" data-pfestilo="grimorio-compendio"> Grimorio en el compendio</label>
-        <label class="chk"><input type="checkbox" data-pfestilo="grimorio-campana"> Grimorio en la campaña</label>
-        <label class="chk"><input type="checkbox" data-pfestilo="mesa-arcana"> Mesa arcana en el combate</label>
-        <label class="chk"><input type="checkbox" data-pfestilo="anillos"> Anillos de PG, espacios de conjuro y usos (hoja y combate)</label>
-        <label class="chk"><input type="checkbox" id="pf-efectos" checked> Efectos del Grimorio en la hoja: borrón de tinta en un 20 natural y lacre al terminar un descanso largo</label>
       </div>
+      <p class="hint" style="display:block;margin:0">Se aplica a todo lo que muestra la web: fichas, conjuros, objetos, tablas y tus módulos, escritos en la unidad que sea. Las distancias largas van en kilómetros o en millas (<span class="nou">1 milla = 1,5 km</span>). Al pasar el ratón por una medida convertida ves la original. Si entras con tu cuenta, tus preferencias se guardan en ella.</p>
+      <div class="pf-cols">
+      <div class="pf-izq">
       <div id="upd-box" style="display:grid;gap:8px">
         <h3>Actualizaciones de la app</h3>
+        <p class="pf-nov">Novedades · <a href="#cambios" class="navver" title="Historial de cambios">v1.135</a></p>
         <p class="pcsub" id="upd-solo" hidden><b>Solo disponible en la app de escritorio.</b> Aquí se ve, pero está bloqueado.</p>
         <p class="pcsub" id="upd-msg"></p>
         <div class="inline"><button type="button" class="btn" data-act="updbuscar">Buscar actualizaciones</button><button type="button" class="btn primary" data-act="updinstalar" hidden>Reiniciar e instalar</button><button type="button" class="btn" data-act="updabrir" hidden>Ver la versión</button></div>
       </div>
+      <div id="pf-pantalla">
+        <h3>Pantalla</h3>
+        <p class="hint" style="display:block;margin:0">El modo seguro oculta los PG, la CA, las estadísticas y los ataques de las criaturas, para que puedas enseñar la pantalla a los jugadores. Se quita pulsando otra vez.</p>
+        <div class="inline"><button type="button" class="btn" id="safe-btn" data-act="safetoggle" title="Modo seguro: oculta PG, CA, estadísticas y ataques de las criaturas (para enseñar la pantalla a los jugadores)" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-eyeoff"/></svg> Modo seguro</button></div>
+      </div>
+      </div>
       <div id="pf-lock">
         <h3>Bloqueo de pantalla</h3>
         <p class="pcsub" id="lk-solo" hidden><b>Solo disponible en la app de escritorio.</b> Aquí se ve, pero está bloqueado.</p>
-        <p class="hint" style="display:block;margin:0">Tapa toda la aplicación, como un salvapantallas, hasta que pongas el PIN. Sirve para dejar la mesa un momento. Se bloquea con el botón del candado o con Ctrl+Mayús+L. Si olvidas el PIN, entra en la aplicación y pon otro aquí.</p>
+        <p class="hint" style="display:block;margin:0">Tapa toda la aplicación, como un salvapantallas, hasta que pongas el PIN. Sirve para dejar la mesa un momento. Se bloquea con «Bloquear ahora» o con Ctrl+Mayús+L. Si olvidas el PIN, entra en la aplicación y pon otro aquí.</p>
         <p class="pcsub" id="lk-estado"></p>
+        <div class="pf-par">
         <label class="f">Nuevo PIN<input id="lk-new" type="password" inputmode="numeric" maxlength="16" autocomplete="new-password"></label>
         <label class="f">Repite el PIN<input id="lk-new2" type="password" inputmode="numeric" maxlength="16" autocomplete="new-password"></label>
-        <div class="inline"><button type="button" class="btn primary" data-act="lkset">Guardar PIN</button><button type="button" class="btn danger" id="lk-quitar" data-act="lkclear" hidden>Quitar PIN</button><button type="button" class="btn" id="lk-ya" data-act="lock" hidden>Bloquear ahora</button></div>
+        </div>
+        <div class="inline"><button type="button" class="btn primary" data-act="lkset">Guardar PIN</button><button type="button" class="btn danger" id="lk-quitar" data-act="lkclear" hidden>Quitar PIN</button><button type="button" class="btn" id="lock-btn" data-act="lock"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg> Bloquear ahora</button></div>
+        <div class="pf-par">
         <label class="f">Bloquear solo cuando pasa un rato sin usarla<select id="lk-auto"><option value="0">Nunca</option><option value="1">Tras 1 minuto</option><option value="2">Tras 2 minutos</option><option value="5">Tras 5 minutos</option><option value="10">Tras 10 minutos</option><option value="15">Tras 15 minutos</option><option value="30">Tras 30 minutos</option><option value="60">Tras 1 hora</option></select></label>
         <label class="f">Mensaje de la pantalla bloqueada<input id="lk-mm" maxlength="140" placeholder="Partida en pausa. Vuelvo enseguida."></label>
+        </div>
+      </div>
       </div>
     </div>
   </div>
@@ -9380,6 +9417,7 @@ document.addEventListener('click',e=>{
 $('#bestmodal').addEventListener('click',e=>{if(e.target.id==='bestmodal')closeModals();});
 for(const id of ['#b-q','#b-src','#b-cr','#b-cat'])$(id).addEventListener('input',renderBest);
 $('#bestmodal').addEventListener('click',e=>{if(e.target.closest('a[href^="#"]'))closeModals();});
+$('#prefmodal').addEventListener('click',e=>{if(e.target.closest('a[href^="#"]'))closeModals();});   // «Novedades · vX»: cierra Preferencias (y la cuenta, si venía de ella) y va al historial
 $('#b-ty').addEventListener('click',e=>{const b=e.target.closest('[data-bty]');if(!b)return;bTy=b.dataset.bty;try{Store.set('b-ty',bTy);}catch{}$('#b-cat').value='';renderBest();$('#b-q').focus();});
 
 document.addEventListener('change',e=>{
@@ -10657,7 +10695,7 @@ function extraAct(act,b,c,e){
     case 'sumclose':state.summary=null;save();render();break;
     case 'toastundo':$('#toast').classList.remove('show','act');undo();break;
     case 'navtoggle':{if(document.documentElement.classList.contains('app-escritorio')){const m=document.documentElement.classList.toggle('sb-min');try{Store.set('app-sidebar',m?'min':'max');}catch(e){}b.setAttribute('aria-expanded',!m);break;}const n=$('.pagenav'),o=n.classList.toggle('open');b.setAttribute('aria-expanded',o);break;}
-    case 'pfopen':updRefresca();$('#pf-view').value=$('#view').value;$('#pf-dist').value=PREFS.dist;$('#pf-peso').value=PREFS.peso;estiloPinta();$('#prefmodal').hidden=false;lkPrefs();syncModalOpen();break;
+    case 'pfopen':updRefresca();$('#pf-view').value=$('#view').value;$('#pf-dist').value=PREFS.dist;$('#pf-peso').value=PREFS.peso;$('#prefmodal').hidden=false;lkPrefs();syncModalOpen();break;
     case 'qrclose':$('#qrmodal').hidden=true;syncModalOpen();break;
     case 'sesstart':case 'seshoy':case 'sesgo':case 'sesend':case 'sesfin':sesActuar(act);break;
     case 'relabrir':case 'relcorto':case 'rellargo':case 'relsum':case 'relclima':case 'relinit':relActuar(act);break;
@@ -11045,14 +11083,14 @@ function grEstanteria(){
 }
 /* La barra de arriba (estilo base, en todas las páginas): el CSS restila la .bar y la .pagenav reales como la placa de cuero del
    prototipo. Aquí se añaden la píldora «Inicio» (#inicio, marcada como página actual solo en la portada) y el interruptor de efectos;
-   no tiene lógica propia: mueve el control de Preferencias (#pf-efectos) y lanza su «change». El tema es oscuro y único: no hay botón de tema.
+   es el único control de los efectos (ya no hay casilla en Preferencias): guarda PREFS.efectos con grEfectosPon. El tema es oscuro y único: no hay botón de tema.
    Se llama al cambiar de vista (showView) y al pintar la portada, así que siempre existen y están al día. */
 function grBarra(){
   let b=$('#grbar'),e=$('#grbar-est');
   if(!b){const nav=$('.bar .nav');if(nav){b=document.createElement('span');b.id='grbar';b.className='grbar';
     b.innerHTML='<label class="grbar-ef" title="Efectos del Grimorio en la hoja: borrón de tinta en un 20 natural y lacre al terminar un descanso largo"><input type="checkbox" role="switch"><span class="grbar-pista" aria-hidden="true"></span><span class="grbar-eft">Efectos</span></label>';
     nav.append(b);
-    b.querySelector('.grbar-ef input').addEventListener('change',ev=>{const c=$('#pf-efectos');if(!c)return;c.checked=ev.target.checked;c.dispatchEvent(new Event('change',{bubbles:true}));});}}
+    b.querySelector('.grbar-ef input').addEventListener('change',ev=>grEfectosPon(ev.target.checked));}}
   if(!e){const a=document.querySelector('.pagenav a.main');if(a){e=document.createElement('a');e.id='grbar-est';e.className='grbar-est';e.href='#inicio';e.textContent='Inicio';a.before(e);}}
   if(e){if(curView()==='inicio')e.setAttribute('aria-current','page');else e.removeAttribute('aria-current');}   // showView también se lo quita al recorrer la .pagenav
   if(b)b.querySelector('.grbar-ef input').checked=PREFS.efectos!==false;
@@ -11539,7 +11577,7 @@ function renderCmNav(tab){
 }
 function safeApply(){
   const on=safe(),b=$('#safe-btn');document.documentElement.toggleAttribute('data-seguro',on);
-  if(b){b.setAttribute('aria-pressed',String(on));b.classList.toggle('on',on&&Store.campaigns.rol()!=='jugador');b.hidden=Store.campaigns.rol()==='jugador';}
+  if(b){b.setAttribute('aria-pressed',String(on));b.classList.toggle('on',on&&Store.campaigns.rol()!=='jugador');(b.closest('#pf-pantalla')||b).hidden=Store.campaigns.rol()==='jugador';}   // en Preferencias: el jugador no ve la sección «Pantalla»
   try{render();}catch(e){}try{refreshCompView();}catch(e){}try{if(!$('#bestmodal').hidden)renderBest();}catch(e){}
 }
 /* ---- quien es jugador en la campaña: solo ve lo suyo y lo que no es spoiler (esto esconde y redirige; no es una barrera contra quien sepa abrir las herramientas del navegador) ---- */
@@ -11549,7 +11587,9 @@ function modVeJug(md){return !esJug()||md.ref==='mdj'||md.id==='mdj'||fold(Strin
 const BLOQUE={campana:'campana',jugadores:'campana',encuentros:'campana',mesa:'campana',combate:'campana',personajes:'personajes',compendio:'compendio',armas:'compendio',criaturas:'compendio',conjuros:'compendio',ficha:'compendio',referencia:'compendio',homebrew:'compendio',utilidades:'utilidades',tablas:'utilidades',modulos:'utilidades',revision:'utilidades',cambios:'utilidades'};   // a qué bloque de la barra pertenece cada pantalla
 function navSep(){const nv=$('.pagenav'),sep=nv&&nv.querySelector('.navsep');if(sep)sep.hidden=![...nv.querySelectorAll('a.sub.sv')].some(a=>!a.hidden);}
 function navCombat(){const d=$('#nav-cbpill');if(!d)return;const w=$('main.wrap'),en=state.active&&w&&w.hidden&&!esJug();   // el jugador no ve el combate: sin píldora
-  d.hidden=!en;if(en){const c=state.creatures[state.turnIdx];d.textContent=T('Combate')+' · '+T('R')+state.round+(c?' · '+c.name:'');d.title=T('Volver al combate')+' (C)';}}
+  d.hidden=!en;if(en){const c=state.creatures[state.turnIdx];d.textContent=T('Combate')+' · '+T('R')+state.round+(c?' · '+c.name:'');d.title=T('Volver al combate')+' (C)';}
+  // en el móvil la píldora no cabe: un punto rojo en el icono de Campaña (el CSS solo lo enseña ahí); su texto oculto completa el nombre del enlace
+  const p=$('.pagenav a.main[href="#campana"] .navdot');if(p){p.hidden=!en;p.innerHTML=en?'<span class="sr-only">'+esc(', '+T('combate en curso en la ronda')+' '+state.round)+'</span>':'';}}
 const JUG_NO=['combate','encuentros','mesa','tablas','modulos','revision'];   // pantallas que no son para el jugador
 const ctabs=()=>esJug()?CTABS.filter(x=>x[0]!=='criaturas'&&x[0]!=='tablas'):CTABS;
 function jugNav(){
@@ -11581,9 +11621,7 @@ function vistaBar(){
   b.hidden=!v;if(v)b.firstElementChild.textContent=T('Estás viendo la app como')+' '+(v.n||T('un jugador'))+'. '+T('Sin sincronizar; lo que toques aquí queda en este dispositivo.');
 }
 function navRev(){try{vistaBar();}catch{}const a=$('#nav-rv');if(a)a.hidden=esJug()||!pendAll().length;try{jugNav();}catch{}try{pjAvisos();}catch{}}
-document.addEventListener('click',e=>{const m=$('#navmore');if(!m||!m.open||document.documentElement.classList.contains('app-escritorio'))return;if(!e.target.closest('#navmore')||e.target.closest('.navmore-body .btn'))m.open=false;});
-document.addEventListener('keydown',e=>{const m=$('#navmore');if(e.key==='Escape'&&m&&m.open&&!document.documentElement.classList.contains('app-escritorio')){m.open=false;m.querySelector('summary').focus();}});
-setTimeout(()=>{tokBoot();try{safeApply();}catch(e){}try{imCarga();}catch(e){}try{if(document.documentElement.classList.contains('app-escritorio'))$('#navmore').open=true;}catch(e){}try{navRev();}catch(e){}},0);
+setTimeout(()=>{tokBoot();try{safeApply();}catch(e){}try{imCarga();}catch(e){}try{navRev();}catch(e){}},0);
 function refreshCompView(){
   const r=route();if(r.page!=='compendio'||!r.tab)return;
   renderCmNav(r.tab);
@@ -15155,10 +15193,10 @@ async function lkIntentar(){
 }
 function lkPrefs(){
   const sec=$('#pf-lock');if(!sec)return;
-  if(!LKESC){$('#lk-solo').hidden=false;sec.querySelectorAll('input,select,button').forEach(e=>{e.disabled=true;});$('#lk-quitar').hidden=true;$('#lk-ya').hidden=true;$('#lk-estado').textContent='';return;}
+  if(!LKESC){$('#lk-solo').hidden=false;sec.querySelectorAll('input,select,button').forEach(e=>{e.disabled=true;});$('#lk-quitar').hidden=true;$('#lk-estado').textContent='';return;}
   const c=lkCfg();
   $('#lk-estado').textContent=c.pin?T('El PIN está puesto.'):T('Todavía no hay PIN.');
-  $('#lk-quitar').hidden=!c.pin;$('#lk-ya').hidden=!c.pin;$('#lk-auto').value=String(c.auto);$('#lk-mm').value=c.msg;$('#lk-new').value='';$('#lk-new2').value='';
+  $('#lk-quitar').hidden=!c.pin;$('#lk-auto').value=String(c.auto);$('#lk-mm').value=c.msg;$('#lk-new').value='';$('#lk-new2').value='';
 }
 async function lkGuardarPin(){
   const a=$('#lk-new').value,b=$('#lk-new2').value;
@@ -15231,21 +15269,14 @@ $('#pf-dist').addEventListener('change',e=>setPref('dist',e.target.value));
 $('#pf-peso').addEventListener('change',e=>setPref('peso',e.target.value));
 // las mismas que en la barra: se cambian allí para no duplicar la lógica
 for(const k of ['view'])$('#pf-'+k).addEventListener('change',e=>{const b=$('#'+k);b.value=e.target.value;b.dispatchEvent(new Event('change'));});
-/* Estilos opcionales en preparación (Grimorio por zona y Mesa arcana): la lista de zonas activas vive en PREFS.estilo, así que viaja
-   con las preferencias a la cuenta y a la copia completa. Se refleja en html[data-estilo], que también pone el script de arranque
-   (mismas zonas) para que la página no parpadee. Apagado, el atributo no existe y nada cambia. */
+/* Zonas de estilo (Grimorio por zona, Mesa arcana y anillos): siempre activas para todos, sin opción en Preferencias. Van en html[data-estilo],
+   que ya pone el script de arranque (mismas zonas, mismo orden) para que la página no parpadee; aquí se garantiza por si acaso. La preferencia
+   antigua PREFS.estilo (copias y cuentas de antes) se ignora: no se lee ni se escribe. */
 const ESTILO_ZONAS=['grimorio-ficha','grimorio-compendio','grimorio-campana','mesa-arcana','anillos'];
-const estiloLee=()=>Array.isArray(PREFS.estilo)?ESTILO_ZONAS.filter(z=>PREFS.estilo.includes(z)):[];
-function estiloPinta(){const es=estiloLee();document.querySelectorAll('#pf-estilo [data-pfestilo]').forEach(c=>{c.checked=es.includes(c.dataset.pfestilo);});const ef=$('#pf-efectos');if(ef)ef.checked=PREFS.efectos!==false;}
-estiloPinta();   // también se abre Preferencias desde el candado: las casillas tienen que estar al día siempre
-$('#pf-estilo').addEventListener('change',e=>{if(!e.target.matches('[data-pfestilo]'))return;
-  const es=[...document.querySelectorAll('#pf-estilo [data-pfestilo]:checked')].map(c=>c.dataset.pfestilo).filter(z=>ESTILO_ZONAS.includes(z));
-  setPref('estilo',es);if(es.length)document.documentElement.dataset.estilo=es.join(' ');else delete document.documentElement.dataset.estilo;
-  if(e.target.dataset.pfestilo==='anillos'){try{render();}catch{}try{if(curView()==='personajes')pjRender();}catch{}}
-  else if(e.target.dataset.pfestilo==='grimorio-ficha'){try{if(curView()==='personajes')pjRender();}catch{}}});   // el libro añade el anillo de PG, el escudo de CA y la cuenta de huecos al pintar la hoja   // los anillos se generan al pintar (no se ocultan por CSS): se repintan el combate y la hoja
+document.documentElement.dataset.estilo=ESTILO_ZONAS.join(' ');
 /* Efectos del Grimorio de la ficha (fase 2, encargo D): borrón de tinta en un 20 natural tirado desde la hoja y lacre al terminar un
    descanso largo. Interruptor propio en PREFS.efectos (sin guardar = sí; viaja con las preferencias a la cuenta y a la copia completa),
-   aparte de ESTILO_ZONAS porque no es una zona: no hace falta atributo en <html> ni leerlo al arrancar, porque el CSS solo pinta los
+   aparte de ESTILO_ZONAS porque no es una zona (se cambia solo con el interruptor «Efectos» de la barra, grBarra; no está en Preferencias): no hace falta atributo en <html> ni leerlo al arrancar, porque el CSS solo pinta los
    nodos que crea grEfecto(). Solo con «grimorio-ficha» encendido y nunca si el sistema pide menos movimiento. Cada efecto es un <span>
    vacío con aria-hidden dentro de #toast (su texto no cambia) y se quita solo al acabar la animación (≤ 700 ms) o, si no llega a
    correr, por tiempo; si el aviso se reescribe antes, su textContent ya lo borra. Sin efectos no se crea nada: el DOM es el de siempre. */
@@ -15256,11 +15287,13 @@ function grEfecto(tipo){
   t.querySelectorAll('.gr-efecto').forEach(x=>x.remove());
   const e=document.createElement('span');e.className='gr-efecto gr-'+tipo;e.setAttribute('aria-hidden','true');t.append(e);
   const fuera=()=>{clearTimeout(k);e.remove();},k=setTimeout(fuera,GR_EFECTO_MS+100);e.addEventListener('animationend',fuera,{once:true});}
-$('#pf-efectos').addEventListener('change',e=>{setPref('efectos',e.target.checked);try{grBarra();}catch{}});
+// el interruptor «Efectos» de la barra guarda la preferencia y repinta su estado y la marca html[data-grefectos]
+function grEfectosPon(on){setPref('efectos',!!on);try{grBarra();}catch{}grEfectosPinta();}
 /* Anillos de recurso (interruptor «anillos»): presentación pura sobre PG, espacios de conjuro y usos. Apagado no se genera nada.
    <progress> nativo da la semántica (aria-label + aria-valuetext); el relleno sale de --anillo-v (porcentaje calculado aquí) y el
    centro, siempre visible, va con aria-hidden para no anunciarse dos veces. Colores: ok / warn / crit, como la barra de PG. */
-function anillosOn(){return (document.documentElement.dataset.estilo||'').split(' ').includes('anillos');}
+function anillosOn(){return !aniImprime&&(document.documentElement.dataset.estilo||'').split(' ').includes('anillos');}
+var aniImprime=false;   // mientras se imprime la página con el navegador (Ctrl+P), las barras y los puntos de siempre (ver el beforeprint del Grimorio)
 /* Grimorio de la ficha (fase 2, encargo E): la hoja como libro. Con «grimorio-ficha» la página izquierda lleva además el anillo de PG y el
    escudo de CA (grVitHTML) y cada fila de huecos su cuenta «libres/total». Es marcado extra sin controles (ni data-act ni data-pj* ni ids):
    los mismos botones de siempre siguen ahí. El CSS solo lo enseña en el libro (pantalla ancha); en el móvil se ven el número, la barra de
@@ -15352,7 +15385,6 @@ const GR_VT=!!document.startViewTransition&&!!(window.CSS&&CSS.supports&&CSS.sup
 const GR_PASA_ESPERA=120,GR_TINTA_MS=700;
 function grEfectosPinta(){const H=document.documentElement;if(grFichaOn()&&PREFS.efectos!==false)H.dataset.grefectos='';else delete H.dataset.grefectos;}
 grEfectosPinta();
-$('#pf-estilo').addEventListener('change',grEfectosPinta);$('#pf-efectos').addEventListener('change',grEfectosPinta);
 function grPliega(sh){const g=sh&&sh.querySelector('.pjhoja>.grpag');if(!g||!g.animate||!g.getClientRects().length)return;
   try{g.animate([{transform:'scale(1)'},{transform:'scale(2.4)',offset:.4},{transform:'scale(1)'}],{duration:650,easing:'ease-in-out',pseudoElement:'::after'});}catch{}}
 function grPasa(sh,dir,interior,aplicar){
@@ -15683,10 +15715,17 @@ document.addEventListener('keydown',e=>{
    marcado (la cinta Hoja, las páginas). Para que lo impreso sea lo de siempre, antes de imprimir se pinta la hoja de siempre y después se
    vuelve a la del libro, en la misma pestaña y página */
 addEventListener('beforeprint',()=>{
-  if(grImprime||document.documentElement.classList.contains('printing')||!grFichaOn()||!document.querySelector('#pj-body>.pjsheet'))return;
-  grImprime={tab:pjTab,el:grTabElegida};pjRender();
+  if(document.documentElement.classList.contains('printing'))return;
+  const hoja=!!document.querySelector('#pj-body>.pjsheet'),gr=!grImprime&&grFichaOn()&&hoja,ani=anillosOn();   // los anillos (zona «anillos», siempre activa) tampoco se imprimen: lo impreso es lo de antes de que existieran
+  if(gr)grImprime={tab:pjTab,el:grTabElegida};
+  if(ani){aniImprime=true;try{render();}catch(e){}}
+  if((gr||ani)&&hoja)pjRender();
 });
-addEventListener('afterprint',()=>{if(!grImprime)return;const g=grImprime;grImprime=null;pjTab=g.tab;grTabElegida=g.el;if(document.querySelector('#pj-body>.pjsheet'))pjRender();});
+addEventListener('afterprint',()=>{
+  const g=grImprime,ani=aniImprime;if(!g&&!ani)return;grImprime=null;aniImprime=false;if(g){pjTab=g.tab;grTabElegida=g.el;}
+  if(ani){try{render();}catch(e){}}
+  if(document.querySelector('#pj-body>.pjsheet'))pjRender();
+});
 /* acciones que llevan a otra página tras repintar: elegir o añadir montura (su página), añadir una página al diario (la última, con el foco en su título) */
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#pj-body>.pjsheet[data-grpags] [data-act]');if(!b)return;
   if(b.dataset.act==='pjmontsel')grIrTras={tab:'monturas',pk:'f-'+b.dataset.id,t:Date.now()};

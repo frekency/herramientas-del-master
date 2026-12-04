@@ -37,7 +37,11 @@ const TAIL=`<script>
     ok('en la pantalla del combate la pastilla sobra',document.getElementById('nav-cbpill').hidden);
     await go('#campana/sesion');state.active=true;navCombat();
     ok('con un combate en curso, fuera de él, la pastilla lo enlaza con la ronda',!document.getElementById('nav-cbpill').hidden&&document.getElementById('nav-cbpill').dataset.act==='gocombate'&&/R[0-9]/.test(document.getElementById('nav-cbpill').textContent));
+    {const d=document.querySelector('.pagenav a.main[href="#campana"] .navdot');
+     ok('con el combate en curso, el punto de Campaña (para el móvil) completa el nombre del enlace con la ronda',!!d&&!d.hidden&&/^Campaña, combate en curso en la ronda [0-9]+$/.test(d.closest('a').textContent.trim()));}
     state.active=false;navCombat();
+    ok('sin combate, el punto de Campaña se apaga',document.querySelector('.pagenav .navdot').hidden&&document.querySelector('.pagenav a.main[href="#campana"]').textContent.trim()==='Campaña');
+    ok('sin menú «Más»: el modo seguro, el bloqueo y la versión están en Preferencias',!document.getElementById('navmore')&&!document.querySelector('.pagenav details')&&['safe-btn','lock-btn'].every(id=>document.getElementById(id).closest('#prefmodal'))&&!!document.querySelector('#prefmodal a.navver[href="#cambios"]'));
     ok('la barra marca la página actual con aria-current',nv.querySelector('a.main.on').getAttribute('aria-current')==='page'&&!nv.querySelector('a.main:not(.on)[aria-current]'));
     await go('#jugadores');
     ok('los jugadores de la campaña son de Campaña',on('a.main[href="#campana"]'));
@@ -70,16 +74,71 @@ const TAIL=`<script>
 })();
 </script>`;
 
-function serve(){
+function serve(tail=TAIL){
   const srv=http.createServer((q,r)=>{
     const u=decodeURIComponent(new URL(q.url,'http://x').pathname);
-    if(u==='/__navegacion.html'){r.writeHead(200,{'content-type':'text/html; charset=utf-8'});return r.end(head+PAGE+TAIL);}
+    if(u==='/__navegacion.html'){r.writeHead(200,{'content-type':'text/html; charset=utf-8'});return r.end(head+PAGE+tail);}
     const f=path.join(ROOT,path.normalize(u).replace(/^([/\\])+/,''));
     if(!f.startsWith(ROOT)||!existsSync(f)){r.writeHead(404);return r.end();}
     try{r.writeHead(200,{'content-type':f.endsWith('.json')?'application/json':'application/octet-stream'});r.end(readFileSync(f));}catch{r.writeHead(404);r.end();}
   });
   return new Promise(ok=>srv.listen(0,'127.0.0.1',()=>ok(srv)));
 }
+
+// la barra en el móvil (≤ 680 px) solo con iconos y en ancho como siempre: punto rojo en Campaña o píldora del combate
+const TAIL_ANCHO=`<script>
+(async()=>{
+  const R={c:[]},wait=ms=>new Promise(r=>setTimeout(r,ms)),ok=(n,v)=>R.c.push([n,!!v]);
+  const go=async h=>{location.hash=h;await wait(500);};
+  const vis=el=>!!el&&el.checkVisibility(),caja=el=>el.getBoundingClientRect(),toque=el=>{const b=caja(el);return b.width>=44&&b.height>=44;};
+  try{
+    await wait(1200);
+    const movil=innerWidth<=680,nv=document.querySelector('.pagenav'),pill=document.getElementById('nav-cbpill'),dot=()=>nv.querySelector('a.main[href="#campana"] .navdot');
+    R.ancho=innerWidth;
+    await go('#campana/sesion');state.active=true;state.round=3;navCombat();await wait(100);
+    ok('sin desplazamiento horizontal',document.documentElement.scrollWidth<=innerWidth+1);
+    const mains=[...nv.querySelectorAll('a.main')];
+    ok('los cuatro enlaces de sección se ven y conservan su nombre',mains.length===4&&mains.every(vis)&&mains.map(a=>a.firstElementChild.nextElementSibling.textContent).join()==='Campaña,Personajes,Compendio,Utilidades');
+    ok('la sección actual sigue marcada con aria-current',nv.querySelector('a.main[href="#campana"]').getAttribute('aria-current')==='page');
+    if(movil){
+      ok('móvil: los iconos de sección miden al menos 44×44 y caben en una fila',mains.every(toque)&&new Set(mains.map(a=>Math.round(caja(a).top))).size===1);
+      ok('móvil: el texto de las secciones no se ve, pero sigue en el DOM (no display:none)',mains.every(a=>{const s=a.querySelector('span:not(.navbadge):not(.navdot)');return getComputedStyle(s).display!=='none'&&caja(s).width<=1;}));
+      ok('móvil: la lupa, los efectos y la cuenta son botones de 44 px',toque(document.querySelector('.bar .nav [data-act="openbest"]'))&&toque(document.querySelector('#grbar .grbar-ef'))&&(document.getElementById('acct-btn').hidden||toque(document.getElementById('acct-btn'))));
+      ok('móvil: la píldora del combate no se ve (sigue en el DOM)',!pill.hidden&&!vis(pill));
+      ok('móvil: el punto rojo de Campaña se ve con el combate en curso',vis(dot())&&caja(dot()).width>=8&&/ronda 3$/.test(dot().textContent));
+      ok('móvil: la lupa y los efectos van en la fila del título',Math.abs(caja(document.querySelector('.bar .nav [data-act="openbest"]')).top-caja(document.querySelector('.brand')).top)<4);
+    }else{
+      ok('ancho: la píldora del combate se ve con la ronda',vis(pill)&&/R3/.test(pill.textContent));
+      ok('ancho: sin punto rojo',!vis(dot()));
+      ok('ancho: los enlaces de sección llevan su nombre a la vista',mains.every(a=>caja(a.querySelector('span')).width>20));
+    }
+    await go('#combate');
+    ok('en el combate no hay punto ni píldora',!vis(dot())&&!vis(pill));
+    await go('#campana/sesion');
+    Store.campaigns.setRol(Store.campaigns.active(),'jugador');jugNav();navCombat();
+    ok('el jugador no ve el punto ni la píldora',!vis(dot())&&!vis(pill)&&dot().hidden);
+    Store.campaigns.setRol(Store.campaigns.active(),'master');jugNav();state.active=false;navCombat();
+    ok('sin combate, ni punto ni píldora',!vis(dot())&&!vis(pill));
+  }catch(e){(window.__err=window.__err||[]).push('flujo: '+e+' '+String(e.stack).slice(0,200));}
+  R.err=window.__err||[];
+  const pre=document.createElement('pre');pre.id='__res';pre.textContent=JSON.stringify(R);document.body.append(pre);
+})();
+</script>`;
+
+for(const ancho of [390,1280])testNav('barra a '+ancho+' px: '+(ancho<=680?'solo iconos y punto rojo del combate':'píldora del combate'),{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},async()=>{
+  const srv=await serve(TAIL_ANCHO),port=srv.address().port,prof=mkdtempSync(path.join(os.tmpdir(),'hdm-navw-'));
+  try{
+    const dom=await new Promise((ok,ko)=>execFile(BROWSER,['--headless','--disable-gpu','--no-first-run','--no-default-browser-check',
+      `--user-data-dir=${prof}`,`--window-size=${ancho},900`,'--virtual-time-budget=60000','--dump-dom',`http://127.0.0.1:${port}/__navegacion.html`],{maxBuffer:64<<20,timeout:110000},(e,out)=>e&&!out?ko(e):ok(out)));
+    const m=dom.match(/<pre id="__res">([\s\S]*?)<\/pre>/);
+    assert.ok(m,'la página no terminó el flujo: '+dom.slice(-300));
+    const R=JSON.parse(m[1].replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&'));
+    assert.equal(R.ancho<=680,ancho<=680,'el navegador no abrió en el tamaño pedido ('+R.ancho+' px)');   // sin cabeza la ventana tiene un mínimo (~500 px) y la barra de desplazamiento resta: basta con que caiga del lado pedido
+    assert.deepEqual(R.err,[],'errores de JavaScript');
+    assert.deepEqual(R.c.filter(c=>!c[1]).map(c=>c[0]),[],'comprobaciones que fallan');
+    assert.ok(R.c.length>=(ancho<=680?11:8),'el flujo se quedó a medias ('+R.c.length+')');
+  }finally{srv.close();try{rmSync(prof,{recursive:true,force:true});}catch{}}
+});
 
 testNav('navegación en cuatro bloques',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},async()=>{
   const srv=await serve(),port=srv.address().port,prof=mkdtempSync(path.join(os.tmpdir(),'hdm-nav-'));

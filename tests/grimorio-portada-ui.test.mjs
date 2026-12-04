@@ -122,7 +122,7 @@ testNav('Grimorio en la portada: estantería de lomos y mesa',{skip:!BROWSER&&'n
 // Estático: la portada ya no es una zona (ni en el arranque, ni en ESTILO_ZONAS, ni en Preferencias) y su CSS cuelga del estilo base
 test('la portada-estantería es la del estilo base: sin zona ni casilla, y su CSS cuelga de html[data-base="cuero"]',()=>{
   assert.ok(!PAGE.includes('grimorio-portada'),'no queda ninguna referencia a la zona «grimorio-portada»');
-  assert.ok(PAGE.includes("grimorio-(ficha|compendio|campana)|mesa-arcana|anillos"),'el arranque sigue con las demás zonas');
+  assert.ok(PAGE.includes("dataset.estilo='grimorio-ficha grimorio-compendio grimorio-campana mesa-arcana anillos'"),'el arranque sigue con las demás zonas (siempre activas desde E6)');
   assert.ok(PAGE.includes('<div id="gr-estanteria" hidden></div>'),'el contenedor, oculto hasta que renderHome lo pinta');
   assert.ok(!/grest-falso|grest-relleno/.test(PAGE),'quedan restos de los lomos de relleno (clases o CSS)');
   const css=[...PAGE.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(m=>m[1]).join('\n').replace(/\/\*[\s\S]*?\*\//g,'');
