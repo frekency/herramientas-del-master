@@ -15,11 +15,11 @@ Términos del proyecto tal como se usan en el código (`index.html`) y en las co
 
 ## Cambios del personaje
 
-> Diseño acordado el 2026-12-04; **todavía no implementado** (tanda 1). Hoy esto lo hacen `pjCommit`, `pjSave`, `pjGuardar` y `pjAlCombate`.
+> Diseño acordado el 2026-12-04. Implementado en las tandas 1-3: la puerta existe y todos los llamadores entran por ella. `pjCommit`, `pjSave` y `pjGuardar` siguen como envoltorios temporales hasta la tanda 4; `pjAlCombate` es la pieza que actualiza el combate.
 
 - **Cambios del personaje** (bloque `cambios-core`, objeto `Cambios`): la puerta única por la que entra cualquier cambio a una ficha. Recibe el resultado de una operación de `Ficha`, aplica los permisos si toca, sustituye la ficha en su lista y lanza los efectos en orden. No calcula reglas (eso es `Ficha`) ni sabe pintar ni guardar: lo hace a través de sus piezas.
 - **Efecto**: lo que pasa después de aplicar un cambio, siempre en este orden: arreglo → guardar (persistir) → combate → mesa → pantalla. Cada efecto se intenta aunque falle el anterior; un fallo se avisa pero no deshace el cambio.
-- **Origen**: de dónde viene el cambio (previstos: `hoja`, `combate`, `descanso`, `sesion`, `diario`, `campana`; la lista definitiva se fija al migrar las llamadas). No es lo mismo que `via`, el texto que ya usa `Ficha.cambiar` (p. ej. `'subida'`). Sirve para evitar el eco: un cambio que viene del combate no se devuelve al combate.
+- **Origen**: de dónde viene el cambio (lista cerrada: `hoja` cambios desde la ficha y puesta al día de las fichas, `combate`, `grupo` pantalla de Grupo, `sesion` panel de sesión, `diario`, `campana` sincronización y borrado de campaña, `creacion` asistente, importar, duplicar o copiar a la campaña). No es lo mismo que `via`, el texto que ya usa `Ficha.cambiar` (p. ej. `'subida'`). Sirve para evitar el eco: un cambio que viene del combate no se devuelve al combate.
 - **Propuesto**: cambio de un jugador que el máster tiene que aprobar; se guarda como pendiente y se avisa «Propuesto: el máster tiene que aprobarlo».
 
 ## Vocabulario de arquitectura

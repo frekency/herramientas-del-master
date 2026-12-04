@@ -9492,7 +9492,7 @@ function grpAct(act,b){
       if(!pjCargado)pjLoad();
       const m=GRP.flatMap(x=>x.miembros).find(x=>x.id===b.dataset.id),f=m&&PJC.find(x=>x.id===m.pj);if(!f)break;
       const r=Ficha.cambiarEstado(f,'caido',pjCtx());if(!r.ok){toast(T(PJERR[r.error]||'No se ha podido'));break;}
-      PJC[PJC.findIndex(x=>x.id===f.id)]=r.f;pjSave();GRP=Grupos.asignarPj(GRP,m.id,'').lista;grpSave();renderParty();toast(`${f.nombre}: ${T('caído. Elige otro personaje para el jugador')}`);break;}
+      PJC[PJC.findIndex(x=>x.id===f.id)]=r.f;cambiosPuerta().aplicar({yaPuesto:true,origen:'grupo',efectos:['arreglo','persistir','combate','mesa']});GRP=Grupos.asignarPj(GRP,m.id,'').lista;grpSave();renderParty();toast(`${f.nombre}: ${T('caído. Elige otro personaje para el jugador')}`);break;}
   }
 }
 $('#grp-new').addEventListener('submit',e=>{
@@ -9509,9 +9509,9 @@ document.addEventListener('change',e=>{
     if(!pjCargado)pjLoad();
     const m=GRP.flatMap(x=>x.miembros).find(x=>x.id===el.dataset.grppj);if(!m)return;
     const viejo=m.pj&&PJC.find(x=>x.id===m.pj),nuevo=el.value&&PJC.find(x=>x.id===el.value);
-    if(nuevo&&viejo&&viejo.id!==nuevo.id){const r=Ficha.sustituir(PJC,viejo.id,nuevo.id,'retirado',pjCtx());if(r.ok){PJC=r.lista;pjSave();}}   // el que deja pasa a «retirado»; si murió, usa «Ha caído»
+    if(nuevo&&viejo&&viejo.id!==nuevo.id){const r=Ficha.sustituir(PJC,viejo.id,nuevo.id,'retirado',pjCtx());if(r.ok){PJC=r.lista;cambiosPuerta().aplicar({yaPuesto:true,origen:'grupo',efectos:['arreglo','persistir','combate','mesa']});}}   // el que deja pasa a «retirado»; si murió, usa «Ha caído»
     GRP=Grupos.asignarPj(GRP,m.id,el.value).lista;
-    if(nuevo){const i=PJC.findIndex(x=>x.id===nuevo.id);if(i>=0&&PJC[i].jugador!==m.id){PJC[i]={...PJC[i],jugador:m.id};pjSave();}}
+    if(nuevo){const i=PJC.findIndex(x=>x.id===nuevo.id);if(i>=0&&PJC[i].jugador!==m.id){PJC[i]={...PJC[i],jugador:m.id};cambiosPuerta().aplicar({yaPuesto:true,origen:'grupo',efectos:['arreglo','persistir','combate','mesa']});}}
     grpSave();renderParty();
   }
 });
@@ -9946,7 +9946,7 @@ const RAR_EN={'very rare':'muy raro',uncommon:'infrecuente',common:'comun',rare:
   'molto rar':'muy raro','non comune':'infrecuente',comune:'comun',leggendari:'legendario',manufatto:'artefacto','rarita variabile':'variable'};
 const rarKey=r=>{let f=fold(r);for(const[e,k]of Object.entries(RAR_EN))if(f.startsWith(e)){f=k;break;}f=f.replace(/a\b/g,'o');return RARITY.find(k=>f.startsWith(fold(k)))||(f?'variable':'');};
 function refreshCompData(){   // el contenido de los módulos ha cambiado: recursos de clase de las fichas y pantallas que lo muestran
-  try{if(pjCargado&&pjSyncRec())pjGuardar();}catch{}
+  try{if(pjCargado&&pjSyncRec())cambiosPuerta().aplicar({yaPuesto:true,origen:'hoja',efectos:['arreglo','persistir','mesa']});}catch{}
   try{fillCompDL();}catch{}
   try{refreshCompView();}catch{}
   try{renderHome();}catch{}
@@ -10269,7 +10269,7 @@ function extraAct(act,b,c,e){
     case 'pjimport':pjModo='importar';pjModal(T('Importar personaje'),pjImportHTML());break;
     case 'pjimpgo':{const txt=$('#pji-txt').value;let r=Ficha.importar(txt);
       if(!r.ok)r=Ficha.desdeRoliando(txt,n=>{const q=SPELLS[n.toLowerCase()];return q?{n:q.n,lv:q.lv}:null;});
-      if(!r.ok){toast(T('El archivo no es una ficha válida'));break;}PJ.push(r.f);pjSave();pjCerrar();location.hash='personajes/'+r.f.id;
+      if(!r.ok){toast(T('El archivo no es una ficha válida'));break;}PJ.push(r.f);cambiosPuerta().aplicar({yaPuesto:true,origen:'creacion',efectos:['arreglo','persistir','combate','mesa']});pjCerrar();location.hash='personajes/'+r.f.id;
       toast(T('Personaje importado')+(r.avisos&&r.avisos.length?' · '+T('Sin importar')+': '+r.avisos.join(', '):''),r.avisos&&r.avisos.length?9000:undefined);break;}
     case 'pjclose':if(grVista&&b.closest('#grv'))grVistaCierra();else pjCerrar();break;   // en la página del Grimorio (encargo G), cerrar vuelve a la pestaña
     case 'pjlevel':pjLevelAbrir();break;
@@ -10351,8 +10351,8 @@ function extraAct(act,b,c,e){
     case 'pjtitrst':{const s=pjGet(pjSel);if(s)pjCommit(Ficha.editar(s.f,'titulo','',pjCtx()),s);break;}   // vuelve el lema de la clase
     case 'pjdecmant':{const s=pjGet(pjSel);if(s)pjCommit(Ficha.decisionCerrar(s.f,b.dataset.id),s);break;}
     case 'pjconceder':{const s=pjGet(pjSel);if(s)pjCommit(Ficha.conceder(s.f,1,pjCtx()),s);break;}
-    case 'pjtocamp':{const s=pjGet(pjSel);if(!s)break;const c=Ficha.aCampana(s.f,{campana:Store.campaigns.active(),nombreCampana:Store.campaigns.activeName(),quien:Store.campaigns.activeName(),ahora:Date.now()});PJC.push(c);pjSave();toast(T('Copia creada en la campaña; el original sigue en Mis personajes'));location.hash='personajes/'+c.id;break;}
-    case 'pjdup':{const s=pjGet(pjSel);if(!s)break;const c=pjNuevaCopia(s.f,{nombre:s.f.nombre+' (2)',jugador:'',estado:'activo'});(s.lista==='campana'?PJC:PJ).push(c);pjSave();location.hash='personajes/'+c.id;break;}
+    case 'pjtocamp':{const s=pjGet(pjSel);if(!s)break;const c=Ficha.aCampana(s.f,{campana:Store.campaigns.active(),nombreCampana:Store.campaigns.activeName(),quien:Store.campaigns.activeName(),ahora:Date.now()});PJC.push(c);cambiosPuerta().aplicar({yaPuesto:true,origen:'creacion',efectos:['arreglo','persistir','combate','mesa']});toast(T('Copia creada en la campaña; el original sigue en Mis personajes'));location.hash='personajes/'+c.id;break;}
+    case 'pjdup':{const s=pjGet(pjSel);if(!s)break;const c=pjNuevaCopia(s.f,{nombre:s.f.nombre+' (2)',jugador:'',estado:'activo'});(s.lista==='campana'?PJC:PJ).push(c);cambiosPuerta().aplicar({yaPuesto:true,origen:'creacion',efectos:['arreglo','persistir','combate','mesa']});location.hash='personajes/'+c.id;break;}
     case 'pjdmadd':{const s=pjGet(pjSel);if(!s)break;const x=$('#pjdm-x');if(pjCommit(Ficha.dmAnotar(s.f,{tipo:$('#pjdm-t').value,txt:x.value},pjCtx()),s))toast(T('Anotado'));break;}
     case 'pjinvconj':{const s=pjGet(pjSel);if(!s)break;const it=s.f.inventario.find(y=>y.id===b.dataset.id),cx=it&&compFind('objetos',it.n),c=cx&&Array.isArray(cx.conj)&&cx.conj[+b.dataset.k];if(!c)break;
       if(cx.s&&!it.sin){toast(T('Hace falta sintonizar el objeto'));break;}
@@ -10417,7 +10417,7 @@ function extraAct(act,b,c,e){
       if(r.ok&&b.dataset.e!=='activo'){const d=Grupos.dueno(GRP,s.f.id);if(d){GRP=Grupos.asignarPj(GRP,d.m.id,'').lista;grpSave();}}   // el jugador queda libre para elegir otro
       pjCommit(r,s);break;}
     case 'pjircamp':{if(Store.campaigns.select(b.dataset.camp)){try{location.hash='personajes/'+b.dataset.id;}catch{}recarga();}break;}
-    case 'pjdel':{const s=pjGet(pjSel);if(!s)break;const arr=s.lista==='campana'?PJC:PJ,i=arr.findIndex(x=>x.id===s.f.id);if(i>=0)arr.splice(i,1);pjSave();location.hash='personajes';toast(T('Personaje borrado'));break;}
+    case 'pjdel':{const s=pjGet(pjSel);if(!s)break;const arr=s.lista==='campana'?PJC:PJ,i=arr.findIndex(x=>x.id===s.f.id);if(i>=0)arr.splice(i,1);cambiosPuerta().aplicar({yaPuesto:true,origen:'hoja',efectos:['arreglo','persistir','combate','mesa']});location.hash='personajes';toast(T('Personaje borrado'));break;}
     case 'epevnew':epDraft.eventos.push(epEvNuevo());epRenderDet();break;
     case 'epevrm':epDraft.eventos.splice(+b.dataset.i,1);epRenderDet();break;
     case 'epevadd':{const x=epDraft.eventos[+b.dataset.i],m=epEvHits.hits[+b.dataset.j];if(x&&m&&x.refuerzos.length<20){x.refuerzos.push(epRowFromMon(m));epEvHits={i:-1,hits:[]};epRenderDet();}break;}
@@ -10486,7 +10486,7 @@ function extraAct(act,b,c,e){
     case 'longrest':commit(()=>{for(const p of PARTY){p.cur=p.hp;p.temp=0;if(p.spc)p.spc.used=[];}
         if(!pjCargado)pjLoad();
         for(const c of state.creatures)if(c.fid){const i=PJC.findIndex(x=>x.id===c.fid);if(i>=0){const r=Ficha.descansoLargo(PJC[i],pjCtx());if(r.ok)PJC[i]=r.f;}}   // el personaje descansa con las reglas de su ficha
-        if(state.creatures.some(c=>c.fid))pjGuardar();
+        if(state.creatures.some(c=>c.fid))cambiosPuerta().aplicar({yaPuesto:true,origen:'combate',efectos:['arreglo','persistir','mesa']});
         for(const c of state.creatures)if(c.pcId){
           if(c.fid){const f=PJC.find(x=>x.id===c.fid);if(f){c.hp=f.hp;c.maxHp=Ficha.hpMax(f);}}
           else{const p=PARTY.find(x=>x.id===c.pcId);if(!p)continue;c.hp=p.hp;c.maxHp=p.hp;}
@@ -10498,13 +10498,13 @@ function extraAct(act,b,c,e){
     case 'pcinvadd':addPcInv();break;
     case 'pcinvrm':{const it=pcInv[+b.dataset.i];if(it.q>1)it.q--;else pcInv.splice(+b.dataset.i,1);renderPcInv();break;}
     case 'slot':{const ref=b.closest('[data-pc]').dataset.pc,pf=PARTY.some(x=>x.id===ref)?null:PJC.find(x=>x.id===ref);
-      if(pf){const lv=+b.dataset.lv,v=+b.dataset.v,ya=Ficha.comoCombatiente(pf).spc.used[lv-1]||0,r=Ficha.fijarEspacios(pf,lv,ya===v?v-1:v);if(r.ok){PJC[PJC.indexOf(pf)]=r.f;pjSave();render();}break;}
+      if(pf){const lv=+b.dataset.lv,v=+b.dataset.v,ya=Ficha.comoCombatiente(pf).spc.used[lv-1]||0,r=Ficha.fijarEspacios(pf,lv,ya===v?v-1:v);if(r.ok){PJC[PJC.indexOf(pf)]=r.f;cambiosPuerta().aplicar({yaPuesto:true,origen:'combate',efectos:['arreglo','persistir','mesa']});render();}break;}   // los espacios no tocan nombre, PG, CA ni iniciativa: no hace falta pasar la ficha a la criatura
       const p=PARTY.find(x=>x.id===ref);if(!p?.spc)return;const i=+b.dataset.lv-1,v=+b.dataset.v;
       p.spc.used=p.spc.used||[];p.spc.used[i]=(p.spc.used[i]||0)===v?v-1:v;saveParty();render();break;}
     case 'cast':{e.preventDefault();const ref=b.closest('[data-pc]').dataset.pc,pf=PARTY.some(x=>x.id===ref)?null:PJC.find(x=>x.id===ref);
       const p=pf?{n:pf.nombre,spc:Ficha.comoCombatiente(pf).spc}:PARTY.find(x=>x.id===ref);if(!p?.spc)return;
       const name=b.dataset.sp,lv=+b.dataset.lv,sp=SPELLS[name.toLowerCase()],s=p.spc;let L=0;
-      if(pf&&lv>0){const r=Ficha.lanzar(pf,lv,pjCtx());if(!r.ok){toast(`${p.n} no tiene espacios de nivel ${lv} o superior`);return;}L=r.nivel;PJC[PJC.indexOf(pf)]=r.f;pjSave();}
+      if(pf&&lv>0){const r=Ficha.lanzar(pf,lv,pjCtx());if(!r.ok){toast(`${p.n} no tiene espacios de nivel ${lv} o superior`);return;}L=r.nivel;PJC[PJC.indexOf(pf)]=r.f;cambiosPuerta().aplicar({yaPuesto:true,origen:'combate',efectos:['arreglo','persistir','mesa']});}
       else if(lv>0){s.used=s.used||[];L=lv;while(L<=9&&!((s.slots[L-1]||0)>(s.used[L-1]||0)))L++;
         if(L>9){toast(`${p.n} no tiene espacios de nivel ${lv} o superior`);return;}s.used[L-1]=(s.used[L-1]||0)+1;saveParty();}
       commit(()=>{log(`${p.n} lanza ${name}${L?` (espacio de nivel ${L})`:''}`);
@@ -11203,7 +11203,7 @@ var PJ=[],PJC=[],pjCargado=false,pjSel=null,pjEdit=null,pjRest=null,pjLvl=null,p
 function pjLoad(){pjCargado=true;
   const rd=raw=>{try{const a=JSON.parse(raw||'[]');return (Array.isArray(a)?a:[]).slice(0,200).map(Ficha.norm).filter(Boolean);}catch{return [];}};
   PJ=rd(Store.root.get(PJKEY));PJC=rd(Store.get(PJCKEY));
-  try{if(pjSyncRec())pjGuardar();}catch{}
+  try{if(pjSyncRec())cambiosPuerta().aplicar({yaPuesto:true,origen:'hoja',efectos:['arreglo','persistir','mesa']});}catch{}
 }
 /* recursos de clase: se crean y ajustan solos a partir de los datos del compendio (x.prog y x.recursos), sin programar nada por clase */
 function pjDatosClase(){
@@ -11413,7 +11413,7 @@ document.addEventListener('input',e=>{
   c[k]=k==='t'?el.value.slice(0,120):k==='f'?el.value.slice(0,10):el.value.slice(0,20000);
   diaPon(s.f.id,d);
 });
-/* Guardar desde la ficha o desde un panel: además, la criatura que la representa en el combate toma sus valores. (El combate guarda con pjGuardar: va en el otro sentido.) */
+/* Guardar desde la ficha o desde un panel: además, la criatura que la representa en el combate toma sus valores. (El combate llama a la puerta con origen 'combate', que omite este efecto: va en el otro sentido.) */
 function pjSave(){cambiosPuerta().aplicar({yaPuesto:true,origen:'hoja',efectos:['arreglo','persistir','combate','mesa']});}   // envoltorio temporal
 function pjAlCombate(){
   let cambio=false;
@@ -12064,7 +12064,7 @@ function pjwFicha(w){   // la ficha que saldría del asistente, sin guardarla
   return Ficha.sincDiario(f);
 }
 function pjwCrear(w){
-  const f=pjwFicha(w),camp=w.donde==='campana';(camp?PJC:PJ).push(f);pjSave();diaSemilla(f);pjEdit=null;PJW=null;location.hash='personajes/'+f.id;
+  const f=pjwFicha(w),camp=w.donde==='campana';(camp?PJC:PJ).push(f);cambiosPuerta().aplicar({yaPuesto:true,origen:'creacion',efectos:['arreglo','persistir','combate','mesa']});diaSemilla(f);pjEdit=null;PJW=null;location.hash='personajes/'+f.id;
 }
 /* ---------- método de creación (como en D&D Beyond): paso a paso, constructor rápido o prefabricado ---------- */
 let pjMetodo='';   // '' aún sin elegir · 'std' paso a paso (desde cero) · 'rapido' · 'prefab'
@@ -13472,7 +13472,7 @@ function juegoNotaPJ(act,b){
   if(act==='jnficha'){pjTab='notas';location.hash='#personajes/'+b.dataset.id;return;}
   const r=act==='jnadd'?Ficha.dmAnotar(PJC[i],{tipo:($('#jn-t')||{}).value,txt:($('#jn-x')||{}).value},pjCtx()):Ficha.dmQuitar(PJC[i],b.dataset.n,pjCtx());
   if(!r.ok){toast(T(PJERR[r.error]||'No se ha podido'));return;}
-  PJC[i]=r.f;pjGuardar();juegoNpj=b.dataset.id;cpRenderDet();if(act==='jnadd')toast(T('Anotado'));
+  PJC[i]=r.f;cambiosPuerta().aplicar({yaPuesto:true,origen:'sesion',efectos:['arreglo','persistir','mesa']});juegoNpj=b.dataset.id;cpRenderDet();if(act==='jnadd')toast(T('Anotado'));
 }
 async function juegoAct(act,b){
   const it=cpSel&&cpGet(cpSel);if(!it||it.tipo!=='sesion')return;
@@ -15261,7 +15261,7 @@ function scApply(r){
     else if(tp==='dmn'&&Store.campaigns.rol()!=='jugador'){const f=PJC.find(y=>y.id===id);if(f&&f.dm&&f.dm.length){f.dm=[];nF=true;}}}   // otro dispositivo vació las notas
   if(notasDM.length){if(!pjCargado)pjLoad();for(const [id,v] of notasDM){const f=PJC.find(y=>y.id===id);if(!f)continue;const n=Ficha.norm({...f,dm:Array.isArray(v.dm)?v.dm:[]});if(n){n.dm=n.dm.slice(0,300);put(PJC,n);nF=true;}}}
   if(nCP){cpDirty=false;try{Store.set(CPKEY,Notas.guardar(CP));}catch{}}
-  if(nE)savePresets();if(nP)saveParty();if(nF)pjGuardar();if(nG)grpSave();
+  if(nE)savePresets();if(nP)saveParty();if(nF)cambiosPuerta().aplicar({yaPuesto:true,origen:'campana',efectos:['arreglo','persistir','mesa']});if(nG)grpSave();
   const snap=scSnapshot();for(const k of r.bajados)if(snap[k]&&SC.l.items[k])SC.l.items[k].valor=scClone(snap[k]);   // lo que quedó en local es la referencia: no cuenta como edición
   if(nC){refreshMods();render();renderHome();if(!$('#view-modulos').hidden)renderMods();}
   if(nH){if(!$('#view-referencia').hidden)renderRef();if(!$('#view-homebrew').hidden)renderHB();renderHome();}
@@ -15529,7 +15529,7 @@ async function scForzar(dir){
       SC.l=Sincro.vacio();
       CP.length=0;cpDirty=false;try{Store.set(CPKEY,Notas.guardar(CP));}catch{}
       PRESETS=PRESETS.filter(p=>p&&p.ex);savePresets();PARTY=PARTY.filter(p=>p&&p.ex);saveParty();
-      if(!pjCargado)pjLoad();PJC.splice(0,PJC.length);pjGuardar();GRP=[];grpSave();try{Store.remove(PJCFG);Store.remove(HBKEY);}catch{}
+      if(!pjCargado)pjLoad();PJC.splice(0,PJC.length);cambiosPuerta().aplicar({yaPuesto:true,origen:'campana',efectos:['arreglo','persistir','mesa']});GRP=[];grpSave();try{Store.remove(PJCFG);Store.remove(HBKEY);}catch{}
     }
     if(sub)SC.l=Sincro.vacio();
     SC.since=null;scSave();ok=true;
