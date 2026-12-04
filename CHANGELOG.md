@@ -4,6 +4,12 @@ Todas las versiones de «Herramientas del Máster». El formato sigue [Keep a Ch
 
 Artifact publicado: https://claude.ai/artifact/N4KWLLNZUVYXCYNriSYwtP
 
+## [1.134.1] - 2026-12-04
+### Cambiado
+- **Cambios del personaje:** los cambios a un personaje (PG, objetos, descansos, subida de nivel, grupo, importar o copiar a la campaña) entran por una sola puerta que guarda, avisa a la mesa y actualiza el combate siempre en el mismo orden; el combate devuelve los PG a la ficha por la misma puerta.
+### Corregido
+- Si falla poner al día la ficha, avisar a la mesa o actualizar el combate, ahora se avisa en vez de callar.
+
 ## [1.134.0] - 2026-12-03
 ### Añadido
 - **Ficha como libro (estilo Grimorio):** la hoja del personaje se muestra como un libro de dos páginas con cintas de pestañas, paleta de comandos y anillos de recurso, con interruptor de estilo.
