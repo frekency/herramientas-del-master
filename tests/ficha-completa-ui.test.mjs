@@ -26,6 +26,8 @@ const TAIL=`<script>
   const typeIn=async(sel,v)=>{const i=document.querySelector(sel);if(!i)throw new Error('no hay '+sel);i.value=v;i.dispatchEvent(new Event('change',{bubbles:true}));await wait(150);};
   try{
     await wait(1200);
+    // encargo E6: las zonas de estilo están siempre activas; este flujo recorre la hoja de siempre (sus plegables data-pjdet), así que las quita
+    document.documentElement.removeAttribute('data-estilo');grEfectosPinta();
     location.hash='#personajes/c1';await wait(500);
     const sel=async(s,v)=>{const e=document.querySelector(s);if(!e)throw new Error('no hay '+s);e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}));await wait(150);};
     const chk=async(s,v)=>{const e=document.querySelector(s);if(!e)throw new Error('no hay '+s);e.checked=v;e.dispatchEvent(new Event('change',{bubbles:true}));await wait(150);};

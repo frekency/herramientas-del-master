@@ -1,7 +1,7 @@
-// Interruptor de estilos opcionales (fase 0 del plan de integración): Grimorio por zona, Mesa arcana y anillos de recurso (fase 1).
-// Apagado por defecto, se lee en el script de arranque, viaja con las preferencias en la copia completa
-// y sus tokens (--gr-*, --ma-*) solo existen bajo html[data-estilo~="zona"] o, los del Grimorio, bajo el estilo base único
-// html[data-base="cuero"] (madera, cuero y papel), que usa la portada-estantería y la barra en todas las páginas.
+// Zonas de estilo: Grimorio por zona, Mesa arcana y anillos de recurso. Desde el encargo E6 están siempre activas para todos, sin opción
+// en Preferencias: el script de arranque pone siempre html[data-estilo] con las cinco zonas (orden de ESTILO_ZONAS) y la preferencia
+// antigua «estilo» (copias y cuentas de antes) se ignora. Sus tokens (--gr-*, --ma-*) solo existen bajo html[data-estilo~="zona"] o, los
+// del Grimorio, bajo el estilo base único html[data-base="cuero"] (madera, cuero y papel), que usa la portada-estantería y la barra.
 // La portada ya no es una zona: es la portada por defecto del estilo base.
 // Los anillos no tienen tokens propios (usan --ok, --warn, --crit y --line): su CSS entero cuelga de html[data-estilo~="anillos"].
 import {test} from 'node:test';
@@ -20,38 +20,38 @@ function arranca(prefs){
 const bloque=id=>PAGE.match(new RegExp('<script id="'+id+'">([\\s\\S]*?)<\\/script>'))[1];
 const Copia=(()=>{const w={};new Function('window',bloque('copia-core'))(w);return w.Copia;})();
 
-test('el script de arranque pone html[data-estilo] solo con zonas conocidas y, por defecto, no lo pone',()=>{
+test('el script de arranque pone siempre html[data-estilo] con las cinco zonas, sin leer la preferencia',()=>{
   assert.ok(ARRANQUE,'no se encuentra el script de arranque');
-  assert.equal(arranca().estilo,undefined);
-  assert.equal(arranca({}).estilo,undefined);
-  assert.equal(arranca({estilo:[]}).estilo,undefined);
-  assert.equal(arranca('no es json').estilo,undefined);
-  assert.equal(arranca({estilo:'mesa-arcana'}).estilo,undefined);
-  assert.equal(arranca({estilo:['mesa-arcana','inventada','mesa-arcana','grimorio-ficha']}).estilo,'mesa-arcana grimorio-ficha');
-  assert.equal(arranca({estilo:['anillos','anillo']}).estilo,'anillos','los anillos se encienden solos, sin ninguna zona del Grimorio');
-  assert.equal(arranca({estilo:['grimorio-portada','grimorio-portadas']}).estilo,undefined,'la portada ya no es una zona: una preferencia vieja se ignora');
+  const TODAS=ZONAS.join(' ');
+  for(const p of [undefined,{},'no es json',{estilo:[]},{estilo:['anillos']},{estilo:'mesa-arcana'},{estilo:['mesa-arcana','inventada','grimorio-ficha']},{estilo:['grimorio-portada']},{estilo:ZONAS}])
+    assert.equal(arranca(p).estilo,TODAS,'preferencias '+JSON.stringify(p)+': las zonas no dependen de ellas');
+  assert.ok(!/p\.estilo/.test(ARRANQUE),'el arranque ya no lee la preferencia «estilo»');
   assert.equal(arranca({estilo:ZONAS}).skin,'limpio','el estilo se superpone a limpio, no lo cambia');
   assert.equal(arranca().base,'cuero','el estilo base se pone siempre, sin preferencias');
-  assert.equal(arranca({estilo:ZONAS}).base,'cuero','y también con zonas encendidas');
+  assert.equal(arranca({estilo:[]}).base,'cuero','y también con una preferencia vieja');
 });
 
-test('Preferencias ofrece una casilla por zona, todas apagadas de serie, con el aviso de qué cambia ya',()=>{
+test('Preferencias no tiene casillas de zonas ni de efectos: los efectos van solo en el interruptor de la barra',()=>{
   const pref=PAGE.match(/<dialog class="modal" id="prefmodal"[\s\S]*?<\/dialog>/)[0];
-  const caja=pref.match(/<div id="pf-estilo"[\s\S]*?<\/div>/);assert.ok(caja,'falta el bloque de estilos en Preferencias');
-  const casillas=[...caja[0].matchAll(/<input type="checkbox" data-pfestilo="([a-z-]+)"([^>]*)>/g)];
-  assert.deepEqual(casillas.map(c=>c[1]),ZONAS);
-  for(const c of casillas)assert.ok(!/checked/.test(c[2]),c[1]+' no debe venir marcada');
-  assert.ok(caja[0].includes('id="pf-estilo-nada"'));
-  assert.ok(PAGE.includes("const ESTILO_ZONAS=['grimorio-ficha','grimorio-compendio','grimorio-campana','mesa-arcana','anillos']"));
-  assert.ok(/setPref\('estilo',es\)/.test(PAGE),'la elección se guarda con las demás preferencias');
+  assert.ok(!/data-pfestilo|id="pf-estilo/.test(pref),'quedan restos del bloque de estilos en Preferencias');
+  assert.ok(!/Estilos en preparación/.test(pref));
+  assert.ok(!/id="pf-efectos"|Efectos del Grimorio/.test(pref),'la casilla de efectos ya no está en Preferencias');
+  assert.ok(!/#pf-efectos/.test(PAGE.replace(/\/\*[\s\S]*?\*\//g,'')),'nadie busca #pf-efectos (un $(…) nulo cortaría el script)');
+  assert.match(PAGE,/b\.querySelector\('\.grbar-ef input'\)\.addEventListener\('change',ev=>grEfectosPon\(ev\.target\.checked\)\);/);
+  assert.match(PAGE,/function grEfectosPon\(on\)\{setPref\('efectos',!!on\);try\{grBarra\(\);\}catch\{\}grEfectosPinta\(\);\}/);
+  assert.ok(!/pf-estilo|pfestilo|estiloLee|estiloPinta|setPref\('estilo'/.test(PAGE),'queda código del interruptor de estilos');
+  assert.ok(PAGE.includes("const ESTILO_ZONAS=['grimorio-ficha','grimorio-compendio','grimorio-campana','mesa-arcana','anillos'];\ndocument.documentElement.dataset.estilo=ESTILO_ZONAS.join(' ');"),'el JS principal también garantiza las zonas');
+  assert.match(PAGE,/<span class="un">Preferencias<\/span><span class="ud">Vista, unidades, modo seguro y PIN\.<\/span>/);
 });
 
-test('la elección viaja en la copia completa con las preferencias',()=>{
-  const prefs=JSON.stringify({dist:'all',peso:'kg',estilo:['grimorio-compendio','mesa-arcana']});
-  assert.ok(Copia.claveOk('combat-prefs-v1'));
-  const r=Copia.leer(Copia.empaquetar({'combat-prefs-v1':prefs},[{id:'local',nombre:'Mi campaña'}],Date.UTC(2026,11,3),'v1.134.0'));
-  assert.ok(r.ok);assert.deepEqual(JSON.parse(r.datos['combat-prefs-v1']).estilo,['grimorio-compendio','mesa-arcana']);
-  assert.equal(arranca(r.datos['combat-prefs-v1']).estilo,'grimorio-compendio mesa-arcana','al restaurar, el arranque la aplica');
+test('una copia antigua con la preferencia «estilo» viaja sin error y no cambia las zonas',()=>{
+  for(const estilo of [['grimorio-compendio','mesa-arcana'],['anillos'],[]]){
+    const prefs=JSON.stringify({dist:'all',peso:'kg',estilo});
+    assert.ok(Copia.claveOk('combat-prefs-v1'));
+    const r=Copia.leer(Copia.empaquetar({'combat-prefs-v1':prefs},[{id:'local',nombre:'Mi campaña'}],Date.UTC(2026,11,3),'v1.134.0'));
+    assert.ok(r.ok);
+    assert.equal(arranca(r.datos['combat-prefs-v1']).estilo,ZONAS.join(' '),'al restaurar, las zonas siguen todas activas');
+  }
 });
 
 test('los tokens --gr-* y --ma-* solo cuelgan de html[data-estilo~=…] (o del estilo base) y no hay restos de vela',()=>{

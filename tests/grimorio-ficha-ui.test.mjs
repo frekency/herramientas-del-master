@@ -125,9 +125,14 @@ test('el CSS del Grimorio de la ficha va en un solo @media screen, con ámbito, 
   const finC=finDe(INI_C);assert.equal(CSS[finC-1],'}');
   assert.ok(INI_H>=0,'falta el bloque del encargo H');
   const resto=sinBloques(INI,INI_C,INI_E,INI_EM,INI_F2,INI_F2M,INI_G,INI_H);
-  for(const {sel} of reglas(resto))assert.ok(!(sel.includes('[data-estilo~="grimorio-ficha"]')&&/\.pj|#pj/.test(sel)),'regla de la ficha fuera de sus bloques: '+sel);
-  // en todo el CSS, las reglas con --gr-* no usan :is/:where/:not con comas dentro
-  for(const {sel,cuerpo} of reglas(CSS))if(/--gr-[a-z]/.test(cuerpo))assert.ok(!/:(is|where|not)\([^)]*,/.test(sel),'selector con comas dentro de un paréntesis: '+sel);
+  // fuera de sus bloques, la zona solo puede aparecer como exclusión «:not(html[data-estilo~="grimorio-ficha"] …)» (el estilo base deja
+  // fuera a la ficha con el Grimorio, que conserva lo suyo): se quita cada exclusión entera, con sus paréntesis, y lo que queda no la nombra
+  assert.ok(!CSS.includes(':not(:not('),'sin dobles negaciones (convertirían la exclusión en inclusión)');
+  const sinExclusion=sel=>{const P=':not('+AMBITO;let o='',i=0;for(let k;(k=sel.indexOf(P,i))>=0;){o+=sel.slice(i,k);let d=0,j=k;for(;j<sel.length;j++){if(sel[j]==='(')d++;else if(sel[j]===')'&&--d===0)break;}i=j+1;}return o+sel.slice(i);};
+  for(const {sel} of reglas(resto)){const s=sinExclusion(sel);assert.ok(!(s.includes('[data-estilo~="grimorio-ficha"]')&&/\.pj|#pj/.test(s)),'regla de la ficha fuera de sus bloques: '+sel);}
+  // en todo el CSS, las reglas de las zonas del Grimorio con --gr-* no usan :is/:where/:not con comas dentro (las del estilo base, que
+  // también toman madera y cuero de --gr-*, se comprueban con su propio test, que sí respeta los paréntesis)
+  for(const {sel,cuerpo} of reglas(CSS))if(/--gr-[a-z]/.test(cuerpo)&&sinExclusion(sel).includes('[data-estilo~="grimorio-'))assert.ok(!/:(is|where|not)\([^)]*,/.test(sel),'selector con comas dentro de un paréntesis: '+sel);
 });
 
 test('diálogos, creador y lista (encargo C): su propio @media screen, con ámbito y raíces fuera de la hoja, solo aspecto',()=>{
@@ -219,40 +224,11 @@ test('controles y paneles del Grimorio (encargo B): solo aspecto, gemas por nive
   assert.match(PAGE,/bloq&&!libre\?' disabled title="'\+esc\(T\('Se recupera al hacer el descanso'\)\)/);
 });
 
-test('Preferencias dice qué hace ya el Grimorio de la ficha',()=>{
-  const p=PAGE.match(/<p class="pcsub" id="pf-estilo-nada">([\s\S]*?)<\/p>/);
-  assert.ok(p,'falta el aviso de Preferencias');
-  assert.match(p[1],/Grimorio en la hoja del personaje/);
-  assert.match(p[1],/botones, campos, listas, conjuros y gemas/);
-  assert.match(p[1],/la lista de personajes, el creador y los diálogos del personaje/);
-  // encargo D: de la hoja ya no queda nada en preparación; los efectos tienen su propia casilla
-  assert.match(p[1],/De la hoja ya no queda nada en preparación/);
-  assert.match(p[1],/borrón de tinta al sacar un 20 natural y un sello de lacre al terminar un descanso largo; [^.]*\) tienen su propia casilla/);
-  // encargo F2: los efectos de página van en la misma casilla y se dicen
-  assert.match(p[1],/la página derecha que gira al cambiar de cinta o con ‹ › \(en el móvil, la hoja se desliza de lado\) y su esquina doblada/);
-  assert.match(p[1],/el número de PG que se escribe a tinta y el anillo que se llena o se vacía poco a poco/);
-  assert.match(p[1],/los diálogos del personaje que entran suavemente y las filas de habilidades que se marcan al pasar por encima/);
-  assert.match(p[1],/nunca se ven si el sistema pide menos movimiento/);
-  assert.match(p[1],/El compendio, la campaña y el combate no cambian con este interruptor/);
-  assert.doesNotMatch(p[1],/todavía no tienen vistas|primera parte|siguen en preparación los diálogos|siguen en preparación los efectos/);
-  // encargo E: la hoja ya es un libro; las pestañas de papel rasgado ya no son «las de siempre» con el Grimorio
-  assert.match(p[1],/en pantalla ancha se ve como un libro: el cuero es la cubierta, dentro hay dos páginas con lomo/);
-  assert.match(p[1],/el anillo de PG, el escudo de CA y los huecos de conjuro/);
-  assert.match(p[1],/las pestañas son cintas de colores que cuelgan del libro; en el móvil sigue siendo una sola página, con las cintas en fila/);
-  assert.doesNotMatch(p[1],/pestañas de papel rasgado de siempre/);
-  // encargo F1: libro de alto fijo con páginas, atajo del descanso largo y estilo por clase
-  // (encargo H: la derecha ya no se desplaza, se reparte en páginas; la cinta Hoja y el menú «Imprimir y exportar»)
-  assert.match(p[1],/El libro tiene la altura de la ventana y crece con ella\. Se abre por la cinta Hoja \(características, salvaciones y habilidades, y competencias\)/);
-  assert.match(p[1],/cada pestaña se reparte en páginas con su subtítulo [^.]*que se pasan con «‹ página N de M ›» o con las flechas del teclado, sin desplazarse por dentro, y cada cinta se abre por su primera página; la izquierda sí se desplaza, llega hasta el pie/);
-  assert.doesNotMatch(p[1],/atajo al descanso largo/,'el atajo del pie ya no está (encargo H)');
-  assert.match(p[1],/el menú «Hoja» de la columna se llama «Imprimir y exportar» para no confundirlo con la cinta/);
-  assert.doesNotMatch(p[1],/cada página se desplaza por dentro/);
-  assert.match(p[1],/Cada clase tiene su estilo: color, filetes y filigranas, su lema bajo el nombre y su marca de agua/);
-  assert.match(p[1],/el lema se puede cambiar por un título del personaje \(lo pone el máster en Configuración DM; en un personaje libre, tú en Notas, Identidad\)/);
-  assert.match(p[1],/con su sello «De campaña» o «Libre»/);
-  // encargo G: los descansos con decisiones y la subida de nivel son una página del libro, no un diálogo
-  assert.match(p[1],/El descanso corto, las decisiones tras un descanso y la subida de nivel no se abren en una ventana: son una página más del libro/);
-  assert.doesNotMatch(p[1],/diálogos del personaje \(subir de nivel/);
+// encargo E6: las zonas están siempre activas; Preferencias ya no tiene el bloque «Estilos en preparación» ni su aviso
+test('Preferencias ya no explica ni enciende el Grimorio de la ficha: siempre activo, sin aviso ni casilla de zona',()=>{
+  const pref=PAGE.match(/<dialog class="modal" id="prefmodal"[\s\S]*?<\/dialog>/)[0];
+  assert.ok(!/id="pf-estilo-nada"|id="pf-estilo"|data-pfestilo|Estilos en preparación/.test(pref),'quedan restos del aviso o de las casillas de zona');
+  assert.ok(!/Grimorio en la hoja del personaje/.test(pref));
 });
 
 // encargo E: la hoja como libro. Bloque propio (el único del Grimorio de la ficha con rejilla, colocación, tamaños y pseudoelementos con
@@ -324,7 +300,8 @@ test('libro (encargo E): bloque propio con ámbito, rejilla de dos páginas, cin
   assert.match(PAGE,/<div class="pjvida">'\+\(gr\?grVitHTML\(f,mx,pct\):''\)\+'<span class="pjlbl">/);
   // encargo G (retoque): también en las filas de recursos, como texto a mano y sin anillo
   assert.equal((PAGE.match(/\(gr\?'<small class="grcuenta">'/g)||[]).length,3,'cuenta en los huecos de nivel, en los de pacto y en los recursos');
-  assert.match(PAGE,/else if\(e\.target\.dataset\.pfestilo==='grimorio-ficha'\)\{try\{if\(curView\(\)==='personajes'\)pjRender\(\);\}catch\{\}\}/);
+  // encargo E6: la zona está siempre activa; ya no hay casilla que repinte la hoja al cambiarla
+  assert.ok(!/dataset\.pfestilo/.test(PAGE),'queda el manejador de la casilla de zona');
 });
 
 // encargo F1: el libro fiel al prototipo (alto fijo con páginas, pie con atajo y paginador, crecimiento con la ventana) y el estilo por clase.
@@ -431,17 +408,19 @@ test('efectos (encargo D): bloque propio solo sin «menos movimiento», con ámb
 });
 
 test('efectos (encargo D): interruptor propio fuera de ESTILO_ZONAS, solo con el Grimorio de la ficha y sin «menos movimiento»',()=>{
-  // casilla aparte en Preferencias, sin data-pfestilo (no es una zona); se guarda en PREFS.efectos y sin guardar vale «sí»
-  const caja=PAGE.match(/<div id="pf-estilo"[\s\S]*?<\/div>/)[0];
-  assert.match(caja,/<label class="chk"><input type="checkbox" id="pf-efectos" checked> Efectos del Grimorio en la hoja: borrón de tinta en un 20 natural y lacre al terminar un descanso largo<\/label>/);
-  assert.match(PAGE,/\$\('#pf-efectos'\)\.addEventListener\('change',e=>setPref\('efectos',e\.target\.checked\)\);/);
-  assert.match(PAGE,/const ef=\$\('#pf-efectos'\);if\(ef\)ef\.checked=PREFS\.efectos!==false;/);
+  // encargo E6: ya no hay casilla en Preferencias; el único control es el interruptor «Efectos» de la barra (grBarra), que guarda PREFS.efectos
+  // con grEfectosPon y repinta la barra y la marca html[data-grefectos]; sin guardar vale «sí»
+  const caja=PAGE.match(/<dialog class="modal" id="prefmodal"[\s\S]*?<\/dialog>/)[0];
+  assert.ok(!/id="pf-efectos"|id="pf-estilo"|data-pfestilo/.test(caja),'Preferencias ya no tiene la casilla de efectos ni las de zonas');
+  assert.match(PAGE,/b\.querySelector\('\.grbar-ef input'\)\.addEventListener\('change',ev=>grEfectosPon\(ev\.target\.checked\)\);/);
+  assert.match(PAGE,/if\(b\)b\.querySelector\('\.grbar-ef input'\)\.checked=PREFS\.efectos!==false;/);
+  assert.match(PAGE,/function grEfectosPon\(on\)\{setPref\('efectos',!!on\);try\{grBarra\(\);\}catch\{\}grEfectosPinta\(\);\}/);
   const on=PAGE.match(/function grEfectosOn\(\)\{([^\n]*)\}\n/);assert.ok(on,'falta grEfectosOn');
   assert.match(on[1],/split\(' '\)\.includes\('grimorio-ficha'\)/);
   assert.match(on[1],/PREFS\.efectos!==false/);
   assert.match(on[1],/!\(window\.matchMedia&&matchMedia\('\(prefers-reduced-motion: reduce\)'\)\.matches\)/);
   // decoración pura: span vacío con aria-hidden dentro del aviso, que se quita solo (al acabar la animación o por tiempo)
-  const fx=PAGE.match(/function grEfecto\(tipo\)\{([\s\S]*?)\n\$\('#pf-efectos'\)/);assert.ok(fx,'falta grEfecto');
+  const fx=PAGE.match(/function grEfecto\(tipo\)\{([\s\S]*?)\nfunction grEfectosPon\(/);assert.ok(fx,'falta grEfecto');
   assert.match(fx[1],/if\(!grEfectosOn\(\)\)return;/);
   assert.match(fx[1],/setAttribute\('aria-hidden','true'\)/);
   assert.match(fx[1],/addEventListener\('animationend',fuera,\{once:true\}\)/);
@@ -510,7 +489,9 @@ test('efectos de página (encargo F2): dos bloques propios con ámbito, solo con
 test('efectos de página (encargo F2): marca en <html>, pase de página que siempre se aplica, tinta que se quita sola',()=>{
   // la marca: solo con «grimorio-ficha» y la casilla (la de D); se repinta al cambiar cualquiera de las dos
   assert.match(PAGE,/function grEfectosPinta\(\)\{const H=document\.documentElement;if\(grFichaOn\(\)&&PREFS\.efectos!==false\)H\.dataset\.grefectos='';else delete H\.dataset\.grefectos;\}\ngrEfectosPinta\(\);/);
-  assert.match(PAGE,/\$\('#pf-estilo'\)\.addEventListener\('change',grEfectosPinta\);\$\('#pf-efectos'\)\.addEventListener\('change',grEfectosPinta\);/);
+  assert.match(PAGE,/\ngrEfectosPinta\(\);\n/);
+  assert.ok(!/\$\('#pf-efectos'\)/.test(PAGE),'ya no hay casilla de efectos: el interruptor de la barra repinta con grEfectosPon');
+  assert.ok(!/\$\('#pf-estilo'\)/.test(PAGE),'sin el bloque de zonas, nadie lo busca (un $(…) nulo cortaría el script)');
   // el pase: solo con grEfectosOn(); View Transition con tipos; lo de siempre se aplica una vez y siempre (si no llega la foto, por tiempo)
   const pasa=PAGE.match(/function grPasa\(sh,dir,interior,aplicar\)\{([\s\S]*?)\n\}\n/);assert.ok(pasa,'falta grPasa');
   assert.match(pasa[1],/^\n  if\(!grEfectosOn\(\)\)\{aplicar\(\);return;\}/);
@@ -681,7 +662,8 @@ const TAIL=`<script>
   // entrada de los diálogos del personaje (encargo F2): aquí se enciende el Grimorio con el diálogo ya abierto y sin fotogramas se quedaría
   // en su primer paso (transparente)
   const fin=()=>document.getAnimations().forEach(a=>{if(a instanceof CSSTransition||/^gr-dlg-/.test(a.animationName||''))a.finish();});
-  const interruptor=async(z,on)=>{const c=document.querySelector('#pf-estilo [data-pfestilo="'+z+'"]');c.checked=on;c.dispatchEvent(new Event('change',{bubbles:true}));await wait(250);fin();};
+  // encargo E6: las zonas están siempre activas y sin casilla; el test las quita o pone en html[data-estilo] y repinta como hacía la casilla
+  const interruptor=async(z,on)=>{const H=document.documentElement,zs=new Set((H.dataset.estilo||'').split(' ').filter(Boolean));if(on)zs.add(z);else zs.delete(z);if(zs.size)H.dataset.estilo=[...zs].join(' ');else delete H.dataset.estilo;if(z==='anillos'){try{render();}catch{}try{if(curView()==='personajes')pjRender();}catch{}}else if(z==='grimorio-ficha'){try{if(curView()==='personajes')pjRender();}catch{}}grEfectosPinta();await wait(250);fin();};
   const tema=async()=>{await wait(120);fin();};   // el tema es oscuro y único: solo deja asentar los estilos
   const pestana=async k=>{const b=body().querySelector('.pjtab[data-t="'+k+'"]');if(!b)throw new Error('no hay pestaña '+k);b.click();await wait(150);};
   const PROPS=['color','background-color','background-image','font-family','font-weight','font-size','line-height','letter-spacing','font-variant-caps',
@@ -728,11 +710,13 @@ const TAIL=`<script>
     await wait(1200);
     for(let i=0;i<20&&!(document.getElementById('acctmodal')||{}).open;i++)await wait(250);   // el acceso puede abrirse al terminar de arrancar
     const ac=document.getElementById('acctmodal');if(ac&&!ac.hidden){ac.hidden=true;syncModalOpen();}await wait(100);
+    ok('arranque: las cinco zonas activas de serie y sin casillas de zona en Preferencias',document.documentElement.dataset.estilo==='grimorio-ficha grimorio-compendio grimorio-campana mesa-arcana anillos'&&!document.querySelector('#prefmodal [data-pfestilo],#pf-estilo')&&!document.getElementById('pf-efectos')&&!!document.querySelector('#grbar .grbar-ef input'));
+    delete document.documentElement.dataset.estilo;grEfectosPinta();   // el resto del flujo parte de «sin zonas», como antes de E6
     location.hash='#personajes/c1';await wait(500);
     await rol('dm');
     ok('hay siete pestañas para el máster',pjTabs().length===7&&body().querySelectorAll('.pjtabs .pjtab').length===7);
-    // ---- apagado (por defecto)
-    ok('por defecto el interruptor está apagado',!(H.dataset.estilo||'').split(' ').includes('grimorio-ficha')&&!document.querySelector('#pf-estilo [data-pfestilo="grimorio-ficha"]').checked);
+    // ---- sin la zona (quitada por el test al arrancar)
+    ok('sin la zona: html[data-estilo] no lleva «grimorio-ficha»',!(H.dataset.estilo||'').split(' ').includes('grimorio-ficha'));
     const ctl0=await porPestana(),tot0=todos();
     const html0=body().innerHTML,css0=estilos();
     // encargo E: con el Grimorio el cuero sigue siendo la cubierta (fondo, sombra y costura) y la columna izquierda sigue igual de fija;
@@ -748,7 +732,7 @@ const TAIL=`<script>
     await interruptor('grimorio-compendio',false);
     // ---- encendido
     await interruptor('grimorio-ficha',true);
-    ok('encendido: html[data-estilo] lleva «grimorio-ficha» y se guarda en las preferencias',(H.dataset.estilo||'').split(' ').includes('grimorio-ficha')&&JSON.parse(Store.get('combat-prefs-v1')).estilo.includes('grimorio-ficha'));
+    ok('encendido: html[data-estilo] lleva «grimorio-ficha» y no se guarda nada de estilo en las preferencias',(H.dataset.estilo||'').split(' ').includes('grimorio-ficha')&&!('estilo' in JSON.parse(Store.get('combat-prefs-v1')||'{}')));
     // (encargo H: el resto del HTML ya no es el mismo, cada pestaña va en páginas; se comprueban las páginas y, abajo, los controles)
     ok('encendido: el libro añade el anillo, el escudo, la cuenta de huecos, el pie y la clase, y reparte cada pestaña en páginas',!!body().querySelector('.pjvida>.grvit')&&!!body().querySelector('.grcuenta')&&body().innerHTML!==html0&&sinLibro()!==html0
       &&body().querySelector('.pjsheet').hasAttribute('data-grpags')&&pjTabs().length===8&&pjTabs()[0][0]==='hoja'&&[...body().querySelectorAll('.pjpan')].every(p=>!p.querySelector(':scope>.grsp')||[...p.children].every(x=>x.classList.contains('grsp'))));
@@ -833,13 +817,13 @@ const TAIL=`<script>
     // ---- encargo D: borrón en un 20 natural y lacre en el descanso largo; solo con el Grimorio, la casilla de efectos y sin «menos
     // movimiento». Un 20 natural se fuerza con Math.random; sin efecto, el aviso queda igual que hoy, y con él, igual en cuanto se va
     {const T0=document.getElementById('toast'),rnd=Math.random,mm=window.matchMedia;
-      const efectos=async on=>{const c=document.getElementById('pf-efectos');c.checked=on;c.dispatchEvent(new Event('change',{bubbles:true}));await wait(100);};
+      const efectos=async on=>{const c=document.querySelector('#grbar .grbar-ef input');c.checked=on;c.dispatchEvent(new Event('change',{bubbles:true}));await wait(100);};   // encargo E6: el interruptor de la barra
       // siempre la iniciativa: con el libro la primera tirada de la hoja es la de la Fuerza (las características van antes que la franja)
       const tira=async(r)=>{Math.random=()=>r;try{body().querySelector('.pjsheet [data-roll="pjchk"][data-lbl="Iniciativa"]').click();}finally{Math.random=rnd;}await wait(30);};
       const fx=()=>document.querySelectorAll('.gr-efecto').length;
       if(document.getElementById('pjmodal').open)document.querySelector('#pjmodal [data-act="pjclose"]').click();
       location.hash='#personajes/l1';await wait(400);
-      ok('efectos: la casilla viene marcada de serie',document.getElementById('pf-efectos').checked&&PREFS.efectos!==false);
+      ok('efectos: el interruptor de la barra viene encendido de serie',document.querySelector('#grbar .grbar-ef input').checked&&PREFS.efectos!==false);
       await tira(.999);const txt0=T0.textContent,h0=T0.innerHTML,ov0=getComputedStyle(T0).overflow;
       ok('efectos: con el Grimorio apagado, un 20 natural no crea nada ('+txt0+')',!fx()&&/Natural 20/.test(txt0));
       await interruptor('grimorio-ficha',true);
@@ -850,7 +834,7 @@ const TAIL=`<script>
       await wait(900);
       ok('efectos: el borrón se va solo y el aviso queda como sin efectos',!fx()&&T0.innerHTML===h0&&getComputedStyle(T0).overflow===ov0);
       await tira(0);ok('efectos: sin 20 natural no hay borrón',!fx()&&/\\(d20 1 /.test(T0.textContent));
-      await efectos(false);ok('efectos: apagar la casilla lo guarda en las preferencias',PREFS.efectos===false&&JSON.parse(Store.get('combat-prefs-v1')).efectos===false);
+      await efectos(false);ok('efectos: apagar el interruptor de la barra lo guarda en las preferencias',PREFS.efectos===false&&JSON.parse(Store.get('combat-prefs-v1')).efectos===false);
       await tira(.999);ok('efectos: con la casilla apagada no se crea nada',!fx()&&T0.innerHTML===h0);
       await efectos(true);
       window.matchMedia=q=>/reduced-motion/.test(q)?{matches:true,media:q,onchange:null,addEventListener(){},removeEventListener(){},addListener(){},removeListener(){}}:mm.call(window,q);
@@ -883,7 +867,8 @@ const TAIL_LIBRO=`<script>
   const R={c:[]},wait=ms=>new Promise(r=>setTimeout(r,ms)),ok=(n,v)=>R.c.push([n,!!v]);
   const body=()=>document.getElementById('pj-body'),H=document.documentElement,q=s=>body().querySelector(s),cs=(s,ps)=>getComputedStyle(q(s),ps||null);
   const fin=()=>document.getAnimations().forEach(a=>{if(a instanceof CSSTransition)a.finish();});
-  const interruptor=async(z,on)=>{const c=document.querySelector('#pf-estilo [data-pfestilo="'+z+'"]');c.checked=on;c.dispatchEvent(new Event('change',{bubbles:true}));await wait(250);fin();};
+  // encargo E6: las zonas están siempre activas y sin casilla; el test las quita o pone en html[data-estilo] y repinta como hacía la casilla
+  const interruptor=async(z,on)=>{const H=document.documentElement,zs=new Set((H.dataset.estilo||'').split(' ').filter(Boolean));if(on)zs.add(z);else zs.delete(z);if(zs.size)H.dataset.estilo=[...zs].join(' ');else delete H.dataset.estilo;if(z==='anillos'){try{render();}catch{}try{if(curView()==='personajes')pjRender();}catch{}}else if(z==='grimorio-ficha'){try{if(curView()==='personajes')pjRender();}catch{}}grEfectosPinta();await wait(250);fin();};
   const pestana=async k=>{const b=q('.pjtab[data-t="'+k+'"]');if(!b)throw new Error('no hay pestaña '+k);b.click();await wait(150);fin();};
   const controles=()=>[...body().querySelectorAll('*')].filter(el=>!el.closest('.grdesc')&&(el.id||[...el.attributes].some(a=>a.name==='data-act'||a.name.startsWith('data-pj'))))
     .map(el=>el.tagName+(el.id?'#'+el.id:'')+' '+[...el.attributes].filter(a=>a.name==='data-act'||a.name.startsWith('data-pj')||/^(data-t|data-id|data-lv|role|aria-selected|disabled)$/.test(a.name)).map(a=>a.name+'='+a.value).join(' ')+(el.getClientRects().length?' v':' o')).sort().join(',');
@@ -894,6 +879,8 @@ const TAIL_LIBRO=`<script>
     await wait(1200);
     for(let i=0;i<20&&!(document.getElementById('acctmodal')||{}).open;i++)await wait(250);
     const ac=document.getElementById('acctmodal');if(ac&&!ac.hidden){ac.hidden=true;syncModalOpen();}await wait(100);
+    ok('arranque: las cinco zonas activas de serie y sin casillas de zona en Preferencias',document.documentElement.dataset.estilo==='grimorio-ficha grimorio-compendio grimorio-campana mesa-arcana anillos'&&!document.querySelector('#prefmodal [data-pfestilo],#pf-estilo')&&!document.getElementById('pf-efectos')&&!!document.querySelector('#grbar .grbar-ef input'));
+    delete document.documentElement.dataset.estilo;grEfectosPinta();   // el resto del flujo parte de «sin zonas», como antes de E6
     location.hash='#personajes/c1';await wait(500);
     {const s=document.getElementById('pj-rol');s.value='dm';s.dispatchEvent(new Event('change',{bubbles:true}));await wait(150);}
     ok('ventana de escritorio ('+innerWidth+' px)',innerWidth>=1200);
@@ -1000,7 +987,7 @@ const TAIL_LIBRO=`<script>
       ok('el daño baja el anillo',q('.grpg-p').value===pjGet(pjSel).f.hp&&pjGet(pjSel).f.hp===7);}
     // encargo F2: efectos de página (la casilla de efectos viene marcada). Sin fotogramas (--dump-dom con tiempo virtual) la transición de
     // vista no llega a hacer la foto: se comprueba que se lanza y que, aun así, el cambio se aplica (por tiempo) y no deja nada vivo
-    {const efectos=async on=>{const c=document.getElementById('pf-efectos');c.checked=on;c.dispatchEvent(new Event('change',{bubbles:true}));await wait(100);};
+    {const efectos=async on=>{const c=document.querySelector('#grbar .grbar-ef input');c.checked=on;c.dispatchEvent(new Event('change',{bubbles:true}));await wait(100);};   // encargo E6: el interruptor de la barra
       const vivas=()=>document.getAnimations().filter(a=>(a.effect&&a.effect.pseudoElement||'').startsWith('::view-transition')).length;
       const pasando=()=>H.matches(':active-view-transition');
       ok('F2: con el Grimorio y la casilla, html[data-grefectos]',H.hasAttribute('data-grefectos')&&grEfectosOn());
@@ -1051,7 +1038,8 @@ const TAIL_G=`<script>
 (async()=>{
   const R={c:[]},wait=ms=>new Promise(r=>setTimeout(r,ms)),ok=(n,v)=>R.c.push([n,!!v]);
   const body=()=>document.getElementById('pj-body'),q=s=>body().querySelector(s);
-  const interruptor=async(z,on)=>{const c=document.querySelector('#pf-estilo [data-pfestilo="'+z+'"]');c.checked=on;c.dispatchEvent(new Event('change',{bubbles:true}));await wait(250);};
+  // encargo E6: las zonas están siempre activas y sin casilla; el test las quita o pone en html[data-estilo] y repinta como hacía la casilla
+  const interruptor=async(z,on)=>{const H=document.documentElement,zs=new Set((H.dataset.estilo||'').split(' ').filter(Boolean));if(on)zs.add(z);else zs.delete(z);if(zs.size)H.dataset.estilo=[...zs].join(' ');else delete H.dataset.estilo;if(z==='anillos'){try{render();}catch{}try{if(curView()==='personajes')pjRender();}catch{}}else if(z==='grimorio-ficha'){try{if(curView()==='personajes')pjRender();}catch{}}grEfectosPinta();await wait(250);};
   const abiertos=()=>[...document.querySelectorAll('dialog')].filter(d=>d.open).map(d=>d.id||d.className).join();
   const norm=f=>{const x=v=>Array.isArray(v)?v.map(x):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().filter(k=>!['t','id','r','por'].includes(k)).map(k=>[k,x(v[k])])):v;return JSON.stringify(x(f));};
   const ficha=()=>norm(pjGet(pjSel).f);
@@ -1080,6 +1068,8 @@ const TAIL_G=`<script>
     await wait(1200);
     for(let i=0;i<20&&!(document.getElementById('acctmodal')||{}).open;i++)await wait(250);
     const ac=document.getElementById('acctmodal');if(ac&&!ac.hidden){ac.hidden=true;syncModalOpen();}await wait(100);
+    ok('arranque: las cinco zonas activas de serie y sin casillas de zona en Preferencias',document.documentElement.dataset.estilo==='grimorio-ficha grimorio-compendio grimorio-campana mesa-arcana anillos'&&!document.querySelector('#prefmodal [data-pfestilo],#pf-estilo')&&!document.getElementById('pf-efectos')&&!!document.querySelector('#grbar .grbar-ef input'));
+    delete document.documentElement.dataset.estilo;grEfectosPinta();   // el resto del flujo parte de «sin zonas», como antes de E6
     location.hash='#personajes/l1';await wait(500);
     const sPJ=JSON.stringify(PJ);
     const A=await recorrido();

@@ -24,6 +24,10 @@ const PREP=`
   const capas=()=>document.querySelectorAll('.tomo-vuelo,.grtr').length;
   const inicio=async()=>{location.hash='#inicio';await wait(400);};
   const ver=el=>{el.scrollIntoView({block:'center'});return el;};
+  // el acceso obligatorio (#acctmodal, modal) se abre al terminar de arrancar, según la red: mientras está abierto, el resto de la página es
+  // inerte y no puede recibir el foco. Se espera a que se abra (como en los demás tests de navegador) y se cierra
+  const sinAcceso=()=>{const ac=document.getElementById('acctmodal');if(ac&&!ac.hidden){ac.hidden=true;syncModalOpen();}};
+  const esperaAcceso=async()=>{for(let i=0;i<20&&!(document.getElementById('acctmodal')||{}).open;i++)await wait(250);sinAcceso();await wait(100);};
   const datos=()=>{Store.campaigns.create('La cripta del eco');Store.campaigns.create('Tumba de la aniquilación');if(!pjCargado)pjLoad();
     PJ.push(Ficha.norm({id:'p1',nombre:'Aria',niveles:[{c:'mago',hp:6}],origen:'libre'}));TABLES.push(...exampleTables());renderHome();};`;
 const fin=`R.err=window.__err||[];const pre=document.createElement('pre');pre.id='__res';pre.textContent=JSON.stringify(R);document.body.append(pre);`;
@@ -31,7 +35,7 @@ const fin=`R.err=window.__err||[];const pre=document.createElement('pre');pre.id
 const TAIL_LIBRO=`<script>
 (async()=>{${PREP}
   try{
-    await wait(1200);await inicio();datos();await wait(200);
+    await wait(1200);await esperaAcceso();await inicio();datos();await wait(200);
     // (a) efectos apagados: el lomo navega en el acto y no deja capas
     PREFS.efectos=false;
     ver(q('[data-grlib="conjuros"]')).click();
@@ -73,7 +77,7 @@ const TAIL_LIBRO=`<script>
       ok('animación atascada: el tope navega y retira la capa',h1==='#inicio'&&h2==='#compendio/trasfondos'&&!capas()&&!grAbriendo,{h1,h2});}
     // 20 entradas y salidas seguidas sin capas colgadas
     {let mal=0;for(let i=0;i<20;i++){await inicio();const a=ver(q(['[data-grlib="conjuros"]','a[href="#personajes/p1"]','[data-grlib="reglas"]','[data-grlib="homebrew"]'][i%4]));
-      a.click();await wait(1500);if(location.hash!==a.getAttribute('href')||capas()||grAbriendo)mal++;}
+      a.click();await wait(2200);if(location.hash!==a.getAttribute('href')||capas()||grAbriendo)mal++;}   // como en (b): con el tiempo virtual las animaciones no avanzan y la capa la retira el tope de 2 s
       ok('20 entradas y salidas sin capas colgadas',!mal,mal);}
     // los lomos que abren diálogos o recargan (data-act) no llevan la animación
     await inicio();
@@ -88,7 +92,7 @@ const TAIL_LIBRO=`<script>
 const TAIL_MESA=`<script>
 (async()=>{${PREP}
   try{
-    await wait(1200);await inicio();datos();await wait(200);
+    await wait(1200);await esperaAcceso();await inicio();datos();await wait(200);
     // (f) la pantalla: con efectos apagados, #combate en el acto; con efectos, el círculo arcano y luego nada
     PREFS.efectos=false;ver(q('.grest-pantalla')).click();
     ok('pantalla con efectos apagados: #combate en el acto y sin capas',location.hash==='#combate'&&!capas());
@@ -110,7 +114,7 @@ const TAIL_MESA=`<script>
     {let a=null;const r=await grTransicion({hacia:'#encuentros',alTerminar:x=>a=x});
       ok('grTransicion({hacia,alTerminar}) navega, avisa y limpia',location.hash==='#encuentros'&&r.animada&&a&&a.animada&&!capas());}
     // (e) dados: menú accesible
-    await inicio();
+    await inicio();sinAcceso();
     const b=ver(q('button[data-grobj="dados"]'));
     ok('el objeto Dados es un botón con menú y nombre accesible',b.getAttribute('aria-haspopup')==='menu'&&b.getAttribute('aria-expanded')==='false'&&(b.getAttribute('aria-label')||'').length>5&&!b.hasAttribute('href'));
     b.click();
@@ -202,10 +206,11 @@ function corre(nombre,cab,cola,ancho,minimo){
   };
 }
 
-testNav('Vida de la portada: sacar el libro (efectos, sin efectos, Ctrl, doble clic, topes)',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:180000},corre('__libro.html',head,TAIL_LIBRO,1280,15));
-testNav('Vida de la portada: sacar el libro en la torre (390 px)',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:180000},corre('__libro390.html',head,TAIL_LIBRO,390,15));
-testNav('Vida de la portada: círculo arcano de la pantalla y dados rápidos',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:180000},corre('__mesa.html',head,TAIL_MESA,1280,20));
-testNav('Vida de la portada: dados rápidos a 390 px',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:180000},corre('__mesa390.html',head,TAIL_MESA,390,20));
+// el mínimo es el número de comprobaciones del flujo completo: 13 en el del libro, 19 en el de la mesa y 6 en el de la campaña
+testNav('Vida de la portada: sacar el libro (efectos, sin efectos, Ctrl, doble clic, topes)',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:180000},corre('__libro.html',head,TAIL_LIBRO,1280,13));
+testNav('Vida de la portada: sacar el libro en la torre (390 px)',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:180000},corre('__libro390.html',head,TAIL_LIBRO,390,13));
+testNav('Vida de la portada: círculo arcano de la pantalla y dados rápidos',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:180000},corre('__mesa.html',head,TAIL_MESA,1280,19));
+testNav('Vida de la portada: dados rápidos a 390 px',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:180000},corre('__mesa390.html',head,TAIL_MESA,390,19));
 testNav('Vida de la portada: el lomo de otra campaña entra directo en #campana tras recargar',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:180000},corre('__camp.html',headCamp,TAIL_CAMP,1280,6));
 
 // Estático: CSS con ámbito del estilo base, sin !important, red de seguridad de «menos movimiento» y fuera de la impresión

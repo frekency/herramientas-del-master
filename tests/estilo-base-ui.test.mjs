@@ -77,10 +77,13 @@ test('todo el CSS del estilo base cuelga de html[data-base="cuero"], sin !import
   assert.ok(base.length>=60,'faltan reglas del estilo base');
   for(const [,sel,b] of base){
     const soloTokens=/^\s*(--[\w-]+\s*:[^;]*;?\s*)+$/.test(b)&&!/--base-/.test(b);   // los tokens --gr-* se comparten con las zonas del Grimorio
-    for(const s of partes(sel))if(!(soloTokens&&/^html\[data-estilo~="grimorio-(ficha|compendio|campana)"\]/.test(s)))assert.match(s,/^html\[data-base="cuero"\]/,'selector fuera de ámbito: '+s);
+    // también vale el ámbito con especificidad cero, «:where(html[data-base="cuero"]…)» (redes de seguridad que no deben ganar a nada)
+    for(const s of partes(sel))if(!(soloTokens&&/^html\[data-estilo~="grimorio-(ficha|compendio|campana)"\]/.test(s)))assert.match(s,/^(html\[data-base="cuero"\]|:where\(html\[data-base="cuero"\][ )])/,'selector fuera de ámbito: '+s);
     assert.ok(!/!important/.test(b),'sin !important: '+sel.trim().slice(0,90));
   }
-  for(const p of bloques(/@media print\s*\{/g))assert.ok(!/data-base|--base-/.test(p),'una regla del estilo base en @media print');
+  // en @media print, lo único del estilo base que se permite es ocultar sus capas de pantalla (p. ej. las de la vida de la portada)
+  for(const p of bloques(/@media print\s*\{/g))for(const [r,,b] of p.matchAll(/([^{}]*)\{([^{}]*)\}/g))
+    if(/data-base|--base-/.test(r))assert.ok(/^\s*display:\s*none\s*;?\s*$/.test(b),'una regla del estilo base en @media print: '+r.trim().slice(0,120));
   // lo que pinta (fondo, hojas de papel, placa, diálogos) va en @media screen; fuera solo hay variables y lo que se oculta al imprimir
   const pant=bloques(/@media screen[^{]*\{/g).join('\n');
   for(const s of ['html[data-base="cuero"]{background:','.vpage:not(#view-inicio)','.mbox::after','#lockscr .lkbox{','.bar-in::after'])assert.ok(pant.includes(s),'no está en @media screen: '+s);
@@ -91,9 +94,18 @@ test('la barra conserva sus ids, data-act y rutas (máster y jugador) y añade �
   const ids=h=>[...h.matchAll(/\sid="([^"]+)"/g)].map(m=>m[1]),acts=h=>[...h.matchAll(/data-act="([^"]+)"/g)].map(m=>m[1]),hrefs=h=>[...h.matchAll(/<a [^>]*href="(#[^"]*)"/g)].map(m=>m[1]);
   assert.deepEqual(ids(bar),['brand','round','turn','total','nowlbl','who','nx','lastroll','camp','view','cfgbtn','prev','next','endbtn','undo','gosheet']);
   assert.deepEqual(acts(bar),['openparty','openbest','openpal','end','gosheet']);
-  assert.deepEqual(ids(nav),['nav-pjb','nav-cbpill','nav-rv','navmore','safe-btn','lock-btn','acct-btn']);
-  assert.deepEqual(acts(nav),['openbest','gocombate','safetoggle','lock','acopen','navtoggle']);
-  assert.deepEqual(hrefs(nav),['#campana','#personajes','#compendio','#utilidades','#combate','#mesa','#referencia','#homebrew','#tablas','#modulos','#revision','#cambios']);
+  assert.deepEqual(ids(nav),['nav-pjb','nav-cbpill','nav-rv','acct-btn']);
+  assert.deepEqual(acts(nav),['openbest','gocombate','acopen','navtoggle']);
+  assert.deepEqual(hrefs(nav),['#campana','#personajes','#compendio','#utilidades','#combate','#mesa','#referencia','#homebrew','#tablas','#modulos','#revision']);
+  // sin menú «Más» (en ningún tamaño): el modo seguro, el bloqueo y la versión (Novedades) pasan a Preferencias; las copias, a la cuenta
+  assert.ok(!/navmore/.test(PAGE),'quedan restos del menú «Más» (navmore)');
+  const pref=PAGE.match(/<dialog class="modal" id="prefmodal"[\s\S]*?<\/dialog>/)[0];
+  assert.deepEqual(acts(pref).filter(a=>a==='safetoggle'||a==='lock'),['safetoggle','lock'],'modo seguro y bloquear, en Preferencias');
+  assert.ok(/id="safe-btn"/.test(pref)&&/id="lock-btn"/.test(pref)&&/class="navver"/.test(pref),'#safe-btn, #lock-btn y la versión, dentro de #prefmodal');
+  assert.ok(!/id="lk-ya"/.test(PAGE),'«Bloquear ahora» es el mismo #lock-btn (sin botón repetido)');
+  assert.ok(/data-pane="me"[\s\S]*?data-act="openio"[\s\S]*?<\/div>/.test(PAGE.match(/<dialog class="modal" id="acctmodal"[\s\S]*?<\/dialog>/)[0]),'Copias de seguridad en Mi cuenta');
+  // en el móvil la píldora del combate se cambia por un punto en el icono de Campaña
+  assert.ok(/<a href="#campana" class="main"[^>]*>[^]*?<span class="navdot noi18n" hidden><\/span><\/a>/.test(nav),'falta el punto del combate en Campaña');
   assert.ok(/e\.textContent='Inicio'/.test(PAGE)&&!/'Estantería'/.test(PAGE),'la píldora se llama «Inicio»');
   assert.ok(/const JUG_NO=\['combate','encuentros','mesa','tablas','modulos','revision'\]/.test(PAGE),'el jugador sigue sin combate, mesa, tablas, módulos ni revisión');
   assert.ok(!/grbar-tema|grOscuro|Tema oscuro/.test(PAGE),'queda el botón «Tema oscuro» de la placa');
@@ -209,6 +221,6 @@ testNav('Estilo base: madera de fondo, papel en el contenido, placa en todas las
     const R=JSON.parse(m[1].replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&'));
     assert.deepEqual(R.err,[],'errores de JavaScript');
     assert.deepEqual(R.c.filter(c=>!c[1]).map(c=>c[0]),[],'comprobaciones que fallan');
-    assert.ok(R.c.length>=60,'el flujo se quedó a medias ('+R.c.length+')');
+    assert.ok(R.c.length>=39,'el flujo se quedó a medias ('+R.c.length+')');   // 3 iniciales + 7 páginas (3, más 1 si no es #inicio) + barra + 5 del diálogo + 3 del jugador
   }finally{srv.close();try{rmSync(prof,{recursive:true,force:true});}catch{}}
 });

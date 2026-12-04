@@ -1,5 +1,6 @@
-// Anillos de recurso (fase 1 del plan de integración): presentación opcional sobre la hoja y el combate, con el interruptor «anillos»
-// de Preferencias. Apagado no se genera ningún anillo; encendido, cada <progress> pinta exactamente los valores de Ficha y del combate,
+// Anillos de recurso (fase 1 del plan de integración): presentación sobre la hoja y el combate con la zona «anillos», que desde el
+// encargo E6 está siempre activa (sin casilla en Preferencias). Sin la zona (el test la quita a mano de html[data-estilo]) no se genera
+// ningún anillo; con ella, cada <progress> pinta exactamente los valores de Ficha y del combate,
 // los botones de siempre (data-act) siguen ahí, un espacio gastado no se recupera pulsándolo, los temporales se quedan con el mayor
 // y, en modo seguro, las criaturas no enseñan PG ni anillo.
 // Necesita Edge o Chrome (variable BROWSER para indicar otro); si no hay ninguno, el test se salta.
@@ -35,7 +36,10 @@ const TAIL=`<script>
   // anillo que acompaña a los pips de un control (columna fija: el primero que aparece)
   const anilloDe=sel=>{const g=[...body().querySelectorAll('.anillo-grupo')].find(x=>x.querySelector(sel));return g&&g.querySelector('progress.anillo-p');};
   const fila=id=>document.querySelector('li.row[data-id="'+id+'"]');
-  const interruptor=async on=>{const c=document.querySelector('#pf-estilo [data-pfestilo="anillos"]');c.checked=on;c.dispatchEvent(new Event('change',{bubbles:true}));await wait(250);};
+  // ya no hay casilla: el test quita o pone la zona en html[data-estilo] y repinta el combate y la hoja, como hacía la casilla
+  const TODAS=document.documentElement.dataset.estilo;
+  const interruptor=async on=>{const H=document.documentElement,z=new Set((H.dataset.estilo||'').split(' ').filter(Boolean));if(on)z.add('anillos');else z.delete('anillos');
+    if(z.size)H.dataset.estilo=[...z].join(' ');else delete H.dataset.estilo;render();if(curView()==='personajes')pjRender();await wait(250);};
   try{
     await wait(1200);
     for(let i=0;i<20&&!(document.getElementById('acctmodal')||{}).open;i++)await wait(250);   // el acceso puede abrirse al terminar de arrancar
@@ -45,15 +49,17 @@ const TAIL=`<script>
     start();await wait(300);
     location.hash='#personajes/c1';await wait(500);
     await rol('dm');
-    // ---- apagado (por defecto): ni un anillo, y la barra de PG de siempre
-    ok('por defecto el interruptor está apagado',!(document.documentElement.dataset.estilo||'').split(' ').includes('anillos')&&!document.querySelector('#pf-estilo [data-pfestilo="anillos"]').checked);
-    ok('apagado: la hoja no tiene anillos',!body().querySelector('.anillo,.anillo-grupo,progress'));
+    // ---- activo por defecto y sin casilla en Preferencias
+    ok('por defecto la zona está activa y no hay casilla en Preferencias',(document.documentElement.dataset.estilo||'').split(' ').includes('anillos')&&!document.querySelector('#prefmodal [data-pfestilo],#pf-estilo')&&!!body().querySelector('.pjvida progress.anillo-p'));
+    // ---- sin la zona (quitada por el test): ni un anillo, y la barra de PG de siempre
+    await interruptor(false);
+    ok('apagado: la hoja no tiene anillos (el anillo de PG del Grimorio, progress.grpg-p, es de su zona)',!body().querySelector('.anillo,.anillo-grupo,progress:not(.grpg-p)'));
     ok('apagado: la hoja conserva la barra de PG, sin marcas de los anillos',!!body().querySelector('.pjvida .pjhp')&&!body().querySelector('.con-anillo'));
     ok('apagado: el combate no tiene anillos',!!fila('an-c1')&&!fila('an-c1').querySelector('.anillo')&&!!fila('an-c1').querySelector('.hpbar'));
     const antes=acts();
-    // ---- encendido desde Preferencias: la hoja y el combate se repintan solos
+    // ---- con la zona otra vez
     await interruptor(true);
-    ok('encendido: html[data-estilo] lleva «anillos» y se guarda en las preferencias',(document.documentElement.dataset.estilo||'').split(' ').includes('anillos')&&JSON.parse(Store.get('combat-prefs-v1')).estilo.includes('anillos'));
+    ok('con la zona: html[data-estilo] lleva «anillos» y no se guarda nada de estilo en las preferencias',(document.documentElement.dataset.estilo||'').split(' ').includes('anillos')&&!('estilo' in JSON.parse(Store.get('combat-prefs-v1')||'{}')));
     ok('encendido: los mismos controles que apagado (data-act, nivel, recurso, estado)',acts()===antes);
     const pg=body().querySelector('.pjvida progress.anillo-p');
     ok('anillo de PG con los valores de la ficha',!!pg&&pg.value===F().hp&&pg.max===Ficha.hpMax(F()));
@@ -98,9 +104,10 @@ const TAIL=`<script>
     {const t=fila('an-c1').querySelector('.c-hp');
       ok('modo seguro: la criatura no enseña PG ni anillo',!t.querySelector('.anillo,progress')&&!t.textContent.includes('PG')&&!!t.querySelector('.hpbar[hidden]'));}
     Store.set('modo-seguro','');render();await wait(150);
-    // ---- apagar devuelve el marcado de siempre
+    // ---- quitar la zona devuelve el marcado de siempre
     await interruptor(false);
-    ok('apagado otra vez: sin anillos en la hoja ni en el combate',!body().querySelector('.anillo,.anillo-grupo')&&!fila('an-c1').querySelector('.anillo')&&!!body().querySelector('.pjvida .pjhp')&&!body().querySelector('.con-anillo')&&!document.documentElement.dataset.estilo);
+    ok('sin la zona otra vez: sin anillos en la hoja ni en el combate',!body().querySelector('.anillo,.anillo-grupo')&&!fila('an-c1').querySelector('.anillo')&&!!body().querySelector('.pjvida .pjhp')&&!body().querySelector('.con-anillo')&&!(document.documentElement.dataset.estilo||'').split(' ').includes('anillos'));
+    await interruptor(true);ok('al volver, las cinco zonas como al arrancar',document.documentElement.dataset.estilo===TODAS);
   }catch(e){(window.__err=window.__err||[]).push('flujo: '+e+' '+(e.stack||'').split('\\n')[1]);}
   R.err=window.__err||[];
   const pre=document.createElement('pre');pre.id='__res';pre.textContent=JSON.stringify(R);document.body.append(pre);
@@ -132,7 +139,7 @@ function serve(){
   return new Promise(ok=>srv.listen(0,'127.0.0.1',()=>ok(srv)));
 }
 
-testNav('anillos de recurso: apagados no existen; encendidos pintan Ficha y combate sin cambiar controles ni reglas',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},async()=>{
+testNav('anillos de recurso: activos de serie; sin la zona no existen; con ella pintan Ficha y combate sin cambiar controles ni reglas',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},async()=>{
   const srv=await serve(),port=srv.address().port,prof=mkdtempSync(path.join(os.tmpdir(),'hdm-anil-'));
   try{
     const dom=await new Promise((ok,ko)=>execFile(BROWSER,['--headless','--disable-gpu','--no-first-run','--no-default-browser-check',
