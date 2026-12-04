@@ -2133,6 +2133,47 @@ window.Notas=(()=>{
   return {lugaresDentro,ruta,encsDe,referenciados,calendario,sesionDeHoy,estadisticas,fechaDe,activa,iniciarSesion,nuevaSesion,finalizarSesion,minutosDe,VIS,TIPOS,SING,ESTADOS,CAMPOS,norm,nuevo,cargar,guardar,porNombre,enlaces,retroenlaces,md,buscar,href,uid,menciona};
 })();
 </script>
+<script id="cambios-core">
+/* Cambios del personaje: la puerta única por la que entra cualquier cambio a una ficha (glosario: GLOSSARY.md).
+   Recibe el resultado de una operación de Ficha, aplica los permisos si toca (jugador en ficha de campaña), sustituye la ficha en su lista
+   y lanza los efectos en orden: arreglo → persistir → combate → mesa → pantalla. Cada efecto se intenta aunque falle el anterior.
+   Puro: no sabe guardar, pintar ni traducir; lo hace con sus piezas. Los avisos salen en español y es la pieza avisar quien los traduce.
+   aplicar({res,lista,id,via,origen,efectos,yaPuesto}) → {ok,avisos,propuestos}
+   · yaPuesto:true: quien llama ya cambió la ficha; no hay res, ni permisos, ni poner: solo efectos.
+   · efectos: subconjunto de EFECTOS (por defecto todos), siempre en el orden canónico. origen:'combate' quita combate (evita el eco). */
+window.Cambios=(()=>{
+const EFECTOS=['arreglo','persistir','combate','mesa','pantalla'];
+const FALLO={arreglo:'No se pudo poner al día la ficha',persistir:'No se pudo guardar',combate:'No se pudo actualizar el combate',mesa:'No se pudo enviar a la mesa',pantalla:'No se pudo repintar la hoja'};
+function crear(p){
+  function aplicar(c){
+    c=c||{};
+    const avisos=[];let propuestos=[];
+    const avisa=t=>{avisos.push(t);try{p.avisar(t);}catch{}};
+    const pide=Array.isArray(c.efectos)?c.efectos:EFECTOS;
+    const toca=EFECTOS.filter(e=>pide.includes(e)&&!(e==='combate'&&c.origen==='combate'));
+    const efecto=(e,hojaCambio)=>{try{if(e==='pantalla')p.pantalla({lista:c.lista,id:c.id,hojaCambio});else p[e]();}catch{avisa(FALLO[e]);}};
+    const lanzar=()=>{for(const e of toca)efecto(e,true);};
+    if(c.yaPuesto){lanzar();return {ok:true,avisos,propuestos};}
+    const res=c.res||{};
+    if(!res.ok){let t='';try{t=p.textoError?p.textoError(res.error):'';}catch{}avisa(t||'No se ha podido');return {ok:false,avisos,propuestos};}
+    const real=p.obtener(c.lista,c.id);
+    if(!real)return {ok:false,avisos,propuestos};
+    let nueva=res.f;
+    if(c.lista==='campana'&&p.rol()!=='dm'){   // el jugador: cada cambio pasa por los permisos de la campaña
+      const r=p.Ficha.cambiar(real,res.f,p.ctx(),p.politicas(),c.via);
+      if(!r.ok){avisa('El máster tiene bloqueado ese cambio');if(toca.includes('pantalla'))efecto('pantalla',false);return {ok:false,avisos,propuestos};}
+      nueva=r.f;propuestos=r.propuestos||[];
+      if(propuestos.length)avisa('Propuesto: el máster tiene que aprobarlo');
+    }
+    p.poner(c.lista,c.id,nueva);
+    lanzar();
+    return {ok:true,avisos,propuestos};
+  }
+  return {aplicar};
+}
+return {EFECTOS,crear};
+})();
+</script>
 <script>/* modo app: solo existe en la app de escritorio (la expone preload.js) */
 (()=>{const S=window.__AppShell;if(!S)return;const R=document.documentElement;R.classList.add('app-escritorio','app-'+S.platform);
 try{if(Store.get('app-sidebar')==='min')R.classList.add('sb-min');}catch(e){}})();
@@ -11278,7 +11319,23 @@ function pjSyncRec(){
     if(L[i].rsinc!==L[i].niveles.length+'|'+(L[i].subclase||'')){tx=tx||compList('rasgos',true);const r=Ficha.rasgosNivel(L[i],dd,tx);if(r!==L[i]){L[i]=r;cambio=true;}}}   // fichas anteriores: se les ponen los rasgos que les tocan
   return cambio;
 }
-function pjGuardar(){try{pjSyncRec();}catch{}try{Store.root.set(PJKEY,JSON.stringify(PJ));Store.set(PJCKEY,JSON.stringify(PJC));}catch{toast(T('No se pudo guardar'));}try{mesaGrupoSend();}catch{}}
+/* Puerta de cambios a las fichas (bloque cambios-core) con sus piezas reales; se crea la primera vez que se usa.
+   Las piezas llaman a pjCtx, pjAlCombate… al usarse, no al crearse: así la puerta sirve aunque se pida antes de que se declaren. */
+var CAMBIOS_PUERTA=null;
+function cambiosPuerta(){
+  const lista=l=>l==='campana'?PJC:l==='libre'?PJ:null;
+  return CAMBIOS_PUERTA||(CAMBIOS_PUERTA=Cambios.crear({
+    Ficha,rol:()=>PJROL,ctx:()=>pjCtx(),politicas:()=>pjPoliticas(),
+    obtener:(l,id)=>(lista(l)||[]).find(x=>x.id===id)||null,
+    poner:(l,id,f)=>{const arr=lista(l);if(!arr)return;const i=arr.findIndex(x=>x.id===id);if(i>=0)arr[i]=f;},
+    arreglo:()=>pjSyncRec(),
+    persistir:()=>{Store.root.set(PJKEY,JSON.stringify(PJ));Store.set(PJCKEY,JSON.stringify(PJC));},   // si lanza, la puerta avisa «No se pudo guardar»
+    combate:()=>pjAlCombate(),mesa:()=>mesaGrupoSend(),
+    pantalla:({hojaCambio})=>{pjRender();if(hojaCambio!==false)pjDecRefrescar();},
+    avisar:t=>toast(T(t)),textoError:c=>PJERR[c]}));   // textos en español: los traduce avisar
+}
+/* Envoltorio temporal (se borra al migrar los llamadores): guarda sin repintar ni tocar el combate. */
+function pjGuardar(){cambiosPuerta().aplicar({yaPuesto:true,origen:'hoja',efectos:['arreglo','persistir','mesa']});}
 /* ---------- diario del personaje: capítulos de su vida, solo para su jugador y el máster ----------
    Un diario por ficha de campaña, guardado en la copia local de la campaña y sincronizado como «dia:<id de la ficha>». */
 /* El diario se ve como un diario: categorías (Personaje, Aventura, Notas y las que se creen) y, dentro, páginas. Es el objeto «Diario de <nombre>» del inventario. */
@@ -11357,7 +11414,7 @@ document.addEventListener('input',e=>{
   diaPon(s.f.id,d);
 });
 /* Guardar desde la ficha o desde un panel: además, la criatura que la representa en el combate toma sus valores. (El combate guarda con pjGuardar: va en el otro sentido.) */
-function pjSave(){pjGuardar();pjAlCombate();}
+function pjSave(){cambiosPuerta().aplicar({yaPuesto:true,origen:'hoja',efectos:['arreglo','persistir','combate','mesa']});}   // envoltorio temporal
 function pjAlCombate(){
   let cambio=false;
   for(const c of state.creatures){if(!c.fid)continue;const f=PJC.find(x=>x.id===c.fid);if(!f)continue;
@@ -11376,17 +11433,8 @@ const PJPOL={libre:'Libre',propuesta:'Con aprobación',bloqueado:'Bloqueado'};
 const pjCriterio=()=>{try{return JSON.parse(Store.get(PJCFG)||'{}').criterio==='xp'?'xp':'hito';}catch{return 'hito';}};
 /* f es lo que se enseña y sobre lo que se calculan las operaciones: para el máster, la ficha aprobada; para el jugador, esa ficha con sus propuestas puestas. real siempre es la aprobada. */
 function pjGet(id){let f=PJC.find(x=>x.id===id);if(f)return {f:PJROL==='dm'?f:Ficha.vista(f),real:f,lista:'campana'};f=PJ.find(x=>x.id===id);return f?{f,real:f,lista:'libre'}:null;}
-function pjCommit(res,s,via){
-  if(!res.ok){toast(T(PJERR[res.error]||'No se ha podido'));return false;}
-  const arr=s.lista==='campana'?PJC:PJ,i=arr.findIndex(x=>x.id===s.real.id);let nueva=res.f;
-  if(s.lista==='campana'&&PJROL!=='dm'){   // el jugador: cada cambio pasa por los permisos de la campaña
-    const r=Ficha.cambiar(s.real,res.f,pjCtx(),pjPoliticas(),via);
-    if(!r.ok){toast(T('El máster tiene bloqueado ese cambio'));pjRender();return false;}
-    nueva=r.f;if(r.propuestos.length)toast(T('Propuesto: el máster tiene que aprobarlo'));
-  }
-  if(i>=0)arr[i]=nueva;
-  pjSave();pjRender();pjDecRefrescar();return true;
-}
+/* Envoltorio temporal: permisos, guardado, combate, mesa y repintado los hace la puerta (cambios-core). */
+function pjCommit(res,s,via){return cambiosPuerta().aplicar({res,lista:s&&s.lista,id:s&&s.real&&s.real.id,via,origen:'hoja'}).ok;}
 const pjHpCls=p=>p>50?'ok':p>25?'warn':'crit';
 const pjEstado=(hp,mx,muerto)=>{const p=mx?hp/mx:0;return muerto?'Muerto':hp<=0?'Inconsciente':p>=1?'Intacto':p>=.75?'Rasguñado':p>=.5?'Magullado':p>=.25?'Tocado':'Al borde';};
 const pjCls=f=>Object.entries(Ficha.clases(f)).map(([c,n])=>T(CLSN[c])+' '+n).join(' / ')||T('Sin clase');
