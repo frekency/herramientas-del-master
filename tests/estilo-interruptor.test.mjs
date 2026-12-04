@@ -1,6 +1,8 @@
 // Interruptor de estilos opcionales (fase 0 del plan de integración): Grimorio por zona, Mesa arcana y anillos de recurso (fase 1).
 // Apagado por defecto, se lee en el script de arranque, viaja con las preferencias en la copia completa
-// y sus tokens (--gr-*, --ma-*) solo existen bajo html[data-estilo~="zona"], así que apagado no cambia nada.
+// y sus tokens (--gr-*, --ma-*) solo existen bajo html[data-estilo~="zona"] o, los del Grimorio, bajo el estilo base único
+// html[data-base="cuero"] (madera, cuero y papel), que usa la portada-estantería y la barra en todas las páginas.
+// La portada ya no es una zona: es la portada por defecto del estilo base.
 // Los anillos no tienen tokens propios (usan --ok, --warn, --crit y --line): su CSS entero cuelga de html[data-estilo~="anillos"].
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -27,7 +29,10 @@ test('el script de arranque pone html[data-estilo] solo con zonas conocidas y, p
   assert.equal(arranca({estilo:'mesa-arcana'}).estilo,undefined);
   assert.equal(arranca({estilo:['mesa-arcana','inventada','mesa-arcana','grimorio-ficha']}).estilo,'mesa-arcana grimorio-ficha');
   assert.equal(arranca({estilo:['anillos','anillo']}).estilo,'anillos','los anillos se encienden solos, sin ninguna zona del Grimorio');
+  assert.equal(arranca({estilo:['grimorio-portada','grimorio-portadas']}).estilo,undefined,'la portada ya no es una zona: una preferencia vieja se ignora');
   assert.equal(arranca({estilo:ZONAS}).skin,'limpio','el estilo se superpone a limpio, no lo cambia');
+  assert.equal(arranca().base,'cuero','el estilo base se pone siempre, sin preferencias');
+  assert.equal(arranca({estilo:ZONAS}).base,'cuero','y también con zonas encendidas');
 });
 
 test('Preferencias ofrece una casilla por zona, todas apagadas de serie, con el aviso de qué cambia ya',()=>{
@@ -49,16 +54,18 @@ test('la elección viaja en la copia completa con las preferencias',()=>{
   assert.equal(arranca(r.datos['combat-prefs-v1']).estilo,'grimorio-compendio mesa-arcana','al restaurar, el arranque la aplica');
 });
 
-test('los tokens --gr-* y --ma-* solo cuelgan de html[data-estilo~=…] y no hay restos de vela',()=>{
+test('los tokens --gr-* y --ma-* solo cuelgan de html[data-estilo~=…] (o del estilo base) y no hay restos de vela',()=>{
   const css=[...PAGE.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(m=>m[1]).join('\n').replace(/\/\*[\s\S]*?\*\//g,'');
   const reglas=[...css.matchAll(/([^{}]*)\{([^{}]*)\}/g)].filter(m=>/--(gr|ma)-[a-z]/.test(m[2]));
-  assert.ok(reglas.length>=6,'faltan los tokens (claro, oscuro por sistema y oscuro forzado de cada estilo)');
-  for(const [,sel] of reglas)for(const s of sel.split(',').map(x=>x.trim()).filter(Boolean))
-    assert.match(s,/^html\[data-estilo~="(grimorio-(ficha|compendio|campana)|mesa-arcana)"\]/,'selector fuera de ámbito: '+s);
+  assert.ok(reglas.length>=6,'faltan los tokens del Grimorio y de la Mesa arcana');
+  const partes=sel=>{const o=[];let d=0,a='';for(const ch of sel){if(ch==='(')d++;if(ch===')')d--;if(ch===','&&!d){o.push(a);a='';}else a+=ch;}o.push(a);return o.map(x=>x.trim()).filter(Boolean);};   // las comas de :is(…) no separan selectores
+  for(const [,sel,b] of reglas)for(const s of partes(sel)){
+    if(/--ma-[a-z]/.test(b))assert.match(s,/^html\[data-estilo~="mesa-arcana"\]/,'selector de la Mesa arcana fuera de ámbito: '+s);
+    else assert.match(s,/^html\[(data-estilo~="grimorio-(ficha|compendio|campana)"|data-base="cuero")\]/,'selector fuera de ámbito: '+s);}
   assert.ok(!/--vela|\.vela\b/.test(css),'el efecto de vela se quitó');
-  // la versión oscura existe en los dos patrones de la app: por sistema (sin tema claro forzado) y forzada
-  for(const z of ['grimorio-ficha','mesa-arcana']){
-    assert.ok(css.includes('html[data-estilo~="'+z+'"]:not([data-theme="light"])'),z+' sin oscuro por sistema');
-    assert.ok(css.includes('html[data-estilo~="'+z+'"][data-theme="dark"]'),z+' sin oscuro forzado');
-  }
+  // tema oscuro único: los tokens oscuros son los de base, sin variantes por tema ni por sistema
+  assert.ok(!/data-theme|prefers-color-scheme/.test(css),'quedan variantes por tema');
+  const gr=reglas.find(([,s,b])=>/^\s*html\[data-base="cuero"\],/.test(s)&&/--gr-papel:/.test(b)),ma=reglas.find(([,s,b])=>s.trim()==='html[data-estilo~="mesa-arcana"]'&&/--ma-fondo:#17181c/.test(b));
+  assert.ok(gr&&/--gr-papel:#17181c/.test(gr[2])&&/--gr-tinta:#ebe7dc/.test(gr[2]),'los tokens del Grimorio no son los oscuros');
+  assert.ok(ma,'los tokens de la Mesa arcana no son los oscuros');
 });
