@@ -1,0 +1,111 @@
+// Sin campaña por defecto: en una instalación nueva el espacio «local» no tiene nombre y no se presenta como campaña. La balda de Campañas
+// de la portada lleva solo «Crear campaña», la barra dice «Sin campaña» y «Primeros pasos» propone crearla. La primera campaña creada adopta
+// el espacio local con lo que hubiera; con dos campañas salen «Crear campaña» y «Cambiar de campaña». El jugador no ve «Crear campaña».
+// Un índice antiguo con «Mi campaña» con datos se sigue viendo como campaña; vacío y con el nombre por defecto, no.
+// Necesita Edge o Chrome (variable BROWSER para indicar otro); si no hay ninguno, el test se salta.
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import {readFileSync,existsSync,mkdtempSync,rmSync} from 'node:fs';
+import {execFile} from 'node:child_process';
+import os from 'node:os';
+import path from 'node:path';
+import {ROOT,PAGE,testNav} from './lib.mjs';
+
+const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe',
+  '/usr/bin/google-chrome','/usr/bin/chromium','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
+const BROWSER=BROWSERS.find(b=>existsSync(b));
+
+const head=ini=>`<script>window.__err=[];addEventListener('error',e=>__err.push(e.message));addEventListener('unhandledrejection',e=>__err.push(String(e.reason)));
+localStorage.clear();for(const[k,v]of Object.entries(${JSON.stringify(ini)}))localStorage.setItem(k,v);</script>`;
+const COMUN=`const R={c:[]},wait=ms=>new Promise(r=>setTimeout(r,ms)),ok=(n,v)=>R.c.push([n,!!v]);
+  const G=()=>document.getElementById('gr-estanteria'),q=s=>G().querySelector(s),qa=s=>[...G().querySelectorAll(s)];
+  const camp=()=>qa('[data-grlomo="campana"]'),tits=()=>camp().map(l=>l.querySelector('.grest-t').textContent);
+  const barra=()=>{const s=document.getElementById('camp');return s.options[s.selectedIndex].textContent;};
+  const pinta=()=>{renderCamps();renderHome();return wait(150);};`;
+const FIN=`R.err=window.__err||[];const pre=document.createElement('pre');pre.id='__res';pre.textContent=JSON.stringify(R);document.body.append(pre);`;
+
+const TAIL_NUEVA=`<script>
+(async()=>{
+  ${COMUN}
+  try{
+    await wait(1200);location.hash='#inicio';await wait(500);await pinta();
+    ok('instalación nueva: «local» sin nombre',Store.campaigns.sinNombre()&&Store.campaigns.activeName()===''&&!Store.campaigns.visibles().length);
+    ok('la balda de Campañas solo lleva «Crear campaña»',camp().length===1&&tits()[0]==='Crear campaña'&&camp()[0].matches('button[data-act="campopen"][data-grcamp="crear"].grest-otro'));
+    ok('sin «Mi campaña» ni lomo activo',!/Mi campaña/.test(G().textContent)&&!q('[data-grlomo="campana"].on')&&!q('.grest-n')?.textContent?.includes('activa'));
+    ok('la barra dice «Sin campaña» y ofrece crear',barra()==='Sin campaña'&&[...document.getElementById('camp').options].some(o=>o.value==='__mgr'&&o.textContent==='Crear campaña…'));
+    {const h=document.getElementById('hs-hoy');
+     ok('«Primeros pasos» propone crear la campaña, un personaje y el ejemplo',!h.hidden&&h.querySelector('[data-act="campopen"]')?.textContent==='Crear campaña'&&!!h.querySelector('a[href="#personajes"]')&&!!h.querySelector('[data-act="acexample"]')&&!/Ponerle nombre|está vacía/.test(h.textContent));}
+    ok('el lomo «Crear campaña» abre el gestor con el nombre enfocado',(()=>{camp()[0].click();return true;})()&&(await wait(150),!document.getElementById('campmodal').hidden&&document.activeElement===document.getElementById('camp-new')&&!document.getElementById('camp-first').hidden&&!document.querySelector('#camp-list [data-camp]')));
+    document.querySelector('#campmodal [data-act="campclose"]').click();await wait(100);
+    // algo preparado sin campaña: la primera campaña lo adopta (no se crea otra)
+    Store.set('combat-presets-v1',JSON.stringify([{id:'e1',n:'Emboscada',items:[]}]));
+    const id=Store.campaigns.create('La cripta');await pinta();
+    ok('la primera campaña adopta el espacio local con sus datos',id==='local'&&Store.campaigns.list().length===1&&Store.campaigns.activeName()==='La cripta'&&/Emboscada/.test(Store.get('combat-presets-v1')||''));
+    ok('su lomo es el de la campaña, activa, y queda «Crear campaña» (sin «Cambiar»: no hay otra)',tits().join('|')==='La cripta|Crear campaña'&&!!q('a[data-grlomo="campana"].on[href="#campana"]')&&!q('[data-grcamp="cambiar"]'));
+    ok('la barra muestra la campaña',barra()==='La cripta');
+    Store.campaigns.create('Otra');await pinta();
+    ok('con dos campañas: sus lomos, «Crear campaña» y «Cambiar de campaña»',tits().join('|')==='La cripta|Otra|Crear campaña|Cambiar de campaña'&&!!q('button[data-act="campgo"]'));
+    // jugador: no crea campañas
+    Store.campaigns.setRol('local','jugador');await pinta();
+    ok('el jugador no ve «Crear campaña»',!q('[data-grcamp="crear"]')&&!!q('[data-grcamp="cambiar"]'));
+    Store.campaigns.setRol('local','master');SB_DM=false;await pinta();
+    ok('una cuenta que no es de DM tampoco',!q('[data-grcamp="crear"]')&&!!q('[data-grcamp="cambiar"]'));
+    SB_DM=null;
+    ok('sin desplazamiento horizontal',document.documentElement.scrollWidth<=innerWidth+1);
+  }catch(e){(window.__err=window.__err||[]).push('flujo: '+e+' '+String(e.stack).slice(0,200));}
+  ${FIN}
+})();
+</script>`;
+
+const viejo=n=>JSON.stringify({v:1,active:'local',list:[{id:'local',nombre:n,creado:1}]});
+const TAIL_VIEJO=espera=>`<script>
+(async()=>{
+  ${COMUN}
+  try{
+    await wait(1200);location.hash='#inicio';await wait(500);await pinta();
+    if(${JSON.stringify(espera)}==='nombre'){
+      ok('con datos, «Mi campaña» sigue siendo una campaña con su nombre',!Store.campaigns.sinNombre()&&Store.campaigns.activeName()==='Mi campaña'&&tits()[0]==='Mi campaña'&&!!q('a[data-grlomo="campana"].on')&&barra()==='Mi campaña');
+      ok('los datos siguen ahí',/Lyra/.test(Store.get('camp-fichas-v1')||''));
+    }else{
+      ok('vacía y con el nombre por defecto, pasa a «Crear campaña»',Store.campaigns.sinNombre()&&tits().join('|')==='Crear campaña'&&barra()==='Sin campaña');
+    }
+  }catch(e){(window.__err=window.__err||[]).push('flujo: '+e+' '+String(e.stack).slice(0,200));}
+  ${FIN}
+})();
+</script>`;
+
+async function abre(html,ancho){
+  const srv=http.createServer((q,r)=>{
+    const u=decodeURIComponent(new URL(q.url,'http://x').pathname);
+    if(u==='/__vacia.html'){r.writeHead(200,{'content-type':'text/html; charset=utf-8'});return r.end(html);}
+    const f=path.join(ROOT,path.normalize(u).replace(/^([/\\])+/,''));
+    if(!f.startsWith(ROOT)||!existsSync(f)){r.writeHead(404);return r.end();}
+    try{r.writeHead(200,{'content-type':f.endsWith('.json')?'application/json':'application/octet-stream'});r.end(readFileSync(f));}catch{r.writeHead(404);r.end();}
+  });
+  await new Promise(ok=>srv.listen(0,'127.0.0.1',ok));
+  const port=srv.address().port,prof=mkdtempSync(path.join(os.tmpdir(),'hdm-vacia-'));
+  try{
+    const dom=await new Promise((ok,ko)=>execFile(BROWSER,['--headless','--disable-gpu','--no-first-run','--no-default-browser-check',
+      `--user-data-dir=${prof}`,`--window-size=${ancho||1280},900`,'--virtual-time-budget=60000','--dump-dom',`http://127.0.0.1:${port}/__vacia.html`],{maxBuffer:64<<20,timeout:110000},(e,out)=>e&&!out?ko(e):ok(out)));
+    const m=dom.match(/<pre id="__res">([\s\S]*?)<\/pre>/);
+    assert.ok(m,'la página no terminó el flujo: '+dom.slice(-300));
+    const R=JSON.parse(m[1].replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&'));
+    assert.deepEqual(R.err,[],'errores de JavaScript');
+    assert.deepEqual(R.c.filter(c=>!c[1]).map(c=>c[0]),[],'comprobaciones que fallan');
+    return R;
+  }finally{srv.close();try{rmSync(prof,{recursive:true,force:true});}catch{}}
+}
+
+testNav('sin campaña por defecto: «Crear campaña» en la portada, adopción del espacio local y jugador',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},async()=>{
+  const R=await abre(head({})+PAGE+TAIL_NUEVA);
+  assert.equal(R.c.length,13,'el flujo se quedó a medias ('+R.c.length+')');
+});
+testNav('sin campaña por defecto: un índice antiguo con «Mi campaña» con datos se ve con su nombre',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},async()=>{
+  const ficha=JSON.stringify([{v:1,id:'c1',nombre:'Lyra',origen:'campana',campana:'local',niveles:[{c:'mago',hp:6}]}]);
+  const R=await abre(head({'combat-campaigns-v1':viejo('Mi campaña'),'camp-fichas-v1':ficha})+PAGE+TAIL_VIEJO('nombre'));
+  assert.equal(R.c.length,2);
+});
+testNav('sin campaña por defecto: un índice antiguo con «Mi campaña» vacía pasa a «Crear campaña»',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},async()=>{
+  const R=await abre(head({'combat-campaigns-v1':viejo('Mi campaña')})+PAGE+TAIL_VIEJO('vacia'));
+  assert.equal(R.c.length,1);
+});

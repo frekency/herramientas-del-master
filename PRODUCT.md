@@ -37,10 +37,10 @@ Reúne en una sola página web las herramientas que un máster necesita para dir
 
 - Un solo archivo HTML (HTML + CSS + JS vanilla), sin dependencias ni compilación. Los datos van en JSON aparte (`datos/<idioma>/*.json`, `i18n/*.json`).
 - Rutas por hash (`#combate`, `#jugadores`, `#tablas`, `#referencia`, `#modulos`, páginas de elemento del compendio).
-- i18n: el español está en la página; el resto de idiomas se traduce con diccionarios `i18n/<lang>.json` (clave en español) y un MutationObserver. Todo texto nuevo de la interfaz necesita entrada en los 5 diccionarios, y cada versión su entrada de changelog en los 6 idiomas.
+- i18n: el español está en la página; el resto de idiomas se traduce con diccionarios `i18n/<lang>.json` (clave en español) y un MutationObserver. Todo texto nuevo de la interfaz necesita entrada en los 5 diccionarios, y cada versión su entrada de changelog en los 6 idiomas. **En pausa desde 2026-11-27** (decisión del Sr. Soto): de momento la app no es multilingüe y los textos nuevos van solo en español, sin diccionarios.
 - Nada viene cargado de serie: el contenido son módulos que cada usuario activa.
 - Unidades configurables: m/kg o pies/libras.
-- Temas claro y oscuro.
+- Un solo tema, oscuro (papel envejecido oscuro con tinta clara); impreso, tinta oscura sobre papel claro.
 - Versionado semántico, con `VERSION`, `CHANGELOG.md`, el historial dentro de la página y una etiqueta git por versión.
 - Notación de dados `d` en todos los idiomas (forma parte de la entrada de datos).
 
@@ -63,9 +63,9 @@ Reúne en una sola página web las herramientas que un máster necesita para dir
 2. **Abre y funciona**: sin instalación, sin cuenta y sin esperas. La cuenta es un extra para guardar.
 3. **Las reglas a mano**: cualquier regla, criatura o conjuro, a dos toques desde donde estés.
 4. **Lo tuyo es tuyo**: el contenido propio convive con el oficial sin mezclarse y se puede sacar o eliminar.
-5. **Multilingüe de verdad**: cada texto existe en todos los idiomas. El español nunca es una traducción.
+5. **Multilingüe de verdad**: cada texto existe en todos los idiomas. El español nunca es una traducción. (En pausa: ver «Capabilities and Constraints».)
 
 ## Accessibility & Inclusion
 
-- Uso en mesas con poca luz y a distancia de lectura de portátil: buen contraste en los dos temas.
+- Uso en mesas con poca luz y a distancia de lectura de portátil: buen contraste en el tema oscuro (≥ 4,5:1 en el texto).
 - Objetivos táctiles cómodos en tablet y móvil.

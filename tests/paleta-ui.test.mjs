@@ -98,7 +98,8 @@ const TAIL_WEB=`<script>
     ev=await tecla('f',{ctrl:true});
     ok('en la web Ctrl+F no abre nada (como hoy)',best().hidden&&pal().hidden&&!ev.defaultPrevented);
     // el botón de la barra
-    ok('por debajo de 1366 px el botón de la paleta no ocupa la barra (Ctrl+K sigue)',innerWidth>1365||getComputedStyle(document.querySelector('.bar [data-act="openpal"]')).display==='none');
+    // estilo base: en la placa de cuero, «Ctrl K» va pegado a «Buscar» como una sola píldora desde 681 px; en el móvil no ocupa la barra (Ctrl+K sigue)
+    ok('el botón de la paleta va junto a «Buscar» desde 681 px y no ocupa la barra del móvil',(getComputedStyle(document.querySelector('.bar [data-act="openpal"]')).display==='none')===(innerWidth<681));
     document.querySelector('.bar [data-act="openpal"]').click();await wait(150);
     ok('el botón de la barra abre la paleta',!pal().hidden);
     ev=await tecla('k',{ctrl:true,el:inp()});

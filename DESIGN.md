@@ -1,25 +1,78 @@
 ---
 name: Herramientas del Máster
-description: Maletín del máster en papel limpio; la portada es la trasera de la pantalla del máster, el resto es sencillo y práctico.
+description: Maletín del máster sobre una mesa de madera; el cuero enmarca y el contenido va en papel opaco. La portada es la estantería del Grimorio.
 colors:
-  paper: "#fbf8ef"
-  paper-surface: "#fffdf7"
-  paper-sunk: "#f1ece0"
-  ink: "#1c2740"
-  ink-muted: "#566079"
-  line: "#cfd4df"
-  accent-blue: "#2e4a8a"
-  crit-red: "#b8342a"
-  ok-green: "#2f7d4a"
-  warn-amber: "#a0680a"
-  highlight: "#f0dc7c"
-  highlight-dark: "#e9cf55"
+  paper: "#211c16"
+  paper-surface: "#29231c"
+  paper-sunk: "#352d24"
+  ink: "#efe6d3"
+  ink-muted: "#bfb39d"
+  line: "#4a3f32"
+  accent-blue: "#9db8ff"
+  crit-red: "#ff7a6b"
+  ok-green: "#7fcf8f"
+  warn-amber: "#e6bb57"
+  highlight: "#e9cf55"
   leather: "#4a3a30"
   leather-deep: "#3a2d25"
+  base-mesa: "#251c19"
+  base-crema: "#f3e6c8"
+  print-paper: "#fbf8ef"
+  print-ink: "#1c2740"
   note-yellow: "#f7ebaa"
   note-pink: "#f5d5cd"
   note-blue: "#d3e3ef"
   note-green: "#d8e8cd"
+  gr-papel: "#17181c"
+  gr-superficie: "#1e2025"
+  gr-papel-viejo: "#34312b"
+  gr-crema: "#f3e6c8"
+  gr-tinta: "#ebe7dc"
+  gr-tinta-suave: "#b9b5a8"
+  gr-escrito: "#b9ccff"
+  gr-acento: "#9db8ff"
+  gr-ok: "#7fd09a"
+  gr-lacre: "#a82626"
+  gr-lacre-tx: "#ff8a78"
+  gr-cuero: "#4a3a30"
+  gr-cuero-2: "#3a2d25"
+  gr-cinta-rojo: "#8e2a2a"
+  gr-cinta-morado: "#6a3d78"
+  gr-cinta-azul: "#1d4a75"
+  gr-cinta-verde: "#2f5a3a"
+  gr-cinta-ocre: "#8a5a10"
+  gr-acento-on: "#17181c"
+  gr-aviso: "#e6bb57"
+  gr-peligro: "#ff8a78"
+  gr-borron: "#c43434"
+  gr-btn-a: "#2e3037"
+  gr-btn-b: "#25272d"
+  gr-canto-1: "#34312b"
+  gr-canto-2: "#2a2824"
+  gr-canto-3: "#22211e"
+  gr-canto-4: "#1a1917"
+  gr-gema-1: "#7fa8ff"
+  gr-gema-2: "#b99af0"
+  gr-gema-3: "#ff8a80"
+  gr-gema-4: "#6fd19a"
+  gr-gema-5: "#f0c050"
+  gr-gema-6: "#5fd0dc"
+  gr-gema-7: "#f08cc0"
+  gr-gema-8: "#b8cf60"
+  gr-gema-9: "#d8dce6"
+  gr-gema-pacto: "#e59ae5"
+  gr-gema-recurso: "#ff8a78"
+  ma-fondo: "#17181c"
+  ma-fondo-hondo: "#0f1013"
+  ma-solido: "#1e2025"
+  ma-tinta: "#ebe7dc"
+  ma-tinta-suave: "#adb3c2"
+  ma-acento: "#9db8ff"
+  ma-ok: "#6fe3bd"
+  ma-aviso: "#f3c969"
+  ma-crit: "#ff8296"
+  ma-rasgo: "#c8aaff"
+  ma-veneno: "#8be36a"
 typography:
   display:
     fontFamily: "Inter, system-ui, -apple-system, Segoe UI, sans-serif"
@@ -47,6 +100,22 @@ typography:
     fontSize: "30px"
     fontWeight: 700
     lineHeight: 1.05
+  grimorio-serif:
+    fontFamily: "Palatino Linotype, Palatino, Georgia, serif"
+    fontSize: "16px"
+    fontWeight: 400
+    lineHeight: 1.55
+  grimorio-mano:
+    fontFamily: "Segoe Script, Brush Script MT, cursive, Georgia, serif"
+    fontSize: "28px"
+    fontWeight: 700
+    lineHeight: 1.2
+  hud:
+    fontFamily: "Gill Sans MT, Gill Sans, Trebuchet MS, system-ui, sans-serif"
+    fontSize: "13.6px"
+    fontWeight: 600
+    lineHeight: 1.2
+    letterSpacing: "0.06em"
 rounded:
   note: "2px"
   panel: "6px"
@@ -64,41 +133,91 @@ spacing:
 
 **Creative North Star: "La pantalla del máster"**
 
-La app es el maletín de un máster en mesa. Tiene dos niveles. La **portada** es la trasera de la pantalla del máster: un tablero de cuero con costura y pliegues donde cuelgan cuatro notas, cada una un papel distinto. El **resto de la app** es práctico y sencillo: papel limpio, tinta azul oscuro, una sola sans, cero adorno. El carácter se concentra en dos sitios, la portada y la **hoja del personaje** (que conserva el cuero y el papel rasgado por decisión del Sr. Soto, 2026-12-01), para que el resto no estorbe al jugar.
+La app es el maletín de un máster sobre la mesa. **Estilo base único: madera, cuero y papel** (decisión del Sr. Soto, 2026-12-04; sustituye al estilo «limpio»): la **madera** es el fondo de todas las páginas; el **cuero** con costura enmarca (la placa de la barra de arriba, la tira de acciones del combate en el móvil, los diálogos y la pantalla de bloqueo); el **contenido** (paneles, tarjetas, tablas, formularios, editor) va sobre **papel opaco**, como la hoja del personaje. Nada de texto denso sobre una textura. La **portada** es la estantería del Grimorio apoyada en la mesa. **Tema oscuro y único** (decisión del Sr. Soto, 2026-12-04): no hay tema claro ni opción para elegirlo; la app no mira el tema del sistema. Impreso, todo sigue siendo tinta oscura sobre papel claro. Encima del estilo base hay **dos lenguajes por zona**:
 
-Estilo único «Limpio» (los demás temas se han eliminado), minimalista, con modo claro y oscuro.
+- **Estilo base** (siempre presente, sin interruptor: `html[data-base="cuero"]`): madera, cuero y papel; tinta clara sobre papel envejecido oscuro; una sola sans para el texto. La **hoja del personaje** conserva el cuero y el papel rasgado (decisión del Sr. Soto, 2026-12-01). Se migra por capas (C1: fondo, tokens, barra y diálogos; luego botones y formularios, paneles y listas, tablas densas, combate, ficha, editor, ventana de mesa e impresión); mientras, el CSS de «limpio» sigue debajo y se retira al final (ver «Pendiente de retirar»).
+- **Grimorio** (consulta y gestión: ficha, compendio y campaña): libros de papel antiguo con lomo, cintas y lacre, serif de libro y letra a mano en lo escrito. Su pantalla de inicio es la **estantería** (decisión del Sr. Soto, 2026-12-03): un libro por cada tipo de compendio, uno por campaña y uno por personaje.
+- **Mesa arcana** (combate): HUD de cristal y obsidiana con trazo fino y anillos de recurso; nada de papel.
+
+El Grimorio y la Mesa arcana son **estilos opcionales en preparación**: se encienden por zona en Preferencias (`html[data-estilo~="grimorio-ficha | grimorio-compendio | grimorio-campana | mesa-arcana"]`) y se **superponen** al estilo base sin cambiar `data-skin`. Apagados, se ve el estilo base. La portada ya no es una zona: la estantería es la portada por defecto.
 
 **Key Characteristics:**
-- Una sola sans (Inter) con escala corta; la letra a mano solo vive en las notas de la portada.
+- En el estilo base, una sola sans (Inter) con escala corta para el texto; la marca y los títulos de los diálogos van en la serif del libro (`--gr-serif`) sobre el cuero; la letra a mano de la portada es Kalam. El Grimorio y el HUD traen sus propias letras (ver Typography).
 - El color de aviso (rojo, ámbar, verde) significa estado; los títulos van en tinta, no en rojo.
 - Materiales reales y no efectos: cuero, papel, cinta, chincheta.
 - Cada nota de la portada es distinta (forma de sujeción, altura, giro, desgaste); no se repite una plantilla cambiando el color.
 
 ## Colors
 
-Papel cálido, tinta azul marino y un cuero marrón oscuro; los pasteles de las notas solo aparecen sobre el cuero.
+Madera de fondo, cuero marrón oscuro que enmarca y papel envejecido oscuro con tinta clara para el contenido.
+
+### Un solo tema: oscuro
+- **Sin variantes**: los valores oscuros son los de base, sin condiciones; no hay `prefers-color-scheme`, ni atributo de tema en `<html>`, ni selector de tema en Preferencias, ni botón de tema en la placa. `:root` declara `color-scheme: dark` (y `<meta name="color-scheme" content="dark">`) para que barras de desplazamiento, desplegables y campos nativos salgan oscuros. `theme-color` y el manifest: #251c19 (la mesa).
+- **La preferencia antigua** (`combat-theme`) se queda en el almacenamiento del usuario pero no se lee; las copias completas no la escriben y, al restaurar una copia antigua que la traiga, se ignora sin error.
+- **Impresión en claro**: los valores claros (papel #fbf8ef, tinta #1c2740…) viven **solo en `@media print`** (`:root`, «limpio», la hoja `.pjhoja` y su retrato, el cuero de la portada y las etiquetas `.badge.pend`/`.hbtag`), con `color-scheme: light`; el documento de impresión propio (`#printdoc`: hoja PDF, cuaderno de sesión, fichas de criatura) sigue forzando negro sobre blanco. Lo impreso sale idéntico a antes en claro (comparado píxel a píxel).
+- **Contraste**: texto ≥ 4,5:1 y elementos de interfaz ≥ 3:1 en el único tema.
+
+
+### Estilo base: variables aisladas (`--base-*`)
+Son **el único sitio** donde se cambian la madera, el cuero y el papel (bloque «Estilo base único» del CSS, bajo `html[data-base="cuero"]`, un solo valor por variable: el oscuro). Los tokens de la app y los del Grimorio se apoyan en ellas: `--bg`/`--surface`/`--surface-2`/`--line`/`--fg`/`--muted` salen de `--base-papel`/`--base-papel-claro`/`--base-papel-2`/`--base-linea`/`--base-tinta`/`--base-tinta-suave` (solo en pantalla), y `--gr-mesa`, `--gr-madera`, `--gr-piel`, `--gr-cuero`, `--gr-cuero-2`, `--gr-costura` y `--gr-crema`, de las de madera y cuero.
+- **Madera**: una **foto real**, el nogal oscuro ambientCG Wood051 (CC0, no exige atribución; https://ambientcg.com/view?id=Wood051), en baldosa repetible de 768 px en WebP (≈ 30 KB en base64). Fondo de todas las páginas, de la placa de la barra (fija a la ventana), de la pantalla de bloqueo y del interior y las baldas de la estantería. Tokens: `--base-madera-img` (la foto, un `url("data:image/webp;base64,…")` definido **una sola vez**), `--base-madera-tam` (tamaño de la baldosa en pantalla: 560 px; 440 px hasta 680 px de ancho), `--base-mesa-velo` (velo encima de la foto: oscuro al 50 %), `--base-mesa-luz` (luz cenital) y `--base-mesa` (color medio, #251c19, el que se ve mientras la foto se decodifica). `--base-madera-veta` es la capa de la foto con su tamaño y `--base-madera`, todas las capas de la mesa juntas; `--gr-madera` sale de `--base-madera-veta`. **Cuánta madera se ve** se ajusta con `--base-mesa-velo` (y el tamaño de la veta con `--base-madera-tam`), nunca editando la imagen.
+- **Por qué embebida y no un archivo**: la app pública es solo el `index.html` (GitHub Pages, el artifact de un archivo y la app de escritorio, cuyo `desktop/prepare.mjs` solo copia ese archivo; `sw.js` solo cachea `./`, `index.html`, el manifest y un icono). Un archivo aparte se rompería en el artifact y en escritorio. Regla: la foto va una sola vez en el CSS y se usa siempre por variable, nunca copiada en otro selector (lo comprueba `tests/estilo-base-ui.test.mjs`, con un tope de 60 KB). Texto crema directamente sobre la madera: peor caso medido con píxeles reales (sin contar la sombra) 10:1.
+- **Cuero**: `--base-cuero` (#4a3a30) → `--base-cuero-2` (#3a2d25), `--base-piel` (grano de piel), `--base-costura` (crema al 42 %), `--base-crema` (#f3e6c8) y `--base-crema-suave` (#dccaa6) para lo escrito encima (≥ 8:1), `--base-tinta-cuero` (#2a1f14) para lo escrito sobre una píldora crema, `--base-foco-cuero` (#ffe3a8) para el foco y `--base-velo` (marrón al 62 %) detrás de los diálogos.
+- **Papel**: `--base-papel` (#211c16), `--base-papel-claro` (#29231c), `--base-papel-2` (#352d24), `--base-linea` (#4a3f32), `--base-tinta` (#efe6d3) y `--base-tinta-suave` (#bfb39d). Tinta sobre papel ≥ 5:1.
+
+Acento, avisos y resaltado son los del tema oscuro de siempre y cumplen el contraste sobre el papel. Los pasteles de las notas antiguas ya no se usan en la portada.
 
 ### Primary
-- **Azul tinta** (#2e4a8a): enlaces, botón principal y foco.
+- **Azul acento** (#9db8ff; impreso #2e4a8a): enlaces, botón principal y foco.
 
 ### Neutral
-- **Papel** (#fbf8ef): fondo de página. **Papel superficie** (#fffdf7): tarjetas. **Papel hundido** (#f1ece0): zonas secundarias.
-- **Tinta** (#1c2740): texto y títulos. **Tinta apagada** (#566079): texto secundario (≥4.5:1 sobre el papel).
-- **Línea** (#cfd4df): bordes finos.
+- **Papel** (#211c16): fondo de página. **Papel superficie** (#29231c): tarjetas. **Papel hundido** (#352d24): zonas secundarias.
+- **Tinta** (#efe6d3): texto y títulos. **Tinta apagada** (#bfb39d): texto secundario (≥4.5:1 sobre el papel).
+- **Línea** (#4a3f32): bordes finos.
+- **Impreso**: papel #fbf8ef, tinta #1c2740, tinta apagada #566079 y línea #cfd4df (solo en `@media print`).
 
 ### Tertiary
-- **Cuero** (#4a3a30 → #3a2d25): solo el tablero de la portada. En oscuro baja a #2a211c.
-- **Notas** (amarillo #f7ebaa, rosa #f5d5cd, azul #d3e3ef, verde #d8e8cd): solo las cuatro notas de la portada; texto de nota siempre en tinta. Las notas no cambian de color en modo oscuro: son papel claro sobre cuero oscuro.
+- **Cuero** (#4a3a30 → #3a2d25): el marco de la app (ver `--base-*`). El `--cuero` de la portada antigua de «limpio» es #2a211c → #201915.
+- **Notas** (amarillo #f7ebaa, rosa #f5d5cd, azul #d3e3ef, verde #d8e8cd): solo las cuatro notas de la portada; texto de nota siempre en tinta. Las notas son papel claro sobre cuero oscuro.
 
-- **Resaltado amarillo** (#f0dc7c en claro, #e9cf55 en oscuro): pestaña activa, avisos y turno actual; el texto encima va siempre en tinta oscura. Confirmado por el Sr. Soto; no usar amarillos más cálidos (parecen mostaza) ni más pálidos.
+- **Resaltado amarillo** (#e9cf55; impreso #f0dc7c): pestaña activa, avisos y turno actual; el texto encima va siempre en tinta oscura. Confirmado por el Sr. Soto; no usar amarillos más cálidos (parecen mostaza) ni más pálidos.
+
+### Grimorio (`--gr-*`)
+Existen bajo `html[data-estilo~="grimorio-…"]` y, siempre, bajo el estilo base (la portada-estantería y la placa los usan en todas las páginas). Valores tomados del prototipo Grimorio vivo y de la biblioteca, sin los de la vela.
+- **Papel** (#17181c), **superficie** (#1e2025) y **papel viejo** (#34312b; cantos y hojas gastadas).
+- **Tinta** (#ebe7dc), **tinta suave** (#b9b5a8) y **escrito** a pluma (#b9ccff).
+- **Cuero** (#4a3a30 → #3a2d25) con costura y **crema** (#f3e6c8) para lo escrito sobre él.
+- **Lacre** (#a82626) como sello con texto blanco; como texto, **lacre-tx** (#ff8a78, ≥ 4,5:1).
+- **Cintas** (rojo #8e2a2a, morado #6a3d78, azul #1d4a75, verde #2f5a3a, ocre #8a5a10, turquesa #1d5e66, pizarra #4a4458) con texto blanco (≥ 4,5:1 en todas): son la paleta de partida; cada libro elige la suya. Turquesa y pizarra las añadió el libro de la ficha, que necesita siete.
+
+Tokens que añadió el Grimorio de la ficha (fase 2); la hoja, el creador, la lista y los diálogos del personaje mapean a ellos sus variables de Limpio (`--bg`, `--fg`, `--accent`, `--ok`, `--warn`, `--crit`…):
+- **Estado**: texto sobre el acento **acento-on** (#17181c), **aviso** (#e6bb57) y **peligro** (#ff8a78).
+- **Botón de papel**: degradado **btn-a** → **btn-b** (#2e3037 → #25272d) con borde **btn-bd** (tinta clara al 40 %). Los botones fantasma, los de descanso y el armado no llevan degradado.
+- **Canto de las páginas**: **canto-1** a **canto-4** (#34312b, #2a2824, #22211e, #1a1917), cuatro sombras sin desenfoque bajo la hoja y las tarjetas.
+- **Textura**: **grano** (SVG en línea con `feTurbulence`, tesela de 240 px) y **manchas** (ídem, 640 px), más **mancha** (ocre al 4 %) para las esquinas gastadas. Sin imágenes externas.
+- **Cebra** de las listas de conjuros y del inventario: tinta clara al 3,5 %.
+- **Gemas** de los huecos de conjuro, una por nivel: **gema-1** a **gema-9** (#7fa8ff, #b99af0, #ff8a80, #6fd19a, #f0c050, #5fd0dc, #f08cc0, #b8cf60, #d8dce6), **gema-pacto** (#e59ae5) y **gema-recurso** para los usos (#ff8a78). Todas ≥ 3:1 sobre el papel y el papel viejo, también la gastada.
+- **Borrón** (#c43434): la tinta del efecto del 20 natural (ver Motion).
+- **Metal** de las escuadras y del borde del escudo de CA: **metal** #b69a62, **metal-os** #6e5a30 y **metal-brillo** #f1deae. **Filete** (#8b9fd6) para los marcos dobles de las páginas, las filigranas y el marco interior del escudo; es adorno, sin texto encima.
+- Las **manchas** del papel se aclararon (opacidad de la textura de 0,3 a 0,2) y la página del libro usa la **superficie** (#1e2025), no el papel (#17181c): el papel del prototipo se lee limpio, sin manchas pardas.
+
+### Mesa arcana (`--ma-*`)
+Solo existen bajo `html[data-estilo~="mesa-arcana"]`. Valores del prototipo Mesa arcana.
+- **Fondo** (#17181c), **fondo hondo** (#0f1013), **cristal** (obsidiana #1e2025 al 78 %) y **sólido** (#1e2025).
+- **Tinta** (#ebe7dc), **tinta suave** (#adb3c2), **acento** (#9db8ff), **trazo** y **trazo fino** (azul acento al 28 % y 13 %).
+- **Tonos de recurso**: correcto #6fe3bd, aviso #f3c969, crítico #ff8296, hueco #9db8ff, rasgo #c8aaff, veneno #8be36a.
+
+Todo texto de `--gr-*` y `--ma-*` sobre su fondo cumple ≥ 4,5:1 (cristal medido ya mezclado con el fondo).
 
 ### Named Rules
-**The Cuero Limits Rule.** El cuero, los pasteles y la letra a mano no salen de la portada ni de la hoja del personaje. En la hoja el cuero es marco y las pestañas de papel rasgado son el único adorno; el contenido va en superficie plana.
+**Madera, cuero y papel.** La madera es fondo, el cuero es marco y el contenido es papel. El texto que queda sobre la madera (títulos de la portada, pie) va en crema con sombra o en su pieza de papel; nunca texto denso sobre la veta o la piel. El cuero no lleva párrafos: títulos, píldoras y controles en crema. En la hoja el cuero es marco y las pestañas de papel rasgado son su adorno. Con el Grimorio de la ficha, el papel antiguo (grano, manchas y canto) llega a la hoja, el creador, la lista y los diálogos del personaje, y la hoja es un libro (decisión del Sr. Soto, «Libro completo», 2026-12-03): cubierta de cuero con costura, escuadras de metal y cintas de tela. Chinchetas, cinta adhesiva y letra a mano siguen fuera de las pantallas de trabajo.
+**Una cinta por libro.** Cada libro del Grimorio (cada tipo de compendio, cada campaña, cada personaje) tiene su estilo y su juego de cintas; no se repite el mismo libro cambiando el color. Las cintas marcan secciones del libro, no decoran.
+**El HUD solo en combate.** El cristal, el trazo fino y los anillos de la Mesa arcana solo aparecen en el combate. La consulta y la gestión son Grimorio o estilo base.
 **The Status Color Rule.** Rojo, ámbar y verde indican estado (peligro, aviso, correcto); nunca decoran títulos.
 
 ## Typography
 
-**Font:** Inter con system-ui de reserva, para todo. **Handwriting:** Kalam, solo en las notas de la portada.
+**Font:** Inter con system-ui de reserva, para el texto del estilo base. **Handwriting:** Kalam, solo en las notas de la portada. El Grimorio y la Mesa arcana usan las suyas (ver abajo).
 
 **Character:** una sans neutra y legible a distancia de portátil; la mano aporta el único gesto personal.
 
@@ -111,13 +230,23 @@ Papel cálido, tinta azul marino y un cuero marrón oscuro; los pasteles de las 
 
 Escala fija: 12 · 13 · 14 · 15 · 17 · 20 · 34. Más grande, menos interlínea y menos espaciado.
 
+### Grimorio y HUD (excepción confirmada)
+Son las únicas letras fuera de Inter y Kalam, confirmadas por el Sr. Soto (2026-12-02). Todas son fuentes del sistema: no se descargan ni entran en `sw.js`. Viven en `--gr-serif`, `--gr-mano`, `--ma-f-ui` y `--ma-f-texto`, bajo su `data-estilo`; `--gr-serif` también en el estilo base, solo para la marca de la placa, los rótulos de la estantería y los títulos de los diálogos y del bloqueo.
+- **grimorio-serif** (Palatino Linotype, Palatino, Georgia, serif; 400, 16px, 1.55): texto y títulos de los libros.
+- **grimorio-mano** (Segoe Script con Brush Script MT, cursive y Georgia de reserva, como en el prototipo; 700, 20–28px, 1.2; portadas hasta 44px): lo escrito a mano en el libro (nombres, anotaciones, títulos de portada). Nunca en párrafos largos.
+- **hud** (Gill Sans MT, Gill Sans, Trebuchet MS, system-ui; 600, 13.6px, 1.2, +0.06em): rótulos y nombres del HUD; el texto corrido del HUD va en la sans del sistema (400, 16px, 1.45).
+
+Escala del Grimorio: 12 · 13 · 14 · 16 · 20 · 28 · 44. Escala del HUD: 11.5 · 12.5 · 13.6 · 15 · 16 · 18.
+
+En la hoja del personaje el Grimorio no cambia tamaños: solo familia, peso y color (los tamaños, los 44px y la barra de PG fija del móvil siguen mandando). En pantallas de 520px o menos, la letra a mano pasa a `grimorio-serif` en el nombre del personaje, el número de PG y los títulos de los diálogos del personaje y del creador: la mano es más ancha y no cabe sin partir la línea.
+
 ## Layout
 
-Contenedor fluido con 24px de margen en escritorio y 16px en móvil. La portada es un tablero de cuatro columnas (≥1100px), dos en tablet y una en móvil. Aire amplio entre secciones; objetivos táctiles de 44px. En móvil las notas se apilan y pierden las alturas mínimas.
+Contenedor fluido: cada página (menos la portada) y el combate son una hoja de papel de hasta 1288px sobre la madera, con 16px de madera a cada lado (8px en móvil), del mismo ancho que la placa de la barra. La portada es un tablero de cuatro columnas (≥1100px), dos en tablet y una en móvil. Aire amplio entre secciones; objetivos táctiles de 44px. En móvil las notas se apilan y pierden las alturas mínimas.
 
 ## Elevation & Depth
 
-Sombras suaves con desplazamiento y desenfoque; las notas proyectan sombra sobre el cuero. Fuera de la portada, las superficies son planas con borde fino.
+Tres alturas: la madera (fondo), el papel apoyado en ella (sombra cálida bajo la hoja) y el cuero de la placa y de los diálogos (sombra más honda). Dentro del papel, paneles y tarjetas siguen planos con borde fino hasta su capa.
 
 ## Shapes
 
@@ -132,19 +261,106 @@ Cuatro papeles distintos sobre cuero. **Campaña:** post-it amarillo con chinche
 Marco de cuero, hoja de papel con dos chinchetas del color de la clase y pestañas de papel rasgado (Combate, Rasgos, Conjuros, Inventario, Monturas, Notas y, solo para el máster, Configuración DM). Escritorio: columna izquierda fija bajo la cabecera con retrato pequeño, PG, espacios, descansos y salvaciones contra muerte; si no cabe, se desplaza dentro de sí misma. Acciones raras (Statblock, Exportar, Imprimir) en el menú «Hoja»; «Subir de nivel» a la vista.
 Móvil (≤860px): una columna con el orden identidad, PG, espacios, descansos, salvaciones, contenido y acciones; en Combate la barra de PG (número, barra, cantidad, Daño, Curar, Temporales) queda fija bajo la cabecera. Casillas de espacios y salvaciones de 44px de pulsación con el dibujo pequeño; los espacios se agrupan por nivel («Nivel I»…). Las características van en 3×2 compactas.
 Lo que se escribe a menudo (notas, diario, anotaciones del máster) va a la vista; retrato, identidad, experiencia, personalidad y los formularios de añadir estados o resistencias quedan plegados. Estado, versión base y jugador asignado viven en Configuración DM, no sobre la hoja.
+**Con el Grimorio de la ficha** (interruptor «grimorio-ficha»): papel antiguo, serif de libro en títulos, letra a mano en el nombre y los números, botones de papel, gemas por nivel en los huecos y la misma piel en el creador, la lista y los diálogos del personaje. Solo en pantalla: la impresión y la hoja PDF no cambian.
+**El libro** (encargo E, como el prototipo Grimorio vivo). Desde 861px la hoja son dos páginas dentro de la cubierta de cuero: a la izquierda la columna fija de siempre (identidad; anillo de PG y escudo de CA lado a lado; huecos de conjuro en filas «Nivel I» con sus gemas y la cuenta «libres/total»; recursos, descansos, salvaciones contra muerte y el menú «Hoja»), con su scroll interno si no cabe; a la derecha la pestaña abierta, con su nombre como título en versalitas, regla y adorno. Entre ambas, el lomo: sombra hacia el centro, el cuero que asoma y su costura. Cada página lleva un filete doble y una filigrana en cada esquina; la cubierta, escuadras de metal. Las pestañas son cintas de tela (una por pestaña, siempre del mismo color: Combate rojo, Rasgos turquesa, Conjuros azul, Inventario verde, Monturas ocre, Notas morado, Configuración DM pizarra; texto blanco, pespunte, ≥ 44px de alto): desde 1200px cuelgan por el borde derecho del libro con la punta en V, siguen a la vista al bajar y la abierta sobresale; de 861 a 1199px asoman por arriba, en fila. Hasta 860px sigue la hoja de una página de siempre (barra de PG fija, menú «Hoja», 44px) con las cintas en fila desplazable sobre el cuero y filigranas discretas; el anillo y el escudo no se ven (valen el número, la barra y la CA de la franja). Son los mismos botones (`role=tab`, `aria-selected`, `data-act`) y el mismo teclado (Tab, Intro, Espacio); el anillo, el escudo y la cuenta son marcado extra sin controles, solo con el interruptor encendido. Con los anillos encendidos a la vez, el libro esconde el anillo pequeño de PG y la cuenta de huecos (el anillo de cada nivel ya la dice). La mesa de madera del prototipo no se usa: el libro descansa en la página de siempre.
+**El libro fiel al prototipo** (encargo F1). Desde 861px el libro tiene **alto fijo**: lo que cabe en la ventana (`--grl-alto`, de 560 a 1240px; de 861 a 1199px, de 520px y descontando la fila de cintas), y **cada página se desplaza por dentro**, con los bordes de arriba y abajo que se desvanecen mientras queda texto (máscara con un margen interior, sin animación ni barra gruesa). Abajo, a la derecha, el **paginador** (hasta el encargo H había además, a la izquierda, un atajo «Descanso largo» en lacre rojo; se quitó porque repetía el «Largo» de la fila Descanso, y la página izquierda llega ahora hasta el pie) «página N de M» con ‹ y › (botones de 44px con nombre accesible, apagados en los extremos; N y M salen de `scrollTop`, `clientHeight` y `scrollHeight` y se recalculan al desplazar, al cambiar el tamaño y al cambiar de pestaña; cada pestaña empieza en su página 1; al repintar la hoja cada página se queda donde estaba; Av Pág, Re Pág y flechas son los nativos). **Identidad centrada**: retrato pequeño, rótulo «Hoja de personaje», nombre a mano grande (más pequeño si el nombre es largo, `data-grnom`), clase, origen y el **lema** de la clase en cursiva; regla debajo. Rótulos de PG, CA y espacios en mayúsculas de palo seco espaciadas; anillo de 158px y escudo de 118px con números de 44px; cantidad, Daño, Curar y Temporales en una fila de botones de 44px; el estado en cursiva. A la derecha, título de la pestaña con un **subtítulo** en mayúsculas sobre la regla con su rombo; la franja (velocidad, iniciativa, competencia, percepción pasiva) como la rejilla «Combate y conjuros» del prototipo y las características en tarjetas de 3×2 (esquinas 10/18px, número a mano de 32px, valor en una píldora). La cubierta es el cuero del prototipo (#4a3a30 → #3a2d25 con su piel), las páginas tienen canto y el lomo deja ver el cuero sin costura. **Crece con la ventana** desde 1200px: ancho hasta 1420px (`--grl-w`; unos 1540px con las cintas; era 1840px y el Sr. Soto lo vio demasiado ancho a 2000px), centrado junto con sus cintas si cabe y pegado al margen izquierdo si no, con la reserva de las cintas en `--grl-cintas` (120px) y una barra de desplazamiento descontada (`--grl-vp`), así que nunca hay scroll horizontal; el contenido se amplía con `zoom` (`--grl-k`, de 1 a 1,15 según el ancho desde 1500px y el alto desde 950px; era 1,3), así que mantiene las proporciones del prototipo. Página izquierda de 290px (861–1199), 350px (desde 1200) o 380px (desde 1440).
+**Estilo por clase** (encargo F1). Con el interruptor, la hoja lleva `data-clase` con la clase de más nivel (en un empate, la primera que se tomó) si es una de las 12 del manual; si no, ninguna y queda el estilo de siempre. Cada clase cambia el **acento** (texto ≥ 4,5:1), el **filete** de las páginas y del escudo, el **metal** de las escuadras y del escudo, la **marca de agua** de sus páginas (un emblema propio en SVG, trazo al 12% en el color del filete, sin bajar el contraste del texto), el **lema** bajo el nombre y, por familias, las **filigranas** y el trazo del filete: constelación y filete doble (mago, brujo, hechicero, clérigo), volutas y filete sencillo (bardo, druida, explorador, monje), escuadra remachada y filete grueso (guerrero, bárbaro, paladín, pícaro). Los lemas viven solo en el CSS (`--grl-lema`, una regla por clase) para editarlos en un sitio:
+
+| Clase | Acento claro / oscuro | Marca de agua | Lema |
+|---|---|---|---|
+| Bárbaro | #8a2b1a / #f2a08c | hacha doble | Crónica de la furia |
+| Bardo | #7c4f0e / #efc878 | lira | Cancionero de caminos |
+| Brujo | #5b2a7a / #d3aaf2 | ojo del pacto | Libro del pacto |
+| Clérigo | #1d5c74 / #8fd0e8 | sol | Salterio de la fe |
+| Druida | #2f5d2a / #a5d895 | hoja | Herbario de lo salvaje |
+| Explorador | #4d5a14 / #cdd98c | arco y flecha | Cuaderno de rastros |
+| Guerrero | #3a5068 / #b3cbe2 | espadas cruzadas | Armería y crónicas de guerra |
+| Hechicero | #8a1f4a / #f5a0c4 | llama | Linaje de la chispa |
+| Mago | #2e4a8a / #9db8ff | sello arcano | Tomo del arcano |
+| Monje | #8a4508 / #f3b874 | ensō | Sutras del camino |
+| Paladín | #3d3790 / #b9b4ff | escudo con cruz | Códice del juramento |
+| Pícaro | #3c3f46 / #c9ccd3 | daga | Diario de sombras |
+
+Tokens nuevos: `--gr-oscuro` (siempre 100 %: tema oscuro único) elige el color oscuro de cada clase con `color-mix` (la columna «claro» de la tabla queda sin uso); en el libro, `--grl-alto`, `--grl-k`, `--grl-w`, `--grl-vp`, `--grl-x0`, `--grl-l`, `--grl-cintas`, `--grl-piel`, `--grl-marca`, `--grl-lema` y las familias `--grl-orn-b-*` (volutas) y `--grl-orn-c-*` (escuadra).
+**Efectos de página** (encargo F2, como el prototipo; ver Motion). Con la casilla de efectos, la página derecha lleva en su esquina de abajo una **esquina doblada** (papel doblado con su sombra, solo decoración: el control sigue siendo el paginador) y **se pasa** al cambiar de cinta o con ‹ ›: gira sobre el lomo y deja ver la nueva debajo; en el móvil la hoja se desliza de lado. El número de PG **se escribe a tinta** al recibir daño o curarse y el anillo va del valor de antes al nuevo. Sin la casilla, o con menos movimiento, todo cambia en el acto y el libro es el de siempre.
+**Páginas de descanso y de nivel** (encargo G). Con el Grimorio de la ficha, el descanso corto (dados de golpe), las decisiones tras un descanso o al subir de nivel y la subida de nivel no son una ventana: ocupan la página derecha como una página más, con su `.titulo-pag` (serif en versalitas, 28px; 24px en el móvil), un subtítulo y «← Volver a la hoja» (44px). El contenido es el mismo HTML y el mismo código que el diálogo; la página izquierda sigue viva y las cintas siguen a la vista (en la subida de nivel, o con dados anotados, preguntan «¿Descartar los cambios?»). Esc, Cancelar o terminar devuelven a la pestaña de antes con el pase de página hacia atrás y el foco en el botón que la abrió. Hasta 860px la página ocupa la hoja entera, con la barra de PG fija. Apagado, el diálogo y el panel de siempre.
+**Página izquierda compacta** (retoques del Sr. Soto con el encargo G, como `prototipos/grimorio-vivo.html`): sin «← Personajes»; Inspiración en la esquina de arriba a la derecha; anillo de PG de 116px y escudo de 88px con el número a mano; el estado de daño en un chip de papel bajo el anillo (tinta normal, 13px); huecos, recursos y usos con separadores finos entre filas (con los anillos encendidos, el libro esconde el anillo pequeño de las filas; en el móvil se queda). **Gemas pequeñas** (retoque del Sr. Soto con el encargo H): el rótulo a la izquierda y las gemas a la derecha, todas con el mismo borde derecho (el de los rombos de «Dados de golpe»); cada gema es un círculo de 14px con el color de su nivel y un anillo de metal fino (1px), llena o vacía si está gastada, que sigue siendo el mismo botón (se gasta a mano y solo vuelve al descansar): con ratón, objetivo de 24px; en pantallas táctiles y en el móvil, botón de 30×44px. Si no caben en la fila, parten a otra línea también a la derecha. La cuenta «libres/total» ya no se ve: queda solo para el lector de pantalla (texto oculto con `clip`), también en el móvil. Contraste de la gema sobre el papel ≥ 5:1 llena y ≥ 4,2:1 gastada y desactivada. Con 900px de alto o menos, el rótulo y el lema de la clase se quitan para que los recursos se vean sin desplazar.
+**Páginas interiores** (encargo H, como `prototipos/grimorio-vivo.html`). Con el Grimorio, las cintas son Hoja · Combate · Conjuros (si lanza) · Rasgos · Inventario · Monturas · Notas · Configuración DM (solo el máster); **Hoja** es nueva, roja y la de entrada (Combate pasa a óxido, `#8c401e`, texto blanco a 7:1). Cada pestaña es una lista de **páginas** (`section.grsp` con su subtítulo `h3.grst` en mayúsculas sobre la regla con rombo y su cuerpo `div.grcu`, `role=region`, `tabindex=0`): Hoja (1 «Características y combate»: características 3×2 y la rejilla competencia, iniciativa, velocidad, CD, ataque mágico y percepción pasiva; la CA solo fuera del libro, porque en el libro está el escudo; 2 «Salvaciones y habilidades»: salvaciones en seis tarjetas y habilidades en dos columnas, por filas en orden alfabético, con el **sello** de competencia —anillo vacío, punto, punto con estrella y doble anillo—, la percepción pasiva, la leyenda y la nota; cada fila es la tirada de siempre; 3 «Competencias»: etiquetas redondeadas de salvaciones y habilidades competentes, idiomas, armas, armaduras y herramientas), Combate (ataques, efectos de clase, estados, resistencias y vulnerabilidades, salvaciones contra la muerte —primero si está a 0 PG—), Conjuros (una página por nivel, trucos primero, y «Aptitud mágica y espacios»), Rasgos (los bloques por nivel, con el título de los niveles que lleva cada página; recursos, forma salvaje y dotes), Inventario (equipo, «Carga y monedas», añadir), Monturas (cada montura y «Alforjas de X»; añadir), Notas (notas, «Escribir en el diario», «Páginas del diario», lo del máster, retrato, identidad, experiencia, personalidad, copias y borrado) y Configuración DM (una página por apartado). Lo plegable pasa a ser una página con su título; nada se quita ni se comprime. En el libro se ve **una página** y la derecha **no se desplaza**: el reparto mide cada página y, si no cabe, la parte por elementos completos (una fila, un rasgo, un objeto, una página del diario nunca se parten; un rótulo no se queda solo al pie) en páginas «Título (2 de 3)»; solo si un elemento no cabe solo, esa página se desplaza por dentro. Se rehace al pintar, al cambiar de cinta, al cambiar el tamaño y al cargar letras o imágenes. El **paginador** «‹ página N de M ›» lleva `aria-disabled` en los extremos (sigue enfocable), anuncia «Página N de M: título» (`aria-live`) y pasa la página con el giro interior de F2 (en el acto sin efectos o con menos movimiento); ← y →, Inicio y Fin con el foco en el paginador o en el cuerpo de la página (no en un campo). **Pulsar una cinta** (también la abierta, la foto o un enlace a otra pestaña) lleva siempre a la **página 1** de esa pestaña (o a la del apartado que abre); no se recuerda la última página vista. Repintar la hoja por otra cosa (tirada, daño, huecos, notas) conserva la página, su desplazamiento y el foco. **Más aire** (retoque del Sr. Soto): 36px por fuera a los lados, 44px arriba y 30px abajo, y 18px más a cada lado del lomo (la columna del lomo crece sin mover el lomo pintado), para que el texto no toque el marco doble ni las filigranas; 18px entre bloques de una página; vale para todas las páginas, también las de G, y crece hasta ×1,15 con el zoom. Hasta 860px se ven las páginas de la pestaña seguidas, cada una con su subtítulo, sin paginador; la Hoja tiene, como Combate, la columna entera (espacios, recursos, descansos, muerte) y la barra de PG fija; la hoja lleva algo más de relleno (30/20/22px). El menú «Hoja» de la columna (imprimir, statblock, exportar) se llama **«Imprimir y exportar»** con el Grimorio, para no confundirlo con la cinta Hoja. Imprimir la página con el navegador pinta antes la hoja de siempre, así que lo impreso es lo de siempre. Apagado, todo igual que antes.
+**Sello y título** (retoques del Sr. Soto con el encargo H). La etiqueta «De campaña» / «Libre» sale de la línea de especie y trasfondo y va a la **esquina de arriba a la izquierda** de la página, simétrica a Inspiración, como un **sello**: el mismo elemento y el mismo texto (con la clase `grsello` solo con el Grimorio), en versalitas serif de 16px (15px de 861 a 1439px, más a la esquina para no pisar la marca de la clase), ladeado −5°, sin brillos. «De campaña» es de lacre (`--gr-lacre-tx`, borde doble: borde de 2px y un contorno fino separado, fondo de lacre al 7%); «Libre» es un sello de tinta discreto (`--gr-tinta-suave`, un solo borde fino). Contraste ≥ 5:1. El estado «Caído» o «Retirado» sigue como etiqueta en la línea de especie. En el móvil, el sello va arriba a la derecha de la hoja, en la línea del título de la pestaña. **Título del personaje**: bajo el nombre, en el sitio y con el estilo del lema de la clase (cursiva serif en el color de la clase), un título propio (`f.titulo`, hasta 40 caracteres, texto escapado) sustituye al lema; vacío, se ve el lema. Es texto de verdad (`p.grtitulo`), así que se lee con el lector de pantalla, se ve también en el móvil y no se quita en las ventanas bajas (el lema decorativo sí). En campaña lo pone solo el máster (página «Título del personaje» de Configuración DM; el jugador no puede cambiarlo ni proponerlo) y en un personaje libre su dueño (página Identidad de Notas); el campo lleva el lema de la clase como ejemplo y «Restablecer». Viaja dentro de la ficha (`fch:`), nunca en `dmn:`. Apagado, ni el campo ni el título se ven, pero el dato se conserva.
 
 ### Botones y controles (resto de la app)
-Sencillos: borde fino, 10px de radio, texto 13–14px. El principal en azul tinta; ninguno imita papel fuera de la portada.
+Sobre papel: sencillos, borde fino, 10px de radio, texto 13–14px, el principal en azul tinta (se restilan en la capa 4). Sobre cuero (placa, cabecera de los diálogos, bloqueo): píldoras de 44px con borde de costura y texto crema; lo encendido (página actual, tema oscuro) y la acción principal (Empezar/Siguiente, Desbloquear) en píldora crema con tinta marrón.
+
+### Placa de la barra y diálogos (estilo base)
+**Placa**: la `.bar` y la `.pagenav` reales forman una placa de cuero con costura en todas las páginas (no en la app de escritorio, que tiene barra lateral): marca en metal con el libro, «Buscar · Ctrl K» en una píldora y «Efectos» (sin botón de tema), y abajo las secciones con la píldora «Inicio». Fija donde lo era (todas menos la portada), con la madera fija a la ventana detrás; pegada arriba, se cierra con su costura (`scroll-state`). En el combate del móvil, las acciones van en una tira de cuero fija al pie. **Diálogos**: velo marrón cálido, caja de cuero con costura, cabecera en cuero con el título en metal y el cuerpo y el pie en papel con el scroll dentro; los del personaje con el Grimorio de la ficha y la puerta de entrada de la web conservan su aspecto. **Bloqueo**: madera en penumbra y placa de cuero con el PIN en papel.
+
+### Libro del Grimorio (en preparación)
+**Estantería**: pantalla de inicio del Grimorio, con un lomo por libro (tipo de compendio, campaña, personaje). **Lomo**: cuero del libro, título en serif y su cinta. **Índice A–Z**: letras como pestañas de papel; la letra activa, en tinta y subrayada. **Página**: papel con canto de papel viejo, texto en `grimorio-serif`, anotaciones en `grimorio-mano`. **Cintas**: marcan las secciones del libro (texto blanco sobre la cinta, foco visible). Pinta las funciones reales de la app (`pjSheetHTML`, `sbHTML`, `renderCompendio`…), no las del prototipo.
+**Portada** (estilo base, sin interruptor desde C1): la estantería (lomos de piel con bandas de metal y título en serif) sustituye a las cuatro tarjetas (siguen en el DOM, ocultas): baldas de Campañas, Personajes y Compendio (cada una solo con sus lomos reales: sin lomos de relleno, los libros aparecen a medida que hay contenido; una balda casi vacía conserva su alto y su tablón), y debajo la mesa con objetos (pantalla del máster, dados, bolsa, lupa, preferencias, cuenta, novedades). Cada lomo u objeto abre la pantalla de siempre.
+Como el prototipo `grimorio-biblioteca`: la estantería es un **mueble de cuero** (costura, cantoneras doradas, interior de madera oscura, baldas de tablón) apoyado en la mesa de madera; cada familia del compendio lleva su lomo (bestiario, conjuros, arsenal, reglas, héroes y pergamino). Lo que queda sobre la madera va en crema (≥ 5,7:1) o sobre su pieza de papel.
+**Torre de libros** (versión reducida, ≤ 680px, el corte móvil del estilo base): cada balda apila sus libros **tumbados**, con el lomo de cara: título en horizontal y entero (hasta dos líneas, sin «…»), emblema a la izquierda, recuento al final y las bandas de metal en los extremos. El primer libro del DOM va arriba (orden de lectura y de foco = orden visual) y el último se apoya en el tablón; cada libro varía un poco de ancho (88-100 %, desde su `--h`) y de grosor (52-60px, ≥ 44px), va desplazado ±6-13px y recibe la sombra del de encima. Mismo marcado (solo CSS); al pasar o enfocar, el libro asoma de lado. La mesa sigue siendo su fila de objetos. Contraste del texto de cada familia sobre su lomo, medido con píxeles: ≥ 5,7:1 en claro y en oscuro.
+**Medidas del lomo** (encargo G1, medidas del prototipo `grimorio-biblioteca` a 1280-1920px: lomos de 65-81px de ancho y 158-217px de alto, título a 17px, peso 600, interletra .03em, en caja normal). De pie: ancho 64-76px con título de una línea, 76-86px con dos y 98-108px con tres (mínimo 60px), alto 84-99 % de una fila de 236px (198-234px); título a 17px en caja normal (sin versalitas, que lo encogían), arsenal 15px en mayúsculas, etiqueta de reglas 16px, recuento 13px. Si los libros no caben en una fila (el compendio, de 1024px abajo), la balda se dobla en otra fila de 236px con su propio tablón; nunca hay desplazamiento horizontal. Torre: título a 17px (16px a ≤ 380px), libros de 52-60px de grosor.
+La portada ya no lleva el encabezado «¿Qué hacemos hoy?» con el chip de campaña (se cambia desde el lomo «Cambiar de campaña» o el selector de la barra) ni la franja «Combate en curso» (lo dicen la píldora roja de la barra y la pantalla de la mesa): el mueble va directamente bajo la barra; la franja «Hoy» queda para sesión en curso, «Hoy toca» y «Primeros pasos».
+No hay campaña por defecto: mientras el espacio local no tenga nombre, la balda de Campañas lleva solo el lomo «Crear campaña» y la barra dice «Sin campaña»; con campañas, sus lomos, «Crear campaña» y «Cambiar de campaña» (este solo si hay otra a la que cambiar; el jugador no ve «Crear campaña»).
+
+### Anillo de recurso
+Círculo de trazo fino que se vacía con el recurso (PG, huecos, usos); número en el centro y estado por color de recurso. En el Grimorio va en tinta; en la Mesa arcana, en el tono de recurso del HUD. El anillo informa: gastar o recuperar sigue las reglas de la app (huecos solo con descanso, temporales no se suman).
+
+### Paleta Ctrl+K
+Ventana de búsqueda con saltos, entradas y órdenes, en web y escritorio. Ctrl+F y B siguen abriendo el buscador con filtros. Sin atajos Alt.
+
+### Tarjetas de la Mesa arcana
+Una tarjeta de cristal por criatura con nombre en `hud`, anillos de PG y huecos, estados y el botón «Abrir su hoja» (la Mesa arcana no tiene ficha propia). El turno actual se marca con el acento y el trazo, no con brillo.
+
+### Transición libro → círculo arcano
+Paso del Grimorio al combate: el libro se cierra y se abre el círculo de la Mesa arcana. Corta (ver Motion), nunca bloquea una acción de mesa y se omite con movimiento reducido.
+
+## Motion
+
+Duraciones cortas: 150–250 ms en controles y 300–600 ms en cambios de vista (transición al combate); el pase de página del libro llega a 800 ms, como el prototipo. Todo respeta `prefers-reduced-motion` y el interruptor de efectos del Grimorio; sin efectos, el cambio es inmediato. Ningún efecto retrasa una acción de mesa. **Sin efecto de vela**: lo quitó el Sr. Soto; los restos de `.vela` y `--vela-*` de los prototipos no se copian.
+
+### Efectos del Grimorio (opcionales)
+- **Borrón**: una mancha de tinta (`--gr-borron`, con tres gotas) asoma por la esquina del aviso al sacar un 20 natural en una tirada de d20 desde la hoja. Queda detrás del aviso; 650 ms.
+- **Lacre**: un sello de cera (`--gr-lacre`, reborde, anillo y estrella grabada) se estampa en la esquina del aviso «Descanso largo terminado», sin tapar el texto; 700 ms.
+- **Interruptor**: casilla «Efectos del Grimorio en la hoja» en Preferencias, aparte de las zonas de estilo; se guarda en las preferencias (`efectos`, activada de serie) y viaja con ellas. Solo actúa con el Grimorio de la ficha encendido y **nunca** si el sistema pide menos movimiento: entonces no se pinta nada (el aviso ya dice el resultado).
+- Reglas: una sola pasada de 700 ms como máximo, sin bucles, brillos ni desenfoque; decoración pura (`aria-hidden`, sin texto, sin clics, sin tocar el foco); se quita sola y no deja nodos. Sin efecto, el aviso es exactamente el de siempre.
+
+### Efectos de página del libro (encargo F2)
+Con la misma casilla que el borrón y el lacre; la marca `html[data-grefectos]` solo existe con el Grimorio de la ficha y la casilla encendidos, y todo el movimiento va además bajo `prefers-reduced-motion: no-preference`. Sin la casilla, sin el Grimorio o con menos movimiento: cambio inmediato y el mismo HTML y CSS de siempre. Nada se repite, nada tapa el texto accesible ni mueve el foco.
+- **Pase de página** (View Transitions, tipos `forward`/`backward` según el orden de las cintas o el sentido de ‹ ›, más `interior` en el paginador): en el libro, la página que sale gira 104° sobre el lomo (perspectiva 2400px) oscureciéndose, con la sombra de la hoja, y la nueva aparece debajo; al volver atrás, la nueva gira hacia su sitio. 800 ms al cambiar de cinta y 500 ms al paginar. Hasta 860px la hoja se desliza de lado en 500 ms. Solo gira la página derecha; el título, las cintas y la página izquierda cambian en el acto, y lo fijo de arriba (barra de la app, cintas o barra de PG del móvil) se queda encima sin moverse. Lo que cambia la hoja es el mismo código de siempre dentro de la transición: se aplica una sola vez y siempre (si el navegador no tiene View Transitions o no llega a hacer la foto en 120 ms, en el acto). Es el único sitio del Grimorio con `filter: brightness` (la cara de la hoja que se oscurece); sin desenfoque.
+- **Esquina doblada**: en la esquina de abajo de la página derecha (32px), papel doblado con el cuero detrás y su sombra; al pasar página se levanta un momento (650 ms). Decorativa, sin clics; no duplica el paginador.
+- **Tinta**: al cambiar los PG, el número nuevo se escribe de izquierda a derecha y se seca (700 ms); el anillo de PG va del valor de antes al nuevo en 700 ms. El valor accesible es el nuevo desde el principio.
+- **Diálogos del personaje** (`#pjmodal`, `#pjvmodal`): al abrir, el fondo aparece y la caja sube 18px (340 ms). El cierre, Esc y el foco son los de la capa nativa.
+- **Filas de habilidades**: tono del acento al 9% al pasar por encima, en 150 ms.
+
+### Vida de la portada (encargo B2)
+Gobernada por el interruptor «Efectos» de la barra (`PREFS.efectos`) y `prefers-reduced-motion`, sin depender de la zona del Grimorio de la ficha (la portada es del estilo base). Se salta entera (navegación instantánea) sin efectos, con menos movimiento, con Ctrl/Cmd/Mayús/Alt o botón central y si el elemento no se ve.
+- **Sacar el libro** (lomos con ruta): el clon del lomo sube 220 ms, crece hasta el área de la página 460 ms, se navega a la ruta real y la tapa gira sobre el lomo y se desvanece 520 ms (≈ 1,2 s). En la torre, el clon sale de lado y conserva el título tumbado. Los lomos con `data-act` (diálogos, recarga) no lo llevan.
+- **Círculo arcano** (pantalla del máster, `grTransicion({desde,hacia,alTerminar})`, 1 s): la pantalla se pliega hacia el centro, se trazan anillos, runas y un sello de lacre (`stroke-dashoffset`, metal y lacre, sin vela), a los 520 ms se navega y el círculo se expande y se disipa sobre el destino. «Ventana de mesa» no anima.
+- **Topes**: a los 1,3 s se navega pase lo que pase, la capa no dura más de 2 s, una excepción navega igual y, mientras corre una, otro clic en la portada no navega otra vez. Las capas son fijas, `aria-hidden`, sin pulsaciones y no se imprimen.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** mantener el cuero, las chinchetas, la cinta y la letra a mano dentro de la portada y la hoja del personaje.
+- **Do** poner la madera de fondo, el cuero como marco y el contenido en papel opaco; cambiar madera, cuero y papel solo en las variables `--base-*`.
+- **Do** dejar todo lo decorativo del estilo base en `@media screen` (la impresión no cambia) y colgarlo de `html[data-base="cuero"]`, sin `!important`.
+- **Do** colgar todo lo del Grimorio y la Mesa arcana de `html[data-estilo~="…"]`, para que apagado se vea el estilo base.
 - **Do** dar a cada nota nueva una forma de sujeción y un desgaste propios.
 - **Do** usar texto en tinta sobre las notas y comprobar contraste ≥4.5:1.
 
 ### Don't:
 - **Don't** repetir la misma nota cambiando solo el color.
 - **Don't** usar rojo para títulos ni decoración.
-- **Don't** llevar adornos de papel (post-its, cinta, giros) a las pantallas de trabajo.
+- **Don't** poner texto denso directamente sobre la madera o el cuero, ni llevar adornos de papel (post-its, cinta, giros) a las pantallas de trabajo.
 - **Don't** añadir etiquetas decorativas, insignias ni botones redundantes.
+- **Don't** llevar el HUD (cristal, trazo fino, anillos de la Mesa arcana) a pantallas de consulta, ni el papel antiguo a la Mesa arcana.
+- **Don't** sustituir las pestañas de papel rasgado de la hoja del personaje por cintas fuera del Grimorio de la ficha (con él, la hoja es un libro y sus pestañas son cintas).
+- **Don't** usar efecto de vela ni brillos de fondo en el Grimorio.
+
+## Pendiente de retirar (al terminar la migración por capas)
+Cuando las capas 4-8 estén hechas, el estilo base deja de apoyarse en «limpio» y se retira:
+- `data-skin="limpio"` del script de arranque y todos los selectores `[data-skin="limpio"]` (tokens, tipografía, adornos de Cuaderno, pulido y crítica de 2026-11-25), incluidos los dos de la primera hoja de estilo (`:focus::placeholder` y `caret-color`).
+- Los tokens de `:root` sin acotar que repiten los de «limpio» (y sus valores claros de `@media print`, que pasarían a un solo bloque de impresión) y el `--cuero` de «limpio».
+- El `.modal{background:rgb(10 12 16/.55)}`, `dialog.ask::backdrop` y el `#lockscr` antiguo (fondo #0d0c0b, `color:inherit` que dejaba el título ilegible en claro).
+- La regla `.bar .nav [data-act="openpal"]{display:none}` por debajo de 1366px y el `.bar{position:sticky;background:var(--surface)}` de base, ya cubiertos por la placa.
+- Los estilos de las cuatro tarjetas `.bqs4` (ocultas) cuando `renderHome` deje de escribir en sus ids.

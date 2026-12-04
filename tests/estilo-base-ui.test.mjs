@@ -1,0 +1,214 @@
+// Estilo base único «madera, cuero y papel» (capas 1, 2 y 3 de la migración): html[data-base="cuero"] se pone siempre en el arranque,
+// sin interruptor. La madera es el fondo de todas las páginas, el cuero enmarca (placa de la barra, barra fija del combate en el móvil,
+// diálogos y bloqueo) y el contenido va sobre papel opaco. Las variables --base-* son el único sitio donde se cambian madera, cuero y
+// papel. Tema oscuro único (papel envejecido oscuro y tinta clara); impreso, tinta oscura sobre papel claro.
+// Todo lo decorativo va en @media screen: la impresión no cambia. La barra conserva todas sus funciones (mismos ids, data-act y rutas).
+// Estático, más un flujo en Edge/Chrome (variable BROWSER para otro; si no hay ninguno, esa parte se salta).
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import {readFileSync,existsSync,mkdtempSync,rmSync} from 'node:fs';
+import {execFile} from 'node:child_process';
+import os from 'node:os';
+import path from 'node:path';
+import {ROOT,PAGE,SCRIPTS,testNav} from './lib.mjs';
+
+const ARRANQUE=SCRIPTS.find(s=>s.includes("dataset.skin='limpio'"));
+function arranca(prefs,tema){
+  const m=new Map();if(prefs!==undefined)m.set('combat-prefs-v1',JSON.stringify(prefs));if(tema)m.set('combat-theme',tema);
+  const html={dataset:{},lang:'',classList:{contains:()=>false}};
+  new Function('Store','document',ARRANQUE)({get:k=>m.has(k)?m.get(k):null},{documentElement:html});
+  return html.dataset;
+}
+const CSS=[...PAGE.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(m=>m[1]).join('\n').replace(/\/\*[\s\S]*?\*\//g,'');
+const partes=sel=>{const o=[];let d=0,a='';for(const ch of sel){if(ch==='(')d++;if(ch===')')d--;if(ch===','&&!d){o.push(a);a='';}else a+=ch;}o.push(a);return o.map(x=>x.trim()).filter(Boolean);};   // las comas de :is(…) no separan selectores
+const REGLAS=[...CSS.matchAll(/([^{}]*)\{([^{}]*)\}/g)];
+// bloques @media (cuerpo entero, con llaves anidadas)
+function bloques(re){const o=[];for(const m of CSS.matchAll(re)){let i=m.index+m[0].length,d=1;const ini=i;while(i<CSS.length&&d){if(CSS[i]==='{')d++;else if(CSS[i]==='}')d--;i++;}o.push(CSS.slice(ini,i-1));}return o;}
+
+test('el arranque pone siempre html[data-base="cuero"], con o sin preferencias, y no lee la preferencia antigua del tema',()=>{
+  assert.ok(ARRANQUE,'no se encuentra el script de arranque');
+  assert.equal(arranca().base,'cuero');
+  assert.equal(arranca({estilo:['mesa-arcana']}).base,'cuero');
+  // el tema es oscuro y único: una clave «combat-theme» que quede en el almacenamiento no se lee ni pone atributo de tema
+  for(const t of ['light','dark',''])assert.equal(arranca({},t).theme,undefined,'el arranque pone data-theme con combat-theme='+t);
+  assert.equal(arranca({},'light').base,'cuero');
+  assert.ok(!ARRANQUE.includes('combat-theme'),'el arranque lee combat-theme');
+  assert.ok(!/data-pfestilo="(base|cuero|limpio)"/.test(PAGE),'el estilo base no tiene casilla ni interruptor');
+});
+
+test('las variables aisladas de madera, cuero y papel existen, con los valores oscuros como únicos (sin variantes por tema)',()=>{
+  const claro=REGLAS.find(([,s,b])=>s.trim()==='html[data-base="cuero"]'&&/--base-mesa:/.test(b));
+  assert.ok(claro,'falta el bloque de variables --base-*');
+  for(const v of ['mesa','mesa-luz','mesa-velo','madera','madera-img','madera-tam','madera-veta','cuero','cuero-2','costura','piel','crema','crema-suave','foco-cuero','velo','papel','papel-claro','papel-2','linea','tinta','tinta-suave'])
+    assert.ok(new RegExp('--base-'+v+':').test(claro[2]),'falta --base-'+v);
+  // papel envejecido oscuro con tinta clara y la mesa oscura, sin condiciones
+  for(const [v,c] of [['mesa','#251c19'],['papel','#211c16'],['papel-claro','#29231c'],['papel-2','#352d24'],['linea','#4a3f32'],['tinta','#efe6d3'],['tinta-suave','#bfb39d']])
+    assert.ok(new RegExp('--base-'+v+':\\s*'+c+'\\s*;').test(claro[2]),'--base-'+v+' no es el oscuro '+c);
+  assert.ok(!REGLAS.some(([s,,b])=>/data-theme/.test(s)),'quedan reglas que dependen de data-theme');
+  // el Grimorio toma la madera y el cuero de las variables base (un solo sitio para cambiarlos)
+  for(const t of ['gr-mesa','gr-madera','gr-piel','gr-cuero','gr-cuero-2','gr-costura','gr-crema'])assert.ok(new RegExp('--'+t+':var\\(--base-').test(claro[2]),'--'+t+' no sale de --base-*');
+});
+
+// La madera es una foto real (ambientCG Wood051, CC0) embebida en data-URI: el index.html es la app entera (Pages, artifact y escritorio)
+test('la madera es una sola foto embebida, definida una vez y usada por variable, y pesa poco',()=>{
+  const claro=REGLAS.find(([,s,b])=>s.trim()==='html[data-base="cuero"]'&&/--base-mesa:/.test(b));
+  const m=claro[2].match(/--base-madera-img:\s*(url\("data:image\/[^"]+"\))/);
+  assert.ok(m,'--base-madera-img no es un url("data:image/…")');
+  const uri=m[1].slice(5,-2);
+  assert.equal(PAGE.split(uri).length-1,1,'la foto de la madera está más de una vez en el index.html');
+  assert.ok(Buffer.byteLength(uri)<60*1024,'el data-URI de la madera pasa de 60 KB ('+Buffer.byteLength(uri)+' bytes)');
+  assert.ok(/ambientCG Wood051, CC0/.test(PAGE),'falta la nota de origen (ambientCG Wood051, CC0)');
+  // la foto solo se nombra en las variables: ningún selector la repite ni vuelve la veta generada por SVG
+  assert.ok(!REGLAS.some(([,s,b])=>!/^\s*html\[data-base="cuero"\]\s*$/.test(s)&&/--base-madera-img:/.test(b)),'--base-madera-img se define fuera del bloque base');
+  assert.ok(!/feTurbulence[^"]*baseFrequency='\.004 \.16'/.test(PAGE),'queda la veta de madera generada por SVG');
+});
+
+test('los tokens de la app pasan a papel y tinta solo en pantalla, por encima de los de «limpio» (también en oscuro)',()=>{
+  const pant=bloques(/@media screen\s*\{/g).join('\n');
+  const r=[...pant.matchAll(/([^{}]*)\{([^{}]*)\}/g)].find(([,s])=>s.trim()==='html[data-base="cuero"][data-skin]:root');
+  assert.ok(r,'falta la regla que remapea los tokens de la app');
+  for(const [t,v] of [['bg','papel'],['surface','papel-claro'],['surface-2','papel-2'],['line','linea'],['fg','tinta'],['muted','tinta-suave']])
+    assert.ok(new RegExp('--'+t+':var\\(--base-'+v+'\\)').test(r[2]),'--'+t+' no sale de --base-'+v);
+});
+
+test('todo el CSS del estilo base cuelga de html[data-base="cuero"], sin !important, y @media print no lo toca',()=>{
+  const base=REGLAS.filter(([,s,b])=>/data-base|--base-/.test(s+b));
+  assert.ok(base.length>=60,'faltan reglas del estilo base');
+  for(const [,sel,b] of base){
+    const soloTokens=/^\s*(--[\w-]+\s*:[^;]*;?\s*)+$/.test(b)&&!/--base-/.test(b);   // los tokens --gr-* se comparten con las zonas del Grimorio
+    for(const s of partes(sel))if(!(soloTokens&&/^html\[data-estilo~="grimorio-(ficha|compendio|campana)"\]/.test(s)))assert.match(s,/^html\[data-base="cuero"\]/,'selector fuera de ámbito: '+s);
+    assert.ok(!/!important/.test(b),'sin !important: '+sel.trim().slice(0,90));
+  }
+  for(const p of bloques(/@media print\s*\{/g))assert.ok(!/data-base|--base-/.test(p),'una regla del estilo base en @media print');
+  // lo que pinta (fondo, hojas de papel, placa, diálogos) va en @media screen; fuera solo hay variables y lo que se oculta al imprimir
+  const pant=bloques(/@media screen[^{]*\{/g).join('\n');
+  for(const s of ['html[data-base="cuero"]{background:','.vpage:not(#view-inicio)','.mbox::after','#lockscr .lkbox{','.bar-in::after'])assert.ok(pant.includes(s),'no está en @media screen: '+s);
+});
+
+test('la barra conserva sus ids, data-act y rutas (máster y jugador) y añade «Inicio» y los efectos, sin botón de tema',()=>{
+  const bar=PAGE.match(/<header class="bar">[\s\S]*?<\/header>/)[0],nav=PAGE.match(/<nav class="pagenav"[\s\S]*?<\/nav>/)[0];
+  const ids=h=>[...h.matchAll(/\sid="([^"]+)"/g)].map(m=>m[1]),acts=h=>[...h.matchAll(/data-act="([^"]+)"/g)].map(m=>m[1]),hrefs=h=>[...h.matchAll(/<a [^>]*href="(#[^"]*)"/g)].map(m=>m[1]);
+  assert.deepEqual(ids(bar),['brand','round','turn','total','nowlbl','who','nx','lastroll','camp','view','cfgbtn','prev','next','endbtn','undo','gosheet']);
+  assert.deepEqual(acts(bar),['openparty','openbest','openpal','end','gosheet']);
+  assert.deepEqual(ids(nav),['nav-pjb','nav-cbpill','nav-rv','navmore','safe-btn','lock-btn','acct-btn']);
+  assert.deepEqual(acts(nav),['openbest','gocombate','safetoggle','lock','acopen','navtoggle']);
+  assert.deepEqual(hrefs(nav),['#campana','#personajes','#compendio','#utilidades','#combate','#mesa','#referencia','#homebrew','#tablas','#modulos','#revision','#cambios']);
+  assert.ok(/e\.textContent='Inicio'/.test(PAGE)&&!/'Estantería'/.test(PAGE),'la píldora se llama «Inicio»');
+  assert.ok(/const JUG_NO=\['combate','encuentros','mesa','tablas','modulos','revision'\]/.test(PAGE),'el jugador sigue sin combate, mesa, tablas, módulos ni revisión');
+  assert.ok(!/grbar-tema|grOscuro|Tema oscuro/.test(PAGE),'queda el botón «Tema oscuro» de la placa');
+  assert.ok(/class="grbar-ef"/.test(PAGE),'falta el interruptor «Efectos» de la placa');
+  // la píldora del combate no es para el jugador
+  assert.ok(/function navCombat\(\)\{[^\n]*&&!esJug\(\)/.test(PAGE),'navCombat no comprueba esJug()');
+});
+
+test('tema oscuro único: color-scheme dark, sin selector de tema, sin prefers-color-scheme ni data-theme',()=>{
+  assert.ok(/<meta name="color-scheme" content="dark">/.test(PAGE),'el meta color-scheme no es «dark»');
+  const raiz=REGLAS.find(([,s,b])=>s.trim()===':root'&&/--bg:/.test(b));
+  assert.ok(raiz&&/color-scheme:\s*dark/.test(raiz[2]),':root no declara color-scheme: dark');
+  assert.ok(/--bg:\s*#17181c/.test(raiz[2])&&/--fg:\s*#ebe7dc/.test(raiz[2]),'los tokens base de :root no son los oscuros');
+  assert.ok(!/prefers-color-scheme/.test(PAGE),'queda algún prefers-color-scheme');
+  assert.ok(!/data-theme|dataset\.theme/.test(PAGE),'queda data-theme');
+  assert.ok(!/id="pf-theme"|#pf-theme/.test(PAGE),'queda el selector de tema de Preferencias');
+  assert.ok(!/Store\.set\('combat-theme'/.test(PAGE),'se sigue guardando el tema');
+  assert.equal([...PAGE.matchAll(/<meta name="theme-color"[^>]*>/g)].length,1,'un solo theme-color, sin media');
+  const man=JSON.parse(readFileSync(path.join(ROOT,'manifest.webmanifest'),'utf8'));
+  assert.equal(man.theme_color,'#251c19');assert.equal(man.background_color,'#251c19');
+});
+
+test('impreso, tinta oscura sobre papel claro: los valores claros viven solo en @media print',()=>{
+  const imp=bloques(/@media print\s*\{/g).join('\n');
+  const raiz=[...imp.matchAll(/([^{}]*)\{([^{}]*)\}/g)].find(([,s,b])=>s.trim()===':root'&&/--bg:/.test(b));
+  assert.ok(raiz,'falta :root claro en @media print');
+  for(const [t,c] of [['bg','#fbf8ef'],['surface','#fffdf7'],['fg','#1c2740'],['muted','#566079']])assert.ok(new RegExp('--'+t+':\\s*'+c).test(raiz[2]),'impreso, --'+t+' no es '+c);
+  assert.ok(/color-scheme:\s*light/.test(raiz[2]),'impreso, color-scheme no es light');
+  const limpio=[...imp.matchAll(/([^{}]*)\{([^{}]*)\}/g)].find(([,s,b])=>s.trim()===':root[data-skin="limpio"]'&&/--bg:/.test(b));
+  assert.ok(limpio&&/--bg:\s*#fbf8ef/.test(limpio[2])&&/--fg:\s*#1c2740/.test(limpio[2]),'impreso, «limpio» no vuelve al papel claro');
+  assert.ok([...imp.matchAll(/([^{}]*)\{([^{}]*)\}/g)].some(([,s,b])=>s.trim()==='.pjhoja'&&/--bg:#fbf8ef/.test(b)),'impresa, la hoja no vuelve al papel crema');
+  // el documento de impresión propio (#printdoc) fuerza tinta negra sobre blanco
+  assert.ok(/html\.printing,html\.printing body\{background:#fff!important;color:#000!important\}/.test(CSS),'el documento de impresión no es blanco y negro');
+  assert.ok(/#printdoc \*\{color:#000!important;background:transparent!important/.test(CSS),'#printdoc no fuerza tinta negra');
+});
+
+test('los 17 diálogos y el bloqueo: marco de cuero con el contenido en papel, sin tocar el Grimorio de la ficha ni la puerta de la web',()=>{
+  assert.equal([...PAGE.matchAll(/<dialog class="modal[^"]*" id="/g)].length,17);
+  assert.ok(PAGE.includes('<dialog id="lockscr" hidden'));
+  const W='html[data-base="cuero"] .modal:where(:not(html[data-estilo~="grimorio-ficha"] :is(#pjmodal,#pjvmodal),html.gate-web:not(.con-sesion) #acctmodal))';
+  for(const s of [' .mbox{',' .mbox::after{',' .mhead{',' :is(.mbody,.mfoot){'])assert.ok(CSS.includes(W+s),'falta '+s);
+  assert.ok(/html\[data-base="cuero"\] \.modal\{background:var\(--base-velo\)\}/.test(CSS),'el velo cálido detrás de los diálogos');
+});
+
+// ---------- en el navegador ----------
+const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe',
+  '/usr/bin/google-chrome','/usr/bin/chromium','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
+const BROWSER=BROWSERS.find(b=>existsSync(b));
+const head=`<script>window.__err=[];addEventListener('error',e=>__err.push(e.message));addEventListener('unhandledrejection',e=>__err.push(String(e.reason)));localStorage.clear();</script>`;
+const TAIL=`<script>
+(async()=>{
+  const R={c:[]},wait=ms=>new Promise(r=>setTimeout(r,ms)),ok=(n,v)=>R.c.push([n,!!v]);
+  const go=async h=>{location.hash=h;await wait(450);};
+  const H=document.documentElement,vis=el=>!!el&&getComputedStyle(el).display!=='none'&&!el.closest('[hidden]');
+  const rgb=s=>{const m=s.match(/rgba?\\(([\\d.]+),? ([\\d.]+),? ([\\d.]+)(?:,? \\/?\\s*([\\d.]+))?/);return m?[+m[1],+m[2],+m[3],m[4]===undefined?1:+m[4]]:null;};
+  const lum=c=>{const f=v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4;};return .2126*f(c[0])+.7152*f(c[1])+.0722*f(c[2]);};
+  const ratio=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);};
+  const inv=()=>[...document.querySelectorAll('.bar [data-act],.bar [id],.pagenav [data-act],.pagenav a[href],.pagenav [id]')].filter(e=>!e.closest('#grbar')&&e.id!=='grbar-est'&&e.id!=='grbar').map(e=>e.tagName+(e.id||'')+(e.dataset.act||'')+(e.getAttribute('href')||'')).join(' ');
+  try{
+    await wait(1200);
+    ok('el estilo base está puesto',H.dataset.base==='cuero');
+    const inv0=inv();
+    ok('sin atributo de tema',!('theme' in H.dataset));
+    ok('color-scheme oscuro',getComputedStyle(H).colorScheme==='dark');
+    for(const t of ['oscuro']){
+      for(const h of ['#inicio','#compendio','#personajes','#campana','#utilidades','#cambios','#combate']){
+        await go(h);
+        ok(t+' '+h+': el fondo de la página es la madera',/url\\(/.test(getComputedStyle(H).backgroundImage));
+        ok(t+' '+h+': la placa de la barra lleva «Inicio» y los efectos, sin botón de tema',vis(document.getElementById('grbar-est'))&&vis(document.getElementById('grbar'))&&!document.querySelector('#grbar .grbar-tema')&&!!document.querySelector('#grbar .grbar-ef input')&&document.getElementById('grbar-est').hasAttribute('aria-current')===(h==='#inicio'));
+        ok(t+' '+h+': sin desplazamiento horizontal',H.scrollWidth<=innerWidth+1);
+        if(h!=='#inicio'){const v=h==='#combate'?document.querySelector('main.wrap'):document.querySelector('.vpage:not([hidden])');const cs=getComputedStyle(v),b=rgb(cs.backgroundColor),f=rgb(cs.color);
+          ok(t+' '+h+': el contenido es una hoja de papel opaca con tinta legible',b&&b[3]===1&&ratio(f,b)>=4.5);}
+      }
+    }
+    ok('la barra conserva lo mismo tras recorrer las páginas',inv()===inv0);
+    // diálogo: marco de cuero, cuerpo de papel, Escape lo cierra
+    await go('#compendio');
+    document.querySelector('[data-act="pfopen"]')?.click()||(document.getElementById('prefmodal').hidden=false);await wait(300);
+    const d=document.getElementById('prefmodal'),box=d.querySelector('.mbox'),cuerpo=d.querySelector('.mbody');
+    ok('Preferencias se abre como diálogo modal',d.open&&d.matches(':modal'));
+    ok('Preferencias ya no ofrece tema',!document.getElementById('pf-theme')&&![...d.querySelectorAll('label')].some(l=>/^\s*Tema/.test(l.textContent)));
+    ok('la caja es de cuero (textura) y el cuerpo de papel opaco',/url\\(/.test(getComputedStyle(box).backgroundImage)&&rgb(getComputedStyle(cuerpo).backgroundColor)[3]===1);
+    ok('el título va en crema sobre el cuero',ratio(rgb(getComputedStyle(d.querySelector('.mhead h2')).color),[58,45,37])>=4.5);
+    d.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));d.close();await wait(200);
+    ok('se cierra',!d.open);
+    // jugador: sin combate, mesa, tablas, módulos ni revisión
+    Store.campaigns.setRol(Store.campaigns.active(),'jugador');jugNav();await go('#inicio');
+    ok('el jugador no ve combate, mesa, tablas ni módulos en la barra',['#combate','#mesa','#tablas','#modulos'].every(h=>document.querySelector('.pagenav a[href="'+h+'"]').hidden));
+    {state.active=true;const w=document.querySelector('main.wrap');if(w)w.hidden=true;navCombat();ok('el jugador no ve la píldora del combate',document.getElementById('nav-cbpill').hidden);
+     Store.campaigns.setRol(Store.campaigns.active(),'master');navCombat();ok('el máster sí la ve con un combate en curso',!document.getElementById('nav-cbpill').hidden);state.active=false;navCombat();}
+    Store.campaigns.setRol(Store.campaigns.active(),'master');jugNav();
+  }catch(e){(window.__err=window.__err||[]).push('flujo: '+e+' '+String(e.stack).slice(0,200));}
+  R.err=window.__err||[];
+  const pre=document.createElement('pre');pre.id='__res';pre.textContent=JSON.stringify(R);document.body.append(pre);
+})();
+</script>`;
+
+testNav('Estilo base: madera de fondo, papel en el contenido, placa en todas las páginas y diálogos de cuero',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},async()=>{
+  const srv=http.createServer((q,r)=>{
+    const u=decodeURIComponent(new URL(q.url,'http://x').pathname);
+    if(u==='/__base.html'){r.writeHead(200,{'content-type':'text/html; charset=utf-8'});return r.end(head+PAGE+TAIL);}
+    const f=path.join(ROOT,path.normalize(u).replace(/^([/\\])+/,''));
+    if(!f.startsWith(ROOT)||!existsSync(f)){r.writeHead(404);return r.end();}
+    try{r.writeHead(200,{'content-type':f.endsWith('.json')?'application/json':'application/octet-stream'});r.end(readFileSync(f));}catch{r.writeHead(404);r.end();}
+  });
+  await new Promise(ok=>srv.listen(0,'127.0.0.1',ok));
+  const port=srv.address().port,prof=mkdtempSync(path.join(os.tmpdir(),'hdm-base-'));
+  try{
+    const dom=await new Promise((ok,ko)=>execFile(BROWSER,['--headless','--disable-gpu','--no-first-run','--no-default-browser-check',
+      `--user-data-dir=${prof}`,'--window-size=1280,900','--virtual-time-budget=60000','--dump-dom',`http://127.0.0.1:${port}/__base.html`],{maxBuffer:64<<20,timeout:110000},(e,out)=>e&&!out?ko(e):ok(out)));
+    const m=dom.match(/<pre id="__res">([\s\S]*?)<\/pre>/);
+    assert.ok(m,'la página no terminó el flujo: '+dom.slice(-300));
+    const R=JSON.parse(m[1].replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&'));
+    assert.deepEqual(R.err,[],'errores de JavaScript');
+    assert.deepEqual(R.c.filter(c=>!c[1]).map(c=>c[0]),[],'comprobaciones que fallan');
+    assert.ok(R.c.length>=60,'el flujo se quedó a medias ('+R.c.length+')');
+  }finally{srv.close();try{rmSync(prof,{recursive:true,force:true});}catch{}}
+});

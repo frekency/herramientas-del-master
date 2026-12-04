@@ -1,7 +1,7 @@
 // Grimorio de la ficha (fase 2 del plan de integración, encargo A): papel antiguo, letra de libro y a mano y colores del Grimorio sobre
 // la hoja del personaje, con el interruptor «grimorio-ficha» de Preferencias. Es solo presentación: apagado no cambia ni el HTML ni el CSS
 // efectivo; encendido, cada pestaña tiene los mismos controles (data-act, data-pj*), el cuero, las chinchetas y las pestañas de papel
-// rasgado siguen igual y el texto de la hoja pasa de 4,5:1 sobre el papel en claro y en oscuro. La impresión no se toca (@media screen).
+// rasgado siguen igual y el texto de la hoja pasa de 4,5:1 sobre el papel (tema oscuro único). La impresión no se toca (@media screen).
 // Encargo B: botones, campos, listas, conjuros y gemas (los mismos pips de siempre, con el color de su nivel y ≥ 3:1 sobre el papel);
 // gastar un hueco sigue funcionando y el gastado sigue desactivado con su aviso de descanso.
 // Encargo C: lo del personaje que queda fuera de la hoja (diálogos #pjmodal y #pjvmodal, creador y lista de personajes), en su propio
@@ -172,27 +172,26 @@ test('la impresión no lleva nada del Grimorio',()=>{
   for(const p of prints)assert.ok(!/data-estilo|--gr-/.test(p),'el CSS de impresión no puede depender del estilo');
 });
 
-test('los tokens nuevos de la hoja están en claro, oscuro por sistema y oscuro forzado',()=>{
+test('los tokens nuevos de la hoja están en el bloque único (tema oscuro), sin variantes por tema',()=>{
   const NUEVOS=['--gr-acento-on','--gr-aviso','--gr-peligro','--gr-borron','--gr-btn-a','--gr-btn-b','--gr-btn-bd',
     '--gr-canto-1','--gr-canto-2','--gr-canto-3','--gr-canto-4','--gr-mancha','--gr-grano','--gr-manchas',
     ...[1,2,3,4,5,6,7,8,9].map(n=>'--gr-gema-'+n),'--gr-gema-pacto','--gr-gema-recurso','--gr-cebra','--gr-oscuro'];
   const claro=CSS.match(/html\[data-estilo~="grimorio-ficha"\],html\[data-estilo~="grimorio-compendio"\],html\[data-estilo~="grimorio-campana"\]\{([^{}]*)\}/);
-  const sistema=CSS.match(/@media \(prefers-color-scheme:dark\)\{html\[data-estilo~="grimorio-ficha"\]:not\(\[data-theme="light"\]\)[^{]*\{([^{}]*)\}/);
-  const forzado=CSS.match(/html\[data-estilo~="grimorio-ficha"\]\[data-theme="dark"\][^{]*\{([^{}]*)\}/);
-  assert.ok(claro&&sistema&&forzado,'faltan los tres bloques de tokens');
-  for(const t of NUEVOS)for(const [n,b] of [['claro',claro[1]],['oscuro por sistema',sistema[1]],['oscuro forzado',forzado[1]]])
-    assert.ok(new RegExp('(^|[;\\s])'+t+':').test(b),t+' falta en '+n);
+  assert.ok(claro,'falta el bloque de tokens');
+  assert.ok(!/data-theme|prefers-color-scheme/.test(CSS),'quedan variantes por tema');
+  assert.match(claro[1],/--gr-papel:#17181c/,'el papel de los tokens no es el oscuro');
+  for(const t of NUEVOS)assert.ok(new RegExp('(^|[;\\s])'+t+':').test(claro[1]),t+' falta en el bloque de tokens');
   // la textura es un SVG en línea (feTurbulence), sin imágenes externas
-  for(const b of [claro[1],sistema[1],forzado[1]])assert.match(b,/--gr-grano:url\("data:image\/svg\+xml,[^"]*feTurbulence/);
+  for(const b of [claro[1]])assert.match(b,/--gr-grano:url\("data:image\/svg\+xml,[^"]*feTurbulence/);
   // la hoja mapea sus variables a los tokens del Grimorio
   for(const v of ['--bg:var(--gr-papel)','--fg:var(--gr-tinta)','--muted:var(--gr-tinta-suave)','--line:var(--gr-linea)','--accent:var(--gr-acento)','--ok:var(--gr-ok)','--warn:var(--gr-aviso)','--crit:var(--gr-peligro)'])
     assert.ok(GF.includes(v),'la hoja no mapea '+v);
-  // las gemas (y la del pacto y la de los recursos) se ven ≥ 3:1 sobre el papel en claro y en oscuro
+  // las gemas (y la del pacto y la de los recursos) se ven ≥ 3:1 sobre el papel
   const hex=s=>{const m=/#([0-9a-f]{6})\b/i.exec(s);return m&&[0,2,4].map(i=>parseInt(m[1].slice(i,i+2),16));};
   const val=(b,t)=>{const m=new RegExp('(?:^|[;\\s])'+t+':([^;]*)').exec(b);return m&&hex(m[1]);};
   const lum=c=>{const f=v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4;};return .2126*f(c[0])+.7152*f(c[1])+.0722*f(c[2]);};
   const ratio=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);};
-  for(const [n,b] of [['claro',claro[1]],['oscuro por sistema',sistema[1]],['oscuro forzado',forzado[1]]]){
+  for(const [n,b] of [['oscuro',claro[1]]]){
     const papel=val(b,'--gr-papel'),viejo=val(b,'--gr-papel-viejo');
     for(const t of [...[1,2,3,4,5,6,7,8,9].map(x=>'--gr-gema-'+x),'--gr-gema-pacto','--gr-gema-recurso']){const g=val(b,t);
       assert.ok(g&&ratio(g,papel)>=3&&ratio(g,viejo)>=3,t+' no llega a 3:1 sobre el papel en '+n+' ('+(g&&ratio(g,papel).toFixed(2))+')');}}
@@ -683,7 +682,7 @@ const TAIL=`<script>
   // en su primer paso (transparente)
   const fin=()=>document.getAnimations().forEach(a=>{if(a instanceof CSSTransition||/^gr-dlg-/.test(a.animationName||''))a.finish();});
   const interruptor=async(z,on)=>{const c=document.querySelector('#pf-estilo [data-pfestilo="'+z+'"]');c.checked=on;c.dispatchEvent(new Event('change',{bubbles:true}));await wait(250);fin();};
-  const tema=async t=>{if(t)H.dataset.theme=t;else delete H.dataset.theme;await wait(120);fin();};
+  const tema=async()=>{await wait(120);fin();};   // el tema es oscuro y único: solo deja asentar los estilos
   const pestana=async k=>{const b=body().querySelector('.pjtab[data-t="'+k+'"]');if(!b)throw new Error('no hay pestaña '+k);b.click();await wait(150);};
   const PROPS=['color','background-color','background-image','font-family','font-weight','font-size','line-height','letter-spacing','font-variant-caps',
     'box-shadow','padding','margin','display','position','top','clip-path','border-top-color','border-bottom-color','width','min-height'];
@@ -731,7 +730,6 @@ const TAIL=`<script>
     const ac=document.getElementById('acctmodal');if(ac&&!ac.hidden){ac.hidden=true;syncModalOpen();}await wait(100);
     location.hash='#personajes/c1';await wait(500);
     await rol('dm');
-    const tema0=H.dataset.theme||'';
     ok('hay siete pestañas para el máster',pjTabs().length===7&&body().querySelectorAll('.pjtabs .pjtab').length===7);
     // ---- apagado (por defecto)
     ok('por defecto el interruptor está apagado',!(H.dataset.estilo||'').split(' ').includes('grimorio-ficha')&&!document.querySelector('#pf-estilo [data-pfestilo="grimorio-ficha"]').checked);
@@ -772,10 +770,8 @@ const TAIL=`<script>
     {pjRender();await wait(200);
       ok('encendido: los mismos controles en toda la hoja (encargo H: repartidos en páginas y en la cinta Hoja)',todos()===tot0);
       for(const [k] of pjTabs())if(k!=='hoja')ok('encendido: la cinta '+k+' sigue',!!body().querySelector('.pjtab[data-t="'+k+'"]')&&k in ctl0);}
-    // ---- contraste en claro y en oscuro
-    await tema('light');contraste('claro');gemas('claro');
-    await tema('dark');contraste('oscuro');gemas('oscuro');
-    await tema(tema0);
+    // ---- contraste en el tema oscuro (único)
+    await tema();contraste('oscuro');gemas('oscuro');
     // ---- encargo B: botones con su degradado, rombos gastados visibles y gemas que se gastan como siempre
     ok('encendido: los botones de la hoja llevan el degradado del Grimorio (y los fantasma no)',/gradient/.test(prop('.btn[data-act="pjcura"]','background-image'))&&prop('.btn.ghost','background-image')==='none');
     {await pestana('inventario');const i=body().querySelector('.pjdots i');const r=i&&(()=>{const c=rgba(getComputedStyle(i).color);c[3]*=+getComputedStyle(i).opacity;const f=fondo(i);return ratio(sobre(c,f),f);})();
@@ -823,7 +819,7 @@ const TAIL=`<script>
         ok(nombre+': encendido, los mismos controles (data-act, data-pj*, data-w)',ctlDe(R0)===k0);
         ok(nombre+': encendido, cambia la presentación',cssDe(R0)!==c0);
         if(dlg)ok(nombre+': encendido, el diálogo es de papel con textura',/svg/.test(getComputedStyle(R0.querySelector('.mbox')).backgroundImage));
-        await tema('light');textos(nombre+' (claro)',R0);await tema('dark');textos(nombre+' (oscuro)',R0);await tema(tema0);
+        await tema();textos(nombre+' (oscuro)',R0);
         await interruptor('grimorio-ficha',false);
         ok(nombre+': apagado otra vez, el HTML y el CSS efectivo de antes',R0.innerHTML===h0&&cssDe(R0)===c0);
       }

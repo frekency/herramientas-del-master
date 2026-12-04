@@ -5,9 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mesa</title>
 <style>
-:root{--fg:#f1ece0;--muted:#a79f8e;--ac:#e0a458;--bg:#0b0a09;--row:#171513}
+/* paleta de cuero de la app (mismos valores que los --base-* de index.html): mesa de madera oscura, filas en papel, acento de latón y texto crema.
+   Contraste sobre el papel: crema 13,6:1, tinta suave 8,2:1, latón 8,2:1; la fila del turno (latón al 20 %) lleva el crema a 9:1 */
+:root{--base-mesa:#251c19;--base-cuero:#4a3a30;--base-papel:#211c16;--base-crema:#f3e6c8;--base-laton:#d4b06a;--base-tinta-suave:#bfb39d;--base-linea:#4a3f32;
+  --fg:var(--base-crema);--muted:var(--base-tinta-suave);--ac:var(--base-laton);--bg:var(--base-mesa);--row:var(--base-papel);--row-linea:var(--base-linea)}
 *{box-sizing:border-box}
-html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font-family:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;overflow:hidden;cursor:default;user-select:none}
+html,body{height:100%;margin:0;background:radial-gradient(ellipse at 50% 0,rgb(255 190 110/.08),transparent 65%) var(--bg);color:var(--fg);font-family:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;overflow:hidden;cursor:default;user-select:none}
 #nada{height:100%}
 #img{height:100%;display:none;align-items:center;justify-content:center;position:relative}
 #img img{max-width:100%;max-height:100%;object-fit:contain}
@@ -32,7 +35,7 @@ body.solo #cuentas{inset:0;align-items:center;justify-content:center;gap:clamp(1
 body.solo .cu{text-align:center;padding:clamp(14px,3vw,40px) clamp(28px,6vw,90px)}
 body.solo .cu .t{font-size:clamp(64px,16vw,260px)}body.solo .cu .n{font-size:clamp(20px,3.4vw,56px)}
 #lista{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:clamp(6px,1vw,14px)}
-.fila{display:flex;align-items:center;gap:16px;padding:clamp(8px,1.4vw,20px) clamp(14px,2vw,28px);background:var(--row);border-left:8px solid var(--c,#888);border-radius:12px;font-size:clamp(18px,3.2vw,48px);font-weight:600;color:var(--muted);transition:transform .2s,background .2s}
+.fila{display:flex;align-items:center;gap:16px;padding:clamp(8px,1.4vw,20px) clamp(14px,2vw,28px);background:var(--row);box-shadow:inset 0 0 0 1px var(--row-linea);border-left:8px solid var(--c,#888);border-radius:12px;font-size:clamp(18px,3.2vw,48px);font-weight:600;color:var(--muted);transition:transform .2s,background .2s}
 .fila .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fila.actual{background:color-mix(in srgb,var(--ac) 20%,var(--row));color:var(--fg);outline:3px solid var(--ac);transform:scale(1.02)}
 .fila.caido{opacity:.45;text-decoration:line-through}
@@ -58,7 +61,7 @@ body.solo .cu .t{font-size:clamp(64px,16vw,260px)}body.solo .cu .n{font-size:cla
 /* resumen del grupo: una tarjeta por jugador con vida, espacios de conjuro y recursos (furia, inspiración…) */
 .capa.grupo{container-type:size;overflow:hidden;display:grid;gap:1.6cqh 1.4cqw;align-content:center;grid-template-columns:repeat(var(--cols,2),minmax(0,1fr));font-size:min(calc(var(--uh,3)*1cqh),calc(var(--uw,3)*1cqw))}
 .capa.grupo .vacio{grid-column:1/-1;text-align:center;color:var(--muted);font-size:1.4em}
-.pjc{background:var(--row);border-left:.5em solid var(--c,#888);border-radius:.6em;padding:.55em .8em;min-width:0;display:flex;flex-direction:column;gap:.3em}
+.pjc{background:var(--row);box-shadow:inset 0 0 0 1px var(--row-linea);border-left:.5em solid var(--c,#888);border-radius:.6em;padding:.55em .8em;min-width:0;display:flex;flex-direction:column;gap:.3em}
 .pjc .nm{display:flex;align-items:baseline;gap:.5em;font-weight:700;font-size:1.25em;line-height:1.15}
 .pjc .nm b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pjc .nm small{margin-left:auto;font-weight:600;color:var(--muted);font-size:.6em;white-space:nowrap}
@@ -112,7 +115,7 @@ body.previa .capa.mapa .mtok{cursor:grab;touch-action:none}body.previa .capa.map
 .capa .ih{display:flex;align-items:baseline;gap:2cqw;font-size:calc(100cqh/(var(--n) + 2)*.46);font-weight:700;color:var(--ac)}
 .capa .ih small{color:var(--muted);font-weight:600;font-size:.6em}
 .capa .ih .cu2{margin-left:auto;font-variant-numeric:tabular-nums}
-.capa .fl{display:flex;align-items:center;gap:2cqw;padding:0 3cqw;flex:none;height:calc(100cqh/(var(--n) + 2) - 1cqh);min-height:0;background:var(--row);border-left:1.2cqw solid var(--c,#888);border-radius:1.4cqw;font-size:calc(100cqh/(var(--n) + 2)*.5);font-weight:600}
+.capa .fl{display:flex;align-items:center;gap:2cqw;padding:0 3cqw;flex:none;height:calc(100cqh/(var(--n) + 2) - 1cqh);min-height:0;background:var(--row);box-shadow:inset 0 0 0 1px var(--row-linea);border-left:1.2cqw solid var(--c,#888);border-radius:1.4cqw;font-size:calc(100cqh/(var(--n) + 2)*.5);font-weight:600}
 .capa .fl .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .capa .fl.actual{background:color-mix(in srgb,var(--ac) 22%,var(--row));outline:.4cqh solid var(--ac)}
 .capa .fl.caido{opacity:.45;text-decoration:line-through}

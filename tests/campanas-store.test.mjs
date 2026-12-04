@@ -23,8 +23,73 @@ test('sin campañas creadas, todo funciona como antes (clave «local» = claves 
   assert.deepEqual(Store.campaigns.list().map(c=>c.id),['local']);
 });
 
+// Nombra «local» (deja de estar sin nombre) para probar varias campañas de verdad
+const conBase=(o={},n='Mi campaña')=>{const r=nuevo(o);r.Store.campaigns.rename('local',n);return r;};
+
+test('instalación nueva: no hay campaña por defecto; «local» queda sin nombre y sin presentarse como campaña',()=>{
+  const {Store,datos}=nuevo();
+  assert.equal(Store.campaigns.active(),'local');
+  assert.equal(Store.campaigns.sinNombre(),true);
+  assert.equal(Store.campaigns.activeName(),'');
+  assert.deepEqual(Store.campaigns.visibles(),[]);
+  assert.deepEqual(Store.campaigns.list().map(c=>c.id),['local']);
+  assert.equal(JSON.parse(datos.get('combat-campaigns-v1')).list[0].sinNombre,true,'el indicador se guarda en el índice');
+  assert.ok(!datos.has(T)&&!datos.has(P),'no escribe en claves de datos');
+});
+
+test('la primera campaña creada adopta «local» con sus datos (no crea otra); las siguientes son nuevas',()=>{
+  const {Store,datos}=nuevo();
+  Store.set(P,'[1]');                                   // algo preparado sin campaña
+  const id=Store.campaigns.create('La cripta');
+  assert.equal(id,'local');assert.equal(Store.campaigns.sinNombre(),false);
+  assert.deepEqual(Store.campaigns.list().map(c=>c.nombre),['La cripta']);
+  assert.equal(Store.campaigns.activeName(),'La cripta');assert.equal(Store.get(P),'[1]');assert.equal(datos.get(P),'[1]');
+  assert.ok(![...datos.keys()].some(k=>k.startsWith('camp:')),'no mueve datos');
+  const otra=Store.campaigns.create('Otra');
+  assert.notEqual(otra,'local');assert.deepEqual(Store.campaigns.visibles().map(c=>c.nombre),['La cripta','Otra']);
+  // vaciar la adoptada no la deja sin nombre
+  Store.campaigns.vaciar('local');assert.equal(Store.campaigns.sinNombre(),false);assert.equal(Store.campaigns.list()[0].nombre,'La cripta');
+  // recargar conserva el estado
+  const b=nuevo(Object.fromEntries(datos));assert.equal(b.Store.campaigns.sinNombre(),false);assert.equal(b.Store.campaigns.list()[0].nombre,'La cripta');
+});
+
+test('las campañas que llegan de la cuenta (aparte) no adoptan «local»',()=>{
+  const {Store}=nuevo();
+  const id=Store.campaigns.create('De la cuenta',{aparte:true});
+  assert.notEqual(id,'local');assert.equal(Store.campaigns.sinNombre(),true);
+  assert.deepEqual(Store.campaigns.visibles().map(c=>c.id),[id]);
+});
+
+test('migración de un índice antiguo: con datos o con nombre propio, «local» sigue siendo una campaña; vacía y con el nombre por defecto, no',()=>{
+  const viejo=n=>JSON.stringify({v:1,active:'local',list:[{id:'local',nombre:n,creado:1}]});
+  for(const [ini,sin] of [
+    [{'combat-campaigns-v1':viejo('Mi campaña')},true],
+    [{'combat-campaigns-v1':viejo('Mi campaña'),[T]:JSON.stringify({creatures:[],round:0,active:false,factions:[{id:'f',n:'Enemigos'}]})},true],   // combate vacío
+    [{'combat-campaigns-v1':viejo('Mi campaña'),'camp-config-v1':'{}','camp-notes-v1':'{"v":1,"items":[]}'},true],
+    [{'combat-campaigns-v1':viejo('Mi campaña'),'camp-notes-v1':'{"v":1,"items":[{"id":"s1"}]}'},false],
+    [{'combat-campaigns-v1':viejo('Mi campaña'),[P]:'[{"id":"p1","n":"Ana"}]'},false],
+    [{'combat-campaigns-v1':viejo('Mi campaña'),'camp-fichas-v1':'[{"id":"c1"}]'},false],
+    [{'combat-campaigns-v1':viejo('Mi campaña'),'camp-homebrew-v1':'{"reglas":[{"n":"x"}]}'},false],
+    [{'combat-campaigns-v1':viejo('Mi campaña'),[T]:JSON.stringify({creatures:[{id:'a'}]})},false],
+    [{'combat-campaigns-v1':viejo('La mesa del jueves')},false],
+    [{'combat-campaigns-v1':JSON.stringify({v:1,active:'local',list:[{id:'local',nombre:'Mi campaña',remoto:'11111111-1111-4111-8111-111111111111'}]})},false],
+    [{[P]:'[{"id":"p1"}]'},false],                       // datos de antes de que existiera el índice
+  ]){
+    const {Store,datos}=nuevo(ini),antes=Object.fromEntries([...datos].filter(([k])=>k!=='combat-campaigns-v1'));
+    assert.equal(Store.campaigns.sinNombre(),sin,JSON.stringify(ini));
+    if(!sin)assert.ok(Store.campaigns.activeName().length>0);else assert.equal(Store.campaigns.activeName(),'');
+    assert.deepEqual(Object.fromEntries([...datos].filter(([k])=>k!=='combat-campaigns-v1')),antes,'la migración no escribe en claves de datos');
+    // idempotente: una segunda carga no cambia el indicador aunque cambien los datos
+    datos.set(P,sin?'[{"id":"x"}]':'[]');
+    const b=nuevo(Object.fromEntries(datos));assert.equal(b.Store.campaigns.sinNombre(),sin);
+  }
+  // el caso típico: «Mi campaña» con datos se ve con su nombre
+  const {Store}=nuevo({'combat-campaigns-v1':viejo('Mi campaña'),'camp-notes-v1':'{"v":1,"items":[{"id":"s1"}]}'});
+  assert.equal(Store.campaigns.activeName(),'Mi campaña');assert.deepEqual(Store.campaigns.visibles().map(c=>c.nombre),['Mi campaña']);
+});
+
 test('cada campaña tiene sus propios datos de mesa; el resto es común',()=>{
-  const {Store,datos}=nuevo({[T]:'local',[B]:'bestiario'});
+  const {Store,datos}=conBase({[T]:'local',[B]:'bestiario'});
   const id=Store.campaigns.create('La Mina Perdida');Store.campaigns.select(id);
   assert.equal(Store.get(T),null,'la campaña nueva no hereda el combate de otra');
   Store.set(T,'mina');Store.set(P,'[2]');Store.set(E,'[3]');
@@ -36,21 +101,21 @@ test('cada campaña tiene sus propios datos de mesa; el resto es común',()=>{
 });
 
 test('Store.root ignora la campaña activa (la sincronización de cuenta trabaja sobre «local»)',()=>{
-  const {Store}=nuevo({[T]:'local'});
+  const {Store}=conBase({[T]:'local'});
   Store.campaigns.select(Store.campaigns.create('Otra'));
   assert.equal(Store.get(T),null);assert.equal(Store.root.get(T),'local');
   Store.root.set(T,'cambiado');Store.campaigns.select('local');assert.equal(Store.get(T),'cambiado');
 });
 
 test('la selección persiste al recargar la página',()=>{
-  const a=nuevo();const id=a.Store.campaigns.create('Persistente');a.Store.campaigns.select(id);a.Store.set(T,'x');
+  const a=conBase();const id=a.Store.campaigns.create('Persistente');a.Store.campaigns.select(id);a.Store.set(T,'x');
   const b=nuevo(Object.fromEntries(a.datos));
   assert.equal(b.Store.campaigns.active(),id);assert.equal(b.Store.get(T),'x');
   assert.equal(b.Store.campaigns.activeName(),'Persistente');
 });
 
 test('borrar una campaña borra sus datos, no los de las demás; «local» no se puede borrar',()=>{
-  const {Store,datos}=nuevo({[T]:'local'});
+  const {Store,datos}=conBase({[T]:'local'});
   const a=Store.campaigns.create('A'),b=Store.campaigns.create('B');
   Store.campaigns.select(a);Store.set(T,'a');Store.campaigns.select(b);Store.set(T,'b');
   assert.equal(Store.campaigns.remove(a),true);
@@ -63,7 +128,7 @@ test('borrar una campaña borra sus datos, no los de las demás; «local» no se
 });
 
 test('nombres: se limpian, no pueden quedar vacíos y se pueden cambiar (también el de «local»)',()=>{
-  const {Store}=nuevo();
+  const {Store}=conBase();
   assert.throws(()=>Store.campaigns.create('   '));
   const id=Store.campaigns.create('  Muchos    espacios  ');
   assert.equal(Store.campaigns.list().find(c=>c.id===id).nombre,'Muchos espacios');
@@ -76,7 +141,7 @@ test('nombres: se limpian, no pueden quedar vacíos y se pueden cambiar (tambié
 });
 
 test('límite de campañas',()=>{
-  const {Store}=nuevo();
+  const {Store}=conBase();
   for(let i=0;i<49;i++)Store.campaigns.create('c'+i);   // 49 + «local» = 50
   assert.throws(()=>Store.campaigns.create('una más'),/demasiadas/);
 });
@@ -86,13 +151,15 @@ test('un índice de campañas dañado no rompe la página ni pierde los datos de
     const {Store}=nuevo({'combat-campaigns-v1':roto,[T]:'datos'});
     assert.equal(Store.campaigns.active(),'local',roto);assert.equal(Store.get(T),'datos',roto);
     assert.ok(Store.campaigns.list().some(c=>c.id==='local'));
+    assert.equal(Store.campaigns.sinNombre(),false,'con datos, la base recreada es una campaña con nombre: '+roto);assert.equal(Store.campaigns.activeName(),'Mi campaña');
+    assert.equal(nuevo({'combat-campaigns-v1':roto}).Store.campaigns.sinNombre(),true,'sin datos, sin nombre: '+roto);
   }
 });
 
 test('funciona con un backend distinto (el de escritorio con SQLite)',()=>{
   const m=new Map();
   const be={get:k=>m.has(k)?m.get(k):null,set:(k,v)=>void m.set(k,v),remove:k=>void m.delete(k),keys:()=>[...m.keys()]};
-  const {Store}=nuevo({},be);
+  const {Store}=nuevo({},be);Store.campaigns.rename('local','Mi campaña');
   const id=Store.campaigns.create('Escritorio');Store.campaigns.select(id);Store.set(T,'sqlite');
   assert.equal(m.get(`camp:${id}:${T}`),'sqlite');
   Store.campaigns.remove(id);assert.ok(![...m.keys()].some(k=>k.startsWith('camp:')));
@@ -108,12 +175,12 @@ test('las claves por campaña son las de la mesa y las claves de Supabase son v�
   const scoped=BLOQUE.match(/SCOPED=new Set\(\[([^\]]*)\]\)/)[1].match(/combat-[\w-]+/g).sort();
   assert.deepEqual(scoped,[E,P,T].sort());
   // El formato camp:<id>:<clave> cabe en datos_campana (clave ~ ^[a-z0-9][a-z0-9._:-]{0,79}$)
-  const {Store,datos}=nuevo();const id=Store.campaigns.create('x');Store.campaigns.select(id);Store.set(T,'1');
+  const {Store,datos}=conBase();const id=Store.campaigns.create('x');Store.campaigns.select(id);Store.set(T,'1');
   const k=[...datos.keys()].find(x=>x.startsWith('camp:'));assert.match(k,/^camp:[a-z0-9]+:combat-[a-z-]+-v1$/);
 });
 
 test('el rol es de cada campaña: quien la crea es máster y puede ser jugador en otra',()=>{
-  const {Store}=nuevo();
+  const {Store}=conBase();
   const mia=Store.campaigns.create('La mía'),ajena=Store.campaigns.create('La de otro');
   assert.equal(Store.campaigns.rol('local'),'master');assert.equal(Store.campaigns.rol(mia),'master');   // por defecto, máster
   assert.equal(Store.campaigns.setRol(ajena,'jugador'),true);
