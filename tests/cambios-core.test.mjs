@@ -236,3 +236,23 @@ test('textoError da el texto del aviso de error y, sin texto, «No se ha podido�
   const r2=C.crear(y.piezas).aplicar({res:{ok:false,error:'raro'},lista:'campana',id:'c1',via:'pg',origen:'hoja'});
   assert.deepEqual(y.avisos,['No se ha podido']);assert.deepEqual(r2.avisos,['No se ha podido']);
 });
+
+/* Tanda 2: el combate devuelve los PG a la ficha por la misma puerta, con el origen anotado. */
+
+// (p) La llamada de save() del combate: yaPuesto, origen combate y solo arreglo → persistir → mesa (ni combate, ni pantalla, ni permisos, ni poner).
+test('vuelta del combate a la ficha: solo arreglo → persistir → mesa',()=>{
+  const C=cargar();
+  for(const rol of ['dm','jugador']){
+    const x=crearFalsas({rol});
+    const r=C.crear(x.piezas).aplicar({yaPuesto:true,origen:'combate',efectos:['arreglo','persistir','mesa']});
+    assert.equal(r.ok,true);assert.deepEqual(r.avisos,[]);assert.deepEqual(r.propuestos,[]);
+    assert.deepEqual(x.registro,['arreglo','persistir','mesa']);
+    assert.equal(x.puestos.length,0);assert.equal(x.llamadasCambiar.length,0);assert.equal(x.pantallas.length,0);
+  }
+  // y save() del combate la usa (una sola vez, al final) en lugar de pjGuardar
+  const cuerpo=(PAGE.match(/\nfunction save\(\)\{([\s\S]*?)\n\}\n/)||[])[1];
+  assert.ok(cuerpo,'no se encuentra function save() del combate en index.html');
+  assert.ok(!/pjGuardar\(|pjSave\(|pjCommit\(/.test(cuerpo),'save() del combate no debe llamar a pjGuardar/pjSave/pjCommit');
+  const llamadas=cuerpo.match(/cambiosPuerta\(\)\.aplicar\(\{yaPuesto:true,origen:'combate',efectos:\['arreglo','persistir','mesa'\]\}\)/g)||[];
+  assert.equal(llamadas.length,1);
+});

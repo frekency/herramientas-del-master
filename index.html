@@ -7246,7 +7246,7 @@ function save(){
     const p=PARTY.find(x=>x.id===c.pcId);
     if(p&&(p.cur!==c.hp||(p.temp||0)!==(c.temp||0))){p.cur=c.hp;p.temp=c.temp||0;dirty=true;}}
   if(dirty)saveParty();
-  if(dirtyF)pjGuardar();
+  if(dirtyF)cambiosPuerta().aplicar({yaPuesto:true,origen:'combate',efectos:['arreglo','persistir','mesa']});   // vuelta a la ficha: una sola vez, sin eco al combate
 }
 function migrate(s){
   s.ev=Eventos.normEstado(s.ev);
