@@ -181,8 +181,10 @@ const TAIL=`<script>
         ok(t+' '+h+': la placa de la barra lleva «Inicio» y los efectos, sin botón de tema',vis(document.getElementById('grbar-est'))&&vis(document.getElementById('grbar'))&&!document.querySelector('#grbar .grbar-tema')&&!!document.querySelector('#grbar .grbar-ef input')&&document.getElementById('grbar-est').hasAttribute('aria-current')===(h==='#inicio'));
         ok(t+' '+h+': sin desplazamiento horizontal',H.scrollWidth<=innerWidth+1);
         // con el libro de campaña, la vista deja de ser hoja (el libro va sobre la madera) y el papel es la página del libro (.gc-pagina)
+        // con los libros del compendio (#compendio abre el último libro: al empezar, el Bestiario, tanda C3), la página izquierda del libro (.gk-izq)
         if(h!=='#inicio'){const p=document.querySelector('.vpage:not([hidden])'),gc=h==='#campana'&&/(^| )grimorio-campana( |$)/.test(H.dataset.estilo||'')&&p.querySelector('.gc-pagina');
-          const v=h==='#combate'?document.querySelector('main.wrap'):gc||p;const cs=getComputedStyle(v),b=rgb(cs.backgroundColor),f=rgb(cs.color);
+          const gk=h==='#compendio'&&/(^| )grimorio-compendio( |$)/.test(H.dataset.estilo||'')&&p.querySelector('.gk-libro .gk-izq');
+          const v=h==='#combate'?document.querySelector('main.wrap'):gc||gk||p;const cs=getComputedStyle(v),b=rgb(cs.backgroundColor),f=rgb(cs.color);
           ok(t+' '+h+': el contenido es una hoja de papel opaca con tinta legible',b&&b[3]===1&&ratio(f,b)>=4.5);}
       }
     }
