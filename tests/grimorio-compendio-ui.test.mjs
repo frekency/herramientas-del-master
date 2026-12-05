@@ -5,6 +5,8 @@
 // La ruta #compendio/<apartado>/<slug> abre la entrada en el mismo libro; Atrás, cm-last, los alias y la redirección del jugador no cambian.
 // Sin la zona grimorio-compendio, las envolturas son display:contents y la entrada vuelve a la ficha suelta (#view-ficha).
 // Criaturas, conjuros y armas tienen su vista propia hasta C2, C3 y C4 (no son libro todavía).
+// En el libro no se ven el título ni la barra de apartados de encima (siguen en el DOM): se cambia de libro con «Cambiar de libro», en la
+// cabecera de la página izquierda (la misma lista de renderCmNav). La entrada de un objeto lleva el peso y el valor en una franja de datos.
 // Escrito en la tanda C1 sin ejecutar (el Sr. Soto lanza la suite al hacer commit). Necesita Edge o Chrome (variable BROWSER para indicar
 // otro); si no hay ninguno, las pasadas de navegador se saltan.
 import {test} from 'node:test';
@@ -36,7 +38,15 @@ test('libro del compendio: el marcado envuelve los nodos de siempre sin moverlos
     'data-act="itnew"','data-gkcuenta','id="gk-indice" role="tabpanel"','id="cm-list"','data-gkvolver','class="gk-pagina gk-der"','id="gk-ent"','data-gkpie','data-gkmv="-1"',
     'data-gkmv="1"','data-gkaviso','class="gk-esquina"'])
     assert.ok(v.includes(s),'falta en el marcado: '+s);
-  assert.ok(v.indexOf('data-cmnav')<v.indexOf('class="gk-libro"'),'los apartados (.cmtabs) siguen encima del libro, fuera de él');
+  assert.ok(v.indexOf('data-cmnav')<v.indexOf('class="gk-libro"'),'los apartados (.cmtabs) siguen en el DOM encima del libro, fuera de él (ocultos en el libro)');
+  // tanda C2: sin título ni barra de apartados encima del libro; se cambia de libro desde la cabecera de la página izquierda
+  assert.match(v,/<div class="gk-cab"><div class="gk-cabin" data-gkcab><\/div><div class="gk-cambia">/,'la cabecera lleva el título (data-gkcab) y «Cambiar de libro»');
+  assert.match(v,/<button type="button" class="btn gk-cambia-b" data-gklibros aria-expanded="false" aria-controls="gk-libros"[^>]*><svg class="ic" aria-hidden="true"><use href="#i-books"\/><\/svg><span class="gk-cambia-t">Cambiar de libro<\/span><\/button>/,'botón con icono de libros, aria-expanded y nombre');
+  assert.match(v,/<div class="gk-menu" id="gk-libros" tabindex="-1" hidden><nav aria-label="Libros del compendio"><ul class="gk-menu-l" data-gklibros-lista><\/ul><\/nav><a class="gk-menu-e" href="#inicio">/,'desplegable con la lista y la Estantería');
+  assert.match(CSS,/html\[data-estilo~="grimorio-compendio"\] #view-compendio>\.cmtabs\{display:none\}/,'la barra de apartados no se ve en el libro');
+  assert.match(CSS,/html\[data-estilo~="grimorio-compendio"\] #view-compendio>\.vhead\{position:absolute;width:1px;height:1px;[^}]*clip:rect\(0 0 0 0\)/,'el título solo queda para el lector de pantalla');
+  // la lista del desplegable sale de renderCmNav (mismos apartados de ctabs(), recuentos y enlaces): no se duplica la lógica
+  assert.match(PAGE,/function renderCmNav\(tab\)\{[\s\S]*?const ls=ctabs\(\)\.map[\s\S]*?\[data-cmnav\][\s\S]*?\[data-gklibros-lista\][\s\S]*?href="#compendio\/\$\{o\.k\}"/,'renderCmNav pinta la barra y el desplegable');
   assert.ok(v.indexOf('gk-izq')<v.indexOf('id="cm-q"')&&v.indexOf('id="cm-q"')<v.indexOf('id="cm-list"')&&v.indexOf('id="cm-list"')<v.indexOf('gk-der'),'índice a la izquierda, entrada a la derecha');
   assert.match(v,/<button type="button" class="gk-marca" data-gkmarca hidden disabled/,'el marcapáginas (tanda aparte) existe oculto y desactivado');
   assert.match(PAGE,/function gkMarcapaginas\(\)\{return false;\}/,'los marcapáginas todavía no hacen nada');
@@ -87,6 +97,36 @@ test('motor LIBROS_CM: un libro por apartado, con lo que pinta la carcasa',()=>{
   assert.equal(L.rasgos.nom({base:'Furia',n:'Furia (Bárbaro)'}),'Furia','los rasgos, por su nombre sin la clase');
 });
 
+test('ficha de un objeto: peso y valor en su franja, sin repetirlos en el subtítulo ni en la tabla de datos',()=>{
+  const m=PAGE.match(/\nfunction objDatos\(x\)\{[\s\S]*?\n\}\n/),f=PAGE.match(/\nconst objFranja=([^\n]*);\n/);
+  assert.ok(m&&f,'faltan objDatos y objFranja');
+  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const objDatos=new Function(m[0]+';return objDatos;')(),objFranja=new Function('esc','return '+f[1])(esc);
+  // herramienta: la celda «Peso: …» sale de la tabla (que queda con su única celda, a todo el ancho) y el valor viene de «precio»
+  const h=objDatos({d:'<table class="cmtab"><tbody><tr><td>Característica: Fuerza Utilizar: x Fabricar: y</td><td>Peso: 3 kg</td></tr></tbody></table>',precio:'8 po',peso:3});
+  assert.deepEqual([h.peso,h.valor],['3 kg','8 po']);
+  assert.equal(h.d,'<table class="cmtab"><tbody><tr><td>Característica: Fuerza Utilizar: x Fabricar: y</td></tr></tbody></table>','sin la columna Peso');
+  assert.equal(objFranja(h),'<dl class="objdatos"><div class="objdato"><dt>Peso</dt><dd>3 kg</dd></div><div class="objdato"><dt>Valor</dt><dd>8 po</dd></div></dl>');
+  // arma: los párrafos «Peso» y «Precio» pasan a la franja; el texto conserva el formato de origen («125 g», «0,5 kg»)
+  const a=objDatos({d:'<p><b>Daño:</b> 1d4</p><p><b>Peso:</b> 125 g</p><p><b>Precio:</b> 5 pc</p>'});
+  assert.deepEqual([a.peso,a.valor,a.d],['125 g','5 pc','<p><b>Daño:</b> 1d4</p>']);
+  // instrumento: el «Peso: … .» suelto del texto
+  assert.deepEqual(objDatos({d:'<p>Canción (CD 15). <b>Peso:</b> 0,5 kg. Variante de «X».</p>',precio:'2 po'}),{peso:'0,5 kg',valor:'2 po',d:'<p>Canción (CD 15). Variante de «X».</p>'});
+  // solo peso (del campo, en kg con coma), sin valor: la franja solo lleva el peso; sin ninguno, no hay franja
+  const s=objDatos({d:'<p>Texto.</p>',peso:0.5});
+  assert.deepEqual([s.peso,s.valor],['0,5 kg','']);
+  assert.equal(objFranja(s),'<dl class="objdatos"><div class="objdato"><dt>Peso</dt><dd>0,5 kg</dd></div></dl>');
+  assert.equal(objFranja(objDatos({d:'<p>Un anillo.</p>'})),'');
+  // las tablas de referencia con columna «Peso» no se tocan; un módulo con otra cosa en d tampoco rompe
+  const ref='<table class="cmtab"><thead><tr><th>Objeto</th><th>Peso</th><th>Precio</th></tr></thead><tbody><tr><td>Abrojos</td><td>1 kg</td><td>1 po</td></tr></tbody></table>';
+  assert.equal(objDatos({d:ref}).d,ref);
+  assert.equal(objDatos({d:{}}).d,null);
+  assert.equal(objFranja(objDatos({d:'',precio:'<img src=x>'})),'<dl class="objdatos"><div class="objdato"><dt>Valor</dt><dd>&lt;img src=x&gt;</dd></div></dl>','el valor se escapa');
+  // en la ficha (bOtherView) el subtítulo del objeto va sin el precio y la franja justo debajo; cmBody (inventario, revisión) no cambia
+  assert.match(PAGE,/const ob=ty==='objetos'\?objDatos\(x\):null;[\s\S]*?cmSub\(ty,x,!!ob\)[\s\S]*?<div class="sub">\$\{esc\(sub\)\}<\/div>\$\{ob\?objFranja\(ob\):''\}<hr>/,'franja bajo el subtítulo');
+  assert.match(PAGE,/function cmSub\(tab,x,sinPrecio\)\{[\s\S]*?tab==='objetos'\?\[x\.t\|\|OBJ_KIND\[x\.k\],x\.r,!sinPrecio&&x\.precio\]/,'el subtítulo deja el precio solo fuera de la ficha (búsqueda, ventana flotante)');
+});
+
 test('libro del compendio: rutas, búsqueda y rendimiento por construcción',()=>{
   assert.match(PAGE,/r\.slug\?\(gkTab\(r\.tab\)\?'compendio':'ficha'\)/,'con el libro, la entrada se abre en #view-compendio; sin él, en la ficha suelta');
   assert.match(PAGE,/function hvGo\(e,tab,res\)\{[\s\S]*?if\(x\)cmIr\(fichaHref\(tab\(\),x\.n\)\);/,'abrir una fila cambia el hash (Atrás funciona)');
@@ -124,6 +164,9 @@ const TAIL=`<script>
       ok('reducido: cintas en fila y horizontales',L().hasAttribute('data-gkfila')&&q('[data-gkcintas]').getAttribute('aria-orientation')==='horizontal');
       ok('reducido: sin entrada no hay página derecha',!vis(q('.gk-der'))&&vis(q('#gk-indice')));
       ok('reducido: sin desborde lateral',document.documentElement.scrollWidth<=innerWidth+1);
+      {const b=q('[data-gklibros]'),m=q('#gk-libros');b.click();await wait(200);const r=m.getBoundingClientRect();
+       ok('reducido: sin título ni barra de apartados; «Cambiar de libro» abre la lista sin salirse de la ventana',!vis(V().querySelector('.cmtabs'))&&vis(b)&&!m.hidden&&r.left>=0&&r.right<=innerWidth+1&&document.documentElement.scrollWidth<=innerWidth+1);
+       tecla(document.activeElement,'Escape');await wait(100);}
       filas()[0].click();await wait(900);
       ok('reducido: al abrir una entrada el índice se pliega y queda «Volver al índice»',!vis(q('#gk-indice'))&&vis(q('[data-gkvolver]'))&&!vis(q('[data-gkcintas]')));
       ok('reducido: la entrada se ve con la ficha real y sin los apartados encima',vis(q('#gk-ent'))&&!!q('#gk-ent .sb h3')&&!vis(V().querySelector('.cmtabs')));
@@ -185,6 +228,29 @@ const TAIL=`<script>
     ok('Objetos es el libro del Arsenal',L().dataset.gklibro==='objetos'&&q('.gk-titulo').textContent===LIBROS_CM.objetos.titulo&&sel()===cintas()[0]);
     ok('los filtros llevan nombre accesible',document.getElementById('cm-f1').getAttribute('aria-label')==='Categoría de objeto'&&document.getElementById('cm-f2').getAttribute('aria-label')==='Rareza');
     ok('el dato breve de la fila es la columna del libro',filas().length>0&&filas()[0].querySelectorAll('td[data-gkver]').length===2);
+    // sin título ni barra de apartados encima del libro (siguen en el DOM, ocultos): se cambia de libro desde su cabecera
+    {const nav=V().querySelector('[data-cmnav]');ok('en el libro la barra de apartados existe pero no se ve, ni el título',!!nav&&nav.querySelectorAll('a[href^="#compendio/"]').length===CTABS.length&&!vis(nav)&&V().querySelector('.vhead').getBoundingClientRect().height<=1);}
+    const bl=q('[data-gklibros]'),ml=q('#gk-libros'),enl=()=>[...ml.querySelectorAll('a')];
+    ok('«Cambiar de libro» se ve en la cabecera, cerrado y con 44 px',vis(bl)&&!!bl.closest('.gk-cab')&&bl.getAttribute('aria-expanded')==='false'&&ml.hidden&&bl.getBoundingClientRect().height>=44);
+    bl.click();await wait(200);
+    ok('abre la lista de apartados (los de ctabs, con recuento) y la Estantería; el foco va al libro actual',!ml.hidden&&bl.getAttribute('aria-expanded')==='true'
+      &&[...ml.querySelectorAll('[data-gklibros-lista] a')].map(a=>a.getAttribute('href')).join()===ctabs().map(t=>'#compendio/'+t[0]).join()
+      &&/^\\d+$/.test(ml.querySelector('a[href="#compendio/objetos"] .gk-menu-n').textContent)&&!!ml.querySelector('a[href="#inicio"]')
+      &&document.activeElement===ml.querySelector('a[aria-current="page"][href="#compendio/objetos"]')&&enl().every(a=>a.getBoundingClientRect().height>=44));
+    {const i=enl().indexOf(document.activeElement);tecla(document.activeElement,'ArrowDown');ok('flecha abajo pasa al siguiente enlace',document.activeElement===enl()[i+1]);}
+    tecla(document.activeElement,'Escape');await wait(100);
+    ok('Escape lo cierra y el foco vuelve al botón',ml.hidden&&bl.getAttribute('aria-expanded')==='false'&&document.activeElement===bl);
+    bl.click();await wait(100);document.body.click();await wait(100);
+    ok('un clic fuera lo cierra',ml.hidden&&bl.getAttribute('aria-expanded')==='false');
+    bl.click();await wait(100);ml.querySelector('a[href="#compendio/dotes"]').click();await wait(900);
+    ok('elegir un apartado navega a su libro y cierra la lista',location.hash==='#compendio/dotes'&&L().dataset.gklibro==='dotes'&&ml.hidden&&document.activeElement===bl);
+    // la entrada de un objeto: peso y valor en la franja, no en el subtítulo ni en la tabla de datos
+    await go(fichaHref('objetos','Herramientas de carpintero'));
+    {const e=q('#gk-ent'),dd=[...e.querySelectorAll('.objdatos .objdato')].map(d=>d.querySelector('dt').textContent+'|'+d.querySelector('dd').textContent);
+     ok('objeto con peso y valor: franja bajo el subtítulo; ni el valor en el subtítulo ni el peso en la tabla',dd.join()==='Peso|3 kg,Valor|8 po'&&e.querySelector('.sb .sub').nextElementSibling===e.querySelector('.objdatos')
+       &&e.querySelector('.sb .sub').textContent==='Objeto · Herramienta · XPHB'&&!/Peso/.test(e.querySelector('.cmbody').textContent)&&e.querySelectorAll('.cmbody .cmtab td').length===1);}
+    {const x=CM_ALL.find(x=>{const o=objDatos(x);return o.peso&&!o.valor;});if(x)await go(fichaHref('objetos',x.n));
+     ok('objeto con peso y sin valor: la franja solo lleva el peso',!!x&&[...q('#gk-ent').querySelectorAll('.objdatos dt')].map(d=>d.textContent).join()==='Peso');}
     await go('#compendio/clases');
     ok('Clases: tarjetas y la portadilla abre la primera por su nombre',qa('#cm-list .clcard').length>0&&q('.gk-primera').textContent==='Abrir «'+CM_RES[0].n+'»');
     await go('#compendio/rasgos');
@@ -193,13 +259,17 @@ const TAIL=`<script>
     Store.campaigns.setRol(Store.campaigns.active(),'jugador');navRev();
     await go('#compendio/objetos');
     ok('el jugador ve el libro sin objetos mágicos',vis(L())&&!CM_ALL.some(x=>x.k==='magico'));
+    q('[data-gklibros]').click();await wait(200);
+    {const hs=[...q('#gk-libros').querySelectorAll('[data-gklibros-lista] a')].map(a=>a.getAttribute('href'));
+     ok('el jugador no ve Criaturas ni Tablas en «Cambiar de libro»',hs.length>0&&!hs.includes('#compendio/criaturas')&&!hs.includes('#compendio/tablas')&&hs.includes('#compendio/conjuros'));}
+    tecla(document.activeElement,'Escape');await wait(100);
     await go('#compendio/criaturas');
     ok('el jugador no entra en las criaturas',location.hash==='#compendio/conjuros');
     Store.campaigns.setRol(Store.campaigns.active(),'master');navRev();
     // sin la zona: la lista de siempre y la ficha suelta
     const est=document.documentElement.dataset.estilo;document.documentElement.dataset.estilo=est.split(' ').filter(z=>z!=='grimorio-compendio').join(' ');
     await go('#compendio/reglas');
-    ok('sin el estilo, la carcasa se pliega',getComputedStyle(L()).display==='contents'&&!vis(q('.gk-der'))&&!vis(q('[data-gkcintas]'))&&filas().length>0);
+    ok('sin el estilo, la carcasa se pliega y vuelven el título y la barra de apartados',getComputedStyle(L()).display==='contents'&&!vis(q('.gk-der'))&&!vis(q('[data-gkcintas]'))&&filas().length>0&&vis(V().querySelector('.cmtabs'))&&!vis(q('[data-gklibros]')));
     filas()[0].click();await wait(900);
     ok('sin el estilo, la entrada va a la ficha suelta',curView()==='ficha'&&!!document.querySelector('#fc-body .sb h3'));
     document.documentElement.dataset.estilo=est;
@@ -231,6 +301,6 @@ const pasada=(nombre,ancho,busca,cuantas)=>testNav(nombre,{skip:!BROWSER&&'no ha
     assert.equal(R.c.length,cuantas,'el flujo se quedó a medias ('+R.c.length+')');
   }finally{srv.close();try{rmSync(prof,{recursive:true,force:true});}catch{}}
 });
-pasada('Libro del compendio: Reglas, cintas, búsqueda, entrada, Atrás, otros libros, jugador y sin estilo',1440,'',31);
+pasada('Libro del compendio: Reglas, cintas, búsqueda, entrada, Atrás, otros libros, «Cambiar de libro», peso y valor, jugador y sin estilo',1440,'',41);
 pasada('Libro del compendio: ventana baja (1024×768), cintas que no se montan',1024,'?ventana',4);
-pasada('Libro del compendio: versión reducida (índice plegado al abrir una entrada)',500,'?reducido',7);
+pasada('Libro del compendio: versión reducida (índice plegado al abrir una entrada, «Cambiar de libro»)',500,'?reducido',8);

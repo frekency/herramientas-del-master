@@ -2354,6 +2354,11 @@ label.f textarea{font-family:var(--f-num);font-size:12.5px;line-height:1.45;resi
 .sb{background:var(--sb);border-top:3px solid var(--sb-rule);border-bottom:3px solid var(--sb-rule);border-radius:4px;padding:12px 14px;font-family:var(--f-sb);font-size:14.5px;line-height:1.45;min-width:0;overflow-wrap:anywhere}
 .sb h3{font-family:var(--f-display);font-weight:800;font-size:22px;color:var(--sb-rule);margin:0;line-height:1.1;text-wrap:balance}
 .sb .sub{font-style:italic;color:var(--muted);margin-bottom:6px}
+/* franja de datos de un objeto (peso y valor) bajo el subtítulo de su ficha: chips con la etiqueta en versalitas y el dato en tinta */
+.sb .objdatos{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px;padding:0}
+.sb .objdato{display:inline-flex;align-items:baseline;gap:6px;padding:3px 11px;border:1px solid var(--line);border-radius:999px;background:color-mix(in srgb,var(--sb-rule) 7%,transparent);font-size:14px;line-height:1.3}
+.sb .objdato dt{margin:0;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.sb .objdato dd{margin:0;font-weight:700;color:var(--fg)}
 .sb hr{border:none;height:2px;background:linear-gradient(90deg,var(--sb-rule),transparent);margin:8px 0}
 .sb .ln b{color:var(--sb-rule)}
 .sb .abil{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;text-align:center;margin:6px 0}
@@ -5884,9 +5889,9 @@ html[data-base="cuero"] .grest-lomo::before{content:"";position:absolute;inset:0
 html[data-base="cuero"] .grest-lomo .ic{position:relative;flex:none;width:20px;height:20px;color:var(--m-br)}
 html[data-base="cuero"] .grest-t{position:relative;flex:1 1 auto;min-height:0;max-width:100%;writing-mode:vertical-rl;text-orientation:sideways;transform:rotate(180deg);overflow:hidden;
   display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lin,1);text-align:center;
-  font-family:var(--f-lomo);font-size:17px;font-weight:600;line-height:1.2;letter-spacing:.03em;text-shadow:0 1px 0 rgb(0 0 0/.6),0 -1px 0 rgb(255 255 255/.06)}
+  font-family:var(--f-lomo);font-size:19px;font-weight:700;line-height:1.2;letter-spacing:.03em;color:var(--tx,#f6ecd2);text-shadow:0 1px 0 rgb(0 0 0/.55),0 0 5px var(--halo,rgb(0 0 0/.85)),0 0 11px var(--halo,rgb(0 0 0/.7))}   /* el halo sigue la forma de las letras (sin caja): apaga la textura justo debajo y las despega del cuero */
 @supports (writing-mode:sideways-lr){html[data-base="cuero"] .grest-t{writing-mode:sideways-lr;transform:none}}   /* de abajo arriba sin girar: el giro emborrona el espaciado de la letra */
-html[data-base="cuero"] .grest-n{position:relative;flex:none;max-width:100%;overflow:hidden;font-family:var(--f-body);font-size:13px;font-weight:700;line-height:1.1;text-align:center;color:var(--gr-crema);text-shadow:0 1px 0 rgb(0 0 0/.6)}
+html[data-base="cuero"] .grest-n{position:relative;flex:none;max-width:100%;overflow:hidden;padding:2px 7px;border-radius:9px;background:rgb(0 0 0/.45);font-family:var(--f-body);font-size:13px;font-weight:700;line-height:1.1;text-align:center;color:var(--gr-crema);text-shadow:0 1px 0 rgb(0 0 0/.6)}   /* el recuento en una chapita oscura: se lee sobre cualquier cuero */
 html[data-base="cuero"] .grest-lomo:focus-visible{outline:3px solid var(--gr-foco-cuero);outline-offset:2px}
 html[data-base="cuero"] .grest-lomo.on{box-shadow:2px 0 5px rgb(0 0 0/.55),inset 0 0 0 2px var(--m-br)}
 html[data-base="cuero"] .grest-otro{--lomo:#2e241d;outline:1.5px dashed var(--gr-costura);outline-offset:-5px}
@@ -5898,7 +5903,7 @@ html[data-base="cuero"] .grest-lomo:is([data-clase="druida"]){--m:#a8834a;--m-os
 html[data-base="cuero"] .grest-lomo:is([data-clase="brujo"],[data-clase="hechicero"]){--m:#b08ac0;--m-os:#5a3a6a;--m-br:#f0dcf6}
 /* el compendio: cada familia con su estilo (como los cuatro libros del prototipo, más héroes y pergamino) */
 /* bestiario: cuero oscuro, costura de trazos por bandas y zarpazos */
-html[data-base="cuero"] .grest-lomo:is([data-grlib="criaturas"]){--lomo:#3a2819;--m:#8c6a3a;--m-os:#45331a;--m-br:#d8bd86;--f-lomo:Georgia,serif;padding-top:52px}
+html[data-base="cuero"] .grest-lomo:is([data-grlib="criaturas"]){--lomo:#3a2819;--m:#8c6a3a;--m-os:#45331a;--m-br:#d8bd86;padding-top:52px}
 html[data-base="cuero"] .grest-lomo:is([data-grlib="criaturas"])::before{background:repeating-linear-gradient(90deg,var(--m-br) 0 5px,transparent 5px 9px) 0 10px/100% 3px no-repeat,repeating-linear-gradient(90deg,var(--m-br) 0 5px,transparent 5px 9px) 0 calc(100% - 10px)/100% 3px no-repeat}
 html[data-base="cuero"] .grest-lomo:is([data-grlib="criaturas"])::after{content:"";position:absolute;top:20px;left:0;right:0;height:24px;opacity:.75;pointer-events:none;
   background:linear-gradient(110deg,transparent 18%,rgb(0 0 0/.7) 19% 24%,transparent 25% 40%,rgb(0 0 0/.7) 41% 46%,transparent 47% 62%,rgb(0 0 0/.7) 63% 68%,transparent 69%)}
@@ -5907,18 +5912,16 @@ html[data-base="cuero"] .grest-lomo:is([data-grlib="conjuros"]){--lomo:#262a5c;-
   background:radial-gradient(circle,rgb(238 240 251/.5) 0 1px,transparent 1.6px) 3px 30px/23px 31px,linear-gradient(90deg,rgb(255 255 255/.18),transparent 18%,transparent 76%,rgb(0 0 0/.4)),var(--gr-piel) 0 0/220px 220px,var(--lomo);background-blend-mode:normal,normal,multiply,normal}
 html[data-base="cuero"] .grest-lomo:is([data-grlib="conjuros"])::after{content:"✦";position:absolute;top:22px;left:0;right:0;text-align:center;font:16px/1 system-ui,sans-serif;color:var(--m-br);text-shadow:0 0 6px rgb(220 225 255/.7)}
 /* arsenal: rojo con bandas gruesas de oro, el rombo y el rótulo dorado en mayúsculas (las armas, con acero) */
-html[data-base="cuero"] .grest-lomo:is([data-grlib="objetos"],[data-grlib="armas"]){--lomo:#5c1d22;--m:#c6a04a;--m-os:#6e5217;--m-br:#f6e3a4;--f-lomo:Georgia,serif;padding-top:44px;padding-bottom:26px}
+html[data-base="cuero"] .grest-lomo:is([data-grlib="objetos"],[data-grlib="armas"]){--lomo:#5c1d22;--m:#c6a04a;--m-os:#6e5217;--m-br:#f6e3a4;padding-top:44px;padding-bottom:26px}
 html[data-base="cuero"] .grest-lomo[data-grlib="armas"]{--lomo:#4a1c1c;--m:#9aa7b6;--m-os:#4a5560;--m-br:#e4ebf3}
 html[data-base="cuero"] .grest-lomo:is([data-grlib="objetos"],[data-grlib="armas"])::before{background:linear-gradient(var(--m-os),var(--m) 50%,var(--m-os)) 0 7px/100% 8px no-repeat,linear-gradient(var(--m-os),var(--m) 50%,var(--m-os)) 0 calc(100% - 7px)/100% 8px no-repeat}
 html[data-base="cuero"] .grest-lomo:is([data-grlib="objetos"],[data-grlib="armas"])::after{content:"◆";position:absolute;top:22px;left:0;right:0;text-align:center;font:15px/1 system-ui,sans-serif;color:var(--m-br)}
-html[data-base="cuero"] .grest-lomo:is([data-grlib="objetos"],[data-grlib="armas"]) .grest-t{font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-variant-caps:normal;font-size:15px}
-/* reglas: tela con trama y etiqueta blanca con el título (referencia y tablas, del mismo estante con su tono) */
-html[data-base="cuero"] .grest-lomo:is([data-grlib="reglas"],[data-grlib="referencia"],[data-grlib="tablas"]){--lomo:#35465a;--m:#9aa8b8;--m-os:#4a5868;--m-br:#e4ebf3;--f-lomo:var(--f-body);padding:20px 0 18px;border-radius:2px 3px 3px 2px;
+/* reglas: tela con trama (referencia y tablas, del mismo estante con su tono); el título va como en el resto de lomos, sin etiqueta */
+html[data-base="cuero"] .grest-lomo:is([data-grlib="reglas"],[data-grlib="referencia"],[data-grlib="tablas"]){--lomo:#35465a;--m:#9aa8b8;--m-os:#4a5868;--m-br:#e4ebf3;padding:20px 0 18px;border-radius:2px 3px 3px 2px;
   background:repeating-linear-gradient(0deg,rgb(255 255 255/.06) 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,rgb(0 0 0/.14) 0 1px,transparent 1px 3px),linear-gradient(90deg,rgb(255 255 255/.12),transparent 18%,transparent 80%,rgb(0 0 0/.4)),var(--lomo)}
 html[data-base="cuero"] .grest-lomo[data-grlib="referencia"]{--lomo:#2f3e52}
 html[data-base="cuero"] .grest-lomo[data-grlib="tablas"]{--lomo:#3b4f6b}
 html[data-base="cuero"] .grest-lomo:is([data-grlib="reglas"],[data-grlib="referencia"],[data-grlib="tablas"])::before{opacity:.6;background:linear-gradient(var(--m-br),var(--m-br)) 0 9px/100% 2px no-repeat,linear-gradient(var(--m-br),var(--m-br)) 0 calc(100% - 9px)/100% 2px no-repeat}
-html[data-base="cuero"] .grest-lomo:is([data-grlib="reglas"],[data-grlib="referencia"],[data-grlib="tablas"]) .grest-t{margin:0 8px;padding:8px 2px;border-radius:2px;background:#f1efe6;color:#1d2530;text-shadow:none;font-weight:700;font-size:16px;font-variant-caps:normal;letter-spacing:.01em;box-shadow:0 1px 2px rgb(0 0 0/.4)}
 /* héroes (clases, subclases, rasgos, especies, trasfondos y dotes): cuero de color con doble filete y el emblema en un medallón */
 html[data-base="cuero"] .grest-lomo:is([data-grlib="clases"],[data-grlib="subclases"],[data-grlib="rasgos"],[data-grlib="especies"],[data-grlib="trasfondos"],[data-grlib="dotes"]){padding-top:26px}
 html[data-base="cuero"] .grest-lomo:is([data-grlib="clases"],[data-grlib="subclases"],[data-grlib="rasgos"],[data-grlib="especies"],[data-grlib="trasfondos"],[data-grlib="dotes"])::before{
@@ -5931,10 +5934,10 @@ html[data-base="cuero"] .grest-lomo[data-grlib="especies"]{--lomo:#24394a;--m:#9
 html[data-base="cuero"] .grest-lomo[data-grlib="trasfondos"]{--lomo:#574818;--m:#d2b46a;--m-os:#6e5217;--m-br:#f8e7b4}
 html[data-base="cuero"] .grest-lomo[data-grlib="dotes"]{--lomo:#4a2f4f;--m:#b69a62;--m-os:#5a3a6a;--m-br:#f1deae}
 /* pergamino (homebrew): tapa de papel viejo con cordones de piel y la tinta oscura */
-html[data-base="cuero"] .grest-lomo[data-grlib="homebrew"]{--lomo:#dcc9a0;--m:#7a5a2a;--m-os:#4a3418;--m-br:#2a1f14;--f-lomo:var(--gr-serif);color:#2a1f14;border-radius:2px 5px 5px 2px;
+html[data-base="cuero"] .grest-lomo[data-grlib="homebrew"]{--lomo:#dcc9a0;--m:#7a5a2a;--m-os:#4a3418;--m-br:#2a1f14;--f-lomo:var(--gr-serif);--tx:#2a1f14;--halo:rgb(255 244 214/.85);color:#2a1f14;border-radius:2px 5px 5px 2px;
   background:linear-gradient(90deg,rgb(255 255 255/.25),transparent 18%,transparent 76%,rgb(60 40 10/.35)),var(--gr-piel) 0 0/220px 220px,var(--lomo);background-blend-mode:normal,multiply,normal}
 html[data-base="cuero"] .grest-lomo[data-grlib="homebrew"]::before{opacity:1;background:linear-gradient(var(--m),var(--m)) 0 10px/100% 3px no-repeat,linear-gradient(var(--m),var(--m)) 0 calc(100% - 10px)/100% 3px no-repeat}
-html[data-base="cuero"] .grest-lomo[data-grlib="homebrew"] .grest-t{text-shadow:0 1px 0 rgb(255 245 220/.4)}
+html[data-base="cuero"] .grest-lomo[data-grlib="homebrew"] .grest-t{text-shadow:0 1px 0 rgb(255 245 220/.4),0 0 5px var(--halo),0 0 11px var(--halo)}
 html[data-base="cuero"] .grest-lomo[data-grlib="homebrew"] .ic{color:#5a3a1a;filter:none}
 html[data-base="cuero"] .grest-lomo:is([data-grlib="criaturas"],[data-grlib="conjuros"],[data-grlib="objetos"],[data-grlib="armas"],[data-grlib="reglas"],[data-grlib="referencia"],[data-grlib="tablas"]) .ic{display:none}   /* su emblema es el del prototipo */
 /* la mesa: los objetos apoyados en su balda; la pantalla del máster es el más grande (plegada, o abierta si hay un combate en curso) */
@@ -5996,9 +5999,9 @@ html[data-base="cuero"] .grest-sec:hover,html[data-base="cuero"] .grest-obj:hove
   html[data-base="cuero"] .grest-libros .grest-lomo:nth-child(4n+4){--tx:6px;--grueso:52px}
   html[data-base="cuero"] .grest-libros .grest-lomo:is(:hover,:focus-visible){z-index:2}
   html[data-base="cuero"] .grest-libros .grest-lomo::before{background:linear-gradient(90deg,var(--m-os),var(--m) 50%,var(--m-os)) 10px 0/5px 100% no-repeat,linear-gradient(90deg,var(--m-os),var(--m) 50%,var(--m-os)) calc(100% - 10px) 0/5px 100% no-repeat}
-  html[data-base="cuero"] .grest-libros .grest-t{flex:1 1 auto;min-width:0;writing-mode:horizontal-tb;transform:none;display:block;overflow:visible;-webkit-line-clamp:none;overflow-wrap:anywhere;text-align:left;font-size:17px;letter-spacing:.02em}
+  html[data-base="cuero"] .grest-libros .grest-t{flex:1 1 auto;min-width:0;writing-mode:horizontal-tb;transform:none;display:block;overflow:visible;-webkit-line-clamp:none;overflow-wrap:anywhere;text-align:left;font-size:19px;letter-spacing:.02em}
   html[data-base="cuero"] .grest-libros .grest-n{margin-left:auto;white-space:nowrap}
-  @media (max-width:380px){html[data-base="cuero"] .grest-libros .grest-t{font-size:16px;letter-spacing:.01em}}   /* a 360px, «Aria Vientoalto» o «La maldición de Strahd» en dos líneas sin partir palabras */
+  @media (max-width:380px){html[data-base="cuero"] .grest-libros .grest-t{font-size:18px;letter-spacing:.01em}}   /* a 360px, «Aria Vientoalto» o «La maldición de Strahd» en dos líneas sin partir palabras */
   /* cada familia, con sus adornos girados a los extremos del lomo tumbado */
   html[data-base="cuero"] .grest-libros .grest-lomo:is([data-grlib="criaturas"],[data-grlib="conjuros"],[data-grlib="objetos"],[data-grlib="armas"]){padding:7px 30px 7px 54px}
   html[data-base="cuero"] .grest-libros .grest-lomo:is([data-grlib="criaturas"])::before{background:repeating-linear-gradient(180deg,var(--m-br) 0 5px,transparent 5px 9px) 10px 0/3px 100% no-repeat,repeating-linear-gradient(180deg,var(--m-br) 0 5px,transparent 5px 9px) calc(100% - 10px) 0/3px 100% no-repeat}
@@ -6009,7 +6012,6 @@ html[data-base="cuero"] .grest-sec:hover,html[data-base="cuero"] .grest-obj:hove
   html[data-base="cuero"] .grest-libros .grest-lomo:is([data-grlib="reglas"],[data-grlib="referencia"],[data-grlib="tablas"]){padding:7px 26px;border-radius:2px 3px 3px 2px;
     background:repeating-linear-gradient(0deg,rgb(255 255 255/.06) 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,rgb(0 0 0/.14) 0 1px,transparent 1px 3px),linear-gradient(180deg,rgb(255 255 255/.12),transparent 22%,transparent 76%,rgb(0 0 0/.4)),var(--lomo)}
   html[data-base="cuero"] .grest-libros .grest-lomo:is([data-grlib="reglas"],[data-grlib="referencia"],[data-grlib="tablas"])::before{background:linear-gradient(var(--m-br),var(--m-br)) 10px 0/2px 100% no-repeat,linear-gradient(var(--m-br),var(--m-br)) calc(100% - 10px) 0/2px 100% no-repeat}
-  html[data-base="cuero"] .grest-libros .grest-lomo:is([data-grlib="reglas"],[data-grlib="referencia"],[data-grlib="tablas"]) .grest-t{flex:0 1 auto;margin:0 auto 0 0;padding:3px 10px;font-size:16px;letter-spacing:.01em}
   html[data-base="cuero"] .grest-libros .grest-lomo:is([data-grlib="clases"],[data-grlib="subclases"],[data-grlib="rasgos"],[data-grlib="especies"],[data-grlib="trasfondos"],[data-grlib="dotes"]){padding:5px 24px}
   html[data-base="cuero"] .grest-libros .grest-lomo:is([data-grlib="clases"],[data-grlib="subclases"],[data-grlib="rasgos"],[data-grlib="especies"],[data-grlib="trasfondos"],[data-grlib="dotes"])::before{
     background:linear-gradient(var(--m),var(--m)) 8px 0/2px 100% no-repeat,linear-gradient(var(--m),var(--m)) 13px 0/2px 100% no-repeat,linear-gradient(var(--m),var(--m)) calc(100% - 8px) 0/2px 100% no-repeat,linear-gradient(var(--m),var(--m)) calc(100% - 13px) 0/2px 100% no-repeat}
@@ -6492,7 +6494,7 @@ html[data-estilo~="grimorio-compendio"] #view-compendio .gk-libro{--gk-papel:#23
   --gk-metal:#c9a54e;--gk-metal-os:#6b5420;--gk-metal-brillo:#f3dfa0;--gk-metal-pag:#b9a060;--gk-lomo-sombra:rgb(0 0 0/.5);
   --gk-canto-1:#3a3328;--gk-canto-2:#2e281f;--gk-canto-3:#241f18;--gk-canto-4:#1a1611;
   --gk-sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  --gk-alto:clamp(540px,calc(100dvh - 330px),920px);
+  --gk-alto:clamp(540px,calc(100dvh - 290px),920px);   /* sin título ni barra de apartados encima: el libro usa ese alto (a 1440×900, el pie queda dentro) */
   --gk-piel:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='c' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.05 .065' numOctaves='4' seed='5' result='n'/%3E%3CfeDiffuseLighting in='n' surfaceScale='2.6' lighting-color='%23e6d8c8' diffuseConstant='1.15'%3E%3CfeDistantLight azimuth='235' elevation='58'/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23c)'/%3E%3C/svg%3E");
   --gk-grano:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .32 0 0 0 0 .2 0 0 0 .26 -.1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
   --gk-textura:var(--gk-piel) 0 0/220px 220px;
@@ -6524,6 +6526,10 @@ html[data-estilo~="grimorio-compendio"] #view-compendio .gk-libro[data-gklibro="
 /* la página de la app deja de ser una hoja: el libro va directo sobre la madera */
 html[data-estilo~="grimorio-compendio"] #view-compendio.vpage{background:none;box-shadow:none}
 html[data-estilo~="grimorio-compendio"] #view-compendio>.vhead h2{color:#f3e6c8;text-shadow:0 1px 2px rgb(0 0 0/.6)}
+/* encima del libro no van el título «Compendio · N …» ni la barra de apartados (la cuenta ya está en el índice, «N de M»): se cambia de libro
+   desde su cabecera («Cambiar de libro»). El título sigue para el lector de pantalla; la barra [data-cmnav] sigue en el DOM, oculta */
+html[data-estilo~="grimorio-compendio"] #view-compendio>.cmtabs{display:none}
+html[data-estilo~="grimorio-compendio"] #view-compendio>.vhead{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 /* —— el libro: cubierta, costura, cantoneras; el lomo grabado solo en escritorio —— */
 html[data-estilo~="grimorio-compendio"] #view-compendio .gk-libro{position:relative;isolation:isolate;display:flow-root;max-width:1160px;margin:56px auto 8px}
 html[data-estilo~="grimorio-compendio"] #view-compendio .gk-cuero{position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:14px 20px 20px 14px;
@@ -6553,6 +6559,26 @@ html[data-estilo~="grimorio-compendio"] #view-compendio .gk-emblema .ic{width:24
 html[data-estilo~="grimorio-compendio"] #view-compendio .gk-cabt{min-width:0}
 html[data-estilo~="grimorio-compendio"] #view-compendio .gk-rotulo{margin:0;font-family:var(--gk-sans);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--gk-tinta-suave)}
 html[data-estilo~="grimorio-compendio"] #view-compendio .gk-titulo{margin:2px 0 0;font-family:var(--gr-serif,Georgia,serif);font-size:26px;font-weight:700;line-height:1.1;color:var(--gk-acento);text-wrap:balance}
+html[data-estilo~="grimorio-compendio"] #view-compendio .gk-cabin{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:12px}
+/* «Cambiar de libro»: botón con el icono de libros y un desplegable con los apartados (los de renderCmNav) y la Estantería */
+html[data-estilo~="grimorio-compendio"] #view-compendio .gk-cambia{position:relative;z-index:4;flex:none;align-self:flex-start}
+html[data-estilo~="grimorio-compendio"] #view-compendio .gk-cambia-b{min-width:44px;min-height:44px;gap:6px;padding:0 12px;border:1px solid var(--gk-control);border-radius:8px;background:color-mix(in srgb,var(--gk-papel) 70%,#000);color:var(--gk-tinta);font-family:var(--gk-sans);font-size:13px;font-weight:600;box-shadow:none}
+html[data-estilo~="grimorio-compendio"] #view-compendio .gk-cambia-b .ic{width:18px;height:18px;color:var(--gk-acento)}
+html[data-estilo~="grimorio-compendio"] #view-compendio .gk-cambia-b:hover,html[data-estilo~="grimorio-compendio"] #view-compendio .gk-cambia-b[aria-expanded="true"]{border-color:var(--gk-acento);background:color-mix(in srgb,var(--gk-acento) 14%,var(--gk-papel))}
+html[data-estilo~="grimorio-compendio"] #view-compendio .gk-cambia-b:focus-visible{outline:2px solid var(--gk-acento);outline-offset:2px}
+html[data-estilo~="grimorio-compendio"] #view-compendio .gk-menu{position:absolute;z-index:4;top:calc(100% + 6px);right:0;box-sizing:border-box;width:min(440px,calc(100vw - 48px));max-height:min(560px,calc(100dvh - 120px));overflow-y:auto;overscroll-behavior:contain;padding:8px;
+  border:1px solid var(--gk-control);border-radius:10px;background:var(--gk-papel);color:var(--gk-tinta);box-shadow:0 14px 34px rgb(0 0 0/.55),0 0 0 1px rgb(0 0 0/.35);scrollbar-width:thin;scrollbar-color:var(--gk-linea) transparent}
+html[data-estilo~="grimorio-compendio"] #view-compendio .gk-menu:focus{outline:none}
+html[data-estilo~="grimorio-compendio"] #view-compendio .gk-menu-l{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 6px;margin:0;padding:0;list-style:none}
+html[data-estilo~="grimorio-compendio"] #view-compendio .gk-menu :is(.gk-menu-l a,.gk-menu-e){display:flex;align-items:center;gap:8px;min-height:44px;box-sizing:border-box;padding:4px 10px;border-radius:6px;color:var(--gk-tinta);font-family:var(--gk-sans);font-size:14px;font-weight:600;text-decoration:none}
+html[data-estilo~="grimorio-compendio"] #view-compendio .gk-menu :is(.gk-menu-l a,.gk-menu-e) .ic{flex:none;width:18px;height:18px;color:var(--gk-acento)}
+html[data-estilo~="grimorio-compendio"] #view-compendio .gk-menu-t{flex:1 1 auto;min-width:0}
+html[data-estilo~="grimorio-compendio"] #view-compendio .gk-menu-n{flex:none;font-size:12px;font-weight:600;color:var(--gk-tinta-suave)}
+html[data-estilo~="grimorio-compendio"] #view-compendio .gk-menu :is(.gk-menu-l a,.gk-menu-e):hover{background:color-mix(in srgb,var(--gk-acento) 12%,transparent)}
+html[data-estilo~="grimorio-compendio"] #view-compendio .gk-menu :is(.gk-menu-l a,.gk-menu-e):focus-visible{outline:2px solid var(--gk-acento);outline-offset:-2px}
+html[data-estilo~="grimorio-compendio"] #view-compendio .gk-menu-l a[aria-current="page"]{background:color-mix(in srgb,var(--gk-acento) 16%,transparent);box-shadow:inset 4px 0 0 var(--gk-acento)}
+html[data-estilo~="grimorio-compendio"] #view-compendio .gk-menu-l a[aria-current="page"] .gk-menu-t{font-weight:800}
+html[data-estilo~="grimorio-compendio"] #view-compendio .gk-menu-e{margin-top:6px;border-top:1px solid var(--gk-linea);border-radius:0 0 6px 6px}
 html[data-estilo~="grimorio-compendio"] #view-compendio .gk-izq>.modline{flex:none;margin:0;font-family:var(--gk-sans);font-size:13px;color:var(--gk-tinta-suave)}
 html[data-estilo~="grimorio-compendio"] #view-compendio .gk-izq>.modline a{color:var(--gk-acento)}
 html[data-estilo~="grimorio-compendio"] #view-compendio .gk-izq>.bfilters{flex:none;margin:0;display:flex;flex-wrap:wrap;gap:8px}
@@ -6597,6 +6623,10 @@ html[data-estilo~="grimorio-compendio"] #view-compendio .gk-der>.gk-scroll:focus
 html[data-estilo~="grimorio-compendio"] #view-compendio #gk-ent .sb{padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:var(--gk-tinta);font-size:15.5px}
 html[data-estilo~="grimorio-compendio"] #view-compendio #gk-ent .sb h3{margin:4px 0 0;padding:0 0 4px;border:0;font-family:var(--gr-serif,Georgia,serif);font-size:30px;font-weight:700;letter-spacing:0;color:var(--gk-acento)}
 html[data-estilo~="grimorio-compendio"] #view-compendio #gk-ent .sb .sub{font-style:italic;color:var(--gk-tinta-suave)}
+html[data-estilo~="grimorio-compendio"] #view-compendio #gk-ent .sb .objdatos{margin:8px 0 2px}
+html[data-estilo~="grimorio-compendio"] #view-compendio #gk-ent .sb .objdato{border-color:color-mix(in srgb,var(--gk-acento) 45%,transparent);background:color-mix(in srgb,var(--gk-acento) 8%,var(--gk-superficie));font-family:var(--gk-sans)}
+html[data-estilo~="grimorio-compendio"] #view-compendio #gk-ent .sb .objdato dt{color:var(--gk-tinta-suave)}
+html[data-estilo~="grimorio-compendio"] #view-compendio #gk-ent .sb .objdato dd{color:var(--gk-tinta)}
 html[data-estilo~="grimorio-compendio"] #view-compendio #gk-ent .sb hr{border:0;height:2px;margin:10px 0 12px;background:linear-gradient(90deg,var(--gk-acento),color-mix(in srgb,var(--gk-acento) 25%,transparent) 70%,transparent)}
 html[data-estilo~="grimorio-compendio"] #view-compendio #gk-ent :is(h4,.cmbody h4){font-family:var(--gr-serif,Georgia,serif);color:var(--gk-acento)}
 html[data-estilo~="grimorio-compendio"] #view-compendio #gk-ent a:not(.btn){color:var(--gk-acento)}
@@ -6650,6 +6680,11 @@ html[data-estilo~="grimorio-compendio"] #view-compendio .gk-libro[data-gkent] .g
 html[data-estilo~="grimorio-compendio"] #view-compendio .gk-pliego{margin:12px}
 html[data-estilo~="grimorio-compendio"] #view-compendio .gk-pagina{padding:30px 16px 24px}
 html[data-estilo~="grimorio-compendio"] #view-compendio .gk-titulo{font-size:22px}
+html[data-estilo~="grimorio-compendio"] #view-compendio .gk-cambia-t{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}   /* solo el icono; el nombre sigue para el lector */
+html[data-estilo~="grimorio-compendio"] #view-compendio .gk-menu-l{grid-template-columns:minmax(0,1fr)}
+html[data-estilo~="grimorio-compendio"] #view-compendio .gk-cab{position:relative}   /* el desplegable ocupa el ancho de la cabecera, sin salirse por la izquierda */
+html[data-estilo~="grimorio-compendio"] #view-compendio .gk-cambia{position:static}
+html[data-estilo~="grimorio-compendio"] #view-compendio .gk-menu{left:0;width:auto}
 html[data-estilo~="grimorio-compendio"] #view-compendio #gk-ent .sb h3{font-size:25px}
 html[data-estilo~="grimorio-compendio"] #view-compendio .gk-portit{font-size:28px}
 }
@@ -6811,7 +6846,12 @@ html.ficha-max[data-estilo~="grimorio-ficha"] #view-personajes #pj-body>.pjsheet
     <div class="gk-lomo" aria-hidden="true"><span data-gklomo>Compendio</span></div>
     <div class="gk-pliego">
       <div class="gk-pagina gk-izq" role="region" aria-label="Índice del libro">
-        <div class="gk-cab" data-gkcab></div>
+        <!-- cabecera: emblema y título (los pinta gkTrasLista en [data-gkcab]) y «Cambiar de libro», que sustituye a la barra de apartados
+             de encima (oculta en el libro): la lista de [data-gklibros-lista] la pinta renderCmNav con los mismos apartados y enlaces -->
+        <div class="gk-cab"><div class="gk-cabin" data-gkcab></div><div class="gk-cambia">
+          <button type="button" class="btn gk-cambia-b" data-gklibros aria-expanded="false" aria-controls="gk-libros" title="Cambiar de libro"><svg class="ic" aria-hidden="true"><use href="#i-books"/></svg><span class="gk-cambia-t">Cambiar de libro</span></button>
+          <div class="gk-menu" id="gk-libros" tabindex="-1" hidden><nav aria-label="Libros del compendio"><ul class="gk-menu-l" data-gklibros-lista></ul></nav><a class="gk-menu-e" href="#inicio"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg> Estantería</a></div>
+        </div></div>
         <p class="modline"><a href="#referencia">Referencia rápida</a> · Contenido de los módulos activos · <a href="#modulos"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg> Gestionar módulos</a></p>
         <div class="bfilters">
           <input id="cm-q" placeholder="Buscar por nombre" aria-label="Buscar en el compendio">
@@ -9688,10 +9728,10 @@ const BTY=[['todo','Todo'],['criaturas','Criaturas','claw'],['conjuros','Conjuro
 const TY_ONE={criaturas:'Criatura',conjuros:'Conjuro',objetos:'Objeto',dotes:'Dote',clases:'Clase',subclases:'Subclase',rasgos:'Rasgo',especies:'Especie',trasfondos:'Trasfondo',reglas:'Regla',tablas:'Tabla aleatoria'};
 let bTy=(()=>{try{return Store.get('b-ty')||'todo';}catch{return 'todo';}})();
 const bTyOf=k=>{const p=String(k||'').split(':')[0];return TY_ONE[p]&&p!=='criaturas'?p:'criaturas';};
-function cmSub(tab,x){
+function cmSub(tab,x,sinPrecio){   // sinPrecio: la ficha del objeto ya lo enseña en su franja de datos (objDatos)
   if(tab==='subclases')return [x.cls,x._src].filter(Boolean).join(' · ');
   if(tab==='tablas')return [x.cat,'d'+cmTb(x).rows,x.rel&&x.rel.n&&('en «'+x.rel.n+'»'),x._camp&&'Homebrew',x._src&&!x._camp&&x._src].filter(Boolean).join(' · ');
-  const s=tab==='objetos'?[x.t||OBJ_KIND[x.k],x.r,x.precio]:tab==='dotes'?[x.cat&&'Dote '+(fold(x.cat)==='origen'?'de origen':x.cat.toLowerCase()),x.req]:tab==='clases'?[(x.info?.['Dado de puntos de golpe']||'').replace(/ (por nivel|per ).*/i,''),x.info?.['Característica principal']]:tab==='reglas'?[x.cat,(x._mine||x._camp)&&'Homebrew']:tab==='rasgos'?[x.cls+(x.sub?': '+x.sub:''),x.nv?'nivel '+x.nv:'opción']:tab==='especies'?[String(x.tam||'').replace(/\s*\(.*?\)/g,''),x.vel]:[x.dote];
+  const s=tab==='objetos'?[x.t||OBJ_KIND[x.k],x.r,!sinPrecio&&x.precio]:tab==='dotes'?[x.cat&&'Dote '+(fold(x.cat)==='origen'?'de origen':x.cat.toLowerCase()),x.req]:tab==='clases'?[(x.info?.['Dado de puntos de golpe']||'').replace(/ (por nivel|per ).*/i,''),x.info?.['Característica principal']]:tab==='reglas'?[x.cat,(x._mine||x._camp)&&'Homebrew']:tab==='rasgos'?[x.cls+(x.sub?': '+x.sub:''),x.nv?'nivel '+x.nv:'opción']:tab==='especies'?[String(x.tam||'').replace(/\s*\(.*?\)/g,''),x.vel]:[x.dote];
   return [...s,x._src].filter(Boolean).join(' · ');
 }
 function bItem(k){
@@ -9708,6 +9748,25 @@ function objPeso(x){
   if(m){const v=parseFloat(m[1].replace(',','.'));if(Number.isFinite(v))return m[2].toLowerCase()==='g'?v/1000:v;}
   return null;
 }
+/* Ficha de un objeto del compendio (bOtherView: libro, ficha suelta y buscador): el peso y el valor van en una franja de datos bajo el
+   subtítulo (objFranja), no en el subtítulo ni en la descripción. Solo presentación (los datos no cambian): el peso sale del texto tal como
+   viene («3 kg», «125 g», «variable», «—») o, si el módulo solo lo trae en el campo, de `peso` (kg); el valor, de `precio` o del texto. De la
+   descripción que se pinta se quitan la celda «Peso: …» de la tabla de datos (herramientas), los párrafos «<b>Peso:</b> …» y «<b>Precio:</b> …»
+   (armas, armaduras, equipo) y el «<b>Peso:</b> … .» suelto (instrumentos). Las tablas de referencia con columna «Peso» no se tocan, ni el
+   inventario del personaje, la revisión o la ventana flotante, que pintan el objeto a su manera. Las unidades las convierte unitsIn, como siempre. */
+function objDatos(x){
+  const txt=v=>String(v).replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim().replace(/\.$/,'');
+  let peso='',valor='',d=typeof x.d==='string'?x.d:null;   // un módulo con otra cosa en d: no se toca
+  const pon=(v,o)=>{if(o==='v'){if(!valor)valor=txt(v);}else if(!peso)peso=txt(v);return '';};
+  if(d!=null)d=d.replace(/<td>\s*Peso:\s*([^<]*)<\/td>/i,(m,v)=>pon(v))
+    .replace(/<p><b>Peso:<\/b>\s*([^<]*)<\/p>/i,(m,v)=>pon(v))
+    .replace(/<p><b>Precio:<\/b>\s*([^<]*)<\/p>/i,(m,v)=>pon(v,'v'))
+    .replace(/\s*<b>Peso:<\/b>\s*(\d+(?:[.,]\d+)?\s*(?:kg|g|lb)|—|variable)\s*\.?/i,(m,v)=>pon(v));
+  if(!peso&&x.peso!=null&&x.peso!==''&&Number.isFinite(+x.peso))peso=+x.peso?String(Math.round(+x.peso*1000)/1000).replace('.',',')+' kg':'—';
+  if((typeof x.precio==='string'||typeof x.precio==='number')&&String(x.precio).trim())valor=String(x.precio).trim();
+  return {peso,valor,d};
+}
+const objFranja=o=>o.peso||o.valor?`<dl class="objdatos">${[['Peso',o.peso],['Valor',o.valor]].filter(r=>r[1]).map(([l,v])=>`<div class="objdato"><dt>${l}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`:'';
 function compFind(tab,n){const f=fold(n);return compList(tab).find(x=>fold(x.n)===f)||null;}
 function searchAll(ty,q,cat=''){
   const fq=fold(q),hit=n=>!fq||fold(n).includes(fq),out=[];
@@ -9745,8 +9804,9 @@ function renderBestOther(){
 function bOtherView(k,link=true){
   const ty=bTyOf(k),x=bItem(k);
   if(!x)return '<div class="empty">No está en ningún módulo activo.</div>';
-  const sub=ty==='conjuros'?[spLevel(x.lv),SCHOOLS[x.sch]].filter(Boolean).join(' · '):[T(TY_ONE[ty]),cmSub(ty,x)].filter(Boolean).join(' · ');
-  return `${giveBar(ty,x.n)}${itBar(ty,x)}${link?goP(ty,x.n):''}<div class="sb" data-who="${esc(x.n)}"><h3>${esc(x.n)}</h3><div class="sub">${esc(sub)}</div><hr>${ty==='conjuros'?spellBody(x):cmBody(x,ty)}</div>`;
+  const ob=ty==='objetos'?objDatos(x):null;   // objetos: peso y valor en su franja, bajo el subtítulo (y fuera del subtítulo y del texto)
+  const sub=ty==='conjuros'?[spLevel(x.lv),SCHOOLS[x.sch]].filter(Boolean).join(' · '):[T(TY_ONE[ty]),cmSub(ty,x,!!ob)].filter(Boolean).join(' · ');
+  return `${giveBar(ty,x.n)}${itBar(ty,x)}${link?goP(ty,x.n):''}<div class="sb" data-who="${esc(x.n)}"><h3>${esc(x.n)}</h3><div class="sub">${esc(sub)}</div>${ob?objFranja(ob):''}<hr>${ty==='conjuros'?spellBody(x):cmBody(ob&&ob.d!=null?{...x,d:ob.d}:x,ty)}</div>`;
 }
 /* ---------- herramientas del compendio: dar cosas a un personaje ---------- */
 function giveBar(ty,n){
@@ -11418,6 +11478,40 @@ document.addEventListener('keydown',e=>{
   }
 },true);
 {let t=0;addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(gkCintasEncaja,120);});}
+/* «Cambiar de libro» (cabecera de la página izquierda): en el libro no se ven el título ni la barra de apartados de encima (siguen en el DOM,
+   ocultos); este botón abre un desplegable con la misma lista que pinta renderCmNav (mismos apartados de ctabs(), recuentos y enlaces
+   #compendio/<apartado>) y «Estantería» (la portada). Patrón de divulgación: botón con aria-expanded y una lista de enlaces. Al abrir, el foco
+   va al libro actual; flechas, Inicio y Fin entre enlaces; Escape lo cierra y devuelve el foco al botón; un clic fuera, salir con Tab o
+   cambiar de ruta lo cierran. */
+function gkLibros(abre,foco){
+  const b=document.querySelector('#view-compendio [data-gklibros]'),m=$('#gk-libros');if(!b||!m)return;
+  if(abre===!m.hidden)return;
+  m.hidden=!abre;b.setAttribute('aria-expanded',String(abre));
+  if(abre){m.scrollTop=0;const a=m.querySelector('a[aria-current]')||m.querySelector('a');if(a)a.focus();}
+  else if(foco)b.focus();
+}
+document.addEventListener('click',e=>{
+  if(!(e.target instanceof Element))return;
+  const m=$('#gk-libros');if(!m)return;
+  if(e.target.closest('#view-compendio [data-gklibros]')){gkLibros(m.hidden);return;}
+  if(m.hidden)return;
+  if(e.target.closest('#gk-libros a'))gkLibros(false,true);   // elegido un libro: se cierra y el foco queda en el botón (la lista se repinta)
+  else if(!e.target.closest('#gk-libros'))gkLibros(false);
+});
+document.addEventListener('keydown',e=>{
+  const m=$('#gk-libros');if(!m||m.hidden||!(e.target instanceof Element)||!e.target.closest('#view-compendio .gk-cambia'))return;
+  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();gkLibros(false,true);return;}
+  if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
+  const as=[...m.querySelectorAll('a')],i=as.indexOf(document.activeElement),k=e.key;
+  const j=k==='ArrowDown'?(i+1)%as.length:k==='ArrowUp'?(i<=0?as.length-1:i-1):k==='Home'?0:k==='End'?as.length-1:null;
+  if(j===null||!as.length)return;e.preventDefault();e.stopPropagation();as[j].focus();
+},true);
+document.addEventListener('focusout',e=>{
+  const m=$('#gk-libros');if(!m||m.hidden||!(e.target instanceof Element)||!e.target.closest('#view-compendio .gk-cambia'))return;
+  if(e.relatedTarget instanceof Element&&e.relatedTarget.closest('#view-compendio .gk-cambia'))return;
+  if(e.relatedTarget)gkLibros(false);   // sale con Tab (un clic fuera lo resuelve el oyente de clic)
+});
+addEventListener('hashchange',()=>gkLibros(false));
 /* Hueco para los marcapáginas sincronizados con la cuenta (tanda aparte, con su clave y su SQL): el botón [data-gkmarca] de la página
    derecha existe, oculto y desactivado; gkMarcapaginas no hace nada hasta entonces */
 function gkMarcapaginas(){return false;}
@@ -12444,8 +12538,11 @@ const viewOf=r=>r.page==='campana'&&(r.tab==='jugadores'||r.tab==='encuentros')?
 const curView=()=>viewOf(route());
 function renderCmNav(tab){
   const n={criaturas:allBest().length,conjuros:SPELL_LIST.length};for(const[k] of CM_TABS)n[k]=compList(k).length;n.armas=invArmas().length;
-  const html=ctabs().map(([k,l,i])=>`<a href="#compendio/${k}" role="tab" aria-selected="${k===tab}">${ic(i)} ${l}<span class="pcsub">${n[k]||''}</span></a>`).join('');
+  const ls=ctabs().map(([k,l,i])=>({k,l,i,n:n[k]||'',on:k===tab}));   // la misma lista para la barra de apartados y para «Cambiar de libro»
+  const html=ls.map(o=>`<a href="#compendio/${o.k}" role="tab" aria-selected="${o.on}">${ic(o.i)} ${o.l}<span class="pcsub">${o.n}</span></a>`).join('');
   document.querySelectorAll('[data-cmnav]').forEach(el=>el.innerHTML=html);
+  const m=document.querySelector('#view-compendio [data-gklibros-lista]');
+  if(m)m.innerHTML=ls.map(o=>`<li><a href="#compendio/${o.k}"${o.on?' aria-current="page"':''}>${ic(o.i)}<span class="gk-menu-t">${o.l}</span><span class="gk-menu-n">${o.n}</span></a></li>`).join('');
 }
 function safeApply(){
   const on=safe(),b=$('#safe-btn');document.documentElement.toggleAttribute('data-seguro',on);

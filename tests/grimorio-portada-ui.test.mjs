@@ -160,7 +160,7 @@ test('versión reducida de la portada: torre de libros tumbados solo bajo 680px'
   assert.match(css,/\nhtml\[data-base="cuero"\] \.grest-lomo\{[^}]*min-width:(6\d|[7-9]\d)px/,'el lomo de escritorio, 60 px de ancho o más');
   assert.match(css,/\nhtml\[data-base="cuero"\] \.grest-t\{[^}]*font-size:1[7-9]px/,'el título de escritorio, 17 px o más');
   const tamEsc=[...css.matchAll(/\nhtml\[data-base="cuero"\] \.grest-lomo[^{]*\.grest-t\{[^}]*?font-size:(\d+)px/g)].map(m=>+m[1]);
-  assert.ok(tamEsc.length>=2&&tamEsc.every(n=>n>=15),'los títulos de cada familia, 15 px o más: '+tamEsc);
+  assert.ok(tamEsc.every(n=>n>=15),'los títulos de cada familia, 15 px o más: '+tamEsc);   // ya no hay tamaños por familia: todos los lomos comparten el del .grest-t
   assert.match(css,/\nhtml\[data-base="cuero"\] \.grest-n\{[^}]*font-size:1[2-9]px/,'el recuento, 12 px o más');
   assert.match(css,/\nhtml\[data-base="cuero"\] \.grest-t\{[^}]*writing-mode:vertical-rl/,'el título de escritorio dejó de ir en vertical');
 });
