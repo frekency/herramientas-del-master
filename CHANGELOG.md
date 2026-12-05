@@ -4,6 +4,20 @@ Todas las versiones de «Herramientas del Máster». El formato sigue [Keep a Ch
 
 Artifact publicado: https://claude.ai/artifact/N4KWLLNZUVYXCYNriSYwtP
 
+## [1.136.0] - 2026-12-05
+### Añadido
+- **Libro de campaña:** la campaña pasa a ser un libro verde con cintas Resumen, Jugar, Preparar, Grupo y Opciones (Opciones solo para el máster); Grupo y Encuentros quedan dentro del mismo libro.
+- **Resumen de la campaña:** fecha y hora del mundo con anillo de 24 h, estadísticas de sesiones y recuentos de preparación (el jugador solo ve lo publicado).
+- **Opciones de la campaña:** sesión en curso, descansos y reloj en un mismo sitio.
+- **Sesiones:** lista con cabecera, resumen y estados; «+ Nueva sesión» pide la fecha; vista previa «Lo que ven los jugadores».
+- **Libros del compendio (primera tanda):** Reglas, Objetos, Clases, Subclases, Rasgos, Especies, Trasfondos, Dotes y Tablas se muestran como libros con estilo propio, cintas A–Z, índice con filtros y paginador; las rutas `#compendio/...` no cambian.
+- **Ficha a pantalla completa:** botón «Pantalla completa» en Personajes, pensado para el iPad.
+### Cambiado
+- **Calendario:** tocar un día ya no crea sesiones; se retira el calendario del libro y la fecha se pide al crear la sesión.
+- **Franjas de sesión y reloj:** la franja de la sesión desaparece con la sesión parada y pasa a Opciones dentro del libro; la del reloj solo se muestra en Resumen y Opciones.
+### Corregido
+- Las cintas del libro de campaña ya no se montan entre sí y el libro no salta al cambiar de página.
+
 ## [1.135.0] - 2026-12-04
 ### Añadido
 - **Nueva portada:** estantería de libros de cuero sobre mesa de madera, con una balda «Mesa del máster» solo para el máster (Jugar en mesa, dados rápidos, Módulos, Revisión, Preferencias, Cuenta, Novedades); torre de libros en pantallas estrechas; los libros aparecen según hay contenido; animación al abrir un libro, círculo arcano al jugar en mesa y menú de dados rápidos.

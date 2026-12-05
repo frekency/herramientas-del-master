@@ -31,7 +31,15 @@ const TAIL=`<script>
     ok('mesa suelta: el combate está libre',!document.querySelector('main.wrap').inert);
     // en cuanto la campaña tiene una sesión, empieza a usarlas
     CP.push(Notas.nuevo('sesion','Primera'));cpDirty=true;cpFlush();await wait(200);
-    ok('con una sesión creada aparece la barra, pero el combate sigue libre',!document.getElementById('sesbar').hidden&&!document.querySelector('main.wrap').inert);
+    // desde la tanda A5 del libro de campaña la franja solo sale con una sesión en curso (se inicia desde el libro)
+    ok('con una sesión creada, sin iniciar, sigue sin franja y el combate libre',document.getElementById('sesbar').hidden&&!document.querySelector('main.wrap').inert);
+    {const r=Notas.iniciarSesion(CP,CP.find(i=>i.nombre==='Primera').id,Date.now());sesGuarda(r.items);}await wait(200);
+    ok('al iniciarla aparece la franja, pero el combate sigue libre',!document.getElementById('sesbar').hidden&&!document.querySelector('main.wrap').inert);
+    // desde A6, dentro del libro de campaña la franja no se pinta (está en la cinta Opciones); al salir del libro vuelve
+    location.hash='#campana/sesion';await wait(400);
+    ok('dentro del libro no hay franja con la sesión en curso',document.getElementById('sesbar').hidden);
+    location.hash='#combate';await wait(300);
+    ok('fuera del libro vuelve la franja en curso',!document.getElementById('sesbar').hidden&&document.getElementById('sesbar').classList.contains('on'));
   }catch(e){(window.__err=window.__err||[]).push('flujo: '+e+' '+(e.stack||'').split('\\n')[1]);}
   R.err=window.__err||[];
   const pre=document.createElement('pre');pre.id='__res';pre.textContent=JSON.stringify(R);document.body.append(pre);
@@ -59,6 +67,6 @@ testNav('mesa suelta: sin sesiones se juega libremente',{skip:!BROWSER&&'no hay 
     const R=JSON.parse(m[1].replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&'));
     assert.deepEqual(R.err,[],'errores de JavaScript');
     assert.deepEqual(R.c.filter(c=>!c[1]).map(c=>c[0]),[],'comprobaciones que fallan');
-    assert.ok(R.c.length>=3,'el flujo se quedó a medias ('+R.c.length+')');
+    assert.ok(R.c.length>=6,'el flujo se quedó a medias ('+R.c.length+')');
   }finally{srv.close();try{rmSync(prof,{recursive:true,force:true});}catch{}}
 });

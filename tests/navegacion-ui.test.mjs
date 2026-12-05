@@ -29,7 +29,7 @@ const TAIL=`<script>
     await go('#campana/sesion');
     ok('dentro de Campaña hay un botón que abre Campañas (conflictos)',!!document.querySelector('#view-campana [data-cpcamp][data-act="campopen"]'));
     ok('Campaña marcada y con Combate y Ventana de mesa',on('a.main[href="#campana"]')&&subs().join()==='#combate,#mesa');
-    ok('las pestañas de Campaña van en tres grupos',[...document.querySelectorAll('#view-campana .cptabs')[0].querySelectorAll('.cpsg')].map(x=>x.textContent).join()==='Jugar,Preparar,Grupo'&&[...document.querySelectorAll('#view-campana .cptabs')[0].querySelectorAll('.cpt a')].map(a=>a.getAttribute('href')).join()==='#campana/sesion,#campana/diario,#campana/encuentros');
+    ok('las pestañas de Campaña van en cinco grupos (Opciones, desde A6; Resumen, la primera, desde A8)',[...document.querySelectorAll('#view-campana .cptabs')[0].querySelectorAll('.cpsg')].map(x=>x.textContent).join()==='Resumen,Jugar,Preparar,Grupo,Opciones'&&[...document.querySelectorAll('#view-campana .cptabs')[0].querySelectorAll('.cpt a')].map(a=>a.getAttribute('href')).join()==='#campana/sesion,#campana/diario,#campana/encuentros');
     await go('#combate');
     ok('el combate pertenece a Campaña y su enlace queda marcado',on('a.main[href="#campana"]')&&on('a.sub[href="#combate"]'));
     ok('sin combate no hay pastilla en la barra',document.getElementById('nav-cbpill').hidden);
@@ -64,7 +64,7 @@ const TAIL=`<script>
     await go('#utilidades');
     ok('el jugador conserva preferencias y cuenta',!!document.querySelector('#view-utilidades [data-act="pfopen"]'));
     await go('#campana/sesion');
-    ok('el jugador ve solo Jugar y Grupo en Campaña, sin Encuentros ni Preparar',[...document.querySelectorAll('#view-campana .cptabs')[0].querySelectorAll('.cpsg')].map(x=>x.textContent).join()==='Jugar,Grupo'&&![...document.querySelectorAll('#view-campana .cptabs')[0].querySelectorAll('.cpt a')].some(a=>/encuentros/.test(a.getAttribute('href'))));
+    ok('el jugador ve solo Resumen, Jugar y Grupo en Campaña, sin Encuentros ni Preparar',[...document.querySelectorAll('#view-campana .cptabs')[0].querySelectorAll('.cpsg')].map(x=>x.textContent).join()==='Resumen,Jugar,Grupo'&&![...document.querySelectorAll('#view-campana .cptabs')[0].querySelectorAll('.cpt a')].some(a=>/encuentros/.test(a.getAttribute('href'))));
     await go('#combate');
     ok('el jugador no entra en el combate',location.hash==='#inicio');
     Store.campaigns.setRol(Store.campaigns.active(),'master');

@@ -1,0 +1,96 @@
+{
+  "descripcion": "Inventario de controles del compendio ANTES del libro del compendio (fase 3, tanda C1). Lo comprueba tests/compendio-controles.test.mjs: cada elemento tiene que seguir en index.html (se admiten controles nuevos). Generado una vez; no se regenera a mano.",
+  "commit": "b1093cd",
+  "categorias": {
+    "data-act": {
+      "origen": "git show b1093cd:index.html — vistas #view-compendio, #view-ficha, las funciones bOtherView, giveBar, CM_TABS, OBJ_KIND, compList, cmTxt, CM_COLS, cmFilters, renderCompendio, cmTb, cmTbBody, relTablas, cmCards, tblRoll, cmDesc, subRasgos, cmBody, fichaHref, goA, hvGo, hvKey, renderCmNav, refreshCompView, fichaFind, renderFicha, IT_NEW, itBar y los oyentes de #cm-… — valores literales de data-act (sin los que se montan con ${…})",
+      "valores": [
+        "cmtbhtml",
+        "cmtbroll",
+        "gvgive",
+        "gvnewpc",
+        "itclone",
+        "itdel",
+        "itedit",
+        "itnew"
+      ]
+    },
+    "atributos": {
+      "origen": "git show b1093cd:index.html — vistas #view-compendio, #view-ficha, las funciones bOtherView, giveBar, CM_TABS, OBJ_KIND, compList, cmTxt, CM_COLS, cmFilters, renderCompendio, cmTb, cmTbBody, relTablas, cmCards, tblRoll, cmDesc, subRasgos, cmBody, fichaHref, goA, hvGo, hvKey, renderCmNav, refreshCompView, fichaFind, renderFicha, IT_NEW, itBar y los oyentes de #cm-… — nombres de los atributos data-* literales",
+      "valores": [
+        "data-act",
+        "data-cmnav",
+        "data-confirm",
+        "data-e",
+        "data-i",
+        "data-l",
+        "data-n",
+        "data-ty",
+        "data-who"
+      ]
+    },
+    "ids": {
+      "origen": "git show b1093cd:index.html — vistas #view-compendio, #view-ficha, las funciones bOtherView, giveBar, CM_TABS, OBJ_KIND, compList, cmTxt, CM_COLS, cmFilters, renderCompendio, cmTb, cmTbBody, relTablas, cmCards, tblRoll, cmDesc, subRasgos, cmBody, fichaHref, goA, hvGo, hvKey, renderCmNav, refreshCompView, fichaFind, renderFicha, IT_NEW, itBar y los oyentes de #cm-… — id=\"…\" del marcado y de las plantillas, y los que el JS busca con $('#…'), getElementById y querySelector",
+      "valores": [
+        "cm-count",
+        "cm-f1",
+        "cm-f2",
+        "cm-fu",
+        "cm-list",
+        "cm-new",
+        "cm-q",
+        "fc-body",
+        "fc-crumbs",
+        "view-compendio",
+        "view-ficha"
+      ]
+    },
+    "clases": {
+      "origen": "git show b1093cd:index.html — vistas #view-compendio, #view-ficha, las funciones bOtherView, giveBar, CM_TABS, OBJ_KIND, compList, cmTxt, CM_COLS, cmFilters, renderCompendio, cmTb, cmTbBody, relTablas, cmCards, tblRoll, cmDesc, subRasgos, cmBody, fichaHref, goA, hvGo, hvKey, renderCmNav, refreshCompView, fichaFind, renderFicha, IT_NEW, itBar y los oyentes de #cm-… — clases de las que dependen los tests y el CSS de la lista (cmtabs, sprow…)",
+      "valores": [
+        "bfilters",
+        "clcard",
+        "clgrid",
+        "cmbody",
+        "cmtabs",
+        "modline",
+        "sb",
+        "sprow",
+        "sptable",
+        "vlist"
+      ]
+    },
+    "funciones": {
+      "origen": "git show b1093cd:index.html — funciones y constantes del compendio que el resto de la app llama",
+      "valores": [
+        "bOtherView",
+        "CM_COLS",
+        "CM_TABS",
+        "cmBody",
+        "cmCards",
+        "cmDesc",
+        "cmFilters",
+        "cmTb",
+        "cmTbBody",
+        "cmTxt",
+        "compList",
+        "fichaFind",
+        "fichaHref",
+        "giveBar",
+        "goA",
+        "hvGo",
+        "hvKey",
+        "IT_NEW",
+        "itBar",
+        "OBJ_KIND",
+        "refreshCompView",
+        "relTablas",
+        "renderCmNav",
+        "renderCompendio",
+        "renderFicha",
+        "subRasgos",
+        "tblRoll"
+      ]
+    }
+  }
+}

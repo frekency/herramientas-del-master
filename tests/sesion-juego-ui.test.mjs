@@ -50,6 +50,13 @@ const TAIL=`<script>
     ok("encuentro improvisado como nota",CP.some(x=>x.tipo==="nota"&&x.nombre.includes("Orco Gruñón")&&x.nombre.startsWith("Encuentro")));
     det().querySelector("[data-act=jgo]").click();await wait(200);
     ok("Volver al guion lleva a la primera escena sin hacer",cpGet(it.id).campos.paso==="1");
+    // A6: con la sesión en curso, «Sesión en juego» está en la cinta Opciones del libro (la franja no se pinta dentro) y lleva al mismo sitio
+    cpGet(it.id).campos.estado="planeada";   // la comprobación de «nunca se publica» la dejó jugada
+    {const r=Notas.iniciarSesion(CP,it.id,Date.now());sesGuarda(r.items);}
+    location.hash="#campana/opciones/sesion";await wait(500);
+    ok("dentro del libro, sin franja; Opciones ofrece «Sesión en juego»",document.getElementById("sesbar").hidden&&!!det().querySelector("[data-act=sesjuego]"));
+    cpTab="plan";det().querySelector("[data-act=sesjuego]").click();await wait(500);
+    ok("«Sesión en juego» de Opciones abre la sesión en su pestaña En juego",location.hash==="#campana/sesion/"+it.id&&cpTab==="juego"&&!!det().querySelector("[data-act=jnext],[data-act=jgo]"));
   }catch(e){(window.__err=window.__err||[]).push("flujo: "+e+" "+String(e.stack).slice(0,300));}
   R.err=window.__err||[];
   const pre=document.createElement("pre");pre.id="__res";pre.textContent=JSON.stringify(R);document.body.append(pre);
@@ -77,6 +84,6 @@ testNav('sesión en juego: introducción, escenas, modo libre y altas rápidas',
     const R=JSON.parse(m[1].replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&'));
     assert.deepEqual(R.err,[],'errores de JavaScript');
     assert.deepEqual(R.c.filter(c=>!c[1]).map(c=>c[0]),[],'comprobaciones que fallan');
-    assert.ok(R.c.length>=14,'el flujo se quedó a medias ('+R.c.length+')');
+    assert.ok(R.c.length>=16,'el flujo se quedó a medias ('+R.c.length+')');
   }finally{srv.close();try{rmSync(prof,{recursive:true,force:true});}catch{}}
 });

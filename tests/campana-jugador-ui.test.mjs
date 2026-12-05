@@ -34,7 +34,7 @@ const TAIL=`<script>
     PARTY.push({id:'p1',n:'Ana',hp:10,ac:12,in:0});
     const g=Grupos.sincronizar([],['p1'],{p1:'Ana'});g[0].miembros[0].pj='c1';Store.set(GKEY,JSON.stringify(g));
     await go('#campana/sesion');
-    ok('el jugador ve Jugar y Grupo (sin Preparar)',[...tabs().querySelectorAll('.cpsg')].map(x=>x.textContent).join()==='Jugar,Grupo');
+    ok('el jugador ve Resumen, Jugar y Grupo (sin Preparar)',[...tabs().querySelectorAll('.cpsg')].map(x=>x.textContent).join()==='Resumen,Jugar,Grupo');
     ok('en Jugar: sesiones, diario y los PNJ que se le enseñan, sin encuentros',[...tabs().querySelectorAll('.cpt a')].map(a=>a.getAttribute('href')).join()==='#campana/sesion,#campana/diario,#campana/npc');
     ok('no puede crear sesiones ni notas',document.querySelector('#view-campana [data-act="cpnew"]').hidden);
     const lista=document.getElementById('cp-items').textContent;
