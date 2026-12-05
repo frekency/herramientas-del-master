@@ -726,6 +726,8 @@ const TAIL=`<script>
     await wait(1200);
     for(let i=0;i<20&&!(document.getElementById('acctmodal')||{}).open;i++)await wait(250);   // el acceso puede abrirse al terminar de arrancar
     const ac=document.getElementById('acctmodal');if(ac&&!ac.hidden){ac.hidden=true;syncModalOpen();}await wait(100);
+    // depende de la red (supabase-js del CDN) y puede abrirse más tarde, a mitad del flujo, dejando la página inerte: se vuelve a cerrar en el acto
+    if(ac)new MutationObserver(()=>{if(!ac.hidden){ac.hidden=true;syncModalOpen();}}).observe(ac,{attributes:true,attributeFilter:['hidden']});
     ok('arranque: las cinco zonas activas de serie y sin casillas de zona en Preferencias',document.documentElement.dataset.estilo==='grimorio-ficha grimorio-compendio grimorio-campana mesa-arcana anillos'&&!document.querySelector('#prefmodal [data-pfestilo],#pf-estilo')&&!document.getElementById('pf-efectos')&&!!document.querySelector('#grbar .grbar-ef input'));
     delete document.documentElement.dataset.estilo;grEfectosPinta();   // el resto del flujo parte de «sin zonas», como antes de E6
     location.hash='#personajes/c1';await wait(500);
@@ -895,6 +897,8 @@ const TAIL_LIBRO=`<script>
     await wait(1200);
     for(let i=0;i<20&&!(document.getElementById('acctmodal')||{}).open;i++)await wait(250);
     const ac=document.getElementById('acctmodal');if(ac&&!ac.hidden){ac.hidden=true;syncModalOpen();}await wait(100);
+    // depende de la red (supabase-js del CDN) y puede abrirse más tarde, a mitad del flujo, dejando la página inerte: se vuelve a cerrar en el acto
+    if(ac)new MutationObserver(()=>{if(!ac.hidden){ac.hidden=true;syncModalOpen();}}).observe(ac,{attributes:true,attributeFilter:['hidden']});
     ok('arranque: las cinco zonas activas de serie y sin casillas de zona en Preferencias',document.documentElement.dataset.estilo==='grimorio-ficha grimorio-compendio grimorio-campana mesa-arcana anillos'&&!document.querySelector('#prefmodal [data-pfestilo],#pf-estilo')&&!document.getElementById('pf-efectos')&&!!document.querySelector('#grbar .grbar-ef input'));
     delete document.documentElement.dataset.estilo;grEfectosPinta();   // el resto del flujo parte de «sin zonas», como antes de E6
     location.hash='#personajes/c1';await wait(500);
@@ -1084,6 +1088,8 @@ const TAIL_G=`<script>
     await wait(1200);
     for(let i=0;i<20&&!(document.getElementById('acctmodal')||{}).open;i++)await wait(250);
     const ac=document.getElementById('acctmodal');if(ac&&!ac.hidden){ac.hidden=true;syncModalOpen();}await wait(100);
+    // depende de la red (supabase-js del CDN) y puede abrirse más tarde, a mitad del flujo, dejando la página inerte: se vuelve a cerrar en el acto
+    if(ac)new MutationObserver(()=>{if(!ac.hidden){ac.hidden=true;syncModalOpen();}}).observe(ac,{attributes:true,attributeFilter:['hidden']});
     ok('arranque: las cinco zonas activas de serie y sin casillas de zona en Preferencias',document.documentElement.dataset.estilo==='grimorio-ficha grimorio-compendio grimorio-campana mesa-arcana anillos'&&!document.querySelector('#prefmodal [data-pfestilo],#pf-estilo')&&!document.getElementById('pf-efectos')&&!!document.querySelector('#grbar .grbar-ef input'));
     delete document.documentElement.dataset.estilo;grEfectosPinta();   // el resto del flujo parte de «sin zonas», como antes de E6
     location.hash='#personajes/l1';await wait(500);
