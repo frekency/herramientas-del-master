@@ -45,8 +45,16 @@ const TAIL=`<script>
     await click('[data-act="relclima"]');
     ok('se sortea un clima de la estación',(JSON.parse(Store.get('camp-reloj-v1')).clima||'').length>0);
     mod().hidden=true;
+    // A6: los descansos de la cinta Opciones del libro hacen lo mismo que los de la barra
+    location.hash='#campana/opciones/descansos';await wait(400);
+    await click('#cp-det [data-act="relcorto"]');
+    ok('Opciones › Descansos: el corto suma 1 hora y abre el descanso',rb().textContent.includes('20:00')&&!mod().hidden&&document.getElementById('ses-h').textContent==='Descanso corto');
+    mod().hidden=true;
     // fin de sesión con días transcurridos
-    await click('[data-act="sesstart"]');await click('[data-act="sesgo"]');await click('[data-act="sesend"]');
+    location.hash='#campana/sesion';await wait(400);   // sin sesión en curso no hay franja: se inicia desde el libro de campaña
+    await click('#view-campana [data-act="sesstart"]');await click('[data-act="sesgo"]');
+    location.hash='#campana/opciones/sesion';await wait(400);   // dentro del libro la franja no se pinta: se finaliza desde Opciones
+    await click('#cp-det [data-act="sesend"]');
     ok('al finalizar la sesión pregunta los días transcurridos',!!document.getElementById('ses-dias'));
     setv('#ses-dias','3');await click('[data-act="sesfin"]');
     ok('los días de la sesión se suman al reloj',rb().textContent.includes('25 de Ches, 1491 DR'));
@@ -94,6 +102,6 @@ testNav('reloj de campaña, diario del personaje e inventario del compendio',{ma
     const R=JSON.parse(m[1].replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&'));
     assert.deepEqual(R.err,[],'errores de JavaScript');
     assert.deepEqual(R.c.filter(c=>!c[1]).map(c=>c[0]),[],'comprobaciones que fallan');
-    assert.ok(R.c.length>=14,'el flujo se quedó a medias ('+R.c.length+')');
+    assert.ok(R.c.length>=15,'el flujo se quedó a medias ('+R.c.length+')');
   }finally{srv.close();try{rmSync(prof,{recursive:true,force:true});}catch{}}
 });
