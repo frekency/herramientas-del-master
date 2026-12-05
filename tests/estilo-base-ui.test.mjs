@@ -77,8 +77,12 @@ test('todo el CSS del estilo base cuelga de html[data-base="cuero"], sin !import
   assert.ok(base.length>=60,'faltan reglas del estilo base');
   for(const [,sel,b] of base){
     const soloTokens=/^\s*(--[\w-]+\s*:[^;]*;?\s*)+$/.test(b)&&!/--base-/.test(b);   // los tokens --gr-* se comparten con las zonas del Grimorio
+    // los libros de campaña y del compendio (en su zona) y la ficha a pantalla completa (html.ficha-max) solo leen madera, cuero y latón de
+    // --base-*: no los definen ni dependen de data-base (salvo el libro, que puede teñir el cuero de sus diálogos con su paleta: --base-x:var(--gc-…|--gk-…))
+    const zona=(/^html\[data-estilo~="grimorio-(campana|compendio)"\]/.exec(sel.trim())||[])[1],pal=zona==='campana'?'gc':'gk';
+    const soloLee=!/data-base/.test(sel)&&[...b.matchAll(/--base-[\w-]+\s*:([^;]*)/g)].every(m=>zona&&new RegExp('^\\s*var\\(--'+pal+'-[\\w-]+\\)\\s*$').test(m[1]));
     // también vale el ámbito con especificidad cero, «:where(html[data-base="cuero"]…)» (redes de seguridad que no deben ganar a nada)
-    for(const s of partes(sel))if(!(soloTokens&&/^html\[data-estilo~="grimorio-(ficha|compendio|campana)"\]/.test(s)))assert.match(s,/^(html\[data-base="cuero"\]|:where\(html\[data-base="cuero"\][ )])/,'selector fuera de ámbito: '+s);
+    for(const s of partes(sel))if(!(soloTokens&&/^html\[data-estilo~="grimorio-(ficha|compendio|campana)"\]/.test(s))&&!(soloLee&&/^(html\[data-estilo~="grimorio-(compendio|campana)"\]|html\.ficha-max )/.test(s)))assert.match(s,/^(html\[data-base="cuero"\]|:where\(html\[data-base="cuero"\][ )])/,'selector fuera de ámbito: '+s);
     assert.ok(!/!important/.test(b),'sin !important: '+sel.trim().slice(0,90));
   }
   // en @media print, lo único del estilo base que se permite es ocultar sus capas de pantalla (p. ej. las de la vida de la portada)
@@ -176,7 +180,9 @@ const TAIL=`<script>
         ok(t+' '+h+': el fondo de la página es la madera',/url\\(/.test(getComputedStyle(H).backgroundImage));
         ok(t+' '+h+': la placa de la barra lleva «Inicio» y los efectos, sin botón de tema',vis(document.getElementById('grbar-est'))&&vis(document.getElementById('grbar'))&&!document.querySelector('#grbar .grbar-tema')&&!!document.querySelector('#grbar .grbar-ef input')&&document.getElementById('grbar-est').hasAttribute('aria-current')===(h==='#inicio'));
         ok(t+' '+h+': sin desplazamiento horizontal',H.scrollWidth<=innerWidth+1);
-        if(h!=='#inicio'){const v=h==='#combate'?document.querySelector('main.wrap'):document.querySelector('.vpage:not([hidden])');const cs=getComputedStyle(v),b=rgb(cs.backgroundColor),f=rgb(cs.color);
+        // con el libro de campaña, la vista deja de ser hoja (el libro va sobre la madera) y el papel es la página del libro (.gc-pagina)
+        if(h!=='#inicio'){const p=document.querySelector('.vpage:not([hidden])'),gc=h==='#campana'&&/(^| )grimorio-campana( |$)/.test(H.dataset.estilo||'')&&p.querySelector('.gc-pagina');
+          const v=h==='#combate'?document.querySelector('main.wrap'):gc||p;const cs=getComputedStyle(v),b=rgb(cs.backgroundColor),f=rgb(cs.color);
           ok(t+' '+h+': el contenido es una hoja de papel opaca con tinta legible',b&&b[3]===1&&ratio(f,b)>=4.5);}
       }
     }

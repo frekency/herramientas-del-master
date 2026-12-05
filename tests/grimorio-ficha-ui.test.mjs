@@ -124,15 +124,23 @@ test('el CSS del Grimorio de la ficha va en un solo @media screen, con ámbito, 
   assert.ok(INI_C>fin,'el bloque del encargo C va después del de la hoja');
   const finC=finDe(INI_C);assert.equal(CSS[finC-1],'}');
   assert.ok(INI_H>=0,'falta el bloque del encargo H');
-  const resto=sinBloques(INI,INI_C,INI_E,INI_EM,INI_F2,INI_F2M,INI_G,INI_H);
+  // la ficha a pantalla completa (html.ficha-max, su propio @media screen) solo ajusta las medidas del libro (--grl-*) como variante de la ficha
+  const INI_MAX=CSS.indexOf('@media screen{\nhtml.ficha-max,html.ficha-max body{');
+  if(INI_MAX>=0)for(const {sel,cuerpo} of reglas(bloque(CSS,INI_MAX)))if(sel.includes('[data-estilo~="grimorio-ficha"]')){
+    for(const s of selectores(sel))assert.ok(s.startsWith('html.ficha-max'+AMBITO.slice(4)+' '),'pantalla completa: regla de la ficha fuera de su variante: '+s);
+    assert.ok(/^\s*(--grl-[\w-]+\s*:[^;]*;?\s*)+$/.test(cuerpo),'pantalla completa: solo medidas del libro (--grl-*): '+sel);
+  }
+  const resto=sinBloques(INI,INI_C,INI_E,INI_EM,INI_F2,INI_F2M,INI_G,INI_H,INI_MAX);
   // fuera de sus bloques, la zona solo puede aparecer como exclusión «:not(html[data-estilo~="grimorio-ficha"] …)» (el estilo base deja
   // fuera a la ficha con el Grimorio, que conserva lo suyo): se quita cada exclusión entera, con sus paréntesis, y lo que queda no la nombra
   assert.ok(!CSS.includes(':not(:not('),'sin dobles negaciones (convertirían la exclusión en inclusión)');
   const sinExclusion=sel=>{const P=':not('+AMBITO;let o='',i=0;for(let k;(k=sel.indexOf(P,i))>=0;){o+=sel.slice(i,k);let d=0,j=k;for(;j<sel.length;j++){if(sel[j]==='(')d++;else if(sel[j]===')'&&--d===0)break;}i=j+1;}return o+sel.slice(i);};
   for(const {sel} of reglas(resto)){const s=sinExclusion(sel);assert.ok(!(s.includes('[data-estilo~="grimorio-ficha"]')&&/\.pj|#pj/.test(s)),'regla de la ficha fuera de sus bloques: '+sel);}
   // en todo el CSS, las reglas de las zonas del Grimorio con --gr-* no usan :is/:where/:not con comas dentro (las del estilo base, que
-  // también toman madera y cuero de --gr-*, se comprueban con su propio test, que sí respeta los paréntesis)
-  for(const {sel,cuerpo} of reglas(CSS))if(/--gr-[a-z]/.test(cuerpo)&&sinExclusion(sel).includes('[data-estilo~="grimorio-'))assert.ok(!/:(is|where|not)\([^)]*,/.test(sel),'selector con comas dentro de un paréntesis: '+sel);
+  // también toman madera y cuero de --gr-*, y las de los libros de campaña y del compendio, que leen sus fuentes, se comprueban con
+  // estilo-interruptor, que sí respeta los paréntesis)
+  const libro=sel=>/^html\[data-estilo~="grimorio-(campana|compendio)"\]/.test(sel)&&!sel.includes('[data-estilo~="grimorio-ficha"]');
+  for(const {sel,cuerpo} of reglas(CSS))if(/--gr-[a-z]/.test(cuerpo)&&sinExclusion(sel).includes('[data-estilo~="grimorio-')&&!libro(sel))assert.ok(!/:(is|where|not)\([^)]*,/.test(sel),'selector con comas dentro de un paréntesis: '+sel);
 });
 
 test('diálogos, creador y lista (encargo C): su propio @media screen, con ámbito y raíces fuera de la hoja, solo aspecto',()=>{
@@ -483,7 +491,15 @@ test('efectos de página (encargo F2): dos bloques propios con ámbito, solo con
   assert.ok(GF2M.includes('@media (max-width:860px){')&&/animation-name:gr-desliza-entra-der/.test(GF2M),'deslizamiento en el móvil');
   assert.match(cuerpoM(PASA+'gr-pasa) .bar'),/view-transition-name:gr-barra/,'la barra de la app queda encima de la página que pasa');
   // fuera de los dos bloques, ninguna regla con data-grefectos ni con los pseudoelementos del pase
-  for(const {sel} of reglas(sinBloques(INI_F2,INI_F2M)))assert.ok(!/data-grefectos|::view-transition|active-view-transition/.test(sel),'regla de los efectos de página fuera de sus bloques: '+sel);
+  // (salvo el giro propio de los libros de campaña y del compendio: su zona, su tipo de pase y sus nombres gc-/gk-, o root durante su pase)
+  const giroLibro=s=>{const m=/^html\[data-estilo~="grimorio-(campana|compendio)"\]:active-view-transition-type\(([\w-]+)\)/.exec(s);if(!m)return false;const p=m[1]==='campana'?'gc':'gk',t=m[2],r=s.slice(m[0].length);
+    if(!(t===p+'-pasa'||['forward','backward','interior'].includes(t)))return false;
+    const vt=[...r.matchAll(/::view-transition-[a-z-]+\(([\w-]+)\)/g)].map(x=>x[1]);
+    return vt.length?vt.every(n=>n.startsWith(p+'-')||(n==='root'&&t===p+'-pasa')):t===p+'-pasa'&&/^ /.test(r);};
+  const partes=sel=>{const o=[];let d=0,a='';for(const ch of sel){if(ch==='(')d++;if(ch===')')d--;if(ch===','&&!d){o.push(a);a='';}else a+=ch;}o.push(a);return o.map(x=>x.trim()).filter(Boolean);};   // las comas de :is(…) no separan selectores
+  for(const {sel,cuerpo} of reglas(sinBloques(INI_F2,INI_F2M))){
+    if(partes(sel).every(giroLibro)){const n=cuerpo.match(/view-transition-name\s*:\s*([\w-]+)/);assert.ok(!n||/^(gc|gk)-/.test(n[1]),'giro de libro con nombre ajeno: '+sel);continue;}
+    assert.ok(!/data-grefectos|::view-transition|active-view-transition/.test(sel),'regla de los efectos de página fuera de sus bloques: '+sel);}
 });
 
 test('efectos de página (encargo F2): marca en <html>, pase de página que siempre se aplica, tinta que se quita sola',()=>{
