@@ -62,6 +62,9 @@ const TAIL=`<script>
     await wait(1200);
     for(let i=0;i<20&&!(document.getElementById('acctmodal')||{}).open;i++)await wait(250);
     const ac=document.getElementById('acctmodal');if(ac&&!ac.hidden){ac.hidden=true;syncModalOpen();}await wait(100);
+    // el acceso obligatorio depende de la red (supabase-js del CDN) y puede abrirse más tarde, a mitad del flujo: abierto es un <dialog> modal
+    // y la pantalla completa, con razón, no atiende Esc. Si se abre, se vuelve a cerrar en el acto (el observador corre antes del siguiente paso)
+    if(ac)new MutationObserver(()=>{if(!ac.hidden){ac.hidden=true;syncModalOpen();}}).observe(ac,{attributes:true,attributeFilter:['hidden']});
     location.hash='#personajes';await wait(500);
     ok('en la lista de personajes no hay botón',B().hidden);
     location.hash='#personajes/l1';await wait(600);

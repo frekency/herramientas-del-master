@@ -153,11 +153,16 @@ const TAIL=`<script>
   const cuenta=()=>q('[data-gkcuenta]').textContent,filas=()=>qa('#cm-list tr.sprow');
   const sinMontar=()=>{const r=cintas().map(e=>e.getBoundingClientRect());return r.length>=2&&r.every((a,i)=>r.every((b,j)=>j<=i||!(a.left<b.right-.5&&b.left<a.right-.5&&a.top<b.bottom-.5&&b.top<a.bottom-.5)));};
   const tecla=(el,k)=>el.dispatchEvent(new KeyboardEvent('keydown',{key:k,bubbles:true,cancelable:true}));
+  // al pasar de vertical a fila (o al revés) la cinta elegida se desliza (translate, .2s) y, a mitad, pisa a la vecina. Se mide la posición de
+  // reposo: la transición se lleva a su final (con carga, el navegador sin ventana puede dejarla parada en el instante 0 más de un segundo)
+  const quietas=()=>{for(const a of document.getAnimations()){const t=a.effect&&a.effect.target;if(t instanceof Element&&t.closest('#view-compendio .gk-cintas'))a.finish();}};
   try{
     await wait(1200);
     // el acceso obligatorio (#acctmodal, modal) se abre al terminar de arrancar: mientras está abierto, el resto de la página no recibe teclas
     for(let i=0;i<20&&!(document.getElementById('acctmodal')||{}).open;i++)await wait(250);
-    {const ac=document.getElementById('acctmodal');if(ac&&!ac.hidden){ac.hidden=true;syncModalOpen();}}await wait(100);
+    {const ac=document.getElementById('acctmodal');if(ac&&!ac.hidden){ac.hidden=true;syncModalOpen();}
+     // depende de la red (supabase-js del CDN) y puede abrirse más tarde, a mitad del flujo, dejando la página inerte: se vuelve a cerrar en el acto
+     if(ac)new MutationObserver(()=>{if(!ac.hidden){ac.hidden=true;syncModalOpen();}}).observe(ac,{attributes:true,attributeFilter:['hidden']});}await wait(100);
     ${MANUAL_JS}
     if(/reducido/.test(location.search)){
       await go('#compendio/reglas');
@@ -176,7 +181,7 @@ const TAIL=`<script>
       throw 'fin';
     }
     if(/ventana/.test(location.search)){
-      await go('#compendio/reglas');gkCintasEncaja();
+      await go('#compendio/reglas');gkCintasEncaja();quietas();
       const n=cintas().length,h=q('.gk-pliego').getBoundingClientRect().height;
       ok('ventana baja: cintas en vertical solo si caben',L().hasAttribute('data-gkfila')===(n*26>h-24));
       ok('ventana baja: las cintas no se montan',sinMontar());
@@ -194,6 +199,7 @@ const TAIL=`<script>
     ok('cuenta «N de M reglas»',new RegExp('^'+CM_RES.length+' de '+CM_ALL.length+' reglas$').test(cuenta()));
     ok('el índice son las filas de siempre, con cabeceras de letra',filas().length===Math.min(500,CM_RES.length)&&qa('#cm-list tr.gk-grupo').length>=2);
     ok('sin entrada, la página derecha es la portadilla y no hay paginador',!!q('#gk-ent .gk-portadilla')&&q('[data-gkpie]').hidden);
+    quietas();
     ok('en escritorio las cintas van en vertical si caben y no se montan',L().hasAttribute('data-gkfila')===(cintas().length*26>q('.gk-pliego').getBoundingClientRect().height-24)&&sinMontar());
     // cintas: filtrar por letra, teclado (flechas, Inicio y Fin)
     const c=cintas()[2],l=c.dataset.gkletra;c.click();await wait(200);
