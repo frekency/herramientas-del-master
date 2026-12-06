@@ -326,13 +326,18 @@ test('libro fiel al prototipo (encargo F1): páginas con scroll propio, pie, cre
   assert.match(cuerpoDe(' .grpag-b'),/min-height:44px/);
   assert.ok(!/\.grdesc/.test(CSS),'sin reglas del atajo del descanso largo');
   assert.ok(sinBloques(INI,INI_C,INI_E,INI_EM).includes('.pjsheet .grpag{display:none}'),'el pie no se ve fuera del libro');
-  // desde 1200 px el libro crece con la ventana: ancho hasta 1260 px (unos 1380 con las cintas; retoque del Sr. Soto, antes 1420 y 1840) con la
-  // reserva de las cintas en una variable, centrado con ellas, y zoom de 1 a 1,15 (antes 1,3)
+  // a pantalla completa (html.ficha-max), desde 1200 px el libro crece con la ventana como antes: ancho hasta 1260 px con la reserva de las
+  // cintas en una variable, centrado con ellas, y zoom de 1 a 1,15 (la pantalla completa vuelve a ponerlos: --grl-ancho, --grl-ml, --grl-k)
   const g=GE.slice(GE.indexOf('@media (min-width:1200px){'));
   assert.match(g,/--grl-cintas:\d+px;/);
   assert.match(g,/--grl-w:min\(1260px,calc\(var\(--grl-vp\) - 32px - var\(--grl-cintas\)\)\)/);
   assert.match(g,/--grl-l:max\(16px,calc\(\(var\(--grl-vp\) - var\(--grl-w\) - var\(--grl-cintas\)\) \/ 2\)\)/);
   assert.match(g,/--grl-k:clamp\(1,[^;]*,1\.15\)/);
+  // desde 900 px (fuera de la pantalla completa), la cubierta común de los libros (libroMide): la hoja mide --libro-ancho × --libro-alto, se
+  // coloca con --libro-ml / --libro-mt (a través de --grl-*), el papel es lo que deja el cuero y el contenido crece con --grl-k hasta 1,3
+  const c=GE.slice(GE.indexOf('@media (min-width:900px){'));
+  assert.match(c,/--grl-ancho:var\(--libro-ancho\);--grl-cub:var\(--libro-alto\);[^}]*--grl-alto:calc\(var\(--grl-cub\) - 48px - var\(--grl-fila\)\);--grl-k:clamp\(1,[^;]*,1\.3\);[^}]*width:var\(--grl-ancho\);max-width:none;height:var\(--grl-cub\);margin:var\(--grl-mt\) 0 var\(--grl-mb\) var\(--grl-ml\)/,'la hoja con la cubierta común');
+  assert.match(CSS,/html\.ficha-max\[data-estilo~="grimorio-ficha"\] #pj-body>\.pjsheet\{--grl-alto:clamp\([^}]*--grl-cub:auto;[^}]*--grl-ancho:auto;/,'a pantalla completa no manda la cubierta común');
   // identidad: el lema (texto decorativo, sin texto alternativo); el rótulo «Hoja de personaje» ya no existe
   assert.ok(!/\.pjidtx::before/.test(CSS)&&!/content:"Hoja de personaje"/.test(CSS),'sin el rótulo «Hoja de personaje»');
   assert.match(cuerpoDe(' .pjidtx::after'),/content:var\(--grl-lema\)\/""/);
@@ -497,7 +502,11 @@ test('efectos de página (encargo F2): dos bloques propios con ámbito, solo con
     const vt=[...r.matchAll(/::view-transition-[a-z-]+\(([\w-]+)\)/g)].map(x=>x[1]);
     return vt.length?vt.every(n=>n.startsWith(p+'-')||(n==='root'&&t===p+'-pasa')):t===p+'-pasa'&&/^ /.test(r);};
   const partes=sel=>{const o=[];let d=0,a='';for(const ch of sel){if(ch==='(')d++;if(ch===')')d--;if(ch===','&&!d){o.push(a);a='';}else a+=ch;}o.push(a);return o.map(x=>x.trim()).filter(Boolean);};   // las comas de :is(…) no separan selectores
+  // (y el cambio de libro de la tanda 7, tipo libro-cambia: cada libro con su zona o el estilo base, y solo los nombres libro y root)
+  const cambioLibro=s=>{const m=/^html\[(data-base="cuero"|data-estilo~="grimorio-(campana|compendio)")\]:active-view-transition-type\(libro-cambia\)/.exec(s);if(!m)return false;
+    const r=s.slice(m[0].length),vt=[...r.matchAll(/::view-transition-[a-z-]+\(([\w-]+)\)/g)].map(x=>x[1]);return vt.length?vt.every(n=>n==='libro'||n==='root'):/^ /.test(r);};
   for(const {sel,cuerpo} of reglas(sinBloques(INI_F2,INI_F2M))){
+    if(partes(sel).every(cambioLibro)){const n=cuerpo.match(/view-transition-name\s*:\s*([\w-]+)/);assert.ok(!n||n[1]==='libro','cambio de libro con nombre ajeno: '+sel);continue;}
     if(partes(sel).every(giroLibro)){const n=cuerpo.match(/view-transition-name\s*:\s*([\w-]+)/);assert.ok(!n||/^(gc|gk)-/.test(n[1]),'giro de libro con nombre ajeno: '+sel);continue;}
     assert.ok(!/data-grefectos|::view-transition|active-view-transition/.test(sel),'regla de los efectos de página fuera de sus bloques: '+sel);}
 });
@@ -968,7 +977,8 @@ const TAIL_LIBRO=`<script>
       // encargo H: la página derecha ya no se desplaza (F1): se ve una sola página (.grsp.on) y cabe, salvo la excepción (data-grscroll)
       const sh=()=>body().querySelector('.pjsheet'),on=()=>grPags(sh()).filter(x=>x.classList.contains('on')),cu=()=>on()[0].querySelector(':scope>.grcu');
       const tecla=async k=>{cu().focus();cu().dispatchEvent(new KeyboardEvent('keydown',{key:k,bubbles:true,cancelable:true}));await wait(200);};
-      ok('F1/H: el libro cabe en la ventana; la derecha no se desplaza, se ve una página y cabe',h.height>=500&&h.height<=innerHeight&&cs('.pjmain').overflowY==='hidden'&&cs('.pjres').overflowY==='auto'
+      // con la cubierta común de los libros (libroMide), a 1280×800 sin interfaz el papel mide unos 414 px (antes, unos 520)
+      ok('F1/H: el libro cabe en la ventana; la derecha no se desplaza, se ve una página y cabe',h.height>=400&&h.height<=innerHeight&&cs('.pjmain').overflowY==='hidden'&&cs('.pjres').overflowY==='auto'
         &&on().length===1&&(on()[0].hasAttribute('data-grscroll')||cu().scrollHeight<=cu().clientHeight+1)&&cu().getAttribute('role')==='region'&&!!document.getElementById(cu().getAttribute('aria-labelledby')));
       // encargo G: con 900 px de alto o menos, el lema se quita para que los recursos quepan sin desplazar la página (el rótulo «Hoja de personaje» ya no existe)
       {const bajo=innerHeight<=900,rot=cs('.pjidtx','::before').content,lem=cs('.pjidtx','::after').content;

@@ -25,7 +25,8 @@ const TAIL=`<script>
     ok('la portada tiene cuatro bloques',document.querySelectorAll('#view-inicio .bqs4 .bq').length===4&&document.querySelectorAll('#view-inicio .bq .bqc').length>=8);
     ok('la barra tiene los cuatro bloques y ninguno marcado en la portada',nv.querySelectorAll('a.main').length===4&&!nv.querySelector('a.main.on'));
     ok('en la portada no hay enlaces secundarios ni separador',subs().length===0&&nv.querySelector('.navsep').hidden);
-    ok('la portada permite abrir Campañas (cambiar de campaña y ver conflictos) desde el lomo de la estantería, sin el encabezado ni el chip de antes',!!document.querySelector('#view-inicio #gr-estanteria button.grest-lomo[data-grlomo="campana"][data-act="campopen"]')&&!document.querySelector('#view-inicio .campchiprow,#hs-campname'));
+    catCambiaSec('camp');   // el catálogo solo pinta la cinta abierta
+    ok('la portada permite abrir Campañas (cambiar de campaña y ver conflictos) desde un renglón del catálogo, sin el encabezado ni el chip de antes',!!document.querySelector('#view-inicio #gr-estanteria #cat-izq button.cat-renglon[data-grlomo="campana"][data-act="campopen"]')&&!document.querySelector('#view-inicio .campchiprow,#hs-campname'));
     await go('#campana/sesion');
     ok('dentro de Campaña hay un botón que abre Campañas (conflictos)',!!document.querySelector('#view-campana [data-cpcamp][data-act="campopen"]'));
     ok('Campaña marcada y con Combate y Ventana de mesa',on('a.main[href="#campana"]')&&subs().join()==='#combate,#mesa');

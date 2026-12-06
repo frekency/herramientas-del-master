@@ -81,10 +81,14 @@ const TAIL=`<script>
   const cintasSueltas=()=>{const r=[...document.querySelectorAll('.vpage:not([hidden]) .gc-cintas .gc-cinta')].map(e=>e.getBoundingClientRect());
     return r.length>=2&&r.every((a,i)=>r.every((b,j)=>j<=i||!(a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom)));};
   const libroY=()=>document.querySelector('.vpage:not([hidden]) .gc-libro').getBoundingClientRect().top;
-  const quieto=async fn=>{scrollTo(0,250);await wait(150);const y=scrollY,a=libroY();fn();await wait(1200);return y>0&&Math.abs(libroY()-a)<=1;};
+  // el libro mide lo mismo en todas las páginas (libroMide) y en una ventana alta cabe entero: si la página no se desplaza, basta con que no se mueva
+  const quieto=async fn=>{scrollTo(0,250);await wait(150);const y=scrollY,a=libroY();fn();await wait(1200);return (y>0||document.documentElement.scrollHeight<=innerHeight+1)&&Math.abs(libroY()-a)<=1;};
   const pulsa=s=>document.querySelector('.vpage:not([hidden]) '+s).click();
   try{
     await wait(1200);
+    // el acceso obligatorio (#acctmodal) puede abrirse tarde: alarga la página y la deja inerte; se espera y se cierra (como en los demás tests de navegador)
+    for(let i=0;i<20&&!(document.getElementById('acctmodal')||{}).open;i++)await wait(250);
+    {const ac=document.getElementById('acctmodal');if(ac&&!ac.hidden){ac.hidden=true;syncModalOpen();}await wait(100);}
     Store.campaigns.create('La Costa de la Espada');
     if(!pjCargado)pjLoad();if(!cpLoaded){cpLoad();cpLoaded=true;}
     for(let i=0;i<8;i++)CP.push(Notas.norm({id:'s'+i,tipo:'sesion',nombre:'Sesión '+(i+1),texto:'',visibilidad:'jugadores',campos:{fecha:'2026-0'+(i+1)+'-01',estado:'jugada',

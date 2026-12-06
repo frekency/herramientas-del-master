@@ -40,6 +40,11 @@ const TAIL=`<script>
     ok('dentro del libro no hay franja con la sesión en curso',document.getElementById('sesbar').hidden);
     location.hash='#combate';await wait(300);
     ok('fuera del libro vuelve la franja en curso',!document.getElementById('sesbar').hidden&&document.getElementById('sesbar').classList.contains('on'));
+    // en la portada tampoco hay franja: la nota «Hoy» dice desde cuándo y cuánto lleva y la campaña activa trae los descansos y «Finalizar sesión»
+    location.hash='#inicio';await wait(400);renderHome();await wait(100);
+    {const h=document.querySelector('#gr-estanteria .cat-hoy'),ab=h&&h.querySelector('a.cat-btn'),acc=(catLibros().find(l=>l.id==='camp:'+Store.campaigns.active())||{acc:[]}).acc.map(a=>a.act).filter(Boolean);
+     ok('en la portada, sin franja; la nota «Hoy» con el tiempo y «Abrir la sesión» (en juego)',document.getElementById('sesbar').hidden&&/Sesión en curso: Primera · desde las \\d\\d:\\d\\d · /.test(h.textContent)&&ab.dataset.act==='sesjuego'&&/Abrir la sesión/.test(ab.textContent));
+     ok('la campaña activa del catálogo trae Descanso corto, Descanso largo y Finalizar sesión',['relcorto','rellargo','sesend'].every(a=>acc.includes(a)));}
   }catch(e){(window.__err=window.__err||[]).push('flujo: '+e+' '+(e.stack||'').split('\\n')[1]);}
   R.err=window.__err||[];
   const pre=document.createElement('pre');pre.id='__res';pre.textContent=JSON.stringify(R);document.body.append(pre);
@@ -67,6 +72,6 @@ testNav('mesa suelta: sin sesiones se juega libremente',{skip:!BROWSER&&'no hay 
     const R=JSON.parse(m[1].replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&'));
     assert.deepEqual(R.err,[],'errores de JavaScript');
     assert.deepEqual(R.c.filter(c=>!c[1]).map(c=>c[0]),[],'comprobaciones que fallan');
-    assert.ok(R.c.length>=6,'el flujo se quedó a medias ('+R.c.length+')');
+    assert.ok(R.c.length>=8,'el flujo se quedó a medias ('+R.c.length+')');
   }finally{srv.close();try{rmSync(prof,{recursive:true,force:true});}catch{}}
 });

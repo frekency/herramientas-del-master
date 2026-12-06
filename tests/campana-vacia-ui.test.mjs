@@ -1,5 +1,5 @@
-// Sin campaña por defecto: en una instalación nueva el espacio «local» no tiene nombre y no se presenta como campaña. La balda de Campañas
-// de la portada lleva solo «Crear campaña», la barra dice «Sin campaña» y «Primeros pasos» propone crearla. La primera campaña creada adopta
+// Sin campaña por defecto: en una instalación nueva el espacio «local» no tiene nombre y no se presenta como campaña. La cinta Campañas
+// del catálogo de la portada lleva solo «Crear campaña», la barra dice «Sin campaña» y «Primeros pasos» propone crearla. La primera campaña creada adopta
 // el espacio local con lo que hubiera; con dos campañas salen «Crear campaña» y «Cambiar de campaña». El jugador no ve «Crear campaña».
 // Un índice antiguo con «Mi campaña» con datos se sigue viendo como campaña; vacío y con el nombre por defecto, no.
 // Necesita Edge o Chrome (variable BROWSER para indicar otro); si no hay ninguno, el test se salta.
@@ -19,7 +19,9 @@ const head=ini=>`<script>window.__err=[];addEventListener('error',e=>__err.push(
 localStorage.clear();for(const[k,v]of Object.entries(${JSON.stringify(ini)}))localStorage.setItem(k,v);</script>`;
 const COMUN=`const R={c:[]},wait=ms=>new Promise(r=>setTimeout(r,ms)),ok=(n,v)=>R.c.push([n,!!v]);
   const G=()=>document.getElementById('gr-estanteria'),q=s=>G().querySelector(s),qa=s=>[...G().querySelectorAll(s)];
-  const camp=()=>qa('[data-grlomo="campana"]'),tits=()=>camp().map(l=>l.querySelector('.grest-t').textContent);
+  // los renglones de la cinta Campañas del catálogo (el catálogo solo pinta la cinta abierta) y si alguno es el de la campaña activa
+  const camp=()=>{catCambiaSec('camp');return qa('#cat-izq .cat-renglon[data-grlomo="campana"]');},tits=()=>camp().map(l=>l.querySelector('.cat-tit').textContent);
+  const activa=()=>camp().find(r=>r.matches('a[href="#campana"]')&&r.querySelector('.cat-dato')?.textContent==='activa');
   const barra=()=>{const s=document.getElementById('camp');return s.options[s.selectedIndex].textContent;};
   const pinta=()=>{renderCamps();renderHome();return wait(150);};`;
 const FIN=`R.err=window.__err||[];const pre=document.createElement('pre');pre.id='__res';pre.textContent=JSON.stringify(R);document.body.append(pre);`;
@@ -30,21 +32,21 @@ const TAIL_NUEVA=`<script>
   try{
     await wait(1200);location.hash='#inicio';await wait(500);await pinta();
     ok('instalación nueva: «local» sin nombre',Store.campaigns.sinNombre()&&Store.campaigns.activeName()===''&&!Store.campaigns.visibles().length);
-    ok('la balda de Campañas solo lleva «Crear campaña»',camp().length===1&&tits()[0]==='Crear campaña'&&camp()[0].matches('button[data-act="campopen"][data-grcamp="crear"].grest-otro'));
-    ok('sin «Mi campaña» ni lomo activo',!/Mi campaña/.test(G().textContent)&&!q('[data-grlomo="campana"].on')&&!q('.grest-n')?.textContent?.includes('activa'));
+    ok('la cinta Campañas solo lleva «Crear campaña»',camp().length===1&&tits()[0]==='Crear campaña'&&camp()[0].matches('button[data-act="campopen"][data-grcamp="crear"].cat-accion'));
+    ok('sin «Mi campaña» ni renglón activo',!/Mi campaña/.test(G().textContent)&&!activa()&&!camp().some(r=>/activa/.test(r.querySelector('.cat-dato')?.textContent||'')));
     ok('la barra dice «Sin campaña» y ofrece crear',barra()==='Sin campaña'&&[...document.getElementById('camp').options].some(o=>o.value==='__mgr'&&o.textContent==='Crear campaña…'));
     {const h=document.getElementById('hs-hoy');
-     ok('«Primeros pasos» propone crear la campaña, un personaje y el ejemplo',!h.hidden&&h.querySelector('[data-act="campopen"]')?.textContent==='Crear campaña'&&!!h.querySelector('a[href="#personajes"]')&&!!h.querySelector('[data-act="acexample"]')&&!/Ponerle nombre|está vacía/.test(h.textContent));}
-    ok('el lomo «Crear campaña» abre el gestor con el nombre enfocado',(()=>{camp()[0].click();return true;})()&&(await wait(150),!document.getElementById('campmodal').hidden&&document.activeElement===document.getElementById('camp-new')&&!document.getElementById('camp-first').hidden&&!document.querySelector('#camp-list [data-camp]')));
+     ok('«Primeros pasos» propone crear la campaña, un personaje y el ejemplo',!h.hidden&&h.querySelector('[data-act="campopen"]')?.textContent==='Crear campaña'&&!!h.querySelector('a[href="#personajes"]')&&!!h.querySelector('[data-act="acexample"]')&&!/Ponerle nombre|está vacía/.test(h.textContent)&&!!q('.cat-hoy [data-act="campopen"]'));}   // y la nota «Hoy» del catálogo también
+    ok('el renglón «Crear campaña» abre el gestor con el nombre enfocado',(()=>{camp()[0].click();return true;})()&&(await wait(150),!document.getElementById('campmodal').hidden&&document.activeElement===document.getElementById('camp-new')&&!document.getElementById('camp-first').hidden&&!document.querySelector('#camp-list [data-camp]')));
     document.querySelector('#campmodal [data-act="campclose"]').click();await wait(100);
     // algo preparado sin campaña: la primera campaña lo adopta (no se crea otra)
     Store.set('combat-presets-v1',JSON.stringify([{id:'e1',n:'Emboscada',items:[]}]));
     const id=Store.campaigns.create('La cripta');await pinta();
     ok('la primera campaña adopta el espacio local con sus datos',id==='local'&&Store.campaigns.list().length===1&&Store.campaigns.activeName()==='La cripta'&&/Emboscada/.test(Store.get('combat-presets-v1')||''));
-    ok('su lomo es el de la campaña, activa, y queda «Crear campaña» (sin «Cambiar»: no hay otra)',tits().join('|')==='La cripta|Crear campaña'&&!!q('a[data-grlomo="campana"].on[href="#campana"]')&&!q('[data-grcamp="cambiar"]'));
+    ok('su renglón es el de la campaña, activa, y queda «Crear campaña» (sin «Cambiar»: no hay otra)',tits().join('|')==='La cripta|Crear campaña'&&!!activa()&&!q('[data-grcamp="cambiar"]'));
     ok('la barra muestra la campaña',barra()==='La cripta');
     Store.campaigns.create('Otra');await pinta();
-    ok('con dos campañas: sus lomos, «Crear campaña» y «Cambiar de campaña»',tits().join('|')==='La cripta|Otra|Crear campaña|Cambiar de campaña'&&!!q('button[data-act="campgo"]'));
+    ok('con dos campañas: sus renglones, «Crear campaña» y «Cambiar de campaña»',tits().join('|')==='La cripta|Otra|Crear campaña|Cambiar de campaña'&&!!q('button[data-act="campgo"]'));
     // jugador: no crea campañas
     Store.campaigns.setRol('local','jugador');await pinta();
     ok('el jugador no ve «Crear campaña»',!q('[data-grcamp="crear"]')&&!!q('[data-grcamp="cambiar"]'));
@@ -64,7 +66,7 @@ const TAIL_VIEJO=espera=>`<script>
   try{
     await wait(1200);location.hash='#inicio';await wait(500);await pinta();
     if(${JSON.stringify(espera)}==='nombre'){
-      ok('con datos, «Mi campaña» sigue siendo una campaña con su nombre',!Store.campaigns.sinNombre()&&Store.campaigns.activeName()==='Mi campaña'&&tits()[0]==='Mi campaña'&&!!q('a[data-grlomo="campana"].on')&&barra()==='Mi campaña');
+      ok('con datos, «Mi campaña» sigue siendo una campaña con su nombre',!Store.campaigns.sinNombre()&&Store.campaigns.activeName()==='Mi campaña'&&tits()[0]==='Mi campaña'&&!!activa()&&barra()==='Mi campaña');
       ok('los datos siguen ahí',/Lyra/.test(Store.get('camp-fichas-v1')||''));
     }else{
       ok('vacía y con el nombre por defecto, pasa a «Crear campaña»',Store.campaigns.sinNombre()&&tits().join('|')==='Crear campaña'&&barra()==='Sin campaña');

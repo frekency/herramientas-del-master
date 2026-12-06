@@ -47,10 +47,13 @@ test('la primera campaña creada adopta «local» con sus datos (no crea otra); 
   assert.ok(![...datos.keys()].some(k=>k.startsWith('camp:')),'no mueve datos');
   const otra=Store.campaigns.create('Otra');
   assert.notEqual(otra,'local');assert.deepEqual(Store.campaigns.visibles().map(c=>c.nombre),['La cripta','Otra']);
-  // vaciar la adoptada no la deja sin nombre
-  Store.campaigns.vaciar('local');assert.equal(Store.campaigns.sinNombre(),false);assert.equal(Store.campaigns.list()[0].nombre,'La cripta');
   // recargar conserva el estado
   const b=nuevo(Object.fromEntries(datos));assert.equal(b.Store.campaigns.sinNombre(),false);assert.equal(b.Store.campaigns.list()[0].nombre,'La cripta');
+  // borrar (vaciar) la adoptada la devuelve a «Sin campaña»: sin nombre, sin rol y fuera de las visibles; las demás siguen
+  Store.campaigns.setRol('local','jugador');
+  Store.campaigns.vaciar('local');assert.equal(Store.campaigns.sinNombre(),true);assert.equal(Store.campaigns.list()[0].nombre,'');assert.equal(Store.campaigns.list()[0].rol,undefined);
+  assert.deepEqual(Store.campaigns.visibles().map(c=>c.nombre),['Otra']);
+  const c=nuevo(Object.fromEntries(datos));assert.equal(c.Store.campaigns.sinNombre(),true);assert.deepEqual(c.Store.campaigns.visibles().map(x=>x.nombre),['Otra']);
 });
 
 test('las campañas que llegan de la cuenta (aparte) no adoptan «local»',()=>{
@@ -86,6 +89,27 @@ test('migración de un índice antiguo: con datos o con nombre propio, «local»
   // el caso típico: «Mi campaña» con datos se ve con su nombre
   const {Store}=nuevo({'combat-campaigns-v1':viejo('Mi campaña'),'camp-notes-v1':'{"v":1,"items":[{"id":"s1"}]}'});
   assert.equal(Store.campaigns.activeName(),'Mi campaña');assert.deepEqual(Store.campaigns.visibles().map(c=>c.nombre),['Mi campaña']);
+});
+
+test('segunda revisión (defRev): «Mi campaña» vacía que quedó con nombre desaparece una sola vez; con datos no se toca',()=>{
+  const idx=(b,extra={})=>JSON.stringify({v:1,active:'local',...extra,list:[{id:'local',creado:1,...b}]});
+  // el caso del navegador del Sr. Soto: índice ya migrado (sinNombre:false), nombre por defecto, sin cuenta, sin rol y sin datos
+  {const {Store,datos}=nuevo({'combat-campaigns-v1':idx({nombre:'Mi campaña',sinNombre:false})});
+   assert.equal(Store.campaigns.sinNombre(),true);assert.equal(Store.campaigns.activeName(),'');assert.deepEqual(Store.campaigns.visibles(),[]);
+   const g=JSON.parse(datos.get('combat-campaigns-v1'));assert.equal(g.defRev,1,'el marcador se guarda');assert.equal(g.list[0].nombre,'');
+   // si luego la nombra «Mi campaña» a propósito (o crea otra), una segunda carga ya no la oculta
+   Store.campaigns.create('Mi campaña');assert.equal(Store.campaigns.activeName(),'Mi campaña');
+   const b=nuevo(Object.fromEntries(datos));assert.equal(b.Store.campaigns.sinNombre(),false);assert.deepEqual(b.Store.campaigns.visibles().map(c=>c.nombre),['Mi campaña']);}
+  // con datos en las claves de mesa de «local», nunca se toca
+  for(const dat of [{[P]:'[{"id":"p1","n":"Ana"}]'},{'camp-notes-v1':'{"v":1,"items":[{"id":"s1"}]}'},{[T]:JSON.stringify({creatures:[{id:'a'}]})}]){
+    const {Store,datos}=nuevo({'combat-campaigns-v1':idx({nombre:'Mi campaña',sinNombre:false}),...dat}),antes=JSON.stringify([...datos].filter(([k])=>k!=='combat-campaigns-v1'));
+    assert.equal(Store.campaigns.sinNombre(),false,JSON.stringify(dat));assert.deepEqual(Store.campaigns.visibles().map(c=>c.nombre),['Mi campaña']);
+    assert.equal(JSON.stringify([...datos].filter(([k])=>k!=='combat-campaigns-v1')),antes,'no escribe en claves de datos');}
+  // con otro nombre, en la cuenta o con rol de jugador tampoco
+  for(const b of [{nombre:'La mesa del jueves',sinNombre:false},{nombre:'Mi campaña',sinNombre:false,remoto:'11111111-1111-4111-8111-111111111111'},{nombre:'Mi campaña',sinNombre:false,rol:'jugador'}])
+    assert.equal(nuevo({'combat-campaigns-v1':idx(b)}).Store.campaigns.sinNombre(),false,JSON.stringify(b));
+  // con el marcador ya puesto, no vuelve a actuar aunque esté vacía
+  assert.equal(nuevo({'combat-campaigns-v1':idx({nombre:'Mi campaña',sinNombre:false},{defRev:1})}).Store.campaigns.sinNombre(),false);
 });
 
 test('cada campaña tiene sus propios datos de mesa; el resto es común',()=>{
