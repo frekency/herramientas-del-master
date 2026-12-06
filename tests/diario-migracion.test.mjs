@@ -98,7 +98,7 @@ test('guarda de tamaño: un diario de más de 1.500.000 caracteres no se guarda,
   assert.equal(M.avisos.length,1);assert.match(M.avisos[0],/demasiado grande/);
   const L=M.leido();
   assert.equal(L.c1.cap.length,5,'en el almacenamiento queda la última versión que sí cabía');
-  assert.equal(L.c2.cap[0].x,'Del otro personaje','los demás diarios se guardan igual');
+  assert.equal(L.c2.cap[0].b[0].x,'Del otro personaje','los demás diarios se guardan igual');
   assert.ok(M.mem.get('camp-diarios-v1').length<M.DIA_MAXJSON);
   // vuelve a caber: se guarda sin aviso
   const d2=M.diaGet('c1');d2.cap=d2.cap.slice(0,2);assert.equal(M.diaPon('c1',d2),true);assert.equal(M.leido().c1.cap.length,2);assert.equal(M.avisos.length,1);

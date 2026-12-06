@@ -161,8 +161,11 @@ const TAIL_MESA=`<script>
       ok('los dados son 3D: caras con preserve-3d y sin mostrar su revés',getComputedStyle(band().querySelector('.cat-d3d')).transformStyle==='preserve-3d'&&getComputedStyle(band().querySelector('.cat-d3c')).backfaceVisibility==='hidden');
       q('#cat-der [data-cat-tirar="d20"]').click();
       ok('«Tirar d20» deja el resultado en la página, en una región viva',t().getAttribute('aria-live')==='polite'&&/^([1-9]|1\\d|20)d20$/.test(t().textContent));
-      {const n=t().querySelector('span').textContent,tx=band().querySelector('.cat-dado.cat-d20 .cat-gana text');
-        ok('el d20 (icosaedro de 20 caras) cae con la cara del resultado de frente (≥ 18 px a 1280; menos en el móvil)',band().querySelectorAll('.cat-d20 .cat-d3c').length===20&&caras().join()===n&&(innerWidth<900||tx.getBoundingClientRect().height>=18));}
+      // la cara se mide ya caída: mientras .cat-rodando anima (rx, rz y x0 al azar, hasta 1,7 s) el icosaedro va girado y la altura del número varía con la tirada
+      for(let i=0;i<30&&band().classList.contains('cat-rodando');i++)await wait(100);
+      // 18 px es la cifra a 1280 de ancho útil; el navegador sin cabeza con --window-size=1280 da innerWidth 1256 (sin el marco) y los números de dos cifras (10-19) miden ~17,9 px, así que el mínimo se escala con el ancho real
+      {const n=t().querySelector('span').textContent,tx=band().querySelector('.cat-dado.cat-d20 .cat-gana text'),h=tx.getBoundingClientRect().height;
+        ok('el d20 (icosaedro de 20 caras) cae con la cara del resultado de frente (≥ 18 px a 1280; menos en el móvil)',band().querySelectorAll('.cat-d20 .cat-d3c').length===20&&caras().join()===n&&(innerWidth<900||h>=18*innerWidth/1280),{n,h,w:innerWidth});}
       q('#cat-der [data-cat-tirar="d100"]').click();
       ok('«d100», de 1 a 100',/^([1-9]\\d?|100)d100$/.test(t().textContent));
       {const n=+t().querySelector('span').textContent,c=caras();

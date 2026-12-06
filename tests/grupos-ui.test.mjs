@@ -53,7 +53,7 @@ const TAIL=`<script>
     // personaje del jugador
     const m1=GRP[0].miembros.find(m=>m.ref==='p1');
     const sel=document.querySelector('[data-grppj="'+m1.id+'"]');sel.value='c1';sel.dispatchEvent(new Event('change',{bubbles:true}));await wait(200);
-    ok('Ana lleva a Lyra de campaña',GRP[0].miembros.find(m=>m.ref==='p1').pj==='c1'&&PJC.find(x=>x.id==='c1').jugador===m1.id);
+    ok('Ana lleva a Lyra de campaña',GRP[0].miembros.find(m=>m.ref==='p1').pj==='c1'&&PJC.find(x=>x.id==='c1').jugador===m1.ref);
     // el combate usa la ficha: Bea lleva a Mira y entra con sus datos
     const m2=GRP[0].miembros.find(m=>m.ref==='p2'),sb=document.querySelector('[data-grppj="'+m2.id+'"]');sb.value='c3';sb.dispatchEvent(new Event('change',{bubbles:true}));await wait(200);
     commit(()=>{state.creatures=state.creatures.filter(c=>c.pcId!=='p2');});commit(()=>addPC(PARTY.find(x=>x.id==='p2')));

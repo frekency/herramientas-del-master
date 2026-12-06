@@ -424,7 +424,7 @@ test('cerrar y abrir entre libros: hashchange único, VT_TIPOS, guardas y CSS ba
   assert.ok(b.includes('libro-cambia'),'falta el bloque del cambio de libro');
   const R=[...b.matchAll(/([^{}]*)\{([^{}]*)\}/g)].filter(m=>/libro-cambia/.test(m[1]));
   assert.ok(R.length>=9,'faltan reglas del cambio de libro ('+R.length+')');
-  for(const [,sel,cu] of R){for(const s of partes(sel))assert.match(s,/^html\[(data-base="cuero"|data-estilo~="grimorio-(campana|compendio)")\]:active-view-transition-type\(libro-cambia\)/,'fuera del tipo: '+s);
+  for(const [,sel,cu] of R){for(const s of partes(sel))assert.match(s,/^html\[(data-base="cuero"|data-estilo~="grimorio-(campana|compendio|diario)")\]:active-view-transition-type\(libro-cambia\)/,'fuera del tipo: '+s);
     assert.ok(!/!important/.test(cu),'sin !important: '+sel);
     for(const m of cu.matchAll(/animation-(?:duration|delay)\s*:\s*([\d.]+)s/g))assert.ok(+m[1]<=.8,'más de 800 ms: '+sel);}
   for(const [,sel,cu] of [...css.matchAll(/([^{}]*)\{([^{}]*)\}/g)])if(/view-transition-name\s*:\s*libro\b/.test(cu))
