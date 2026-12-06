@@ -7,7 +7,7 @@ import {readFileSync,existsSync,mkdtempSync,rmSync} from 'node:fs';
 import {execFile} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import {ROOT,PAGE} from './lib.mjs';
+import {ROOT,PAGE,ACCESO_JS} from './lib.mjs';
 import {testNav} from './lib.mjs';
 
 const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe',
@@ -33,7 +33,7 @@ const COMUN=`
   const cierraTodo=async()=>{closeModals();await wait(150);};
   const preparar=async()=>{
     await wait(1200);
-    for(let i=0;i<20&&!(document.getElementById('acctmodal')||{}).open;i++)await wait(250);   // el acceso puede abrirse al terminar de arrancar
+    ${ACCESO_JS}await (window.__acEsperar?window.__acEsperar():wait(250));   // el acceso puede abrirse al terminar de arrancar
     const ac=document.getElementById('acctmodal');if(ac&&!ac.hidden){ac.hidden=true;syncModalOpen();}await wait(100);
     importModule(JSON.stringify(${JSON.stringify(MOD)}),'manual-del-jugador-2024.json','mdj');await wait(800);
     MY.push({id:'pal-trasgo',n:'Trasgo saqueador',en:'Goblin Raider',sz:'Small',ty:'Humanoid',cr:'1/4',ac:15,hp:7,ab:[8,14,10,10,8,8]});

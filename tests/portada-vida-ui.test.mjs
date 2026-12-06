@@ -12,7 +12,7 @@ import {readFileSync,existsSync,mkdtempSync,rmSync} from 'node:fs';
 import {execFile} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import {ROOT,PAGE,testNav} from './lib.mjs';
+import {ROOT,PAGE,testNav,ACCESO_JS} from './lib.mjs';
 
 const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe',
   '/usr/bin/google-chrome','/usr/bin/chromium','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
@@ -35,7 +35,7 @@ const PREP=`
   // el acceso obligatorio (#acctmodal, modal) se abre al terminar de arrancar, según la red: mientras está abierto, el resto de la página es
   // inerte y no puede recibir el foco. Se espera a que se abra (como en los demás tests de navegador) y se cierra
   const sinAcceso=()=>{const ac=document.getElementById('acctmodal');if(ac&&!ac.hidden){ac.hidden=true;syncModalOpen();}};
-  const esperaAcceso=async()=>{for(let i=0;i<20&&!(document.getElementById('acctmodal')||{}).open;i++)await wait(250);sinAcceso();await wait(100);};
+  const esperaAcceso=async()=>{${ACCESO_JS}await (window.__acEsperar?window.__acEsperar():wait(250));sinAcceso();await wait(100);};
   const datos=()=>{Store.campaigns.create('La cripta del eco');Store.campaigns.create('Tumba de la aniquilación');if(!pjCargado)pjLoad();
     PJ.push(Ficha.norm({id:'p1',nombre:'Aria',niveles:[{c:'mago',hp:6}],origen:'libre'}));TABLES.push(...exampleTables());renderHome();};`;
 const fin=`R.err=window.__err||[];const pre=document.createElement('pre');pre.id='__res';pre.textContent=JSON.stringify(R);document.body.append(pre);`;

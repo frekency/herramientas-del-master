@@ -11,7 +11,7 @@ import {readFileSync,existsSync,mkdtempSync,rmSync} from 'node:fs';
 import {execFile} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import {ROOT,PAGE} from './lib.mjs';
+import {ROOT,PAGE,ACCESO_JS} from './lib.mjs';
 import {testNav} from './lib.mjs';
 
 const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe',
@@ -42,7 +42,7 @@ const TAIL=`<script>
     if(z.size)H.dataset.estilo=[...z].join(' ');else delete H.dataset.estilo;render();if(curView()==='personajes')pjRender();await wait(250);};
   try{
     await wait(1200);
-    for(let i=0;i<20&&!(document.getElementById('acctmodal')||{}).open;i++)await wait(250);   // el acceso puede abrirse al terminar de arrancar
+    ${ACCESO_JS}await (window.__acEsperar?window.__acEsperar():wait(250));   // el acceso puede abrirse al terminar de arrancar
     const ac=document.getElementById('acctmodal');if(ac&&!ac.hidden){ac.hidden=true;syncModalOpen();}await wait(100);
     // combate: un enemigo con PG a medias
     commit(()=>addCreature({id:'an-c1',name:'Trasgo 1',factionId:state.factions.find(f=>!f.pc).id,ac:15,maxHp:20,hp:8,temp:0,conds:[],used:{},uses:{},init:12,initBonus:2,notes:'',la:0,lr:0}));

@@ -9,7 +9,7 @@ import {readFileSync,existsSync,mkdtempSync,rmSync} from 'node:fs';
 import {execFile} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import {ROOT,PAGE,testNav} from './lib.mjs';
+import {ROOT,PAGE,testNav,ACCESO_JS} from './lib.mjs';
 
 const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe',
   '/usr/bin/google-chrome','/usr/bin/chromium','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
@@ -45,7 +45,7 @@ const TAIL=`<script>
   const items=()=>gdE('ec').b[0].it;
   try{
     await wait(1200);
-    for(let i=0;i<20&&!(document.getElementById('acctmodal')||{}).open;i++)await wait(250);
+    ${ACCESO_JS}await (window.__acEsperar?window.__acEsperar():wait(250));
     {const ac=document.getElementById('acctmodal');if(ac&&!ac.hidden){ac.hidden=true;syncModalOpen();}const it=document.getElementById('intro');if(it)it.hidden=true;await wait(100);}
     importModule(${JSON.stringify(MOD)},'prueba-compras.json','');await wait(600);   // se llama «Manual del jugador…»: el único libro que ve el jugador (modVeJug)try{Indice.invalida();}catch{}
     location.hash='#diario/c1';await wait(1400);

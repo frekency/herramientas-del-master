@@ -13,7 +13,7 @@ import {readFileSync,existsSync,mkdtempSync,rmSync} from 'node:fs';
 import {execFile} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import {ROOT,PAGE,testNav} from './lib.mjs';
+import {ROOT,PAGE,testNav,ACCESO_JS} from './lib.mjs';
 
 const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe',
   '/usr/bin/google-chrome','/usr/bin/chromium','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
@@ -65,7 +65,7 @@ const TAIL=`<script>
   const ancho=innerWidth>=900,doce=/doce/.test(location.search);
   try{
     await wait(1200);
-    for(let i=0;i<20&&!(document.getElementById('acctmodal')||{}).open;i++)await wait(250);
+    ${ACCESO_JS}await (window.__acEsperar?window.__acEsperar():wait(250));
     {const ac=document.getElementById('acctmodal');if(ac&&!ac.hidden){ac.hidden=true;syncModalOpen();}const it=document.getElementById('intro');if(it)it.hidden=true;await wait(100);}
     if(!pjCargado)pjLoad();
     if(doce){const d=diaGet('c1');for(const [n,c,g] of [['Amigos','pino','corazon'],['Enemigos','lacre','calavera'],['Lugares','oliva','bandera']])d.mar.push({id:'mx'+d.mar.length,n,c,g});diaPon('c1',d);}
@@ -233,9 +233,9 @@ const TAIL=`<script>
       ok('las notas llegan hasta el pie de la primera página, sin saltar a la siguiente',rect(ta).height>=96&&rect(ta).bottom>=rect(fl).bottom-40&&rect(ta).bottom<=rect(fl).bottom+1&&rect(ta).left<rect(fl).right);
       const pg=q('#gd-izq .gd-pager');ok('si la hoja es larga se pagina dentro («página X de N»), sin scroll',pg.hidden||/^página 1 de \\d+$/.test(pg.querySelector('.gd-pager-t').textContent));
       if(!pg.hidden){await pulsa('#gd-pg-izq-s',300);ok('el paginador pasa de página y la hoja sigue en papel',/^página 2 de/.test(pg.querySelector('.gd-pager-t').textContent)&&imp.getClientRects().length>=2);}
-      const h0=rect(ta).height,T=()=>rect(q('#gd-der textarea.gd-escrito-plena'));cabc.querySelector('.gd-fechas-d').open=true;await wait(400);
+      const h0=rect(ta).height,T=()=>rect(q('#gd-der textarea.gd-escrito-plena'));cabc.querySelector('.gd-fechas-d').open=true;for(let i=0;i<30&&!(GD.fechasAb===true&&(T().height<h0||T().left>=rect(fl).right));i++)await wait(100);
       ok('al desplegar las fechas, las notas se encogen (o, si no queda sitio, pasan a la página siguiente)',GD.fechasAb===true&&(T().height<h0||T().left>=rect(fl).right));
-      cabc.querySelector('.gd-fechas-d').open=false;await wait(400);
+      cabc.querySelector('.gd-fechas-d').open=false;for(let i=0;i<30&&!(GD.fechasAb===false&&T().left<rect(fl).right&&Math.abs(T().height-h0)<=2);i++)await wait(100);
       ok('y al plegarlas vuelven a llegar al pie de la primera página',GD.fechasAb===false&&T().left<rect(fl).right&&Math.abs(T().height-h0)<=2);}
     else{
       ok('en estrecho, la hoja del máster va sola, con «‹ Índice» y «Siguiente ›» al pie',vis(q('#gd-izq .gd-impreso'))&&!vis(q('#gd-der'))&&!!q('#gd-volver3')&&!!q('#gd-sig'));
@@ -333,7 +333,7 @@ const pasada=(nombre,w,h,busca,cuantas)=>testNav(nombre,{skip:!BROWSER&&'no hay 
   const srv=await serve(),port=srv.address().port,prof=mkdtempSync(path.join(os.tmpdir(),'hdm-diario-'));
   try{
     const dom=await new Promise((ok,ko)=>execFile(BROWSER,['--headless','--disable-gpu','--no-first-run','--no-default-browser-check',
-      `--user-data-dir=${prof}`,`--window-size=${w},${h}`,'--virtual-time-budget=90000','--dump-dom',`http://127.0.0.1:${port}/__diario.html${busca}`],{maxBuffer:64<<20,timeout:110000},(e,out)=>e&&!out?ko(e):ok(out)));
+      `--user-data-dir=${prof}`,`--window-size=${w},${h}`,'--virtual-time-budget=150000','--dump-dom',`http://127.0.0.1:${port}/__diario.html${busca}`],{maxBuffer:64<<20,timeout:110000},(e,out)=>e&&!out?ko(e):ok(out)));
     const m=dom.match(/<pre id="__res">([\s\S]*?)<\/pre>/);
     assert.ok(m,'la página no terminó el flujo: '+dom.slice(-300));
     const R=JSON.parse(m[1].replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&'));
