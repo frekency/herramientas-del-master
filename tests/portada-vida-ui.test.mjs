@@ -140,17 +140,17 @@ const TAIL_MESA=`<script>
     ok('Escape cierra y devuelve el foco al botón',!document.getElementById('cat-dados-m')&&b.getAttribute('aria-expanded')==='false'&&document.activeElement===b);
     b.click();document.body.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));
     ok('un clic fuera lo cierra',!document.getElementById('cat-dados-m'));
-    // «Tirar una tabla al azar» usa el tirador de #tablas (tbRoll) y lo dice en el aviso con «Ver tabla»
+    // «Tirar una tabla al azar» usa el tirador del libro de Tablas (tbRoll) y lo dice en el aviso con «Ver tabla», que abre esa tabla en su libro (D8)
     {let n=0;const o=tbRoll;tbRoll=function(...a){n++;return o.apply(this,a);};
       b.click();document.querySelector('#cat-dados-m [data-grdm="azar"]').click();tbRoll=o;
       const t=document.getElementById('toast');
-      ok('«Tirar una tabla al azar» tira con tbRoll y muestra el resultado con «Ver tabla»',n===1&&t.classList.contains('show')&&/\\(d\\d+\\): /.test(t.textContent)&&!!t.querySelector('a[href="#tablas"]')&&!!grDadosUlt);
+      ok('«Tirar una tabla al azar» tira con tbRoll y muestra el resultado con «Ver tabla»',n===1&&t.classList.contains('show')&&/\\(d\\d+\\): /.test(t.textContent)&&!!t.querySelector('a.tundo[href^="#compendio/tablas/"]')&&!!grDadosUlt);
       b.click();ok('después aparece «Repetir la última»',!!document.querySelector('#cat-dados-m [data-grdm="ultima"]'));
       document.querySelector('#cat-dados-m [data-grdm="d20"]').click();
       ok('d20 sale en el aviso con un número de 1 a 20',/^d20: ([1-9]|1\\d|20)$/.test(t.textContent));}
     // sin tablas: el mensaje y los enlaces a Tablas y Módulos
     {const T0=TABLES.splice(0),M0=MODTB.splice(0);b.click();const mm=document.getElementById('cat-dados-m');
-      ok('sin tablas: «No hay tablas: añade las tuyas o activa un módulo» con enlaces',/No hay tablas: añade las tuyas o activa un módulo/.test(mm.textContent)&&!mm.querySelector('[data-grdm="azar"]')&&!!mm.querySelector('a[href="#tablas"]')&&!!mm.querySelector('a[href="#modulos"]'));
+      ok('sin tablas: «No hay tablas: añade las tuyas o activa un módulo» con enlaces',/No hay tablas: añade las tuyas o activa un módulo/.test(mm.textContent)&&!mm.querySelector('[data-grdm="azar"]')&&!!mm.querySelector('a[href="#compendio/tablas"]')&&!!mm.querySelector('a[href="#modulos"]'));
       grDadosCierra(false);renderHome();
       ok('sin tablas, «Tabla al azar» de la página está desactivado',q('#cat-der [data-cat-tirar="tabla"]').disabled);
       TABLES.push(...T0);MODTB.push(...M0);renderHome();}

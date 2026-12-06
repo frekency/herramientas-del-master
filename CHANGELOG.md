@@ -4,6 +4,17 @@ Todas las versiones de «Herramientas del Máster». El formato sigue [Keep a Ch
 
 Artifact publicado: https://claude.ai/artifact/N4KWLLNZUVYXCYNriSYwtP
 
+## [1.138.0] - 2026-12-06
+### Añadido
+- **Diario del personaje como libro:** el diario pasa a un libro burdeos propio (`#diario/<id>`) con entradas por bloques, plantillas, marcas de colores como cintas en el lomo que filtran el índice (hasta 12), entrada de sesión en dos páginas (hoja del máster | mis notas) y resumen de sesión automático.
+- **Diario:** la sincronización une las ediciones por entrada, con lápidas para los borrados, así que dos dispositivos que escriben a la vez no pierden nada; las compras buscan el artículo en el compendio y rellenan nombre y precio.
+- **Acceso como libro con llave:** la pantalla de entrada es un libro cerrado que se abre girando la llave.
+- **Personajes y Tablas como libros:** la lista de personajes es un libro con «El grupo» y su panel, y las Tablas aleatorias viven en `#compendio/tablas` (los enlaces antiguos de `#tablas` redirigen).
+### Cambiado
+- **Borradores:** «Nuevo» no crea ni sube nada hasta que se escribe algo (notas de campaña, tablas, escenas, objetivos, objetos y entradas del diario).
+- **Barra de navegación:** secciones Campaña, Personajes, Compendio y Utilidades, con la ventana de mesa y el combate como accesos propios.
+- **Tests:** ajustados a la portada, los libros y la app de escritorio nuevos.
+
 ## [1.137.0] - 2026-12-06
 ### Añadido
 - **Portada «El catálogo»:** la portada es un libro de cuero con cintas (Campañas, Personajes, Compendio y Mesa del máster), índice con los títulos completos, búsqueda (tecla `/`) y orden A–Z; en pantallas estrechas, vista de índice o de libro.

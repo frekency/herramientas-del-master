@@ -46,9 +46,14 @@ const TAIL=`<script>
     await go('#campana/npc');
     ok('el PNJ visible sale en su pestaña',document.getElementById('cp-items').textContent.includes('Mirna'));
     await go('#campana/diario');
-    ok('el diario es el de su personaje, sin lista',document.querySelector('#view-campana .cpgrid').classList.contains('solodet')&&!!document.querySelector('#cp-det .pjdia')&&document.querySelector('#cp-det [data-dia="t"]').value==='Origen');
-    document.querySelector('#cp-det [data-act="diaadd"]').click();await wait(200);
-    ok('puede añadir un capítulo a su diario',document.querySelectorAll('#cp-det .diacap').length===2&&diaGet('c1').cap.length===2);
+    ok('el diario es el de su personaje, sin lista: una fila con «Abrir diario» y sus entradas',document.querySelector('#view-campana .cpgrid').classList.contains('solodet')&&!!document.querySelector('#cp-det a[href="#diario/c1"]')&&document.getElementById('cp-det').textContent.includes('1 entrada'));
+    document.querySelector('#cp-det a[href="#diario/c1"]').click();await wait(600);   // D1: el libro del diario, #diario/<id>
+    ok('el jugador abre el libro de su diario, con la entrada migrada',location.hash==='#diario/c1'&&!document.querySelector('#view-diario .gd-libro').hidden&&!!document.querySelector('#view-diario .gd-fila')&&document.querySelector('#view-diario .gd-fila').textContent.includes('Origen'));
+    document.getElementById('gd-nueva').click();await wait(150);document.getElementById('gd-nv-nota').click();await wait(500);
+    {const t=document.querySelector('#view-diario textarea[data-gdcampo="b-x"]');t.value='Llegamos a Phandalin.';t.dispatchEvent(new Event('input',{bubbles:true}));await wait(500);}   // D5: la plantilla es un borrador hasta que se escribe algo
+    ok('puede añadir una entrada a su diario',diaGet('c1').cap.length===2);
+    document.getElementById('gd-cerrar').click();await wait(500);
+    ok('«Cerrar el libro» le devuelve a Campaña › Jugar › Diario',location.hash==='#campana/diario');
     await go('#campana/jugadores');
     ok('ve el grupo en solo lectura',!document.getElementById('view-jugadores').hidden&&document.querySelector('#grp-body .grpjug .pcard').textContent.includes('Lyra')&&document.querySelector('#view-jugadores [data-act="pcnew"]').offsetParent===null);
     ok('el grupo no enseña PG ni CA',!document.querySelector('#grp-body').textContent.includes('PG')&&!document.querySelector('#grp-body .shield'));

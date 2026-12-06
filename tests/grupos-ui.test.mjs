@@ -81,7 +81,7 @@ const TAIL=`<script>
     // vista global
     location.hash='#personajes';await wait(500);
     const body=document.getElementById('pj-body').innerHTML;
-    ok('Personajes: caídos y retirados',body.includes('pjbaja')&&body.includes('Lyra (campaña)'));
+    ok('Personajes: caídos y retirados',body.includes('pl-baja')&&body.includes('Lyra (campaña)'));
     ok('Personajes: la base enseña su versión de campaña',body.includes('pjcopias')&&body.includes('Mi campaña'));
     location.hash='#personajes/c2';await wait(400);
     ok('hoja de campaña: base, estado y reactivar',document.getElementById('pj-body').innerHTML.includes('pjrel')&&document.querySelector('[data-act="pjestado"][data-e="activo"]'));

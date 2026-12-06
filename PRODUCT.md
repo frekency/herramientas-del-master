@@ -36,7 +36,8 @@ Reúne en una sola página web las herramientas que un máster necesita para dir
 ## Capabilities and Constraints
 
 - Un solo archivo HTML (HTML + CSS + JS vanilla), sin dependencias ni compilación. Los datos van en JSON aparte (`datos/<idioma>/*.json`, `i18n/*.json`).
-- Rutas por hash (`#combate`, `#jugadores`, `#tablas`, `#referencia`, `#modulos`, páginas de elemento del compendio).
+- Rutas por hash (`#combate`, `#jugadores`, `#compendio/tablas`, `#referencia`, `#modulos`, páginas de elemento del compendio; `#tablas` sigue valiendo como alias de `#compendio/tablas`).
+- La lista de personajes (`#personajes`) es un libro («El grupo»: búsqueda, secciones, cinta Resumen y, solo máster, cinta Máster); la hoja (`#personajes/<id>`) es otro libro y el paso de uno a otro se anima como el resto.
 - i18n: el español está en la página; el resto de idiomas se traduce con diccionarios `i18n/<lang>.json` (clave en español) y un MutationObserver. Todo texto nuevo de la interfaz necesita entrada en los 5 diccionarios, y cada versión su entrada de changelog en los 6 idiomas. **En pausa desde 2026-11-27** (decisión del Sr. Soto): de momento la app no es multilingüe y los textos nuevos van solo en español, sin diccionarios.
 - Nada viene cargado de serie: el contenido son módulos que cada usuario activa.
 - Unidades configurables: m/kg o pies/libras.
@@ -64,6 +65,7 @@ Reúne en una sola página web las herramientas que un máster necesita para dir
 3. **Las reglas a mano**: cualquier regla, criatura o conjuro, a dos toques desde donde estés.
 4. **Lo tuyo es tuyo**: el contenido propio convive con el oficial sin mezclarse y se puede sacar o eliminar.
 5. **Multilingüe de verdad**: cada texto existe en todos los idiomas. El español nunca es una traducción. (En pausa: ver «Capabilities and Constraints».)
+6. **Nuevo no crea hasta que se modifica algo**: «+ Nuevo…» abre un borrador en memoria. Solo se guarda y se sincroniza cuando se escribe o se cambia algo con contenido; si se sale sin tocar nada, se descarta sin avisar. Una fila añadida y vacía se ve para escribir, pero no se guarda.
 
 ## Accessibility & Inclusion
 

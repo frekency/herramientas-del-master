@@ -85,7 +85,7 @@ const TAIL=`<script>
     R.views.push([v,im.length,im.slice(0,3).map(e=>(e.parentElement?.outerHTML||'').slice(0,160)),(document.body.textContent.match(/XSS [a-z]+\.[a-z0-9]+/g)||[]).length]);};
   const go=async h=>{location.hash=h;await wait(500);scan(h);
     for(const tr of [...document.querySelectorAll('tr[data-i]')].slice(0,6)){tr.click();await wait(150);}scan(h+' (abierto)');};
-  for(const h of ['#inicio','#combate','#jugadores','#tablas','#referencia','#modulos','#cambios'])await go(h);
+  for(const h of ['#inicio','#combate','#jugadores','#compendio/tablas','#referencia','#modulos','#cambios'])await go(h);   // D8: las tablas, en su libro
   const N={criaturas:${JSON.stringify(P('cr.n'))},conjuros:${JSON.stringify(P('sp.n'))},objetos:${JSON.stringify(P('ob.n'))},dotes:${JSON.stringify(P('do.n'))},
     clases:${JSON.stringify(P('cl.n'))},especies:${JSON.stringify(P('es.n'))},trasfondos:${JSON.stringify(P('tf.n'))},reglas:${JSON.stringify(P('rg.n'))}};
   for(const[t,n] of Object.entries(N)){await go('#compendio/'+t);await go(fichaHref(t,n));}

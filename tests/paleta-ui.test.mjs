@@ -178,7 +178,12 @@ const TAIL_APP=`<script>
     await tecla('b');
     ok('escritorio: la tecla B sigue abriendo el buscador',!best().hidden&&pal().hidden);
     await cierraTodo();
-    ok('escritorio: la barra lateral anuncia Ctrl F para el buscador',(document.querySelector('.pagenav .navsearch .nk')||{}).textContent==='Ctrl F');
+    ok('escritorio: el buscador de la cabecera anuncia Ctrl+F',/\(Ctrl\+F\)$/.test((document.querySelector('.bar [data-act="openbest"]')||{}).title||''));
+    // sin barra lateral: fuera del combate, la cabecera y las secciones son las de la web (la .pagenav, dentro de la placa)
+    location.hash='#compendio';await wait(400);
+    {const bar=document.querySelector('header.bar'),nav=document.querySelector('.pagenav');
+     ok('escritorio: sin barra lateral (ni buscador ni campaña propios, ni hueco a la izquierda)',!document.querySelector('.navsearch,.sbcamp')&&!document.documentElement.classList.contains('sb-min')&&parseFloat(getComputedStyle(document.body).paddingLeft)===0);
+     ok('escritorio: la cabecera se ve fuera del combate, con las secciones dentro de la placa',document.documentElement.dataset.page!=='combate'&&getComputedStyle(bar).display!=='none'&&bar.offsetHeight>0&&nav.parentElement===document.querySelector('.bar-in')&&getComputedStyle(nav).position!=='fixed');}
     // pantalla de bloqueo: Ctrl+K no abre nada encima del PIN, y bloquear con la paleta abierta la cierra
     lkPinta(true);await wait(100);
     await tecla('k',{ctrl:true,el:document.getElementById('lk-pin')});

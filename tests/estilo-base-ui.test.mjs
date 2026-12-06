@@ -99,8 +99,8 @@ test('la barra conserva sus ids, data-act y rutas (máster y jugador) y añade �
   assert.deepEqual(ids(bar),['brand','round','turn','total','nowlbl','who','nx','lastroll','camp','view','cfgbtn','prev','next','endbtn','undo','gosheet']);
   assert.deepEqual(acts(bar),['openparty','openbest','openpal','end','gosheet']);
   assert.deepEqual(ids(nav),['nav-pjb','nav-cbpill','nav-rv','acct-btn']);
-  assert.deepEqual(acts(nav),['openbest','gocombate','acopen','navtoggle']);
-  assert.deepEqual(hrefs(nav),['#campana','#personajes','#compendio','#utilidades','#combate','#mesa','#referencia','#homebrew','#tablas','#modulos','#revision']);
+  assert.deepEqual(acts(nav),['gocombate','acopen','navtoggle']);
+  assert.deepEqual(hrefs(nav),['#campana','#personajes','#compendio','#utilidades','#combate','#mesa','#referencia','#homebrew','#compendio/tablas','#modulos','#revision']);   // D8: Tablas enlaza su libro del compendio
   // sin menú «Más» (en ningún tamaño): el modo seguro, el bloqueo y la versión (Novedades) pasan a Preferencias; las copias, a la cuenta
   assert.ok(!/navmore/.test(PAGE),'quedan restos del menú «Más» (navmore)');
   const pref=PAGE.match(/<dialog class="modal" id="prefmodal"[\s\S]*?<\/dialog>/)[0];
@@ -116,6 +116,14 @@ test('la barra conserva sus ids, data-act y rutas (máster y jugador) y añade �
   assert.ok(/class="grbar-ef"/.test(PAGE),'falta el interruptor «Efectos» de la placa');
   // la píldora del combate no es para el jugador
   assert.ok(/function navCombat\(\)\{[^\n]*&&!esJug\(\)/.test(PAGE),'navCombat no comprueba esJug()');
+});
+
+test('la app de escritorio no tiene barra lateral: la cabecera y las secciones son las de la web, bajo su barra de título',()=>{
+  for(const r of [/--sbw/,/sb-min/,/sbcamp/,/app-sidebar/,/navsearch/,/__campLabel/,/:not\(\.app-escritorio\)\s*\.pagenav/])assert.doesNotMatch(PAGE,r,'quedan restos de la barra lateral: '+r);
+  assert.match(PAGE,/html\.app-escritorio\{--tb:36px\}\nhtml\.app-escritorio body\{padding-top:var\(--tb\)\}/,'el cuerpo deja sitio solo a la barra de título');
+  assert.match(PAGE,/html\.app-escritorio \.bar\{top:var\(--tb\)\}/,'la cabecera fija se pega bajo la barra de título');
+  assert.doesNotMatch(PAGE,/html\.app-escritorio[^{]*\.bar\{display:none\}/,'la cabecera se oculta en la app fuera del combate');
+  assert.match(PAGE,/function grBarraFila\(\)\{\n  const nav=[^\n]*\n  if\(!nav\|\|!br\|\|!window\.matchMedia\)return;/,'grBarraFila no debe saltarse la app de escritorio');
 });
 
 test('tema oscuro único: color-scheme dark, sin selector de tema, sin prefers-color-scheme ni data-theme',()=>{
@@ -204,7 +212,7 @@ const TAIL=`<script>
     ok('se cierra',!d.open);
     // jugador: sin combate, mesa, tablas, módulos ni revisión
     Store.campaigns.setRol(Store.campaigns.active(),'jugador');jugNav();await go('#inicio');
-    ok('el jugador no ve combate, mesa, tablas ni módulos en la barra',['#combate','#mesa','#tablas','#modulos'].every(h=>document.querySelector('.pagenav a[href="'+h+'"]').hidden));
+    ok('el jugador no ve combate, mesa, tablas ni módulos en la barra',['#combate','#mesa','#compendio/tablas','#modulos'].every(h=>document.querySelector('.pagenav a[href="'+h+'"]').hidden));
     {state.active=true;const w=document.querySelector('main.wrap');if(w)w.hidden=true;navCombat();ok('el jugador no ve la píldora del combate',document.getElementById('nav-cbpill').hidden);
      Store.campaigns.setRol(Store.campaigns.active(),'master');navCombat();ok('el máster sí la ve con un combate en curso',!document.getElementById('nav-cbpill').hidden);state.active=false;navCombat();}
     Store.campaigns.setRol(Store.campaigns.active(),'master');jugNav();

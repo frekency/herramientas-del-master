@@ -39,6 +39,7 @@ const TAIL=`<script>
      ok('página Cambios de jugadores: personaje, quién, cuándo y antes → después',!v.hidden&&t.includes('Lyra')&&t.includes('Propone')&&!!v.querySelector('time[datetime]')&&t.includes('+ Espada larga')&&!!v.querySelector('.cj-campo ins'));
      ok('aceptar y rechazar por cambio, sin «Retirar»',!!v.querySelector('[data-act="cjaceptar"][data-f="c1"][data-id="p1"]')&&!!v.querySelector('[data-act="cjrechazar"][data-f="c1"]')&&!v.querySelector('[data-act="pjretirar"]'));}
     location.hash='#personajes';await wait(500);
+    document.querySelector('[data-plcinta="master"]').click();await wait(200);   // D9: los cambios están en la cinta «Máster» del libro
     ok('la lista de personajes enseña los cambios de los jugadores',!!document.querySelector('.pjcambios')&&document.querySelector('.pjcambios').textContent.includes('Lyra'));
     document.querySelector('[data-act="pjvisto"]').click();await wait(200);
     ok('marcar como vistos apaga lo nuevo',pjCambios().nuevos===0);
@@ -51,7 +52,7 @@ const TAIL=`<script>
     ok('ni en las criaturas del compendio',location.hash==='#compendio/conjuros');
     location.hash='#mesa';await wait(400);
     ok('ni en la ventana de mesa',location.hash==='#inicio');
-    ok('el menú esconde combate, mesa, tablas y módulos',['#combate','#mesa','#tablas','#modulos'].every(h=>document.querySelector('.pagenav a[href="'+h+'"]').hidden));
+    ok('el menú esconde combate, mesa, tablas y módulos',['#combate','#mesa','#compendio/tablas','#modulos'].every(h=>document.querySelector('.pagenav a[href="'+h+'"]').hidden));
     ok('el jugador conserva compendio y personajes',!document.querySelector('.pagenav a[href="#compendio"]').hidden&&!document.querySelector('.pagenav a[href="#personajes"]').hidden);
     ok('la pestaña de criaturas desaparece',!ctabs().some(x=>x[0]==='criaturas'));
     ok('solo módulos del Manual del Jugador',modVeJug({ref:'mdj'})&&modVeJug({n:'Manual del Jugador 2024'})&&!modVeJug({ref:'gdm',n:'Guía del Máster 2024'})&&!modVeJug({n:'Mi módulo',mine:true}));

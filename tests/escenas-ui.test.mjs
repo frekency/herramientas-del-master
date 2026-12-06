@@ -29,6 +29,8 @@ const TAIL=`<script>
     ok('no hay nada público mientras no se marque',scPub(cpGet(s.id))===null);
     await click('#cp-det [data-act="cpadd"][data-f="escenas"]');
     ok('la escena nueva se abre con sus campos',!!document.querySelector('#cp-det details.esc[open] textarea'));
+    await wait(500);   // D6: vacía se ve para escribir, pero no se guarda ni se sube
+    ok('la escena vacía no se guarda ni se sube',cpGet(s.id).campos.escenas.length===1&&JSON.parse(Store.get(CPKEY)).items.find(x=>x.id===s.id).campos.escenas.length===0&&scSnapshot()['nota:'+s.id].campos.escenas.length===0);
     await typeIn('[data-cpesc="0:t"]','El puente roto');
     await typeIn('[data-cpesc="0:d"]','El jefe espera abajo. SECRETO: es el padre de Lyra.');
     await typeIn('[data-cpesc="0:r"]','Un puente colgante cruza la garganta.');
@@ -73,6 +75,8 @@ const TAIL=`<script>
     ok('las estadísticas se guardan',ne.ca===15&&ne.pg===27&&ne.bi===3&&ne.ab[1]===16&&/Estoque/.test(ne.ataques));
     await click('#cp-det [data-act="cpadd"][data-f="inventario"]');await typeIn('[data-cpinv="0:n"]','Poción de curación');
     ok('el inventario del PNJ se guarda',cpGet(np.id).campos.inventario[0].n==='Poción de curación');
+    await click('#cp-det [data-act="cpadd"][data-f="inventario"]');await wait(500);   // D6: el objeto vacío no se guarda
+    ok('un objeto añadido y vacío no se guarda',cpGet(np.id).campos.inventario.length===2&&JSON.parse(Store.get(CPKEY)).items.find(x=>x.id===np.id).campos.inventario.length===1);
     ok('lo que ven los jugadores no incluye sus estadísticas',!/Estoque|espía|27/.test(JSON.stringify(scPub(cpGet(np.id))||{})));
     const fl=cpNpcFila(cpGet(np.id));
     ok('la fila de combate sale de sus estadísticas',fl&&fl.maxHp===27&&fl.ac===15&&fl.initBonus===3&&/Estoque/.test(fl.notes)&&fl.npc===np.id);
