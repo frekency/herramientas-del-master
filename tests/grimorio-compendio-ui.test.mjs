@@ -313,7 +313,7 @@ test('Tablas, Referencia rápida y Homebrew (C5): libros con su carcasa, los nod
   assert.match(PAGE,/const fichaHref=\(tab,n\)=>`\$\{\(LIBROS_CM\[tab\]&&LIBROS_CM\[tab\]\.ruta\)\|\|'#compendio\/'\+tab\}\/\$\{slugOf\(n\)\}`/,'fichaHref usa la ruta propia del libro');
   assert.match(PAGE,/if\(a==='referencia'\|\|a==='homebrew'\)return \{page:a,tab:'',slug:b\|\|''\};/,'route lee #referencia/<regla> y #homebrew/<regla>');
   assert.match(PAGE,/if\(v2==='referencia'\|\|v2==='homebrew'\)gkPropia\(r,gkSigue\);/,'showView sirve los dos libros');
-  assert.match(PAGE,/if\(LIBROS_CM\[tab\]\.ruta\)el\.innerHTML=gkRegla\(tab,slug\);else renderFicha\(tab,slug,el,null\);gkAcciones\(el\);/,'la página derecha es la regla (gkRegla) bajo su barra de acciones');
+  assert.match(PAGE,/if\(LIBROS_CM\[tab\]\.ruta\)el\.innerHTML=gkRegla\(tab,slug\);(?:else if\(tab==='tablas'\)tbEntrada\(el,slug\);)?else renderFicha\(tab,slug,el,null\);gkAcciones\(el\);/,'la página derecha es la regla (gkRegla) bajo su barra de acciones');
   const gr=PAGE.match(/\nfunction gkRegla\(tab,slug\)\{[\s\S]*?\n\}\n/);assert.ok(gr,'falta gkRegla');
   for(const [act,icn] of [['hbcamp',"ca?'eyeoff':'eye'"],['hbref',"'list'"],['itedit',"'pencil'"],['itdel',"'trash'"]])assert.ok(gr[0].includes("bt('"+act+"',"+icn),'Homebrew: '+act+' con su icono');
   assert.ok(gr[0].includes("bt('itdel','trash','Borrar','Borrar',' danger',' data-confirm')"),'«Borrar» sigue pidiendo confirmación');

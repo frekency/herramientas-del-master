@@ -6941,7 +6941,7 @@ html[data-estilo~="grimorio-diario"] #view-diario{--gd-cuero-a:#6a2230;--gd-cuer
   --gd-papel:#1b1515;--gd-sup:#231b1b;--gd-tinta:#f0e7dd;--gd-tinta-suave:#c7b9ae;--gd-tinta-jug:#cfdaf2;--gd-titulo:#f1d6a0;--gd-acento:#eba9b2;--gd-impreso:#ece4cf;--gd-impreso-tinta:#231c14;--gd-impreso-suave:#54473a;
   --gd-tela-diario:#7c2131;--gd-tela-pend:#855510;--gd-tela-marcas:#2b4a68;--gd-foco:#ffd98a;--gd-linea:rgb(240 231 221/.24);--gd-lacre:#a82626;--gd-lacre-cl:#c43c3c;--gd-crema:#f6e8cc;--gd-metal-pag:#b9a060;--gd-grano-op:.32;--gd-lomo-sombra:rgb(0 0 0/.5);
   --gd-canto-1:#3a3030;--gd-canto-2:#2f2727;--gd-canto-3:#262020;--gd-canto-4:#1c1818;--gd-btn-a:#382c2c;--gd-btn-b:#2b2222;--gd-btn-bd:rgb(240 231 221/.46);--gd-solapa:110px;--gd-sal:20px;
-  --gd-serif:Palatino,"Book Antiqua",Georgia,serif;--gd-imprenta:Georgia,"Times New Roman",serif;--gd-sans:system-ui,-apple-system,"Segoe UI",sans-serif;--gd-mano:"Segoe Script","Brush Script MT",cursive,Georgia,serif;
+  --gd-serif:Palatino,"Palatino Linotype",Georgia,serif;--gd-imprenta:Georgia,"Times New Roman",serif;--gd-sans:system-ui,-apple-system,"Segoe UI",sans-serif;--gd-mano:"Segoe Script","Brush Script MT",cursive,Georgia,serif;
   --gd-grano:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .3 0 0 0 0 .15 0 0 0 .9 -.3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
   --gd-manchas:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='640'%3E%3Cfilter id='m' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.011 .017' numOctaves='4' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .38 0 0 0 0 .14 0 0 0 1.5 -.62'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3C/svg%3E");
   --gd-piel:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='c' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.05 .065' numOctaves='4' seed='3' result='n'/%3E%3CfeDiffuseLighting in='n' surfaceScale='2.6' lighting-color='%23ecd2ca' diffuseConstant='1.15'%3E%3CfeDistantLight azimuth='235' elevation='58'/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23c)'/%3E%3C/svg%3E")}
@@ -7413,7 +7413,7 @@ html[data-estilo~="grimorio-diario"] #view-diario .gd-plena .gd-impreso{font-siz
 html[data-estilo~="grimorio-diario"] #view-diario .gd-plena .gd-imp-tit{font-size:21px}
 }
 }
-@media print{html[data-estilo~="grimorio-diario"] #view-diario{display:none}}   /* el libro del diario no se imprime */
+@media print{#view-diario{display:none}}   /* el libro del diario no se imprime */
 /* —— el libro del diario: giro de página (View Transitions, tipo «gd-pasa», que solo lanza gdNav con efectos y sin «menos movimiento») —— */
 @media screen and (prefers-reduced-motion:no-preference){
 html[data-estilo~="grimorio-diario"]:active-view-transition-type(gd-pasa) #view-diario:not([hidden]) .gd-der{view-transition-name:gd-pagina}
@@ -16676,9 +16676,12 @@ function gdEnfoca(k){
 function gdRefresca(foco){const v=$('#view-diario'),a=document.activeElement,k=foco||(v&&v.contains(a)?gdClaveFoco(a):'');gdPinta();gdEnfoca(k);}
 // giro de página (View Transitions, tipo «gd-pasa»): solo con efectos y sin «menos movimiento»; si no, en el acto
 function gdNav(cambio,dir,foco){
-  const hacer=()=>{if(cambio)cambio();gdPinta();};
+  let hecho=false;
+  const hacer=()=>{if(hecho)return;hecho=true;if(cambio)cambio();gdPinta();};
   if(VT_TIPOS&&grMovOn()&&document.visibilityState!=='hidden'&&!libroTr&&!libroVtActiva()){
-    try{const vt=document.startViewTransition({update:hacer,types:[dir||'forward','gd-pasa']});for(const p of [vt.ready,vt.finished])p.catch(()=>{});vt.updateCallbackDone.catch(()=>{}).then(()=>gdEnfoca(foco));return;}catch{}}
+    try{const vt=document.startViewTransition({update:hacer,types:[dir||'forward','gd-pasa']});for(const p of [vt.ready,vt.finished])p.catch(()=>{});vt.updateCallbackDone.catch(()=>{}).then(()=>gdEnfoca(foco));
+      setTimeout(()=>{if(hecho)return;hacer();gdEnfoca(foco);try{vt.skipTransition();}catch{}},GR_PASA_ESPERA);   // si la transición no llega a empezar, el cambio se hace igual
+      return;}catch{}}
   hacer();gdEnfoca(foco);
 }
 const gdMueve=(arr,i,d)=>{const j=i+d;if(i<0||j<0||j>=arr.length)return false;[arr[i],arr[j]]=[arr[j],arr[i]];return true;};
@@ -17004,8 +17007,8 @@ function pjRender(){
   const grScr=s?grScrollLee():null;
   body.innerHTML=pjEdit==='new'?pjFormHTML():s?pjSheetHTML(s.f,s.lista):pjListHTML();
   grPagIni(s?grScr:null);
-  if(!s&&pjEdit!=='new'){pjlFiltra();try{libroMide();}catch{}}   // D9: la búsqueda del libro de la lista sigue puesta tras repintar y la cubierta común vuelve a su sitio (al salir del creador no hay cambio de vista que la mida)
   grTinta(s);   // efectos del Grimorio (encargo F2): si cambiaron los PG del mismo personaje, el número se escribe y el anillo se llena o vacía
+  if(!s&&pjEdit!=='new'){pjlFiltra();try{libroMide();}catch{}}   // D9: la búsqueda del libro de la lista sigue puesta tras repintar y la cubierta común vuelve a su sitio (al salir del creador no hay cambio de vista que la mida)
   if(pjIncSalta&&!(s&&s.f.id===pjIncSalta&&pjInconsc(s.f)))pjIncSalta=null;   // el máster que miraba la hoja a 0 PG: al curarse, estabilizarse o morir, deja de hacer falta
   if(gvSuelta&&s&&gvSuelta.id===s.f.id&&!grFichaOn()){if(gvSuelta.modo==='nivel'&&pjLvl){pjModo='nivel';pjModal(gvSuelta.ver,pjLevelHTML());}else if(gvSuelta.modo==='descanso'&&pjDecHTML()){pjModo='descanso';pjModal(gvSuelta.ver,pjDecHTML());}}
   if(gvFoco)grvFocoPon(gvFoco);

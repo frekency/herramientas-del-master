@@ -22,15 +22,15 @@ const BROWSER=BROWSERS.find(b=>existsSync(b));
 test('el CSS del libro del diario cuelga de su zona, sin !important, en @media screen y no se imprime',()=>{
   const css=[...PAGE.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(m=>m[1]).join('\n').replace(/\/\*[\s\S]*?\*\//g,'');
   const partes=sel=>{const o=[];let d=0,a='';for(const ch of sel){if(ch==='(')d++;if(ch===')')d--;if(ch===','&&!d){o.push(a);a='';}else a+=ch;}o.push(a);return o.map(x=>x.trim()).filter(Boolean);};
-  const reglas=[...css.matchAll(/([^{}]*)\{([^{}]*)\}/g)].filter(m=>/\.gd-|#gd-|--gd-|gd-pagina|#view-diario/.test(m[1]+m[2])&&!/^\s*(\d+%|from|to)\s*$/.test(m[1])&&!/@property|@keyframes/.test(m[1]));
+  const reglas=[...css.matchAll(/([^{}]*)\{([^{}]*)\}/g)].filter(m=>/\.gd-|#gd-|--gd-|gd-pagina|#view-diario/.test(m[1]+m[2])&&!/^\s*(\d+%|from|to)\s*$/.test(m[1])&&!/@property|@keyframes/.test(m[1])&&!(m[1].trim()==='#view-diario'&&m[2]==='display:none'));   // (la regla de impresión va sin el estilo: lo exige el test de impresión del Grimorio)
   assert.ok(reglas.length>=120,'faltan las reglas del libro ('+reglas.length+')');
   for(const [,sel] of reglas)for(const s of partes(sel))
     assert.match(s,/^html\[data-estilo~="grimorio-diario"\]/,'selector fuera de ámbito: '+s);
   assert.ok(!reglas.some(([,,b])=>/!important/.test(b)),'sin !important');
   assert.ok(reglas.filter(([,s,b])=>/--gd-[a-z]/.test(b)&&/--gd-[\w-]+\s*:/.test(b)).every(([,s])=>partes(s).every(x=>/#view-diario/.test(x))),'los tokens --gd-* solo se definen bajo #view-diario');
-  assert.match(css,/@media print\{html\[data-estilo~="grimorio-diario"\] #view-diario\{display:none\}\}/,'el libro no se imprime');
+  assert.match(css,/@media print\{#view-diario\{display:none\}\}/,'el libro no se imprime');
   // ninguna clase genérica sin prefijo (el libro de campaña y el compendio usan .gc-/.gk-; el diario, .gd-)
-  const vista=PAGE.slice(PAGE.indexOf('<section class="vpage" id="view-diario"'),PAGE.indexOf('</section>',PAGE.indexOf('<section class="vpage" id="view-diario"')));
+  const vista=PAGE.slice(PAGE.indexOf('<section class="vpage" id="view-diario"'),PAGE.indexOf('\n</section>',PAGE.indexOf('<section class="vpage" id="view-diario"')));
   assert.ok(vista.includes('data-gdsolapas')&&vista.includes('data-gdcintas')&&vista.includes('id="gd-izq"')&&vista.includes('id="gd-der"')&&vista.includes('data-gdbloqueo'),'falta el marcado del libro');
   for(const c of ['libro','cuero','pagina','cinta','cintas','pliego','esquina','pager'])assert.ok(!new RegExp('class="(?:[^"]* )?'+c+'(?: [^"]*)?"').test(vista),'clase sin prefijo: .'+c);
   // la zona está en el arranque y en ESTILO_ZONAS
@@ -343,5 +343,5 @@ const pasada=(nombre,w,h,busca,cuantas)=>testNav(nombre,{skip:!BROWSER&&'no hay 
   }finally{srv.close();try{rmSync(prof,{recursive:true,force:true});}catch{}}
 });
 pasada('el libro del diario a 1440×900: índice, plantillas y borrador, bloques, marcas (7 y 12), estantería, pendientes, sesión en dos páginas, entradas de sesión automáticas, acceso y volver',1440,900,'',94);
-pasada('el libro del diario a 1024×768 con 12 marcas: cintas de marcas cortas y tres cintas sin montarse ni hacer scroll',1024,768,'?doce',89);
+pasada('el libro del diario a 1024×768 con 12 marcas: cintas de marcas cortas y tres cintas sin montarse ni hacer scroll',1024,860,'?doce',89);   // la ventana sin cabeza resta 92 px de alto a --window-size: 860 deja un alto útil de 768 (como en el compendio)
 pasada('el libro del diario a 390×844: fila deslizable de cintas sobre el índice y una página cada vez',390,844,'',83);

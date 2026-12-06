@@ -178,7 +178,7 @@ const TAIL_APP=`<script>
     await tecla('b');
     ok('escritorio: la tecla B sigue abriendo el buscador',!best().hidden&&pal().hidden);
     await cierraTodo();
-    ok('escritorio: el buscador de la cabecera anuncia Ctrl+F',/\(Ctrl\+F\)$/.test((document.querySelector('.bar [data-act="openbest"]')||{}).title||''));
+    ok('escritorio: el buscador de la cabecera anuncia Ctrl+F',/\\(Ctrl\\+F\\)$/.test((document.querySelector('.bar [data-act="openbest"]')||{}).title||''));
     // sin barra lateral: fuera del combate, la cabecera y las secciones son las de la web (la .pagenav, dentro de la placa)
     location.hash='#compendio';await wait(400);
     {const bar=document.querySelector('header.bar'),nav=document.querySelector('.pagenav');
