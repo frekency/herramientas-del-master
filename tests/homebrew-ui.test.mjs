@@ -1,4 +1,6 @@
 // Reglas homebrew: sección propia, etiqueta Homebrew y paso opcional a la referencia rápida.
+// Tanda C5: Referencia rápida y Homebrew son libros (estilo grimorio-compendio, sin interruptor): el índice son filas tr.sprow y los botones
+// de una regla propia (hbcamp, hbref, itedit, itdel) están en su página (#homebrew/<regla>, en #gk-ent-homebrew), no en una tarjeta desplegable.
 // Necesita Edge o Chrome (variable BROWSER para indicar otro); si no hay ninguno, el test se salta.
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -19,6 +21,7 @@ const TAIL=`<script>
 (async()=>{
   const R={c:[]},wait=ms=>new Promise(r=>setTimeout(r,ms)),ok=(n,v)=>R.c.push([n,!!v]);
   const go=async h=>{location.hash=h;await wait(500);};
+  const qrFilas=()=>[...document.querySelectorAll('#qr-body tr.sprow')],hb=act=>document.querySelector('#gk-ent-homebrew [data-act="'+act+'"]');
   try{
     await wait(1200);
     await go('#homebrew');
@@ -32,34 +35,35 @@ const TAIL=`<script>
     document.getElementById('it-d').value='Con un 1 natural en un ataque, el atacante tira en la tabla de pifias.';
     document.getElementById('it-f-ref').checked=true;
     document.getElementById('itform').requestSubmit();await wait(400);
-    ok('la regla aparece en la sección con la etiqueta Homebrew',/Crítico con mala pata/.test(document.getElementById('hb-body').textContent)&&!!document.querySelector('#hb-body .hbtag'));
+    ok('la regla aparece en la sección y se abre en su página, con la etiqueta Homebrew',/Crítico con mala pata/.test(document.getElementById('hb-body').textContent)&&location.hash==='#homebrew/critico-con-mala-pata'&&!!document.querySelector('#gk-ent-homebrew .sb h3 .hbtag'));
     await go('#referencia');
-    const card=[...document.querySelectorAll('#qr-body .qrcard')].find(c=>/Crítico con mala pata/.test(c.textContent));
+    const card=qrFilas().find(c=>/Crítico con mala pata/.test(c.textContent));
     ok('sale en la referencia rápida con su etiqueta Homebrew',!!card&&!!card.querySelector('.hbtag'));
-    await go('#homebrew');
-    document.querySelector('#hb-body [data-act="hbref"]').click();await wait(300);
+    await go('#homebrew/critico-con-mala-pata');
+    hb('hbref').click();await wait(300);
     await go('#referencia');
-    ok('al quitarla de la referencia deja de salir ahí',![...document.querySelectorAll('#qr-body .qrcard')].some(c=>/Crítico con mala pata/.test(c.textContent)));
+    ok('al quitarla de la referencia deja de salir ahí',!qrFilas().some(c=>/Crítico con mala pata/.test(c.textContent)));
     await go('#compendio/reglas');
     ok('en el compendio sigue con la etiqueta',[...document.querySelectorAll('#cm-list tr.sprow')].some(r=>/Crítico con mala pata/.test(r.textContent)&&r.querySelector('.hbtag')));
     // por campaña: desactivada no sale en referencia ni compendio, pero sigue en su sección
-    await go('#homebrew');
-    ok('por defecto está activa en la campaña',hbOn('Crítico con mala pata')&&!!document.querySelector('#hb-body [data-act="hbcamp"]'));
-    document.querySelector('#hb-body [data-act="hbref"]').click();await wait(200);
-    document.querySelector('#hb-body [data-act="hbcamp"]').click();await wait(300);
-    ok('al desactivarla sigue en la sección, marcada como desactivada',!hbOn('Crítico con mala pata')&&/Desactivada en esta campaña/.test(document.getElementById('hb-body').textContent));
+    await go('#homebrew/critico-con-mala-pata');
+    ok('por defecto está activa en la campaña',hbOn('Crítico con mala pata')&&!!hb('hbcamp'));
+    hb('hbref').click();await wait(200);
+    hb('hbcamp').click();await wait(300);
+    ok('al desactivarla sigue en la sección, marcada como desactivada',!hbOn('Crítico con mala pata')&&/Desactivada en esta campaña/.test(document.getElementById('hb-body').textContent+document.getElementById('gk-ent-homebrew').textContent)&&!!document.querySelector('#hb-body tr.sprow.hboff'));
     ok('desactivada no sale en el compendio ni en la lista de reglas',!compList('reglas').some(x=>x._mine)&&compList('reglas',true).some(x=>x._mine));
     await go('#referencia');
-    ok('ni en la referencia rápida',![...document.querySelectorAll('#qr-body .qrcard')].some(c=>/Crítico con mala pata/.test(c.textContent)));
-    await go('#homebrew');
-    document.querySelector('#hb-body [data-act="hbcamp"]').click();await wait(300);
+    ok('ni en la referencia rápida',!qrFilas().some(c=>/Crítico con mala pata/.test(c.textContent)));
+    await go('#homebrew/critico-con-mala-pata');
+    hb('hbcamp').click();await wait(300);
     ok('al activarla vuelve',hbOn('Crítico con mala pata')&&compList('reglas').some(x=>x._mine));
     ok('el ajuste es de la campaña y se guarda en su configuración',Array.isArray(JSON.parse(Store.get(PJCFG)).hbOn));
     document.querySelector('#view-homebrew [data-act="itnew"]').click();await wait(200);
     document.getElementById('it-n').value='Segunda regla';document.getElementById('it-d').value='Texto.';
     document.getElementById('itform').requestSubmit();await wait(400);
     ok('una regla nueva queda activa donde ya había ajuste',hbOn('Segunda regla'));
-    document.querySelectorAll('#hb-body [data-act="hbcamp"]').forEach(b=>{if(/Segunda/.test(b.closest('details').textContent))b.click();});await wait(200);
+    await go('#homebrew/segunda-regla');
+    if(((document.querySelector('#gk-ent-homebrew .sb h3')||{}).textContent||'').startsWith('Segunda regla'))hb('hbcamp').click();await wait(200);
     ok('se puede desactivar una y dejar la otra',!hbOn('Segunda regla')&&hbOn('Crítico con mala pata'));
     // el máster publica las activas; el jugador las recibe y las ve en la referencia
     scLoad();const sn=scSnapshot();
@@ -72,8 +76,8 @@ const TAIL=`<script>
     ok('el jugador no ve sus propias reglas, solo las de la campaña',!compList('reglas').some(x=>x._mine));
     ok('el jugador no vuelve a subirlas (las conserva)',!!scSnapshot()['hb:critico-con-mala-pata']);
     await go('#referencia');
-    const cj=[...document.querySelectorAll('#qr-body .qrcard')].find(c=>/Crítico con mala pata/.test(c.textContent));
-    ok('al entrar en la referencia le salen, con su etiqueta Homebrew, junto a las de los manuales',!!cj&&!!cj.querySelector('.hbtag')&&document.querySelectorAll('#qr-body .qrcard').length>100);
+    const cj=qrFilas().find(c=>/Crítico con mala pata/.test(c.textContent));
+    ok('al entrar en la referencia le salen, con su etiqueta Homebrew, junto a las de los manuales',!!cj&&!!cj.querySelector('.hbtag')&&qrFilas().length>100);
     scApply({bajados:[],borrados:['hb:critico-con-mala-pata']});
     ok('si el máster la desactiva, desaparece',hbcLoad().length===0&&!compList('reglas').some(x=>x._camp));
     Store.campaigns.setRol(Store.campaigns.active(),'master');

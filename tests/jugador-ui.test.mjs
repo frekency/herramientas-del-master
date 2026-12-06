@@ -30,7 +30,14 @@ const TAIL=`<script>
     const c=pjCambios();
     ok('el DM cuenta 1 cambio por aprobar y 1 de un jugador',c.pend===1&&c.ev.length===1&&c.nuevos===1);
     ok('insignia en el menú de Personajes',!document.getElementById('nav-pjb').hidden&&document.getElementById('nav-pjb').textContent==='1');
-    ok('aviso en el inicio',!document.getElementById('hs-cambios').hidden&&document.getElementById('hs-cambios').textContent.includes('por aprobar'));
+    ok('la franja de la portada ya no sale',document.getElementById('hs-cambios').hidden);
+    document.getElementById('cat-cinta-mesa')?.click();await wait(60);   // el índice solo pinta la cinta elegida
+    {const r=document.querySelector('#gr-estanteria [data-cat-id="cambios"]');
+     ok('aviso en la Mesa del máster: «Cambios de jugadores» con chapita y Revisar',!!r&&r.getAttribute('href')==='#cambios-jugadores'&&r.querySelector('.cat-dato.cat-chapita')?.textContent.trim()==='1'&&r.getAttribute('aria-label').includes('1 por aprobar · 1 nuevo'));}
+    location.hash='#cambios-jugadores';await wait(500);
+    {const v=document.getElementById('view-cambios-jugadores'),t=v.textContent;
+     ok('página Cambios de jugadores: personaje, quién, cuándo y antes → después',!v.hidden&&t.includes('Lyra')&&t.includes('Propone')&&!!v.querySelector('time[datetime]')&&t.includes('+ Espada larga')&&!!v.querySelector('.cj-campo ins'));
+     ok('aceptar y rechazar por cambio, sin «Retirar»',!!v.querySelector('[data-act="cjaceptar"][data-f="c1"][data-id="p1"]')&&!!v.querySelector('[data-act="cjrechazar"][data-f="c1"]')&&!v.querySelector('[data-act="pjretirar"]'));}
     location.hash='#personajes';await wait(500);
     ok('la lista de personajes enseña los cambios de los jugadores',!!document.querySelector('.pjcambios')&&document.querySelector('.pjcambios').textContent.includes('Lyra'));
     document.querySelector('[data-act="pjvisto"]').click();await wait(200);

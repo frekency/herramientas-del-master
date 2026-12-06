@@ -6,7 +6,12 @@
 // controles nuevos (superconjunto). La ficha suelta (#view-ficha, #fc-body, #fc-crumbs) sigue: la usan criaturas, conjuros, armas y el
 // compendio sin el estilo. Tanda C2: la foto incluye también los controles de Conjuros de antes de su libro (`git show 5da0ff4:index.html`).
 // Tanda C3: y los del Bestiario de antes del suyo (`git show 1c53be9:index.html`: #view-criaturas, renderCreatureView, crActions, sbHTML,
-// searchBest, crBadges, crSrc, crSrcAb, allBest, tkey y los oyentes de #vc-…). No se retiró ninguno.
+// searchBest, crBadges, crSrc, crSrcAb, allBest, tkey y los oyentes de #vc-…). Tanda C4: y los de Armas de antes de la Armería
+// (`git show ae743fe:index.html`: #view-armas, renderInv, invFila, invFiltradas, invCuenta, invAct, invArmas, invGrupo, invArmaPeso,
+// INV_GRUPOS, INV_PROP, INV_EFECTO y los oyentes de #inv-…). Tanda C5: y los de Tablas (la herramienta #view-tablas), la Referencia rápida
+// y Homebrew de antes de sus libros (`git show ae743fe:index.html`: #view-referencia, #view-homebrew, #view-tablas, #qrmodal, renderRef,
+// renderHB, hbAct, openRule, ruleSum, ruleLinks, renderTables, tbAct, hbOn, hbSet, hbcLoad, QR_SECS, QR_ICON, HBKEY y los oyentes de #qr-…,
+// #hb-… y #tb-…). No se retiró ninguno.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -75,6 +80,38 @@ test('los nodos de siempre siguen dentro de #view-criaturas (tanda C3: el Bestia
   const f=PAGE.match(/\nfunction crActions\(m\)\{[\s\S]*?\n\}\n/);assert.ok(f,'falta crActions');
   for(const s of ['class="bactions" data-k=','<select class="bv-fac"','<input class="bv-qty"','data-act="badd"','data-act="bclone"','data-act="bedit"','data-act="bdel" data-confirm'])assert.ok(f[0].includes(s),'crActions sin '+s);
   assert.match(PAGE,/case 'badd':\{const bar=b\.closest\('\.bactions'\),m=tpl\(bar\.dataset\.k\);/,'«Añadir al combate» lee la barra de siempre');
+});
+
+test('los nodos de siempre siguen dentro de #view-armas (tanda C4: la Armería los envuelve, no los mueve de vista)',()=>{
+  const i=PAGE.indexOf('<section class="vpage" id="view-armas"'),j=PAGE.indexOf('</section>',i);
+  assert.ok(i>0&&j>i,'falta la vista de armas');
+  const v=PAGE.slice(i,j);
+  for(const s of ['id="inv-count"','data-cmnav','class="bfilters"','id="inv-q"','id="inv-g"','id="inv-u"','id="inv-p"','id="inv-f"','class="modline"','data-act="invcopy"','id="inv-body"'])
+    assert.ok(v.includes(s),'«'+s+'» ya no está en #view-armas');
+  assert.ok(v.indexOf('id="inv-q"')<v.indexOf('id="inv-body"'),'el buscador va antes que la tabla');
+  // los mismos oyentes: el buscador repinta al teclear, los filtros y la casilla «revisada» como siempre, y «Copiar tabla» por data-act
+  assert.match(PAGE,/\$\('#inv-q'\)\.addEventListener\('input',renderInv\);/,'el buscador repinta al teclear');
+  assert.match(PAGE,/if\(\$\('#inv-p'\)\.checked\)renderInv\(\);else\{tr\.classList\.toggle\('invhecha',t\.checked\);invCuenta\(\);\}/,'la casilla «revisada» como siempre');
+  assert.match(PAGE,/hvGo\(e,\(\)=>'armas',\(\)=>INV_RES\);/,'con el libro, una fila abre su arma');
+  const f=PAGE.match(/\nfunction renderInv\(\)\{[\s\S]*?\n\}\n/);assert.ok(f,'falta renderInv');
+  for(const s of ['class="invh"','class="invsc"','class="invt"','class="invc"','class="invsrc"','class="invleg"'])assert.ok(f[0].includes(s),'renderInv sin '+s);
+  assert.ok(f[0].includes("hecha&&'invhecha'"),'renderInv sigue marcando las filas revisadas con invhecha (clase montada en JS: no entra en la foto de clases)');
+});
+
+test('los nodos de siempre siguen dentro de #view-referencia y #view-homebrew (tanda C5: sus libros los envuelven, no los mueven de vista)',()=>{
+  for(const [v,ns,q,body] of [['view-referencia',['id="qr-count"','id="qr-q"','id="qr-cat"','class="modline"','href="#compendio/reglas"','id="qr-body"'],'qr-q','qr-body'],
+    ['view-homebrew',['id="hb-count"','id="hb-q"','id="hb-cat"','data-act="itnew" data-ty="reglas"','class="modline"','id="hb-camp"','href="#referencia"','id="hb-body"'],'hb-q','hb-body']]){
+    const i=PAGE.indexOf('<section class="vpage" id="'+v+'"'),j=PAGE.indexOf('</section>',i);
+    assert.ok(i>0&&j>i,'falta #'+v);
+    const s=PAGE.slice(i,j);
+    for(const x of ns)assert.ok(s.includes(x),'«'+x+'» ya no está en #'+v);
+    assert.ok(s.indexOf('id="'+q+'"')<s.indexOf('id="'+body+'"'),'el buscador va antes que la lista');
+  }
+  // los mismos oyentes de siempre: buscador y categoría repintan al teclear; los botones de una regla propia van por data-act (hbAct)
+  assert.match(PAGE,/for\(const id of \['#qr-q','#qr-cat'\]\)\$\(id\)\.addEventListener\('input',renderRef\);/);
+  assert.match(PAGE,/for\(const id of \['#hb-q','#hb-cat'\]\)\$\(id\)\.addEventListener\('input',renderHB\);/);
+  // la herramienta de Tablas (Utilidades: crear, editar y tirar las propias) no cambia; el diálogo de la referencia sigue para la vista sin libro
+  assert.ok(PAGE.includes('<section class="vpage" id="view-tablas"')&&PAGE.includes('<dialog class="modal" id="qrmodal"'),'siguen #view-tablas y #qrmodal');
 });
 
 test('la entrada del libro es la ficha real (renderFicha → bOtherView, con giveBar e itBar)',()=>{

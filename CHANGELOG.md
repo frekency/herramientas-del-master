@@ -4,6 +4,19 @@ Todas las versiones de «Herramientas del Máster». El formato sigue [Keep a Ch
 
 Artifact publicado: https://claude.ai/artifact/N4KWLLNZUVYXCYNriSYwtP
 
+## [1.137.0] - 2026-12-06
+### Añadido
+- **Portada «El catálogo»:** la portada es un libro de cuero con cintas (Campañas, Personajes, Compendio y Mesa del máster), índice con los títulos completos, búsqueda (tecla `/`) y orden A–Z; en pantallas estrechas, vista de índice o de libro.
+- **Mesa del máster:** Combate y Pantalla del máster (la ventana de mesa) por separado; dados rápidos en 3D sobre una bandeja, de 1d2 a 1d100, con varios dados y modificador.
+- **Cambios de jugadores:** página nueva con lo que los jugadores han cambiado en sus fichas, el antes → después de cada cambio y aceptar o rechazar por cambio o por personaje.
+### Cambiado
+- **Libros:** todos comparten la misma cubierta; al pasar de un libro a otro, el primero se cierra y el siguiente se abre.
+- **Barra superior:** una sola fila a todo el ancho.
+- **Sesión en curso:** se muestra en la nota «Hoy» de la portada, sin franja arriba.
+### Corregido
+- Al borrar la campaña local ya no aparece una campaña «Mi campaña» fantasma.
+- En ventanas bajas, la nota de Grupo ya no se sale del libro de campaña (el libro saltaba al volver de Grupo a Jugar).
+
 ## [1.136.0] - 2026-12-05
 ### Añadido
 - **Libro de campaña:** la campaña pasa a ser un libro verde con cintas Resumen, Jugar, Preparar, Grupo y Opciones (Opciones solo para el máster); Grupo y Encuentros quedan dentro del mismo libro.

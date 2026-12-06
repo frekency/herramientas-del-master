@@ -111,7 +111,7 @@ test('la barra conserva sus ids, data-act y rutas (máster y jugador) y añade �
   // en el móvil la píldora del combate se cambia por un punto en el icono de Campaña
   assert.ok(/<a href="#campana" class="main"[^>]*>[^]*?<span class="navdot noi18n" hidden><\/span><\/a>/.test(nav),'falta el punto del combate en Campaña');
   assert.ok(/e\.textContent='Inicio'/.test(PAGE)&&!/'Estantería'/.test(PAGE),'la píldora se llama «Inicio»');
-  assert.ok(/const JUG_NO=\['combate','encuentros','mesa','tablas','modulos','revision'\]/.test(PAGE),'el jugador sigue sin combate, mesa, tablas, módulos ni revisión');
+  assert.ok(/const JUG_NO=\['combate','encuentros','mesa','tablas','modulos','revision','cambios-jugadores'\]/.test(PAGE),'el jugador sigue sin combate, mesa, tablas, módulos, revisión ni cambios de jugadores');
   assert.ok(!/grbar-tema|grOscuro|Tema oscuro/.test(PAGE),'queda el botón «Tema oscuro» de la placa');
   assert.ok(/class="grbar-ef"/.test(PAGE),'falta el interruptor «Efectos» de la placa');
   // la píldora del combate no es para el jugador
@@ -172,6 +172,9 @@ const TAIL=`<script>
     await wait(1200);
     ok('el estilo base está puesto',H.dataset.base==='cuero');
     const inv0=inv();
+    {const bi=document.querySelector('.bar-in'),r=bi.getBoundingClientRect(),n=bi.querySelector('.nav');
+     ok('desde 681 px la placa es una barra a todo el ancho: marca, secciones y herramientas dentro, «Entrar» al final',innerWidth>=681&&r.width>=innerWidth-40
+       &&bi.querySelector(':scope > .brand + .pagenav')&&!!n&&n.lastElementChild?.id==='acct-btn'&&!document.querySelector('body > .pagenav, .bar + .pagenav'));}
     ok('sin atributo de tema',!('theme' in H.dataset));
     ok('color-scheme oscuro',getComputedStyle(H).colorScheme==='dark');
     for(const t of ['oscuro']){

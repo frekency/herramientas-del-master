@@ -11,6 +11,51 @@
         ],
         "createdAt": "2026-11-23T22:49:48.997Z",
         "reason": "Claude: los degradados radiales de mesa.html son los efectos de la capa de ambiente (bancos de niebla, viñeta de noche, chispas de brasas), no un brillo decorativo de fondo; el usuario pidió esa capa"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "georgia",
+        "createdAt": "2026-12-02T15:13:53.556Z",
+        "reason": "Sr. Soto confirmó (vale): fuentes de sistema del prototipo Grimorio vivo, estilo hoja de grimorio y papel antiguo"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "palatino",
+        "createdAt": "2026-12-02T15:13:53.757Z",
+        "reason": "Sr. Soto confirmó (vale): fuentes de sistema del prototipo Grimorio vivo, estilo hoja de grimorio y papel antiguo"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "segoe script",
+        "createdAt": "2026-12-02T15:13:53.959Z",
+        "reason": "Sr. Soto confirmó (vale): fuentes de sistema del prototipo Grimorio vivo, estilo hoja de grimorio y papel antiguo"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "palatino linotype",
+        "createdAt": "2026-12-02T18:55:05.864Z",
+        "reason": "Sr. Soto confirmó Palatino para el estilo Grimorio (prototipos)"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "roboto",
+        "createdAt": "2026-12-02T18:55:06.060Z",
+        "reason": "Claude: fallback de pila de fuentes del sistema en el prototipo Mesa arcana; no es una fuente de marca"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "gill sans mt",
+        "createdAt": "2026-12-02T18:55:06.307Z",
+        "reason": "Claude: fallback de pila de fuentes del sistema en el prototipo Mesa arcana; no es una fuente de marca"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "prototipos/transicion-combate.html"
+        ],
+        "createdAt": "2026-12-02T18:55:18.637Z",
+        "reason": "Claude: falso positivo; los títulos de escena (h2) van de 1.45 a 2.4rem sobre un cuerpo de 0.8 a 1rem (≥1.45×); el único h1 es sr-only y distorsiona la medida"
       }
     ]
   }
