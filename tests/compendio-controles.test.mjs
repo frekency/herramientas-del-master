@@ -38,9 +38,18 @@ test('la foto de controles de antes del libro del compendio está completa',()=>
   }
 });
 
+// D8: lo que se reubicó en un libro (FOTO.reubicados[categoría][valor] = [categoría, valor] del sustituto) cuenta si su sustituto está
+const REUB=FOTO.reubicados||{};
+const reubicado=(k,v)=>{const r=(REUB[k]||{})[v];return Array.isArray(r)&&!!ESTA[r[0]]&&ESTA[r[0]](r[1]);};
+test('los reubicados de la foto son controles de la foto y su sustituto es de una categoría conocida',()=>{
+  for(const [k,m] of Object.entries(REUB)){if(k==='nota')continue;
+    assert.ok(FOTO.categorias[k],'categoría desconocida en reubicados: '+k);
+    for(const [v,r] of Object.entries(m)){assert.ok(FOTO.categorias[k].valores.includes(v),'reubicado que no está en la foto: '+v);assert.ok(Array.isArray(r)&&r.length===2&&ESTA[r[0]],'sustituto mal escrito: '+v);}}
+});
+
 for(const [k,c] of Object.entries(FOTO.categorias))
   test('compendio: siguen todos los '+k+' de antes del libro ('+c.valores.length+')',()=>{
-    const faltan=c.valores.filter(v=>!ESTA[k](v));
+    const faltan=c.valores.filter(v=>!ESTA[k](v)&&!reubicado(k,v));
     assert.deepEqual(faltan,[],'faltan en index.html '+faltan.length+' '+k+' que el compendio tenía antes del libro: '+faltan.join(', '));
   });
 
@@ -110,8 +119,23 @@ test('los nodos de siempre siguen dentro de #view-referencia y #view-homebrew (t
   // los mismos oyentes de siempre: buscador y categoría repintan al teclear; los botones de una regla propia van por data-act (hbAct)
   assert.match(PAGE,/for\(const id of \['#qr-q','#qr-cat'\]\)\$\(id\)\.addEventListener\('input',renderRef\);/);
   assert.match(PAGE,/for\(const id of \['#hb-q','#hb-cat'\]\)\$\(id\)\.addEventListener\('input',renderHB\);/);
-  // la herramienta de Tablas (Utilidades: crear, editar y tirar las propias) no cambia; el diálogo de la referencia sigue para la vista sin libro
-  assert.ok(PAGE.includes('<section class="vpage" id="view-tablas"')&&PAGE.includes('<dialog class="modal" id="qrmodal"'),'siguen #view-tablas y #qrmodal');
+  // el diálogo de la referencia sigue para la vista sin libro
+  assert.ok(PAGE.includes('<dialog class="modal" id="qrmodal"'),'sigue #qrmodal');
+});
+
+test('D8: la herramienta de Tablas vive en su libro (#compendio/tablas) con todos sus controles; #view-tablas ya no existe',()=>{
+  assert.ok(!PAGE.includes('id="view-tablas"'),'la pantalla #view-tablas se retiró');
+  // la página derecha del libro (tbEntrada) pinta el editor (tbPintaMain) en #tb-main; los oyentes van delegados a document
+  const f=PAGE.match(/\nfunction tbEntrada\(el,slug\)\{[\s\S]*?\n\}\n/);assert.ok(f,'falta tbEntrada');
+  for(const s of ['data-act="tbdup"','data-act="tbdel" data-confirm','id="tb-main"','tbPintaMain(tb)'])assert.ok(f[0].includes(s),'tbEntrada sin '+s);
+  const m=PAGE.match(/\nfunction tbPintaMain\(tb\)\{[\s\S]*?\n\}\n/);assert.ok(m,'falta tbPintaMain');
+  for(const s of ['data-act="tbroll" data-k="1"','data-act="tbroll" data-k="5"','data-act="tbroll" data-k="10"','data-act="tbclearhist"','id="tb-res"','id="tb-n"','id="tb-rows"','id="tb-mode"','id="tb-fmt"','data-act="tbchip"','data-act="tbaddcol"','data-act="tbdelcol"','data-tbcol=','data-tbc=','id="tbf-col"','id="tbf-text"','id="tbf-fit"','data-act="tbfill"'])
+    assert.ok(m[0].includes(s),'tbPintaMain sin '+s);
+  assert.match(PAGE,/else if\(tab==='tablas'\)tbEntrada\(el,slug\);else renderFicha\(tab,slug,el,null\);/,'gkEntrada pinta la tabla con tbEntrada');
+  assert.match(PAGE,/\$\('#cm-new'\)\.dataset\.act=cmTab==='tablas'\?'tbnew':'itnew';/,'«+ Nueva tabla» es el «+» del índice');
+  assert.match(PAGE,/function tbAvisoLocal\(\)\{[\s\S]*?class="quietnote localwarn"[\s\S]*?data-act="acopen"[\s\S]*?data-act="lwhide"/,'el aviso sin cuenta (tbAvisoLocal)');
+  assert.match(PAGE,/function tbPortadilla\(\)\{[\s\S]*?data-act="tbnew"[\s\S]*?data-act="tbexamples"[\s\S]*?tbAvisoLocal\(\)/,'la portadilla: nueva, ejemplos y el aviso sin cuenta');
+  for(const ev of ['input','change','keydown'])assert.ok(PAGE.includes("document.addEventListener('"+ev+"',e=>{\n  if(!tbDentro(e))return;"),'oyente de '+ev+' de #tb-main delegado');
 });
 
 test('la entrada del libro es la ficha real (renderFicha → bOtherView, con giveBar e itBar)',()=>{

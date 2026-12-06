@@ -69,7 +69,7 @@ const TAIL=`<script>
     ok('un renglón por personaje y el de todos',!!ren('a[data-grlomo="pj"][href="#personajes/p1"][data-clase="mago"]')&&!!ren('a[data-grlomo="pj"][href="#personajes"]'));
     await sec('comp');
     ok('un libro por apartado del compendio, más Referencia y Homebrew',ctabs().every(([k])=>!!ren('[data-grlib="'+k+'"]'))&&!!ren('a[href="#referencia"]')&&!!ren('a[href="#homebrew"]'));
-    ok('las tablas abren la pantalla de Tablas',!!ren('a[data-grlib="tablas"][href="#tablas"]'));
+    ok('las tablas abren su libro del compendio (D8: ya no la pantalla #tablas)',!!ren('a[data-grlib="tablas"][href="#compendio/tablas"]')&&!ren('a[href="#tablas"]'));
     await sec('mesa');
     ok('la mesa del máster: combate, pantalla del máster (la ventana de mesa), dados y módulos',!!ren('a[data-grobj="pantalla"][href="#combate"]')&&!!ren('a[data-grobj="ventana"][href="#mesa"]')&&!!ren('[data-cat-id="dados"]')&&!!ren('a[data-grobj="modulos"][href="#modulos"]'));
     ok('la mesa, en orden: Combate, Pantalla del máster, Dados rápidos, Cambios de jugadores, Módulos…, Preferencias, Cuenta y copias, Novedades',
@@ -114,7 +114,7 @@ const TAIL=`<script>
     const jugMesa=await enCadaCinta(()=>[...['pantalla','ventana','dados','cambios','modulos','revision'].filter(k=>q('[data-grobj="'+k+'"],[data-cat-id="'+k+'"]')),...(q('a[href="#combate"],a[href="#mesa"],[data-cat-tirar]')?['enlace']:[])]);
     ok('el jugador no ve la pantalla, la ventana de mesa, los dados, los módulos ni la revisión',!jugMesa.length);
     await sec('comp');
-    ok('el jugador no ve los libros de Criaturas ni de Tablas',!q('[data-grlib="criaturas"]')&&!q('[data-grlib="tablas"]')&&!q('a[href="#tablas"]'));
+    ok('el jugador no ve los libros de Criaturas ni de Tablas',!q('[data-grlib="criaturas"]')&&!q('[data-grlib="tablas"]')&&!q('a[href="#tablas"]')&&!q('a[href="#compendio/tablas"]'));
     ok('el jugador sigue viendo el compendio',!!ren('[data-grlib="conjuros"]'));
     await sec('mesa');
     ok('el jugador conserva Preferencias y Cuenta',!!ren('[data-act="pfopen"]')&&!!ren('[data-act="acopen"]'));
@@ -351,7 +351,7 @@ const bloque=(css,ini)=>{const i=css.indexOf(ini);if(i<0)return '';let d=0,j=css
 // Estático: la portada ya no es una zona (ni en el arranque, ni en ESTILO_ZONAS, ni en Preferencias) y su CSS cuelga del estilo base
 test('el catálogo es la portada del estilo base: sin zona ni casilla, y su CSS cuelga de html[data-base="cuero"]',()=>{
   assert.ok(!PAGE.includes('grimorio-portada'),'no queda ninguna referencia a la zona «grimorio-portada»');
-  assert.ok(PAGE.includes("dataset.estilo='grimorio-ficha grimorio-compendio grimorio-campana mesa-arcana anillos'"),'el arranque sigue con las demás zonas (siempre activas desde E6)');
+  assert.ok(PAGE.includes("dataset.estilo='grimorio-ficha grimorio-compendio grimorio-campana grimorio-diario mesa-arcana anillos'"),'el arranque sigue con las demás zonas (siempre activas desde E6)');
   assert.ok(PAGE.includes('<div id="gr-estanteria" hidden></div>'),'el contenedor, oculto hasta que renderHome lo pinta');
   assert.ok(!/grest-falso|grest-relleno/.test(PAGE),'quedan restos de los lomos de relleno');
   const css=CSS();
@@ -361,10 +361,10 @@ test('el catálogo es la portada del estilo base: sin zona ni casilla, y su CSS 
   for(const [,sel] of reglas)for(const s of partes(sel))
     assert.match(s,/^html\[data-base="cuero"\]/,'selector fuera de ámbito: '+s);
   assert.ok(!reglas.some(([,,b])=>/!important/.test(b)),'sin !important');
-  // la placa de la barra no toca la app de escritorio, que tiene su barra lateral
+  // la placa de la barra vale igual en la app de escritorio (ya sin barra lateral): ningún selector la excluye
   const zona=[...css.matchAll(/([^{}]*)\{([^{}]*)\}/g)].filter(m=>/data-base="cuero"/.test(m[1]));
   for(const [,sel,b] of zona)for(const s of partes(sel)){
-    if(/\.bar-in|\.pagenav|\.brand|#grbar|\.grbar/.test(s)&&!/^\s*display:none\s*$/.test(b))assert.match(s,/:not\(\.app-escritorio\)/,'la placa cambia la app de escritorio: '+s);
+    assert.doesNotMatch(s,/:not\(\.app-escritorio\)/,'la placa excluye la app de escritorio: '+s);
     assert.ok(!/!important/.test(b),'sin !important: '+s);}
   // bajo 900 px el libro ocupa el alto que queda entre la barra y el pie (--cat-arriba / --cat-abajo, medidos por catMide), sin desplazar la página
   assert.match(css,/#gr-estanteria\{[^}]*height:max\(\d+px,calc\(100dvh - var\(--cat-arriba,\d+px\) - var\(--cat-abajo,0px\)\)\)/,'el alto del libro cambió');
@@ -405,11 +405,11 @@ test('cerrar y abrir entre libros: hashchange único, VT_TIPOS, guardas y CSS ba
   assert.equal((PAGE.match(/CSS\.supports\('selector\(:active-view-transition-type\(forward\)\)'\)/g)||[]).length,1,'la comprobación de tipos, escrita una vez');
   assert.match(PAGE,/const VT_TIPOS=!!document\.startViewTransition&&/);
   for(const k of ['GK_VT','GC_VT','GR_VT'])assert.match(PAGE,new RegExp(k+'=VT_TIPOS[;,]'),k+' usa VT_TIPOS');
-  // qué es un libro: el catálogo, la campaña, cada libro del compendio y la hoja (no la lista de personajes ni el combate)
+  // qué es un libro: el catálogo, la campaña, cada libro del compendio, la lista de personajes (D9) y la hoja (no el combate)
   const f=PAGE.slice(PAGE.indexOf('function libroDe(url){'),PAGE.indexOf('function libroAnima('));
   assert.ok(f.length>50,'falta libroDe');
   assert.match(f,/if\(!a\|\|a==='inicio'\)return 'catalogo';/);assert.match(f,/if\(a==='campana'\|\|a==='jugadores'\)return 'campana';/);
-  assert.match(f,/if\(a==='personajes'\)return b\?'hoja':null;/);assert.match(f,/return gkTab\(t\)\?'compendio:'\+t:null;/);
+  assert.match(f,/if\(a==='personajes'\)return b\?'hoja':'lista';/);assert.match(f,/return gkTab\(t\)\?'compendio:'\+t:null;/);
   // solo desde 900 px, con efectos, sin pantalla completa y con tipos
   assert.match(PAGE,/function libroAnima\(a,b\)\{\n  return !!a&&!!b&&a!==b&&VT_TIPOS&&grMovOn\(\)&&document\.visibilityState!=='hidden'&&matchMedia\('\(min-width:900px\)'\)\.matches&&!document\.documentElement\.classList\.contains\('ficha-max'\);/);
   // salvaguardas: la foto (LIBRO_ESPERA) y el tope (LIBRO_TOPE); el tipo libro-cambia; las redirecciones de showView se pintan dentro
@@ -429,7 +429,7 @@ test('cerrar y abrir entre libros: hashchange único, VT_TIPOS, guardas y CSS ba
     for(const m of cu.matchAll(/animation-(?:duration|delay)\s*:\s*([\d.]+)s/g))assert.ok(+m[1]<=.8,'más de 800 ms: '+sel);}
   for(const [,sel,cu] of [...css.matchAll(/([^{}]*)\{([^{}]*)\}/g)])if(/view-transition-name\s*:\s*libro\b/.test(cu))
     for(const s of partes(sel))assert.match(s,/:active-view-transition-type\(libro-cambia\)/,'el nombre libro fuera de su transición: '+s);
-  for(const z of ['#view-inicio:not([hidden]) #gr-estanteria .cat-libro','.gc-libro{view-transition-name:libro}','.gk-libro{view-transition-name:libro}','#view-personajes:not([hidden]) #pj-body>.pjsheet{view-transition-name:libro}'])
+  for(const z of ['#view-inicio:not([hidden]) #gr-estanteria .cat-libro','.gc-libro{view-transition-name:libro}','.gk-libro{view-transition-name:libro}','#view-personajes:not([hidden]) #pj-body>:is(.pjsheet,.pl-libro){view-transition-name:libro}'])
     assert.ok(b.includes(z),'el libro con nombre: '+z);
   assert.match(b,/::view-transition-old\(libro\)\{animation-name:libro-cierra;animation-duration:\.38s;/);
   assert.match(b,/::view-transition-new\(libro\)\{animation-name:libro-abre;animation-duration:\.42s;animation-delay:\.38s;/);

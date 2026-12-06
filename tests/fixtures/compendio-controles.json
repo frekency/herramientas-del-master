@@ -1,6 +1,21 @@
 {
   "descripcion": "Inventario de controles del compendio ANTES del libro del compendio (fase 3, tanda C1) y de Conjuros ANTES de su libro (tanda C2, commit 5da0ff4) y del Bestiario ANTES de su libro (tanda C3, commit 1c53be9) y de Armas ANTES de la Armería (tanda C4, commit ae743fe) y de Tablas, Referencia y Homebrew ANTES de sus libros (tanda C5, git show HEAD:index.html con HEAD = ae743fe). Lo comprueba tests/compendio-controles.test.mjs: cada elemento tiene que seguir en index.html (se admiten controles nuevos). Generado una vez; no se regenera a mano.",
   "commit": "b1093cd",
+  "reubicados": {
+    "nota": "D8: la pantalla de Tablas (#view-tablas) pasó al libro #compendio/tablas. La foto no cambia; estos controles siguen en su sustituto del libro: [categoría, valor] que tiene que estar en index.html.",
+    "data-act": {
+      "tbsel": ["clases", "sprow"]
+    },
+    "ids": {
+      "tb-count": ["atributos", "data-gkcuenta"],
+      "tb-list": ["ids", "cm-list"],
+      "view-tablas": ["ids", "view-compendio"]
+    },
+    "clases": {
+      "tblist": ["clases", "gk-cuerpo"],
+      "tbwrap": ["clases", "gk-pliego"]
+    }
+  },
   "categorias": {
     "data-act": {
       "origen": "git show b1093cd:index.html — vistas #view-compendio, #view-ficha, las funciones bOtherView, giveBar, CM_TABS, OBJ_KIND, compList, cmTxt, CM_COLS, cmFilters, renderCompendio, cmTb, cmTbBody, relTablas, cmCards, tblRoll, cmDesc, subRasgos, cmBody, fichaHref, goA, hvGo, hvKey, renderCmNav, refreshCompView, fichaFind, renderFicha, IT_NEW, itBar y los oyentes de #cm-… — valores literales de data-act (sin los que se montan con ${…}); y de git show 1c53be9:index.html (antes del Bestiario, tanda C3): la vista #view-criaturas, renderCreatureView, crActions, sbHTML, searchBest, crBadges, crSrc, crSrcAb, allBest, tkey y los oyentes de #vc-…; y de git show HEAD:index.html (ae743fe, antes de la Armería, tanda C4): la vista #view-armas, renderInv, invFila, invFiltradas, invCuenta, invAct, invArmas, invGrupo, invArmaPeso, INV_GRUPOS, INV_PROP, INV_EFECTO y los oyentes de #inv-…; y de git show HEAD:index.html (antes de la tanda C5: Tablas, Referencia y Homebrew como libros): las vistas #view-referencia, #view-homebrew y #view-tablas, el diálogo #qrmodal, renderRef, renderHB, hbAct, openRule, ruleSum, ruleLinks, renderTables, tbAct, hbOn, hbSet, hbcLoad, QR_SECS, QR_ICON, HBKEY y los oyentes de #qr-…, #hb-… y #tb-…",

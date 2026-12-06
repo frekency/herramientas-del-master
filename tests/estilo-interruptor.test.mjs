@@ -1,5 +1,5 @@
 // Zonas de estilo: Grimorio por zona, Mesa arcana y anillos de recurso. Desde el encargo E6 están siempre activas para todos, sin opción
-// en Preferencias: el script de arranque pone siempre html[data-estilo] con las cinco zonas (orden de ESTILO_ZONAS) y la preferencia
+// en Preferencias: el script de arranque pone siempre html[data-estilo] con las seis zonas (orden de ESTILO_ZONAS) y la preferencia
 // antigua «estilo» (copias y cuentas de antes) se ignora. Sus tokens (--gr-*, --ma-*) solo existen bajo html[data-estilo~="zona"] o, los
 // del Grimorio, bajo el estilo base único html[data-base="cuero"] (madera, cuero y papel), que usa la portada-estantería y la barra.
 // La portada ya no es una zona: es la portada por defecto del estilo base.
@@ -8,7 +8,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {PAGE,SCRIPTS} from './lib.mjs';
 
-const ZONAS=['grimorio-ficha','grimorio-compendio','grimorio-campana','mesa-arcana','anillos'];
+const ZONAS=['grimorio-ficha','grimorio-compendio','grimorio-campana','grimorio-diario','mesa-arcana','anillos'];   // grimorio-diario: el libro del diario (D1)
 const ARRANQUE=SCRIPTS.find(s=>s.includes("dataset.skin='limpio'"));
 // Ejecuta el script de arranque con unas preferencias guardadas y devuelve el dataset de <html>
 function arranca(prefs){
@@ -20,7 +20,7 @@ function arranca(prefs){
 const bloque=id=>PAGE.match(new RegExp('<script id="'+id+'">([\\s\\S]*?)<\\/script>'))[1];
 const Copia=(()=>{const w={};new Function('window',bloque('copia-core'))(w);return w.Copia;})();
 
-test('el script de arranque pone siempre html[data-estilo] con las cinco zonas, sin leer la preferencia',()=>{
+test('el script de arranque pone siempre html[data-estilo] con las seis zonas, sin leer la preferencia',()=>{
   assert.ok(ARRANQUE,'no se encuentra el script de arranque');
   const TODAS=ZONAS.join(' ');
   for(const p of [undefined,{},'no es json',{estilo:[]},{estilo:['anillos']},{estilo:'mesa-arcana'},{estilo:['mesa-arcana','inventada','grimorio-ficha']},{estilo:['grimorio-portada']},{estilo:ZONAS}])
@@ -40,7 +40,7 @@ test('Preferencias no tiene casillas de zonas ni de efectos: los efectos van sol
   assert.match(PAGE,/b\.querySelector\('\.grbar-ef input'\)\.addEventListener\('change',ev=>grEfectosPon\(ev\.target\.checked\)\);/);
   assert.match(PAGE,/function grEfectosPon\(on\)\{setPref\('efectos',!!on\);try\{grBarra\(\);\}catch\{\}grEfectosPinta\(\);\}/);
   assert.ok(!/pf-estilo|pfestilo|estiloLee|estiloPinta|setPref\('estilo'/.test(PAGE),'queda código del interruptor de estilos');
-  assert.ok(PAGE.includes("const ESTILO_ZONAS=['grimorio-ficha','grimorio-compendio','grimorio-campana','mesa-arcana','anillos'];\ndocument.documentElement.dataset.estilo=ESTILO_ZONAS.join(' ');"),'el JS principal también garantiza las zonas');
+  assert.ok(PAGE.includes("const ESTILO_ZONAS=['grimorio-ficha','grimorio-compendio','grimorio-campana','grimorio-diario','mesa-arcana','anillos'];\ndocument.documentElement.dataset.estilo=ESTILO_ZONAS.join(' ');"),'el JS principal también garantiza las zonas');
   assert.match(PAGE,/<span class="un">Preferencias<\/span><span class="ud">Vista, unidades, modo seguro y PIN\.<\/span>/);
 });
 

@@ -60,12 +60,16 @@ const TAIL=`<script>
     ok('los días de la sesión se suman al reloj',rb().textContent.includes('25 de Ches, 1491 DR'));
     // diario
     location.hash='#personajes/c1';await wait(500);
-    ok('la ficha de campaña tiene su diario',!!document.querySelector('.pjdia'));
-    await click('[data-act="diaadd"]');
-    setv('.diacap [data-dia="t"]','Infancia');setv('.diacap [data-dia="x"]','Creció en Aguas Profundas.');await wait(100);
-    const dia=JSON.parse(Store.get('camp-diarios-v1')||'{}').c1;
-    ok('el capítulo queda guardado en el diario',dia&&dia.cap.length===1&&dia.cap[0].t==='Infancia'&&dia.cap[0].x.startsWith('Creció'));
+    ok('la ficha de campaña tiene su diario (la fila del objeto con «Abrir diario»)',!!document.querySelector('.pjdiaobj [data-act="diaabrir"]'));
+    await click('.pjdiaobj [data-act="diaabrir"]');await wait(500);   // D1: el diario es un libro aparte, #diario/<id>
+    ok('«Abrir diario» lleva al libro del diario',location.hash==='#diario/c1'&&!document.getElementById('view-diario').hidden);
+    const n0=diaGet('c1').cap.length;
+    await click('#gd-nueva');await click('#gd-nv-nota');await wait(300);
+    setv('#gd-et','Infancia');setv('#view-diario textarea[data-gdcampo="b-x"]','Creció en Aguas Profundas.');await wait(500);   // se guarda a los 300 ms
+    const dia=JSON.parse(Store.get('camp-diarios-v1')||'{}').c1,e=dia&&dia.cap.find(x=>x.t==='Infancia');
+    ok('la entrada queda guardada en el diario',dia&&dia.cap.length===n0+1&&e&&e.b[0].tipo==='texto'&&e.b[0].x.startsWith('Creció'));
     ok('el diario se prepara para sincronizar',!!scSnapshot()['dia:c1']);
+    location.hash='#personajes/c1';await wait(500);
     // inventario desde el compendio
     await wait(800);
     setv('#pji-c','Anillo de estrellas fugaces');await click('[data-act="pjinvcomp"]');

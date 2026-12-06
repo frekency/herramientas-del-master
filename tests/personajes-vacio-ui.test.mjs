@@ -35,7 +35,7 @@ const TAIL=`<script>
     q('#pj-body [data-act="pjcancel"]').click();await wait(300);
     PJC.push(Ficha.norm({v:1,id:'c1',nombre:'Lyra',origen:'campana',campana:'local',car:{fue:8,des:14,con:14,int:16,sab:10,car:10},niveles:[{c:'mago',hp:6}]}));
     location.hash='#inicio';await wait(300);location.hash='#personajes';await wait(400);
-    ok('con un personaje, entrar en Personajes enseña la lista y no el selector',metodos()===0&&pjEdit===null&&!!q('#pj-body .pjgrid')&&body().textContent.includes('Lyra'));
+    ok('con un personaje, entrar en Personajes enseña la lista y no el selector',metodos()===0&&pjEdit===null&&!!q('#pj-body .pl-libro .pl-fila')&&body().textContent.includes('Lyra'));
   }catch(e){(window.__err=window.__err||[]).push('flujo: '+e+' '+String(e.stack).slice(0,300));}
   R.err=window.__err||[];
   const pre=document.createElement('pre');pre.id='__res';pre.textContent=JSON.stringify(R);document.body.append(pre);

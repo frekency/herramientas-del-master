@@ -53,15 +53,16 @@ const TAIL=`<script>
     await go('#referencia');
     ok('la referencia es del Compendio y queda marcada',on('a.main[href="#compendio"]')&&on('a.sub[href="#referencia"]'));
     await go('#utilidades');
-    ok('Utilidades tiene su página y su bloque marcado',!document.getElementById('view-utilidades').hidden&&on('a.main[href="#utilidades"]')&&subs().includes('#tablas')&&subs().includes('#modulos'));
+    ok('Utilidades tiene su página y su bloque marcado',!document.getElementById('view-utilidades').hidden&&on('a.main[href="#utilidades"]')&&subs().includes('#compendio/tablas')&&subs().includes('#modulos'));
+    // D8: Tablas es un libro del compendio; Utilidades lo enlaza y #tablas (marcadores antiguos) lleva a él
     await go('#tablas');
-    ok('las tablas son de Utilidades',on('a.main[href="#utilidades"]')&&on('a.sub[href="#tablas"]'));
+    ok('#tablas lleva al libro de Tablas, que es del Compendio',location.hash==='#compendio/tablas'&&on('a.main[href="#compendio"]')&&!document.getElementById('view-compendio').hidden&&document.querySelector('#view-compendio .gk-libro').dataset.gklibro==='tablas');
     // jugador: sin combate, mesa, tablas ni módulos
     Store.campaigns.setRol(Store.campaigns.active(),'jugador');
     await go('#utilidades');renderHome();
-    ok('el jugador no ve tablas ni módulos en Utilidades',[...document.querySelectorAll('#view-utilidades a.ucard')].filter(a=>/#(tablas|modulos)/.test(a.getAttribute('href'))).every(a=>a.hidden));
+    ok('el jugador no ve tablas ni módulos en Utilidades',[...document.querySelectorAll('#view-utilidades a.ucard')].filter(a=>/(tablas|modulos)$/.test(a.getAttribute('href'))).length>=2&&[...document.querySelectorAll('#view-utilidades a.ucard')].filter(a=>/(tablas|modulos)$/.test(a.getAttribute('href'))).every(a=>a.hidden));
     await go('#inicio');renderHome();
-    ok('al jugador la portada le oculta combate, mesa y criaturas',['#combate','#mesa','#compendio/criaturas','#tablas','#modulos'].every(h=>{const a=document.querySelector('#view-inicio .bql a[href="'+h+'"]');return !a||a.hidden;}));
+    ok('al jugador la portada le oculta combate, mesa y criaturas',['#combate','#mesa','#compendio/criaturas','#compendio/tablas','#tablas','#modulos'].every(h=>{const a=document.querySelector('#view-inicio .bql a[href="'+h+'"]');return !a||a.hidden;}));
     await go('#utilidades');
     ok('el jugador conserva preferencias y cuenta',!!document.querySelector('#view-utilidades [data-act="pfopen"]'));
     await go('#campana/sesion');

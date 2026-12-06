@@ -56,6 +56,12 @@
         ],
         "createdAt": "2026-12-02T18:55:18.637Z",
         "reason": "Claude: falso positivo; los títulos de escena (h2) van de 1.45 a 2.4rem sobre un cuerpo de 0.8 a 1rem (≥1.45×); el único h1 es sr-only y distorsiona la medida"
+      },
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-06T13:31:00.758Z",
+        "reason": "Inter es el token --sans que ya usan index.html y los demás prototipos (home-catalogo, home-sala); se mantiene por coherencia, aún sin confirmar el Sr. Soto"
       }
     ]
   }

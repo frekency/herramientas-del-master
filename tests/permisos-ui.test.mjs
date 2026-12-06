@@ -51,6 +51,7 @@ const TAIL=`<script>
     ok('rechazar lo descarta',F().pendientes.length===0&&(inv()+(F().mon.po?1:0))===1);
     // política: el máster bloquea el inventario
     location.hash='#personajes';await wait(400);
+    document.querySelector('[data-plcinta="master"]').click();await wait(200);   // D9: los permisos están en la cinta «Máster» del libro
     const sel=document.querySelector('[data-pjperm="inventario"]');sel.value='bloqueado';sel.dispatchEvent(new Event('change',{bubbles:true}));await wait(150);
     ok('la política se guarda',JSON.parse(Store.get('camp-config-v1')).permisos.inventario==='bloqueado');
     const antes=F().inventario.length;
@@ -59,6 +60,7 @@ const TAIL=`<script>
     ok('bloqueado: no se añade ni queda pendiente',F().inventario.length===antes&&F().pendientes.length===0);
     // y cambiar el criterio de subida no borra los permisos
     location.hash='#personajes';await wait(400);
+    document.querySelector('[data-plcinta="resumen"]').click();await wait(200);   // el criterio de subida está en la cinta «Resumen»
     const cr=document.querySelector('[data-pjcfg]');cr.value='xp';cr.dispatchEvent(new Event('change',{bubbles:true}));await wait(150);
     ok('el criterio de subida conserva los permisos',JSON.parse(Store.get('camp-config-v1')).permisos.inventario==='bloqueado');
     await rol('dm');

@@ -574,7 +574,7 @@ const TAIL=`<script>
         await ir('#compendio/tablas',()=>vis(Lv('compendio'))&&Lv('compendio').dataset.gklibro==='tablas'&&filas().length>0);
         ok('estrecho C5 Tablas: «A–Z» en la fila de búsqueda y sin fila de cintas; cabecera en una línea',azFila('compendio','cm-q')&&cab1());
         filas()[0].click();await hasta(()=>!!q('#gk-ent .sb h3')&&!vis(q('#gk-indice')));
-        {const r=barra();ok('estrecho C5 Tablas: al abrir una tabla el índice se pliega; «Tirar» y la tabla sin desborde',vis(q('[data-gkvolver]'))&&r.alto&&!!q('#gk-ent .cmbody .inline .btn.primary')&&document.documentElement.scrollWidth<=innerWidth+1);}
+        {const r=barra();ok('estrecho C5 Tablas: al abrir una tabla el índice se pliega; «Tirar» y la tabla sin desborde',vis(q('[data-gkvolver]'))&&r.alto&&!!q('#gk-ent .tbroll .btn.primary')&&document.documentElement.scrollWidth<=innerWidth+1);}   // D8: «Tirar» de la herramienta (tbEntrada)
         await ir('#referencia',()=>vis(Lv('referencia'))&&QR_RES.length>0);
         ok('estrecho C5 Referencia: «A–Z» en la fila de búsqueda; cabecera en una línea',azFila('referencia','qr-q')&&cabOk('referencia','Referencia rápida'));
         {const b=vq('referencia','[data-gkaz]'),p=vq('referencia','#gk-az-referencia');b.click();await hasta(()=>!p.hidden);
@@ -602,8 +602,9 @@ const TAIL=`<script>
         &&new RegExp('^'+CM_RES.length+' de '+CM_ALL.length+' tablas? aleatorias?$').test(cuenta())&&filas().every(r=>{const d=r.querySelector('td[data-gkver][data-l="Dado"]');return !!d&&vis(d)&&/^d[0-9]+$/.test(d.textContent);}));
       {const R0=CM_RES.slice(),rnd=Math.random;Math.random=()=>0;try{q('.gk-portadilla [data-gkazar]').click();}finally{Math.random=rnd;}
        ok('C5 Tablas: «Abrir al azar» abre una tabla del índice',await hasta(()=>location.hash===fichaHref('tablas',R0[0].n)&&!!q('#gk-ent .sb h3')));}
-      {const r=barra(),t=q('#gk-ent .cmbody .inline .btn.primary');ok('C5 Tablas: acciones de la entrada con icono y texto, 44 px; «Tirar» destacado',r.n>=1&&r.alto&&r.texto&&!!t&&getComputedStyle(t).backgroundColor===getComputedStyle(Lv('compendio')).getPropertyValue('--gk-acento').trim().replace(/^#(..)(..)(..)$/,(m,a,b,c)=>'rgb('+parseInt(a,16)+', '+parseInt(b,16)+', '+parseInt(c,16)+')'));
-       t.click();ok('C5 Tablas: «Tirar» saca un resultado en su cartela',await hasta(()=>!!q('#gk-ent .cmtbres')&&q('#gk-ent .cmtbres').textContent.trim().length>0));}
+      // D8: la entrada es la herramienta de Tablas (tbEntrada): «Tirar» en .tbroll y la tirada en su historial (#tb-res), la última en la cartela
+      {const r=barra(),t=q('#gk-ent .tbroll .btn.primary');ok('C5 Tablas: acciones de la entrada con icono y texto, 44 px; «Tirar» destacado',r.n>=1&&r.alto&&r.texto&&!!t&&getComputedStyle(t).backgroundColor===getComputedStyle(Lv('compendio')).getPropertyValue('--gk-acento').trim().replace(/^#(..)(..)(..)$/,(m,a,b,c)=>'rgb('+parseInt(a,16)+', '+parseInt(b,16)+', '+parseInt(c,16)+')'));
+       t.click();ok('C5 Tablas: «Tirar» saca un resultado en su cartela',await hasta(()=>!!q('#gk-ent #tb-res li:first-child .tbout')&&q('#gk-ent #tb-res li:first-child .tbout').textContent.trim().length>0&&getComputedStyle(q('#gk-ent #tb-res li:first-child')).borderTopStyle==='double'));}
       // el jugador no tiene tablas: ni ruta (vuelve a Conjuros), ni lista de apartados, ni paleta
       const tn=compList('tablas')[0].n;
       Store.campaigns.setRol(Store.campaigns.active(),'jugador');navRev();
