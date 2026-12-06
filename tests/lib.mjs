@@ -12,6 +12,13 @@ export const PAGE=read('index.html');
 // Scripts en línea de la página (sin los que cargan un src)
 export const SCRIPTS=[...PAGE.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
 
+/* Script de página para los tests de navegador: el acceso obligatorio (#acctmodal) se abre cuando termina de arrancar el SDK de la cuenta (red y mensajes
+   entre procesos, en tiempo REAL), y con el reloj virtual ninguna espera con temporizadores lo espera de forma fiable: unos 50 ms reales pueden ser 20 s virtuales
+   (y sin temporizadores el presupuesto se agota antes de que llegue). Con un fetch pendiente, en cambio, el reloj virtual avanza a ritmo real: por eso
+   `await window.__acEsperar()` sondea con fetch al servidor del test (un 404 rápido) hasta que el acceso se abre. Y si se abre, un observador lo cierra (y la
+   intro) en el acto, una sola vez, para que no quede la página inerte ni se pierda el foco. Vuelve también si ya estaba abierto o ya se cerró. */
+export const ACCESO_JS="(()=>{const a=document.getElementById('acctmodal');if(!a||window.__acObs)return;window.__acEsperar=async()=>{for(let n=0;n<10000&&!window.__acVisto&&!a.open;n++)await fetch('/__acwait').catch(()=>{});};window.__acObs=new MutationObserver(()=>{if(a.open&&!a.hidden){window.__acVisto=true;a.hidden=true;syncModalOpen();const it=document.getElementById('intro');if(it)it.hidden=true;window.__acObs.disconnect();}});window.__acObs.observe(a,{attributes:true,attributeFilter:['open','hidden']});})();";
+
 // Idiomas de la interfaz (además del español, que es el texto original)
 export const UI_LANGS=[];   // la interfaz es solo en español
 

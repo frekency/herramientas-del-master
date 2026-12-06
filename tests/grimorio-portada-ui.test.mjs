@@ -14,7 +14,7 @@ import {readFileSync,existsSync,mkdtempSync,rmSync} from 'node:fs';
 import {execFile} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import {ROOT,PAGE,testNav} from './lib.mjs';
+import {ROOT,PAGE,testNav,ACCESO_JS} from './lib.mjs';
 
 const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe',
   '/usr/bin/google-chrome','/usr/bin/chromium','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
@@ -33,7 +33,7 @@ const COMUN=`
   // en cada cinta: lo que devuelva f (el catálogo solo pinta la cinta abierta)
   const enCadaCinta=async f=>{const o=[];for(const s of ['camp','pj','comp','mesa']){await sec(s);o.push(...f(s));}await sec('camp');return o;};
   // el acceso obligatorio (#acctmodal) puede abrirse tarde y deja la página inerte: se espera y se cierra (como en los demás tests de navegador)
-  const esperaAcceso=async()=>{for(let i=0;i<20&&!(document.getElementById('acctmodal')||{}).open;i++)await wait(250);
+  const esperaAcceso=async()=>{${ACCESO_JS}await (window.__acEsperar?window.__acEsperar():wait(250));
     const ac=document.getElementById('acctmodal');if(ac&&!ac.hidden){ac.hidden=true;syncModalOpen();}await wait(100);};`;
 const FIN=`R.err=window.__err||[];const pre=document.createElement('pre');pre.id='__res';pre.textContent=JSON.stringify(R);document.body.append(pre);`;
 

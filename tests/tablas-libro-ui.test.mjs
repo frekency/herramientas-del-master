@@ -9,7 +9,7 @@ import {readFileSync,existsSync,mkdtempSync,rmSync} from 'node:fs';
 import {execFile} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import {ROOT,PAGE,testNav} from './lib.mjs';
+import {ROOT,PAGE,testNav,ACCESO_JS} from './lib.mjs';
 
 const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe',
   '/usr/bin/google-chrome','/usr/bin/chromium','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
@@ -47,10 +47,11 @@ const TAIL=`<script>
   const changeIn=async(sel,v)=>{const i=typeof sel==='string'?q(sel):sel;if(!i)throw new Error('no hay '+sel);i.focus();i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new Event('change',{bubbles:true}));await wait(600);};
   const guardadas=()=>JSON.parse(localStorage.getItem('combat-tables-v1')||'[]')||[];
   const filas=()=>qa('#cm-list tr.sprow').map(r=>r.textContent.replace(/\\s+/g,' ').trim());
-  const confirma=async sel=>{await click(sel,300);const y=q('#cpop [data-cp="yes"]');if(!y)throw new Error('no sale la confirmación');y.click();await wait(700);};
+  const confirma=async sel=>{for(let n=0;n<4;n++){await click(sel,300);if(!q('#cpop').hidden)break;}   // la confirmación se cierra sola con cualquier scroll o resize: si se cerró, se vuelve a pedir
+    const y=q('#cpop [data-cp="yes"]');if(!y)throw new Error('no sale la confirmación');y.click();await wait(700);};
   try{
     await wait(1200);
-    for(let i=0;i<20&&!(document.getElementById('acctmodal')||{}).open;i++)await wait(250);
+    ${ACCESO_JS}await (window.__acEsperar?window.__acEsperar():wait(250));
     {const ac=document.getElementById('acctmodal');if(ac&&!ac.hidden){ac.hidden=true;syncModalOpen();}const it=document.getElementById('intro');if(it)it.hidden=true;await wait(100);}
     // ---- el libro vacío: portadilla (dos páginas) o índice (una), con ejemplos y aviso de «sin cuenta»
     await go('#compendio/tablas');

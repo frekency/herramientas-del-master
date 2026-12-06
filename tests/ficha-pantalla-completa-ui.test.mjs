@@ -12,7 +12,7 @@ import {readFileSync,existsSync,mkdtempSync,rmSync} from 'node:fs';
 import {execFile} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import {ROOT,PAGE,testNav} from './lib.mjs';
+import {ROOT,PAGE,testNav,ACCESO_JS} from './lib.mjs';
 
 const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe',
   '/usr/bin/google-chrome','/usr/bin/chromium','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
@@ -60,7 +60,7 @@ const TAIL=`<script>
   const llena=()=>{const r=V().getBoundingClientRect();return Math.abs(r.left)<=1&&Math.abs(r.top)<=1&&Math.abs(r.width-innerWidth)<=1&&Math.abs(r.height-innerHeight)<=1;};
   try{
     await wait(1200);
-    for(let i=0;i<20&&!(document.getElementById('acctmodal')||{}).open;i++)await wait(250);
+    ${ACCESO_JS}await (window.__acEsperar?window.__acEsperar():wait(250));
     const ac=document.getElementById('acctmodal');if(ac&&!ac.hidden){ac.hidden=true;syncModalOpen();}await wait(100);
     // el acceso obligatorio depende de la red (supabase-js del CDN) y puede abrirse más tarde, a mitad del flujo: abierto es un <dialog> modal
     // y la pantalla completa, con razón, no atiende Esc. Si se abre, se vuelve a cerrar en el acto (el observador corre antes del siguiente paso)
