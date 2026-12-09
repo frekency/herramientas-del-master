@@ -521,6 +521,15 @@
   <div class="vhead"><h2>Historial de cambios</h2><span class="pcsub" id="cl-count"></span>
     <a class="btn" href="#inicio" style="margin-left:auto">← Inicio</a></div>
   <ol class="changelog" id="changelog-full">
+    <li><h3>v1.139 <span>9 dic 2026</span></h3><ul>
+      <li><b>Bandeja de dados 3D.</b> Cada tirada de la hoja, las fichas y los d20/d100 rápidos se lanza en una bandeja en el centro de la pantalla con dados 3D y, al parar, el total sale en grande con su desglose («Natural 20», «Pifia», «− 4 cansancio»). Se apaga en Preferencias.</li>
+      <li><b>Historial de tiradas.</b> Un botón flotante «Historial» (abajo a la izquierda, en todas las páginas) abre las tiradas de la campaña agrupadas por día, con quién tiró, el desglose y el total. Se filtra por personaje y tipo y se guarda solo en este dispositivo.</li>
+      <li><b>Cansancio en la ficha.</b> Cada nivel resta 2 a toda tirada de d20 y 1,5 m a la velocidad, y el resultado lo muestra.</li>
+      <li><b>Ventaja y desventaja en la hoja.</b> Selector «Desv. / Normal / Vent.» junto a los puntos de vida. Con la Furia, las pruebas y salvaciones de Fuerza van con ventaja solas, y su +2 de daño sale aparte con su origen.</li>
+      <li><b>Importar una sesión desde un archivo .json.</b> En «+ Nueva sesión» se importa una sesión completa (escenas, PNJ, lugares, misiones, encuentros…) con una plantilla de ejemplo; solo añade, no pisa nada. También se puede pegar el resumen y copiar un prompt ya montado para Claude.</li>
+      <li><b>Abrir la app con un clic.</b> <code>iniciar-app.bat</code> sirve la app en <code>localhost</code>, necesario para los dados 3D.</li>
+      <li><b>Código separado en archivos.</b> Sin cambios visibles: la app ya no se puede abrir como archivo suelto, se usa la web, la app de escritorio o <code>iniciar-app.bat</code>.</li>
+      <li><b>Corregido.</b> «Como jugador» se recuerda solo en su campaña, y el cansancio se aplica también en los ataques manuales y en la salvación contra muerte.</li></ul></li>
     <li><h3>v1.138 <span>6 dic 2026</span></h3><ul>
       <li><b>Diario del personaje como libro.</b> El diario es un libro burdeos con entradas por bloques, plantillas, marcas de colores como cintas en el lomo (hasta 12), entrada de sesión en dos páginas y resumen de sesión automático. Dos dispositivos que escriben a la vez no pierden nada, y las compras buscan el artículo en el compendio.</li>
       <li><b>Acceso como libro con llave.</b> La pantalla de entrada es un libro cerrado que se abre girando la llave.</li>
@@ -1663,7 +1672,7 @@
       <div class="pf-izq">
       <div id="upd-box" style="display:grid;gap:8px">
         <h3>Actualizaciones de la app</h3>
-        <p class="pf-nov">Novedades · <a href="#cambios" class="navver" title="Historial de cambios">v1.138</a></p>
+        <p class="pf-nov">Novedades · <a href="#cambios" class="navver" title="Historial de cambios">v1.139</a></p>
         <p class="pcsub" id="upd-solo" hidden><b>Solo disponible en la app de escritorio.</b> Aquí se ve, pero está bloqueado.</p>
         <p class="pcsub" id="upd-msg"></p>
         <div class="inline"><button type="button" class="btn" data-act="updbuscar">Buscar actualizaciones</button><button type="button" class="btn primary" data-act="updinstalar" hidden>Reiniciar e instalar</button><button type="button" class="btn" data-act="updabrir" hidden>Ver la versión</button></div>
@@ -1810,67 +1819,5 @@
 <div class="cpop" id="cpop" popover="manual" role="alertdialog" aria-labelledby="cpop-q" hidden><p class="cq" id="cpop-q"><b>¿Seguro?</b> <span></span></p><div class="inline"><button type="button" class="btn" data-cp="no">Cancelar</button><button type="button" class="btn danger" data-cp="yes">Sí</button></div></div>
 
 <script src="js/idioma.js"></script>
-<script src="js/servicios/utilidades-iniciales.js"></script>
-<script src="js/servicios/bestiario-datos.js"></script>
-<script src="js/servicios/estado-combate.js"></script>
-<script src="js/vistas/combate.js"></script>
-<script src="js/vistas/ficha-criatura.js"></script>
-<script src="js/servicios/dados-bandeja.js"></script>
-<script src="js/servicios/historial-tiradas.js"></script>
-<script src="js/vistas/combate-render.js"></script>
-<script src="js/vistas/mesa-estudio.js"></script>
-<script src="js/vistas/mesa-estudio-inspector.js"></script>
-<script src="js/vistas/mesa-estudio-acciones.js"></script>
-<script src="js/vistas/combate-iniciativa.js"></script>
-<script src="js/vistas/bestiario.js"></script>
-<script src="js/vistas/compendio-dar.js"></script>
-<script src="js/vistas/editor-criatura.js"></script>
-<script src="js/vistas/combate-acciones.js"></script>
-<script src="js/vistas/mapas-tacticos.js"></script>
-<script src="js/servicios/modulos.js"></script>
-<script src="js/servicios/conjuros-datos.js"></script>
-<script src="js/vistas/grupos-campana.js"></script>
-<script src="js/vistas/tablas.js"></script>
-<script src="js/vistas/modulos-pantalla.js"></script>
-<script src="js/vistas/compendio.js"></script>
-<script src="js/vistas/compendio-libros.js"></script>
-<script src="js/vistas/inventario.js"></script>
-<script src="js/vistas/acciones.js"></script>
-<script src="js/vistas/paginas.js"></script>
-<script src="js/vistas/portada-estanteria.js"></script>
-<script src="js/vistas/portada-catalogo.js"></script>
-<script src="js/vistas/portada-barra-y-vida.js"></script>
-<script src="js/vistas/compendio-criaturas.js"></script>
-<script src="js/vistas/compendio-conjuros.js"></script>
-<script src="js/vistas/libro-transiciones.js"></script>
-<script src="js/vistas/compendio-rutas.js"></script>
-<script src="js/vistas/jugador.js"></script>
-<script src="js/vistas/paleta-comandos.js"></script>
-<script src="js/vistas/campana-datos.js"></script>
-<script src="js/vistas/personajes-motor.js"></script>
-<script src="js/vistas/diario-datos.js"></script>
-<script src="js/vistas/diario-libro.js"></script>
-<script src="js/vistas/diario-acciones.js"></script>
-<script src="js/vistas/personajes.js"></script>
-<script src="js/vistas/creador-personaje.js"></script>
-<script src="js/vistas/creador-metodo.js"></script>
-<script src="js/vistas/ficha-completa.js"></script>
-<script src="js/vistas/ficha-inventario.js"></script>
-<script src="js/vistas/ficha-ventanas.js"></script>
-<script src="js/vistas/eventos.js"></script>
-<script src="js/vistas/campana.js"></script>
-<script src="js/vistas/sesion-en-juego.js"></script>
-<script src="js/vistas/reglas.js"></script>
-<script src="js/vistas/crear-contenido.js"></script>
-<script src="js/servicios/impresion.js"></script>
-<script src="js/servicios/copias.js"></script>
-<script src="js/servicios/sesiones-y-reloj.js"></script>
-<script src="js/servicios/descansos-bloqueo-y-aspecto.js"></script>
-<script src="js/vistas/grimorio-ficha.js"></script>
-<script src="js/servicios/campanas-cuentas-y-sincronizacion.js"></script>
-<script src="js/servicios/control-versiones.js"></script>
-<script src="js/servicios/invitaciones-y-acceso.js"></script>
-<script src="js/servicios/datos-personales.js"></script>
-<script src="js/servicios/catalogo-comunidad.js"></script>
-<script src="js/servicios/arranque.js"></script>
+<script type="module" src="js/main.js"></script>
 <script src="js/pwa.js"></script>

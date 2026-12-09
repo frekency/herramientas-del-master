@@ -1,3 +1,14 @@
+import './sesion-en-juego.js';
+import {$,esc,ic} from '../servicios/utilidades-iniciales.js';
+import {toast} from './combate.js';
+import {compFind} from './bestiario.js';
+import {closeModals,ENT,syncModalOpen} from './compendio-dar.js';
+import {refreshMods,saveMods} from '../servicios/modulos.js';
+import {fold} from '../servicios/conjuros-datos.js';
+import {cmBody,cmNomF,compList,hbOn,hbSet,LIBROS_CM} from './compendio.js';
+import {_set_HB_ALL,_set_HB_RES,_set_QR_ALL,_set_QR_RES,cmIr,GK,gkBusca,gkCintas,gkGrupo,gkIni,gkRepinta,gkSep,gkTab,gkTrasLista,gkTxtF,HB_ALL,HB_RES,QR_ALL,QR_RES} from './compendio-libros.js';
+import {curView,fichaHref,goP,slugOf} from './compendio-rutas.js';
+import {myMod} from './crear-contenido.js';
 /* ---------- reglas y referencia rápida ---------- */
 const RSUM=new Map();
 // Resumen de una regla: su primera frase; si es «…los siguientes efectos:», la lista de efectos en cursiva
@@ -29,15 +40,15 @@ const hbTodas=()=>compList('reglas',true).filter(x=>x._mine);
 function renderRef(){
   const all=compList('reglas').filter(x=>!((x._mine||x._camp)&&x.ref===false)),sel=$('#qr-cat');
   const gk=gkTab('referencia')&&curView()==='referencia'?LIBROS_CM.referencia:null;if(gk)GK.tab='referencia';
-  if(!all.length){$('#qr-count').textContent='';$('#qr-body').innerHTML='<div class="empty">Activa un módulo en <a href="#modulos"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg> Módulos</a> para ver la referencia rápida.</div>';if(gk){QR_ALL=[];QR_RES=[];gkCintas([],gk);gkTrasLista(gk,[],[]);}return;}
+  if(!all.length){$('#qr-count').textContent='';$('#qr-body').innerHTML='<div class="empty">Activa un módulo en <a href="#modulos"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg> Módulos</a> para ver la referencia rápida.</div>';if(gk){_set_QR_ALL([]);_set_QR_RES([]);gkCintas([],gk);gkTrasLista(gk,[],[]);}return;}
   if(sel.options.length<=1)sel.innerHTML='<option value="">Todas las categorías</option>'+QR_SECS.map(([c])=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');
   const q=fold($('#qr-q').value),cat=sel.value;
   const hit=x=>!q||fold(x.n).includes(q)||fold(ruleSum(x)).includes(q)||fold(String(x.d).replace(/<[^>]+>/g,'')).includes(q);
   if(gk){
-    QR_ALL=QR_SECS.flatMap(([c])=>all.filter(x=>x.cat===c));gkCintas(QR_ALL,gk);
+    _set_QR_ALL(QR_SECS.flatMap(([c])=>all.filter(x=>x.cat===c)));gkCintas(QR_ALL,gk);
     // C6: primero las que coinciden por el nombre (o el inglés) y, detrás, las que solo lo dicen en el resumen o el texto; cada parte por categorías
     const le=GK.letra,bus=gkBusca(QR_ALL.filter(x=>(!cat||x.cat===cat)&&(!le||gkIni(gk,x)===le)),q,x=>cmNomF(x.n).includes(q)||(!!x.en&&cmNomF(String(x.en)).includes(q)),x=>gkTxtF(ruleSum(x))+' '+gkTxtF(x.d));
-    QR_RES=bus.res;const ntx=bus.n,itx=QR_RES.length-ntx;GK.ntxt=ntx;
+    _set_QR_RES(bus.res);const ntx=bus.n,itx=QR_RES.length-ntx;GK.ntxt=ntx;
     const si=Object.fromEntries(QR_SECS.map(([c,i])=>[c,i]));let grp=null;
     $('#qr-body').innerHTML=QR_RES.length?`<div class="sptwrap"><table class="sptable"><thead><tr><th>Regla</th></tr></thead><tbody>${QR_RES.map((x,i)=>(ntx&&i===itx?(grp=null,gkSep(ntx,1)):'')+(gkGrupo(gk,x)!==grp?`<tr class="gk-grupo" aria-hidden="true"><td>${esc(grp=gkGrupo(gk,x))}</td></tr>`:'')
       +`<tr class="sprow" data-i="${i}" data-qr="${esc(x.n)}" tabindex="0"><td data-l="Regla"><span class="qi">${ic(QR_ICON[x.n]||si[x.cat])}</span><span class="qt">${esc(x.n)}${x._mine||x._camp?' <span class="hbtag">Homebrew</span>':''}</span><span class="qs">${esc(ruleSum(x))}</span></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Nada coincide.</div>';
@@ -57,14 +68,14 @@ function renderHB(){
   const cats=[...new Set(all.map(x=>x.cat).filter(Boolean))].sort((a,b)=>a.localeCompare(b,LANG)),v=sel.value;
   sel.innerHTML='<option value="">Todas las categorías</option>'+cats.map(c=>'<option>'+esc(c)+'</option>').join('');sel.value=cats.includes(v)?v:'';
   const q=fold($('#hb-q').value),cat=sel.value;
-  const gk=gkTab('homebrew')&&curView()==='homebrew'?LIBROS_CM.homebrew:null;if(gk){GK.tab='homebrew';HB_ALL=all;gkCintas(all,gk);}
+  const gk=gkTab('homebrew')&&curView()==='homebrew'?LIBROS_CM.homebrew:null;if(gk){GK.tab='homebrew';_set_HB_ALL(all);gkCintas(all,gk);}
   const le=gk&&GK.letra;
   // C6: primero las que coinciden por el nombre y, detrás, las que solo lo dicen en el texto (sin el libro, como siempre, en su orden)
   const bus=gkBusca(all.filter(x=>(!cat||x.cat===cat)&&(!le||gkIni(gk,x)===le)),q,x=>fold(x.n).includes(q)||(!!x.en&&fold(String(x.en)).includes(q)),x=>fold(String(x.d||'')));
   const L=gk?bus.res:all.filter(x=>bus.res.includes(x)),ntx=gk?bus.n:0,itx=L.length-ntx;if(gk)GK.ntxt=ntx;
   $('#hb-count').textContent=all.length+(all.length===1?' regla':' reglas')+' · '+all.filter(x=>hbOn(x.n)).length+' activas en esta campaña';
   if(gk){   // índice del libro: nombre (y la etiqueta), su categoría y, si no está activa en esta campaña o sale en la referencia, una marca con su nombre
-    HB_RES=L;let grp=null;
+    _set_HB_RES(L);let grp=null;
     $('#hb-body').innerHTML=L.length?`<div class="sptwrap"><table class="sptable"><thead><tr><th>Regla</th><th>Categoría</th><th>Estado</th></tr></thead><tbody>${L.map((x,i)=>{const ca=hbOn(x.n),en=x.ref!==false;
       return (ntx&&i===itx?(grp=null,gkSep(ntx,3)):'')+(gkGrupo(gk,x)!==grp?`<tr class="gk-grupo" aria-hidden="true"><td colspan="3">${esc(grp=gkGrupo(gk,x))}</td></tr>`:'')
         +`<tr class="sprow${ca?'':' hboff'}" data-i="${i}" data-n="${esc(x.n)}" tabindex="0"><td data-l="Regla">${esc(x.n)}</td><td data-l="Categoría" data-gkver${x.cat?'':' data-e'}>${esc(x.cat||'')}</td>`
@@ -114,3 +125,4 @@ for(const id of ['#qr-q','#qr-cat'])$(id).addEventListener('input',renderRef);
 $('#qrmodal').addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a)return;const m=a.getAttribute('href').match(/^#compendio\/reglas\/(.+)$/);
   if(m&&!a.closest('.golinkp')){e.preventDefault();const x=compList('reglas').find(r=>slugOf(r.n)===m[1]);if(x)openRule(x.n);return;}closeModals();});
 
+export {RSUM,ruleSum,ruleLinks,QR_SECS,QR_ICON,qrTodas,hbTodas,renderRef,renderHB,hbAct,gkFilaRegla,openRule};

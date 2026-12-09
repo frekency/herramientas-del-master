@@ -1,3 +1,9 @@
+import './utilidades-iniciales.js';
+import {AB,BKEY,crNum,mod,sgn,tr,TYPE} from './utilidades-iniciales.js';
+import {MODCR} from './modulos.js';
+import {PARTY} from './conjuros-datos.js';
+import {Indice} from '../vistas/paleta-comandos.js';
+import {pjProy} from '../vistas/personajes.js';
 /* ---------- bestiario ---------- */
 let MY=[];
 // Datos guardados o importados con otra forma (archivos ajenos, módulos del catálogo): solo objetos y con nombre de texto
@@ -98,3 +104,5 @@ function searchBest(q,src='',cr=''){
   }).sort((a,b)=>{const as=a.n.toLowerCase().startsWith(q),bs=b.n.toLowerCase().startsWith(q);return (bs-as)||(!!b.id-!!a.id)||a.n.localeCompare(b.n);});
 }
 
+export function _set_MY(v){return MY=v;}
+export {MY,cleanList,IMG_TYPES,ITEM_STR,txt,normItem,saveBest,tpl,safe,cTpl,profB,SIZE_DIE,vars,tkey,allBest,lrMax,laMax,searchBest};

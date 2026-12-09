@@ -1,3 +1,15 @@
+import './diario-datos.js';
+import {$,esc} from '../servicios/utilidades-iniciales.js';
+import {toast} from './combate.js';
+import {fold} from '../servicios/conjuros-datos.js';
+import {curView,fichaHref} from './compendio-rutas.js';
+import {esJug} from './jugador.js';
+import {PJ,PJC,pjCargado,pjLoad} from './personajes-motor.js';
+import {DIA_COLORES,DIA_GLIFOS,DIA_MAXB,DIA_MAXCAP,DIA_MAXX,DIA_TIPOS,diaCP,diaEsDueno,diaIdOk,diaLoad,diaNorm,diaSave,diaSesFuente,diaSesNuevas,diaSesNum,diaSesSincro} from './diario-datos.js';
+import {gdEstanteMide,gdMarcaDerHTML,gdMarcasHTML} from './diario-acciones.js';
+import {pjGet} from './personajes.js';
+import {relLoad} from '../servicios/sesiones-y-reloj.js';
+import {nombreCampVisible,scPub} from '../servicios/campanas-cuentas-y-sincronizacion.js';
 const GD={id:'',vista:'diario',modo:'indice',sel:'',q:'',filtros:[],lado:'izq',menu:'',confE:'',confB:'',confM:'',editM:'',borrador:null,errM:'',pg:{},nueva:'',vuelta:''};
 const GD_GAP=40,GD_CINTAS=[['diario','Diario'],['pendientes','Pendientes'],['marcas','Marcas']],GD_NOTAS='Mis notas de la sesión';
 const GD_ICO={'i-libro':'<path d="M4 6c3-2 6-2 8 0 2-2 5-2 8 0v13c-3-2-6-2-8 0-2-2-5-2-8 0z M12 6v13"/>','i-lupa':'<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5"/>',
@@ -355,3 +367,4 @@ function gdEstanteHTML(f,sec){
 }
 /* tras paginar la vista Marcas: el estante usa el alto que quede en su página (si no llega a 150 px, pasa entero a la siguiente) y las
    marcas que no caben en el lomo se resumen en una pegatina «+N» (la descripción accesible las nombra todas) */
+export {GD,GD_GAP,GD_CINTAS,GD_NOTAS,GD_ICO,GD_NOMBL,GD_ICOBL,gdSprite,gdSvg,gdAncho,gdAviso,gdFecha,gdFechaLarga,gdMes,gdPo,gdParrafos,gdFmTexto,gdTramos,gdFmHoy,gdD,gdE,gdBlConAlgo,gdFirma,gdBorrPersiste,gdM,gdUsos,gdCol,gdEsSesion,gdTexto,gdOrdenadas,gdFiltradas,gdTareas,gdTot,gdPend,gdSello,gdSellos,gdNombreLibro,gdEsDueno,gdPuede,gdT,gdGuardaYa,gdGuarda,gdSale,gdRuta,gdAvisoNuevas,diaSesAlLlegar,gdCierra,gdClavePg,gdPinta,gdTrasPintar,gdPagina,gdRepag,gdPagerHTML,gdSolapasHTML,gdPintaSolapas,gdSolapasMide,gdIndiceHTML,gdSesAvisoHTML,gdFilaHTML,gdPortadillaHTML,gdMovNav,gdEntradaHTML,gdFsum,gdBlAcc,gdBloqueHTML,gdImpresoHTML,gdFechaCorta,gdPendGrupo,gdPendTareasHTML,gdPendComprasHTML,gdEstanteHTML};

@@ -1,6 +1,6 @@
 // Compresión de imágenes subidas: WebP, calidad alta, sin pasarse del límite y conservando la transparencia.
 // Necesita Edge o Chrome; si no hay, se salta.
-import {assert,http,readFileSync,existsSync,mkdtempSync,rmSync,execFile,os,path,ROOT,PAGE,testNav} from './creador-lib.mjs';
+import {assert,http,readFileSync,existsSync,mkdtempSync,rmSync,execFile,os,path,ROOT,mime,paginaTest,testNav} from './creador-lib.mjs';
 
 const BROWSER=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe','/usr/bin/google-chrome','/usr/bin/chromium'].filter(Boolean).find(b=>existsSync(b));
 const head=`<script>window.__err=[];addEventListener('error',e=>__err.push(e.message));localStorage.clear();</script>`;
@@ -36,10 +36,10 @@ const TAIL=`<script>
 function serve(){
   const srv=http.createServer((q,r)=>{
     const u=decodeURIComponent(new URL(q.url,'http://x').pathname);
-    if(u==='/__img.html'){r.writeHead(200,{'content-type':'text/html; charset=utf-8'});return r.end(head+PAGE+TAIL);}
+    if(u==='/__img.html'){r.writeHead(200,{'content-type':'text/html; charset=utf-8'});return r.end(paginaTest(head,TAIL));}
     const f=path.join(ROOT,path.normalize(u).replace(/^([/\\])+/,''));
     if(!f.startsWith(ROOT)||!existsSync(f)){r.writeHead(404);return r.end();}
-    try{r.writeHead(200,{'content-type':f.endsWith('.json')?'application/json':'application/octet-stream'});r.end(readFileSync(f));}catch{r.writeHead(404);r.end();}
+    try{const b=readFileSync(f);r.writeHead(200,{'content-type':mime(f)});r.end(b);}catch{r.writeHead(404);r.end();}   // leer antes de la cabecera: una carpeta (el service worker pide «/») da 404
   });
   return new Promise(ok=>srv.listen(0,'127.0.0.1',()=>ok(srv)));
 }

@@ -1,3 +1,16 @@
+import './campana-datos.js';
+import {esc} from '../servicios/utilidades-iniciales.js';
+import {toast} from './combate.js';
+import {mesaGrupoSend} from './mesa-estudio.js';
+import {compFind} from './bestiario.js';
+import {fold,SPELLS} from '../servicios/conjuros-datos.js';
+import {compList} from './compendio.js';
+import {pjSyncDiario} from './diario-datos.js';
+import {pjAlCombate,pjCtx,pjPoliticas,pjRender} from './personajes.js';
+import {pjCompDeClase} from './creador-personaje.js';
+import {pjEspecieDe,pjHv} from './ficha-completa.js';
+import {pjDecRefrescar} from './ficha-ventanas.js';
+import {fondoAviso} from '../servicios/descansos-bloqueo-y-aspecto.js';
 /* ---------- personajes (motor de ficha: una sola lógica para fichas libres y de campaña) ---------- */
 const PJKEY='fichas-v1',PJCKEY='camp-fichas-v1',PJCFG='camp-config-v1';
 const CLSN={barbaro:'Bárbaro',bardo:'Bardo',brujo:'Brujo',clerigo:'Clérigo',druida:'Druida',explorador:'Explorador',guerrero:'Guerrero',hechicero:'Hechicero',mago:'Mago',monje:'Monje',paladin:'Paladín',picaro:'Pícaro'};
@@ -144,3 +157,11 @@ function cambiosPuerta(){
 }
 /* Envoltorio temporal (se borra al migrar los llamadores): guarda sin repintar ni tocar el combate. */
 function pjGuardar(){cambiosPuerta().aplicar({yaPuesto:true,origen:'hoja',efectos:['arreglo','persistir','mesa']});}
+export function _set_PJC(v){return PJC=v;}
+export function _set_pjEdit(v){return pjEdit=v;}
+export function _set_pjLvl(v){return pjLvl=v;}
+export function _set_pjModo(v){return pjModo=v;}
+export function _set_pjRest(v){return pjRest=v;}
+export function _set_PJROL(v){return PJROL=v;}
+export function _set_pjSel(v){return pjSel=v;}
+export {PJKEY,PJCKEY,PJCFG,CLSN,CLSC,ABN,ABK,PJERR,PJROL,PJ,PJC,pjCargado,pjSel,pjEdit,pjRest,pjLvl,pjModo,pjLoad,pjDatosClase,pjRasgosNivel,EF_EN,pjEstadoLineas,pjMuerteAyuda,pjEstadosHTML,pjEfectosHTML,pjEq,pjStatM,pjSyncRec,CAMBIOS_PUERTA,cambiosPuerta,pjGuardar};

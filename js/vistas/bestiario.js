@@ -1,3 +1,15 @@
+import './combate-iniciativa.js';
+import {$,esc,ic,SIZE,tr,TYPE} from '../servicios/utilidades-iniciales.js';
+import {allBest,safe,searchBest,tkey,tpl} from '../servicios/bestiario-datos.js';
+import {sbHTML} from './ficha-criatura.js';
+import {giveBar} from './compendio-dar.js';
+import {SCHOOLS} from '../servicios/modulos.js';
+import {fold,SPELL_LIST,spellBody,SPELLS,spLevel} from '../servicios/conjuros-datos.js';
+import {CM_TABS,cmBody,cmTb,compList,OBJ_KIND} from './compendio.js';
+import {goP} from './compendio-rutas.js';
+import {esJug} from './jugador.js';
+import {crActions} from './paleta-comandos.js';
+import {itBar} from './crear-contenido.js';
 /* ---------- bestiario: vista ---------- */
 let bSel=null;
 // Tipos del buscador: las criaturas usan su clave del bestiario; el resto, «tipo:nombre»
@@ -93,3 +105,6 @@ function bOtherView(k,link=true){
   const sub=ty==='conjuros'?[spLevel(x.lv),SCHOOLS[x.sch],x.rit&&'ritual',x.conc&&'concentración'].filter(Boolean).join(' · '):[T(TY_ONE[ty]),cmSub(ty,x,!!ob)].filter(Boolean).join(' · ');
   return `${giveBar(ty,x.n)}${itBar(ty,x)}${link?goP(ty,x.n):''}<div class="sb" data-who="${esc(x.n)}"><h3>${esc(x.n)}</h3><div class="sub">${esc(sub)}</div>${ob?objFranja(ob):''}<hr>${ty==='conjuros'?spellBody(x):cmBody(ob&&ob.d!=null?{...x,d:ob.d}:x,ty)}</div>`;
 }
+export function _set_bSel(v){return bSel=v;}
+export function _set_bTy(v){return bTy=v;}
+export {bSel,BTY,TY_ONE,bTy,bTyOf,cmSub,bItem,objPeso,objDatos,armaDatos,objFranja,compFind,searchAll,renderBest,renderBestOther,bOtherView};

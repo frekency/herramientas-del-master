@@ -1,3 +1,13 @@
+import './mesa-estudio-acciones.js';
+import {CLABEL,COND,esc,ic,sgn} from '../servicios/utilidades-iniciales.js';
+import {cTpl,safe,tpl} from '../servicios/bestiario-datos.js';
+import {state} from '../servicios/estado-combate.js';
+import {fac,isPC} from './combate.js';
+import {sbHTML} from './ficha-criatura.js';
+import {render} from './combate-render.js';
+import {esJug} from './jugador.js';
+import {anillosOn} from '../servicios/descansos-bloqueo-y-aspecto.js';
+import {anillo} from './grimorio-ficha.js';
 /* raíl de fichas de la «Pantalla del máster»: una ficha por criatura, la del turno levantada */
 function railHTML(s){
   const cur=s.active?s.order[s.turnIdx]:null;
@@ -99,3 +109,4 @@ function detHTML(c,m){
   </div>`;
 }
 
+export {railHTML,mkSummary,sumHTML,MOB,rowHTML,detHTML};

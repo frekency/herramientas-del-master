@@ -1,3 +1,12 @@
+import './campanas-cuentas-y-sincronizacion.js';
+import {$,esc} from './utilidades-iniciales.js';
+import {toast} from '../vistas/combate.js';
+import {_set_PARTY,_set_PRESETS,PARTY,PRESETS,saveParty,savePresets} from './conjuros-datos.js';
+import {_set_GRP,grpSave} from '../vistas/grupos-campana.js';
+import {HBKEY} from '../vistas/compendio.js';
+import {_set_cpDirty,CP,CPKEY} from '../vistas/campana-datos.js';
+import {cambiosPuerta,PJC,pjCargado,PJCFG,pjLoad} from '../vistas/personajes-motor.js';
+import {canon,SB,SB_USER,SC,scEscribir,scLoad,scRun,scSave,scSnapshot} from './campanas-cuentas-y-sincronizacion.js';
 /* ---------- control de versiones (escritorio): qué difiere de la cuenta y subir/descargar a la fuerza ---------- */
 const scVcOn=()=>!!(SB&&SB_USER&&Store.campaigns.remote(Store.campaigns.active()));
 function scVcHTML(){
@@ -32,9 +41,9 @@ async function scForzar(dir){
       for(const k of soloN){const w=await scEscribir(cid,{clave:k,valor:null,borrado:true,base:filas[k]});if(!w.ok)throw new Error(T('Otro dispositivo cambió «')+k+T('»: vuelve a intentarlo'));}
     }else{
       SC.l=Sincro.vacio();
-      CP.length=0;cpDirty=false;try{Store.set(CPKEY,Notas.guardar(CP));}catch{}
-      PRESETS=PRESETS.filter(p=>p&&p.ex);savePresets();PARTY=PARTY.filter(p=>p&&p.ex);saveParty();
-      if(!pjCargado)pjLoad();PJC.splice(0,PJC.length);cambiosPuerta().aplicar({yaPuesto:true,origen:'campana',efectos:['arreglo','persistir','mesa']});GRP=[];grpSave();try{Store.remove(PJCFG);Store.remove(HBKEY);}catch{}
+      CP.length=0;_set_cpDirty(false);try{Store.set(CPKEY,Notas.guardar(CP));}catch{}
+      _set_PRESETS(PRESETS.filter(p=>p&&p.ex));savePresets();_set_PARTY(PARTY.filter(p=>p&&p.ex));saveParty();
+      if(!pjCargado)pjLoad();PJC.splice(0,PJC.length);cambiosPuerta().aplicar({yaPuesto:true,origen:'campana',efectos:['arreglo','persistir','mesa']});_set_GRP([]);grpSave();try{Store.remove(PJCFG);Store.remove(HBKEY);}catch{}
     }
     if(sub)SC.l=Sincro.vacio();
     SC.since=null;scSave();ok=true;
@@ -42,3 +51,4 @@ async function scForzar(dir){
   finally{SC.busy=false;}
   if(ok){await scRun(true);recarga();}
 }
+export {scVcOn,scVcHTML,scVcPinta,scForzar};

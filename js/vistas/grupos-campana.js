@@ -1,3 +1,21 @@
+import '../servicios/conjuros-datos.js';
+import {$,AB,esc,mod,sgn,uid} from '../servicios/utilidades-iniciales.js';
+import {allBest,laMax,lrMax,tkey,tpl} from '../servicios/bestiario-datos.js';
+import {state} from '../servicios/estado-combate.js';
+import {commit,d20,fac,hpFrom,isPC,log,sortInto,toast,todasCriaturas} from './combate.js';
+import {compFind,renderBest} from './bestiario.js';
+import {fillCompDL,syncModalOpen} from './compendio-dar.js';
+import {secToText,textToSec} from './editor-criatura.js';
+import {addCreature,nextName} from './combate-acciones.js';
+import {fold,PARTY,pcSub,PRESETS,saveParty,savePresets,SPELL_LIST,SPELLS} from '../servicios/conjuros-datos.js';
+import {esJug} from './jugador.js';
+import {CP,cpGet,cpName} from './campana-datos.js';
+import {_set_PJC,cambiosPuerta,PJC,pjCargado,PJCKEY,PJERR,pjLoad} from './personajes-motor.js';
+import {pjCls,pjCtx,pjProy} from './personajes.js';
+import {PJ_ABIERTO,pjCA} from './ficha-completa.js';
+import {cpNpcFila} from './campana.js';
+import {cpCrOptions} from './sesion-en-juego.js';
+import {jugCrearCuenta,SB,SB_DM,SB_USER} from '../servicios/campanas-cuentas-y-sincronizacion.js';
 /* El personaje de campaña que lleva el jugador de esta tarjeta (si lleva uno y está activo). */
 function pjDeJugador(pid){
   if(!pjCargado)pjLoad();grpSync();
@@ -195,7 +213,7 @@ document.addEventListener('change',e=>{
     if(!pjCargado)pjLoad();
     const m=GRP.flatMap(x=>x.miembros).find(x=>x.id===el.dataset.grppj);if(!m)return;
     const viejo=m.pj&&PJC.find(x=>x.id===m.pj),nuevo=el.value&&PJC.find(x=>x.id===el.value);
-    if(nuevo&&viejo&&viejo.id!==nuevo.id){const r=Ficha.sustituir(PJC,viejo.id,nuevo.id,'retirado',pjCtx());if(r.ok){PJC=r.lista;cambiosPuerta().aplicar({yaPuesto:true,origen:'grupo',efectos:['arreglo','persistir','combate','mesa']});}}   // el que deja pasa a «retirado»; si murió, usa «Ha caído»
+    if(nuevo&&viejo&&viejo.id!==nuevo.id){const r=Ficha.sustituir(PJC,viejo.id,nuevo.id,'retirado',pjCtx());if(r.ok){_set_PJC(r.lista);cambiosPuerta().aplicar({yaPuesto:true,origen:'grupo',efectos:['arreglo','persistir','combate','mesa']});}}   // el que deja pasa a «retirado»; si murió, usa «Ha caído»
     GRP=Grupos.asignarPj(GRP,m.id,el.value).lista;
     if(nuevo){const i=PJC.findIndex(x=>x.id===nuevo.id);if(i>=0&&PJC[i].jugador!==m.ref){PJC[i]={...PJC[i],jugador:m.ref};/* D4: la tarjeta del jugador (pj:<id>), que es lo que mira es_dueno_diario */cambiosPuerta().aplicar({yaPuesto:true,origen:'grupo',efectos:['arreglo','persistir','combate','mesa']});}}
     grpSave();renderParty();
@@ -349,3 +367,5 @@ function loadEncounter(p){
   toast(`«${p.n}» cargado`);
 }
 
+export function _set_GRP(v){return GRP=v;}
+export {pjDeJugador,addPC,GKEY,GTIPO,GRP,grpForm,grpSync,grpSave,grpGet,grpKind,cuentaHTML,cuentaBase,pcCardHTML,grpMiembroNombre,grpAddFormHTML,grpHTML,renderGrupoJug,renderParty,grpAlCombate,grpAct,pcEditId,pcSpells,pcInv,renderPcInv,addPcInv,renderPcSpells,jugEditId,openJug,openPC,addPcSpell,renderEnc,saveEncounter,loadEncounter};

@@ -1,3 +1,14 @@
+import './dados-bandeja.js';
+import {$,DMG,esc,sgn,tr} from './utilidades-iniciales.js';
+import {state} from './estado-combate.js';
+import {commit,d20,get,log,roll,sortInto,toast} from '../vistas/combate.js';
+import {pjVentaja} from '../vistas/ficha-criatura.js';
+import {dadosBandeja,dadosBandejaOn,dadosCuenta,dadosExpr,dadosTxt} from './dados-bandeja.js';
+import {MS,msVivo} from '../vistas/mesa-estudio.js';
+import {syncModalOpen} from '../vistas/compendio-dar.js';
+import {pjSel} from '../vistas/personajes-motor.js';
+import {pjGet} from '../vistas/personajes.js';
+import {grEfecto} from './descansos-bloqueo-y-aspecto.js';
 /* ---------- historial de tiradas ----------
    Una entrada por tirada que hace el usuario en ESTE dispositivo: {t, quien, etq, det, total, nat20, nat1, tipo ('d20'|'daño'|'otra'), marcas}.
    Se guarda por campaña en HISTKEY (está en SCOPED; no va en ninguna lista de sincronización con la cuenta, así que se queda en local; sí
@@ -154,3 +165,4 @@ function doRoll(b){
 }
 let critFor=null;
 
+export {HISTKEY,HIST_MAX,HIST_TIPOS,tiradaLee,tiradaRegistra,tiradaDeDados,tiradaDeRoll,histDia,histHora,histPinta,histAbre,histCierra,histBorra,histFabPinta,pjTirar,doRoll,critFor};

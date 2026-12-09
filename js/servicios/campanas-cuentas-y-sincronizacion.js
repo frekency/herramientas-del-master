@@ -1,3 +1,40 @@
+import '../vistas/grimorio-ficha.js';
+import {$,BKEY,esc,ic,KEY} from './utilidades-iniciales.js';
+import {IMG_TYPES} from './bestiario-datos.js';
+import {boot,hasExamples,state} from './estado-combate.js';
+import {toast} from '../vistas/combate.js';
+import {render} from '../vistas/combate-render.js';
+import {_set_mesaIni,cuentasMesa,mesaEst,mesaPanelRender,mesaVent,MS,msVentTabs} from '../vistas/mesa-estudio.js';
+import {MS_WEB_N,MS_WEB_PEDIR,msWebEstado} from '../vistas/mesa-estudio-inspector.js';
+import {mesaResultado} from '../vistas/mesa-estudio-acciones.js';
+import {openBest,syncModalOpen} from '../vistas/compendio-dar.js';
+import {mtMesaEstado} from '../vistas/mapas-tacticos.js';
+import {_set_MODS,activeMods,cleanMods,EKEY,imgKey,MKEY,mods,PKEY,refreshMods,TOKC,tokExtraer,tokGuardar,tokKey} from './modulos.js';
+import {mergeSpells,PARTY,PRESETS,saveParty,savePresets} from './conjuros-datos.js';
+import {_set_GRP,GRP,grpSave,grpSync,renderEnc,renderParty} from '../vistas/grupos-campana.js';
+import {TKEY} from '../vistas/tablas.js';
+import {renderMods} from '../vistas/modulos-pantalla.js';
+import {hbcLoad,hbcSave,hbOn,hbSlug} from '../vistas/compendio.js';
+import {gkRepinta} from '../vistas/compendio-libros.js';
+import {renderHome} from '../vistas/paginas.js';
+import {grEstanteria} from '../vistas/portada-estanteria.js';
+import {grMovOn} from '../vistas/portada-barra-y-vida.js';
+import {curView} from '../vistas/compendio-rutas.js';
+import {esJug,modVeJug,pjAvisos,refreshCompView} from '../vistas/jugador.js';
+import {_set_cpDirty,campDelPend,CP,cpFlush,CPKEY,cpLoad,cpSinVacias,cpToday} from '../vistas/campana-datos.js';
+import {cambiosPuerta,PJC,pjCargado,PJCFG,PJKEY,pjLoad} from '../vistas/personajes-motor.js';
+import {DIA,diaEsDueno,diaFundeNube,diaLoad,diaNorm,diaSave} from '../vistas/diario-datos.js';
+import {diaSesAlLlegar,GD,gdPinta,gdT} from '../vistas/diario-libro.js';
+import {pjRender} from '../vistas/personajes.js';
+import {_set_cpLoaded,cpDescActivo,cpLoaded,epRender,renderCampana} from '../vistas/campana.js';
+import {myMod} from '../vistas/crear-contenido.js';
+import {PREFKEY} from './impresion.js';
+import {_set_REL,REL,RELKEY,relLoad,relRender} from './sesiones-y-reloj.js';
+import {fondoAviso,PREFS,unitsIn} from './descansos-bloqueo-y-aspecto.js';
+import {scVcPinta} from './control-versiones.js';
+import {acEscritorio,acSignedIn,recargaArr,scInvCarga,scTraer,scUnirse} from './invitaciones-y-acceso.js';
+import {modPeso} from './datos-personales.js';
+import {loadCatalog} from './catalogo-comunidad.js';
 window.claude?.hot?.snapshot?.(()=>state);
 // Estado de la cuenta: declarado antes de boot() porque las vistas lo consultan al pintar
 let SB_DM=null;   // true/false una vez comprobado en la cuenta; null = no se sabe (sin sesión): no se esconde nada, la base de datos ya decide
@@ -49,7 +86,7 @@ if(window.__AppShell){/* modo app: título con la campaña y color de los botone
       const antes=mesaEst.abiertas||[];mesaEst.abiertas=ids;mesaEst.abierta=ids.includes(1);
       if(ids.some(i=>!antes.includes(i)))setTimeout(cuentasMesa,600);
       mtMesaEstado(antes,ids);
-      if(!mesaEst.abierta){mesaIni=false;mesaEst.que='nada';mesaEst.congelado=false;mesaEst.telon=false;}
+      if(!mesaEst.abierta){_set_mesaIni(false);mesaEst.que='nada';mesaEst.congelado=false;mesaEst.telon=false;}
       for(let n=2;n<=8;n++){const o=mesaVent(n);o.abierta=ids.includes(n);if(!o.abierta){o.que='nada';o.titulo='';o.telon=false;}}
       mesaPanelRender();msVentTabs();});
     const nav=document.querySelector('.bar .nav'),g=nav&&nav.querySelector('[data-act="openparty"]');
@@ -390,7 +427,7 @@ function scPubNota(id,v){
   return Notas.norm({id:'pub_'+id,tipo:tp,nombre:v.nombre,texto:v.publico,visibilidad:'jugadores',img:v.img||null,tok:v.tok||undefined,mapa:v.mapa||undefined,campos:{pistas:(v.pistas||[]).map(t=>({t,ok:true})),jugable:!!v.jugable,hash:v.hash,clase:v.clase,pines:v.pines,inventario:v.inventario,oro:v.oro,descuento:v.descuento,estado:v.estado,objetivos:v.objetivos,verobj:!!v.verobj}});
 }
 function scSnapshot(){
-  if(!cpLoaded){cpLoad();cpLoaded=true;}cpFlush();
+  if(!cpLoaded){cpLoad();_set_cpLoaded(true);}cpFlush();
   const m={};
   for(const i of CP){
     if(i.id.startsWith('pub_')){const o=SC.l&&SC.l.items['pub:'+i.id.slice(4)];if(o&&!o.del&&o.valor)m['pub:'+i.id.slice(4)]=o.valor;continue;}   // copia de solo lectura de lo que el máster enseña
@@ -437,17 +474,17 @@ function scApply(r){
     else if(tp==='dia'&&it.valor&&typeof it.valor==='object'){diaLoad();   // D4: se funde con lo de aquí (nunca se pisa); si queda algo propio por subir, no se toma por referencia
       const nube=diaNorm(it.valor),m=DIA[id]?diaFundeNube(id,DIA[id],nube):nube;DIA[id]=m;diaSave(true);if(!Sincro.igual(m,nube))SC.diaMezcla.add(k);nF=true;
       try{if(curView()==='diario'&&GD.id===id&&!gdT&&!$('#view-diario').contains(document.activeElement))gdPinta();}catch{}}   // el libro abierto, sin escribir en él: se repinta
-    else if(tp==='grp'&&it.valor&&typeof it.valor==='object'){const g=Grupos.normLista([{...scClone(it.valor),id}])[0];if(g){const l=GRP.slice();put(l,g);GRP=l;nG=true;}}
+    else if(tp==='grp'&&it.valor&&typeof it.valor==='object'){const g=Grupos.normLista([{...scClone(it.valor),id}])[0];if(g){const l=GRP.slice();put(l,g);_set_GRP(l);nG=true;}}
     else if(tp==='hb'&&it.valor&&typeof it.valor==='object'){if(Store.campaigns.rol()==='jugador'){const l=hbcLoad(),n=String(it.valor.n||'').slice(0,120),x={id:k,n,cat:String(it.valor.cat||'Homebrew').slice(0,60),tag:String(it.valor.tag||'').slice(0,60),d:String(it.valor.d||'').slice(0,20000),ref:it.valor.ref!==false},i=l.findIndex(y=>y.id===k);if(n){if(i>=0)l[i]=x;else l.push(x);hbcSave(l);nH=true;}}}
-    else if(tp==='cfg'&&id==='reloj'&&it.valor&&typeof it.valor==='object'){REL=Harptos.norm(it.valor);try{Store.set(RELKEY,JSON.stringify(REL));}catch{}relRender();}
+    else if(tp==='cfg'&&id==='reloj'&&it.valor&&typeof it.valor==='object'){_set_REL(Harptos.norm(it.valor));try{Store.set(RELKEY,JSON.stringify(REL));}catch{}relRender();}
     else if(tp==='cfg'&&id==='permisos'&&it.valor&&typeof it.valor==='object'){try{Store.set(PJCFG,JSON.stringify(it.valor));nC=true;}catch{}}}
   for(const k of r.borrados){const [tp,id]=parte(k);
     if(tp==='hb'&&Store.campaigns.rol()==='jugador'){const l=hbcLoad().filter(y=>y.id!==k);if(l.length!==hbcLoad().length){hbcSave(l);nH=true;}}
     else if(tp==='nota')nCP=quita(CP,id)||nCP;else if(tp==='pub')nCP=quita(CP,'pub_'+id)||nCP;else if(tp==='enc')nE=quita(PRESETS,id)||nE;else if(tp==='pj')nP=quita(PARTY,id)||nP;
-    else if(tp==='fch'){if(!pjCargado)pjLoad();nF=quita(PJC,id)||nF;}else if(tp==='grp'){const l=GRP.slice();if(quita(l,id)){GRP=l;nG=true;}}
+    else if(tp==='fch'){if(!pjCargado)pjLoad();nF=quita(PJC,id)||nF;}else if(tp==='grp'){const l=GRP.slice();if(quita(l,id)){_set_GRP(l);nG=true;}}
     else if(tp==='dmn'&&Store.campaigns.rol()!=='jugador'){const f=PJC.find(y=>y.id===id);if(f&&f.dm&&f.dm.length){f.dm=[];nF=true;}}}   // otro dispositivo vació las notas
   if(notasDM.length){if(!pjCargado)pjLoad();for(const [id,v] of notasDM){const f=PJC.find(y=>y.id===id);if(!f)continue;const n=Ficha.norm({...f,dm:Array.isArray(v.dm)?v.dm:[]});if(n){n.dm=n.dm.slice(0,300);put(PJC,n);nF=true;}}}
-  if(nCP){cpDirty=false;try{Store.set(CPKEY,Notas.guardar(CP));}catch{}}
+  if(nCP){_set_cpDirty(false);try{Store.set(CPKEY,Notas.guardar(CP));}catch{}}
   if(nP||nF)SC.veto.clear();   // D4: llegaron fichas o jugadores: puede que ahora sí deje escribir
   if(nE)savePresets();if(nP)saveParty();if(nF)cambiosPuerta().aplicar({yaPuesto:true,origen:'campana',efectos:['arreglo','persistir','mesa']});if(nG)grpSave();
   const snap=scSnapshot();for(const k of r.bajados)if(snap[k]&&SC.l.items[k]&&!SC.diaMezcla.has(k))SC.l.items[k].valor=scClone(snap[k]);   // lo que quedó en local es la referencia: no cuenta como edición
@@ -595,7 +632,7 @@ async function mdbBajar(){
     }
     const pend=tokExtraer(list);   // las ilustraciones vienen dentro de las fichas: se guardan en este dispositivo y la ficha queda ligera
     await Promise.race([tokGuardar(pend),new Promise(r=>setTimeout(r,8000))]);   // si el almacén de imágenes se atasca, la sincronización no se queda parada
-    Store.root.set(MKEY,JSON.stringify({on,list}));MODS=null;
+    Store.root.set(MKEY,JSON.stringify({on,list}));_set_MODS(null);
     MDB.hash=hash;MDB.v=(cfg&&cfg.valor&&cfg.valor.v)||0;MDB.listo=true;
     try{const h=mdbFilas();for(const k of Object.keys(h))if(k in hash||k==='cfg')MDB.hash[k]=mcHash(JSON.stringify(h[k]));}catch{}   // lo que se sube se compara con lo que se vería aquí, no con el orden de las claves de la nube
     if(subir){delete MDB.hash.cfg;mdbSubirPronto();}
@@ -690,3 +727,12 @@ async function scRemotas(auto){
   $('#camp-sc').innerHTML=hay?esc(SC.msg||'')+' <button type="button" class="btn sm ghost" data-act="scahora">'+esc(T('Sincronizar ahora'))+'</button>':'';
   if(!SC.cargada)scLoad();scVcPinta();scInvCarga();
 }
+export function _set_AC_LOCAL(v){return AC_LOCAL=v;}
+export function _set_SB(v){return SB=v;}   // solo los tests de navegador (sustituyen el cliente de Supabase)
+export function _set_SB_DM(v){return SB_DM=v;}   // solo los tests de navegador
+export function _set_CAT(v){return CAT=v;}
+export function _set_SB_NAME(v){return SB_NAME=v;}
+export function _set_SB_USER(v){return SB_USER=v;}
+export function _set_syncBusy(v){return syncBusy=v;}
+export function _set_syncT(v){return syncT=v;}
+export {SB_DM,SB,SB_USER,SB_NAME,syncT,syncBusy,lastRaw,CAT,dmCarga,renderCamps,campNoCrea,campVisibles,nombreCampVisible,campVacia,campPrimeraVista,campPrimera,campOpen,APP_CONFIG,SB_URL,SB_KEY,SB_REF,SYNC_KEYS,SYNC_META,LICS,canon,hsh,lsRaw,AC_ERR,acErr,LA,acMsg,acPane,acApisHTML,acApisPintar,acApiGuardar,acOpen,AC_LOCAL,AC_RED,acPrevio,acBloqueado,JUG_DOMINIO,acCorreo,acDebeCambiar,jugCrearCuenta,introPlay,acLocalVis,acClose,laOn,laToca,laRaiz,laReduce,laT,laPausa,laMonta,laReinicia,laDesmonta,laFoco,laIntroFin,LA_SON,laGira,laRescate,laEntra,laFallo,laAbre,laAbre0,laLocal,SB_STORED,renderAcct,acStatus,sbInit,SCKEY,SC,scAvisoVeto,scLoad,scSave,scClone,scPub,pzNorm,pzHash,scPubNota,scSnapshot,scDetect,scApply,scEscribir,MC_TIPOS,mcSlug,mcHash,mcCompartidos,mcPublicar,mcBajar,MDB,mdbOn,mdbSlug,mdbCfg,mdbConImg,mdbFilas,mdbSubirPronto,mdbSubir,mdbBajar,mdbVigila,scEstado,scRun,scVincular,scSoltadas,scSoltar,scRemotas};

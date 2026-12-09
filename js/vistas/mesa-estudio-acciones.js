@@ -1,3 +1,12 @@
+import './mesa-estudio-inspector.js';
+import {$} from '../servicios/utilidades-iniciales.js';
+import {cTpl} from '../servicios/bestiario-datos.js';
+import {state} from '../servicios/estado-combate.js';
+import {fac,toast} from './combate.js';
+import {tiradaRegistra} from '../servicios/historial-tiradas.js';
+import {_set_CUL,_set_mesaIni,cuentaAct,cuentasMesa,CUL,cuSave,mesaEst,mesaTelon,mesaVent,MS,msCambio,msCapa,msCol,msCuenta,msCuentaSync,msEj,msEnviar,msEstado,msEstV,msId,msLimpiar,msNom,msNorm,msNormEsc,msNum,msPlSave,msPlSel,msQuitarVent,msSelC,msVentana,msVentLista,msVivo} from './mesa-estudio.js';
+import {AMB_CAMPOS,ambLibGuarda,ambPrueba,MS_WEB_N,msAnade,msAudiosCarga,msBarra,msBiblio,msCriatura,msGeo,msInsp,msMarco,msOv,msPonerImagen,msSelecciona,msSubir,msTituloImg,msTokCampo,msTokNuevos,msWebBuscar,msWebParar} from './mesa-estudio-inspector.js';
+import {fold} from '../servicios/conjuros-datos.js';
 /* Tirada en la bandeja de dados de la mesa (solo escritorio): la física se calcula en la ventana de los jugadores y el resultado vuelve aquí */
 function msTirar(prueba){
   const S=window.__AppShell;if(!S||!S.mesa)return;
@@ -25,7 +34,7 @@ function msAct(a,b){
   if(a==='enviar')msEnviar(false);
   else if(a==='limpiar')msLimpiar();
   else if(a==='abrirwin'){window.__AppShell.mesa.abrir(MS.vent);}
-  else if(a==='cerrarwin'){window.__AppShell.mesa.cerrar(MS.vent);if(MS.vent===1){mesaIni=false;mesaEscIni=false;mesaEst.congelado=false;}msEstV().que='nada';msEstado();}
+  else if(a==='cerrarwin'){window.__AppShell.mesa.cerrar(MS.vent);if(MS.vent===1){_set_mesaIni(false);mesaEscIni=false;mesaEst.congelado=false;}msEstV().que='nada';msEstado();}
   else if(a==='vent')msVentana(+b.dataset.n);
   else if(a==='quitarwin')msQuitarVent();
   else if(a==='ventmas'){const L=msVentLista();let n=1;while(L.includes(n))n++;if(n<=8)msVentana(n);}
@@ -72,7 +81,7 @@ function msAct(a,b){
   else if(a==='sel')msSelecciona(id);
   else if(a==='vis'){const x=msCapa(id);if(x){x.visible=!x.visible;if(!x.visible&&MS.sel===x.id)MS.sel=null;msOv();msInsp();msCambio();}}
   else if(a==='subir'||a==='bajar'){const i=MS.capas.findIndex(x=>x.id===id),j=a==='subir'?i+1:i-1;if(i>=0&&j>=0&&j<MS.capas.length){[MS.capas[i],MS.capas[j]]=[MS.capas[j],MS.capas[i]];msOv();msInsp();msCambio();}}
-  else if(a==='del'&&c){if(c.tipo==='cuentas'&&c.cid){CUL=CUL.filter(x=>x.id!==c.cid);cuSave();}MS.capas=MS.capas.filter(x=>x!==c);MS.sel=null;msOv();msInsp();msCambio();}
+  else if(a==='del'&&c){if(c.tipo==='cuentas'&&c.cid){_set_CUL(CUL.filter(x=>x.id!==c.cid));cuSave();}MS.capas=MS.capas.filter(x=>x!==c);MS.sel=null;msOv();msInsp();msCambio();}
   else if(a==='dup'&&c){const d=msNorm({...c,id:msId(),x:c.x+3,y:c.y+3});if(d&&MS.capas.length<40){MS.capas.splice(MS.capas.indexOf(c)+1,0,d);MS.sel=d.id;msOv();msInsp();msCambio();}}
   else if(a==='centrar'&&c){c.x=Math.round((100-c.w)/2*10)/10;c.y=Math.round((100-c.h)/2*10)/10;msGeo(c);msCambio();}
   else if(a==='llenar'&&c){c.x=0;c.y=0;c.w=100;c.h=100;msGeo(c);msCambio();}
@@ -184,3 +193,7 @@ const MS_INI_H={arriba:{x:2,y:2,w:96,h:20},abajo:{x:2,y:78,w:96,h:20}},MS_INI_V=
 var mesaEscIni=false;
 const mesaEscIniOn=()=>mesaEscIni&&mesaEst.que==='escena';
 let lastTurnKey=null,lastTurnMapa=null;
+export function _set_lastTurnKey(v){return lastTurnKey=v;}
+export function _set_lastTurnMapa(v){return lastTurnMapa=v;}
+export function _set_mesaEscIni(v){return mesaEscIni=v;}
+export {msTirar,mesaResultado,msAct,msCampo,MS_INI_H,MS_INI_V,mesaEscIni,mesaEscIniOn,lastTurnKey,lastTurnMapa};

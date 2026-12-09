@@ -1,3 +1,12 @@
+import './combate.js';
+import {AB,esc,mod,SECS,sgn,SIZE,tr,TYPE} from '../servicios/utilidades-iniciales.js';
+import {laMax,lrMax,safe,vars} from '../servicios/bestiario-datos.js';
+import {state} from '../servicios/estado-combate.js';
+import {invHTML} from './compendio-dar.js';
+import {spellsHTML} from '../servicios/conjuros-datos.js';
+import {pendBar} from './modulos-pantalla.js';
+import {crSrc,sbFuente} from './compendio-criaturas.js';
+import {EF_EN,pjDatosClase} from './personajes-motor.js';
 /* ---------- fichas ---------- */
 // Convierte en botones de tirada los ataques, dados y CD de un texto ya escapado
 function diceify(h){
@@ -92,3 +101,4 @@ function pjAdvHTML(f){
     +[...por].map(([o,L])=>'<span class="pjtag pjadvchip" title="'+esc(T('Ventaja en')+' '+L.join(', '))+'">'+esc(T('Ventaja')+': '+o)+'</span>').join('')+'</div>';
 }
 
+export {diceify,rich,rollList,sbHTML,penAttr,PJ_ADV,claveAttr,pjVentaja,pjAdvHTML};

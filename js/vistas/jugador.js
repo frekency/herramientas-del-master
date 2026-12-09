@@ -1,3 +1,19 @@
+import './compendio-rutas.js';
+import {$,esc} from '../servicios/utilidades-iniciales.js';
+import {allBest} from '../servicios/bestiario-datos.js';
+import {state} from '../servicios/estado-combate.js';
+import {combateEnCurso} from './combate.js';
+import {fold,SPELL_LIST} from '../servicios/conjuros-datos.js';
+import {pendAll} from './modulos-pantalla.js';
+import {compList,LIBROS_CM,renderCompendio} from './compendio.js';
+import {gkRender,gkTab} from './compendio-libros.js';
+import {invArmas,renderInv} from './inventario.js';
+import {renderCreatureView} from './compendio-criaturas.js';
+import {renderSpellView} from './compendio-conjuros.js';
+import {CTABS,renderCmNav,route,slugOf,viewOf} from './compendio-rutas.js';
+import {renderFicha} from './paleta-comandos.js';
+import {PJC,pjCargado,pjLoad} from './personajes-motor.js';
+import {hbTodas,qrTodas} from './reglas.js';
 /* ---- quien es jugador en la campaña: solo ve lo suyo y lo que no es spoiler (esto esconde y redirige; no es una barrera contra quien sepa abrir las herramientas del navegador) ---- */
 function esJug(){return Store.campaigns.rol()==='jugador';}
 /* Un jugador solo ve lo que viene en el Manual del Jugador (sin criaturas ni objetos mágicos): lo de la Guía del Máster, otros manuales o módulos del DM no. */
@@ -52,3 +68,4 @@ function fichaFind(tab,slug){
   if(tab==='homebrew')return hbTodas().find(x=>slugOf(x.n)===slug);
   return compList(tab).find(x=>slugOf(x.n)===slug);
 }
+export {esJug,modVeJug,BLOQUE,navSep,navCombat,JUG_NO,ctabs,jugNav,PJ_VISTO,pjCambios,pjAvisos,vistaBar,navRev,refreshCompView,fichaFind};

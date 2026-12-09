@@ -1,3 +1,18 @@
+import './diario-libro.js';
+import {$,esc,uid} from '../servicios/utilidades-iniciales.js';
+import {compFind,objDatos} from './bestiario.js';
+import {fold} from '../servicios/conjuros-datos.js';
+import {OBJ_KIND} from './compendio.js';
+import {VT_TIPOS} from './compendio-libros.js';
+import {grMovOn} from './portada-barra-y-vida.js';
+import {libroTr,libroVtActiva} from './libro-transiciones.js';
+import {curView} from './compendio-rutas.js';
+import {Indice} from './paleta-comandos.js';
+import {DIA_COLORES,DIA_GLIFOS,DIA_MAXB,DIA_MAXCAP,DIA_MAXIT,DIA_MAXMAR,DIA_MAXX,DIA_TIPOS,diaCP,diaEsDueno,diaHoy,diaIso,diaNum,diaSemilla,diaSesEntrada,diaSesNuevas,diaSesSincro} from './diario-datos.js';
+import {GD,GD_CINTAS,GD_NOMBL,GD_NOTAS,gdAncho,gdAviso,gdAvisoNuevas,gdCierra,gdClavePg,gdD,gdE,gdEsSesion,gdEstanteHTML,gdFiltradas,gdFirma,gdFmHoy,gdFmTexto,gdFsum,gdGuarda,gdGuardaYa,gdM,gdOrdenadas,gdPagerHTML,gdPagina,gdPinta,gdPintaSolapas,gdPo,gdRepag,gdSello,gdSvg,gdT,gdTot,gdTrasPintar,gdUsos} from './diario-libro.js';
+import {pjGet} from './personajes.js';
+import {GR_PASA_ESPERA} from '../servicios/descansos-bloqueo-y-aspecto.js';
+import {scPub} from '../servicios/campanas-cuentas-y-sincronizacion.js';
 function gdEstanteMide(der){
   const fila=der&&der.querySelector('.gd-fila-libros'),fl=fila&&der.querySelector('.gd-flujo');if(!fila)return;
   fila.style.height='';const nat=fila.getBoundingClientRect().height;
@@ -335,3 +350,4 @@ document.addEventListener('keydown',ev=>{
 document.addEventListener('toggle',ev=>{const d=ev.target;if(!(d instanceof Element)||!d.matches('#view-diario .gd-fechas-d'))return;GD.fechasAb=d.open;requestAnimationFrame(()=>{if(curView()==='diario')gdTrasPintar();});},true);
 {let t=0;addEventListener('resize',()=>{if(curView()!=='diario')return;clearTimeout(t);t=setTimeout(()=>{if(curView()==='diario'&&!$('#view-diario .gd-libro').hidden)gdRefresca();},150);});}
 /* el diario visto desde la hoja: la fila del objeto con «Abrir diario» (en la pestaña Notas ya no se escribe) */
+export {gdEstanteMide,gdEditorMarca,gdMarcasHTML,gdMarcaDerHTML,gdClaveFoco,gdEnfoca,gdRefresca,gdNav,gdMueve,gdBlMueve,gdMMueve,gdNueva,gdRellenar,gdMarcaNombre,gdPoDe,gdSugBusca,gdSugT,gdSugPinta,gdSugCierra,gdSugPide,gdSugElige,gdSugTecla,gdLimite,GD_ACC,diaSesSincroYa};

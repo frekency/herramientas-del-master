@@ -12,7 +12,7 @@ import {readFileSync,existsSync,mkdtempSync,rmSync} from 'node:fs';
 import {execFile} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import {ROOT,PAGE,testNav,ACCESO_JS} from './lib.mjs';
+import {ROOT,mime,paginaTest,PAGE,testNav,ACCESO_JS} from './lib.mjs';
 
 const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe',
   '/usr/bin/google-chrome','/usr/bin/chromium','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
@@ -142,10 +142,12 @@ const TAIL_MESA=`<script>
     b.click();document.body.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));
     ok('un clic fuera lo cierra',!document.getElementById('cat-dados-m'));
     // «Tirar una tabla al azar» usa el tirador del libro de Tablas (tbRoll) y lo dice en el aviso con «Ver tabla», que abre esa tabla en su libro (D8)
-    {let n=0;const o=tbRoll;tbRoll=function(...a){n++;return o.apply(this,a);};
-      b.click();document.querySelector('#cat-dados-m [data-grdm="azar"]').click();tbRoll=o;
+    // tbRoll es del módulo y no se puede espiar: con Math.random fijo, el aviso debe decir lo mismo que da tbRoll con la tabla elegida
+    {let esperado=null;const mr=Math.random;Math.random=()=>0;
+      try{b.click();document.querySelector('#cat-dados-m [data-grdm="azar"]').click();
+        const tb=[...TABLES,...MODTB].find(x=>x&&x.id===grDadosUlt);if(tb)esperado=tb.n+' (d'+tb.rows+'): '+(tbRoll(tb).text||'(vacío)');}finally{Math.random=mr;}
       const t=document.getElementById('toast');
-      ok('«Tirar una tabla al azar» tira con tbRoll y muestra el resultado con «Ver tabla»',n===1&&t.classList.contains('show')&&/\\(d\\d+\\): /.test(t.textContent)&&!!t.querySelector('a.tundo[href^="#compendio/tablas/"]')&&!!grDadosUlt);
+      ok('«Tirar una tabla al azar» tira con tbRoll y muestra el resultado con «Ver tabla»',esperado!==null&&t.textContent.startsWith(esperado)&&t.classList.contains('show')&&/\\(d\\d+\\): /.test(t.textContent)&&!!t.querySelector('a.tundo[href^="#compendio/tablas/"]')&&!!grDadosUlt);
       b.click();ok('después aparece «Repetir la última»',!!document.querySelector('#cat-dados-m [data-grdm="ultima"]'));
       document.querySelector('#cat-dados-m [data-grdm="d20"]').click();
       ok('d20 sale en el aviso con un número de 1 a 20',/^d20: ([1-9]|1\\d|20)$/.test(t.textContent));}
@@ -171,9 +173,9 @@ const TAIL_MESA=`<script>
       ok('«d100», de 1 a 100',/^([1-9]\\d?|100)d100$/.test(t().textContent));
       {const n=+t().querySelector('span').textContent,c=caras();
         ok('el d100 son dos d10: decenas y unidades',band().querySelectorAll('.cat-dado.cat-d10').length===2&&c[0]===String(Math.floor(n%100/10)*10).padStart(2,'0')&&c[1]===String(n%10));}
-      let n=0;const o=tbRoll;tbRoll=function(...a){n++;return o.apply(this,a);};
-      q('#cat-der [data-cat-tirar="tabla"]').click();tbRoll=o;
-      ok('«Tabla al azar» tira con tbRoll y dice la tabla y su dado',n===1&&/ · d\\d+$/.test(t().querySelector('small').textContent)&&!!grDadosUlt);
+      let esperado=null;{const mr=Math.random;Math.random=()=>0;   // como arriba: el resultado de la página es el de tbRoll con la tabla elegida
+        try{q('#cat-der [data-cat-tirar="tabla"]').click();const tb=[...TABLES,...MODTB].find(x=>x&&x.id===grDadosUlt);if(tb)esperado={t:tbRoll(tb).text||'(vacío)',q:tb.n+' · d'+tb.rows};}finally{Math.random=mr;}}
+      ok('«Tabla al azar» tira con tbRoll y dice la tabla y su dado',!!esperado&&t().querySelector('span').textContent===esperado.t&&t().querySelector('small').textContent.endsWith(esperado.q)&&/ · d\\d+$/.test(t().querySelector('small').textContent)&&!!grDadosUlt);
       ok('la tabla: su dado con la fila y el texto en una etiqueta de papel',caras().length>=1&&band().querySelector('.cat-etq')?.textContent===t().querySelector('span').textContent);
       renderHome();ok('el último resultado sigue en la bandeja tras repintar',band().querySelector('.cat-etq')?.textContent===t().querySelector('span').textContent);
       // el selector: cantidad, caras de 2 a 100 y modificador; «Tirar» con lo elegido
@@ -240,10 +242,10 @@ function corre(nombre,cab,cola,ancho,minimo){
   return async()=>{
     const srv=http.createServer((q,r)=>{
       const u=decodeURIComponent(new URL(q.url,'http://x').pathname);
-      if(u==='/'+nombre){r.writeHead(200,{'content-type':'text/html; charset=utf-8'});return r.end(cab+PAGE+cola);}
+      if(u==='/'+nombre){r.writeHead(200,{'content-type':'text/html; charset=utf-8'});return r.end(paginaTest(cab,cola));}
       const f=path.join(ROOT,path.normalize(u).replace(/^([/\\])+/,''));
       if(!f.startsWith(ROOT)||!existsSync(f)){r.writeHead(404);return r.end();}
-      try{r.writeHead(200,{'content-type':f.endsWith('.json')?'application/json':'application/octet-stream'});r.end(readFileSync(f));}catch{r.writeHead(404);r.end();}
+      try{const b=readFileSync(f);r.writeHead(200,{'content-type':mime(f)});r.end(b);}catch{r.writeHead(404);r.end();}   // leer antes de la cabecera: una carpeta (el service worker pide «/») da 404
     });
     await new Promise(ok=>srv.listen(0,'127.0.0.1',ok));
     const port=srv.address().port,prof=mkdtempSync(path.join(os.tmpdir(),'hdm-vida-'));
@@ -302,6 +304,6 @@ test('vida de la portada: topes, saltos y marca de un solo uso',()=>{
   assert.match(PAGE,/const LIBRO_CIERRA_TOPE=[3-9]\d\d;/,'tope del cierre antes de recargar');
   assert.match(PAGE,/function libroCierra\(luego\)\{\n  let ya=false;const el=libroActual\(\),sigue=\(\)=>\{if\(ya\)return;ya=true;clearTimeout\(t\);luego\(\);\},t=setTimeout\(sigue,LIBRO_CIERRA_TOPE\);\n  if\(!el\|\|!grMovOn\(\)\|\|!matchMedia\('\(min-width:900px\)'\)\.matches\)\{sigue\(\);return;\}/,'libroCierra recarga siempre');
   // abrir un libro desde el catálogo en escritorio: la transición de cerrar y abrir, sin clon y con las mismas guardas
-  assert.match(PAGE,/if\(libroAnima\(libroDe\(location\.href\),libroDe\(href\)\)\)\{\n    const suelta=\(\)=>\{clearTimeout\(tS\);grAbriendo=false;\},tS=setTimeout\(suelta,GR_MOV_TOPE\);/,'catAbreLibro, en escritorio, deja el efecto a libroCambia y suelta grAbriendo como mucho a GR_MOV_TOPE');
+  assert.match(PAGE,/if\(libroAnima\(libroDe\(location\.href\),libroDe\(href\)\)\)\{\n    const suelta=\(\)=>\{clearTimeout\(tS\);_set_grAbriendo\(false\);\},tS=setTimeout\(suelta,GR_MOV_TOPE\);/,'catAbreLibro, en escritorio, deja el efecto a libroCambia y suelta grAbriendo como mucho a GR_MOV_TOPE');
   assert.match(PAGE,/function grTransicion\(\{desde=null,hacia,alTerminar\}=\{\}\)/,'grTransicion reutilizable con {desde,hacia,alTerminar}');
 });

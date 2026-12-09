@@ -1,3 +1,19 @@
+import './grupos-campana.js';
+import {$,esc,ic,uid} from '../servicios/utilidades-iniciales.js';
+import {cleanList} from '../servicios/bestiario-datos.js';
+import {exampleTables} from '../servicios/estado-combate.js';
+import {roll,toast} from './combate.js';
+import {btAcc} from './compendio-dar.js';
+import {lsGet,lsSet,MODTB} from '../servicios/modulos.js';
+import {fold} from '../servicios/conjuros-datos.js';
+import {pendBar} from './modulos-pantalla.js';
+import {cmTab,cmTb,renderCompendio} from './compendio.js';
+import {gkEntrada} from './compendio-libros.js';
+import {_set_grDadosUlt} from './portada-barra-y-vida.js';
+import {fichaHref,route,slugOf} from './compendio-rutas.js';
+import {fichaFind} from './jugador.js';
+import {Indice} from './paleta-comandos.js';
+import {SB,SB_STORED,SB_USER} from '../servicios/campanas-cuentas-y-sincronizacion.js';
 /* ---------- tablas aleatorias ---------- */
 // Tabla: {id,n,rows,mode:'col'|'row',fmt,cols:[{id,n}],cells:{colId:[texto por fila]}}. Las filas que sobran al reducir se conservan.
 const TKEY='combat-tables-v1';
@@ -56,7 +72,7 @@ function tbEntrada(el,slug){
   let tb=tbBorr?tbBorr.t:TABLES.find(t=>t.id===tbSel&&slugOf(t.n)===slug)||TABLES.find(t=>slugOf(t.n)===slug)||null;
   if(!tb&&x)tb=MODTB.find(t=>String(t.id).startsWith('mod:'+x._mid+':')&&fold(t.n)===fold(x.n))||{...cmTb(x),_mod:x._book||x._src||'Módulo'};
   if(!tb){tbVer=null;el.innerHTML='<div class="empty">No encuentro esta tabla entre las tuyas ni en tus módulos activos. <a href="#compendio/tablas">Volver al índice</a>.</div>';return;}
-  if(tb.id!==tbSel){tbSel=tb.id;tbHist=[];grDadosUlt=tb.id;}   // como elegirla en la lista de antes (tbsel): historial nuevo y «Repetir la última»
+  if(tb.id!==tbSel){tbSel=tb.id;tbHist=[];_set_grDadosUlt(tb.id);}   // como elegirla en la lista de antes (tbsel): historial nuevo y «Repetir la última»
   tbVer=tb;
   const mod=!!tb._mod,nc=tb.cols.length;
   el.innerHTML=`<div class="bactions">${mod?`<button type="button" class="btn" data-act="tbdup" title="Duplicar para editarla" aria-label="Duplicar para editarla">${btAcc('copy','Duplicar para editarla')}</button>`
@@ -120,10 +136,10 @@ function tbAct(act,b){
   if(tb?._mod&&!['tbnew','tbsel','tbexamples','tbroll','tbclearhist','tbcopy','tbdup'].includes(act))return true;
   switch(act){
     case 'tbnew':{const n=tbMake(tbNomLibre('Nueva tabla'),20,['Resultado']);tbBorr={t:n,ini:JSON.stringify(n)};tbSel=n.id;tbHist=[];tbFoco=true;break;}   // D6: borrador; D8: con un nombre libre y el foco en el nombre
-    case 'tbsel':tbSel=b.dataset.id;tbHist=[];grDadosUlt=tbSel;break;   // «Repetir la última» de los dados de la portada: la última abierta o tirada
+    case 'tbsel':tbSel=b.dataset.id;tbHist=[];_set_grDadosUlt(tbSel);break;   // «Repetir la última» de los dados de la portada: la última abierta o tirada
     case 'tbexamples':{const n=exampleTables();TABLES.push(...n);tbSel=n[0].id;break;}
 
-    case 'tbroll':{if(!tb)return;grDadosUlt=tb.id;const k=+b.dataset.k||1;for(let i=0;i<k;i++){const r=tbRoll(tb);tbHist.unshift({n:tb.n,rows:tb.rows,...r});}tbHist=tbHist.slice(0,60);
+    case 'tbroll':{if(!tb)return;_set_grDadosUlt(tb.id);const k=+b.dataset.k||1;for(let i=0;i<k;i++){const r=tbRoll(tb);tbHist.unshift({n:tb.n,rows:tb.rows,...r});}tbHist=tbHist.slice(0,60);
       $('#tb-res').innerHTML=tbHistHTML();if(!$('[data-act="tbclearhist"]'))b.parentElement.insertAdjacentHTML('beforeend','<button type="button" class="btn ghost" data-act="tbclearhist">Limpiar</button>');return;}
     case 'tbclearhist':tbHist=[];break;
     case 'tbcopy':{const h=tbHist[+b.dataset.i];if(h)navigator.clipboard?.writeText(h.text).then(()=>toast('Copiado')).catch(()=>toast('No se ha podido copiar'));return;}
@@ -161,3 +177,9 @@ document.addEventListener('keydown',e=>{
   const nx=$(`[data-tbc="${el.dataset.tbc}"][data-r="${+el.dataset.r+(e.shiftKey?-1:1)}"]`);if(nx){nx.focus();nx.select();}
 });
 let mdRef='';
+export function _set_mdRef(v){return mdRef=v;}
+export function _set_TABLES(v){return TABLES=v;}
+export function _set_tbBorr(v){return tbBorr=v;}
+export function _set_tbHist(v){return tbHist=v;}
+export function _set_tbSel(v){return tbSel=v;}
+export {TKEY,TABLES,tbSel,tbHist,tbT,tbBorr,tbVer,tbFoco,tbNomLibre,tbBorrPersiste,saveTables,saveTablesSoon,curTable,tbMake,tbResolve,tbRoll,tbHistHTML,renderTables,tbPintaLista,tbEntrada,tbAvisoLocal,tbPortadilla,tbFilasRO,tbPintaMain,tbSetRows,tbAct,tbDentro,mdRef};

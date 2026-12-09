@@ -58,7 +58,7 @@ import {readFileSync,existsSync,mkdtempSync,rmSync} from 'node:fs';
 import {execFile} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import {ROOT,PAGE,ACCESO_JS} from './lib.mjs';
+import {ROOT,mime,paginaTest,PAGE,ACCESO_JS} from './lib.mjs';
 import {testNav} from './lib.mjs';
 
 const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe',
@@ -526,7 +526,7 @@ test('efectos de página (encargo F2): marca en <html>, pase de página que siem
   assert.match(pasa[1],/\}catch\{f\(\);\}$/);
   assert.match(PAGE,/const GR_PASA_ESPERA=120,GR_TINTA_MS=700;/);
   // las cintas: el mismo código de siempre dentro de grPasaTab; el paginador, con efectos, salta dentro del pase
-  assert.match(PAGE,/case 'pjtab':\{[^\n]*const t0=pjTab;pjTab=b\.dataset\.t;if\(grFichaOn\(\)\)grTabElegida=true;\n      grPasaTab\(sh,b,t0,\(\)=>\{sh\.dataset\.tab=pjTab;/);   // (encargo H: elegir cinta deja de abrir por la Hoja)
+  assert.match(PAGE,/case 'pjtab':\{[^\n]*const t0=pjTab;_set_pjTab\(b\.dataset\.t\);if\(grFichaOn\(\)\)_set_grTabElegida\(true\);\n      grPasaTab\(sh,b,t0,\(\)=>\{sh\.dataset\.tab=pjTab;/);   // (encargo H: elegir cinta deja de abrir por la Hoja)
   assert.match(PAGE,/if\(GR_VT&&grEfectosOn\(\)\)\{grPasa\(sh,\+b\.dataset\.grpag>0\?'forward':'backward',true,\(\)=>\{m\.scrollTop=Math\.max\(0,dest\);grPag\(sh\);\}\);return;\}/);
   // tinta y anillo: al repintar, solo si cambian los PG del mismo personaje; la clase se quita sola y el style vuelve al pintado
   assert.match(PAGE,/grPagIni\(s\?grScr:null\);\n  grTinta\(s\);/);
@@ -576,9 +576,9 @@ test('página del libro (encargo G): bloque propio con ámbito, mismo contenido 
   assert.match(js,/h=v\.modo==='nivel'\?pjLevelHTML\(\):v\.modo==='corto'\?\(pjRest\?pjRestHTML\(f,dg\):''\):pjDecHTML\(\)/);
   assert.doesNotMatch(js,/createElement\('dialog'\)|showModal|Capa\./,'la página no es un diálogo');
   // los flujos: con el Grimorio, la página; si no, el diálogo de siempre
-  assert.match(PAGE,/if\(grVistaPuede\(\)\)\{grVistaAbre\('nivel',[^\n]*return;\}[^\n]*\n  pjModo='nivel';pjModal\(T\('Subir de nivel'\),pjLevelHTML\(\)\);/);
-  assert.match(PAGE,/if\(grVistaPuede\(\)\)\{grVistaAbre\('descanso',[^\n]*return;\}[^\n]*\n  pjModo='descanso';pjModal\(tit,pjDecHTML\(\)\);\}/);
-  assert.match(PAGE,/case 'pjshort':pjRest=\{dados:\[\]\};if\(grVistaPuede\(\)\)grVistaAbre\('corto'/);
+  assert.match(PAGE,/if\(grVistaPuede\(\)\)\{grVistaAbre\('nivel',[^\n]*return;\}[^\n]*\n  _set_pjModo\('nivel'\);pjModal\(T\('Subir de nivel'\),pjLevelHTML\(\)\);/);
+  assert.match(PAGE,/if\(grVistaPuede\(\)\)\{grVistaAbre\('descanso',[^\n]*return;\}[^\n]*\n  _set_pjModo\('descanso'\);pjModal\(tit,pjDecHTML\(\)\);\}/);
+  assert.match(PAGE,/case 'pjshort':_set_pjRest\(\{dados:\[\]\}\);if\(grVistaPuede\(\)\)grVistaAbre\('corto'/);
   assert.doesNotMatch(PAGE,/\$\('#pjm-body'\)\.innerHTML=pjLevelHTML\(\)/,'la subida de nivel se repinta con pjmPinta');
   assert.match(PAGE,/function pjmPinta\(h\)\{const v=grVista&&document\.getElementById\('grv-body'\);if\(v\)grvPinta\(v,h\);else \$\('#pjm-body'\)\.innerHTML=h;\}/);
   assert.match(PAGE,/\}else if\(el\.closest\('#pjmodal'\)\|\|el\.closest\('#grv'\)\)\{/);
@@ -1107,7 +1107,8 @@ const TAIL_G=`<script>
     const sPJ=JSON.stringify(PJ);
     const A=await recorrido();
     ok('apagado: la subida es el diálogo de siempre, el descanso corto el panel de la columna',A.abre==='pjmodal'&&A.corto==='panel'&&A.lleno);
-    PJ=JSON.parse(sPJ).map(Ficha.norm);pjSave();pjRender();await wait(200);
+    PJ.splice(0,PJ.length,...JSON.parse(sPJ).map(Ficha.norm));pjSave();   // en su sitio: PJ es del módulo (no se reasigna desde fuera)
+    pjRender();await wait(200);
     await interruptor('grimorio-ficha',true);
     const B=await recorrido();
     ok('encendido: la subida, las decisiones y el descanso corto son páginas del libro, sin <dialog>',B.abre==='pagina'&&B.corto==='pagina'&&(!A.largo||B.largo==='pagina')&&B.lleno);
@@ -1146,12 +1147,12 @@ const TAIL_G=`<script>
 function serve(){
   const srv=http.createServer((q,r)=>{
     const u=decodeURIComponent(new URL(q.url,'http://x').pathname);
-    if(u==='/__grimorio-ficha.html'){r.writeHead(200,{'content-type':'text/html; charset=utf-8'});return r.end(head+PAGE+TAIL);}
-    if(u==='/__grimorio-libro.html'){r.writeHead(200,{'content-type':'text/html; charset=utf-8'});return r.end(head+PAGE+TAIL_LIBRO);}
-    if(u==='/__grimorio-pagina.html'){r.writeHead(200,{'content-type':'text/html; charset=utf-8'});return r.end(head+PAGE+TAIL_G);}
+    if(u==='/__grimorio-ficha.html'){r.writeHead(200,{'content-type':'text/html; charset=utf-8'});return r.end(paginaTest(head,TAIL));}
+    if(u==='/__grimorio-libro.html'){r.writeHead(200,{'content-type':'text/html; charset=utf-8'});return r.end(paginaTest(head,TAIL_LIBRO));}
+    if(u==='/__grimorio-pagina.html'){r.writeHead(200,{'content-type':'text/html; charset=utf-8'});return r.end(paginaTest(head,TAIL_G));}
     const f=path.join(ROOT,path.normalize(u).replace(/^([/\\])+/,''));
     if(!f.startsWith(ROOT)||!existsSync(f)){r.writeHead(404);return r.end();}
-    try{r.writeHead(200,{'content-type':f.endsWith('.json')?'application/json':'application/octet-stream'});r.end(readFileSync(f));}catch{r.writeHead(404);r.end();}
+    try{const b=readFileSync(f);r.writeHead(200,{'content-type':mime(f)});r.end(b);}catch{r.writeHead(404);r.end();}   // leer antes de la cabecera: una carpeta (el service worker pide «/») da 404
   });
   return new Promise(ok=>srv.listen(0,'127.0.0.1',()=>ok(srv)));
 }

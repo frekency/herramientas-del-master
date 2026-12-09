@@ -1,3 +1,30 @@
+import './acciones.js';
+import {$,esc} from '../servicios/utilidades-iniciales.js';
+import {allBest} from '../servicios/bestiario-datos.js';
+import {state} from '../servicios/estado-combate.js';
+import {combateEnCurso,combateEnCursoTxt} from './combate.js';
+import {msRender} from './mesa-estudio-inspector.js';
+import {activeMods,MODTB} from '../servicios/modulos.js';
+import {PARTY,SPELL_LIST} from '../servicios/conjuros-datos.js';
+import {renderParty} from './grupos-campana.js';
+import {_set_tbBorr,TABLES} from './tablas.js';
+import {pendAll,renderMods,renderRev} from './modulos-pantalla.js';
+import {_set_cmTab,CM_TABS,cmTab,compList,LIBROS_CM} from './compendio.js';
+import {GK,GK_PROPIAS,gkPropia,gkTab} from './compendio-libros.js';
+import {grEstanteria,libroMide} from './portada-estanteria.js';
+import {grBarra} from './portada-barra-y-vida.js';
+import {fillSpellFilters} from './compendio-conjuros.js';
+import {CTABS,route,slugOf,viewOf} from './compendio-rutas.js';
+import {BLOQUE,esJug,JUG_NO,navCombat,navRev,navSep,refreshCompView} from './jugador.js';
+import {_set_cpBorr,CP,cpName} from './campana-datos.js';
+import {PJ,PJC,pjCargado,pjLoad} from './personajes-motor.js';
+import {gdRuta,gdSale} from './diario-libro.js';
+import {_set_pjAutoNuevo,cjRender,pjRoute} from './personajes.js';
+import {renderCampana} from './campana.js';
+import {sesHoy,sesRender,sesUsa} from '../servicios/sesiones-y-reloj.js';
+import {fondoAviso} from '../servicios/descansos-bloqueo-y-aspecto.js';
+import {campNoCrea,campPrimera,campVacia,nombreCampVisible} from '../servicios/campanas-cuentas-y-sincronizacion.js';
+import {loadCatalog} from '../servicios/catalogo-comunidad.js';
 /* ---------- páginas: #inicio, #jugadores, #criaturas y #conjuros ---------- */
 function showView(){
   const r=route();
@@ -13,7 +40,7 @@ function showView(){
   if(gkPr&&GK.tab!==r.page){GK.letra='';const gi=$('#gk-indice-'+r.page);if(gi)gi.scrollTop=0;}   // de otro libro: la cinta vuelve a «Todo»
   if(r.page==='compendio'){
     try{Store.set('cm-last',r.tab);}catch{}
-    if(CM_TABS.some(x=>x[0]===r.tab)&&cmTab!==r.tab){cmTab=r.tab;$('#cm-q').value='';$('#cm-f1').value=$('#cm-f2').value=$('#cm-fu').value='';GK.letra='';const gi=$('#gk-indice');if(gi)gi.scrollTop=0;}
+    if(CM_TABS.some(x=>x[0]===r.tab)&&cmTab!==r.tab){_set_cmTab(r.tab);$('#cm-q').value='';$('#cm-f1').value=$('#cm-f2').value=$('#cm-fu').value='';GK.letra='';const gi=$('#gk-indice');if(gi)gi.scrollTop=0;}
     if(gkTab(r.tab)&&GK.tab!==r.tab){GK.letra='';if(GK_PROPIAS.includes(r.tab)){const gi=$('#gk-indice-'+r.tab);if(gi)gi.scrollTop=0;}}   // otro libro (p. ej. de Reglas a Conjuros): la cinta vuelve a «Todo»
   }
   const v2=viewOf(r);
@@ -33,9 +60,9 @@ function showView(){
   try{grBarra();}catch(e){console.warn('grBarra',e);}   // la píldora «Inicio», el tema y los efectos de la placa, en todas las páginas
   if(v2==='inicio'||v2==='utilidades')renderHome();
   if(v2==='jugadores')renderParty();
-  if(v2==='personajes')pjRoute(r.slug);else pjAutoNuevo=false;
+  if(v2==='personajes')pjRoute(r.slug);else _set_pjAutoNuevo(false);
   if(v2==='diario')gdRuta(r.slug);else gdSale();
-  if(r.page!=='campana')cpBorr=null;if(!(r.page==='compendio'&&r.tab==='tablas'&&r.slug))tbBorr=null;   // D6: los borradores de nota y de tabla no sobreviven a otra vista (D8: la de Tablas es su libro)
+  if(r.page!=='campana')_set_cpBorr(null);if(!(r.page==='compendio'&&r.tab==='tablas'&&r.slug))_set_tbBorr(null);   // D6: los borradores de nota y de tabla no sobreviven a otra vista (D8: la de Tablas es su libro)
   if(r.page==='compendio'){if(v2==='conjuros')fillSpellFilters();refreshCompView(gkSigue);}
   if(v2==='referencia'||v2==='homebrew')gkPropia(r,gkSigue);   // libros de Referencia y Homebrew (C5); sin la zona, renderRef y renderHB
   if(v2==='revision')renderRev();
@@ -87,3 +114,4 @@ function renderHome(){
    cinta. Tanda 2: la placa de búsqueda (catQ, «/» la enfoca; Ctrl K sigue siendo la paleta), el orden Uso/A–Z (catOrden), el teclado del
    índice, la vista índice/libro del móvil (catVista, data-cat-vista), abrir con la portada que crece (catAbreLibro) o el círculo arcano
    (la pantalla, grTransicion) y los dados en la página derecha (catDado). */
+export {showView,renderHome};

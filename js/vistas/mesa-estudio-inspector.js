@@ -1,3 +1,12 @@
+import './mesa-estudio.js';
+import {$,esc,ic} from '../servicios/utilidades-iniciales.js';
+import {getAny,toast} from './combate.js';
+import {MS,MS_DEF,msApp,msCambio,msCombate,msCuenta,msEstado,msEstV,msGrupoResumen,msId,msLoad,msNom,msNorm,msNormTok,msNum,msPlSel,msPrev,msSelC,msSrc,msVentTabs} from './mesa-estudio.js';
+import {MODCR} from '../servicios/modulos.js';
+import {_set_cpDirty,CP,cpFlush,cpGet,cpName} from './campana-datos.js';
+import {evFmt} from './eventos.js';
+import {cpImage} from './sesion-en-juego.js';
+import {audCarga,IMGIDX} from '../servicios/copias.js';
 function msBarra(){
   const sel=(v,l)=>'<option value="'+v+'"'+(MS.fundido===v?' selected':'')+'>'+esc(l)+'</option>';
   $('#ms-bar').innerHTML='<div class="ms-vents" id="ms-vents" role="group" aria-label="'+esc(T('Ventanas de la mesa'))+'"></div><label class="f ms-nombre">'+esc(T('Nombre de la escena'))+'<input type="text" data-msg="nombre" maxlength="80" value="'+esc(MS.nombre)+'" placeholder="'+esc(T('Ej.: La taberna del Dragón'))+'"></label>'
@@ -44,7 +53,7 @@ async function msCriatura(k){
     try{const r=await fetch(m.img);if(!r.ok)throw 0;const b=await r.blob();
       it=Notas.nuevo('handout',String(m.n).slice(0,80));
       await Promise.race([new Promise(ok=>cpImage(new File([b],m.n+'.webp',{type:b.type||'image/webp'}),it,ok)),new Promise((_,ko)=>setTimeout(ko,15000))]);
-      CP.push(it);cpDirty=true;cpFlush();msBiblio();toast(T('Imagen guardada también en la Galería'));
+      CP.push(it);_set_cpDirty(true);cpFlush();msBiblio();toast(T('Imagen guardada también en la Galería'));
     }catch{toast(T('No se pudo cargar la imagen de la criatura'),5000);return;}
   }
   msPonerImagen(it.id);
@@ -53,7 +62,7 @@ async function msTituloImg(id){
   const it=cpGet(id);if(!it)return;
   const t=await Dlg.texto(T('Título o texto para encontrar esta imagen'),{valor:it.nombre||'',aceptar:T('Guardar')});
   if(t===null)return;
-  it.nombre=t.trim().slice(0,80);cpDirty=true;cpFlush();msBiblio();msOv();msInsp();msCambio();
+  it.nombre=t.trim().slice(0,80);_set_cpDirty(true);cpFlush();msBiblio();msOv();msInsp();msCambio();
 }
 function msLibHTML(){
   $('#ms-lib').innerHTML='<h3>'+esc(T('Añadir a la escena'))+'</h3><div class="ms-add">'
@@ -292,7 +301,7 @@ async function msSubir(file){
   const tit=await Dlg.texto(T('Título de la imagen (para encontrarla después)'),{valor:base,aceptar:T('Subir')});
   if(tit===null)return;
   const it=Notas.nuevo('handout',(tit.trim()||base).slice(0,80));
-  cpImage(file,it,()=>{CP.push(it);cpDirty=true;cpFlush();msBiblio();msPonerImagen(it.id);toast(T('Imagen guardada también en la Galería'));});
+  cpImage(file,it,()=>{CP.push(it);_set_cpDirty(true);cpFlush();msBiblio();msPonerImagen(it.id);toast(T('Imagen guardada también en la Galería'));});
 }
 function msPonerImagen(id){
   const it=cpGet(id);if(!it)return;
@@ -303,3 +312,4 @@ function msPonerImagen(id){
   c.nid=id;if(!c.titulo)c.titulo='';
   msOv();msInsp();msCambio();
 }
+export {msBarra,msBiblio,msCriatura,msTituloImg,msLibHTML,msBox,msPos,msOv,msSelecciona,msGeo,msInsp,MS_PANT,msMapaInsp,msMarco,ambPrueba,MS_WEB_N,MS_WEB_PEDIR,msWebEstado,msWebInsp,msWebParar,msWebBuscar,MS_RADIOS,msAudiosCarga,AMB_KEY,AMB_CAMPOS,ambLibCarga,ambLibGuarda,msAmbLibHTML,MS_EXT_AUD,msVisualInsp,msAudioInsp,msTokCampo,msTokNuevos,msRender,msAnade,msSubir,msPonerImagen};

@@ -8,29 +8,61 @@ export const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'
 export const read=f=>readFileSync(path.join(ROOT,f),'utf8');
 export const json=f=>JSON.parse(read(f));
 export const exists=f=>existsSync(path.join(ROOT,f));
-// index.html tal cual está en disco: con sus <link rel="stylesheet" href="css/…"> y <script src="js/…"> externos.
+// index.html tal cual está en disco: con sus <link rel="stylesheet" href="css/…">, sus <script src="js/…"> clásicos y el módulo js/main.js.
 export const PAGE_RAW=read('index.html');
-// La página «re-incrustada»: cada <link rel="stylesheet" href="css/…"> pasa a <style>CONTENIDO</style> y cada <script … src="js/…"></script>
-// a <script …>CONTENIDO</script> (sin el src, conservando el resto de atributos, p. ej. el id). Así los tests que buscan en el CSS o en
-// los bloques de script siguen viendo todo el código de la página, esté en index.html o en archivos aparte.
-export function incrustar(html){
+/* Grafo estático de un módulo ES de js/ (ruta desde la raíz): sus «import … from '…'» e «import '…'» (relativos), recursivo, sin el propio módulo.
+   Orden: el de los import de cada archivo, sin repetir y cada uno en su ÚLTIMA aparición (js/main.js empieza por el último de la «cadena» de
+   evaluación y luego los lista todos en el orden de siempre; ver su cabecera); lo que importa un módulo va detrás de los que ya estaban. */
+export function grafoModulos(f){
+  const imps=g=>{const l=[...read(g).matchAll(/^\s*import\s+(?:[^'";]*?\s+from\s+)?['"]([^'"]+)['"]/gm)].map(m=>path.posix.normalize(path.posix.join(path.posix.dirname(g),m[1])));return l.filter((x,i)=>l.lastIndexOf(x)===i);};
+  const out=[];
+  for(let cola=[f];cola.length;){const g=cola.shift();for(const x of imps(g))if(x!==f&&!out.includes(x)){out.push(x);cola.push(x);}}
+  return out;
+}
+// Código de la interfaz (los 63 módulos de js/vistas/ y js/servicios/) concatenado tal cual, en el orden de js/main.js: para los tests de texto
+export const UI_MODULOS=grafoModulos('js/main.js').filter(f=>/^js\/(vistas|servicios)\//.test(f));
+export const UI_TEXTO=UI_MODULOS.map(read).join('');
+/* La página «re-incrustada»: cada <link rel="stylesheet" href="css/…"> pasa a <style>CONTENIDO</style> y cada <script … src="js/…"></script> clásico
+   a <script …>CONTENIDO</script> (sin el src, conservando el resto de atributos, p. ej. el id). Así los tests que buscan en el CSS o en
+   los bloques de script siguen viendo todo el código de la página, esté en index.html o en archivos aparte.
+   Los módulos (<script type="module" src="js/main.js">) NO se incrustan: llevan import/export y en línea no valen. Con conModulos (solo para
+   buscar texto, PAGE) la etiqueta se cambia por UN <script> con UI_TEXTO, como era antes la interfaz; sin él (PAGE_NAV) se deja tal cual. */
+export function incrustar(html,{conModulos=true}={}){
   // el contenido se pasa por función: así un «$&» o «$1» del código no se interpreta como patrón de reemplazo
   html=html.replace(/<link\b[^>]*>/g,tag=>{
     const h=/\bhref="(css\/[^"]+)"/.exec(tag);
     return h&&/\brel="stylesheet"/.test(tag)&&exists(h[1])?'<style>'+read(h[1])+'</style>':tag;   // si falta el archivo se deja el <link>: lo avisa tests/archivos-externos.test.mjs
   });
-  // el código de la interfaz (js/vistas/ y js/servicios/) va en muchos archivos que, en el orden de index.html, eran UN solo <script>: se re-incrustan
-  // juntos como uno, así los tests que buscan anclas o funciones en él no dependen de en qué archivo cae cada una (si falta alguno, se deja tal cual)
-  html=html.replace(/(?:<script src="js\/(?:vistas|servicios)\/[^"]+"><\/script>\n?)+/g,run=>{
-    const fs_=[...run.matchAll(/src="(js\/[^"]+)"/g)].map(m=>m[1]);
-    return fs_.every(exists)?'<script>'+fs_.map(read).join('')+'</script>'+(run.endsWith('\n')?'\n':''):run;
-  });
+  // el código de la interfaz va en muchos módulos que, en el orden de main.js, eran UN solo <script>: para buscar texto se re-incrustan juntos como
+  // uno, así los tests que buscan anclas o funciones en él no dependen de en qué archivo cae cada una (NO es ejecutable: lleva import/export)
+  if(conModulos)html=html.replace(/<script type="module" src="js\/main\.js"><\/script>/,()=>'<script>'+UI_TEXTO+'</script>');
   return html.replace(/<script\b([^>]*)>\s*<\/script>/g,(tag,attrs)=>{
     const s=/\s+src="(js\/[^"]+)"/.exec(attrs);
-    return s&&exists(s[1])?'<script'+attrs.replace(s[0],'')+'>'+read(s[1])+'</script>':tag;
+    return s&&!/\btype="module"/.test(attrs)&&exists(s[1])?'<script'+attrs.replace(s[0],'')+'>'+read(s[1])+'</script>':tag;
   });
 }
+// PAGE: para los tests de TEXTO (regex/indexOf sobre el CSS y el código); su <script> de la interfaz no se puede ejecutar.
 export const PAGE=incrustar(PAGE_RAW);
+// PAGE_NAV: para los tests de NAVEGADOR: CSS y scripts clásicos incrustados, la interfaz como módulo (js/main.js, que el servidor del test debe servir).
+export const PAGE_NAV=incrustar(PAGE_RAW,{conModulos:false});
+/* Servidor de los tests de navegador: tipo MIME por extensión (mime(ruta)). Los módulos ES (js/main.js y todo lo que importa) solo se cargan si
+   llegan con un tipo de JavaScript: con application/octet-stream el navegador los rechaza y la interfaz no arranca. */
+export const MIME={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8',
+  '.json':'application/json; charset=utf-8','.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.jpeg':'image/jpeg'};
+export const mime=f=>MIME[path.extname(f).toLowerCase()]||'application/octet-stream';
+/* Página de un test de navegador: paginaTest(head,tail[,pagina]) = EXPONER + head + PAGE_NAV + tail (con el tail como módulo). Por qué así:
+   - La interfaz son módulos ES (<script type="module" src="js/main.js">), que se ejecutan DIFERIDOS: al acabar de leer la página y en orden de documento
+     entre módulos. Un <script> clásico al final (como eran los tail) correría ANTES que la interfaz, sin sus funciones ni su estado; por eso el tail se
+     convierte en <script type="module">: va detrás de main.js y corre con todo ya evaluado. Es estricto y de ámbito propio (lo que tenga que leer otro
+     script, en window) y admite await de nivel superior.
+   - Los nombres de los módulos no son globales: con window.__HDM_EXPONER=true puesto ANTES de cargar (EXPONER), js/exponer-tests.js los expone en window
+     con acceso vivo, así el tail sigue usando render(), state, PJC… por su nombre. Solo las «let» con _set_NOMBRE se pueden asignar desde fuera; asignar
+     a una función (toast=…) no la cambia dentro de los módulos (y en un módulo estricto lanza error): se observa su efecto en el DOM o en Store.
+   - El head sigue siendo clásico y corre antes que la página (localStorage, sustitutos de fetch, recogida de errores). ACCESO_JS y MANUAL_JS se pegan
+     dentro del tail y valen igual en un módulo. */
+export const EXPONER='<script>window.__HDM_EXPONER=true</script>';
+export const aModulo=tail=>tail.replace(/<script>/g,'<script type="module">');
+export const paginaTest=(head='',tail='',pagina=PAGE_NAV)=>EXPONER+head+pagina+aModulo(tail);
 // Scripts en línea de la página (con los externos de js/ ya incrustados)
 export const SCRIPTS=[...PAGE.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
 

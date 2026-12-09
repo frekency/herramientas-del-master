@@ -1,3 +1,16 @@
+import './personajes-motor.js';
+import {esc,uid} from '../servicios/utilidades-iniciales.js';
+import {toast} from './combate.js';
+import {compFind} from './bestiario.js';
+import {fold,PARTY} from '../servicios/conjuros-datos.js';
+import {GRP} from './grupos-campana.js';
+import {hvText} from './compendio-rutas.js';
+import {esJug} from './jugador.js';
+import {CP,cpLoad} from './campana-datos.js';
+import {PJ,PJC} from './personajes-motor.js';
+import {pjGet} from './personajes.js';
+import {_set_cpLoaded,cpLoaded} from './campana.js';
+import {SB_NAME,SB_USER,scPub} from '../servicios/campanas-cuentas-y-sincronizacion.js';
 /* ---------- diario del personaje: un libro propio (#diario/<id de la ficha>), solo para su jugador y el máster ----------
    Un diario por ficha, guardado en DIAKEY (un mapa {id de la ficha: diario}; NO está en SCOPED: lo comparten las campañas del mismo
    dispositivo) y sincronizado como «dia:<id de la ficha>» (scSnapshot/scApply). Es el objeto «Diario de <nombre>» del inventario.
@@ -263,7 +276,7 @@ function diaSnapRefresca(d,L,pub){
   return c;
 }
 /* Lo que sigue usa la campaña cargada (CP, scPub). diaBloqueDm / diaEntradaSesion: el bloque y la entrada de una sesión por su id */
-const diaCP=()=>{try{if(!cpLoaded){cpLoad();cpLoaded=true;}}catch{}return Array.isArray(CP)?CP:[];};
+const diaCP=()=>{try{if(!cpLoaded){cpLoad();_set_cpLoaded(true);}}catch{}return Array.isArray(CP)?CP:[];};
 function diaBloqueDm(ses){const s=diaSesJugadas(diaCP(),scPub).find(x=>x.id===String(ses||'').replace(/^pub_/,''));return s?diaSesEntrada(s).b[0]:null;}
 function diaEntradaSesion(ses){const s=diaSesJugadas(diaCP(),scPub).find(x=>x.id===String(ses||'').replace(/^pub_/,''));return s?diaSesEntrada(s):null;}
 /* quién crea entradas de sesión en un diario: solo su dueño. El jugador, en el del personaje de campaña vinculado a su cuenta; el máster, solo
@@ -338,3 +351,4 @@ function pjInvExtra(i){
    dentro de ella («página X de N»: columnas CSS de una página de ancho), sin scroll. En estrecho, una página cada vez («‹ Anterior /
    Siguiente ›»). El jugador solo abre el de su personaje de campaña (gdPuede); el máster, cualquiera. El estado de la vista vive en GD (y la
    entrada abierta en sessionStorage), nunca en la clave del diario. Acciones con data-gd y campos con data-gdcampo (no pasan por data-act) */
+export {DIAKEY,DIA_MAXCAP,DIA_MAXB,DIA_MAXX,DIA_MAXIT,DIA_MAXMAR,DIA_MAXJSON,DIA_CATS,DIA_MAXDEL,DIA_LAPIDA_MS,DIA_COLORES,DIA_GLIFOS,DIA_MARCAS0,DIA_TIPOS,DIA,DIA_OK,diaIdOk,diaTx,diaIso,diaNum,diaFm,diaU,diaLapidas,diaBloqueNorm,diaBloqueNorm0,diaNorm,diaLoad,diaSave,diaGet,diaPon,diaSella,diaFusiona,diaHoy,DIA_SEM,diaSemilla,diaEscs,diaSesFuente,diaSesJugadas,diaSesNum,diaSesNuevas,diaSesEntrada,diaAutoCrea,diaSnapRefresca,diaCP,diaBloqueDm,diaEntradaSesion,diaYo,diaCuenta,diaVinculado,DIA_FUERAKEY,diaFundeNube,diaEsDueno,diaSesSincro,pjSyncDiario,pjInvResumen,pjInvCont,pjInvCqAct,pjInvExtra};

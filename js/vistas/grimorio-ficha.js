@@ -1,3 +1,14 @@
+import '../servicios/descansos-bloqueo-y-aspecto.js';
+import {$,esc} from '../servicios/utilidades-iniciales.js';
+import {claveAttr,penAttr} from './ficha-criatura.js';
+import {render} from './combate-render.js';
+import {_set_pjLvl,_set_pjRest,ABK,ABN,pjEdit,pjEfectosHTML,pjEstadosHTML,pjMuerteAyuda,pjRest,PJROL,pjSel} from './personajes-motor.js';
+import {gdPuede} from './diario-libro.js';
+import {pjDiaAccesoHTML,pjGet,pjPend,pjRender,pjSgn} from './personajes.js';
+import {_set_grTabElegida,_set_pjTab,grTabElegida,PJ_ABIERTO,pjAtqHTML,pjConfigDMHTML,pjDotesHTML,pjListaHTML,pjMagiaHTML,pjPersHTML,pjRasHTML,pjRetratosHTML,pjTab,pjTabs,pjTir} from './ficha-completa.js';
+import {pjInventarioHTML,pjMonturasHTML,pjRestHTML} from './ficha-inventario.js';
+import {pjDecHTML,pjLevelHTML} from './ficha-ventanas.js';
+import {_set_aniImprime,_set_grImprime,_set_grPagRO,aniImprime,anillosOn,GR_PASA_ESPERA,GR_TINTA_MS,GR_VT,grEfectosOn,grFichaOn,grImprime,grPag,grPagRO,grScrollLee,grTituloHTML} from '../servicios/descansos-bloqueo-y-aspecto.js';
 function grPliega(sh){const g=sh&&sh.querySelector('.pjhoja>.grpag');if(!g||!g.animate||!g.getClientRects().length)return;
   try{g.animate([{transform:'scale(1)'},{transform:'scale(2.4)',offset:.4},{transform:'scale(1)'}],{duration:650,easing:'ease-in-out',pseudoElement:'::after'});}catch{}}
 function grPasa(sh,dir,interior,aplicar){
@@ -49,7 +60,7 @@ function grvPinta(b,h){const k=grvFocoLee();b.innerHTML=h;grvFocoPon(k);grPag();
 const grvLibro=sh=>{const m=sh&&sh.querySelector('.pjmain');return !!m&&getComputedStyle(m).overflowY!=='visible';};   // libro (la página derecha se desplaza por dentro) o móvil
 function grVistaAbre(modo,tit,sub,opSel){
   const sh=document.querySelector('#pj-body>.pjsheet'),prev=grVista||(grvUlt&&grvUlt.id===pjSel?grvUlt:null);
-  if(grVista&&grVista.modo==='nivel'&&modo!=='nivel')pjLvl=null;if(grVista&&grVista.modo==='corto'&&modo!=='corto')pjRest=null;   // otra página sustituye a la abierta
+  if(grVista&&grVista.modo==='nivel'&&modo!=='nivel')_set_pjLvl(null);if(grVista&&grVista.modo==='corto'&&modo!=='corto')_set_pjRest(null);   // otra página sustituye a la abierta
   {const md=document.getElementById('pjmodal');if(md&&!md.open)$('#pjm-body').innerHTML='';}   // sin restos de un diálogo anterior: los controles no se duplican en el DOM
   const a=grvPulsado&&grvPulsado.isConnected?grvPulsado:document.activeElement,k=sh&&a&&sh.contains(a)&&!a.closest('#grv')?grvClave(a):null;
   grVista={id:pjSel,modo,tit,sub,ver:modo==='nivel'?T('Subir de nivel'):sub,tab:prev?prev.tab:pjTab,foco:prev?prev.foco:(k||opSel||null),scr:prev?prev.scr:grScrollLee()};grvUlt=null;
@@ -60,9 +71,9 @@ function grVistaAbre(modo,tit,sub,opSel){
 /* selector del control que abrió la página (data-act y clase, para distinguir el «Largo» de la columna del atajo del pie) */
 function grvClave(a){const b=a.closest('[data-act]');if(!b)return null;return '[data-act="'+CSS.escape(b.dataset.act)+'"]'+[...b.classList].map(c=>'.'+CSS.escape(c)).join('');}
 function grVistaCierra(dest){
-  const v=grVista;if(!v)return;grVista=null;if(v.modo==='nivel')pjLvl=null;if(v.modo==='corto')pjRest=null;
+  const v=grVista;if(!v)return;grVista=null;if(v.modo==='nivel')_set_pjLvl(null);if(v.modo==='corto')_set_pjRest(null);
   grvUlt=v;setTimeout(()=>{if(grvUlt===v)grvUlt=null;},0);   // si en el mismo gesto se abre otra página (decisiones al subir de nivel), vuelve adonde volvía esta
-  const ts=pjTabs(),t=dest&&ts.some(x=>x[0]===dest)?dest:v.tab;if(ts.some(x=>x[0]===t))pjTab=t;
+  const ts=pjTabs(),t=dest&&ts.some(x=>x[0]===dest)?dest:v.tab;if(ts.some(x=>x[0]===t))_set_pjTab(t);
   const sh=document.querySelector('#pj-body>.pjsheet');
   const ir=()=>{pjRender();if(grVista)return;const s2=document.querySelector('#pj-body>.pjsheet');if(!s2)return;const lb=grvLibro(s2);
     if(lb&&t===v.tab&&v.scr){s2.querySelector('.pjmain').scrollTop=v.scr.m;const r=s2.querySelector('.pjres');if(r)r.scrollTop=v.scr.r;grPag(s2);}
@@ -306,7 +317,7 @@ function grPagsIni(sh,scr){
   grReparte(sh);
   if(scr){const cu=grCu(grPags(sh)[grPagAct(sh)]),r=sh.querySelector('.pjres');if(cu&&scr.c)cu.scrollTop=scr.c;if(r)r.scrollTop=scr.r;grFocoPon(sh,scr.foco);}
   const m=sh.querySelector('.pjmain'),rc=m.getBoundingClientRect();grPgTam=Math.round(rc.width)+'x'+Math.round(rc.height)+(grLibro(sh)?'L':'');
-  if(window.ResizeObserver){grPagRO=new ResizeObserver(grPgOtraVez);grPagRO.observe(m);}
+  if(window.ResizeObserver){_set_grPagRO(new ResizeObserver(grPgOtraVez));grPagRO.observe(m);}
 }
 /* la página derecha cambió de tamaño (ventana, avisos, letra o imagen cargadas): se vuelve a repartir y se queda en la misma página */
 function grPgOtraVez(forzar){
@@ -331,12 +342,12 @@ document.addEventListener('keydown',e=>{
 addEventListener('beforeprint',()=>{
   if(document.documentElement.classList.contains('printing'))return;
   const hoja=!!document.querySelector('#pj-body>.pjsheet'),gr=!grImprime&&grFichaOn()&&hoja,ani=anillosOn();   // los anillos (zona «anillos», siempre activa) tampoco se imprimen: lo impreso es lo de antes de que existieran
-  if(gr)grImprime={tab:pjTab,el:grTabElegida};
-  if(ani){aniImprime=true;try{render();}catch(e){}}
+  if(gr)_set_grImprime({tab:pjTab,el:grTabElegida});
+  if(ani){_set_aniImprime(true);try{render();}catch(e){}}
   if((gr||ani)&&hoja)pjRender();
 });
 addEventListener('afterprint',()=>{
-  const g=grImprime,ani=aniImprime;if(!g&&!ani)return;grImprime=null;aniImprime=false;if(g){pjTab=g.tab;grTabElegida=g.el;}
+  const g=grImprime,ani=aniImprime;if(!g&&!ani)return;_set_grImprime(null);_set_aniImprime(false);if(g){_set_pjTab(g.tab);_set_grTabElegida(g.el);}
   if(ani){try{render();}catch(e){}}
   if(document.querySelector('#pj-body>.pjsheet'))pjRender();
 });
@@ -345,3 +356,6 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
   if(b.dataset.act==='pjmontsel')grIrTras={tab:'monturas',pk:'f-'+b.dataset.id,t:Date.now()};
   else if(b.dataset.act==='pjmontadd'||b.dataset.act==='pjmontnew')grIrTras={tab:'monturas',pkp:'f-',ultima:true,t:Date.now()};},true);   // la nueva es la última (el diario se escribe en su libro, #diario/<id>)
 
+export function _set_grPgVa(v){return grPgVa=v;}
+export function _set_grVista(v){return grVista=v;}
+export {grPliega,grPasa,grPasaTab,grVista,grvUlt,grvPulsado,grVistaPuede,grVistaHTML,grvFocoLee,grvFocoPon,grvPinta,grvLibro,grVistaAbre,grvClave,grVistaCierra,grVistaSale,grHpVisto,grTinta,grEscribe,grAnillo,anillo,grPgVa,grIrTras,grKn,grPgTam,grPgRaf,grPgK,grCu,grLibro,grPags,grPagAct,grHabHTML,grCompHTML,grPaneles,grEsTit,grPartible,grClon,grParte,grHoja,grPartePag,grTitRas,grUne,grDeshaz,grReparte,grMuestra,grPagPinta,grIrPag,grIrClave,grFocoLee,grFocoPon,grPagsIni,grPgOtraVez};

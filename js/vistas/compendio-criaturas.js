@@ -1,3 +1,11 @@
+import './portada-barra-y-vida.js';
+import {$,crNum,esc,SIZE,tr,TYPE} from '../servicios/utilidades-iniciales.js';
+import {allBest,safe,searchBest} from '../servicios/bestiario-datos.js';
+import {mods} from '../servicios/modulos.js';
+import {fold} from '../servicios/conjuros-datos.js';
+import {LIBROS_CM} from './compendio.js';
+import {GK,gkBusca,gkCintas,gkIni,gkSep,gkTab,gkTrasLista,gkTxtO} from './compendio-libros.js';
+import {curView,goA,hvGo,hvKey} from './compendio-rutas.js';
 function crSrc(m){return m.src??'';}
 const badge=(t,c='')=>`<span class="badge ${c}">${esc(t)}</span>`;
 /* Etiquetas de fuente: el manual del módulo, los otros manuales que también lo recogen, y «Pendiente de revisar» en lo importado sin revisar. */
@@ -47,3 +55,4 @@ $('#vc-list').addEventListener('keydown',e=>hvKey(e,()=>'criaturas',()=>VC_RES))
 const vcFiltra=()=>{renderCreatureView();const p=$('#gk-indice-criaturas');if(p)p.scrollTop=0;};   // al cambiar un filtro, el índice del libro vuelve arriba
 {let t=0;$('#vc-q').addEventListener('input',()=>{clearTimeout(t);t=setTimeout(vcFiltra,150);});}   // al teclear, un respiro de 150 ms antes de filtrar (como #cm-q y #vs-q)
 for(const id of ['#vc-src','#vc-cr','#vc-ty','#vc-sort'])$(id).addEventListener('input',vcFiltra);
+export {crSrc,badge,crSrcAb,crBadges,sbFuente,VC_RES,VC_ALL,renderCreatureView,vcFiltra};

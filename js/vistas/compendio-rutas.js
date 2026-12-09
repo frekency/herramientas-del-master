@@ -1,3 +1,18 @@
+import './libro-transiciones.js';
+import {$,esc,ic,SIZE,tr,TYPE} from '../servicios/utilidades-iniciales.js';
+import {allBest,safe} from '../servicios/bestiario-datos.js';
+import {render} from './combate-render.js';
+import {cmSub,compFind,renderBest} from './bestiario.js';
+import {SCHOOLS} from '../servicios/modulos.js';
+import {fold,SPELL_LIST,spLevel} from '../servicios/conjuros-datos.js';
+import {CM_RES,CM_TABS,cmTab,compList,LIBROS_CM} from './compendio.js';
+import {cmIr,gkTab} from './compendio-libros.js';
+import {INV_EFECTO,INV_PROP,invArmas,invFila,MAE_EF} from './inventario.js';
+import {VC_RES} from './compendio-criaturas.js';
+import {VS_RES} from './compendio-conjuros.js';
+import {ctabs,fichaFind,refreshCompView} from './jugador.js';
+import {hbTodas,qrTodas} from './reglas.js';
+import {itFind} from './crear-contenido.js';
 /* ---------- compendio: rutas y páginas propias ----------
    #compendio/<apartado> es el listado; #compendio/<apartado>/<nombre> la página de un elemento.
    #criaturas y #conjuros siguen funcionando como alias. */
@@ -192,3 +207,4 @@ function safeApply(){
   if(b){b.setAttribute('aria-pressed',String(on));b.classList.toggle('on',on&&Store.campaigns.rol()!=='jugador');(b.closest('#pf-pantalla')||b).hidden=Store.campaigns.rol()==='jugador';}   // en Preferencias: el jugador no ve la sección «Pantalla»
   try{render();}catch(e){}try{refreshCompView();}catch(e){}try{if(!$('#bestmodal').hidden)renderBest();}catch(e){}
 }
+export {CTABS,slugOf,fichaHref,goA,goP,hvGo,hvKey,HV,hvText,hvCut,hvOf,hvHTML,HV_FIJA,HV_VIDA,HV_NOTAS,HV_ENL,HV_ENL_RE,hvDef,hvLink,hvDentro,hvNotaEl,hvNotaHide,hvHide,hvVida,hvFija,hvPon,hvShow,hvNota,route,viewOf,curView,renderCmNav,safeApply};

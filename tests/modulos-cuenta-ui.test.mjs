@@ -7,7 +7,7 @@ import {readFileSync,existsSync,mkdtempSync,rmSync} from 'node:fs';
 import {execFile} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import {ROOT,PAGE,testNav} from './lib.mjs';
+import {ROOT,mime,paginaTest,testNav} from './lib.mjs';
 
 const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe',
   '/usr/bin/google-chrome','/usr/bin/chromium','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
@@ -19,7 +19,7 @@ const TAIL=`<script>
   const R={c:[]},wait=ms=>new Promise(r=>setTimeout(r,ms)),ok=(n,v)=>R.c.push([n,!!v]);
   try{
     await wait(4000);   // que el cliente real de Supabase termine su arranque antes de sustituirlo
-    const toasts=[];toast=m=>{toasts.push(String(m).slice(0,160));};tokGuardar=async()=>true;   // el almacén de imágenes del navegador no es lo que se prueba aquí (bajo tiempo virtual se atasca)
+    const toasts=[];new MutationObserver(()=>{const x=document.getElementById('toast').textContent;if(x)toasts.push(x.slice(0,160));}).observe(document.getElementById('toast'),{childList:true,characterData:true,subtree:true});   // los avisos, para el diagnóstico (toast es del módulo: se observa su efecto en vez de sustituirlo)
     const libre=async()=>{SB_USER={id:'u1'};MDB.listo=true;   // el cliente real de Supabase del arranque puede vaciar la sesión a destiempo
       for(let i=0;i<60&&(MDB.ocupado||MDB.t);i++)await wait(100);};
     const tabla=new Map(),copia=v=>JSON.parse(JSON.stringify(v));
@@ -74,10 +74,10 @@ const TAIL=`<script>
 function serve(){
   const srv=http.createServer((q,r)=>{
     const u=decodeURIComponent(new URL(q.url,'http://x').pathname);
-    if(u==='/__modcuenta.html'){r.writeHead(200,{'content-type':'text/html; charset=utf-8'});return r.end(head+PAGE+TAIL);}
+    if(u==='/__modcuenta.html'){r.writeHead(200,{'content-type':'text/html; charset=utf-8'});return r.end(paginaTest(head,TAIL));}
     const f=path.join(ROOT,path.normalize(u).replace(/^([/\\\\])+/,''));
     if(!f.startsWith(ROOT)||!existsSync(f)){r.writeHead(404);return r.end();}
-    try{r.writeHead(200,{'content-type':f.endsWith('.json')?'application/json':'application/octet-stream'});r.end(readFileSync(f));}catch{r.writeHead(404);r.end();}
+    try{const b=readFileSync(f);r.writeHead(200,{'content-type':mime(f)});r.end(b);}catch{r.writeHead(404);r.end();}   // leer antes de la cabecera: una carpeta (el service worker pide «/») da 404
   });
   return new Promise(ok=>srv.listen(0,'127.0.0.1',()=>ok(srv)));
 }

@@ -1,0 +1,72 @@
+/* Punto de entrada de la interfaz (módulos ES). Importa los 63 archivos de js/vistas y js/servicios en el orden de siempre.
+   Orden de evaluación: un módulo se evalúa DESPUÉS de los que importa, así que con importaciones cruzadas el orden cambiaría (y habría
+   constantes usadas antes de existir). Por eso cada archivo importa primero al anterior («cadena») y aquí se empieza por el ÚLTIMO:
+   el recorrido baja por la cadena hasta el primero y se evalúan exactamente en el orden de antes (utilidades-iniciales … arranque).
+   Las demás líneas ya no evalúan nada (están hechos) y dejan a la vista el orden. Si añades un archivo: va en la cadena (importa al
+   anterior y el siguiente lo importa a él), aquí en su sitio y en JS_PRECARGA de sw.js. */
+import './servicios/arranque.js';   // arranque de la cadena (ver arriba)
+import './servicios/utilidades-iniciales.js';
+import './servicios/bestiario-datos.js';
+import './servicios/estado-combate.js';
+import './vistas/combate.js';
+import './vistas/ficha-criatura.js';
+import './servicios/dados-bandeja.js';
+import './servicios/historial-tiradas.js';
+import './vistas/combate-render.js';
+import './vistas/mesa-estudio.js';
+import './vistas/mesa-estudio-inspector.js';
+import './vistas/mesa-estudio-acciones.js';
+import './vistas/combate-iniciativa.js';
+import './vistas/bestiario.js';
+import './vistas/compendio-dar.js';
+import './vistas/editor-criatura.js';
+import './vistas/combate-acciones.js';
+import './vistas/mapas-tacticos.js';
+import './servicios/modulos.js';
+import './servicios/conjuros-datos.js';
+import './vistas/grupos-campana.js';
+import './vistas/tablas.js';
+import './vistas/modulos-pantalla.js';
+import './vistas/compendio.js';
+import './vistas/compendio-libros.js';
+import './vistas/inventario.js';
+import './vistas/acciones.js';
+import './vistas/paginas.js';
+import './vistas/portada-estanteria.js';
+import './vistas/portada-catalogo.js';
+import './vistas/portada-barra-y-vida.js';
+import './vistas/compendio-criaturas.js';
+import './vistas/compendio-conjuros.js';
+import './vistas/libro-transiciones.js';
+import './vistas/compendio-rutas.js';
+import './vistas/jugador.js';
+import './vistas/paleta-comandos.js';
+import './vistas/campana-datos.js';
+import './vistas/personajes-motor.js';
+import './vistas/diario-datos.js';
+import './vistas/diario-libro.js';
+import './vistas/diario-acciones.js';
+import './vistas/personajes.js';
+import './vistas/creador-personaje.js';
+import './vistas/creador-metodo.js';
+import './vistas/ficha-completa.js';
+import './vistas/ficha-inventario.js';
+import './vistas/ficha-ventanas.js';
+import './vistas/eventos.js';
+import './vistas/campana.js';
+import './vistas/sesion-en-juego.js';
+import './vistas/reglas.js';
+import './vistas/crear-contenido.js';
+import './servicios/impresion.js';
+import './servicios/copias.js';
+import './servicios/sesiones-y-reloj.js';
+import './servicios/descansos-bloqueo-y-aspecto.js';
+import './vistas/grimorio-ficha.js';
+import './servicios/campanas-cuentas-y-sincronizacion.js';
+import './servicios/control-versiones.js';
+import './servicios/invitaciones-y-acceso.js';
+import './servicios/datos-personales.js';
+import './servicios/catalogo-comunidad.js';
+import './servicios/arranque.js';
+import './puente.js';          // nombres que usan los scripts clásicos (js/core, idioma.js)
+import './exponer-tests.js';   // solo con window.__HDM_EXPONER===true

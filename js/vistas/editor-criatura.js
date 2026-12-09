@@ -1,3 +1,15 @@
+import './compendio-dar.js';
+import {$,AB,mod,SECS,sgn,SIZE,uid} from '../servicios/utilidades-iniciales.js';
+import {laMax,lrMax,MY,profB,saveBest,SIZE_DIE} from '../servicios/bestiario-datos.js';
+import {state} from '../servicios/estado-combate.js';
+import {commit,get,log,toast} from './combate.js';
+import {render} from './combate-render.js';
+import {_set_bSel,renderBest} from './bestiario.js';
+import {gkTab} from './compendio-libros.js';
+import {crSrc,renderCreatureView} from './compendio-criaturas.js';
+import {curView,fichaHref,route} from './compendio-rutas.js';
+import {refreshCompView} from './jugador.js';
+import {imgReduce} from './sesion-en-juego.js';
 /* ---------- editor ---------- */
 let edKey=null, edRelink=null, edInst=null, edPrevHp=null;
 function secToText(arr){return (arr||[]).map(a=>`### ${a[0]}${a[2]?` (${a[2]})`:''}\n${a[1]}`).join('\n\n');}
@@ -83,9 +95,10 @@ $('#editform').addEventListener('submit',e=>{
   const key='my:'+m.id;
   if(edRelink)commit(()=>{for(const c of state.creatures)if(edRelink.includes(c.id)){c.tpl=key;c.la=laMax(m);c.lr=lrMax(m);}});
   $('#editmodal').hidden=true;
-  if(!$('#bestmodal').hidden){bSel=key;renderBest();}else document.body.classList.remove('modal-open');
+  if(!$('#bestmodal').hidden){_set_bSel(key);renderBest();}else document.body.classList.remove('modal-open');
   render();if(curView()==='ficha'&&route().tab==='criaturas'){const h=fichaHref('criaturas',m.n);if(location.hash!==h)location.hash=h;else refreshCompView();}
   else if(curView()==='criaturas'&&gkTab('criaturas')){renderCreatureView();const h=fichaHref('criaturas',m.n);if(route().slug&&location.hash!==h)location.hash=h;else refreshCompView();}   // Bestiario (C3): el índice con la criatura nueva y, si había una abierta, la guardada
   toast(`«${m.n}» guardada en tu bestiario`);
 });
 
+export {edKey,edRelink,edInst,edPrevHp,secToText,textToSec,openEditor,edVals,edDice,edCalcRender,edImg,edTok,edImgsRender};

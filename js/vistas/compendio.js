@@ -1,3 +1,24 @@
+import './modulos-pantalla.js';
+import {$,esc,ic} from '../servicios/utilidades-iniciales.js';
+import {IMG_TYPES} from '../servicios/bestiario-datos.js';
+import {initCriaturas} from '../servicios/estado-combate.js';
+import {rich} from './ficha-criatura.js';
+import {renderBest} from './bestiario.js';
+import {fillCompDL,htmlTxt} from './compendio-dar.js';
+import {activeMods,imgKey,mods,modTable,TOKC} from '../servicios/modulos.js';
+import {fold,pgNum} from '../servicios/conjuros-datos.js';
+import {TABLES,tbAvisoLocal,tbMake} from './tablas.js';
+import {pendBar,revBar} from './modulos-pantalla.js';
+import {GK,gkBusca,gkCintas,gkGrupo,gkIni,gkRepinta,gkSep,gkTab,gkTrasLista,gkTxtF,gkTxtO} from './compendio-libros.js';
+import {renderHome} from './paginas.js';
+import {curView,fichaHref,goA,hvGo,hvKey} from './compendio-rutas.js';
+import {esJug,modVeJug,refreshCompView} from './jugador.js';
+import {Indice} from './paleta-comandos.js';
+import {cambiosPuerta,pjCargado,pjEdit,pjSel,pjSyncRec} from './personajes-motor.js';
+import {pjCfg,pjCfgSet,pjRender} from './personajes.js';
+import {ruleLinks,ruleSum} from './reglas.js';
+import {IT_NEW,myMod} from './crear-contenido.js';
+import {mcCompartidos} from '../servicios/campanas-cuentas-y-sincronizacion.js';
 /* ---------- compendio: objetos, dotes, clases, especies y trasfondos ---------- */
 // Lo que traigan los módulos activos. Como en conjuros, una entrada de un módulo sustituye a la de otro con el mismo nombre.
 let CM_RES=[];
@@ -202,3 +223,6 @@ for(const id of ['#cm-f1','#cm-f2','#cm-fu'])$(id).addEventListener('input',()=>
 $('#cm-list').addEventListener('click',e=>hvGo(e,()=>cmTab,()=>CM_RES));
 $('#cm-list').addEventListener('keydown',e=>hvKey(e,()=>cmTab,()=>CM_RES));
 
+export function _set_CM_ALL(v){return CM_ALL=v;}
+export function _set_cmTab(v){return cmTab=v;}
+export {CM_RES,cmTab,CM_TABS,LIBROS_CM,OBJ_KIND,RARITY,RAR_EN,rarKey,refreshCompData,HBKEY,hbcLoad,hbcSave,hbSlug,hbOn,hbSet,compList,cmTxt,CM_COLS,cmFilters,CM_ALL,CM_ALL_TAB,CM_NOMF,cmNomF,renderCompendio,cmTb,cmTbBody,relTablas,cmCards,tblRoll,cmDesc,CM_SUBN,subRasgosN,subRasgos,cmBody};

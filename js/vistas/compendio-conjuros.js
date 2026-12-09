@@ -1,3 +1,10 @@
+import './compendio-criaturas.js';
+import {$,esc} from '../servicios/utilidades-iniciales.js';
+import {SCHOOLS} from '../servicios/modulos.js';
+import {fold,SPELL_LIST,spellSrcFull,spellSrcLabel,spLevel} from '../servicios/conjuros-datos.js';
+import {LIBROS_CM} from './compendio.js';
+import {GK,gkBusca,gkCintas,gkIni,gkSep,gkTab,gkTrasLista,gkTxtO} from './compendio-libros.js';
+import {curView,goA,hvGo,hvKey} from './compendio-rutas.js';
 function fillSpellFilters(){
   const cs=$('#vs-cls');if(cs.options.length>1||!SPELL_LIST.length)return;
   const cls=[...new Set(SPELL_LIST.flatMap(s=>s.cls))].sort((a,b)=>a.localeCompare(b,LANG));
@@ -41,3 +48,4 @@ $('#vs-list').addEventListener('click',e=>{
 });
 $('#vs-list').addEventListener('keydown',e=>hvKey(e,()=>'conjuros',()=>VS_RES));
 $('#vs-sch').innerHTML='<option value="">Cualquier escuela</option>'+Object.entries(SCHOOLS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+export {fillSpellFilters,renderSpellView,vsFiltra,VS_RES};

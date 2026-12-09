@@ -1,3 +1,12 @@
+import './bestiario-datos.js';
+import {KEY,uid} from './utilidades-iniciales.js';
+import {cleanList,cTpl,laMax,lrMax} from './bestiario-datos.js';
+import {fixOrder,mtDatos,sortInto,todasCriaturas,undoLbls} from '../vistas/combate.js';
+import {render} from '../vistas/combate-render.js';
+import {refreshMods} from './modulos.js';
+import {_set_PARTY,_set_PRESETS,PARTY,pcSub,PRESETS,saveParty,savePresets} from './conjuros-datos.js';
+import {_set_TABLES,_set_tbHist,_set_tbSel,saveTables,TABLES,tbMake,tbSel} from '../vistas/tablas.js';
+import {cambiosPuerta,PJC,pjCargado,pjLoad} from '../vistas/personajes-motor.js';
 /* ---------- datos de ejemplo ----------
    Nada se mete solo: «Insertar datos de ejemplo» (en la ventana de la cuenta) añade personajes, un combate, un encuentro
    y tablas, si hay un manual activado con criaturas y conjuros. Los textos pasan por T(), así que se crean en el idioma de cada cual. */
@@ -54,7 +63,7 @@ function insertExamples(){
   for(const p of pcs){p.tyl=pcSub(p);PARTY.push(p);}saveParty();
   const ids={lyra:PARTY.find(p=>p.n===T('Lyra (maga)'))?.id,thorin:PARTY.find(p=>p.n===T('Thorin (guerrero)'))?.id};
   const pr=examplePreset();if(!PRESETS.some(x=>x.n===pr.n)){PRESETS.push(pr);savePresets();}
-  const tbs=exampleTables().filter(x=>!TABLES.some(y=>y.n===x.n));TABLES.push(...tbs);if(tbs.length){tbSel=tbs[0].id;saveTables();}
+  const tbs=exampleTables().filter(x=>!TABLES.some(y=>y.n===x.n));TABLES.push(...tbs);if(tbs.length){_set_tbSel(tbs[0].id);saveTables();}
   undoStack.push(JSON.stringify(state));undoLbls.push(T('Insertar datos de ejemplo'));
   // el ejemplo entra en el mapa táctico en foco: los demás mapas tácticos siguen como estaban, con los bandos que usan sus criaturas
   const ej=sample(ids),fuera=todasCriaturas().filter(c=>!state.creatures.includes(c));
@@ -67,8 +76,8 @@ function insertExamples(){
 const hasExamples=()=>PARTY.some(p=>p.ex)||PRESETS.some(x=>x.ex)||TABLES.some(x=>x.ex)||todasCriaturas().some(c=>c.ex);
 function removeExamples(){
   const gone=new Set(PARTY.filter(p=>p.ex).map(p=>p.id));
-  PARTY=PARTY.filter(p=>!p.ex);saveParty();PRESETS=PRESETS.filter(x=>!x.ex);savePresets();
-  TABLES=TABLES.filter(x=>!x.ex);if(!TABLES.some(x=>x.id===tbSel))tbSel=TABLES[0]?.id||null;tbHist=[];saveTables();
+  _set_PARTY(PARTY.filter(p=>!p.ex));saveParty();_set_PRESETS(PRESETS.filter(x=>!x.ex));savePresets();
+  _set_TABLES(TABLES.filter(x=>!x.ex));if(!TABLES.some(x=>x.id===tbSel))_set_tbSel(TABLES[0]?.id||null);_set_tbHist([]);saveTables();
   undoStack.push(JSON.stringify(state));undoLbls.push(T('Eliminar datos de ejemplo'));
   for(const d of mtDatos())d.creatures=d.creatures.filter(c=>!c.ex&&!gone.has(c.pcId));
   MapasTacticos.norm(state);   // rehace el orden de los mapas tácticos dormidos
@@ -115,3 +124,5 @@ function initCriaturas(){
   for(const c of todasCriaturas()){const m=cTpl(c);if(m&&!c._init){c.la=c.la||laMax(m);c.lr=c.lr||lrMax(m);c._init=1;}}
 }
 
+export function _set_state(v){return state=v;}
+export {baseFactions,emptyState,sample,examplePCs,examplePreset,exampleTables,insertExamples,hasExamples,removeExamples,state,undoStack,load,save,migrate,boot,initCriaturas};

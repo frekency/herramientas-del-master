@@ -1,3 +1,21 @@
+import './creador-metodo.js';
+import {DMG,esc} from '../servicios/utilidades-iniciales.js';
+import {toast} from './combate.js';
+import {claveAttr,penAttr,pjAdvHTML,rich} from './ficha-criatura.js';
+import {compFind} from './bestiario.js';
+import {SCHOOLS} from '../servicios/modulos.js';
+import {fold,SPELLS} from '../servicios/conjuros-datos.js';
+import {compList} from './compendio.js';
+import {ABK,ABN,CLSN,pjDatosClase,pjEfectosHTML,pjEq,pjEstadosHTML,pjMuerteAyuda,pjRest,PJROL,pjSel} from './personajes-motor.js';
+import {gdPuede} from './diario-libro.js';
+import {pjCls,pjClsIco,pjCol,pjCriterio,pjDiaAccesoHTML,PJEST,pjEstado,pjGet,pjHpCls,pjPend,pjPendientesHTML,pjRelHTML,pjSgn} from './personajes.js';
+import {PJ_ARMAS,PJ_ARMR,pjwPlano} from './creador-personaje.js';
+import {pjPips,pjRecBloq} from './creador-metodo.js';
+import {pjInventarioHTML,pjMonturasHTML,pjRestHTML} from './ficha-inventario.js';
+import {pjDecPend,pjIncHTML,pjInconscPagina,pjIncRes,pjIncSaltaAviso} from './ficha-ventanas.js';
+import {imgComprimir,imgReduce} from './sesion-en-juego.js';
+import {anillosOn,grClase,grFichaOn,grNom,grPieHTML,grVitHTML} from '../servicios/descansos-bloqueo-y-aspecto.js';
+import {anillo,grPaneles,grVista,grVistaHTML} from './grimorio-ficha.js';
 /* ---- ficha completa: apartados plegables, todo opcional ---- */
 const pjTir=(mod,lbl,f,k)=>'<button type="button" class="rl pjrl" data-roll="pjchk" data-mod="'+mod+'"'+penAttr(f)+' data-lbl="'+esc(lbl)+'" title="'+esc(T('Tirar')+' d20 · '+lbl)+'"'+claveAttr(k)+'>'+pjSgn(mod)+'</button>';   // k: claves de ventaja (pjVentaja)
 const PJ_ABIERTO=new Set(['hab','atq','ras','def']);
@@ -443,3 +461,6 @@ function pjSheetHTML(f,lista){
    +'<div class="pjhoja">'+av+'<div class="pjlay">'+(inc?pjIncRes(r):r)+'<div class="pjmain">'+(inc?pjIncHTML(f):gv?grVistaHTML(f,dg):(gr?'':franja)+pjTabs(f).map(([k])=>'<section class="pjpan" data-p="'+k+'" role="tabpanel">'+pan[k]+'</section>').join(''))+'</div></div>'+(gr&&!inc?grPieHTML():'')+'</div></div>';
 }
 /* Orden de las listas del inventario: solo cambia cómo se ven (no toca la ficha) y se recuerda en este equipo. Lo que no tiene peso, precio o categoría va siempre al final. */
+export function _set_grTabElegida(v){return grTabElegida=v;}
+export function _set_pjTab(v){return pjTab=v;}
+export {pjTir,PJ_ABIERTO,pjDet,PJ_DADO,pjHabHTML,pjSpDatos,pjAtqMagicos,pjAtqMagicosHTML,pjAtqHTML,pjDotesHTML,pjMaesCupo,pjMaesFija,pjSoloBarb,pjMaesResumen,pjFormasCupo,pjFormasHTML,pjRasTxt,pjIni,pjRasNivel,pjRasHTML,PJ_LISTA,pjOpcionesLista,pjInmunidadesHTML,pjListaHTML,PERS_CORTO_UI,PJ_PERS,pjPersHTML,PJ_PREP_NIVEL,pjPrepSoloNivel,pjSpOrigen,pjSpLv,pjHv,pjSpAlc,pjSpNotas,pjMagiaHTML,pjTab,PJ_TABS,pjTieneMagia,GR_TABS,grTabElegida,pjTabs,pjSubclases,pjEspecieDe,espOps,espChips,pjEspNombre,HAB_NOM_UI,pjCompSel,pjSubSel,pjCA,pjConfigDMHTML,pjRetFile,pjRetratosHTML,pjFecha,pjMuertoBanner,pjMuertesHTML,PJ_REVIVIR,pjNotaMuerteHTML,pjRevivirHTML,pjSheetHTML};

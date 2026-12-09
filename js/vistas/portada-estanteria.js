@@ -1,3 +1,19 @@
+import './paginas.js';
+import {$,esc,ic} from '../servicios/utilidades-iniciales.js';
+import {allBest} from '../servicios/bestiario-datos.js';
+import {combateEnCurso,combateEnCursoTxt} from './combate.js';
+import {activeMods} from '../servicios/modulos.js';
+import {SPELL_LIST} from '../servicios/conjuros-datos.js';
+import {pendAll} from './modulos-pantalla.js';
+import {CM_TABS,compList} from './compendio.js';
+import {invArmas} from './inventario.js';
+import {catDadosMide,grEstanteriaHTML} from './portada-catalogo.js';
+import {grBarra,grDadosTablas} from './portada-barra-y-vida.js';
+import {ctabs,esJug,JUG_NO,pjCambios} from './jugador.js';
+import {CP,cpName} from './campana-datos.js';
+import {CLSC,CLSN,PJ,PJC,pjCargado,pjLoad} from './personajes-motor.js';
+import {sesAhora,sesCarga,sesDur,sesHoy,sesUsa} from '../servicios/sesiones-y-reloj.js';
+import {campNoCrea,campVacia,campVisibles} from '../servicios/campanas-cuentas-y-sincronizacion.js';
 let grEstUlt=null;
 let catSec='camp',catPorId={},catVis={};const catSel={};
 let catQ='',catOrden='uso',catVista='indice',catDado=null,catL=[];   // tanda 2: la búsqueda, el orden del índice, la vista del móvil (índice o libro), la última tirada de los dados y los libros del último pintado
@@ -269,3 +285,12 @@ function catPortada(l){
 /* Dados en CSS 3D (el enfoque de prototipos/grimorio-vivo.html, sin librerías): cada poliedro sale de sus vértices; cada cara es un SVG
    colocado con translate3d (en em: el dado mide lo que diga su font-size) y una rotación; el resultado se pone de frente a la cámara con la
    rotación inversa de la base de su cara (e1, abajo, normal), así el número queda derecho y legible. Colores de la mesa por tipo de dado. */
+export function _set_catDado(v){return catDado=v;}
+export function _set_catL(v){return catL=v;}
+export function _set_catOrden(v){return catOrden=v;}
+export function _set_catPorId(v){return catPorId=v;}
+export function _set_catQ(v){return catQ=v;}
+export function _set_catSec(v){return catSec=v;}
+export function _set_catVista(v){return catVista=v;}
+export function _set_grEstUlt(v){return grEstUlt=v;}
+export {grEstUlt,catSec,catPorId,catVis,catSel,catQ,catOrden,catVista,catDado,catL,grEstanteria,catClaveFoco,LIBRO_MIN,LIBRO_MAX,LIBRO_HUECO,LIBRO_PIE,LIBRO_APP,LIBRO_BLOQUES,libroActual,libroCabecera,libroMide,catMide,catAppH,catAjusta,CAT_SECC,CAT_GRUPOS,CAT_ROMANOS,CAT_IC,CAT_EM,catEm,CAT_COMP,CAT_ORDEN,CAT_CAMP,catLum,catMezcla,catMetal,catLibros,catNombreSec,catElegido,catAtrs,catMini,catRenglon,catHoyHTML,catPortada};
