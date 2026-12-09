@@ -1,3 +1,19 @@
+import './sesiones-y-reloj.js';
+import {$,esc,uid} from './utilidades-iniciales.js';
+import {toast} from '../vistas/combate.js';
+import {syncModalOpen} from '../vistas/compendio-dar.js';
+import {lsGet,lsSet} from './modulos.js';
+import {fold} from './conjuros-datos.js';
+import {VT_TIPOS} from '../vistas/compendio-libros.js';
+import {grBarra,grMovOn} from '../vistas/portada-barra-y-vida.js';
+import {CP,cpToday} from '../vistas/campana-datos.js';
+import {CLSN,PJC,pjCargado,pjDatosClase,pjLoad,pjSel} from '../vistas/personajes-motor.js';
+import {pjCls,pjCtx,pjHpCls,pjSgn} from '../vistas/personajes.js';
+import {pjCA,pjTab} from '../vistas/ficha-completa.js';
+import {cpLoaded} from '../vistas/campana.js';
+import {PREF_DEF,PREFKEY} from './impresion.js';
+import {relLoad,relMaster,relModalHTML,relPon,relRender,sesAbre} from './sesiones-y-reloj.js';
+import {grCu,grFocoLee,grIrPag,grPagAct,grPagPinta,grPags,grPagsIni,grPasa} from '../vistas/grimorio-ficha.js';
 /* ---- descansos de la sesión: qué hace, qué recupera y qué no recupera cada personaje, y a qué dedica el tiempo ----
    Se simula el descanso en una copia de cada ficha (Ficha.descansoCorto/Largo no tocan la original): lo que cambia es lo que recupera, lo que sigue gastado es lo que no. */
 const DESKEY='camp-descansos-v1',DES_ACT=[['','Descansa sin más'],['fabricar','Fabrica o prepara algo (herramientas, útiles…)'],['otra','Otra tarea']];
@@ -336,3 +352,8 @@ function fondoPinta(){
 }
 function fondoEfectos(){const f=$('#fondo');if(f)f.classList.toggle('fm-anima',grMovOn());}
 fondoPinta();
+export function _set_aniImprime(v){return aniImprime=v;}
+export function _set_grImprime(v){return grImprime=v;}
+export function _set_grPagRO(v){return grPagRO=v;}
+export function _set_lkUlt(v){return lkUlt=v;}   // solo los tests de navegador (adelantan la inactividad)
+export {DESKEY,DES_ACT,DES,desLoad,desSave,desPJ,descGuia,descHTML,descAbre,desAnota,relActuar,LKESC,lkUlt,lkFallos,lkHasta,lkLeer,lkCfg,lkGuardar,lkActivo,lkPinta,lkBloquear,lkIntentar,lkPrefs,lkGuardarPin,PREFS,U_DEF,U_SRC,U_RE,U_RE1,U_SKIP,uNum,uFmt,uShow,uPaint,unitsIn,setPref,ESTILO_ZONAS,GR_EFECTO_MS,grEfectosOn,grEfecto,grEfectosPon,anillosOn,aniImprime,grFichaOn,grImprime,grVitHTML,grNom,GR_LEMA,grTituloHTML,grClase,grPieHTML,grPagPaso,grPag,grPagRO,grPagRaf,grPjVisto,grPagIni,grScrollLee,GR_VT,GR_PASA_ESPERA,GR_TINTA_MS,grEfectosPinta,fondoClave,fondoT,fondoDatos,fondoAviso,fondoPinta,fondoEfectos};

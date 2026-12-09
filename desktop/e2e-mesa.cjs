@@ -37,6 +37,17 @@ const fin = code => { try { fs.writeFileSync(SALIDA, JSON.stringify(R)); } catch
 setTimeout(() => { R.err.push('tiempo agotado'); fin(1); }, 170000);
 process.on('uncaughtException', e => { R.err.push(String(e && e.stack || e).slice(0, 400)); fin(1); });
 
+// La interfaz son módulos ES: sus nombres (msEnviar, mesaTelon, MS…) solo llegan a window con window.__HDM_EXPONER===true puesto ANTES de que se
+// evalúen (js/exponer-tests.js). Un preload de sesión lo deja en el mundo de la página; se registra en «ready» antes que el de main.js (que abre la ventana).
+const PRELOAD_EXPONER = path.join(tmp, 'exponer-preload.js');
+fs.writeFileSync(PRELOAD_EXPONER, "require('electron').contextBridge.exposeInMainWorld('__HDM_EXPONER', true);\n");
+app.on('ready', () => {
+  const { session } = require('electron');
+  const s = session.defaultSession;
+  if (typeof s.registerPreloadScript === 'function') s.registerPreloadScript({ type: 'frame', filePath: PRELOAD_EXPONER });
+  else s.setPreloads([...s.getPreloads(), PRELOAD_EXPONER]);
+});
+
 require('./main.js');
 
 app.whenReady().then(async () => {

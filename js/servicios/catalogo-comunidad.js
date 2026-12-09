@@ -1,8 +1,15 @@
+import './datos-personales.js';
+import {$,esc} from './utilidades-iniciales.js';
+import {toast} from '../vistas/combate.js';
+import {importModule,MOD_TYPES,mods,modSlug,offFold,OFFICIAL_BYO,saveMods} from './modulos.js';
+import {fold} from './conjuros-datos.js';
+import {buildExport} from '../vistas/modulos-pantalla.js';
+import {_set_CAT,acMsg,acOpen,CAT,LICS,SB,SB_NAME,SB_USER} from './campanas-cuentas-y-sincronizacion.js';
 /* ---------- catálogo de la comunidad ---------- */
 async function loadCatalog(){
   if(!SB)return;
   const {data,error}=await SB.from('modulos_publicos').select('id,slug,nombre,abrev,autor,autor_id,version,licencia,descripcion,resumen,descargas,actualizado').order('descargas',{ascending:false}).limit(200);
-  CAT=error?{error:error.message}:data;renderCatalog();
+  _set_CAT(error?{error:error.message}:data);renderCatalog();
 }
 function renderCatalog(){
   const msg=$('#cat-msg'),grid=$('#cat-grid');if(!msg)return;
@@ -55,3 +62,4 @@ async function catAct(act,b){
       publishModule(out);break;}
   }
 }
+export {loadCatalog,renderCatalog,publishModule,catAct};

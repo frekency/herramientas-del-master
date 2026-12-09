@@ -1,3 +1,11 @@
+import './compendio-libros.js';
+import {$,esc} from '../servicios/utilidades-iniciales.js';
+import {toast} from './combate.js';
+import {fold,pgNum} from '../servicios/conjuros-datos.js';
+import {compList,LIBROS_CM} from './compendio.js';
+import {GK,gkCintas,gkCuenta,gkIni,gkLibro,gkTab,gkTrasLista} from './compendio-libros.js';
+import {curView,goA,hvGo,hvKey} from './compendio-rutas.js';
+import {PREFS} from '../servicios/descansos-bloqueo-y-aspecto.js';
 /* ---------- inventario del compendio: las armas, para cotejarlas con el manual ---------- */
 const INV_GRUPOS=[['cc-sen','Armas cuerpo a cuerpo sencillas'],['ad-sen','Armas a distancia sencillas'],['cc-mar','Armas cuerpo a cuerpo marciales'],['ad-mar','Armas a distancia marciales']];
 const INV_PROP={ligera:'Ligera',sutil:'Sutil',pesada:'Pesada',dos_manos:'A dos manos',gran_alcance:'Gran alcance',arrojadiza:'Arrojadiza',municion:'Munición',recarga:'Recarga',versatil:'Versátil'};
@@ -129,3 +137,4 @@ $('#inv-body').addEventListener('click',e=>{
   hvGo(e,()=>'armas',()=>INV_RES);
 });
 $('#inv-body').addEventListener('keydown',e=>{if(!e.target.closest('input,a,button'))hvKey(e,()=>'armas',()=>INV_RES);});
+export {INV_GRUPOS,INV_PROP,INV_EFECTO,MAE_EF,INV_OK,invOk,invSave,invNum,invArmas,invGrupo,invArmaPeso,invFila,invLetra,invFiltradas,invHechas,invCuenta,INV_ALL,INV_RES,renderInv,invAct,invFiltra};

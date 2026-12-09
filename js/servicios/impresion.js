@@ -1,3 +1,13 @@
+import '../vistas/crear-contenido.js';
+import {$,esc} from './utilidades-iniciales.js';
+import {tpl} from './bestiario-datos.js';
+import {sbHTML} from '../vistas/ficha-criatura.js';
+import {fold,PRESETS,SPELL_LIST} from './conjuros-datos.js';
+import {CP,cpCap,CPF,cpName,cpToday,escTipoL} from '../vistas/campana-datos.js';
+import {ABN} from '../vistas/personajes-motor.js';
+import {pjCls} from '../vistas/personajes.js';
+import {pjCA,pjRasNivel} from '../vistas/ficha-completa.js';
+import {cpRefM,encSum} from '../vistas/campana.js';
 /* ---------- unidades ----------
    Las medidas se reconocen en cualquier texto que se pinta (módulos en pies o en metros…), se pasan
    a la unidad oficial (pies, millas y libras) y se muestran en la que elija cada cual. Equivalencias de los manuales:
@@ -214,3 +224,4 @@ function prtOpciones(it){
    +'<label class="f">'+esc(T('Copias de la hoja en blanco'))+'<input type="number" id="prts-n" min="1" max="10" value="1" style="width:80px"></label>'
    +'<div class="inline"><button type="button" class="btn primary" data-act="sesprintgo" data-id="'+esc(it.id)+'">'+esc(T('Imprimir'))+'</button><button type="button" class="btn ghost" data-act="sesclose">'+esc(T('Cancelar'))+'</button></div>';
 }
+export {PREFKEY,PREF_DEF,PRT_SECC,prtCaja,prtLineas,prtCab,prtMd,prtFicha,prtTabla,prtEncuentro,prtItem,prtSesion,prtHoja,prtGen,prtCssC,prtCssL,prtCssTxt,prtVistaDoc,prtVistaPinta,prtVista,prtVistaCierra,prtImprimir,prtOpciones};

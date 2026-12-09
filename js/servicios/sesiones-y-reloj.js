@@ -1,7 +1,21 @@
+import './copias.js';
+import {$,esc,uid} from './utilidades-iniciales.js';
+import {allBest,tkey} from './bestiario-datos.js';
+import {toast} from '../vistas/combate.js';
+import {syncModalOpen} from '../vistas/compendio-dar.js';
+import {PRESETS,savePresets} from './conjuros-datos.js';
+import {route} from '../vistas/compendio-rutas.js';
+import {esJug} from '../vistas/jugador.js';
+import {_set_CP,_set_cpDirty,_set_cpTab,CP,cpFlush,cpLoad,cpName,cpQ,cpTipo,cpToday} from '../vistas/campana-datos.js';
+import {_set_cpLoaded,cpLoaded,cpRenderList,cpRenderTabs,gcOpcRender,gcOpcVivo,gcResRender} from '../vistas/campana.js';
+import {cpRenderDet} from '../vistas/sesion-en-juego.js';
+import {prtVistaCierra} from './impresion.js';
+import {bkAuto} from './copias.js';
+import {fondoAviso} from './descansos-bloqueo-y-aspecto.js';
 /* ---- sesiones de la campaña: activar la que toca, jugar y finalizar con resumen opcional para el diario ---- */
 const sesAhora=()=>Date.now();
-function sesCarga(){if(!cpLoaded){cpLoad();cpLoaded=true;}}
-function sesGuarda(items){CP=items;cpDirty=true;cpFlush();sesRender();if(/^#campana/.test(location.hash)){try{cpRenderTabs(route().tab||cpTipo,cpQ);cpRenderList();cpRenderDet();}catch{}}}   // con la pestaña de la ruta: sin ella se marcaba la cinta Jugar (p. ej. al finalizar desde Opciones)
+function sesCarga(){if(!cpLoaded){cpLoad();_set_cpLoaded(true);}}
+function sesGuarda(items){_set_CP(items);_set_cpDirty(true);cpFlush();sesRender();if(/^#campana/.test(location.hash)){try{cpRenderTabs(route().tab||cpTipo,cpQ);cpRenderList();cpRenderDet();}catch{}}}   // con la pestaña de la ruta: sin ella se marcaba la cinta Jugar (p. ej. al finalizar desde Opciones)
 const sesDur=m=>m<60?m+' min':Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')+' min';
 /* La mesa suelta (la campaña por defecto sin sesiones) no usa sesiones: se juega libremente. Una campaña creada, o la de siempre en cuanto tiene sesiones, sí. */
 const sesUsa=()=>{sesCarga();return Store.campaigns.active()!=='local'||CP.some(i=>i.tipo==='sesion');};
@@ -128,12 +142,12 @@ function sesFinHTML(a){
 function sesActuar(act,id0){
   sesCarga();cpFlush();
   if(act==='sesstart'){if(Notas.activa(CP)){sesRender();return;}sesAbre('Iniciar sesión',sesInicioHTML());}
-  else if(act==='sesini'){const r=id0&&Notas.iniciarSesion(CP,id0,sesAhora());if(!r||!r.ok){toast(T('No se ha podido iniciar la sesión'));return;}sesGuarda(r.items);cpTab='juego';if(/^#campana/.test(location.hash))cpRenderDet();toast(T('Sesión iniciada'));}   // «Iniciar esta sesión» de una sesión planeada, en el libro
-  else if(act==='seshoy'){const h=sesHoy(),r=h&&Notas.iniciarSesion(CP,h.id,sesAhora());if(!r||!r.ok){toast(T('No se ha podido iniciar la sesión'));return;}sesGuarda(r.items);cpTab='juego';toast(T('Sesión iniciada'));}
+  else if(act==='sesini'){const r=id0&&Notas.iniciarSesion(CP,id0,sesAhora());if(!r||!r.ok){toast(T('No se ha podido iniciar la sesión'));return;}sesGuarda(r.items);_set_cpTab('juego');if(/^#campana/.test(location.hash))cpRenderDet();toast(T('Sesión iniciada'));}   // «Iniciar esta sesión» de una sesión planeada, en el libro
+  else if(act==='seshoy'){const h=sesHoy(),r=h&&Notas.iniciarSesion(CP,h.id,sesAhora());if(!r||!r.ok){toast(T('No se ha podido iniciar la sesión'));return;}sesGuarda(r.items);_set_cpTab('juego');toast(T('Sesión iniciada'));}
   else if(act==='sesgo'){
     const id=$('#ses-sel').value,r=id?Notas.iniciarSesion(CP,id,sesAhora()):Notas.nuevaSesion(CP,$('#ses-nom').value,sesAhora());
     if(!r.ok){toast(T('No se ha podido iniciar la sesión'));return;}
-    sesGuarda(r.items);sesCierra();cpTab='juego';toast(T('Sesión iniciada'));
+    sesGuarda(r.items);sesCierra();_set_cpTab('juego');toast(T('Sesión iniciada'));
     {const a=Notas.activa(CP);if(a&&/^#campana/.test(location.hash)&&location.hash!==Notas.href(a))location.hash=Notas.href(a);}   // desde el libro, se abre la sesión que empieza
   }
   else if(act==='sesend'){const a=Notas.activa(CP);if(a)sesAbre('Finalizar sesión',sesFinHTML(a));}
@@ -199,3 +213,5 @@ function relModalHTML(){
    +'<div class="inline"><button type="button" class="btn'+(r?'':' primary')+'" data-act="relinit">'+esc(T(r?'Reiniciar el reloj con esta fecha':'Empezar el reloj'))+'</button><button type="button" class="btn ghost" data-act="sesclose">'+esc(T('Cerrar'))+'</button></div>';
   return h;
 }
+export function _set_REL(v){return REL=v;}
+export {sesAhora,sesCarga,sesGuarda,sesDur,sesUsa,sesHoy,cpSesNuevaHTML,simBorr,simHTML,simCopia,simLista,simErr,simOk,simCriatura,simImporta,GC_NUEVO,GC_CUENTA,gcFechaCorta,gcResumenTxt,gcResumen,sesRender,sesAbre,sesCierra,sesInicioHTML,sesFinHTML,sesActuar,pjRelojPregunta,RELKEY,REL,relLoad,relPon,relMaster,relRender,gcAnillo,relModalHTML};

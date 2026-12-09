@@ -1,3 +1,15 @@
+import './creador-personaje.js';
+import {$,esc} from '../servicios/utilidades-iniciales.js';
+import {toast} from './combate.js';
+import {syncModalOpen} from './compendio-dar.js';
+import {fold,SPELL_LIST} from '../servicios/conjuros-datos.js';
+import {compList} from './compendio.js';
+import {CLSC,CLSN} from './personajes-motor.js';
+import {pjRender} from './personajes.js';
+import {_set_PJW,PJW,PJW_ALIN,PJW_APT,PJW_COSTE,PJW_MI,PJW_PASOS,PJW_PUNTOS,PJW_STD,PJW_TABLA,pjwCjAjusta,pjwCjCupo,pjwCjPool,pjwComp,pjwCrear,pjwDefs,pjwEqClave,pjwEqOps,pjwFalta,pjwFicha,pjwGastado,pjwHabAjusta,pjwHabClase,pjwHabKey,pjwHerr,pjwIdiomas,pjwMi,pjwMiCupo,pjwMiFuentes,pjwMiPool,pjwNuevo,pjwOpcTf,pjwPaso,pjwPend,pjwValido} from './creador-personaje.js';
+import {_set_pjTab,pjSheetHTML,pjTab} from './ficha-completa.js';
+import {anillosOn} from '../servicios/descansos-bloqueo-y-aspecto.js';
+import {anillo} from './grimorio-ficha.js';
 /* ---------- método de creación (como en D&D Beyond): paso a paso, constructor rápido o prefabricado ---------- */
 let pjMetodo='';   // '' aún sin elegir · 'std' paso a paso (desde cero) · 'rapido' · 'prefab'
 const PJM={cls:'',esp:'',tf:'',donde:''};
@@ -46,8 +58,8 @@ function pjwAuto(w,p,rnd){
 /* Crea la ficha con lo rellenado; si algo no se pudo completar (por ejemplo, conjuros aún sin cargar), abre el asistente con lo ya elegido. */
 function pjwGenera(w,metodo){
   w.metodo=metodo;w.donde=PJM.donde==='campana'&&Store.campaigns.active()?'campana':'libre';
-  if([0,1,2].every(i=>pjwValido(w,i))){PJW=w;pjwCrear(w);toast(T('Personaje creado')+': '+(w.nombre||''));return true;}
-  w.paso=[0,1,2].find(i=>!pjwValido(w,i));PJW=w;pjMetodo='std';pjRender();toast(T('No se pudo completar todo solo: revisa lo que falta en el asistente'));return false;
+  if([0,1,2].every(i=>pjwValido(w,i))){_set_PJW(w);pjwCrear(w);toast(T('Personaje creado')+': '+(w.nombre||''));return true;}
+  w.paso=[0,1,2].find(i=>!pjwValido(w,i));_set_PJW(w);pjMetodo='std';pjRender();toast(T('No se pudo completar todo solo: revisa lo que falta en el asistente'));return false;
 }
 function pjwPrefabW(i){   // el estado del asistente con el prefabricado ya rellenado
   const p=PJ_PREFAB[i];if(!p)return null;const w=pjwNuevo();
@@ -70,11 +82,11 @@ function pjVista(i){
   let f;try{f=pjwFicha(w);}catch(e){toast(T('No se pudo preparar la vista previa'));return;}
   PJV={f,i};pjTabAntes=pjTab;pjVistaPinta();$('#pjvmodal').hidden=false;syncModalOpen();$('#pjv-body').scrollTop=0;
 }
-function pjVistaCierra(){PJV=null;if(pjTabAntes)pjTab=pjTabAntes;$('#pjvmodal').hidden=true;syncModalOpen();}
+function pjVistaCierra(){PJV=null;if(pjTabAntes)_set_pjTab(pjTabAntes);$('#pjvmodal').hidden=true;syncModalOpen();}
 addEventListener('hashchange',()=>{if(PJV)pjVistaCierra();});   // si se abre otra página desde una ficha emergente, la vista previa se cierra
 $('#pjv-body').addEventListener('click',e=>{   // dentro de la vista previa solo se cambia de pestaña
   const t=e.target.closest('[data-act="pjtab"]');e.stopPropagation();e.preventDefault();
-  if(t&&PJV){pjTab=t.dataset.t;pjVistaPinta();}
+  if(t&&PJV){_set_pjTab(t.dataset.t);pjVistaPinta();}
 },true);
 function pjwRapido(){
   if(!PJM.cls||!PJM.esp||!PJM.tf)return;const w=pjwNuevo();
@@ -162,7 +174,7 @@ function pjwCambio(el){
   pjRender();return true;
 }
 function pjFormHTML(){
-  if(!PJW){if(pjMetodo==='rapido')return pjRapidoHTML();if(pjMetodo==='prefab')return pjPrefabHTML();if(pjMetodo!=='std')return pjMetodoHTML();PJW=pjwNuevo();}
+  if(!PJW){if(pjMetodo==='rapido')return pjRapidoHTML();if(pjMetodo==='prefab')return pjPrefabHTML();if(pjMetodo!=='std')return pjMetodoHTML();_set_PJW(pjwNuevo());}
   const w=PJW,ult=w.paso===PJW_PASOS.length-1,cuerpo=pjwPaso(w),ok=pjwValido(w,w.paso),fa=ok?[]:pjwFalta(w,w.paso);
   return '<section class="pjbox pjw" aria-labelledby="pjw-h"><header class="pjw-cab"><h3 id="pjw-h">'+esc(T('Nuevo personaje'))+'</h3><span class="pjw-cnt">'+esc(T('Paso')+' '+(w.paso+1)+' '+T('de')+' '+PJW_PASOS.length+' · '+T(PJW_PASOS[w.paso]))+'</span></header>'
     +'<ol class="pjw-pasos">'+PJW_PASOS.map((p,i)=>'<li><button type="button" data-act="pjw" data-w="ir" data-v="'+i+'" class="'+(i===w.paso?'on':i<w.paso?'hecho':'')+'"'+(i===w.paso?' aria-current="step"':'')+'><span>'+(i<w.paso?'✓':i+1)+'</span><i>'+esc(T(p))+'</i></button></li>').join('')+'</ol>'
@@ -176,3 +188,5 @@ function pjFormHTML(){
 const pjRecBloq=q=>!!q&&(q.rec==='corto'||q.rec==='largo');   // solo se recupera en un descanso, también para el máster; lo «Sin recarga» sí se devuelve a mano
 // et (opcional): nombre del recurso; con los anillos encendidos se pinta además un anillo «libres/total» junto a los mismos botones
 const pjPips=(max,usados,act,extra,bloq,et)=>{if(et&&anillosOn())return '<span class="anillo-grupo">'+anillo(max-usados,max,{etiqueta:et,texto:max<10?(max-usados)+'/'+max:String(max-usados),valuetext:(max-usados)+' de '+max+' libres'})+pjPips(max,usados,act,extra,bloq)+'</span>';let s='<span class="pips">';for(let i=0;i<max;i++){const libre=i<max-usados;s+='<button type="button" class="pip'+(libre?'':' off')+'" data-act="'+act+'" data-on="'+(libre?1:0)+'"'+extra+(bloq&&!libre?' disabled title="'+esc(T('Se recupera al hacer el descanso'))+'"':'')+' aria-label="'+esc(libre?T('Gastar'):T('Recuperar'))+'"></button>';}return s+'</span>';};
+export function _set_pjMetodo(v){return pjMetodo=v;}
+export {pjMetodo,PJM,PJ_NOMBRES,PJ_PREFAB,pjwAuto,pjwGenera,pjwPrefabW,pjwPrefab,PJV,pjTabAntes,pjVistaPinta,pjVista,pjVistaCierra,pjwRapido,pjDondeHTML,pjMetCab,pjMetodoHTML,pjRapidoHTML,pjPrefabHTML,pjwAct,pjwCambio,pjFormHTML,pjRecBloq,pjPips};

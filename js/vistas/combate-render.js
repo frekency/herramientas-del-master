@@ -1,3 +1,20 @@
+import '../servicios/historial-tiradas.js';
+import {$,CLABEL,esc,ic} from '../servicios/utilidades-iniciales.js';
+import {cTpl,safe} from '../servicios/bestiario-datos.js';
+import {state,undoStack} from '../servicios/estado-combate.js';
+import {fac,get,hpModo,isPC,skipped,todasCriaturas} from './combate.js';
+import {sbHTML} from './ficha-criatura.js';
+import {_set_mesaIni,_set_mesaWasActive,mesaEst,mesaIni,mesaSendIni,mesaWasActive,msCambio,msMapaCombate} from './mesa-estudio.js';
+import {_set_lastTurnKey,_set_lastTurnMapa,lastTurnKey,lastTurnMapa,mesaEscIniOn} from './mesa-estudio-acciones.js';
+import {MOB,railHTML,rowHTML,sumHTML} from './combate-iniciativa.js';
+import {renderBest} from './bestiario.js';
+import {mtFijaDe,mtFocoFijo,mtMesaSync,mtTira} from './mapas-tacticos.js';
+import {renderEnc,renderParty} from './grupos-campana.js';
+import {renderHome} from './paginas.js';
+import {navCombat,refreshCompView} from './jugador.js';
+import {pjRender} from './personajes.js';
+import {evCheck,evRender} from './eventos.js';
+import {cpRenderTabs,epRender} from './campana.js';
 /* ---------- render ---------- */
 function render(){
   try{navCombat();}catch{}
@@ -52,11 +69,11 @@ function render(){
     L.innerHTML=seq.join('');
     if(mob)L.querySelector('.sheetslot').append(cp);
     // al pasar turno, si la lista quedó fuera de la vista, se vuelve a su principio
-    const key=s.active?`${s.round}:${s.turnIdx}`:'',mismoMapa=lastTurnMapa===s.mapaFoco;lastTurnMapa=s.mapaFoco;   /* cambiar de mapa táctico (o deshacer a otro) no es pasar turno: ni desplazamiento ni aviso */
-    if(!mismoMapa)lastTurnKey=null;
+    const key=s.active?`${s.round}:${s.turnIdx}`:'',mismoMapa=lastTurnMapa===s.mapaFoco;_set_lastTurnMapa(s.mapaFoco);   /* cambiar de mapa táctico (o deshacer a otro) no es pasar turno: ni desplazamiento ni aviso */
+    if(!mismoMapa)_set_lastTurnKey(null);
     if(s.active&&s.rotate!==false&&key!==lastTurnKey&&lastTurnKey!==null){const h=document.querySelector('main.wrap .listhead'),r=h&&h.getBoundingClientRect();if(r&&(r.top<0||r.top>innerHeight*.6))h.scrollIntoView({behavior:'smooth',block:'start'});}
     if(s.active&&key!==lastTurnKey&&lastTurnKey!==null){const c=s.creatures.find(x=>x.id===s.order[s.turnIdx]);if(c)$('#turnlive').textContent=`${T('Ronda')} ${s.round}: ${c.name}`;}
-    lastTurnKey=key;
+    _set_lastTurnKey(key);
   }
 
   const sel=$('#a-fac'),v=sel.value;
@@ -78,8 +95,8 @@ function render(){
   /* ventana de mesa: al empezar un combate el orden pasa a la mesa (si está abierta) y al terminarlo se limpia */
   if(window.__AppShell){
     if(!mtFocoFijo()){   /* con el foco en un mapa de mesa fija, las ventanas «sigue» se quedan como están: su orden lo lleva mtMesaSync */
-      if(!state.active&&mesaWasActive&&mesaIni){mesaIni=false;if(!mtFijaDe(1)){mesaEst.que='nada';window.__AppShell.mesa.enviar({tipo:'limpiar'});}}   /* la ventana 1 de un mapa fijo no se limpia */
-      mesaWasActive=!!state.active;
+      if(!state.active&&mesaWasActive&&mesaIni){_set_mesaIni(false);if(!mtFijaDe(1)){mesaEst.que='nada';window.__AppShell.mesa.enviar({tipo:'limpiar'});}}   /* la ventana 1 de un mapa fijo no se limpia */
+      _set_mesaWasActive(!!state.active);
       if(mesaIni||mesaEscIniOn())mesaSendIni(false);
     }
     if(typeof msMapaCombate==='function'&&msMapaCombate())msCambio();
@@ -88,3 +105,4 @@ function render(){
   evCheck();evRender();
 }
 
+export {render};

@@ -1,3 +1,18 @@
+import './jugador.js';
+import {$,esc,ic,SIZE,tr,TYPE} from '../servicios/utilidades-iniciales.js';
+import {allBest,safe,tkey} from '../servicios/bestiario-datos.js';
+import {state,undoStack} from '../servicios/estado-combate.js';
+import {applyHP,combateEnCurso,get,next,prev,toast,undoLbls} from './combate.js';
+import {sbHTML} from './ficha-criatura.js';
+import {bOtherView,cmSub,TY_ONE} from './bestiario.js';
+import {btAcc,openBest,syncModalOpen} from './compendio-dar.js';
+import {undo} from './combate-acciones.js';
+import {SCHOOLS} from '../servicios/modulos.js';
+import {fold,SPELL_LIST,spLevel} from '../servicios/conjuros-datos.js';
+import {_set_CM_ALL,CM_TABS,compList} from './compendio.js';
+import {CTABS,fichaHref,slugOf} from './compendio-rutas.js';
+import {esJug,fichaFind,JUG_NO} from './jugador.js';
+import {lkActivo} from '../servicios/descansos-bloqueo-y-aspecto.js';
 /* ---------- índice común del compendio y la campaña ----------
    Lista plana {ty,k,n,en,sub,nf,ef,ruta,href} de criaturas, conjuros y lo de cada pestaña del compendio, con los nombres ya normalizados
    (sin tildes ni mayúsculas) y una clave estable «pestaña:slug». Se hace la primera vez que se consulta y se tira cuando cambian los módulos
@@ -40,7 +55,7 @@ const Indice=(()=>{
     out.sort((a,b)=>a[0]-b[0]||a[1].n.localeCompare(b[1].n,'es'));
     return {total:out.length,res:out.slice(0,max).map(x=>x[1])};
   }
-  return {lista,busca,veJug,invalida(){L=null;CM_ALL=null;}};   // también la lista guardada del apartado abierto del compendio (renderCompendio)
+  return {lista,busca,veJug,invalida(){L=null;_set_CM_ALL(null);}};   // también la lista guardada del apartado abierto del compendio (renderCompendio)
 })();
 /* ---------- paleta de comandos (Ctrl+K, ⌘K en Mac) ----------
    Ir a una página, abrir la ficha de algo del compendio o, para el máster con un combate en marcha, pasar turno y aplicar daño o curación
@@ -151,3 +166,4 @@ function renderFicha(tab,slug,el=$('#fc-body'),migas=$('#fc-crumbs')){   // el l
   el.innerHTML=tab==='criaturas'?crActions(x)+sbHTML(x,null):bOtherView(tab+':'+x.n,false);
 }
 
+export {Indice,Paleta,crActions,renderFicha};

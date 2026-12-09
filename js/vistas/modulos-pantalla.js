@@ -1,3 +1,22 @@
+import './tablas.js';
+import {$,esc} from '../servicios/utilidades-iniciales.js';
+import {MY} from '../servicios/bestiario-datos.js';
+import {toast} from './combate.js';
+import {sbHTML} from './ficha-criatura.js';
+import {render} from './combate-render.js';
+import {renderBest} from './bestiario.js';
+import {openEditor} from './editor-criatura.js';
+import {activeModsG,campMan,manDisponibles,manSet,MOD_TYPES,modAbbr,modCounts,MODCR,modOnG,mods,modSlug,OFFICIAL_BYO,refreshMods,saveMods,tableToMod} from '../servicios/modulos.js';
+import {fold,pgNum,spellBody} from '../servicios/conjuros-datos.js';
+import {_set_mdRef,TABLES} from './tablas.js';
+import {cmBody} from './compendio.js';
+import {renderHome} from './paginas.js';
+import {curView} from './compendio-rutas.js';
+import {refreshCompView} from './jugador.js';
+import {myMod} from './crear-contenido.js';
+import {bkBajar} from '../servicios/copias.js';
+import {nombreCampVisible,SB,SB_NAME,SB_USER} from '../servicios/campanas-cuentas-y-sincronizacion.js';
+import {renderCatalog} from '../servicios/catalogo-comunidad.js';
 // Datos del formulario «Crear un módulo con tu contenido»; null (y un aviso) si falta algo
 function buildExport(){
   const n=$('#mx-n').value.trim();if(!n){toast('Ponle un nombre al módulo');$('#mx-n').focus();return null;}
@@ -149,9 +168,10 @@ function mdAct(act,b){
     case 'mdtoggle':{if(id in M.on)M.on[id]=!M.on[id];else{const m=M.list.find(x=>x.id===id);if(m)m.on=!m.on;}
       saveMods();refreshMods();render();renderMods();if(location.hash==='#inicio'||!location.hash)renderHome();
       const nm=M.list.find(x=>x.id===id)?.n;toast(`«${nm}» ${modOnG(id)?'activado':'desactivado'}`);break;}
-    case 'mdbyo':mdRef=b.dataset.ref;$('#md-byofile').click();break;
+    case 'mdbyo':_set_mdRef(b.dataset.ref);$('#md-byofile').click();break;
     case 'mddel':{const m=M.list.find(x=>x.id===id);M.list=M.list.filter(x=>x.id!==id);saveMods();refreshMods();render();renderMods();if(m)toast(`«${m.n}» quitado`);break;}
     case 'mdexport':{const out=buildExport();if(!out)return;const n=out.modulo,{criaturas,tablas}=out;
       saveFile(modSlug(n).slice(3)+'.json',JSON.stringify(out,null,2)).then(ok=>{if(ok)toast(`Módulo «${n}» descargado: ${criaturas.length} criaturas y ${tablas.length} tablas`);});break;}
   }
 }
+export {buildExport,DL,saveFile,mdCard,renderMdCamp,renderMods,PEND_TYPES,PEND_TIT,enOtroManual,pendAll,pendKey,revMark,revBar,pendBar,RVSEL,revRefresh,revCard,renderRev,rvAct,mdAct};

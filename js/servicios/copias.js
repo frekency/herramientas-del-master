@@ -1,3 +1,10 @@
+import './impresion.js';
+import {$,esc} from './utilidades-iniciales.js';
+import {toast} from '../vistas/combate.js';
+import {render} from '../vistas/combate-render.js';
+import {MODCR} from './modulos.js';
+import {refreshCompView} from '../vistas/jugador.js';
+import {cpFlush} from '../vistas/campana-datos.js';
 /* ---- enlaces de audio: solo se guardan y se abren fuera; no se reproduce nada aquí ---- */
 const AUD_K='audio-links-v1';
 const audCarga=()=>{try{const a=JSON.parse(Store.get(AUD_K)||'[]');return Array.isArray(a)?a.filter(x=>x&&typeof x.u==='string'&&/^https?:\/\//i.test(x.u)).slice(0,100):[];}catch{return [];}};
@@ -79,3 +86,6 @@ document.addEventListener('change',e=>{
   }else if(e.target.id==='bk-autochk'&&BKESC){try{Store.root.set('copias-auto',e.target.checked?'1':'0');}catch{}}
 });
 
+export function _set_bkPend(v){return bkPend=v;}
+export function _set_updManual(v){return updManual=v;}
+export {AUD_K,audCarga,audGuarda,audUrl,audRender,audAnadir,BKESC,UPD,UPD_TXT,updPinta,updRefresca,updManual,IMES,IMGIDX,imSlug,imApply,imCarga,imPrefs,bkPend,bkVersion,bkTexto,bkBajar,bkPrefs,bkAuto,bkResumen};

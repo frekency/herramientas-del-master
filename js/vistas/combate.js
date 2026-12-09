@@ -1,3 +1,11 @@
+import '../servicios/estado-combate.js';
+import {$,CLABEL,esc,sgn,uid} from '../servicios/utilidades-iniciales.js';
+import {cTpl,laMax,lrMax,tpl} from '../servicios/bestiario-datos.js';
+import {_set_state,save,state,undoStack} from '../servicios/estado-combate.js';
+import {render} from './combate-render.js';
+import {addCreature,nextName} from './combate-acciones.js';
+import {CP,cpLoad,cpName} from './campana-datos.js';
+import {_set_cpLoaded,cpLoaded,cpNpcFila} from './campana.js';
 /* ---------- helpers ---------- */
 // varios mapas tácticos: `state` es el que está en foco; los demás viven en state.mapasDormidos con la misma forma
 const mtDatos=(s=state)=>[s,...Object.values(s.mapasDormidos&&typeof s.mapasDormidos==='object'?s.mapasDormidos:{})];   // los datos de cada mapa táctico (el que está en foco primero)
@@ -20,11 +28,11 @@ function fixOrder(){
 }
 function cmpInit(a,b){return (b.init??-99)-(a.init??-99)||(b.initBonus||0)-(a.initBonus||0)||(fac(b.factionId).pc-fac(a.factionId).pc)}
 function sortInto(s){
-  const st=state; state=s;
+  const st=state; _set_state(s);
   const curId=s.active?s.order[s.turnIdx]:null;
   s.order=[...s.creatures].sort(cmpInit).map(c=>c.id);
   if(curId) s.turnIdx=s.order.indexOf(curId);
-  state=st??s;
+  _set_state(st??s);
 }
 function roll(expr,crit=false){
   const t=String(expr??'').replace(/\s/g,'').replace(/−/g,'-').toLowerCase();
@@ -87,7 +95,7 @@ function firstAlive(from,dir){
 }
 /* PNJ marcados como «acompaña al grupo» que aún no están en el combate */
 function acompPend(){
-  if(!cpLoaded){try{cpLoad();cpLoaded=true;}catch{}}
+  if(!cpLoaded){try{cpLoad();_set_cpLoaded(true);}catch{}}
   return CP.filter(i=>i.tipo==='npc'&&!i.id.startsWith('pub_')&&i.campos.acompana&&!todasCriaturas().some(c=>c.npc===i.id||c.name===cpName(i)||c.name.replace(/ \d+$/,'')===cpName(i)));
 }
 function acompAdd(lista){
@@ -188,3 +196,4 @@ function applyHP(c,kind,raw){
   });
 }
 
+export {mtDatos,todasCriaturas,get,getAny,combateEnCurso,combateEnCursoTxt,fac,isPC,skipped,fixOrder,cmpInit,sortInto,roll,d20,log,undoLbls,commit,toastT,toast,hpModo,hpFrom,beginTurn,firstAlive,acompPend,acompAdd,startAsk,start,esPNJ,askSorpresa,arrancar,next,prev,applyHP};

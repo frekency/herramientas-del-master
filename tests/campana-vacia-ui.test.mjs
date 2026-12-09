@@ -9,7 +9,7 @@ import {readFileSync,existsSync,mkdtempSync,rmSync} from 'node:fs';
 import {execFile} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import {ROOT,PAGE,testNav} from './lib.mjs';
+import {ROOT,mime,paginaTest,testNav} from './lib.mjs';
 
 const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe',
   '/usr/bin/google-chrome','/usr/bin/chromium','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
@@ -82,7 +82,7 @@ async function abre(html,ancho){
     if(u==='/__vacia.html'){r.writeHead(200,{'content-type':'text/html; charset=utf-8'});return r.end(html);}
     const f=path.join(ROOT,path.normalize(u).replace(/^([/\\])+/,''));
     if(!f.startsWith(ROOT)||!existsSync(f)){r.writeHead(404);return r.end();}
-    try{r.writeHead(200,{'content-type':f.endsWith('.json')?'application/json':'application/octet-stream'});r.end(readFileSync(f));}catch{r.writeHead(404);r.end();}
+    try{const b=readFileSync(f);r.writeHead(200,{'content-type':mime(f)});r.end(b);}catch{r.writeHead(404);r.end();}   // leer antes de la cabecera: una carpeta (el service worker pide «/») da 404
   });
   await new Promise(ok=>srv.listen(0,'127.0.0.1',ok));
   const port=srv.address().port,prof=mkdtempSync(path.join(os.tmpdir(),'hdm-vacia-'));
@@ -99,15 +99,15 @@ async function abre(html,ancho){
 }
 
 testNav('sin campaña por defecto: «Crear campaña» en la portada, adopción del espacio local y jugador',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},async()=>{
-  const R=await abre(head({})+PAGE+TAIL_NUEVA);
+  const R=await abre(paginaTest(head({}),TAIL_NUEVA));
   assert.equal(R.c.length,13,'el flujo se quedó a medias ('+R.c.length+')');
 });
 testNav('sin campaña por defecto: un índice antiguo con «Mi campaña» con datos se ve con su nombre',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},async()=>{
   const ficha=JSON.stringify([{v:1,id:'c1',nombre:'Lyra',origen:'campana',campana:'local',niveles:[{c:'mago',hp:6}]}]);
-  const R=await abre(head({'combat-campaigns-v1':viejo('Mi campaña'),'camp-fichas-v1':ficha})+PAGE+TAIL_VIEJO('nombre'));
+  const R=await abre(paginaTest(head({'combat-campaigns-v1':viejo('Mi campaña'),'camp-fichas-v1':ficha}),TAIL_VIEJO('nombre')));
   assert.equal(R.c.length,2);
 });
 testNav('sin campaña por defecto: un índice antiguo con «Mi campaña» vacía pasa a «Crear campaña»',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},async()=>{
-  const R=await abre(head({'combat-campaigns-v1':viejo('Mi campaña')})+PAGE+TAIL_VIEJO('vacia'));
+  const R=await abre(paginaTest(head({'combat-campaigns-v1':viejo('Mi campaña')}),TAIL_VIEJO('vacia')));
   assert.equal(R.c.length,1);
 });

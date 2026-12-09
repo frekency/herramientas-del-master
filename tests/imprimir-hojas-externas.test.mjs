@@ -9,16 +9,15 @@ import {readFileSync,existsSync,mkdtempSync,rmSync} from 'node:fs';
 import {execFile} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import {ROOT,PAGE_RAW,testNav} from './lib.mjs';
+import {ROOT,MIME,mime,PAGE_RAW,testNav} from './lib.mjs';
 
 const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe',
   '/usr/bin/google-chrome','/usr/bin/chromium','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
 const BROWSER=BROWSERS.find(b=>existsSync(b));
-const MIME={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json; charset=utf-8',
-  '.webmanifest':'application/manifest+json','.png':'image/png','.svg':'image/svg+xml','.webp':'image/webp'};
 const CSS=[...PAGE_RAW.matchAll(/<link\b[^>]*>/g)].map(m=>m[0]).filter(t=>/\brel="stylesheet"/.test(t)).map(t=>/\bhref="(css\/[^"]+)"/.exec(t)).filter(Boolean).map(m=>m[1]);
 
-const head=`<script>window.__err=[];addEventListener('error',e=>__err.push(String(e.message)),true);addEventListener('unhandledrejection',e=>__err.push(String(e.reason)));localStorage.clear();</script>`;
+// window.__HDM_EXPONER: la interfaz son módulos ES; así js/exponer-tests.js deja prtVista (y el resto) en window para el script de abajo
+const head=`<script>window.__HDM_EXPONER=true;window.__err=[];addEventListener('error',e=>__err.push(String(e.message)),true);addEventListener('unhandledrejection',e=>__err.push(String(e.reason)));localStorage.clear();</script>`;
 const TAIL=`<script>
 (async()=>{
   const wait=ms=>new Promise(r=>setTimeout(r,ms)),R={};
@@ -49,7 +48,8 @@ async function abre(otroOrigen){
     const f=path.join(ROOT,path.normalize(u).replace(/^([/\\])+/,''));
     if(!f.startsWith(ROOT)||!existsSync(f)){r.writeHead(404);return r.end();}
     let cuerpo;try{cuerpo=readFileSync(f);}catch{r.writeHead(404);return r.end();}
-    r.writeHead(200,{'content-type':MIME[path.extname(f).toLowerCase()]||'application/octet-stream'});r.end(cuerpo);
+    // los módulos (js/main.js y lo que importa) se piden en modo CORS: desde el otro origen necesitan la cabecera; las hojas (no-cors) siguen ilegibles igual
+    r.writeHead(200,{'content-type':mime(f),...(f.endsWith('.js')?{'access-control-allow-origin':'*'}:{})});r.end(cuerpo);
   });
   let srvB=null;
   const srvA=sirve(false);

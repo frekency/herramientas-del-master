@@ -1,3 +1,27 @@
+import './editor-criatura.js';
+import {$,CLABEL,esc,ic,tr,TYPE,uid} from '../servicios/utilidades-iniciales.js';
+import {_set_MY,cleanList,cTpl,laMax,lrMax,MY,normItem,saveBest,searchBest,tkey,tpl} from '../servicios/bestiario-datos.js';
+import {_set_state,save,state,undoStack} from '../servicios/estado-combate.js';
+import {applyHP,askSorpresa,cmpInit,commit,d20,esPNJ,fac,fixOrder,get,hpFrom,hpModo,isPC,log,next,prev,roll,sortInto,toast,todasCriaturas,undoLbls} from './combate.js';
+import {doRoll,histAbre,histBorra,histCierra} from '../servicios/historial-tiradas.js';
+import {render} from './combate-render.js';
+import {mkSummary,MOB} from './combate-iniciativa.js';
+import {_set_bSel,_set_bTy,bSel,bTy,renderBest} from './bestiario.js';
+import {addFromTpl,closeModals,openBest,syncModalOpen} from './compendio-dar.js';
+import {openEditor} from './editor-criatura.js';
+import {mtNombre} from './mapas-tacticos.js';
+import {cleanMods,mods,refreshMods,saveMods} from '../servicios/modulos.js';
+import {backupData,PARTY,PRESETS,saveParty,savePresets} from '../servicios/conjuros-datos.js';
+import {_set_GRP,grpSave,grpSync,openPC,renderParty} from './grupos-campana.js';
+import {saveTables,TABLES} from './tablas.js';
+import {gkTab} from './compendio-libros.js';
+import {extraAct} from './acciones.js';
+import {renderCreatureView} from './compendio-criaturas.js';
+import {curView,route} from './compendio-rutas.js';
+import {Paleta} from './paleta-comandos.js';
+import {_set_cpDirty,CP,cpFlush,cpLoad} from './campana-datos.js';
+import {_set_cpLoaded,cpLoaded,renderCampana} from './campana.js';
+import {_set_bkPend,_set_updManual,bkBajar,BKESC,bkPend,bkPrefs,bkTexto,imCarga,IMES,imPrefs,UPD} from '../servicios/copias.js';
 /* ---------- acciones ---------- */
 function armed(btn){
   if(!btn.hasAttribute('data-confirm'))return true;
@@ -95,18 +119,18 @@ document.addEventListener('click',e=>{
     case 'openbest':openBest();break;
     case 'openpal':Paleta.abre();break;
     case 'closemodal':closeModals();break;
-    case 'bpick':bSel=b.dataset.k;renderBest();if(matchMedia('(max-width:760px)').matches)$('#bview').scrollIntoView({behavior:'smooth'});break;
+    case 'bpick':_set_bSel(b.dataset.k);renderBest();if(matchMedia('(max-width:760px)').matches)$('#bview').scrollIntoView({behavior:'smooth'});break;
     case 'badd':{const bar=b.closest('.bactions'),m=tpl(bar.dataset.k);const q=Math.max(1,Math.min(20,parseInt(bar.querySelector('.bv-qty').value,10)||1));addFromTpl(m,bar.querySelector('.bv-fac').value,q);toast(`${q>1?q+'× ':''}${m.n} añadido al combate`);break;}
     case 'bclone':openEditor(tpl(b.closest('.bactions')?.dataset.k||bSel),{asNew:true});break;
     case 'bedit':openEditor(tpl(b.closest('.bactions')?.dataset.k||bSel));break;
-    case 'bdel':{const m=tpl(b.closest('.bactions')?.dataset.k||bSel);MY=MY.filter(x=>x!==m);saveBest();bSel=null;renderBest();if(curView()==='ficha')location.hash='#compendio/criaturas';else if(curView()==='criaturas'&&gkTab('criaturas')){renderCreatureView();if(route().slug)location.hash='#compendio/criaturas';}toast(`«${m.n}» borrada del bestiario`);break;}
+    case 'bdel':{const m=tpl(b.closest('.bactions')?.dataset.k||bSel);_set_MY(MY.filter(x=>x!==m));saveBest();_set_bSel(null);renderBest();if(curView()==='ficha')location.hash='#compendio/criaturas';else if(curView()==='criaturas'&&gkTab('criaturas')){renderCreatureView();if(route().slug)location.hash='#compendio/criaturas';}toast(`«${m.n}» borrada del bestiario`);break;}
     case 'newtpl':openEditor(null,{asNew:true});break;
     case 'closeedit':$('#editmodal').hidden=true;if($('#bestmodal').hidden)document.body.classList.remove('modal-open');break;
     case 'openio':$('#io-text').value=JSON.stringify(backupData(),null,1);$('#iomodal').hidden=false;bkPrefs();syncModalOpen();break;
     case 'bkdl':{bkBajar(bkTexto(),Copia.nombre(Date.now()));toast(T('Copia descargada'));break;}
-    case 'bkcancel':bkPend=null;$('#bk-res').innerHTML='';break;
-    case 'bkrestore':{if(!bkPend)break;bkBajar(bkTexto(),Copia.nombre(Date.now(),'antes-de-restaurar'));const n=Store.restore(bkPend.datos,bkPend.campanas);bkPend=null;toast(T('Copia restaurada')+' ('+n+')');setTimeout(()=>recarga(),700);break;}
-    case 'updbuscar':{if(UPD){updManual=true;window.__AppShell.actualizar.buscar();}break;}
+    case 'bkcancel':_set_bkPend(null);$('#bk-res').innerHTML='';break;
+    case 'bkrestore':{if(!bkPend)break;bkBajar(bkTexto(),Copia.nombre(Date.now(),'antes-de-restaurar'));const n=Store.restore(bkPend.datos,bkPend.campanas);_set_bkPend(null);toast(T('Copia restaurada')+' ('+n+')');setTimeout(()=>recarga(),700);break;}
+    case 'updbuscar':{if(UPD){_set_updManual(true);window.__AppShell.actualizar.buscar();}break;}
     case 'updinstalar':{if(UPD)window.__AppShell.actualizar.instalar();break;}
     case 'updabrir':{if(UPD)window.__AppShell.actualizar.abrir();break;}
     case 'imcarpeta':{if(!IMES)break;window.__AppShell.imagenes.elegir().then(c=>{if(c)imCarga().then(imPrefs);}).catch(()=>{});break;}
@@ -122,12 +146,12 @@ document.addEventListener('click',e=>{
       if(!Array.isArray(best)||!Array.isArray(grp)||!Array.isArray(enc))throw 0;
       const up=(arr,list)=>{let k=0;for(const m of list){if(!m||!m.n)continue;m.id=m.id||uid();const i=arr.findIndex(x=>x.id===m.id);if(i>=0)arr[i]=m;else arr.push(m);k++;}return k;};
       const a=up(MY,best),g=up(PARTY,grp),e2=up(PRESETS,enc),tb2=up(TABLES,tbs.filter(x=>x&&Array.isArray(x.cols)));saveTables();
-      if(d&&Array.isArray(d.grupos)){saveParty();GRP=Grupos.normLista(d.grupos);grpSave();grpSync();if(!$('#view-jugadores').hidden)renderParty();}   // los grupos de la copia sustituyen a los actuales; las tarjetas que falten se recolocan solas
+      if(d&&Array.isArray(d.grupos)){saveParty();_set_GRP(Grupos.normLista(d.grupos));grpSave();grpSync();if(!$('#view-jugadores').hidden)renderParty();}   // los grupos de la copia sustituyen a los actuales; las tarjetas que falten se recolocan solas
       if(d.modulos&&Array.isArray(d.modulos.list)){const M=mods();
         // solo interruptores sí/no y sin claves especiales: «__proto__» en el archivo cambiaría el prototipo de M.on
         for(const[k,v] of Object.entries(d.modulos.on||{}))if(typeof v==='boolean'&&k!=='__proto__'&&k!=='constructor')M.on[k]=v;
         for(const m of cleanMods(d.modulos.list)){if(!m||!m.id)continue;const i=M.list.findIndex(x=>x.id===m.id);if(i>=0)M.list[i]=m;else M.list.push(m);}saveMods();refreshMods();}
-      if(d&&d.campana&&Array.isArray(d.campana.items)){if(!cpLoaded){cpLoad();cpLoaded=true;}for(const x of Notas.cargar(JSON.stringify({items:d.campana.items}))){const i=CP.findIndex(o=>o.id===x.id);if(i>=0)CP[i]=x;else CP.push(x);}cpDirty=true;cpFlush();if(!$('#view-campana').hidden)renderCampana();}
+      if(d&&d.campana&&Array.isArray(d.campana.items)){if(!cpLoaded){cpLoad();_set_cpLoaded(true);}for(const x of Notas.cargar(JSON.stringify({items:d.campana.items}))){const i=CP.findIndex(o=>o.id===x.id);if(i>=0)CP[i]=x;else CP.push(x);}_set_cpDirty(true);cpFlush();if(!$('#view-campana').hidden)renderCampana();}
       saveBest();saveParty();savePresets();if(!$('#bestmodal').hidden)renderBest();renderParty();render();$('#iomodal').hidden=true;syncModalOpen();
       toast(`Importado: ${a} criaturas, ${g} personajes, ${e2} encuentros y ${tb2} tablas`);}catch(err){toast('El texto pegado no es una copia de seguridad válida');}break;}
     case 'unlink':formTpl=null;renderLinked();break;
@@ -138,7 +162,7 @@ $('#bestmodal').addEventListener('click',e=>{if(e.target.id==='bestmodal')closeM
 for(const id of ['#b-q','#b-src','#b-cr','#b-cat'])$(id).addEventListener('input',renderBest);
 $('#bestmodal').addEventListener('click',e=>{if(e.target.closest('a[href^="#"]'))closeModals();});
 $('#prefmodal').addEventListener('click',e=>{if(e.target.closest('a[href^="#"]'))closeModals();});   // «Novedades · vX»: cierra Preferencias (y la cuenta, si venía de ella) y va al historial
-$('#b-ty').addEventListener('click',e=>{const b=e.target.closest('[data-bty]');if(!b)return;bTy=b.dataset.bty;try{Store.set('b-ty',bTy);}catch{}$('#b-cat').value='';renderBest();$('#b-q').focus();});
+$('#b-ty').addEventListener('click',e=>{const b=e.target.closest('[data-bty]');if(!b)return;_set_bTy(b.dataset.bty);try{Store.set('b-ty',bTy);}catch{}$('#b-cat').value='';renderBest();$('#b-q').focus();});
 
 document.addEventListener('change',e=>{
   const el=e.target,frow=el.closest('.frow');
@@ -221,5 +245,6 @@ $('#addform').addEventListener('submit',e=>{
 });
 
 // deshacer devuelve el foco al mapa táctico donde se hizo el cambio (va en la instantánea); con más de uno, el aviso lo nombra
-function undo(){if(!undoStack.length)return;state=MapasTacticos.norm(JSON.parse(undoStack.pop()));const l=undoLbls.pop();fixOrder();save();render();
+function undo(){if(!undoStack.length)return;_set_state(MapasTacticos.norm(JSON.parse(undoStack.pop())));const l=undoLbls.pop();fixOrder();save();render();
   const mt=state.mapasTacticos.length>1?mtNombre(state.mapaFoco):'';toast((l?`${T('Deshecho')}: ${l}`:T('Deshecho'))+(mt?` en «${mt}»`:''));}
+export {armed,cpBtn,confirmPop,cpClose,addCreature,nextName,sbCreature,formTpl,suggIdx,suggRes,renderLinked,pickSugg,undo};

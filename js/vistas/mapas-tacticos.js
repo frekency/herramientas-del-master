@@ -1,3 +1,11 @@
+import './combate-acciones.js';
+import {$,esc,ic,uid} from '../servicios/utilidades-iniciales.js';
+import {save,state,undoStack} from '../servicios/estado-combate.js';
+import {commit,fac,fixOrder,get,log,next,prev,toast,undoLbls} from './combate.js';
+import {render} from './combate-render.js';
+import {mesaEst,mesaIni,mesaIniData,mesaVent} from './mesa-estudio.js';
+import {armed,undo} from './combate-acciones.js';
+import {esJug} from './jugador.js';
 /* ---------- varios mapas tácticos (A2: sin interfaz todavía; la tira de pestañas de A3 usa estas funciones) ----------
    Enfocar no es un paso deshacible; crear, renombrar, mover y cerrar pasan por commit (un movimiento entre mapas tácticos se deshace entero). */
 const mtExiste=id=>state.mapasTacticos.some(m=>m.id===id);
@@ -253,3 +261,4 @@ $('#view').value=document.documentElement.dataset.view||'';
 $('#view').addEventListener('change',e=>{const v=e.target.value;if(v)document.documentElement.dataset.view=v;else delete document.documentElement.dataset.view;try{Store.set('combat-view',v);}catch(err){}});
 $('#cfgbtn').addEventListener('click',e=>{const r=document.documentElement,on=r.dataset.cfg!=='1';if(on)r.dataset.cfg='1';else delete r.dataset.cfg;e.currentTarget.setAttribute('aria-expanded',on);if(on&&!document.documentElement.hasAttribute('data-mesa'))document.querySelector('.cfg').scrollIntoView({behavior:'smooth',block:'start'});});
 
+export {mtExiste,mtNombre,mtD,mtLog,mtEnfocar,mtCrear,mtRenombrar,mtMover,mtCerrar,MT_SIN_MESA,mesaFija,mesaFijaUlt,mtMesaOk,mtFijaDe,mtFijaId,mtVentanasFijas,mtFocoFijo,mesaFijaEnvia,mtMesaSuelta,mtMesaSync,mtMesaEstado,mtMesaAjusta,mtMesaHaz,mtMesaUI,mtMesaBtn,mtTiraH,mtEditando,mtMenuFn,mtMenuAn,mtMenuRef,mtEstado,mtTab,mtPlural,mtFocoTab,mtAnuncia,mtNombreLibre,mtTira,mtMenuCierra,mtMenuAbre,mtNuevoUI,mtRenombrarUI,mtCerrarHaz,mtCerrarUI,mtMoverHaz,mtMoverMenu};

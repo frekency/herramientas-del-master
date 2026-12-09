@@ -1,3 +1,10 @@
+import './personajes.js';
+import {esc} from '../servicios/utilidades-iniciales.js';
+import {fold,SPELL_LIST} from '../servicios/conjuros-datos.js';
+import {compList} from './compendio.js';
+import {_set_pjEdit,ABK,cambiosPuerta,CLSC,CLSN,PJ,PJC,pjDatosClase,pjRasgosNivel} from './personajes-motor.js';
+import {diaSemilla} from './diario-datos.js';
+import {espChips,espOps} from './ficha-completa.js';
 /* ---- asistente de creación de personaje (pasos del Manual del Jugador 2024): clase → origen (especie, trasfondo) → características → detalles ---- */
 const PJW_PASOS=['Clase','Origen','Características','Detalles','Resumen'];
 const PJW_STD=[15,14,13,12,10,8],PJW_COSTE={8:0,9:1,10:2,11:3,12:4,13:5,14:7,15:9},PJW_PUNTOS=27;
@@ -493,5 +500,7 @@ function pjwFicha(w){   // la ficha que saldría del asistente, sin guardarla
   return Ficha.sincDiario(f);
 }
 function pjwCrear(w){
-  const f=pjwFicha(w),camp=w.donde==='campana';(camp?PJC:PJ).push(f);cambiosPuerta().aplicar({yaPuesto:true,origen:'creacion',efectos:['arreglo','persistir','combate','mesa']});diaSemilla(f);pjEdit=null;PJW=null;location.hash='personajes/'+f.id;
+  const f=pjwFicha(w),camp=w.donde==='campana';(camp?PJC:PJ).push(f);cambiosPuerta().aplicar({yaPuesto:true,origen:'creacion',efectos:['arreglo','persistir','combate','mesa']});diaSemilla(f);_set_pjEdit(null);PJW=null;location.hash='personajes/'+f.id;
 }
+export function _set_PJW(v){return PJW=v;}
+export {PJW_PASOS,PJW_STD,PJW_COSTE,PJW_PUNTOS,PJW_NUM,PJW_TABLA,PJW_IDI_STD,PJW_IDI_RAROS,PJW_IDI_CLASE,pjwIdiomas,pjwIdiOk,PJW_APT,PJW_RASGOS,pjwDefs,pjwHabTomadas,pjwHabAjusta,pjwPend,PJW_CJ_BASE,PJW_LIBRO,PJW_MI,pjwCjEsp,pjwCjTomados,pjwCjLista,pjwCjPool,pjwMiFuentes,PJW_APT_CLASE,pjwAptPrev,pjwMiApt,pjwMi,pjwMiPool,pjwMiCupo,pjwMiOk,pjwMiLista,pjwMiAjusta,pjwMiHTML,pjwCjCupo,pjwCjAjusta,pjwCjOk,pjwCjElegidos,pjwCjHTML,pjwElegidas,pjwRasgosHTML,PJW_ABN,PJW_ALIN,PJW,pjwNuevo,pjwComp,pjwClase,pjwAbKey,pjwHabKey,PJW_HAB_PHB,pjwHabClase,pjwHabClaseTxt,pjwOpcTf,pjwBono,pjwBase,pjwGastado,pjwFinal,pjwValido,pjwTarj,pjwPlano,PJ_ARMAS,PJ_ARMR,pjCompDeClase,pjwCm,pjwCmHTML,PJW_HERR_CAT,pjwHerrDe,pjwHerr,pjwHerrOk,pjwHerrFinal,pjwHerrHTML,pjwBloques,pjwHerrRes,pjwCap,pjwEqOpc,pjwEqClave,pjwEqOps,pjwEqOk,pjwEqLista,pjwEqSel,pjwEqTxt,pjwEqRes,pjwEqHTML,pjwEqFinal,PJW_BASE,pjwEsBase,pjwFte,pjwFuenteNota,pjwClsSub,pjwFalta,pjwPaso,pjwResumen,pjwFicha,pjwCrear};

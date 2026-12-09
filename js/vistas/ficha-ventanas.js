@@ -1,6 +1,21 @@
+import './ficha-inventario.js';
+import {$,esc} from '../servicios/utilidades-iniciales.js';
+import {toast} from './combate.js';
+import {compFind,objPeso} from './bestiario.js';
+import {syncModalOpen} from './compendio-dar.js';
+import {fold,SPELL_LIST,SPELLS} from '../servicios/conjuros-datos.js';
+import {compList} from './compendio.js';
+import {_set_pjLvl,_set_pjModo,_set_PJROL,ABN,CLSN,pjDatosClase,PJERR,pjLvl,pjModo,pjMuerteAyuda,pjRasgosNivel,PJROL,pjSel} from './personajes-motor.js';
+import {pjInvCont} from './diario-datos.js';
+import {pjCfgSet,pjCommit,pjCriterio,pjCtx,pjGet,pjPoliticas,pjRender,pjSgn} from './personajes.js';
+import {PJW,PJW_HERR_CAT,PJW_IDI_RAROS,PJW_IDI_STD} from './creador-personaje.js';
+import {pjwCambio} from './creador-metodo.js';
+import {PJ_LISTA,pjEspecieDe,pjFormasHTML,pjMaesCupo,pjMaesResumen,pjRetFile,pjTabs} from './ficha-completa.js';
+import {pjContDe,pjInvOrdSet} from './ficha-inventario.js';
+import {grVista,grVistaAbre,grVistaCierra,grVistaPuede,grvPinta} from './grimorio-ficha.js';
 /* ---- ventanas: subir de nivel, exportar, importar ---- */
-function pjModal(titulo,html){pjModo=html?pjModo:'';$('#pjm-h').textContent=titulo;$('#pjm-body').className='mbody pjm';$('#pjm-body').innerHTML=html;$('#pjmodal').hidden=false;syncModalOpen();}
-function pjCerrar(){$('#pjmodal').hidden=true;if(!(grVista&&grVista.modo==='nivel'))pjLvl=null;pjModo='';syncModalOpen();}   // con la subida de nivel en la página del Grimorio (encargo G), cerrar otro diálogo no la deshace
+function pjModal(titulo,html){_set_pjModo(html?pjModo:'');$('#pjm-h').textContent=titulo;$('#pjm-body').className='mbody pjm';$('#pjm-body').innerHTML=html;$('#pjmodal').hidden=false;syncModalOpen();}
+function pjCerrar(){$('#pjmodal').hidden=true;if(!(grVista&&grVista.modo==='nivel'))_set_pjLvl(null);_set_pjModo('');syncModalOpen();}   // con la subida de nivel en la página del Grimorio (encargo G), cerrar otro diálogo no la deshace
 /* cierra la ventana del flujo en curso: la página del Grimorio si está abierta (encargo G) o el diálogo de siempre */
 function pjFin(){if(grVista)grVistaCierra();else pjCerrar();}
 /* contenido de la ventana: el mismo HTML, en la página del Grimorio si está abierta o en el cuerpo del diálogo */
@@ -51,7 +66,7 @@ function pjDecHTML(){
 function pjDecAbrir(mom){const s=pjGet(pjSel);if(!s||!pjDecPend(s.f,mom).length)return;
   const tit=mom==='largo'?T('Tras el descanso largo'):mom==='corto'?T('Tras el descanso corto'):mom==='nivel'?T('Al subir de nivel'):T('Decisiones pendientes');
   if(grVistaPuede()){grVistaAbre('descanso',mom==='largo'?T('Descanso largo'):mom==='corto'?T('Descanso corto'):mom==='nivel'?T('Subida de nivel'):T('Decisiones'),tit,mom==='largo'?'[data-act="pjlong"]':mom==='corto'?'[data-act="pjshort"]':'[data-act="pjdecopen"]');return;}   // Grimorio (encargo G): página del libro
-  pjModo='descanso';pjModal(tit,pjDecHTML());}
+  _set_pjModo('descanso');pjModal(tit,pjDecHTML());}
 function pjDecRefrescar(){
   if(grVista&&grVista.modo==='descanso'){if(!pjDecHTML())grVistaCierra();return;}   // la página ya se repintó con la hoja (pjRender); sin nada pendiente se cierra, como el diálogo
   if(pjModo!=='descanso')return;const h=pjDecHTML();if(h)$('#pjm-body').innerHTML=h;else pjCerrar();}
@@ -191,9 +206,9 @@ function pjLevelHTML(){
 }
 function pjLevelAbrir(){
   const s=pjGet(pjSel);if(!s)return;const f=s.f,c=f.niveles.length?f.niveles[0].c:'guerrero';   // de momento no se multiclasea: siempre sube la clase del personaje
-  pjLvl={c,pgm:'fijo',tirada:'',hp:Math.floor(Ficha.CLASES[c].d/2)+1,modo:'2',a1:'fue',a2:'des',dote:'',sub:'',eleg:{},pick:{}};
+  _set_pjLvl({c,pgm:'fijo',tirada:'',hp:Math.floor(Ficha.CLASES[c].d/2)+1,modo:'2',a1:'fue',a2:'des',dote:'',sub:'',eleg:{},pick:{}});
   if(grVistaPuede()){grVistaAbre('nivel',T('Subida de nivel'),T('Puntos de golpe, lo que da el nivel y lo que eliges'),'[data-act="pjlevel"]');return;}   // Grimorio (encargo G): página del libro
-  pjModo='nivel';pjModal(T('Subir de nivel'),pjLevelHTML());
+  _set_pjModo('nivel');pjModal(T('Subir de nivel'),pjLevelHTML());
 }
 function pjExportHTML(){
   const s=pjGet(pjSel);if(!s)return '';const o=pjExp;
@@ -216,7 +231,7 @@ document.addEventListener('change',e=>{
     if(el.dataset.pjf!==undefined){const s=pjGet(pjSel);if(s)pjCommit(Ficha.editar(s.f,el.dataset.pjf,el.value,pjCtx()),s);}
     else if(el.dataset.pjcfg!==undefined){pjCfgSet({criterio:el.value==='xp'?'xp':'hito'});pjRender();}
     else if(el.dataset.pjperm!==undefined){if(Object.hasOwn(Ficha.POLITICAS_DEFECTO,el.dataset.pjperm)&&Ficha.POLITICAS.includes(el.value))pjCfgSet({permisos:{...pjPoliticas(),[el.dataset.pjperm]:el.value}});pjRender();}
-    else if(el.id==='pj-rol'||el.dataset.pjrol!==undefined){PJROL=Store.campaigns.rol()==='jugador'||el.value==='jugador'?'jugador':'dm';try{Store.root.set('pj-rol:'+Store.campaigns.active(),PJROL);}catch{}pjRender();}
+    else if(el.id==='pj-rol'||el.dataset.pjrol!==undefined){_set_PJROL(Store.campaigns.rol()==='jugador'||el.value==='jugador'?'jugador':'dm');try{Store.root.set('pj-rol:'+Store.campaigns.active(),PJROL);}catch{}pjRender();}
     else if(el.dataset.pjspprep!==undefined){const s=pjGet(pjSel);if(s)pjCommit(Ficha.conjuroPreparar(s.f,el.dataset.n,el.checked),s);}
     else if(el.dataset.pjmf!==undefined){const s=pjGet(pjSel);if(s&&!pjCommit(Ficha.monturaEditar(s.f,el.dataset.id,el.dataset.pjmf,el.value),s))pjRender();}
     else if(el.dataset.pjmimg){const fl=el.files&&el.files[0],id=el.dataset.pjmimg;el.value='';if(fl)pjRetFile(fl,'img').then(u=>{if(!u)return;const s=pjGet(pjSel);if(s)pjCommit(Ficha.monturaImg(s.f,id,u),s);});}
@@ -244,3 +259,5 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.pjw)pjwCambio(e.target);});
 document.addEventListener('input',e=>{const el=e.target,k=el.dataset&&el.dataset.pjw;if(PJW&&k&&['nombre','lugar','personalidad','ideales','vinculos','defectos','historia'].includes(k))PJW[k]=el.value.slice(0,k==='nombre'?80:k==='lugar'?200:3000);});
+export function _set_pjIncSalta(v){return pjIncSalta=v;}
+export {pjModal,pjCerrar,pjFin,pjmPinta,PJ_DEC,PJ_DEC_CJ,PJ_DEC_TOPE,pjDecTope,pjDecConjHTML,pjDecPantalla,pjDecPend,pjDecHTML,pjDecAbrir,pjDecRefrescar,pjIncSalta,pjInconsc,pjInconscPagina,pjIncRes,pjIncHTML,pjIncSaltaAviso,pjMuerteCircHTML,PJLV_FS,pjLvDotes,pjLvSel,pjLvLimpiaDote,pjLvND,pjLvTruco,pjLvCand,pjLvDoteHTML,PJLV_TIT,pjLvPideHTML,pjLvDaHTML,pjLevelHTML,pjLevelAbrir,pjExportHTML,pjExp,pjImportHTML,pjNuevaCopia};

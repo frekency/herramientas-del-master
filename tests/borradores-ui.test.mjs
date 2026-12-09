@@ -9,7 +9,7 @@ import {readFileSync,existsSync,mkdtempSync,rmSync} from 'node:fs';
 import {execFile} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import {ROOT,PAGE,testNav,ACCESO_JS} from './lib.mjs';
+import {ROOT,mime,paginaTest,PAGE,testNav,ACCESO_JS} from './lib.mjs';
 
 const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe',
   '/usr/bin/google-chrome','/usr/bin/chromium','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
@@ -17,7 +17,7 @@ const BROWSER=BROWSERS.find(b=>existsSync(b));
 
 test('el borrador de nota y de tabla están en index.html y no tocan cpNew (la sesión y los enlaces [[…]] siguen creando al momento)',()=>{
   assert.match(PAGE,/let cpBorr=null;/);assert.match(PAGE,/let tbBorr=null[,;]/);
-  assert.match(PAGE,/function cpNew\(tipo,nombre\)\{\n  const it=Notas\.nuevo\(tipo,nombre\|\|''\);[^\n]*\n  CP\.push\(it\);cpDirty=true;cpFlush\(\);return it;/,'cpNew sigue creando y guardando');
+  assert.match(PAGE,/function cpNew\(tipo,nombre\)\{\n  const it=Notas\.nuevo\(tipo,nombre\|\|''\);[^\n]*\n  CP\.push\(it\);_set_cpDirty\(true\);cpFlush\(\);return it;/,'cpNew sigue creando y guardando');
   assert.match(PAGE,/Notas\.guardar\(CP\.map\(cpSinVacias\)\)/,'lo guardado va sin filas vacías');
   assert.match(PAGE,/const il=cpSinVacias\(i\);m\['nota:'\+i\.id\]=il;/,'lo que se sube, también');
 });
@@ -96,10 +96,10 @@ const TAIL=`<script>
 function serve(){
   const srv=http.createServer((q,r)=>{
     const u=decodeURIComponent(new URL(q.url,'http://x').pathname);
-    if(u==='/__borradores.html'){r.writeHead(200,{'content-type':'text/html; charset=utf-8'});return r.end(head+PAGE+TAIL);}
+    if(u==='/__borradores.html'){r.writeHead(200,{'content-type':'text/html; charset=utf-8'});return r.end(paginaTest(head,TAIL));}
     const f=path.join(ROOT,path.normalize(u).replace(/^([/\\])+/,''));
     if(!f.startsWith(ROOT)||!existsSync(f)){r.writeHead(404);return r.end();}
-    try{r.writeHead(200,{'content-type':f.endsWith('.json')?'application/json':'application/octet-stream'});r.end(readFileSync(f));}catch{r.writeHead(404);r.end();}
+    try{const b=readFileSync(f);r.writeHead(200,{'content-type':mime(f)});r.end(b);}catch{r.writeHead(404);r.end();}   // leer antes de la cabecera: una carpeta (el service worker pide «/») da 404
   });
   return new Promise(ok=>srv.listen(0,'127.0.0.1',()=>ok(srv)));
 }

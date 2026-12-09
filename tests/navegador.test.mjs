@@ -8,7 +8,7 @@ import {readFileSync,existsSync,mkdtempSync,rmSync} from 'node:fs';
 import {execFile} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import {ROOT,PAGE} from './lib.mjs';
+import {ROOT,MIME,mime,paginaTest} from './lib.mjs';
 import {testNav} from './lib.mjs';
 
 const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe',
@@ -100,14 +100,13 @@ const TAIL=`<script>
 </script>`;
 
 function serve(){
-  const types={'.html':'text/html; charset=utf-8','.json':'application/json','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml'};
   const srv=http.createServer((q,r)=>{
     const u=decodeURIComponent(new URL(q.url,'http://x').pathname);
-    if(u==='/__ataque.html'||u==='/__basura.html'){r.writeHead(200,{'content-type':types['.html']});
-      return r.end(head(u==='/__ataque.html'?STORE:BASURA)+PAGE+TAIL);}   // la página no lleva <head> ni cierra <body>: los scripts van al principio y al final
+    if(u==='/__ataque.html'||u==='/__basura.html'){r.writeHead(200,{'content-type':MIME['.html']});
+      return r.end(paginaTest(head(u==='/__ataque.html'?STORE:BASURA),TAIL));}   // la página no lleva <head> ni cierra <body>: los scripts van al principio y al final
     const f=path.join(ROOT,path.normalize(u).replace(/^([/\\])+/,''));
     if(!f.startsWith(ROOT)||!existsSync(f)){r.writeHead(404);return r.end();}
-    try{const b=readFileSync(f);r.writeHead(200,{'content-type':types[path.extname(f)]||'application/octet-stream'});r.end(b);}catch{r.writeHead(404);r.end();}
+    try{const b=readFileSync(f);r.writeHead(200,{'content-type':mime(f)});r.end(b);}catch{r.writeHead(404);r.end();}
   });
   return new Promise(ok=>srv.listen(0,'127.0.0.1',()=>ok(srv)));
 }

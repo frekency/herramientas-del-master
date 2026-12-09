@@ -1,3 +1,25 @@
+import './diario-acciones.js';
+import {$,esc,ic,KEY} from '../servicios/utilidades-iniciales.js';
+import {state} from '../servicios/estado-combate.js';
+import {todasCriaturas} from './combate.js';
+import {render} from './combate-render.js';
+import {fillCompDL} from './compendio-dar.js';
+import {fold} from '../servicios/conjuros-datos.js';
+import {GRP,grpSync} from './grupos-campana.js';
+import {libroMide} from './portada-estanteria.js';
+import {grMovOn} from './portada-barra-y-vida.js';
+import {curView} from './compendio-rutas.js';
+import {esJug,PJ_VISTO,pjCambios} from './jugador.js';
+import {Indice} from './paleta-comandos.js';
+import {_set_pjEdit,_set_pjModo,_set_pjRest,_set_pjSel,ABK,cambiosPuerta,CLSC,CLSN,PJ,PJC,pjCargado,PJCFG,PJCKEY,pjDatosClase,pjEdit,pjGuardar,pjLoad,pjLvl,pjRest,PJROL,pjSel,pjSyncRec} from './personajes-motor.js';
+import {_set_PJW,PJW} from './creador-personaje.js';
+import {_set_pjMetodo,pjFormHTML,PJV} from './creador-metodo.js';
+import {pjCA,pjSheetHTML,pjTab} from './ficha-completa.js';
+import {pjInvDiaFila} from './ficha-inventario.js';
+import {_set_pjIncSalta,pjDecHTML,pjInconsc,pjIncSalta,pjLevelHTML,pjModal} from './ficha-ventanas.js';
+import {grFichaOn,grPagIni,grScrollLee} from '../servicios/descansos-bloqueo-y-aspecto.js';
+import {_set_grVista,grTinta,grvFocoLee,grvFocoPon,grVista} from './grimorio-ficha.js';
+import {nombreCampVisible} from '../servicios/campanas-cuentas-y-sincronizacion.js';
 function pjDiaAccesoHTML(f){const i=(f.inventario||[]).find(x=>x.dia)||{n:'Diario de '+(f.nombre||'')};return '<div class="pjbox"><h3>'+esc(T('Diario'))+'</h3><ul class="pjlist">'+pjInvDiaFila(i,f)+'</ul></div>';}
 /* Guardar desde la ficha o desde un panel: además, la criatura que la representa en el combate toma sus valores. (El combate llama a la puerta con origen 'combate', que omite este efecto: va en el otro sentido.) */
 function pjSave(){cambiosPuerta().aplicar({yaPuesto:true,origen:'hoja',efectos:['arreglo','persistir','combate','mesa']});}   // envoltorio temporal
@@ -31,7 +53,7 @@ const pjSgn=n=>(n>=0?'+':'')+n;
 function pjRoute(slug){
   if(!pjCargado)pjLoad();
   if(slug&&!pjGet(slug)){location.replace('#personajes');return;}
-  pjSel=slug||null;pjEdit=null;pjRest=null;grVista=null;pjIncSalta=null;
+  _set_pjSel(slug||null);_set_pjEdit(null);_set_pjRest(null);_set_grVista(null);_set_pjIncSalta(null);
   if(slug)try{Store.root.set('pj-ultimo',slug);}catch{}   // D9: el «Último abierto» del libro de la lista
   /* sin ningún personaje, entrar en «Personajes» desde otra vista abre ya el creador (como el botón «+ Nuevo personaje»); dentro de la vista no se
      repite: cancelar, o borrar el último y volver a la lista, deja la lista vacía */
@@ -40,7 +62,7 @@ function pjRoute(slug){
   pjRender();
 }
 var pjAutoNuevo=false;   // ya se está en «Personajes» (y el creador, si tocaba, ya se abrió solo); showView lo limpia al salir de la vista
-function pjAbrirNuevo(){PJW=null;pjMetodo='';pjEdit='new';pjSel=null;}
+function pjAbrirNuevo(){_set_PJW(null);_set_pjMetodo('');_set_pjEdit('new');_set_pjSel(null);}
 var pjReint=0;
 function pjRender(){
   if(!pjCargado)pjLoad();
@@ -53,16 +75,16 @@ function pjRender(){
   document.querySelector('#view-personajes .vhead .inline').hidden=!!s||pjEdit==='new';
   /* página del Grimorio (encargo G): sin hoja o con el Grimorio apagado se suelta (el flujo sigue en el diálogo de siempre); con él encendido y el
      descanso corto a medias, el descanso pasa a ser la página. El control con el foco en la página se recupera tras repintar. */
-  const gvSuelta=grVista&&(!grFichaOn()||!s||pjEdit==='new'||Ficha.muerto(s.f)||grVista.id!==s.f.id)?grVista:null;if(gvSuelta)grVista=null;
-  if(!grVista&&pjRest&&s&&pjEdit!=='new'&&grFichaOn()&&!Ficha.muerto(s.f))grVista={id:pjSel,modo:'corto',tit:T('Descanso corto'),sub:T('Gasta dados de golpe para recuperar puntos de golpe'),ver:'',tab:pjTab,foco:'[data-act="pjshort"]',scr:null};
+  const gvSuelta=grVista&&(!grFichaOn()||!s||pjEdit==='new'||Ficha.muerto(s.f)||grVista.id!==s.f.id)?grVista:null;if(gvSuelta)_set_grVista(null);
+  if(!grVista&&pjRest&&s&&pjEdit!=='new'&&grFichaOn()&&!Ficha.muerto(s.f))_set_grVista({id:pjSel,modo:'corto',tit:T('Descanso corto'),sub:T('Gasta dados de golpe para recuperar puntos de golpe'),ver:'',tab:pjTab,foco:'[data-act="pjshort"]',scr:null});
   const gvFoco=grVista?grvFocoLee():null;
   const grScr=s?grScrollLee():null;
   body.innerHTML=pjEdit==='new'?pjFormHTML():s?pjSheetHTML(s.f,s.lista):pjListHTML();
   grPagIni(s?grScr:null);
   grTinta(s);   // efectos del Grimorio (encargo F2): si cambiaron los PG del mismo personaje, el número se escribe y el anillo se llena o vacía
   if(!s&&pjEdit!=='new'){pjlFiltra();try{libroMide();}catch{}}   // D9: la búsqueda del libro de la lista sigue puesta tras repintar y la cubierta común vuelve a su sitio (al salir del creador no hay cambio de vista que la mida)
-  if(pjIncSalta&&!(s&&s.f.id===pjIncSalta&&pjInconsc(s.f)))pjIncSalta=null;   // el máster que miraba la hoja a 0 PG: al curarse, estabilizarse o morir, deja de hacer falta
-  if(gvSuelta&&s&&gvSuelta.id===s.f.id&&!grFichaOn()){if(gvSuelta.modo==='nivel'&&pjLvl){pjModo='nivel';pjModal(gvSuelta.ver,pjLevelHTML());}else if(gvSuelta.modo==='descanso'&&pjDecHTML()){pjModo='descanso';pjModal(gvSuelta.ver,pjDecHTML());}}
+  if(pjIncSalta&&!(s&&s.f.id===pjIncSalta&&pjInconsc(s.f)))_set_pjIncSalta(null);   // el máster que miraba la hoja a 0 PG: al curarse, estabilizarse o morir, deja de hacer falta
+  if(gvSuelta&&s&&gvSuelta.id===s.f.id&&!grFichaOn()){if(gvSuelta.modo==='nivel'&&pjLvl){_set_pjModo('nivel');pjModal(gvSuelta.ver,pjLevelHTML());}else if(gvSuelta.modo==='descanso'&&pjDecHTML()){_set_pjModo('descanso');pjModal(gvSuelta.ver,pjDecHTML());}}
   if(gvFoco)grvFocoPon(gvFoco);
   if(pjEdit==='new'&&PJW&&PJW.scr){PJW.scr=false;const e=body.querySelector('.pjw-bl.act');if(e)e.scrollIntoView({block:'nearest',behavior:'smooth'});}   // al completar un bloque, la vista baja hasta el siguiente
   pjMaxBoton();   // pantalla completa: el botón solo con una hoja abierta; sin hoja, el modo se apaga
@@ -329,3 +351,6 @@ function pjRelHTML(f){
   const n=Ficha.arbol([f],pjGruposCamp()).nodos[0];
   return n&&n.copias.length?'<div class="pjbox pjrel"><div class="pjrow"><span class="pcsub">'+esc(T('Versiones en campañas'))+'</span>'+n.copias.map(pjChip).join('')+'</div></div>':'';
 }
+export function _set_pjAutoNuevo(v){return pjAutoNuevo=v;}
+export function _set_pjReint(v){return pjReint=v;}   // solo los tests de navegador (cortan la espera de los datos de clase)
+export {pjDiaAccesoHTML,pjSave,pjAlCombate,pjProy,pjCtx,pjCfg,pjCfgSet,pjPoliticas,PJGRUPO,PJPOL,pjCriterio,pjGet,pjCommit,pjHpCls,pjEstado,pjCls,pjCol,pjClsIco,pjSgn,pjRoute,pjAutoNuevo,pjAbrirNuevo,pjReint,pjRender,pjMaxOn,pjMaxApi,pjMaxBoton,pjMax,PJEST,pjGruposCamp,pjlTxt,pjFila,pjChip,pjCambiosHTML,pjlCinta,pjlQ,pjlBaja,PJL_CINTAS,pjListHTML,pjlFiltra,pjPermisosHTML,pjResumen,pjPendientesHTML,CJ_CAMPO,cjFecha,cjValor,cjNombre,cjFila,cjPasa,cjLista,cjParteHTML,cjRender,pjPend,pjRelHTML};

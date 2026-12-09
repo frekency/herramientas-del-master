@@ -1,3 +1,13 @@
+import './ficha-ventanas.js';
+import {$,esc,uid} from '../servicios/utilidades-iniciales.js';
+import {laMax,lrMax,tpl} from '../servicios/bestiario-datos.js';
+import {save,state} from '../servicios/estado-combate.js';
+import {commit,d20,log,toast} from './combate.js';
+import {_set_mesaIni,mesaEst,mesaIni,mesaSendIni} from './mesa-estudio.js';
+import {addCreature} from './combate-acciones.js';
+import {mtFocoFijo} from './mapas-tacticos.js';
+import {CP} from './campana-datos.js';
+import {epToItems} from './campana.js';
 /* ---------- eventos del combate (tarjetas, reloj y efectos; el máster decide siempre) ---------- */
 const evFmt=s=>{s=Math.max(0,Math.floor(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');};
 function evCheck(){
@@ -54,8 +64,8 @@ function evAplicar(id,op){
   const S=window.__AppShell;
   if(S&&S.mesa){
     const nota=op.imagen&&e.imagen?CP.find(x=>x.id===e.imagen&&x.img):null;
-    if(nota){mesaIni=false;mesaEst.que='imagen';mesaEst.titulo=op.mesa&&e.aviso.texto?e.aviso.texto:nota.nombre;mesaEst.congelado=false;S.mesa.enviar({tipo:'imagen',src:nota.img,titulo:mesaEst.titulo});}
-    else if(op.mesa&&e.aviso.texto){mesaIni=false;mesaEst.que='aviso';mesaEst.titulo=e.n;mesaEst.congelado=false;S.mesa.enviar({tipo:'aviso',titulo:e.n,texto:e.aviso.texto});}
+    if(nota){_set_mesaIni(false);mesaEst.que='imagen';mesaEst.titulo=op.mesa&&e.aviso.texto?e.aviso.texto:nota.nombre;mesaEst.congelado=false;S.mesa.enviar({tipo:'imagen',src:nota.img,titulo:mesaEst.titulo});}
+    else if(op.mesa&&e.aviso.texto){_set_mesaIni(false);mesaEst.que='aviso';mesaEst.titulo=e.n;mesaEst.congelado=false;S.mesa.enviar({tipo:'aviso',titulo:e.n,texto:e.aviso.texto});}
   }
 }
 var evUlt=0;
@@ -67,3 +77,4 @@ setInterval(()=>{
   if(state.ev.reloj.corre&&now-evUlt>10000){evUlt=now;state.ev=Eventos.iniciar(Eventos.pausar(state.ev,now),now);save();}   // asienta lo acumulado: si se cierra la app, queda en pausa en este punto
 },1000);
 
+export {evFmt,evCheck,evRender,evCarta,evManual,evReloj,evAplicar,evUlt};

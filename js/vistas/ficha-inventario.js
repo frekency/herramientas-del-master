@@ -1,3 +1,12 @@
+import './ficha-completa.js';
+import {esc} from '../servicios/utilidades-iniciales.js';
+import {compFind,objPeso} from './bestiario.js';
+import {fold} from '../servicios/conjuros-datos.js';
+import {CLSN,pjRest} from './personajes-motor.js';
+import {diaGet,pjInvCont,pjInvCqAct,pjInvExtra,pjInvResumen} from './diario-datos.js';
+import {gdPuede} from './diario-libro.js';
+import {pjPend} from './personajes.js';
+import {pjMaesCupo,pjSoloBarb} from './ficha-completa.js';
 const PJ_INV_ORD=[['alta','Orden de alta'],['nombre','Nombre'],['categoria','Categoría'],['peso','Peso'],['valor','Valor']];
 const PJ_MON_ORO={pc:.01,pp:.1,pe:.5,po:1,ppt:10};
 let pjInvOrd=(()=>{try{const [k,d]=String(Store.root.get('pj-invord')||'').split('|');return {k:PJ_INV_ORD.some(x=>x[0]===k)?k:'alta',d:d==='-'?-1:1};}catch{return {k:'alta',d:1};}})();
@@ -146,3 +155,5 @@ function pjRestHTML(f,dg){
    +(q.length?'<div class="pjrow">'+q.map(x=>'<span class="pjtag">d'+Ficha.CLASES[x.c].d+': '+x.v+'</span>').join('')+'</div>':'')
    +'<div class="pjrow"><button type="button" class="btn sm primary" data-act="pjshortdone">'+esc(T('Terminar descanso'))+'</button><button type="button" class="btn sm ghost" data-act="pjshortcancel">'+esc(T('Cancelar'))+'</button></div></div>';
 }
+export function _set_pjMontSel(v){return pjMontSel=v;}
+export {PJ_INV_ORD,PJ_MON_ORO,pjInvOrd,pjInvOrdSet,pjPrecioOro,pjInvOrdenar,pjLlenaCont,pjContDe,pjMontSel,pjPesoDe,pjMonturasHTML,pjInvDiaFila,pjInventarioHTML,pjRestHTML};

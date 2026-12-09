@@ -1,3 +1,16 @@
+import './combate-render.js';
+import {$,esc} from '../servicios/utilidades-iniciales.js';
+import {cTpl} from '../servicios/bestiario-datos.js';
+import {state} from '../servicios/estado-combate.js';
+import {fac,getAny,isPC,toast} from './combate.js';
+import {msBarra,msBiblio,msInsp,msOv} from './mesa-estudio-inspector.js';
+import {_set_mesaEscIni,mesaEscIni} from './mesa-estudio-acciones.js';
+import {mesaFijaEnvia,mtD,mtFijaDe,mtFijaId,mtFocoFijo,mtVentanasFijas} from './mapas-tacticos.js';
+import {cpCartaImg,cpGet,cpName} from './campana-datos.js';
+import {PJC,pjCargado,pjLoad} from './personajes-motor.js';
+import {pjCls,pjCol} from './personajes.js';
+import {pjCA} from './ficha-completa.js';
+import {evFmt} from './eventos.js';
 var mesaWasActive=false;
 /* cuentas atrás sueltas: trampa, puzle, decisión con límite de tiempo. Viven aparte del combate: cambiar de combate no las borra. */
 var CUL=[];try{CUL=Cuentas.normLista(JSON.parse(Store.get('mesa-cuentas-v1')||'[]'));}catch{}
@@ -262,12 +275,12 @@ function msEnviar(rapido){
     document.querySelectorAll('[data-ms="telon"]').forEach(b=>{b.setAttribute('aria-pressed','true');b.textContent=T('Subir el telón');});}
   const EV=msEstV();EV.que='escena';EV.titulo=MS.nombre;EV.abierta=true;
   if(MS.vent===1){mesaIni=false;mesaEst.congelado=false;}
-  mesaEscIni=MS.capas.some(c=>c.visible&&c.tipo==='iniciativa');
+  _set_mesaEscIni(MS.capas.some(c=>c.visible&&c.tipo==='iniciativa'));
   if(mesaEscIni){mesaSendIni(false);const g=mtFijaDe(MS.vent);if(g)mesaFijaEnvia(g.id,false,true);}   /* la ventana con un mapa fijo recibe el orden de ese mapa */
   mesaGrupoSend();
   cuentasMesa();msEstado();
 }
-function msLimpiar(){const S=window.__AppShell;if(!S||!S.mesa)return;if(MS.vent===1){mesaIni=false;mesaEscIni=false;mesaEst.congelado=false;}msEstV().que='nada';S.mesa.enviar({tipo:'limpiar',ventana:MS.vent});msEstado();mesaPanelRender();}
+function msLimpiar(){const S=window.__AppShell;if(!S||!S.mesa)return;if(MS.vent===1){mesaIni=false;_set_mesaEscIni(false);mesaEst.congelado=false;}msEstV().que='nada';S.mesa.enviar({tipo:'limpiar',ventana:MS.vent});msEstado();mesaPanelRender();}
 let msLT=0;
 function msLive(){if(!MS.live||!msVivo())return;clearTimeout(msLT);msLT=setTimeout(()=>msEnviar(true),250);}
 function msCambio(){msSave();msPrev();msLive();}
@@ -308,3 +321,7 @@ function msPlSel(){
    +'<optgroup label="'+esc(T('Ejemplos'))+'">'+msEj().map((x,i)=>'<option value="e:'+i+'">'+esc(x[0])+'</option>').join('')+'</optgroup>';
   if(MS.pl.length)s.value='u:'+MS.pl[0].id;else s.value='e:0';
 }
+export function _set_CUL(v){return CUL=v;}
+export function _set_mesaIni(v){return mesaIni=v;}
+export function _set_mesaWasActive(v){return mesaWasActive=v;}
+export {mesaWasActive,CUL,cuSave,mesaCuentasHTML,cuentaAct,cuVis,cuParaMesa,cuentasMesa,msCuenta,msCuentaSync,cuUlt,mesaPanelEl,mesaPanelToggle,mesaPanelRender,mesaVentanasHTML,mesaPanelAct,mesaIni,mesaIniData,mesaGrupoData,msGrupoResumen,msGrupoOn,mesaGrupoSend,mesaEst,mesaVent,msEstV,mesaTelon,mesaSendIni,MS,MS_DEF,msId,msNum,msCol,msNorm,msNormTok,msNormEsc,msLoad,msSnap,msSave,msPlSave,msApp,msVivo,msCapa,msSelC,msEj,msNom,msCartas,msCombate,msSrc,msEscena,msTokRes,msMiniC,msMini,msMapaCombate,msPT,msPrev,msVivasPrev,msEnviar,msLimpiar,msLT,msLive,msCambio,msVentana,msVentLista,msVentTabs,msQuitarVent,msEstado,msPlSel};

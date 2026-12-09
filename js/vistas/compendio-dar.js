@@ -1,3 +1,15 @@
+import './bestiario.js';
+import {$,esc,ic,uid} from '../servicios/utilidades-iniciales.js';
+import {laMax,lrMax,tkey} from '../servicios/bestiario-datos.js';
+import {state} from '../servicios/estado-combate.js';
+import {commit,d20,fac,hpFrom,log,toast} from './combate.js';
+import {render} from './combate-render.js';
+import {compFind,renderBest} from './bestiario.js';
+import {addCreature,nextName} from './combate-acciones.js';
+import {fold,PARTY,pcSub,saveParty,SPELLS} from '../servicios/conjuros-datos.js';
+import {openPC,renderParty} from './grupos-campana.js';
+import {cmBody,compList,OBJ_KIND} from './compendio.js';
+import {acBloqueado} from '../servicios/campanas-cuentas-y-sincronizacion.js';
 /* ---------- herramientas del compendio: dar cosas a un personaje ---------- */
 /* Botón de una barra de acciones de la entrada: icono + texto (en .gk-bt). En el libro, si la página derecha es estrecha, solo se ve el icono;
    el texto sigue para el lector (y en title y aria-label), así que el nombre accesible no cambia. */
@@ -110,3 +122,4 @@ function addFromTpl(m,fid,qty){
   });
 }
 
+export {btAcc,giveBar,ENT,tableMd,htmlTxt,traitsOf,addTrait,giveTo,newPcFromClass,invHTML,gvAct,fillCompDL,openBest,closeModals,syncModalOpen,addFromTpl};

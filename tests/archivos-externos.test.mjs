@@ -1,7 +1,8 @@
-// Archivos externos de index.html (css/ y js/): la página se separa en archivos por funcionalidad, con <link rel="stylesheet"> y <script src>
-// clásicos (no módulos: también se abre por file:// y empaquetada en Electron). Aquí se comprueba que cada archivo enlazado existe, que no hay
-// duplicados, que el service worker los guarda para abrir sin conexión y que, cargando index.html TAL CUAL (sin re-incrustar), el navegador los
-// encuentra (sin 404), las hojas de estilo se aplican y no hay errores de consola ni de página.
+// Archivos externos de index.html (css/ y js/): la página se separa en archivos por funcionalidad, con <link rel="stylesheet">, <script src> clásicos
+// (js/core, idioma.js, pwa.js) y la interfaz como módulos ES desde UNA etiqueta <script type="module" src="js/main.js"> (la app solo se abre por http(s)
+// o app://, no por file://). Aquí se comprueba que cada archivo enlazado o importado existe, que no hay duplicados, que el service worker los guarda
+// para abrir sin conexión y que, cargando index.html TAL CUAL (sin re-incrustar), el navegador los encuentra (sin 404), las hojas de estilo se
+// aplican, la app arranca y no hay errores de consola ni de página.
 // Necesita Edge o Chrome para la parte de navegador (variable BROWSER para indicar otro); si no hay ninguno, esa parte se salta.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,12 +11,15 @@ import {readFileSync,existsSync,mkdtempSync,rmSync} from 'node:fs';
 import {execFile} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import {ROOT,PAGE_RAW,read,testNav} from './lib.mjs';
+import {ROOT,MIME,mime,PAGE_RAW,read,testNav,grafoModulos} from './lib.mjs';
 
 // Archivos que index.html enlaza, en orden: href de <link rel="stylesheet"> y src de <script>, solo los de css/ y js/
 const CSS=[...PAGE_RAW.matchAll(/<link\b[^>]*>/g)].map(m=>m[0]).filter(t=>/\brel="stylesheet"/.test(t)).map(t=>/\bhref="(css\/[^"]+)"/.exec(t)).filter(Boolean).map(m=>m[1]);
 const JS=[...PAGE_RAW.matchAll(/<script\b[^>]*>/g)].map(m=>/\bsrc="(js\/[^"]+)"/.exec(m[0])).filter(Boolean).map(m=>m[1]);
-const TODOS=[...CSS,...JS];
+// módulos ES: las etiquetas type="module" (solo js/main.js) y todo lo que importan, recursivamente
+const MODULOS=[...PAGE_RAW.matchAll(/<script\b[^>]*\btype="module"[^>]*>/g)].map(m=>/\bsrc="(js\/[^"]+)"/.exec(m[0])).filter(Boolean).map(m=>m[1]);
+const GRAFO=MODULOS.flatMap(grafoModulos).filter((f,i,a)=>a.indexOf(f)===i&&!JS.includes(f));
+const TODOS=[...CSS,...JS,...GRAFO];
 
 test('cada archivo de css/ y js/ que enlaza index.html existe y no se enlaza dos veces',()=>{
   assert.ok(CSS.length>0,'index.html no enlaza ningún css/…');
@@ -25,8 +29,10 @@ test('cada archivo de css/ y js/ que enlaza index.html existe y no se enlaza dos
   assert.deepEqual(faltan,[],'index.html enlaza archivos que no existen');
   const vacios=TODOS.filter(f=>!read(f).trim());
   assert.deepEqual(vacios,[],'archivos enlazados vacíos');
-  // clásicos, no módulos (file:// los bloquea)
-  assert.ok(!/<script\b[^>]*\btype="module"[^>]*\bsrc="js\//.test(PAGE_RAW),'un script de js/ es un módulo: se abre por file://, deben ser clásicos');
+  // un solo módulo de entrada (js/main.js) que importa los 63 de la interfaz; js/core, idioma.js y pwa.js siguen clásicos (los tests de js/core los ejecutan con new Function)
+  assert.deepEqual(MODULOS,['js/main.js'],'la interfaz entra por un solo <script type="module" src="js/main.js">');
+  assert.equal(GRAFO.filter(f=>/^js\/(vistas|servicios)\//.test(f)).length,63,'main.js no llega a los 63 módulos de js/vistas y js/servicios');
+  assert.deepEqual(GRAFO.filter(f=>/^js\/core\/|^js\/(idioma|pwa)\.js$/.test(f)),[],'un script clásico se importa como módulo');
 });
 
 test('el service worker guarda para abrir sin conexión todos los archivos de css/ y js/',()=>{
@@ -42,8 +48,6 @@ test('el service worker guarda para abrir sin conexión todos los archivos de cs
 const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe',
   '/usr/bin/google-chrome','/usr/bin/chromium','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
 const BROWSER=BROWSERS.find(b=>existsSync(b));
-const MIME={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json; charset=utf-8',
-  '.webmanifest':'application/manifest+json','.png':'image/png','.svg':'image/svg+xml','.webp':'image/webp'};
 
 // Se ejecuta antes que la página: apunta los errores de JavaScript, de consola y de carga de recursos (fase de captura: los de <link>/<script> no burbujean)
 const head=`<script>window.__err=[];addEventListener('error',e=>__err.push(e.target&&e.target!==window?'recurso '+(e.target.href||e.target.src):String(e.message)),true);addEventListener('unhandledrejection',e=>__err.push(String(e.reason)));
@@ -60,6 +64,7 @@ const TAIL=`<script>
   }
   for(const s of document.querySelectorAll('script[src^="js/"]'))R.scripts.push(s.getAttribute('src'));
   R.accent=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+  R.page=document.documentElement.dataset.page||'';   // lo pone showView(): la interfaz (módulos) ha arrancado
   R.err=window.__err||[];
   const pre=document.createElement('pre');pre.id='__res';pre.textContent=JSON.stringify(R);document.body.append(pre);
 })();
@@ -73,7 +78,7 @@ testNav('index.html con sus css/ y js/ externos (sin incrustar): se sirven todos
     if(u==='/__externos.html')return fin(200,{'content-type':MIME['.html']},head+PAGE_RAW+TAIL);
     const f=path.join(ROOT,path.normalize(u).replace(/^([/\\])+/,''));
     if(!f.startsWith(ROOT)||!existsSync(f))return fin(404,{},'');
-    try{fin(200,{'content-type':MIME[path.extname(f).toLowerCase()]||'application/octet-stream'},readFileSync(f));}catch{fin(404,{},'');}
+    try{fin(200,{'content-type':mime(f)},readFileSync(f));}catch{fin(404,{},'');}
   });
   await new Promise(ok=>srv.listen(0,'127.0.0.1',ok));
   const port=srv.address().port,prof=mkdtempSync(path.join(os.tmpdir(),'hdm-externos-'));
@@ -93,6 +98,7 @@ testNav('index.html con sus css/ y js/ externos (sin incrustar): se sirven todos
     assert.deepEqual(R.hojas.filter(h=>!(h[1]>0)).map(h=>h[0]),[],'hojas sin cargar o sin reglas');
     assert.deepEqual(R.scripts,JS,'los scripts externos del navegador no coinciden con los de index.html');
     assert.ok(R.accent,'--accent no se resuelve: el CSS externo no se aplica');
+    assert.ok(R.page,'la interfaz no arrancó: showView() no puso html[data-page]');
     assert.deepEqual(R.err,[],'errores de consola o de página');
   }finally{srv.close();try{rmSync(prof,{recursive:true,force:true});}catch{}}
 });

@@ -1,3 +1,17 @@
+import '../vistas/mapas-tacticos.js';
+import {$,esc} from './utilidades-iniciales.js';
+import {allBest,cleanList,IMG_TYPES,MY,normItem} from './bestiario-datos.js';
+import {toast} from '../vistas/combate.js';
+import {render} from '../vistas/combate-render.js';
+import {fold,getBooks,mergeSpells,parseBook,spellsFromCSV} from './conjuros-datos.js';
+import {tbMake} from '../vistas/tablas.js';
+import {renderMods} from '../vistas/modulos-pantalla.js';
+import {refreshCompData} from '../vistas/compendio.js';
+import {navRev,refreshCompView} from '../vistas/jugador.js';
+import {Indice} from '../vistas/paleta-comandos.js';
+import {pjCfgSet} from '../vistas/personajes.js';
+import {imApply} from './copias.js';
+import {mdbSubirPronto} from './campanas-cuentas-y-sincronizacion.js';
 /* ---------- grupo, encuentros y conjuros ---------- */
 const PKEY='combat-party-v1', EKEY='combat-presets-v1', SKEY='combat-spells-v1', LBKEY='combat-books-v1';
 const SCHOOLS=Object.fromEntries(Object.entries({abjuracion:'Abjuración',conjuracion:'Conjuración',adivinacion:'Adivinación',encantamiento:'Encantamiento',evocacion:'Evocación',ilusionismo:'Ilusionismo',nigromancia:'Nigromancia',transmutacion:'Transmutación'}).map(([k,v])=>[k,T(v)]));
@@ -161,3 +175,5 @@ const modCounts=md=>{const c=[];
       if(sb)c.push(`${sb} ${sb===1?'subclase':'subclases'}`);if(rs)c.push(`${rs} ${rs===1?'rasgo':'rasgos'}`);if(op)c.push(`${op} ${op===1?'opción de clase':'opciones de clase'}`);continue;}
     const n=(md[k]||[]).length;if(n)c.push(`${n} ${n===1?one:k}`);}
   return c.join(' · ');};
+export function _set_MODS(v){return MODS=v;}
+export {PKEY,EKEY,SKEY,LBKEY,SCHOOLS,lsGet,lsSet,MKEY,MOD_TYPES,offFold,OFFICIAL_BYO,MODS,MODCR,MODTB,loadMods,cleanMods,mods,modOnG,_mc,campMan,modOn,activeModsG,activeMods,manDisponibles,manSet,modSlug,modAbbr,saveMods,TOKC,tokKey,imgKey,tokDB,tokExtraer,tokGuardar,tokBoot,CLASE_MEC,modClaseMec,modFusionar,modTable,tableToMod,refreshMods,parseModule,importModule,modCounts};

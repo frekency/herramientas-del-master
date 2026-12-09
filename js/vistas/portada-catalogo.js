@@ -1,3 +1,12 @@
+import './portada-estanteria.js';
+import {$,esc,ic,sgn} from '../servicios/utilidades-iniciales.js';
+import {combateEnCurso,roll} from './combate.js';
+import {tbRoll} from './tablas.js';
+import {_set_catDado,_set_catL,_set_catOrden,_set_catPorId,_set_catQ,_set_catSec,_set_catVista,_set_grEstUlt,CAT_GRUPOS,CAT_ROMANOS,CAT_SECC,catAjusta,catAtrs,catDado,catElegido,catEm,catHoyHTML,catL,catLibros,catNombreSec,catOrden,catPorId,catPortada,catQ,catRenglon,catSec,catSel,catVis,catVista,grEstanteria} from './portada-estanteria.js';
+import {_set_grAbriendo,_set_grDadosUlt,GR_MOV_TOPE,grAbriendo,grDadosTablas,grMovOn,grMovSalta,grTransicion,grTrCurso} from './portada-barra-y-vida.js';
+import {libroAnima,libroDe,libroTr} from './libro-transiciones.js';
+import {curView} from './compendio-rutas.js';
+import {esJug} from './jugador.js';
 const CAT_DCOL={2:'#8a6a1f',4:'#7a5a1f',6:'#5a3a7a',8:'#2f5a3a',10:'#1d4a75',12:'#6a3d20',20:'#7a1f1f',0:'#4f3f2a'};
 const CAT_DRAD={4:1,6:.82,8:.94,10:.94,12:.88,20:1};   // tamaño aparente parecido entre tipos (el cubo, con la misma esfera, se vería mayor)
 const v3d=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],v3x=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],v3r=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],v3n=a=>Math.hypot(a[0],a[1],a[2]),v3u=a=>{const m=v3n(a);return [a[0]/m,a[1]/m,a[2]/m];};
@@ -196,8 +205,8 @@ function catIzqHTML(L,jug,sel){
 }
 function grEstanteriaHTML(){
   const jug=esJug(),L=catLibros();
-  catL=L;catPorId=Object.fromEntries(L.map(l=>[l.id,l]));
-  if(!CAT_SECC.some(s=>s.id===catSec))catSec='camp';
+  _set_catL(L);_set_catPorId(Object.fromEntries(L.map(l=>[l.id,l])));
+  if(!CAT_SECC.some(s=>s.id===catSec))_set_catSec('camp');
   for(const s of CAT_SECC)catVis[s.id]=catElegido(s.id,L,jug);
   const sel=catVis[catSec],l=catPorId[sel];
   const cintas=CAT_SECC.map(s=>{const on=s.id===catSec,nom=catNombreSec(s,jug);
@@ -215,17 +224,17 @@ function grEstanteriaHTML(){
 // elegir un renglón: solo cambia la marca del índice y la página derecha (sin repintar el índice ni perder el foco)
 function catElige(id,anima){
   const l=catPorId[id];if(!l||catVis[l.s]===id)return;
-  catSel[l.s]=id;catVis[l.s]=id;catDado=null;
+  catSel[l.s]=id;catVis[l.s]=id;_set_catDado(null);
   if(l.s!==catSec)return;
   const g=$('#gr-estanteria');if(!g)return;
   g.querySelectorAll('.cat-renglon[data-cat-id]').forEach(r=>{if(r.dataset.catId===id)r.setAttribute('aria-current','true');else r.removeAttribute('aria-current');});
   const der=$('#cat-der');
   if(der){der.innerHTML=catDerHTML(l);$('#cat-pag-der')?.setAttribute('aria-label','Libro elegido: '+l.t);if(anima&&grMovOn())der.querySelector('.cat-zona')?.classList.add('cat-cambia');catAjusta();catDadosMide();}
-  grEstUlt=grEstanteriaHTML();   // lo pintado ya es lo que daría el HTML: el próximo repintado sin cambios no toca nada
+  _set_grEstUlt(grEstanteriaHTML());   // lo pintado ya es lo que daría el HTML: el próximo repintado sin cambios no toca nada
 }
 function catCambiaSec(sec,foco){
   if(!CAT_SECC.some(s=>s.id===sec))return;
-  const otra=sec!==catSec;catSec=sec;if(otra)catVista='indice';grEstanteria();catSelVisible();
+  const otra=sec!==catSec;_set_catSec(sec);if(otra)_set_catVista('indice');grEstanteria();catSelVisible();
   if(otra&&grMovOn())$('#cat-der .cat-zona')?.classList.add('cat-cambia');
   if(foco)$('#cat-cinta-'+sec)?.focus();
 }
@@ -239,28 +248,28 @@ function catSelVisible(){
 function catPintaIzq(){
   const izq=$('#cat-izq');if(!izq)return;
   izq.innerHTML=catIzqHTML(catL,esJug(),catVis[catSec]);
-  if(!catSelVisible())grEstUlt=grEstanteriaHTML();
+  if(!catSelVisible())_set_grEstUlt(grEstanteriaHTML());
 }
-function catBusca(v){catQ=String(v??'');catPintaIzq();}
+function catBusca(v){_set_catQ(String(v??''));catPintaIzq();}
 // la vista del móvil (< 900 px): el índice o la página del libro elegido
 function catVer(v){
-  catVista=v==='libro'?'libro':'indice';
+  _set_catVista(v==='libro'?'libro':'indice');
   const p=$('#gr-estanteria .cat-pliego');if(p)p.dataset.catVista=catVista;
-  grEstUlt=grEstanteriaHTML();catAjusta();
+  _set_grEstUlt(grEstanteriaHTML());catAjusta();
 }
 // los dados de la página derecha: de 1 a 20 dados de 2 a 100 caras, cada uno con roll(), y la tabla al azar con tbRoll() (los mismos dados de #tablas y del menú de B2)
 function catTira(que){
   if(que==='tabla'){let tbs=[];try{tbs=grDadosTablas();}catch{}if(!tbs.length)return;
-    const tb=tbs[Math.min(tbs.length,Math.max(1,roll('1d'+tbs.length).v))-1],r=tbRoll(tb);grDadosUlt=tb.id;
+    const tb=tbs[Math.min(tbs.length,Math.max(1,roll('1d'+tbs.length).v))-1],r=tbRoll(tb);_set_grDadosUlt(tb.id);
     // el dado de la tabla: el suyo si es de los de siempre (d4…d20); si no, el d100 (dos d10) con la fila que salió
     const fila=(r.parts&&r.parts[0]&&r.parts[0].r)||1,caras=[4,6,8,10,12,20].includes(tb.rows)?tb.rows:100;
-    catDado={v:r.text||'(vacío)',que:`${tb.n} · d${tb.rows}`,n:fila,fila:r.text||'(vacío)',dados:caras===100?catD100(fila):[{c:caras,t:fila}]};}
+    _set_catDado({v:r.text||'(vacío)',que:`${tb.n} · d${tb.rows}`,n:fila,fila:r.text||'(vacío)',dados:caras===100?catD100(fila):[{c:caras,t:fila}]});}
   else{   // un dado de siempre (d20…) o «libre»: lo que digan los campos; cada dado con roll() y el total con el modificador
     const k=catDadosLee(que==='libre'?0:+que.slice(1));if(!k)return;
     const rs=[];for(let i=0;i<k.n;i++){const x=roll('1d'+k.c);if(!x)return;rs.push(x.v);}
     const s=rs.reduce((a,b)=>a+b,0),tot=Math.max(0,s+k.m);   // como roll(): el total no baja de 0
-    catDado={v:String(tot),que:k.n===1&&!k.m?'d'+k.c:catExpr(k.c,k.n,k.m)+' · '+rs.join(' + ')+(k.m?' '+(k.m>0?'+ ':'− ')+Math.abs(k.m):''),
-      dados:rs.flatMap(v=>k.c===100&&k.dos?catD100(v):[{c:k.c,t:v}])};}
+    _set_catDado({v:String(tot),que:k.n===1&&!k.m?'d'+k.c:catExpr(k.c,k.n,k.m)+' · '+rs.join(' + ')+(k.m?' '+(k.m>0?'+ ':'− ')+Math.abs(k.m):''),
+      dados:rs.flatMap(v=>k.c===100&&k.dos?catD100(v):[{c:k.c,t:v}])});}
   const der=$('#cat-der'),l=catPorId[catVis[catSec]];if(!der||!l)return;
   catDadosPinta(/^d\d+$/.test(que));
   // solo cambian la línea del resultado (la región viva se conserva y se anuncia) y la bandeja; el resto de la página sigue igual
@@ -268,7 +277,7 @@ function catTira(que){
   if(p&&pn){p.className=pn.className;p.innerHTML=pn.innerHTML;}else{der.innerHTML=catDerHTML(l);der.querySelector('[data-cat-tirar="'+que+'"]')?.focus();}
   {const b=der.querySelector('.cat-o-dados');if(b)b.outerHTML=catBandeja();}
   catDadosMide();
-  grEstUlt=grEstanteriaHTML();
+  _set_grEstUlt(grEstanteriaHTML());
   const o=der.querySelector('.cat-o-dados');if(o&&grMovOn()){o.classList.add('cat-rodando');setTimeout(()=>o.classList.remove('cat-rodando'),1700);}   // la última caída (12 × 45 ms de retraso + 900 ms) ya terminó
 }
 /* Lee los campos del selector (caras: la del botón si se pulsó uno) y los valida; con un error lo dice junto a los campos y devuelve null. */
@@ -306,18 +315,18 @@ function catAbreLibro(e,a){
   if(grAbriendo||grTrCurso){e.preventDefault();return;}   // ya hay un libro saliendo: no se navega dos veces
   const href=a.getAttribute('href')||'',h0=location.hash,f=document.querySelector('#cat-der .cat-zona > *');
   if(!href.startsWith('#')||href===h0||!f||grMovSalta(e,f))return;
-  e.preventDefault();grAbriendo=true;
+  e.preventDefault();_set_grAbriendo(true);
   // desde 900 px, la cubierta común: el catálogo se cierra y se abre el libro (libroCambia, desde el hashchange); el clon que crece queda para el
   // móvil. Mientras dura (como mucho GR_MOV_TOPE), otro clic en la portada no navega otra vez
   if(libroAnima(libroDe(location.href),libroDe(href))){
-    const suelta=()=>{clearTimeout(tS);grAbriendo=false;},tS=setTimeout(suelta,GR_MOV_TOPE);
+    const suelta=()=>{clearTimeout(tS);_set_grAbriendo(false);},tS=setTimeout(suelta,GR_MOV_TOPE);
     addEventListener('hashchange',()=>{const t=libroTr;if(t)t.finished.then(suelta,suelta);else suelta();},{once:true});
     try{location.hash=href;}catch(err){console.warn('catAbreLibro',err);suelta();}
     return;
   }
   let clon=null,fin=false,navegado=false;
   const ir=()=>{if(navegado)return;navegado=true;try{if(location.hash===h0)location.hash=href;}catch(err){console.warn('catAbreLibro',err);}};
-  const acaba=()=>{if(fin)return;fin=true;clearTimeout(tMitad);clearTimeout(tIr);clearTimeout(tFin);ir();try{clon&&clon.remove();}catch{}grAbriendo=false;};
+  const acaba=()=>{if(fin)return;fin=true;clearTimeout(tMitad);clearTimeout(tIr);clearTimeout(tFin);ir();try{clon&&clon.remove();}catch{}_set_grAbriendo(false);};
   const D=600,tMitad=setTimeout(ir,D*.5),tIr=setTimeout(ir,GR_MOV_TOPE),tFin=setTimeout(acaba,GR_MOV_TOPE+700);
   try{
     const r=f.getBoundingClientRect(),cs=getComputedStyle(f);
@@ -347,7 +356,7 @@ function catAbre(e,el,l){
     const c=e.target.closest('.cat-cinta[data-cat-sec]');if(c){catCambiaSec(c.dataset.catSec,false);return;}
     const s=e.target.closest('.cat-renglon[data-cat-ir]');if(s){const l=catPorId[s.dataset.catIr];if(l){catSel[l.s]=l.id;catCambiaSec(l.s,false);$('#cat-izq .cat-renglon[data-cat-id="'+CSS.escape(l.id)+'"]')?.focus();}return;}
     const d=e.target.closest('[data-cat-tirar]');if(d){if(!d.disabled)catTira(d.dataset.catTirar);return;}
-    const o=e.target.closest('[data-cat-orden]');if(o){catOrden=o.dataset.catOrden==='az'?'az':'uso';catPintaIzq();g.querySelector('[data-cat-orden="'+catOrden+'"]')?.focus();return;}
+    const o=e.target.closest('[data-cat-orden]');if(o){_set_catOrden(o.dataset.catOrden==='az'?'az':'uso');catPintaIzq();g.querySelector('[data-cat-orden="'+catOrden+'"]')?.focus();return;}
     const is=e.target.closest('[data-cat-ir-sec]');if(is){catCambiaSec(is.dataset.catIrSec,false);(g.querySelector('#cat-izq .cat-renglon[aria-current]')||$('#cat-q'))?.focus();return;}
     const v=e.target.closest('.cat-volver button');if(v){catVer('indice');(g.querySelector('#cat-izq .cat-renglon[aria-current]')||g.querySelector('#cat-izq .cat-renglon'))?.focus();return;}
     const ab=e.target.closest('#cat-der .cat-abrir');if(ab){catAbre(e,ab,catPorId[catVis[catSec]]);return;}
@@ -399,3 +408,4 @@ function catAbre(e,el,l){
     e.preventDefault();if(catVista!=='indice')catVer('indice');q.focus();q.select();
   });
 }
+export {CAT_DCOL,CAT_DRAD,v3d,v3x,v3r,v3n,v3u,CAT_LUZ,catVertices,catCarasDe,CAT_POLI,catPoli,CAT_IDENT,CAT_VUELTA,catDado3D,catD100,CAT_CARAS,CAT_DMAX,catDadosCfg,catExpr,catBandeja,catDadosMide,catObjeto,catAccHTML,catDerHTML,catNorm,catCoincide,catLista,catIzqHTML,grEstanteriaHTML,catElige,catCambiaSec,catSelVisible,catPintaIzq,catBusca,catVer,catTira,catDadosLee,catDadosPinta,catDadosCampo,catAbreLibro,catAbre};

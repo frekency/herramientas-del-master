@@ -1,3 +1,8 @@
+import '../vistas/ficha-criatura.js';
+import {$,esc,sgn} from './utilidades-iniciales.js';
+import {histAbre,tiradaDeDados} from './historial-tiradas.js';
+import {catD100,catDado3D} from '../vistas/portada-catalogo.js';
+import {PREFS} from './descansos-bloqueo-y-aspecto.js';
 /* ---------- bandeja de dados ----------
    Cada tirada del usuario (pruebas, salvaciones, habilidades e iniciativa de la hoja; ataque, prueba, daño y PG de las fichas; salvación
    contra muerte; d20 y d100 rápidos) se lanza en una bandeja que aparece en el centro de la pantalla con dados 3D de verdad (dice-box v1.1.4,
@@ -231,3 +236,4 @@ function dadosExpr(expr,crit=false){
 /* el mismo {v,txt} que roll(), con los dados que cayeron en la bandeja */
 function dadosTxt(x,rs){const s=rs.reduce((a,b)=>a+b,0),k=x.k;return {v:Math.max(0,s+k),txt:`${x.n}d${x.d}${k?sgn(k):''} → [${rs.join(', ')}]${k?sgn(k):''} = ${s+k}`};}
 
+export {DADOS_RES_MS,DADOS_BANDEJA_MS,DADOS_MAX_3D,DADOS_TOPE_CARGA,DADOS_TOPE_TIRADA,DADOS_LADOS,DADOS_ENTRA_MS,DADOS_DIB_MS,DADOS_DIB_PASO,DADOS_DIB_MAX,DB,dadosResMs,dadosBandejaMs,dadosBandejaOn,dadosMenosMov,dados3dPosible,dadosNodos,dadosMotor,dadosLee,dadosCuenta,dadosEtq,dadosMuestra,dadosPausa,histDesdeCartel,dadosAbreBandeja,dadosSaleBandeja,dadosQuitaResultado,dadosCierra,dadosDibuja,dadosBandeja,dadosExpr,dadosTxt};

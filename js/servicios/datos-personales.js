@@ -1,3 +1,11 @@
+import './invitaciones-y-acceso.js';
+import {toast} from '../vistas/combate.js';
+import {lsGet,lsSet,MKEY,MOD_TYPES} from './modulos.js';
+import {curView} from '../vistas/compendio-rutas.js';
+import {pjLoad} from '../vistas/personajes-motor.js';
+import {pjRender} from '../vistas/personajes.js';
+import {_set_syncBusy,_set_syncT,acStatus,canon,hsh,lastRaw,lsRaw,SB,SB_USER,scClone,SYNC_KEYS,SYNC_META,syncBusy,syncT} from './campanas-cuentas-y-sincronizacion.js';
+import {recargaArr} from './invitaciones-y-acceso.js';
 /* ---------- datos personales con control de versiones ----------
    Cada bloque (bestiario propio, tablas, módulos, preferencias, grupo, encuentros, fichas libres y combate) es una fila de datos_usuario
    con versión del servidor. Se usa el mismo motor que la campaña: lo que no se ha tocado aquí sigue a la cuenta, lo tocado aquí se sube si
@@ -115,9 +123,10 @@ async function syncPush(all=false){
 }
 function startSync(){
   clearInterval(syncT);
-  syncT=setInterval(()=>{if(!SB_USER||syncBusy)return;if(Object.entries(SYNC_KEYS).some(([cl,k])=>lsRaw(k)!==lastRaw[cl])){syncBusy=true;syncPush().finally(()=>{syncBusy=false;});}},4000);
+  _set_syncT(setInterval(()=>{if(!SB_USER||syncBusy)return;if(Object.entries(SYNC_KEYS).some(([cl,k])=>lsRaw(k)!==lastRaw[cl])){_set_syncBusy(true);syncPush().finally(()=>{_set_syncBusy(false);});}},4000));
 }
 addEventListener('visibilitychange',()=>{if(document.hidden&&SB_USER&&!syncBusy)syncPush();});
 let spVisto=0;addEventListener('visibilitychange',()=>{if(!document.hidden&&SB_USER&&SP.v2&&Date.now()-spVisto>15000){spVisto=Date.now();spRun('login');}});   // al volver a la app (móvil en segundo plano) se baja lo nuevo de la cuenta
 addEventListener('online',()=>{if(SB_USER&&!syncBusy)syncPush();});   // al volver internet, lo editado sin conexión se sube ya
 
+export {SPKEY,SP_NOM,SP,spDisp,spLoad,spSave,spProbar,modPeso,spValorSeguro,spSnapshot,spEscribir,spRun,spNombre,spCuando,syncPull,syncPush,startSync,spVisto};

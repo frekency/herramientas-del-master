@@ -1,3 +1,14 @@
+import './paleta-comandos.js';
+import {$,esc,uid} from '../servicios/utilidades-iniciales.js';
+import {allBest} from '../servicios/bestiario-datos.js';
+import {toast} from './combate.js';
+import {lsSet} from '../servicios/modulos.js';
+import {fold,PRESETS,savePresets} from '../servicios/conjuros-datos.js';
+import {curView} from './compendio-rutas.js';
+import {_set_epEvHits,_set_epHits,cpRenderList,encSum,epDraft,epEvHits,epGen,epGrupoCfg,epHits,epRenderDet,epTotals} from './campana.js';
+import {cpRenderDet,imgComprimir} from './sesion-en-juego.js';
+import {sesRender} from '../servicios/sesiones-y-reloj.js';
+import {fondoAviso} from '../servicios/descansos-bloqueo-y-aspecto.js';
 /* ---------- campaña: sesiones, diario, PNJ, lugares, tiendas, misiones y notas ---------- */
 let campDelPend=null;
 let cpTab='plan';
@@ -173,8 +184,21 @@ document.addEventListener('input',e=>{
     else if(k==='texto')x.aviso.texto=el.value;else if(k==='mesa')x.aviso.mesa=el.checked;else if(k==='cuentaMesa')x.cuentaMesa=el.checked;
     else if(k==='imagen')x.imagen=el.value;else if(k==='n'||k==='nota')x[k]=el.value;}
   else if(el.dataset.evr!==undefined){const x=epDraft.eventos[+el.dataset.i],r=x&&x.refuerzos[+el.dataset.j];if(r)r.cant=Math.min(40,Math.max(1,Math.trunc(+el.value)||1));}
-  else if(el.dataset.evq!==undefined){const q=fold(el.value);epEvHits={i:+el.dataset.evq,hits:q.length<2?[]:allBest().filter(m=>fold(m.n).includes(q)).slice(0,8)};
+  else if(el.dataset.evq!==undefined){const q=fold(el.value);_set_epEvHits({i:+el.dataset.evq,hits:q.length<2?[]:allBest().filter(m=>fold(m.n).includes(q)).slice(0,8)});
     const h=$('#ep-evhits-'+el.dataset.evq);if(h)h.innerHTML=epEvHits.hits.map((m,j)=>'<button type="button" class="btn sm" data-act="epevadd" data-i="'+el.dataset.evq+'" data-j="'+j+'">'+esc(m.n)+'</button>').join('');}
-  else if(el.id==='ep-q'){const q=fold(el.value);epHits=q.length<2?[]:allBest().filter(m=>fold(m.n).includes(q)).slice(0,8);
+  else if(el.id==='ep-q'){const q=fold(el.value);_set_epHits(q.length<2?[]:allBest().filter(m=>fold(m.n).includes(q)).slice(0,8));
     $('#ep-hits').innerHTML=epHits.map((m,i)=>'<button type="button" class="btn sm" data-act="epadd" data-i="'+i+'">'+esc(m.n)+(m.cr!=null?' · VD '+esc(m.cr):'')+'</button>').join('');}
 });
+export function _set_campDelPend(v){return campDelPend=v;}
+export function _set_CP(v){return CP=v;}
+export function _set_cpBorr(v){return cpBorr=v;}
+export function _set_cpDirty(v){return cpDirty=v;}
+export function _set_cpEdit(v){return cpEdit=v;}
+export function _set_cpFocus(v){return cpFocus=v;}
+export function _set_cpLastSel(v){return cpLastSel=v;}
+export function _set_cpPinArm(v){return cpPinArm=v;}
+export function _set_cpQ(v){return cpQ=v;}
+export function _set_cpSel(v){return cpSel=v;}
+export function _set_cpTab(v){return cpTab=v;}
+export function _set_cpTipo(v){return cpTipo=v;}
+export {campDelPend,cpTab,CP,cpTipo,cpSel,cpEdit,cpQ,cpLastSel,cpTimer,cpDirty,cpFocus,CPKEY,CPF,CPLISTS,CP_ACT,ESC_TIPOS,cpEscAb,escTipoL,cpEscEncs,cpEscenas,cpHandout,cpCartaImg,cpZoomCierra,cpZoom,cpMapa,cpPinArm,cpMapImage,cpMigas,PUBF,cpPubBloque,cpPubVista,CPIMG,cpZ,cpLoad,cpBorr,cpFirma,cpBorrPersiste,cpSinVacias,cpFlush,cpSoon,cpGet,cpName,cpToday,cpCap,cpMeta,cpSorted};

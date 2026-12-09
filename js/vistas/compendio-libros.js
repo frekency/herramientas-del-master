@@ -1,3 +1,17 @@
+import './compendio.js';
+import {$,esc,ic} from '../servicios/utilidades-iniciales.js';
+import {fold,SPELL_LIST} from '../servicios/conjuros-datos.js';
+import {tbBorr,tbEntrada,tbPortadilla,tbVer} from './tablas.js';
+import {CM_ALL,CM_ALL_TAB,CM_RES,CM_TABS,cmBody,cmNomF,cmTab,hbOn,LIBROS_CM,renderCompendio} from './compendio.js';
+import {INV_ALL,INV_RES,invFiltra,invHechas,renderInv} from './inventario.js';
+import {libroMide} from './portada-estanteria.js';
+import {grMovOn} from './portada-barra-y-vida.js';
+import {renderCreatureView,VC_ALL,VC_RES,vcFiltra} from './compendio-criaturas.js';
+import {renderSpellView,VS_RES,vsFiltra} from './compendio-conjuros.js';
+import {CTABS,curView,fichaHref,renderCmNav,slugOf} from './compendio-rutas.js';
+import {esJug,fichaFind} from './jugador.js';
+import {renderFicha} from './paleta-comandos.js';
+import {renderHB,renderRef} from './reglas.js';
 /* ---------- Libros del compendio (fase 3, tanda C1): la carcasa común sobre #view-compendio ----------
    Solo presentación y navegación; ningún dato, clave ni permiso cambia. Con la zona «grimorio-compendio» (siempre activa; desde C6 sin estilo «limpio» de respaldo) cada apartado servido
    por #view-compendio (LIBROS_CM[..].vista==='compendio') es un libro: página izquierda = índice (los nodos de siempre: #cm-q, los filtros,
@@ -393,3 +407,8 @@ addEventListener('hashchange',()=>gkLibros(false));
    derecha existe, oculto y desactivado; gkMarcapaginas no hace nada hasta entonces */
 function gkMarcapaginas(){return false;}
 
+export function _set_HB_ALL(v){return HB_ALL=v;}
+export function _set_HB_RES(v){return HB_RES=v;}
+export function _set_QR_ALL(v){return QR_ALL=v;}
+export function _set_QR_RES(v){return QR_RES=v;}
+export {GK,QR_ALL,QR_RES,HB_ALL,HB_RES,VT_TIPOS,GK_INI,GK_PASO,GK_VT,GK_VISTAS,GK_PROPIAS,gkTab,GK_TXTF,GK_TXTO,gkLimpia,gkTxtF,gkPlano,gkTxtO,gkBusca,gkSep,gkX,gkLibro,gkIndice,gkAp,gkNoms,gkIni,gkGrupo,gkCintaId,gkCintas,gkCintaSel,gkLetra,GK_AZ,gkAzPinta,gkAzAbre,GK_FILA,gkCintasEncaja,gkCuenta,gkTrasLista,gkFiltrosCtl,gkFiltroTxt,gkFiltrosPinta,gkFiltrosAbre,gkFiltrosQuita,gkMarca,gkPager,gkPortadilla,gkEntrada,gkAcciones,gkRender,gkPropia,gkRepinta,gkRegla,gkPliega,gkIr,cmIr,gkMueve,gkMenu,gkLibros,gkMarcapaginas};

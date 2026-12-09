@@ -23,7 +23,7 @@ import {readFileSync,existsSync,mkdtempSync,rmSync} from 'node:fs';
 import {execFile} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import {ROOT,PAGE,MANUAL_JS,testNav,ACCESO_JS} from './lib.mjs';
+import {ROOT,mime,paginaTest,PAGE,MANUAL_JS,testNav,ACCESO_JS} from './lib.mjs';
 
 const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe',
   '/usr/bin/google-chrome','/usr/bin/chromium','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
@@ -429,7 +429,7 @@ test('libro del compendio: rutas, búsqueda y rendimiento por construcción',()=
   assert.match(PAGE,/res\.slice\(0,500\)/,'el tope de 500 filas sigue');
   assert.match(PAGE,/Mostrando 500 de \$\{res\.length\}\. Afina la búsqueda\./,'y su aviso');
   assert.match(PAGE,/const GK_INI=new Map\(\),GK_PASO=26/,'las iniciales se calculan una vez por nombre');
-  assert.match(PAGE,/const Indice=\(\(\)=>\{[\s\S]*?invalida\(\)\{L=null;CM_ALL=null;\}/,'al cambiar los módulos se rehace la lista guardada');
+  assert.match(PAGE,/const Indice=\(\(\)=>\{[\s\S]*?invalida\(\)\{L=null;_set_CM_ALL\(null\);\}/,'al cambiar los módulos se rehace la lista guardada');
 });
 
 const head=`<script>window.__err=[];addEventListener('error',e=>__err.push(e.message));addEventListener('unhandledrejection',e=>__err.push(String(e.reason)));localStorage.clear();</script>`;
@@ -1094,8 +1094,12 @@ const TAIL=`<script>
     ok('el jugador no entra en las criaturas',location.hash==='#compendio/conjuros');
     Store.campaigns.setRol(Store.campaigns.active(),'master');navRev();
     // C6: Subclases sin fusionar los módulos por fila (antes, subRasgos por cada fila: ~310 ms con los cinco manuales)
-    {const cl=compList;let n=0;compList=(...a)=>{n++;return cl(...a);};try{await go('#compendio/subclases');n=0;renderCompendio();}finally{compList=cl;}
-     ok('C6 Subclases: el índice fusiona los módulos unas pocas veces (la lista y los recuentos), no una por fila ('+n+')',CM_RES.length>3&&n<=4&&filas().length>0);}
+    // compList es del módulo y no se puede espiar: cada fusión (compList) lee md.rasgos una vez por módulo activo, así que se cuentan esas lecturas
+    {const ms=activeMods(),hay=ms.map(md=>Object.prototype.hasOwnProperty.call(md,'rasgos'));let n=0,veces=0;
+     ms.forEach(md=>{let v=md.rasgos;Object.defineProperty(md,'rasgos',{get(){n++;return v;},set(x){v=x;},configurable:true,enumerable:true});});
+     try{await go('#compendio/subclases');n=0;renderCompendio();veces=n/Math.max(1,ms.length);}
+     finally{ms.forEach((md,i)=>{const v=md.rasgos;delete md.rasgos;if(hay[i])md.rasgos=v;});}   // vuelve a ser una propiedad normal
+     ok('C6 Subclases: el índice fusiona los módulos unas pocas veces (la lista y los recuentos), no una por fila ('+veces+')',ms.length>0&&CM_RES.length>3&&veces<=4&&filas().length>0);}
     // C6: búsqueda por texto completo en un libro del compendio
     await go('#compendio/reglas');
     {const qi=document.getElementById('cm-q');qi.value='ventaja';qi.dispatchEvent(new Event('input',{bubbles:true}));await hasta(()=>GK.ntxt>0);
@@ -1114,10 +1118,10 @@ const TAIL=`<script>
 const pasada=(nombre,ancho,busca,cuantas)=>testNav(nombre,{skip:!BROWSER&&'no hay Edge ni Chrome',manual:true,timeout:120000},async()=>{
   const srv=http.createServer((q,r)=>{
     const u=decodeURIComponent(new URL(q.url,'http://x').pathname);
-    if(u==='/__libro.html'){r.writeHead(200,{'content-type':'text/html; charset=utf-8'});return r.end(head+PAGE+TAIL);}
+    if(u==='/__libro.html'){r.writeHead(200,{'content-type':'text/html; charset=utf-8'});return r.end(paginaTest(head,TAIL));}
     const f=path.join(ROOT,path.normalize(u).replace(/^([/\\])+/,''));
     if(!f.startsWith(ROOT)||!existsSync(f)){r.writeHead(404);return r.end();}
-    try{r.writeHead(200,{'content-type':f.endsWith('.json')?'application/json':'application/octet-stream'});r.end(readFileSync(f));}catch{r.writeHead(404);r.end();}
+    try{const b=readFileSync(f);r.writeHead(200,{'content-type':mime(f)});r.end(b);}catch{r.writeHead(404);r.end();}   // leer antes de la cabecera: una carpeta (el service worker pide «/») da 404
   });
   await new Promise(ok=>srv.listen(0,'127.0.0.1',ok));
   const port=srv.address().port,prof=mkdtempSync(path.join(os.tmpdir(),'hdm-gk-'));

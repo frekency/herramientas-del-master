@@ -16,3 +16,4 @@ const mod=s=>Math.floor((s-10)/2);
 const crNum=c=>{c=String(c??'');if(c.includes('/')){const[a,b]=c.split('/');return a/b;}return parseFloat(c)||0;};
 const tr=(m,k)=>LANG==='es'?(m[k]||k):(m[k]&&I18N[m[k]])||k;
 
+export {COND,CLABEL,SIZE,TYPE,DMG,AB,SECS,KEY,BKEY,$,uid,ic,esc,sgn,mod,crNum,tr};

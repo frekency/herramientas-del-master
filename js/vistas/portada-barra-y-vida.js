@@ -1,3 +1,15 @@
+import './portada-catalogo.js';
+import {$,esc} from '../servicios/utilidades-iniciales.js';
+import {roll,toast} from './combate.js';
+import {dadosBandeja,dadosBandejaOn,dadosCuenta} from '../servicios/dados-bandeja.js';
+import {tiradaDeDados} from '../servicios/historial-tiradas.js';
+import {MODTB} from '../servicios/modulos.js';
+import {_set_tbHist,_set_tbSel,renderTables,TABLES,tbRoll} from './tablas.js';
+import {_set_catSec,_set_catVista} from './portada-estanteria.js';
+import {catCambiaSec,catDadosCampo,catTira} from './portada-catalogo.js';
+import {curView,fichaHref} from './compendio-rutas.js';
+import {esJug,JUG_NO} from './jugador.js';
+import {fondoEfectos,grEfectosPon,PREFS} from '../servicios/descansos-bloqueo-y-aspecto.js';
 /* La barra de arriba (estilo base, en todas las páginas): el CSS restila la .bar y la .pagenav reales como la placa de cuero del
    prototipo. Aquí se añaden la píldora «Inicio» (#inicio, marcada como página actual solo en la portada) y el interruptor de efectos;
    es el único control de los efectos (ya no hay casilla en Preferencias): guarda PREFS.efectos con grEfectosPon. El tema es oscuro y único: no hay botón de tema.
@@ -38,7 +50,7 @@ document.addEventListener('click',e=>{
   e.preventDefault();
   {const n=$('.pagenav');if(n){n.classList.remove('open');n.querySelector('.navtoggle')?.setAttribute('aria-expanded','false');}}
   if(curView()==='inicio')catCambiaSec(sec,false);
-  else{catSec=sec;catVista='indice';location.hash='#inicio';}
+  else{_set_catSec(sec);_set_catVista('indice');location.hash='#inicio';}
 });
 /* ---------- Vida de la portada (encargo B2): sacar el libro, dados rápidos, círculo arcano y entrada directa a la campaña ----------
    Presentación encima de la navegación de siempre: el destino es la misma ruta (location.hash) y el mismo tirador de tablas. Nunca bloquea:
@@ -116,7 +128,7 @@ function grDadosTira(tb){
   if(!tb)return;const r=tbRoll(tb);grDadosUlt=tb.id;
   toast(`${tb.n} (d${tb.rows}): ${r.text||'(vacío)'}`,9000);
   const t=$('#toast'),a=document.createElement('a');t.classList.add('act');a.className='tundo';a.href=fichaHref('tablas',tb.n);a.textContent='Ver tabla';   // D8: su página en el libro de Tablas
-  a.addEventListener('click',()=>{tbSel=tb.id;tbHist=[{n:tb.n,rows:tb.rows,...r}];t.classList.remove('show','act');if(location.hash===a.getAttribute('href'))renderTables();});   // abre esa tabla con la tirada en su historial
+  a.addEventListener('click',()=>{_set_tbSel(tb.id);_set_tbHist([{n:tb.n,rows:tb.rows,...r}]);t.classList.remove('show','act');if(location.hash===a.getAttribute('href'))renderTables();});   // abre esa tabla con la tirada en su historial
   t.append(' ',a);
 }
 function grDadosDado(n){if(dadosBandejaOn()){dadosBandeja({grupos:[{qty:1,sides:n}],etq:'d'+n});return;}const r=roll('1d'+n);if(r){toast(`d${n}: ${r.v}`,5000);const p={etq:'d'+n},g=[{qty:1,sides:n}];tiradaDeDados(p,g,dadosCuenta(p,g,[[r.v]]));}}
@@ -187,3 +199,6 @@ function grIrCampana(){
   try{const C=Store.campaigns;if(C.active()!==id||!C.list().some(c=>c.id===id)||(esJug()&&JUG_NO.includes('campana')))return false;}catch{return false;}
   history.pushState(null,'','#campana');return true;
 }
+export function _set_grAbriendo(v){return grAbriendo=v;}
+export function _set_grDadosUlt(v){return grDadosUlt=v;}
+export {grBarraMq,grBarraFila,grBarra,NAV_CINTA,GR_MOV_TOPE,grAbriendo,grTrCurso,grMovOn,grMovSalta,GR_RUNAS,grCirculoSvg,grCirculoHTML,grTransicion,grDadosUlt,grDadosMenu,grDadosTablas,grDadosTira,grDadosDado,grDadosCierra,grDadosAbre,GR_IR_CAMPANA,grIrCampanaMarca,grIrCampana};

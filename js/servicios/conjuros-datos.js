@@ -1,10 +1,23 @@
+import './modulos.js';
+import {$,esc,sgn} from './utilidades-iniciales.js';
+import {cleanList,MY} from './bestiario-datos.js';
+import {toast} from '../vistas/combate.js';
+import {rich} from '../vistas/ficha-criatura.js';
+import {activeMods,EKEY,importModule,LBKEY,lsGet,lsSet,mods,offFold,PKEY,SCHOOLS,SKEY} from './modulos.js';
+import {GRP,grpSync} from '../vistas/grupos-campana.js';
+import {mdRef,TABLES} from '../vistas/tablas.js';
+import {pendBar} from '../vistas/modulos-pantalla.js';
+import {modVeJug,refreshCompView} from '../vistas/jugador.js';
+import {CP,cpLoad} from '../vistas/campana-datos.js';
+import {_set_cpLoaded,cpLoaded} from '../vistas/campana.js';
+import {mcCompartidos} from './campanas-cuentas-y-sincronizacion.js';
 let PARTY=lsGet(PKEY), PRESETS=lsGet(EKEY), SPELLS={}, SPELL_LIST=[];
 PARTY=cleanList(PARTY,false);PRESETS=cleanList(PRESETS,false);
 for(const p of PARTY)p.tyl=pcSub(p);
 function pcSub(p){return [p.cls,p.esp,p.tf,p.jug].filter(Boolean).join(' · ')||'Personaje';}
 function saveParty(){lsSet(PKEY,PARTY);}
 function savePresets(){lsSet(EKEY,PRESETS);}
-function backupData(){if(!cpLoaded){cpLoad();cpLoaded=true;}grpSync();return {bestiario:MY,grupo:PARTY,grupos:GRP,encuentros:PRESETS,tablas:TABLES,modulos:mods(),campana:{items:CP}};}
+function backupData(){if(!cpLoaded){cpLoad();_set_cpLoaded(true);}grpSync();return {bestiario:MY,grupo:PARTY,grupos:GRP,encuentros:PRESETS,tablas:TABLES,modulos:mods(),campana:{items:CP}};}
 
 /* conjuros: CSV propio (en este navegador) o el archivo del tracker */
 function parseCSV(t){
@@ -133,3 +146,6 @@ function spellsHTML(p,c){
   </div>`;
 }
 
+export function _set_PARTY(v){return PARTY=v;}
+export function _set_PRESETS(v){return PRESETS=v;}
+export {PARTY,PRESETS,SPELLS,SPELL_LIST,pcSub,saveParty,savePresets,backupData,parseCSV,spellsFromCSV,fold,KNOWN_BOOKS,bookAbbr,ABBR_BOOK,pgNum,spellSrcLabel,spellSrcFull,getBooks,saveBooks,setSpells,mergeSpells,SCH_KEY,yesNo,normSpell,parseBook,spLevel,spellBody,spellsHTML};

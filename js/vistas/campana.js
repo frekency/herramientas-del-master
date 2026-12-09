@@ -1,3 +1,26 @@
+import './eventos.js';
+import {$,AB,esc,ic,uid} from '../servicios/utilidades-iniciales.js';
+import {allBest,tkey,tpl} from '../servicios/bestiario-datos.js';
+import {commit,toast,todasCriaturas} from './combate.js';
+import {sbHTML} from './ficha-criatura.js';
+import {syncModalOpen} from './compendio-dar.js';
+import {lsGet} from '../servicios/modulos.js';
+import {PARTY,PRESETS,savePresets,SPELLS} from '../servicios/conjuros-datos.js';
+import {addPC,GRP,loadEncounter} from './grupos-campana.js';
+import {compList} from './compendio.js';
+import {VT_TIPOS} from './compendio-libros.js';
+import {grMovOn} from './portada-barra-y-vida.js';
+import {route} from './compendio-rutas.js';
+import {esJug,JUG_NO} from './jugador.js';
+import {crActions} from './paleta-comandos.js';
+import {_set_cpBorr,_set_cpEdit,_set_cpLastSel,_set_cpSel,_set_cpTab,_set_cpTipo,CP,CP_ACT,cpBorr,cpCap,cpGet,cpLastSel,cpLoad,cpMeta,cpName,cpQ,cpSel,cpSorted,cpTab,cpTipo,cpToday} from './campana-datos.js';
+import {CLSN,PJC,pjCargado,pjDatosClase,pjEq,pjLoad,pjStatM} from './personajes-motor.js';
+import {diaGet} from './diario-datos.js';
+import {gdEsDueno,gdNombreLibro} from './diario-libro.js';
+import {pjwHabKey} from './creador-personaje.js';
+import {cpRenderDet} from './sesion-en-juego.js';
+import {gcAnillo,gcFechaCorta,gcResumen,relLoad,sesAhora,sesDur} from '../servicios/sesiones-y-reloj.js';
+import {nombreCampVisible,scPub} from '../servicios/campanas-cuentas-y-sincronizacion.js';
 /* ---------- planificador de encuentros (dentro de la Campaña; el combate solo los usa) ---------- */
 var epSel=null,epDraft=null,epHits=[],epGen={dif:'moderado',max:6,variedad:3,tipo:''};
 const epXp=m=>m?(Number(m.xp)>0?Number(m.xp):Encuentros.xpDeVD(m.cr)):0;
@@ -158,7 +181,7 @@ function cpRefrescaDet(){if(esJug()&&route().tab==='diario')cpRenderDiarioJug();
 function renderCampana(){
   if(!pjCargado)pjLoad();
   const r=route(),jug=esJug();
-  if(cpBorr&&r.slug!==cpBorr.it.id)cpBorr=null;   // D6: salir del borrador sin cambios lo descarta
+  if(cpBorr&&r.slug!==cpBorr.it.id)_set_cpBorr(null);   // D6: salir del borrador sin cambios lo descarta
   if(!cpLoaded){cpLoad();cpLoaded=true;}
   {const nb=document.querySelector('#view-campana [data-act="cpnew"]');if(nb)nb.hidden=jug;   // el jugador no crea sesiones ni notas del máster
    const g=document.querySelector('#view-campana .cpgrid');if(g)g.classList.toggle('solodet',jug&&r.tab==='diario');
@@ -166,14 +189,14 @@ function renderCampana(){
    const qi=$('#cp-q');if(qi&&cpQ&&qi.hidden)gcBusca(true,false);}   // con una búsqueda escrita, el campo sigue abierto
   if(r.tab==='jugadores'){cpRenderTabs('jugadores',false);return;}
   if(r.tab==='encuentros'){epRoute(r.slug);cpRenderTabs('encuentros',false);return;}
-  if(r.tab==='opciones'&&!jug){cpTipo='opciones';cpSel=null;try{Store.set('cp-last','opciones');}catch{}cpRenderTabs('opciones',false);gcOpcRender();return;}
-  if(r.tab==='resumen'){cpTipo='resumen';cpSel=null;try{Store.set('cp-last','resumen');}catch{}cpRenderTabs('resumen',false);gcResRender();return;}   // A8: Resumen, también para el jugador (con lo que le llega)
+  if(r.tab==='opciones'&&!jug){_set_cpTipo('opciones');_set_cpSel(null);try{Store.set('cp-last','opciones');}catch{}cpRenderTabs('opciones',false);gcOpcRender();return;}
+  if(r.tab==='resumen'){_set_cpTipo('resumen');_set_cpSel(null);try{Store.set('cp-last','resumen');}catch{}cpRenderTabs('resumen',false);gcResRender();return;}   // A8: Resumen, también para el jugador (con lo que le llega)
   const ok=Notas.TIPOS.some(t=>t[0]===r.tab);
   if(!ok){let k='sesion';try{k=Store.get('cp-last')||k;}catch{}location.replace('#campana/'+(Notas.TIPOS.some(t=>t[0]===k)||k==='resumen'||(k==='opciones'&&!jug)?k:'sesion'));return;}   // un jugador que entre por #campana/opciones cae en Sesiones
-  if(jug&&r.tab==='diario'){cpTipo='diario';cpSel=null;cpRenderTabs('diario',false);cpRenderDiarioJug();return;}
-  cpTipo=r.tab;try{Store.set('cp-last',cpTipo);}catch{}
-  cpSel=r.slug&&cpGet(r.slug)&&cpGet(r.slug).tipo===cpTipo?r.slug:null;
-  if(cpSel!==cpLastSel){cpLastSel=cpSel;const it=cpSel&&cpGet(cpSel);cpEdit=!!it&&!it.texto;}
+  if(jug&&r.tab==='diario'){_set_cpTipo('diario');_set_cpSel(null);cpRenderTabs('diario',false);cpRenderDiarioJug();return;}
+  _set_cpTipo(r.tab);try{Store.set('cp-last',cpTipo);}catch{}
+  _set_cpSel(r.slug&&cpGet(r.slug)&&cpGet(r.slug).tipo===cpTipo?r.slug:null);
+  if(cpSel!==cpLastSel){_set_cpLastSel(cpSel);const it=cpSel&&cpGet(cpSel);_set_cpEdit(!!it&&!it.texto);}
   cpRenderTabs(cpTipo,cpQ);
   cpRenderList();cpRenderDet();
 }
@@ -449,5 +472,11 @@ function cpNpcFila(it){
 
 /* Una sesión tiene tres pestañas: planificación, resumen del máster y resumen para los jugadores (lo único que ven ellos). */
 const CP_TABS=[['plan','Planificación'],['juego','En juego'],['dm','Resumen del máster'],['jug','Para los jugadores']];
-function cpTabsInit(){if(!CP_TABS.some(t=>t[0]===cpTab))cpTab='plan';}
+function cpTabsInit(){if(!CP_TABS.some(t=>t[0]===cpTab))_set_cpTab('plan');}
 function cpTabsBar(){return '<div class="sestabs" role="tablist">'+CP_TABS.map(([k,l])=>'<button type="button" role="tab" class="sestab'+(k===cpTab?' on':'')+'" aria-selected="'+(k===cpTab)+'" data-act="cptab" data-t="'+k+'">'+esc(T(l))+'</button>').join('')+'</div>';}
+export function _set_cpLoaded(v){return cpLoaded=v;}
+export function _set_epDraft(v){return epDraft=v;}
+export function _set_epEvHits(v){return epEvHits=v;}
+export function _set_epHits(v){return epHits=v;}
+export function _set_epSel(v){return epSel=v;}
+export {epSel,epDraft,epHits,epGen,epXp,epGrupoCfg,epNiveles,epEvNuevo,epEvHits,epFromPreset,epToItems,epRowFromMon,epRoute,epRender,EPV,epRenderDet,epEventosHTML,epTotals,epAddMon,epGenerar,epGuardar,lanzGuardar,epLanzar,epLanzarYa,CPTABS,CP_GRUPOS,cpGrupos,cpMisPJ,cpRenderTabs,cpRenderDiarioJug,cpRefrescaDet,renderCampana,cpLoaded,gcSubFila,gcEstFila,cpRenderList,GC_OPC,gcOpcRender,gcOpcVivo,GC_RES,GC_RES_PREP,gcResRender,GC_POR_PAG,GC_VT,gcPag,gcPagina,gcBusca,gcPliega,gcIr,cpField,cpDescActivo,cpDescEstado,cpChecks,cpInv,encSum,cpEncs,pjRefFicha,cpRefM,cpRefSb,cpRef,cpCreature,cpStatsVacio,cpStats,cpNpcFila,CP_TABS,cpTabsInit,cpTabsBar};

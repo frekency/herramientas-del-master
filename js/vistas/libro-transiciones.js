@@ -1,3 +1,8 @@
+import './compendio-conjuros.js';
+import {gkTab,VT_TIPOS} from './compendio-libros.js';
+import {showView} from './paginas.js';
+import {libroActual} from './portada-estanteria.js';
+import {grMovOn} from './portada-barra-y-vida.js';
 /* ---------- Cerrar y abrir entre libros (tanda 7) ----------
    Al pasar de un libro a otro (el catálogo, la campaña, cada libro del compendio y la hoja de un personaje) la cubierta común (libroMide) se
    queda quieta: la tapa del libro que sale se cierra hacia el lomo y se abre la del que entra. Es una View Transition de tipo libro-cambia
@@ -57,3 +62,4 @@ addEventListener('hashchange',e=>{
   showView();
 });
 
+export {LIBRO_ESPERA,LIBRO_TOPE,libroTr,libroHecho,libroDe,libroAnima,libroVtActiva,libroCambia,LIBRO_CIERRA_TOPE,libroCierra,libroAbre};

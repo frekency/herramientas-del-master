@@ -1,3 +1,12 @@
+import './control-versiones.js';
+import {$,esc} from './utilidades-iniciales.js';
+import {hasExamples,insertExamples,removeExamples,state} from './estado-combate.js';
+import {toast} from '../vistas/combate.js';
+import {renderMods} from '../vistas/modulos-pantalla.js';
+import {showView} from '../vistas/paginas.js';
+import {cpDirty} from '../vistas/campana-datos.js';
+import {_set_AC_LOCAL,_set_SB_NAME,_set_SB_USER,acApiGuardar,acClose,acCorreo,acDebeCambiar,acErr,acMsg,acOpen,acPane,acPrevio,LA,laEntra,laLocal,laOn,renderAcct,renderCamps,SB,SB_NAME,SB_USER,SC,scRemotas,scRun} from './campanas-cuentas-y-sincronizacion.js';
+import {syncPull,syncPush} from './datos-personales.js';
 /* ---- invitaciones: el máster da un código (caduca a los 7 días, 10 usos) y el jugador lo canjea en «Unirme con un código» ---- */
 const SC_INV={l:[]};
 const scEsMaster=()=>{const C=Store.campaigns,c=C.list().find(x=>x.id===C.active());return !!(c&&C.remote(c.id)&&c.rol!=='jugador');};
@@ -62,10 +71,10 @@ async function acSignedIn(){
 }
 async function acSignedIn0(){
   const {data}=await SB.from('perfiles').select('usuario').eq('user_id',SB_USER.id).maybeSingle();
-  SB_NAME=data?.usuario||'';
+  _set_SB_NAME(data?.usuario||'');
   if(location.search.includes('code=')){let h='';try{h=sessionStorage.getItem('oauth-hash')||'';sessionStorage.removeItem('oauth-hash');}catch{}history.replaceState(null,'',location.pathname+(h||location.hash));showView();}
   if(!data){const meta=SB_USER.user_metadata||{},sug=String(meta.usuario||meta.custom_claims?.global_name||meta.full_name||meta.name||'').normalize('NFD').replace(/[^A-Za-z0-9_.-]/g,'').slice(0,24);
-    if(meta.usuario){const {error}=await SB.from('perfiles').insert({user_id:SB_USER.id,usuario:meta.usuario});if(!error)SB_NAME=meta.usuario;}
+    if(meta.usuario){const {error}=await SB.from('perfiles').insert({user_id:SB_USER.id,usuario:meta.usuario});if(!error)_set_SB_NAME(meta.usuario);}
     if(!SB_NAME){acOpen('name');$('#ac-nm-user').value=sug;acMsg('Bienvenido. Antes de seguir, elige tu nombre de usuario',true);}}
   renderAcct();if(location.hash==='#modulos')renderMods();
   await syncPull();
@@ -97,16 +106,16 @@ $('#acctmodal').addEventListener('submit',async e=>{
     else if(p==='newpass'){const pw=$('#ac-np-pass').value;
       if(pw.length<8){acMsg(T('La contraseña debe tener al menos 8 caracteres'));return;}
       if(pw!==$('#ac-np-pass2').value){acMsg(T('Las contraseñas no coinciden'));return;}
-      const {data:ud,error}=await SB.auth.updateUser(acDebeCambiar()?{password:pw,data:{cambiar_pass:false}}:{password:pw});if(error)throw error;if(ud&&ud.user)SB_USER=ud.user;$('#ac-np-pass').value=$('#ac-np-pass2').value='';acPane(SB_USER?'me':'in');acMsg(T('Contraseña cambiada'),true);}
+      const {data:ud,error}=await SB.auth.updateUser(acDebeCambiar()?{password:pw,data:{cambiar_pass:false}}:{password:pw});if(error)throw error;if(ud&&ud.user)_set_SB_USER(ud.user);$('#ac-np-pass').value=$('#ac-np-pass2').value='';acPane(SB_USER?'me':'in');acMsg(T('Contraseña cambiada'),true);}
     else if(p==='name'){const u=v('#ac-nm-user');if(!/^[A-Za-z0-9_.-]{3,24}$/.test(u)){acMsg('El usuario debe tener de 3 a 24 letras, números, punto, guion o guion bajo');return;}
       const {data:free}=await SB.rpc('usuario_libre',{u});if(free===false){acMsg('Ese nombre de usuario ya está cogido');return;}
-      const {error}=await SB.from('perfiles').insert({user_id:SB_USER.id,usuario:u});if(error)throw error;SB_NAME=u;renderAcct();acPane('me');acMsg('Listo, ya tienes tu cuenta',true);}
+      const {error}=await SB.from('perfiles').insert({user_id:SB_USER.id,usuario:u});if(error)throw error;_set_SB_NAME(u);renderAcct();acPane('me');acMsg('Listo, ya tienes tu cuenta',true);}
   }catch(err){acMsg(acErr(err));}finally{if(btn)btn.disabled=false;}
 });
 async function acAct(act,b){
   switch(act){
     case 'acopen':acOpen();break;
-    case 'aclocal':if(acPrevio()){if(laOn()){laLocal();break;}AC_LOCAL=true;acClose();toast(T('Trabajando con la copia local'));}break;
+    case 'aclocal':if(acPrevio()){if(laOn()){laLocal();break;}_set_AC_LOCAL(true);acClose();toast(T('Trabajando con la copia local'));}break;
     case 'acver':{const i=$('#ac-in-pass'),ver=i.type==='password';i.type=ver?'text':'password';b.setAttribute('aria-pressed',String(ver));break;}   // «Mostrar contraseña» pulsado o no
     case 'acclose':acClose();break;
     case 'acgo':acPane(b.dataset.to);break;
@@ -122,3 +131,4 @@ async function acAct(act,b){
     case 'acout':await syncPush();await SB.auth.signOut();if(WEB_NUBE){try{sessionStorage.clear();}catch{}try{indexedDB.deleteDatabase('hdm-tokens');}catch{}location.reload();break;}acClose();toast('Sesión cerrada. Tus datos siguen en este navegador');break;
   }
 }
+export {SC_INV,scEsMaster,scInvPinta,scInvCarga,scInvCrear,scUnirse,scTraer,acRetorno,acEscritorio,ARR,recargaArr,acSignedIn,acSignedIn0,acAct};

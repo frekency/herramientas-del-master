@@ -1,3 +1,17 @@
+import './reglas.js';
+import {$,esc,uid} from '../servicios/utilidades-iniciales.js';
+import {toast} from './combate.js';
+import {_set_bSel,compFind,renderBest} from './bestiario.js';
+import {btAcc,syncModalOpen} from './compendio-dar.js';
+import {mods,refreshMods,saveMods,SCHOOLS} from '../servicios/modulos.js';
+import {fold,SPELLS,spLevel} from '../servicios/conjuros-datos.js';
+import {cmTab,hbOn,hbSet,RARITY} from './compendio.js';
+import {gkRepinta,gkTab} from './compendio-libros.js';
+import {curView,fichaHref,route} from './compendio-rutas.js';
+import {refreshCompView} from './jugador.js';
+import {pjCfg} from './personajes.js';
+import {QR_SECS,renderHB} from './reglas.js';
+import {SB_NAME} from '../servicios/campanas-cuentas-y-sincronizacion.js';
 /* ---------- crear, clonar y editar contenido (módulo «Mi contenido») ---------- */
 const IT_NEW={objetos:'+ Nuevo objeto',dotes:'+ Nueva dote',clases:'+ Nueva clase',especies:'+ Nueva especie',trasfondos:'+ Nuevo trasfondo',reglas:'+ Nueva regla',conjuros:'+ Nuevo conjuro'};
 const IT_FIELDS={
@@ -160,7 +174,7 @@ $('#itform').addEventListener('submit',e=>{
   $('#itmodal').hidden=true;syncModalOpen();
   toast(`«${n}» guardado en Mi contenido`);
   if(curView()==='homebrew'){const h=fichaHref('homebrew',n);if(gkTab('homebrew')&&location.hash!==h){renderHB();location.hash=h;}else gkRepinta('homebrew');return;}   // en el libro (C5), la regla guardada se abre en la página derecha
-  const h=fichaHref(ty==='objetos'&&route().tab==='armas'&&(x.k==='arma'||x.arma)?'armas':ty,n);if(!$('#bestmodal').hidden){bSel=ty+':'+n;renderBest();}else if(location.hash!==h)location.hash=h;else refreshCompView();
+  const h=fichaHref(ty==='objetos'&&route().tab==='armas'&&(x.k==='arma'||x.arma)?'armas':ty,n);if(!$('#bestmodal').hidden){_set_bSel(ty+':'+n);renderBest();}else if(location.hash!==h)location.hash=h;else refreshCompView();
 });
 function itAct(act,b){
   const ty=b.dataset.ty||cmTab;
@@ -177,3 +191,4 @@ function itAct(act,b){
   }
 }
 
+export {IT_NEW,IT_FIELDS,IT_GRUPOS,itObjVis,itTab,itOld,myMod,itBar,itFind,itCont,itConj,itConjRender,itConjAdd,itContRender,itContAdd,openItem,itAct};
