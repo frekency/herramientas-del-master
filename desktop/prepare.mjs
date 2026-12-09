@@ -1,7 +1,7 @@
-// Copia la web (index.html) a desktop/app para empaquetarla.
+// Copia la web (index.html con sus css/ y js/) a desktop/app para empaquetarla.
 // No se empaqueta ningún dato: los módulos (también datos/privado/, con copyright y de uso personal) los importa cada usuario.
 // Los libros del usuario se importan desde la app y viven en su perfil, no en el instalador. Tampoco tests/ ni tools/.
-import { cpSync, rmSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, rmSync, mkdirSync, readdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -18,6 +18,10 @@ const incluir = f =>
 
 for (const f of readdirSync(root, { withFileTypes: true })) {
   if (f.isFile() && incluir(f.name)) cpSync(join(root, f.name), join(out, f.name));
+}
+// Archivos de la página separados de index.html (hojas de estilo y scripts clásicos); js/ solo existe cuando ya se ha separado algo
+for (const d of ['css', 'js']) {
+  if (existsSync(join(root, d))) cpSync(join(root, d), join(out, d), { recursive: true });
 }
 cpSync(join(here, 'mesa.html'), join(out, 'mesa.html'));
 // Dados 3D de la mesa (dice-box, MIT): librería y su tema, sin descargar nada al ejecutar

@@ -1,0 +1,788 @@
+/* ===== Estilos opcionales en preparación: tokens del Grimorio (--gr-*) y de la Mesa arcana (--ma-*) =====
+   Las zonas existen con el interruptor de Preferencias encendido (html[data-estilo~="zona"]); los del Grimorio, además, siempre con el
+   estilo base (html[data-base="cuero"]), porque la portada-estantería y la placa de la barra los usan en todas las páginas.
+   Se superponen a «limpio» (no cambian data-skin). Sin efecto de vela. Un solo tema, el oscuro (los valores claros, solo en @media print). Contraste del texto ≥ 4,5:1. */
+html[data-base="cuero"],html[data-estilo~="grimorio-ficha"],html[data-estilo~="grimorio-compendio"],html[data-estilo~="grimorio-campana"]{
+  --gr-papel:#17181c; --gr-superficie:#1e2025; --gr-papel-viejo:#34312b; --gr-papel-viejo-2:#2a2824; --gr-crema:#f3e6c8;
+  --gr-tinta:#ebe7dc; --gr-tinta-suave:#b9b5a8; --gr-escrito:#b9ccff; --gr-linea:rgb(235 231 220/.26); --gr-acento:#9db8ff; --gr-ok:#7fd09a;
+  --gr-lacre:#a82626; --gr-lacre-cl:#b83030; --gr-lacre-tx:#ff8a78; --gr-lacre-on:#ffffff;
+  --gr-cuero:#4a3a30; --gr-cuero-2:#3a2d25; --gr-costura:rgb(226 200 156/.42); --gr-lomo-sombra:rgb(0 0 0/.5);
+  --gr-cinta-on:#ffffff; --gr-cinta-rojo:#8e2a2a; --gr-cinta-morado:#6a3d78; --gr-cinta-azul:#1d4a75; --gr-cinta-verde:#2f5a3a; --gr-cinta-ocre:#8a5a10;
+  --gr-cinta-turquesa:#1d5e66; --gr-cinta-pizarra:#4a4458; --gr-metal:#b69a62; --gr-metal-os:#6e5a30; --gr-metal-brillo:#f1deae; --gr-filete:#8b9fd6;
+  --gr-acento-on:#17181c; --gr-aviso:#e6bb57; --gr-peligro:#ff8a78; --gr-borron:#c43434; --gr-oscuro:100%;
+  --gr-btn-a:#2e3037; --gr-btn-b:#25272d; --gr-btn-bd:rgb(235 231 220/.4);
+  --gr-gema-1:#7fa8ff; --gr-gema-2:#b99af0; --gr-gema-3:#ff8a80; --gr-gema-4:#6fd19a; --gr-gema-5:#f0c050; --gr-gema-6:#5fd0dc; --gr-gema-7:#f08cc0; --gr-gema-8:#b8cf60; --gr-gema-9:#d8dce6;
+  --gr-gema-pacto:#e59ae5; --gr-gema-recurso:#ff8a78; --gr-cebra:rgb(235 231 220/.035);
+  --gr-canto-1:#34312b; --gr-canto-2:#2a2824; --gr-canto-3:#22211e; --gr-canto-4:#1a1917; --gr-mancha:rgb(150 95 30/.04);
+  --gr-grano:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .3 0 0 0 0 .15 0 0 0 .16 -.06'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  --gr-manchas:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='640'%3E%3Cfilter id='m' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.011 .017' numOctaves='4' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .38 0 0 0 0 .14 0 0 0 .2 -.1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3C/svg%3E");
+  --gr-serif:"Palatino Linotype",Palatino,Georgia,serif; --gr-mano:"Segoe Script","Brush Script MT",cursive,Georgia,serif}
+html[data-estilo~="mesa-arcana"]{
+  --ma-fondo:#17181c; --ma-fondo-hondo:#0f1013; --ma-cristal:rgb(30 32 37/.78); --ma-cristal-hi:rgb(40 43 50/.92); --ma-solido:#1e2025;
+  --ma-tinta:#ebe7dc; --ma-tinta-suave:#adb3c2; --ma-acento:#9db8ff; --ma-acento-on:#17181c; --ma-foco:#ffffff;
+  --ma-trazo:rgb(157 184 255/.28); --ma-trazo-fino:rgb(157 184 255/.13); --ma-pista:rgb(235 231 220/.14); --ma-brillo:rgb(157 184 255/.34);
+  --ma-ok:#6fe3bd; --ma-aviso:#f3c969; --ma-crit:#ff8296; --ma-hueco:#9db8ff; --ma-rasgo:#c8aaff; --ma-veneno:#8be36a;
+  --ma-f-ui:"Gill Sans MT","Gill Sans","Trebuchet MS",system-ui,sans-serif; --ma-f-texto:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+
+/* ===== Anillos de recurso (interruptor «anillos»): PG, espacios de conjuro y usos =====
+   El marcado solo se genera con el interruptor encendido y todo cuelga de html[data-estilo~="anillos"]: apagado, nada de esto aplica.
+   <progress> nativo sin su barra; el relleno es un conic-gradient estático con --anillo-v (porcentaje que pone el JS en línea; sin
+   @property ni transición: la hoja y las filas se rehacen enteras al cambiar), recortado al borde (border-area) o, si no hay soporte,
+   con una máscara. Relleno --ok/--warn/--crit (≥ 4,4:1 sobre el fondo); pista = 72 % de --muted sobre --bg (≥ 3,2:1),
+   separada del relleno por dos huecos para no depender solo del color. El número del centro va siempre y cabe en el círculo interior. */
+html[data-estilo~="anillos"] .anillo{--anillo-tam:44px;--anillo-grosor:5px;--anillo-tono:var(--ok);--anillo-pista:color-mix(in srgb,var(--muted) 72%,var(--bg));position:relative;display:inline-grid;place-items:center;flex:none;width:var(--anillo-tam);height:var(--anillo-tam);vertical-align:middle}
+html[data-estilo~="anillos"] .anillo.g{--anillo-tam:64px;--anillo-grosor:7px}
+html[data-estilo~="anillos"] .anillo.p{--anillo-tam:40px;--anillo-grosor:4px}
+html[data-estilo~="anillos"][data-view="mini"] .anillo.p{--anillo-tam:36px}
+html[data-estilo~="anillos"] .anillo.warn{--anillo-tono:var(--warn)}
+html[data-estilo~="anillos"] .anillo.crit{--anillo-tono:var(--crit)}
+html[data-estilo~="anillos"] .anillo-p{-webkit-appearance:none;appearance:none;box-sizing:border-box;display:block;width:100%;height:100%;margin:0;padding:0;border-radius:50%;border:var(--anillo-grosor) solid transparent;color:var(--anillo-tono);background:conic-gradient(var(--anillo-tono) calc(var(--anillo-v) * 1%),transparent 0 calc(var(--anillo-v) * 1% + 2%),var(--anillo-pista) 0 98%,transparent 0) border-box;background-clip:border-area}
+html[data-estilo~="anillos"] .anillo-p::-webkit-progress-bar{background:transparent}
+html[data-estilo~="anillos"] .anillo-p::-webkit-progress-value{background:transparent}
+html[data-estilo~="anillos"] .anillo-p::-moz-progress-bar{background:transparent}
+@supports not (background-clip:border-area){html[data-estilo~="anillos"] .anillo-p{border:0;-webkit-mask-image:radial-gradient(circle closest-side,transparent calc(100% - var(--anillo-grosor)),#000 calc(100% - var(--anillo-grosor) + .5px));mask-image:radial-gradient(circle closest-side,transparent calc(100% - var(--anillo-grosor)),#000 calc(100% - var(--anillo-grosor) + .5px))}}
+@media (forced-colors:active){html[data-estilo~="anillos"] .anillo-p{forced-color-adjust:none;--anillo-tono:CanvasText;--anillo-pista:GrayText}}
+html[data-estilo~="anillos"] .anillo-c{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;line-height:1.05;font-variant-numeric:tabular-nums;font-size:12px;font-weight:600;color:var(--fg);pointer-events:none;white-space:nowrap}
+html[data-estilo~="anillos"] .anillo-c b{font-weight:600}
+html[data-estilo~="anillos"] .anillo.g .anillo-c{font-size:15px}
+html[data-estilo~="anillos"] .anillo.p .anillo-c{font-size:11px;letter-spacing:-.02em}
+html[data-estilo~="anillos"] .anillo-grupo{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
+html[data-estilo~="anillos"] .c-hp.con-anillo{flex-direction:row;align-items:center;gap:8px}
+html[data-estilo~="anillos"] .c-hp.con-anillo>.hptext{flex:1 1 auto;min-width:0}
+html[data-estilo~="anillos"] .pjvida>.pjhp.con-anillo{display:none}
+/* Móvil: la barra de PG fija no puede crecer. El anillo de PG baja a 44 px (lo que ya mide la fila por el objetivo táctil de Inspiración)
+   y cabe en la misma línea que el número; por debajo de 520 px no cabe sin partir la línea, así que vuelve la barra de siempre.
+   En las filas de espacios y recursos los pips ya miden 44 px y no queda sitio: ahí el anillo no se muestra (los pips dicen lo mismo). */
+@media (max-width:860px){html[data-estilo~="anillos"] .pjvida .anillo.g{--anillo-tam:44px;--anillo-grosor:4px}html[data-estilo~="anillos"] .pjvida .anillo.g .anillo-c{font-size:11px;letter-spacing:-.02em}html[data-estilo~="anillos"] .anillo-grupo{display:contents}html[data-estilo~="anillos"] .anillo-grupo>.anillo{display:none}}
+@media (max-width:520px){html[data-estilo~="anillos"] .pjvida .anillo.g{display:none}html[data-estilo~="anillos"] .pjvida>.pjhp.con-anillo{display:block}}
+
+/* Grimorio de la ficha (fase 2, encargo A): papel antiguo, letra de libro y a mano, y colores del Grimorio sobre la hoja de siempre.
+   Solo presentación y solo en pantalla: todo cuelga de html[data-estilo~="grimorio-ficha"] dentro de @media screen, así que apagado o al
+   imprimir no aplica nada. El cuero (.pjrol y su costura), las chinchetas, las pestañas de papel rasgado y el padding de la hoja se quedan
+   como están. Las variables se redefinen en «.pjsheet .pjhoja» (0,3,1) para ganar a los tokens de la hoja (0,1,0) sin !important; los
+   --gr-* ya cambian solos con el tema. Solo se tocan familia, peso y color de la letra (nunca tamaños; solo la interlínea del nombre sube a
+   1.35 para que la letra a mano no se corte dentro del campo): los @media móviles, la columna fija, la barra de PG fija y los 44 px siguen igual. Sin movimiento. Contraste ≥ 4,5:1 sobre el papel. */
+@media screen{
+html[data-estilo~="grimorio-ficha"] .pjsheet .pjhoja{--bg:var(--gr-papel);--surface:var(--gr-superficie);--surface-2:var(--gr-papel-viejo);--line:var(--gr-linea);--fg:var(--gr-tinta);--muted:var(--gr-tinta-suave);--accent:var(--gr-acento);--accent-fg:var(--gr-acento-on);--ok:var(--gr-ok);--warn:var(--gr-aviso);--crit:var(--gr-peligro);
+  background-color:var(--gr-papel);
+  background-image:radial-gradient(ellipse at 0 0,var(--gr-mancha),transparent 45%),radial-gradient(ellipse at 100% 100%,var(--gr-mancha),transparent 50%),var(--gr-manchas),var(--gr-grano);
+  background-size:auto,auto,640px 640px,240px 240px;
+  box-shadow:0 1px 0 var(--gr-canto-1),0 2px 0 var(--gr-canto-2),0 3px 0 var(--gr-canto-3),0 4px 0 var(--gr-canto-4),0 6px 10px var(--gr-lomo-sombra),0 18px 30px -12px rgb(0 0 0/.55)}
+/* títulos de caja y encabezados: serif de libro en versalitas, como .titulo-pag del prototipo */
+html[data-estilo~="grimorio-ficha"] .pjsheet .pjhoja h3,html[data-estilo~="grimorio-ficha"] .pjsheet .pjhoja h4{font-family:var(--gr-serif)}
+html[data-estilo~="grimorio-ficha"] .pjsheet .pjbox>h3,html[data-estilo~="grimorio-ficha"] .pjsheet .pjbox>summary{font-family:var(--gr-serif);font-weight:600;font-variant:small-caps;letter-spacing:.05em;color:var(--gr-acento)}
+/* rótulos: serif en versalitas con tinta suave */
+html[data-estilo~="grimorio-ficha"] .pjsheet .pjlbl,html[data-estilo~="grimorio-ficha"] .pjsheet .pjstl{font-family:var(--gr-serif);font-variant:small-caps;letter-spacing:.1em;color:var(--gr-tinta-suave)}
+html[data-estilo~="grimorio-ficha"] .pjsheet .pjab .k,html[data-estilo~="grimorio-ficha"] .pjsheet .pjcls,html[data-estilo~="grimorio-ficha"] .pjsheet .pjtab{font-family:var(--gr-serif)}
+/* lo escrito a mano: el nombre y los números grandes, en tinta de pluma */
+html[data-estilo~="grimorio-ficha"] .pjsheet .pjname{font-family:var(--gr-mano);font-weight:700;line-height:1.35;color:var(--gr-escrito)}
+html[data-estilo~="grimorio-ficha"] .pjsheet .pjhpnum,html[data-estilo~="grimorio-ficha"] .pjsheet .pjstv,html[data-estilo~="grimorio-ficha"] .pjsheet .pjab .m{font-family:var(--gr-mano);font-weight:700;color:var(--gr-escrito)}
+html[data-estilo~="grimorio-ficha"] .pjsheet .pjab .m .rl.pjrl,html[data-estilo~="grimorio-ficha"] .pjsheet .pjstv .rl.pjrl{font-family:inherit}
+html[data-estilo~="grimorio-ficha"] .pjsheet .pjstv small{font-family:var(--gr-serif);font-weight:400;color:var(--gr-tinta-suave)}
+/* En el móvil la letra a mano es ~30 % más ancha: «10 / 20» echaba «Inspiración» a otra línea y la barra de PG fija crecía 42 px (360 px),
+   y nombres cortos ya no cabían en el campo. Ahí el nombre y los PG van en la serif del libro, que no es más ancha que la letra de siempre. */
+@media (max-width:520px){html[data-estilo~="grimorio-ficha"] .pjsheet .pjname,html[data-estilo~="grimorio-ficha"] .pjsheet .pjhpnum{font-family:var(--gr-serif)}}
+/* Encargo B: controles y paneles. Mismos botones, campos y pips de siempre; solo cambia su aspecto (color, fondo, borde, sombra, foco),
+   nunca su tamaño: los 44 px del móvil y la columna fija siguen mandando. Sin movimiento. */
+/* botones: cuero claro/papel grueso con canto; el principal en tinta, el «armado» en lacre; los fantasma y los de descanso siguen sin caja */
+html[data-estilo~="grimorio-ficha"] .pjsheet .btn{background-color:var(--gr-btn-b);background-image:linear-gradient(var(--gr-btn-a),var(--gr-btn-b));border-color:var(--gr-btn-bd);box-shadow:0 1px 0 var(--gr-lomo-sombra),inset 0 1px 0 rgb(255 255 255/.22)}
+html[data-estilo~="grimorio-ficha"] .pjsheet .btn:hover{border-color:var(--gr-tinta)}
+html[data-estilo~="grimorio-ficha"] .pjsheet .btn:active{background-image:linear-gradient(var(--gr-btn-b),var(--gr-btn-b));box-shadow:inset 0 1px 2px var(--gr-lomo-sombra)}
+html[data-estilo~="grimorio-ficha"] .pjsheet .btn:focus-visible{outline:2px solid var(--gr-acento);outline-offset:2px}
+html[data-estilo~="grimorio-ficha"] .pjsheet .btn.primary{background-color:var(--gr-acento);background-image:linear-gradient(color-mix(in srgb,var(--gr-acento) 86%,var(--gr-btn-a)),var(--gr-acento));border-color:var(--gr-acento)}
+html[data-estilo~="grimorio-ficha"] .pjsheet .btn:disabled{background-image:none;box-shadow:none}
+html[data-estilo~="grimorio-ficha"] .pjsheet .btn.ghost{background-color:transparent;background-image:none;border-color:transparent;box-shadow:none}
+html[data-estilo~="grimorio-ficha"] .pjsheet .btn.ghost:hover{border-color:var(--gr-linea)}
+html[data-estilo~="grimorio-ficha"] .pjsheet .btn[data-armed]{background-color:var(--gr-lacre);background-image:none;border-color:var(--gr-lacre);color:var(--gr-lacre-on)}
+html[data-estilo~="grimorio-ficha"] .pjsheet .pjdesc .btn{background-color:transparent;background-image:none;box-shadow:none;border-color:var(--gr-tinta)}
+html[data-estilo~="grimorio-ficha"] .pjsheet .pjdesc .btn:hover{border-color:var(--gr-acento);color:var(--gr-acento)}
+/* botones de tirada: ficha de papel grueso; los números grandes de la hoja siguen sin caja */
+html[data-estilo~="grimorio-ficha"] .pjsheet .rl.pjrl{background-color:var(--gr-btn-a);border-color:var(--gr-btn-bd)}
+html[data-estilo~="grimorio-ficha"] .pjsheet .act .rl{border-color:var(--gr-btn-bd)}
+html[data-estilo~="grimorio-ficha"] .pjsheet .rl.pjrl:hover{background-color:var(--gr-acento);border-color:var(--gr-acento)}
+html[data-estilo~="grimorio-ficha"] .pjsheet .pjab .m .rl.pjrl,html[data-estilo~="grimorio-ficha"] .pjsheet .pjstv .rl.pjrl{background-color:transparent}
+html[data-estilo~="grimorio-ficha"] .pjsheet .rl:focus-visible{outline:2px solid var(--gr-acento);outline-offset:2px}
+/* campos: lo escrito va en tinta de pluma; la línea inferior y el resaltado del foco de «limpio» siguen, ya que toman ese mismo --fg */
+html[data-estilo~="grimorio-ficha"] .pjsheet .pjhoja input,html[data-estilo~="grimorio-ficha"] .pjsheet .pjhoja select,html[data-estilo~="grimorio-ficha"] .pjsheet .pjhoja textarea{--fg:var(--gr-escrito)}
+/* resaltado del campo enfocado: pizarra azulada fría en vez del latón oscuro del estilo base (el mismo de los diálogos, el creador y la lista) */
+html[data-estilo~="grimorio-ficha"] .pjsheet input,html[data-estilo~="grimorio-ficha"] .pjsheet select,html[data-estilo~="grimorio-ficha"] .pjsheet textarea{--hl:#4a5775;--on-hl:var(--gr-tinta)}
+/* listas: regla de libro entre filas, cebra muy suave (la sombra lateral alarga la franja sin mover nada) y marcador de los desplegables en lacre */
+html[data-estilo~="grimorio-ficha"] .pjsheet .pjfilas>li{border-top-color:var(--gr-linea)}
+html[data-estilo~="grimorio-ficha"] .pjsheet .pjfilas>li:nth-child(even),html[data-estilo~="grimorio-ficha"] .pjsheet .pjsplv .pjlist li:nth-child(even),html[data-estilo~="grimorio-ficha"] .pjsheet .pjit:nth-child(even){background-color:var(--gr-cebra);box-shadow:-6px 0 0 var(--gr-cebra),6px 0 0 var(--gr-cebra)}
+html[data-estilo~="grimorio-ficha"] .pjsheet .pjbox>summary::marker,html[data-estilo~="grimorio-ficha"] .pjsheet .pjrastxt>summary::marker,html[data-estilo~="grimorio-ficha"] .pjsheet .pjmayuda summary::marker{color:var(--gr-lacre-tx)}
+/* etiquetas y avisos en papel viejo; cada una conserva su color de texto (≥ 4,5:1 también sobre este papel) */
+html[data-estilo~="grimorio-ficha"] .pjsheet .pjef,html[data-estilo~="grimorio-ficha"] .pjsheet .pjtag,html[data-estilo~="grimorio-ficha"] .pjsheet .chip,html[data-estilo~="grimorio-ficha"] .pjsheet .pjchip{background-color:var(--gr-papel-viejo)}
+/* rombos de usos y sintonía: los gastados pasan de 1,8:1 a ≥ 3:1 */
+html[data-estilo~="grimorio-ficha"] .pjsheet .pjdots i{opacity:.6}
+/* conjuros: cabeceras de nivel en serif de libro con su regla, columnas y escuela en serif */
+html[data-estilo~="grimorio-ficha"] .pjsheet .pjsplv>h4{font-variant:small-caps;letter-spacing:.05em;color:var(--gr-acento);border-bottom-color:color-mix(in srgb,var(--gr-tinta) 45%,transparent)}
+html[data-estilo~="grimorio-ficha"] .pjsheet .pjsplv>h4 small{font-variant:normal;letter-spacing:0;color:var(--gr-tinta-suave)}
+html[data-estilo~="grimorio-ficha"] .pjsheet .pjspcab{border-bottom-color:color-mix(in srgb,var(--gr-tinta) 45%,transparent)}
+html[data-estilo~="grimorio-ficha"] .pjsheet .pjspcab span,html[data-estilo~="grimorio-ficha"] .pjsheet .pjspc small{font-family:var(--gr-serif)}
+/* gemas: los mismos pips (gastar pulsando; los gastados que solo vuelven al descansar siguen desactivados), con el color de su nivel.
+   Se cambia el --fg del propio botón, que es lo que pintan el rombo de escritorio y el del móvil (::after), así que el tamaño no varía.
+   Gema ≥ 3:1 sobre el papel, también la gastada y desactivada (opacidad .85 en vez de .45) */
+html[data-estilo~="grimorio-ficha"] .pjsheet .pip[data-lv="1"]{--fg:var(--gr-gema-1)}
+html[data-estilo~="grimorio-ficha"] .pjsheet .pip[data-lv="2"]{--fg:var(--gr-gema-2)}
+html[data-estilo~="grimorio-ficha"] .pjsheet .pip[data-lv="3"]{--fg:var(--gr-gema-3)}
+html[data-estilo~="grimorio-ficha"] .pjsheet .pip[data-lv="4"]{--fg:var(--gr-gema-4)}
+html[data-estilo~="grimorio-ficha"] .pjsheet .pip[data-lv="5"]{--fg:var(--gr-gema-5)}
+html[data-estilo~="grimorio-ficha"] .pjsheet .pip[data-lv="6"]{--fg:var(--gr-gema-6)}
+html[data-estilo~="grimorio-ficha"] .pjsheet .pip[data-lv="7"]{--fg:var(--gr-gema-7)}
+html[data-estilo~="grimorio-ficha"] .pjsheet .pip[data-lv="8"]{--fg:var(--gr-gema-8)}
+html[data-estilo~="grimorio-ficha"] .pjsheet .pip[data-lv="9"]{--fg:var(--gr-gema-9)}
+html[data-estilo~="grimorio-ficha"] .pjsheet .pip[data-act="pjpact"]{--fg:var(--gr-gema-pacto)}
+html[data-estilo~="grimorio-ficha"] .pjsheet .pip[data-act="pjrec"]{--fg:var(--gr-gema-recurso)}
+html[data-estilo~="grimorio-ficha"] .pjsheet .pip:disabled{opacity:.85}
+html[data-estilo~="grimorio-ficha"] .pjsheet .pip:focus-visible,html[data-estilo~="grimorio-ficha"] .pjsheet .pjc:focus-visible{outline:2px solid var(--gr-acento)}
+/* en escritorio (con ratón) la gema llena lleva una faceta de luz; en el móvil el rombo es un ::after dentro del botón de 44 px y queda liso */
+@media (min-width:861px) and (pointer:fine),(min-width:861px) and (pointer:none){html[data-estilo~="grimorio-ficha"] .pjsheet .pip[data-on="1"]{background-image:linear-gradient(135deg,rgb(255 255 255/.5),transparent 55%)}}
+/* salvaciones contra muerte y cansancio: cada círculo con el color de lo que cuenta */
+html[data-estilo~="grimorio-ficha"] .pjsheet .pjmrow.ex .pjc{--fg:var(--gr-ok)}
+html[data-estilo~="grimorio-ficha"] .pjsheet .pjmrow.fa .pjc{--fg:var(--gr-peligro)}
+html[data-estilo~="grimorio-ficha"] .pjsheet .pjmrow.cans .pjc{--fg:var(--gr-aviso)}
+/* barra de PG y de carga: tintero hundido en papel viejo; el relleno ya toma --ok/--warn/--crit del Grimorio. PG temporales en verde del libro */
+html[data-estilo~="grimorio-ficha"] .pjsheet .pjhp{background-color:var(--gr-papel-viejo);border-color:var(--gr-btn-bd);box-shadow:inset 0 1px 2px var(--gr-lomo-sombra)}
+html[data-estilo~="grimorio-ficha"] .pjsheet .pjtmpv,html[data-estilo~="grimorio-ficha"] .pjsheet .pjtmpl b{color:var(--gr-ok)}
+html[data-estilo~="grimorio-ficha"] .pjsheet .pjtmpl{border-color:var(--gr-btn-bd)}
+}
+/* Grimorio de la ficha (fase 2, encargo C): lo del personaje que queda fuera de la hoja y no hereda sus variables. Los diálogos del personaje
+   (#pjmodal: subir de nivel, decisiones tras el descanso, statblock, importar y exportar; #pjvmodal: vista previa de un prefabricado), el
+   creador (los tres métodos, #pj-body>.pjw) y la lista de personajes (#pj-body>.pjsec). Mismas reglas que A y B: solo en pantalla, todo
+   cuelga de html[data-estilo~="grimorio-ficha"], sin !important y sin tocar tamaños, colocación ni movimiento (solo color, fondo, bordes
+   no estructurales, familia de letra, versalitas, sombras de papel y outline). Las variables de «limpio» viven en :root, así que basta
+   redefinirlas en cada contenedor (1,2,x). En la vista previa, la hoja de dentro ya la pinta el bloque A/B: aquí solo el marco del diálogo,
+   y los botones de su cabecera y su pie. El fondo oscuro de detrás es el propio <dialog class="modal"> (su ::backdrop es transparente). */
+@media screen{
+html[data-estilo~="grimorio-ficha"] #pjmodal .mbox,html[data-estilo~="grimorio-ficha"] #pjvmodal .mbox,html[data-estilo~="grimorio-ficha"] #pj-body>.pjw,html[data-estilo~="grimorio-ficha"] #pj-body>.pjsec{--bg:var(--gr-papel);--surface:var(--gr-superficie);--surface-2:var(--gr-papel-viejo);--line:var(--gr-linea);--fg:var(--gr-tinta);--muted:var(--gr-tinta-suave);--accent:var(--gr-acento);--accent-fg:var(--gr-acento-on);--ok:var(--gr-ok);--warn:var(--gr-aviso);--crit:var(--gr-peligro)}
+/* papel: el mismo de la hoja, con grano, manchas y el canto de las páginas */
+html[data-estilo~="grimorio-ficha"] #pjmodal .mbox,html[data-estilo~="grimorio-ficha"] #pjvmodal .mbox,html[data-estilo~="grimorio-ficha"] #pj-body>.pjw{color:var(--gr-tinta);background-color:var(--gr-papel);
+  background-image:radial-gradient(ellipse at 0 0,var(--gr-mancha),transparent 45%),radial-gradient(ellipse at 100% 100%,var(--gr-mancha),transparent 50%),var(--gr-manchas),var(--gr-grano);
+  background-size:auto,auto,640px 640px,240px 240px;
+  box-shadow:0 1px 0 var(--gr-canto-1),0 2px 0 var(--gr-canto-2),0 3px 0 var(--gr-canto-3),0 4px 0 var(--gr-canto-4),0 6px 10px var(--gr-lomo-sombra),0 18px 30px -12px rgb(0 0 0/.55)}
+/* detrás del diálogo, sombra cálida y suave (sin desenfoque ni brillos) */
+html[data-estilo~="grimorio-ficha"] #pjmodal,html[data-estilo~="grimorio-ficha"] #pjvmodal{background-color:rgb(24 16 8/.6)}
+/* cabecera y pie del diálogo: regla de libro; el título a mano en tinta de pluma (en el móvil, serif del libro, que no es más ancha) */
+html[data-estilo~="grimorio-ficha"] #pjmodal .mhead,html[data-estilo~="grimorio-ficha"] #pjvmodal .mhead{border-bottom-color:color-mix(in srgb,var(--gr-tinta) 45%,transparent)}
+html[data-estilo~="grimorio-ficha"] #pjmodal .mfoot,html[data-estilo~="grimorio-ficha"] #pjvmodal .mfoot{border-top-color:color-mix(in srgb,var(--gr-tinta) 45%,transparent)}
+html[data-estilo~="grimorio-ficha"] #pjmodal .mhead h2,html[data-estilo~="grimorio-ficha"] #pjvmodal .mhead h2,html[data-estilo~="grimorio-ficha"] #pj-body>.pjw .pjw-cab h3{font-family:var(--gr-mano);font-weight:700;color:var(--gr-escrito)}
+@media (max-width:520px){html[data-estilo~="grimorio-ficha"] #pjmodal .mhead h2,html[data-estilo~="grimorio-ficha"] #pjvmodal .mhead h2,html[data-estilo~="grimorio-ficha"] #pj-body>.pjw .pjw-cab h3{font-family:var(--gr-serif)}}
+/* títulos de sección y de caja: serif de libro en versalitas, como los de la hoja */
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsec>h3,html[data-estilo~="grimorio-ficha"] #pj-body>.pjsec .pjbox>h3,html[data-estilo~="grimorio-ficha"] #pj-body>.pjsec .pjbox>summary,html[data-estilo~="grimorio-ficha"] #pj-body>.pjw .pjw-cuerpo>h3,html[data-estilo~="grimorio-ficha"] #pjmodal .mbox legend,html[data-estilo~="grimorio-ficha"] #pjmodal .mbox .pjsubt{font-family:var(--gr-serif);font-variant:small-caps;letter-spacing:.05em;color:var(--gr-acento)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsec>h3>.pcsub,html[data-estilo~="grimorio-ficha"] #pj-body>.pjsec>h3>label,html[data-estilo~="grimorio-ficha"] #pj-body>.pjsec .pjbox>h3>.pjtag,html[data-estilo~="grimorio-ficha"] #pj-body>.pjw .pjw-cuerpo>h3 small{font-variant:normal;letter-spacing:0}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjw .pjw-cuerpo>h3{border-bottom-color:color-mix(in srgb,var(--gr-tinta) 45%,transparent)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjw .pjw-cab .pjw-cnt,html[data-estilo~="grimorio-ficha"] #pj-body>.pjw .pjw-bl-cab b,html[data-estilo~="grimorio-ficha"] #pj-body>.pjw .pjw-sec>h4,html[data-estilo~="grimorio-ficha"] #pj-body>.pjw .pjw-ras>h4,html[data-estilo~="grimorio-ficha"] #pj-body>.pjw .pjw-cj>h4,html[data-estilo~="grimorio-ficha"] #pj-body>.pjw .pjw-cj>h3,html[data-estilo~="grimorio-ficha"] #pj-body>.pjw .pjw-car th,html[data-estilo~="grimorio-ficha"] #pj-body>.pjw .pjw-op b,html[data-estilo~="grimorio-ficha"] #pj-body>.pjw .pjban-body b,html[data-estilo~="grimorio-ficha"] #pj-body>.pjw .pjban-go,html[data-estilo~="grimorio-ficha"] #pj-body>.pjw .pjmet-card b,html[data-estilo~="grimorio-ficha"] #pj-body>.pjw .pjw-res h5,html[data-estilo~="grimorio-ficha"] #pjmodal .mbox .pjdec-c h3,html[data-estilo~="grimorio-ficha"] #pjmodal .mbox .pjlv-c b,html[data-estilo~="grimorio-ficha"] #pj-body>.pjsec .pjtx small,html[data-estilo~="grimorio-ficha"] #pj-body>.pjsec .pjbaja>summary{font-family:var(--gr-serif)}
+/* botones: los mismos de la hoja (encargo B) */
+html[data-estilo~="grimorio-ficha"] #pjmodal .mbox .btn,html[data-estilo~="grimorio-ficha"] #pjvmodal .mhead .btn,html[data-estilo~="grimorio-ficha"] #pjvmodal .mfoot .btn,html[data-estilo~="grimorio-ficha"] #pj-body>.pjw .btn,html[data-estilo~="grimorio-ficha"] #pj-body>.pjsec .btn{background-color:var(--gr-btn-b);background-image:linear-gradient(var(--gr-btn-a),var(--gr-btn-b));border-color:var(--gr-btn-bd);box-shadow:0 1px 0 var(--gr-lomo-sombra),inset 0 1px 0 rgb(255 255 255/.22)}
+html[data-estilo~="grimorio-ficha"] #pjmodal .mbox .btn:hover,html[data-estilo~="grimorio-ficha"] #pjvmodal .mhead .btn:hover,html[data-estilo~="grimorio-ficha"] #pjvmodal .mfoot .btn:hover,html[data-estilo~="grimorio-ficha"] #pj-body>.pjw .btn:hover,html[data-estilo~="grimorio-ficha"] #pj-body>.pjsec .btn:hover{border-color:var(--gr-tinta)}
+html[data-estilo~="grimorio-ficha"] #pjmodal .mbox .btn:active,html[data-estilo~="grimorio-ficha"] #pjvmodal .mhead .btn:active,html[data-estilo~="grimorio-ficha"] #pjvmodal .mfoot .btn:active,html[data-estilo~="grimorio-ficha"] #pj-body>.pjw .btn:active,html[data-estilo~="grimorio-ficha"] #pj-body>.pjsec .btn:active{background-image:linear-gradient(var(--gr-btn-b),var(--gr-btn-b));box-shadow:inset 0 1px 2px var(--gr-lomo-sombra)}
+html[data-estilo~="grimorio-ficha"] #pjmodal .mbox .btn:focus-visible,html[data-estilo~="grimorio-ficha"] #pjvmodal .mhead .btn:focus-visible,html[data-estilo~="grimorio-ficha"] #pjvmodal .mfoot .btn:focus-visible,html[data-estilo~="grimorio-ficha"] #pj-body>.pjw .btn:focus-visible,html[data-estilo~="grimorio-ficha"] #pj-body>.pjsec .btn:focus-visible{outline:2px solid var(--gr-acento);outline-offset:2px}
+html[data-estilo~="grimorio-ficha"] #pjmodal .mbox .btn.primary,html[data-estilo~="grimorio-ficha"] #pjvmodal .mhead .btn.primary,html[data-estilo~="grimorio-ficha"] #pjvmodal .mfoot .btn.primary,html[data-estilo~="grimorio-ficha"] #pj-body>.pjw .btn.primary,html[data-estilo~="grimorio-ficha"] #pj-body>.pjsec .btn.primary{background-color:var(--gr-acento);background-image:linear-gradient(color-mix(in srgb,var(--gr-acento) 86%,var(--gr-btn-a)),var(--gr-acento));border-color:var(--gr-acento)}
+html[data-estilo~="grimorio-ficha"] #pjmodal .mbox .btn:disabled,html[data-estilo~="grimorio-ficha"] #pjvmodal .mhead .btn:disabled,html[data-estilo~="grimorio-ficha"] #pjvmodal .mfoot .btn:disabled,html[data-estilo~="grimorio-ficha"] #pj-body>.pjw .btn:disabled,html[data-estilo~="grimorio-ficha"] #pj-body>.pjsec .btn:disabled{background-image:none;box-shadow:none}
+html[data-estilo~="grimorio-ficha"] #pjmodal .mbox .btn.ghost,html[data-estilo~="grimorio-ficha"] #pjvmodal .mhead .btn.ghost,html[data-estilo~="grimorio-ficha"] #pjvmodal .mfoot .btn.ghost,html[data-estilo~="grimorio-ficha"] #pj-body>.pjw .btn.ghost,html[data-estilo~="grimorio-ficha"] #pj-body>.pjsec .btn.ghost{background-color:transparent;background-image:none;border-color:transparent;box-shadow:none}
+html[data-estilo~="grimorio-ficha"] #pjmodal .mbox .btn.ghost:hover,html[data-estilo~="grimorio-ficha"] #pjvmodal .mhead .btn.ghost:hover,html[data-estilo~="grimorio-ficha"] #pjvmodal .mfoot .btn.ghost:hover,html[data-estilo~="grimorio-ficha"] #pj-body>.pjw .btn.ghost:hover,html[data-estilo~="grimorio-ficha"] #pj-body>.pjsec .btn.ghost:hover{border-color:var(--gr-linea)}
+/* campos: lo escrito en tinta de pluma; la línea inferior y el resaltado del foco de «limpio» siguen */
+html[data-estilo~="grimorio-ficha"] #pjmodal .mbox input,html[data-estilo~="grimorio-ficha"] #pjmodal .mbox select,html[data-estilo~="grimorio-ficha"] #pjmodal .mbox textarea,html[data-estilo~="grimorio-ficha"] #pj-body>.pjw input,html[data-estilo~="grimorio-ficha"] #pj-body>.pjw select,html[data-estilo~="grimorio-ficha"] #pj-body>.pjw textarea,html[data-estilo~="grimorio-ficha"] #pj-body>.pjsec select{--fg:var(--gr-escrito)}
+/* resaltado del campo enfocado: pizarra azulada fría en vez del latón oscuro del estilo base (tinta encima 5,84:1; sobre el papel 2,46:1, como
+   el latón); solo en los campos de la hoja (en su bloque), el creador, la lista y el diálogo, para no cambiar el resto de usos de --hl */
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjw input,html[data-estilo~="grimorio-ficha"] #pj-body>.pjw select,html[data-estilo~="grimorio-ficha"] #pj-body>.pjw textarea,html[data-estilo~="grimorio-ficha"] #pj-body>.pjsec input,html[data-estilo~="grimorio-ficha"] #pj-body>.pjsec select,html[data-estilo~="grimorio-ficha"] #pj-body>.pjsec textarea,html[data-estilo~="grimorio-ficha"] #pjmodal .mbox input,html[data-estilo~="grimorio-ficha"] #pjmodal .mbox select,html[data-estilo~="grimorio-ficha"] #pjmodal .mbox textarea{--hl:#4a5775;--on-hl:var(--gr-tinta)}
+/* pasos del creador: el actual es una cinta de tela en tinta (mismo botón, mismo tamaño; sin movimiento), los hechos en papel viejo */
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjw .pjw-pasos button{font-family:var(--gr-serif)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjw .pjw-pasos button.on{background-image:repeating-linear-gradient(0deg,rgb(0 0 0/.08) 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,rgb(255 255 255/.07) 0 1px,transparent 1px 3px),linear-gradient(180deg,rgb(255 255 255/.16),transparent 35%,rgb(0 0 0/.22));box-shadow:0 2px 3px var(--gr-lomo-sombra)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjw .pjw-pasos button.hecho{background-color:var(--gr-papel-viejo)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjw .pjw-pie{background-color:var(--gr-papel);background-image:var(--gr-grano);border-top-color:color-mix(in srgb,var(--gr-tinta) 45%,transparent)}
+html[data-estilo~="grimorio-ficha"] #pjmodal #pjm-body>.pjrow:has(>[data-act=pjlvgo]){background-color:var(--gr-papel);background-image:var(--gr-grano)}
+/* tarjetas: hojas de papel con su canto; el color de clase (--pj) y el retrato no cambian */
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjw .pjmet-card,html[data-estilo~="grimorio-ficha"] #pj-body>.pjw .pjmet-op.pjban{background-color:var(--gr-superficie)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsec .pjcard{background-color:var(--gr-superficie);background-image:radial-gradient(ellipse at 100% 100%,var(--gr-mancha),transparent 60%),var(--gr-grano);box-shadow:0 1px 0 var(--gr-canto-1),0 2px 0 var(--gr-canto-2),0 4px 8px -4px var(--gr-lomo-sombra)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsec .pjcard:hover{background-color:color-mix(in srgb,var(--pj) 8%,var(--gr-superficie))}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsec .pjnm b,html[data-estilo~="grimorio-ficha"] #pj-body>.pjw .pjmet-card b{font-weight:700;color:var(--gr-escrito)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsec .pjnm b{font-family:var(--gr-serif)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsec .pjhp{background-color:var(--gr-papel-viejo);border-color:var(--gr-btn-bd);box-shadow:inset 0 1px 2px var(--gr-lomo-sombra)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsec .pjtag,html[data-estilo~="grimorio-ficha"] #pj-body>.pjsec .pjchip,html[data-estilo~="grimorio-ficha"] #pjmodal .mbox .pjtag{background-color:var(--gr-papel-viejo)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsec .pjbox{background-color:var(--gr-papel);background-image:var(--gr-grano)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsec .pjbaja>summary::marker,html[data-estilo~="grimorio-ficha"] #pj-body>.pjsec .pjbox>summary::marker{color:var(--gr-lacre-tx)}
+}
+/* Grimorio de la ficha (fase 2, encargo D): efectos opcionales. Un borrón de tinta junto al aviso de un 20 natural tirado desde la hoja y un
+   sello de lacre sobre el aviso de «Descanso largo terminado». Los crea grEfecto() solo con «grimorio-ficha», la preferencia de efectos y
+   sin «menos movimiento»; son un <span aria-hidden> vacío dentro de #toast (el texto del aviso no cambia), que se borra solo al acabar.
+   Este es el único bloque del Grimorio con colocación y animación: solo en pantalla y solo sin «menos movimiento». Una pasada (≤ 700 ms),
+   sin bucles, brillos ni desenfoque; pointer-events:none; el borrón queda detrás del aviso y el lacre encima de su esquina, sin tapar el texto. */
+@media screen and (prefers-reduced-motion:no-preference){
+html[data-estilo~="grimorio-ficha"] #toast>.gr-efecto{position:absolute;z-index:-1;pointer-events:none;animation-duration:.65s;animation-timing-function:cubic-bezier(.2,.8,.2,1);animation-iteration-count:1;animation-fill-mode:both}
+/* el aviso es un popover (overflow:auto del navegador): solo mientras lleva un efecto deja asomar la esquina; su texto cabe siempre */
+html[data-estilo~="grimorio-ficha"] #toast:has(>.gr-efecto){overflow:visible}
+/* borrón: mancha irregular con tres gotas (sombras sin desenfoque) en la esquina de arriba a la izquierda del aviso */
+html[data-estilo~="grimorio-ficha"] #toast>.gr-borron{left:-13px;top:-13px;width:28px;height:28px;border-radius:52% 48% 57% 43%/46% 58% 42% 54%;background-color:var(--gr-borron);box-shadow:19px 15px 0 -10px var(--gr-borron),-4px 22px 0 -11px var(--gr-borron),24px -3px 0 -12px var(--gr-borron);animation-name:gr-borron}
+/* lacre: cera con su reborde, el anillo del sello y una estrella grabada, estampado encima de la esquina de arriba a la derecha (solo
+   entra 14 × 10 px en la caja, dentro de su relleno: no tapa el texto) */
+html[data-estilo~="grimorio-ficha"] #toast>.gr-lacre{z-index:1;right:-26px;top:-30px;width:40px;height:40px;border-radius:50% 47% 52% 49%/48% 53% 47% 52%;background-color:var(--gr-lacre);background-image:radial-gradient(circle at 36% 30%,var(--gr-lacre-cl),var(--gr-lacre) 58%,rgb(0 0 0/.28));box-shadow:inset 0 0 0 5px var(--gr-lacre),inset 0 0 0 6.5px rgb(255 255 255/.3),0 2px 3px rgb(0 0 0/.35);animation-name:gr-lacre;animation-duration:.7s}
+html[data-estilo~="grimorio-ficha"] #toast>.gr-lacre::before{content:"";position:absolute;inset:11px;background-color:rgb(0 0 0/.32);clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%)}
+@keyframes gr-borron{0%{opacity:0;transform:scale(.35)}22%{opacity:.9;transform:scale(1.06)}34%{transform:scale(1)}72%{opacity:.9}100%{opacity:0;transform:scale(1)}}
+@keyframes gr-lacre{0%{opacity:0;transform:scale(1.5) rotate(-8deg)}30%{opacity:1;transform:scale(.94) rotate(0deg)}42%{transform:scale(1)}78%{opacity:1}100%{opacity:0;transform:scale(1)}}
+}
+/* Lo que añade el libro (anillo de PG, escudo de CA y cuenta de huecos) solo existe con «grimorio-ficha» y solo se ve dentro del libro: fuera
+   de él (móvil, vista previa de los prefabricados, impresión directa de la página) se queda oculto y valen el número, la barra y la franja de siempre. */
+.pjsheet .grvit,.pjsheet .grcuenta{display:none}
+/* el pie del libro (atajo del descanso largo y paginador, encargo F1) tampoco se ve fuera de él */
+.pjsheet .grpag{display:none}
+/* Grimorio de la ficha: libro (fase 2, encargo E). Con «grimorio-ficha» la hoja del personaje se ve como el libro del prototipo: el cuero
+   es la cubierta (con escuadras de metal en las esquinas y su costura de siempre), dentro hay dos páginas con lomo, filetes y filigranas,
+   las pestañas son cintas de tela que cuelgan del libro, y la página izquierda lleva el anillo de PG, el escudo de CA y los huecos con su
+   cuenta. Mismos botones, mismos role=tab/aria-selected/data-act y el mismo teclado (Tab e Intro); solo cambia la presentación.
+   Único bloque del Grimorio de la ficha con colocación y tamaños (los A/B/C siguen sin ellos); solo en pantalla, todo con ámbito
+   html[data-estilo~="grimorio-ficha"] y, para no tocar la vista previa de los prefabricados (que usa la misma hoja dentro de un diálogo),
+   colgado de #pj-body>.pjsheet. Anchos: desde 1200 px, libro con las cintas en vertical por el borde derecho (fijas al bajar, como la
+   columna izquierda); de 861 a 1199 px, libro con las cintas en fila por arriba; hasta 860 px, la hoja de una página de siempre (barra de PG
+   fija, menú Hoja, objetivos de 44 px) con cintas en fila desplazable y filigranas discretas. La columna izquierda sigue fija y con su
+   scroll interno. Sin !important, sin :is/:where/:not, sin vela, sin brillos. El movimiento (la cinta activa que sobresale) va aparte. */
+@media screen{
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet{--grl-cuero:#28201b;--grl-orn-nw:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round'%3E%3Cg%3E%3Cpath d='M6 6 L28 18 L52 10 M28 18 L38 42 L16 58 M38 42 L62 50' opacity='.8'/%3E%3Cg fill='%23000' stroke='none'%3E%3Ccircle cx='6' cy='6' r='2.2'/%3E%3Ccircle cx='52' cy='10' r='1.9'/%3E%3Ccircle cx='16' cy='58' r='1.9'/%3E%3Ccircle cx='62' cy='50' r='1.7'/%3E%3Cpath d='M28 10 L30.2 15.8 L36 18 L30.2 20.2 L28 26 L25.8 20.2 L20 18 L25.8 15.8Z'/%3E%3Cpath d='M38 35 L39.8 40.2 L45 42 L39.8 43.8 L38 49 L36.2 43.8 L31 42 L36.2 40.2Z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");--grl-orn-ne:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round'%3E%3Cg transform='translate(80 0) scale(-1 1)'%3E%3Cpath d='M6 6 L28 18 L52 10 M28 18 L38 42 L16 58 M38 42 L62 50' opacity='.8'/%3E%3Cg fill='%23000' stroke='none'%3E%3Ccircle cx='6' cy='6' r='2.2'/%3E%3Ccircle cx='52' cy='10' r='1.9'/%3E%3Ccircle cx='16' cy='58' r='1.9'/%3E%3Ccircle cx='62' cy='50' r='1.7'/%3E%3Cpath d='M28 10 L30.2 15.8 L36 18 L30.2 20.2 L28 26 L25.8 20.2 L20 18 L25.8 15.8Z'/%3E%3Cpath d='M38 35 L39.8 40.2 L45 42 L39.8 43.8 L38 49 L36.2 43.8 L31 42 L36.2 40.2Z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");--grl-orn-sw:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round'%3E%3Cg transform='translate(0 80) scale(1 -1)'%3E%3Cpath d='M6 6 L28 18 L52 10 M28 18 L38 42 L16 58 M38 42 L62 50' opacity='.8'/%3E%3Cg fill='%23000' stroke='none'%3E%3Ccircle cx='6' cy='6' r='2.2'/%3E%3Ccircle cx='52' cy='10' r='1.9'/%3E%3Ccircle cx='16' cy='58' r='1.9'/%3E%3Ccircle cx='62' cy='50' r='1.7'/%3E%3Cpath d='M28 10 L30.2 15.8 L36 18 L30.2 20.2 L28 26 L25.8 20.2 L20 18 L25.8 15.8Z'/%3E%3Cpath d='M38 35 L39.8 40.2 L45 42 L39.8 43.8 L38 49 L36.2 43.8 L31 42 L36.2 40.2Z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");--grl-orn-se:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round'%3E%3Cg transform='translate(80 80) scale(-1 -1)'%3E%3Cpath d='M6 6 L28 18 L52 10 M28 18 L38 42 L16 58 M38 42 L62 50' opacity='.8'/%3E%3Cg fill='%23000' stroke='none'%3E%3Ccircle cx='6' cy='6' r='2.2'/%3E%3Ccircle cx='52' cy='10' r='1.9'/%3E%3Ccircle cx='16' cy='58' r='1.9'/%3E%3Ccircle cx='62' cy='50' r='1.7'/%3E%3Cpath d='M28 10 L30.2 15.8 L36 18 L30.2 20.2 L28 26 L25.8 20.2 L20 18 L25.8 15.8Z'/%3E%3Cpath d='M38 35 L39.8 40.2 L45 42 L39.8 43.8 L38 49 L36.2 43.8 L31 42 L36.2 40.2Z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");--grl-lh:linear-gradient(#000 0 1px,transparent 1px 3px,#000 3px 4px);--grl-lv:linear-gradient(90deg,#000 0 1px,transparent 1px 3px,#000 3px 4px);--grl-marca:linear-gradient(transparent,transparent);--grl-piel:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='c' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.05 .065' numOctaves='4' seed='3' result='n'/%3E%3CfeDiffuseLighting in='n' surfaceScale='2.6' lighting-color='%23ead4b2' diffuseConstant='1.15'%3E%3CfeDistantLight azimuth='235' elevation='58'/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23c)'/%3E%3C/svg%3E");--grl-orn-b-nw:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round'%3E%3Cg%3E%3Cpath d='M4 4 H40 M4 4 V40' opacity='.8'/%3E%3Cpath d='M10 10 C34 10 46 22 40 36 C36 46 22 44 24 34 C25 28 33 28 33 33'/%3E%3Cpath d='M10 10 C10 34 22 46 36 40 C46 36 44 22 34 24 C28 25 28 33 33 33' opacity='.8'/%3E%3Cpath d='M46 8 C54 8 58 14 54 18 M8 46 C8 54 14 58 18 54'/%3E%3Ccircle cx='6' cy='6' r='2.2' fill='%23000' stroke='none'/%3E%3Ccircle cx='62' cy='8' r='1.6' fill='%23000' stroke='none'/%3E%3Ccircle cx='8' cy='62' r='1.6' fill='%23000' stroke='none'/%3E%3C/g%3E%3C/svg%3E");--grl-orn-c-nw:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Cg%3E%3Cpath d='M3 3 H56 V12 H12 V56 H3 Z' fill='%23000' fill-opacity='.28' stroke='%23000' stroke-width='1.5'/%3E%3Cg fill='%23000'%3E%3Ccircle cx='7.5' cy='7.5' r='2'/%3E%3Ccircle cx='34' cy='7.5' r='1.6'/%3E%3Ccircle cx='7.5' cy='34' r='1.6'/%3E%3C/g%3E%3Cpath d='M18 18 H32 M18 18 V32' stroke='%23000' stroke-width='1' fill='none'/%3E%3C/g%3E%3C/svg%3E");--grl-orn-b-ne:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round'%3E%3Cg transform='translate(80 0) scale(-1 1)'%3E%3Cpath d='M4 4 H40 M4 4 V40' opacity='.8'/%3E%3Cpath d='M10 10 C34 10 46 22 40 36 C36 46 22 44 24 34 C25 28 33 28 33 33'/%3E%3Cpath d='M10 10 C10 34 22 46 36 40 C46 36 44 22 34 24 C28 25 28 33 33 33' opacity='.8'/%3E%3Cpath d='M46 8 C54 8 58 14 54 18 M8 46 C8 54 14 58 18 54'/%3E%3Ccircle cx='6' cy='6' r='2.2' fill='%23000' stroke='none'/%3E%3Ccircle cx='62' cy='8' r='1.6' fill='%23000' stroke='none'/%3E%3Ccircle cx='8' cy='62' r='1.6' fill='%23000' stroke='none'/%3E%3C/g%3E%3C/svg%3E");--grl-orn-c-ne:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Cg transform='translate(80 0) scale(-1 1)'%3E%3Cpath d='M3 3 H56 V12 H12 V56 H3 Z' fill='%23000' fill-opacity='.28' stroke='%23000' stroke-width='1.5'/%3E%3Cg fill='%23000'%3E%3Ccircle cx='7.5' cy='7.5' r='2'/%3E%3Ccircle cx='34' cy='7.5' r='1.6'/%3E%3Ccircle cx='7.5' cy='34' r='1.6'/%3E%3C/g%3E%3Cpath d='M18 18 H32 M18 18 V32' stroke='%23000' stroke-width='1' fill='none'/%3E%3C/g%3E%3C/svg%3E");--grl-orn-b-sw:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round'%3E%3Cg transform='translate(0 80) scale(1 -1)'%3E%3Cpath d='M4 4 H40 M4 4 V40' opacity='.8'/%3E%3Cpath d='M10 10 C34 10 46 22 40 36 C36 46 22 44 24 34 C25 28 33 28 33 33'/%3E%3Cpath d='M10 10 C10 34 22 46 36 40 C46 36 44 22 34 24 C28 25 28 33 33 33' opacity='.8'/%3E%3Cpath d='M46 8 C54 8 58 14 54 18 M8 46 C8 54 14 58 18 54'/%3E%3Ccircle cx='6' cy='6' r='2.2' fill='%23000' stroke='none'/%3E%3Ccircle cx='62' cy='8' r='1.6' fill='%23000' stroke='none'/%3E%3Ccircle cx='8' cy='62' r='1.6' fill='%23000' stroke='none'/%3E%3C/g%3E%3C/svg%3E");--grl-orn-c-sw:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Cg transform='translate(0 80) scale(1 -1)'%3E%3Cpath d='M3 3 H56 V12 H12 V56 H3 Z' fill='%23000' fill-opacity='.28' stroke='%23000' stroke-width='1.5'/%3E%3Cg fill='%23000'%3E%3Ccircle cx='7.5' cy='7.5' r='2'/%3E%3Ccircle cx='34' cy='7.5' r='1.6'/%3E%3Ccircle cx='7.5' cy='34' r='1.6'/%3E%3C/g%3E%3Cpath d='M18 18 H32 M18 18 V32' stroke='%23000' stroke-width='1' fill='none'/%3E%3C/g%3E%3C/svg%3E");--grl-orn-b-se:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round'%3E%3Cg transform='translate(80 80) scale(-1 -1)'%3E%3Cpath d='M4 4 H40 M4 4 V40' opacity='.8'/%3E%3Cpath d='M10 10 C34 10 46 22 40 36 C36 46 22 44 24 34 C25 28 33 28 33 33'/%3E%3Cpath d='M10 10 C10 34 22 46 36 40 C46 36 44 22 34 24 C28 25 28 33 33 33' opacity='.8'/%3E%3Cpath d='M46 8 C54 8 58 14 54 18 M8 46 C8 54 14 58 18 54'/%3E%3Ccircle cx='6' cy='6' r='2.2' fill='%23000' stroke='none'/%3E%3Ccircle cx='62' cy='8' r='1.6' fill='%23000' stroke='none'/%3E%3Ccircle cx='8' cy='62' r='1.6' fill='%23000' stroke='none'/%3E%3C/g%3E%3C/svg%3E");--grl-orn-c-se:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Cg transform='translate(80 80) scale(-1 -1)'%3E%3Cpath d='M3 3 H56 V12 H12 V56 H3 Z' fill='%23000' fill-opacity='.28' stroke='%23000' stroke-width='1.5'/%3E%3Cg fill='%23000'%3E%3Ccircle cx='7.5' cy='7.5' r='2'/%3E%3Ccircle cx='34' cy='7.5' r='1.6'/%3E%3Ccircle cx='7.5' cy='34' r='1.6'/%3E%3C/g%3E%3Cpath d='M18 18 H32 M18 18 V32' stroke='%23000' stroke-width='1' fill='none'/%3E%3C/g%3E%3C/svg%3E")}
+/* cubierta: escuadras de metal con su remache en las cuatro esquinas del cuero (la costura sigue siendo su ::before) */
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;border-radius:8px;pointer-events:none;background-image:radial-gradient(circle at 35% 35%,var(--gr-metal-brillo) 0 5%,var(--gr-metal-os) 7% 11%,transparent 13%),radial-gradient(circle at 65% 35%,var(--gr-metal-brillo) 0 5%,var(--gr-metal-os) 7% 11%,transparent 13%),radial-gradient(circle at 35% 65%,var(--gr-metal-brillo) 0 5%,var(--gr-metal-os) 7% 11%,transparent 13%),radial-gradient(circle at 65% 65%,var(--gr-metal-brillo) 0 5%,var(--gr-metal-os) 7% 11%,transparent 13%),radial-gradient(circle farthest-side at 0 0,var(--gr-metal-brillo) 0,var(--gr-metal) 45%,var(--gr-metal-os) 92%,transparent 96%),radial-gradient(circle farthest-side at 100% 0,var(--gr-metal-brillo) 0,var(--gr-metal) 45%,var(--gr-metal-os) 92%,transparent 96%),radial-gradient(circle farthest-side at 0 100%,var(--gr-metal-brillo) 0,var(--gr-metal) 45%,var(--gr-metal-os) 92%,transparent 96%),radial-gradient(circle farthest-side at 100% 100%,var(--gr-metal-brillo) 0,var(--gr-metal) 45%,var(--gr-metal-os) 92%,transparent 96%);background-position:left top,right top,left bottom,right bottom,left top,right top,left bottom,right bottom;background-size:30px 30px;background-repeat:no-repeat}
+/* la página: sin chinchetas (las escuadras las sustituyen); filetes y filigranas detrás del texto */
+/* papel: el de las páginas del prototipo (superficie), más claro y limpio que el de la hoja */
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjhoja{--bg:var(--gr-superficie);background-color:var(--gr-superficie);isolation:isolate}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjhoja::before{display:none}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjhoja::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;width:auto;height:auto;z-index:-1;border-radius:0;box-shadow:none;pointer-events:none;background:var(--gr-filete);opacity:.55;mask-image:var(--grl-orn-nw),var(--grl-orn-ne),var(--grl-orn-sw),var(--grl-orn-se);mask-position:left 6px top 6px,right 6px top 6px,left 6px bottom 6px,right 6px bottom 6px;mask-size:34px 34px;mask-repeat:no-repeat}
+/* Inconsciente (0 PG, data-grinc): la misma estructura del libro (dos páginas, lomo, filetes y esquinas), con la columna izquierda de siempre y, a la derecha, un título de página
+   como los demás («Inventario»…) en el rótulo de la página; el título y el subtítulo del marcado quedan solo para el lector de pantalla. Las cintas se ven, inertes. */
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-grinc] .pjinc-t{font-family:var(--gr-serif);font-size:26px;font-weight:600;line-height:1.15;font-variant:small-caps;letter-spacing:.05em;text-transform:none;color:var(--gr-peligro)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjres>.pjmuertobox h2{font-family:var(--gr-serif);font-weight:600;font-variant:small-caps;color:var(--gr-peligro)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-grinc] .pjinc-sub{margin:-10px 0 0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--gr-tinta-suave)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-grinc] .pjinc{gap:20px;padding-top:6px}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-grinc] .pjinc-pie .btn,html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-grinc] .pjinc-pie-i .btn{color:var(--gr-tinta-suave)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-grinc] .pjmh-c{padding:10px 16px;border:1px solid var(--gr-linea);border-radius:14px;background-color:var(--gr-superficie)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-grinc] .pjmh-c .pjmrow{padding:9px 0}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-grinc][data-tab] .pjlay::before,html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-grinc][data-tab] .pjlay::after{content:none}   /* en el móvil el título y el subtítulo son los del marcado */
+@media (min-width:861px){
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-grinc][data-tab] .pjlay::before{content:"Inconsciente"/"";color:var(--gr-peligro)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-grinc][data-tab] .pjlay::after{content:"Salvaciones contra muerte"/""}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-grinc] .pjinc-t,html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-grinc] .pjinc-sub{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-grinc] .pjinc{gap:26px}
+}
+@media (min-width:861px) and (max-width:1199px){
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-grinc] .pjinc{gap:12px}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-grinc] .pjmh-c{padding:2px 16px}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-grinc] .pjmh-c .pjmrow{padding:4px 0}
+}
+/* cintas: tela con trama, pespunte y texto blanco (≥ 4,5:1); un color por pestaña, siempre el mismo */
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet>.pjtabs{clip-path:none;background:none;color:var(--gr-cinta-on)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjtab{position:relative;color:var(--gr-cinta-on);background-color:var(--grl-cinta);background-image:repeating-linear-gradient(0deg,rgb(0 0 0/.08) 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,rgb(255 255 255/.06) 0 1px,transparent 1px 3px),linear-gradient(180deg,rgb(255 255 255/.1),transparent 35%,rgb(0 0 0/.22));border:0;border-radius:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:13px;font-weight:700;font-variant:normal;letter-spacing:0;line-height:1.15;text-shadow:0 1px 1px rgb(0 0 0/.5);white-space:normal}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjtab::after{content:"";position:absolute;top:3px;right:3px;bottom:3px;left:3px;border:1px dashed rgb(255 255 255/.4);pointer-events:none}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjtab[aria-selected="true"]{font-weight:800}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjtab:focus-visible{outline:2px solid var(--gr-cinta-on);outline-offset:-7px}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjtab[data-t="combate"]{--grl-cinta:var(--gr-cinta-rojo)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjtab[data-t="rasgos"]{--grl-cinta:var(--gr-cinta-turquesa)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjtab[data-t="conjuros"]{--grl-cinta:var(--gr-cinta-azul)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjtab[data-t="inventario"]{--grl-cinta:var(--gr-cinta-verde)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjtab[data-t="monturas"]{--grl-cinta:var(--gr-cinta-ocre)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjtab[data-t="notas"]{--grl-cinta:var(--gr-cinta-morado)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjtab[data-t="dm"]{--grl-cinta:var(--gr-cinta-pizarra)}
+/* estilo propio de cada clase (encargo F1): con «grimorio-ficha» la hoja lleva data-clase con la clase de más nivel (una de las 12 del manual; si no,
+   ninguna y queda el estilo de siempre). Cada clase cambia el acento (claro u oscuro según --gr-oscuro), el filete de las páginas y el metal de las
+   escuadras, el lema que va bajo el nombre (--grl-lema: para cambiar un lema basta con editarlo aquí), la marca de agua de sus páginas
+   (--grl-marca) y, por familias, las filigranas de las esquinas y el trazo de los filetes: constelación y filete doble (mago, brujo, hechicero,
+   clérigo), volutas y filete sencillo (bardo, druida, explorador, monje) y escuadra remachada y filete grueso (guerrero, bárbaro, paladín, pícaro) */
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-clase="barbaro"]{--gr-acento:color-mix(in srgb,#8a2b1a calc(100% - var(--gr-oscuro)),#f2a08c);--gr-filete:color-mix(in srgb,#a8543a calc(100% - var(--gr-oscuro)),#c9775a);--gr-metal:#9a8670;--gr-metal-os:#4a3c30;--gr-metal-brillo:#e6d6bf;--grl-orn-nw:var(--grl-orn-c-nw);--grl-orn-ne:var(--grl-orn-c-ne);--grl-orn-sw:var(--grl-orn-c-sw);--grl-orn-se:var(--grl-orn-c-se);--grl-lh:linear-gradient(#000 0 3px,transparent 3px 4px);--grl-lv:linear-gradient(90deg,#000 0 3px,transparent 3px 4px);--grl-marca:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round' opacity='.12'%3E%3Cpath d='M50 8 V94'/%3E%3Cpath d='M50 22 C34 12 18 16 10 30 C17 40 17 50 10 60 C18 74 34 78 50 68'/%3E%3Cpath d='M50 22 C66 12 82 16 90 30 C83 40 83 50 90 60 C82 74 66 78 50 68'/%3E%3C/g%3E%3C/svg%3E");--grl-lema:"Crónica de la furia"}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-clase="bardo"]{--gr-acento:color-mix(in srgb,#7c4f0e calc(100% - var(--gr-oscuro)),#efc878);--gr-filete:color-mix(in srgb,#b8913f calc(100% - var(--gr-oscuro)),#c9a24a);--gr-metal:#c9a24a;--gr-metal-os:#7a5a1a;--gr-metal-brillo:#fbe9ae;--grl-orn-nw:var(--grl-orn-b-nw);--grl-orn-ne:var(--grl-orn-b-ne);--grl-orn-sw:var(--grl-orn-b-sw);--grl-orn-se:var(--grl-orn-b-se);--grl-lh:linear-gradient(#000 0 2px,transparent 2px 4px);--grl-lv:linear-gradient(90deg,#000 0 2px,transparent 2px 4px);--grl-marca:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round' opacity='.12'%3E%3Cpath d='M32 22 C20 42 26 64 40 72 H60 C74 64 80 42 68 22'/%3E%3Ccircle cx='31' cy='17' r='5'/%3E%3Ccircle cx='69' cy='17' r='5'/%3E%3Cpath d='M30 30 H70 M42 30 V72 M50 30 V72 M58 30 V72 M38 72 H62 V82 H38Z'/%3E%3C/g%3E%3C/svg%3E");--grl-lema:"Cancionero de caminos"}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-clase="brujo"]{--gr-acento:color-mix(in srgb,#5b2a7a calc(100% - var(--gr-oscuro)),#d3aaf2);--gr-filete:color-mix(in srgb,#8a5aa8 calc(100% - var(--gr-oscuro)),#a884c8);--gr-metal:#9a8aa8;--gr-metal-os:#4a3e58;--gr-metal-brillo:#e6dcf0;--grl-marca:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round' opacity='.12'%3E%3Cpath d='M14 50 C30 28 70 28 86 50 C70 72 30 72 14 50Z'/%3E%3Ccircle cx='50' cy='50' r='11'/%3E%3Ccircle cx='50' cy='50' r='3' fill='%23000'/%3E%3Cpath d='M50 10 V22 M50 78 V90 M20 20 L28 28 M80 20 L72 28 M20 80 L28 72 M80 80 L72 72'/%3E%3C/g%3E%3C/svg%3E");--grl-lema:"Libro del pacto"}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-clase="clerigo"]{--gr-acento:color-mix(in srgb,#1d5c74 calc(100% - var(--gr-oscuro)),#8fd0e8);--gr-filete:color-mix(in srgb,#4f97ad calc(100% - var(--gr-oscuro)),#6fb5c8);--gr-metal:#c9a24a;--gr-metal-os:#7a5a1a;--gr-metal-brillo:#fbe9ae;--grl-marca:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round' opacity='.12'%3E%3Ccircle cx='50' cy='50' r='16'/%3E%3Cpath d='M74.0 50.0 L90.0 50.0 M72.2 59.2 L81.4 63.0 M67.0 67.0 L78.3 78.3 M59.2 72.2 L63.0 81.4 M50.0 74.0 L50.0 90.0 M40.8 72.2 L37.0 81.4 M33.0 67.0 L21.7 78.3 M27.8 59.2 L18.6 63.0 M26.0 50.0 L10.0 50.0 M27.8 40.8 L18.6 37.0 M33.0 33.0 L21.7 21.7 M40.8 27.8 L37.0 18.6 M50.0 26.0 L50.0 10.0 M59.2 27.8 L63.0 18.6 M67.0 33.0 L78.3 21.7 M72.2 40.8 L81.4 37.0'/%3E%3C/g%3E%3C/svg%3E");--grl-lema:"Salterio de la fe"}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-clase="druida"]{--gr-acento:color-mix(in srgb,#2f5d2a calc(100% - var(--gr-oscuro)),#a5d895);--gr-filete:color-mix(in srgb,#5f8f4a calc(100% - var(--gr-oscuro)),#7fae68);--gr-metal:#7f9a7a;--gr-metal-os:#3e5040;--gr-metal-brillo:#d6e6cc;--grl-orn-nw:var(--grl-orn-b-nw);--grl-orn-ne:var(--grl-orn-b-ne);--grl-orn-sw:var(--grl-orn-b-sw);--grl-orn-se:var(--grl-orn-b-se);--grl-lh:linear-gradient(#000 0 2px,transparent 2px 4px);--grl-lv:linear-gradient(90deg,#000 0 2px,transparent 2px 4px);--grl-marca:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round' opacity='.12'%3E%3Cpath d='M50 92 C20 70 18 34 50 8 C82 34 80 70 50 92Z'/%3E%3Cpath d='M50 92 V20 M50 72 L34 60 M50 72 L66 60 M50 54 L36 44 M50 54 L64 44 M50 38 L41 30 M50 38 L59 30'/%3E%3C/g%3E%3C/svg%3E");--grl-lema:"Herbario de lo salvaje"}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-clase="explorador"]{--gr-acento:color-mix(in srgb,#4d5a14 calc(100% - var(--gr-oscuro)),#cdd98c);--gr-filete:color-mix(in srgb,#7f8a3a calc(100% - var(--gr-oscuro)),#a2ad5a);--gr-metal:#7f9a7a;--gr-metal-os:#3e5040;--gr-metal-brillo:#d6e6cc;--grl-orn-nw:var(--grl-orn-b-nw);--grl-orn-ne:var(--grl-orn-b-ne);--grl-orn-sw:var(--grl-orn-b-sw);--grl-orn-se:var(--grl-orn-b-se);--grl-lh:linear-gradient(#000 0 2px,transparent 2px 4px);--grl-lv:linear-gradient(90deg,#000 0 2px,transparent 2px 4px);--grl-marca:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round' opacity='.12'%3E%3Cpath d='M32 10 C72 30 72 70 32 90'/%3E%3Cpath d='M32 10 V90 M12 50 H88 M88 50 L78 44 M88 50 L78 56 M12 50 L6 44 M12 50 L6 56 M19 50 L13 44 M19 50 L13 56'/%3E%3C/g%3E%3C/svg%3E");--grl-lema:"Cuaderno de rastros"}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-clase="guerrero"]{--gr-acento:color-mix(in srgb,#3a5068 calc(100% - var(--gr-oscuro)),#b3cbe2);--gr-filete:color-mix(in srgb,#7d8a99 calc(100% - var(--gr-oscuro)),#9aa7b6);--gr-metal:#8f9cab;--gr-metal-os:#4a5560;--gr-metal-brillo:#dfe7ef;--grl-orn-nw:var(--grl-orn-c-nw);--grl-orn-ne:var(--grl-orn-c-ne);--grl-orn-sw:var(--grl-orn-c-sw);--grl-orn-se:var(--grl-orn-c-se);--grl-lh:linear-gradient(#000 0 3px,transparent 3px 4px);--grl-lv:linear-gradient(90deg,#000 0 3px,transparent 3px 4px);--grl-marca:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round' opacity='.12'%3E%3Cpath d='M22 78 L80 20 M78 78 L20 20 M18 62 L38 82 M82 62 L62 82 M80 20 L82 14 L76 16 M20 20 L18 14 L24 16'/%3E%3Ccircle cx='15' cy='85' r='4'/%3E%3Ccircle cx='85' cy='85' r='4'/%3E%3C/g%3E%3C/svg%3E");--grl-lema:"Armería y crónicas de guerra"}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-clase="hechicero"]{--gr-acento:color-mix(in srgb,#8a1f4a calc(100% - var(--gr-oscuro)),#f5a0c4);--gr-filete:color-mix(in srgb,#b04a72 calc(100% - var(--gr-oscuro)),#cf6f96);--gr-metal:#c0805a;--gr-metal-os:#6a3420;--gr-metal-brillo:#f6d0b0;--grl-marca:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round' opacity='.12'%3E%3Cpath d='M50 92 C26 86 20 62 34 44 C36 56 42 58 44 54 C40 38 46 22 58 10 C58 30 76 40 74 62 C74 80 64 90 50 92Z'/%3E%3Cpath d='M50 84 C40 80 38 68 46 60 C48 68 54 66 54 60 C62 66 62 80 50 84Z'/%3E%3C/g%3E%3C/svg%3E");--grl-lema:"Linaje de la chispa"}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-clase="mago"]{--gr-acento:color-mix(in srgb,#2e4a8a calc(100% - var(--gr-oscuro)),#9db8ff);--gr-filete:color-mix(in srgb,#8b9fd6 calc(100% - var(--gr-oscuro)),#8b9fd6);--gr-metal:#b69a62;--gr-metal-os:#6e5a30;--gr-metal-brillo:#f1deae;--grl-marca:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round' opacity='.12'%3E%3Ccircle cx='50' cy='50' r='36'/%3E%3Cpath d='M50 10 L57 43 L90 50 L57 57 L50 90 L43 57 L10 50 L43 43Z'/%3E%3Cpath d='M50 30 L64 50 L50 70 L36 50Z'/%3E%3Ccircle cx='50' cy='50' r='4' fill='%23000'/%3E%3C/g%3E%3C/svg%3E");--grl-lema:"Tomo del arcano"}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-clase="monje"]{--gr-acento:color-mix(in srgb,#8a4508 calc(100% - var(--gr-oscuro)),#f3b874);--gr-filete:color-mix(in srgb,#b8742a calc(100% - var(--gr-oscuro)),#d39248);--gr-metal:#b87a4a;--gr-metal-os:#6a3e1e;--gr-metal-brillo:#f2c8a0;--grl-orn-nw:var(--grl-orn-b-nw);--grl-orn-ne:var(--grl-orn-b-ne);--grl-orn-sw:var(--grl-orn-b-sw);--grl-orn-se:var(--grl-orn-b-se);--grl-lh:linear-gradient(#000 0 2px,transparent 2px 4px);--grl-lv:linear-gradient(90deg,#000 0 2px,transparent 2px 4px);--grl-marca:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round' opacity='.12'%3E%3Cpath d='M62 15 A36 36 0 1 0 85 45' stroke-width='7'/%3E%3Ccircle cx='50' cy='51' r='5' fill='%23000'/%3E%3C/g%3E%3C/svg%3E");--grl-lema:"Sutras del camino"}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-clase="paladin"]{--gr-acento:color-mix(in srgb,#3d3790 calc(100% - var(--gr-oscuro)),#b9b4ff);--gr-filete:color-mix(in srgb,#8a7fd0 calc(100% - var(--gr-oscuro)),#a49cf0);--gr-metal:#c9a24a;--gr-metal-os:#7a5a1a;--gr-metal-brillo:#fbe9ae;--grl-orn-nw:var(--grl-orn-c-nw);--grl-orn-ne:var(--grl-orn-c-ne);--grl-orn-sw:var(--grl-orn-c-sw);--grl-orn-se:var(--grl-orn-c-se);--grl-lh:linear-gradient(#000 0 3px,transparent 3px 4px);--grl-lv:linear-gradient(90deg,#000 0 3px,transparent 3px 4px);--grl-marca:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round' opacity='.12'%3E%3Cpath d='M50 8 L86 20 V50 C86 74 68 88 50 94 C32 88 14 74 14 50 V20Z'/%3E%3Cpath d='M50 26 V78 M30 44 H70'/%3E%3C/g%3E%3C/svg%3E");--grl-lema:"Códice del juramento"}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-clase="picaro"]{--gr-acento:color-mix(in srgb,#3c3f46 calc(100% - var(--gr-oscuro)),#c9ccd3);--gr-filete:color-mix(in srgb,#6f737c calc(100% - var(--gr-oscuro)),#8f939c);--gr-metal:#8f9cab;--gr-metal-os:#4a5560;--gr-metal-brillo:#dfe7ef;--grl-orn-nw:var(--grl-orn-c-nw);--grl-orn-ne:var(--grl-orn-c-ne);--grl-orn-sw:var(--grl-orn-c-sw);--grl-orn-se:var(--grl-orn-c-se);--grl-lh:linear-gradient(#000 0 3px,transparent 3px 4px);--grl-lv:linear-gradient(90deg,#000 0 3px,transparent 3px 4px);--grl-marca:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round' opacity='.12'%3E%3Cpath d='M50 6 L58 60 H42Z M50 12 V56 M28 62 H72 M50 62 V84'/%3E%3Ccircle cx='50' cy='89' r='5'/%3E%3C/g%3E%3C/svg%3E");--grl-lema:"Diario de sombras"}
+/* el libro (desde 861 px): dos páginas en una rejilla de alto fijo (el del prototipo: casi lo que cabe en la ventana). La izquierda es la columna fija
+   de siempre con su propio scroll y, al pie, el atajo del descanso largo; la derecha, el título de la pestaña con su subtítulo, los avisos, la
+   pestaña (con su propio scroll y los bordes que se desvanecen mientras queda texto) y el paginador. Desde 1200 px el libro crece con la ventana. */
+@media (min-width:861px){
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet{--grl-izq:290px;--grl-lomo:40px;--grl-pi:26px;--grl-x:calc(var(--grl-pi) + var(--grl-izq) + var(--grl-lomo) / 2);--grl-k:1;--grl-alto:clamp(560px,calc(100dvh - 250px),1240px);--grl-cuero:var(--gr-cuero-2);padding:24px;background-color:var(--gr-cuero-2);background-image:var(--grl-piel),radial-gradient(ellipse at 30% 10%,rgb(255 230 190/.14),transparent 55%),linear-gradient(var(--gr-cuero),var(--gr-cuero-2));background-blend-mode:multiply,normal,normal;box-shadow:0 28px 60px rgb(0 0 0/.55),0 4px 0 rgb(0 0 0/.35),inset 0 0 0 2px rgb(0 0 0/.4),inset 0 2px 0 rgb(255 235 200/.14),inset 0 -14px 28px rgb(0 0 0/.35)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet::after{background-size:30px 30px}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjhoja{display:grid;grid-template-columns:var(--grl-izq) var(--grl-lomo) minmax(0,1fr);grid-template-rows:auto auto repeat(6,auto) minmax(0,1fr) auto;align-items:start;height:calc(var(--grl-alto) / var(--grl-k));overflow:clip;zoom:var(--grl-k);padding:30px 30px 20px var(--grl-pi);border-radius:6px;z-index:1;box-shadow:0 1px 0 var(--gr-canto-1),0 2px 0 var(--gr-canto-2),0 3px 0 var(--gr-canto-3),0 4px 0 var(--gr-canto-4),0 6px 10px rgb(0 0 0/.35)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjhoja>*{grid-column:3}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjlay{display:contents}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjres{grid-column:1;grid-row:1/-1;align-self:stretch;min-height:0;max-height:none;container-type:inline-size;margin:-14px -10px 0 -4px;padding:14px 10px 18px 4px;mask-image:linear-gradient(transparent,#000 14px,#000 calc(100% - 18px),transparent)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjmain{grid-column:3;grid-row:-3/-2;align-self:stretch;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--gr-linea) transparent;margin:0 -14px 0 -6px;padding:16px 14px 20px 6px;mask-image:linear-gradient(transparent,#000 16px,#000 calc(100% - 20px),transparent)}
+/* pie de la página derecha: el paginador (la izquierda llega hasta abajo: sin atajo del descanso largo, encargo H) */
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjhoja>.grpag{grid-column:3;grid-row:-2/-1;display:flex;align-items:center;justify-content:center;gap:12px;margin-top:8px;padding-top:10px;border-top:1px solid var(--gr-linea)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .grpag-b{min-width:52px;min-height:44px;justify-content:center;padding:0 12px;border-radius:10px;font-size:20px;line-height:1}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .grpag-b[aria-disabled="true"]{opacity:.45;box-shadow:none}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .grpag-t{min-width:11ch;margin:0;text-align:center;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:14px;font-weight:600;color:var(--gr-tinta)}
+/* título de la página derecha: el nombre de la pestaña en versalitas y, debajo, de qué trata, con su regla y su adorno (decorativo: el lector ya oye la pestaña) */
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjlay::before{grid-column:3;grid-row:1;display:block;margin:0;padding:0;font-family:var(--gr-serif);font-size:28px;font-weight:600;line-height:1.15;font-variant:small-caps;letter-spacing:.05em;color:var(--gr-acento)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-tab="combate"] .pjlay::before{content:"Combate"/""}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-tab="rasgos"] .pjlay::before{content:"Rasgos"/""}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-tab="conjuros"] .pjlay::before{content:"Conjuros"/""}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-tab="inventario"] .pjlay::before{content:"Inventario"/""}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-tab="monturas"] .pjlay::before{content:"Monturas"/""}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-tab="notas"] .pjlay::before{content:"Notas"/""}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-tab="dm"] .pjlay::before{content:"Configuración DM"/""}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjlay::after{grid-column:3;grid-row:2;display:block;margin:2px 0 4px;padding:0 0 14px;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:12.5px;font-weight:700;line-height:1.3;letter-spacing:.13em;text-transform:uppercase;color:var(--gr-tinta-suave);background-image:linear-gradient(var(--gr-linea),var(--gr-linea)),linear-gradient(var(--gr-linea),var(--gr-linea)),conic-gradient(from 45deg,var(--gr-acento) 25%,transparent 0 50%,var(--gr-acento) 0 75%,transparent 0);background-position:left bottom 4px,right bottom 4px,center bottom;background-size:calc(50% - 12px) 1px,calc(50% - 12px) 1px,9px 9px;background-repeat:no-repeat}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-tab="combate"] .pjlay::after{content:"Características y combate"/""}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-tab="rasgos"] .pjlay::after{content:"Rasgos, recursos y dotes"/""}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-tab="conjuros"] .pjlay::after{content:"Espacios y libro de conjuros"/""}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-tab="inventario"] .pjlay::after{content:"Equipo, carga y monedas"/""}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-tab="monturas"] .pjlay::after{content:"Monturas y su equipo"/""}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-tab="notas"] .pjlay::after{content:"Notas, diario e identidad"/""}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-tab="dm"] .pjlay::after{content:"Solo para el máster"/""}
+/* lomo: sombra de las dos páginas hacia el centro y el cuero que asoma entre ellas */
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjhoja::before{content:"";display:block;position:absolute;top:0;bottom:0;left:calc(var(--grl-pi) + var(--grl-izq));right:auto;width:var(--grl-lomo);height:auto;z-index:-1;border-radius:0;box-shadow:none;pointer-events:none;background:linear-gradient(90deg,transparent,var(--gr-lomo-sombra) calc(50% - 10px),var(--grl-cuero) calc(50% - 8px) calc(50% + 8px),var(--gr-lomo-sombra) calc(50% + 10px),transparent)}
+/* filetes de cada página, una filigrana en cada esquina y la marca de agua de la clase en cada página (máscara del color del filete) */
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjhoja::after{opacity:.85;mask-image:var(--grl-lh),var(--grl-lh),var(--grl-lv),var(--grl-lv),var(--grl-lh),var(--grl-lh),var(--grl-lv),var(--grl-lv),var(--grl-orn-nw),var(--grl-orn-ne),var(--grl-orn-sw),var(--grl-orn-se),var(--grl-orn-nw),var(--grl-orn-ne),var(--grl-orn-sw),var(--grl-orn-se),var(--grl-marca),var(--grl-marca);mask-position:left 10px top 10px,left 10px bottom 10px,left 10px top 10px,left calc(var(--grl-x) - 18px) top 10px,left calc(var(--grl-x) + 14px) top 10px,left calc(var(--grl-x) + 14px) bottom 10px,left calc(var(--grl-x) + 14px) top 10px,right 10px top 10px,left 8px top 8px,left calc(var(--grl-x) - 74px) top 8px,left 8px bottom 8px,left calc(var(--grl-x) - 74px) bottom 8px,left calc(var(--grl-x) + 16px) top 8px,right 8px top 8px,left calc(var(--grl-x) + 16px) bottom 8px,right 8px bottom 8px,left calc(var(--grl-x) / 2 - 112px) bottom 96px,right 56px bottom 64px;mask-size:calc(var(--grl-x) - 24px) 4px,calc(var(--grl-x) - 24px) 4px,4px calc(100% - 20px),4px calc(100% - 20px),calc(100% - var(--grl-x) - 24px) 4px,calc(100% - var(--grl-x) - 24px) 4px,4px calc(100% - 20px),4px calc(100% - 20px),58px 58px,58px 58px,58px 58px,58px 58px,58px 58px,58px 58px,58px 58px,58px 58px,220px 220px,260px 260px;mask-repeat:no-repeat}
+/* página izquierda: identidad centrada como en el prototipo (retrato, rótulo, nombre a mano, clase, origen y el lema de la clase) */
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjid{display:flex;flex-direction:column;align-items:center;position:relative;padding:0 0 14px;border-bottom:1px solid var(--gr-linea);text-align:center}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjid .pjrethd>.btn{position:absolute;top:-4px;left:26px}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjid .pjfoto{width:64px;height:64px;margin:0 0 6px}
+/* el icono de la clase (sol, etc.) del retrato sin foto: cabe entero y centrado en el rombo (antes medía 68 px dentro de uno de 40 a 64 y el rombo lo recortaba) */
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjid .pjfoto{grid-template:minmax(0,1fr)/minmax(0,1fr)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjid .pjfoto .pjav.pjico{box-sizing:border-box;grid-template:minmax(0,1fr)/minmax(0,1fr);padding:16%}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjid .pjfoto .pjav.pjico .ic{display:block;width:100%;height:100%;margin:0}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjidtx{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjidtx::after{content:var(--grl-lema)/"";margin:4px 0 0;font-family:var(--gr-serif);font-size:14px;font-style:italic;line-height:1.3;color:var(--gr-acento)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjid .pjname{width:100%;padding:0 2px;font-size:min(38px,10.5cqi);line-height:1.25;text-align:center;overflow-wrap:anywhere;border-bottom:1px dashed transparent}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-grnom="m"] .pjid .pjname{font-size:min(32px,9cqi)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-grnom="l"] .pjid .pjname{font-size:min(27px,7.6cqi)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-grnom="xl"] .pjid .pjname{font-size:min(22px,6.2cqi)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjcls{font-family:var(--gr-serif);font-size:15px;font-variant:normal;letter-spacing:0;color:var(--gr-tinta)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjcls b{font-weight:400}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjorg{font-family:var(--gr-serif);font-size:14px}
+/* página izquierda: el anillo de PG y el escudo de CA sustituyen al número, la barra y la CA de la franja (que siguen en el móvil); debajo, la
+   cantidad con Daño, Curar y Temporales como los botones del prototipo, y el estado en cursiva */
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjhoja:has(.grvit) .pjstrip>.pjst:first-child{display:none}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjvida:has(>.grvit)>.pjlbl,html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjvida:has(>.grvit)>.pjhp,html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjvida:has(>.grvit) .pjhpnum{display:none}
+html[data-estilo~="anillos"][data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjvida .anillo.g{display:none}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjvida{gap:10px;padding-top:14px}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .grvit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 10px;align-items:start;text-align:center;padding:0}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .grvit .pjlbl{display:block;margin:0 0 10px;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:12.5px;font-weight:700;font-variant:normal;letter-spacing:.11em;text-transform:uppercase;color:var(--gr-tinta-suave)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .grpg{--grpg-tono:var(--gr-acento);position:relative;display:grid;place-items:center;width:min(100%,158px);aspect-ratio:1;margin:0 auto}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .grpg.warn{--grpg-tono:var(--gr-aviso)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .grpg.crit{--grpg-tono:var(--gr-peligro)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .grpg-p{-webkit-appearance:none;appearance:none;box-sizing:border-box;display:block;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:50%;color:var(--grpg-tono);background:conic-gradient(var(--grpg-tono) calc(var(--grpg-v) * 1%),color-mix(in srgb,var(--gr-tinta-suave) 28%,transparent) 0);mask-image:radial-gradient(circle farthest-side,transparent calc(100% - 13px),#000 calc(100% - 12.5px))}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .grpg-p::-webkit-progress-bar{background:transparent}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .grpg-p::-webkit-progress-value{background:transparent}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .grpg-p::-moz-progress-bar{background:transparent}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .grpg-c{position:absolute;top:0;right:0;bottom:0;left:0;display:grid;place-content:center;justify-items:center;line-height:1;pointer-events:none}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .grpg-c>b{font-family:var(--gr-mano);font-size:44px;font-weight:700;color:var(--gr-escrito)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .grpg-c>small{margin-top:4px;padding-top:4px;border-top:1px dotted var(--gr-linea);font-size:13px;color:var(--gr-tinta-suave)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .grpg-c>small>b{font-family:var(--gr-mano);font-size:17px;font-weight:700;color:var(--gr-escrito)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .grpg-c>.grpg-t{margin-top:2px;padding-top:0;border-top:0;font-weight:700;color:var(--gr-ok)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .grca{position:relative;display:grid;place-items:center;width:min(100%,118px);aspect-ratio:100/104;margin:6px auto 0}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .grca>svg{position:absolute;top:0;left:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 3px 2px rgb(0 0 0/.3))}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .grca-forma{fill:var(--gr-superficie);stroke:var(--gr-metal);stroke-width:4}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .grca-int{fill:none;stroke:var(--gr-filete);stroke-width:1.4}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .grca>b{position:relative;padding:0 4px 8px;font-family:var(--gr-mano);font-size:44px;font-weight:700;line-height:1;color:var(--gr-escrito)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .grca-o{display:block;margin-top:8px;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:13px;line-height:1.35;color:var(--gr-tinta-suave)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjvida>.pjvact{order:1;display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjvida>.pjrow{order:2;justify-content:center;gap:14px}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjvact #pj-amt{width:64px;min-height:44px;padding:0 4px;text-align:center;font-family:var(--gr-mano);font-size:20px;font-weight:700;border:1px solid var(--gr-btn-bd);border-radius:10px}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjvbtn{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjvbtn .btn{min-width:52px;min-height:44px;padding:0 12px;border-radius:10px;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:14px;font-weight:700;box-shadow:0 2px 0 rgb(0 0 0/.22),inset 0 1px 0 rgb(255 255 255/.25)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjvact .pjtmpl{flex:1 1 100%}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjvida .pjstate{flex:none;max-width:none;white-space:nowrap;font-family:var(--gr-serif);font-size:14px;font-style:italic}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjvida .pjinsp{margin-left:0}
+/* huecos de conjuro: una fila por nivel con su rótulo, sus gemas y la cuenta «libres/total», como en el prototipo */
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjfila-esp{flex-direction:column;align-items:stretch;gap:4px}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjfila-esp>span:first-child{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:12.5px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:var(--gr-tinta-suave)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjfila-esp .pjgrupos{flex-direction:column;flex-wrap:nowrap;gap:2px;justify-content:flex-start}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjfila-esp .pjgr{position:relative;display:grid;grid-template-columns:76px minmax(0,1fr);align-items:center;gap:6px}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjfila-esp .pjgr>small{font-family:var(--gr-serif);font-size:14px;font-weight:600;font-variant:small-caps;letter-spacing:.06em;white-space:nowrap;color:var(--gr-tinta)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjfila-esp .pjnv{display:inline}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjfila-esp .pjgr>.grcuenta{display:inline;position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+html[data-estilo~="anillos"][data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjres .anillo-grupo>.anillo{display:none}
+html[data-estilo~="anillos"][data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjfila-esp .pjgr>.anillo-grupo,html[data-estilo~="anillos"][data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjfila-esp .pjgr>.anillo-grupo>.pips{justify-self:end;margin-left:auto;justify-content:flex-end}
+html[data-estilo~="anillos"][data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjres>.pjfilas>li>.anillo-grupo,html[data-estilo~="anillos"][data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjres>.pjfilas>li>.anillo-grupo>.pips{margin-left:auto;justify-content:flex-end}
+/* página derecha: la franja como la rejilla «Combate y conjuros» del prototipo y las características como sus tarjetas */
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjstrip{gap:0 8px;padding-bottom:4px;border-bottom:0}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjst{align-items:center;padding:8px 6px;text-align:center;border-top:1px solid var(--gr-linea)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjstl{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:11px;font-weight:700;font-variant:normal;letter-spacing:.1em;text-transform:uppercase}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjstv{font-size:26px}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjabs{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjab{justify-content:center;min-height:86px;padding:8px 4px;gap:2px;border:1.5px solid var(--gr-linea);border-radius:10px 10px 18px 18px;background-color:color-mix(in srgb,var(--gr-superficie) 80%,transparent)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjab:hover{border-color:var(--gr-acento)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjab .k{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjab .m{font-size:32px;line-height:1.1}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjab .lk{margin-top:2px;padding:2px 9px;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:13px;font-weight:600;line-height:1.1;border:1px solid var(--gr-linea);border-radius:99px;background:none}
+/* con ratón, las gemas son redondas y con su brillo, como en el prototipo (en pantallas táctiles siguen los rombos de 44 px) */
+@media (pointer:fine),(pointer:none){
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjres .pips{gap:0}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjres .pip{position:relative;width:14px;height:14px;margin:0 5px;border-width:2px;border-radius:50%;transform:none;box-shadow:0 0 0 1px var(--gr-metal)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjres .pip::before{content:"";position:absolute;inset:-7px}
+}
+}
+/* desde 1200 px las cintas cuelgan por el borde derecho del libro, fuera de la cubierta, y siguen a la vista al bajar. El libro ya no se queda en el
+   ancho de la página (1320 px): mide lo que deja la ventana menos los márgenes y la reserva de las cintas (--grl-cintas), hasta 1260 px (punto medio entre los 1420 de antes y los 1100 del prototipo; unos 1380 px con las
+   cintas; antes 1840 px, demasiado ancho para el Sr. Soto), y se coloca centrado con sus cintas si cabe o pegado al margen izquierdo si no; así nunca aparece scroll horizontal (--grl-vp descuenta una barra de desplazamiento).
+   Su contenido crece con la ventana (--grl-k, de 1 a 1,15 según el ancho y el alto; antes hasta 1,3) sin cambiar de proporciones */
+@media (min-width:1200px){
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet{--grl-izq:350px;--grl-lomo:44px;--grl-pi:28px;--grl-cintas:120px;--grl-vp:calc(100vw - 18px);--grl-w:min(1260px,calc(var(--grl-vp) - 32px - var(--grl-cintas)));--grl-x0:calc((var(--grl-vp) - min(var(--grl-vp),1320px)) / 2 + 16px);--grl-l:max(16px,calc((var(--grl-vp) - var(--grl-w) - var(--grl-cintas)) / 2));--grl-k:clamp(1,min(calc(1 + tan(atan2(100vw - 1500px,2000px))),calc(1 + tan(atan2(100dvh - 950px,500px)))),1.15);display:grid;grid-template-columns:minmax(0,1fr) 0;width:var(--grl-w);max-width:none;margin-left:calc(var(--grl-l) - var(--grl-x0));margin-right:0}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet>.pjhoja{grid-column:1;grid-row:1}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet>.pjtabs{grid-column:2;grid-row:1;align-self:start;position:sticky;top:calc(var(--barh,60px) + 28px);z-index:0;flex-direction:column;gap:12px;width:140px;max-width:none;margin:76px 0 0 -24px;padding:0;overflow:visible;filter:drop-shadow(3px 3px 3px rgb(0 0 0/.45))}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjtab{flex:none;width:140px;min-height:46px;padding:5px 22px 5px 34px;text-align:left;clip-path:polygon(0 0,100% 0,calc(100% - 16px) 50%,100% 100%,0 100%)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjtab::after{right:18px;left:30px}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjtab:hover{translate:6px 0}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjtab[aria-selected="true"]{translate:16px 0}
+}
+@media (min-width:1440px){
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet{--grl-izq:380px;--grl-lomo:48px}
+}
+/* de 861 a 1199 px las cintas asoman por arriba, en fila, con la punta hacia arriba y el pie bajo la página */
+@media (min-width:861px) and (max-width:1199px){
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet{--grl-alto:clamp(520px,calc(100dvh - 320px),1240px)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet>.pjtabs{position:relative;z-index:0;gap:4px;width:auto;max-width:none;margin:0 12px -12px;padding:10px 0 0;overflow-x:auto;scrollbar-width:none}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjtab{flex:0 0 auto;min-height:56px;padding:16px 16px 18px;text-align:center;clip-path:polygon(0 0,50% 10px,100% 0,100% 100%,0 100%)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjtab::after{top:14px;bottom:15px}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjtab:hover{translate:0 -3px}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjtab[aria-selected="true"]{translate:0 -8px}
+}
+/* hasta 860 px: la hoja de una página de siempre; las cintas van en fila desplazable sobre el cuero (también cuando la fila se queda fija) */
+@media (max-width:860px){
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet::after{background-size:20px 20px}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet>.pjtabs{gap:4px;margin:0 0 8px;padding:8px 2px 0;background-color:var(--grl-cuero)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-tab="combate"]>.pjtabs{background-color:transparent}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjtab{flex:0 0 auto;min-height:48px;padding:14px 14px 6px;clip-path:polygon(0 0,50% 9px,100% 0,100% 100%,0 100%)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjtab::after{top:12px}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjtab[aria-selected="true"]{translate:0 -5px}
+}
+/* desde 900 px, la cubierta común de los libros (libroMide): la hoja mide --libro-ancho × --libro-alto y se coloca con --libro-ml y --libro-mt,
+   a través de --grl-* (la pantalla completa, html.ficha-max, solo cambia esas medidas). El papel ocupa lo que deja el cuero (24 px arriba y
+   abajo y, de 900 a 1199 px, la fila de cintas, --grl-fila) y su contenido, pensado para unos 650 px de alto y 1150 de ancho, crece con
+   --grl-k hasta 1,3 si sobra sitio; si falta, cada página se desplaza por dentro como siempre */
+@media (min-width:900px){
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet{--grl-fila:0px;--grl-ancho:var(--libro-ancho);--grl-cub:var(--libro-alto);--grl-cubh:var(--libro-alto);--grl-ml:var(--libro-ml);--grl-mt:var(--libro-mt);--grl-mb:calc(18px + var(--libro-app));
+  --grl-alto:calc(var(--grl-cub) - 48px - var(--grl-fila));--grl-k:clamp(1,min(tan(atan2(var(--grl-alto),650px)),tan(atan2(var(--grl-ancho) - 48px,1150px))),1.3);
+  box-sizing:border-box;width:var(--grl-ancho);max-width:none;height:var(--grl-cub);margin:var(--grl-mt) 0 var(--grl-mb) var(--grl-ml)}
+}
+@media (min-width:900px) and (max-width:1199px){
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet{--grl-fila:54px}
+}
+/* las cintas en vertical caben en la cubierta aunque sea baja (ocho de 46 px): con menos de unos 560 px de cubierta (--grl-cubh) se juntan y
+   empiezan más arriba, hasta 4 px de aire y 12 px desde lo alto */
+@media (min-width:1200px){
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet>.pjtabs{margin-top:clamp(12px,calc(var(--grl-cubh) - 480px),76px);gap:clamp(4px,calc((var(--grl-cubh) - 420px) / 10),12px)}
+}
+}
+/* Grimorio de la ficha: libro (fase 2, encargo E), movimiento. Solo sin «menos movimiento»: la cinta que se señala o se abre sobresale en 180 ms. */
+@media screen and (prefers-reduced-motion:no-preference){
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjtab{transition-property:translate;transition-duration:.18s;transition-timing-function:ease-out}
+}
+/* Grimorio de la ficha: libro (fase 2, encargo G). El descanso corto, las decisiones tras un descanso o al subir de nivel y la subida de nivel
+   son una página propia del libro (la hoja lleva data-grvista y, en la página derecha, la región #grv con su título, su subtítulo y el mismo
+   contenido del diálogo en #grv-body, que lleva las clases del cuerpo del diálogo, «mbody pjm», para que sus controles se vean igual). Aquí:
+   el título como el de las pestañas (los rótulos ::before/::after de la pestaña no salen), las variables del libro (las de la hoja: ganan a las
+   del diálogo porque #grv vive dentro de .pjhoja), leyendas y subtítulos como en el diálogo del Grimorio, y, hasta 860 px, con el pie «Subir / Cancelar» fijo abajo
+   como en el diálogo, la página ocupa la hoja entera: de la columna izquierda solo queda la vida, fija arriba, como en Combate.
+   Solo pantalla y con ámbito; sin !important ni :is/:where/:not. Apagado no hay #grv ni data-grvista: nada de esto se aplica.
+   Retoques de la página izquierda (pedidos por el Sr. Soto junto a este encargo, al final del bloque): sin «← Personajes» (la navegación sigue en la barra
+   de la app), Inspiración arriba a la derecha, el estado de daño legible bajo el anillo, anillo y escudo más pequeños y la cuenta de huecos y
+   usos como texto a mano, sin anillo (la de siempre, «n/m», con el nombre de la fila para el lector). */
+@media screen{
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-grvista] .pjlay::before,html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-grvista] .pjlay::after{content:none}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .grvista{display:flex;flex-direction:column;gap:14px;min-width:0;scroll-margin-top:calc(var(--barh,64px) + 12px)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .grv-cab{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 16px;padding:0 0 12px;border-bottom:1px solid var(--gr-linea)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .grv-tt{min-width:0}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .grvista .titulo-pag{margin:0;font-family:var(--gr-serif);font-size:28px;font-weight:600;line-height:1.15;font-variant:small-caps;letter-spacing:.05em;color:var(--gr-acento)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .grvista .titulo-pag:focus{outline:none}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .grvista .titulo-pag:focus-visible{outline:2px solid var(--gr-acento);outline-offset:3px}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .grv-sub{margin:2px 0 0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:12.5px;font-weight:700;line-height:1.3;letter-spacing:.13em;text-transform:uppercase;color:var(--gr-tinta-suave)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .grv-volver{min-height:44px}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .grv-c{display:grid;gap:12px;padding:0;overflow:visible}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .grv-c legend,html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .grv-c .pjsubt{font-family:var(--gr-serif);font-variant:small-caps;letter-spacing:.05em;color:var(--gr-acento)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .grv-c .pjdec-c h3{font-family:var(--gr-serif);color:var(--gr-tinta)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .grv-c .pjtag{background-color:var(--gr-papel-viejo)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .grv-c>.pjlock{margin:0;padding:10px 12px;border:1px solid color-mix(in srgb,var(--gr-aviso) 45%,var(--gr-linea));border-left-width:4px;border-radius:10px;background-color:color-mix(in srgb,var(--gr-aviso) 12%,var(--gr-superficie));color:var(--gr-tinta)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .grv-c>p.pcsub:first-child{margin:0;font-size:15px;font-weight:600;color:var(--gr-tinta)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .grvista[data-modo="corto"] .grv-c>.pjbox>h3{display:none}
+@media (max-width:860px){
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .grv-c>.pjrow:has(>[data-act=pjlvgo]){position:sticky;bottom:0;z-index:2;margin:0;padding:10px 0;border-top:1px solid var(--gr-linea);background-color:var(--gr-superficie)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-grvista] .pjres>.pjid,html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-grvista] .pjres>.pjfilas,html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-grvista] .pjres>.pjdesc,html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-grvista] .pjres>.pjbox,html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-grvista] .pjres>.pjmuerte,html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-grvista] .pjres>.pjacc{display:none}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-grvista]>.pjtabs{position:static}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .grv-volver{flex:1 1 100%;justify-content:center}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .grvista .titulo-pag{font-size:24px}
+}
+@media (max-width:860px) and (min-height:561px){
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-grvista] .pjvida{position:sticky;top:calc(var(--barh,64px) + 2px);z-index:4;padding:8px 0 10px;border-bottom:1px solid var(--gr-linea);background-color:var(--gr-superficie)}
+}
+/* retoques de la página izquierda, como la del prototipo: más limpia y más baja, para que los recursos se vean sin desplazar */
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjrethd>a.btn{display:none}
+@media (min-width:861px){
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjres .pjinsp{position:absolute;top:12px;right:30px;z-index:1;min-width:44px;min-height:44px;justify-content:center;font-size:11px;color:var(--gr-tinta)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjres .pjinsp svg path{stroke:var(--gr-tinta)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjres .pjinsp input:checked+svg path{fill:var(--gr-acento);stroke:var(--gr-acento)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjid{padding:0 0 10px}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjid .pjfoto{width:68px;height:68px;margin:0 0 4px}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjid .pjname{font-size:min(32px,9cqi);line-height:1.2}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-grnom="m"] .pjid .pjname{font-size:min(28px,8cqi)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-grnom="l"] .pjid .pjname{font-size:min(24px,6.8cqi)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-grnom="xl"] .pjid .pjname{font-size:min(20px,5.6cqi)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjcls{font-size:14px}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjorg{font-size:13px}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjidtx::after{margin:2px 0 0;font-size:13px}
+/* vida: el anillo y el escudo en dos columnas, el estado de daño bajo el anillo (en tinta, sobre papel) y debajo los controles */
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjvida{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 10px;align-items:start;padding-top:10px;padding-bottom:10px}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjvida>.grvit,html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjvida>.pjrow{display:contents}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .grvit-pg{grid-column:1;grid-row:1;text-align:center}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .grvit-ca{grid-column:2;grid-row:1/span 2;text-align:center}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjvida .pjstate{grid-column:1;grid-row:2;justify-self:center;align-self:start;box-sizing:border-box;width:max-content;min-width:max-content;max-width:none;height:auto;overflow:visible;padding:4px 16px;font-family:var(--gr-serif);font-size:13px;font-style:normal;font-weight:600;line-height:1.5;white-space:nowrap;color:var(--gr-tinta);background-color:var(--gr-papel-viejo);border:1px solid var(--gr-linea);border-radius:99px}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjvida>.pjvact{grid-column:1/-1;grid-row:3;margin-top:4px}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .grvit .pjlbl{margin:0 0 6px;font-size:12px}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .grpg{width:min(100%,116px)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .grpg-c>b{font-size:32px}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .grpg-c>small{margin-top:2px;padding-top:2px;font-size:12px}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .grpg-c>small>b{font-size:14px}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .grca{width:min(100%,88px);margin:2px auto 0}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .grca>b{padding:0 4px 6px;font-size:32px}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .grca-o{margin-top:4px;font-size:12px}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjvact #pj-amt{width:56px}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjvbtn .btn{min-width:44px;padding:0 10px;font-size:13px}
+/* filas de huecos, recursos y dados: separador fino, rótulo, gemas y la cuenta a mano a la derecha (sin anillo) */
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjres>.pjfilas{padding-top:4px;border-top:1px solid var(--gr-linea)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjres>.pjfilas>li{padding:6px 0}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjres>.pjfilas>li:has(>.grcuenta){position:relative;display:grid;grid-template-columns:minmax(7em,1fr) minmax(0,auto);align-items:center;gap:6px}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjres>.pjfilas>li>.grcuenta{display:inline;position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjfila-esp .pjgr>.pips,html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjres>.pjfilas>li:has(>.grcuenta)>.pips{justify-self:end;justify-content:flex-end;flex-wrap:wrap}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjres>.pjdesc,html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjres>.pjmuerte{padding-top:8px;border-top:1px solid var(--gr-linea)}
+}
+@media (min-width:861px) and (max-width:1199px){
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .grvit .pjlbl{letter-spacing:.04em}
+}
+/* ventanas bajas (hasta 900 px de alto): sin el lema (decorativo) y con el retrato más pequeño, para que los recursos asomen */
+@media (min-width:861px) and (max-height:900px){
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjidtx::after{content:none}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjid .pjfoto{width:56px;height:56px;margin:0 0 2px}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjid{padding:0 0 8px}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjvida{padding-top:8px;padding-bottom:6px}
+}
+}
+/* Grimorio de la ficha: páginas interiores (fase 2, encargo H). Con «grimorio-ficha», cada pestaña es una lista de páginas (.grsp, con su
+   subtítulo .grst y su cuerpo .grcu) y hay una cinta nueva, Hoja (características y combate, salvaciones y habilidades, competencias), que es
+   la de entrada. En el libro (desde 861 px; la hoja lleva data-grpags) se ve una sola página (.on) y el paginador del pie las pasa: el título
+   de la página derecha sigue siendo el de la pestaña (.pjlay::before) y el subtítulo pasa a ser el de cada página (el .pjlay::after de la
+   pestaña ya no se pinta). La página derecha no se desplaza: el reparto (JS) hace que cada página quepa; su cuerpo solo se desplaza en la
+   excepción (un elemento que no cabe solo o un texto desplegado). Fuera del libro (móvil, vista previa) se ven todas las páginas de la
+   pestaña seguidas, cada una con su subtítulo; hasta 860 px, la Hoja tiene, como Combate, la columna entera y la barra de PG fija. La página
+   2 de la Hoja es la del prototipo: salvaciones en tarjetas y habilidades en dos columnas (por filas, en orden alfabético de izquierda a
+   derecha: así, si la página no cabe, el reparto corta por filas enteras y la lectura sigue el orden de la pantalla) con el sello de competencia (forma, no solo color:
+   anillo vacío, punto relleno, punto con estrella y doble anillo). La cinta Hoja es la roja (la que llevaba Combate) y Combate pasa a
+   óxido (#8c401e, entre el rojo y el ocre; texto blanco a 7:1). Solo pantalla y con ámbito; sin !important ni :is/:where/:not; sin vela
+   ni brillos. Apagado no hay .grsp ni data-grpags: nada de esto se aplica. */
+@media screen{
+html[data-estilo~="grimorio-ficha"] .pjrol[data-tab="hoja"] .pjpan[data-p="hoja"]{display:flex}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjtab[data-t="hoja"]{--grl-cinta:var(--gr-cinta-rojo)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjtab[data-t="combate"]{--grl-cinta:#8c401e}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-tab="hoja"] .pjlay::before{content:"Hoja"/""}
+html[data-estilo~="grimorio-ficha"] .pjsheet .grsp{display:flex;flex-direction:column;min-width:0}
+html[data-estilo~="grimorio-ficha"] .pjsheet .grcu{display:flex;flex-direction:column;gap:18px;min-width:0}
+html[data-estilo~="grimorio-ficha"] .pjsheet .grcu:focus{outline:none}
+html[data-estilo~="grimorio-ficha"] .pjsheet .grcu:focus-visible{outline:2px solid var(--gr-acento);outline-offset:-3px}
+html[data-estilo~="grimorio-ficha"] .pjsheet .grst{margin:2px 0 10px;padding:0 0 14px;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:12.5px;font-weight:700;font-variant:normal;line-height:1.3;letter-spacing:.13em;text-transform:uppercase;color:var(--gr-tinta-suave);background-image:linear-gradient(var(--gr-linea),var(--gr-linea)),linear-gradient(var(--gr-linea),var(--gr-linea)),conic-gradient(from 45deg,var(--gr-acento) 25%,transparent 0 50%,var(--gr-acento) 0 75%,transparent 0);background-position:left bottom 4px,right bottom 4px,center bottom;background-size:calc(50% - 12px) 1px,calc(50% - 12px) 1px,9px 9px;background-repeat:no-repeat}
+html[data-estilo~="grimorio-ficha"] .pjsheet .grsp[data-grsinh3] .grcu>.pjbox:first-child>h3{display:none}
+/* página «Equipo»: «Ordenar por» en la misma línea que el subtítulo (sale del flujo y se coloca arriba a la derecha de la página, sin ocupar una
+   fila entera) y menos hueco entre «Encima» y «Mochila» */
+html[data-estilo~="grimorio-ficha"] .pjsheet .grsp[data-grpk="eq"]{position:relative}
+html[data-estilo~="grimorio-ficha"] .pjsheet .grsp[data-grpk="eq"] .grcu{gap:6px}
+html[data-estilo~="grimorio-ficha"] .pjsheet .grsp[data-grpk="eq"]>.grst{box-sizing:border-box;padding-right:230px}
+html[data-estilo~="grimorio-ficha"] .pjsheet .grsp[data-grpk="eq"]>.grcu>.pjinvo{position:absolute;top:-6px;right:0;z-index:1;gap:6px}
+html[data-estilo~="grimorio-ficha"] .pjsheet .grsp[data-grpk="eq"] .pjinvo label{gap:6px;font-size:12px}
+@media (min-width:861px) and (pointer:fine),(min-width:861px) and (pointer:none){
+html[data-estilo~="grimorio-ficha"] .pjsheet .grsp[data-grpk="eq"]>.grst{min-height:30px}
+html[data-estilo~="grimorio-ficha"] .pjsheet .grsp[data-grpk="eq"] .pjinvo select{min-height:28px;padding-block:0;font-size:12px}
+html[data-estilo~="grimorio-ficha"] .pjsheet .grsp[data-grpk="eq"] .pjinvo .btn.sm{min-width:28px;min-height:28px;height:28px;padding:0}
+}
+@media (pointer:coarse),(max-width:860px){
+html[data-estilo~="grimorio-ficha"] .pjsheet .grsp[data-grpk="eq"]>.grst{min-height:48px}
+}
+html[data-estilo~="grimorio-ficha"] .pjsheet .grrot{margin:4px 0 0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:12.5px;font-weight:700;font-variant:normal;line-height:1.3;letter-spacing:.13em;text-transform:uppercase;color:var(--gr-tinta-suave)}
+html[data-estilo~="grimorio-ficha"] .pjsheet .grsub,html[data-estilo~="grimorio-ficha"] .pjsheet .grnota{margin:0;font-family:var(--gr-serif);font-size:14.5px;line-height:1.4;color:var(--gr-tinta-suave)}
+html[data-estilo~="grimorio-ficha"] .pjsheet .grnota{font-size:13.5px;font-style:italic}
+html[data-estilo~="grimorio-ficha"] .pjsheet .grpend{margin:0}
+html[data-estilo~="grimorio-ficha"] .pjsheet .grdatos{grid-template-columns:repeat(3,minmax(0,1fr))}
+/* página 2 de la Hoja: salvaciones y habilidades */
+html[data-estilo~="grimorio-ficha"] .pjsheet .grhab-cont{display:flex;flex-direction:column;gap:8px;container-type:inline-size}
+html[data-estilo~="grimorio-ficha"] .pjsheet .grsalvs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0;padding:0;list-style:none}
+html[data-estilo~="grimorio-ficha"] .pjsheet .grsalvs .rl.grsalv{display:grid;justify-items:center;align-content:center;gap:2px;width:100%;min-height:64px;padding:8px 4px;border:1.5px solid var(--gr-linea);border-radius:10px 10px 18px 18px;color:var(--gr-tinta);background-color:color-mix(in srgb,var(--gr-superficie) 80%,transparent);background-image:none;text-align:center}
+html[data-estilo~="grimorio-ficha"] .pjsheet .grsalvs .rl.grsalv:hover{border-color:var(--gr-acento);background-color:color-mix(in srgb,var(--gr-superficie) 80%,transparent)}
+html[data-estilo~="grimorio-ficha"] .pjsheet .grsv-n{display:inline-flex;align-items:center;gap:7px;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:11px;font-weight:700;line-height:1;letter-spacing:.12em;text-transform:uppercase;color:var(--gr-tinta-suave)}
+html[data-estilo~="grimorio-ficha"] .pjsheet .grsv-m{font-family:var(--gr-mano);font-size:26px;font-weight:700;line-height:1.1;color:var(--gr-escrito)}
+html[data-estilo~="grimorio-ficha"] .pjsheet .grcabhab{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 12px;margin-top:8px}
+html[data-estilo~="grimorio-ficha"] .pjsheet .grcabhab>.grrot{margin:0}
+html[data-estilo~="grimorio-ficha"] .pjsheet .grpasiva{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:13px;font-weight:600;color:var(--gr-tinta-suave)}
+html[data-estilo~="grimorio-ficha"] .pjsheet .grpasiva b{margin-left:4px;font-family:var(--gr-mano);font-size:22px;color:var(--gr-escrito)}
+html[data-estilo~="grimorio-ficha"] .pjsheet .grhabil{display:grid;grid-template-columns:minmax(0,1fr);margin:0;padding:0;list-style:none}
+html[data-estilo~="grimorio-ficha"] .pjsheet .grhabil .rl.grfh{display:grid;grid-template-columns:24px minmax(0,1fr) auto auto;align-items:center;gap:0 6px;width:100%;min-height:44px;padding:4px 8px;border:0;border-bottom:1px solid var(--gr-linea);border-radius:0;color:var(--gr-tinta);background-color:transparent;background-image:none;font-family:var(--gr-serif);font-size:14.5px;font-weight:400;line-height:1.2;text-align:left}
+html[data-estilo~="grimorio-ficha"] .pjsheet .grhabil .rl.grfh:hover{border-color:var(--gr-linea);background-color:color-mix(in srgb,var(--gr-acento) 9%,transparent)}
+html[data-estilo~="grimorio-ficha"] .pjsheet .grhabil .rl.grfh:focus-visible{outline-offset:-3px}
+html[data-estilo~="grimorio-ficha"] .pjsheet .grfh>.grsello{justify-self:center}
+html[data-estilo~="grimorio-ficha"] .pjsheet .grfh.grcomp>.grfh-n{font-weight:700}
+html[data-estilo~="grimorio-ficha"] .pjsheet .grfh-a{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--gr-tinta-suave)}
+html[data-estilo~="grimorio-ficha"] .pjsheet .grfh-m{min-width:2.7ch;font-family:var(--gr-mano);font-size:22px;font-weight:700;text-align:right;color:var(--gr-escrito)}
+html[data-estilo~="grimorio-ficha"] .pjsheet .grsello{position:relative;display:inline-block;flex:none;width:16px;height:16px;border:1.5px solid var(--gr-tinta-suave);border-radius:50%;background:transparent}
+html[data-estilo~="grimorio-ficha"] .pjsheet .grsello[data-comp="1"],html[data-estilo~="grimorio-ficha"] .pjsheet .grsello[data-comp="2"]{border-color:var(--gr-escrito);background-color:var(--gr-escrito)}
+html[data-estilo~="grimorio-ficha"] .pjsheet .grsello[data-comp="2"]{box-shadow:0 0 0 2px var(--gr-superficie),0 0 0 3.5px var(--gr-escrito)}
+html[data-estilo~="grimorio-ficha"] .pjsheet .grsello[data-comp="2"]::after{content:"";position:absolute;top:2px;right:2px;bottom:2px;left:2px;background:var(--gr-superficie);clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}
+html[data-estilo~="grimorio-ficha"] .pjsheet .grhabpie{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 18px;margin:6px 0 0}
+html[data-estilo~="grimorio-ficha"] .pjsheet .grleyenda{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0;padding:0;list-style:none;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:13px;line-height:1.3;color:var(--gr-tinta-suave)}
+html[data-estilo~="grimorio-ficha"] .pjsheet .grleyenda li{display:inline-flex;align-items:center;gap:8px}
+html[data-estilo~="grimorio-ficha"] .pjsheet .grleyenda .grsello{margin:0 3px}
+@container (min-width:440px){
+html[data-estilo~="grimorio-ficha"] .pjsheet .grsalvs{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+html[data-estilo~="grimorio-ficha"] .pjsheet .grhabil{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px}
+}
+/* página 3 de la Hoja: las competencias como etiquetas */
+html[data-estilo~="grimorio-ficha"] .pjsheet .grcomps{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+html[data-estilo~="grimorio-ficha"] .pjsheet .grcomp{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border:1px solid var(--gr-btn-bd);border-radius:99px;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:14px;font-weight:600;line-height:1.2;color:var(--gr-tinta)}
+html[data-estilo~="grimorio-ficha"] .pjsheet .grcomp b{font-family:var(--gr-mano);font-size:17px;color:var(--gr-escrito)}
+@media (forced-colors:active){
+html[data-estilo~="grimorio-ficha"] .pjsheet .grsello{forced-color-adjust:none;border-color:CanvasText;background:Canvas;box-shadow:none}
+html[data-estilo~="grimorio-ficha"] .pjsheet .grsello[data-comp="1"],html[data-estilo~="grimorio-ficha"] .pjsheet .grsello[data-comp="2"]{border-color:CanvasText;background:CanvasText}
+html[data-estilo~="grimorio-ficha"] .pjsheet .grsello[data-comp="2"]{box-shadow:0 0 0 2px Canvas,0 0 0 3.5px CanvasText}
+html[data-estilo~="grimorio-ficha"] .pjsheet .grsello[data-comp="2"]::after{background:Canvas}
+}
+/* el libro: una página a la vista, de alto fijo, sin scroll en la página derecha */
+@media (min-width:861px){
+/* más aire (retoque del Sr. Soto, como el prototipo: ~34-38 px a los lados): el libro se separa del marco doble y de las filigranas por
+   fuera (--grl-pi y el relleno de la hoja) y junto al lomo (--grl-ai: la columna del lomo crece por los dos lados sin mover el lomo, que se
+   pinta centrado en el mismo sitio). Vale para todas las páginas, también las del encargo G; con el zoom de F1 crece hasta ×1,15 */
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet{--grl-pi:36px;--grl-ai:18px}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjhoja{grid-template-columns:calc(var(--grl-izq) - var(--grl-ai)) calc(var(--grl-lomo) + 2 * var(--grl-ai)) minmax(0,1fr);padding:44px 40px 30px var(--grl-pi)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-grpags] .pjlay::after{content:none}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-grpags] .pjmain{display:flex;flex-direction:column;overflow:hidden;margin:0;padding:8px 0 0;mask-image:none}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-grpags] .pjpan{flex:1 1 auto;min-height:0}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-grpags] .grsp{display:none;flex:1 1 auto;min-height:0}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-grpags] .grsp.on{display:flex}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-grpags] .grcu{flex:1 1 auto;min-height:0;margin:0 -10px 0 -4px;padding:2px 10px 0 4px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--gr-linea) transparent}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-grpags] .pjmgrid{grid-template-columns:minmax(0,1fr)}
+}
+/* hasta 860 px, la Hoja (la cinta de entrada) es como Combate: la columna entera (espacios, recursos, descansos, muerte) y la barra de PG fija */
+@media (max-width:860px){
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjhoja{padding:30px 20px 22px}   /* un poco más de aire también en el móvil */
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-tab="hoja"] .pjres>.pjfilas{display:block}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-tab="hoja"] .pjres>.pjdesc,html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-tab="hoja"] .pjres>.pjbox,html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-tab="hoja"] .pjres>.pjmuerte{display:flex}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-tab="hoja"]>.pjtabs{position:static;background-color:transparent}
+}
+@media (max-width:860px) and (min-height:561px){
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-tab="hoja"] .pjvida{position:sticky;top:calc(var(--barh,64px) + 2px);z-index:4;padding:8px 0 10px;border-bottom:1px solid var(--line);background-color:var(--bg)}
+}
+/* con ratón, las filas de habilidades son algo más bajas (en pantallas táctiles siguen con 44 px) */
+@media (min-width:861px) and (pointer:fine),(min-width:861px) and (pointer:none){
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .grhabil .rl.grfh{min-height:36px}
+}
+/* gemas pequeñas en pantallas táctiles y en el móvil (retoque del Sr. Soto): el botón sigue con 44 px de alto, pero más estrecho, y la gema es
+   un círculo de 14 px con el anillo de metal fino, como con ratón; si no caben en la fila, parten a la derecha */
+@media (pointer:coarse),(max-width:860px){
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjres .pip{width:30px}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjres .pip::after{width:14px;height:14px;margin:-7px 0 0 -7px;box-sizing:border-box;border-radius:50%;transform:none;box-shadow:0 0 0 1px var(--gr-metal)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjres .pips{flex:0 1 auto;justify-content:flex-end}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjres>.pjfilas>li>span:first-child{flex:1 1 0;min-width:0}
+}
+/* en el móvil, las filas de huecos ocupan todo el ancho, para que sus gemas acaben en el mismo borde derecho que las de los recursos */
+@media (max-width:860px){
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjres .pjfila-esp{align-items:stretch}
+}
+/* controles de recursos alineados a la derecha en todos los anchos (retoque del Sr. Soto): el nombre a la izquierda y los huecos de cada nivel,
+   las gemas de los recursos y los dados de golpe acaban en el mismo borde derecho de la columna. Los dados son un texto («◆»): sin el espacio
+   que la letra deja tras el último, y con el margen a la derecha ajustado a ojo para coincidir con el borde de las gemas (0 px, o 5 con gemas de 30 px de ancho) */
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjfila-esp .pjgr>.pips{justify-self:end;margin-left:auto;justify-content:flex-end}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjres>.pjfilas>li>.pips{margin-left:auto;justify-content:flex-end}
+/* con los anillos encendidos (data-estilo~="anillos") cada grupo de gemas va envuelto en .anillo-grupo (en el móvil, con display:contents): sus reglas de alineación van en el bloque del libro, con el ámbito de los dos interruptores */
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjres>.pjfilas>li>.pjdots{align-self:center;margin:0 0 0 auto;font-size:17px;line-height:1;letter-spacing:2px;white-space:nowrap;text-align:right}
+@media (pointer:coarse),(max-width:860px){
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjres>.pjfilas>li>.pjdots{margin-right:5px}
+}
+/* sello «De campaña» / «Libre» (retoque del Sr. Soto): la misma etiqueta de la línea de especie y trasfondo, sacada a la esquina de arriba a la
+   izquierda de la página (simétrica a Inspiración, arriba a la derecha) como un sello REDONDO estampado de fondo: redondo, versalitas, algo
+   ladeado y con poca opacidad, para que no compita con el contenido. «De campaña» lleva doble aro de lacre; «Libre» es un aro fino de tinta
+   y aún más suave. En el móvil va arriba a la derecha de la hoja, en la línea del título */
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjorg>.pjtag.grsello{position:absolute;z-index:1;display:grid;place-content:center;box-sizing:border-box;width:84px;height:84px;margin:0;padding:8px;border:1.5px solid currentColor;border-radius:50%;background-color:transparent;font-family:var(--gr-serif);font-size:13px;font-weight:700;font-variant:small-caps;letter-spacing:.04em;line-height:1.15;text-align:center;white-space:normal;color:var(--gr-tinta-suave);opacity:.32;transform:rotate(-12deg);pointer-events:none}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjorg>.pjtag.grsello-camp{border-width:2px;outline:1px solid currentColor;outline-offset:-7px;background-color:color-mix(in srgb,var(--gr-lacre) 8%,transparent);color:var(--gr-lacre-tx);opacity:.42}
+@media (min-width:861px){
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjorg>.pjtag.grsello{inset:2px auto auto 12px}
+}
+/* hasta 1439 px la página izquierda es más angosta (290 o 350 px): el sello, más a la esquina, no pisa la marca de la clase */
+@media (min-width:861px) and (max-width:1439px){
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjorg>.pjtag.grsello{inset:0 auto auto 2px;width:80px;height:80px;padding:6px;font-size:12.5px;letter-spacing:.02em}
+}
+@media (max-width:860px){
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjorg>.pjtag.grsello{inset:-20px 10px auto auto;width:78px;height:78px;padding:6px;font-size:12.5px;letter-spacing:.02em}
+}
+/* título del personaje (decisión del Sr. Soto): en el sitio y con el estilo del lema de la clase, al que sustituye. Es texto de verdad (no un
+   ::after decorativo), así que se lee con el lector de pantalla, se ve también en el móvil y no se quita en las ventanas bajas */
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .grtitulo{margin:4px 0 0;font-family:var(--gr-serif);font-size:14px;font-style:italic;line-height:1.3;overflow-wrap:anywhere;color:var(--gr-acento)}
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjidtx:has(>.grtitulo)::after{content:none}
+@media (min-width:861px){
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .grtitulo{margin:2px 0 0;font-size:13px;text-align:center}
+}
+/* la cuenta «libres/total» ya no se ve (retoque del Sr. Soto: bastan las gemas), pero se lee con el lector de pantalla, también en el móvil */
+@media (max-width:860px){
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet .pjres .grcuenta{display:inline;position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+}
+}
+/* Grimorio de la ficha: efectos de página (fase 2, encargo F2), lo que se ve quieto. Cuelgan de la preferencia de efectos (PREFS.efectos):
+   grEfectosPinta() pone html[data-grefectos] solo con «grimorio-ficha» y la casilla encendidos (sin ella, ni el atributo ni nada de esto).
+   La esquina doblada de la página derecha, como en el prototipo: decoración pura (::after del paginador, colocada en la esquina de la hoja,
+   sin texto ni clics); el control sigue siendo el paginador. Y el tono de las filas de habilidades al pasar por encima. */
+@media screen{
+html[data-estilo~="grimorio-ficha"][data-grefectos] #pj-body>.pjsheet .pjhr:hover{background-color:color-mix(in srgb,var(--gr-acento) 9%,transparent)}
+@media (min-width:861px){
+html[data-estilo~="grimorio-ficha"][data-grefectos] #pj-body>.pjsheet .pjhoja>.grpag::after{content:"";position:absolute;right:0;bottom:0;width:32px;height:32px;z-index:3;pointer-events:none;transform-origin:100% 100%;background-image:linear-gradient(to bottom right,color-mix(in srgb,var(--gr-superficie) 70%,#c9b98e) 50%,transparent 50%),linear-gradient(to top left,var(--grl-cuero) 50%,transparent 50%);filter:drop-shadow(-2px -2px 2px rgb(0 0 0/.35))}
+}
+}
+/* Grimorio de la ficha: efectos de página (fase 2, encargo F2), movimiento. Solo sin «menos movimiento» y con html[data-grefectos] (o, en el
+   pase de página, con la transición que solo lanza grPasa() cuando hay efectos). Una pasada cada uno, ≤ 800 ms, sin bucles ni desenfoque:
+   - pase de página (View Transitions, tipos forward/backward e interior como el prototipo): la página derecha (.pjmain, que solo durante el
+     pase lleva nombre y papel) gira sobre el lomo con la sombra de la que sale; el resto del libro cambia en el acto. Hasta 860 px, se desliza
+     de lado. Es el único sitio del Grimorio con filter (brightness: la cara de la hoja que se oscurece al girar);
+   - tinta que se escribe: el número de PG nuevo aparece de izquierda a derecha y se seca (clase gr-escribe, la pone y la quita grTinta());
+   - diálogos del personaje: el fondo aparece y la caja sube un poco al abrir (solo al abrir: cerrado, el <dialog> no se pinta);
+   - filas de habilidades: el tono de pasar por encima entra en 150 ms. */
+@media screen and (prefers-reduced-motion:no-preference){
+html[data-estilo~="grimorio-ficha"][data-grefectos] #pj-body>.pjsheet .pjhr{transition-property:background-color;transition-duration:.15s;transition-timing-function:ease-out}
+html[data-estilo~="grimorio-ficha"][data-grefectos] #pj-body>.pjsheet .gr-escribe{mask-image:linear-gradient(90deg,#000 40%,transparent 60%);mask-size:300% 100%;mask-repeat:no-repeat;mask-position:0 0;animation-name:gr-escribir,gr-humedo;animation-duration:.7s,.7s;animation-timing-function:cubic-bezier(.35,.1,.3,1),ease-out;animation-iteration-count:1;animation-fill-mode:both}
+html[data-estilo~="grimorio-ficha"][data-grefectos] #pjmodal:modal,html[data-estilo~="grimorio-ficha"][data-grefectos] #pjvmodal:modal{animation-name:gr-dlg-fondo;animation-duration:.34s;animation-timing-function:ease-out;animation-iteration-count:1}
+html[data-estilo~="grimorio-ficha"][data-grefectos] #pjmodal:modal>.mbox,html[data-estilo~="grimorio-ficha"][data-grefectos] #pjvmodal:modal>.mbox{animation-name:gr-dlg-entra;animation-duration:.34s;animation-timing-function:cubic-bezier(.2,.8,.2,1);animation-iteration-count:1}
+html[data-estilo~="grimorio-ficha"]:active-view-transition-type(gr-pasa) #pj-body>.pjsheet .pjmain{view-transition-name:gr-pagina;background-color:var(--gr-superficie);background-image:var(--gr-grano);background-size:240px 240px}
+html[data-estilo~="grimorio-ficha"]:active-view-transition-type(gr-pasa)::view-transition-group(root){animation:none}
+html[data-estilo~="grimorio-ficha"]:active-view-transition-type(gr-pasa)::view-transition-old(root),html[data-estilo~="grimorio-ficha"]:active-view-transition-type(gr-pasa)::view-transition-new(root){animation:none;mix-blend-mode:normal}
+html[data-estilo~="grimorio-ficha"]:active-view-transition-type(gr-pasa)::view-transition-group(gr-pagina){animation-duration:.8s;animation-timing-function:ease-in-out;z-index:1}
+/* lo que queda fijo arriba (la barra de la app y, en el móvil, las cintas o la barra de PG) no se mueve ni lo tapa la página que pasa */
+html[data-estilo~="grimorio-ficha"]:active-view-transition-type(gr-pasa) .bar{view-transition-name:gr-barra}
+html[data-estilo~="grimorio-ficha"]:active-view-transition-type(gr-pasa)::view-transition-group(gr-barra),html[data-estilo~="grimorio-ficha"]:active-view-transition-type(gr-pasa)::view-transition-group(gr-cintas),html[data-estilo~="grimorio-ficha"]:active-view-transition-type(gr-pasa)::view-transition-group(gr-vida){z-index:2;animation:none}
+html[data-estilo~="grimorio-ficha"]:active-view-transition-type(gr-pasa)::view-transition-new(gr-barra),html[data-estilo~="grimorio-ficha"]:active-view-transition-type(gr-pasa)::view-transition-new(gr-cintas),html[data-estilo~="grimorio-ficha"]:active-view-transition-type(gr-pasa)::view-transition-new(gr-vida){animation:none}
+html[data-estilo~="grimorio-ficha"]:active-view-transition-type(gr-pasa)::view-transition-old(gr-barra),html[data-estilo~="grimorio-ficha"]:active-view-transition-type(gr-pasa)::view-transition-old(gr-cintas),html[data-estilo~="grimorio-ficha"]:active-view-transition-type(gr-pasa)::view-transition-old(gr-vida){display:none}
+html[data-estilo~="grimorio-ficha"]:active-view-transition-type(gr-pasa)::view-transition-image-pair(gr-pagina){perspective:2400px;perspective-origin:6% 50%}
+html[data-estilo~="grimorio-ficha"]:active-view-transition-type(gr-pasa)::view-transition-old(gr-pagina),html[data-estilo~="grimorio-ficha"]:active-view-transition-type(gr-pasa)::view-transition-new(gr-pagina){animation-duration:.8s;animation-fill-mode:both;animation-iteration-count:1;animation-timing-function:cubic-bezier(.45,.05,.3,1);mix-blend-mode:normal;transform-origin:0 50%;backface-visibility:hidden}
+html[data-estilo~="grimorio-ficha"]:active-view-transition-type(forward)::view-transition-old(gr-pagina){animation-name:gr-pasa-sale;z-index:2;box-shadow:14px 0 40px rgb(0 0 0/.4)}
+html[data-estilo~="grimorio-ficha"]:active-view-transition-type(forward)::view-transition-new(gr-pagina){animation-name:gr-pasa-bajo;z-index:1}
+html[data-estilo~="grimorio-ficha"]:active-view-transition-type(backward)::view-transition-old(gr-pagina){animation-name:gr-pasa-bajo-vuelta;z-index:1}
+html[data-estilo~="grimorio-ficha"]:active-view-transition-type(backward)::view-transition-new(gr-pagina){animation-name:gr-pasa-entra;z-index:2;box-shadow:14px 0 40px rgb(0 0 0/.4)}
+/* páginas interiores (el paginador): el mismo giro, más corto */
+html[data-estilo~="grimorio-ficha"]:active-view-transition-type(interior)::view-transition-group(gr-pagina),html[data-estilo~="grimorio-ficha"]:active-view-transition-type(interior)::view-transition-old(gr-pagina),html[data-estilo~="grimorio-ficha"]:active-view-transition-type(interior)::view-transition-new(gr-pagina){animation-duration:.5s}
+/* móvil: la hoja se desliza de lado (como el prototipo), en medio segundo */
+@media (max-width:860px){
+html[data-estilo~="grimorio-ficha"]:active-view-transition-type(gr-pasa) #pj-body>.pjsheet>.pjtabs{view-transition-name:gr-cintas}
+html[data-estilo~="grimorio-ficha"]:active-view-transition-type(gr-pasa) #pj-body>.pjsheet .pjvida{view-transition-name:gr-vida}
+html[data-estilo~="grimorio-ficha"]:active-view-transition-type(gr-pasa)::view-transition-group(gr-pagina){animation-duration:.5s}
+html[data-estilo~="grimorio-ficha"]:active-view-transition-type(gr-pasa)::view-transition-image-pair(gr-pagina){perspective:none}
+html[data-estilo~="grimorio-ficha"]:active-view-transition-type(gr-pasa)::view-transition-old(gr-pagina),html[data-estilo~="grimorio-ficha"]:active-view-transition-type(gr-pasa)::view-transition-new(gr-pagina){transform-origin:100% 100%;animation-duration:.5s}
+html[data-estilo~="grimorio-ficha"]:active-view-transition-type(forward)::view-transition-old(gr-pagina){animation-name:gr-desliza-sale-izq;z-index:1;box-shadow:none}
+html[data-estilo~="grimorio-ficha"]:active-view-transition-type(forward)::view-transition-new(gr-pagina){animation-name:gr-desliza-entra-der;z-index:2}
+html[data-estilo~="grimorio-ficha"]:active-view-transition-type(backward)::view-transition-old(gr-pagina){animation-name:gr-desliza-sale-der;z-index:2;box-shadow:none}
+html[data-estilo~="grimorio-ficha"]:active-view-transition-type(backward)::view-transition-new(gr-pagina){animation-name:gr-desliza-entra-izq;z-index:1;box-shadow:none}
+}
+@keyframes gr-pasa-sale{from{transform:rotateY(0);filter:brightness(1)}to{transform:rotateY(-104deg);filter:brightness(.58)}}
+@keyframes gr-pasa-entra{from{transform:rotateY(-104deg);filter:brightness(.58)}to{transform:rotateY(0);filter:brightness(1)}}
+@keyframes gr-pasa-bajo{from{filter:brightness(.7)}to{filter:brightness(1)}}
+@keyframes gr-pasa-bajo-vuelta{from{filter:brightness(1)}to{filter:brightness(.7)}}
+@keyframes gr-desliza-sale-izq{to{transform:translateX(-24%) rotate(-2deg);opacity:0}}
+@keyframes gr-desliza-entra-der{from{transform:translateX(100%) rotate(1.5deg)}}
+@keyframes gr-desliza-sale-der{to{transform:translateX(100%) rotate(1.5deg)}}
+@keyframes gr-desliza-entra-izq{from{transform:translateX(-24%) rotate(-2deg);opacity:0}}
+@keyframes gr-escribir{from{mask-position:100% 0}to{mask-position:0 0}}
+@keyframes gr-humedo{from{filter:brightness(.55)}to{filter:brightness(1)}}
+@keyframes gr-dlg-fondo{from{opacity:0}}
+@keyframes gr-dlg-entra{from{opacity:0;transform:translateY(18px) scale(.97)}}
+}
+

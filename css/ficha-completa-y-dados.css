@@ -1,0 +1,133 @@
+/* ===== Ficha a pantalla completa (petición del Sr. Soto, pensada para el iPad). Solo un modo de vista: html.ficha-max deja la hoja del
+   personaje (#view-personajes) sola, ocupando la ventana, con la ficha de siempre (cuero, papel, libro y cintas sin cambios). Se intenta además
+   la API de pantalla completa del navegador (sobre <html>, para que los avisos y diálogos de la capa superior sigan viéndose); si no existe o
+   la rechaza (iPhone, PWA, escritorio), basta este CSS. Solo en pantalla: la impresión y la hoja PDF no cambian. No se guarda en ningún sitio */
+.vhead #pj-max{margin-left:auto;min-width:44px;min-height:44px;gap:6px}
+#pj-max .pjmaxi-sal,#pj-max[aria-pressed="true"] .pjmaxi-ent{display:none}
+#pj-max[aria-pressed="true"] .pjmaxi-sal{display:inline}
+@media screen{
+html.ficha-max,html.ficha-max body{overflow:hidden;overscroll-behavior:none}
+html.ficha-max :is(.apptitle,header.bar,.pagenav,#sesbar,#relbar,#vistabar,#legal,main.wrap){display:none}
+html.ficha-max #view-personajes.vpage{position:fixed;inset:0;z-index:25;box-sizing:border-box;width:auto;max-width:none;margin:0;border-radius:0;box-shadow:none;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+  padding:max(6px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));
+  background:none;--barh:0px}   /* transparente: detrás, la carta fija (#fondo); el resto de la página está oculto */
+html.ficha-max #view-personajes>.vhead{justify-content:flex-end;min-height:0;margin:0 0 6px;padding:0}
+html.ficha-max #view-personajes>.vhead>:not(#pj-max){display:none}
+/* el libro de la ficha (desde 861 px) usa el alto ganado; desde 1200 px se coloca respecto al borde de esta vista, no al de la página */
+html.ficha-max[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet{--grl-alto:clamp(520px,calc(100dvh - 120px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)),1240px);--grl-cub:auto;--grl-cubh:100dvh;--grl-ancho:auto;--grl-ml:0px;--grl-mt:0px;--grl-mb:0px;--grl-k:1}
+@media (min-width:1200px){   /* a pantalla completa no manda la cubierta común de los libros: el ancho y el zoom de siempre */
+html.ficha-max[data-estilo~="grimorio-ficha"] #view-personajes #pj-body>.pjsheet{--grl-ancho:var(--grl-w);--grl-ml:calc(var(--grl-l) - var(--grl-x0));--grl-k:clamp(1,min(calc(1 + tan(atan2(100vw - 1500px,2000px))),calc(1 + tan(atan2(100dvh - 950px,500px)))),1.15)}
+}
+html.ficha-max[data-estilo~="grimorio-ficha"] #view-personajes #pj-body>.pjsheet{--grl-x0:max(16px,env(safe-area-inset-left,0px))}
+@media (min-width:861px) and (max-width:1199px){   /* aquí las cintas van en fila encima de la hoja */
+html.ficha-max[data-estilo~="grimorio-ficha"] #view-personajes #pj-body>.pjsheet{--grl-alto:clamp(480px,calc(100dvh - 196px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)),1240px)}
+}
+}
+/* ===== Bandeja de dados (dadosBandeja): panel de cuero con fieltro en el centro de la pantalla (entra y sale con fundido y una ligera
+   escala) donde se lanzan los dados, y al parar el total en grande encima, centrado. Los dos son popover manual (capa superior, sobre los
+   diálogos, como el aviso). Solo el ✕ del panel y el resultado reciben clics; el resto del panel y el lienzo de los dados no. Sin 3D
+   (file://, sin WebGL, fallo, dados raros o demasiados) el panel sale igual con dados dibujados (.dbandeja-dib: los poliedros de catDado3D)
+   que se lanzan desde un borde y rebotan (WAAPI en dadosDibuja; el giro, cat-gira). Con «menos movimiento» no se abre el panel. */
+.dbandeja{position:fixed;inset:auto;left:50%;top:50%;right:auto;bottom:auto;margin:0;padding:0;border:0;background:transparent;color:inherit;overflow:visible;
+  width:min(640px,92vw);height:min(52vh,420px);min-height:260px;box-sizing:border-box;translate:-50% -50%;opacity:0;transform:scale(.94);
+  transition:opacity .25s ease-out,transform .25s cubic-bezier(.2,.8,.25,1);z-index:45;
+  pointer-events:none}   /* el panel no tapa los clics de debajo: solo el ✕ los recibe */
+.dbandeja.abierta{opacity:1;transform:scale(1)}
+.dbandeja-p{position:absolute;inset:0;padding:12px;border-radius:16px;
+  background:var(--base-piel,none) 0 0/220px 220px,linear-gradient(var(--base-cuero,#4a3a30),var(--base-cuero-2,#3a2d25));background-blend-mode:multiply,normal;
+  box-shadow:0 18px 50px -10px rgb(0 0 0/.75),inset 0 0 0 1px rgb(0 0 0/.45),inset 0 1px 0 rgb(255 235 200/.14)}
+.dbandeja-p::after{content:"";position:absolute;inset:5px;border:2px dashed var(--base-costura,rgb(226 200 156/.42));border-radius:12px;pointer-events:none}
+.dbandeja-c{position:relative;width:100%;height:100%;overflow:hidden;border-radius:10px;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 38%,#4a2626,#2a1414 70%,#1c0d0d);box-shadow:inset 0 0 0 2px var(--base-laton,#d4b06a),inset 0 0 0 4px rgb(0 0 0/.5),inset 0 10px 30px rgb(0 0 0/.6)}
+.dbandeja-c canvas{width:100%;height:100%;display:block}
+.dbandeja.dibuja .dbandeja-c canvas{visibility:hidden}   /* el 3D falló a mitad: mandan los dados dibujados */
+/* dados dibujados: encima del fieltro, uno por dado (máx. 12 y un «+N»); --dw (del script) es el lado de cada dado según cuántos caen.
+   Cada .ddado vuela desde un borde (translate, WAAPI), su poliedro rebota (.cat-d3p, WAAPI) y gira hasta su cara (cat-gira, con
+   --cat-dur/--cat-ret por dado desde el script) */
+.dbandeja-dib{position:absolute;inset:12px;container-type:size;display:flex;flex-wrap:wrap;align-content:center;align-items:center;justify-content:center;
+  gap:3cqmin 4cqmin;padding:52px 8px 16px;box-sizing:border-box;overflow:hidden;border-radius:10px;pointer-events:none}
+.dbandeja-dib:empty{display:none}
+.dbandeja-dib .ddado{display:flex;flex-direction:column;align-items:center;gap:2px}
+.dbandeja-dib .cat-dado{--w:var(--dw,30cqmin);flex:none;position:relative;width:var(--w);aspect-ratio:1;font-size:calc(var(--w)*.5);perspective:calc(var(--w)*4)}
+.dbandeja-dib .cat-d3c text.cat-dl{font-family:Inter,system-ui,"Segoe UI",sans-serif}
+.dbandeja-dib .ddado-et{font:700 clamp(12px,3.4cqmin,16px)/1 "Palatino Linotype",Palatino,Georgia,serif;color:var(--base-laton,#d4b06a);letter-spacing:.04em}
+.dbandeja-dib .ddado-mas{align-self:center;padding:6px 12px;border:1px solid var(--base-laton,#d4b06a);border-radius:999px;background:rgb(0 0 0/.35);
+  font:700 clamp(16px,5cqmin,24px)/1 "Palatino Linotype",Palatino,Georgia,serif;color:var(--base-crema,#f3e6c8)}
+@media (prefers-reduced-motion:no-preference){   /* el giro hasta la cara final, el mismo que la bandeja del catálogo */
+  .dbandeja-dib.rodando .cat-d3d{animation:cat-gira var(--cat-dur,1.5s) cubic-bezier(.22,.62,.3,1) var(--cat-ret,0ms) both}
+}
+.dbandeja-x{position:absolute;top:16px;right:16px;z-index:1;min-width:44px;min-height:44px;border:1px solid var(--base-laton,#d4b06a);border-radius:50%;
+  background:var(--base-cuero-2,#3a2d25);color:var(--base-crema,#f3e6c8);font-size:18px;line-height:1;cursor:pointer;pointer-events:auto}
+.dbandeja-x:focus-visible{outline:3px solid var(--base-foco-cuero,#ffe3a8);outline-offset:2px}
+/* centrado en el viewport con left/top 50 % y translate (no con inset:0 + margin:auto del [popover]): la animación usa transform y no lo mueve */
+.dresul{position:fixed;inset:auto;left:50%;top:50%;right:auto;bottom:auto;margin:0;translate:-50% -50%;width:max-content;height:auto;max-width:min(92vw,760px);max-height:none;overflow:visible;
+  box-sizing:border-box;padding:10px 52px 26px;border:0;border-radius:24px;
+  display:none;flex-direction:column;align-items:center;gap:4px;text-align:center;cursor:default;z-index:46;
+  background:radial-gradient(ellipse at 50% 45%,rgb(20 12 6/.72),rgb(20 12 6/.45));-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);
+  color:var(--base-crema,#f3e6c8);box-shadow:0 20px 60px rgb(0 0 0/.5);transition:opacity .25s ease-out}   /* encima de la bandeja, que se sigue viendo detrás */
+.dresul.ve{display:flex}
+.dresul.ve.sale{opacity:0}   /* se va con fundido a la vez que la bandeja (dadosCierra) */
+.dresul-n{font-family:"Palatino Linotype",Palatino,Georgia,serif;font-size:clamp(96px,20vw,220px);font-weight:700;line-height:1;font-variant-numeric:lining-nums tabular-nums;
+  color:var(--base-crema,#f3e6c8);text-shadow:0 2px 0 rgb(0 0 0/.5),0 0 28px rgb(212 176 106/.35)}
+.dresul-l{display:block;align-self:stretch;text-align:center;font-family:"Palatino Linotype",Palatino,Georgia,serif;font-size:clamp(15px,2.2vw,20px);line-height:1.35;color:var(--base-crema-suave,#dccaa6)}
+.dresul-nota{font-weight:700;color:var(--base-laton,#d4b06a)}
+.dresul.nat20 .dresul-n{color:var(--base-laton,#d4b06a);text-shadow:0 2px 0 rgb(0 0 0/.5),0 0 34px rgb(212 176 106/.7)}
+.dresul.nat1 .dresul-n,.dresul.nat1 .dresul-nota{color:var(--base-peligro,#f2836f)}
+@media (prefers-reduced-motion:no-preference){.dresul.ve{animation:dresul-entra .35s cubic-bezier(.2,.8,.25,1)}}
+@media (prefers-reduced-motion:reduce){.dbandeja,.dresul{transition:none}}
+@keyframes dresul-entra{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:scale(1)}}
+/* el cartel por fases (dadosMuestra): un clic dentro ya no lo cierra; ✕ en la esquina, «Ver historial» bajo el desglose y, al pie, la barra
+   que baja de 100 % a 0 % en lo que dura el cartel (--dresul-ms); con el ratón encima o el foco dentro se pausa (.pausa, dadosPausa).
+   Con «menos movimiento» la barra no se anima (regla general de animation:none) y el cierre lo sigue haciendo el temporizador */
+.dresul-x{position:absolute;top:10px;right:10px;width:36px;height:36px;padding:0;border:1px solid rgb(212 176 106/.55);border-radius:50%;
+  background:rgb(0 0 0/.3);color:var(--base-crema,#f3e6c8);font-size:15px;line-height:1;cursor:pointer}
+.dresul-hist{display:inline-flex;align-items:center;gap:6px;margin-top:8px;min-height:40px;padding:0 16px;border:1px solid rgb(212 176 106/.45);border-radius:999px;
+  background:rgb(0 0 0/.25);color:var(--base-laton,#d4b06a);font:600 14px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;cursor:pointer}
+.dresul-hist .ic{width:18px;height:18px;flex:none}
+.dresul-x:hover,.dresul-hist:hover{background:rgb(0 0 0/.5)}
+.dresul-x:focus-visible,.dresul-hist:focus-visible{outline:3px solid var(--base-foco-cuero,#ffe3a8);outline-offset:2px}
+.dresul-barra{position:absolute;left:20px;right:20px;bottom:10px;height:5px;border-radius:3px;background:var(--base-laton,#d4b06a);
+  box-shadow:0 0 8px rgb(212 176 106/.45);transform-origin:left center;pointer-events:none}
+.dresul.ve .dresul-barra{animation:dresul-baja var(--dresul-ms,10000ms) linear forwards}
+.dresul.pausa .dresul-barra{animation-play-state:paused}
+@keyframes dresul-baja{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+/* botón flotante del historial de tiradas (#histfab): abajo a la izquierda en todas las páginas (también la hoja del personaje, donde no
+   está la barra del combate), por encima de la hoja a pantalla completa (z 25) y por debajo de los diálogos (30) y el aviso (40).
+   Solo el icono por debajo de 700 px; sube por encima de la barra fija del combate en el móvil y del pie fijo del creador de personajes.
+   No sale con un diálogo abierto (también el acceso con llave y el bloqueo, que son diálogos) ni al imprimir */
+.histfab{position:fixed;left:max(12px,env(safe-area-inset-left,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:28;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;box-sizing:border-box;padding:0 14px 0 12px;
+  border:1px solid var(--base-laton,#d4b06a);border-radius:999px;background-color:var(--base-cuero-2,#3a2d25);
+  background-image:linear-gradient(180deg,rgb(255 235 200/.12),rgb(0 0 0/.22));color:var(--base-crema,#f3e6c8);
+  font:600 14px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;box-shadow:0 4px 14px rgb(0 0 0/.4);opacity:.7;cursor:pointer;transition:opacity .15s}
+.histfab:hover,.histfab:focus-visible{opacity:1}
+.histfab:focus-visible{outline:3px solid var(--base-foco-cuero,#ffe3a8);outline-offset:2px}
+.histfab .ic{width:20px;height:20px;flex:none}
+.histfab-n{position:absolute;top:-7px;right:-7px;min-width:20px;height:20px;box-sizing:border-box;padding:0 5px;border-radius:10px;
+  background:var(--base-laton,#d4b06a);color:#2a1f14;font:700 11px/20px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:center;box-shadow:0 1px 3px rgb(0 0 0/.4)}
+.histfab-n[hidden]{display:none}
+@media (max-width:699px){.histfab{padding:0}.histfab-t{display:none}}
+@media (max-width:680px){:root[data-page="combate"] .histfab{bottom:calc(76px + env(safe-area-inset-bottom,0px))}}
+:root[data-page="personajes"] body:has(#pj-body>.pjw .pjw-pie) .histfab{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+body.modal-open .histfab,body:has(dialog[open]) .histfab{display:none}
+@media print{.histfab{display:none!important}}
+#histmodal .hist-nota{margin:-4px 0 0;font-size:13px}
+/* historial de tiradas (#histmodal): filtros arriba, días con su cabecera y una fila por tirada con el total grande a la derecha.
+   En el combate, por debajo de 1366 px, el botón de la barra no sale (como Ctrl K): la barra del combate no cabría en una fila */
+@media (max-width:1365px){:root[data-page="combate"] .bar .nav #histbtn{display:none}}
+#histmodal .hist{display:grid;gap:12px;align-content:start}
+#histmodal .hist-fil{display:flex;flex-wrap:wrap;align-items:end;gap:8px 14px}
+#histmodal .hist-fil .f{margin:0;min-width:140px}
+#histmodal .hist-n{margin-left:auto;align-self:center}
+#histmodal .hist-dia+.hist-dia{margin-top:10px}
+#histmodal .hist-dia>h3{margin:0 0 4px;font-family:var(--gr-serif,Georgia,serif);font-size:15px;font-weight:600;color:var(--muted);text-transform:none;letter-spacing:.02em}
+#histmodal .hist-ol{list-style:none;margin:0;padding:0}
+#histmodal .hist-f{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px 12px;padding:7px 2px;border-top:1px solid var(--line)}
+#histmodal .hist-h{font-variant-numeric:tabular-nums;font-size:13px;color:var(--muted)}
+#histmodal .hist-q{min-width:0}
+#histmodal .hist-q b{display:block;font-weight:600;overflow-wrap:anywhere}
+#histmodal .hist-q small{display:block;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+#histmodal .hist-t{min-width:2ch;text-align:right;font-family:"Palatino Linotype",Palatino,Georgia,serif;font-size:26px;font-weight:700;line-height:1;font-variant-numeric:lining-nums tabular-nums}
+#histmodal .hist-f.nat20 .hist-t{color:var(--base-laton,#d4b06a)}
+#histmodal .hist-f.nat1 .hist-t{color:var(--base-peligro,#f2836f)}
+#histmodal .hist-vacio{margin:8px 0}

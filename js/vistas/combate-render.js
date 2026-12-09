@@ -1,0 +1,90 @@
+/* ---------- render ---------- */
+function render(){
+  try{navCombat();}catch{}
+  try{mtTira();}catch(e){console.warn('mtTira',e);}
+  const s=state, n=s.order.length, cur=s.active?get(s.order[s.turnIdx]):null;
+  $('#example').hidden=!s.example;
+  {const r=$('#rail');r.hidden=!s.order.length;if(s.order.length){r.innerHTML=railHTML(s);const tr=r.querySelector('.track'),t=r.querySelector('.tok.cur');if(t&&tr.clientWidth)tr.scrollLeft=t.offsetLeft-tr.clientWidth/2+t.offsetWidth/2;}}
+  {const e=$('#endsum'),x=!s.active&&s.summary;e.hidden=!x;e.innerHTML=x?sumHTML(x):'';}
+  document.documentElement.toggleAttribute('data-mesa',!!s.active);
+  $('#round').textContent=s.active?s.round:'–';
+  $('#turn').textContent=s.active?`${s.order.slice(0,s.turnIdx+1).filter(id=>!skipped(get(id))||id===s.order[s.turnIdx]).length}/${s.order.filter(id=>!skipped(get(id))).length}`:'–';
+  $('#total').textContent=s.total||0;
+  $('#nowlbl').textContent=cur?`En turno · ${fac(cur.factionId).name}`:'Combate sin empezar';
+  $('#who').textContent=cur?cur.name:(n?'Pulsa «Empezar»':'Añade criaturas');
+  if(cur){let i=s.turnIdx;let nx=null;for(let k=0;k<n;k++){i=(i+1)%n;if(!skipped(get(s.order[i]))){nx=get(s.order[i]);break;}}$('#nx').textContent=nx&&nx!==cur?`Siguiente: ${nx.name}`:'';}
+  else $('#nx').textContent='';
+  $('#next').innerHTML=(s.active?'Siguiente ':'Empezar ')+ic('next');
+  $('#prev').disabled=!s.active;
+  $('#undo').disabled=!undoStack.length;
+  $('#o-skip').checked=s.skipDead;$('#o-dur').checked=s.tickDur;$('#o-hpmode').value=hpModo();$('#o-inimode').value=s.iniMode||'tirada';$('#o-recharge').checked=s.autoRecharge;$('#o-rotate').checked=s.rotate!==false;
+  const lr=$('#lastroll');lr.hidden=!s.lastRoll;
+  if(s.lastRoll)lr.innerHTML=`<b>${s.lastRoll.v}</b><span>${esc(s.lastRoll.lbl)}</span><button class="more" data-act="clearroll" aria-label="Descartar tirada" style="font-size:14px;padding:2px 6px">✕</button>`;
+
+  // ficha del turno
+  const m=cur&&cTpl(cur);
+  $('#curpanel').hidden=!cur;try{$('#curpanel').classList.toggle('folded',Store.get('combat-sheet-folded')==='1');}catch(e){}$('#gosheet').hidden=!m;
+  if(m){$('#curtitle').textContent=`Ficha del turno · ${cur.name}`;$('#cursb').innerHTML=sbHTML(m,cur,{compact:true});}
+  else if(cur){/* sin ficha: lo esencial del turno */
+    let nx=null;for(let k=1;k<n&&!nx;k++){const c=get(s.order[(s.turnIdx+k)%n]);if(c&&!skipped(c)&&c!==cur)nx=c;}
+    $('#curtitle').textContent=`${T('En turno')} · ${cur.name}`;
+    $('#cursb').innerHTML=`<div class="nostat">${safe()&&!isPC(cur)?'':`<div><span>${T('CA')}</span><b>${cur.ac??'–'}</b></div><div><span>${T('PG')}</span><b>${cur.hp}/${cur.maxHp}${cur.temp?` +${cur.temp}`:''}</b></div>`}<div><span>${T('Condiciones')}</span><b>${cur.conds.length?cur.conds.map(x=>esc(x.key==='agotamiento'?`${T('Agotamiento')} ${x.lvl||1}`:(CLABEL[x.key]||x.label))).join(', '):T('Sin condiciones')}</b></div><div><span>${T('Siguiente')}</span><b>${nx?esc(nx.name):'–'}</b></div></div>`;}
+
+  $('#fsum').innerHTML=s.factions.map(f=>{
+    const cs=s.creatures.filter(c=>c.factionId===f.id);if(!cs.length)return'';
+    const alive=cs.filter(c=>c.hp>0).length,hp=cs.reduce((a,c)=>a+c.hp,0),max=cs.reduce((a,c)=>a+c.maxHp,0)||1;
+    return `<div class="fsum" style="--fc:${f.color}"><span class="dot"></span><b>${esc(f.name)}</b><span class="num">${alive}/${cs.length}</span><span class="mini" title="${hp}/${max} PG"><i style="width:${Math.round(hp/max*100)}%"></i></span></div>`;
+  }).join('');
+
+  const L=$('#list');
+  if(!n){L.innerHTML=`<li class="empty">El campo de batalla está en calma. Añade jugadores, aliados y enemigos desde «Añadir criatura» o desde ${ic('search')} Buscar.<br><button type="button" class="btn" data-act="acexample" style="margin-top:12px">Insertar datos de ejemplo</button></li>`;}
+  else{
+    const rows=s.order.map((id,idx)=>rowHTML(get(id),idx,cur&&cur.id===id));
+    const rot=s.active&&s.rotate!==false&&s.turnIdx>0;
+    const cp=$('#curpanel');if(cp.parentElement!==$('.side'))$('.side').prepend(cp);
+    const seq=rot?[...rows.slice(s.turnIdx),`<li class="rsep" role="separator"><span>${T('Ronda')} ${s.round+1}</span></li>`,...rows.slice(0,s.turnIdx)]:rows;
+    const mob=MOB.matches&&s.active&&cur;
+    if(mob){
+      const nx=[];for(let k=1;k<n&&nx.length<3;k++){const c=get(s.order[(s.turnIdx+k)%n]);if(c&&!(s.skipDead&&c.hp<=0&&!isPC(c)))nx.push(c);}
+      const up=nx.length?`<li class="nextup" aria-label="${T('Después')}"><span class="nl">${T('Después')}</span>${nx.map((c,i)=>`<span class="nn${i?'':' first'}" style="--fc:${fac(c.factionId).color}"><span class="dot"></span>${esc(c.name)}</span>`).join('<span class="ar" aria-hidden="true">→</span>')}</li>`:'';
+      seq.splice(rot?1:s.turnIdx+1,0,up,'<li class="sheetslot"></li>');
+    }
+    L.innerHTML=seq.join('');
+    if(mob)L.querySelector('.sheetslot').append(cp);
+    // al pasar turno, si la lista quedó fuera de la vista, se vuelve a su principio
+    const key=s.active?`${s.round}:${s.turnIdx}`:'',mismoMapa=lastTurnMapa===s.mapaFoco;lastTurnMapa=s.mapaFoco;   /* cambiar de mapa táctico (o deshacer a otro) no es pasar turno: ni desplazamiento ni aviso */
+    if(!mismoMapa)lastTurnKey=null;
+    if(s.active&&s.rotate!==false&&key!==lastTurnKey&&lastTurnKey!==null){const h=document.querySelector('main.wrap .listhead'),r=h&&h.getBoundingClientRect();if(r&&(r.top<0||r.top>innerHeight*.6))h.scrollIntoView({behavior:'smooth',block:'start'});}
+    if(s.active&&key!==lastTurnKey&&lastTurnKey!==null){const c=s.creatures.find(x=>x.id===s.order[s.turnIdx]);if(c)$('#turnlive').textContent=`${T('Ronda')} ${s.round}: ${c.name}`;}
+    lastTurnKey=key;
+  }
+
+  const sel=$('#a-fac'),v=sel.value;
+  sel.innerHTML=s.factions.map(f=>`<option value="${f.id}">${esc(f.name)}</option>`).join('');
+  if(s.factions.some(f=>f.id===v))sel.value=v;
+  $('#flist').innerHTML=s.factions.map(f=>{
+    const used=todasCriaturas().some(c=>c.factionId===f.id);   // también las de otros mapas tácticos: un bando en uso no se borra
+    return `<div class="frow" data-fid="${f.id}"><input type="color" id="fc-${f.id}" value="${f.color}" data-fact="color" aria-label="Color"><input type="text" id="fn-${f.id}" value="${esc(f.name)}" data-fact="name" aria-label="Nombre del bando"><label><input type="checkbox" data-fact="pc" ${f.pc?'checked':''}>PJ</label><button class="more" data-fact="del" ${used?'disabled title="Tiene criaturas"':'title="Borrar bando"'}>×</button></div>`;
+  }).join('');
+
+  $('#log').innerHTML=s.log.length?s.log.map(e=>e.round?`<li class="round">— ${esc(e.msg)} —</li>`:`<li><span class="r">${e.r?'R'+e.r:''}</span><span>${esc(e.msg)}</span></li>`).join(''):'<li class="hint" style="display:block">Aquí aparecerá lo que pase en el combate.</li>';
+  if(!$('#bestmodal').hidden)renderBest();
+  renderEnc();
+  if(!$('#view-jugadores').hidden){renderParty();cpRenderTabs('jugadores',false);}
+  if(!$('#view-encuentros').hidden){epRender();cpRenderTabs('encuentros',false);}
+  if(!$('#view-personajes').hidden)pjRender();
+  refreshCompView();
+  if(!$('#view-inicio').hidden)renderHome();
+  /* ventana de mesa: al empezar un combate el orden pasa a la mesa (si está abierta) y al terminarlo se limpia */
+  if(window.__AppShell){
+    if(!mtFocoFijo()){   /* con el foco en un mapa de mesa fija, las ventanas «sigue» se quedan como están: su orden lo lleva mtMesaSync */
+      if(!state.active&&mesaWasActive&&mesaIni){mesaIni=false;if(!mtFijaDe(1)){mesaEst.que='nada';window.__AppShell.mesa.enviar({tipo:'limpiar'});}}   /* la ventana 1 de un mapa fijo no se limpia */
+      mesaWasActive=!!state.active;
+      if(mesaIni||mesaEscIniOn())mesaSendIni(false);
+    }
+    if(typeof msMapaCombate==='function'&&msMapaCombate())msCambio();
+    mtMesaSync();
+  }
+  evCheck();evRender();
+}
+

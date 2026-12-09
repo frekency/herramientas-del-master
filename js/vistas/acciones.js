@@ -1,0 +1,353 @@
+function extraAct(act,b,c,e){
+  if(act.startsWith('pj')&&act!=='pjtab'&&act!=='pjrevivir'&&act!=='pjmuertenota'&&b.closest&&b.closest('.pjsheet')&&pjSel){   // ficha de un personaje muerto: bloqueada
+    const s=pjGet(pjSel);if(s&&Ficha.muerto(s.f)){toast(T('Personaje muerto: la ficha está bloqueada. Solo se puede ver el inventario.'));return;}}
+  if(act.startsWith('rv')){rvAct(act,b);return;}
+  if(act.startsWith('inv')){invAct(act);return;}
+  if(act.startsWith('md')){mdAct(act,b);return;}
+  if(act.startsWith('cat')){catAct(act,b);return;}
+  if(act.startsWith('ac')){acAct(act,b);return;}
+  if(act.startsWith('tb')){tbAct(act,b);return;}
+  if(act.startsWith('gv')){gvAct(act,b);return;}
+  if(act.startsWith('grp')){grpAct(act,b);return;}
+  if(act==='hbref'||act==='hbcamp'){hbAct(act,b);return;}
+  if(act.startsWith('it')){itAct(act,b);return;}
+  const pcOf=()=>PARTY.find(x=>x.id===b.dataset.id);
+  switch(act){
+    case 'cmtbhtml':{   // tabla de dados (HTML): se tira el dado de su cabecera y sale la fila cuyo rango lo contiene
+      const tb=b.closest('.inline')?.nextElementSibling,o=b.parentElement.querySelector('.cmtbres');if(!tb||!o)break;
+      const die=+(tb.querySelector('th')?.textContent.match(/d(\d+)/)||[])[1];if(!die)break;
+      const r=1+Math.floor(Math.random()*die);let res='';
+      for(const tr of tb.querySelectorAll('tr')){if(!tr.querySelector('td'))continue;const tds=[...tr.children].map(c=>c.textContent.trim()),n=(tds[0].match(/\d+/g)||[]).map(Number);if(!n.length)continue;
+        const a=n[0]||die,z=n.length>1?(n[n.length-1]||die):a;if(r>=a&&r<=z){res=tds.slice(1).filter(Boolean).join(' - ');break;}}
+      o.textContent=r+' → '+(res||'(sin resultado)');break;}
+    case 'cmtbroll':{const x=compList('tablas').find(t=>t.n===b.dataset.n);if(!x)break;const r=tbRoll(cmTb(x)),o=b.parentElement.querySelector('.cmtbres');if(o)o.textContent=r.text||'(vacío)';break;}
+    case 'cmtbclone':{const md=mods().list.find(m=>m.id===b.dataset.mid),x=md&&(md.tablas||[]).find(t=>String(t.n)===b.dataset.n);if(!x)break;
+      const tb=modTable(x,0,null);if(!tb)break;tb.id=uid();delete tb._mod;TABLES.push(tb);saveTables();tbSel=tb.id;
+      toast(T('Copia propia creada en Tablas: corrígela allí y la del libro dejará de salir pendiente'));try{renderRev();}catch{}try{refreshCompView();}catch{}break;}
+    case 'openparty':location.hash='jugadores';break;
+    case 'gocombate':location.hash='#combate';break;
+    case 'campopen':campOpen();break;
+    case 'cfgtoggle':$('#cfgbtn').click();break;
+    case 'lwhide':try{Store.set('combat-localwarn-off','1');}catch(e){}renderAcct();break;
+    case 'sumclose':state.summary=null;save();render();break;
+    case 'toastundo':$('#toast').classList.remove('show','act');undo();break;
+    case 'navtoggle':{const n=$('.pagenav'),o=n.classList.toggle('open');b.setAttribute('aria-expanded',o);break;}
+    case 'pfopen':updRefresca();$('#pf-view').value=$('#view').value;$('#pf-dist').value=PREFS.dist;$('#pf-peso').value=PREFS.peso;$('#pf-dados').checked=PREFS.bandejaDados!==false;$('#prefmodal').hidden=false;lkPrefs();syncModalOpen();break;
+    case 'qrclose':$('#qrmodal').hidden=true;syncModalOpen();break;
+    case 'sesstart':case 'seshoy':case 'sesgo':case 'sesend':case 'sesfin':case 'sesini':sesActuar(act,b.dataset.id);break;
+    case 'relabrir':case 'relcorto':case 'rellargo':case 'relsum':case 'relclima':case 'relinit':relActuar(act);break;
+    case 'sesclose':sesCierra();break;
+    case 'sesimport':if(!esJug())sesAbre('Importar sesión',simHTML());break;
+    case 'simgo':simImporta();break;
+    case 'simcopia':simCopia();break;
+    case 'simej':bkBajar(JSON.stringify(SesionIO.ejemplo(),null,2),'sesion-ejemplo.json');break;
+    case 'simabrir':{sesCierra();location.hash=Notas.href({tipo:'sesion',id:b.dataset.id});break;}
+    case 'pzprobar':{const bx=b.closest('.pzbox'),r=$('#pz-res'),v=pzNorm(($('#pz-in')||{}).value);if(!bx||!r)break;
+      if(!v){r.className='pzres';r.textContent=T('Escribe algo para probar');break;}
+      const ok=pzHash(v,bx.dataset.sal)===bx.dataset.hash;r.className='pzres '+(ok?'ok':'no');r.textContent=T(ok?'¡Correcto!':'No es eso. Inténtalo de nuevo');break;}
+    case 'sesjuego':{cpTab='juego';location.hash='#campana/sesion/'+b.dataset.id;if(curView()==='campana')cpRenderDet();break;}
+    case 'jprev':case 'jnext':case 'jgo':case 'jadd':juegoAct(act,b);break;
+    case 'jnpj':case 'jnadd':case 'jndel':case 'jnficha':juegoNotaPJ(act,b);break;
+    case 'cptab':{cpFlush();cpTab=b.dataset.t;cpRenderDet();break;}
+    case 'sesprint':{const it=cpSel&&cpGet(cpSel);if(it&&it.tipo==='sesion'){cpFlush();
+      prtVista('Imprimir la sesión',prtOpciones(it),()=>{const sel={};document.querySelectorAll('[data-prts]').forEach(c=>{sel[c.dataset.prts]=c.checked&&!c.disabled;});return prtSesion(it,sel,+($('#prts-n')||{}).value);});}break;}
+    case 'sesprintgo':{const it=cpGet(b.dataset.id);if(!it)break;const sel={};document.querySelectorAll('[data-prts]').forEach(c=>{sel[c.dataset.prts]=c.checked&&!c.disabled;});
+      const h=prtSesion(it,sel,+($('#prts-n')||{}).value);prtVistaCierra();sesCierra();if(!h){toast(T('No hay nada que imprimir'));break;}prtImprimir(h);break;}
+    case 'pjprint':{const s=pjGet(pjSel);if(s){const h='<section class="prts">'+prtHoja(s.f)+'</section>';
+      prtVista('Vista previa','<div class="inline"><button type="button" class="btn primary" data-act="prtvgo">'+esc(T('Imprimir'))+'</button><button type="button" class="btn ghost" data-act="prtvclose">'+esc(T('Cancelar'))+'</button></div>',()=>h);}break;}
+    case 'prtvgo':{const h=prtGen&&prtGen();prtVistaCierra();if(h)prtImprimir(h);break;}
+    case 'prtvclose':prtVistaCierra();break;
+    case 'pjprintblank':prtImprimir('<section class="prts">'+prtHoja(null)+'</section>');break;
+    case 'cpsesnueva':{   // A7: «Crear sesión» del diálogo «+ Nueva sesión» (sustituye al calendario): planeada en la fecha pedida, y se abre su entrada
+      if(esJug())break;   // el jugador no planea sesiones
+      const f=($('#ses-nf')||{}).value||'';if(!/^\d{4}-\d{2}-\d{2}$/.test(f)){toast(T('Indica la fecha de la sesión'));try{$('#ses-nf').focus();}catch{}break;}
+      const nom=(($('#ses-nn')||{}).value||'').trim()||'Sesión '+(CP.filter(i=>i.tipo==='sesion').length+1);
+      const it=cpNew('sesion',nom);it.campos.fecha=f;cpDirty=true;cpFlush();sesCierra();cpFocus=true;cpEdit=true;location.hash=Notas.href(it);break;}
+    case 'safetoggle':{try{Store.set('modo-seguro',Store.get('modo-seguro')==='1'?'':'1');}catch(e){}safeApply();toast(safe()?'Modo seguro activado: se ocultan PG, CA y estadísticas de las criaturas':'Modo seguro desactivado');break;}
+    case 'lock':lkBloquear();break;
+    case 'audopen':audRender();$('#audmodal').hidden=false;syncModalOpen();break;
+    case 'audclose':$('#audmodal').hidden=true;syncModalOpen();try{const v=$('#view-mesa');if(v&&!v.hidden)msInsp();}catch{}break;
+    case 'audadd':audAnadir();break;
+    case 'audquitar':{const a=audCarga();a.splice(+b.dataset.i,1);audGuarda(a);audRender();break;}
+    case 'lkset':lkGuardarPin();break;
+    case 'lkclear':lkGuardar({pin:null,on:false});lkPrefs();toast(T('PIN quitado'));break;
+    case 'pfclose':$('#prefmodal').hidden=true;syncModalOpen();break;
+    case 'cpnew':{if(cpTipo==='sesion'){if(!esJug())sesAbre('Nueva sesión',cpSesNuevaHTML());break;}   // A7: la sesión nueva pide su fecha
+      const it=Notas.nuevo(cpTipo,'');if(!it)break;if(cpTipo==='diario')it.campos.fecha=cpToday();cpBorr={it,ini:cpFirma(it)};   // D6: borrador hasta que se escriba algo
+      cpFocus=true;cpEdit=true;location.hash=Notas.href(it);break;}
+    case 'cpencload':{const p=PRESETS.find(x=>x.id===b.dataset.id);if(p)loadEncounter(p);break;}
+    case 'mesaini':{if(!window.__AppShell)break;
+      {const f=state.mapasTacticos.find(x=>x.id===state.mapaFoco);
+        if(f&&f.mesa==='fija'){mesaFijaEnvia(f.id,true);toast(`Orden de «${f.nombre}» en la ventana ${f.ventana}`);break;}   /* mapa de mesa fija: abre y muestra solo su ventana */
+        const o=mtFijaDe(1);if(o){toast(`La ventana 1 la tiene fijada «${o.nombre}»: cambia su ajuste de mesa o fija este mapa en otra ventana`,6000);break;}}
+      mesaIni=true;mesaEst.que='iniciativa';mesaEst.congelado=false;mesaSendIni(true);toast('Orden de iniciativa en la mesa');break;}
+    case 'cpzoom':{const it=cpGet(cpSel);if(it&&it.img)cpZoom(it);break;}
+    case 'cpmesa':{const it=cpGet(cpSel),src=it&&(it.img||(it.tipo==='handout'&&it.texto?cpCartaImg(it):''));if(!window.__AppShell||!src)break;mesaIni=false;mesaEst.que='imagen';mesaEst.titulo=it.nombre;mesaEst.congelado=false;window.__AppShell.mesa.enviar({tipo:'imagen',src,titulo:it.nombre});toast('Mostrado en la mesa');break;}
+    case 'cpmesaclear':{if(!window.__AppShell)break;mesaIni=false;mesaEst.que='nada';mesaEst.congelado=false;window.__AppShell.mesa.enviar({tipo:'limpiar'});toast('Mesa limpia');break;}
+    case 'encnew':location.hash='campana/encuentros';epDraft={id:null,n:'',rows:[],eventos:[]};epSel=null;epRender();break;
+    case 'epadd':{const m=epHits[+b.dataset.i];if(m)epAddMon(m);break;}
+    case 'eprm':epDraft.rows.splice(+b.dataset.i,1);epRenderDet();break;
+    case 'epgen':epGenerar();break;
+    case 'pjw':pjwAct(b);break;
+    case 'msapis':acOpen('apis');break;
+    case 'pjnew':pjAbrirNuevo();if(location.hash!=='#personajes')location.hash='personajes';pjRender();break;
+    case 'pjcancel':pjEdit=null;PJW=null;pjMetodo='';pjRender();break;
+    case 'pjmet':pjMetodo=b.dataset.v||'';if(pjMetodo==='std')PJW=pjwNuevo();pjRender();window.scrollTo({top:0});break;
+    case 'pjmetgo':pjwRapido();break;
+    case 'pjprefab':pjwPrefab(+b.dataset.i);break;
+    case 'pjvista':pjVista(+b.dataset.i);break;
+    case 'pjvcerrar':pjVistaCierra();break;
+    case 'pjvreclamar':{const i=PJV&&PJV.i;pjVistaCierra();if(i!=null)pjwPrefab(i);break;}
+    case 'pjimport':pjModo='importar';pjModal(T('Importar personaje'),pjImportHTML());break;
+    case 'pjimpgo':{const txt=$('#pji-txt').value;let r=Ficha.importar(txt);
+      if(!r.ok)r=Ficha.desdeRoliando(txt,n=>{const q=SPELLS[n.toLowerCase()];return q?{n:q.n,lv:q.lv}:null;});
+      if(!r.ok){toast(T('El archivo no es una ficha válida'));break;}PJ.push(r.f);cambiosPuerta().aplicar({yaPuesto:true,origen:'creacion',efectos:['arreglo','persistir','combate','mesa']});pjCerrar();location.hash='personajes/'+r.f.id;
+      toast(T('Personaje importado')+(r.avisos&&r.avisos.length?' · '+T('Sin importar')+': '+r.avisos.join(', '):''),r.avisos&&r.avisos.length?9000:undefined);break;}
+    case 'pjclose':if(grVista&&b.closest('#grv'))grVistaCierra();else pjCerrar();break;   // en la página del Grimorio (encargo G), cerrar vuelve a la pestaña
+    case 'pjlevel':pjLevelAbrir();break;
+    case 'pjlvsug':{if(!pjLvl)break;const nd=pjLvND(),p=nd&&nd.pide.find(x=>x.id===b.dataset.id),s=pjGet(pjSel);if(!p||!s)break;const ok=new Set(pjLvCand(s.f,p).map(c=>c.v));pjLvl.pick[p.id]=(p.sug||[]).filter(n=>ok.has(n)).slice(0,p.n);pjmPinta(pjLevelHTML());break;}
+    case 'pjlvroll':{if(!pjLvl)break;pjLvl.pgm='dado';pjLvl.tirada=String(1+Math.floor(Math.random()*Ficha.CLASES[pjLvl.c].d));pjmPinta(pjLevelHTML());break;}
+    case 'pjlvgo':{const s=pjGet(pjSel);if(!s||!pjLvl)break;const L=pjLvl,op={c:L.c,hp:L.hp};
+      const nd=pjLvND(),pide=nd?nd.pide.some(p=>p.t==='mejora'):([4,8,12,16,19].includes(Ficha.nivelClase(s.f,L.c)+1)||(Ficha.CLASES[L.c].mej||[]).includes(Ficha.nivelClase(s.f,L.c)+1));
+      if(pide)op.mejora=L.modo==='dote'?{dote:L.dote}:L.modo==='2'?{[L.a1]:2}:(L.a1===L.a2?{[L.a1]:2}:{[L.a1]:1,[L.a2]:1});
+      const sel={...pjLvSel(),lv:{}};for(const l of Object.values(sel.pick))for(const n of l){const q=SPELLS[String(n).toLowerCase()];if(q)sel.lv[n]=q.lv;}
+      let dd=null,tx=[];try{dd=pjDatosClase();tx=compList('rasgos',true);}catch{}
+      sel.txt={};for(const r of tx)if(r&&r.tipo==='Opción de clase')sel.txt[r.base||r.n]=r.d;
+      const rs=Ficha.subirNivel(s.f,op,sel,dd,tx,s.lista==='campana'?{criterio:pjCriterio()}:null,pjCtx());
+      if(!rs.ok&&rs.error==='faltan_elecciones'){toast(T('Faltan decisiones por completar'));break;}
+      if(rs.ok&&(s.lista!=='campana'||PJROL==='dm'||pjPoliticas().datos!=='bloqueado')){rs.f=pjRasgosNivel(rs.f);const esp=pjEspecieDe(rs.f);if(esp)rs.f=Ficha.sincEspecie(rs.f,esp,n=>(SPELLS[String(n).toLowerCase()]||{}).lv);}   // los rasgos nuevos del nivel (no se añaden si el máster bloquea ese grupo al jugador: la subida no debe fallar)
+      if(pjCommit(rs,s,'subida')){pjFin();toast(PJROL==='dm'||s.lista!=='campana'?T('¡Sube de nivel!'):T('Subida de nivel propuesta'));pjDecAbrir('nivel');}break;}
+    case 'pjstat':{const s=pjGet(pjSel);if(s){const h=sbHTML(pjStatM(s.f),null,{compact:true});
+      pjModal(T('Statblock'),'<p class="hint">'+esc(T('Generado desde la clase y lo que lleva equipado. Cambia el equipo o los efectos en la hoja y se actualiza.'))+'</p>'+h+'<div class="inline" style="margin-top:12px"><button type="button" class="btn primary" data-act="pjstatprint">'+esc(T('Imprimir'))+'</button></div>');}break;}
+    case 'pjstatprint':{const s=pjGet(pjSel);if(s){const h='<section class="prts">'+sbHTML(pjStatM(s.f),null,{compact:true})+'</section>';
+      pjCerrar();prtVista('Vista previa','<div class="inline"><button type="button" class="btn primary" data-act="prtvgo">'+esc(T('Imprimir'))+'</button><button type="button" class="btn ghost" data-act="prtvclose">'+esc(T('Cancelar'))+'</button></div>',()=>h);}break;}
+    case 'pjexport':pjModo='exportar';pjModal(T('Exportar personaje'),pjExportHTML());break;
+    case 'pjcopy':{const x=$('#pjx-txt');if(x){navigator.clipboard.writeText(x.value).then(()=>toast(T('Copiado')),()=>{x.select();toast(T('Selecciona y copia con Ctrl+C'));});}break;}
+    case 'pjdl':{const s=pjGet(pjSel);if(!s)break;const x=$('#pjx-txt').value,json=pjExp.formato==='json',a=document.createElement('a');
+      a.href=URL.createObjectURL(new Blob([x],{type:json?'application/json':'text/markdown'}));a.download=(s.f.nombre.replace(/[^\w\- ]+/g,'').trim()||'personaje')+(json?'.json':'.md');a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);break;}
+    case 'pjtempquitar':{const s=pjGet(pjSel);if(s)pjCommit(Ficha.fijarPG(s.f,s.f.hp,0),s);break;}
+    case 'pjdano':case 'pjcura':case 'pjtemp':{const s=pjGet(pjSel);if(!s)break;const n=$('#pj-amt').value,c=pjCtx();
+      if(b.dataset.act==='pjtemp'&&s.f.temp>0&&(parseInt(n,10)||0)<=s.f.temp){toast(T('Ya tienes más PG temporales; no se acumulan, te quedas con el mayor'));break;}   // regla: no se suman, vale el mayor
+      if(b.dataset.act==='pjdano'){const r=Ficha.dano(s.f,n,c);
+        if(r.ok&&pjCommit(r,s)){const g=r.f,antes=s.f;
+          if(g.muerte.fa>=3&&antes.muerte.fa<3)toast(g.nombre+': '+T(antes.hp<=0?'ha recibido el tercer fallo: ha muerto':'ha muerto: el daño que sobra al llegar a 0 PG iguala o supera sus PG máximos (muerte instantánea)'),6000);
+          else if(g.hp<=0&&antes.hp>0)toast(g.nombre+': '+T('cae inconsciente a 0 PG; empieza a tirar salvaciones contra muerte en su turno'),5200);
+          else if(g.hp<=0&&antes.hp<=0)toast(g.nombre+': '+g.muerte.fa+'/3 '+T('fallos contra muerte'),4200);}
+        else if(!r.ok)pjCommit(r,s);
+        break;}
+      pjCommit(b.dataset.act==='pjcura'?Ficha.curar(s.f,n,c):Ficha.temporales(s.f,n,c),s);break;}
+    case 'pjsalvm':{const s=pjGet(pjSel);if(!s)break;
+      if(dadosBandejaOn()){   // bandeja de dados: el d20 lo decide la física; el resultado y lo que pasa salen en grande, sin aviso abajo
+        const id=pjSel,pen=Ficha.penTir(s.f)||0,r0=Ficha.salvMuerte(s.f,10,pjCtx(),pen);if(!r0.ok){pjCommit(r0,s);break;}   // no se puede tirar: el aviso de siempre, sin bandeja
+        const V=pjVentaja(s.f,'salv:muerte',true);   // solo la ventaja de clase (Superviviente): dos d20 y el mayor; el selector de la hoja no cuenta aquí
+        let r=null,s2=null;
+        dadosBandeja({grupos:[{qty:V.elige?2:1,sides:20}],elige:V.elige,pen,quien:s.f.nombre,etq:T('salvación contra muerte'),tipo:'d20',boton:b,hoja:true,cuenta:R=>{const a=R.base;s2=pjGet(id);if(!s2)return {notas:[]};r=Ficha.salvMuerte(s2.f,a,pjCtx(),pen);
+          const ns=[...V.notas,a===20?T('¡Natural 20! Recupera 1 PG y vuelve en sí'):a===1?T('Pifia: cuenta como 2 fallos'):a+pen>=10?T('Éxito'):T('Fallo')];
+          if(r.ok){const m=r.f.muerte;if(r.f.hp<=0)ns.push(m.ex+'/3 '+T('éxitos')+', '+m.fa+'/3 '+T('fallos'));if(m.fa>=3)ns.push(T('ha muerto'));else if(m.ex>=3)ns.push(T('queda estable'));}
+          return {notas:ns};}})
+          .then(R=>{if(R&&r&&s2)pjCommit(r,s2);});
+        break;}
+      const V=pjVentaja(s.f,'salv:muerte',true),a1=d20(),a2=V.elige?d20():a1,a=Math.max(a1,a2),pen=Ficha.penTir(s.f)||0,r=Ficha.salvMuerte(s.f,a,pjCtx(),pen);   // el cansancio resta al total; los naturales 1 y 20 no cambian. V: Superviviente (el mayor de dos)
+      if(!r.ok){pjCommit(r,s);break;}
+      if(pjCommit(r,s)){{const p={pen,elige:V.elige,quien:s.f.nombre,etq:T('salvación contra muerte'),tipo:'d20'},gd=[{qty:V.elige?2:1,sides:20}];tiradaDeDados(p,gd,dadosCuenta(p,gd,[V.elige?[a1,a2]:[a]]));}   // historial de tiradas
+        const g=r.f,m=g.muerte,res=a===20?T('¡Natural 20! Recupera 1 PG y vuelve en sí'):a===1?T('Pifia: cuenta como 2 fallos'):a+pen>=10?T('Éxito'):T('Fallo');
+        toast(g.nombre+' · '+T('salvación contra muerte')+': d20 '+a+(pen?' − '+(-pen)+' = '+(a+pen):'')+' · '+res+(g.hp>0?'':' ('+m.ex+'/3 '+T('éxitos')+', '+m.fa+'/3 '+T('fallos')+')')+(m.fa>=3?' · '+T('ha muerto'):m.ex>=3?' · '+T('queda estable'):''),6000);}
+      break;}
+    case 'pjslot':{const s=pjGet(pjSel);if(s&&b.dataset.on!=='1'){toast(T('Se recupera al hacer el descanso'));break;}if(s)pjCommit(b.dataset.on==='1'?Ficha.usarSlot(s.f,+b.dataset.lv,pjCtx()):Ficha.devolverSlot(s.f,+b.dataset.lv,pjCtx()),s);break;}
+    case 'pjpact':{const s=pjGet(pjSel);if(s&&b.dataset.on!=='1'){toast(T('Se recupera al hacer el descanso'));break;}if(s)pjCommit(b.dataset.on==='1'?Ficha.usarPact(s.f,pjCtx()):Ficha.devolverPact(s.f,pjCtx()),s);break;}
+    case 'pjrec':{const s=pjGet(pjSel);if(s&&b.dataset.on!=='1'&&pjRecBloq(s.f.recursos.find(x=>x.id===b.dataset.id))){toast(T('Se recupera al hacer el descanso'));break;}if(s)pjCommit(b.dataset.on==='1'?Ficha.usarRecurso(s.f,b.dataset.id,pjCtx()):Ficha.devolverRecurso(s.f,b.dataset.id,pjCtx()),s);break;}
+    case 'pjrecdel':{const s=pjGet(pjSel);if(s)pjCommit(Ficha.quitarRecurso(s.f,b.dataset.id,pjCtx()),s);break;}
+    case 'pjmuertenota':{const s=pjGet(pjSel);if(!s||PJROL!=='dm')break;if(pjCommit(Ficha.notaMuerte(s.f,($('#pjmuerte-nota')||{}).value,pjCtx()),s))toast(T('Anotado en el historial de muertes'));break;}
+    case 'pjrevivir':{const s=pjGet(pjSel);if(!s||PJROL!=='dm')break;const pg=b.dataset.pg==='mano'?($('#pjrev-pg')||{}).value:b.dataset.pg;
+      if(pjCommit(Ficha.revivir(s.f,{pg,via:b.dataset.via},pjCtx()),s)){pjTab='combate';pjRender();toast(s.f.nombre+': '+T('vuelve a la vida')+' ('+b.dataset.via+')',5000);}break;}
+    case 'pjtab':{const sh=b.closest('.pjsheet');if(!sh||!pjTabs().some(x=>x[0]===b.dataset.t))break;if(grVista&&sh.dataset.grvista){grVistaSale(b);break;}/* con una página del Grimorio abierta (encargo G), la cinta sale de ella */const t0=pjTab;pjTab=b.dataset.t;if(grFichaOn())grTabElegida=true;
+      grPasaTab(sh,b,t0,()=>{sh.dataset.tab=pjTab;sh.querySelectorAll('.pjtab').forEach(x=>x.setAttribute('aria-selected',String(x.dataset.t===pjTab)));   // con efectos del Grimorio, la página se pasa (encargo F2); si no, en el acto
+      grPgVa=null;grReparte(sh);   // Grimorio (encargo H): la pestaña se reparte en páginas y se abre por la página 1
+      if(b.dataset.open){PJ_ABIERTO.add(b.dataset.open);const d=sh.querySelector('[data-pjdet="'+b.dataset.open+'"]');if(d)d.open=true;grIrClave(sh,b.dataset.open);}   // el retrato abre su apartado plegado (con el Grimorio, su página)
+      if(b.classList.contains('pjtab'))b.scrollIntoView({inline:'center',block:'nearest'});   // en móvil las pestañas se desplazan: la elegida queda a la vista
+      if(b.classList.contains('pjfoto'))sh.querySelector('.pjmain')?.scrollIntoView({block:'start'});});break;}
+    case 'pjincsalta':case 'pjincvuelve':{const s=pjGet(pjSel);if(!s||PJROL!=='dm')break;pjIncSalta=b.dataset.act==='pjincsalta'?s.f.id:null;pjRender();break;}   // el máster sale de la página de «inconsciente» a la hoja de siempre y vuelve a ella
+    case 'pjmuerte':{const s=pjGet(pjSel);if(!s)break;const k=b.dataset.k,n=+b.dataset.n;if(!['ex','fa'].includes(k))break;pjCommit(Ficha.editar(s.f,'muerte.'+k,s.f.muerte[k]===n?n-1:n,pjCtx()),s);break;}
+    case 'pjadv':{const s=pjGet(pjSel);if(!s)break;const v=Math.max(-1,Math.min(1,+b.dataset.v|0));PJ_ADV[s.f.id]=v;   // ventaja de las tiradas de la hoja: solo en memoria; se marca en el sitio (sin repintar la hoja: no se pierde el foco)
+      document.querySelectorAll('.pjadv [data-act="pjadv"]').forEach(x=>{const on=+x.dataset.v===v;x.classList.toggle('on',on);x.setAttribute('aria-pressed',String(on));});break;}
+    case 'pjagot':{const s=pjGet(pjSel);if(!s)break;const n=+b.dataset.n;pjCommit(Ficha.editar(s.f,'agot',s.f.agot===n?n-1:n,pjCtx()),s);break;}
+    case 'pjrasadd':{const s=pjGet(pjSel),n=$('#pjg-n');if(!s||!n||!n.value.trim())break;pjCommit(Ficha.rasgoAnadir(s.f,{n:n.value,txt:$('#pjg-t').value,max:$('#pjg-m').value,rec:$('#pjg-r').value}),s);break;}
+    case 'pjretrm':{const s=pjGet(pjSel);if(s)pjCommit(Ficha.retratoSet(s.f,b.dataset.k,b.dataset.t,''),s);break;}
+    case 'pjact':{const s=pjGet(pjSel);if(s)pjCommit(Ficha.activar(s.f,b.dataset.id,pjDatosClase(),pjCtx()),s);break;}
+    case 'pjdes':{const s=pjGet(pjSel);if(s)pjCommit(Ficha.desactivar(s.f,b.dataset.id,pjCtx()),s);break;}
+    case 'pjrecnew':{const s=pjGet(pjSel);if(s)pjCommit(Ficha.nuevoRecurso(s.f,{n:$('#pjr-n').value,max:$('#pjr-m').value,rec:$('#pjr-r').value},pjCtx()),s);break;}
+    case 'pjshort':pjRest={dados:[]};if(grVistaPuede())grVistaAbre('corto',T('Descanso corto'),T('Gasta dados de golpe para recuperar puntos de golpe'),'[data-act="pjshort"]');else pjRender();break;   // Grimorio (encargo G): página del libro
+    case 'pjshortcancel':pjRest=null;if(grVista&&grVista.modo==='corto')grVistaCierra();else pjRender();break;
+    case 'pjdado':{const c=b.dataset.c,v=Math.trunc(+($('#pjd-'+c)||{}).value);if(pjRest&&v>=1){pjRest.dados.push({c,v});pjRender();}break;}
+    case 'pjshortdone':{const s=pjGet(pjSel);if(!s||!pjRest)break;const d=pjRest.dados;if(pjCommit(Ficha.descansoCorto(s.f,d,pjCtx()),s)){pjRest=null;if(grVista&&grVista.modo==='corto')grVistaCierra();else pjRender();toast(T('Descanso corto terminado'));pjRelojPregunta(s.f,'corto');pjDecAbrir('corto');}break;}
+    case 'pjlong':{const s=pjGet(pjSel);if(s&&pjCommit(Ficha.descansoLargo(s.f,pjCtx()),s)){toast(T('Descanso largo terminado'));grEfecto('lacre');pjRelojPregunta(s.f,'largo');pjDecAbrir('largo');}break;}
+    case 'pjdecopen':pjDecAbrir();break;
+    case 'pjdcsus':case 'pjdcadd':{const s=pjGet(pjSel);if(!s)break;const k=b.dataset.k,p=b.dataset.p,o=$('#pjdc-'+k+'-o')?.value,v=($('#pjdc-'+k+'-n')?.value||'').trim(),sus=act==='pjdcsus';
+      if((sus&&!o)||!v){toast(T(sus?'Elige el conjuro que sustituyes y el nuevo':'Escribe el conjuro'));break;}
+      const sp=SPELLS[v.toLowerCase()];if(!sp){toast(T('Elige un conjuro de la lista'));break;}
+      if((p==='truco')!==!(+sp.lv)){toast(T(p==='truco'?'Tiene que ser un truco':'Tiene que ser un conjuro de nivel 1 o superior'));break;}
+      if(p!=='truco'){const tope=pjDecTope(s.f,k.slice(0,k.lastIndexOf('-')));   // no entra un conjuro de un nivel que aún no puede lanzar
+        if(+sp.lv>tope){toast(tope?T('Tu personaje solo puede lanzar conjuros hasta el nivel')+' '+tope:T('Tu personaje aún no puede lanzar conjuros de nivel 1 o superior'));break;}}
+      pjCommit(sus?Ficha.conjuroSustituir(s.f,o,sp.n,+sp.lv||0):Ficha.conjuroAnadir(s.f,sp.n,+sp.lv||0),s);break;}
+    case 'pjdctl':{const s=pjGet(pjSel);if(!s)break;const v=($('#pjdc-'+b.dataset.k+'-n')?.value||'').trim(),sp=SPELLS[v.toLowerCase()];
+      if(!v||!sp){toast(T('Elige un truco de la lista'));break;}
+      if(+sp.lv||!(sp.cls||[]).some(c=>fold(c)==='mago')){toast(T('Tiene que ser un truco de mago'));break;}
+      pjCommit(Ficha.trucoLinaje(s.f,sp.n),s);break;}
+    case 'pjdecir':if(pjTabs().some(x=>x[0]===b.dataset.t)){if(grVista&&b.closest('#grv')){grVistaCierra(b.dataset.t);break;}pjTab=b.dataset.t;pjCerrar();pjRender();}break;
+    case 'pjtitrst':{const s=pjGet(pjSel);if(s)pjCommit(Ficha.editar(s.f,'titulo','',pjCtx()),s);break;}   // vuelve el lema de la clase
+    case 'pjdecmant':{const s=pjGet(pjSel);if(s)pjCommit(Ficha.decisionCerrar(s.f,b.dataset.id),s);break;}
+    case 'pjconceder':{const s=pjGet(pjSel);if(s)pjCommit(Ficha.conceder(s.f,1,pjCtx()),s);break;}
+    case 'pjtocamp':{const s=pjGet(pjSel);if(!s)break;const c=Ficha.aCampana(s.f,{campana:Store.campaigns.active(),nombreCampana:Store.campaigns.activeName(),quien:Store.campaigns.activeName(),ahora:Date.now()});PJC.push(c);cambiosPuerta().aplicar({yaPuesto:true,origen:'creacion',efectos:['arreglo','persistir','combate','mesa']});toast(T('Copia creada en la campaña; el original sigue en Mis personajes'));location.hash='personajes/'+c.id;break;}
+    case 'pjdup':{const s=pjGet(pjSel);if(!s)break;const c=pjNuevaCopia(s.f,{nombre:s.f.nombre+' (2)',jugador:'',estado:'activo'});(s.lista==='campana'?PJC:PJ).push(c);cambiosPuerta().aplicar({yaPuesto:true,origen:'creacion',efectos:['arreglo','persistir','combate','mesa']});location.hash='personajes/'+c.id;break;}
+    case 'pjdmadd':{const s=pjGet(pjSel);if(!s)break;const x=$('#pjdm-x');if(pjCommit(Ficha.dmAnotar(s.f,{tipo:$('#pjdm-t').value,txt:x.value},pjCtx()),s))toast(T('Anotado'));break;}
+    case 'pjinvconj':{const s=pjGet(pjSel);if(!s)break;const it=s.f.inventario.find(y=>y.id===b.dataset.id),cx=it&&compFind('objetos',it.n),c=cx&&Array.isArray(cx.conj)&&cx.conj[+b.dataset.k];if(!c)break;
+      if(cx.s&&!it.sin){toast(T('Hace falta sintonizar el objeto'));break;}
+      if(c.c>0){if(!it.uso||it.ug+c.c>it.uso){toast(T('No quedan cargas suficientes'));break;}if(!pjCommit(Ficha.invUsar(s.f,it.id,c.c),s))break;}
+      toast(T('Lanzas')+' '+c.n+(cx.cdc?' · '+T('CD')+' '+cx.cdc:'')+(cx.atc?' · '+T('ataque')+' +'+cx.atc:'')+(c.c?' ('+c.c+' '+T(c.c===1?'carga':'cargas')+')':''));break;}
+    case 'pjinvuso':{const s=pjGet(pjSel);if(!s)break;let r=Ficha.invUsar(s.f,b.dataset.id,+b.dataset.d||1);
+      const it=r.ok&&r.f.inventario.find(y=>y.id===b.dataset.id),co=it&&it.q===0&&compFind('objetos',it.n);
+      if(co&&co.cons)r=Ficha.invQuitar(r.f,it.id)||r;   // lo que se gasta por cantidad (una bomba) desaparece del inventario al acabarse
+      pjCommit(r,s);break;}
+    case 'pjinvrec':{const s=pjGet(pjSel);if(s)pjCommit(Ficha.invRecargar(s.f,b.dataset.id),s);break;}
+    case 'pjinvcomp':{const s=pjGet(pjSel),c=$('#pji-c');if(!s||!c)break;const x=compFind('objetos',c.value);if(!x){toast(T('No está en el compendio'));break;}
+      const mu=/munici/i.test((x.t||'')+' '+x.n)||/^(flecha|virote)$/i.test(x.n),cg=/(\d+)\s+cargas/i.exec(String(x.d||'').replace(/<[^>]+>/g,' '));
+      const q0=Math.max(1,Math.min(99999,Math.floor(+$('#pji-q')?.value)||1));   // cantidad que se da (una bomba suele venir en varias)
+      const ya=s.f.inventario.some(i=>i.n.toLowerCase()===String(x.n).toLowerCase()),r=Ficha.invAnadir(s.f,{n:x.n,q:q0,nota:[x.t,x.r].filter(Boolean).join(', ').slice(0,200),peso:objPeso(x)||0,sint:!!x.s,uso:x.uso!=null&&+x.uso>0?Math.min(999,+x.uso):cg?+cg[1]:0,rec:x.rec,mun:mu||!!x.cons});
+      if(r.ok&&!ya&&Array.isArray(x.cont)&&x.cont.length&&q0===1)r.f=pjLlenaCont(r.f,x);   // un contenedor nuevo llega con lo que lleva dentro
+      if(pjCommit(r,s))toast(T('Añadido')+': '+x.n);break;}
+    case 'diaabrir':{const id=b.dataset.id||pjSel;if(id)location.hash='#diario/'+encodeURIComponent(id);break;}   // el libro del diario (vista propia)
+    case 'pjdmdel':{const s=pjGet(pjSel);if(s)pjCommit(Ficha.dmQuitar(s.f,b.dataset.id,pjCtx()),s);break;}
+    case 'pjspadd':{const s=pjGet(pjSel),v=$('#pj-spin')?.value.trim();if(!s||!v)break;const sp=SPELLS[v.toLowerCase()];if(!sp){toast(T('Ese conjuro no está en el compendio: elígelo de la lista (hace falta un módulo con conjuros)'));break;}let r=Ficha.conjuroAnadir(s.f,sp.n,+sp.lv||0);if(r.ok&&(+sp.lv||0)>0&&pjPrepSoloNivel(r.f))r=Ficha.conjuroPreparar(r.f,sp.n,true);pjCommit(r,s);break;}
+    case 'pjatqadd':{const s=pjGet(pjSel),n=$('#pja-n');if(!s||!n||!n.value.trim())break;pjCommit(Ficha.ataqueAnadir(s.f,{n:n.value,b:$('#pja-b').value,dano:$('#pja-d').value,tipo:$('#pja-t').value}),s);break;}
+    case 'pjatqdel':{const s=pjGet(pjSel);if(s)pjCommit(Ficha.ataqueQuitar(s.f,b.dataset.id),s);break;}
+    case 'pjrasdel':{const s=pjGet(pjSel);if(s)pjCommit(Ficha.rasgoQuitar(s.f,b.dataset.id),s);break;}
+    case 'pjlistadd':{const s=pjGet(pjSel),i=$('#'+(b.dataset.i||'pjl-'+b.dataset.c+'-'+b.dataset.k));if(!s||!i||!i.value.trim())break;pjCommit(Ficha.listaAnadir(s.f,b.dataset.c,b.dataset.k,i.value),s);break;}
+    case 'pjlistdel':{const s=pjGet(pjSel);if(s)pjCommit(Ficha.listaQuitar(s.f,b.dataset.c,b.dataset.k,b.dataset.v),s);break;}
+    case 'pjinvadd':{const s=pjGet(pjSel),n=$('#pji-n'),q=$('#pji-q');if(!s||!n)break;pjCommit(Ficha.invAnadir(s.f,{n:n.value,q:q.value}),s);break;}
+    case 'pjinvdir':pjInvOrdSet(pjInvOrd.k,-pjInvOrd.d);pjRender();break;
+    case 'pjinvstep':{const s=pjGet(pjSel);if(s){const it=s.f.inventario.find(x=>x.id===b.dataset.id);if(it)pjCommit(Ficha.invCantidad(s.f,b.dataset.id,it.q+Number(b.dataset.d)),s);}break;}
+    case 'pjmaeadd':{const s=pjGet(pjSel),v=$('#'+(b.dataset.i||'pjmae-s'))?.value;if(!s||!v)break;if(!pjCommit(Ficha.maestriaSet(s.f,v,true,pjMaesCupo(s.f)),s))toast(T('Ya usas todas tus maestrías: solo se cambian una por otra tras un descanso largo'));break;}
+    case 'pjformaadd':{const s=pjGet(pjSel),v=$('#pjfor-a'+(b.dataset.i||''))?.value;if(!s||!v){toast(T('Elige una forma'));break;}pjCommit(Ficha.formaAnadir(s.f,v,pjFormasCupo(s.f).n),s);break;}
+    case 'pjformasus':{const s=pjGet(pjSel),sa=$('#pjfor-o'+(b.dataset.i||''))?.value,en=$('#pjfor-n'+(b.dataset.i||''))?.value;if(!s||!sa||!en){toast(T('Elige la forma que sale y la que entra'));break;}if(pjCommit(Ficha.formaSustituir(s.f,sa,en),s)){const t=pjGet(pjSel);if(t&&t.f.dec['druida-formas']){const r=Ficha.decisionCerrar(t.f,'druida-formas');if(r.ok)pjCommit(r,t);}}break;}
+    case 'pjmaecamb':{const s=pjGet(pjSel),sa=$('#pjmae-o'+(b.dataset.i||''))?.value,en=$('#pjmae-n'+(b.dataset.i||''))?.value;if(!s||!sa||!en){toast(T('Elige la maestría que sale y la que entra'));break;}pjCommit(Ficha.maestriaCambiar(s.f,sa,en),s);break;}
+    case 'pjinvcst':{const s=pjGet(pjSel);if(s){const it=s.f.inventario.find(x=>x.id===b.dataset.id),c=it&&pjInvCont(it);if(c)pjCommit(Ficha.invContenido(s.f,it.id,pjInvCqAct(it,c)+Number(b.dataset.d),c.cap),s);}break;}
+    case 'pjinvdel':{const s=pjGet(pjSel);if(s)pjCommit(Ficha.invQuitar(s.f,b.dataset.id),s);break;}
+    case 'pjmontsel':{if(pjSel&&(pjGet(pjSel)||{f:{mnt:[]}}).f.mnt.some(x=>x.id===b.dataset.id)){pjMontSel=b.dataset.id;pjRender();}break;}
+    case 'pjmontadd':{const s=pjGet(pjSel);if(!s)break;const r=Ficha.monturaAnadir(s.f,{tipo:($('#pjm-t')||{}).value,nombre:($('#pjm-n')||{}).value});if(r.ok)pjMontSel=r.f.mnt[r.f.mnt.length-1].id;pjCommit(r,s);break;}
+    case 'pjmontnew':{const s=pjGet(pjSel);if(!s)break;const r=Ficha.monturaAnadir(s.f,{tipo:'',nombre:($('#pjm-pn')||{}).value,cap:($('#pjm-pc')||{}).value});if(r.ok)pjMontSel=r.f.mnt[r.f.mnt.length-1].id;pjCommit(r,s);break;}
+    case 'pjmontdel':{const s=pjGet(pjSel);if(s){pjMontSel='';pjCommit(Ficha.monturaQuitar(s.f,b.dataset.id),s);}break;}
+    case 'pjmontimgrm':{const s=pjGet(pjSel);if(s)pjCommit(Ficha.monturaImg(s.f,b.dataset.id,''),s);break;}
+    case 'pjmontpasar':{const s=pjGet(pjSel);if(!s)break;const qi=b.closest('li')&&b.closest('li').querySelector('.pjmq');
+      pjCommit(Ficha.monturaPasar(s.f,b.dataset.mid,b.dataset.id,qi?qi.value:b.dataset.q,b.dataset.dir==='de'?'de':'a',{peso:pjPesoDe}),s);break;}
+    case 'pjaceptar':case 'pjrechazar':{const s=pjGet(pjSel);if(s)pjCommit(Ficha.resolver(s.f,b.dataset.id,act==='pjaceptar',pjCtx()),s);break;}
+    case 'pjvisto':{try{Store.set(PJ_VISTO,String(Date.now()));}catch{}pjRender();pjAvisos();cjRender();break;}
+    case 'cjaceptar':case 'cjrechazar':{const s=pjGet(b.dataset.f);if(s&&!esJug())pjCommit(Ficha.resolver(s.f,b.dataset.id,act==='cjaceptar',pjCtx()),s);cjRender();pjAvisos();break;}   // página Cambios de jugadores: la misma resolución que en la hoja
+    case 'cjaceptartodo':case 'cjrechazartodo':{const s=pjGet(b.dataset.f);if(s&&!esJug())pjCommit(Ficha.resolverTodos(s.f,act==='cjaceptartodo',pjCtx()),s);cjRender();pjAvisos();break;}
+    case 'pjaceptartodo':case 'pjrechazartodo':{const s=pjGet(pjSel);if(s)pjCommit(Ficha.resolverTodos(s.f,act==='pjaceptartodo',pjCtx()),s);break;}
+    case 'pjretirar':{const s=pjGet(pjSel);if(s)pjCommit(Ficha.retirar(s.real,b.dataset.id,pjCtx()),s);break;}
+    case 'pjestado':{const s=pjGet(pjSel);if(!s)break;const r=Ficha.cambiarEstado(s.f,b.dataset.e,pjCtx());
+      if(r.ok&&b.dataset.e!=='activo'){const d=Grupos.dueno(GRP,s.f.id);if(d){GRP=Grupos.asignarPj(GRP,d.m.id,'').lista;grpSave();}}   // el jugador queda libre para elegir otro
+      pjCommit(r,s);break;}
+    case 'pjircamp':{if(Store.campaigns.select(b.dataset.camp)){try{location.hash='personajes/'+b.dataset.id;}catch{}recarga();}break;}
+    case 'pjdel':{const s=pjGet(pjSel);if(!s)break;const arr=s.lista==='campana'?PJC:PJ,i=arr.findIndex(x=>x.id===s.f.id);if(i>=0)arr.splice(i,1);cambiosPuerta().aplicar({yaPuesto:true,origen:'hoja',efectos:['arreglo','persistir','combate','mesa']});location.hash='personajes';toast(T('Personaje borrado'));break;}
+    case 'epevnew':epDraft.eventos.push(epEvNuevo());epRenderDet();break;
+    case 'epevrm':epDraft.eventos.splice(+b.dataset.i,1);epRenderDet();break;
+    case 'epevadd':{const x=epDraft.eventos[+b.dataset.i],m=epEvHits.hits[+b.dataset.j];if(x&&m&&x.refuerzos.length<20){x.refuerzos.push(epRowFromMon(m));epEvHits={i:-1,hits:[]};epRenderDet();}break;}
+    case 'epevrfx':{const x=epDraft.eventos[+b.dataset.i];if(x){x.refuerzos.splice(+b.dataset.j,1);epRenderDet();}break;}
+    case 'evdisparar':case 'evposponer':case 'evdescartar':evCarta(b);break;
+    case 'evreloj':evReloj(b.dataset.op);break;
+    case 'evmanual':evManual(b.dataset.id);break;
+    case 'epsave':epGuardar(false);break;
+    case 'eplaunch':epLanzar(false);break;
+    case 'eplaunchsave':epLanzar(true);break;
+    case 'lanzclose':$('#lanzmodal').hidden=true;syncModalOpen();break;
+    case 'lanzgo':{const ids=[...document.querySelectorAll('#lanz-list input:checked')].map(i=>i.dataset.pid);$('#lanzmodal').hidden=true;syncModalOpen();epLanzarYa(lanzGuardar,ids);break;}
+    case 'epdel':{const i=PRESETS.findIndex(x=>x.id===epSel);if(i>=0){const n=PRESETS[i].n;PRESETS.splice(i,1);savePresets();epSel=null;epDraft=null;location.hash='campana/encuentros';epRender();toast(T('Encuentro borrado')+': '+n);}break;}
+    case 'cpmode':cpEdit=!cpEdit;cpRenderDet();break;
+    case 'cpadd':{const it=cpGet(cpSel);if(!it)break;const f=b.dataset.f;(it.campos[f]=it.campos[f]||[]).push(f==='inventario'?{n:'',p:'',c:''}:f==='escenas'?{t:'',ok:false,tipo:'',d:'',r:'',enc:[],lugar:'',pnj:'',pub:false}:{t:'',ok:false});it.editado=Date.now();cpRenderDet();const ins=document.querySelectorAll('#cp-det [data-f="'+f+'"] '+(f==='escenas'?'.esct':'input[type="text"]'));if(ins.length)ins[f==='inventario'?ins.length-3:ins.length-1].focus();cpSoon();break;}
+    case 'cpescencrm':{const it=cpGet(cpSel),e=it&&it.campos.escenas[+b.dataset.i];if(!e)break;e.enc.splice(+b.dataset.j,1);cpEscAb.add(cpSel+':'+b.dataset.i);it.editado=Date.now();cpDirty=true;cpFlush();cpRenderDet();break;}
+    case 'cpescmv':{const it=cpGet(cpSel);if(!it)break;const l=it.campos.escenas,i=+b.dataset.i,j=i+ +b.dataset.d;if(!l||j<0||j>=l.length)break;[l[i],l[j]]=[l[j],l[i]];cpEscAb.clear();it.editado=Date.now();cpDirty=true;cpFlush();cpRenderDet();break;}
+    case 'cprm':{const it=cpGet(cpSel);if(!it)break;it.campos[b.dataset.f].splice(+b.dataset.i,1);cpEscAb.clear();it.editado=Date.now();cpDirty=true;cpFlush();cpRenderDet();break;}
+    case 'cpdel':{const it=cpGet(cpSel);if(!it)break;CP=CP.filter(x=>x!==it);cpDirty=true;cpFlush();toast('Borrado');location.hash='#campana/'+it.tipo;break;}
+    case 'cpcrlink':{const it=cpGet(cpSel),v=($('#cp-cr').value||'').trim().toLowerCase();const m=v&&allBest().find(x=>x.n.toLowerCase()===v||(x.en&&x.en.toLowerCase()===v));if(!it)break;if(!m){toast('No encuentro esa criatura');break;}it.campos.criatura=tkey(m);it.editado=Date.now();cpDirty=true;cpFlush();cpRenderDet();break;}
+    case 'cpstcopy':{const it=cpGet(cpSel),m=it&&it.campos.criatura&&tpl(it.campos.criatura);if(!m)break;
+      const nu=x=>{const y=parseInt(x,10);return Number.isFinite(y)?y:null;},lim=s=>String(s||'').replace(/\*+/g,'');
+      it.campos.stats={ca:nu(m.ac),pg:nu(m.hp),bi:nu(m.in),vel:String(m.sp||''),ab:(m.ab||[]).slice(0,6).map(nu),ataques:(m.a||[]).map(a=>lim(a[0])+'. '+lim(a[1])).join('\n'),notas:[m.re&&'Resistencias: '+m.re,m.im&&'Inmunidades: '+m.im].filter(Boolean).join('. ')};
+      it.editado=Date.now();cpDirty=true;cpFlush();cpRenderDet();toast(T('Estadísticas copiadas. Ajústalas a tu PNJ'));break;}
+    case 'cpcrunlink':{const it=cpGet(cpSel);if(!it)break;it.campos.criatura='';it.editado=Date.now();cpDirty=true;cpFlush();cpRenderDet();break;}
+    case 'cpmaprm':{const it=cpGet(cpSel);if(!it)break;delete it.mapa;it.campos.pines=[];it.editado=Date.now();cpDirty=true;cpFlush();cpPinArm='';cpRenderDet();break;}
+    case 'cppinrm':{const it=cpGet(cpSel);if(!it)break;it.campos.pines.splice(+b.dataset.i,1);it.editado=Date.now();cpDirty=true;cpFlush();cpRenderDet();break;}
+    case 'cppinarm':{const it=cpGet(cpSel),inp=$('#cp-pinl');if(!it||!inp)break;const n=inp.value.trim();
+      if(cpPinArm){cpPinArm='';cpRenderDet();break;}
+      if(!n){toast(T('Escribe o elige el lugar que vas a marcar'));inp.focus();break;}
+      if(!Notas.porNombre(CP.filter(x=>x.tipo==='lugar'),n)){const l=cpNew('lugar',n);l.campos.padre=it.nombre;l.editado=Date.now();cpDirty=true;cpFlush();}
+      cpPinArm=n;cpRenderDet();toast(T('Pulsa en el mapa donde está'));break;}
+    case 'cptokrm':{const it=cpGet(cpSel);if(!it)break;delete it.tok;it.editado=Date.now();cpDirty=true;cpFlush();cpRenderDet();break;}
+    case 'cpimgrm':{const it=cpGet(cpSel);if(!it)break;it.img=null;it.editado=Date.now();cpDirty=true;cpFlush();cpRenderDet();break;}
+    case 'campclose':$('#campmodal').hidden=true;syncModalOpen();renderCamps();break;
+    case 'scvinc':scVincular(b.dataset.id);break;
+    case 'sctraer':scTraer(b.dataset.id,b.dataset.n,false,b.dataset.rol);break;
+    case 'scahora':scRun(true);break;
+    case 'scinv':scInvCrear();break;
+    case 'scinvcopia':{const c=b.dataset.c;try{navigator.clipboard.writeText(c).then(()=>toast(T('Código copiado')),()=>toast(c));}catch{toast(c);}break;}
+    case 'scinvdel':{SB.from('invitaciones_campana').delete().eq('codigo',b.dataset.c).then(()=>scInvCarga());break;}
+    case 'scforzar':scForzar(b.dataset.d);break;
+    case 'campgo':if(Store.campaigns.select(b.dataset.id)){if(b.closest('#gr-estanteria')&&!b.hasAttribute('data-cat-solo'))grIrCampanaMarca(b.dataset.id);libroCierra(recarga);}break;   // desde la portada, tras recargar se entra en #campana («Cambiar a esta campaña», data-cat-solo, se queda en la portada)
+    case 'campdel':{const C=Store.campaigns,id=b.dataset.id,c=C.list().find(x=>x.id===id);if(!c)break;
+      const rid=C.remote(id),propia=!!rid&&C.rol(id)!=='jugador'&&!!SB_USER;
+      campDelPend={id,rid,propia,nombre:c.nombre};
+      $('#del-txt').textContent=T(propia?'Se borrará también de tu cuenta, con todas sus notas, encuentros y fichas, y desaparecerá de todos tus dispositivos. No se puede deshacer.':rid?'Se quitará de este dispositivo. Seguirá existiendo en la cuenta de su máster.':'Se borrará la campaña y todo su contenido de este dispositivo. No se puede deshacer.');
+      $('#del-nom').textContent=c.nombre;$('#del-in').value='';$('#del-ok').disabled=true;$('#delmodal').hidden=false;syncModalOpen();setTimeout(()=>$('#del-in').focus(),30);break;}
+    case 'delcancel':$('#delmodal').hidden=true;campDelPend=null;syncModalOpen();break;
+    case 'delok':{const p=campDelPend;if(!p||$('#del-in').value.trim()!==p.nombre.trim())break;
+      const C=Store.campaigns;$('#del-ok').disabled=true;
+      const fin=()=>{const was=C.active()===p.id;$('#delmodal').hidden=true;campDelPend=null;syncModalOpen();
+        if(p.id===C.BASE){C.vaciar(p.id);toast(T('Campaña borrada'));recarga();return;}   // la local no sale de la lista: se queda vacía y sin nombre («Sin campaña» al recargar)
+        if(C.remove(p.id)){toast(T('Campaña borrada'));if(was)recarga();else renderCamps();}};
+      if(p.propia){SB.from('campanas').delete().eq('id',p.rid).then(({error})=>{if(error){toast(T('No se ha podido borrar de tu cuenta')+': '+error.message,6000);$('#del-ok').disabled=false;return;}fin();});break;}
+      if(p.rid)scSoltar(p.rid);
+      fin();break;}
+    case 'bkexample':{const x=$('#bk-example').textContent;navigator.clipboard?.writeText(x).then(()=>toast('Ejemplo copiado')).catch(()=>toast('Selecciona el ejemplo y cópialo a mano'));break;}
+    case 'pcnew':openJug(null);break;
+    case 'pcedit':openJug(b.dataset.id);break;
+    case 'jugclose':$('#jugmodal').hidden=true;syncModalOpen();break;
+    case 'closepc':$('#pcmodal').hidden=true;syncModalOpen();break;
+    case 'pcdel':{const p=pcOf();PARTY=PARTY.filter(x=>x!==p);saveParty();renderParty();toast(`«${p.n}» borrado del grupo`);break;}
+    case 'pcadd':{const p=pcOf();commit(()=>addPC(p));toast(`${p.n} añadido al combate`);break;}
+    case 'partyadd':{let k=0;commit(()=>{for(const p of PARTY)if(addPC(p))k++;});toast(k?`${k} personajes añadidos al combate`:'Todo el grupo ya está en el combate');break;}
+    case 'longrest':commit(()=>{for(const p of PARTY){p.cur=p.hp;p.temp=0;if(p.spc)p.spc.used=[];}
+        if(!pjCargado)pjLoad();
+        const cs=todasCriaturas();   // en todos los mapas tácticos: si no, save() devolvería a la ficha los PG viejos de los que no están en foco
+        for(const c of cs)if(c.fid){const i=PJC.findIndex(x=>x.id===c.fid);if(i>=0){const r=Ficha.descansoLargo(PJC[i],pjCtx());if(r.ok)PJC[i]=r.f;}}   // el personaje descansa con las reglas de su ficha
+        if(cs.some(c=>c.fid))cambiosPuerta().aplicar({yaPuesto:true,origen:'combate',efectos:['arreglo','persistir','mesa']});
+        for(const c of cs)if(c.pcId){
+          if(c.fid){const f=PJC.find(x=>x.id===c.fid);if(f){c.hp=f.hp;c.maxHp=Ficha.hpMax(f);}}
+          else{const p=PARTY.find(x=>x.id===c.pcId);if(!p)continue;c.hp=p.hp;c.maxHp=p.hp;}
+          c.temp=0;c.ds=0;c.df=0;c.conds=c.conds.filter(x=>x.key!=='inconsciente');}
+        log('Descanso largo: el grupo recupera PG y espacios de conjuro');});
+      saveParty();renderParty();toast('Descanso largo hecho');break;
+    case 'pcspadd':addPcSpell();break;
+    case 'pcsprm':pcSpells.splice(+b.dataset.i,1);renderPcSpells();break;
+    case 'pcinvadd':addPcInv();break;
+    case 'pcinvrm':{const it=pcInv[+b.dataset.i];if(it.q>1)it.q--;else pcInv.splice(+b.dataset.i,1);renderPcInv();break;}
+    case 'slot':{const ref=b.closest('[data-pc]').dataset.pc,pf=PARTY.some(x=>x.id===ref)?null:PJC.find(x=>x.id===ref);
+      if(pf){const lv=+b.dataset.lv,v=+b.dataset.v,ya=Ficha.comoCombatiente(pf).spc.used[lv-1]||0,r=Ficha.fijarEspacios(pf,lv,ya===v?v-1:v);if(r.ok){PJC[PJC.indexOf(pf)]=r.f;cambiosPuerta().aplicar({yaPuesto:true,origen:'combate',efectos:['arreglo','persistir','mesa']});render();}break;}   // los espacios no tocan nombre, PG, CA ni iniciativa: no hace falta pasar la ficha a la criatura
+      const p=PARTY.find(x=>x.id===ref);if(!p?.spc)return;const i=+b.dataset.lv-1,v=+b.dataset.v;
+      p.spc.used=p.spc.used||[];p.spc.used[i]=(p.spc.used[i]||0)===v?v-1:v;saveParty();render();break;}
+    case 'cast':{e.preventDefault();const ref=b.closest('[data-pc]').dataset.pc,pf=PARTY.some(x=>x.id===ref)?null:PJC.find(x=>x.id===ref);
+      const p=pf?{n:pf.nombre,spc:Ficha.comoCombatiente(pf).spc}:PARTY.find(x=>x.id===ref);if(!p?.spc)return;
+      const name=b.dataset.sp,lv=+b.dataset.lv,sp=SPELLS[name.toLowerCase()],s=p.spc;let L=0;
+      if(pf&&lv>0){const r=Ficha.lanzar(pf,lv,pjCtx());if(!r.ok){toast(`${p.n} no tiene espacios de nivel ${lv} o superior`);return;}L=r.nivel;PJC[PJC.indexOf(pf)]=r.f;cambiosPuerta().aplicar({yaPuesto:true,origen:'combate',efectos:['arreglo','persistir','mesa']});}
+      else if(lv>0){s.used=s.used||[];L=lv;while(L<=9&&!((s.slots[L-1]||0)>(s.used[L-1]||0)))L++;
+        if(L>9){toast(`${p.n} no tiene espacios de nivel ${lv} o superior`);return;}s.used[L-1]=(s.used[L-1]||0)+1;saveParty();}
+      commit(()=>{log(`${p.n} lanza ${name}${L?` (espacio de nivel ${L})`:''}`);
+        if(sp?.conc&&c){const prev=c.conds.find(x=>x.key==='concentracion');c.conds=c.conds.filter(x=>x.key!=='concentracion');c.conds.push({key:'concentracion',rounds:null,sp:name});
+          log(prev?.sp&&prev.sp!==name?`${p.n} deja de concentrarse en ${prev.sp} y se concentra en ${name}`:`${p.n} se concentra en ${name}`);}});
+      toast(`${p.n} lanza ${name}${L?` · espacio de nivel ${L}`:''}${sp?.conc?' · concentración':''}`);break;}
+    case 'encsave':saveEncounter();break;
+    case 'encload':loadEncounter(PRESETS[+b.dataset.i]);break;
+    case 'encdel':{const p=PRESETS[+b.dataset.i];PRESETS.splice(+b.dataset.i,1);savePresets();renderEnc();toast(`«${p.n}» borrado`);break;}
+    case 'vadd':{const m=tpl(b.dataset.k);const sel=b.closest('.vitem,.spdet').querySelector('select');addFromTpl(m,sel.value,1);toast(`${m.n} añadido al combate`);break;}
+  }
+}
+

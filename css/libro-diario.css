@@ -1,0 +1,507 @@
+/* ===== El libro del diario (D1, prototipos/grimorio-diario.html): zona grimorio-diario, siempre activa. Cuero burdeos con cantoneras de latón,
+   papel oscuro con grano; la hoja impresa del máster (.gd-impreso) y «Mis notas de la sesión» (.gd-escrito, con renglones) copiadas del
+   prototipo. Desde 900 px: la cubierta común (libroMide) menos el ancho de las solapas de las marcas, que asoman por el borde izquierdo; cintas
+   Diario y Marcas por el derecho; cada página se pagina en columnas de su ancho (gdPagina), sin scroll. En estrecho, cintas en fila arriba,
+   chips de marcas sobre el índice y una página cada vez. Tokens --gd-* solo bajo #view-diario; el libro no se imprime ===== */
+@media screen{
+html[data-estilo~="grimorio-diario"] #view-diario{--gd-cuero-a:#6a2230;--gd-cuero-b:#2c0b13;--gd-laton:#c9a54e;--gd-laton-os:#6b5420;--gd-laton-brillo:#f3dfa0;--gd-costura:rgb(236 200 160/.42);
+  --gd-papel:#1b1515;--gd-sup:#231b1b;--gd-tinta:#f0e7dd;--gd-tinta-suave:#c7b9ae;--gd-tinta-jug:#cfdaf2;--gd-titulo:#f1d6a0;--gd-acento:#eba9b2;--gd-impreso:#ece4cf;--gd-impreso-tinta:#231c14;--gd-impreso-suave:#54473a;
+  --gd-tela-diario:#7c2131;--gd-tela-pend:#855510;--gd-tela-marcas:#2b4a68;--gd-foco:#ffd98a;--gd-linea:rgb(240 231 221/.24);--gd-lacre:#a82626;--gd-lacre-cl:#c43c3c;--gd-crema:#f6e8cc;--gd-metal-pag:#b9a060;--gd-grano-op:.32;--gd-lomo-sombra:rgb(0 0 0/.5);
+  --gd-canto-1:#3a3030;--gd-canto-2:#2f2727;--gd-canto-3:#262020;--gd-canto-4:#1c1818;--gd-btn-a:#382c2c;--gd-btn-b:#2b2222;--gd-btn-bd:rgb(240 231 221/.46);--gd-solapa:110px;--gd-sal:20px;
+  --gd-serif:Palatino,"Palatino Linotype",Georgia,serif;--gd-imprenta:Georgia,"Times New Roman",serif;--gd-sans:system-ui,-apple-system,"Segoe UI",sans-serif;--gd-mano:"Segoe Script","Brush Script MT",cursive,Georgia,serif;
+  --gd-grano:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .3 0 0 0 0 .15 0 0 0 .9 -.3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  --gd-manchas:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='640'%3E%3Cfilter id='m' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.011 .017' numOctaves='4' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .38 0 0 0 0 .14 0 0 0 1.5 -.62'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3C/svg%3E");
+  --gd-piel:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='c' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.05 .065' numOctaves='4' seed='3' result='n'/%3E%3CfeDiffuseLighting in='n' surfaceScale='2.6' lighting-color='%23ecd2ca' diffuseConstant='1.15'%3E%3CfeDistantLight azimuth='235' elevation='58'/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23c)'/%3E%3C/svg%3E")}
+html[data-estilo~="grimorio-diario"] #view-diario.vpage{background:none;box-shadow:none}
+html[data-estilo~="grimorio-diario"] #view-diario>.vhead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin:0 0 8px}
+html[data-estilo~="grimorio-diario"] #view-diario>.vhead h2{margin:0;color:var(--gd-crema);text-shadow:0 1px 2px rgb(0 0 0/.6);font-family:var(--gd-serif);font-variant:small-caps;letter-spacing:.05em}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-cerrar{min-height:44px;padding:0 14px;display:inline-flex;align-items:center;gap:8px;font:700 14px/1.15 var(--gd-sans);color:var(--gd-crema);background:linear-gradient(var(--gd-cuero-a),var(--gd-cuero-b));border:1px solid var(--gd-laton);border-radius:10px;box-shadow:0 2px 0 rgb(0 0 0/.4);cursor:pointer}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-cerrar svg{width:18px;height:18px}
+html[data-estilo~="grimorio-diario"] #view-diario :where(a,button,input,select,textarea,[tabindex]):focus-visible{outline:3px solid var(--gd-foco);outline-offset:3px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-bloqueo{max-width:640px;margin:40px auto;padding:28px 30px;border-radius:12px;color:var(--gd-tinta);background:var(--gd-sup);border:1px solid var(--gd-linea);font:15px/1.5 var(--gd-sans)}
+html[data-estilo~="grimorio-diario"] #view-diario svg.gd-ico{width:1.1em;height:1.1em;flex:none;vertical-align:-.15em}
+/* —— la cubierta: cuero burdeos con costura y cantoneras —— */
+html[data-estilo~="grimorio-diario"] #view-diario .gd-libro{position:relative;isolation:isolate;display:flow-root;max-width:1100px;margin:64px auto 8px;font:16px/1.55 var(--gd-serif);color:var(--gd-tinta)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-cuero{position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:14px 20px 20px 14px;
+  background:var(--gd-piel),radial-gradient(ellipse at 30% 10%,rgb(255 220 220/.12),transparent 55%),linear-gradient(var(--gd-cuero-a),var(--gd-cuero-b));background-blend-mode:multiply,normal,normal;
+  box-shadow:0 28px 60px rgb(0 0 0/.55),0 4px 0 rgb(0 0 0/.35),inset 0 0 0 2px rgb(0 0 0/.4),inset 0 2px 0 rgb(255 235 200/.14),inset 0 -14px 28px rgb(0 0 0/.35)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-cuero::after{content:"";position:absolute;inset:9px;border-radius:10px 15px 15px 10px;border:1.5px dashed var(--gd-costura);box-shadow:0 0 0 1px rgb(0 0 0/.25)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-cantonera{position:absolute;width:34px;height:34px;border-bottom-right-radius:100%;box-shadow:1px 2px 3px rgb(0 0 0/.5);
+  background:radial-gradient(circle at 12px 12px,var(--gd-laton-brillo) 0 1.6px,var(--gd-laton-os) 2.4px 4px,transparent 4.6px),linear-gradient(135deg,var(--gd-laton-brillo),var(--gd-laton) 45%,var(--gd-laton-os))}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-c1{top:0;left:0;border-top-left-radius:14px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-c2{top:0;right:0;transform:scaleX(-1);border-top-left-radius:20px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-c3{bottom:0;left:0;transform:scaleY(-1);border-top-left-radius:14px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-c4{bottom:0;right:0;transform:scale(-1,-1);border-top-left-radius:20px}
+/* —— las cintas (Diario, Marcas): tela con trama y pespunte; por debajo del cuero —— */
+html[data-estilo~="grimorio-diario"] #view-diario .gd-cintas{position:absolute;z-index:-2;left:8px;right:8px;top:-40px;display:flex;gap:3px;margin:0;filter:drop-shadow(0 -2px 3px rgb(0 0 0/.4))}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-cinta{appearance:none;flex:1 1 0;min-width:0;height:54px;display:block;position:relative;margin:0;padding:0;border:0;background:none;color:#fff;cursor:pointer}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-cinta[data-gdcinta="diario"]{--gd-tela:var(--gd-tela-diario)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-cinta[data-gdcinta="pendientes"]{--gd-tela:var(--gd-tela-pend)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-cinta[data-gdcinta="marcas"]{--gd-tela:var(--gd-tela-marcas)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-tela-c{flex:none;margin-left:5px;padding:2px 6px;border-radius:99px;background:rgb(0 0 0/.35);font:700 11.5px/1 var(--gd-sans)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-tela{position:relative;display:flex;justify-content:center;align-items:flex-start;height:100%;padding:14px 4px 0;box-sizing:border-box;font:700 13px/1.1 var(--gd-sans);color:#fff;text-shadow:0 1px 1px rgb(0 0 0/.55);
+  clip-path:polygon(0 0,50% 10px,100% 0,100% 100%,0 100%);
+  background:repeating-linear-gradient(0deg,rgb(0 0 0/.08) 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,rgb(255 255 255/.07) 0 1px,transparent 1px 3px),linear-gradient(180deg,rgb(255 255 255/.16),transparent 35%,rgb(0 0 0/.22)),var(--gd-tela)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-tela::after{content:"";position:absolute;inset:14px 3px 3px;border:1px dashed rgb(255 255 255/.38);pointer-events:none}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-cinta[aria-selected="true"]{translate:0 -8px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-cinta[aria-selected="true"] .gd-tela{font-weight:800}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-cinta:hover .gd-tela{filter:brightness(1.14)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-cinta:focus-visible{outline:none}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-cinta:focus-visible .gd-tela{outline:3px solid var(--gd-foco);outline-offset:-6px}
+/* —— las marcas (D5): cintas de marcador como las de la derecha (tela con trama, costura discontinua y muesca en V), del color de cada marca,
+   con glifo, nombre en horizontal y número. En escritorio salen por el borde izquierdo del libro; en estrecho, en una fila deslizable —— */
+html[data-estilo~="grimorio-diario"] #view-diario .gd-solapas{display:none}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-chips{display:flex;flex-wrap:nowrap;gap:4px;margin:0 -4px 8px;padding:2px 4px 8px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:thin;filter:drop-shadow(0 2px 2px rgb(0 0 0/.45))}
+html[data-estilo~="grimorio-diario"] #view-diario :is(.gd-chip,.gd-solapa){--gd-c:#6b2233;position:relative;display:inline-flex;align-items:center;gap:6px;margin:0;font:700 13px/1.1 var(--gd-sans);color:#fff;text-shadow:0 1px 1px rgb(0 0 0/.55);cursor:pointer;border:0;border-radius:0;box-shadow:none;
+  background:repeating-linear-gradient(0deg,rgb(0 0 0/.08) 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,rgb(255 255 255/.07) 0 1px,transparent 1px 3px),linear-gradient(180deg,rgb(255 255 255/.16),transparent 35%,rgb(0 0 0/.22)),var(--gd-c)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-chip{flex:none;min-height:44px;padding:0 22px 0 10px;scroll-snap-align:start;clip-path:polygon(0 0,100% 0,calc(100% - 11px) 50%,100% 100%,0 100%)}   /* muesca en V al final */
+html[data-estilo~="grimorio-diario"] #view-diario :is(.gd-chip,.gd-solapa)::before{content:"";position:absolute;inset:3px 13px 3px 3px;border:1px dashed rgb(255 255 255/.38);pointer-events:none}
+html[data-estilo~="grimorio-diario"] #view-diario :is(.gd-chip,.gd-solapa):focus-visible{outline:none}
+html[data-estilo~="grimorio-diario"] #view-diario :is(.gd-chip,.gd-solapa):focus-visible::before{border:3px solid var(--gd-foco)}   /* el foco, dentro de la tela (la muesca recorta el contorno) */
+html[data-estilo~="grimorio-diario"] #view-diario .gd-sol-g{width:17px;height:17px;flex:none}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-chip .gd-sol-n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:14ch}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-sol-c{font:700 11.5px/1 var(--gd-sans);min-width:20px;padding:3px 4px;border-radius:99px;text-align:center;color:#231c14;background:var(--gd-laton-brillo);text-shadow:none}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-sol-tip{display:none}
+html[data-estilo~="grimorio-diario"] #view-diario :is(.gd-chip,.gd-solapa)[aria-pressed="true"]{filter:brightness(.84);box-shadow:inset 0 0 10px rgb(0 0 0/.7)}   /* puesta: hundida */
+html[data-estilo~="grimorio-diario"] #view-diario .gd-chip[aria-pressed="true"]{translate:0 3px}
+html[data-estilo~="grimorio-diario"] #view-diario :is(.gd-chip,.gd-solapa)[aria-pressed="true"]::after{content:"✓";flex:none;font:700 13px/1 var(--gd-sans);color:var(--gd-laton-brillo)}
+html[data-estilo~="grimorio-diario"] #view-diario :is(.gd-chip,.gd-solapa):hover:not([aria-pressed="true"]){filter:brightness(1.12)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-sinmarcas{margin:0;font:italic 13px var(--gd-serif);color:var(--gd-laton-brillo)}
+/* —— el pliego y las páginas de papel —— */
+html[data-estilo~="grimorio-diario"] #view-diario .gd-pliego{position:relative;margin:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-pagina{position:relative;isolation:isolate;display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--gd-sup);color:var(--gd-tinta);
+  box-shadow:0 1px 0 var(--gd-canto-1),0 2px 0 var(--gd-canto-2),0 3px 0 var(--gd-canto-3),0 4px 0 var(--gd-canto-4),0 6px 10px rgb(0 0 0/.35)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-pagina::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:var(--gd-grano-op);
+  background:radial-gradient(ellipse at 0 0,rgb(150 70 50/.2),transparent 45%),radial-gradient(ellipse at 100% 100%,rgb(150 70 50/.22),transparent 50%),radial-gradient(ellipse at 100% 0,rgb(150 95 30/.1),transparent 40%),var(--gd-manchas) 0 0/640px 640px,var(--gd-grano) 0 0/240px 240px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-int{position:relative;flex:1 1 auto;min-height:0;display:flex;flex-direction:column;padding:26px 22px 30px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-int::before{content:"";position:absolute;inset:9px;pointer-events:none;border:1.5px solid var(--gd-metal-pag);border-radius:6px;opacity:.55;box-shadow:inset 0 0 0 3px transparent,inset 0 0 0 4px var(--gd-linea)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-int>*{position:relative;flex:none;min-height:0}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-izq{border-radius:8px 8px 0 0}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-der{border-radius:0 0 8px 8px;background:linear-gradient(0deg,var(--gd-lomo-sombra),transparent 22px),var(--gd-sup)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-esquina{position:absolute;right:0;bottom:0;z-index:3;width:28px;height:28px;transform-origin:100% 100%;pointer-events:none;filter:drop-shadow(-2px -2px 2px rgb(0 0 0/.35));
+  background:linear-gradient(to bottom right,color-mix(in srgb,var(--gd-sup) 60%,#8a6a5a) 50%,transparent 50%),linear-gradient(to top left,var(--gd-cuero-b) 50%,transparent 50%)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-fijo{position:relative;z-index:5}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-flujo{position:relative;min-width:0}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-movnav{display:flex;justify-content:space-between;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--gd-linea)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-pager{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:8px;padding-top:8px;border-top:1px solid var(--gd-linea)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-pag-b{min-width:52px;font-size:20px;line-height:1}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-pager-t{margin:0;min-width:12ch;text-align:center;font:600 14px/1.2 var(--gd-sans)}
+/* —— comunes —— */
+html[data-estilo~="grimorio-diario"] #view-diario .gd-rotulo{margin:0 0 6px;font:700 12px/1.35 var(--gd-sans);letter-spacing:.13em;text-transform:uppercase;color:var(--gd-tinta-suave)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-rotulo svg{margin-right:6px;vertical-align:-.2em}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-titulo{margin:0 0 8px;font:600 clamp(24px,6vw,30px)/1.15 var(--gd-serif);font-variant:small-caps;letter-spacing:.05em;color:var(--gd-acento)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-titulo:focus{outline:none}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-sec{margin:16px 0 6px;font:700 17px/1.25 var(--gd-serif);color:var(--gd-titulo)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-sub{margin:0 0 10px;color:var(--gd-tinta-suave);font-size:14.5px;line-height:1.45}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-meta{margin:6px 0 0;font:13px/1.45 var(--gd-sans);color:var(--gd-tinta-suave)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-btn{min-height:44px;min-width:44px;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center;cursor:pointer;
+  font:700 14px/1.15 var(--gd-sans);color:var(--gd-tinta);text-decoration:none;background:linear-gradient(var(--gd-btn-a),var(--gd-btn-b));border:1px solid var(--gd-btn-bd);border-radius:10px;box-shadow:0 2px 0 rgb(0 0 0/.3),inset 0 1px 0 rgb(255 255 255/.08)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-btn:active{translate:0 1px;box-shadow:0 1px 0 rgb(0 0 0/.3)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-btn[aria-disabled="true"]{opacity:.5;cursor:default;box-shadow:none}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-btn.gd-sello-b{color:#fff;background:linear-gradient(var(--gd-lacre-cl),var(--gd-lacre));border-color:#e9a0a0;box-shadow:0 2px 0 #4a0c0c,inset 0 1px 0 rgb(255 255 255/.2)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-btn.gd-vino{color:#fff;background:linear-gradient(#8a2a3c,#5e1a28);border-color:#e3a8b1;box-shadow:0 2px 0 #2c0b13,inset 0 1px 0 rgb(255 255 255/.18)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-btn.gd-fino{background:transparent;box-shadow:none}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-btn.gd-mini{padding:0 10px;font-size:13px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-ibtn{width:44px;height:44px;flex:none;display:inline-grid;place-items:center;padding:0;color:var(--gd-tinta-suave);background:transparent;border:1px solid transparent;border-radius:8px;cursor:pointer}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-ibtn:hover{color:var(--gd-tinta);border-color:var(--gd-btn-bd)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-ibtn[aria-disabled="true"]{opacity:.35;cursor:default}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-ibtn svg{width:18px;height:18px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-filaacc{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 0}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-vacio{margin:12px 0;padding:12px;border:1px dashed var(--gd-linea);border-radius:8px;font:italic 14.5px/1.45 var(--gd-serif);color:var(--gd-tinta-suave)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-wl{color:var(--gd-titulo);font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;background:none;border:0;padding:0;min-height:44px;display:inline-flex;align-items:center;text-align:left;cursor:pointer}
+html[data-estilo~="grimorio-diario"] #view-diario :is(input[type="text"],input[type="date"],input[type="number"],input[type="search"],select,textarea){box-sizing:border-box;width:100%;min-height:44px;margin:0;padding:8px 10px;font:15px/1.4 var(--gd-sans);color:var(--gd-tinta);
+  background:color-mix(in srgb,var(--gd-sup) 80%,#000);border:1px solid var(--gd-btn-bd);border-radius:8px;box-shadow:none}
+html[data-estilo~="grimorio-diario"] #view-diario select option{background:#231b1b;color:var(--gd-tinta)}
+html[data-estilo~="grimorio-diario"] #view-diario :is(input,textarea)::placeholder{color:rgb(199 185 174/.8)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-campo{display:block;min-width:0}
+html[data-estilo~="grimorio-diario"] #view-diario :is(.gd-campo>label,.gd-campo>legend){display:block;margin-bottom:4px}
+html[data-estilo~="grimorio-diario"] #view-diario :is(.gd-campo>label,.gd-campo>legend,.gd-etq){font:700 13px/1.3 var(--gd-sans);color:var(--gd-tinta);padding:0}
+html[data-estilo~="grimorio-diario"] #view-diario :is(.gd-campo,.gd-etq) small{font-weight:500;color:var(--gd-tinta-suave)}
+html[data-estilo~="grimorio-diario"] #view-diario fieldset.gd-campo{border:0;margin:0;padding:0;min-width:0}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-error{margin:4px 0 0;font:700 13.5px/1.4 var(--gd-sans);color:#ffa3a3}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-error:empty{display:none}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-sellos{display:flex;flex-wrap:wrap;gap:4px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-sello{--gd-c:#6b2233;display:inline-flex;align-items:center;gap:4px;padding:3px 7px 3px 5px;font:700 11.5px/1.1 var(--gd-sans);color:#f8eed8;white-space:nowrap;
+  background:linear-gradient(rgb(255 255 255/.12),transparent),var(--gd-c);border:1px solid rgb(0 0 0/.5);border-radius:3px;box-shadow:inset 0 0 0 1px rgb(255 240 210/.2)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-sello svg{width:13px;height:13px;flex:none}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-conmenu{position:relative;display:inline-block}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-menu{position:absolute;z-index:30;top:calc(100% + 6px);left:0;min-width:240px;max-width:min(320px,80vw);padding:6px;display:grid;gap:2px;background:#2b2121;border:1px solid var(--gd-btn-bd);border-radius:10px;box-shadow:0 16px 34px rgb(0 0 0/.6)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-menu.gd-menu-der{left:auto;right:0}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-menu.gd-enlinea{position:static;width:100%;max-width:none;margin:8px 0;box-shadow:0 8px 18px rgb(0 0 0/.45);break-inside:avoid}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-mi{min-height:44px;padding:6px 10px;display:grid;grid-template-columns:22px minmax(0,1fr);align-items:center;gap:2px 10px;text-align:left;border:0;border-radius:6px;background:transparent;color:var(--gd-tinta);font:600 14px/1.25 var(--gd-sans);cursor:pointer}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-mi small{grid-column:2;font:12.5px/1.3 var(--gd-sans);color:var(--gd-tinta-suave)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-mi:hover{background:rgb(255 255 255/.07)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-mi svg{width:20px;height:20px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-mi[aria-pressed="true"]{background:rgb(201 165 78/.16)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-tick{visibility:hidden;color:var(--gd-laton-brillo)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-mi[aria-pressed="true"] .gd-tick{visibility:visible}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-sep{height:1px;margin:4px 2px;background:var(--gd-linea)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-conf{margin:10px 0;padding:12px;border:1px solid #e08a8a;border-radius:10px;background:rgb(168 38 38/.16);break-inside:avoid}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-conf p{margin:0 0 8px;font:14.5px/1.45 var(--gd-sans)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-conf .gd-filaacc{margin:0}
+/* —— el índice —— */
+html[data-estilo~="grimorio-diario"] #view-diario .gd-herr{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 8px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-buscador{position:relative;flex:1 1 170px;min-width:0}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-buscador svg{position:absolute;left:11px;top:50%;translate:0 -50%;width:18px;height:18px;color:var(--gd-tinta-suave);pointer-events:none}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-buscador input{padding-left:36px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-filtros{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 8px;font:13px/1.3 var(--gd-sans);color:var(--gd-tinta-suave)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-filtros .gd-wl{min-height:32px;font:700 13px var(--gd-sans)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-grupomes+.gd-grupomes{margin-top:10px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-mes{margin:0 0 6px;font:700 12px/1.2 var(--gd-sans);letter-spacing:.12em;text-transform:uppercase;color:var(--gd-tinta-suave);display:flex;align-items:center;gap:8px;break-after:avoid}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-mes::after{content:"";flex:1;height:1px;background:var(--gd-linea)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-lista{list-style:none;margin:0;padding:0}   /* listas en bloque, no en rejilla: una rejilla con filas flexibles dentro de las columnas tumba el renderizador de Edge */
+html[data-estilo~="grimorio-diario"] #view-diario .gd-lista>li+li{margin-top:6px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-lista>li{break-inside:avoid}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-fila{--gd-rib:var(--gd-metal-pag);box-sizing:border-box;width:100%;min-height:62px;padding:8px 10px 8px 6px;display:grid;grid-template-columns:48px minmax(0,1fr) auto;align-items:center;gap:4px 8px;text-align:left;cursor:pointer;
+  border:1px solid var(--gd-linea);border-left:4px solid var(--gd-rib);border-radius:4px 10px 10px 4px;color:var(--gd-tinta);background:color-mix(in srgb,var(--gd-sup) 82%,transparent);font:inherit}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-fila:hover{border-color:var(--gd-laton);border-left-color:var(--gd-rib)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-fila[aria-current="true"]{border-color:var(--gd-laton);border-left-color:var(--gd-rib);background:color-mix(in srgb,var(--gd-laton) 12%,var(--gd-sup));box-shadow:inset 0 0 0 1px rgb(201 165 78/.35)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-fe-dia{display:grid;justify-items:center;gap:3px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-fe-dia b{font:700 22px/1 var(--gd-mano);color:var(--gd-titulo)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-fe-dia small{font:700 11px/1 var(--gd-sans);text-transform:uppercase;letter-spacing:.06em;color:var(--gd-tinta-suave)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-fe-cu{min-width:0;display:block}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-fe-cu>:not(.sr-only){display:block}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-fe-cu>:not(.sr-only)+:not(.sr-only){margin-top:3px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-fe-cu>.gd-fe-t{display:flex}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-fe-t{display:flex;align-items:baseline;gap:6px;font:700 15.5px/1.25 var(--gd-serif);overflow-wrap:anywhere}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-fe-t svg{color:var(--gd-titulo);translate:0 2px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-fe-fm{font:italic 13px/1.3 var(--gd-serif);color:var(--gd-tinta-suave)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-fe-ind{display:grid;gap:4px;justify-items:end;font:700 12px/1 var(--gd-sans);color:var(--gd-tinta-suave)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-ind{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-ind svg{width:17px;height:17px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-ind-dm{color:#efe1c4}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-etq-nueva{display:inline-block;margin-left:4px;padding:2px 6px;border-radius:99px;font:700 11px/1.1 var(--gd-sans);color:#231c14;background:var(--gd-laton-brillo);vertical-align:2px}
+/* —— la portadilla —— */
+html[data-estilo~="grimorio-diario"] #view-diario .gd-portadilla{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;padding:18px 8px;text-align:center}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-por-ico{width:54px;height:54px;color:var(--gd-laton)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-portit{margin:4px 0 0;font:600 clamp(24px,3vw,32px)/1.15 var(--gd-serif);font-variant:small-caps;letter-spacing:.05em;color:var(--gd-titulo)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-porsub{margin:0;font:italic 15px/1.4 var(--gd-serif);color:var(--gd-tinta-suave)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-cifras{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:14px 0 6px;break-inside:avoid}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-cifras>div{min-width:92px;padding:8px 10px;border:1px solid var(--gd-linea);border-radius:10px;background:color-mix(in srgb,var(--gd-sup) 82%,transparent)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-cifras dt{font:700 11.5px/1.2 var(--gd-sans);letter-spacing:.1em;text-transform:uppercase;color:var(--gd-tinta-suave)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-cifras dd{margin:2px 0 0;font:700 26px/1.1 var(--gd-serif);color:var(--gd-titulo)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-porult{margin:6px 0;font:14.5px/1.45 var(--gd-sans);color:var(--gd-tinta)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-porult span{color:var(--gd-tinta-suave)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-pormini{display:grid;justify-items:center;gap:6px;margin:24px 0 8px;padding:14px;border-top:1px solid var(--gd-linea);font:italic 15px/1.3 var(--gd-mano);color:var(--gd-tinta-suave);text-align:center;break-inside:avoid}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-pormini .gd-por-ico{width:34px;height:34px;opacity:.7}
+html[data-estilo~="grimorio-diario"] #view-diario [data-gdresto]:not(:empty)~.gd-pormini{display:none}
+/* —— una entrada —— */
+html[data-estilo~="grimorio-diario"] #view-diario .gd-volver{margin:0 0 8px}
+html[data-estilo~="grimorio-diario"] #view-diario input.gd-titulo-e{margin:0 0 6px;padding:2px 6px;min-height:48px;font:700 clamp(22px,5vw,27px)/1.25 var(--gd-mano);color:var(--gd-titulo);background:transparent;border:1px solid transparent;border-bottom:1px dashed var(--gd-btn-bd);border-radius:6px 6px 0 0}
+html[data-estilo~="grimorio-diario"] #view-diario input.gd-titulo-e:hover{border-color:var(--gd-linea);border-bottom-color:var(--gd-btn-bd)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-fechas{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start;margin:0 0 10px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-fechas>.gd-campo:first-child{flex:0 1 150px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-fechas>fieldset{flex:1 1 240px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-fmfilas{display:grid;grid-template-columns:64px minmax(0,1fr) 84px;gap:6px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-fmtxt{margin:4px 0 0;font:italic 15px/1.3 var(--gd-mano);color:var(--gd-titulo)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-fmvacia{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-marcas-e{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 12px;padding:0 0 12px;border-bottom:1px solid var(--gd-linea)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-sello-x{display:inline-flex;align-items:stretch}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-sello-x .gd-sello{border-radius:3px 0 0 3px;padding-top:0;padding-bottom:0;min-height:36px;font-size:12.5px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-sello-x button{min-width:36px;min-height:36px;padding:0;border:1px solid rgb(0 0 0/.5);border-left:0;border-radius:0 3px 3px 0;color:#f8eed8;background:linear-gradient(rgb(0 0 0/.25),rgb(0 0 0/.35)),var(--gd-c);cursor:pointer}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-sello-x button svg{width:14px;height:14px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-bloque{margin:0 0 14px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-bl-cab{display:flex;align-items:center;gap:4px;min-height:44px;break-after:avoid}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-bl-t{flex:1 1 auto;min-width:0;margin:0;display:flex;align-items:center;gap:6px;font:700 12px/1.2 var(--gd-sans);letter-spacing:.1em;text-transform:uppercase;color:var(--gd-tinta-suave)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-bl-t svg{width:16px;height:16px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-bl-acc{display:inline-flex;flex:none}
+html[data-estilo~="grimorio-diario"] #view-diario input.gd-bl-tit{margin:0 0 6px;font:600 16px/1.3 var(--gd-serif)}
+html[data-estilo~="grimorio-diario"] #view-diario textarea.gd-escrito{display:block;width:100%;min-height:120px;resize:vertical;field-sizing:content;padding:6px 12px;font:italic 16.5px/1.7 var(--gd-serif);color:var(--gd-tinta-jug);letter-spacing:.005em;
+  background:repeating-linear-gradient(180deg,transparent 0 calc(1.7em - 1px),rgb(207 218 242/.13) calc(1.7em - 1px) 1.7em) 0 6px/100% 1.7em local,rgb(0 0 0/.14);border:1px solid rgb(207 218 242/.48);border-radius:6px}
+html[data-estilo~="grimorio-diario"] #view-diario textarea.gd-escrito:focus{border-color:var(--gd-tinta-jug)}
+/* la hoja impresa del máster, pegada al papel con cinta adhesiva */
+html[data-estilo~="grimorio-diario"] #view-diario .gd-impreso{position:relative;margin:10px 6px 4px;padding:26px 22px 16px;rotate:-.35deg;color:var(--gd-impreso-tinta);
+  background:radial-gradient(ellipse at 100% 0,rgb(160 120 60/.14),transparent 45%),var(--gd-grano) 0 0/240px,var(--gd-impreso);background-blend-mode:normal,multiply,normal;box-shadow:0 1px 0 rgb(0 0 0/.25),0 6px 14px rgb(0 0 0/.45);font:15.5px/1.6 var(--gd-imprenta)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-impreso::before,html[data-estilo~="grimorio-diario"] #view-diario .gd-impreso::after{content:"";position:absolute;top:-9px;width:86px;height:24px;background:rgb(236 222 176/.62);box-shadow:0 1px 2px rgb(0 0 0/.25);border-left:1px dashed rgb(120 100 60/.35);border-right:1px dashed rgb(120 100 60/.35)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-impreso::before{left:-14px;rotate:-32deg}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-impreso::after{right:-14px;rotate:30deg}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-imp-etq{margin:0 0 4px;font:700 11.5px/1.2 var(--gd-sans);letter-spacing:.16em;text-transform:uppercase;color:#7a2232}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-imp-tit{margin:0 0 4px;color:var(--gd-impreso-tinta);font:700 20px/1.25 var(--gd-imprenta);font-variant:small-caps;letter-spacing:.03em}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-imp-meta{margin:0 0 10px;padding-bottom:8px;border-bottom:2px double rgb(35 28 20/.45);font:13px/1.4 var(--gd-sans);color:var(--gd-impreso-suave)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-imp-txt p{margin:0 0 8px;text-align:justify;hyphens:auto}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-imp-sub{margin:10px 0 4px;font:700 11.5px/1.2 var(--gd-sans);letter-spacing:.14em;text-transform:uppercase;color:var(--gd-impreso-suave)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-imp-esc{margin:0;padding-left:22px;display:grid;gap:3px;font:14.5px/1.45 var(--gd-imprenta)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-imp-esc b{font-weight:700}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-imp-pie{margin:10px 0 0;font:italic 12.5px/1.35 var(--gd-sans);color:var(--gd-impreso-suave)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-imp-corr{display:inline-block;margin-left:6px;padding:1px 6px;border:1px solid #7a2232;border-radius:3px;font:700 11px/1.3 var(--gd-sans);color:#7a2232;letter-spacing:.04em}
+/* listas de tareas y compras */
+html[data-estilo~="grimorio-diario"] #view-diario .gd-checks{list-style:none;margin:0;padding:0}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-checks>li+li{margin-top:2px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-checks li{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:4px;break-inside:avoid}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-casilla{width:44px;height:44px;display:grid;place-items:center;cursor:pointer}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-casilla input{width:22px;height:22px;margin:0;accent-color:var(--gd-laton);cursor:pointer}
+html[data-estilo~="grimorio-diario"] #view-diario input.gd-itx{background:transparent;border-color:transparent;border-bottom:1px dashed var(--gd-linea);border-radius:0;font:italic 16px/1.4 var(--gd-serif);color:var(--gd-tinta-jug)}
+html[data-estilo~="grimorio-diario"] #view-diario input.gd-itx:focus{border-bottom-color:var(--gd-tinta-jug)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-hecho input.gd-itx{text-decoration:line-through;text-decoration-color:rgb(207 218 242/.7);color:var(--gd-tinta-suave)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-addlinea{display:flex;gap:8px;margin-top:6px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-addlinea input{flex:1 1 auto;min-width:0}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-compras{list-style:none;margin:0;padding:0}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-compras>li+li{margin-top:6px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-compra{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;grid-template-areas:"ok art del" ". num num";gap:2px 4px;align-items:center;padding:4px 0 8px;border-bottom:1px solid var(--gd-linea);break-inside:avoid}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-compra>.gd-casilla{grid-area:ok}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-compra>.gd-art{grid-area:art}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-compra>.gd-ibtn{grid-area:del}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-nums{grid-area:num;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font:13px/1.2 var(--gd-sans);color:var(--gd-tinta-suave)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-nums label{display:inline-flex;align-items:center;gap:6px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-nums input{width:76px;min-height:40px;padding:6px 8px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-nums input.gd-precio{width:92px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-subc{margin-left:auto;font:700 13.5px var(--gd-sans);color:var(--gd-tinta);white-space:nowrap}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-totales{display:flex;flex-wrap:wrap;gap:6px 18px;margin:8px 0 0;padding:8px 10px;border:1px solid var(--gd-linea);border-radius:8px;font:14px/1.3 var(--gd-sans)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-totales b{font:700 15px var(--gd-sans);color:var(--gd-titulo)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-addcompra{display:grid;grid-template-columns:minmax(0,1fr) 70px 88px auto;gap:6px;margin-top:8px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-addcompra input{min-width:0}
+/* D7: sugerencias del compendio (popover en la capa superior; JS lo coloca bajo la fila de añadir o encima si abajo no cabe). Sin rejilla ni
+   flex con saltos (el flujo en columnas de Edge): precio flotando a la derecha, nombre y, debajo, la categoría */
+html[data-estilo~="grimorio-diario"] #view-diario .gd-sug{position:fixed;inset:auto;margin:0;padding:4px;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;list-style:none;
+  background:#2b2121;color:var(--gd-tinta);border:1px solid var(--gd-laton);border-radius:6px;box-shadow:0 10px 22px rgb(0 0 0/.65);font:14px/1.25 var(--gd-sans)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-sugo{display:block;min-height:44px;box-sizing:border-box;padding:6px 10px;border-radius:4px;cursor:pointer}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-sugo:hover{background:rgb(243 223 160/.1)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-sugo[aria-selected="true"]{background:rgb(243 223 160/.18);outline:2px solid var(--gd-foco);outline-offset:-2px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-sugv{float:right;margin-left:10px;color:var(--gd-laton-brillo);white-space:nowrap}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-sugn{display:block;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-sugc{display:block;font-size:12px;color:var(--gd-tinta-suave)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-vercomp{font:12px/1.2 var(--gd-sans);color:var(--gd-laton-brillo);text-decoration:underline dotted;text-underline-offset:3px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-addb{margin:4px 0 0}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-pie-e{margin-top:18px;padding-top:12px;border-top:1px solid var(--gd-linea);break-inside:avoid}
+/* —— las marcas (gestión) —— */
+html[data-estilo~="grimorio-diario"] #view-diario .gd-lmarcas{list-style:none;margin:0 0 10px;padding:0}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-lmarcas>li+li{margin-top:8px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-fmarca{padding:6px 6px 6px 10px;border:1px solid var(--gd-linea);border-radius:10px;background:color-mix(in srgb,var(--gd-sup) 82%,transparent);break-inside:avoid}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-fmfila{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-fmfila .gd-sello{font-size:13px;padding:6px 9px 6px 7px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-fmfila .gd-sello svg{width:16px;height:16px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-cnt{font:13px var(--gd-sans);color:var(--gd-tinta-suave);margin-right:auto}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-acc{display:inline-flex;flex-wrap:wrap;gap:2px;align-items:center}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-editor-marca{margin:8px 0 4px;padding:10px 0;border-top:1px dashed var(--gd-linea)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-editor-marca>*+*{margin-top:12px}
+html[data-estilo~="grimorio-diario"] #view-diario :is(.gd-paleta,.gd-glifos){display:flex;flex-wrap:wrap;gap:6px}
+html[data-estilo~="grimorio-diario"] #view-diario :is(.gd-sw,.gd-gl){position:relative;width:44px;height:44px;display:grid;place-items:center;cursor:pointer;border-radius:8px}
+html[data-estilo~="grimorio-diario"] #view-diario :is(.gd-sw,.gd-gl) input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-sw span:not(.sr-only){width:34px;height:34px;border-radius:6px;background:var(--gd-c);border:1px solid rgb(255 240 210/.5);box-shadow:inset 0 0 0 2px rgb(0 0 0/.3)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-sw input:checked+span{outline:3px solid var(--gd-laton-brillo);outline-offset:2px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-sw input:checked+span::after{content:"✓";display:grid;place-items:center;height:100%;color:#fff;font:700 16px/1 var(--gd-sans);text-shadow:0 1px 2px #000}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-gl>span:not(.sr-only){width:44px;height:44px;display:grid;place-items:center;border-radius:8px;border:1px solid var(--gd-linea);color:var(--gd-tinta)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-gl svg{width:22px;height:22px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-gl input:checked+span{background:rgb(201 165 78/.2);border-color:var(--gd-laton-brillo);box-shadow:inset 0 0 0 1px var(--gd-laton-brillo);color:var(--gd-laton-brillo)}
+html[data-estilo~="grimorio-diario"] #view-diario :is(.gd-sw,.gd-gl):has(input:focus-visible){outline:3px solid var(--gd-foco);outline-offset:2px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-leyenda{margin:4px 0 0;font:13px var(--gd-sans);color:var(--gd-tinta-suave)}
+/* —— entrada de sesión (D1b): la hoja del máster sola en su página, con sus controles discretos en la esquina; cabecera compacta sobre mis notas —— */
+html[data-estilo~="grimorio-diario"] #view-diario .gd-int>.gd-esqacc{position:absolute;z-index:6;top:10px;right:12px;display:flex;border-radius:10px;background:color-mix(in srgb,var(--gd-sup) 88%,transparent);opacity:.6;transition:opacity .15s}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-int>.gd-esqacc:is(:hover,:focus-within){opacity:1}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-esqacc .gd-ibtn{width:40px;height:40px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-b-dm.gd-plena{margin:0}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-int>.gd-esqacc+.gd-flujo{padding-top:36px}   /* cada página de la hoja empieza bajo los controles */
+html[data-estilo~="grimorio-diario"] #view-diario .gd-plena .gd-impreso{margin-top:6px;font-size:16.5px;line-height:1.65}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-plena .gd-imp-etq{font-size:12px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-plena .gd-imp-tit{font-size:24px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-plena .gd-imp-meta{font-size:14px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-plena .gd-imp-esc{font-size:15.5px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-cabc-1{display:flex;align-items:center;gap:10px;margin:0 0 6px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-cabc .gd-volver{flex:none;margin:0}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-cabc input.gd-titulo-e{flex:1 1 auto;min-width:0;margin:0;min-height:44px;font-size:24px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-cabc>.gd-rotulo{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}   /* la hoja de la izquierda ya dice qué es */
+html[data-estilo~="grimorio-diario"] #view-diario .gd-fechas-d{margin:0 0 6px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-fsum{display:flex;align-items:center;gap:10px;min-height:40px;padding:2px 8px;border:1px dashed var(--gd-linea);border-radius:8px;cursor:pointer;list-style:none;font:italic 15px/1.3 var(--gd-mano);color:var(--gd-titulo)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-fsum::-webkit-details-marker{display:none}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-fsum:hover{border-color:var(--gd-btn-bd)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-fsum-t{flex:1 1 auto;min-width:0}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-fsum-a{flex:none;font:700 12.5px/1 var(--gd-sans);color:var(--gd-tinta-suave);text-decoration:underline;text-underline-offset:3px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-fsum-a::after{content:" ▾"}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-fechas-d[open] .gd-fsum-a::after{content:" ▴"}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-fechas-d>.gd-fechas{margin:8px 0 4px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-cabc .gd-fmtxt{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-cabc legend small{display:none}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-cabc :is(.gd-fmvacia>.gd-meta,.gd-fmpon-l){position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}   /* la leyenda ya lo dice */
+html[data-estilo~="grimorio-diario"] #view-diario .gd-cabc #gd-fmquita{min-height:32px;font-size:13px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-cabc .gd-marcas-e{margin-bottom:8px;padding-bottom:8px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-cabc{container-type:inline-size}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-cabc .gd-fechas{gap:8px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-cabc .gd-fechas>.gd-campo:first-child{flex:0 0 140px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-cabc .gd-fechas>fieldset{flex:1 1 140px;min-width:0}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-cabc .gd-fechas>fieldset:has(.gd-fmfilas){flex-basis:250px}
+@container (min-width:430px){html[data-estilo~="grimorio-diario"] #view-diario .gd-cabc .gd-fechas{flex-wrap:nowrap}}   /* fecha real y del mundo en una fila si la página da para ello */
+/* —— Pendientes (D2): agrupados por entrada, con enlace a ella; total pendiente y gastado —— */
+html[data-estilo~="grimorio-diario"] #view-diario .gd-pgrupo{margin:0 0 12px;padding:4px 10px 8px;border:1px solid var(--gd-linea);border-radius:10px;background:color-mix(in srgb,var(--gd-sup) 80%,transparent)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-pg-t{display:flex;align-items:baseline;gap:8px;margin:2px 0;font-size:16px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-pg-t .gd-wl{min-width:0;overflow-wrap:anywhere}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-pg-t small{flex:none;margin-left:auto;font:400 13px var(--gd-sans);color:var(--gd-tinta-suave)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-pchecks{list-style:none;margin:0;padding:0}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-pchecks li{display:flex;align-items:center;gap:4px;break-inside:avoid}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-ptxt{flex:1 1 auto;min-width:0;font:italic 16px/1.4 var(--gd-serif);color:var(--gd-tinta-jug);overflow-wrap:anywhere}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-ptxt small{font:13px var(--gd-sans);color:var(--gd-tinta-suave)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-gran-total{margin:0 0 12px;padding:12px 14px;border:1px solid var(--gd-laton);border-radius:10px;background:rgb(201 165 78/.1);font:14px/1.35 var(--gd-sans);break-inside:avoid}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-gran-total p{margin:0}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-gran-total b{display:block;font:700 26px/1.2 var(--gd-serif);color:var(--gd-titulo)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-gran-total .gd-gastado{margin-top:8px;padding-top:8px;border-top:1px dashed var(--gd-linea);color:var(--gd-tinta-suave)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-gran-total .gd-gastado b{display:inline;font:700 15px var(--gd-sans);color:var(--gd-tinta)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-pvacio svg.gd-ico{display:block;width:28px;height:28px;margin:0 0 6px;color:var(--gd-laton)}
+/* —— sesiones (D3): aviso de lo publicado con auto apagado, la hoja retirada y el interruptor de Ajustes del diario —— */
+html[data-estilo~="grimorio-diario"] #view-diario .gd-avisoses{margin:0 0 10px;text-align:left;break-inside:avoid}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-avl{list-style:none;margin:0;padding:0}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-av{margin:0 0 8px;padding:10px 12px;border:1px solid var(--gd-laton);border-radius:10px;background:rgb(201 165 78/.12);font:14px/1.4 var(--gd-sans);color:var(--gd-tinta);break-inside:avoid}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-av>svg.gd-ico{float:left;width:22px;height:22px;margin:0 10px 0 0;color:var(--gd-laton-brillo)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-av p{margin:0 0 8px;overflow:hidden}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-av b{color:var(--gd-titulo)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-av .gd-filaacc{clear:both;margin:0}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-portadilla:has(.gd-avisoses)>:is(.gd-por-ico,.gd-meta){display:none}   /* con aviso, la portadilla se aprieta para caber en una página */
+html[data-estilo~="grimorio-diario"] #view-diario .gd-portadilla .gd-avisoses{margin:6px 0 2px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-portadilla .gd-av{margin-bottom:0}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-imp-ret{margin:0 0 12px;padding:8px 10px;border:1px dashed #7a2232;border-radius:4px;background:rgb(122 34 50/.08);font:13.5px/1.4 var(--gd-sans);color:#5a1a26}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-impreso-ret :is(.gd-imp-txt,.gd-imp-esc){opacity:.78}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-interruptor{position:relative;display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer;font:700 14.5px/1.35 var(--gd-sans);color:var(--gd-tinta)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-interruptor input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-pista{position:relative;flex:none;width:48px;height:26px;box-sizing:border-box;border-radius:99px;background:rgb(240 231 221/.16);border:1px solid var(--gd-btn-bd)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-pista::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:var(--gd-crema);box-shadow:0 1px 2px rgb(0 0 0/.4)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-interruptor input:checked+.gd-pista{background:var(--gd-laton);border-color:var(--gd-laton-brillo)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-interruptor input:checked+.gd-pista::after{translate:22px 0}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-interruptor:has(input:focus-visible){outline:3px solid var(--gd-foco);outline-offset:3px;border-radius:10px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-interruptor:has(input:disabled){cursor:not-allowed;opacity:.6}
+/* —— así se ve en la estantería (D2): el diario cerrado, de lado, con las marcas reales en el lomo (prototipo: .estante-mini) —— */
+html[data-estilo~="grimorio-diario"] #view-diario .gd-mnueva-f{margin:0 0 12px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-estante-sec{break-inside:avoid}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-t-mas{--gd-c:#3a3030;justify-content:center}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-estante{position:relative;margin:6px 0 14px;padding:14px 12px 0;border-radius:10px;overflow:hidden;break-inside:avoid;background:linear-gradient(rgb(20 10 2/.5),rgb(20 10 2/.78)),#4a3523;box-shadow:inset 0 0 0 3px rgb(0 0 0/.5),inset 0 10px 36px rgb(0 0 0/.65)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-fila-libros{display:flex;align-items:flex-end;justify-content:center;gap:5px;height:min(var(--gd-fh,260px),calc(var(--gd-colh,600px) - 140px));padding:0 4px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-falso{flex:none;position:relative;width:var(--gd-w);height:var(--gd-h);border-radius:3px 5px 5px 3px;opacity:.85;box-shadow:2px 0 5px rgb(0 0 0/.55);
+  background:linear-gradient(90deg,rgb(255 255 255/.16),transparent 18%,transparent 76%,rgb(0 0 0/.4)),var(--gd-piel),var(--gd-lomo);background-blend-mode:normal,multiply,normal}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-falso::before{content:"";position:absolute;inset:0;opacity:.8;background:linear-gradient(var(--gd-laton-os),var(--gd-laton) 50%,var(--gd-laton-os)) 0 9%/100% 4px no-repeat,linear-gradient(var(--gd-laton-os),var(--gd-laton) 50%,var(--gd-laton-os)) 0 91%/100% 4px no-repeat}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-tomo{flex:none;display:flex;align-items:stretch;height:96%;perspective:700px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-t-lomo{position:relative;box-sizing:border-box;width:112px;display:flex;flex-direction:column;align-items:stretch;gap:5px;padding:26px 6px;border-radius:4px 2px 2px 4px;overflow:hidden;box-shadow:inset 0 0 0 1px rgb(0 0 0/.5),2px 0 6px rgb(0 0 0/.5);
+  background:linear-gradient(90deg,rgb(255 255 255/.16),transparent 20%,transparent 78%,rgb(0 0 0/.45)),var(--gd-piel),linear-gradient(var(--gd-cuero-a),var(--gd-cuero-b));background-blend-mode:normal,multiply,normal}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-t-lomo::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(var(--gd-laton-os),var(--gd-laton) 50%,var(--gd-laton-os)) 0 10px/100% 7px no-repeat,linear-gradient(var(--gd-laton-os),var(--gd-laton) 50%,var(--gd-laton-os)) 0 calc(100% - 10px)/100% 7px no-repeat}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-t-tit{flex:none;margin:0 0 4px;padding:2px 0 6px;text-align:center;font:700 13px/1.15 var(--gd-serif);font-variant:small-caps;letter-spacing:.04em;color:var(--gd-laton-brillo);text-shadow:0 1px 0 rgb(0 0 0/.7);border-bottom:1px solid rgb(243 223 160/.35);overflow-wrap:anywhere}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-t-peg{flex:none;display:flex;align-items:center;gap:4px;min-height:22px;padding:2px 6px 2px 4px;font:700 11px/1 var(--gd-sans);color:#f8eed8;white-space:nowrap;overflow:hidden;rotate:var(--gd-r,0deg);
+  background:linear-gradient(rgb(255 255 255/.14),transparent),var(--gd-c);border:1px solid rgb(0 0 0/.55);border-radius:2px;box-shadow:0 1px 2px rgb(0 0 0/.5)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-t-peg span{overflow:hidden;text-overflow:ellipsis}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-t-peg svg.gd-ico{width:12px;height:12px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-estante[data-gdmuchas] .gd-t-lomo{gap:3px;padding-top:22px;padding-bottom:20px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-estante[data-gdmuchas] .gd-t-peg{min-height:18px;padding-top:1px;padding-bottom:1px;font-size:10.5px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-t-nada{margin:auto 0;text-align:center;font:italic 12px/1.3 var(--gd-serif);color:var(--gd-laton-brillo);opacity:.8}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-t-tapa{position:relative;width:110px;margin-right:-52px;transform-origin:0 50%;transform:rotateY(62deg);border-radius:0 6px 6px 0;
+  background:var(--gd-piel),linear-gradient(110deg,var(--gd-cuero-a),var(--gd-cuero-b));background-blend-mode:multiply,normal;box-shadow:inset 0 0 0 1px rgb(0 0 0/.5),inset 10px 0 18px rgb(0 0 0/.4)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-t-tapa::after{content:"";position:absolute;inset:8px;border:1.5px dashed var(--gd-costura);border-radius:4px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-correa{position:absolute;z-index:2;right:-6px;top:44%;width:46%;height:30px;border-radius:4px 0 0 4px;border-top:1px dashed rgb(236 200 160/.4);border-bottom:1px dashed rgb(236 200 160/.4);
+  background:repeating-linear-gradient(90deg,rgb(0 0 0/.1) 0 2px,transparent 2px 6px),linear-gradient(#5a3420,#3a1f12);box-shadow:0 2px 4px rgb(0 0 0/.5),inset 0 1px 0 rgb(255 220 180/.2)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-hebilla{position:absolute;left:-14px;top:50%;translate:0 -50%;box-sizing:content-box;width:18px;height:30px;border-radius:6px;border:5px solid var(--gd-laton);box-shadow:inset 0 0 0 1px var(--gd-laton-os),0 2px 3px rgb(0 0 0/.6),0 0 0 1px var(--gd-laton-os)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-hebilla::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:4px;translate:-50% 0;border-radius:2px;background:linear-gradient(90deg,var(--gd-laton-os),var(--gd-laton-brillo),var(--gd-laton-os))}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-tabla-estante{height:14px;margin:0 -12px;border-radius:2px;background:linear-gradient(#8a6a46,#5a4128 60%,#3a2815);box-shadow:0 7px 12px rgb(0 0 0/.55),inset 0 1px 0 rgb(255 255 255/.2)}
+@media (prefers-reduced-motion:no-preference){
+html[data-estilo~="grimorio-diario"] #view-diario :is(.gd-cinta,.gd-solapa,.gd-chip){transition:translate .2s ease,filter .15s,box-shadow .15s}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-pista::after{transition:translate .2s}
+}
+/* —— estrecho (< 900 px): cintas en fila arriba, una página cada vez en las entradas —— */
+@media (max-width:899px){
+html[data-estilo~="grimorio-diario"] #view-diario .gd-libro[data-gdmodo="entrada"][data-gdlado="izq"] .gd-der,html[data-estilo~="grimorio-diario"] #view-diario .gd-libro[data-gdmodo="entrada"][data-gdlado="der"] .gd-izq{display:none}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-libro[data-gdmodo="entrada"] .gd-pagina{border-radius:8px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-libro:not([data-gdmodo="entrada"]) .gd-izq{margin-bottom:14px;border-radius:8px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-libro:not([data-gdmodo="entrada"]) .gd-der{border-radius:8px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-libro:not([data-gdmodo="entrada"]) .gd-movnav{display:none}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-pager{display:none}
+html[data-estilo~="grimorio-diario"] #view-diario textarea.gd-escrito-plena{min-height:50dvh}
+}
+@media (max-width:559px){
+html[data-estilo~="grimorio-diario"] #view-diario .gd-libro{margin-top:66px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-int{padding:24px 16px 26px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-fechas>.gd-campo:first-child{flex:1 1 100%}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-addcompra{grid-template-columns:minmax(0,1fr) 70px 88px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-addcompra .gd-btn{grid-column:1/-1}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-cabc-1{flex-wrap:wrap}   /* en el móvil (sin columnas) el título va entero bajo «‹ Índice» */
+html[data-estilo~="grimorio-diario"] #view-diario .gd-cabc input.gd-titulo-e{flex-basis:100%}
+}
+@media (min-width:560px){html[data-estilo~="grimorio-diario"] #view-diario .gd-int{padding:32px 34px 36px}}
+/* —— escritorio (desde 900 px): la cubierta común menos las solapas; pliego de alto fijo; cada página, paginada en columnas —— */
+@media (min-width:900px){
+html[data-estilo~="grimorio-diario"] #view-diario.vpage{padding-bottom:0;margin-bottom:0}
+html[data-estilo~="grimorio-diario"] #view-diario>.vhead{position:absolute;z-index:1;top:var(--libro-top);left:calc(var(--libro-x) + var(--libro-ancho) + 14px);width:calc(var(--libro-reserva) - 22px);margin:0}
+html[data-estilo~="grimorio-diario"] #view-diario>.vhead h2{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-cerrar{width:100%;justify-content:center;font-size:13px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-libro{box-sizing:border-box;width:calc(var(--libro-ancho) - var(--gd-solapa));max-width:none;height:var(--libro-alto);margin:var(--libro-mt) 0 calc(18px + var(--libro-app)) calc(var(--libro-ml) + var(--gd-solapa))}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-chips{display:none}
+/* las marcas (D5): cintas de marcador que salen por el borde izquierdo (espejo de las de la derecha), muesca en V hacia fuera; el libro cede
+   --gd-solapa a su izquierda y la cinta asoma además --gd-sal en el margen; el otro extremo entra 12 px en la tapa, oscurecido (pasa por debajo).
+   Caben las 12 (DIA_MAXMAR) siempre: 40 px cada una y, si el alto no da, encogen hasta 26 (compactas); no hace falta «+N» */
+html[data-estilo~="grimorio-diario"] #view-diario .gd-solapas{position:absolute;z-index:3;left:calc(-1 * (var(--gd-solapa) + var(--gd-sal)));top:40px;bottom:40px;width:calc(var(--gd-solapa) + var(--gd-sal) + 12px);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:4px;margin:0;padding:0;filter:drop-shadow(-3px 3px 3px rgb(0 0 0/.45))}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-solapa{flex:0 1 40px;min-height:26px;width:100%;box-sizing:border-box;justify-content:flex-start;gap:5px;padding:0 8px 0 20px;font-size:12.5px;text-align:left;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,14px 50%);
+  background:linear-gradient(270deg,rgb(0 0 0/.4),transparent 14px),repeating-linear-gradient(0deg,rgb(0 0 0/.08) 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,rgb(255 255 255/.07) 0 1px,transparent 1px 3px),linear-gradient(180deg,rgb(255 255 255/.16),transparent 35%,rgb(0 0 0/.22)),var(--gd-c)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-solapa::before{inset:3px 14px 3px 16px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-solapa .gd-sol-n{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-solapa .gd-sol-c{flex:none;min-width:16px;padding:2px 3px;font-size:10.5px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-solapa:is(:hover,:focus-visible:not([aria-pressed="true"])){z-index:1;width:max-content;min-width:100%;padding-right:14px}   /* el nombre entero, sobre la tapa (la puesta, con el foco no: su nombre ya está en «Filtrando por» y taparía esa línea) */
+html[data-estilo~="grimorio-diario"] #view-diario .gd-solapa:hover:not([aria-pressed="true"]){translate:-4px 0}   /* asoma un poco más */
+html[data-estilo~="grimorio-diario"] #view-diario .gd-solapa[aria-pressed="true"]{translate:10px 0}   /* puesta: hundida y metida hacia dentro */
+html[data-estilo~="grimorio-diario"] #view-diario .gd-solapas[data-gdcompacta]{gap:3px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-solapas[data-gdcompacta] .gd-solapa{font-size:12px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-solapas[data-gdcompacta] .gd-sol-g{width:15px;height:15px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-cintas{left:auto;right:-122px;top:84px;width:164px;flex-direction:column;gap:14px;filter:drop-shadow(3px 3px 3px rgb(0 0 0/.45))}   /* 164: «Pendientes» y su número */
+html[data-estilo~="grimorio-diario"] #view-diario .gd-cinta{flex:none;width:164px;height:46px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-tela{justify-content:flex-start;align-items:center;padding:0 20px 0 48px;clip-path:polygon(0 0,100% 0,calc(100% - 16px) 50%,100% 100%,0 100%)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-tela::after{inset:3px 18px 3px 44px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-cinta[aria-selected="true"]{translate:16px 0}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-pliego{margin:26px;height:calc(100% - 52px);grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-pagina{height:100%}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-izq{border-radius:8px 0 0 8px;background:linear-gradient(90deg,transparent 90%,var(--gd-lomo-sombra) 100%),var(--gd-sup)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-der{border-radius:0 8px 8px 0;background:linear-gradient(270deg,transparent 92%,var(--gd-lomo-sombra) 100%),var(--gd-sup)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-int{padding:30px 30px 20px 32px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-der .gd-int{padding:30px 32px 20px 38px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-esquina{width:36px;height:36px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-movnav{display:none}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-int>.gd-flujo{flex:1 1 0;min-height:0;overflow:hidden;padding:4px;column-width:var(--gd-colw,100vw);column-gap:40px;column-fill:auto}
+html[data-estilo~="grimorio-diario"] #view-diario textarea.gd-escrito{max-height:calc(var(--gd-colh,600px) - 60px);overflow-y:auto}
+html[data-estilo~="grimorio-diario"] #view-diario textarea.gd-escrito-plena{height:calc(var(--gd-colh,600px) - 60px);resize:none;field-sizing:fixed}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-portadilla{min-height:calc(var(--gd-colh,500px) - 50px);align-content:center}
+/* la hoja del máster a página completa: el papel llena el alto útil y, si es larga, sigue en la página siguiente con su borde y su sombra */
+html[data-estilo~="grimorio-diario"] #view-diario .gd-plena .gd-impreso{box-sizing:border-box;min-height:calc(var(--gd-colh,600px) - 16px);margin:6px 6px 8px;rotate:none;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+}
+/* D5: escritorio estrecho (900-1279 px): cintas cortas (glifo y nombre cortado, sin número); al pasar o enfocar se despliegan enteras sobre la
+   tapa. La puesta no se queda desplegada (taparía el índice): su nombre sale en «Filtrando por» y en el nombre accesible */
+@media (min-width:900px) and (max-width:1279px){
+html[data-estilo~="grimorio-diario"] #view-diario{--gd-solapa:76px;--gd-sal:10px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-solapa:not(:hover,:focus-visible:not([aria-pressed="true"])) .gd-sol-c{display:none}
+}
+/* ventanas bajas (1024×768, 1366×768): márgenes y títulos más justos para que quepa más en cada página */
+@media (min-width:900px) and (max-height:820px){
+html[data-estilo~="grimorio-diario"] #view-diario .gd-pliego{margin:18px;height:calc(100% - 36px)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-int,html[data-estilo~="grimorio-diario"] #view-diario .gd-der .gd-int{padding-top:20px;padding-bottom:12px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-titulo{font-size:22px;margin-bottom:4px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-rotulo{margin-bottom:2px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-herr,html[data-estilo~="grimorio-diario"] #view-diario .gd-fechas{margin-bottom:6px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-fila{min-height:54px;padding-top:5px;padding-bottom:5px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-pager{margin-top:4px;padding-top:4px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-solapas{top:26px;bottom:26px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-portadilla{gap:2px;padding:6px 4px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-portadilla>.gd-por-ico{display:none}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-portit{font-size:22px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-cifras{margin:8px 0 4px;gap:6px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-cifras>div{min-width:78px;padding:4px 8px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-cifras dd{font-size:20px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-cabc input.gd-titulo-e{min-height:40px;font-size:21px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-cabc .gd-marcas-e{margin-bottom:4px;padding-bottom:6px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-plena .gd-impreso{font-size:15.5px;padding:20px 18px 12px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-plena .gd-imp-tit{font-size:21px}
+}
+}
+@media print{#view-diario{display:none}}   /* el libro del diario no se imprime */
+/* —— el libro del diario: giro de página (View Transitions, tipo «gd-pasa», que solo lanza gdNav con efectos y sin «menos movimiento») —— */
+@media screen and (prefers-reduced-motion:no-preference){
+html[data-estilo~="grimorio-diario"]:active-view-transition-type(gd-pasa) #view-diario:not([hidden]) .gd-der{view-transition-name:gd-pagina}
+html[data-estilo~="grimorio-diario"]:active-view-transition-type(gd-pasa)::view-transition-group(root){animation:none}
+html[data-estilo~="grimorio-diario"]:active-view-transition-type(gd-pasa)::view-transition-old(root),html[data-estilo~="grimorio-diario"]:active-view-transition-type(gd-pasa)::view-transition-new(root){animation:none;mix-blend-mode:normal}
+html[data-estilo~="grimorio-diario"]:active-view-transition-type(gd-pasa)::view-transition-group(gd-pagina){animation-duration:.75s;animation-timing-function:ease-in-out;z-index:1}
+html[data-estilo~="grimorio-diario"]:active-view-transition-type(gd-pasa)::view-transition-image-pair(gd-pagina){perspective:2400px;perspective-origin:6% 50%}
+html[data-estilo~="grimorio-diario"]:active-view-transition-type(gd-pasa)::view-transition-old(gd-pagina),html[data-estilo~="grimorio-diario"]:active-view-transition-type(gd-pasa)::view-transition-new(gd-pagina){animation-duration:.75s;animation-fill-mode:both;animation-iteration-count:1;animation-timing-function:cubic-bezier(.45,.05,.3,1);mix-blend-mode:normal;transform-origin:0 50%;backface-visibility:hidden}
+html[data-estilo~="grimorio-diario"]:active-view-transition-type(forward)::view-transition-old(gd-pagina){animation-name:gr-pasa-sale;z-index:2;box-shadow:14px 0 40px rgb(0 0 0/.4)}
+html[data-estilo~="grimorio-diario"]:active-view-transition-type(forward)::view-transition-new(gd-pagina){animation-name:gr-pasa-bajo;z-index:1}
+html[data-estilo~="grimorio-diario"]:active-view-transition-type(backward)::view-transition-old(gd-pagina){animation-name:gr-pasa-bajo-vuelta;z-index:1}
+html[data-estilo~="grimorio-diario"]:active-view-transition-type(backward)::view-transition-new(gd-pagina){animation-name:gr-pasa-entra;z-index:2;box-shadow:14px 0 40px rgb(0 0 0/.4)}
+}
+@media screen and (max-width:899px) and (prefers-reduced-motion:no-preference){
+html[data-estilo~="grimorio-diario"]:active-view-transition-type(gd-pasa) #view-diario:not([hidden]) .gd-der{view-transition-name:none}
+html[data-estilo~="grimorio-diario"]:active-view-transition-type(gd-pasa) #view-diario:not([hidden]) .gd-pliego{view-transition-name:gd-pagina}
+html[data-estilo~="grimorio-diario"]:active-view-transition-type(gd-pasa)::view-transition-group(gd-pagina){animation-duration:.45s}
+html[data-estilo~="grimorio-diario"]:active-view-transition-type(gd-pasa)::view-transition-image-pair(gd-pagina){perspective:none}
+html[data-estilo~="grimorio-diario"]:active-view-transition-type(gd-pasa)::view-transition-old(gd-pagina),html[data-estilo~="grimorio-diario"]:active-view-transition-type(gd-pasa)::view-transition-new(gd-pagina){transform-origin:100% 100%;animation-duration:.45s}
+html[data-estilo~="grimorio-diario"]:active-view-transition-type(forward)::view-transition-old(gd-pagina){animation-name:gr-desliza-sale-izq;z-index:1;box-shadow:none}
+html[data-estilo~="grimorio-diario"]:active-view-transition-type(forward)::view-transition-new(gd-pagina){animation-name:gr-desliza-entra-der;z-index:2}
+html[data-estilo~="grimorio-diario"]:active-view-transition-type(backward)::view-transition-old(gd-pagina){animation-name:gr-desliza-sale-der;z-index:2;box-shadow:none}
+html[data-estilo~="grimorio-diario"]:active-view-transition-type(backward)::view-transition-new(gd-pagina){animation-name:gr-desliza-entra-izq;z-index:1;box-shadow:none}
+}
