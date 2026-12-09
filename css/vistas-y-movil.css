@@ -1,0 +1,170 @@
+/* ===== Vista minimalista: solo lo que se usa en mesa ===== */
+.mini-only{display:none}
+:root[data-view="mini"] .mini-only{display:inline-flex}
+:root[data-view="mini"] .hint,:root[data-view="mini"] #example,:root[data-view="mini"] .c-total,:root[data-view="mini"] .brand,:root[data-view="mini"] .skin>span,:root[data-view="mini"] .fchip,:root[data-view="mini"] .bchip,:root[data-view="mini"] .name .book,:root[data-view="mini"] .c-ac small,:root[data-view="mini"] .sb .sub,:root[data-view="mini"] .sb .sbnote,:root[data-view="mini"] .sb .ln[data-l="Idiomas"],:root[data-view="mini"] .sb .ln[data-l="VD"],:root[data-view="mini"] .sb .ln[data-l="Equipo"],:root[data-view="mini"] .sb .ln[data-l="Sentidos"],:root[data-view="mini"] .sb hr,:root[data-view="mini"] #a-init,:root[data-view="mini"] #a-bonus{display:none!important}
+:root[data-view="mini"] label.f:has(#a-init),:root[data-view="mini"] label.f:has(#a-bonus){display:none}
+:root[data-view="mini"]:not([data-cfg="1"]) .cfg{display:none}
+:root[data-view="mini"] .bar-in{padding-block:6px;gap:8px 14px}
+:root[data-view="mini"] .counter b{font-size:19px}
+:root[data-view="mini"] .now .who{font-size:18px}
+:root[data-view="mini"] .wrap{padding-block:12px 32px;gap:14px;grid-template-columns:minmax(0,1fr) 360px}
+@media (max-width:980px){:root[data-view="mini"] .wrap{grid-template-columns:minmax(0,1fr)}}
+:root[data-view="mini"] .listhead{margin-bottom:6px}
+:root[data-view="mini"] .listhead h2{font-size:15px}
+:root[data-view="mini"] .factions{margin-bottom:8px;gap:6px}
+:root[data-view="mini"] .fsum{padding:2px 8px;font-size:12px}
+:root[data-view="mini"] .list{gap:5px}
+:root[data-view="mini"] .rmain{padding:5px 10px 5px 6px;gap:10px;grid-template-columns:42px minmax(0,1fr) minmax(130px,190px) 40px auto}
+@media (max-width:680px){:root[data-view="mini"] .rmain{grid-template-columns:40px minmax(0,1fr) 40px}}
+:root[data-view="mini"] .c-init input{font-size:17px;padding:3px 0}
+:root[data-view="mini"] .name{font-size:15px}
+:root[data-view="mini"] .meta{margin-top:1px}
+:root[data-view="mini"] .meta:not(:has(.chip:not(.fchip):not(.bchip),.turnflag)){display:none}
+:root[data-view="mini"] .shield{width:34px;height:37px;font-size:14px}
+:root[data-view="mini"] .hpbar{height:6px}
+:root[data-view="mini"] .c-quick input{width:52px;padding:4px 6px}
+:root[data-view="mini"] .qb{padding:4px 7px;min-width:30px}
+:root[data-view="mini"] .side{gap:12px}
+:root[data-view="mini"] .panel{padding:10px 12px;gap:8px}
+:root[data-view="mini"] .sb{padding:10px 12px;font-size:14px}
+:root[data-view="mini"] .sb h3{font-size:18px}
+:root[data-view="mini"] .sb h4{margin:8px 0 3px;font-size:14px}
+:root[data-view="mini"] .sb .abil{margin:4px 0}
+:root[data-view="mini"] .sb .abil div{padding:2px}
+:root[data-view="mini"] .log{max-height:130px}
+:root[data-view="mini"] .addgrid{grid-template-columns:1fr 1fr 1fr}
+:root[data-view="mini"] .addgrid .full{grid-column:1/-1}
+:root[data-view="mini"] .row.down{opacity:.4}/* campañas */
+.camplist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.camprow{display:flex;gap:8px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--surface)}
+.camprow.on{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+.camprow .txt{flex:1 1 auto;min-width:0}/* selector de estilo */
+.skin{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.skin select{background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:6px 8px;color:var(--fg)}/* ===== Recursos de manual: rúbricas rojas, filetes y sello de iniciativa ===== */
+.brand::first-letter,.htitle::first-letter{color:var(--sb-rule)}
+.bar{border-bottom:3px double color-mix(in srgb,var(--sb-rule) 55%,var(--line))}
+.panel,.tool{position:relative}
+.panel::before,.tool::before{content:"";position:absolute;top:-1px;left:14px;right:14px;height:2px;background:var(--sb-rule);pointer-events:none}
+.panel>h2,.panel>.inline>h2,.listhead h2,.vhead h2{color:var(--sb-rule)}
+.panel>h2{padding-bottom:6px;border-bottom:1px solid color-mix(in srgb,var(--sb-rule) 35%,transparent)}
+.c-init input{border-radius:50%;aspect-ratio:1;width:46px;max-width:100%;padding:0;margin:auto;display:block;border:1.5px solid color-mix(in srgb,var(--sb-rule) 55%,transparent);background:var(--surface-2)}
+.tool .tn{color:var(--sb-rule)}
+.rsep{color:var(--sb-rule)}
+.rsep::before,.rsep::after{background:color-mix(in srgb,var(--sb-rule) 40%,transparent)}
+::selection{background:color-mix(in srgb,var(--accent) 35%,transparent);color:var(--fg)}/* ===== Estilo «Cuaderno»: libreta de hojas negras, bolígrafo de gel, boli rojo y fluorescente ===== */
+.hph{display:none}/* ===== Estilo «Pantalla del máster»: la pantalla plegable sobre la mesa, de noche; raíl de fichas ===== */
+.rail{display:none}
+.endsum{margin:0 0 14px;display:grid;gap:6px}
+.endsum .eshead{display:flex;align-items:center;gap:8px}
+.endsum .sub{margin:0}
+.espcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px 14px;margin:4px 0}
+.espc{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:2px 8px;font-size:14px}
+.espc .num{font-family:var(--f-num);font-size:13px}
+.espc .hpbar{grid-column:1/-1;height:5px}
+.esact{margin-top:6px;flex-wrap:wrap}
+@media (prefers-reduced-motion:no-preference){.endsum{animation:esin .35s cubic-bezier(.2,.8,.2,1)}
+@keyframes esin{from{opacity:0;transform:translateY(-6px)}}}/* ventanita de confirmación */
+.cpop{inset:auto;margin:0;position:fixed;z-index:60;width:min(300px,calc(100vw - 24px));background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgb(0 0 0/.35);padding:12px 14px;display:grid;gap:10px}
+.cpop[hidden]{display:none}
+.cpop .cq{margin:0;font-size:15px;line-height:1.35}
+.cpop .inline{justify-content:flex-end;gap:8px}
+.cpop .btn{min-height:44px;padding-inline:16px}
+@media (prefers-reduced-motion:no-preference){.cpop:not([hidden]){animation:cpin .14s ease-out}
+@keyframes cpin{from{opacity:0;transform:scale(.97)}}}/* textos de ejemplo de los campos: legibles en todos los estilos */
+input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}/* estado «Maltrecho» escrito, no solo por el color de la barra */
+.hpst{font-weight:600;color:var(--fg);margin-left:6px;white-space:nowrap}
+.hpst::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--hc);margin-right:4px;vertical-align:1px}
+.srl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}/* iconos dibujados: un solo trazo para toda la app; cada estilo los tiñe */
+.ic{width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.2em;flex:none;overflow:visible}
+.btn .ic,.pagenav a .ic{opacity:.9}
+.tool .ti .ic{width:30px;height:30px;stroke-width:1.5;color:var(--sb-rule)}
+.toast.act{pointer-events:auto;display:flex;align-items:center;gap:12px;width:max-content}
+.tundo{border:none;background:none;color:inherit;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;padding:6px 4px;cursor:pointer;white-space:nowrap}
+@media (pointer:coarse){.tundo{min-height:40px}}/* separador de la lista rotatoria */
+.rsep{display:flex;align-items:center;gap:10px;margin:4px 0;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.rsep::before,.rsep::after{content:'';flex:1;height:1px;background:var(--line)}
+main.wrap .listhead{scroll-margin-top:100px}/* notas discretas: avisan sin quitarle el sitio a la partida */
+.quietnote{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:0 0 12px;padding:6px 4px 6px 12px;border-left:1px solid var(--line);font-size:13px;color:var(--muted);line-height:1.4}
+.quietnote b{color:var(--fg);font-weight:600}
+.linkbtn{border:none;background:none;padding:4px 2px;color:var(--accent);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.linkbtn:hover{color:var(--fg)}
+.qclose{margin-left:auto;border:none;background:none;color:var(--muted);padding:4px 8px;border-radius:6px;font-size:13px;line-height:1;cursor:pointer}
+.qclose:hover{background:var(--surface-2);color:var(--fg)}
+@media (pointer:coarse){.linkbtn,.qclose{min-height:40px;min-width:40px}}/* modo mesa: combate en marcha → encuentros, bandos, opciones y textos de ayuda se pliegan */
+:root:not([data-mesa]) #endbtn,.mesatoggle{display:none}
+:root[data-mesa] .mesatoggle{display:inline-flex;justify-content:center}
+:root[data-mesa]:not([data-cfg="1"]) .cfg,:root[data-mesa] .wrap .hint{display:none}
+:root[data-mesa]:not([data-cfg="1"]) .m-hide,:root[data-mesa][data-cfg="1"] .m-show{display:none}/* ===== Móvil, tablet y pantallas táctiles ===== */
+.mob-only{display:none}
+.chip,.turnflag{white-space:nowrap}/* tablet y portátil pequeño: la vida baja bajo el nombre para que el nombre respire */
+@media (max-width:1180px) and (min-width:681px){.rmain{grid-template-columns:52px minmax(0,1fr) 54px auto;grid-template-areas:"i n a q" "i h a q";row-gap:6px}
+.c-init{grid-area:i}
+.c-name{grid-area:n}
+.c-ac{grid-area:a}
+.c-hp{grid-area:h}
+.c-quick{grid-area:q}
+:root[data-view="mini"] .rmain{grid-template-columns:42px minmax(0,1fr) 40px auto}}/* móvil: barra de combate arriba solo con el estado, acciones abajo al alcance del pulgar */
+@media (max-width:680px){/* menú: cerrado muestra la sección actual y ☰; abierto, todas las secciones en dos columnas */
+.pagenav{align-items:center;gap:6px}
+.pagenav .navtoggle{display:inline-flex}
+.pagenav .btn{order:1;flex:none}
+.pagenav .acct{margin-left:0}
+.pagenav .navsep{font-size:11px!important;width:auto!important;height:auto!important;background:none!important;margin:0 2px 0 10px!important}
+.pagenav:not(.open) a:not(.on),.pagenav:not(.open) .navsep{display:none}
+.pagenav a{white-space:nowrap}
+.pagenav.open{padding-bottom:8px}
+.pagenav.open .btn{order:-1}
+.pagenav.open a{order:0;flex:1 1 calc(50% - 3px);display:flex;align-items:center;min-height:44px;background:var(--surface);border-color:var(--line);border-radius:10px;color:var(--fg)}
+.pagenav.open a.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--surface))}
+.pagenav.open .navsep{order:0;flex-basis:100%;margin:8px 0 0 2px}
+/* turno en el móvil: «Después: …» bajo el turno actual y la ficha justo detrás */
+.nextup{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);font-size:14px}
+.nextup .nl{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-right:2px}
+.nextup .nn{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.nextup .nn.first{font-weight:700}
+.nextup .ar{color:var(--muted)}
+.sheetslot{list-style:none}/* con el combate en marcha, en el móvil solo queda lo de la mesa */
+:root[data-mesa] .wrap .quietnote,:root[data-mesa] .listhead .tools,:root[data-mesa] .now .nx{display:none}
+.sheetslot #curpanel{padding:12px}
+#curtitle{cursor:pointer;display:flex;align-items:center;gap:8px}
+#curtitle::after{content:'▾';margin-left:auto;color:var(--muted);font-size:14px}
+#curpanel.folded #curtitle::after{content:'▸'}
+#curpanel.folded #cursb{display:none}/* bandos: compactos y en varias líneas, nada cortado */
+.factions{gap:6px}
+.fsum{padding:3px 9px;font-size:12px;gap:6px}
+.fsum .mini{width:28px}
+:root[data-page="combate"] .brand,:root[data-page="combate"] .c-total{display:none}
+:root[data-page="combate"] .bar-in{flex-wrap:nowrap;gap:14px;padding-block:8px}
+:root[data-page="combate"] .counters{gap:12px}
+:root[data-page="combate"] .counter b{font-size:19px}
+:root[data-page="combate"] .now .who{font-size:18px}
+:root[data-page="combate"] .bar .nav{position:fixed;left:0;right:0;bottom:0;z-index:6;flex-wrap:nowrap;gap:4px;background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -4px 16px rgb(0 0 0/.18);padding:8px max(12px,env(safe-area-inset-right,0px)) max(8px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}/* Vista y Estilo están en Preferencias y Grupo en el menú: la barra cabe en una fila */
+.bar .nav .skin,.bar .nav [data-act="openparty"],.bl{display:none}
+.bar-in{flex-wrap:nowrap}
+.brand{font-size:18px;overflow:hidden;text-overflow:ellipsis}
+.bar .nav .btn{min-height:44px;min-width:44px;justify-content:center}
+:root[data-page="combate"] .bar .nav .btn{min-height:48px;min-width:44px;padding-inline:8px;justify-content:center;font-size:18px;white-space:nowrap}
+:root[data-page="combate"] #next{flex:1;font-size:17px}
+:root[data-page="combate"] .mob-only:not([hidden]){display:inline-flex}
+:root[data-page="combate"] .lastroll{position:absolute;bottom:calc(100% + 8px);right:12px;background:var(--surface);box-shadow:var(--shadow)}
+:root[data-page="combate"] .wrap{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+:root[data-page="combate"] #curpanel{scroll-margin-top:80px}
+:root[data-page="combate"] .toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+.c-quick input{flex:1;min-width:0}}/* dedos, no ratón: objetivos de al menos 44 px en lo que más se toca durante el combate */
+@media (pointer:coarse){.qb,:root[data-view="mini"] .qb{min-width:44px;min-height:44px}
+.more{min-width:44px;min-height:44px}
+.c-quick input,:root[data-view="mini"] .c-quick input{min-height:44px}
+.meta button.chip{min-height:32px;padding:3px 10px}
+.cb{min-height:40px;padding:6px 12px}
+.btn,.btn.sm{min-height:40px}
+.c-init input{min-height:44px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+#loading{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:var(--bg);transition:opacity .25s}
+#loading.out{opacity:0;pointer-events:none}
+#loading .ld{display:flex;flex-direction:column;align-items:center;gap:14px;color:var(--muted);font-size:14px}
+#loading .ld b{font-family:var(--f-display);font-size:22px;color:var(--fg);letter-spacing:.02em}
+#loading .d20{width:44px;height:44px;animation:ldspin 1.1s linear infinite;color:var(--accent)}
+@keyframes ldspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#loading .d20{animation:none}}
+#loading [lang]{display:none}
+html:not([lang]) #loading [lang="es"],html[lang="es"] #loading [lang="es"],html[lang="en"] #loading [lang="en"],html[lang="fr"] #loading [lang="fr"],html[lang="pt"] #loading [lang="pt"],html[lang="it"] #loading [lang="it"],html[lang="de"] #loading [lang="de"]{display:inline}

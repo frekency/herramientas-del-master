@@ -1,0 +1,337 @@
+/* ===== Libro de campaña (A1) — fase 4a «libro de campaña», tanda A1: la maqueta de libro del prototipo (prototipos/grimorio-campana.html)
+   sobre la vista real #view-campana. Solo presentación: mismos ids, data-*, rutas y permisos. Cuero verde bosque con costura, cuatro cantoneras
+   y lomo de latón con el nombre de la campaña (escritorio); las secciones Jugar · Preparar · Grupo son cintas de tela (en vertical por el
+   borde derecho desde 900 px; en fila por arriba en el móvil); dos páginas: la izquierda, el índice (cabecera con resumen, apartados, búsqueda y la
+   lista de 6 en 6 con su paginador) y la derecha, la entrada abierta con la esquina doblada, cada una con su scroll y bordes que se desvanecen.
+   En el móvil y la tableta (hasta 899 px) las páginas se apilan y crecen con su contenido, sin scroll anidado. Paleta propia del libro (tokens --gc-*, solo en las vistas del libro (#view-campana, #view-jugadores, #view-encuentros), las barras de sesión y reloj y los diálogos de la campaña: no toca --gr-*, --base-* ni el
+   resto de la app): el cuero, la costura, el metal y las cintas son los del prototipo; papel, superficie y tinta, los de su tema oscuro.
+   Dentro de las páginas, los tokens de la app (--bg, --surface, --fg, --muted, --line, --accent) pasan a esa paleta para que el contenido de
+   siempre (tanda A2) se lea sobre el papel verde. El giro de página va abajo, en su propio bloque (solo sin «menos movimiento»). */
+@property --gc-mt{syntax:'<length>';inherits:false;initial-value:0px}
+@property --gc-mb{syntax:'<length>';inherits:false;initial-value:0px}
+@keyframes gc-bordes{0%{--gc-mt:0px;--gc-mb:24px}4%{--gc-mt:24px;--gc-mb:24px}96%{--gc-mt:24px;--gc-mb:24px}100%{--gc-mt:24px;--gc-mb:0px}}
+@media screen{
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros,#sesbar,#relbar,#sesmodal,#jugmodal,#pcmodal,#campmodal){--gc-papel:#15191a;--gc-superficie:#1c2123;--gc-superficie-2:#232a2b;--gc-tinta:#e9eadf;--gc-tinta-suave:#b4bfb4;--gc-escrito:#b5e6c8;--gc-linea:rgb(233 234 223/.26);
+  --gc-acento:#8fd8a8;--gc-acento-on:#0d1f16;--gc-ok:#7fd09a;--gc-aviso:#e6b866;--gc-lacre:#a82626;--gc-lacre-cl:#b83030;
+  --gc-cuero-a:#2b5240;--gc-cuero-b:#172e23;--gc-costura:rgb(226 200 140/.46);--gc-crema:#f3e6c8;--gc-foco-cuero:#ffe3a8;
+  --gc-metal:#c9a54e;--gc-metal-os:#6b5420;--gc-metal-brillo:#f3dfa0;--gc-metal-pag:#b9a860;
+  --gc-lomo-sombra:rgb(0 0 0/.5);--gc-canto-1:#30352f;--gc-canto-2:#272b27;--gc-canto-3:#202320;--gc-canto-4:#181a18;
+  --gc-btn-a:#2a3131;--gc-btn-b:#222828;--gc-btn-bd:rgb(233 234 223/.42);
+  --gc-cinta-resumen:#176b66;--gc-cinta-jugar:#8e2a2a;--gc-cinta-preparar:#2e5f8a;--gc-cinta-grupo:#8f5f17;--gc-cinta-opciones:#4f4577;--gc-cinta-tx:#ffffff;
+  --gc-sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --gc-alto:calc(var(--libro-alto) - 52px);   /* el pliego: la cubierta común (libroMide) menos sus márgenes de 26 px arriba y abajo */
+  --gc-grano:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .3 0 0 0 0 .15 0 0 0 .29 -.1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  --gc-manchas:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='640'%3E%3Cfilter id='m' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.011 .017' numOctaves='4' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .38 0 0 0 0 .14 0 0 0 .24 -.1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3C/svg%3E");
+  --gc-piel:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='c' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.05 .065' numOctaves='4' seed='3' result='n'/%3E%3CfeDiffuseLighting in='n' surfaceScale='2.6' lighting-color='%23d6e4cf' diffuseConstant='1.15'%3E%3CfeDistantLight azimuth='235' elevation='58'/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23c)'/%3E%3C/svg%3E");
+  --gc-papel-fondo:radial-gradient(ellipse at 0 0,rgb(150 95 30/.07),transparent 45%),radial-gradient(ellipse at 100% 100%,rgb(150 95 30/.07),transparent 50%),var(--gc-manchas) 0 0/640px 640px,var(--gc-grano) 0 0/240px 240px,var(--gc-superficie)}
+/* la página de la app deja de ser una hoja: el libro va directo sobre la madera; el título, en crema */
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros).vpage{background:none;box-shadow:none}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros)>.vhead h2{color:var(--gc-crema);text-shadow:0 1px 2px rgb(0 0 0/.6)}
+/* —— el libro: cubierta de cuero verde con costura y cantoneras; el lomo con el nombre de la campaña (solo escritorio) —— */
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-libro{position:relative;isolation:isolate;display:flow-root;max-width:1100px;margin:64px auto 8px}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-cuero{position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:14px 20px 20px 14px;
+  background:var(--gc-piel) 0 0/220px 220px,radial-gradient(ellipse at 30% 10%,rgb(220 255 220/.14),transparent 55%),linear-gradient(var(--gc-cuero-a),var(--gc-cuero-b));background-blend-mode:multiply,normal,normal;
+  box-shadow:0 28px 60px rgb(0 0 0/.55),0 4px 0 rgb(0 0 0/.35),inset 0 0 0 2px rgb(0 0 0/.4),inset 0 2px 0 rgb(255 235 200/.14),inset 0 -14px 28px rgb(0 0 0/.35)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-cuero::after{content:"";position:absolute;inset:9px;border-radius:10px 15px 15px 10px;border:1.5px dashed var(--gc-costura);box-shadow:0 0 0 1px rgb(0 0 0/.25)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-cantonera{position:absolute;width:34px;height:34px;border-bottom-right-radius:100%;box-shadow:1px 2px 3px rgb(0 0 0/.5);
+  background:radial-gradient(circle at 12px 12px,var(--gc-metal-brillo) 0 1.6px,var(--gc-metal-os) 2.4px 4px,transparent 4.6px),linear-gradient(135deg,var(--gc-metal-brillo),var(--gc-metal) 45%,var(--gc-metal-os))}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-c1{top:0;left:0;border-top-left-radius:14px}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-c2{top:0;right:0;transform:scaleX(-1);border-top-left-radius:20px}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-c3{bottom:0;left:0;transform:scaleY(-1);border-top-left-radius:14px}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-c4{bottom:0;right:0;transform:scale(-1,-1);border-top-left-radius:20px}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-lomo{display:none}
+/* —— el pliego: dos páginas de papel con sus cantos; dentro, los tokens de la app pasan a la paleta del libro —— */
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-pliego{margin:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:0;align-items:stretch;color:var(--gc-tinta);
+  --bg:var(--gc-superficie);--surface:var(--gc-superficie-2);--surface-2:var(--gc-btn-a);--line:var(--gc-linea);--fg:var(--gc-tinta);--muted:var(--gc-tinta-suave);--accent:var(--gc-acento);--accent-fg:var(--gc-acento-on)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-pagina{box-sizing:border-box;min-width:0;min-height:0;display:flex;flex-direction:column;gap:10px;padding:42px 22px 30px;color:var(--gc-tinta);background:var(--gc-papel-fondo);
+  box-shadow:0 1px 0 var(--gc-canto-1),0 2px 0 var(--gc-canto-2),0 3px 0 var(--gc-canto-3),0 4px 0 var(--gc-canto-4),0 6px 10px rgb(0 0 0/.35);
+  outline:1.5px solid color-mix(in srgb,var(--gc-metal-pag) 55%,transparent);outline-offset:-9px}
+/* página izquierda (el índice): cabecera, apartados, búsqueda y lista con su scroll, paginador al pie. No lleva position: las cintas, que
+   viven en su <nav>, se colocan respecto al libro */
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-izq{flex:none;max-width:none;border-radius:8px 8px 0 0}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-pliego.solodet .gc-izq{display:flex}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-pliego.solodet .gc-izq>:not(.cptabs){display:none}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-izq>.cptabs,html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-izq>.cpbar{flex:none;margin:0}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-apartados{display:flex;flex-wrap:wrap;gap:6px;margin:0;border:0;overflow:visible}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-apartados a{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin:0;padding:0 14px;top:0;border:1px solid var(--base-control,#8c7f69);border-radius:999px;
+  background:color-mix(in srgb,var(--gc-superficie) 70%,transparent);color:var(--gc-tinta);font-family:var(--gc-sans);font-size:14px;font-weight:700;line-height:1;box-shadow:none;white-space:nowrap}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-apartados a:hover{margin:0;padding:0 14px;border-color:var(--gc-acento);color:var(--gc-tinta)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-apartados a[aria-selected="true"]{margin:0;padding:0 14px;border-color:var(--gc-acento);background:var(--gc-acento);color:var(--gc-acento-on);box-shadow:none;font-weight:800}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-apartados a .pcsub{font-size:11px;font-weight:700;color:inherit;opacity:.85}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-apartados a:focus-visible{outline:3px solid var(--base-laton,#d4b06a);outline-offset:2px}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-cuerpo{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:10px;margin:0 -8px 0 -4px;padding:4px 10px 6px 4px;scrollbar-width:thin;scrollbar-color:var(--gc-linea) transparent}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-cuerpo>.cpul{flex:none;max-height:none;overflow:visible}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .cpul>li[hidden]{display:none}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-pie:not([hidden]){flex:none;padding-top:8px;border-top:1px solid var(--gc-linea)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-pager{display:flex;align-items:center;justify-content:center;gap:12px}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-pag-b{min-width:52px;min-height:44px;justify-content:center;padding:0 12px;font-size:20px;line-height:1}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-pag-b[aria-disabled="true"]{opacity:.45;cursor:default}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-pager-t{margin:0;min-width:12ch;text-align:center;font-family:var(--gc-sans);font-size:14px;font-weight:600;color:var(--gc-tinta)}
+/* página derecha (la entrada abierta): el folio de siempre sin su marco, con scroll propio, la sombra del lomo y la esquina doblada */
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der{position:relative;min-height:clamp(420px,60dvh,700px);border-radius:0 0 8px 8px;background:linear-gradient(0deg,var(--gc-lomo-sombra),transparent 22px),var(--gc-papel-fondo)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der>.gc-scroll{flex:1 1 auto;min-height:0;margin:0 -8px 0 -4px;padding:4px 10px 6px 4px;background:none;border:0;border-radius:0;box-shadow:none;scrollbar-width:thin;scrollbar-color:var(--gc-linea) transparent}
+@supports (animation-timeline:scroll()){
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-cuerpo,html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der>.gc-scroll{mask-image:linear-gradient(transparent,#000 var(--gc-mt),#000 calc(100% - var(--gc-mb)),transparent);animation:gc-bordes linear both;animation-timeline:scroll(self block)}
+}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-esquina{position:absolute;right:0;bottom:0;z-index:3;width:28px;height:28px;transform-origin:100% 100%;pointer-events:none;filter:drop-shadow(-2px -2px 2px rgb(0 0 0/.35));
+  background:linear-gradient(to bottom right,color-mix(in srgb,var(--gc-superficie) 70%,#c9b98e) 50%,transparent 50%),linear-gradient(to top left,var(--gc-cuero-b) 50%,transparent 50%)}
+/* —— las cintas (Jugar · Preparar · Grupo): tela con trama y pespunte, texto blanco (≥ 5:1 en los tres colores); asoman por debajo del cuero.
+   Siempre por debajo del cuero (también con el foco: si subieran, se verían sus colas y parecerían montadas); todas salen igual del canto y
+   solo la elegida sobresale más (en escritorio, 16 px a la derecha; en fila, 8 px hacia arriba); el hover aclara la tela, no la mueve.
+   Reemplazan el aspecto de .cpseg/.cpsg (mismos enlaces). En el móvil, en fila por encima del libro —— */
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-cintas{position:absolute;z-index:-2;left:8px;right:8px;top:-40px;display:flex;gap:3px;margin:0;filter:drop-shadow(0 -2px 3px rgb(0 0 0/.4))}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-cinta{flex:1 1 0;min-width:0;min-height:0;height:54px;display:block;position:relative;top:0;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:var(--gc-cinta-tx);text-decoration:none}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-cinta:hover,html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-cinta[aria-selected="true"]{margin:0;padding:0;border:0;background:none;box-shadow:none;color:var(--gc-cinta-tx)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-cinta[data-gccinta="resumen"]{--gc-tela:var(--gc-cinta-resumen)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-cinta[data-gccinta="jugar"]{--gc-tela:var(--gc-cinta-jugar)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-cinta[data-gccinta="preparar"]{--gc-tela:var(--gc-cinta-preparar)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-cinta[data-gccinta="grupo"]{--gc-tela:var(--gc-cinta-grupo)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-cinta[data-gccinta="opciones"]{--gc-tela:var(--gc-cinta-opciones)}
+/* sesión en curso (A6): punto verde en la cinta Opciones; su texto (oculto) completa el nombre de la cinta */
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-encurso:not([hidden]){display:inline-block;flex:none;width:10px;height:10px;margin-left:6px;border-radius:50%;background:#7fe0a0;box-shadow:0 0 0 2px rgb(0 0 0/.45),0 0 6px #7fe0a0;vertical-align:middle}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-tela{position:relative;display:flex;justify-content:center;align-items:flex-start;height:100%;padding:14px 4px 0;box-sizing:border-box;font-family:var(--gc-sans);font-size:13px;font-weight:700;line-height:1.1;color:var(--gc-cinta-tx);text-shadow:0 1px 1px rgb(0 0 0/.55);
+  clip-path:polygon(0 0,50% 10px,100% 0,100% 100%,0 100%);
+  background:repeating-linear-gradient(0deg,rgb(0 0 0/.08) 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,rgb(255 255 255/.07) 0 1px,transparent 1px 3px),linear-gradient(180deg,rgb(255 255 255/.16),transparent 35%,rgb(0 0 0/.22)),var(--gc-tela,var(--gc-cinta-jugar))}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-tela::after{content:"";position:absolute;inset:14px 3px 3px;border:1px dashed rgb(255 255 255/.38);pointer-events:none}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-cinta[aria-selected="true"]{translate:0 -8px}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-cinta[aria-selected="true"] .gc-tela{font-weight:800}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-cinta:hover .gc-tela{filter:brightness(1.14)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-cinta:focus-visible{outline:3px solid var(--gc-foco-cuero);outline-offset:2px}
+@media (prefers-reduced-motion:no-preference){html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-cinta{transition:translate .25s ease}}
+@media (max-width:559px){
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-libro{margin-top:66px}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-pagina{padding:34px 16px 26px}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-apartados a{padding:0 12px}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-tela{font-size:11.5px;padding-left:2px;padding-right:2px}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-cintas{left:2px;right:2px;gap:2px}   /* A8: cinco cintas en fila caben a 360 px sin cortar los nombres */
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-tela::after{inset:14px 1px 3px}
+}
+/* —— escritorio (desde 900 px): pliego de dos páginas de alto fijo, lomo grabado y cintas en vertical por el borde derecho —— */
+@media (min-width:900px){
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-libro{box-sizing:border-box;width:var(--libro-ancho);max-width:none;height:var(--libro-alto);margin:var(--libro-mt) 0 calc(18px + var(--libro-app)) var(--libro-ml)}   /* la cubierta común (libroMide) */
+/* la vista ya no es una hoja con márgenes: el libro va donde dice libroMide y el pie legal le sigue sin hueco (la página no se desplaza); el
+   título de la vista queda para el lector y el botón de la campaña, en lo alto del hueco de las cintas */
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros).vpage{padding-bottom:0;margin-bottom:0}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros)>.vhead{position:absolute;z-index:1;top:var(--libro-top);left:calc(var(--libro-x) + var(--libro-ancho) + 14px);width:calc(var(--libro-reserva) - 22px);margin:0}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros)>.vhead h2{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros)>.vhead .campbtn{max-width:100%;min-height:44px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-pliego{margin:26px 26px 26px 62px;height:var(--gc-alto);grid-template-columns:minmax(280px,.86fr) minmax(0,1.14fr);grid-template-rows:minmax(0,1fr)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-izq,html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der{height:100%;min-height:0}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-pagina{padding-top:52px}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-cuerpo,html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der>.gc-scroll{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-izq{border-radius:8px 0 0 8px;padding-right:30px;background:linear-gradient(90deg,transparent 90%,var(--gc-lomo-sombra) 100%),var(--gc-papel-fondo)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der{border-radius:0 8px 8px 0;padding-left:38px;background:linear-gradient(270deg,transparent 92%,var(--gc-lomo-sombra) 100%),var(--gc-papel-fondo)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-esquina{width:36px;height:36px}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-cintas{left:auto;right:-96px;top:70px;width:138px;flex-direction:column;gap:14px;filter:drop-shadow(3px 3px 3px rgb(0 0 0/.45))}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-cinta{flex:none;width:138px;height:46px}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-tela{justify-content:flex-start;align-items:center;padding:0 20px 0 48px;clip-path:polygon(0 0,100% 0,calc(100% - 16px) 50%,100% 100%,0 100%)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-tela::after{inset:3px 18px 3px 44px}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-cinta[aria-selected="true"]{translate:16px 0}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-lomo{display:grid;place-items:center;position:absolute;z-index:1;left:12px;top:26px;bottom:26px;width:40px;overflow:hidden;pointer-events:none;
+  background:linear-gradient(var(--gc-metal-os),var(--gc-metal) 50%,var(--gc-metal-os)) 0 6%/100% 8px no-repeat,linear-gradient(var(--gc-metal-os),var(--gc-metal) 50%,var(--gc-metal-os)) 0 94%/100% 8px no-repeat,
+    linear-gradient(var(--gc-metal-os),var(--gc-metal) 50%,var(--gc-metal-os)) 0 16%/100% 4px no-repeat,linear-gradient(var(--gc-metal-os),var(--gc-metal) 50%,var(--gc-metal-os)) 0 84%/100% 4px no-repeat}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-lomo span{writing-mode:vertical-rl;transform:rotate(180deg);max-height:66%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:.16em;font-family:var(--gr-serif,Palatino,Georgia,serif);font-size:15px;font-weight:700;line-height:1;font-variant:small-caps;color:var(--gc-metal-brillo);text-shadow:0 -1px 0 rgb(0 0 0/.7),0 1px 0 rgb(255 240 190/.25)}
+}
+}
+/* —— Libro de campaña (A2): el contenido dentro del libro. Solo presentación sobre el marcado de siempre (mismas clases, ids y data-*).
+   Filas con la cinta de color de su tipo (y, en las sesiones, de su estado: planeada, en curso, jugada, cancelada); la fila abierta, marcada.
+   En la página derecha: título a mano, pestañas de la sesión como apartados, campos con caja (borde de control ≥ 3:1), encabezados de
+   sección en serif, cajas «solo máster» (lacre) y «lo que ven los jugadores» (ámbar), escenas plegables, mapa con chinchetas, documentos
+   como carta de pergamino, tablas y chips. Grupo y Encuentros con el mismo papel. (El calendario de sesiones de A2 se retiró en A7: la
+   fecha se pide al crear la sesión.) —— */
+@media screen{
+/* lista: fila con cinta */
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-cuerpo>.cpul{gap:6px}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .cpit{--gc-rib:var(--gc-metal-pag);min-height:52px;box-sizing:border-box;padding:8px 12px 8px 14px;border:1px solid var(--gc-linea);border-left:4px solid var(--gc-rib);border-radius:4px 10px 10px 4px;background:color-mix(in srgb,var(--gc-superficie) 82%,transparent);color:var(--gc-tinta)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .cpit:hover{border-color:var(--gc-acento);border-left-color:var(--gc-rib)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .cpit:hover .nm{color:var(--gc-tinta)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .cpit.on{padding:8px 12px 8px 14px;border-color:var(--gc-acento);border-left:4px solid var(--gc-rib);border-radius:4px 10px 10px 4px;background:color-mix(in srgb,var(--gc-acento) 12%,var(--gc-superficie));box-shadow:inset 0 0 0 1px var(--gc-acento)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .cpit .nm{font-family:var(--gr-serif,Georgia,serif);font-size:16.5px}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .cpit small{color:var(--gc-tinta-suave);font-size:12.5px}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .cpit .pub{color:var(--gc-aviso)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .cpit[data-gctipo="npc"]{--gc-rib:#8fb3e6}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .cpit[data-gctipo="lugar"]{--gc-rib:#9cc27a}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .cpit[data-gctipo="tienda"]{--gc-rib:#e3ad55}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .cpit[data-gctipo="mision"]{--gc-rib:#e0906a}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .cpit[data-gctipo="puzzle"]{--gc-rib:#c8aaff}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .cpit[data-gctipo="handout"]{--gc-rib:#d6c08a}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .cpit[data-gctipo="diario"]{--gc-rib:#c89a6a}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .cpit[data-gcest="planeada"]{--gc-rib:var(--gc-aviso)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .cpit[data-gcest="en-curso"]{--gc-rib:var(--gc-acento)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .cpit[data-gcest="jugada"]{--gc-rib:var(--gc-ok)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .cpit[data-gcest="cancelada"]{--gc-rib:var(--gc-lacre-cl)}
+/* A7: cabecera de la página izquierda como la del prototipo (nombre de la campaña en versalitas, título del apartado en serif verde, apartados,
+   resumen en letra suave y el botón grande de crear) y filas con su chip de estado a la derecha */
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-rotulo{margin:0;font-family:var(--gc-sans);font-size:12px;font-weight:700;line-height:1.2;letter-spacing:.13em;text-transform:uppercase;color:var(--gc-tinta-suave);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-titulo{margin:2px 0 8px;padding:0;background:none;font-family:var(--gr-serif,Georgia,serif);font-size:clamp(24px,4vw,30px);font-weight:600;line-height:1.15;font-variant:small-caps;letter-spacing:.05em;color:var(--gc-acento)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-resumen{flex:none;margin:0;font-family:var(--gr-serif,Georgia,serif);font-size:14.5px;line-height:1.45;color:var(--gc-tinta-suave)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-izq>.cpbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-izq>:is(.cpbar,.bfilters)>.btn{flex:0 1 auto}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-nuevo{min-height:48px;padding:0 18px;border:1px solid var(--gc-metal);border-radius:10px;background:linear-gradient(#2f6b4a,#1d4a31);color:#fff;font-family:var(--gc-sans);font-size:15px;font-weight:700;box-shadow:0 2px 0 #0f2a1c,inset 0 1px 0 rgb(255 255 255/.22)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-nuevo:hover{border-color:var(--gc-metal-brillo);background:linear-gradient(#367a55,#215339);color:#fff}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-nuevo:focus-visible{outline:3px solid var(--base-laton,#d4b06a);outline-offset:2px}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-lupa{margin-left:auto;min-width:44px;min-height:44px;justify-content:center;padding:0}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-lupa[aria-expanded="true"]{border-color:var(--gc-acento);color:var(--gc-acento)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .cpbar #cp-q{flex:1 1 100%;min-height:44px}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .cpit{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:10px;row-gap:2px;min-height:58px}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .cpit .nm{grid-column:1;grid-row:1;white-space:normal;overflow-wrap:anywhere}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .cpit small{grid-column:1;grid-row:2}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .cpit .gc-marcas{grid-column:2;grid-row:1/span 2;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:4px}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .cpit .gc-marcas:empty{display:none}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .cpit.ho{grid-template-columns:56px minmax(0,1fr) auto}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .cpit.ho .cpthumb{grid-column:1;grid-row:1/span 2}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .cpit.ho :is(.nm,small){grid-column:2}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .cpit.ho .gc-marcas{grid-column:3}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-est{display:inline-flex;align-items:center;padding:5px 8px;border:1px solid currentColor;border-radius:99px;font-family:var(--gc-sans);font-size:11px;font-weight:700;line-height:1;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;color:var(--gc-tinta-suave)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-est[data-gcest="planeada"]{color:var(--gc-aviso)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-est[data-gcest="jugada"]{color:var(--gc-ok)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-est[data-gcest="en-curso"]{border-color:var(--gc-acento);background:var(--gc-acento);color:var(--gc-acento-on)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-est[data-gcest="cancelada"]{color:#ff9c9c}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .eplist{gap:6px}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .eplist a{min-height:52px;box-sizing:border-box;padding:8px 12px 8px 14px;border:1px solid var(--gc-linea);border-left:4px solid var(--gc-cinta-jugar);border-radius:4px 10px 10px 4px;background:color-mix(in srgb,var(--gc-superficie) 82%,transparent);color:var(--gc-tinta);font-family:var(--gr-serif,Georgia,serif)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .eplist a:hover{border-color:var(--gc-acento);border-left-color:var(--gc-cinta-jugar);color:var(--gc-tinta)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .eplist a[aria-current="true"]{padding:8px 12px 8px 14px;border-color:var(--gc-acento);border-left:4px solid var(--gc-cinta-jugar);border-radius:4px 10px 10px 4px;background:color-mix(in srgb,var(--gc-acento) 12%,var(--gc-superficie));box-shadow:inset 0 0 0 1px var(--gc-acento)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .eplist small{color:var(--gc-tinta-suave)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-cuerpo>.eplist{flex:none}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-izq>.bfilters{flex:none;margin:0}
+/* página derecha: título a mano y pestañas de la sesión */
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .cphead{gap:10px;align-items:flex-end}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .cptitle{font-family:var(--gr-mano,cursive);font-size:clamp(19px,5vw,32px);font-weight:700;line-height:1.2;color:var(--gc-escrito)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .cpopct{font-family:var(--gr-mano,cursive);font-size:clamp(22px,5vw,32px);font-weight:700;line-height:1.2;letter-spacing:0;color:var(--gc-escrito)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der input.cptitle{border:0;border-bottom:1.5px dashed var(--gc-linea);border-radius:0;background:transparent;padding:2px 2px 4px}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .cpmigas{font-family:var(--gc-sans);font-size:13px;color:var(--gc-tinta-suave);margin:0}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .sestabs{gap:6px;margin:4px 0 10px;border:0}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .sestab{min-height:44px;padding:0 14px;border:1px solid var(--base-control,#8c7f69);border-radius:999px;background:color-mix(in srgb,var(--gc-superficie) 70%,transparent);color:var(--gc-tinta);opacity:1;font-family:var(--gc-sans);font-size:14px;font-weight:700}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .sestab:hover{border-color:var(--gc-acento)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .sestab.on{border-color:var(--gc-acento);background:var(--gc-acento);color:var(--gc-acento-on)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .sestab:focus-visible{outline:3px solid var(--base-laton,#d4b06a);outline-offset:2px}
+/* encabezados de sección: serif, en la tinta escrita del libro */
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der :is(.cpck,.cpcr,.cptoolbar,.cpback,.cppubbox,.juegoadd,.juegonpj)>h4,html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .cpdet .cppubbox h4,html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .epbox h3,html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .juegocuerpo>h3,html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .cpdentro h5{margin:6px 0 4px;font-family:var(--gr-serif,Georgia,serif);font-size:17px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--gc-escrito)}
+/* campos con caja, como los del prototipo */
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-pliego :is(label.f,.epbox label,.grpnew label,.cplink) :is(input:not([type=checkbox],[type=radio],[type=file]),select,textarea),html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-pliego .eptab input:not([type=checkbox]),html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-pliego .cpbar input,html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-pliego .esct{min-height:44px;box-sizing:border-box;padding:8px 10px;border:1px solid var(--base-control,#8c7f69);border-radius:8px;background:color-mix(in srgb,var(--gc-superficie) 90%,#fff);color:var(--gc-tinta)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-pliego label.f textarea,html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-pliego .cptext{line-height:1.5}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-pliego label.f{gap:4px;font-family:var(--gc-sans);font-size:13px;font-weight:700;color:var(--gc-tinta)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-pliego label.f small{font-weight:500;color:var(--gc-tinta-suave)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-pliego .chk{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-pliego input[type=checkbox]{width:20px;height:20px;accent-color:var(--gc-acento)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-pliego .hint,html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-pliego .pcsub{color:var(--gc-tinta-suave)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-pliego .cpmd a,html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-pliego a.wl{color:var(--gc-acento);text-decoration:underline;text-underline-offset:2px}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-pliego .cpmd blockquote{border-left-color:var(--gc-metal-pag);color:var(--gc-tinta-suave);font-family:var(--gr-serif,Georgia,serif);font-style:italic}
+/* botones del libro: degradado de papel con borde de control; el primario, en el verde del libro */
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-pliego .btn:where(:not(.primary,.danger,.ghost,.gc-cinta)){background-color:var(--gc-btn-b);background-image:linear-gradient(var(--gc-btn-a),var(--gc-btn-b));border-color:var(--base-control,#8c7f69);color:var(--gc-tinta)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-pliego .btn:where(:not(.primary,.danger,.ghost,.gc-cinta)):hover{border-color:var(--gc-acento)}
+/* cajas «solo máster»: lacre; cajas «lo que ven los jugadores»: ámbar */
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der :is(.cpsecreto,.juegonpj){padding:10px 12px;border:1px solid var(--gc-lacre-cl);border-radius:10px;background:color-mix(in srgb,var(--gc-lacre) 8%,transparent)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .juegonpj>h4{color:#ff9c9c}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .cpsolo{color:#ff9c9c;font-weight:700}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .cppubbox{padding:10px 12px;border:1px solid var(--gc-aviso);border-radius:10px;background:color-mix(in srgb,var(--gc-aviso) 9%,transparent)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .cppubbox>h4,html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .cpdet .cppubbox h4{color:var(--gc-aviso)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .cppubbox small{color:var(--gc-tinta-suave)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .cpacomp{border-color:var(--gc-linea);background:color-mix(in srgb,var(--gc-superficie) 80%,transparent)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .juegoleer{border-left-color:var(--gc-metal-pag);background:color-mix(in srgb,var(--gc-metal) 10%,var(--gc-superficie));font-family:var(--gr-serif,Georgia,serif)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .juegoleer>b{color:var(--gc-tinta-suave);font-family:var(--gc-sans)}
+/* escenas de la sesión: plegables con su número */
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der details.esc{margin:0 0 8px;border:1px solid var(--gc-linea);border-radius:10px;background:color-mix(in srgb,var(--gc-superficie) 80%,transparent)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der details.esc>summary{flex-wrap:wrap;row-gap:6px;min-height:52px;box-sizing:border-box;padding:6px 10px}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der details.esc>summary .esct{flex:1 1 150px}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der details.esc[open]>summary{border-bottom:1px solid var(--gc-linea)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .escn{display:inline-grid;place-items:center;flex:none;width:28px;height:28px;min-width:0;border-radius:50%;background:var(--gc-acento);color:var(--gc-acento-on);font-family:var(--gc-sans);font-size:13px;font-weight:700}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .escpub,html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .esctipo{border:1px solid currentColor;border-radius:99px;padding:3px 8px;font-family:var(--gc-sans);font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;background:none}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .escpub{color:var(--gc-aviso)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .esctipo{color:var(--gc-tinta-suave)}
+/* mapa con chinchetas de lacre y documentos como carta de pergamino */
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .cpmap{padding:6px;border:1px solid var(--gc-linea);border-radius:8px;background:#cfd8c0;box-shadow:0 2px 8px rgb(0 0 0/.35)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .cpmap .pin{min-width:44px;min-height:44px;justify-content:flex-end}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .cpmap .pin::before{background:var(--gc-lacre);border:2px solid #fff;box-shadow:0 1px 3px rgb(0 0 0/.6)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .cpmap .pin span{font-family:var(--gc-sans);font-size:12px;font-weight:700;color:#1d2a22;background:rgb(255 253 247/.94);border:1px solid rgb(29 42 34/.3);border-radius:6px}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .cpmap .pin:hover span,html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .cpmap .pin:focus-visible span{background:var(--gc-acento);color:var(--gc-acento-on)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der :is(.hoimg,.cpimg){border:1px solid #8a6d3b;border-radius:4px;background:#f1e4c3;box-shadow:0 4px 14px rgb(0 0 0/.45)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .tokimg{border:2px solid var(--gc-metal);border-radius:50%}
+/* chips, tablas e insignias */
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-pliego .chip{min-height:36px;border:1px solid var(--gc-linea);border-radius:99px;background:color-mix(in srgb,var(--gc-superficie) 80%,transparent);color:var(--gc-tinta)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-pliego .chip.on{border-color:var(--gc-acento);color:var(--gc-acento)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-pliego :is(.cptab,.eptab) th{font-family:var(--gc-sans);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--gc-tinta-suave);border-bottom:1px solid var(--gc-linea)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-pliego :is(.cptab,.eptab) td{border-top:0;border-bottom:1px solid var(--gc-linea)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .cpfoot{padding-top:10px;border-top:1px solid var(--gc-linea)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .pubesc{font-family:var(--gr-serif,Georgia,serif)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .pubesc li{border-top-color:var(--gc-linea)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .pubesc li::before{color:var(--gc-acento)}
+/* Grupo y Encuentros con el mismo papel */
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-izq>.vhead{flex:none;margin:0;gap:8px 12px;align-items:center}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-izq>.vhead h2{margin:0;padding:0;background:none;font-family:var(--gr-serif,Georgia,serif);font-size:clamp(22px,4vw,28px);font-weight:600;font-variant:small-caps;letter-spacing:.05em;color:var(--gc-acento)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-izq>.vhead .inline{margin-left:0;flex-wrap:wrap;gap:6px}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-grpizq>:is(.inline,.hint,.quietnote){flex:none;margin:0}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-grpizq>.inline{justify-content:flex-start}
+/* en escritorio el libro tiene alto fijo (libroMide): en una ventana baja la nota de Grupo se desplaza dentro de la página en vez de salirse
+   del libro y alargar la página (el libro saltaba al volver de Grupo a Jugar) */
+@media (min-width:900px){html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-grpizq>.hint{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--gc-linea) transparent}}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-grpder{grid-template-columns:minmax(0,1fr)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-grpder .pgrid{grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr))}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-grpder .grp{border-color:var(--gc-linea);border-left:6px solid var(--gc);background:color-mix(in srgb,var(--gc-superficie) 82%,transparent)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-grpder .pcard{border-color:var(--gc-linea);background:color-mix(in srgb,var(--gc-superficie-2) 90%,transparent)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-grpder .grph .grpname{font-family:var(--gr-serif,Georgia,serif);font-size:18px;font-weight:700;color:var(--gc-escrito)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-grpder .grpnew{padding:10px 12px;border:1px solid var(--gc-linea);border-radius:10px}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .epbox{border-top-color:var(--gc-linea)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .eprow label{min-width:0;max-width:100%}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .epbox:first-child input{box-sizing:border-box;width:100%}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .epbox:first-child input{font-family:var(--gr-mano,cursive);font-size:26px;color:var(--gc-escrito)}
+/* diálogos abiertos desde la campaña (sesión, reloj y descansos, jugador, grupo, campañas): la misma placa de cuero, en el verde del libro.
+   Solo cambian los tokens de cuero y papel que ya usa el diálogo; en las demás páginas siguen en marrón */
+html[data-estilo~="grimorio-campana"]:is([data-page="campana"],[data-page="jugadores"],[data-page="encuentros"]) :is(#sesmodal,#jugmodal,#pcmodal,#campmodal){--base-cuero:var(--gc-cuero-a);--base-cuero-2:var(--gc-cuero-b);--base-piel:var(--gc-piel);--base-costura:var(--gc-costura);
+  --bg:var(--gc-superficie);--surface:var(--gc-superficie);--surface-2:var(--gc-superficie-2);--line:var(--gc-linea);--fg:var(--gc-tinta);--muted:var(--gc-tinta-suave);--accent:var(--gc-acento);--accent-fg:var(--gc-acento-on)}
+}
+/* —— Libro de campaña: desde A8 ni la barra del reloj (#relbar) ni la de sesión (#sesbar) se pintan en las páginas del libro (Campaña, Grupo y
+   Encuentros: html[data-page]). La fecha y la hora del mundo se leen en la cinta Resumen y los controles del reloj y de la sesión están en la
+   cinta Opciones. (La cartela de latón de A3 se ha retirado: ya no la usa ninguna vista.) —— */
+@media screen{
+html[data-estilo~="grimorio-campana"]:is([data-page="campana"],[data-page="jugadores"],[data-page="encuentros"]) #relbar{display:none}   /* A8: la fecha está en Resumen y los controles en Opciones */
+html[data-estilo~="grimorio-campana"]:is([data-page="campana"],[data-page="jugadores"],[data-page="encuentros"]) #sesbar{display:none}   /* A6: dentro del libro la sesión se lleva desde la cinta Opciones (sesRender ya la deja oculta; esto cubre el instante entre rutas) */
+html[data-base="cuero"][data-page="inicio"] #sesbar{display:none}   /* en la portada tampoco: la llevan la nota «Hoy» y la campaña activa del catálogo (sesRender la deja oculta; esto cubre el instante entre rutas) */
+html[data-estilo~="grimorio-campana"] #relbar .gc-anillo{display:none}
+/* vista previa de lo que ven los jugadores (pestaña «Para los jugadores»): una página del jugador, en papel claro con tinta oscura, distinta
+   de las cajas del máster */
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-prev{margin-top:12px;padding:16px 18px 18px;border-radius:6px;color:#1d2a22;background:radial-gradient(ellipse at 0 0,rgb(150 95 30/.16),transparent 50%),var(--gc-grano) 0 0/240px 240px,#fbf8ef;box-shadow:0 1px 0 #efe6cf,0 2px 0 #e0d4b4,0 3px 0 #cfc29c,0 6px 12px rgb(0 0 0/.4);outline:1.5px solid rgb(138 122 60/.6);outline-offset:-7px}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-prev-r{margin:0 0 6px;font-family:var(--gc-sans);font-size:12px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:#4a5a50}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-prev-t{margin:0;font-family:var(--gr-mano,cursive);font-size:26px;font-weight:700;color:#123a2c}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-prev-meta,html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-prev-nada{margin:4px 0 8px;font-family:var(--gc-sans);font-size:13.5px;color:#4a5a50}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-prev-nada{font-family:var(--gr-serif,Georgia,serif);font-style:italic;font-size:15px}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-prev .cpmd{color:#1d2a22;font-family:var(--gr-serif,Georgia,serif);font-size:15.5px}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-prev .cpmd a{color:#1f5a3d}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-prev .pubesc{color:#1d2a22}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-prev .pubesc p{margin:2px 0 0;color:#33443a}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-prev .pubesc li{border-top-color:rgb(29 42 34/.22)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-prev .pubesc li::before{color:#1f5a3d}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-prev .cpmd strong{font-weight:800;color:#123a2c}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-prev .esctipo{color:#4a5a50}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-prev .pcsub{color:#4a5a50}
+}
+/* —— Libro de campaña (A1): giro de página (View Transitions, tipo «gc-pasa», que solo lanza gcIr con efectos y sin «menos movimiento»):
+   la página derecha gira sobre el lomo hacia delante o hacia atrás según el orden de las cintas, los apartados o las filas («interior»: más
+   corto); la barra de la app se queda encima; el resto cambia en el acto. Hasta 899 px la hoja se desliza de lado. Mismas animaciones que la
+   ficha (gr-pasa-*, gr-desliza-*) —— */
+@media screen and (prefers-reduced-motion:no-preference){
+html[data-estilo~="grimorio-campana"]:active-view-transition-type(gc-pasa) :is(#view-campana,#view-jugadores,#view-encuentros):not([hidden]) .gc-der{view-transition-name:gc-pagina}
+html[data-estilo~="grimorio-campana"]:active-view-transition-type(gc-pasa) .bar{view-transition-name:gc-barra}
+html[data-estilo~="grimorio-campana"]:active-view-transition-type(gc-pasa)::view-transition-group(root){animation:none}
+html[data-estilo~="grimorio-campana"]:active-view-transition-type(gc-pasa)::view-transition-old(root),html[data-estilo~="grimorio-campana"]:active-view-transition-type(gc-pasa)::view-transition-new(root){animation:none;mix-blend-mode:normal}
+html[data-estilo~="grimorio-campana"]:active-view-transition-type(gc-pasa)::view-transition-group(gc-pagina){animation-duration:.8s;animation-timing-function:ease-in-out;z-index:1}
+html[data-estilo~="grimorio-campana"]:active-view-transition-type(gc-pasa)::view-transition-group(gc-barra){z-index:2;animation:none}
+html[data-estilo~="grimorio-campana"]:active-view-transition-type(gc-pasa)::view-transition-new(gc-barra){animation:none}
+html[data-estilo~="grimorio-campana"]:active-view-transition-type(gc-pasa)::view-transition-old(gc-barra){display:none}
+html[data-estilo~="grimorio-campana"]:active-view-transition-type(gc-pasa)::view-transition-image-pair(gc-pagina){perspective:2400px;perspective-origin:6% 50%}
+html[data-estilo~="grimorio-campana"]:active-view-transition-type(gc-pasa)::view-transition-old(gc-pagina),html[data-estilo~="grimorio-campana"]:active-view-transition-type(gc-pasa)::view-transition-new(gc-pagina){animation-duration:.8s;animation-fill-mode:both;animation-iteration-count:1;animation-timing-function:cubic-bezier(.45,.05,.3,1);mix-blend-mode:normal;transform-origin:0 50%;backface-visibility:hidden}
+html[data-estilo~="grimorio-campana"]:active-view-transition-type(forward)::view-transition-old(gc-pagina){animation-name:gr-pasa-sale;z-index:2;box-shadow:14px 0 40px rgb(0 0 0/.4)}
+html[data-estilo~="grimorio-campana"]:active-view-transition-type(forward)::view-transition-new(gc-pagina){animation-name:gr-pasa-bajo;z-index:1}
+html[data-estilo~="grimorio-campana"]:active-view-transition-type(backward)::view-transition-old(gc-pagina){animation-name:gr-pasa-bajo-vuelta;z-index:1}
+html[data-estilo~="grimorio-campana"]:active-view-transition-type(backward)::view-transition-new(gc-pagina){animation-name:gr-pasa-entra;z-index:2;box-shadow:14px 0 40px rgb(0 0 0/.4)}
+html[data-estilo~="grimorio-campana"]:active-view-transition-type(interior)::view-transition-group(gc-pagina),html[data-estilo~="grimorio-campana"]:active-view-transition-type(interior)::view-transition-old(gc-pagina),html[data-estilo~="grimorio-campana"]:active-view-transition-type(interior)::view-transition-new(gc-pagina){animation-duration:.5s}
+}
+@media screen and (max-width:899px) and (prefers-reduced-motion:no-preference){
+html[data-estilo~="grimorio-campana"]:active-view-transition-type(gc-pasa)::view-transition-group(gc-pagina){animation-duration:.5s}
+html[data-estilo~="grimorio-campana"]:active-view-transition-type(gc-pasa)::view-transition-image-pair(gc-pagina){perspective:none}
+html[data-estilo~="grimorio-campana"]:active-view-transition-type(gc-pasa)::view-transition-old(gc-pagina),html[data-estilo~="grimorio-campana"]:active-view-transition-type(gc-pasa)::view-transition-new(gc-pagina){transform-origin:100% 100%;animation-duration:.5s}
+html[data-estilo~="grimorio-campana"]:active-view-transition-type(forward)::view-transition-old(gc-pagina){animation-name:gr-desliza-sale-izq;z-index:1;box-shadow:none}
+html[data-estilo~="grimorio-campana"]:active-view-transition-type(forward)::view-transition-new(gc-pagina){animation-name:gr-desliza-entra-der;z-index:2}
+html[data-estilo~="grimorio-campana"]:active-view-transition-type(backward)::view-transition-old(gc-pagina){animation-name:gr-desliza-sale-der;z-index:2;box-shadow:none}
+html[data-estilo~="grimorio-campana"]:active-view-transition-type(backward)::view-transition-new(gc-pagina){animation-name:gr-desliza-entra-izq;z-index:1;box-shadow:none}
+}

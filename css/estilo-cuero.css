@@ -1,0 +1,834 @@
+/* ===== Estilo base único: carta, cuero y papel (html[data-base="cuero"], fijado en el script de arranque, sin interruptor) =====
+   La carta de cartógrafo (#fondo, antes una mesa de madera; donde abajo dice «madera», léase la carta) es el fondo de todas las páginas; el cuero enmarca (la placa de la barra de arriba, la barra fija del combate en el móvil, los
+   diálogos y la pantalla de bloqueo) y el contenido va sobre papel opaco: tinta clara sobre papel
+   envejecido oscuro (tema oscuro único; impreso, tinta oscura sobre papel claro). Nada de texto denso sobre una textura: lo que queda sobre la madera va en crema con sombra o en su pieza
+   de papel. Las variables --base-* de abajo son EL ÚNICO SITIO donde se cambian la madera, el cuero y el papel: los tokens de la app
+   (--bg, --surface, --fg…) y los del Grimorio (--gr-mesa, --gr-madera, --gr-piel, --gr-cuero…) se apoyan en ellas. Todo lo decorativo va en
+   @media screen: la impresión no cambia. Contraste ≥ 4,5:1 del texto (tinta sobre papel, crema sobre cuero y madera),
+   objetivos ≥ 44 px y foco visible. El CSS de «limpio» sigue debajo mientras dura la migración por capas (lista de lo que se retirará en DESIGN.md).
+   La portada es la estantería del prototipo (prototipos/grimorio-biblioteca.html): sustituye a las cuatro tarjetas (.bqs4, oculta, no
+   borrada: renderHome sigue escribiendo en sus ids); es un mueble de cuero con costura y cantoneras doradas, interior de madera oscura,
+   baldas de tablón y lomos de piel con dos bandas de metal, cada familia del compendio con su estilo; cada balda lleva solo sus lomos
+   reales (sin relleno). La madera es una foto embebida (--base-madera-img); la piel y el grano de siempre, SVG de ruido en data-URI, uno
+   por token, reutilizados; en el móvil cada balda se desplaza por su cuenta. */
+html[data-base="cuero"]{
+  /* la carta de cartógrafo (#fondo, FondoMapa) sustituye a la mesa de madera: --base-carta es el color del mar de la carta, el de <html>,
+     la franja del notch, la barra fija y el bloqueo. --base-mesa queda como color medio de la mesa antigua (respaldo del primer fotograma,
+     el theme-color y la ventana de mesa de escritorio). --base-madera-img (la foto ambientCG Wood051, CC0) ya no la lee nadie: queda
+     pendiente de retirar */
+  --base-madera-img:url("data:image/webp;base64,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");
+  --base-mesa:#251c19; --base-carta:#1b2628;
+  /* cuero: placas y marcos, su costura, el texto crema que va encima y el velo de detrás de los diálogos */
+  --base-cuero:#4a3a30; --base-cuero-2:#3a2d25; --base-costura:rgb(226 200 156/.42); --base-crema:#f3e6c8; --base-crema-suave:#dccaa6;
+  --base-foco-cuero:#ffe3a8; --base-tinta-cuero:#2a1f14; --base-velo:rgb(24 16 8/.62);
+  --base-piel:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='c' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.05 .065' numOctaves='4' seed='3' result='n'/%3E%3CfeDiffuseLighting in='n' surfaceScale='2.6' lighting-color='%23ead4b2' diffuseConstant='1.15'%3E%3CfeDistantLight azimuth='235' elevation='58'/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23c)'/%3E%3C/svg%3E");
+  /* papel: las superficies del contenido y su tinta */
+  --base-papel:#211c16; --base-papel-claro:#29231c; --base-papel-2:#352d24; --base-linea:#4a3f32; --base-tinta:#efe6d3; --base-tinta-suave:#bfb39d;
+  /* borde de los controles de formulario (≥ 3:1 sobre los tres papeles: 4,31 · 3,96 · 3,45); --base-linea es solo para separadores decorativos */
+  --base-control:#8c7f69;
+  /* latón (acento y botón primario, con tinta de cuero encima), rúbrica terracota y avisos cálidos: todos ≥ 4,5:1 como texto sobre los tres papeles */
+  --base-laton:#d4b06a; --base-laton-os:#6b5630; --base-rubrica:#e0906a; --base-ok:#9cc27a; --base-aviso:#e3ad55; --base-peligro:#f2836f;
+  --base-sombra:0 2px 4px rgb(0 0 0/.4),0 12px 28px rgb(0 0 0/.4);
+  /* el Grimorio (portada y ficha) toma el fondo y el cuero de aquí */
+  --gr-mesa:var(--base-mesa); --gr-piel:var(--base-piel);
+  --gr-cuero:var(--base-cuero); --gr-cuero-2:var(--base-cuero-2); --gr-costura:var(--base-costura); --gr-crema:var(--base-crema); --gr-foco-cuero:var(--base-foco-cuero);
+  --gr-interior:#4a3523; --gr-tabla-canto:#a3835b}
+/* lo añadido por el estilo base (la estantería, la píldora «Inicio» y los efectos) solo existe en pantalla y fuera de la app de
+   escritorio (la estantería, también en ella): impreso, la portada sigue con sus cuatro tarjetas y la barra queda como estaba */
+html[data-base="cuero"] :is(#gr-estanteria,#grbar,#grbar-est){display:none}
+/* la carta del fondo solo se pinta en pantalla (abajo, en @media screen); impresa no existe: el papel claro (#fbf8ef) queda limpio */
+#fondo{display:none}
+@media print{#fondo{display:none}}
+@media screen{
+/* los tokens de la app pasan a ser papel y tinta (:root sube la especificidad por encima de los de «limpio»);
+   acento, avisos y resaltado pasan al latón y a tonos cálidos (cifras junto a los --base-*). Solo en pantalla: la impresión no cambia */
+html[data-base="cuero"][data-skin]:root{--bg:var(--base-papel); --surface:var(--base-papel-claro); --surface-2:var(--base-papel-2); --line:var(--base-linea);
+  --fg:var(--base-tinta); --muted:var(--base-tinta-suave); --sb:var(--base-papel-claro); --shadow:var(--base-sombra);
+  --control-line:var(--base-control);
+  /* acento de latón, rúbrica terracota, avisos cálidos y resaltado de latón oscuro (con tinta clara encima: 5,65:1), en vez de los azules y rosas de «limpio» */
+  --accent:var(--base-laton); --accent-fg:var(--base-tinta-cuero); --sb-rule:var(--base-rubrica);
+  --ok:var(--base-ok); --warn:var(--base-aviso); --crit:var(--base-peligro);
+  --hl:var(--base-laton-os); --hl-solid:var(--base-laton); --on-hl:var(--base-tinta);
+  --cu-rule:rgb(226 200 156/.2); --cu-hlrow:rgb(212 176 106/.1); --cu-marg:rgb(224 144 106/.3); --cu-edge:var(--base-linea);
+  --cu-ring:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 46' fill='none' stroke='%23d4b06a' stroke-width='1.7' stroke-linecap='round'%3E%3Cpath d='M12 15C22 3 44 5 48 21S36 44 25 43 4 34 5 22 18 4 36 6'/%3E%3C/svg%3E");
+  --cu-ring-cur:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 46' fill='none' stroke='%23e0906a' stroke-width='2.3' stroke-linecap='round'%3E%3Cpath d='M12 15C22 3 44 5 48 21S36 44 25 43 4 34 5 22 18 4 36 6'/%3E%3C/svg%3E")}
+html[data-base="cuero"] #view-inicio .bqs4{display:none}
+html[data-base="cuero"] #gr-estanteria{display:block}
+/* —— controles sobre el papel: borde --base-control (≥ 3:1 sobre los tres papeles: 4,31 · 3,96 · 3,45) en reposo; --line (1,3-1,65:1) queda
+   para separadores, paneles y filas. Los estados (:hover, :focus, seleccionado, primario, fantasma, armado) se excluyen con :where(:not(…)),
+   que no suma especificidad, y siguen con sus reglas. Los campos de línea inferior de «limpio» llevan su mismo selector, con html delante
+   para ganarles sin !important; las fichas de cinta (.chip) siguen sin borde, como en «limpio» —— */
+html[data-base="cuero"] .btn:where(:not(.primary,.ghost,[data-armed],:hover,.pjdesc .btn)),html[data-base="cuero"] .qb:where(:not(:hover)),
+html[data-base="cuero"] .cb:where(:not(.on)),html[data-base="cuero"] .cmtabs button:where(:not([aria-selected="true"])),html[data-base="cuero"] .pjchip:where(:not(:hover)),html[data-base="cuero"] .c-quick input:where(:not(:focus)),html[data-base="cuero"] .txt:where(:not(:focus)),
+html[data-base="cuero"] .optsel select:where(:not(:focus)),html[data-base="cuero"] .pjm textarea:where(:not(:focus)),html[data-base="cuero"] .tbfill textarea:where(:not(:focus)),
+html[data-base="cuero"] .epev textarea:where(:not(:focus)),html[data-base="cuero"] .pjab input:where(:not(:focus)),
+html[data-base="cuero"] label.f input:not([type=checkbox]):not([type=radio]):where(:not(:focus)),html[data-base="cuero"] label.f select:where(:not(:focus)),html[data-base="cuero"] label.f textarea:where(:not(:focus)),html[data-base="cuero"] .cptext:where(:not(:focus)),html[data-base="cuero"] .bfilters input:where(:not(:focus)),html[data-base="cuero"] .bfilters select:where(:not(:focus)),html[data-base="cuero"] .frow input[type=text]:where(:not(:focus)),html[data-base="cuero"] #md-url:where(:not(:focus)),html[data-base="cuero"] .books input[type=url]:where(:not(:focus)),html[data-base="cuero"] .vbody select:where(:not(:focus)),html[data-base="cuero"] .skin select:where(:not(:focus)),html[data-base="cuero"] .pjver select:where(:not(:focus)),html[data-base="cuero"] .pjpermg select:where(:not(:focus)),html[data-base="cuero"] .grprow select:where(:not(:focus)),html[data-base="cuero"] .grpmv select:where(:not(:focus)),html[data-base="cuero"] .pcpj select:where(:not(:focus)),html[data-base="cuero"] .grpadd select:where(:not(:focus)),html[data-base="cuero"] .grpadd input:where(:not(:focus)),html[data-base="cuero"] .grpnew input:where(:not(:focus)),html[data-base="cuero"] .grpnew select:where(:not(:focus)),html[data-base="cuero"] .pjbox input:not([type=checkbox]):not([type=file]):not([type=radio]):where(:not(:focus)),html[data-base="cuero"] .pjbox select:where(:not(:focus)),html[data-base="cuero"] .pjbox textarea:where(:not(:focus)),html[data-base="cuero"] .pjm input:not([type=checkbox]):not([type=file]):not([type=radio]):where(:not(:focus)),html[data-base="cuero"] .pjm select:where(:not(:focus)),html[data-base="cuero"] .pjsec select:where(:not(:focus)),html[data-base="cuero"] .eprow input:not([type=checkbox]):not([type=radio]):where(:not(:focus)),html[data-base="cuero"] .eprow select:where(:not(:focus)),html[data-base="cuero"] .epbox input:not([type=checkbox]):not([type=radio]):where(:not(:focus)),html[data-base="cuero"] .epbox select:where(:not(:focus)){border-color:var(--base-control)}
+/* la red de seguridad de «limpio» (cualquier campo sin estilo propio), con especificidad cero como ella: lo que tiene diseño propio no cambia */
+:where(html[data-base="cuero"]) :where(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit],[type=reset],[type=image],[type=hidden]),select,textarea):where(:not(:focus)){border-color:var(--base-control)}
+/* campos de edición que en reposo parecen texto (celdas de las tablas aleatorias, nombre del personaje y del grupo): un subrayado de control */
+html[data-base="cuero"] .tbgrid input:where(:not(:hover,:focus)),html[data-base="cuero"] .pjhead input.pjname:where(:not(:hover,:focus)),html[data-base="cuero"] .grpname:where(:not(:hover,:focus)){border-bottom-color:var(--base-control)}
+/* foco: anillo de latón (8,22 · 7,56 · 6,58:1 sobre los papeles; 5,27:1 sobre el cuero) también en los campos, a los que «limpio» quitaba el
+   contorno al enfocarlos (sigue el resaltado de fondo). Mismo listado que su regla de foco, para ganarle; la barra y el bloqueo conservan el suyo.
+   La hoja con el estilo opcional Grimorio (tonos fríos) queda fuera: conserva su foco propio */
+html[data-base="cuero"] :where(:not(html[data-estilo~="grimorio-ficha"] :is(.pjsheet,#pj-body>.pjw,#pj-body>.pjsec,#pjmodal .mbox) *)):is(label.f input:not([type=checkbox]):not([type=radio]),label.f select,label.f textarea,.cptext,.bfilters input,.bfilters select,.frow input[type=text],.books input[type=url],.vbody select,.skin select,.pjver select,.pjpermg select,.grprow select,.grpmv select,.pcpj select,.grpadd select,.grpadd input,.grpnew input,.grpnew select,.pjbox input:not([type=checkbox]):not([type=file]):not([type=radio]),.pjbox select,.pjbox textarea,.pjm input:not([type=checkbox]):not([type=file]):not([type=radio]),.pjm select,.pjsec select,.eprow input:not([type=checkbox]):not([type=radio]),.eprow select,.epbox input:not([type=checkbox]):not([type=radio]),.epbox select,.optsel select,input.txt,select.txt):focus-visible,
+html[data-base="cuero"] #md-url:focus-visible,html[data-base="cuero"] :where(:not(html[data-estilo~="grimorio-ficha"] :is(.pjsheet,#pj-body>.pjw,#pj-body>.pjsec,#pjmodal .mbox) *)):is(input,select,textarea):focus-visible{outline:2px solid var(--base-laton);outline-offset:2px}
+/* placeholders legibles: tinta suave entera (≥ 6,5:1), sin la transparencia que los dejaba en 4:1; en el campo enfocado, sobre el latón oscuro, 4,8:1 */
+html[data-base="cuero"] :is(input,textarea)::placeholder,html[data-base="cuero"] .pjw .pjw-c :is(input,textarea)::placeholder{opacity:1}
+html[data-base="cuero"] :is(input,textarea):focus::placeholder{color:color-mix(in srgb,var(--on-hl) 88%,transparent)}
+/* botón desactivado: atenuado pero legible (texto 4,8:1; el primario, 3,4:1 sobre su latón) */
+html[data-base="cuero"] .btn:disabled{opacity:.55}
+/* casillas, opciones y deslizadores en latón (especificidad cero: los que ya llevan el color del personaje lo conservan) */
+:where(html[data-base="cuero"]) :where(input[type=checkbox],input[type=radio],input[type=range],progress){accent-color:var(--accent)}
+/* —— tablas, combate, ficha/Markdown y mesa: lo que quedaba del estilo antiguo (solo en pantalla; la impresión no cambia) —— */
+/* barra de desplazamiento: latón apagado (--base-control) sobre pista transparente, en vez del gris azulado de «limpio»; el pulgar,
+   4,31 · 3,96 · 3,45:1 sobre los papeles y 4,25:1 sobre la madera (antes 2,04 · 1,87 · 1,63). Se hereda; el Grimorio de la ficha conserva la suya */
+html[data-base="cuero"][data-skin]:root{scrollbar-color:var(--base-control) transparent}
+/* enlaces sin color propio (migas y texto del compendio, reglas, fichas de criatura): latón (8,22:1) en vez del azul lila del navegador.
+   Especificidad cero: los enlaces con estilo propio no cambian; el Grimorio de la ficha queda fuera */
+:where(html[data-base="cuero"] :is(.vpage,main.wrap,.mbody,.mfoot,.mesapanel) a:any-link:not(html[data-estilo~="grimorio-ficha"] :is(#pj-body,#pjmodal,#pjvmodal) a)){color:var(--accent)}
+/* barra de PG del combate: contorno con el borde de control (4,31:1 sobre el papel; antes, tinta al 35 %, 2,84:1). Relleno, rayado y colores de estado, igual */
+html[data-base="cuero"] .hpbar{border-color:var(--base-control)}
+/* componentes ausentes de un conjuro (la V, S o M apagada): legibles (5,70 · 5,44 · 4,99:1; antes 2,09:1 a opacidad .25) y aún más tenues que las presentes */
+html[data-base="cuero"] .sptable .cp i.off{opacity:.6}
+/* panel de la ventana de mesa: flota sobre el papel; su borde, el de control (3,96:1 sobre el papel; antes --line, 1,52:1) */
+html[data-base="cuero"] .mesapanel{border-color:var(--base-control)}
+}
+/* el fundido de los bordes del índice de la portada (.cat-cuerpo) anima estas dos longitudes: @property va fuera de @media */
+@property --cat-mt{syntax:'<length>';inherits:false;initial-value:0px}
+@property --cat-mb{syntax:'<length>';inherits:false;initial-value:0px}
+@media screen{
+/* —— la carta de cartógrafo: el fondo de todas las páginas. #fondo es una capa fija bajo todo (z-index -1: el body no crea contexto de
+   apilamiento, así que queda sobre el lienzo de <html> y bajo el contenido; no añadir transform, filter ni isolation al body). La pintan
+   fondoPinta() y FondoMapa.construir(): .fm-base (lo quieto, en su propia capa para que el desplazamiento no la repinte), .fm-anim (ruta,
+   rosa y marcas, que solo se mueven con #fondo.fm-anima) y .fm-velo, que oscurece arriba (barra y títulos), abajo (la línea de la app y el
+   pie legal) y los bordes, para que el texto crema que cae sobre la carta siga ≥ 4,5:1. <html> y la franja del notch llevan el color del mar —— */
+html[data-base="cuero"]{background:var(--base-carta)}
+html[data-base="cuero"] body{background:none}
+html[data-base="cuero"] body::before{background:var(--base-carta)}
+html[data-base="cuero"] #fondo{display:block;position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;contain:strict;background:var(--base-carta)}
+html[data-base="cuero"] #fondo>.fm-svg{position:absolute;inset:0;display:block;width:100%;height:100%}
+html[data-base="cuero"] #fondo>.fm-base{will-change:transform}
+html[data-base="cuero"] #fondo>.fm-velo{position:absolute;inset:0;background:linear-gradient(rgb(12 9 6/.55),transparent 150px),
+  linear-gradient(to top,rgb(12 9 6/.6),rgb(12 9 6/.4) 120px,transparent 230px),radial-gradient(ellipse at 50% 45%,transparent 55%,rgb(10 6 2/.38) 100%)}
+html[data-base="cuero"] #fondo .fm-rosa{transform-box:fill-box;transform-origin:center}
+/* —— el papel: cada página (menos la portada, que es la estantería apoyada en la mesa) y el combate son una hoja opaca sobre la madera,
+   del mismo ancho que la placa de la barra; las franjas de sesión y de descanso, su tira de papel —— */
+html[data-base="cuero"] .vpage:not(#view-inicio),html[data-base="cuero"] main.wrap{box-sizing:border-box;width:calc(100% - 32px);max-width:1288px;margin-inline:auto;margin-bottom:24px;
+  border-radius:12px;background:var(--bg);color:var(--fg);box-shadow:inset 0 0 0 1px rgb(255 255 255/.06),0 2px 0 rgb(0 0 0/.18),0 14px 30px -8px rgb(0 0 0/.55)}
+html[data-base="cuero"] :is(#sesbar,#relbar){box-sizing:border-box;width:calc(100% - 32px);max-width:1288px;margin:0 auto 10px;border:0;border-radius:10px;background:var(--surface);color:var(--fg);box-shadow:0 6px 14px rgb(0 0 0/.4)}
+html[data-base="cuero"] :is(#sesbar,#relbar).on{background:linear-gradient(color-mix(in srgb,var(--ok,#3a8) 14%,transparent),color-mix(in srgb,var(--ok,#3a8) 14%,transparent)),var(--surface)}
+@media (max-width:680px){
+  html[data-base="cuero"] .vpage:not(#view-inicio),html[data-base="cuero"] main.wrap{width:calc(100% - 16px);border-radius:10px;padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}
+  html[data-base="cuero"] :is(#sesbar,#relbar){width:calc(100% - 16px)}
+}
+/* —— la portada: lo que queda sobre la madera, en crema con sombra o en su pieza de papel (≥ 4,5:1 sobre la madera) —— */
+html[data-base="cuero"][data-page="inicio"] #view-inicio .hoy{padding:14px 16px;border:0;border-radius:10px;background:var(--surface);box-shadow:0 6px 14px rgb(0 0 0/.4)}
+html[data-base="cuero"][data-page="inicio"] #view-inicio .mdbanner{padding:12px 16px;border-radius:10px;background:var(--surface);box-shadow:0 6px 14px rgb(0 0 0/.4)}
+/* —— la barra de arriba, en todas las páginas, como la del prototipo del catálogo: una placa de cuero con costura a todo el ancho de la
+   ventana (12 px de madera a los lados) y de una sola fila: la marca, las píldoras de las secciones (sin icono) y, a la derecha, la
+   campaña, «Buscar · Ctrl K», los efectos y «Entrar» de latón (con los 8 px de margen del body, 12 px de madera a los lados). Desde 681 px, grBarraFila() mete la .pagenav real en la .bar-in, tras
+   la marca, y la cuenta al final de las herramientas; si no cabe en una fila, las herramientas bajan a otra, a la derecha. En el móvil (≤ 680 px) la .pagenav
+   sigue debajo, como siempre: arriba la marca, la lupa y los efectos; abajo las secciones, y si el navegador sabe cuándo está pegada
+   (scroll-state), la parte de arriba se cierra con su costura. Los tokens pasan a crema sobre cuero; solo se añaden la píldora «Inicio»
+   (#inicio) y los efectos, que mueven los controles de Preferencias. La .bar sigue fija donde lo era (todas las páginas menos la
+   portada), con fondo opaco del mar de la carta (oscurecido como el velo de arriba de #fondo), para que lo que pasa por debajo no asome por los márgenes.
+   La app de escritorio la muestra igual, bajo su barra de título. El «:root» de los selectores conserva la especificidad que tenían cuando
+   excluían la app (:not(.app-escritorio)); sin él, otras reglas de la barra y del menú del móvil les ganarían —— */
+html[data-base="cuero"]:root .bar{z-index:5;padding:10px 4px 8px;border:0;box-shadow:none;container-type:scroll-state;
+  background:linear-gradient(rgb(12 9 6/.45),rgb(12 9 6/.45)),var(--base-carta)}
+html[data-base="cuero"][data-page="inicio"]:root .bar{position:relative;z-index:auto;background:none}
+html[data-base="cuero"][data-page="inicio"].app-escritorio .bar{top:auto}   /* en la portada no es fija: el «top» de la barra de título (36 px) la bajaría */
+html[data-base="cuero"]:root :is(.bar-in,.pagenav){--fg:var(--base-crema);--muted:var(--base-crema-suave);--accent:var(--gr-metal-brillo);--accent-fg:var(--base-tinta-cuero);
+  --line:rgb(226 200 156/.5);--surface:var(--base-cuero-2);--surface-2:color-mix(in srgb,var(--base-cuero-2) 78%,#000)}
+html[data-base="cuero"]:root .bar-in,html[data-base="cuero"]:root .pagenav{position:relative;box-sizing:border-box;width:100%;max-width:none;margin-inline:0;color:var(--gr-crema);background-blend-mode:multiply,normal}
+html[data-base="cuero"]:root .bar-in{gap:8px 14px;padding:9px 14px;border-radius:12px;
+  background-image:var(--gr-piel),linear-gradient(var(--gr-cuero),var(--gr-cuero-2));background-size:220px 220px,auto;box-shadow:0 6px 18px rgb(0 0 0/.5),inset 0 1px 0 rgb(255 235 200/.12)}
+html[data-base="cuero"]:root .bar-in::after,html[data-base="cuero"]:root .pagenav::after{content:"";position:absolute;pointer-events:none;border:1.5px dashed var(--gr-costura)}
+html[data-base="cuero"]:root .bar-in::after{inset:4px;border-radius:9px}
+html[data-base="cuero"]:root .brand{position:relative;z-index:1;min-width:0;font-family:Georgia,Palatino,"Palatino Linotype",serif;font-size:19px;font-weight:600;line-height:1.1;letter-spacing:.06em;font-variant-caps:small-caps;color:var(--gr-metal-brillo);text-shadow:0 1px 0 rgb(0 0 0/.5)}
+html[data-base="cuero"]:root .brand a{display:inline-flex;align-items:center;gap:10px;min-height:44px;color:inherit}
+html[data-base="cuero"]:root .brand a::before{content:"";flex:none;width:28px;height:28px;background:currentColor;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%23000' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M4 6c4-2 8-2 12 1 4-3 8-3 12-1v19c-4-2-8-2-12 1-4-3-8-3-12-1z'/%3E%3Cpath d='M16 7v19M20 12l5-1M20 16l5-1'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%23000' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M4 6c4-2 8-2 12 1 4-3 8-3 12-1v19c-4-2-8-2-12 1-4-3-8-3-12-1z'/%3E%3Cpath d='M16 7v19M20 12l5-1M20 16l5-1'/%3E%3C/svg%3E") center/contain no-repeat}
+html[data-base="cuero"]:root .bar .nav{gap:8px}
+html[data-base="cuero"]:root .bar .nav .pal-kbd{color:inherit}
+/* píldoras: fondo de cuero más oscuro, borde de costura y crema; la de la página en la que estás, crema con tinta */
+html[data-base="cuero"]:root .bar .nav .btn,html[data-base="cuero"]:root .bar .nav select,
+html[data-base="cuero"]:root .pagenav a.main,
+html[data-base="cuero"]:root #acct-btn,html[data-base="cuero"]:root .pagenav .navtoggle,
+html[data-base="cuero"]:root .pagenav a.sub,html[data-base="cuero"]:root #grbar-est{position:relative;z-index:1;border:1px solid rgb(226 200 156/.5);background:rgb(0 0 0/.22);color:var(--gr-crema);font-family:var(--f-body);font-weight:600;box-shadow:none}
+html[data-base="cuero"]:root .bar .nav .btn:hover,html[data-base="cuero"]:root .bar .nav select:hover,
+html[data-base="cuero"]:root .pagenav a.main:hover,
+html[data-base="cuero"]:root #acct-btn:hover,html[data-base="cuero"]:root .pagenav .navtoggle:hover,html[data-base="cuero"]:root .pagenav a.sub:hover,html[data-base="cuero"]:root #grbar-est:hover{border-color:var(--gr-crema);background:rgb(0 0 0/.36);color:var(--gr-crema)}
+html[data-base="cuero"]:root .bar .nav select{min-height:44px;padding:0 12px;border-radius:999px;color-scheme:dark;font-size:14px}
+/* lo que está encendido (la página en la que estás) y la acción principal (Empezar / Siguiente del combate): crema con tinta */
+html[data-base="cuero"]:root #grbar-est[aria-current],html[data-base="cuero"]:root .pagenav a.on:is(.main,.sub),html[data-base="cuero"]:root .bar .nav .btn.primary{border-color:var(--gr-crema);background:var(--gr-crema);color:var(--base-tinta-cuero)}
+html[data-base="cuero"]:root .pagenav a.on:is(.main,.sub) .ic{color:inherit}
+html[data-base="cuero"]:root .bar .nav .btn.primary:hover,html[data-base="cuero"]:root .pagenav a.on:is(.main,.sub):hover,html[data-base="cuero"]:root #grbar-est[aria-current]:hover{border-color:#fff4dc;background:#fff4dc;color:var(--base-tinta-cuero)}
+html[data-base="cuero"]:root .pagenav #nav-cbpill{position:relative;z-index:1;border:1px solid var(--gr-metal-brillo);background:var(--gr-lacre);color:#fff}
+html[data-base="cuero"]:root :is(.bar,.pagenav) :focus-visible{outline:3px solid var(--gr-foco-cuero);outline-offset:3px}
+html[data-base="cuero"]:root #grbar{display:inline-flex;align-items:center;gap:8px 12px;flex-wrap:wrap}
+html[data-base="cuero"]:root #grbar-est{display:inline-flex;align-items:center;text-decoration:none}
+/* interruptor «Efectos» como el del prototipo: la casilla real, invisible encima de la pista */
+html[data-base="cuero"]:root .grbar-ef{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:14px;font-weight:600;color:var(--gr-crema);cursor:pointer}
+html[data-base="cuero"]:root .grbar-ef input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+html[data-base="cuero"]:root .grbar-pista{position:relative;flex:none;width:44px;height:24px;border:1px solid rgb(226 200 156/.6);border-radius:99px;background:rgb(0 0 0/.4)}
+html[data-base="cuero"]:root .grbar-pista::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--gr-crema)}
+html[data-base="cuero"]:root .grbar-ef input:checked+.grbar-pista{background:var(--gr-metal)}
+html[data-base="cuero"]:root .grbar-ef input:checked+.grbar-pista::after{translate:20px 0}
+html[data-base="cuero"]:root .grbar-ef:has(input:focus-visible){outline:3px solid var(--gr-foco-cuero);outline-offset:3px;border-radius:99px}
+@media (min-width:681px){
+  /* una fila: marca · secciones (la .pagenav, dentro de la .bar-in) · herramientas a la derecha · «Entrar» al final; si no cabe, envuelve por bloques */
+  html[data-base="cuero"]:root .bar-in{flex-wrap:wrap}
+  html[data-base="cuero"]:root .bar-in>.pagenav{display:flex;width:auto;flex:0 1 auto;flex-wrap:wrap;align-items:center;gap:6px 4px;min-width:0;padding:0;margin:0;background:none;box-shadow:none}
+  html[data-base="cuero"]:root .bar-in>.pagenav::after{content:none}
+  html[data-base="cuero"]:root .bar .nav{gap:8px;margin-left:auto}
+  /* las píldoras de las secciones, como las del prototipo: sin icono, Inter 600 14px, borde de costura tenue */
+  html[data-base="cuero"]:root .pagenav a.main,
+  html[data-base="cuero"]:root .pagenav #nav-cbpill,html[data-base="cuero"]:root .pagenav a.sub,html[data-base="cuero"]:root #grbar-est{min-height:44px;padding:0 14px;border-radius:999px;font-size:14px;line-height:1;border-color:rgb(226 200 156/.35);background:rgb(0 0 0/.2)}
+  html[data-base="cuero"]:root .pagenav :is(a.main,a.sub){align-items:center;gap:6px;white-space:nowrap}
+  html[data-base="cuero"]:root .pagenav :is(a.main,a.sub.sv):not([hidden]){display:inline-flex}   /* las subsecciones de otro bloque y las ocultas al jugador siguen sin verse */
+  html[data-base="cuero"]:root .pagenav :is(a.main,a.sub) .ic{display:none}
+  html[data-base="cuero"]:root .pagenav :is(a.main,a.sub):not(.on):hover,html[data-base="cuero"]:root #grbar-est:not([aria-current]):hover{border-color:rgb(226 200 156/.7);background:rgb(0 0 0/.32)}
+  html[data-base="cuero"]:root .pagenav a.on:is(.main,.sub),html[data-base="cuero"]:root #grbar-est[aria-current]{border-color:var(--gr-crema);background:var(--gr-crema)}
+  /* la píldora del combate: lacre con un punto claro */
+  html[data-base="cuero"]:root .pagenav #nav-cbpill:not([hidden]){display:inline-flex;align-items:center;gap:6px;margin-left:4px;border-color:#5e0f0f;background:linear-gradient(#c03434,#a82626);color:#fff;box-shadow:0 0 0 2px rgb(168 38 38/.35)}
+  html[data-base="cuero"]:root .pagenav #nav-cbpill::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:#ffd2c8}
+  /* herramientas: Inter 600 14px, borde de costura */
+  html[data-base="cuero"]:root .bar .nav .btn{min-height:44px;min-width:44px;justify-content:center;padding:0 12px;border-radius:999px;font-size:14px;border-color:rgb(226 200 156/.55)}
+  html[data-base="cuero"]:root .bar .nav select{max-width:440px;padding:0 10px;background:rgb(0 0 0/.3);border-color:rgb(226 200 156/.55)}
+  /* «Buscar» (con filtros) y «Ctrl K» (la paleta) juntos, como la píldora «Buscar · Ctrl K» del prototipo; Ctrl K, como tecla */
+  html[data-base="cuero"]:root .bar .nav [data-act="openpal"]{display:inline-flex;margin-left:-9px;border-radius:0 999px 999px 0;padding-left:8px}
+  html[data-base="cuero"]:root .bar .nav [data-act="openpal"] .ic{display:none}
+  html[data-base="cuero"]:root .bar .nav .pal-kbd{display:inline-block;padding:3px 5px;border:1px solid rgb(226 200 156/.5);border-radius:4px;background:rgb(0 0 0/.25);color:var(--base-crema-suave);font:600 11px/1 var(--f-body)}
+  html[data-base="cuero"]:root .bar .nav [data-act="openbest"]{border-radius:999px 0 0 999px;padding-right:8px}
+  html[data-base="cuero"]:root .grbar-pista{width:40px;height:22px}
+  html[data-base="cuero"]:root .grbar-pista::after{width:16px;height:16px}
+  html[data-base="cuero"]:root .grbar-ef input:checked+.grbar-pista::after{translate:18px 0}
+  /* «Entrar» (o la cuenta): latón relleno, al final de la fila */
+  html[data-base="cuero"]:root .bar .nav>#acct-btn{order:1;min-height:44px;min-width:44px;padding:0 14px;border-radius:999px;font-size:14px;border-color:#6b5630;background:linear-gradient(#f1deae,#c9a54e);color:var(--base-tinta-cuero);box-shadow:inset 0 1px 0 rgb(255 255 255/.5)}
+  html[data-base="cuero"]:root .bar .nav>#acct-btn:hover{border-color:#6b5630;background:linear-gradient(#fff3cf,#d8b65e);color:var(--base-tinta-cuero)}
+  html[data-base="cuero"]:root .bar .nav>#acct-btn .ic{display:none}
+}
+/* de 1280 a 1599 px, para que quepa en una fila: «Buscar» se queda en la lupa (con su nombre accesible) y las píldoras, algo más juntas */
+@media (min-width:1280px) and (max-width:1599px){
+  html[data-base="cuero"]:root .bar .nav [data-act="openbest"] .bl{display:none}
+  html[data-base="cuero"]:root .pagenav :is(a.main,a.sub,#nav-cbpill),html[data-base="cuero"]:root #grbar-est{padding:0 11px}
+  html[data-base="cuero"]:root .bar-in{column-gap:10px}
+  html[data-base="cuero"]:root .brand{font-size:18px;letter-spacing:.05em}
+  html[data-base="cuero"]:root .bar .nav select{max-width:200px}   /* con un nombre de campaña largo y la píldora del combate, todo sigue en una fila */
+  html[data-base="cuero"]:root .grbar-eft{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}   /* «Efectos» se sigue leyendo (y el título lo explica); solo se ve el interruptor */
+}
+/* hasta 1279 px, más compactas (como el prototipo de 900 a 1279 px) */
+@media (min-width:681px) and (max-width:1279px){
+  html[data-base="cuero"]:root .brand{font-size:17px}
+  html[data-base="cuero"]:root .pagenav :is(a.main,a.sub,#nav-cbpill),html[data-base="cuero"]:root #grbar-est{padding:0 11px;font-size:13px}
+  html[data-base="cuero"]:root .bar-in>.pagenav{column-gap:3px}
+  html[data-base="cuero"]:root .bar .nav [data-act="openbest"] .bl{display:none}
+  html[data-base="cuero"]:root .bar .nav select{max-width:340px}
+}
+@media (max-width:680px){
+  /* en el móvil la placa sigue en dos piezas (la .bar-in arriba, la .pagenav debajo), a 8 px de los bordes como el prototipo */
+  html[data-base="cuero"]:root .bar{padding:8px 0 0}   /* con el margen de 8 px del body, a 8 px de los bordes */
+  html[data-base="cuero"]:root .bar-in{padding:10px 12px 4px;border-radius:12px 12px 0 0;
+    background-image:var(--gr-piel),linear-gradient(var(--gr-cuero),color-mix(in srgb,var(--gr-cuero) 50%,var(--gr-cuero-2)));box-shadow:0 -2px 14px -4px rgb(0 0 0/.4),inset 0 1px 0 rgb(255 235 200/.12)}
+  html[data-base="cuero"]:root .bar-in::after{inset:4px 4px 0;border-bottom:0;border-radius:9px 9px 0 0}
+  html[data-base="cuero"]:root .pagenav{margin-bottom:8px;padding:4px 12px 14px;border-radius:0 0 12px 12px;
+    background-image:var(--gr-piel),linear-gradient(color-mix(in srgb,var(--gr-cuero) 50%,var(--gr-cuero-2)),var(--gr-cuero-2));background-size:220px 220px,auto;background-position:0 -60px,0 0;box-shadow:0 6px 18px rgb(0 0 0/.45)}
+  html[data-base="cuero"]:root .pagenav::after{inset:0 4px 4px;border-top:0;border-radius:0 0 9px 9px}
+  html[data-base="cuero"]:root .bar-in{flex-wrap:wrap;gap:4px 8px}
+  html[data-base="cuero"]:root .brand{flex:1 1 0;min-width:0;overflow:visible;white-space:normal;font-size:17px;line-height:1.1;letter-spacing:.05em}   /* el nombre entero, en dos líneas si no cabe, con la lupa y los efectos a su derecha: una fila menos */
+  html[data-base="cuero"]:root .bar .nav,html[data-base="cuero"]:root #grbar{flex:none;flex-wrap:nowrap;gap:6px}
+  html[data-base="cuero"]:root .grbar-eft{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}   /* «Efectos» se sigue leyendo, solo se ve la pista */
+  html[data-base="cuero"]:root .bar .nav .btn{min-width:44px;min-height:44px;border-radius:999px}
+  html[data-base="cuero"]:root .pagenav a.main{border-radius:10px}
+  html[data-base="cuero"]:root .pagenav .acct{min-width:44px;min-height:44px;border-radius:999px}
+  html[data-base="cuero"]:root #grbar-est{display:none}
+  html[data-base="cuero"]:root .pagenav a.sub{border-radius:10px}
+  /* combate en el móvil: las acciones bajan a una tira de cuero fija al pie, al alcance del pulgar (el tema y los efectos siguen en Preferencias) */
+  html[data-base="cuero"]:root[data-page="combate"] #grbar{display:none}
+  html[data-base="cuero"]:root[data-page="combate"] .bar .nav{border-top:2px dashed var(--gr-costura);box-shadow:0 -6px 18px rgb(0 0 0/.45);
+    background:var(--gr-piel) 0 0/220px 220px,linear-gradient(var(--gr-cuero),var(--gr-cuero-2));background-blend-mode:multiply,normal}
+}
+
+/* —— la portada es «El catálogo» (opción B, prototipos/home-catalogo.html): el libro de registro de la biblioteca, de cuero marrón, abierto
+   sobre la mesa. Página izquierda: la nota «Hoy» y el índice de la cinta abierta, con renglones de título completo; página derecha: el libro
+   elegido de frente (o el objeto de la mesa, dibujado en CSS). Cintas por el borde derecho: Campañas, Personajes, Compendio y Mesa del máster.
+   Todo con prefijo cat- y sus tokens --cat-* (los del prototipo). El libro ocupa el alto que queda bajo la barra (--cat-arriba lo pone el
+   script con lo que mide), sin desplazar la página. Tanda 1: estructura, datos reales y elegir; la búsqueda, el orden, el teclado del índice,
+   la vista índice/libro del móvil, la animación de abrir y los dados en la página llegan en la tanda 2 —— */
+/* —— una sola cubierta para los cuatro libros (portada, campaña, compendio y hoja del personaje): desde 900 px la cubierta de cuero mide y se
+   coloca igual en todos, y cada libro ajusta dentro su pliego (márgenes, lomo, cintas). La medida la toma libroMide() de la ventana (lo que deja
+   la barra con su fila más alta, el pie legal y la línea de la app) y la escribe en <html>: --libro-ancho y --libro-alto (la cubierta),
+   --libro-x y --libro-top (dónde queda en la página), --libro-ml y --libro-mt (los márgenes que llevan allí al libro de la vista abierta),
+   --libro-reserva (el hueco de las cintas, a la derecha) y --libro-app (la línea de la app bajo la portada). Aquí, el respaldo hasta que mide —— */
+html{--libro-ancho:min(1500px,calc(100vw - 216px));--libro-alto:max(440px,calc(100dvh - 290px));--libro-x:36px;--libro-top:104px;--libro-ml:28px;--libro-mt:16px;--libro-reserva:172px;--libro-app:0px}
+/* la hoja del personaje abierta (no a pantalla completa): la vista deja de añadir margen bajo el libro y su cabecera no lo empuja hacia abajo:
+   el título y la cuenta quedan para el lector y «Pantalla completa», en lo alto del hueco de las cintas (solo el icono: el nombre, para el lector y en el título) */
+@media (min-width:900px){
+html[data-base="cuero"]:not(.ficha-max) #view-personajes.vpage:has(>#pj-body>.pjsheet){padding-bottom:0;margin-bottom:0;background:none;box-shadow:none}   /* el libro, directo sobre la madera, como los demás */
+html[data-base="cuero"]:not(.ficha-max) #view-personajes:has(>#pj-body>.pjsheet)>.vhead{position:absolute;z-index:1;top:var(--libro-top);left:calc(var(--libro-x) + var(--libro-ancho) + 14px);width:calc(var(--libro-reserva) - 22px);margin:0}
+html[data-base="cuero"]:not(.ficha-max) #view-personajes:has(>#pj-body>.pjsheet)>.vhead>:not(#pj-max){position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+html[data-base="cuero"]:not(.ficha-max) #view-personajes:has(>#pj-body>.pjsheet)>.vhead>#pj-max{margin:0}
+html[data-base="cuero"]:not(.ficha-max) #view-personajes:has(>#pj-body>.pjsheet)>.vhead .pjmaxt{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+}
+/* —— cerrar y abrir entre libros (tanda 7, libroCambia): solo durante la View Transition libro-cambia, desde 900 px y sin «menos movimiento».
+   El libro a la vista se llama «libro» (cada uno con el ámbito de su zona); el resto de la página (root) cambia en el acto. La tapa del que sale
+   gira sobre el lomo hasta quedar de canto y se oscurece (380 ms); la del que entra gira desde el otro lado y se aclara (420 ms, tras la otra):
+   cada una enseña su propio cuero, el que tenga (madera, verde, azul noche…). Debajo, el grupo pinta la cubierta común en cuero oscuro, que no se
+   mueve: las dos cubiertas miden y están igual (libroMide). En total, 800 ms —— */
+@media screen and (min-width:900px) and (prefers-reduced-motion:no-preference){
+html[data-base="cuero"]:active-view-transition-type(libro-cambia) #view-inicio:not([hidden]) #gr-estanteria .cat-libro{view-transition-name:libro}
+html[data-estilo~="grimorio-campana"]:active-view-transition-type(libro-cambia) :is(#view-campana,#view-jugadores,#view-encuentros):not([hidden]) .gc-libro{view-transition-name:libro}
+html[data-estilo~="grimorio-compendio"]:active-view-transition-type(libro-cambia) :is(#view-compendio,#view-conjuros,#view-criaturas,#view-armas,#view-referencia,#view-homebrew):not([hidden]) .gk-libro{view-transition-name:libro}
+html[data-base="cuero"]:active-view-transition-type(libro-cambia) #view-personajes:not([hidden]) #pj-body>:is(.pjsheet,.pl-libro){view-transition-name:libro}
+html[data-estilo~="grimorio-diario"]:active-view-transition-type(libro-cambia) #view-diario:not([hidden]) .gd-libro{view-transition-name:libro}
+html[data-base="cuero"]:active-view-transition-type(libro-cambia)::view-transition-group(root){animation:none}
+html[data-base="cuero"]:active-view-transition-type(libro-cambia)::view-transition-old(root),html[data-base="cuero"]:active-view-transition-type(libro-cambia)::view-transition-new(root){animation:none;mix-blend-mode:normal}
+html[data-base="cuero"]:active-view-transition-type(libro-cambia)::view-transition-group(libro){animation-duration:.8s;border-radius:14px 20px 20px 14px;background-color:#22150d;background-image:linear-gradient(90deg,rgb(0 0 0/.22),transparent 44%,rgb(0 0 0/.5) 50%,transparent 56%,rgb(0 0 0/.22));box-shadow:0 18px 44px rgb(0 0 0/.55),inset 0 0 0 2px rgb(255 220 170/.08)}
+html[data-base="cuero"]:active-view-transition-type(libro-cambia)::view-transition-image-pair(libro){perspective:2600px}
+html[data-base="cuero"]:active-view-transition-type(libro-cambia)::view-transition-old(libro),html[data-base="cuero"]:active-view-transition-type(libro-cambia)::view-transition-new(libro){transform-origin:50% 50%;backface-visibility:hidden;mix-blend-mode:normal;animation-fill-mode:both;animation-iteration-count:1}
+html[data-base="cuero"]:active-view-transition-type(libro-cambia)::view-transition-old(libro){animation-name:libro-cierra;animation-duration:.38s;animation-timing-function:cubic-bezier(.5,0,.75,.4)}
+html[data-base="cuero"]:active-view-transition-type(libro-cambia)::view-transition-new(libro){animation-name:libro-abre;animation-duration:.42s;animation-delay:.38s;animation-timing-function:cubic-bezier(.2,.6,.3,1)}
+}
+@keyframes libro-cierra{from{transform:rotateY(0);filter:brightness(1)}to{transform:rotateY(90deg);filter:brightness(.45)}}
+@keyframes libro-abre{from{transform:rotateY(-90deg);filter:brightness(.45)}to{transform:rotateY(0);filter:brightness(1)}}
+/* —— la carta del fondo, viva: solo con #fondo.fm-anima (fondoEfectos: el interruptor «Efectos» encendido, grMovOn) y sin «menos movimiento».
+   Solo keyframes de CSS sobre la capa .fm-anim (sin filtros): la ruta avanza muy despacio, la rosa oscila y las marcas laten. Apagado, quieta —— */
+@media screen and (prefers-reduced-motion:no-preference){
+html[data-base="cuero"] #fondo.fm-anima .fm-ruta{animation:fm-ruta 48s linear infinite}
+html[data-base="cuero"] #fondo.fm-anima .fm-rosa{animation:fm-rosa 16s ease-in-out infinite alternate}
+html[data-base="cuero"] #fondo.fm-anima .fm-marca{animation:fm-late 3.6s ease-in-out infinite}
+}
+@keyframes fm-ruta{to{stroke-dashoffset:-240}}
+@keyframes fm-rosa{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+@keyframes fm-late{0%,100%{opacity:.5}50%{opacity:1}}
+html[data-base="cuero"] #view-inicio{max-width:none;padding:0}
+html[data-base="cuero"] #view-inicio > :is(.mdbanner,#hs-cambios){box-sizing:border-box;width:calc(100% - 32px);max-width:1288px;margin:6px auto 0}
+html[data-base="cuero"] #view-inicio > #hs-hoy{display:none}   /* la nota «Hoy» va en el libro */
+/* la descarga de la app de escritorio: una línea discreta bajo el libro (el libro le deja sitio con --cat-abajo); en < 900 px no cabe sin desplazar y se oculta */
+html[data-base="cuero"] #view-inicio > #hs-app:not([hidden]){display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 14px;box-sizing:border-box;width:calc(100% - 32px);max-width:1288px;margin:0 auto;padding:0 8px;
+  border:0;border-radius:0;background:none;box-shadow:none;color:#bfb39d;font-size:13px;line-height:1.3}
+html[data-base="cuero"] #view-inicio > #hs-app a{display:inline-flex;align-items:center;min-height:44px}
+html[data-base="cuero"] #view-inicio > #hs-app.cat-sin-sitio{display:none}   /* catMide: con la línea, el libro no cabría sin desplazar */
+@media (max-width:899px){html[data-base="cuero"] #view-inicio > #hs-app:not([hidden]){display:none}}
+html[data-base="cuero"] #gr-estanteria{--cat-cuero-a:#5b4333;--cat-cuero-b:#32241a;--cat-costura:rgb(226 200 156/.42);--cat-crema:#f3e6c8;--cat-tinta-cuero:#2a1f14;
+  --cat-papel:#211c16;--cat-papel-claro:#29231c;--cat-papel-2:#352d24;--cat-linea:#4a3f32;--cat-guia:#75674f;--cat-tinta:#efe6d3;--cat-tinta-suave:#bfb39d;
+  --cat-laton:#d4b06a;--cat-laton-os:#6b5630;--cat-laton-brillo:#f1deae;--cat-rubrica:#e0906a;--cat-ok:#9cc27a;--cat-lacre:#a82626;--cat-lacre-cl:#c03434;
+  --cat-canto-1:#3a332a;--cat-canto-2:#2f2922;--cat-canto-3:#26211b;--cat-canto-4:#1d1914;--cat-foco:#ffd88a;
+  --cat-serif:Georgia,Palatino,"Palatino Linotype",serif;--cat-sans:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;--cat-mano:"Segoe Script","Brush Script MT",cursive,Georgia,serif;
+  --cat-grano:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .3 0 0 0 0 .15 0 0 0 .16 -.06'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  --cat-manchas:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='640'%3E%3Cfilter id='m' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.011 .017' numOctaves='4' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .38 0 0 0 0 .14 0 0 0 .2 -.1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3C/svg%3E");
+  position:relative;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);min-width:0;
+  height:max(440px,calc(100dvh - var(--cat-arriba,170px) - var(--cat-abajo,0px)));margin:0;padding:14px;color:var(--cat-tinta);font:16px/1.5 var(--cat-serif)}
+html[data-base="cuero"] #gr-estanteria[hidden]{display:none}
+html[data-base="cuero"] #gr-estanteria :is(a,button,[tabindex]):focus-visible{outline:3px solid var(--cat-foco);outline-offset:3px}
+html[data-base="cuero"] .cat-sr{position:absolute;top:0;left:0;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* el libro: cuero marrón con costura, cantoneras de latón, lomo grabado y las cintas que asoman por detrás */
+html[data-base="cuero"] .cat-libro{position:relative;isolation:isolate;display:flex;width:100%;max-width:1500px;height:100%;min-height:0;margin:0 auto}
+html[data-base="cuero"] .cat-cuero{position:absolute;inset:0;z-index:1;pointer-events:none;border-radius:14px 20px 20px 14px;
+  background:var(--gr-piel),radial-gradient(ellipse at 30% 8%,rgb(255 225 190/.13),transparent 55%),linear-gradient(var(--cat-cuero-a),var(--cat-cuero-b));background-blend-mode:multiply,normal,normal;
+  box-shadow:0 28px 60px rgb(0 0 0/.6),0 4px 0 rgb(0 0 0/.35),inset 0 0 0 2px rgb(0 0 0/.4),inset 0 2px 0 rgb(255 235 200/.14),inset 0 -14px 28px rgb(0 0 0/.35)}
+html[data-base="cuero"] .cat-cuero::after{content:"";position:absolute;inset:9px;border-radius:10px 15px 15px 10px;border:1.5px dashed var(--cat-costura);box-shadow:0 0 0 1px rgb(0 0 0/.25)}
+html[data-base="cuero"] .cat-cantonera{position:absolute;width:34px;height:34px;border-bottom-right-radius:100%;box-shadow:1px 2px 3px rgb(0 0 0/.5);
+  background:radial-gradient(circle at 12px 12px,var(--cat-laton-brillo) 0 1.6px,var(--cat-laton-os) 2.4px 4px,transparent 4.6px),linear-gradient(135deg,var(--cat-laton-brillo),#c9a54e 45%,var(--cat-laton-os))}
+html[data-base="cuero"] .cat-c1{top:0;left:0;border-top-left-radius:14px}
+html[data-base="cuero"] .cat-c2{top:0;right:0;transform:scaleX(-1);border-top-left-radius:20px}
+html[data-base="cuero"] .cat-c3{bottom:0;left:0;transform:scaleY(-1);border-top-left-radius:14px}
+html[data-base="cuero"] .cat-c4{bottom:0;right:0;transform:scale(-1,-1);border-top-left-radius:20px}
+html[data-base="cuero"] .cat-lomo-grab{display:none}
+/* cintas (las secciones): tela con trama y costura; la abierta sale más */
+html[data-base="cuero"] .cat-cintas{position:absolute;z-index:0;display:flex;gap:3px}
+html[data-base="cuero"] .cat-cinta{appearance:none;display:block;position:relative;margin:0;padding:0;border:0;border-radius:0;background:none;color:#fff;font:inherit;cursor:pointer}
+html[data-base="cuero"] .cat-tela{position:relative;display:flex;align-items:center;gap:8px;height:100%;font:700 14px/1.2 var(--cat-sans);color:#fff;text-shadow:0 1px 1px rgb(0 0 0/.55);
+  background:repeating-linear-gradient(0deg,rgb(0 0 0/.08) 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,rgb(255 255 255/.07) 0 1px,transparent 1px 3px),linear-gradient(180deg,rgb(255 255 255/.16),transparent 35%,rgb(0 0 0/.22)),var(--cat-tela)}
+html[data-base="cuero"] .cat-tela::after{content:"";position:absolute;border:1px dashed rgb(255 255 255/.38);pointer-events:none}
+html[data-base="cuero"] .cat-tela svg{width:18px;height:18px}
+html[data-base="cuero"] .cat-tela b{font-weight:inherit}
+html[data-base="cuero"] .cat-corto{display:none}
+html[data-base="cuero"] .cat-cinta[aria-selected="true"] .cat-tela{font-weight:800}
+html[data-base="cuero"] #gr-estanteria .cat-cinta:focus-visible{outline:none}
+html[data-base="cuero"] .cat-cinta:focus-visible .cat-tela{outline:3px solid var(--cat-foco);outline-offset:-4px}
+/* el pliego: dos páginas de papel oscuro con cantos, marco de filete, escuadras de latón y la esquina doblada */
+html[data-base="cuero"] .cat-pliego{position:relative;z-index:2;flex:1 1 auto;min-width:0;min-height:0;margin:14px;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+html[data-base="cuero"] :is(.cat-pagina,.cat-canal){grid-row:2}
+/* —— búsqueda: placa de latón a lo ancho del lomo —— */
+html[data-base="cuero"] .cat-buscador{grid-column:1/-1;justify-self:center;box-sizing:border-box;width:min(640px,100%);margin:0 0 12px;position:relative;z-index:3;display:flex;align-items:center;gap:10px;padding:5px 8px 5px 14px;border-radius:10px;color:var(--cat-tinta-cuero);
+  background:linear-gradient(115deg,#f0dca0,#c9a54e 40%,#e4c97c 62%,#a8873a)}
+html[data-base="cuero"] .cat-buscador svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor}
+html[data-base="cuero"] .cat-buscador input{flex:1 1 auto;min-width:0;min-height:40px;margin:0;padding:0 12px;border-radius:7px;border:1px solid rgb(80 56 10/.6);background:rgb(33 28 22/.92);color:var(--cat-tinta);font:500 15px var(--cat-sans);box-shadow:inset 0 2px 4px rgb(0 0 0/.5)}
+html[data-base="cuero"] .cat-buscador input::placeholder{color:#a89b82;opacity:1}
+html[data-base="cuero"] .cat-buscador input:focus-visible{outline:3px solid #3d2a0e;outline-offset:1px}
+html[data-base="cuero"] .cat-buscador kbd{flex:none;margin-right:8px;padding:3px 5px;border-radius:4px;border:1px solid rgb(80 56 10/.6);background:rgb(255 245 210/.45);color:var(--cat-tinta-cuero);font:600 11px/1 var(--cat-sans)}
+@media screen{
+  html[data-base="cuero"] .cat-buscador{background:var(--cat-grano) 0 0/240px,linear-gradient(115deg,#f0dca0,#c9a54e 40%,#e4c97c 62%,#a8873a);background-blend-mode:multiply,normal;box-shadow:0 4px 10px rgb(0 0 0/.45),inset 0 1px 0 rgb(255 255 255/.55),inset 0 -2px 0 rgb(80 56 10/.45)}
+  html[data-base="cuero"] .cat-buscador::before,html[data-base="cuero"] .cat-buscador::after{content:"";position:absolute;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3c8,#8a6a28);box-shadow:0 1px 1px rgb(0 0 0/.5)}
+  html[data-base="cuero"] .cat-buscador::before{left:5px}
+  html[data-base="cuero"] .cat-buscador::after{right:5px}
+}
+html[data-base="cuero"] .cat-pagina{position:relative;z-index:2;isolation:isolate;display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--cat-papel-claro);color:var(--cat-tinta);
+  box-shadow:0 1px 0 var(--cat-canto-1),0 2px 0 var(--cat-canto-2),0 3px 0 var(--cat-canto-3),0 4px 0 var(--cat-canto-4),0 6px 10px rgb(0 0 0/.4)}
+html[data-base="cuero"] .cat-pagina::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(ellipse at 0 0,rgb(150 95 30/.10),transparent 45%),radial-gradient(ellipse at 100% 100%,rgb(150 95 30/.10),transparent 50%),var(--cat-manchas) 0 0/640px 640px,var(--cat-grano) 0 0/240px 240px}
+html[data-base="cuero"] .cat-int{position:relative;flex:1 1 auto;display:flex;flex-direction:column;min-height:0;padding:22px 20px 24px}
+html[data-base="cuero"] .cat-int::before{content:"";position:absolute;inset:8px;pointer-events:none;border:1.5px solid #8a7440;border-radius:6px;opacity:.55;box-shadow:inset 0 0 0 3px transparent,inset 0 0 0 4px var(--cat-linea)}
+html[data-base="cuero"] .cat-int::after{content:"";position:absolute;inset:5px;pointer-events:none;opacity:.9;--cat-e:linear-gradient(135deg,var(--cat-laton-brillo),var(--cat-laton) 55%,var(--cat-laton-os));
+  background:var(--cat-e) top left/22px 3px no-repeat,var(--cat-e) top left/3px 22px no-repeat,var(--cat-e) top right/22px 3px no-repeat,var(--cat-e) top right/3px 22px no-repeat,
+    var(--cat-e) bottom left/22px 3px no-repeat,var(--cat-e) bottom left/3px 22px no-repeat,var(--cat-e) bottom right/22px 3px no-repeat,var(--cat-e) bottom right/3px 22px no-repeat}
+html[data-base="cuero"] .cat-int > *{position:relative;z-index:1;min-height:0}
+html[data-base="cuero"] .cat-esquina{position:absolute;right:0;bottom:0;z-index:3;width:30px;height:30px;pointer-events:none;filter:drop-shadow(-2px -2px 2px rgb(0 0 0/.4));
+  background:linear-gradient(to bottom right,color-mix(in srgb,var(--cat-papel-claro) 60%,#8c7a58) 50%,transparent 50%),linear-gradient(to top left,var(--cat-cuero-b) 50%,transparent 50%)}
+html[data-base="cuero"] .cat-canal{display:none}
+/* página izquierda: la nota «Hoy» (papel crema con cinta adhesiva y letra a mano) y el índice */
+html[data-base="cuero"] .cat-hoy{position:relative;flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:6px 6px 16px;padding:12px 14px 12px 16px;border-radius:2px;rotate:-.6deg;color:var(--cat-tinta-cuero);
+  background:var(--cat-grano) 0 0/240px,linear-gradient(170deg,#f3e8cc,#e6d6ae);background-blend-mode:multiply,normal;box-shadow:0 3px 8px rgb(0 0 0/.45),0 1px 0 rgb(0 0 0/.2)}
+html[data-base="cuero"] .cat-hoy::before{content:"";position:absolute;top:-9px;left:calc(50% - 46px);width:92px;height:20px;rotate:-3deg;background:rgb(236 226 196/.55);box-shadow:0 1px 2px rgb(0 0 0/.25)}
+html[data-base="cuero"] .cat-hoy p{flex:1 1 220px;min-width:0;margin:0;font:400 17px/1.35 var(--cat-mano);color:var(--cat-tinta-cuero)}
+html[data-base="cuero"] .cat-hoy p b{font-weight:700}
+html[data-base="cuero"] .cat-hoy p small{display:block;font:600 12px/1.3 var(--cat-sans);letter-spacing:.08em;text-transform:uppercase;color:#5b4630}
+html[data-base="cuero"] .cat-hoy.cat-hoy-2 p{flex-basis:100%}   /* con dos botones (primeros pasos), el texto arriba y los botones debajo */
+html[data-base="cuero"] .cat-hoy .cat-btn.cat-fino{border-color:#7a6440;color:var(--cat-tinta-cuero)}   /* sobre el papel crema, tinta oscura (≥ 4,5:1) */
+html[data-base="cuero"] .cat-indcab{flex:none;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:6px 12px;margin:0 4px 6px;padding-bottom:8px;border-bottom:1px solid var(--cat-linea)}
+html[data-base="cuero"] .cat-indcab h2{margin:0;padding:0;border:0;font:600 clamp(22px,2.2vw,28px)/1.1 var(--cat-serif);font-variant:small-caps;letter-spacing:.05em;color:var(--cat-laton)}
+html[data-base="cuero"] .cat-indcab p{margin:2px 0 0;font:13px/1.3 var(--cat-sans);color:var(--cat-tinta-suave)}
+html[data-base="cuero"] .cat-cuerpo{flex:1 1 auto;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;margin:0 -6px 0 -2px;padding:4px 6px 10px 2px;scrollbar-width:thin;scrollbar-color:var(--cat-linea) transparent}
+@supports (animation-timeline:scroll()){
+  html[data-base="cuero"] .cat-cuerpo{-webkit-mask-image:linear-gradient(transparent,#000 var(--cat-mt),#000 calc(100% - var(--cat-mb)),transparent);mask-image:linear-gradient(transparent,#000 var(--cat-mt),#000 calc(100% - var(--cat-mb)),transparent);animation:cat-bordes linear both;animation-timeline:scroll(self block)}
+}
+@keyframes cat-bordes{0%{--cat-mt:0px;--cat-mb:28px}4%{--cat-mt:28px;--cat-mb:28px}96%{--cat-mt:28px;--cat-mb:28px}100%{--cat-mt:28px;--cat-mb:0px}}
+html[data-base="cuero"] .cat-capitulo{display:flex;align-items:baseline;gap:8px;margin:14px 4px 4px;padding:0;border:0;font:700 12px/1.2 var(--cat-sans);letter-spacing:.14em;text-transform:uppercase;color:var(--cat-rubrica)}
+html[data-base="cuero"] .cat-capitulo:first-child{margin-top:4px}
+html[data-base="cuero"] .cat-capitulo span{font:italic 600 14px/1 var(--cat-serif);letter-spacing:.02em;text-transform:none;color:var(--cat-tinta-suave)}
+html[data-base="cuero"] .cat-capitulo::after{content:"";flex:1;align-self:center;height:1px;background:linear-gradient(90deg,var(--cat-linea),transparent)}
+html[data-base="cuero"] .cat-indice{margin:0;padding:0;list-style:none}
+html[data-base="cuero"] .cat-indice li{margin:0;padding:0}
+html[data-base="cuero"] .cat-indice li + li{border-top:1px solid rgb(74 63 50/.45)}
+html[data-base="cuero"] .cat-renglon{position:relative;display:flex;align-items:center;gap:12px;box-sizing:border-box;width:100%;min-height:52px;margin:0;padding:7px 10px;border:0;border-radius:6px;
+  background:none;color:var(--cat-tinta);font:inherit;text-align:left;text-decoration:none;cursor:pointer}
+html[data-base="cuero"] #gr-estanteria .cat-renglon:focus-visible{outline-offset:-3px}
+html[data-base="cuero"] .cat-renglon:hover,html[data-base="cuero"] .cat-renglon:focus-visible{background:rgb(212 176 106/.07)}
+html[data-base="cuero"] .cat-renglon[aria-current="true"]{background:rgb(212 176 106/.13)}
+html[data-base="cuero"] .cat-renglon[aria-current="true"]::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:2px;background:var(--cat-laton)}
+html[data-base="cuero"] .cat-linea{flex:1 1 auto;min-width:0;display:flex;align-items:flex-end;gap:8px}
+html[data-base="cuero"] .cat-tit{flex:0 1 auto;min-width:0;font:600 17px/1.3 var(--cat-serif);text-wrap:pretty;overflow-wrap:break-word}
+html[data-base="cuero"] .cat-tit span{padding-bottom:1px;background-image:linear-gradient(var(--cat-rubrica),var(--cat-rubrica));background-size:0 2px;background-position:0 100%;background-repeat:no-repeat;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+html[data-base="cuero"] .cat-renglon:hover .cat-tit span,html[data-base="cuero"] .cat-renglon:focus-visible .cat-tit span,html[data-base="cuero"] .cat-renglon[aria-current="true"] .cat-tit span{background-size:100% 2px}
+html[data-base="cuero"] .cat-guia{flex:1 1 16px;min-width:16px;margin-bottom:6px;border-bottom:2px dotted var(--cat-guia)}
+html[data-base="cuero"] .cat-dato{flex:none;max-width:48%;padding-bottom:1px;font:600 14px/1.3 var(--cat-sans);color:var(--cat-tinta-suave);font-variant-numeric:tabular-nums;text-align:right}
+html[data-base="cuero"] .cat-dato.cat-chip{margin-bottom:-1px;padding:3px 9px;border:1px solid currentColor;border-radius:99px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--cat-ok)}
+html[data-base="cuero"] .cat-dato.cat-chapita{min-width:26px;padding:4px 8px;border-radius:99px;background:radial-gradient(circle at 35% 30%,#d34a3a,var(--cat-lacre) 60%,#6d1414);color:#fff;text-align:center;box-shadow:0 1px 2px rgb(0 0 0/.5)}
+html[data-base="cuero"] .cat-renglon.cat-accion .cat-tit{font-style:italic;color:var(--cat-laton-brillo)}
+html[data-base="cuero"] .cat-recientes .cat-dato{font-style:italic}
+html[data-base="cuero"] .cat-recientes .cat-tit{font-weight:400}
+html[data-base="cuero"] .cat-vacio{margin:18px 10px 6px;font:400 17px/1.5 var(--cat-mano);color:var(--cat-tinta-suave)}
+/* el mini lomo al principio de cada renglón (el hueco, de trazos; el objeto de la mesa, una ficha de latón) */
+html[data-base="cuero"] .cat-mini{position:relative;flex:none;display:grid;place-items:center;width:24px;height:40px;border-radius:2px 3px 3px 2px;color:var(--cat-mb);
+  background:var(--cat-tex,none),linear-gradient(90deg,rgb(255 255 255/.2),transparent 25%,transparent 70%,rgb(0 0 0/.45)),var(--cat-lomo);box-shadow:inset 0 0 0 1px rgb(0 0 0/.35),1px 2px 3px rgb(0 0 0/.45)}
+html[data-base="cuero"] .cat-mini::before,html[data-base="cuero"] .cat-mini::after{content:"";position:absolute;left:0;right:0;height:2px;background:var(--cat-m);opacity:.85}
+html[data-base="cuero"] .cat-mini::before{top:4px}
+html[data-base="cuero"] .cat-mini::after{bottom:4px}
+html[data-base="cuero"] .cat-mini svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 0 rgb(0 0 0/.5))}
+html[data-base="cuero"] .cat-mini.cat-hueco{background:none;border:1.5px dashed var(--cat-laton);box-shadow:none;color:var(--cat-laton)}
+html[data-base="cuero"] .cat-mini.cat-hueco::before,html[data-base="cuero"] .cat-mini.cat-hueco::after,html[data-base="cuero"] .cat-mini.cat-objeto::before,html[data-base="cuero"] .cat-mini.cat-objeto::after{display:none}
+html[data-base="cuero"] .cat-mini.cat-objeto{width:36px;height:36px;margin:0 -6px;border-radius:50%;color:var(--cat-tinta-cuero);background:radial-gradient(circle at 35% 30%,#fff3c8,#d4b06a 45%,#7a5f2a);box-shadow:0 1px 3px rgb(0 0 0/.5),inset 0 -2px 0 rgb(80 56 10/.4)}
+html[data-base="cuero"] .cat-mini.cat-objeto svg{width:18px;height:18px;filter:none}
+/* texturas de las familias (las mismas que en los libros del compendio) */
+html[data-base="cuero"] .cat-tx-rayas{--cat-tex:repeating-linear-gradient(0deg,transparent 0 9px,rgb(216 189 134/.3) 9px 10px)}
+html[data-base="cuero"] .cat-tx-puntos{--cat-tex:radial-gradient(circle,rgb(238 240 251/.55) 0 1px,transparent 1.6px) 3px 3px/13px 15px}
+html[data-base="cuero"] .cat-tx-rejilla{--cat-tex:repeating-linear-gradient(0deg,rgb(255 255 255/.06) 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,rgb(0 0 0/.14) 0 1px,transparent 1px 3px)}
+html[data-base="cuero"] .cat-tx-zarpazos{--cat-tex:linear-gradient(118deg,transparent 38%,rgb(0 0 0/.45) 38.6%,rgb(255 225 190/.18) 39.6%,transparent 40.4%,transparent 47%,rgb(0 0 0/.45) 47.6%,rgb(255 225 190/.18) 48.6%,transparent 49.4%,transparent 56%,rgb(0 0 0/.45) 56.6%,rgb(255 225 190/.18) 57.6%,transparent 58.4%)}
+/* página derecha: el libro elegido, de frente (el título nunca se parte: el script lo reduce hasta que cabe entero) */
+html[data-base="cuero"] .cat-der > .cat-int{container:cat-der/size}
+html[data-base="cuero"] .cat-izq > .cat-int{container:cat-izq/size}
+@container cat-izq (max-height:520px) and (min-width:440px){
+  html[data-base="cuero"] .cat-hoy:not(.cat-hoy-2){flex-wrap:nowrap;margin-bottom:10px;padding:8px 10px 8px 14px}
+  html[data-base="cuero"] .cat-hoy:not(.cat-hoy-2) p{flex:1 1 0}   /* a 17 px como siempre: la app tiene menos alto que el prototipo (avisos y pie) y entraba aquí a 15 px */
+  html[data-base="cuero"] .cat-hoy:not(.cat-hoy-2) .cat-btn{flex:none}
+}
+@container cat-izq (max-height:520px){
+  html[data-base="cuero"] .cat-hoy{margin-bottom:10px}
+  html[data-base="cuero"] .cat-indcab p{display:none}
+  html[data-base="cuero"] .cat-indcab{margin-bottom:2px;padding-bottom:4px}
+}
+html[data-base="cuero"] .cat-frente{flex:1 1 auto;min-height:0;display:grid;grid-template-rows:minmax(120px,1fr) auto;gap:14px}
+html[data-base="cuero"] .cat-zona{container:cat-zona/size;min-height:0;display:grid;place-items:center;perspective:1600px}
+html[data-base="cuero"] .cat-portada{--cat-fs:11cqi;container-type:inline-size;position:relative;width:min(100cqw,72cqh,460px);aspect-ratio:3/4;padding:0;border-radius:4px 12px 12px 4px;text-align:center;color:var(--cat-tx);
+  background:var(--cat-tex,none),linear-gradient(90deg,rgb(0 0 0/.5),rgb(255 255 255/.12) 3.5%,transparent 8%,transparent 90%,rgb(0 0 0/.28)),radial-gradient(ellipse at 35% 20%,rgb(255 240 210/.14),transparent 60%),var(--gr-piel),var(--cat-lomo);
+  background-blend-mode:normal,normal,normal,multiply,normal;
+  box-shadow:2px 2px 0 var(--cat-canto-1),4px 4px 0 #c9b98e,5px 5px 0 #a8976c,7px 7px 0 var(--cat-cuero-b),14px 18px 30px rgb(0 0 0/.6),inset 0 0 0 1px rgb(0 0 0/.45)}
+html[data-base="cuero"] .cat-cara{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5cqi;padding:13cqi 12cqi 17cqi 14cqi}
+html[data-base="cuero"] .cat-marco{position:absolute;inset:4.5cqi 4.5cqi 4.5cqi 7cqi;pointer-events:none;border:max(2px,.7cqi) solid var(--cat-m);border-radius:2px;opacity:.9;box-shadow:inset 0 0 0 1.4cqi transparent,inset 0 0 0 calc(1.4cqi + 1.5px) color-mix(in srgb,var(--cat-m) 70%,transparent)}
+html[data-base="cuero"] .cat-marco::after{content:"";position:absolute;inset:-2.6cqi;filter:drop-shadow(0 1px 1px rgb(0 0 0/.5));--cat-e:linear-gradient(135deg,var(--cat-mb),var(--cat-m) 55%,color-mix(in srgb,var(--cat-m) 50%,#000));
+  background:var(--cat-e) top left/13cqi 2cqi no-repeat,var(--cat-e) top left/2cqi 13cqi no-repeat,var(--cat-e) top right/13cqi 2cqi no-repeat,var(--cat-e) top right/2cqi 13cqi no-repeat,
+    var(--cat-e) bottom left/13cqi 2cqi no-repeat,var(--cat-e) bottom left/2cqi 13cqi no-repeat,var(--cat-e) bottom right/13cqi 2cqi no-repeat,var(--cat-e) bottom right/2cqi 13cqi no-repeat}
+html[data-base="cuero"] .cat-emb{flex:none;display:grid;place-items:center;width:24cqi;height:24cqi;border-radius:50%;color:var(--cat-mb);border:max(2px,.8cqi) solid var(--cat-m);box-shadow:inset 0 0 0 1.4cqi rgb(0 0 0/.18),0 1px 0 rgb(255 255 255/.1)}
+html[data-base="cuero"] .cat-emb svg{width:14cqi;height:14cqi;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 0 rgb(0 0 0/.55))}
+html[data-base="cuero"] .cat-ptit{max-width:100%;margin:0;padding:0;border:0;font:700 var(--cat-fs)/1.12 var(--cat-serif);letter-spacing:.01em;color:inherit;text-wrap:balance;overflow-wrap:normal;word-break:normal;hyphens:manual;text-shadow:0 1px 0 rgb(0 0 0/.6),0 0 6px rgb(0 0 0/.45)}
+html[data-base="cuero"] .cat-portada.cat-claro .cat-ptit{text-shadow:0 1px 0 rgb(255 255 255/.4)}
+html[data-base="cuero"] .cat-filete{flex:none;width:40cqi;height:2.4cqi;opacity:.9;background:radial-gradient(circle,var(--cat-m) 0 1cqi,transparent 1.1cqi) center/2.4cqi 2.4cqi no-repeat,linear-gradient(var(--cat-m),var(--cat-m)) center/100% 1.5px no-repeat}
+html[data-base="cuero"] .cat-psub{margin:0;font:700 max(12px,4.4cqi)/1.2 var(--cat-sans);letter-spacing:.16em;text-transform:uppercase;color:var(--cat-mb);text-shadow:0 1px 0 rgb(0 0 0/.5)}
+html[data-base="cuero"] .cat-portada.cat-claro .cat-psub{text-shadow:none}
+html[data-base="cuero"] .cat-placa-n{position:absolute;bottom:7.5cqi;left:50%;translate:-50% 0;padding:1.2cqi 4cqi;border-radius:1.5cqi;white-space:nowrap;font:700 4.6cqi/1 var(--cat-sans);color:var(--cat-tinta-cuero);background:linear-gradient(115deg,#f0dca0,#c9a54e 45%,#a8873a);box-shadow:0 1px 2px rgb(0 0 0/.5)}
+html[data-base="cuero"] .cat-portada.cat-phueco{border:2px dashed var(--cat-laton);color:var(--cat-laton-brillo);background:repeating-linear-gradient(135deg,rgb(212 176 106/.05) 0 10px,transparent 10px 20px),var(--cat-papel);box-shadow:inset 0 0 0 2px rgb(212 176 106/.55)}
+html[data-base="cuero"] .cat-portada.cat-phueco .cat-emb{color:var(--cat-laton);border-style:dashed;border-color:var(--cat-laton)}
+html[data-base="cuero"] .cat-portada.cat-phueco .cat-psub{color:var(--cat-tinta-suave);text-shadow:none}
+@keyframes cat-voltea{from{opacity:.15;transform:rotateY(-14deg) translateX(-10px)}to{opacity:1;transform:none}}
+@keyframes cat-funde{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:no-preference){
+  html[data-base="cuero"] .cat-zona.cat-cambia > *{animation:cat-voltea .26s cubic-bezier(.3,.1,.3,1) both;transform-origin:0 50%}
+  html[data-base="cuero"] .cat-zona.cat-cambia + .cat-ficha{animation:cat-funde .22s ease-out both}
+  html[data-base="cuero"] .cat-renglon{transition:background-color .15s}
+  html[data-base="cuero"] .cat-tit span{transition:background-size .28s ease}
+  html[data-base="cuero"] .cat-cinta{transition:translate .25s ease}
+  html[data-base="cuero"] .cat-btn{transition:translate .12s,box-shadow .12s,filter .12s}
+}
+html[data-base="cuero"] .cat-ficha{min-height:0;overflow:auto;justify-self:center;width:min(100%,620px);padding:2px 4px;text-align:center}
+html[data-base="cuero"] .cat-ficha:has(.grdm){overflow:visible}   /* el menú de los dados no se recorta */
+html[data-base="cuero"] .cat-rot{margin:0 0 4px;font:700 12px/1.2 var(--cat-sans);letter-spacing:.14em;text-transform:uppercase;color:var(--cat-rubrica)}
+html[data-base="cuero"] .cat-desc{max-width:54ch;margin:0 auto 10px;font:16px/1.5 var(--cat-serif);color:var(--cat-tinta);text-wrap:pretty}
+html[data-base="cuero"] .cat-datos{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 22px;margin:0 0 12px}
+html[data-base="cuero"] .cat-datos div{display:flex;align-items:baseline;gap:6px}
+html[data-base="cuero"] .cat-datos dt{font:600 12px/1.2 var(--cat-sans);letter-spacing:.08em;text-transform:uppercase;color:var(--cat-tinta-suave)}
+html[data-base="cuero"] .cat-datos dd{margin:0;font:600 15px/1.3 var(--cat-sans);color:var(--cat-tinta)}
+html[data-base="cuero"] .cat-acc{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 10px}
+html[data-base="cuero"] .cat-btn{display:inline-flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;min-width:44px;min-height:44px;margin:0;padding:0 16px;
+  border:1px solid #8c7f69;border-radius:10px;background:linear-gradient(#3a3128,#2c251e);color:var(--cat-tinta);font:700 14px/1.15 var(--cat-sans);text-align:center;text-decoration:none;text-shadow:none;cursor:pointer;
+  box-shadow:0 2px 0 rgb(0 0 0/.3),inset 0 1px 0 rgb(255 255 255/.08)}
+html[data-base="cuero"] .cat-btn:hover{filter:brightness(1.12)}
+html[data-base="cuero"] .cat-btn:active{translate:0 1px;box-shadow:0 1px 0 rgb(0 0 0/.3)}
+html[data-base="cuero"] .cat-btn svg{width:18px;height:18px}
+html[data-base="cuero"] .cat-btn.cat-abrir{display:inline-flex;flex-direction:row;gap:8px;min-width:180px;min-height:54px;padding:0 30px;border-color:#6b5630;border-radius:10px;font:700 18px/1 var(--cat-serif);letter-spacing:.04em;color:var(--cat-tinta-cuero);text-shadow:none;
+  background:linear-gradient(#f4e2b0,#d4b06a 55%,#b8944e);box-shadow:0 3px 0 #5a4520,0 6px 14px rgb(0 0 0/.35),inset 0 1px 0 rgb(255 255 255/.55)}
+html[data-base="cuero"] .cat-btn.cat-abrir svg{width:20px;height:20px}
+html[data-base="cuero"] .cat-btn.cat-sello{border-color:#5e0f0f;color:#fff;background:linear-gradient(var(--cat-lacre-cl),var(--cat-lacre));box-shadow:0 2px 0 #4a0c0c,inset 0 1px 0 rgb(255 255 255/.25)}
+html[data-base="cuero"] .cat-btn.cat-laton{border-color:#6b5630;color:var(--cat-tinta-cuero);background:linear-gradient(#f4e2b0,#c9a54e);box-shadow:0 2px 0 #5a4520,inset 0 1px 0 rgb(255 255 255/.5)}
+html[data-base="cuero"] .cat-btn.cat-fino{border-color:#6e604c;background:transparent;box-shadow:none}
+html[data-base="cuero"] .cat-dados-w{justify-content:center}
+html[data-base="cuero"] .cat-btn:disabled{opacity:.55;cursor:not-allowed;filter:none}
+/* —— tanda 2: orden del índice, «También en», «‹ Índice» del móvil, la tirada de los dados y el clon de abrir —— */
+html[data-base="cuero"] .cat-orden{flex:none;display:inline-flex;border:1px solid var(--cat-linea);border-radius:999px;padding:2px}
+html[data-base="cuero"] .cat-orden button{min-height:44px;min-width:52px;margin:0;padding:0 12px;border:0;border-radius:999px;background:none;color:var(--cat-tinta-suave);font:600 13px/1 var(--cat-sans);cursor:pointer}
+html[data-base="cuero"] .cat-orden button[aria-pressed="true"]{background:var(--cat-papel-2);color:var(--cat-tinta);box-shadow:inset 0 0 0 1px var(--cat-guia)}
+html[data-base="cuero"] .cat-pie-busq{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:8px 4px 0;padding-top:8px;border-top:1px solid var(--cat-linea);font:13px/1.3 var(--cat-sans);color:var(--cat-tinta-suave)}
+html[data-base="cuero"] .cat-pie-busq button{min-height:44px;margin:0;padding:0 12px;border-radius:999px;border:1px solid var(--cat-guia);background:none;color:var(--cat-tinta);font:600 13px/1 var(--cat-sans);cursor:pointer}
+html[data-base="cuero"] .cat-volver{display:none}
+html[data-base="cuero"] .cat-tirada{margin:6px 0 10px;min-height:44px;font:400 30px/1.2 var(--cat-mano);color:var(--cat-laton-brillo);overflow-wrap:anywhere}
+html[data-base="cuero"] .cat-tirada.cat-tlarga{font-size:20px}
+html[data-base="cuero"] .cat-tirada small{display:block;font:600 12px/1.3 var(--cat-sans);letter-spacing:.08em;text-transform:uppercase;color:var(--cat-tinta-suave)}
+html[data-base="cuero"] .cat-clon{position:fixed;z-index:90;margin:0;pointer-events:none;transform-origin:50% 50%}
+@media print{html[data-base="cuero"] .cat-clon{display:none}}
+@media (prefers-reduced-motion:reduce){html[data-base="cuero"] .cat-clon{display:none}}
+/* al tirar (solo con «Efectos» y sin «menos movimiento»: el script pone .cat-rodando): cada dado entra rodando por el paño (cat-rueda, x0 al azar),
+   gira en 3D hasta su orientación final (cat-gira: los mismos giros que decaen a 0 sobre --fin, así no hay salto al acabar), bota tres veces
+   (cat-bota) y su sombra crece al tocar el paño (cat-sombra-d); 900 ms, uno tras otro. Con más de 12 dados (.cat-ligero) no giran, solo caen. */
+@keyframes cat-rueda{from{translate:var(--x0) 0}to{translate:0 0}}
+@keyframes cat-gira{from{transform:rotateZ(var(--rz)) rotateX(var(--rx)) var(--fin)}to{transform:rotateZ(0deg) rotateX(0deg) var(--fin)}}
+@keyframes cat-bota{0%{transform:translateY(-1.7em);animation-timing-function:cubic-bezier(.55,.05,.9,.6)}32%{transform:translateY(0);animation-timing-function:cubic-bezier(.1,.5,.4,1)}
+  50%{transform:translateY(-.6em);animation-timing-function:cubic-bezier(.55,.05,.9,.6)}68%{transform:translateY(0);animation-timing-function:cubic-bezier(.1,.5,.4,1)}
+  79%{transform:translateY(-.18em);animation-timing-function:cubic-bezier(.55,.05,.9,.6)}90%,100%{transform:translateY(0)}}
+@keyframes cat-sombra-d{0%{scale:.45;opacity:.3}32%{scale:1;opacity:1}50%{scale:.75;opacity:.65}68%,100%{scale:1;opacity:1}}
+@keyframes cat-etq-sale{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}
+@media screen and (prefers-reduced-motion:no-preference){
+  html[data-base="cuero"] .cat-o-dados.cat-rodando .cat-dado{--cat-dur:.9s;--cat-ret:calc(min(var(--i,0),12)*45ms)}   /* uno tras otro (--i, del script), sin pasar de medio segundo de espera */
+  html[data-base="cuero"] .cat-o-dados.cat-rodando .cat-d3p{animation:cat-rueda var(--cat-dur) cubic-bezier(.16,.6,.32,1) var(--cat-ret) both,cat-bota var(--cat-dur) var(--cat-ret) both}
+  html[data-base="cuero"] .cat-o-dados.cat-rodando:not(.cat-ligero) .cat-d3d{animation:cat-gira var(--cat-dur) cubic-bezier(.22,.62,.3,1) var(--cat-ret) both}
+  html[data-base="cuero"] .cat-o-dados.cat-rodando .cat-d3s{animation:cat-rueda var(--cat-dur) cubic-bezier(.16,.6,.32,1) var(--cat-ret) both,cat-sombra-d var(--cat-dur) var(--cat-ret) both}
+  html[data-base="cuero"] .cat-o-dados.cat-rodando .cat-etq{animation:cat-etq-sale .3s .6s ease-out both}
+}
+@container cat-der (min-aspect-ratio:5/4){
+  html[data-base="cuero"] .cat-frente{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);grid-template-rows:minmax(0,1fr);align-items:center;gap:22px}
+  html[data-base="cuero"] .cat-zona{align-self:stretch}
+  html[data-base="cuero"] .cat-ficha{justify-self:stretch;max-height:100%;text-align:left}
+  html[data-base="cuero"] .cat-desc{margin-left:0}
+  html[data-base="cuero"] :is(.cat-datos,.cat-acc,.cat-dados-w){justify-content:flex-start}
+}
+@container cat-der (max-height:640px){   /* los dados en una página baja: bandeja más corta y selector más prieto (sin bajar la letra); lo que no quepa se desplaza dentro de la ficha */
+  html[data-base="cuero"] .cat-frente:has(.cat-dsel){grid-template-rows:minmax(100px,1fr) auto;gap:8px}
+  html[data-base="cuero"] .cat-ficha:has(.cat-dsel) .cat-rot{display:none}
+  html[data-base="cuero"] .cat-tirada:has(+ .cat-dsel){margin:0 0 6px}
+  html[data-base="cuero"] .cat-dsel{gap:6px;margin-bottom:8px}
+  html[data-base="cuero"] .cat-dcaras{gap:4px}
+  html[data-base="cuero"] .cat-dbtn{min-width:46px;padding:0 6px}
+}
+@container cat-der (max-height:500px){
+  html[data-base="cuero"] .cat-desc{margin-bottom:6px}   /* sin bajar de 16 px (ver la nota «Hoy») */
+  html[data-base="cuero"] .cat-datos{margin-bottom:8px}
+  html[data-base="cuero"] .cat-btn.cat-abrir{min-height:48px}
+}
+/* la mesa del máster: los objetos dibujados en CSS */
+html[data-base="cuero"] .cat-obj{container-type:inline-size;position:relative;width:min(100cqw,128cqh,560px);aspect-ratio:4/3}
+html[data-base="cuero"] .cat-sombra{position:absolute;left:8%;right:8%;bottom:4%;height:8%;border-radius:50%;background:radial-gradient(closest-side,rgb(0 0 0/.6),transparent)}
+html[data-base="cuero"] .cat-cueroobj{background:var(--gr-piel),linear-gradient(160deg,#6a4c36,#3a2a1e);background-blend-mode:multiply,normal}
+html[data-base="cuero"] .cat-o-pantalla .cat-panel{position:absolute;top:12%;width:33%;height:72%;padding:3cqi 2.6cqi;border-radius:1.5cqi;box-shadow:inset 0 0 0 .7cqi #b69a62,inset 0 0 0 1.4cqi rgb(0 0 0/.3),0 2cqi 4cqi rgb(0 0 0/.5)}
+html[data-base="cuero"] .cat-o-pantalla .cat-p1{left:1%;transform:perspective(60cqi) rotateY(30deg);transform-origin:100% 50%}
+html[data-base="cuero"] .cat-o-pantalla .cat-p2{left:33.5%}
+html[data-base="cuero"] .cat-o-pantalla .cat-p3{left:66%;transform:perspective(60cqi) rotateY(-30deg);transform-origin:0 50%}
+html[data-base="cuero"] .cat-o-pantalla .cat-hoja{height:100%;border-radius:.8cqi;box-shadow:inset 0 0 1cqi rgb(90 60 20/.5);
+  background:repeating-linear-gradient(180deg,transparent 0 3.2cqi,rgb(60 40 20/.28) 3.2cqi 3.6cqi) 0 7cqi/100% calc(100% - 7cqi) no-repeat,linear-gradient(#5a3a20,#5a3a20) 12% 2.4cqi/76% 1.6cqi no-repeat,linear-gradient(#efe3c4,#dccaa6)}
+html[data-base="cuero"] .cat-o-pantalla .cat-p2 .cat-hoja{display:grid;place-items:center;background:linear-gradient(#5a3a20,#5a3a20) 12% 2.4cqi/76% 1.6cqi no-repeat,linear-gradient(#efe3c4,#dccaa6)}
+html[data-base="cuero"] .cat-o-pantalla .cat-p2 .cat-hoja svg{width:60%;height:auto;color:#7a2a20;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linejoin:round}
+html[data-base="cuero"] .cat-o-pantalla .cat-bisagra{position:absolute;z-index:2;width:1.6cqi;height:6cqi;border-radius:.5cqi;background:linear-gradient(90deg,#6b5630,#f1deae,#6b5630)}
+html[data-base="cuero"] .cat-o-pantalla .cat-b1{left:32.6%;top:22%}
+html[data-base="cuero"] .cat-o-pantalla .cat-b2{left:32.6%;top:68%}
+html[data-base="cuero"] .cat-o-pantalla .cat-b3{left:65.6%;top:22%}
+html[data-base="cuero"] .cat-o-pantalla .cat-b4{left:65.6%;top:68%}
+/* el combate: tablilla de iniciativa con las fichas de turno en orden y dos espadas cruzadas (SVG que llena el objeto) */
+html[data-base="cuero"] :is(.cat-o-combate,.cat-o-cartas) svg{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 2cqi 3cqi rgb(0 0 0/.5))}
+/* los dados rápidos: bandeja de cuero con costura y fieltro oscuro; los dados de la última tirada muestran su número en la cara */
+html[data-base="cuero"] .cat-o-dados .cat-band{position:absolute;left:3%;right:3%;top:4%;bottom:10%;box-sizing:border-box;padding:3.4cqi;border-radius:4cqi;
+  background:var(--gr-piel) 0 0/220px 220px,linear-gradient(160deg,#6a4c36,#32241a);background-blend-mode:multiply,normal;
+  box-shadow:0 2cqi 4cqi rgb(0 0 0/.55),inset 0 .7cqi 0 rgb(255 235 200/.18),inset 0 -.9cqi 0 rgb(0 0 0/.45)}
+html[data-base="cuero"] .cat-o-dados .cat-band::before{content:"";position:absolute;inset:1.5cqi;border:1.5px dashed var(--gr-costura);border-radius:3cqi;pointer-events:none}
+html[data-base="cuero"] .cat-o-dados .cat-fieltro{position:relative;box-sizing:border-box;height:100%;display:flex;flex-wrap:wrap;align-content:center;align-items:center;justify-content:center;gap:2cqi 5cqi;padding:2cqi;border-radius:2.6cqi;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 38%,#2c4335,#17251c 78%);box-shadow:inset 0 1.6cqi 2.6cqi rgb(0 0 0/.75),inset 0 0 0 .5cqi rgb(0 0 0/.35)}
+/* cada dado es una caja cuadrada (--w) con su perspectiva; el poliedro mide en em (radio 1em = .4 de la caja) y se inclina un poco hacia la cámara */
+html[data-base="cuero"] .cat-o-dados .cat-dado{--w:var(--cat-dpx,40cqi);flex:none;position:relative;width:var(--w);aspect-ratio:1;font-size:calc(var(--w)*.5)}
+html[data-base="cuero"] .cat-o-dados.cat-dos .cat-dado{--w:var(--cat-dpx,37cqi)}
+html[data-base="cuero"] .cat-o-dados .cat-fieltro:has(.cat-etq) .cat-dado{--w:var(--cat-dpx,25cqi)}
+html[data-base="cuero"] .cat-o-dados.cat-dos .cat-fieltro:has(.cat-etq) .cat-dado{--w:var(--cat-dpx,21cqi)}
+html[data-base="cuero"] .cat-o-dados.cat-muchos .cat-dado{--w:var(--cat-dpx,var(--cat-dw,24cqi))}   /* tres dados o más: el script pone el ancho según cuántos caen */
+html[data-base="cuero"] .cat-o-dados.cat-muchos .cat-fieltro{gap:1.4cqi 2.4cqi}
+/* medidos (catDadosMide): el tamaño que llena el fieltro según cuántos dados caen (--cat-dpx); las cajas se solapan un 6 % (el poliedro
+   no llega al borde de la suya, así que los dados no se tocan) y sin hueco entre ellas */
+html[data-base="cuero"] .cat-o-dados.cat-medido .cat-fieltro{gap:0}
+html[data-base="cuero"] .cat-o-dados.cat-medido .cat-dado{margin:calc(var(--w) * -.03)}
+html[data-base="cuero"] .cat-o-dados .cat-quieto .cat-dado{opacity:.85}
+@media screen{
+  html[data-base="cuero"] .cat-o-dados .cat-dado{perspective:calc(var(--w)*4)}
+  html[data-base="cuero"] .cat-d3p{position:absolute;left:50%;top:46%;width:0;height:0;transform-style:preserve-3d}
+  html[data-base="cuero"] .cat-d3i{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateX(-14deg) rotateY(10deg)}   /* la cámara, un poco desde arriba y a la izquierda */
+  html[data-base="cuero"] .cat-d3d{position:absolute;inset:0;transform-style:preserve-3d;transform:var(--fin)}
+  html[data-base="cuero"] .cat-d3c{position:absolute;box-sizing:border-box;backface-visibility:hidden}
+  html[data-base="cuero"] .cat-d3c svg{display:block;width:100%;height:100%;overflow:visible}
+  html[data-base="cuero"] .cat-d3c.cat-canto{filter:brightness(.7)}
+  html[data-base="cuero"] .cat-d3s{position:absolute;left:18%;right:18%;bottom:3%;height:15%;border-radius:50%;background:radial-gradient(closest-side,rgb(0 0 0/.6),transparent)}   /* la sombra en el paño */
+  html[data-base="cuero"] .cat-ligero .cat-d3s{background:rgb(0 0 0/.35)}
+  html[data-base="cuero"] .cat-d3c text{font-family:Georgia,"Palatino Linotype",serif;font-weight:700;text-anchor:middle;paint-order:stroke;stroke:#1a0f08;stroke-width:7px;stroke-linejoin:round}
+  html[data-base="cuero"] .cat-d3c text.cat-dl{font-family:var(--cat-sans);stroke-width:4px}   /* el «d37» de los dados sin forma propia */
+}
+/* el selector de los dados rápidos: los dados de siempre, cantidad, caras y modificador, y «Tirar» */
+html[data-base="cuero"] .cat-dsel{display:flex;flex-direction:column;gap:8px;margin:0 0 10px}
+html[data-base="cuero"] .cat-dcaras{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+html[data-base="cuero"] .cat-dbtn{min-width:52px;padding:0 10px;font:700 16px/1 var(--cat-serif)}
+html[data-base="cuero"] .cat-dbtn[aria-pressed="true"]{border-color:#6b5630;color:var(--cat-tinta-cuero);background:linear-gradient(#f4e2b0,#c9a54e);box-shadow:0 2px 0 #5a4520,inset 0 1px 0 rgb(255 255 255/.5)}
+html[data-base="cuero"] .cat-dcampos{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:8px 14px}
+html[data-base="cuero"] .cat-dcampo{display:flex;flex-direction:column;align-items:flex-start;gap:3px;font:600 13px/1.2 var(--cat-sans);color:var(--cat-tinta-suave)}
+html[data-base="cuero"] .cat-dcampo small{font:400 12px/1.2 var(--cat-sans);color:var(--cat-tinta-suave)}
+html[data-base="cuero"] .cat-dpre{display:inline-flex;align-items:center;gap:3px;font:700 17px/1 var(--cat-serif);color:var(--cat-tinta)}
+html[data-base="cuero"] .cat-dcampo input{box-sizing:border-box;width:76px;min-height:44px;margin:0;padding:0 8px;border:1px solid #8c7f69;border-radius:8px;background:rgb(0 0 0/.25);color:var(--cat-tinta);font:700 17px/1 var(--cat-sans);text-align:center}
+html[data-base="cuero"] .cat-dcampo input[aria-invalid="true"]{border-color:var(--cat-lacre-cl);box-shadow:0 0 0 2px rgb(211 74 58/.45)}
+html[data-base="cuero"] .cat-dchk{display:inline-flex;align-items:center;gap:8px;min-height:44px;font:600 14px/1.2 var(--cat-sans);color:var(--cat-tinta);cursor:pointer}
+html[data-base="cuero"] .cat-dchk input{width:20px;height:20px;margin:0;accent-color:#c9a54e}
+html[data-base="cuero"] .cat-derr{margin:0;font:600 14px/1.3 var(--cat-sans);color:#ff9d8c}
+html[data-base="cuero"] .cat-derr:empty{display:none}
+html[data-base="cuero"] .cat-o-dados .cat-etq{flex:0 1 100%;max-width:92%;box-sizing:border-box;margin:0;padding:6px 12px;rotate:-1.2deg;border-radius:2px;background:linear-gradient(#f3e8cc,#e3d2a8);color:#2a1f14;
+  font:600 15px/1.3 var(--cat-serif);text-align:center;box-shadow:0 3px 6px rgb(0 0 0/.5);overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+html[data-base="cuero"] .cat-o-modulos .cat-cuad{position:absolute;top:12%;display:flex;flex-direction:column;gap:1.6cqi;width:36%;height:70%;padding:4cqi 3cqi;border-radius:.6cqi 1.6cqi 1.6cqi .6cqi;box-shadow:1cqi 1cqi 0 #c9b98e,1.6cqi 1.6cqi 0 #8c7a58,0 3cqi 5cqi rgb(0 0 0/.5)}
+html[data-base="cuero"] .cat-o-modulos .cat-cuad::before{content:"";height:2.6cqi;border-radius:.6cqi;background:rgb(255 240 210/.75)}
+html[data-base="cuero"] .cat-o-modulos .cat-cuad::after{content:"";flex:1;background:repeating-linear-gradient(180deg,rgb(255 240 210/.35) 0 .6cqi,transparent .6cqi 3cqi)}
+html[data-base="cuero"] .cat-o-modulos .cat-q1{left:10%;rotate:-10deg;background:#2f5a3a}
+html[data-base="cuero"] .cat-o-modulos .cat-q2{left:32%;top:8%;rotate:-1deg;background:#1d4a75}
+html[data-base="cuero"] .cat-o-modulos .cat-q3{left:54%;rotate:9deg;background:#6a3d78}
+html[data-base="cuero"] .cat-o-revision .cat-hoja-r{position:absolute;left:22%;top:8%;width:50%;height:76%;border-radius:.8cqi;box-shadow:0 1cqi 3cqi rgb(0 0 0/.45);
+  background:repeating-linear-gradient(180deg,transparent 0 4.4cqi,rgb(60 40 20/.28) 4.4cqi 4.8cqi) 0 8cqi/100% calc(100% - 14cqi) no-repeat,linear-gradient(#f0e4c6,#dccaa6)}
+html[data-base="cuero"] .cat-o-revision .cat-r1{rotate:-8deg;translate:-6% 2%;filter:brightness(.8)}
+html[data-base="cuero"] .cat-o-revision .cat-r2{rotate:5deg;translate:5% 0;filter:brightness(.9)}
+html[data-base="cuero"] .cat-o-revision .cat-r3{rotate:-1deg}
+html[data-base="cuero"] .cat-o-revision .cat-lacre{position:absolute;right:18%;bottom:10%;display:grid;place-items:center;width:22%;aspect-ratio:1;border-radius:47% 53% 50% 50%;font:700 10cqi/1 var(--cat-serif);color:#fff2ea;text-shadow:0 -1px 0 rgb(0 0 0/.5);
+  background:radial-gradient(circle at 38% 32%,#d65446,#a82626 55%,#5e0f0f);box-shadow:0 1cqi 2cqi rgb(0 0 0/.5),inset 0 0 0 1.6cqi rgb(0 0 0/.12)}
+html[data-base="cuero"] .cat-o-prefs .cat-placa-p{position:absolute;left:10%;right:10%;top:14%;height:64%;display:flex;align-items:center;justify-content:space-around;padding:0 4%;border-radius:3cqi;
+  background:var(--cat-grano) 0 0/240px,linear-gradient(115deg,#f0dca0,#c9a54e 40%,#e4c97c 62%,#a8873a);background-blend-mode:multiply,normal;box-shadow:0 2cqi 5cqi rgb(0 0 0/.55),inset 0 .6cqi 0 rgb(255 255 255/.5)}
+html[data-base="cuero"] .cat-o-prefs .cat-dial{position:relative;width:20cqi;aspect-ratio:1;border-radius:50%;box-shadow:0 1cqi 1.5cqi rgb(0 0 0/.45);
+  background:conic-gradient(from 210deg,#2a1f14 0 3deg,transparent 3deg 357deg),radial-gradient(circle,#3a2d25 0 52%,#6b5630 53% 58%,#2a1f14 59% 64%,transparent 65%),repeating-conic-gradient(#6b5630 0 2deg,transparent 2deg 18deg)}
+html[data-base="cuero"] .cat-o-prefs .cat-dial::after{content:"";position:absolute;left:49%;top:22%;width:2%;height:30%;border-radius:1px;background:#f1deae;transform-origin:50% 95%;rotate:var(--cat-g,0deg)}
+html[data-base="cuero"] .cat-o-prefs .cat-d2{--cat-g:70deg}
+html[data-base="cuero"] .cat-o-prefs .cat-d3{--cat-g:-50deg}
+html[data-base="cuero"] .cat-o-cofre .cat-tapa{position:absolute;left:16%;right:16%;top:14%;height:26%;border-radius:50% 50% 0 0/100% 100% 0 0}
+html[data-base="cuero"] .cat-o-cofre .cat-caja{position:absolute;left:16%;right:16%;top:40%;height:40%;border-radius:0 0 1.5cqi 1.5cqi;box-shadow:0 2cqi 4cqi rgb(0 0 0/.55)}
+html[data-base="cuero"] .cat-o-cofre :is(.cat-tapa,.cat-caja){background:repeating-linear-gradient(90deg,rgb(0 0 0/.18) 0 .4cqi,transparent .4cqi 8cqi),linear-gradient(90deg,transparent 12%,#b69a62 12% 16%,transparent 16% 84%,#b69a62 84% 88%,transparent 88%),linear-gradient(#7a5434,#4a3020)}
+html[data-base="cuero"] .cat-o-cofre .cat-borde{position:absolute;left:15%;right:15%;top:38.5%;height:3.4%;border-radius:.6cqi;background:linear-gradient(#f1deae,#b69a62 50%,#6b5630)}
+html[data-base="cuero"] .cat-o-cofre .cat-cerradura{position:absolute;left:44%;top:40%;width:12%;height:15%;border-radius:0 0 1.5cqi 1.5cqi;background:linear-gradient(135deg,#f1deae,#c9a54e 50%,#6b5630);box-shadow:0 .6cqi 1cqi rgb(0 0 0/.5)}
+html[data-base="cuero"] .cat-o-cofre .cat-cerradura::after{content:"";position:absolute;left:40%;top:32%;width:20%;height:36%;border-radius:50% 50% 20% 20%;background:#1a120b}
+html[data-base="cuero"] .cat-o-perg .cat-rollo{position:absolute;z-index:1;left:14%;right:14%;height:9%;border-radius:4cqi;background:linear-gradient(#cdb88c,#f0e4c6 40%,#a8915f);box-shadow:0 1cqi 2cqi rgb(0 0 0/.45)}
+html[data-base="cuero"] .cat-o-perg .cat-ra{top:8%}
+html[data-base="cuero"] .cat-o-perg .cat-rb{top:72%}
+html[data-base="cuero"] .cat-o-perg .cat-tela-p{position:absolute;left:18%;right:18%;top:12%;height:64%;box-shadow:inset 0 0 2cqi rgb(90 60 20/.5);
+  background:repeating-linear-gradient(180deg,transparent 0 4cqi,rgb(60 40 20/.28) 4cqi 4.4cqi) 0 9cqi/100% calc(100% - 14cqi) no-repeat,linear-gradient(#5a3a20,#5a3a20) 20% 4.5cqi/60% 2cqi no-repeat,linear-gradient(#efe3c4,#dccaa6)}
+html[data-base="cuero"] .cat-o-perg .cat-nuevo{position:absolute;z-index:2;right:12%;top:54%;padding:1.4cqi 3cqi;rotate:8deg;border-radius:1cqi;font:700 4.2cqi/1 var(--cat-sans);letter-spacing:.1em;text-transform:uppercase;color:#fff;background:var(--cat-lacre);box-shadow:0 1cqi 2cqi rgb(0 0 0/.5)}
+/* ≥ 900 px: dos páginas, lomo central de latón y cintas por el borde derecho */
+@media (min-width:900px){
+  html[data-base="cuero"] #gr-estanteria{height:auto;padding:0 0 18px}
+  html[data-base="cuero"] .cat-libro{width:var(--libro-ancho);max-width:none;height:var(--libro-alto);margin:var(--libro-mt) 0 0 var(--libro-ml)}   /* la cubierta común (libroMide) */
+  html[data-base="cuero"] .cat-pliego{margin:22px 26px 24px 64px;grid-template-columns:minmax(0,1fr) 16px minmax(0,1.08fr)}
+  html[data-base="cuero"] .cat-izq{grid-column:1;border-radius:8px 0 0 8px;background:linear-gradient(90deg,transparent 88%,rgb(0 0 0/.45) 100%),var(--cat-papel-claro)}
+  html[data-base="cuero"] .cat-canal{display:block;grid-column:2;position:relative;z-index:3;margin:-6px 0;border-radius:3px;box-shadow:0 0 8px rgb(0 0 0/.6);
+    background:radial-gradient(circle at 50% 12px,#fff3c8 0 2px,#6b5630 2.6px 3.6px,transparent 4px) top/100% 24px no-repeat,radial-gradient(circle at 50% calc(100% - 12px),#fff3c8 0 2px,#6b5630 2.6px 3.6px,transparent 4px) bottom/100% 24px no-repeat,
+      linear-gradient(90deg,#4a3a1a,#b69a62 30%,#f1deae 50%,#b69a62 70%,#4a3a1a)}
+  html[data-base="cuero"] .cat-der{grid-column:3;border-radius:0 8px 8px 0;background:linear-gradient(270deg,transparent 90%,rgb(0 0 0/.45) 100%),var(--cat-papel-claro)}
+  html[data-base="cuero"] .cat-izq > .cat-int{padding:26px 26px 28px 28px}
+  html[data-base="cuero"] .cat-der > .cat-int{padding:26px 30px 30px 32px}
+  html[data-base="cuero"] .cat-esquina{width:38px;height:38px}
+  html[data-base="cuero"] .cat-lomo-grab{display:grid;place-items:center;position:absolute;z-index:3;left:12px;top:26px;bottom:26px;width:42px;pointer-events:none;
+    background:linear-gradient(#6b5630,#c9a54e 50%,#6b5630) 0 6%/100% 8px no-repeat,linear-gradient(#6b5630,#c9a54e 50%,#6b5630) 0 94%/100% 8px no-repeat,linear-gradient(#6b5630,#c9a54e 50%,#6b5630) 0 16%/100% 4px no-repeat,linear-gradient(#6b5630,#c9a54e 50%,#6b5630) 0 84%/100% 4px no-repeat}
+  html[data-base="cuero"] .cat-lomo-grab span{writing-mode:vertical-rl;rotate:180deg;white-space:nowrap;letter-spacing:.24em;font:700 15px/1 var(--cat-serif);font-variant:small-caps;color:var(--cat-laton-brillo);text-shadow:0 -1px 0 rgb(0 0 0/.7),0 1px 0 rgb(255 240 190/.25)}
+  html[data-base="cuero"] .cat-cintas{right:-146px;top:96px;flex-direction:column;gap:12px;width:196px;filter:drop-shadow(3px 3px 3px rgb(0 0 0/.45))}
+  html[data-base="cuero"] .cat-cinta{width:196px;height:54px}
+  html[data-base="cuero"] .cat-tela{padding:0 20px 0 58px;clip-path:polygon(0 0,100% 0,calc(100% - 16px) 50%,100% 100%,0 100%)}
+  html[data-base="cuero"] .cat-tela::after{inset:3px 18px 3px 52px}
+  html[data-base="cuero"] .cat-cinta[aria-selected="true"]{translate:18px 0}
+  html[data-base="cuero"] .cat-cinta:not([aria-selected="true"]):hover{translate:6px 0}
+}
+@media (min-width:900px) and (max-width:1199px){
+  html[data-base="cuero"] .cat-pliego{margin:18px 20px 20px 54px}
+  html[data-base="cuero"] .cat-lomo-grab{left:8px;width:38px}
+  html[data-base="cuero"] .cat-lomo-grab span{font-size:13px;letter-spacing:.2em}
+  html[data-base="cuero"] .cat-cintas{right:-112px;width:162px}
+  html[data-base="cuero"] .cat-cinta{width:162px}
+  html[data-base="cuero"] .cat-tela{padding-left:56px;font-size:13px}
+  html[data-base="cuero"] .cat-tela svg{display:none}
+  html[data-base="cuero"] .cat-tela::after{inset:3px 18px 3px 50px}
+  html[data-base="cuero"] .cat-izq > .cat-int{padding:22px 18px 24px 20px}
+  html[data-base="cuero"] .cat-der > .cat-int{padding:22px 22px 24px 24px}
+  html[data-base="cuero"] .cat-tit{font-size:16px}
+  html[data-base="cuero"] .cat-buscador{margin-bottom:10px}
+}
+@media (min-width:1600px){
+  html[data-base="cuero"] .cat-tit{font-size:18px}
+  html[data-base="cuero"] .cat-desc{font-size:17px}
+}
+/* < 900 px: una página (data-cat-vista: el índice o, al tocar un renglón, la página del libro con «‹ Índice») y las cintas arriba, en horizontal */
+@media (max-width:899px){
+  html[data-base="cuero"] #gr-estanteria{padding:52px 8px 8px}
+  html[data-base="cuero"] .cat-pliego{margin:12px}
+  html[data-base="cuero"] .cat-cintas{left:14px;right:14px;top:-40px;height:54px;filter:drop-shadow(0 -2px 3px rgb(0 0 0/.4))}
+  html[data-base="cuero"] .cat-cinta{flex:1 1 0;min-width:0;height:54px}
+  html[data-base="cuero"] .cat-tela{justify-content:center;align-items:flex-start;padding:15px 2px 0;font-size:12.5px;text-align:center;clip-path:polygon(0 0,50% 9px,100% 0,100% 100%,0 100%)}
+  html[data-base="cuero"] .cat-tela svg{display:none}
+  html[data-base="cuero"] .cat-tela::after{inset:13px 3px 3px}
+  html[data-base="cuero"] .cat-corto{display:inline}
+  html[data-base="cuero"] .cat-cinta:has(.cat-corto) .cat-largo{display:none}
+  html[data-base="cuero"] .cat-cinta[aria-selected="true"]{translate:0 -8px}
+  html[data-base="cuero"] .cat-pagina{border-radius:8px}
+  html[data-base="cuero"] .cat-pliego[data-cat-vista="indice"] .cat-der,html[data-base="cuero"] .cat-pliego[data-cat-vista="libro"] .cat-izq{display:none}
+  html[data-base="cuero"] .cat-hoy{margin:4px 2px 12px;padding:10px 12px}
+  html[data-base="cuero"] .cat-hoy p{flex-basis:100%;font-size:15.5px}
+  html[data-base="cuero"] .cat-hoy .cat-btn{width:100%}
+  html[data-base="cuero"] .cat-indcab h2{font-size:22px}
+  html[data-base="cuero"] .cat-frente{grid-template-rows:minmax(160px,1fr) auto}
+  html[data-base="cuero"] .cat-pliego[data-cat-vista="libro"] .cat-buscador{display:none}
+  html[data-base="cuero"] .cat-volver{display:flex;justify-content:flex-start;margin:-4px 0 8px}
+  html[data-base="cuero"] .cat-buscador{margin-bottom:10px;padding-left:10px}
+  html[data-base="cuero"] .cat-buscador kbd{display:none}
+}
+@media (max-width:599px){
+  html[data-base="cuero"] .cat-int{padding:18px 14px 20px}
+  html[data-base="cuero"] .cat-renglon{gap:10px;padding:6px 6px 6px 8px}
+  html[data-base="cuero"] .cat-tit{font-size:16px}
+  html[data-base="cuero"] .cat-dato{font-size:13px}
+  html[data-base="cuero"] .cat-desc{font-size:15px}
+  html[data-base="cuero"] .cat-btn.cat-abrir{width:100%}
+}
+}
+/* movimiento: el interruptor de efectos se desliza; solo sin «menos movimiento» */
+@media screen and (prefers-reduced-motion:no-preference){
+  html[data-base="cuero"]:root .grbar-pista::after{transition:translate .2s ease}
+}
+/* vida de la portada (encargo B2): el círculo arcano del combate (.grtr) y el menú de los dados rápidos (.grdm). La capa de animación solo
+   existe mientras se mueve: la crea y la quita el script (nunca con «menos movimiento» ni con «Efectos» apagado); es fija, aria-hidden,
+   sin pulsaciones y no sale al imprimir */
+html[data-base="cuero"] .grtr{position:fixed;inset:0;z-index:90;overflow:hidden;pointer-events:none}
+html[data-base="cuero"] .grtr-velo{position:absolute;inset:0;opacity:0;background:radial-gradient(circle at 50% 50%,rgb(24 14 6/.5),rgb(10 6 3/.94) 80%)}
+html[data-base="cuero"] .grtr-libro{position:fixed;box-sizing:border-box;border-radius:4px;transform-origin:0 50%;
+  background:linear-gradient(90deg,rgb(255 255 255/.14),transparent 25%,transparent 75%,rgb(0 0 0/.38)),var(--gr-piel) 0 0/220px 220px,#5c1d22;background-blend-mode:normal,multiply,normal;
+  box-shadow:inset 0 0 0 2px var(--gr-metal),inset 0 0 0 4px rgb(0 0 0/.35),0 10px 24px rgb(0 0 0/.6)}
+html[data-base="cuero"] .grtr-circulo{position:absolute;left:50%;top:50%;width:var(--d,400px);height:var(--d,400px);margin:calc(var(--d,400px)/-2) 0 0 calc(var(--d,400px)/-2);opacity:0;color:var(--gr-metal-brillo);filter:drop-shadow(0 0 6px rgb(241 222 174/.35))}
+html[data-base="cuero"] .grtr-svg{display:block;width:100%;height:100%;overflow:visible}
+html[data-base="cuero"] .grtr-trazos{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+html[data-base="cuero"] .grtr-d{stroke-dasharray:1 1;stroke-dashoffset:1}
+html[data-base="cuero"] .grtr-marcas{stroke:var(--gr-metal);stroke-width:8;stroke-linecap:butt;opacity:0}
+html[data-base="cuero"] .grtr-runas{opacity:0;transform-origin:0 0}
+html[data-base="cuero"] .grtr-int{stroke:var(--gr-lacre-cl)}
+html[data-base="cuero"] .grtr-sello{opacity:0;fill:var(--gr-lacre);stroke:#5c0f0f;stroke-width:3}
+html[data-base="cuero"] .grtr-estrella{opacity:0;fill:#6b1212}
+html[data-base="cuero"] .cat-dados-w{position:relative;display:flex}
+html[data-base="cuero"] .grdm{position:absolute;bottom:calc(100% + 8px);left:50%;translate:-50% 0;z-index:20;box-sizing:border-box;width:max-content;min-width:230px;max-width:min(300px,calc(100vw - 24px));padding:6px;
+  display:flex;flex-direction:column;gap:2px;border-radius:10px;color:var(--gr-crema);text-align:left;
+  background:var(--gr-piel) 0 0/220px 220px,linear-gradient(var(--gr-cuero),var(--gr-cuero-2));background-blend-mode:multiply,normal;
+  box-shadow:0 12px 28px rgb(0 0 0/.6),inset 0 0 0 1px rgb(0 0 0/.5),inset 0 1px 0 rgb(255 235 200/.12)}
+html[data-base="cuero"] .grdm.abajo{top:calc(100% + 8px);bottom:auto}
+html[data-base="cuero"] .grdm-i{display:flex;align-items:center;box-sizing:border-box;width:100%;min-height:44px;margin:0;padding:8px 12px;border:0;border-radius:6px;background:none;color:inherit;
+  font:inherit;font-size:15px;font-weight:600;line-height:1.25;text-align:left;text-decoration:none;text-shadow:0 1px 1px rgb(0 0 0/.5);cursor:pointer}
+html[data-base="cuero"] .grdm-i .noi18n{margin-left:.3em;font-style:italic}
+html[data-base="cuero"] .grdm-i:hover{background:rgb(255 235 200/.12)}
+html[data-base="cuero"] .grdm-i:focus-visible{outline:3px solid var(--gr-foco-cuero);outline-offset:-3px}
+html[data-base="cuero"] .grdm-vacio{margin:6px 10px;font-size:14px;line-height:1.35;color:var(--gr-crema)}
+html[data-base="cuero"] .grdm-sep{display:block;height:1px;margin:4px 8px;background:rgb(226 200 156/.3)}
+@media (prefers-reduced-motion:reduce){html[data-base="cuero"] .grtr{display:none}}   /* red de seguridad: el script ya no la crea */
+@media print{html[data-base="cuero"] :is(.grtr,.grdm){display:none}}
+@media screen{
+/* la barra pegada arriba (solo si el navegador sabe decirlo): en el móvil, la placa se cierra por abajo con su costura, sin cambiar de alto (desde 681 px ya es una pieza entera) */
+@container scroll-state(stuck:top){
+  html[data-base="cuero"]:root .bar-in{border-radius:12px;box-shadow:0 10px 22px -6px rgb(0 0 0/.6),inset 0 1px 0 rgb(255 235 200/.12)}
+  html[data-base="cuero"]:root .bar-in::after{inset:4px;border-bottom:1.5px dashed var(--gr-costura);border-radius:9px}
+}
+/* ===== Diálogos (capa 3): marco de cuero con costura, cabecera de cuero con el título en metal y el contenido en papel opaco =====
+   Los 18 <dialog class="modal"> (y, aparte, el bloqueo): el velo de detrás (el propio dialog) es oscuro y cálido; la caja (.mbox) es el cuero, la cabecera (.mhead)
+   sigue en el cuero con sus botones en píldora crema, y el cuerpo y el pie (.mbody, .mfoot) son una hoja de papel con el scroll dentro.
+   No se tocan tamaños ni colocación: showModal, Escape, el foco y el móvil a pantalla casi completa siguen como estaban. Quedan fuera,
+   con su aspecto propio, los dos diálogos del personaje cuando el Grimorio de la ficha está encendido (son el libro de esa zona) y la
+   puerta de entrada de la web sin sesión (#acctmodal en html.gate-web). :where() deja la especificidad en la de .modal .mbox. */
+html[data-base="cuero"] .modal{background:var(--base-velo)}
+html[data-base="cuero"] dialog.ask::backdrop{background:var(--base-velo)}
+html[data-base="cuero"] .modal:where(:not(html[data-estilo~="grimorio-ficha"] :is(#pjmodal,#pjvmodal),html.gate-web:not(.con-sesion) #acctmodal)) .mbox{position:relative;padding:0 8px 8px;border:0;border-radius:14px;color:var(--fg);
+  background:var(--base-piel) 0 0/220px 220px,linear-gradient(var(--base-cuero),var(--base-cuero-2));background-blend-mode:multiply,normal;
+  box-shadow:0 26px 50px -14px rgb(0 0 0/.7),inset 0 0 0 1px rgb(0 0 0/.45),inset 0 1px 0 rgb(255 235 200/.14)}
+html[data-base="cuero"] .modal:where(:not(html[data-estilo~="grimorio-ficha"] :is(#pjmodal,#pjvmodal),html.gate-web:not(.con-sesion) #acctmodal)) .mbox::after{content:"";position:absolute;inset:4px;border:2px dashed var(--base-costura);border-radius:11px;pointer-events:none}
+html[data-base="cuero"] .modal:where(:not(html[data-estilo~="grimorio-ficha"] :is(#pjmodal,#pjvmodal),html.gate-web:not(.con-sesion) #acctmodal)) .mhead{--fg:var(--base-crema);--muted:var(--base-crema-suave);--accent:var(--gr-metal-brillo);--accent-fg:var(--base-tinta-cuero);
+  --line:rgb(226 200 156/.5);--surface:var(--base-cuero-2);--surface-2:color-mix(in srgb,var(--base-cuero-2) 78%,#000);position:relative;z-index:1;padding:14px 8px 10px 12px;border-bottom:0;color:var(--base-crema)}
+html[data-base="cuero"] .modal:where(:not(html[data-estilo~="grimorio-ficha"] :is(#pjmodal,#pjvmodal),html.gate-web:not(.con-sesion) #acctmodal)) .mhead h2{color:var(--gr-metal-brillo);font-family:var(--gr-serif);font-weight:600;letter-spacing:.03em;text-shadow:0 1px 0 rgb(0 0 0/.5)}
+html[data-base="cuero"] .modal:where(:not(html[data-estilo~="grimorio-ficha"] :is(#pjmodal,#pjvmodal),html.gate-web:not(.con-sesion) #acctmodal)) .mhead .btn{min-width:44px;min-height:44px;justify-content:center;border:1px solid rgb(226 200 156/.5);border-radius:999px;background:rgb(0 0 0/.22);color:var(--base-crema);box-shadow:none}
+html[data-base="cuero"] .modal:where(:not(html[data-estilo~="grimorio-ficha"] :is(#pjmodal,#pjvmodal),html.gate-web:not(.con-sesion) #acctmodal)) .mhead .btn:hover{border-color:var(--base-crema);background:rgb(0 0 0/.36);color:var(--base-crema)}
+html[data-base="cuero"] .modal:where(:not(html[data-estilo~="grimorio-ficha"] :is(#pjmodal,#pjvmodal),html.gate-web:not(.con-sesion) #acctmodal)) .mhead .btn.primary{border-color:var(--base-crema);background:var(--base-crema);color:var(--base-tinta-cuero)}
+html[data-base="cuero"] .modal:where(:not(html[data-estilo~="grimorio-ficha"] :is(#pjmodal,#pjvmodal),html.gate-web:not(.con-sesion) #acctmodal)) .mhead :focus-visible{outline:3px solid var(--base-foco-cuero);outline-offset:2px}
+html[data-base="cuero"] .modal:where(:not(html[data-estilo~="grimorio-ficha"] :is(#pjmodal,#pjvmodal),html.gate-web:not(.con-sesion) #acctmodal)) :is(.mbody,.mfoot){background:var(--surface);color:var(--fg)}
+html[data-base="cuero"] .modal:where(:not(html[data-estilo~="grimorio-ficha"] :is(#pjmodal,#pjvmodal),html.gate-web:not(.con-sesion) #acctmodal)) .mbody{border-radius:8px 8px 0 0}
+html[data-base="cuero"] .modal:where(:not(html[data-estilo~="grimorio-ficha"] :is(#pjmodal,#pjvmodal),html.gate-web:not(.con-sesion) #acctmodal)) .mbody:last-child{border-radius:8px}
+html[data-base="cuero"] .modal:where(:not(html[data-estilo~="grimorio-ficha"] :is(#pjmodal,#pjvmodal),html.gate-web:not(.con-sesion) #acctmodal)) .mfoot{border-radius:0 0 8px 8px}
+/* Preferencias (encargo E6): más ancha y más baja. Antes, 440px fijos en el style y todo en una columna; ahora, en pantallas anchas, las unidades
+   en una fila, Actualizaciones y Bloqueo lado a lado y los dos PIN (y el autobloqueo con el mensaje) en la misma fila. Hasta 723px de ventana
+   (la caja, por debajo de ~680px), una sola columna y casi todo el ancho, como los demás diálogos. Sin aire de sobra: títulos sin margen y
+   los avisos vacíos (#upd-msg, #lk-estado) no ocupan hueco */
+html[data-base="cuero"] #prefmodal>.mbox{width:min(840px,94vw);max-width:100%}
+html[data-base="cuero"] #prefmodal :is(.pf-sel,.pf-cols,.pf-par){display:grid;gap:10px 18px;min-width:0}
+html[data-base="cuero"] #prefmodal :is(#upd-box,#pf-pantalla,#pf-lock) h3{margin:0}
+html[data-base="cuero"] #prefmodal :is(#upd-box,#pf-pantalla,#pf-lock) p{margin:0}
+html[data-base="cuero"] #prefmodal :is(#upd-msg,#lk-estado):empty{display:none}
+@media (min-width:724px){
+  html[data-base="cuero"] #prefmodal .pf-sel{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) minmax(0,1fr)}
+  html[data-base="cuero"] #prefmodal .pf-cols{grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);align-items:start;border-top:1px solid var(--line);padding-top:12px}
+  html[data-base="cuero"] #prefmodal .pf-cols>#pf-lock{border-top:0;padding-top:0;border-left:1px solid var(--line);padding-left:18px}
+  html[data-base="cuero"] #prefmodal .pf-par{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:end}
+}
+@media (min-width:724px) and (max-width:800px){   /* hasta 800px, «Todas a la vez (metros · pies · casillas)» no cabe en un tercio: Distancias ocupa la fila y Vista y Peso van debajo */
+  html[data-base="cuero"] #prefmodal .pf-sel{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  html[data-base="cuero"] #prefmodal .pf-sel>label:first-child{grid-column:1/-1}
+}
+/* los campos del PIN, desactivados en la web: sin la opacidad .55 de «limpio» (dejaba el subrayado en 2,15:1 y el texto borroso). Se leen como
+   campos (fondo de papel algo más claro y subrayado --base-control, 3,45:1) y se distinguen de los activos por el trazo discontinuo y la tinta
+   suave (≥ 6:1) */
+html[data-base="cuero"] #pf-lock label.f :is(input,select):disabled{opacity:1;color:var(--base-tinta-suave);background-color:var(--base-papel-2);border-bottom:1.5px dashed var(--base-control);padding-inline:6px;cursor:not-allowed}
+/* la pantalla de bloqueo: tapa la página entera (opaca: no deja ver nada de debajo) con el mar de la carta en penumbra y una placa de cuero con costura; el PIN, en papel */
+html[data-base="cuero"] #lockscr{background:linear-gradient(rgb(10 6 2/.55),rgb(10 6 2/.55)),var(--base-carta);color:var(--base-crema)}
+html[data-base="cuero"] #lockscr .lkbox{position:relative;box-sizing:border-box;padding:28px 24px 22px;border-radius:14px;
+  background:var(--base-piel) 0 0/220px 220px,linear-gradient(var(--base-cuero),var(--base-cuero-2));background-blend-mode:multiply,normal;box-shadow:0 26px 50px -14px rgb(0 0 0/.75),inset 0 0 0 1px rgb(0 0 0/.45),inset 0 1px 0 rgb(255 235 200/.14)}
+html[data-base="cuero"] #lockscr .lkbox::after{content:"";position:absolute;inset:5px;border:2px dashed var(--base-costura);border-radius:10px;pointer-events:none}
+html[data-base="cuero"] #lockscr .lkic{color:var(--gr-metal-brillo);opacity:1}
+html[data-base="cuero"] #lockscr h2{color:var(--gr-metal-brillo);font-family:var(--gr-serif);font-weight:600;letter-spacing:.03em;text-shadow:0 1px 0 rgb(0 0 0/.5)}
+html[data-base="cuero"] #lockscr p{opacity:1;color:var(--base-crema-suave)}
+html[data-base="cuero"] #lockscr #lk-err{color:#ffb4a6}
+html[data-base="cuero"] #lockscr input{position:relative;z-index:1;border-color:rgb(226 200 156/.6);background:var(--surface);color:var(--fg)}
+html[data-base="cuero"] #lockscr .btn{position:relative;z-index:1;min-height:44px;border-color:var(--base-crema);background:var(--base-crema);color:var(--base-tinta-cuero)}
+html[data-base="cuero"] #lockscr :focus-visible{outline:3px solid var(--base-foco-cuero);outline-offset:3px}
+/* el aviso (toast): etiqueta crema con tinta de cuero, en vez del amarillo de «limpio» */
+html[data-base="cuero"] .toast{background:var(--base-crema);color:var(--base-tinta-cuero)}
+}

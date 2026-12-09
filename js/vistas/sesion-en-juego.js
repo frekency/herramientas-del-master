@@ -1,0 +1,270 @@
+/* ---------- sesión en juego: introducción → escenas → modo libre, con altas rápidas guardadas como notas ---------- */
+const JUEGO_ADD=[['npc','PNJ'],['mision','Misión'],['encuentro','Encuentro'],['lugar','Lugar'],['nota','Nota']];
+function juegoPasos(it){return [{k:'i',t:'Introducción'},...(it.campos.escenas||[]).map((e,n)=>({k:String(n),t:e.t||T('Escena')+' '+(n+1)})),{k:'l',t:'Modo libre'}];}
+function juegoPaso(it){const p=juegoPasos(it),i=p.findIndex(x=>x.k===it.campos.paso);return i<0?0:i;}
+function juegoVuelta(it){const e=it.campos.escenas||[],n=e.findIndex(x=>!x.ok);return n<0?'i':String(n);}
+/* lo que el máster les cuenta o les lee a los jugadores: bien visible y nunca se publica */
+const juegoLeer=t=>t&&t.trim()?'<div class="juegoleer"><b>'+esc(T('Lo que les cuentas'))+'</b><div class="juegotxt">'+rich(t)+'</div></div>':'';
+function cpJuego(it){
+  const pasos=juegoPasos(it),i=juegoPaso(it),p=pasos[i],c=it.campos,sc=(c.escenas||[])[+p.k];
+  const nav='<div class="juegonav"><button type="button" class="btn" data-act="jprev"'+(i===0?' disabled':'')+'>← '+esc(T('Atrás'))+'</button>'
+    +'<span class="pcsub">'+esc(T(p.t))+' · '+(i+1)+'/'+pasos.length+'</span>'
+    +'<button type="button" class="btn primary" data-act="jnext"'+(i===pasos.length-1?' disabled':'')+'>'+esc(T('Siguiente'))+' →</button>'
+    +'<button type="button" class="btn'+(p.k==='l'?' on':'')+'" data-act="jgo" data-p="'+(p.k==='l'?juegoVuelta(it):'l')+'" aria-pressed="'+(p.k==='l')+'">'+esc(T(p.k==='l'?'Volver al guion':'Modo libre'))+'</button></div>';
+  const chips='<div class="juegochips">'+pasos.slice(0,-1).map((x,n)=>'<button type="button" class="chip'+(n===i?' on':'')+(n>0&&(c.escenas||[])[n-1]&&(c.escenas||[])[n-1].ok?' hecha':'')+'" data-act="jgo" data-p="'+x.k+'">'+esc(x.t)+'</button>').join('')+'</div>';
+  let cuerpo='';
+  if(p.k==='i')cuerpo='<h3>'+esc(T('Introducción'))+'</h3>'+juegoLeer(c.lectura)+(it.texto&&it.texto.trim()?'<div class="juegotxt">'+rich(it.texto)+'</div>':'<p class="hint" style="display:block">'+esc(T('No hay plan escrito. Escríbelo en la pestaña Planificación (Plan de la sesión).'))+'</p>');
+  else if(p.k==='l')cuerpo='<h3>'+esc(T('Modo libre'))+'</h3><p class="hint" style="display:block">'+esc(T('Fuera de la planificación: los jugadores han tomado otro camino. Añade lo que haga falta con los botones de abajo; todo queda guardado como notas y enlazado a esta sesión.'))+'</p>';
+  else if(sc){
+    const encs=(sc.enc||[]).map(id=>PRESETS.find(x=>x.id===id)).filter(Boolean);
+    cuerpo='<h3>'+esc(sc.t||T('Escena'))+'</h3><p class="pcsub">'+[sc.tipo&&T(cpCap(sc.tipo)),sc.lugar,sc.pnj].filter(Boolean).map(esc).join(' · ')+'</p>'+juegoLeer(sc.l)
+      +(sc.d&&sc.d.trim()?'<div class="juegotxt">'+rich(sc.d)+'</div>':'<p class="hint" style="display:block">'+esc(T('Esta escena no tiene plan escrito.'))+'</p>')
+      +(sc.r&&sc.r.trim()?'<details><summary>'+esc(T('Resumen para los jugadores'))+'</summary><div class="juegotxt">'+rich(sc.r)+'</div></details>':'')
+      +encs.map(e=>'<div class="cprow cpenc"><span class="cpencn"><b>'+esc(e.n)+'</b><small>'+esc(encSum(e))+'</small></span><button type="button" class="btn sm primary" data-act="cpencload" data-id="'+esc(e.id)+'">'+esc(T('Cargar en el combate'))+'</button></div>').join('')
+      +'<label class="chk"><input type="checkbox" data-jhecha="'+p.k+'"'+(sc.ok?' checked':'')+'> '+esc(T('Escena hecha'))+'</label>';
+  }
+  const ex=(c.extras||[]).map(id=>CP.find(x=>x.id===id)).filter(Boolean);
+  const add='<div class="juegoadd"><h4>'+esc(T('Añadir sobre la marcha'))+'</h4><div class="inline">'+JUEGO_ADD.map(([t,l])=>'<button type="button" class="btn sm" data-act="jadd" data-t="'+t+'">+ '+esc(T(l))+'</button>').join('')+'</div>'
+    +(ex.length?'<ul class="juegolist">'+ex.map(x=>'<li><a href="#campana/'+esc(x.tipo)+'/'+esc(x.id)+'">'+esc(cpName(x))+'</a> <span class="badge">'+esc(T(Notas.SING[x.tipo]))+'</span></li>').join('')+'</ul>':'')+'</div>';
+  return '<div class="juego">'+nav+chips+'<div class="juegocuerpo">'+cuerpo+'</div>'+add+juegoNotasPJ()+'</div>';
+}
+/* Notas del máster sobre cada personaje, a mano desde la sesión en juego. Son las mismas de la hoja («Solo para el máster», f.dm):
+   solo las ve y las toca el máster, y nunca viajan a los jugadores (ver scSnapshot: van en su propia clave «dmn:»). */
+let juegoNpj='';
+const JN_TIPOS={evento:['Evento','⚡'],nota:['Nota','✎'],secreto:['Secreto','🗝']};
+function juegoNotasPJ(){
+  if(esJug()||PJROL!=='dm')return '';
+  const L=desPJ();if(!L.length)return '';
+  const s=L.find(f=>f.id===juegoNpj)||null;
+  let h='<div class="juegonpj"><h4>🔒 '+esc(T('Notas de los personajes'))+' <span class="pjtag">'+esc(T('Los jugadores no lo ven'))+'</span></h4>'
+   +'<div class="juegochips">'+L.map(f=>'<button type="button" class="chip noi18n'+(s&&s.id===f.id?' on':'')+'" data-act="jnpj" data-id="'+esc(f.id)+'" aria-pressed="'+(!!s&&s.id===f.id)+'">'+esc(f.nombre)+(f.dm.length?' ('+f.dm.length+')':'')+'</button>').join('')+'</div>';
+  if(!s)return h+'<p class="pcsub">'+esc(T('Elige un personaje para leer o añadir sus notas.'))+'</p></div>';
+  h+='<div class="pjrow" style="align-items:stretch"><select id="jn-t" aria-label="'+esc(T('Tipo'))+'">'+Object.entries(JN_TIPOS).map(([k,v])=>'<option value="'+k+'">'+v[1]+' '+esc(T(v[0]))+'</option>').join('')+'</select>'
+   +'<textarea id="jn-x" maxlength="3000" placeholder="'+esc(T('Qué ha pasado…'))+'" style="flex:1 1 260px;min-height:56px"></textarea>'
+   +'<button type="button" class="btn primary" data-act="jnadd" data-id="'+esc(s.id)+'">'+esc(T('Anotar'))+'</button>'
+   +'<button type="button" class="btn" data-act="jnficha" data-id="'+esc(s.id)+'" title="'+esc(T('Abre su hoja en la pestaña Notas'))+'">'+esc(T('Abrir su hoja'))+'</button></div>';
+  return h+(s.dm.length?'<ul class="pjlist pjdmlist jnlist">'+s.dm.slice().reverse().map(x=>'<li class="pjdme"><span class="pjdmi">'+JN_TIPOS[x.tipo][1]+'</span><span style="flex:1 1 200px;min-width:0"><small class="pcsub noi18n">'+esc(new Date(x.t).toLocaleString())+' · </small><small class="pcsub">'+esc(T(JN_TIPOS[x.tipo][0]))+'</small><br><span class="noi18n" style="white-space:pre-wrap">'+esc(x.txt)+'</span></span><button type="button" class="btn sm ghost" data-act="jndel" data-id="'+esc(s.id)+'" data-n="'+esc(x.id)+'" aria-label="'+esc(T('Quitar'))+'">×</button></li>').join('')+'</ul>'
+    :'<p class="pcsub">'+esc(T('Todavía no has anotado nada.'))+'</p>')+'</div>';
+}
+/* Anota o quita una nota del máster de un personaje de campaña y guarda la ficha (la sincronización la sube aparte, solo para el máster). */
+function juegoNotaPJ(act,b){
+  if(esJug()||PJROL!=='dm')return;
+  if(!pjCargado)pjLoad();
+  const i=PJC.findIndex(x=>x.id===b.dataset.id);if(i<0)return;
+  if(act==='jnpj'){juegoNpj=juegoNpj===b.dataset.id?'':b.dataset.id;cpRenderDet();return;}
+  if(act==='jnficha'){pjTab='notas';location.hash='#personajes/'+b.dataset.id;return;}
+  const r=act==='jnadd'?Ficha.dmAnotar(PJC[i],{tipo:($('#jn-t')||{}).value,txt:($('#jn-x')||{}).value},pjCtx()):Ficha.dmQuitar(PJC[i],b.dataset.n,pjCtx());
+  if(!r.ok){toast(T(PJERR[r.error]||'No se ha podido'));return;}
+  PJC[i]=r.f;cambiosPuerta().aplicar({yaPuesto:true,origen:'sesion',efectos:['arreglo','persistir','mesa']});juegoNpj=b.dataset.id;cpRenderDet();if(act==='jnadd')toast(T('Anotado'));
+}
+async function juegoAct(act,b){
+  const it=cpSel&&cpGet(cpSel);if(!it||it.tipo!=='sesion')return;
+  const pasos=juegoPasos(it);
+  const ir=k=>{it.campos.paso=k;it.editado=Date.now();cpDirty=true;cpFlush();cpRenderDet();};
+  if(act==='jprev')ir(pasos[Math.max(0,juegoPaso(it)-1)].k);
+  else if(act==='jnext')ir(pasos[Math.min(pasos.length-1,juegoPaso(it)+1)].k);
+  else if(act==='jgo')ir(pasos.some(x=>x.k===b.dataset.p)?b.dataset.p:'i');
+  else if(act==='jadd'){
+    const t=b.dataset.t,tit=JUEGO_ADD.find(x=>x[0]===t)[1];
+    const nombre=await Dlg.texto(T('Nombre')+' ('+T(tit)+')',{aceptar:T('Añadir')});if(!nombre||!nombre.trim())return;
+    const n=cpNew(t==='encuentro'?'nota':t,(t==='encuentro'?T('Encuentro')+': ':'')+nombre.trim());
+    n.texto=(n.texto?n.texto+String.fromCharCode(10):'')+T('Añadido durante la sesión')+' «'+cpName(it)+'».';
+    it.campos.extras=[...(it.campos.extras||[]),n.id];it.editado=Date.now();n.editado=Date.now();cpDirty=true;cpFlush();cpRenderDet();toast(T('Añadido y guardado como nota'));
+  }
+}
+document.addEventListener('change',e=>{const t=e.target.closest&&e.target.closest('[data-jhecha]');if(!t)return;const it=cpSel&&cpGet(cpSel),sc=it&&(it.campos.escenas||[])[+t.dataset.jhecha];if(sc){sc.ok=t.checked;it.editado=Date.now();cpDirty=true;cpFlush();cpRenderDet();}});
+function cpTabCuerpo(it){
+  if(cpTab==='juego')return cpJuego(it);
+  if(cpTab==='dm')return '<p class="hint" style="display:block">'+esc(T('Lo que ocurrió de verdad en la sesión, para ti. Solo lo ves tú.'))+'</p><label class="f">'+esc(T('Resumen del máster'))+'<textarea class="cptext" rows="18" data-cpf="campos.resumen" placeholder="'+esc(T('Qué pasó, decisiones de los jugadores, consecuencias, ganchos para la próxima…'))+'">'+esc(it.campos.resumen||'')+'</textarea></label>';
+  const n=(it.campos.escenas||[]).filter(e=>e.pub&&e.t).length;
+  return '<p class="hint" style="display:block">'+esc(T('Esto es lo único de la sesión que ven los jugadores, y solo cuando la sesión ha terminado: este resumen y el de las escenas que marques como visibles en la planificación.'))+' ('+n+' '+esc(T(n===1?'escena visible':'escenas visibles'))+')</p><label class="f">'+esc(T('Resumen para los jugadores'))+'<textarea class="cptext" rows="18" data-cpf="campos.publico" placeholder="'+esc(T('Lo que saben o han vivido los jugadores'))+'">'+esc(it.campos.publico||'')+'</textarea></label>'+gcVistaPrevia(it);
+}
+/* Libro de campaña (A3): vista previa de la pestaña «Para los jugadores». Se pinta con lo que devuelve scPub (no se toca: solo se lee), así
+   que enseña exactamente lo que se compartiría de esta sesión, como una página del jugador (papel claro, sin cajas del máster). No publica
+   nada ni cambia la visibilidad. Se pone al día al escribir el resumen (más abajo) */
+function gcVistaPrevia(it){
+  const c=it.campos,p=it.visibilidad==='dm'?scPub(it):null;
+  let h;
+  if(it.visibilidad!=='dm')h='<p class="gc-prev-nada">Esta sesión es visible entera para los jugadores.</p>';
+  else if(!p)h='<p class="gc-prev-nada">'+esc(c.estado==='jugada'?'Todavía no ven nada: escribe el resumen para los jugadores o marca alguna escena como visible en la planificación.':'Todavía no ven nada: el resumen les llega cuando la sesión ha terminado.')+'</p>';
+  else{
+    const es=p.escenas||[];
+    h='<h3 class="gc-prev-t noi18n">'+esc(cpName(it))+'</h3><p class="gc-prev-meta noi18n">'+esc(cpMeta(it))+'</p>'
+     +(p.estado!=='jugada'?'<p class="gc-prev-nada">'+esc(T(p.estado==='en curso'?'Sesión en curso. El resumen llegará cuando termine.':'Sesión programada. Todavía no hay resumen.'))+'</p>':'')
+     +(p.publico?'<div class="cpmd">'+Notas.md(p.publico,[],{})+'</div>':'')
+     +(es.length?'<ol class="pubesc">'+es.map(x=>'<li data-t="'+esc(x.tipo||'')+'"><b>'+esc(x.t)+'</b>'+(x.tipo?' <span class="esctipo">'+esc(escTipoL(x.tipo))+'</span>':'')+(x.lugar?' <span class="pcsub">'+esc(x.lugar)+'</span>':'')+(x.r?'<p>'+esc(x.r)+'</p>':'')+'</li>').join('')+'</ol>':'');
+  }
+  return '<section class="gc-prev" aria-label="Vista previa: lo que ven los jugadores"><p class="gc-prev-r">Vista previa · lo que ven los jugadores</p>'+h+'</section>';
+}
+document.addEventListener('input',e=>{const t=e.target;if(!t.matches||!t.matches('#cp-det [data-cpf="campos.publico"]'))return;
+  const v=document.querySelector('#cp-det .gc-prev'),it=cpSel&&cpGet(cpSel);if(v&&it&&it.tipo==='sesion')v.outerHTML=gcVistaPrevia(it);});
+/* «Iniciar esta sesión» en la entrada de una sesión planeada (antes se iniciaba desde la franja #sesbar); solo el máster. Con otra en curso, el
+   botón sale desactivado con el motivo */
+function cpIniciaHTML(it){
+  if(it.tipo!=='sesion'||it.campos.estado!=='planeada'||esJug())return '';
+  const a=Notas.activa(CP);
+  return '<div class="cpinicia"><button type="button" class="btn primary" data-act="sesini" data-id="'+esc(it.id)+'"'+(a?' disabled aria-describedby="cpinicia-m"':'')+'>'+esc(T('Iniciar esta sesión'))+'</button>'
+    +(a?'<small class="pcsub" id="cpinicia-m">'+esc(T('Hay otra sesión en curso: finalízala antes de iniciar esta.'))+'</small>':'')+'</div>';
+}
+function cpRenderDet(){
+  if(cpTipo==='opciones'){gcOpcRender();return;}
+  if(cpTipo==='resumen'){gcResRender();return;}
+  const el=$('#cp-det'),it=cpSel&&cpGet(cpSel);
+  if(!it){const vacio=!cpQ&&!CP.some(i=>i.tipo===cpTipo);el.innerHTML=`<div class="empty">${T(esJug()?(vacio?'Todavía no hay nada aquí. Lo que el máster comparta saldrá en esta pantalla.':'Elige algo de la lista.'):vacio?'La página está en blanco. Pulsa «'+(GC_NUEVO[cpTipo]||'+ Nuevo')+'» para escribir la primera.':'Elige algo de la lista o crea uno nuevo.')}</div>`;return;}
+  if(it.id.startsWith('pub_')||(it.tipo==='handout'&&Store.campaigns.rol()==='jugador')){el.innerHTML=cpPubVista(it);return;}
+  const lists=(CPLISTS[it.tipo]||[]).map(l=>cpChecks(it,l)).join('')+(it.tipo==='sesion'?cpEscenas(it):'');
+  const dl=['sesion','npc','lugar','mision','puzzle'].map(t=>`<datalist id="cp-dl-${t}">${CP.filter(x=>x.tipo===t).map(x=>`<option value="${esc(x.nombre)}">`).join('')}</datalist>`).join('');
+  const back=Notas.retroenlaces(CP,it);
+  const head=`<div class="cphead bfilters"><input class="cptitle" data-cpf="nombre" value="${esc(it.nombre)}" placeholder="${esc(T('Nombre'))}" aria-label="${esc(T('Nombre'))}">
+    <select data-cpf="tipo" aria-label="${esc(T('Tipo'))}">${Notas.TIPOS.map(([k])=>`<option value="${k}"${k===it.tipo?' selected':''}>${esc(T(Notas.SING[k]))}</option>`).join('')}</select></div>`;
+  if(it.tipo==='sesion')cpTabsInit();
+  const tabs=it.tipo==='sesion'?cpTabsBar()+cpIniciaHTML(it):'';
+  if(it.tipo==='sesion'&&cpTab!=='plan'){el.innerHTML=`${dl}${head}${tabs}${cpTabCuerpo(it)}<div class="cpfoot"><button type="button" class="btn danger sm" data-act="cpdel" data-confirm>${T('Borrar')}</button></div>`;return;}
+  el.innerHTML=`${dl}${it.tipo==='lugar'?cpMigas(it):''}${head}${tabs}${it.tipo==='npc'?`<label class="cpacomp"><input type="checkbox" data-cpf="campos.acompana"${it.campos.acompana?' checked':''}> <span><b>${esc(T('Acompaña ahora al grupo'))}</b><small>${esc(T('Al empezar un combate se te preguntará si entra con los jugadores.'))}</small></span></label>`:''}
+    <div class="cpfields">${CPF[it.tipo].filter(f=>f[2]!=='area').map(f=>cpField(it,f)).join('')}</div>${CPF[it.tipo].some(f=>f[2]==='area')?`<div class="cpareas">${CPF[it.tipo].filter(f=>f[2]==='area').map(f=>cpField(it,f)).join('')}</div>`:''}${it.tipo==='tienda'?cpDescEstado(it):''}
+    ${CPIMG.includes(it.tipo)?`<div class="cpimgbox">${it.img?`<img class="cpimg" src="${it.img}" alt="">`:''}<label class="btn sm">${it.img?T('Cambiar imagen'):T('Añadir imagen')}<input type="file" accept="image/*" id="cp-img" hidden></label>${it.img?`<button type="button" class="btn sm ghost" data-act="cpimgrm">${T('Quitar imagen')}</button>`:''}${it.img&&window.__AppShell?`<button type="button" class="btn sm primary" data-act="cpmesa">${T('Mostrar en la mesa')}</button><button type="button" class="btn sm ghost" data-act="cpmesaclear">${T('Limpiar la mesa')}</button>`:''}</div>`:''}${it.tipo==='npc'?cpTokBox(it):''}
+    ${it.tipo==='npc'?cpStats(it)+cpRef(it)+cpCreature(it):''}
+    ${it.tipo==='lugar'?cpMapa(it):''}
+    ${it.tipo==='handout'?cpHandout(it):''}
+    ${it.tipo==='tienda'||it.tipo==='npc'?cpInv(it):''}
+    ${lists}
+    ${it.tipo==='sesion'?`<label class="f">${T('Introducción para los jugadores')} <small>${T('(lo cuentas tú; no se publica)')}</small><textarea class="cptext" rows="4" data-cpf="campos.lectura" placeholder="${esc(T('Lo que les lees o les cuentas al empezar la sesión…'))}">${esc(it.campos.lectura||'')}</textarea></label>`:''}
+    ${it.tipo==='sesion'?cpEncs(it):''}
+    ${it.tipo==='npc'?`<label class="f">${T('Equipo')}<textarea rows="2" data-cpf="campos.equipo">${esc(it.campos.equipo)}</textarea></label>`:''}
+    ${cpPubBloque(it)}
+    <div class="cptoolbar"><h4>${it.tipo==='sesion'?T('Plan de la sesión'):it.tipo==='diario'?T('Resumen'):it.tipo==='handout'?T('Texto del documento'):T('Notas')}</h4>${it.tipo==='sesion'?`<button type="button" class="btn sm" data-act="sesprint">${T('Imprimir la sesión')}</button>`:''}<button type="button" class="btn sm" data-act="cpmode">${cpEdit?T('Vista'):T('Editar')}</button></div>
+    ${cpEdit?`<div class="cpwrap"><textarea class="cptext" rows="14" data-cpf="texto" placeholder="${esc(T('Escribe en Markdown. Enlaza con [[Nombre]].'))}">${esc(it.texto)}</textarea><ul class="cpac" id="cp-ac" role="listbox" hidden></ul></div>`:`<div class="cpmd">${it.texto?Notas.md(it.texto,CP,{auto:true,self:it.id}):`<p class="hint">${T('Sin texto todavía.')}</p>`}</div>`}
+    ${back.length?`<div class="cpback"><h4>${T('Mencionado en')}</h4>${back.map(b=>`<a class="wl" href="${esc(Notas.href(b))}">${esc(cpName(b))}</a> <small>${esc(T(Notas.SING[b.tipo]))}</small>`).join(' · ')}</div>`:''}
+    <div class="cpfoot">${it.tipo==='sesion'||it.tipo==='puzzle'?'<span></span>':`<label class="f cpvis">${T('Quién puede verlo')}<select data-cpf="visibilidad">${[['dm','Solo yo (máster)'],['jugadores','Jugadores de la campaña'],['enlace','Cualquiera con el enlace']].map(([k,l])=>`<option value="${k}"${k===it.visibilidad?' selected':''}>${esc(T(l))}</option>`).join('')}</select><small class="hint">${T('Todavía no se comparte nada: se aplicará al publicar la campaña.')}</small></label>`}
+      <button type="button" class="btn danger sm" data-act="cpdel" data-confirm>${T('Borrar')}</button></div>
+    <datalist id="cp-dl-cr">${cpCrOptions()}</datalist>`;
+  if(cpFocus){cpFocus=false;const t=el.querySelector('.cptitle');if(t)t.focus();}
+}
+let cpCrHtml='',cpCrN=-1;
+function cpCrOptions(){const l=allBest();if(l.length!==cpCrN){cpCrN=l.length;cpCrHtml=l.map(m=>`<option value="${esc(m.n)}">`).join('');}return cpCrHtml;}
+function cpNew(tipo,nombre){
+  const it=Notas.nuevo(tipo,nombre||'');if(tipo==='sesion'||tipo==='diario')it.campos.fecha=cpToday();
+  CP.push(it);cpDirty=true;cpFlush();return it;
+}
+function cpSet(it,path,v){
+  if(path==='nombre')it.nombre=v.slice(0,120);else if(path==='texto')it.texto=v;else if(path==='visibilidad'&&Notas.VIS.includes(v))it.visibilidad=v;
+  else if(path.startsWith('campos.'))it.campos[path.slice(7)]=v;
+  it.editado=Date.now();cpSoon();
+}
+/* Reduce una imagen elegida: «token» (cuadrado 160 px, conserva transparencia) o «ambientación» (hasta 800 px). Devuelve un data URL o null. */
+function imgReduce(file,tok){
+  return new Promise(res=>{
+    if(!file||!/^image\/(png|jpeg|webp|gif|bmp)$/.test(file.type)){toast('Elige una imagen PNG, JPG o WebP');return res(null);}
+    const u=URL.createObjectURL(file),im=new Image();
+    im.onload=()=>{URL.revokeObjectURL(u);
+      const cv=document.createElement('canvas'),cx=cv.getContext('2d');
+      if(tok){const s=Math.min(im.naturalWidth,im.naturalHeight),S=160;cv.width=cv.height=S;cx.drawImage(im,(im.naturalWidth-s)/2,(im.naturalHeight-s)/2,s,s,0,0,S,S);
+        let q=.85,d=cv.toDataURL('image/webp',q);while(d.length>58000&&q>.3){q-=.1;d=cv.toDataURL('image/webp',q);}return res(d.length>58000?null:d);}
+      const k=Math.min(1,800/Math.max(im.naturalWidth,im.naturalHeight));cv.width=Math.round(im.naturalWidth*k);cv.height=Math.round(im.naturalHeight*k);cx.drawImage(im,0,0,cv.width,cv.height);
+      let q=.85,d=cv.toDataURL('image/jpeg',q);while(d.length>390000&&q>.3){q-=.08;d=cv.toDataURL('image/jpeg',q);}
+      res(d.length>390000?(toast('La imagen es demasiado grande'),null):d);};
+    im.onerror=()=>{URL.revokeObjectURL(u);toast('No se pudo leer la imagen');res(null);};im.src=u;
+  });
+}
+const cpTokBox=it=>`<div class="cpimgbox">${it.tok?`<img class="tokimg" src="${it.tok}" alt="">`:''}<label class="btn sm">${it.tok?T('Cambiar token'):T('Añadir token')}<input type="file" accept="image/*" id="cp-tok" hidden></label>${it.tok?`<button type="button" class="btn sm ghost" data-act="cptokrm">${T('Quitar token')}</button>`:''}<span class="pcsub">${T('Token: imagen redonda para el combate y la mesa. La imagen de arriba es la de ambientación.')}</span></div>`;
+/* Comprime una imagen cargada a WebP (≈30 % menos que JPEG con la misma calidad y conserva la transparencia). Prueba primero la mayor calidad y tamaño posibles
+   y va bajando la calidad hasta un mínimo razonable y, si aún no cabe en el límite, reduce las dimensiones. Devuelve un data URL o '' si no hay forma. */
+function imgComprimir(im,maxLado,lim){
+  let w=im.naturalWidth,h=im.naturalHeight;const s0=Math.min(1,maxLado/Math.max(w,h));w=Math.max(1,Math.round(w*s0));h=Math.max(1,Math.round(h*s0));
+  for(let paso=0;paso<6;paso++){
+    const cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d').drawImage(im,0,0,w,h);
+    let fmt='image/webp',d=cv.toDataURL(fmt,.92);if(!d.startsWith('data:image/webp')){fmt='image/jpeg';d=cv.toDataURL(fmt,.92);}   // un navegador sin WebP cae a JPEG
+    for(let q=.92;d.length>lim&&q>.55;){q-=.07;d=cv.toDataURL(fmt,q);}
+    if(d.length<=lim)return d;
+    w=Math.max(1,Math.round(w*.85));h=Math.max(1,Math.round(h*.85));   // aún grande: menos píxeles antes que una calidad fea
+  }
+  return '';
+}
+function cpImage(file,it,hecho){
+  if(!file||!/^image\/(png|jpeg|webp|gif|bmp)$/.test(file.type))return toast('Elige una imagen PNG, JPG o WebP');
+  const u=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{
+    URL.revokeObjectURL(u);
+    const big=it.tipo==='handout',d=imgComprimir(im,big?2048:480,big?880000:390000);
+    if(!d)return toast('La imagen es demasiado grande');
+    it.img=d;it.editado=Date.now();cpDirty=true;cpFlush();if(hecho)hecho();else cpRenderDet();
+  };
+  im.onerror=()=>{URL.revokeObjectURL(u);toast('No se pudo leer la imagen');};
+  im.src=u;
+}
+{
+  const det=$('#cp-det');
+  det.addEventListener('input',e=>{
+    const it=cpGet(cpSel);if(!it)return;const t=e.target;
+    if(t.dataset.cpf){cpSet(it,t.dataset.cpf,t.type==='checkbox'?t.checked:t.value);if(t.dataset.cpf==='nombre'||t.dataset.cpf.startsWith('campos.'))cpRenderList();}
+    else if(t.dataset.cpck){const [f,n,w]=t.dataset.cpck.split(':'),r=it.campos[f]?.[+n];if(r){if(w==='ok')r.ok=t.checked;else r.t=t.value;it.editado=Date.now();cpSoon();}}
+    else if(t.dataset.cpesc){const [n,f]=t.dataset.cpesc.split(':'),r=it.campos.escenas?.[+n];if(r){
+      r[f]=(f==='ok'||f==='pub')?t.checked:t.value;it.editado=Date.now();cpSoon();
+      const d=t.closest('details');if(d){d.classList.toggle('hecha',!!r.ok);d.dataset.t=r.tipo||'';const tp=d.querySelector('.esctipo'),pb=d.querySelector('.escpub');tp.textContent=escTipoL(r.tipo);tp.hidden=!r.tipo;pb.hidden=!r.pub;}}}
+    else if(t.dataset.cpst){const st=it.campos.stats=it.campos.stats&&typeof it.campos.stats==='object'?it.campos.stats:{};st.ab=Array.isArray(st.ab)?st.ab:[null,null,null,null,null,null];
+      const k=t.dataset.cpst,val=t.type==='number'?(t.value===''?null:+t.value):t.value;
+      if(k.startsWith('ab:'))st.ab[+k.slice(3)]=val;else st[k]=val;
+      it.editado=Date.now();cpSoon();}
+    else if(t.dataset.cpref){const r=it.campos.ref=it.campos.ref&&typeof it.campos.ref==='object'?it.campos.ref:{c:'',n:1,sub:'',car:[null,null,null,null,null,null],hab:'',eq:''};
+      r.car=Array.isArray(r.car)?r.car:[null,null,null,null,null,null];
+      const k=t.dataset.cpref,v=t.type==='number'?(t.value===''?null:+t.value):t.value;
+      if(k.startsWith('car:'))r.car[+k.slice(4)]=v;else if(k==='n')r.n=Math.min(20,Math.max(1,v||1));else if(k==='c'){r.c=v;r.sub='';}else r[k]=v;
+      it.editado=Date.now();cpSoon();
+      if(k==='c')cpRenderDet();else{const sb=$('#cpref-sb');if(sb&&r.c)sb.innerHTML=cpRefSb(it);}}
+    else if(t.dataset.cpinv){const [n,w]=t.dataset.cpinv.split(':'),r=it.campos.inventario?.[+n];if(r){r[w]=t.value;it.editado=Date.now();cpSoon();}}
+  });
+  det.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('esc')){const k=cpSel+':'+d.dataset.n;if(d.open)cpEscAb.add(k);else cpEscAb.delete(k);}},true);
+  det.addEventListener('change',e=>{
+    const it=cpGet(cpSel);if(!it)return;const t=e.target;
+    if(t.dataset.cpref==='c'){t.dispatchEvent(new Event('input',{bubbles:true}));return;}
+    if(t.dataset.cpf==='tipo'){
+      const n=Notas.norm({...it,tipo:t.value,campos:it.campos});if(!n)return;
+      Object.assign(it,n,{id:it.id});it.editado=Date.now();cpDirty=true;cpFlush();location.hash=Notas.href(it);
+    }else if(t.dataset.cpf==='visibilidad'){cpRenderList();}else if(t.id==='cp-encsel'&&t.value){(it.campos.encuentros=it.campos.encuentros||[]).push(t.value);it.editado=Date.now();cpDirty=true;cpFlush();cpRenderDet();}
+    else if(t.dataset.cpescenc&&t.value){const e=it.campos.escenas[+t.dataset.cpescenc];if(e){(e.enc=e.enc||[]).push(t.value);cpEscAb.add(cpSel+':'+t.dataset.cpescenc);it.editado=Date.now();cpDirty=true;cpFlush();cpRenderDet();}}
+    else if(t.id==='cp-mapimg')cpMapImage(t.files[0],it);
+    else if(t.id==='cp-img')cpImage(t.files[0],it);
+    else if(t.id==='cp-tok')imgReduce(t.files[0],true).then(d=>{if(d){it.tok=d;it.editado=Date.now();cpDirty=true;cpFlush();cpRenderDet();}});
+  });
+  det.addEventListener('click',e=>{
+    const pn=e.target.closest('.pin');
+    if(pn&&!cpPinArm){const it=cpGet(cpSel),q=it&&(it.campos.pines||[])[+pn.dataset.pin],d=q&&Notas.porNombre(CP.filter(x=>x.tipo==='lugar'),q.l);if(d)location.hash=Notas.href(d);return;}
+    const mp=e.target.closest('#cp-map img');
+    if(mp&&cpPinArm){const it=cpGet(cpSel);if(!it)return;const r=mp.getBoundingClientRect();
+      (it.campos.pines=it.campos.pines||[]).push({x:Math.round((e.clientX-r.left)/r.width*1000)/10,y:Math.round((e.clientY-r.top)/r.height*1000)/10,l:cpPinArm});
+      cpPinArm='';it.editado=Date.now();cpDirty=true;cpFlush();cpRenderDet();return;}
+    const a=e.target.closest('a.wl.nuevo');
+    if(a){e.preventDefault();const it=cpNew('nota',a.dataset.nuevo);cpFocus=true;location.hash=Notas.href(it);return;}
+  });
+}
+/* autocompletado de [[enlaces]]: al escribir «[[» se ofrecen los nombres existentes */
+let cpAcSt=null;
+function cpAcHide(){cpAcSt=null;const u=$('#cp-ac');if(u)u.hidden=true;}
+function cpAcShow(ta){
+  const u=$('#cp-ac');if(!u)return;
+  const before=ta.value.slice(0,ta.selectionStart),m=before.match(/\[\[([^\[\]\n|]*)$/);
+  if(!m){cpAcHide();return;}
+  const q=m[1].trim().toLowerCase(),list=CP.filter(i=>i.id!==cpSel&&i.nombre&&i.nombre.toLowerCase().includes(q)).slice(0,8);
+  if(!list.length){cpAcHide();return;}
+  cpAcSt={ta,start:ta.selectionStart-m[1].length,names:list.map(i=>i.nombre),i:0};
+  u.innerHTML=list.map((i,n)=>'<li role="option" data-n="'+n+'"'+(n?'':' class="on"')+'><span>'+esc(i.nombre)+'</span><small>'+esc(T(Notas.SING[i.tipo]))+'</small></li>').join('');u.hidden=false;
+}
+function cpAcPick(n){
+  const s=cpAcSt;if(!s)return;const ta=s.ta,name=s.names[n],end=ta.selectionStart;
+  ta.value=ta.value.slice(0,s.start)+name+']]'+ta.value.slice(end);
+  const p=s.start+name.length+2;ta.setSelectionRange(p,p);cpAcHide();ta.focus();ta.dispatchEvent(new Event('input',{bubbles:true}));
+}
+{
+  const det=$('#cp-det');
+  det.addEventListener('keydown',e=>{
+    if(!cpAcSt||e.target!==cpAcSt.ta)return;
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const L=cpAcSt.names.length;cpAcSt.i=(cpAcSt.i+(e.key==='ArrowDown'?1:L-1))%L;$('#cp-ac').querySelectorAll('li').forEach((li,n)=>li.classList.toggle('on',n===cpAcSt.i));}
+    else if(e.key==='Enter'||e.key==='Tab'){e.preventDefault();cpAcPick(cpAcSt.i);}
+    else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();cpAcHide();}
+  });
+  det.addEventListener('mousedown',e=>{const li=e.target.closest('#cp-ac li');if(li){e.preventDefault();cpAcPick(+li.dataset.n);}});
+  det.addEventListener('input',e=>{if(e.target.dataset.cpf==='texto')cpAcShow(e.target);});
+  det.addEventListener('focusout',e=>{if(e.target.dataset?.cpf==='texto')setTimeout(cpAcHide,150);});
+}
+$('#cp-q').addEventListener('input',e=>{cpQ=e.target.value.trim();cpRenderList();cpRenderTabs(cpTipo,cpQ);});
+

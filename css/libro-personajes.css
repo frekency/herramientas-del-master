@@ -1,0 +1,126 @@
+/* ===== La lista de Personajes como libro (D9, vista `personajes` de prototipos/grimorio-biblioteca.html): cuero de la hoja (--base-cuero) con
+   cantoneras de latón y lomo; izquierda, «El grupo» (búsqueda, «+ Nuevo personaje» y las secciones, una fila por personaje con la marca de color
+   de su clase); derecha, el panel de la cinta (Resumen, Máster). Cubierta común de los libros (libroMide, --libro-*). Hasta 899 px, una
+   columna: cintas en fila sobre el cuero y las dos páginas una bajo otra. Tokens --pl-* solo bajo .pl-libro; el resto de #view-personajes
+   (hoja y creador) no cambia ===== */
+@media screen{
+html[data-base="cuero"] #view-personajes .pl-libro{--pl-cuero-a:var(--base-cuero,#4a3a30);--pl-cuero-b:var(--base-cuero-2,#3a2d25);--pl-costura:var(--base-costura,rgb(226 200 156/.42));--pl-laton:var(--base-laton,#d4b06a);--pl-laton-os:var(--base-laton-os,#6b5630);--pl-laton-brillo:#f3dfa0;--pl-crema:var(--base-crema,#f3e6c8);
+  --pl-papel:#231e16;--pl-sup:#2a241b;--pl-sup2:#332b20;--pl-tinta:#efe6d2;--pl-suave:#d0c3a4;--pl-linea:rgb(239 230 210/.24);--pl-acento:#f0c27a;--pl-acento-on:#1c1408;--pl-control:#9a8458;--pl-foco:#ffe3a8;--pl-sombra:rgb(0 0 0/.5);
+  --pl-serif:var(--gr-serif,Palatino,Georgia,serif);--pl-sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --pl-fondo:radial-gradient(ellipse at 0 0,rgb(150 110 50/.06),transparent 45%),radial-gradient(ellipse at 100% 100%,rgb(150 110 50/.06),transparent 50%),var(--gr-grano) 0 0/240px 240px,var(--pl-sup);
+  position:relative;isolation:isolate;box-sizing:border-box;font:16px/1.5 var(--pl-sans);color:var(--pl-tinta)}
+html[data-base="cuero"] #view-personajes.vpage:has(>#pj-body>.pl-libro){padding-bottom:0;margin-bottom:0;background:none;box-shadow:none}
+html[data-base="cuero"] #view-personajes:has(>#pj-body>.pl-libro)>.vhead{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}   /* el título y los botones de siempre siguen en el DOM; los del libro los repiten */
+html[data-base="cuero"] #view-personajes:has(>#pj-body>.pl-libro)>.vhead>.inline{display:none}
+html[data-base="cuero"] #view-personajes .pl-libro :where(a,button,input,select,summary,[tabindex]):focus-visible{outline:3px solid var(--pl-foco);outline-offset:2px}
+html[data-base="cuero"] #view-personajes .pl-cuero{position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:14px 20px 20px 14px;
+  background:var(--gr-piel) 0 0/220px 220px,radial-gradient(ellipse at 30% 10%,rgb(255 235 200/.1),transparent 55%),linear-gradient(var(--pl-cuero-a),var(--pl-cuero-b));background-blend-mode:multiply,normal,normal;
+  box-shadow:0 28px 60px rgb(0 0 0/.55),0 4px 0 rgb(0 0 0/.35),inset 0 0 0 2px rgb(0 0 0/.4),inset 0 2px 0 rgb(255 235 200/.14),inset 0 -14px 28px rgb(0 0 0/.35)}
+html[data-base="cuero"] #view-personajes .pl-cuero::after{content:"";position:absolute;inset:9px;border-radius:10px 15px 15px 10px;border:1.5px dashed var(--pl-costura);box-shadow:0 0 0 1px rgb(0 0 0/.25)}
+html[data-base="cuero"] #view-personajes .pl-cantonera{position:absolute;width:34px;height:34px;border-bottom-right-radius:100%;box-shadow:1px 2px 3px rgb(0 0 0/.5);
+  background:radial-gradient(circle at 12px 12px,var(--pl-laton-brillo) 0 1.6px,var(--pl-laton-os) 2.4px 4px,transparent 4.6px),linear-gradient(135deg,var(--pl-laton-brillo),var(--pl-laton) 45%,var(--pl-laton-os))}
+html[data-base="cuero"] #view-personajes .pl-c1{top:0;left:0;border-top-left-radius:14px}
+html[data-base="cuero"] #view-personajes .pl-c2{top:0;right:0;transform:scaleX(-1);border-top-left-radius:20px}
+html[data-base="cuero"] #view-personajes .pl-c3{bottom:0;left:0;transform:scaleY(-1);border-top-left-radius:14px}
+html[data-base="cuero"] #view-personajes .pl-c4{bottom:0;right:0;transform:scale(-1,-1);border-top-left-radius:20px}
+html[data-base="cuero"] #view-personajes .pl-lomo{display:none}
+/* —— las cintas (Resumen, Máster): tela con trama y pespunte, por detrás del cuero —— */
+html[data-base="cuero"] #view-personajes .pl-cintas{display:flex;gap:6px;margin:0;padding:14px 18px 0;position:relative;z-index:1}
+html[data-base="cuero"] #view-personajes .pl-cinta{appearance:none;flex:1 1 0;min-width:0;min-height:44px;margin:0;padding:0;border:0;background:none;color:#fff;cursor:pointer}
+html[data-base="cuero"] #view-personajes .pl-cinta[data-plcinta="resumen"]{--pl-tela:#8e2a2a}
+html[data-base="cuero"] #view-personajes .pl-cinta[data-plcinta="master"]{--pl-tela:#6a3d78}
+html[data-base="cuero"] #view-personajes .pl-tela{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 10px;box-sizing:border-box;border-radius:8px;font:700 13px/1.1 var(--pl-sans);color:#fff;text-shadow:0 1px 1px rgb(0 0 0/.55);
+  background:repeating-linear-gradient(0deg,rgb(0 0 0/.08) 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,rgb(255 255 255/.07) 0 1px,transparent 1px 3px),linear-gradient(180deg,rgb(255 255 255/.16),transparent 35%,rgb(0 0 0/.22)),var(--pl-tela)}
+html[data-base="cuero"] #view-personajes .pl-tela::after{content:"";position:absolute;inset:3px;border:1px dashed rgb(255 255 255/.38);border-radius:6px;pointer-events:none}
+html[data-base="cuero"] #view-personajes .pl-tela-c{padding:2px 6px;border-radius:99px;background:rgb(0 0 0/.35);font:700 11.5px/1 var(--pl-sans)}
+html[data-base="cuero"] #view-personajes .pl-cinta[aria-selected="true"] .pl-tela{font-weight:800;box-shadow:0 0 0 2px var(--pl-laton)}
+html[data-base="cuero"] #view-personajes .pl-cinta:hover .pl-tela{filter:brightness(1.14)}
+html[data-base="cuero"] #view-personajes .pl-cinta:focus-visible{outline:none}
+html[data-base="cuero"] #view-personajes .pl-cinta:focus-visible .pl-tela{outline:3px solid var(--pl-foco);outline-offset:-5px}
+/* —— el pliego: dos páginas de papel con grano; el índice, a la izquierda —— */
+html[data-base="cuero"] #view-personajes .pl-pliego{position:relative;margin:14px}
+html[data-base="cuero"] #view-personajes .pl-pagina{position:relative;box-sizing:border-box;display:flex;flex-direction:column;min-height:0;padding:20px 22px;border-radius:8px;background:var(--pl-fondo);color:var(--pl-tinta)}
+html[data-base="cuero"] #view-personajes .pl-izq{gap:8px;margin-bottom:12px}
+html[data-base="cuero"] #view-personajes .pl-cab{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+html[data-base="cuero"] #view-personajes .pl-emb{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;border:2px solid var(--pl-laton);color:var(--pl-acento);background:rgb(0 0 0/.25)}
+html[data-base="cuero"] #view-personajes .pl-emb svg{width:22px;height:22px}
+html[data-base="cuero"] #view-personajes .pl-miga{margin:0;font:700 12px/1 var(--pl-sans);letter-spacing:.08em;text-transform:uppercase;color:var(--pl-suave)}
+html[data-base="cuero"] #view-personajes .pl-titulo{margin:0;font:700 24px/1.1 var(--pl-serif);color:var(--pl-acento)}
+html[data-base="cuero"] #view-personajes .pl-herr{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+html[data-base="cuero"] #view-personajes .pl-herr input[type="search"]{flex:1 1 200px;min-width:0;min-height:44px;box-sizing:border-box;padding:0 10px;font:15px/1.2 var(--pl-sans);color:var(--pl-tinta);background:rgb(0 0 0/.3);border:1px solid var(--pl-control);border-radius:8px}
+html[data-base="cuero"] #view-personajes .pl-herr input::placeholder{color:var(--pl-suave);opacity:.85}
+html[data-base="cuero"] #view-personajes .pl-nuevo{flex:none;min-height:44px;white-space:nowrap}
+html[data-base="cuero"] #view-personajes .pl-cuenta{margin:0;font:13px/1.3 var(--pl-sans);color:var(--pl-suave)}
+html[data-base="cuero"] #view-personajes .pl-cuerpo{display:grid;gap:14px;align-content:start}
+html[data-base="cuero"] #view-personajes .pl-sec>h4,html[data-base="cuero"] #view-personajes .pl-baja>summary{margin:0 0 6px;font:700 15px/1.3 var(--pl-serif);color:var(--pl-acento)}
+html[data-base="cuero"] #view-personajes .pl-baja>summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+html[data-base="cuero"] #view-personajes .pl-sec .pcsub,html[data-base="cuero"] #view-personajes .pl-baja .pcsub,html[data-base="cuero"] #view-personajes .pl-pagina small{color:var(--pl-suave)}
+html[data-base="cuero"] #view-personajes .pl-lista{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+html[data-base="cuero"] #view-personajes .pl-fila{--pj:#c9a14a;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;min-height:56px;padding:8px 12px 8px 14px;box-sizing:border-box;position:relative;overflow:hidden;text-decoration:none;color:var(--pl-tinta);
+  border:1.5px solid var(--pl-linea);border-radius:4px 10px 10px 4px;background:color-mix(in srgb,var(--pl-sup) 80%,transparent);transition:border-color .15s}
+html[data-base="cuero"] #view-personajes .pl-fila::before{content:"";position:absolute;left:0;top:0;bottom:0;width:8px;background:var(--pj);box-shadow:inset -2px 0 0 rgb(0 0 0/.35)}   /* la marca de color de su clase */
+html[data-base="cuero"] #view-personajes .pl-fila:hover{border-color:var(--pl-acento);background:color-mix(in srgb,var(--pj) 10%,var(--pl-sup))}
+html[data-base="cuero"] #view-personajes .pl-av{display:grid;place-items:center;width:38px;height:38px;margin-left:4px;border-radius:50%;overflow:hidden;color:var(--pj);background:rgb(0 0 0/.3);border:1.5px solid var(--pj)}
+html[data-base="cuero"] #view-personajes .pl-av svg{width:22px;height:22px}
+html[data-base="cuero"] #view-personajes .pl-av img{width:100%;height:100%;object-fit:cover}
+html[data-base="cuero"] #view-personajes .pl-tx{display:grid;gap:1px;min-width:0}
+html[data-base="cuero"] #view-personajes .pl-nm{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+html[data-base="cuero"] #view-personajes .pl-nm b{font:700 16px/1.25 var(--pl-serif);overflow-wrap:anywhere}
+html[data-base="cuero"] #view-personajes .pl-tx small{font:13px/1.3 var(--pl-sans)}
+html[data-base="cuero"] #view-personajes .pl-tags{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+html[data-base="cuero"] #view-personajes .pl-pg{display:grid;justify-items:end;gap:2px;font:13px/1.1 var(--pl-sans);color:var(--pl-suave);white-space:nowrap}
+html[data-base="cuero"] #view-personajes .pl-pg b{font:700 18px/1 var(--pl-serif);color:var(--pl-tinta)}
+html[data-base="cuero"] #view-personajes .pl-pg .pjhp{display:block;width:64px;height:6px}
+html[data-base="cuero"] #view-personajes .pl-apagado{opacity:.78}
+html[data-base="cuero"] #view-personajes .pl-muerto{filter:grayscale(.85);opacity:.8}
+html[data-base="cuero"] #view-personajes .pl-izq .pjcopias{padding:6px 0 0 6px}
+html[data-base="cuero"] #view-personajes .pl-izq .pjchip{min-height:36px}
+/* —— la página derecha —— */
+html[data-base="cuero"] #view-personajes .pl-der{margin-bottom:0}
+html[data-base="cuero"] #view-personajes .pl-der-in{display:grid;gap:14px;align-content:start;min-width:0}
+html[data-base="cuero"] #view-personajes .pl-rotulo{margin:0;font:700 12px/1.2 var(--pl-sans);letter-spacing:.08em;text-transform:uppercase;color:var(--pl-suave)}
+html[data-base="cuero"] #view-personajes .pl-nombre{margin:0;font:700 28px/1.1 var(--pl-serif);color:var(--pl-acento)}
+html[data-base="cuero"] #view-personajes .pl-cifras{display:flex;flex-wrap:wrap;gap:8px;margin:0}
+html[data-base="cuero"] #view-personajes .pl-cifras>div{min-width:92px;padding:8px 12px;border:1.5px solid var(--pl-linea);border-radius:8px 8px 14px 14px;text-align:center;background:rgb(0 0 0/.18)}
+html[data-base="cuero"] #view-personajes .pl-cifras dt{font:600 11px/1.2 var(--pl-sans);letter-spacing:.06em;text-transform:uppercase;color:var(--pl-suave)}
+html[data-base="cuero"] #view-personajes .pl-cifras dd{margin:2px 0 0;font:700 26px/1 var(--pl-serif);color:var(--pl-tinta)}
+html[data-base="cuero"] #view-personajes .pl-grupo{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+html[data-base="cuero"] #view-personajes .pl-grupo a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;box-sizing:border-box;border:1px solid var(--pl-linea);border-radius:99px;font:600 13.5px/1 var(--pl-sans);color:var(--pl-tinta);text-decoration:none}
+html[data-base="cuero"] #view-personajes .pl-grupo a::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--pj,#c9a14a);box-shadow:0 0 0 2px var(--pl-laton)}
+html[data-base="cuero"] #view-personajes .pl-grupo a:hover{border-color:var(--pl-acento)}
+html[data-base="cuero"] #view-personajes .pl-ult{display:grid;gap:6px;justify-items:start;padding:12px 14px;border:1.5px solid var(--pl-linea);border-radius:10px;background:rgb(0 0 0/.18)}
+html[data-base="cuero"] #view-personajes .pl-ult-n{margin:0;font:16px/1.3 var(--pl-sans)}
+html[data-base="cuero"] #view-personajes .pl-ult-n b{font:700 18px/1.2 var(--pl-serif)}
+html[data-base="cuero"] #view-personajes .pl-crit,html[data-base="cuero"] #view-personajes .pl-vista{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font:14px/1.3 var(--pl-sans);color:var(--pl-tinta)}
+html[data-base="cuero"] #view-personajes .pl-acc{display:flex;flex-wrap:wrap;gap:8px}
+html[data-base="cuero"] #view-personajes .pl-pagina :is(.btn,select){min-height:44px;box-sizing:border-box}
+html[data-base="cuero"] #view-personajes .pl-pagina select{padding:0 28px 0 10px;color:var(--pl-tinta);background-color:rgb(0 0 0/.3);border:1px solid var(--pl-control);border-radius:8px}
+html[data-base="cuero"] #view-personajes .pl-der .pjbox{color:var(--pl-tinta);background:rgb(0 0 0/.18);border:1px solid var(--pl-linea)}
+html[data-base="cuero"] #view-personajes .pl-der .pjbox>h3{color:var(--pl-acento);font-family:var(--pl-serif)}
+html[data-base="cuero"] #view-personajes .pl-esquina{display:none}
+/* —— desde 900 px: la cubierta común de los libros, dos páginas de alto fijo con su scroll, cintas por el borde derecho —— */
+@media (min-width:900px){
+html[data-base="cuero"] #view-personajes .pl-libro{display:flow-root;width:var(--libro-ancho);height:var(--libro-alto);margin:var(--libro-mt) 0 calc(18px + var(--libro-app,0px)) var(--libro-ml)}
+html[data-base="cuero"] #view-personajes .pl-lomo{display:grid;place-items:center;position:absolute;z-index:1;left:12px;top:24px;bottom:24px;width:40px;overflow:hidden;pointer-events:none;
+  background:linear-gradient(var(--pl-laton-os),var(--pl-laton) 50%,var(--pl-laton-os)) 0 6%/100% 8px no-repeat,linear-gradient(var(--pl-laton-os),var(--pl-laton) 50%,var(--pl-laton-os)) 0 94%/100% 8px no-repeat,
+    linear-gradient(var(--pl-laton-os),var(--pl-laton) 50%,var(--pl-laton-os)) 0 16%/100% 4px no-repeat,linear-gradient(var(--pl-laton-os),var(--pl-laton) 50%,var(--pl-laton-os)) 0 84%/100% 4px no-repeat}
+html[data-base="cuero"] #view-personajes .pl-lomo span{writing-mode:vertical-rl;transform:rotate(180deg);max-height:62%;overflow:hidden;white-space:nowrap;letter-spacing:.16em;font:700 15px/1 var(--pl-serif);font-variant:small-caps;color:var(--pl-laton-brillo);text-shadow:0 -1px 0 rgb(0 0 0/.7)}
+html[data-base="cuero"] #view-personajes .pl-pliego{margin:24px 24px 24px 60px;height:calc(var(--libro-alto) - 48px);display:grid;grid-template-columns:minmax(300px,.9fr) minmax(0,1.1fr);grid-template-rows:minmax(0,1fr)}
+html[data-base="cuero"] #view-personajes .pl-pagina{height:100%;margin:0}
+html[data-base="cuero"] #view-personajes .pl-izq{border-radius:8px 0 0 8px;padding-right:28px;background:linear-gradient(90deg,transparent 90%,var(--pl-sombra) 100%),var(--pl-fondo)}
+html[data-base="cuero"] #view-personajes .pl-der{border-radius:0 8px 8px 0;padding-left:36px;background:linear-gradient(270deg,transparent 92%,var(--pl-sombra) 100%),var(--pl-fondo)}
+html[data-base="cuero"] #view-personajes .pl-cuerpo,html[data-base="cuero"] #view-personajes .pl-der-in{flex:1 1 auto;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
+html[data-base="cuero"] #view-personajes .pl-cintas{position:absolute;z-index:-2;right:-82px;top:40px;left:auto;width:120px;flex-direction:column;gap:2px;padding:0;filter:drop-shadow(3px 3px 3px rgb(0 0 0/.45))}
+html[data-base="cuero"] #view-personajes .pl-cinta{flex:none;width:120px;min-height:0;height:40px}
+html[data-base="cuero"] #view-personajes .pl-tela{min-height:0;height:100%;justify-content:flex-end;padding:0 16px 0 0;font-size:12.5px;border-radius:0;clip-path:polygon(0 0,100% 0,calc(100% - 9px) 50%,100% 100%,0 100%)}
+html[data-base="cuero"] #view-personajes .pl-tela::after{inset:3px 12px 3px 4px;border-radius:0}
+html[data-base="cuero"] #view-personajes .pl-cinta[aria-selected="true"]{translate:10px 0}
+html[data-base="cuero"] #view-personajes .pl-cinta[aria-selected="true"] .pl-tela{box-shadow:none}
+html[data-base="cuero"] #view-personajes .pl-esquina{display:block;position:absolute;right:0;bottom:0;width:36px;height:36px;pointer-events:none;background:linear-gradient(315deg,transparent 50%,rgb(0 0 0/.32) 50%,rgb(255 235 200/.1) 51%)}
+}
+@media (min-width:900px) and (max-height:820px){
+html[data-base="cuero"] #view-personajes .pl-pagina{padding-top:14px;padding-bottom:12px}
+html[data-base="cuero"] #view-personajes .pl-nombre{font-size:24px}
+}
+}
+@media print{html[data-base="cuero"] #view-personajes .pl-libro :is(.pl-cintas,.pl-cuero,.pl-lomo,.pl-herr,.pl-esquina){display:none}}

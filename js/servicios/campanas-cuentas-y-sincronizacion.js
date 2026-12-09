@@ -1,0 +1,692 @@
+window.claude?.hot?.snapshot?.(()=>state);
+// Estado de la cuenta: declarado antes de boot() porque las vistas lo consultan al pintar
+let SB_DM=null;   // true/false una vez comprobado en la cuenta; null = no se sabe (sin sesión): no se esconde nada, la base de datos ya decide
+let SB=null,SB_USER=null,SB_NAME='',syncT=null,syncBusy=false,lastRaw={},CAT=null;
+mergeSpells();   // estaba en js/servicios/conjuros-datos.js: usa esJug y mcCompartidos, que se declaran en archivos posteriores (entre archivos no se elevan las funciones); boot() también lo llama vía refreshMods
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
+unitsIn(document.body);
+
+/* ---------- campañas ---------- */
+/* ¿Esta cuenta es DM? Solo el DM crea campañas (lo hace cumplir la base de datos; aquí solo se esconde lo que no podría usar). */
+async function dmCarga(){
+  if(!SB||!SB_USER)return;
+  try{const {data,error}=await SB.from('dms').select('user_id').eq('user_id',SB_USER.id).maybeSingle();if(error)return;SB_DM=!!data;}catch{return;}
+  try{renderCamps();}catch{}
+}
+function renderCamps(){
+  const C=Store.campaigns,act=C.active();
+  {const f=$('#camp-first');if(f)f.hidden=C.visibles().length>0||SB_DM===false;}
+  const lista=campVisibles();
+  // sin campaña con nombre activa: «Sin campaña» (el espacio local) y el gestor, que con ninguna campaña se llama «Crear campaña…»
+  $('#camp').innerHTML=(lista.some(c=>c.id===act)?'':`<option value="${esc(C.BASE)}" selected>${esc(T('Sin campaña'))}</option>`)
+    +lista.map(c=>`<option value="${esc(c.id)}"${c.id===act?' selected':''}>${esc(c.nombre)}</option>`).join('')+`<option value="__mgr">${esc(T(!lista.length&&SB_DM!==false?'Crear campaña…':'Gestionar campañas…'))}</option>`;
+  $('#camp-list').innerHTML=lista.map(c=>`<li class="camprow${c.id===act?' on':''}"><input class="txt noi18n" data-camp="${esc(c.id)}" value="${esc(c.nombre)}" maxlength="60" aria-label="${esc(T('Nombre de la campaña'))}"><span class="inline">${c.id===act?`<span class="chip">${esc(T('activa'))}</span>`:`<button class="btn sm" data-act="campgo" data-id="${esc(c.id)}">${esc(T('Abrir'))}</button>`}${SB_USER?(C.remote(c.id)?`<span class="chip" title="${esc(T('Sincronizada con tu cuenta'))}">${esc(T('Sincronizada'))}</span>`:`<button class="btn sm" data-act="scvinc" data-id="${esc(c.id)}">${esc(T('Sincronizar'))}</button>`):''}<button class="btn sm danger" data-act="campdel" data-id="${esc(c.id)}">${esc(T('Borrar'))}</button></span></li>`).join('');
+  $('#camp-new').placeholder=T('Nombre de la nueva campaña');
+  {const cf=$('#camp-form');if(cf)cf.hidden=SB_DM===false;}   // quien no es DM no crea campañas: se une con un código
+  scRemotas();
+  if(!$('#view-inicio').hidden)try{grEstanteria();}catch(e){console.warn('grEstanteria',e);}   // renombrar, borrar, traer o cerrar el gestor: los lomos de campaña de la portada, al día
+}
+(function(){const K={campana:1,personajes:2,compendio:3,utilidades:4};document.querySelectorAll('.pagenav a.main[data-blk]').forEach(a=>{const k=K[a.dataset.blk];if(k&&!a.title)a.title='Atajo: tecla '+k;});})();
+/* ¿Quien está conectado no puede crear campañas (cuenta de jugador)? Se puede llamar antes de declarar SB_DM (arranque) */
+function campNoCrea(){try{return SB_DM===false;}catch{return false;}}
+/* Las campañas que se enseñan como tales: sin «local» mientras no tenga nombre y, en la web con campañas de la cuenta, sin la local que no esté en ella */
+function campVisibles(){const C=Store.campaigns,l=C.visibles();return l.filter(c=>!(WEB_NUBE&&c.id===C.BASE&&!c.remoto&&C.list().some(x=>x.remoto)));}
+/* Nombre de la campaña activa tal como la enseña el selector: solo si es una de campVisibles(); si no, '' (para títulos y etiquetas, no para los datos) */
+function nombreCampVisible(){const C=Store.campaigns,a=C.active(),c=campVisibles().find(x=>x.id===a);return c&&c.nombre||'';}
+/* Sin ninguna campaña (solo el espacio local, sin nombre) y sin nada preparado en él: la portada propone los primeros pasos */
+function campVacia(){const C=Store.campaigns;if(C.visibles().length||C.remote(C.BASE))return false;
+  try{if(Notas.cargar(Store.get('camp-notes-v1')).length)return false;}catch{}
+  return !(typeof PARTY!=='undefined'&&PARTY.length)&&!(typeof PRESETS!=='undefined'&&PRESETS.length);}
+let campPrimeraVista=false;
+function campPrimera(){/* ya no se abre sola: la portada propone los primeros pasos */}
+function campOpen(){renderCamps();$('#campmodal').hidden=false;syncModalOpen();setTimeout(()=>$('#camp-new').focus(),30);}
+if(window.__AppShell){/* modo app: título con la campaña y color de los botones de la ventana; la cabecera y las secciones son las de la web */
+  const R=document.documentElement,S=window.__AppShell;
+  /* ventana de mesa (lo que ven los jugadores): botón de orden en el combate */
+  if(S.mesa){
+    if(S.mesa.onResultado)S.mesa.onResultado(mesaResultado);
+    if(S.mesa.onEstado)S.mesa.onEstado(ids=>{
+      const antes=mesaEst.abiertas||[];mesaEst.abiertas=ids;mesaEst.abierta=ids.includes(1);
+      if(ids.some(i=>!antes.includes(i)))setTimeout(cuentasMesa,600);
+      mtMesaEstado(antes,ids);
+      if(!mesaEst.abierta){mesaIni=false;mesaEst.que='nada';mesaEst.congelado=false;mesaEst.telon=false;}
+      for(let n=2;n<=8;n++){const o=mesaVent(n);o.abierta=ids.includes(n);if(!o.abierta){o.que='nada';o.titulo='';o.telon=false;}}
+      mesaPanelRender();msVentTabs();});
+    const nav=document.querySelector('.bar .nav'),g=nav&&nav.querySelector('[data-act="openparty"]');
+    if(nav&&g){const b=document.createElement('button');b.type='button';b.className='btn';b.dataset.act='mesaini';b.title=T('Mostrar el orden de iniciativa en la ventana de mesa');b.innerHTML=ic('eye')+' <span class="bl">'+T('Mesa')+'</span>';nav.insertBefore(b,g);}
+  }
+  /* buscador con filtros: Ctrl+F (⌘ en Mac) desde cualquier sitio, también escribiendo en un campo. Ctrl+K abre la paleta de comandos (web y escritorio, ver Paleta) */
+  const mac=S.platform==='darwin',kb=mac?'⌘F':'Ctrl+F';
+  const sb=document.querySelector('.bar [data-act="openbest"]');if(sb)sb.title=sb.title.replace(/\s*\(tecla B\)/,'')+' ('+kb+')';
+  if(mac){const pk=document.querySelector('.bar [data-act="openpal"] .pal-kbd');if(pk)pk.textContent='⌘ K';}
+  document.addEventListener('keydown',e=>{
+    if(!(e.ctrlKey||e.metaKey)||e.altKey||e.shiftKey||e.key.toLowerCase()!=='f')return;
+    const abierto=!$('#bestmodal').hidden;
+    if(document.body.classList.contains('modal-open')&&!abierto)return;
+    e.preventDefault();
+    if(abierto){const q=$('#b-q');q.focus();q.select();}else openBest();
+  });
+  const ct=$('#apptitle-c');if(ct){const n=nombreCampVisible();ct.textContent=n?'· '+n:'';}
+  const tb=()=>{try{const c=getComputedStyle(R);S.titlebar(c.getPropertyValue('--surface').trim(),c.getPropertyValue('--fg').trim());}catch(e){}};
+  tb();new MutationObserver(tb).observe(R,{attributes:true,attributeFilter:['data-skin']});   // el tema es oscuro y único: la barra toma el papel y la tinta oscuros
+}
+$('#camp').addEventListener('change',e=>{const v=e.target.value;if(v==='__mgr'){renderCamps();campOpen();return;}if(Store.campaigns.select(v))recarga();});
+$('#camp-list').addEventListener('change',e=>{const i=e.target.closest('[data-camp]');if(!i)return;if(!Store.campaigns.rename(i.dataset.camp,i.value))toast('Pon un nombre a la campaña');renderCamps();});
+/* Descarga de la app de escritorio: solo en la web; elige el archivo según el sistema desde la última versión publicada en GitHub */
+(()=>{
+  const b=$('#hs-app');if(!b||window.__AppShell)return;
+  const ua=navigator.userAgent||'',pl=(navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||'';
+  if(/Android|iPhone|iPad|iPod/i.test(ua))return;
+  const so=/Mac/i.test(pl)||/Mac OS X/.test(ua)?'mac':/Win/i.test(pl)||/Windows/.test(ua)?'win':'';
+  const REL='https://github.com/frekency/herramientas-del-master/releases/latest',a=$('#hs-app-dl');
+  b.hidden=false;$('#hs-app-otros').href=REL;
+  if(!so){a.hidden=true;return;}
+  const txt=T(so==='mac'?'Descargar para Mac':'Descargar para Windows');a.href=REL;a.textContent=txt;
+  fetch('https://api.github.com/repos/frekency/herramientas-del-master/releases/latest').then(r=>r.ok?r.json():null).then(r=>{
+    const f=r&&(r.assets||[]).find(x=>so==='mac'?/\.dmg$/.test(x.name):/setup.*\.exe$/.test(x.name));
+    if(f&&/^https:\/\/github\.com\//.test(f.browser_download_url)){a.href=f.browser_download_url;a.textContent=txt+(/^v\d/.test(r.tag_name)?' ('+r.tag_name+')':'');}
+  }).catch(()=>{});
+})();
+$('#camp-form').addEventListener('submit',e=>{e.preventDefault();const n=$('#camp-new').value;
+  (async()=>{try{const id=Store.campaigns.create(n);Store.campaigns.select(id);if(WEB_NUBE&&SB_USER)await scVincular(id);   // en la web la campaña nace ya en la cuenta
+    toast('Campaña creada');recarga();}catch(err){toast(T('No se ha podido crear la campaña')+': '+err.message);}})();});
+$('#del-in').addEventListener('input',e=>{const p=campDelPend;$('#del-ok').disabled=!(p&&e.target.value.trim()===p.nombre.trim());});
+$('#del-in').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(!$('#del-ok').disabled)$('#del-ok').click();}});
+$('#camp-join').addEventListener('submit',e=>{e.preventDefault();scUnirse($('#camp-code').value);});
+renderCamps();
+
+/* ---------- cuentas y sincronización (Supabase) ---------- */
+// Solo en la web: dentro del visor de claude.ai no hay conexión con Supabase. La clave publicable puede ir en la página:
+// lo que protege los datos son las reglas de la base de datos (cada uno solo lee y escribe lo suyo).
+// Proyecto de Supabase. Para usar otro, define window.APP_CONFIG={supabaseUrl,supabaseKey} antes de cargar la página
+// (así no hace falta tocar el código al cambiar de cuenta). La clave es la «publishable», pensada para ir en el navegador.
+const APP_CONFIG=window.APP_CONFIG||{};
+const SB_URL=APP_CONFIG.supabaseUrl||'https://mjzolxysvxoauvaxuqcq.supabase.co',SB_KEY=APP_CONFIG.supabaseKey||'sb_publishable_CwYkw5WqYN5mkgW1zjuGsQ_qE0RyJXD';
+const SB_REF=(()=>{try{return new URL(SB_URL).hostname.split('.')[0];}catch(e){return '';}})();
+const SYNC_KEYS={tracker:KEY,bestiario:BKEY,grupo:PKEY,encuentros:EKEY,tablas:TKEY,modulos:MKEY,preferencias:PREFKEY,fichas:PJKEY},SYNC_META='combat-sync-v1';
+delete SYNC_KEYS.modulos;   // los módulos van por su cuenta (modulos_usuario), troceados, igual en la web que en el escritorio
+const LICS=['CC-BY-4.0','CC-BY-SA-4.0','CC0','Todos los derechos reservados'];
+const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(q=>[q,x[q]])):x);
+const hsh=s=>{let x=5381;for(let i=0;i<s.length;i++)x=(Math.imul(x,33)^s.charCodeAt(i))>>>0;return x.toString(36)+'.'+s.length;};
+const lsRaw=k=>{try{return Store.root.get(k);}catch{return null;}};   // la cuenta sincroniza la campaña «local»
+const AC_ERR=[[/invalid login credentials/i,'Correo o contraseña incorrectos'],[/email not confirmed/i,'Aún no has confirmado el correo: abre el mensaje que te enviamos'],[/password.*(least|short|weak)|should be at least/i,'La contraseña es demasiado corta o débil'],[/already registered|already been registered/i,'Ese correo ya tiene una cuenta'],[/invalid.*email|email.*invalid|unable to validate email/i,'Ese correo no es válido'],[/same password|different from the old/i,'La contraseña nueva tiene que ser distinta de la anterior'],[/signups? not allowed|signup.*disabled/i,'El registro con correo no está activado todavía'],[/rate limit|too many/i,'Demasiados intentos seguidos; espera un minuto y vuelve a probar'],[/duplicate|unique/i,'Ese nombre de usuario ya está cogido'],[/fetch|network/i,'No hay conexión con el servidor']];
+const acErr=e=>{const m=(AC_ERR.find(([r])=>r.test(e?.message||''))||[])[1];return m?T(m):'Error: '+(e?.message||e);};
+/* El libro del acceso obligatorio (ver laMonta): abre = la sesión ya entró y el libro se está abriendo (acOpen, acPane, acMsg y acClose
+   esperan); ocupado = la llave está en marcha; pend/msg = lo que se pidió mientras tanto; foco = enfocar el correo al acabar la intro;
+   fin = la promesa de la apertura en curso (laAbre). */
+var LA={abre:false,ocupado:false,pend:null,msg:null,foco:false,fin:null};
+function acMsg(t,ok){if(LA.abre){LA.msg=[t,ok];return;}const m=$('#ac-msg');m.textContent=t||'';m.classList.toggle('ok',!!ok);}
+function acPane(p){
+  if(LA.abre)return;   // a media apertura del libro no se cambia de panel (acOpen lo deja para el final)
+  acMsg('');for(const el of document.querySelectorAll('#acctmodal [data-pane]'))el.hidden=el.dataset.pane!==p;
+  {const v=$('#ac-np-volver');if(v)v.hidden=acDebeCambiar();}   // con contraseña provisional no hay vuelta atrás: hay que cambiarla
+  $('#ac-h').textContent=T({in:'Entrar',signup:'Crear una cuenta',reset:'Contraseña olvidada',newpass:'Contraseña nueva',name:'Tu nombre de usuario',me:'Tu cuenta',apis:'Claves de APIs'}[p]);
+  if(p==='apis')acApisPintar();
+  const f=document.querySelector(`#acctmodal [data-pane="${p}"] input`);if(f){if(p==='in'&&laOn())laFoco();else setTimeout(()=>f.focus(),30);}
+  renderAcct();
+}
+/* ---- claves de APIs de sonido (Cuenta → APIs): las guarda la app de escritorio, nunca la página ---- */
+function acApisHTML(){
+  const S=window.__AppShell&&window.__AppShell.sonidosWeb;
+  if(!S)return '<p class="hint" style="display:block">'+esc(T('Las claves solo se guardan en la app de escritorio.'))+'</p>';
+  return Object.keys(MS_WEB_N).map(p=>{
+    const hay=!!MS.web.claves[p];
+    return '<div class="acapi"><h4>'+esc(MS_WEB_N[p])+' <span class="pcsub">'+esc(p==='freesound'?T('sonidos sueltos (lluvia, taberna…)'):T('música con licencia CC'))+'</span></h4>'
+      +'<p class="pcsub" role="status" style="margin:0">'+(hay?'✓ '+esc(T('Clave guardada')):esc(T('Sin clave')))+' · <a class="noi18n" href="'+MS_WEB_PEDIR[p]+'" target="_blank" rel="noopener noreferrer">'+esc(T('Conseguir una clave'))+'</a></p>'
+      +'<div class="inline"><input type="password" data-apik="'+p+'" maxlength="80" autocomplete="off" spellcheck="false" aria-label="'+esc(T('Clave de')+' '+MS_WEB_N[p])+'" placeholder="'+esc(hay?'••••••••':T('Pega aquí la clave'))+'">'
+      +'<button type="button" class="btn sm" data-act="acapisave" data-p="'+p+'">'+esc(T('Guardar'))+'</button>'
+      +(hay?'<button type="button" class="btn sm danger" data-act="acapidel" data-p="'+p+'">'+esc(T('Borrar'))+'</button>':'')+'</div></div>';
+  }).join('');
+}
+async function acApisPintar(){await msWebEstado();const c=$('#ac-apis-body');if(c)c.innerHTML=acApisHTML();}
+async function acApiGuardar(p,valor){
+  const S=window.__AppShell&&window.__AppShell.sonidosWeb;if(!S||!MS_WEB_N[p])return;
+  const ok=await S.guardarClave(p,valor);
+  acMsg(ok?(valor?T('Clave guardada en este equipo'):T('Clave borrada')):T('La clave no es válida'));
+  await acApisPintar();
+}
+function acOpen(p){if(LA.abre){LA.pend=p||'me';return;}   // el libro se está abriendo: se abre al terminar
+  if(laToca())laMonta();else laDesmonta();
+  $('#acctmodal').hidden=false;syncModalOpen();acPane(p||(SB_USER?'me':'in'));acLocalVis();
+  {const b=$('#ac-apis-btn');if(b)b.hidden=!(window.__AppShell&&window.__AppShell.sonidosWeb);}
+  $('#ac-exdel').disabled=!hasExamples();}
+/* El acceso se pide la primera vez en cada equipo (después la sesión queda guardada). Sin conexión solo se ofrece la copia local
+   si en este equipo ya se entró alguna vez; si no, hace falta internet y una cuenta para empezar. */
+let AC_LOCAL=false,AC_RED=false;
+const acPrevio=()=>{try{return Store.get('acceso-previo')==='1'||SB_STORED();}catch{return false;}};
+const acBloqueado=()=>acDebeCambiar()||(document.documentElement.classList.contains('gate-web')&&!SB_USER&&!AC_LOCAL);
+/* Las cuentas que crea el DM para un jugador entran con «usuario» y una contraseña provisional: el correo es inventado y nunca se usa. */
+const JUG_DOMINIO='jugadores.herramientas.local';
+const acCorreo=t=>{t=String(t||'').trim();return t.includes('@')?t:t.toLowerCase()+'@'+JUG_DOMINIO;};
+const acDebeCambiar=()=>!!(SB_USER&&SB_USER.user_metadata&&SB_USER.user_metadata.cambiar_pass===true);
+/* El DM da de alta a un jugador sin cuenta (función de Supabase «crear-jugador», que solo acepta a un DM). Devuelve {usuario,password}. */
+async function jugCrearCuenta(usuario,campanaRid,email){
+  if(!SB||!SB_USER)throw new Error(T('Entra con tu cuenta'));
+  if(campanaRid){   // la campaña vinculada tiene que existir en la cuenta y ser de quien está conectado; si no, se explica o se revincula en vez de fallar con «no es suya»
+    const {data:cm}=await SB.from('campanas').select('id,master_id').eq('id',campanaRid).maybeSingle();
+    if(!cm){   // el id guardado ya no existe en la cuenta (se borró o se recreó): se vuelve a vincular esta campaña a la cuenta actual
+      const C=Store.campaigns,lid=C.active(),nom=C.activeName();C.setRemote(lid,null);SC.l=Sincro.vacio();SC.since=null;
+      const {data:mias}=await SB.from('campanas').select('id,nombre').eq('master_id',SB_USER.id);
+      const igual=(mias||[]).find(x=>String(x.nombre).replace(/·+$/,'')===String(nom).trim());   // si ya hay una campaña suya con ese nombre, se enlaza a ella en vez de crear otra
+      if(igual){C.setRemote(lid,igual.id);scSave();}else await scVincular(lid);
+      campanaRid=C.remote(lid);if(!campanaRid)throw new Error(T('No se ha podido vincular la campaña con la cuenta'));
+      toast(T('La campaña ya no existía en la cuenta: se ha vuelto a vincular'),5000);
+    }else if(cm.master_id!==SB_USER.id)throw new Error(T('Esta campaña pertenece a otra cuenta. Entra con la cuenta que la creó o crea una campaña nueva desde esta'));
+  }
+  const {data,error}=await SB.functions.invoke('crear-jugador',{body:{usuario,campana_id:campanaRid||undefined,email:email||undefined}});
+  if(error){let m=error.message;try{const j=await error.context.json();if(j&&j.error)m=j.error;}catch{}throw new Error(m);}
+  return data;
+}
+/* Intro de la pantalla de acceso: el d20 se dibuja, se rellena y deja paso al formulario. Siempre se ve entera (no se puede saltar); con «reducir movimiento» se enseña ya dibujada, sin animar. */
+function introPlay(){
+  const el=document.getElementById('intro');if(!el||!el.hidden)return;
+  el.hidden=false;const d=$('#acctmodal');if(laOn())d.classList.add('la-tras-intro');   // el libro llega cuando se va el d20
+  const fin=()=>{clearTimeout(t);el.removeEventListener('animationend',fin2);el.hidden=true;laIntroFin();
+    setTimeout(()=>d.classList.remove('la-tras-intro'),1200);};   // cuando el libro ya ha llegado (quitarla antes lo haría saltar)
+  const fin2=e=>{if(e.animationName==='introOut')fin();};
+  const t=setTimeout(fin,4400);   // por si el navegador no avisa del fin de la animación
+  el.addEventListener('animationend',fin2);
+}
+function acLocalVis(){const b=$('#ac-red-box');if(!b)return;const off=AC_RED||navigator.onLine===false;b.hidden=!off;if(!off)return;
+  const p=acPrevio();$('#ac-red-txt').textContent=T(p?'Parece que no hay conexión. Puedes seguir con la copia local de este equipo y entrar cuando vuelva internet.':'Parece que no hay conexión. La primera vez hace falta internet para entrar con tu cuenta.');$('#ac-local-btn').hidden=!p;}
+addEventListener('online',()=>{if(AC_RED&&!SB){location.reload();return;}AC_RED=false;acLocalVis();});addEventListener('offline',acLocalVis);   // web privada sin sesión: el acceso no se puede cerrar
+function acClose(){if(LA.abre||acBloqueado())return;laDesmonta();$('#acctmodal').hidden=true;syncModalOpen();}   // a media apertura del libro, lo cierra laAbre al terminar
+/* ---- Acceso obligatorio: el libro cerrado con llave (prototipos/acceso-libro-con-llave.html) ----
+   Con html.gate-web y sin sesión, laMonta() mete la .mbox (paneles, campos y #ac-msg) en la hoja de la tapa y laDesmonta() la devuelve.
+   La llave (#la-llave) envía el panel «in»: entra en la cerradura mientras se comprueba la contraseña; si vale, gira, la tapa se abre,
+   saluda y el libro se acerca y se desvanece sobre la app, que ya carga debajo. Si no, tintinea y vuelve a su sitio. */
+const laOn=()=>$('#acctmodal').classList.contains('la-on');
+const laToca=()=>document.documentElement.classList.contains('gate-web')&&!SB_USER&&!AC_LOCAL;
+const laRaiz=()=>$('#libro-acceso');
+/* quieto: el sistema pide menos movimiento o «Efectos» está apagado (grMovOn); entonces ni giros ni zoom (.la-quieto) y pausas cortas */
+const laReduce=()=>typeof grMovOn==='function'?!grMovOn():!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+const laT=(ms,min=80)=>new Promise(r=>setTimeout(r,laReduce()?Math.min(ms,min):ms));
+const laPausa=ms=>new Promise(r=>setTimeout(r,ms));
+function laMonta(){
+  const d=$('#acctmodal');d.classList.toggle('la-quieto',laReduce());
+  if(laOn())return;
+  d.classList.remove('la-tras-intro');$('#la-hueco').append(d.querySelector('.mbox'));d.classList.add('la-on');
+  d.querySelector('[data-pane="in"]').noValidate=true;   // los campos vacíos los avisa la hoja, sin el globo del navegador
+}
+function laReinicia(){
+  const r=laRaiz();r.dataset.tapa='cerrada';r.dataset.llave='reposo';delete r.dataset.vista;delete r.dataset.traba;r.style.removeProperty('--dx');r.style.removeProperty('--dy');
+  $('#la-frente').inert=false;$('#la-llave').disabled=false;$('#acctmodal [data-pane="in"]').removeAttribute('aria-busy');$('#la-estado').textContent='';
+  $('#ac-in-pass').type='password';$('#acctmodal .la-ver').setAttribute('aria-pressed','false');
+}
+function laDesmonta(){
+  if(!laOn())return;const d=$('#acctmodal');
+  d.append(d.querySelector('.mbox'));d.classList.remove('la-on','la-tras-intro','la-quieto');
+  d.querySelector('[data-pane="in"]').noValidate=false;laReinicia();
+}
+/* foco al correo cuando el libro se ve (tras la intro); solo con ratón: en el móvil no se abre el teclado solo */
+function laFoco(){setTimeout(()=>{
+  if(!laOn()||$('#acctmodal').hidden||!(window.matchMedia&&matchMedia('(pointer: fine)').matches))return;
+  const it=$('#intro');if(it&&!it.hidden){LA.foco=true;return;}
+  $('#ac-in-mail').focus({preventScroll:true});},30);}
+function laIntroFin(){if(LA.foco){LA.foco=false;laFoco();}}
+/* sonido sintético (sin archivos): la llave entra, el cerrojo gira, tintinea si no abre y la tapa cruje. Calla con «Efectos» apagado (PREFS.efectos). */
+const LA_SON=(()=>{
+  let ctx=null;
+  const audio=()=>{if(typeof PREFS!=='undefined'&&PREFS.efectos===false)return null;try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume();return ctx;}catch{return null;}};
+  function ruido(c,dur,f0,f1,vol,delay=0){
+    const n=c.sampleRate*dur|0,b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);
+    for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);
+    const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain(),t=c.currentTime+delay;
+    s.buffer=b;f.type='bandpass';f.frequency.setValueAtTime(f0,t);f.frequency.linearRampToValueAtTime(f1,t+dur);g.gain.value=vol;
+    s.connect(f).connect(g).connect(c.destination);s.start(t);
+  }
+  function ping(c,hz,dur,vol,delay=0){
+    const o=c.createOscillator(),g=c.createGain(),t=c.currentTime+delay;
+    o.type='triangle';o.frequency.setValueAtTime(hz,t);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    o.connect(g).connect(c.destination);o.start(t);o.stop(t+dur+.02);
+  }
+  const son=f=>()=>{const c=audio();if(c)try{f(c);}catch{}};
+  return {
+    mete:son(c=>{ruido(c,.3,1500,3400,.16);ping(c,2300,.09,.05,.3);}),
+    gira:son(c=>{ruido(c,.12,900,400,.14);ping(c,1300,.07,.07,.02);ping(c,1000,.09,.06,.32);ruido(c,.05,2500,2500,.12,.32);}),
+    traba:son(c=>{for(let i=0;i<3;i++){ruido(c,.05,2200,1500,.12,i*.17);ping(c,760-i*60,.06,.05,i*.17);}}),
+    abre:son(c=>{const o=c.createOscillator(),g=c.createGain(),t=c.currentTime;o.type='sawtooth';o.frequency.setValueAtTime(70,t);o.frequency.linearRampToValueAtTime(125,t+1.2);
+      g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.035,t+.25);g.gain.linearRampToValueAtTime(.0001,t+1.3);o.connect(g).connect(c.destination);o.start(t);o.stop(t+1.4);ruido(c,1.1,300,700,.05);}),
+  };
+})();
+/* la llave viaja del reposo a la cerradura: se mide dónde están las dos y entra */
+function laGira(){
+  const a=$('#la-ancla').getBoundingClientRect(),o=$('#la-ojo').getBoundingClientRect(),r=laRaiz();   // primero se mide; los avisos, después
+  LA.ocupado=true;LA.abre=true;$('#acctmodal').classList.toggle('la-quieto',laReduce());
+  $('#acctmodal [data-pane="in"]').setAttribute('aria-busy','true');$('#la-llave').disabled=true;
+  r.style.setProperty('--dx',(o.left-a.left)+'px');r.style.setProperty('--dy',(o.top-a.top)+'px');
+  r.dataset.llave='dentro';LA_SON.mete();
+}
+/* si algo inesperado corta la secuencia, el libro no se queda bloqueado: se cierra con llave y vuelve a pedir la contraseña */
+function laRescate(e){LA.abre=LA.ocupado=false;LA.pend=LA.msg=null;if(laOn())laReinicia();acMsg(acErr(e));}
+async function laEntra(){
+  if(LA.ocupado)return;
+  const mail=$('#ac-in-mail'),pass=$('#ac-in-pass'),correo=mail.value.trim();
+  if(!correo||!pass.value){acMsg('Escribe tu correo y tu contraseña');(correo?pass:mail).focus();return;}
+  if(!SB){AC_RED=true;acLocalVis();acMsg(T('No hay conexión con el servidor'));return;}   // supabase-js no llegó a cargar: solo queda la copia local
+  acMsg('');$('#ac-red-box').hidden=true;
+  try{
+    laGira();
+    const pausa=laT(850);let error=null,tm=0;
+    try{const r=await Promise.race([SB.auth.signInWithPassword({email:acCorreo(correo),password:pass.value}),
+        new Promise((_,ko)=>{tm=setTimeout(()=>ko(new Error('network: el servidor no responde')),20000);})]);   // sin respuesta en 20 s, como sin conexión
+      error=r&&r.error;}catch(e){error=e;}
+    clearTimeout(tm);await pausa;
+    if(error){await laFallo(error);return;}
+    pass.value='';
+    await laAbre(()=>SB_NAME||(SB_USER&&SB_USER.user_metadata&&SB_USER.user_metadata.usuario)||(correo.includes('@')?'':correo));
+    toast(T('Has entrado'));
+  }catch(e){laRescate(e);}
+}
+/* la llave no abre: tintinea, el cierre tiembla, vuelve a su sitio y se pide otra vez la contraseña */
+async function laFallo(err){
+  const r=laRaiz();LA.abre=false;LA.pend=LA.msg=null;
+  r.dataset.traba='1';LA_SON.traba();await laT(650);delete r.dataset.traba;
+  const enIn=!$('#acctmodal [data-pane="in"]').hidden;   // si mientras tanto se fue a «Olvidé mi contraseña», el aviso no va ahí
+  if(enIn)acMsg(acErr(err));
+  if(/fetch|network/i.test(err&&err.message||''))AC_RED=true;
+  acLocalVis();   // sin conexión: la copia local, si ya se entró en este equipo
+  r.dataset.llave='reposo';await laT(750);
+  $('#la-llave').disabled=false;$('#acctmodal [data-pane="in"]').removeAttribute('aria-busy');LA.ocupado=false;
+  const p=$('#ac-in-pass');p.value='';if(enIn)p.focus();
+}
+/* la llave gira, la tapa se abre, la primera página saluda y el libro se acerca y se desvanece. Al final siempre se desmonta y se cierra.
+   LA.fin es la promesa en curso: acSignedIn la espera antes de recargar la página para no cortar la animación. */
+function laAbre(nombre){const p=laAbre0(nombre);LA.fin=p;p.finally(()=>{if(LA.fin===p)LA.fin=null;});return p;}
+async function laAbre0(nombre){
+  const r=laRaiz(),limite=Date.now()+1000;
+  try{
+    $('#la-estado').textContent='Llave aceptada. Abriendo el libro.';
+    r.dataset.llave='girada';LA_SON.gira();
+    await laT(750);
+    while(!nombre()&&Date.now()<limite)await laPausa(100);   // el nombre de usuario llega con la cuenta: se espera un poco (también sin movimiento)
+    $('#la-nombre').textContent=$('#la-nombre2').textContent=nombre()||'viajero';
+    $('#la-frente').inert=true;r.dataset.tapa='abierta';LA_SON.abre();   // la tapa ya no se puede tocar ni enfocar
+    await laT(2200,900);   // sin movimiento también se deja leer el saludo
+    r.dataset.vista='app';   // se acerca a la página y se desvanece con la mesa: debajo está la app
+    await laT(900,340);
+  }catch{}
+  finally{
+    for(let i=0;i<30&&laToca();i++)await laPausa(100);   // la sesión la confirma onAuthStateChange
+    LA.abre=LA.ocupado=false;
+    const pend=LA.pend,msg=LA.msg;LA.pend=LA.msg=null;
+    if(laToca()){laReinicia();acMsg('No se ha podido abrir el libro');}   // sin sesión no se entra: el libro vuelve a cerrarse
+    else{
+      laDesmonta();acClose();   // con contraseña provisional acClose no cierra (acBloqueado): se pasa a elegir la nueva
+      const p=pend||(acDebeCambiar()?'newpass':null);
+      if(p){acOpen(p);if(msg)acMsg(msg[0],msg[1]);}   // lo que se pidió a media apertura (contraseña nueva, elegir usuario…)
+    }
+  }
+}
+async function laLocal(){
+  if(LA.ocupado)return;
+  acMsg('');$('#ac-red-box').hidden=true;
+  try{laGira();await laT(850);AC_LOCAL=true;await laAbre(()=>'viajero');toast(T('Trabajando con la copia local'));}
+  catch(e){laRescate(e);}
+}
+const SB_STORED=()=>{try{return !!Store.native.get('sb-'+SB_REF+'-auth-token');}catch(e){return false;}};   // supabase-js guarda la sesión en el localStorage del navegador
+function renderAcct(){
+  const lwOff=(()=>{try{return Store.get('combat-localwarn-off')==='1';}catch(e){return false;}})();
+  document.querySelectorAll('.localwarn').forEach(el=>el.hidden=lwOff||!(SB&&!SB_USER&&!SB_STORED()));
+  const b=$('#acct-btn');b.hidden=!SB;b.innerHTML=ic('user')+' '+(SB_USER?esc(SB_NAME||T('Mi cuenta')):T('Entrar'));
+  $('#ac-user').textContent=SB_NAME||'—';
+  {const pr=SB_USER&&SB_USER.app_metadata&&SB_USER.app_metadata.provider;$('#ac-via').textContent=!SB_USER?'':(SB_USER.email||'');}
+}
+const acStatus=t=>{$('#ac-sync').textContent=t;};
+async function sbInit(){
+  if(window.claude)return;
+  document.documentElement.classList.add('gate-web');   // acceso obligatorio (web y escritorio): solo entra quien tiene cuenta
+  try{await new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js';s.integrity='sha384-2zrRDgDHSYB/GN3nFW3fsZXoxEhKIr3N2h63Tc6DEOB9JJdFIu8xMJT2Cph/gBil';s.crossOrigin='anonymous';s.onload=ok;s.onerror=ko;document.head.append(s);});}catch{loadDone();if(acPrevio())AC_LOCAL=true;else{AC_RED=true;setTimeout(()=>acOpen('in'),0);}return;}   // sin internet: con acceso previo sigue la copia local; si no, hace falta conexión
+  const INVITADO=/type=(invite|recovery)/.test(location.hash)||new URLSearchParams(location.search).get('tipo')==='recovery';   // el enlace del correo de invitación: hay que elegir contraseña
+  SB=window.supabase.createClient(SB_URL,SB_KEY,{auth:{flowType:'pkce',detectSessionInUrl:true}});
+  if(new URLSearchParams(location.search).has('error_description')){const m=new URLSearchParams(location.search).get('error_description');history.replaceState(null,'',location.pathname+location.hash);toast('No se ha podido entrar: '+m);}
+  renderAcct();if(location.hash==='#modulos'){renderMods();loadCatalog();}
+  SB.auth.onAuthStateChange((ev,session)=>{
+    const u=session?.user||null,was=SB_USER?.id;SB_USER=u;document.documentElement.classList.toggle('con-sesion',!!u);if(u){try{Store.set('acceso-previo','1');}catch{}}
+    if(ev==='PASSWORD_RECOVERY'||(INVITADO&&u&&ev==='SIGNED_IN')||acDebeCambiar()){setTimeout(()=>acOpen('newpass'),0);return;}
+    if(!u){loadDone();SB_NAME='';clearInterval(syncT);renderAcct();if(acBloqueado()){setTimeout(()=>{acOpen('in');introPlay();},0);}if(location.hash==='#modulos')renderMods();return;}
+    if(laOn()&&!LA.abre)setTimeout(()=>{if(laOn()&&!LA.abre){laDesmonta();acClose();}},0);   // la sesión entró por otro lado (otra pestaña) con el libro quieto: se quita
+    if(u.id!==was){SB_DM=null;dmCarga();setTimeout(acSignedIn,0);MDB.listo=false;setTimeout(mdbBajar,0);}   // fuera del callback, como pide supabase-js
+  });
+  acEscritorio();
+}
+/* ---------- sincronización de la campaña activa (por elemento: notas, encuentros y jugadores) ----------
+   La copia local manda mientras no hay conexión; con conexión se funde con la de la cuenta (ver Sincro). */
+const SCKEY='camp-sync-v1';
+var SC={l:Sincro.vacio(),since:null,busy:false,msg:'',cargada:false,veto:new Set(),diaMezcla:new Set(),avisoVeto:false};   // veto: claves que la base de datos no deja escribir (D4)
+function scAvisoVeto(k){
+  if(SC.avisoVeto)return;SC.avisoVeto=true;
+  toast(k.startsWith('dia:')?'Tu diario no se ha podido subir a la cuenta: el máster tiene que asignarte este personaje en Grupo. Se queda guardado en este dispositivo.':'Hay un cambio que la cuenta no te deja guardar; se queda en este dispositivo.',7000);
+}
+function scLoad(){SC.cargada=true;try{const o=JSON.parse(Store.get(SCKEY)||'null');if(o){SC.l=Sincro.norm(o.l);SC.since=null;}}catch{}}   // la cuenta manda: se relee todo una vez
+function scSave(){try{Store.set(SCKEY,JSON.stringify({l:SC.l,since:SC.since}));}catch{}}
+const scClone=v=>JSON.parse(JSON.stringify(v));
+/* Lo que el jugador puede ver de una sesión que es solo del máster: el resumen y las escenas marcadas como visibles. Nada más sale de su dispositivo. */
+function scPub(i){
+  if(i.visibilidad!=='dm')return null;
+  const c=i.campos,pu=String(c.publico||'').trim();
+  if(i.tipo==='sesion'){
+    /* Las próximas sesiones (con fecha) y la que está en curso se enseñan sin más que el nombre y la fecha: ni plan ni escenas. */
+    if(c.estado==='en curso'||(c.estado==='planeada'&&c.fecha&&c.fecha>=cpToday()))return {nombre:i.nombre,fecha:c.fecha||'',estado:c.estado,publico:'',escenas:[]};
+    if(c.estado!=='jugada')return null;   // los jugadores solo ven el resumen cuando la sesión ha terminado
+    const es=(c.escenas||[]).filter(e=>e.pub&&e.t).map(e=>({t:e.t,tipo:e.tipo||'',r:e.r||'',lugar:e.lugar||'',ok:!!e.ok}));
+    if(!es.length&&!pu)return null;
+    return {nombre:i.nombre,fecha:c.fecha||'',estado:c.estado||'planeada',publico:pu,escenas:es};
+  }
+  const base={tipo:i.tipo,nombre:i.nombre,publico:pu,img:i.img||null,tok:i.tok||null};
+  if(i.tipo==='npc')return pu?base:null;
+  if(i.tipo==='lugar'){const m=c.vermapa&&i.mapa;if(!pu&&!m)return null;return {...base,clase:c.clase||'',mapa:m?i.mapa:null,pines:m?(c.pines||[]):[]};}
+  if(i.tipo==='tienda'){const v=c.verinv&&(c.inventario||[]).length;if(!pu&&!v)return null;return {...base,inventario:v?c.inventario:[],oro:v?(c.oro||''):'',descuento:v&&cpDescActivo(c)?c.descuento:''};}
+  if(i.tipo==='puzzle'){const ps=(c.pistas||[]).filter(p=>p.ok&&p.t).map(p=>p.t),ra=pzNorm(c.respuesta),jug=!!c.jugable&&!!ra;if(!pu&&!ps.length&&!jug)return null;return {...base,estado:c.estado||'pendiente',pistas:ps,jugable:jug,hash:jug?pzHash(ra,i.id):''};}
+  if(i.tipo==='mision'){if(!pu&&!c.verobj)return null;return {...base,verobj:!!c.verobj,estado:c.verobj?c.estado:'',objetivos:c.verobj?(c.objetivos||[]):[]};}
+  return null;
+}
+/* La respuesta nunca viaja: solo una huella con sal. Es una protección ligera (basta para una mesa de amigos, no para alguien decidido). */
+const pzNorm=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+function pzHash(t,sal){let h1=0xdeadbeef^0,h2=0x41c6ce57^0;const x=String(sal)+'|'+t;for(let i=0;i<x.length;i++){const c=x.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677);}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return (4294967296*(2097151&h2)+(h1>>>0)).toString(36);}
+function scPubNota(id,v){
+  const tp=Notas.TIPOS.some(x=>x[0]===v.tipo)?v.tipo:'sesion';
+  if(tp==='sesion')return Notas.norm({id:'pub_'+id,tipo:'sesion',nombre:v.nombre,texto:v.publico,visibilidad:'jugadores',campos:{fecha:v.fecha,estado:v.estado,escenas:(Array.isArray(v.escenas)?v.escenas:[]).map(e=>({t:e.t,tipo:e.tipo,lugar:e.lugar,ok:e.ok,r:e.r||e.d||'',pub:true}))}});
+  return Notas.norm({id:'pub_'+id,tipo:tp,nombre:v.nombre,texto:v.publico,visibilidad:'jugadores',img:v.img||null,tok:v.tok||undefined,mapa:v.mapa||undefined,campos:{pistas:(v.pistas||[]).map(t=>({t,ok:true})),jugable:!!v.jugable,hash:v.hash,clase:v.clase,pines:v.pines,inventario:v.inventario,oro:v.oro,descuento:v.descuento,estado:v.estado,objetivos:v.objetivos,verobj:!!v.verobj}});
+}
+function scSnapshot(){
+  if(!cpLoaded){cpLoad();cpLoaded=true;}cpFlush();
+  const m={};
+  for(const i of CP){
+    if(i.id.startsWith('pub_')){const o=SC.l&&SC.l.items['pub:'+i.id.slice(4)];if(o&&!o.del&&o.valor)m['pub:'+i.id.slice(4)]=o.valor;continue;}   // copia de solo lectura de lo que el máster enseña
+    const il=cpSinVacias(i);m['nota:'+i.id]=il;const pb=scPub(il);if(pb)m['pub:'+i.id]=pb;}   // D6: sin las filas vacías
+  for(const p of PRESETS)if(p&&p.id&&!p.ex)m['enc:'+p.id]=p;
+  for(const p of PARTY)if(p&&p.id&&!p.ex)m['pj:'+p.id]=p;
+  if(!pjCargado)pjLoad();grpSync();
+  /* Fichas de los personajes de la campaña. Las notas del máster (f.dm) NUNCA van dentro de «fch:», que leen los jugadores:
+     van aparte en «dmn:<id>», una clave que la política de jugadores.sql no deja leer (solo el máster). */
+  const soyDM=Store.campaigns.rol()!=='jugador';
+  for(const f of PJC)if(f&&f.id){const nd=f.dm&&f.dm.length;m['fch:'+f.id]=nd?{...f,dm:[]}:f;if(soyDM&&nd)m['dmn:'+f.id]={dm:f.dm};}
+  /* diario de cada personaje de campaña. D4: el jugador solo el suyo (lo que acepta es_dueno_diario); con lápidas aunque se quede sin entradas */
+  for(const f of PJC)if(f&&f.id&&(soyDM||diaEsDueno(f))){const d=diaLoad()[f.id];if(d&&(d.cap.length||(d.del&&d.del.length)))m['dia:'+f.id]=d;}
+  for(const g of GRP)if(g&&g.id)m['grp:'+g.id]=g;                 // grupos (jugadores, aliados, rivales…)
+  try{const c=Store.get(PJCFG);if(c){const o=JSON.parse(c);if(o&&typeof o==='object')m['cfg:permisos']=o;}}catch{}
+  if(Store.campaigns.rol()!=='jugador'&&relLoad())m['cfg:reloj']=relLoad();   // el reloj lo mueve el máster; los jugadores lo leen   // qué puede tocar cada jugador
+  if(Store.campaigns.rol()==='jugador'){for(const [k,it] of Object.entries((SC.l&&SC.l.items)||{}))if(k.startsWith('hb:')&&!it.del&&it.valor)m[k]=it.valor;}   // copia de solo lectura de las reglas homebrew del máster
+  else for(const x of ((myMod(false)||{}).reglas||[]))if(x&&x.n&&hbOn(x.n))m[hbSlug(x.n)]={n:x.n,cat:x.cat||'Homebrew',tag:x.tag||'',d:String(x.d||''),ref:x.ref!==false};   // las activas en esta campaña
+  for(const k of Object.keys(m))if(!Sincro.CLAVE.test(k))delete m[k];
+  return m;
+}
+function scDetect(){
+  const snap=scSnapshot(),now=Date.now();let l=SC.l;
+  for(const [k,v] of Object.entries(snap)){const it=l.items[k],val=scClone(v);
+    if(!it||it.del||canon(it.valor)!==canon(val)){const r=Sincro.editar(l,k,val,now);if(r.ok)l=r.l;}}
+  for(const k of Object.keys(l.items))if(!(k in snap)&&!l.items[k].del&&!(k.startsWith('dia:')&&l.items[k].bv>0))l=Sincro.borrar(l,k,now).l;   // D4: un diario que ya está en la cuenta no se borra porque aquí no haya copia
+  SC.l=l;
+}
+function scApply(r){
+  SC.diaMezcla=new Set();   // D4: diarios fundidos con cambios de aquí aún sin subir
+  let nCP=false,nE=false,nP=false,nF=false,nG=false,nC=false,nH=false;
+  const notasDM=[];   // notas del máster que bajan de otro dispositivo suyo (clave «dmn:»); se ponen en su ficha al acabar
+  const put=(arr,x)=>{const i=arr.findIndex(y=>y.id===x.id);if(i>=0)arr[i]=x;else arr.push(x);};
+  const quita=(arr,id)=>{const i=arr.findIndex(y=>y.id===id);if(i>=0){arr.splice(i,1);return true;}return false;};
+  const parte=k=>[k.slice(0,k.indexOf(':')),k.slice(k.indexOf(':')+1)];
+  for(const k of r.bajados){const it=SC.l.items[k];if(!it)continue;const [tp,id]=parte(k);
+    if(tp==='nota'){const n=Notas.norm(it.valor);if(n){put(CP,n);nCP=true;}}
+    else if(tp==='pub'&&it.valor&&typeof it.valor==='object'){if(Store.campaigns.rol()==='jugador'){const n=scPubNota(id,it.valor);if(n){put(CP,n);nCP=true;}}}
+    else if(tp==='enc'&&it.valor&&Array.isArray(it.valor.items)){put(PRESETS,{...scClone(it.valor),id});nE=true;}
+    else if(tp==='pj'&&it.valor&&typeof it.valor==='object'){put(PARTY,{...scClone(it.valor),id});nP=true;}
+    else if(tp==='fch'&&it.valor&&typeof it.valor==='object'){if(!pjCargado)pjLoad();const prev=PJC.find(y=>y.id===id),f=Ficha.norm({...scClone(it.valor),id});
+      if(f){f.dm=Store.campaigns.rol()==='jugador'?[]:prev?prev.dm:f.dm;put(PJC,f);nF=true;}}   // las notas del máster no vienen en la ficha: el jugador no las tiene y el máster conserva las suyas
+    else if(tp==='dmn'&&it.valor&&typeof it.valor==='object'){if(Store.campaigns.rol()!=='jugador')notasDM.push([id,it.valor]);}
+    else if(tp==='dia'&&it.valor&&typeof it.valor==='object'){diaLoad();   // D4: se funde con lo de aquí (nunca se pisa); si queda algo propio por subir, no se toma por referencia
+      const nube=diaNorm(it.valor),m=DIA[id]?diaFundeNube(id,DIA[id],nube):nube;DIA[id]=m;diaSave(true);if(!Sincro.igual(m,nube))SC.diaMezcla.add(k);nF=true;
+      try{if(curView()==='diario'&&GD.id===id&&!gdT&&!$('#view-diario').contains(document.activeElement))gdPinta();}catch{}}   // el libro abierto, sin escribir en él: se repinta
+    else if(tp==='grp'&&it.valor&&typeof it.valor==='object'){const g=Grupos.normLista([{...scClone(it.valor),id}])[0];if(g){const l=GRP.slice();put(l,g);GRP=l;nG=true;}}
+    else if(tp==='hb'&&it.valor&&typeof it.valor==='object'){if(Store.campaigns.rol()==='jugador'){const l=hbcLoad(),n=String(it.valor.n||'').slice(0,120),x={id:k,n,cat:String(it.valor.cat||'Homebrew').slice(0,60),tag:String(it.valor.tag||'').slice(0,60),d:String(it.valor.d||'').slice(0,20000),ref:it.valor.ref!==false},i=l.findIndex(y=>y.id===k);if(n){if(i>=0)l[i]=x;else l.push(x);hbcSave(l);nH=true;}}}
+    else if(tp==='cfg'&&id==='reloj'&&it.valor&&typeof it.valor==='object'){REL=Harptos.norm(it.valor);try{Store.set(RELKEY,JSON.stringify(REL));}catch{}relRender();}
+    else if(tp==='cfg'&&id==='permisos'&&it.valor&&typeof it.valor==='object'){try{Store.set(PJCFG,JSON.stringify(it.valor));nC=true;}catch{}}}
+  for(const k of r.borrados){const [tp,id]=parte(k);
+    if(tp==='hb'&&Store.campaigns.rol()==='jugador'){const l=hbcLoad().filter(y=>y.id!==k);if(l.length!==hbcLoad().length){hbcSave(l);nH=true;}}
+    else if(tp==='nota')nCP=quita(CP,id)||nCP;else if(tp==='pub')nCP=quita(CP,'pub_'+id)||nCP;else if(tp==='enc')nE=quita(PRESETS,id)||nE;else if(tp==='pj')nP=quita(PARTY,id)||nP;
+    else if(tp==='fch'){if(!pjCargado)pjLoad();nF=quita(PJC,id)||nF;}else if(tp==='grp'){const l=GRP.slice();if(quita(l,id)){GRP=l;nG=true;}}
+    else if(tp==='dmn'&&Store.campaigns.rol()!=='jugador'){const f=PJC.find(y=>y.id===id);if(f&&f.dm&&f.dm.length){f.dm=[];nF=true;}}}   // otro dispositivo vació las notas
+  if(notasDM.length){if(!pjCargado)pjLoad();for(const [id,v] of notasDM){const f=PJC.find(y=>y.id===id);if(!f)continue;const n=Ficha.norm({...f,dm:Array.isArray(v.dm)?v.dm:[]});if(n){n.dm=n.dm.slice(0,300);put(PJC,n);nF=true;}}}
+  if(nCP){cpDirty=false;try{Store.set(CPKEY,Notas.guardar(CP));}catch{}}
+  if(nP||nF)SC.veto.clear();   // D4: llegaron fichas o jugadores: puede que ahora sí deje escribir
+  if(nE)savePresets();if(nP)saveParty();if(nF)cambiosPuerta().aplicar({yaPuesto:true,origen:'campana',efectos:['arreglo','persistir','mesa']});if(nG)grpSave();
+  const snap=scSnapshot();for(const k of r.bajados)if(snap[k]&&SC.l.items[k]&&!SC.diaMezcla.has(k))SC.l.items[k].valor=scClone(snap[k]);   // lo que quedó en local es la referencia: no cuenta como edición
+  if(nCP)try{diaSesAlLlegar();}catch{}   // D3: después de fijar la referencia, para que lo que cree el diario sí cuente como edición del jugador
+  if(nC){refreshMods();render();renderHome();if(!$('#view-modulos').hidden)renderMods();}
+  if(nH){if(!$('#view-referencia').hidden)gkRepinta('referencia');if(!$('#view-homebrew').hidden)gkRepinta('homebrew');renderHome();}
+  if(nCP||nE||nP||nF||nG||nC){
+    if(nP||nF)grpSync();
+    try{pjAvisos();}catch{}
+    if(!$('#view-campana').hidden)renderCampana();if(!$('#view-encuentros').hidden)epRender();if(!$('#view-jugadores').hidden)renderParty();if(!$('#view-personajes').hidden)pjRender();renderEnc();
+  }
+  if(nCP||nF)fondoAviso();   // notas o fichas de otro dispositivo (el reloj avisa desde relRender)
+}
+async function scEscribir(cid,u){
+  const fila={valor:u.borrado?null:u.valor,borrado:!!u.borrado};
+  if(u.base===0){
+    const {data,error}=await SB.from('datos_campana').insert({campana_id:cid,clave:u.clave,...fila}).select('version').single();
+    if(error){if(error.code==='23505')return {ok:false};if(error.code==='42501')return {ok:false,rls:true};throw error;}   // 42501: la política no lo deja (D4)
+    return {ok:true,version:data.version};
+  }
+  const {data,error}=await SB.from('datos_campana').update(fila).eq('campana_id',cid).eq('clave',u.clave).eq('version',u.base).select('version');
+  if(error){if(error.code==='42501')return {ok:false,rls:true};throw error;}
+  return data&&data.length?{ok:true,version:data[0].version}:{ok:false};   // 0 filas = otro dispositivo se adelantó
+}
+/* ---------- módulos compartidos con la campaña ----------
+   El máster publica en datos_campana (claves «modc.…», fuera de la sincronización normal) el contenido de los módulos que tiene activos
+   en su cuenta Y en la campaña, solo lo que puede ver un jugador (sin criaturas, tablas ni objetos mágicos). Si desactiva el módulo en
+   cualquiera de los dos sitios, se retira de la cuenta y en la siguiente sincronización el jugador deja de verlo. El jugador lo guarda
+   en su copia local (IndexedDB) y lo usa el compendio, los conjuros y el creador de fichas. */
+const MC_TIPOS=['conjuros','objetos','clases','rasgos','especies','dotes','trasfondos','reglas'];
+const mcSlug=id=>String(id).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,30)||'m';
+const mcHash=t=>{let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return t.length+':'+h;};
+function mcCompartidos(){
+  if(!esJug()||Store.campaigns.vista())return [];
+  const cid=Store.campaigns.remote(Store.campaigns.active());if(!cid)return [];
+  const l=TOKC.get('modc|'+cid);if(!Array.isArray(l))return [];
+  const propios=new Set(activeMods().filter(modVeJug).map(m=>m.id));
+  return l.filter(m=>m&&!propios.has(m.id)).map(m=>({...m,_comp:true}));
+}
+async function mcPublicar(cid){
+  if(!SB||!SB_USER||Store.campaigns.vista()||Store.campaigns.rol()==='jugador')return;
+  const quiero=new Map();
+  for(const md of activeMods()){
+    for(const t of MC_TIPOS){
+      const items=(md[t]||[]).filter(x=>x&&x.n&&!(t==='objetos'&&x.k==='magico')).map(x=>{const y={...x};delete y.dudas;delete y.img;return y;});
+      if(!items.length)continue;
+      let parte=[],tam=0,i=0;
+      const vuelca=()=>{if(parte.length){quiero.set(`modc.${mcSlug(md.id)}.${t}.${i++}`,{m:{id:md.id,n:md.n,ab:md.ab||'',ref:md.ref||''},t,items:parte});parte=[];tam=0;}};
+      for(const x of items){const n=JSON.stringify(x).length;if(tam+n>1400000)vuelca();parte.push(x);tam+=n;}
+      vuelca();
+    }
+  }
+  const hk='mc-pub-'+cid;let hs={};try{hs=JSON.parse(Store.root.get(hk)||'{}')||{};}catch{}
+  const {data:ex,error:e0}=await SB.from('datos_campana').select('clave').eq('campana_id',cid).like('clave','modc.%').limit(1000);if(e0)throw e0;
+  const hay=new Set((ex||[]).map(r=>r.clave)),nuevo={};
+  for(const [k,v] of quiero){
+    const h=mcHash(JSON.stringify(v));nuevo[k]=h;
+    if(hay.has(k)&&hs[k]===h)continue;
+    const {error}=await SB.from('datos_campana').upsert({campana_id:cid,clave:k,valor:v,borrado:false},{onConflict:'campana_id,clave'});if(error)throw error;
+  }
+  const sobran=[...hay].filter(k=>!quiero.has(k));
+  if(sobran.length){const {error}=await SB.from('datos_campana').delete().eq('campana_id',cid).in('clave',sobran);if(error)throw error;}
+  try{Store.root.set(hk,JSON.stringify(nuevo));}catch{}
+}
+async function mcBajar(cid){
+  if(!SB||!SB_USER||Store.campaigns.vista())return;
+  const {data,error}=await SB.from('datos_campana').select('clave,valor').eq('campana_id',cid).like('clave','modc.%').limit(1000);if(error)throw error;
+  const por=new Map();
+  for(const r of data||[]){const v=r.valor;if(!v||!v.m||!v.m.id||!MC_TIPOS.includes(v.t)||!Array.isArray(v.items))continue;
+    const md=por.get(v.m.id)||{id:String(v.m.id),n:String(v.m.n||''),ab:String(v.m.ab||''),ref:String(v.m.ref||'')};
+    md[v.t]=(md[v.t]||[]).concat(v.items);por.set(v.m.id,md);}
+  const lista=cleanMods([...por.values()]);
+  TOKC.set('modc|'+cid,lista);
+  await tokGuardar([['modc|'+cid,lista]]);
+  try{refreshMods();render();refreshCompView();}catch{}
+}
+/* ---------- módulos de la cuenta (modulos_usuario) ----------
+   Los módulos viven en Supabase y son los mismos en la web y en la app de escritorio: lo que subes o cambias en un sitio llega al otro tal cual
+   (fichas, páginas e ilustraciones) y lo que quitas se quita en los dos. Una fila por módulo y por tipo (troceado a ~2 MB), más «cfg» con lo
+   activado, el orden y una marca de versión (v) que cada dispositivo vigila para saber cuándo bajar. Solo su dueño las lee o escribe.
+   Mientras no se haya bajado la cuenta no se sube nada (no se borra lo ajeno). La copia local sirve solo para arrancar sin conexión. */
+var MDB={listo:false,hash:{},t:null,avisado:false,v:0,ocupado:false};
+const mdbOn=()=>!!(SB&&SB_USER);
+const mdbSlug=id=>mcSlug(id).slice(0,24)+'-'+Math.abs(parseInt(mcHash(String(id)).split(':')[1])||0).toString(36);
+const mdbCfg=m=>({on:m.on||{},orden:m.list.map(x=>x.id)});
+const mdbConImg=(md,t,x)=>{   // las ilustraciones viven aparte en este dispositivo: a la cuenta se suben dentro de cada ficha
+  if(!x||typeof x!=='object')return x;
+  if(t==='criaturas'){if(!x.tok){const g=TOKC.get(tokKey(md,x));if(g)return {...x,tok:g};}}
+  else if(IMG_TYPES.includes(t)&&!x.img){const g=TOKC.get(imgKey(md,t,x));if(g)return {...x,img:g};}
+  return x;
+};
+function mdbFilas(){
+  const m=mods(),f={cfg:mdbCfg(m)};
+  for(const md of m.list){
+    const sl=mdbSlug(md.id),meta={},tipos=[];
+    for(const [k,v] of Object.entries(md)){if(Array.isArray(v))tipos.push(k);else meta[k]=v;}
+    f['m.'+sl+'.meta']={meta};
+    for(const t of tipos){
+      let parte=[],tam=0,i=0;
+      const vuelca=()=>{if(parte.length){f[`m.${sl}.${t}.${i++}`]={t,items:parte};parte=[];tam=0;}};
+      for(const x0 of md[t]){const x=mdbConImg(md,t,x0),n=JSON.stringify(x).length;if(tam+n>2000000)vuelca();parte.push(x);tam+=n;}
+      vuelca();
+    }
+  }
+  return f;
+}
+function mdbSubirPronto(){if(!mdbOn()||!MDB.listo)return;clearTimeout(MDB.t);MDB.t=setTimeout(()=>{MDB.t=null;mdbSubir().catch(e=>toast(T('No se han podido guardar los módulos en tu cuenta')+': '+(e&&e.message||e),6000));},1500);}
+async function mdbSubir(){
+  if(!mdbOn()||!MDB.listo)return;
+  if(MDB.ocupado){MDB.repite=true;return;}   // hay una subida o una bajada en marcha: se repite al acabar para no perder este cambio
+  MDB.ocupado=true;
+  try{
+    const f=mdbFilas(),nuevo={},cambian=[];
+    for(const [k,v] of Object.entries(f)){const h=mcHash(JSON.stringify(v));nuevo[k]=h;if(MDB.hash[k]!==h)cambian.push(k);}
+    const sobran=Object.keys(MDB.hash).filter(k=>!(k in nuevo));
+    if(!cambian.length&&!sobran.length)return;
+    for(const k of cambian){if(k==='cfg')continue;
+      const {error}=await SB.from('modulos_usuario').upsert({clave:k,valor:f[k]},{onConflict:'user_id,clave'});if(error)throw error;MDB.hash[k]=nuevo[k];}
+    if(sobran.length){const {error}=await SB.from('modulos_usuario').delete().in('clave',sobran);if(error)throw error;for(const k of sobran)delete MDB.hash[k];}
+    const v=Date.now();   // el último en subirse es cfg: quien vigila ve la marca nueva cuando ya está todo lo demás
+    const {error}=await SB.from('modulos_usuario').upsert({clave:'cfg',valor:{...f.cfg,v}},{onConflict:'user_id,clave'});if(error)throw error;
+    MDB.hash.cfg=nuevo.cfg;MDB.v=v;
+  }finally{MDB.ocupado=false;if(MDB.repite){MDB.repite=false;mdbSubirPronto();}}
+}
+async function mdbBajar(){
+  if(!mdbOn()||MDB.ocupado)return;
+  MDB.ocupado=true;
+  try{
+    const {data,error}=await SB.from('modulos_usuario').select('clave,valor').limit(3000);if(error)throw error;
+    const hash={},por={},cfg=data.find(r=>r.clave==='cfg');
+    for(const r of data){hash[r.clave]=mcHash(JSON.stringify(r.valor));const p=r.clave.match(/^m\.([^.]+)\.(?:meta|([a-z]+)\.(\d+))$/);if(!p)continue;
+      const e=por[p[1]]||(por[p[1]]={meta:null,partes:[]});if(r.valor&&r.valor.meta)e.meta=r.valor.meta;else if(r.valor&&Array.isArray(r.valor.items))e.partes.push([r.valor.t,+p[3],r.valor.items]);}
+    let list=[];
+    for(const e of Object.values(por)){if(!e.meta||!e.meta.id)continue;const md={...e.meta};
+      for(const [t,i,items] of e.partes.sort((a,b)=>a[1]-b[1]))md[t]=(md[t]||[]).concat(items);list.push(md);}
+    const orden=cfg&&cfg.valor&&Array.isArray(cfg.valor.orden)?cfg.valor.orden:[];
+    list.sort((a,b)=>(orden.indexOf(a.id)+1||999)-(orden.indexOf(b.id)+1||999));
+    let on=(cfg&&cfg.valor&&cfg.valor.on)||{},subir=false;
+    if(!list.length&&!cfg){MDB.hash={};MDB.v=0;MDB.listo=true;if(mods().list.length)mdbSubirPronto();return;}   // cuenta vacía: lo que haya aquí es lo primero
+    // la primera vez que este dispositivo se une a la cuenta no se pierde lo suyo: se suma lo que la cuenta no tiene (o tiene más revisado aquí)
+    let unido=false;try{unido=Store.root.get('combat-mdb-union-v1')==='1';}catch{}
+    if(!unido){
+      for(const m of mods().list){const i=list.findIndex(x=>x.id===m.id);if(i<0){list.push({...m});on[m.id]??=true;subir=true;}else if(modPeso(m)>modPeso(list[i])){list[i]={...m};subir=true;}}
+      try{Store.root.set('combat-mdb-union-v1','1');}catch{}
+    }
+    const pend=tokExtraer(list);   // las ilustraciones vienen dentro de las fichas: se guardan en este dispositivo y la ficha queda ligera
+    await Promise.race([tokGuardar(pend),new Promise(r=>setTimeout(r,8000))]);   // si el almacén de imágenes se atasca, la sincronización no se queda parada
+    Store.root.set(MKEY,JSON.stringify({on,list}));MODS=null;
+    MDB.hash=hash;MDB.v=(cfg&&cfg.valor&&cfg.valor.v)||0;MDB.listo=true;
+    try{const h=mdbFilas();for(const k of Object.keys(h))if(k in hash||k==='cfg')MDB.hash[k]=mcHash(JSON.stringify(h[k]));}catch{}   // lo que se sube se compara con lo que se vería aquí, no con el orden de las claves de la nube
+    if(subir){delete MDB.hash.cfg;mdbSubirPronto();}
+    try{refreshMods();render();refreshCompView();if(location.hash==='#modulos')renderMods();}catch{}
+  }catch(e){
+    if(!MDB.avisado){MDB.avisado=true;toast(T('No se han podido bajar tus módulos de la cuenta. Falta ejecutar supabase/modulos_usuario.sql en Supabase o no hay conexión.')+' '+(e&&e.message||''),9000);}
+  }finally{MDB.ocupado=false;}
+}
+/* Cada dispositivo mira la marca de versión de la cuenta: si otro dispositivo cambió los módulos, se bajan (salvo que haya algo propio por subir). */
+async function mdbVigila(){
+  if(!mdbOn()||!MDB.listo||MDB.t||MDB.ocupado)return;
+  try{const {data}=await SB.from('modulos_usuario').select('valor').eq('clave','cfg').maybeSingle();
+    const v=data&&data.valor&&data.valor.v;if(v&&v!==MDB.v)await mdbBajar();}catch{}
+}
+MDB.vig=setInterval(()=>{if(!document.hidden)mdbVigila();},20000);
+addEventListener('visibilitychange',()=>{if(!document.hidden)mdbVigila();});
+function scEstado(m){SC.msg=m;const e=$('#camp-sc');if(e)e.textContent=m;scVcPinta();}
+async function scRun(manual){
+  if(SC.busy||!SB||!SB_USER||Store.campaigns.vista())return;   // en «ver como jugador» no se sube ni se baja nada
+  const cid=Store.campaigns.remote(Store.campaigns.active());if(!cid)return;
+  if(typeof navigator!=='undefined'&&navigator.onLine===false){scEstado(T('Sin conexión: los cambios se guardan aquí y se subirán al volver'));return;}
+  SC.busy=true;if(!SC.cargada)scLoad();
+  const res={bajados:0,subidas:0,rechazadas:0},intentos={};
+  try{
+    scDetect();
+    let completa=false;                                   // tras un rechazo se vuelve a leer todo: la fila en disputa puede no estar en la lectura incremental
+    for(let vuelta=0;vuelta<5;vuelta++){
+      let q=SB.from('datos_campana').select('clave,valor,version,actualizado,borrado').eq('campana_id',cid).not('clave','like','modc.%');
+      if(SC.since&&!completa)q=q.gt('actualizado',SC.since);
+      const {data,error}=await q.order('actualizado',{ascending:true}).limit(1000);
+      if(error)throw error;
+      const remoto={};let max=SC.since,maxMs=SC.since?Date.parse(SC.since):0;
+      for(const r of data){const ms=Date.parse(r.actualizado)||0;remoto[r.clave]={valor:r.valor,version:r.version,actualizado:ms,borrado:!!r.borrado};if(ms>=maxMs){maxMs=ms;max=r.actualizado;}}
+      const f=Sincro.fusionar(SC.l,remoto,Date.now(),{incremental:(!!SC.since&&!completa)||Store.campaigns.rol(Store.campaigns.active())==='jugador',manual:false,
+        fundir:(k,a,b)=>k.startsWith('dia:')?diaFundeNube(k.slice(4),a,b):undefined});   // D4: los diarios se funden por entrada; lo demás, manda la cuenta
+      completa=false;
+      SC.l=f.l;SC.since=max;res.bajados+=f.bajados.length+f.borrados.length;res.rechazadas+=f.rechazadas.length;
+      scApply(f);
+      if(f.bajados.length){   // lo bajado se guarda tal como queda en este dispositivo (ya normalizado): así no se confunde con una edición propia
+        try{const snap=scSnapshot();for(const k of f.bajados){const it=SC.l.items[k];if(it&&!it.dirty&&snap[k]!==undefined&&!(SC.diaMezcla&&SC.diaMezcla.has(k)))it.valor=scClone(snap[k]);}}catch{}}
+      let rechazo=false;
+      for(const u of f.subir){if(SC.veto.has(u.clave))continue;
+        const w=await scEscribir(cid,u);if(w.ok){SC.l=Sincro.confirmar(SC.l,{clave:u.clave,version:w.version});res.subidas++;continue;}
+        /* D4: la base de datos no deja escribir esta clave (42501), o un diario se rechaza dos veces en la misma pasada (una actualización que
+           la política no deja ver devuelve 0 filas): se deja de intentar en esta sesión, sin cortar lo demás, y se avisa una vez */
+        if(w.rls||(u.clave.startsWith('dia:')&&(intentos[u.clave]=(intentos[u.clave]||0)+1)>=2)){SC.veto.add(u.clave);scAvisoVeto(u.clave);continue;}
+        rechazo=true;}
+      scSave();
+      if(rechazo)completa=true;
+      if(!rechazo&&data.length<1000)break;
+    }
+    scSave();
+    const hora=new Date().toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'});
+    scEstado(T('Sincronizada')+' '+hora);
+    if(manual)toast(T('Sincronizada')+': '+res.subidas+' ↑ · '+res.bajados+' ↓');
+    try{if(Store.campaigns.rol()==='jugador')await mcBajar(cid);else await mcPublicar(cid);}catch{}   // contenido de los módulos activos de la campaña
+  }catch(err){scEstado(T('No se ha podido sincronizar')+': '+(err&&err.message||err));scSave();}
+  finally{SC.busy=false;}
+  return res;
+}
+async function scVincular(localId){
+  if(!SB||!SB_USER)return;
+  if(SB_DM===false){toast(T('Solo un DM puede crear campañas en la cuenta'));return;}const C=Store.campaigns,c=C.list().find(x=>x.id===localId);if(!c)return;
+  const {data,error}=await SB.from('campanas').insert({nombre:c.nombre.padEnd(2,'·')}).select('id').single();
+  if(error){toast(T('No se ha podido sincronizar')+': '+error.message);return;}
+  C.setRemote(localId,data.id);renderCamps();
+  if(localId===C.active()){SC.l=Sincro.vacio();SC.since=null;scSave();scRun(true);}else toast(T('Se sincronizará al abrirla'));
+}
+/* Campañas de la cuenta que esta persona quitó a propósito de este dispositivo: no se vuelven a traer solas. */
+const scSoltadas=()=>{try{const a=JSON.parse(Store.root.get('camp-soltadas-v1')||'[]');return Array.isArray(a)?a.filter(x=>typeof x==='string').slice(-200):[];}catch{return [];}};
+const scSoltar=rid=>{if(!rid)return;try{Store.root.set('camp-soltadas-v1',JSON.stringify([...new Set([...scSoltadas(),rid])]));}catch{}};
+async function scRemotas(auto){
+  const box=$('#camp-remote');if(!box)return;
+  const jf=$('#camp-join');if(jf)jf.hidden=!(SB&&SB_USER);
+  if(!SB||!SB_USER){box.textContent='';const iv=$('#camp-inv');if(iv)iv.textContent='';return;}
+  const {data:mi,error}=await SB.from('miembros_campana').select('campana_id,rol,campanas(nombre)').eq('user_id',SB_USER.id);
+  if(error||!mi){return;}
+  const data=mi.filter(m=>m.campanas).map(m=>({id:m.campana_id,nombre:m.campanas.nombre,rol:m.rol})).sort((a,b)=>a.nombre.localeCompare(b.nombre));
+  {let cambio=false;   // el rol (máster/jugador) lo manda la cuenta, no lo que haya quedado guardado en este dispositivo: así un jugador que entra aquí no ve lo del máster
+   for(const c of Store.campaigns.list()){if(!c.remoto)continue;const f=data.find(x=>x.id===c.remoto);if(!f)continue;
+     const quiere=f.rol==='jugador'?'jugador':'master';
+     if((c.rol==='jugador')!==(quiere==='jugador')){Store.campaigns.setRol(c.id,quiere);if(quiere==='master')try{Store.root.remove('pj-rol:'+c.id);}catch{}   // de vuelta a máster: sin vista previa de jugador heredada
+       if(c.id===Store.campaigns.active())cambio=true;}}
+   if(cambio){recargaArr();return;}}
+  const ya=new Set(Store.campaigns.list().map(c=>c.remoto).filter(Boolean));let libres=data.filter(c=>!ya.has(c.id));
+  if(auto){   // al iniciar sesión, las campañas de la cuenta que faltan aquí se añaden solas; su contenido baja al abrirlas
+    const sol=new Set(scSoltadas()),nuevas=libres.filter(c=>!sol.has(c.id));
+    if(nuevas.length){for(const c of nuevas)scTraer(c.id,c.nombre,true,c.rol);toast(T(nuevas.length===1?'Se ha añadido una campaña de tu cuenta: ábrela para ver su contenido':'Se han añadido campañas de tu cuenta: ábrelas para ver su contenido'),5000);renderCamps();return;}
+  }
+  box.innerHTML=libres.length?'<span class="scrow">'+esc(T('Campañas de tu cuenta que aún no están aquí'))+'</span>'+libres.map(c=>'<div class="scrow"><b class="noi18n">'+esc(c.nombre)+'</b><button type="button" class="btn sm" data-act="sctraer" data-id="'+esc(c.id)+'" data-n="'+esc(c.nombre)+'" data-rol="'+esc(c.rol)+'">'+esc(T('Traer'))+'</button></div>').join(''):'';
+  const hay=Store.campaigns.remote(Store.campaigns.active());
+  $('#camp-sc').innerHTML=hay?esc(SC.msg||'')+' <button type="button" class="btn sm ghost" data-act="scahora">'+esc(T('Sincronizar ahora'))+'</button>':'';
+  if(!SC.cargada)scLoad();scVcPinta();scInvCarga();
+}

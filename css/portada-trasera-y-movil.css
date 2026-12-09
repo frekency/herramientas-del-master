@@ -1,0 +1,214 @@
+/* ===== Portada: la trasera de la pantalla del máster (cuero con costuras y pliegues) ===== */
+:root[data-skin="limpio"]{--cuero:#2a211c;--cuero-2:#201915;--cuero-pliegue:rgb(0 0 0/.5);--cuero-costura:rgb(226 200 156/.3)}
+@media print{:root[data-skin="limpio"]{--cuero:#4a3a30;--cuero-2:#3a2d25;--cuero-costura:rgb(226 200 156/.42)}}
+[data-skin="limpio"] .bqs4{position:relative;gap:0;margin:20px 0 28px;padding:12px 0;border-radius:6px;overflow:hidden;
+  background-color:var(--cuero);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(120% 90% at 50% 0%,rgb(255 255 255/.07),transparent 60%),
+    linear-gradient(var(--cuero),var(--cuero-2));
+  box-shadow:inset 0 0 0 1px rgb(0 0 0/.35),inset 0 2px 14px rgb(0 0 0/.35),0 10px 24px -14px rgb(30 20 10/.5)}
+[data-skin="limpio"] .bqs4::before{content:"";position:absolute;inset:7px;border:1.5px dashed var(--cuero-costura);border-radius:3px;pointer-events:none}
+[data-skin="limpio"] .bq{margin:18px clamp(14px,2vw,26px)}
+@media (min-width:700px){[data-skin="limpio"] .bq{min-height:260px}}
+@media (max-width:699px){[data-skin="limpio"] .bq{margin:14px 14px}[data-skin="limpio"] .bql{margin-top:6px}[data-skin="limpio"] .bqs4{padding:6px 0}}
+@media (min-width:1100px){
+  [data-skin="limpio"] .bqs4{background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    linear-gradient(90deg,transparent calc(100% - 3px),var(--cuero-pliegue) calc(100% - 3px) calc(100% - 1px),rgb(255 255 255/.08) calc(100% - 1px)),
+    radial-gradient(120% 90% at 50% 0%,rgb(255 255 255/.07),transparent 60%),
+    linear-gradient(var(--cuero),var(--cuero-2));
+    background-size:180px 180px,25% 100%,auto,auto;background-repeat:repeat,repeat-x,no-repeat,no-repeat}
+}
+
+/* chinchetas: cada nota va clavada al cuero */
+[data-skin="limpio"] .bq{--pin:#c9402f}
+[data-skin="limpio"] .bq[data-blk="personajes"]{--pin:#2f6fb5}
+[data-skin="limpio"] .bq[data-blk="compendio"]{--pin:#d9a21f}
+[data-skin="limpio"] .bq[data-blk="utilidades"]{--pin:#2e8b57}
+[data-skin="limpio"] .bq::after{content:"";position:absolute;top:-7px;left:50%;width:20px;height:20px;margin-left:-10px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle at 34% 30%,rgb(255 255 255/.85) 0 9%,transparent 24%),radial-gradient(circle at 50% 50%,color-mix(in srgb,var(--pin) 82%,#fff) 0,var(--pin) 55%,color-mix(in srgb,var(--pin) 60%,#000) 100%);
+  box-shadow:0 1px 1px rgb(0 0 0/.35),3px 7px 7px -2px rgb(0 0 0/.55),inset 0 -2px 3px rgb(0 0 0/.3)}
+[data-skin="limpio"] .bq:hover::after,[data-skin="limpio"] .bq:focus-within::after{transform:translateY(1px)}
+
+/* escrito a mano: las notas de la portada llevan letra de bolígrafo */
+[data-skin="limpio"] .bq{--mano:'Kalam','Segoe Print','Bradley Hand',cursive}
+[data-skin="limpio"] .bq .bqn{font-family:var(--mano);font-weight:700;font-size:clamp(24px,2.3vw,30px);line-height:1.05;letter-spacing:0;transform:rotate(-1deg);transform-origin:left center;margin-top:2px}
+[data-skin="limpio"] .bq .bqs{font-family:var(--mano);font-size:calc(var(--t-m) + 1px);opacity:.75}
+[data-skin="limpio"] .bq .bqd{font-family:var(--mano);font-size:calc(var(--t-m) + 1px);line-height:1.35;opacity:.85}
+[data-skin="limpio"] .bq .bqc{font-family:var(--mano);font-size:calc(var(--t-m) + 1px);font-weight:400;padding-top:4px}
+
+/* esquina doblada: el pico inferior derecho está plegado y deja ver el cuero */
+[data-skin="limpio"] .bq::before{content:"";position:absolute;right:0;bottom:0;width:28px;height:28px;pointer-events:none;
+  background:linear-gradient(135deg,transparent 50%,var(--cuero-2) 50%),linear-gradient(135deg,rgb(255 255 255/.55),rgb(0 0 0/.14));
+  filter:drop-shadow(-2px -2px 2px rgb(0 0 0/.18))}
+/* un pliegue marcado en una nota, como papel que ha vivido en la mochila */
+[data-skin="limpio"] .bq[data-blk="personajes"]{background-image:linear-gradient(to bottom,rgb(0 0 0/.045) 0 14px,transparent 14px),linear-gradient(to bottom,transparent 58%,rgb(0 0 0/.07) 58% calc(58% + 1px),rgb(255 255 255/.4) calc(58% + 1px) calc(58% + 3px),transparent calc(58% + 3px))}
+
+/* cada nota es un papel distinto */
+@media (min-width:700px){
+  [data-skin="limpio"] .bqs4{align-items:start}
+  [data-skin="limpio"] .bq[data-blk="campana"]{min-height:300px;margin-top:22px;transform:rotate(-1.3deg)}
+  [data-skin="limpio"] .bq[data-blk="personajes"]{min-height:236px;margin-top:34px;transform:rotate(1deg)}
+  [data-skin="limpio"] .bq[data-blk="compendio"]{min-height:318px;margin-top:14px;transform:rotate(-.4deg)}
+  [data-skin="limpio"] .bq[data-blk="utilidades"]{min-height:262px;margin-top:30px;transform:rotate(1.2deg)}
+  [data-skin="limpio"] .bqs4{padding-bottom:20px}
+}
+/* Campaña: post-it amarillo, chincheta roja, esquina doblada abajo a la derecha (ya definido) */
+/* Personajes: nota rosa con pliegue; chincheta azul descentrada y esquina doblada a la izquierda */
+[data-skin="limpio"] .bq[data-blk="personajes"]::after{left:27%}
+[data-skin="limpio"] .bq[data-blk="personajes"]::before{right:auto;left:0;background:linear-gradient(225deg,transparent 50%,var(--cuero-2) 50%),linear-gradient(225deg,rgb(255 255 255/.55),rgb(0 0 0/.14));filter:drop-shadow(2px -2px 2px rgb(0 0 0/.18))}
+/* Compendio: hoja de cuaderno arrancada de la espiral, con renglones, margen rojo y cinta */
+[data-skin="limpio"] .bq[data-blk="compendio"]{padding-left:clamp(34px,3vw,42px);border-radius:2px 2px 3px 3px;
+  background-image:
+    radial-gradient(circle at 10px 17px,var(--cuero-2) 0 4px,transparent 4.6px),
+    linear-gradient(90deg,transparent 27px,rgb(205 80 80/.45) 27px 28px,transparent 28px),
+    repeating-linear-gradient(to bottom,transparent 0 31px,rgb(70 110 160/.24) 31px 32px),
+    linear-gradient(to bottom,rgb(0 0 0/.045) 0 14px,transparent 14px);
+  background-size:20px 38px,100% 100%,100% 100%,100% 100%;background-repeat:repeat-y,no-repeat,no-repeat,no-repeat;background-position:0 0,0 0,0 8px,0 0}
+[data-skin="limpio"] .bq[data-blk="compendio"]::before{display:none}
+[data-skin="limpio"] .bq[data-blk="compendio"]::after,[data-skin="limpio"] .bq[data-blk="utilidades"]::after{width:78px;height:24px;margin-left:-39px;top:-11px;border-radius:1px;
+  background:linear-gradient(rgb(255 250 225/.62),rgb(244 232 190/.55));
+  box-shadow:0 1px 2px rgb(0 0 0/.25);transform:rotate(-2.5deg)}
+[data-skin="limpio"] .bq[data-blk="compendio"]:hover::after,[data-skin="limpio"] .bq[data-blk="utilidades"]:hover::after{transform:rotate(-2.5deg)}
+/* Utilidades: ficha verde con cinta en la esquina y la marca de una taza de café */
+[data-skin="limpio"] .bq[data-blk="utilidades"]{
+  background-image:
+    radial-gradient(circle at 76% 74%,transparent 0 31px,rgb(110 72 38/.17) 32px 35px,rgb(110 72 38/.05) 36px 40px,transparent 41px),
+    linear-gradient(to bottom,rgb(0 0 0/.045) 0 14px,transparent 14px)}
+[data-skin="limpio"] .bq[data-blk="utilidades"]::after{left:auto;right:-16px;top:8px;margin-left:0;width:64px;transform:rotate(38deg)}
+[data-skin="limpio"] .bq[data-blk="utilidades"]:hover::after{transform:rotate(38deg)}
+[data-skin="limpio"] .bq[data-blk="utilidades"]::before{display:none}
+@media (max-width:699px){[data-skin="limpio"] .bq[data-blk="compendio"]{padding-left:38px}}
+
+/* texto sobre el resaltado amarillo: tinta oscura en los dos modos */
+[data-skin="limpio"] .now .who,[data-skin="limpio"] .pagenav a.on,[data-skin="limpio"] .row.cur .name,[data-skin="limpio"] .dc,[data-skin="limpio"] .advsel button.on,[data-skin="limpio"] .qb:hover,[data-skin="limpio"] .rl:hover,[data-skin="limpio"] ::selection{color:var(--on-hl)}
+
+/* campos de formulario: línea inferior, como rellenar un impreso; al escribir se resaltan en amarillo */
+[data-skin="limpio"] label.f input:not([type=checkbox]):not([type=radio]),[data-skin="limpio"] label.f select,[data-skin="limpio"] label.f textarea,[data-skin="limpio"] .cptext,[data-skin="limpio"] .bfilters input,[data-skin="limpio"] .bfilters select,[data-skin="limpio"] .frow input[type=text],[data-skin="limpio"] #md-url,[data-skin="limpio"] .books input[type=url],[data-skin="limpio"] .vbody select,[data-skin="limpio"] .skin select,[data-skin="limpio"] .pjver select,[data-skin="limpio"] .pjpermg select,[data-skin="limpio"] .grprow select,[data-skin="limpio"] .grpmv select,[data-skin="limpio"] .pcpj select,[data-skin="limpio"] .grpadd select,[data-skin="limpio"] .grpadd input,[data-skin="limpio"] .grpnew input,[data-skin="limpio"] .grpnew select,[data-skin="limpio"] .pjbox input:not([type=checkbox]):not([type=file]):not([type=radio]),[data-skin="limpio"] .pjbox select,[data-skin="limpio"] .pjbox textarea,[data-skin="limpio"] .pjm input:not([type=checkbox]):not([type=file]):not([type=radio]),[data-skin="limpio"] .pjm select,[data-skin="limpio"] .pjsec select,[data-skin="limpio"] .eprow input:not([type=checkbox]):not([type=radio]),[data-skin="limpio"] .eprow select,[data-skin="limpio"] .epbox input:not([type=checkbox]):not([type=radio]),[data-skin="limpio"] .epbox select{background-color:transparent;border:0;border-bottom:1.5px solid color-mix(in srgb,var(--fg) 45%,transparent);border-radius:0;box-shadow:none;min-height:38px;padding:6px 2px;color:var(--fg);font-size:var(--t-base)}
+[data-skin="limpio"] label.f input:not([type=checkbox]):not([type=radio]):focus,[data-skin="limpio"] label.f select:focus,[data-skin="limpio"] label.f textarea:focus,[data-skin="limpio"] .cptext:focus,[data-skin="limpio"] .bfilters input:focus,[data-skin="limpio"] .bfilters select:focus,[data-skin="limpio"] .frow input[type=text]:focus,[data-skin="limpio"] #md-url:focus,[data-skin="limpio"] .books input[type=url]:focus,[data-skin="limpio"] .vbody select:focus,[data-skin="limpio"] .skin select:focus,[data-skin="limpio"] .pjver select:focus,[data-skin="limpio"] .pjpermg select:focus,[data-skin="limpio"] .grprow select:focus,[data-skin="limpio"] .grpmv select:focus,[data-skin="limpio"] .pcpj select:focus,[data-skin="limpio"] .grpadd select:focus,[data-skin="limpio"] .grpadd input:focus,[data-skin="limpio"] .grpnew input:focus,[data-skin="limpio"] .grpnew select:focus,[data-skin="limpio"] .pjbox input:not([type=checkbox]):not([type=file]):not([type=radio]):focus,[data-skin="limpio"] .pjbox select:focus,[data-skin="limpio"] .pjbox textarea:focus,[data-skin="limpio"] .pjm input:not([type=checkbox]):not([type=file]):not([type=radio]):focus,[data-skin="limpio"] .pjm select:focus,[data-skin="limpio"] .pjsec select:focus,[data-skin="limpio"] .eprow input:not([type=checkbox]):not([type=radio]):focus,[data-skin="limpio"] .eprow select:focus,[data-skin="limpio"] .epbox input:not([type=checkbox]):not([type=radio]):focus,[data-skin="limpio"] .epbox select:focus{background-color:var(--hl);color:var(--on-hl);border-bottom-color:var(--fg);padding-left:6px;outline:0}
+[data-skin="limpio"] label.f input:not([type=checkbox]):not([type=radio]):disabled,[data-skin="limpio"] label.f select:disabled,[data-skin="limpio"] label.f textarea:disabled,[data-skin="limpio"] .cptext:disabled,[data-skin="limpio"] .bfilters input:disabled,[data-skin="limpio"] .bfilters select:disabled,[data-skin="limpio"] .frow input[type=text]:disabled,[data-skin="limpio"] #md-url:disabled,[data-skin="limpio"] .books input[type=url]:disabled,[data-skin="limpio"] .vbody select:disabled,[data-skin="limpio"] .skin select:disabled,[data-skin="limpio"] .pjver select:disabled,[data-skin="limpio"] .pjpermg select:disabled,[data-skin="limpio"] .grprow select:disabled,[data-skin="limpio"] .grpmv select:disabled,[data-skin="limpio"] .pcpj select:disabled,[data-skin="limpio"] .grpadd select:disabled,[data-skin="limpio"] .grpadd input:disabled,[data-skin="limpio"] .grpnew input:disabled,[data-skin="limpio"] .grpnew select:disabled,[data-skin="limpio"] .pjbox input:not([type=checkbox]):not([type=file]):not([type=radio]):disabled,[data-skin="limpio"] .pjbox select:disabled,[data-skin="limpio"] .pjbox textarea:disabled,[data-skin="limpio"] .pjm input:not([type=checkbox]):not([type=file]):not([type=radio]):disabled,[data-skin="limpio"] .pjm select:disabled,[data-skin="limpio"] .pjsec select:disabled,[data-skin="limpio"] .eprow input:not([type=checkbox]):not([type=radio]):disabled,[data-skin="limpio"] .eprow select:disabled,[data-skin="limpio"] .epbox input:not([type=checkbox]):not([type=radio]):disabled,[data-skin="limpio"] .epbox select:disabled{opacity:.55}
+
+/* campos que faltaban: mismo estilo de línea */
+[data-skin="limpio"] .optsel select,[data-skin="limpio"] input.txt,[data-skin="limpio"] select.txt{background-color:transparent;border:0;border-bottom:1.5px solid color-mix(in srgb,var(--fg) 45%,transparent);border-radius:0;box-shadow:none;min-height:38px;padding:6px 2px;color:var(--fg);font-size:var(--t-base)}
+[data-skin="limpio"] .optsel select:focus,[data-skin="limpio"] input.txt:focus,[data-skin="limpio"] select.txt:focus{background-color:var(--hl);color:var(--on-hl);border-bottom-color:var(--fg);padding-left:6px;outline:0}
+/* selectores con la flecha propia: la línea inferior les quita el relleno derecho y la flecha pisaba el texto («Nivel 1») */
+[data-skin="limpio"] :is(.pjbox,.pjm,.pjsec) select{padding-right:26px;text-overflow:ellipsis}
+/* red de seguridad: cualquier campo de texto, número, búsqueda o selector sin estilo propio usa la misma línea inferior (especificidad cero: lo que ya tiene diseño propio no cambia) */
+:where([data-skin="limpio"]) :where(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit],[type=reset],[type=image],[type=hidden]),select,textarea){background-color:transparent;border:0;border-bottom:1.5px solid color-mix(in srgb,var(--fg) 45%,transparent);border-radius:0;box-shadow:none;min-height:36px;padding:6px 2px;color:var(--fg);font:inherit;font-size:var(--t-base)}
+:where([data-skin="limpio"]) :where(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit],[type=reset],[type=image],[type=hidden]),select,textarea):focus{background-color:var(--hl);color:var(--on-hl);border-bottom-color:var(--fg);padding-left:6px;outline:0}
+:where([data-skin="limpio"]) :where(input,select,textarea):disabled{opacity:.5}
+[data-skin="limpio"] select option,[data-skin="limpio"] select optgroup{background-color:var(--surface);color:var(--fg)}/* la lista desplegada no hereda el amarillo del foco */
+[data-skin="limpio"] select option:disabled{color:var(--muted)}
+
+/* ===== móvil: nada se pisa, nada se corta, todo se toca con el dedo ===== */
+@media (max-width:700px){
+  /* objetivos táctiles de 44 px */
+  [data-skin="limpio"] label.f input:not([type=checkbox]):not([type=radio]),[data-skin="limpio"] label.f select,[data-skin="limpio"] label.f textarea,[data-skin="limpio"] .cptext,[data-skin="limpio"] .bfilters input,[data-skin="limpio"] .bfilters select,[data-skin="limpio"] .frow input[type=text],[data-skin="limpio"] #md-url,[data-skin="limpio"] .books input[type=url],[data-skin="limpio"] .vbody select,[data-skin="limpio"] .skin select,[data-skin="limpio"] .pjver select,[data-skin="limpio"] .pjpermg select,[data-skin="limpio"] .grprow select,[data-skin="limpio"] .grpmv select,[data-skin="limpio"] .pcpj select,[data-skin="limpio"] .grpadd select,[data-skin="limpio"] .grpadd input,[data-skin="limpio"] .grpnew input,[data-skin="limpio"] .grpnew select,[data-skin="limpio"] .pjbox input:not([type=checkbox]):not([type=file]):not([type=radio]),[data-skin="limpio"] .pjbox select,[data-skin="limpio"] .pjbox textarea,[data-skin="limpio"] .pjm input:not([type=checkbox]):not([type=file]):not([type=radio]),[data-skin="limpio"] .pjm select,[data-skin="limpio"] .pjsec select,[data-skin="limpio"] .eprow input:not([type=checkbox]):not([type=radio]),[data-skin="limpio"] .eprow select,[data-skin="limpio"] .epbox input:not([type=checkbox]):not([type=radio]),[data-skin="limpio"] .epbox select,[data-skin="limpio"] .optsel select,[data-skin="limpio"] input.txt,[data-skin="limpio"] select.txt{min-height:44px}
+  [data-skin="limpio"] .btn.sm,[data-skin="limpio"] summary.btn.sm,[data-skin="limpio"] .campbtn,[data-skin="limpio"] .cmtabs button{min-height:44px}
+  [data-skin="limpio"] summary.btn.sm{min-width:44px}
+  [data-skin="limpio"] .cmtabs a{display:inline-flex;align-items:center;gap:6px;min-height:44px}
+  [data-skin="limpio"] input[type=color]{width:44px;height:44px}
+  [data-skin="limpio"] .sptable th button{display:block;padding:12px 4px;margin:-8px -4px}
+  [data-skin="limpio"] a.golink{padding:14px 12px;margin:-14px -6px}
+  [data-skin="limpio"] details>summary{min-height:44px;display:flex;align-items:center}
+  [data-skin="limpio"] .sptable td small{font-size:12px}
+  [data-skin="limpio"] .brand a{display:inline-flex;align-items:center;min-height:44px}
+  /* compendio: la tabla de criaturas enseña lo esencial (nombre, VD, CA, PG); tipo, tamaño y manual quedan en la ficha desplegable */
+  [data-skin="limpio"] .crtable thead th:nth-child(2),[data-skin="limpio"] .crtable thead th:nth-child(3),[data-skin="limpio"] .crtable thead th:last-child,
+  [data-skin="limpio"] .crtable tr.sprow td:nth-child(2),[data-skin="limpio"] .crtable tr.sprow td:nth-child(3),[data-skin="limpio"] .crtable tr.sprow td.src{display:none}
+  [data-skin="limpio"] .sptable th,[data-skin="limpio"] .sptable td{padding:8px 8px}
+  [data-skin="limpio"] .sptable tr.sprow td:first-child{min-width:0}
+  /* filtros: el buscador a todo el ancho y los selectores de dos en dos */
+  [data-skin="limpio"] .bfilters{display:flex;flex-wrap:wrap;gap:8px 12px}
+  [data-skin="limpio"] .bfilters input{flex:1 1 100%}
+  [data-skin="limpio"] .bfilters select{flex:1 1 calc(50% - 12px);min-width:0;max-width:none}
+  [data-skin="limpio"] .bfilters .btn{flex:1 1 100%}
+  /* opciones del combate: la etiqueta encima del selector, no aplastada a su lado */
+  [data-skin="limpio"] .opts label.optsel{flex-direction:column;align-items:stretch;gap:2px}
+  [data-skin="limpio"] .optsel select{width:100%}
+  /* lista de campañas: el nombre a todo el ancho y las acciones debajo */
+  [data-skin="limpio"] .camprow{flex-wrap:wrap}
+  [data-skin="limpio"] .camprow .txt{flex:1 1 100%}
+  [data-skin="limpio"] .camprow .inline{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+}
+
+/* ===== compendio en móvil: cada fila de la tabla pasa a ser una ficha (nombre grande y los datos debajo, con su etiqueta) ===== */
+@media (max-width:700px){
+  [data-skin="limpio"] .sptwrap:has(>.sptable:not(.tbgrid):not(.tbro):not(.crtable)){overflow-x:visible}
+  [data-skin="limpio"] .tbcard .inline{flex-wrap:wrap}
+  /* columnas de las tablas aleatorias: caben más en pantalla estrecha y, si no caben, se ve que hay más a los lados */
+  [data-skin="limpio"] .tbgrid input{min-width:84px}
+  [data-skin="limpio"] .tbgrid td,[data-skin="limpio"] .tbgrid th{padding:3px 3px}
+  [data-skin="limpio"] .tbcolh{gap:0}
+  [data-skin="limpio"] .tbcolh .btn,[data-skin="limpio"] .tbcolh button{min-width:32px;padding:0 6px}
+  [data-skin="limpio"] .sptwrap:has(>.sptable.tbgrid),[data-skin="limpio"] .sptwrap:has(>.sptable.tbro){background:linear-gradient(to right,var(--surface) 30%,transparent) left center/36px 100% no-repeat local,linear-gradient(to left,var(--surface) 30%,transparent) right center/36px 100% no-repeat local,radial-gradient(farthest-side at 0 50%,rgb(0 0 0/.2),transparent) left center/12px 100% no-repeat scroll,radial-gradient(farthest-side at 100% 50%,rgb(0 0 0/.2),transparent) right center/12px 100% no-repeat scroll,var(--surface)}
+  [data-skin="limpio"] .tbcard .inline>.inline{flex-wrap:wrap}
+  [data-skin="limpio"] .sptable:not(.tbgrid):not(.tbro):not(.crtable),[data-skin="limpio"] .sptable:not(.tbgrid):not(.tbro):not(.crtable) tbody{display:block;width:100%}
+  [data-skin="limpio"] .sptable:not(.tbgrid):not(.tbro):not(.crtable) thead{display:none}
+  [data-skin="limpio"] .sptable:not(.tbgrid):not(.tbro):not(.crtable) tr.sprow{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px;padding:10px 12px;border-bottom:1px solid var(--line)}
+  [data-skin="limpio"] .sptable:not(.tbgrid):not(.tbro):not(.crtable) tr.sprow td{display:block;padding:0;border:0;white-space:normal;text-align:left;background:none}
+  [data-skin="limpio"] .sptable:not(.tbgrid):not(.tbro):not(.crtable) tr.sprow td:first-child{flex:1 1 100%;font-size:var(--t-l);font-weight:500;min-width:0}
+  [data-skin="limpio"] .sptable:not(.tbgrid):not(.tbro):not(.crtable) tr.sprow td:not(:first-child)::before{content:attr(data-l) ": ";color:var(--muted);font-size:var(--t-xs)}
+  [data-skin="limpio"] .sptable:not(.tbgrid):not(.tbro):not(.crtable) tr.sprow td:not(:first-child){font-size:var(--t-s)}
+  [data-skin="limpio"] .sptable:not(.tbgrid):not(.tbro):not(.crtable) tr.sprow td:empty,[data-skin="limpio"] .sptable:not(.tbgrid):not(.tbro):not(.crtable) tr.sprow td.c:not(:has(*)):empty{display:none}
+  [data-skin="limpio"] .sptable:not(.tbgrid):not(.tbro):not(.crtable) tr.sprow td.src{flex:1 1 100%;color:var(--muted);font-size:var(--t-xs)}
+  [data-skin="limpio"] .sptable:not(.tbgrid):not(.tbro):not(.crtable) tr.spdet,[data-skin="limpio"] .sptable:not(.tbgrid):not(.tbro):not(.crtable) tr.spdet>td{display:block;width:100%}
+}
+
+@media (max-width:700px){
+  [data-skin="limpio"] .sptable tr.sprow td[data-e],[data-skin="limpio"] .sptable tr.sprow td:has(>.no:only-child){display:none!important}
+  [data-skin="limpio"] .sptable tr.sprow td[data-l="Nivel"]::before{content:none}
+  [data-skin="limpio"] .bfilters select{font-size:var(--t-m)}
+}
+
+@media (max-width:700px){
+  .fmtt,.fmtt tbody{display:block;width:100%}
+  .fmtt tr{display:block;padding:6px 0;border-bottom:1px solid var(--line)}
+  .fmtt td{display:block;padding:1px 0;border:0;white-space:normal;overflow-wrap:anywhere}
+  .fmtt td:first-child{white-space:normal;font-weight:500}
+  .fmtt code{overflow-wrap:anywhere;white-space:pre-wrap}
+}
+
+@media (max-width:700px){
+  [data-skin="limpio"] .modline a,[data-skin="limpio"] #hs-app-otros,[data-skin="limpio"] .crumb a,[data-skin="limpio"] .pcsub a,[data-skin="limpio"] p.hint a,[data-skin="limpio"] #view-compendio p a,[data-skin="limpio"] #view-referencia p a{display:inline-flex;align-items:center;gap:4px;min-height:44px}
+  [data-skin="limpio"] .sptable th button{min-width:44px;min-height:44px;display:inline-flex;align-items:center;margin:-8px -4px}
+}
+@media (max-width:700px){[data-skin="limpio"] a.golink{display:inline-flex;align-items:center;justify-content:center;min-width:44px;margin:-14px -10px -14px -6px}}
+
+/* ===== crítica 2026-11-25: costura con la portada, movimiento suave, estados vacíos y títulos a mano ===== */
+/* costura: la cabecera se cose al cuero de la portada */
+[data-skin="limpio"] .bar{border-bottom:4px solid var(--cuero,#4a3a30);box-shadow:0 2px 0 -1px color-mix(in srgb,var(--cuero,#4a3a30) 40%,transparent),var(--shadow)}
+/* títulos de cada pantalla, a mano y con subrayado de rotulador */
+[data-skin="limpio"] .vhead h2{font-family:'Kalam',var(--f-body,inherit),cursive;font-weight:700;font-size:30px;letter-spacing:0;line-height:1.1;display:inline-block;background:linear-gradient(transparent 62%,color-mix(in srgb,var(--hl) 80%,transparent) 62% 90%,transparent 90%);padding:0 6px;margin-left:-6px}
+/* estados vacíos: un hueco para la nota, no una frase suelta */
+[data-skin="limpio"] .empty{border:2px dashed color-mix(in srgb,var(--fg) 28%,transparent);border-radius:6px;padding:28px 20px;margin:12px 0;font-family:'Kalam',var(--f-body,inherit),cursive;font-size:var(--t-l,17px);line-height:1.5;color:var(--muted)}
+[data-skin="limpio"] li.empty{list-style:none}
+/* movimiento: las notas caen sobre el cuero una sola vez y se levantan al pasar el ratón */
+@media (prefers-reduced-motion:no-preference){
+  @keyframes notaCae{from{opacity:0;translate:0 -26px;scale:1.06}60%{opacity:1}to{opacity:1;translate:0 0;scale:1}}
+  [data-skin="limpio"] .bqs4 .bq{animation:notaCae .55s cubic-bezier(.2,.9,.25,1) both}
+  [data-skin="limpio"] .bqs4 .bq:nth-child(2){animation-delay:.09s}
+  [data-skin="limpio"] .bqs4 .bq:nth-child(3){animation-delay:.18s}
+  [data-skin="limpio"] .bqs4 .bq:nth-child(4){animation-delay:.27s}
+  [data-skin="limpio"] .bqs4 .bq{transition:translate .22s cubic-bezier(.2,.9,.25,1),rotate .22s cubic-bezier(.2,.9,.25,1),filter .22s}
+  [data-skin="limpio"] .bqs4 .bq:hover{translate:0 -5px;rotate:.6deg;filter:drop-shadow(0 8px 10px rgb(0 0 0/.35))}
+  [data-skin="limpio"] .bqs4 .bq:active{translate:0 -1px}
+}
+/* sin movimiento: las animaciones decorativas antiguas se quedan quietas */
+@media (prefers-reduced-motion:reduce){
+  #lockscr .lkbox{animation:none!important}
+}
+@media (max-width:700px){[data-skin="limpio"] .vhead h2{font-size:var(--t-xl,26px)}}
+
+[data-skin="limpio"] .chip .r{font-size:12px}
+/* pulido: la franja «hoy» sin el doble filete rojo del skin antiguo; en móvil los botones a todo el ancho */
+[data-skin="limpio"] .hoy{border-top:1px solid var(--line);align-items:center}
+[data-skin="limpio"] .hoy b{font-weight:500;font-size:var(--t-xl)}
+@media (max-width:700px){[data-skin="limpio"] .hoy .btn{flex:1 1 100%;justify-content:center}}
+
+/* móvil: la cabecera ya no se queda fija tapando las pestañas (en combate sí, porque lleva el turno), y la pestaña activa se lee */
+@media (max-width:700px){
+  html:root[data-skin="limpio"] .pagenav a.main.on{background:var(--hl);border-color:transparent;color:var(--on-hl)}
+  html:root[data-skin="limpio"] .pagenav a.main.on .ic{color:var(--on-hl)}
+}

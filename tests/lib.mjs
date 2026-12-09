@@ -8,8 +8,30 @@ export const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'
 export const read=f=>readFileSync(path.join(ROOT,f),'utf8');
 export const json=f=>JSON.parse(read(f));
 export const exists=f=>existsSync(path.join(ROOT,f));
-export const PAGE=read('index.html');
-// Scripts en línea de la página (sin los que cargan un src)
+// index.html tal cual está en disco: con sus <link rel="stylesheet" href="css/…"> y <script src="js/…"> externos.
+export const PAGE_RAW=read('index.html');
+// La página «re-incrustada»: cada <link rel="stylesheet" href="css/…"> pasa a <style>CONTENIDO</style> y cada <script … src="js/…"></script>
+// a <script …>CONTENIDO</script> (sin el src, conservando el resto de atributos, p. ej. el id). Así los tests que buscan en el CSS o en
+// los bloques de script siguen viendo todo el código de la página, esté en index.html o en archivos aparte.
+export function incrustar(html){
+  // el contenido se pasa por función: así un «$&» o «$1» del código no se interpreta como patrón de reemplazo
+  html=html.replace(/<link\b[^>]*>/g,tag=>{
+    const h=/\bhref="(css\/[^"]+)"/.exec(tag);
+    return h&&/\brel="stylesheet"/.test(tag)&&exists(h[1])?'<style>'+read(h[1])+'</style>':tag;   // si falta el archivo se deja el <link>: lo avisa tests/archivos-externos.test.mjs
+  });
+  // el código de la interfaz (js/vistas/ y js/servicios/) va en muchos archivos que, en el orden de index.html, eran UN solo <script>: se re-incrustan
+  // juntos como uno, así los tests que buscan anclas o funciones en él no dependen de en qué archivo cae cada una (si falta alguno, se deja tal cual)
+  html=html.replace(/(?:<script src="js\/(?:vistas|servicios)\/[^"]+"><\/script>\n?)+/g,run=>{
+    const fs_=[...run.matchAll(/src="(js\/[^"]+)"/g)].map(m=>m[1]);
+    return fs_.every(exists)?'<script>'+fs_.map(read).join('')+'</script>'+(run.endsWith('\n')?'\n':''):run;
+  });
+  return html.replace(/<script\b([^>]*)>\s*<\/script>/g,(tag,attrs)=>{
+    const s=/\s+src="(js\/[^"]+)"/.exec(attrs);
+    return s&&exists(s[1])?'<script'+attrs.replace(s[0],'')+'>'+read(s[1])+'</script>':tag;
+  });
+}
+export const PAGE=incrustar(PAGE_RAW);
+// Scripts en línea de la página (con los externos de js/ ya incrustados)
 export const SCRIPTS=[...PAGE.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
 
 /* Script de página para los tests de navegador: el acceso obligatorio (#acctmodal) se abre cuando termina de arrancar el SDK de la cuenta (red y mensajes

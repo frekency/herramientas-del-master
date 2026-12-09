@@ -1,0 +1,98 @@
+// Archivos externos de index.html (css/ y js/): la página se separa en archivos por funcionalidad, con <link rel="stylesheet"> y <script src>
+// clásicos (no módulos: también se abre por file:// y empaquetada en Electron). Aquí se comprueba que cada archivo enlazado existe, que no hay
+// duplicados, que el service worker los guarda para abrir sin conexión y que, cargando index.html TAL CUAL (sin re-incrustar), el navegador los
+// encuentra (sin 404), las hojas de estilo se aplican y no hay errores de consola ni de página.
+// Necesita Edge o Chrome para la parte de navegador (variable BROWSER para indicar otro); si no hay ninguno, esa parte se salta.
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import {readFileSync,existsSync,mkdtempSync,rmSync} from 'node:fs';
+import {execFile} from 'node:child_process';
+import os from 'node:os';
+import path from 'node:path';
+import {ROOT,PAGE_RAW,read,testNav} from './lib.mjs';
+
+// Archivos que index.html enlaza, en orden: href de <link rel="stylesheet"> y src de <script>, solo los de css/ y js/
+const CSS=[...PAGE_RAW.matchAll(/<link\b[^>]*>/g)].map(m=>m[0]).filter(t=>/\brel="stylesheet"/.test(t)).map(t=>/\bhref="(css\/[^"]+)"/.exec(t)).filter(Boolean).map(m=>m[1]);
+const JS=[...PAGE_RAW.matchAll(/<script\b[^>]*>/g)].map(m=>/\bsrc="(js\/[^"]+)"/.exec(m[0])).filter(Boolean).map(m=>m[1]);
+const TODOS=[...CSS,...JS];
+
+test('cada archivo de css/ y js/ que enlaza index.html existe y no se enlaza dos veces',()=>{
+  assert.ok(CSS.length>0,'index.html no enlaza ningún css/…');
+  const dup=TODOS.filter((f,i)=>TODOS.indexOf(f)!==i);
+  assert.deepEqual(dup,[],'archivos enlazados más de una vez');
+  const faltan=TODOS.filter(f=>!existsSync(path.join(ROOT,f)));
+  assert.deepEqual(faltan,[],'index.html enlaza archivos que no existen');
+  const vacios=TODOS.filter(f=>!read(f).trim());
+  assert.deepEqual(vacios,[],'archivos enlazados vacíos');
+  // clásicos, no módulos (file:// los bloquea)
+  assert.ok(!/<script\b[^>]*\btype="module"[^>]*\bsrc="js\//.test(PAGE_RAW),'un script de js/ es un módulo: se abre por file://, deben ser clásicos');
+});
+
+test('el service worker guarda para abrir sin conexión todos los archivos de css/ y js/',()=>{
+  const sw=read('sw.js');
+  assert.ok(/c\.addAll\(\[[^\]]*\.\.\.CSS_PRECARGA[^\]]*\.\.\.JS_PRECARGA/.test(sw),'la precarga de sw.js no incluye CSS_PRECARGA y JS_PRECARGA');
+  const lista=n=>{const m=new RegExp('const '+n+'=\\[([^\\]]*)\\]').exec(sw);assert.ok(m,'falta '+n+' en sw.js');return [...m[1].matchAll(/'([^']+)'/g)].map(x=>x[1]);};
+  const pre=[...lista('CSS_PRECARGA'),...lista('JS_PRECARGA')];
+  assert.deepEqual(TODOS.filter(f=>!pre.includes(f)),[],'faltan en la precarga de sw.js');
+  assert.deepEqual(pre.filter(f=>!TODOS.includes(f)),[],'sw.js precarga archivos que index.html ya no enlaza');
+});
+
+// ---------- en el navegador ----------
+const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe',
+  '/usr/bin/google-chrome','/usr/bin/chromium','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
+const BROWSER=BROWSERS.find(b=>existsSync(b));
+const MIME={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json; charset=utf-8',
+  '.webmanifest':'application/manifest+json','.png':'image/png','.svg':'image/svg+xml','.webp':'image/webp'};
+
+// Se ejecuta antes que la página: apunta los errores de JavaScript, de consola y de carga de recursos (fase de captura: los de <link>/<script> no burbujean)
+const head=`<script>window.__err=[];addEventListener('error',e=>__err.push(e.target&&e.target!==window?'recurso '+(e.target.href||e.target.src):String(e.message)),true);addEventListener('unhandledrejection',e=>__err.push(String(e.reason)));
+{const ce=console.error.bind(console);console.error=(...a)=>{__err.push('console.error: '+a.map(String).join(' '));ce(...a);};}localStorage.clear();</script>`;
+// Se ejecuta al final: espera a que la página termine de arrancar y recoge el estado de las hojas de estilo y de los scripts
+const TAIL=`<script>
+(async()=>{
+  const R={hojas:[],scripts:[]};
+  await new Promise(r=>document.readyState==='complete'?r():addEventListener('load',r));
+  await new Promise(r=>setTimeout(r,2000));
+  for(const l of document.querySelectorAll('link[rel="stylesheet"][href^="css/"]')){
+    let reglas=-1;try{reglas=l.sheet?l.sheet.cssRules.length:-1;}catch(e){reglas=-2;}
+    R.hojas.push([l.getAttribute('href'),reglas]);
+  }
+  for(const s of document.querySelectorAll('script[src^="js/"]'))R.scripts.push(s.getAttribute('src'));
+  R.accent=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+  R.err=window.__err||[];
+  const pre=document.createElement('pre');pre.id='__res';pre.textContent=JSON.stringify(R);document.body.append(pre);
+})();
+</script>`;
+
+testNav('index.html con sus css/ y js/ externos (sin incrustar): se sirven todos, las hojas se aplican y no hay errores',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},async()=>{
+  const peticiones=new Map();   // ruta → código de respuesta
+  const srv=http.createServer((q,r)=>{
+    const u=decodeURIComponent(new URL(q.url,'http://x').pathname);
+    const fin=(codigo,cab,cuerpo)=>{peticiones.set(u,codigo);r.writeHead(codigo,cab);r.end(cuerpo);};
+    if(u==='/__externos.html')return fin(200,{'content-type':MIME['.html']},head+PAGE_RAW+TAIL);
+    const f=path.join(ROOT,path.normalize(u).replace(/^([/\\])+/,''));
+    if(!f.startsWith(ROOT)||!existsSync(f))return fin(404,{},'');
+    try{fin(200,{'content-type':MIME[path.extname(f).toLowerCase()]||'application/octet-stream'},readFileSync(f));}catch{fin(404,{},'');}
+  });
+  await new Promise(ok=>srv.listen(0,'127.0.0.1',ok));
+  const port=srv.address().port,prof=mkdtempSync(path.join(os.tmpdir(),'hdm-externos-'));
+  try{
+    const dom=await new Promise((ok,ko)=>execFile(BROWSER,['--headless','--disable-gpu','--no-first-run','--no-default-browser-check',
+      `--user-data-dir=${prof}`,'--window-size=1280,900','--virtual-time-budget=60000','--dump-dom',`http://127.0.0.1:${port}/__externos.html`],{maxBuffer:64<<20,timeout:110000},(e,out)=>e&&!out?ko(e):ok(out)));
+    const m=dom.match(/<pre id="__res">([\s\S]*?)<\/pre>/);
+    assert.ok(m,'la página no terminó de arrancar: '+dom.slice(-300));
+    const R=JSON.parse(m[1].replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&'));
+    // ni un 404 (ni otro código) en lo que se pidió de css/ y js/, y se pidieron todos los enlazados
+    const malos=[...peticiones].filter(([u,c])=>/^\/(css|js)\//.test(u)&&c!==200).map(([u,c])=>c+' '+u);
+    assert.deepEqual(malos,[],'respuestas que no son 200 en css/ y js/');
+    const noPedidos=TODOS.filter(f=>peticiones.get('/'+f)!==200);
+    assert.deepEqual(noPedidos,[],'archivos enlazados que el navegador no llegó a pedir');
+    // las hojas de estilo, en el mismo orden que en index.html, cargadas y con reglas (cssRules legible: mismo origen)
+    assert.deepEqual(R.hojas.map(h=>h[0]),CSS,'las hojas de estilo del navegador no coinciden con las de index.html');
+    assert.deepEqual(R.hojas.filter(h=>!(h[1]>0)).map(h=>h[0]),[],'hojas sin cargar o sin reglas');
+    assert.deepEqual(R.scripts,JS,'los scripts externos del navegador no coinciden con los de index.html');
+    assert.ok(R.accent,'--accent no se resuelve: el CSS externo no se aplica');
+    assert.deepEqual(R.err,[],'errores de consola o de página');
+  }finally{srv.close();try{rmSync(prof,{recursive:true,force:true});}catch{}}
+});
