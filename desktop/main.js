@@ -66,11 +66,13 @@ ipcMain.on('shell:titlebar', (e, bg, fg) => {
 
 // Ventanas de la mesa: las que ven los jugadores (hasta 8, cada una con su escena y su telón). Las abre el máster.
 const MAX_VENTANAS = 8;
-const mesas = new Map();   // id → { win, lista, ultimoMesa, ultimoTelon }
+const mesas = new Map();   // id → { win, lista, ultimoMesa, ultimoTelon, ultimoIni }
 let ultimaIni = null, ultimoCuentas = { tipo: 'cuentas', lista: [] }, ultimoGrupo = { tipo: 'grupo', lista: [] }, master = null;
 const TELON_OFF = { tipo: 'telon', activo: false, texto: '' };
 const idVentana = n => (Number.isInteger(n) && n >= 1 && n <= MAX_VENTANAS ? n : 1);
 const viva = m => !!(m && m.win && !m.win.isDestroyed());
+// ultimoIni: el último orden de iniciativa dirigido a esa ventana concreta (mapa táctico fijo en ella); sobrevive al cierre y la reapertura de la ventana
+const nuevaMesa = previa => ({ win: null, lista: false, ultimoMesa: { tipo: 'limpiar' }, ultimoTelon: TELON_OFF, ultimoIni: (previa && previa.ultimoIni) || null });
 const abiertas = () => [...mesas.entries()].filter(([, m]) => viva(m)).map(([i]) => i).sort((a, b) => a - b);
 const avisarMesa = () => {
   if (master && !master.isDestroyed()) master.webContents.send('mesa:estado', abiertas());
@@ -81,7 +83,7 @@ const dePagina = sender => [...mesas.entries()].find(([, m]) => viva(m) && m.win
 function abrirMesa(id) {
   let m = mesas.get(id);
   if (viva(m)) { if (m.win.isMinimized()) m.win.restore(); m.win.show(); m.win.focus(); return; }
-  m = { win: null, lista: false, ultimoMesa: { tipo: 'limpiar' }, ultimoTelon: TELON_OFF };
+  m = nuevaMesa(m);
   mesas.set(id, m);
   const desp = (id - 1) * 32;
   m.win = new BrowserWindow({
@@ -132,17 +134,33 @@ function registrarMesa() {
       return;
     }
     if (v.tipo === 'iniciativa') {
-      ultimaIni = v;
+      // con una ventana concreta (1 a 8) el orden es el de un mapa táctico fijo en ella: va solo a esa ventana y se recuerda por ventana, sin tocar el orden común
+      const concreta = Number.isInteger(p.ventana) && p.ventana >= 1 && p.ventana <= MAX_VENTANAS;
+      if (!concreta) ultimaIni = v;
       if (v.abrir) {
         // el orden de iniciativa solo abre la ventana la primera vez que el máster lo pide; después se limita a actualizarla
         if (!viva(mesas.get(id))) abrirMesa(id);
         const m = mesas.get(id);
+        if (concreta) m.ultimoIni = v;
         m.ultimoMesa = v;
         mandar(m, v);
         return;
       }
-      // dentro de una escena la iniciativa es una capa que solo necesita sus datos
+      if (concreta) {
+        // sin «abrir» no abre la ventana: si está cerrada solo lo recuerda para cuando se abra
+        let m = mesas.get(id);
+        if (!m) { m = nuevaMesa(null); mesas.set(id, m); }
+        m.ultimoIni = v;
+        if (viva(m)) {
+          if (!(m.ultimoMesa && m.ultimoMesa.tipo === 'escena')) m.ultimoMesa = v;
+          mandar(m, v);
+        }
+        return;
+      }
+      // dentro de una escena la iniciativa es una capa que solo necesita sus datos; «excepto» son las ventanas fijadas por otros mapas tácticos, que no se pisan
+      const salvo = Array.isArray(p.excepto) ? p.excepto : [];
       for (const i of abiertas()) {
+        if (salvo.includes(i)) continue;
         const m = mesas.get(i);
         if (!(m.ultimoMesa && m.ultimoMesa.tipo === 'escena')) m.ultimoMesa = v;
         mandar(m, v);
@@ -155,6 +173,7 @@ function registrarMesa() {
       if (!viva(mesas.get(i)) && (v.tipo === 'imagen' || v.tipo === 'escena')) abrirMesa(i);
       const m = mesas.get(i);
       if (!m) continue;
+      if (v.tipo === 'limpiar') m.ultimoIni = null;   // al limpiar una ventana suelta también el orden que tenía fijo
       m.ultimoMesa = v;
       mandar(m, v);
     }
@@ -172,7 +191,8 @@ function registrarMesa() {
     const m = d[1];
     m.lista = true;
     mandar(m, m.ultimoMesa);
-    if (ultimaIni && m.ultimoMesa.tipo === 'escena') mandar(m, ultimaIni);
+    const ini = m.ultimoIni || ultimaIni;
+    if (ini && m.ultimoMesa.tipo === 'escena') mandar(m, ini);
     mandar(m, ultimoCuentas);
     mandar(m, ultimoGrupo);
     if (m.ultimoTelon.activo) mandar(m, m.ultimoTelon);

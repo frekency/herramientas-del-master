@@ -62,6 +62,24 @@
         "value": "inter",
         "createdAt": "2026-12-06T13:31:00.758Z",
         "reason": "Inter es el token --sans que ya usan index.html y los demás prototipos (home-catalogo, home-sala); se mantiene por coherencia, aún sin confirmar el Sr. Soto"
+      },
+      {
+        "rule": "marquee",
+        "value": "*",
+        "files": [
+          "prototipos/fondos-catalogo.html"
+        ],
+        "createdAt": "2026-12-06T20:04:50.554Z",
+        "reason": "Niebla de fondo decorativa y aria-hidden, no contenido que se desplace; se apaga con Efectos off y prefers-reduced-motion"
+      },
+      {
+        "rule": "radial-halo",
+        "value": "*",
+        "files": [
+          "prototipos/fondos-catalogo.html"
+        ],
+        "createdAt": "2026-12-06T20:04:50.790Z",
+        "reason": "Los gradientes radiales son la luz literal de lámpara y antorchas del fondo propuesto, motivo de la propuesta"
       }
     ]
   }

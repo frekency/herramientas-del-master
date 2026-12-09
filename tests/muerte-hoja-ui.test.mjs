@@ -31,6 +31,7 @@ const TAIL=`<script>
     await wait(1200);
     ${ACCESO_JS}await (window.__acEsperar?window.__acEsperar():wait(250));
     const ac=document.getElementById('acctmodal');if(ac&&!ac.hidden){ac.hidden=true;syncModalOpen();}await wait(100);
+    PREFS.bandejaDados=false;   // la salvación contra muerte síncrona, como antes de la bandeja de dados (la prueba bandeja-dados-ui)
     location.hash='#personajes/c1';await wait(500);
     await rol('dm');
     // ---- con PG: sin éxitos ni fallos en la columna izquierda, el cansancio sigue y el descanso va debajo de él; hoja normal

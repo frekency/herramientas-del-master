@@ -1,0 +1,279 @@
+// Mapas tácticos (index.html, bloque mapas-tacticos-core): varios combates a la vez, foco, mover criaturas entre mapas, cerrar y migración.
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {PAGE} from './lib.mjs';
+
+const window={};new Function('window',PAGE.match(/<script id="mapas-tacticos-core">([\s\S]*?)<\/script>/)[1])(window);
+const M=window.MapasTacticos;
+
+const FACS=[{id:'pj',name:'Personajes',color:'#3b7',pc:true},{id:'al',name:'Aliados',color:'#37b',pc:false},{id:'en',name:'Enemigos',color:'#d0453c',pc:false}];
+const cr=(id,init,extra={})=>({id,name:'C '+id,factionId:'en',init,initBonus:0,hp:10,maxHp:10,temp:0,ac:12,conds:[],notes:'',ds:0,df:0,tpl:null,used:{},uses:{},la:0,lr:0,...extra});
+// estado de combate «de hoy», sin las claves de los mapas
+const antiguo=(creatures=[],extra={})=>({example:false,factions:structuredClone(FACS),creatures,order:creatures.map(c=>c.id),active:false,turnIdx:0,round:1,total:0,
+  skipDead:true,tickDur:true,hpRoll:false,hpMode:'media',iniMode:'tirada',autoRecharge:true,adv:0,lastRoll:null,log:[],expanded:null,
+  ev:{lista:[],hecho:{},descartado:{},retorno:{},pend:[],reloj:{acum:0,corre:false,desde:0}},...extra});
+// dos mapas: 'm1' en foco con a,b,c (activo, ronda 2) y otro dormido con x,y
+function dos({activoOrigen=true,turno='b',activoDestino=false,turnoDestino=null}={}){
+  const s=M.norm(antiguo([cr('a',18),cr('b',12),cr('c',5)],{active:activoOrigen,round:2}));
+  s.turnIdx=s.order.indexOf(turno);
+  const id=M.crear(s,{nombre:'Persecución'}).id;
+  const d=s.mapasDormidos[id];d.creatures=[cr('x',15),cr('y',8)];d.order=['x','y'];d.active=activoDestino;
+  if(turnoDestino)d.turnIdx=d.order.indexOf(turnoDestino);
+  return {s,id};
+}
+const turnoDe=d=>d.active?d.order[d.turnIdx]:null;
+
+test('norm: migra un estado antiguo a un solo mapa y es idempotente',()=>{
+  const s=antiguo([cr('a',10),cr('b',5)],{active:true,round:3,turnIdx:1});
+  const copia=structuredClone(s);
+  M.norm(s);
+  assert.deepEqual(s.mapasTacticos,[{id:'m1',nombre:'Combate',tipo:'combate',mesa:'sigue',ventana:1,capa:null}]);
+  assert.equal(s.mapaFoco,'m1');assert.deepEqual(s.mapasDormidos,{});
+  // lo de hoy no cambia: solo se suman las tres claves (y summary, que faltaba, queda null)
+  const {mapasTacticos,mapasDormidos,mapaFoco,summary,...resto}=s;
+  assert.deepEqual(resto,copia);assert.equal(summary,null);
+  const una=structuredClone(s);M.norm(s);assert.deepEqual(s,una);
+  assert.deepEqual(M.verificar(s),[]);
+});
+
+test('norm: rellena datos que faltan y sanea los metadatos',()=>{
+  const s=antiguo([cr('a',10)]);
+  s.mapasTacticos=[{id:'m1',nombre:'Emboscada\u0007 ruidosa'+'x'.repeat(100),tipo:'raro',mesa:'otra',ventana:42,capa:'  capa1\n '},{id:'../mal',nombre:''},{id:'m1',nombre:'repe'},null,'x'];
+  s.mapaFoco='m1';
+  s.mapasDormidos={zz:{creatures:[cr('z',3)]},kk:'basura'};
+  M.norm(s);
+  const [a,b,c,d]=s.mapasTacticos;
+  assert.equal(a.nombre.length,60);assert.ok(!/[\u0000-\u001f]/.test(a.nombre));assert.equal(a.tipo,'combate');assert.equal(a.mesa,'sigue');assert.equal(a.ventana,8);assert.equal(a.capa,'capa1');
+  assert.match(b.id,/^[a-z0-9]{1,24}$/i);assert.notEqual(b.id,'../mal');assert.equal(b.nombre,'Combate');
+  assert.match(c.id,/^[a-z0-9]{1,24}$/i);assert.notEqual(c.id,'m1');                 // id repetido: se le da otro
+  assert.equal(d.id,'zz');                                                            // datos dormidos sin pestaña: se adoptan
+  assert.equal(s.mapasTacticos.length,4);assert.ok(!('kk' in s.mapasDormidos));
+  for(const m of s.mapasTacticos.slice(1)){const x=s.mapasDormidos[m.id];
+    for(const k of M.CAMPOS)assert.ok(k in x,`${m.id}.${k}`);}
+  assert.deepEqual(s.mapasDormidos.zz.order,['z']);assert.equal(s.mapasDormidos.zz.round,1);
+  assert.deepEqual(M.verificar(s),[]);
+  const una=structuredClone(s);M.norm(s);assert.deepEqual(s,una);
+});
+
+test('norm: foco inexistente pasa a un mapa válido',()=>{
+  const s=M.norm(antiguo([cr('a',10)]));const id=M.crear(s,{}).id;
+  s.mapaFoco='nada';M.norm(s);
+  assert.equal(s.mapaFoco,'m1');assert.ok(s.mapasDormidos[id]);assert.deepEqual(M.verificar(s),[]);
+});
+
+test('norm: quita criaturas repetidas entre mapas y se queda con la primera aparición',()=>{
+  const {s,id}=dos({activoOrigen:true,turno:'b'});
+  const d=s.mapasDormidos[id];
+  d.creatures.push(cr('b',1,{hp:1}),cr('p2',4,{fid:'f1'}));d.order.push('b','p2');
+  s.creatures.push(cr('p1',9,{fid:'f1'}));s.order.push('p1');
+  assert.ok(M.verificar(s).some(p=>p.startsWith('criatura repetida: b')));
+  assert.ok(M.verificar(s).some(p=>p.startsWith('personaje repetido: f1')));
+  M.norm(s);
+  assert.equal(s.creatures.find(c=>c.id==='b').hp,10);                               // se queda la del mapa en foco
+  assert.deepEqual(d.creatures.map(c=>c.id),['x','y']);assert.deepEqual(d.order,['x','y']);
+  assert.equal(turnoDe(s),'b');assert.deepEqual(M.verificar(s),[]);
+});
+
+test('crear y renombrar',()=>{
+  const s=M.norm(antiguo());
+  const r=M.crear(s,{tipo:'combate'});assert.equal(r.ok,true);assert.match(r.id,/^[a-z0-9]{1,24}$/i);
+  assert.equal(s.mapaFoco,'m1');                                                     // queda dormido
+  assert.deepEqual(s.mapasDormidos[r.id],M.vacio());
+  assert.equal(s.mapasTacticos[1].nombre,'Combate 2');
+  assert.equal(M.crear(s,{tipo:'nada'}).ok,false);
+  assert.deepEqual(M.renombrar(s,r.id,'  Tras el ladrón  '),{ok:true});assert.equal(s.mapasTacticos[1].nombre,'Tras el ladrón');
+  assert.equal(M.renombrar(s,r.id,'   ').ok,false);assert.equal(M.renombrar(s,'nada','X').ok,false);
+  while(s.mapasTacticos.length<M.MAX_MAPAS)M.crear(s,{});
+  assert.deepEqual(M.crear(s,{}),{ok:false,error:'demasiados mapas'});
+});
+
+test('enfocar: ida y vuelta sin pérdida, sin copiar listas',()=>{
+  const {s,id}=dos();
+  const antes=structuredClone(s),listaA=s.creatures,listaX=s.mapasDormidos[id].creatures;
+  assert.deepEqual(M.enfocar(s,id),{ok:true,cambiado:true});
+  assert.equal(s.mapaFoco,id);assert.equal(s.creatures,listaX);assert.equal(s.mapasDormidos.m1.creatures,listaA);
+  assert.ok(!(id in s.mapasDormidos));assert.equal(s.active,false);assert.equal(s.mapasDormidos.m1.round,2);
+  assert.equal(s.factions.length,3);                                                 // lo compartido no se mueve
+  assert.deepEqual(M.verificar(s),[]);
+  M.enfocar(s,'m1');assert.deepEqual(s,antes);
+  assert.deepEqual(M.enfocar(s,'m1'),{ok:true,cambiado:false});assert.deepEqual(s,antes);
+  assert.equal(M.enfocar(s,'nada').ok,false);assert.deepEqual(s,antes);
+});
+
+test('mover: el que tiene el turno sale del origen activo y el turno pasa a quien ocupa su sitio',()=>{
+  const {s,id}=dos({turno:'b'});
+  const b=s.creatures.find(c=>c.id==='b');
+  const r=M.mover(s,{desde:'m1',hasta:id,ids:['b']});
+  assert.deepEqual(r,{ok:true,movidos:['b'],ignorados:[]});
+  assert.deepEqual(s.order,['a','c']);assert.equal(turnoDe(s),'c');
+  assert.equal(s.mapasDormidos[id].creatures.at(-1),b);                               // el mismo objeto
+});
+
+test('mover: si el del turno era el último, el turno vuelve al primero',()=>{
+  const {s,id}=dos({turno:'c'});
+  M.mover(s,{desde:'m1',hasta:id,ids:['c']});
+  assert.deepEqual(s.order,['a','b']);assert.equal(s.turnIdx,0);assert.equal(turnoDe(s),'a');
+});
+
+test('mover: criatura antes o después del turno no se lo quita a nadie',()=>{
+  let {s,id}=dos({turno:'b'});
+  M.mover(s,{desde:'m1',hasta:id,ids:['a']});assert.equal(turnoDe(s),'b');assert.equal(s.turnIdx,0);
+  ({s,id}=dos({turno:'b'}));
+  M.mover(s,{desde:'m1',hasta:id,ids:['c']});assert.equal(turnoDe(s),'b');assert.equal(s.turnIdx,1);
+});
+
+test('mover: a un destino inactivo se reordena por iniciativa',()=>{
+  const {s,id}=dos();
+  M.mover(s,{desde:'m1',hasta:id,ids:['a','c']});
+  const d=s.mapasDormidos[id];
+  assert.deepEqual(d.order,['a','x','y','c']);assert.equal(d.active,false);
+  assert.deepEqual(M.verificar(s),[]);
+});
+
+test('mover: a un destino activo entra en su puesto y conserva el turno; sin iniciativa queda pendiente',()=>{
+  const {s,id}=dos({activoDestino:true,turnoDestino:'y'});
+  const d=s.mapasDormidos[id];
+  s.creatures.find(c=>c.id==='c').init=undefined;
+  M.mover(s,{desde:'m1',hasta:id,ids:['b','a','c']});
+  assert.deepEqual(d.order,['a','x','b','y','c']);
+  assert.equal(turnoDe(d),'y');
+  assert.equal(d.creatures.find(c=>c.id==='c').init,null);                           // pendiente: no se tiran dados
+  assert.equal(d.creatures.find(c=>c.id==='a').init,18);
+  assert.deepEqual(s.order,[]);assert.equal(s.turnIdx,0);
+});
+
+test('mover: empate de iniciativa con el mismo criterio que cmpInit (bonificador y luego personajes)',()=>{
+  const {s,id}=dos();
+  const d=s.mapasDormidos[id];d.creatures=[cr('x',12,{initBonus:1}),cr('y',12,{initBonus:2})];d.order=['y','x'];
+  s.creatures.find(c=>c.id==='b').factionId='pj';s.creatures.find(c=>c.id==='b').initBonus=1;
+  M.mover(s,{desde:'m1',hasta:id,ids:['b']});
+  assert.deepEqual(d.order,['y','b','x']);
+});
+
+test('mover: un personaje con ficha conserva todo',()=>{
+  const {s,id}=dos({activoDestino:true,turnoDestino:'x'});
+  const pj=cr('pj1',14,{factionId:'pj',fid:'fichaA',pcId:'p1',hp:7,temp:3,conds:[{key:'concentracion',rounds:null},{key:'derribado',rounds:2}],
+    uses:{'Oleada de acción':1},used:{r:true},ds:1,notes:'lleva la llave'});
+  s.creatures.push(pj);s.order.splice(1,0,'pj1');s.turnIdx=s.order.indexOf('b');
+  const foto=structuredClone(pj);
+  M.mover(s,{desde:'m1',hasta:id,ids:['pj1']});
+  const d=s.mapasDormidos[id];
+  assert.deepEqual(d.creatures.find(c=>c.id==='pj1'),foto);
+  assert.deepEqual(d.order,['x','pj1','y']);assert.equal(turnoDe(d),'x');
+  assert.equal(turnoDe(s),'b');
+  assert.equal(M.buscar(s,'pj1'),id);assert.deepEqual(M.verificar(s),[]);
+});
+
+test('mover: ids inexistentes, mapas inexistentes y el mismo mapa',()=>{
+  const {s,id}=dos();
+  const antes=structuredClone(s);
+  assert.deepEqual(M.mover(s,{desde:'m1',hasta:id,ids:['nada','x']}),{ok:true,movidos:[],ignorados:['nada','x']});
+  assert.deepEqual(s,antes);
+  assert.deepEqual(M.mover(s,{desde:'m1',hasta:'m1',ids:['a']}),{ok:true,movidos:[],ignorados:['a']});
+  assert.deepEqual(s,antes);
+  assert.equal(M.mover(s,{desde:'m1',hasta:'nada',ids:['a']}).ok,false);
+  assert.equal(M.mover(s,{desde:'m1',hasta:id}).ok,false);
+  assert.deepEqual(s,antes);
+  const r=M.mover(s,{desde:'m1',hasta:id,ids:['a','a','nada']});
+  assert.deepEqual(r,{ok:true,movidos:['a'],ignorados:['a','nada']});
+});
+
+test('mover: desde un mapa dormido hacia el que está en foco',()=>{
+  const {s,id}=dos({turno:'a'});
+  M.mover(s,{desde:id,hasta:'m1',ids:['x']});
+  assert.deepEqual(s.order,['a','x','b','c']);assert.equal(turnoDe(s),'a');
+  assert.deepEqual(s.mapasDormidos[id].order,['y']);
+});
+
+test('cerrar: con destino, sin destino y el único mapa',()=>{
+  let {s,id}=dos();
+  assert.deepEqual(M.cerrar(s,id,{destino:'m1'}),{ok:true,foco:'m1',movidos:['x','y']});
+  assert.deepEqual(s.mapasTacticos.map(m=>m.id),['m1']);assert.deepEqual(s.mapasDormidos,{});
+  assert.deepEqual(s.order,['a','x','b','y','c']);assert.equal(turnoDe(s),'b');
+  assert.deepEqual(M.cerrar(s,'m1'),{ok:false,error:'es el único mapa'});
+  ({s,id}=dos());
+  const r=M.cerrar(s,'m1');                                                          // el que está en foco, sin destino: se descartan
+  assert.deepEqual(r,{ok:true,foco:id,movidos:[]});
+  assert.deepEqual(s.creatures.map(c=>c.id),['x','y']);assert.equal(M.buscar(s,'a'),null);
+  assert.deepEqual(s.mapasDormidos,{});assert.deepEqual(M.verificar(s),[]);
+  ({s,id}=dos());
+  assert.equal(M.cerrar(s,id,{destino:id}).ok,false);assert.equal(M.cerrar(s,id,{destino:'nada'}).ok,false);assert.equal(M.cerrar(s,'nada').ok,false);
+  M.cerrar(s,'m1',{destino:id});
+  assert.equal(s.mapaFoco,id);assert.deepEqual(s.order,['a','x','b','y','c']);assert.deepEqual(M.verificar(s),[]);
+});
+
+test('criaturas, buscar, activos y resumen',()=>{
+  const {s,id}=dos({activoOrigen:true,activoDestino:false});
+  assert.deepEqual(M.criaturas(s).map(x=>[x.mapa,x.criatura.id]),[['m1','a'],['m1','b'],['m1','c'],[id,'x'],[id,'y']]);
+  assert.equal(M.criaturas(s)[3].criatura,s.mapasDormidos[id].creatures[0]);
+  assert.equal(M.buscar(s,'y'),id);assert.equal(M.buscar(s,'a'),'m1');assert.equal(M.buscar(s,'nada'),null);
+  assert.deepEqual(M.activos(s),['m1']);assert.equal(M.hayActivo(s),true);
+  s.mapasDormidos[id].active=true;assert.deepEqual(M.activos(s),['m1',id]);
+  s.active=false;s.mapasDormidos[id].active=false;assert.equal(M.hayActivo(s),false);
+  s.mapasDormidos[id].active=true;s.mapasDormidos[id].round=4;
+  assert.deepEqual(M.resumen(s),[
+    {id:'m1',nombre:'Combate',tipo:'combate',activo:false,ronda:2,n:3,enFoco:true},
+    {id,nombre:'Persecución',tipo:'combate',activo:true,ronda:4,n:2,enFoco:false}]);
+});
+
+test('sobrevive a JSON y sigue funcionando',()=>{
+  const {s,id}=dos({activoDestino:true,turnoDestino:'x'});
+  s.mapasTacticos[1].capa='capa7';s.mapasTacticos[1].mesa='fija';s.mapasTacticos[1].ventana=3;
+  const t=JSON.parse(JSON.stringify(s));
+  assert.deepEqual(t,JSON.parse(JSON.stringify(M.norm(structuredClone(t)))));
+  assert.deepEqual(M.verificar(t),[]);
+  M.enfocar(t,id);M.mover(t,{desde:id,hasta:'m1',ids:['x']});
+  assert.equal(M.buscar(t,'x'),'m1');assert.equal(turnoDe(t),'y');
+  assert.deepEqual(t.mapasTacticos[1],{id,nombre:'Persecución',tipo:'combate',mesa:'fija',ventana:3,capa:'capa7'});
+  assert.deepEqual(M.verificar(JSON.parse(JSON.stringify(t))),[]);
+});
+
+test('verificar detecta corrupción',()=>{
+  const {s,id}=dos();
+  assert.deepEqual(M.verificar(s),[]);
+  let t=structuredClone(s);t.mapaFoco='nada';assert.ok(M.verificar(t).includes('foco inexistente: nada'));
+  t=structuredClone(s);delete t.mapasDormidos[id];assert.ok(M.verificar(t).includes(`mapa sin datos: ${id}`));
+  t=structuredClone(s);t.mapasDormidos[id].creatures.push(cr('a',1));assert.ok(M.verificar(t).some(p=>p.startsWith('criatura repetida: a')));
+  t=structuredClone(s);t.mapasTacticos.push({...t.mapasTacticos[1]});assert.ok(M.verificar(t).includes(`mapa repetido: ${id}`));
+  t=structuredClone(s);t.mapasDormidos.huerfano=M.vacio();assert.ok(M.verificar(t).includes('datos sin mapa: huerfano'));
+  t=structuredClone(s);t.mapasTacticos=[];assert.ok(M.verificar(t).includes('no hay mapas'));
+  assert.deepEqual(M.verificar(null),['estado no válido']);
+});
+
+test('ajustarMesa: «fija» en una ventana de 1 a 8, una ventana solo para un mapa, y «sigue» conserva la ventana elegida',()=>{
+  const {s,id}=dos();
+  assert.deepEqual(M.ajustarMesa(s,id,{mesa:'fija',ventana:2}),{ok:true});
+  assert.deepEqual(s.mapasTacticos.map(m=>[m.mesa,m.ventana]),[['sigue',1],['fija',2]]);
+  // la ventana 2 ya está ocupada: no cambia nada y dice quién la tiene
+  const r=M.ajustarMesa(s,'m1',{mesa:'fija',ventana:2});
+  assert.deepEqual(r,{ok:false,error:'ventana ocupada',por:id});
+  assert.equal(s.mapasTacticos[0].mesa,'sigue');
+  // otra ventana libre sí; el mismo mapa puede volver a fijar la suya
+  assert.equal(M.ajustarMesa(s,'m1',{mesa:'fija',ventana:3}).ok,true);
+  assert.equal(M.ajustarMesa(s,id,{mesa:'fija',ventana:2}).ok,true);
+  assert.deepEqual(M.verificar(s),[]);
+  // ventanas y ajustes no válidos
+  for(const ventana of [0,9,1.5,'2',null,undefined])assert.equal(M.ajustarMesa(s,'m1',{mesa:'fija',ventana}).ok,false,String(ventana));
+  assert.equal(M.ajustarMesa(s,'m1',{mesa:'otra'}).error,'ajuste no válido');
+  assert.equal(M.ajustarMesa(s,'nada',{mesa:'sigue'}).error,'mapa inexistente');
+  // volver a «sigue» libera la ventana pero la recuerda
+  assert.equal(M.ajustarMesa(s,id,{mesa:'sigue'}).ok,true);
+  assert.deepEqual([s.mapasTacticos[1].mesa,s.mapasTacticos[1].ventana],['sigue',2]);
+  assert.equal(M.ajustarMesa(s,'m1',{mesa:'fija',ventana:2}).ok,true);
+  // no depende de qué mapa esté en foco y viaja con él
+  M.enfocar(s,id);
+  assert.deepEqual(s.mapasTacticos.map(m=>[m.mesa,m.ventana]),[['fija',2],['sigue',2]]);
+  assert.deepEqual(M.verificar(JSON.parse(JSON.stringify(s))),[]);
+});
+
+test('norm: si dos mapas fijan la misma ventana, el primero se queda y el otro vuelve a «sigue» (idempotente); verificar lo avisa',()=>{
+  const {s,id}=dos();
+  s.mapasTacticos[0].mesa='fija';s.mapasTacticos[0].ventana=4;
+  s.mapasTacticos[1].mesa='fija';s.mapasTacticos[1].ventana=4;
+  assert.ok(M.verificar(s).includes('ventana fijada por dos mapas: 4'));
+  M.norm(s);
+  assert.deepEqual(s.mapasTacticos.map(m=>[m.id,m.mesa,m.ventana]),[['m1','fija',4],[id,'sigue',4]]);
+  assert.deepEqual(M.verificar(s),[]);
+  const copia=JSON.parse(JSON.stringify(s));M.norm(s);
+  assert.deepEqual(JSON.parse(JSON.stringify(s)),copia);
+});
