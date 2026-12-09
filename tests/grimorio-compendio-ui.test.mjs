@@ -479,6 +479,7 @@ const TAIL=`<script>
     await wait(1200);
     // el acceso obligatorio (#acctmodal, modal) se abre al terminar de arrancar: mientras está abierto, el resto de la página no recibe teclas
     ${ACCESO_JS}await (window.__acEsperar?window.__acEsperar():wait(250));
+    PREFS.bandejaDados=false;   // tiradas síncronas, como antes de la bandeja de dados (la prueba la bandeja-dados-ui)
     {const ac=document.getElementById('acctmodal');if(ac&&!ac.hidden){ac.hidden=true;syncModalOpen();}
      // depende de la red (supabase-js del CDN) y puede abrirse más tarde, a mitad del flujo, dejando la página inerte: se vuelve a cerrar en el acto
      if(ac)new MutationObserver(()=>{if(!ac.hidden){ac.hidden=true;syncModalOpen();}}).observe(ac,{attributes:true,attributeFilter:['hidden']});}await wait(100);

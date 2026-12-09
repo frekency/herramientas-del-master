@@ -146,6 +146,22 @@ app.whenReady().then(async () => {
     await ev(master, 'mesaTelon("todas")');
     ok('y los sube todos', await until(() => ev(w1, 'getComputedStyle(document.getElementById("telon")).visibility==="hidden"')) && await until(() => ev(w2, 'getComputedStyle(document.getElementById("telon")).visibility==="hidden"')));
 
+    // iniciativa por ventana (mapa táctico con la mesa «fija»): el orden dirigido a la ventana 2 no llega a la 1, y el común con «excepto» no pisa la 2
+    await ev(master, `(async()=>{msVentana(2);msAnade('iniciativa',{x:2,y:76,w:96,h:22,orient:'h'});msEnviar(true);return true;})()`);
+    await wait(600);
+    const ini = (n, extra) => ev(master, `window.__AppShell.mesa.enviar(${JSON.stringify({ tipo: 'iniciativa', abrir: false, activo: true, ronda: 1, lista: [{ n, actual: true, color: '#3b82f6' }], cuenta: null, ...extra })})`);
+    const verIni = (w, n) => ev(w, `/${n}/.test((document.querySelector(".capa.iniciativa")||{textContent:""}).textContent)`);
+    await ini('FijoDos', { ventana: 2 });
+    ok('el orden dirigido a la ventana 2 llega a su capa', await until(() => verIni(w2, 'FijoDos')));
+    await wait(400);
+    ok('y no llega a la ventana 1', !(await verIni(w1, 'FijoDos')));
+    await ini('Comun', { ventana: 'todas', excepto: [2] });
+    ok('el orden común con «excepto» llega a la 1', await until(() => verIni(w1, 'Comun')));
+    await wait(400);
+    ok('y no pisa el de la 2', !(await verIni(w2, 'Comun')) && await verIni(w2, 'FijoDos'));
+    await ini('Comun2', {});
+    ok('sin ventana ni excepto sigue llegando a todas', await until(() => verIni(w1, 'Comun2')) && await until(() => verIni(w2, 'Comun2')));
+
     // cerrar una ventana desde el máster
     await ev(master, 'window.__AppShell.mesa.cerrar(2)');
     ok('«Cerrar mesa» cierra solo esa ventana', await until(() => ventanas().length === 1 && ventanas()[0] === w1));

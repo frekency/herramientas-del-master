@@ -735,6 +735,7 @@ const TAIL=`<script>
     await wait(1200);
     ${ACCESO_JS}await (window.__acEsperar?window.__acEsperar():wait(250));   // el acceso puede abrirse al terminar de arrancar
     const ac=document.getElementById('acctmodal');if(ac&&!ac.hidden){ac.hidden=true;syncModalOpen();}await wait(100);
+    PREFS.bandejaDados=false;   // encargo D: las tiradas de la hoja salen en el aviso, síncronas, como antes de la bandeja de dados (la prueba bandeja-dados-ui)
     // depende de la red (supabase-js del CDN) y puede abrirse más tarde, a mitad del flujo, dejando la página inerte: se vuelve a cerrar en el acto
     if(ac)new MutationObserver(()=>{if(!ac.hidden){ac.hidden=true;syncModalOpen();}}).observe(ac,{attributes:true,attributeFilter:['hidden']});
     ok('arranque: las seis zonas activas de serie y sin casillas de zona en Preferencias',document.documentElement.dataset.estilo==='grimorio-ficha grimorio-compendio grimorio-campana grimorio-diario mesa-arcana anillos'&&!document.querySelector('#prefmodal [data-pfestilo],#pf-estilo')&&!document.getElementById('pf-efectos')&&!!document.querySelector('#grbar .grbar-ef input'));

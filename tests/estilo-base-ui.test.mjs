@@ -1,7 +1,7 @@
-// Estilo base único «madera, cuero y papel» (capas 1, 2 y 3 de la migración): html[data-base="cuero"] se pone siempre en el arranque,
-// sin interruptor. La madera es el fondo de todas las páginas, el cuero enmarca (placa de la barra, barra fija del combate en el móvil,
-// diálogos y bloqueo) y el contenido va sobre papel opaco. Las variables --base-* son el único sitio donde se cambian madera, cuero y
-// papel. Tema oscuro único (papel envejecido oscuro y tinta clara); impreso, tinta oscura sobre papel claro.
+// Estilo base único «carta, cuero y papel» (capas 1, 2 y 3 de la migración): html[data-base="cuero"] se pone siempre en el arranque,
+// sin interruptor. La carta de cartógrafo (#fondo, antes una mesa de madera) es el fondo de todas las páginas, el cuero enmarca (placa de
+// la barra, barra fija del combate en el móvil, diálogos y bloqueo) y el contenido va sobre papel opaco. Las variables --base-* son el
+// único sitio donde se cambian los colores de la carta, el cuero y el papel (el dibujo de la carta, en FondoMapa: tests/fondo-mapa.test.mjs). Tema oscuro único (papel envejecido oscuro y tinta clara); impreso, tinta oscura sobre papel claro.
 // Todo lo decorativo va en @media screen: la impresión no cambia. La barra conserva todas sus funciones (mismos ids, data-act y rutas).
 // Estático, más un flujo en Edge/Chrome (variable BROWSER para otro; si no hay ninguno, esa parte se salta).
 import {test} from 'node:test';
@@ -37,31 +37,35 @@ test('el arranque pone siempre html[data-base="cuero"], con o sin preferencias, 
   assert.ok(!/data-pfestilo="(base|cuero|limpio)"/.test(PAGE),'el estilo base no tiene casilla ni interruptor');
 });
 
-test('las variables aisladas de madera, cuero y papel existen, con los valores oscuros como únicos (sin variantes por tema)',()=>{
+test('las variables aisladas de carta, cuero y papel existen, con los valores oscuros como únicos (sin variantes por tema)',()=>{
   const claro=REGLAS.find(([,s,b])=>s.trim()==='html[data-base="cuero"]'&&/--base-mesa:/.test(b));
   assert.ok(claro,'falta el bloque de variables --base-*');
-  for(const v of ['mesa','mesa-luz','mesa-velo','madera','madera-img','madera-tam','madera-veta','cuero','cuero-2','costura','piel','crema','crema-suave','foco-cuero','velo','papel','papel-claro','papel-2','linea','tinta','tinta-suave'])
+  for(const v of ['mesa','carta','cuero','cuero-2','costura','piel','crema','crema-suave','foco-cuero','velo','papel','papel-claro','papel-2','linea','tinta','tinta-suave'])
     assert.ok(new RegExp('--base-'+v+':').test(claro[2]),'falta --base-'+v);
-  // papel envejecido oscuro con tinta clara y la mesa oscura, sin condiciones
-  for(const [v,c] of [['mesa','#251c19'],['papel','#211c16'],['papel-claro','#29231c'],['papel-2','#352d24'],['linea','#4a3f32'],['tinta','#efe6d3'],['tinta-suave','#bfb39d']])
+  // papel envejecido oscuro con tinta clara, el mar oscuro de la carta y el color medio de la mesa antigua (respaldo y theme-color), sin condiciones
+  for(const [v,c] of [['mesa','#251c19'],['carta','#1b2628'],['papel','#211c16'],['papel-claro','#29231c'],['papel-2','#352d24'],['linea','#4a3f32'],['tinta','#efe6d3'],['tinta-suave','#bfb39d']])
     assert.ok(new RegExp('--base-'+v+':\\s*'+c+'\\s*;').test(claro[2]),'--base-'+v+' no es el oscuro '+c);
   assert.ok(!REGLAS.some(([s,,b])=>/data-theme/.test(s)),'quedan reglas que dependen de data-theme');
-  // el Grimorio toma la madera y el cuero de las variables base (un solo sitio para cambiarlos)
-  for(const t of ['gr-mesa','gr-madera','gr-piel','gr-cuero','gr-cuero-2','gr-costura','gr-crema'])assert.ok(new RegExp('--'+t+':var\\(--base-').test(claro[2]),'--'+t+' no sale de --base-*');
+  // el Grimorio toma el fondo y el cuero de las variables base (un solo sitio para cambiarlos)
+  for(const t of ['gr-mesa','gr-piel','gr-cuero','gr-cuero-2','gr-costura','gr-crema'])assert.ok(new RegExp('--'+t+':var\\(--base-').test(claro[2]),'--'+t+' no sale de --base-*');
 });
 
-// La madera es una foto real (ambientCG Wood051, CC0) embebida en data-URI: el index.html es la app entera (Pages, artifact y escritorio)
-test('la madera es una sola foto embebida, definida una vez y usada por variable, y pesa poco',()=>{
-  const claro=REGLAS.find(([,s,b])=>s.trim()==='html[data-base="cuero"]'&&/--base-mesa:/.test(b));
-  const m=claro[2].match(/--base-madera-img:\s*(url\("data:image\/[^"]+"\))/);
-  assert.ok(m,'--base-madera-img no es un url("data:image/…")');
-  const uri=m[1].slice(5,-2);
-  assert.equal(PAGE.split(uri).length-1,1,'la foto de la madera está más de una vez en el index.html');
-  assert.ok(Buffer.byteLength(uri)<60*1024,'el data-URI de la madera pasa de 60 KB ('+Buffer.byteLength(uri)+' bytes)');
-  assert.ok(/ambientCG Wood051, CC0/.test(PAGE),'falta la nota de origen (ambientCG Wood051, CC0)');
-  // la foto solo se nombra en las variables: ningún selector la repite ni vuelve la veta generada por SVG
-  assert.ok(!REGLAS.some(([,s,b])=>!/^\s*html\[data-base="cuero"\]\s*$/.test(s)&&/--base-madera-img:/.test(b)),'--base-madera-img se define fuera del bloque base');
+// La mesa de madera se sustituyó por la carta de cartógrafo (#fondo): nada pinta ya la madera (la foto --base-madera-img, si sigue
+// definida, no la lee nadie) y lo que la usaba toma el mar de la carta o deja ver la carta
+test('la carta es el fondo de todas las páginas: nada pinta la madera y lo que la usaba toma el mar de la carta',()=>{
+  for(const v of ['--base-madera','--base-madera-img','--base-madera-veta','--gr-madera'])
+    assert.ok(!new RegExp('var\\('+v+'[,)]').test(PAGE),'alguien lee '+v);
+  assert.ok(!/--gr-madera:/.test(CSS),'queda el alias --gr-madera');
   assert.ok(!/feTurbulence[^"]*baseFrequency='\.004 \.16'/.test(PAGE),'queda la veta de madera generada por SVG');
+  const pant=bloques(/@media screen[^{]*\{/g).join('\n');
+  for(const s of ['html[data-base="cuero"]{background:var(--base-carta)}','html[data-base="cuero"] body::before{background:var(--base-carta)}'])assert.ok(pant.includes(s),'falta en @media screen: '+s);
+  // la barra fija y el bloqueo: opacos, con el mar de la carta (sin la madera fija a la ventana)
+  const bar=REGLAS.find(([,s])=>s.trim()==='html[data-base="cuero"]:root .bar');
+  assert.ok(bar&&/var\(--base-carta\)/.test(bar[2])&&!/attachment/.test(bar[2]),'la barra fija no lleva el mar de la carta');
+  const lk=REGLAS.find(([,s])=>s.trim()==='html[data-base="cuero"] #lockscr');
+  assert.ok(lk&&/var\(--base-carta\)/.test(lk[2]),'el bloqueo no tapa con el mar de la carta');
+  // la ficha a pantalla completa deja ver la carta (el resto de la página está oculto)
+  assert.match(CSS,/html\.ficha-max #view-personajes\.vpage\{[^}]*background:none;/,'la ficha a pantalla completa no deja ver la carta');
 });
 
 test('los tokens de la app pasan a papel y tinta solo en pantalla, por encima de los de «limpio» (también en oscuro)',()=>{
@@ -188,10 +192,11 @@ const TAIL=`<script>
     for(const t of ['oscuro']){
       for(const h of ['#inicio','#compendio','#personajes','#campana','#utilidades','#cambios','#combate']){
         await go(h);
-        ok(t+' '+h+': el fondo de la página es la madera',/url\\(/.test(getComputedStyle(H).backgroundImage));
+        {const f=document.getElementById('fondo'),cs=f&&getComputedStyle(f);
+         ok(t+' '+h+': el fondo de la página es la carta (#fondo fija, bajo todo, con su dibujo)',!!cs&&cs.display==='block'&&cs.position==='fixed'&&cs.zIndex==='-1'&&cs.pointerEvents==='none'&&!!f.querySelector('svg.fm-base'));}
         ok(t+' '+h+': la placa de la barra lleva «Inicio» y los efectos, sin botón de tema',vis(document.getElementById('grbar-est'))&&vis(document.getElementById('grbar'))&&!document.querySelector('#grbar .grbar-tema')&&!!document.querySelector('#grbar .grbar-ef input')&&document.getElementById('grbar-est').hasAttribute('aria-current')===(h==='#inicio'));
         ok(t+' '+h+': sin desplazamiento horizontal',H.scrollWidth<=innerWidth+1);
-        // con el libro de campaña, la vista deja de ser hoja (el libro va sobre la madera) y el papel es la página del libro (.gc-pagina)
+        // con el libro de campaña, la vista deja de ser hoja (el libro va sobre la carta) y el papel es la página del libro (.gc-pagina)
         // con los libros del compendio (#compendio abre el último libro: al empezar, el Bestiario, tanda C3), la página izquierda del libro (.gk-izq)
         if(h!=='#inicio'){const p=document.querySelector('.vpage:not([hidden])'),gc=h==='#campana'&&/(^| )grimorio-campana( |$)/.test(H.dataset.estilo||'')&&p.querySelector('.gc-pagina');
           const gk=h==='#compendio'&&/(^| )grimorio-compendio( |$)/.test(H.dataset.estilo||'')&&p.querySelector('.gk-libro .gk-izq');
@@ -222,7 +227,7 @@ const TAIL=`<script>
 })();
 </script>`;
 
-testNav('Estilo base: madera de fondo, papel en el contenido, placa en todas las páginas y diálogos de cuero',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},async()=>{
+testNav('Estilo base: la carta de fondo, papel en el contenido, placa en todas las páginas y diálogos de cuero',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},async()=>{
   const srv=http.createServer((q,r)=>{
     const u=decodeURIComponent(new URL(q.url,'http://x').pathname);
     if(u==='/__base.html'){r.writeHead(200,{'content-type':'text/html; charset=utf-8'});return r.end(head+PAGE+TAIL);}

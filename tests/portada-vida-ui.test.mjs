@@ -105,6 +105,7 @@ const TAIL_MESA=`<script>
 (async()=>{${PREP}
   try{
     await wait(1200);await esperaAcceso();await inicio();datos();await wait(200);
+    PREFS.bandejaDados=false;   // d20 rápido en el aviso, síncrono, como antes de la bandeja de dados (la prueba bandeja-dados-ui)
     // (f) el combate (renglón «pantalla» de B2): con efectos apagados, #combate en el acto; con efectos, el círculo arcano y luego nada
     PREFS.efectos=false;elige('pantalla').click();
     ok('pantalla con efectos apagados: #combate en el acto y sin capas',location.hash==='#combate'&&!capas());

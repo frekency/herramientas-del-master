@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
+import Module, { createRequire } from 'node:module';
 const { validar } = createRequire(import.meta.url)('./mesa.js');
 
 test('imagen: solo data: png/jpeg/webp', () => {
@@ -226,4 +226,195 @@ test('escena: la capa del resumen del grupo guarda qué se enseña y las columna
   const c = e.capas[0];
   assert.equal(c.tipo, 'grupo');
   assert.deepEqual([c.pg, c.esp, c.rec, c.ca, c.cols], [false, true, true, true, 4]);
+});
+
+// ===== iniciativa por ventana (mapas tácticos con la mesa «fija»): el reparto del proceso principal, con Electron simulado =====
+// Carga main.js de verdad con un «electron» de mentira: las ventanas son objetos que apuntan lo que reciben. Cada carga es un proceso principal nuevo.
+const requerir = createRequire(import.meta.url);
+function cargarMain() {
+  const canales = {}, ventanas = [];
+  let arranque = null;
+  class Ventana {
+    constructor(op) {
+      this.titulo = op && op.title; this.cerrada = false; this.recibido = []; this.ev = {};
+      this.webContents = { send: (c, v) => this.recibido.push([c, v]), setWindowOpenHandler() {}, on() {}, isLoading: () => false };
+      ventanas.push(this);
+    }
+    loadURL() {} setMenu() {} getPosition() { return [0, 0]; } setPosition() {} isMinimized() { return false; } restore() {} show() {} focus() {}
+    isDestroyed() { return this.cerrada; }
+    on(ev, f) { this.ev[ev] = f; }
+    close() { this.cerrada = true; if (this.ev.closed) this.ev.closed(); }
+    static getAllWindows() { return ventanas.filter(w => !w.cerrada); }
+  }
+  const electron = {
+    app: { requestSingleInstanceLock: () => true, quit() {}, whenReady: () => ({ then: f => { arranque = f; } }), on() {}, setAsDefaultProtocolClient() {}, getPath: () => '.' },
+    BrowserWindow: Ventana, protocol: { registerSchemesAsPrivileged() {}, handle() {} }, net: {}, shell: {}, Menu: { setApplicationMenu() {} }, dialog: {},
+    ipcMain: { on: (c, f) => { canales[c] = f; }, handle() {} },
+  };
+  const original = Module._load;
+  Module._load = function (peticion, padre, ...resto) {
+    if (peticion === 'electron') return electron;
+    if (padre && /main\.js$/.test(padre.filename || '')) {
+      if (peticion === './store') return { abrir: () => ({ copiaDeSeguridad() {}, cerrar() {}, get() {}, set() {}, keys: () => [], remove() {} }) };
+      if (peticion === './updater') return { registrar() {} };
+    }
+    if (peticion === 'electron-updater') return { autoUpdater: {} };
+    return original.call(this, peticion, padre, ...resto);
+  };
+  try {
+    delete requerir.cache[requerir.resolve('./main.js')];
+    requerir('./main.js');
+    arranque();
+  } finally { Module._load = original; }
+  const master = ventanas[0];
+  const delMaster = { senderFrame: { url: 'app://local/index.html' }, sender: master.webContents };
+  const de = n => ventanas.find(w => w.titulo === 'Mesa ' + n && !w.cerrada) || null;
+  const api = {
+    enviar: p => canales['mesa:enviar'](delMaster, p),
+    abrir: n => canales['mesa:abrir'](delMaster, n),
+    cerrar: n => canales['mesa:cerrar'](delMaster, n),
+    listo: n => canales['mesa:listo']({ sender: de(n).webContents }),
+    de,
+    /* lo que ha recibido la ventana n desde la última vez que se miró (y lo vacía) */
+    recibido: n => { const w = de(n); const r = w ? w.recibido.filter(([c]) => c === 'mesa:mostrar').map(([, v]) => v) : []; if (w) w.recibido.length = 0; return r; },
+    estado: () => master.recibido.filter(([c]) => c === 'mesa:estado').map(([, v]) => v),
+  };
+  api.abierta = n => { api.abrir(n); api.listo(n); api.recibido(n); return de(n); };
+  return api;
+}
+const ORDEN = (n, extra = {}) => ({ tipo: 'iniciativa', activo: true, ronda: 1, lista: [{ n }], ...extra });
+const nombresDe = v => v.lista.map(x => x.n).join(',');
+const ESCENA = { tipo: 'escena', capas: [{ tipo: 'iniciativa' }] };
+
+test('iniciativa sin ventana o con «todas»: llega a todas las ventanas abiertas, como siempre', () => {
+  const M = cargarMain();
+  M.abierta(1); M.abierta(2); M.abierta(3);
+  M.enviar(ORDEN('A'));
+  for (const n of [1, 2, 3]) assert.deepEqual(M.recibido(n).map(nombresDe), ['A'], 'sin ventana, ventana ' + n);
+  M.enviar(ORDEN('B', { ventana: 'todas' }));
+  for (const n of [1, 2, 3]) assert.deepEqual(M.recibido(n).map(nombresDe), ['B'], 'todas, ventana ' + n);
+  assert.equal(M.de(4), null, 'no abre ninguna ventana por su cuenta');
+});
+
+test('iniciativa sin «abrir»: una ventana cerrada no se abre', () => {
+  const M = cargarMain();
+  M.abierta(1);
+  M.enviar(ORDEN('A'));
+  M.enviar(ORDEN('B', { ventana: 2 }));
+  assert.equal(M.de(2), null);
+  assert.equal(M.recibido(1).length, 1, 'solo el envío general llegó a la 1');
+});
+
+test('iniciativa con una ventana concreta: llega solo a ella y las demás conservan su orden', () => {
+  const M = cargarMain();
+  M.abierta(1); M.abierta(2); M.abierta(3);
+  M.enviar(ORDEN('común'));
+  M.recibido(1); M.recibido(2); M.recibido(3);
+  M.enviar(ORDEN('fijo', { ventana: 2 }));
+  assert.deepEqual(M.recibido(2).map(nombresDe), ['fijo']);
+  assert.deepEqual(M.recibido(1), []);
+  assert.deepEqual(M.recibido(3), []);
+});
+
+test('«excepto»: el orden común no llega a las ventanas que otro mapa tiene fijadas', () => {
+  const M = cargarMain();
+  M.abierta(1); M.abierta(2); M.abierta(3);
+  M.enviar(ORDEN('común', { ventana: 'todas', excepto: [2] }));
+  assert.deepEqual(M.recibido(1).map(nombresDe), ['común']);
+  assert.deepEqual(M.recibido(3).map(nombresDe), ['común']);
+  assert.deepEqual(M.recibido(2), []);
+  M.enviar(ORDEN('otro', { excepto: [1, 3] }));
+  assert.deepEqual([1, 2, 3].map(n => M.recibido(n).map(nombresDe)), [[], ['otro'], []]);
+  M.enviar(ORDEN('mal', { excepto: 'x' }));   /* un valor que no es lista se ignora: llega a todas */
+  assert.deepEqual([1, 2, 3].map(n => M.recibido(n).length), [1, 1, 1]);
+});
+
+test('el último orden se recuerda por ventana: al recargar o reabrir cada ventana recibe el suyo', () => {
+  const M = cargarMain();
+  M.abierta(1); M.abierta(2);
+  M.enviar(ESCENA); M.enviar({ ...ESCENA, ventana: 2 });
+  M.enviar(ORDEN('común', { ventana: 'todas', excepto: [2] }));
+  M.enviar(ORDEN('fijo', { ventana: 2 }));
+  M.recibido(1); M.recibido(2);
+  M.listo(2);
+  assert.deepEqual(M.recibido(2).filter(v => v.tipo === 'iniciativa').map(nombresDe), ['fijo'], 'la 2 recibe el suyo');
+  M.listo(1);
+  assert.deepEqual(M.recibido(1).filter(v => v.tipo === 'iniciativa').map(nombresDe), ['común'], 'la 1 recibe el común');
+  /* cerrar y reabrir la 2: sigue recordando el suyo */
+  M.cerrar(2);
+  assert.equal(M.de(2), null);
+  M.enviar({ ...ESCENA, ventana: 2 });
+  M.listo(2);
+  assert.deepEqual(M.recibido(2).filter(v => v.tipo === 'iniciativa').map(nombresDe), ['fijo']);
+  /* una ventana nueva que nunca recibió el suyo recibe el común */
+  M.enviar({ ...ESCENA, ventana: 3 });
+  M.listo(3);
+  assert.deepEqual(M.recibido(3).filter(v => v.tipo === 'iniciativa').map(nombresDe), ['común']);
+});
+
+test('la iniciativa a una ventana cerrada se recuerda, pero no la abre', () => {
+  const M = cargarMain();
+  M.abierta(1);
+  M.enviar(ORDEN('fijo', { ventana: 4 }));
+  assert.equal(M.de(4), null);
+  M.enviar({ ...ESCENA, ventana: 4 });   /* una escena sí abre la ventana */
+  assert.ok(M.de(4));
+  M.listo(4);
+  assert.deepEqual(M.recibido(4).filter(v => v.tipo === 'iniciativa').map(nombresDe), ['fijo']);
+});
+
+test('limpiar una ventana suelta su orden fijo: vuelve a recibir el común', () => {
+  const M = cargarMain();
+  M.abierta(1); M.abierta(2);
+  M.enviar(ESCENA); M.enviar({ ...ESCENA, ventana: 2 });
+  M.enviar(ORDEN('común', { ventana: 'todas', excepto: [2] }));
+  M.enviar(ORDEN('fijo', { ventana: 2 }));
+  M.enviar({ tipo: 'limpiar', ventana: 2 });
+  M.recibido(2);
+  M.enviar({ ...ESCENA, ventana: 2 });
+  M.listo(2);
+  assert.deepEqual(M.recibido(2).filter(v => v.tipo === 'iniciativa').map(nombresDe), ['común']);
+  M.recibido(1);
+  M.listo(1);
+  assert.deepEqual(M.recibido(1).filter(v => v.tipo === 'iniciativa').map(nombresDe), ['común'], 'la 1 no se vio afectada');
+});
+
+test('fuera de una escena, el orden fijo pasa a ser lo que se ve en esa ventana; en una escena solo se actualizan sus datos', () => {
+  const M = cargarMain();
+  M.abierta(1); M.abierta(2);
+  M.enviar({ tipo: 'imagen', src: 'data:image/png;base64,AAAA', ventana: 2 });
+  M.enviar(ORDEN('fijo', { ventana: 2 }));
+  M.recibido(2);
+  M.listo(2);
+  assert.deepEqual(M.recibido(2).map(v => v.tipo), ['iniciativa', 'cuentas', 'grupo'], 'la ventana sin escena reabre mostrando el orden');
+  M.enviar({ ...ESCENA, ventana: 2 });
+  M.enviar(ORDEN('nuevo', { ventana: 2 }));
+  M.recibido(2);
+  M.listo(2);
+  assert.equal(M.recibido(2)[0].tipo, 'escena', 'con escena, lo que se ve sigue siendo la escena');
+});
+
+test('«abrir» con una ventana concreta abre esa ventana y no toca el orden común', () => {
+  const M = cargarMain();
+  M.abierta(1);
+  M.enviar(ORDEN('común', { ventana: 'todas' }));
+  M.enviar(ORDEN('fijo', { ventana: 2, abrir: true }));
+  assert.ok(M.de(2), 'se abre la 2');
+  M.listo(2);
+  assert.deepEqual(M.recibido(2).filter(v => v.tipo === 'iniciativa').map(nombresDe), ['fijo']);
+  M.enviar({ ...ESCENA, ventana: 3 });
+  M.listo(3);
+  assert.deepEqual(M.recibido(3).filter(v => v.tipo === 'iniciativa').map(nombresDe), ['común'], 'el global sigue siendo el común');
+  /* sin ventana, «abrir» sigue yendo a la 1 */
+  M.cerrar(1);
+  M.enviar(ORDEN('uno', { abrir: true }));
+  assert.ok(M.de(1));
+});
+
+test('el orden de iniciativa por ventana sigue pasando por la lista blanca: nada de PG ni notas', () => {
+  const M = cargarMain();
+  M.abierta(2);
+  M.enviar({ ...ORDEN('Lyra', { ventana: 2 }), lista: [{ n: 'Lyra', hp: 12, ac: 15, notas: 'secreto' }], excepto: [3] });
+  const [v] = M.recibido(2);
+  assert.ok(!JSON.stringify(v).includes('secreto') && !('hp' in v.lista[0]) && !('ventana' in v) && !('excepto' in v));
 });

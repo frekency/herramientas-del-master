@@ -38,8 +38,7 @@ El hook `.githooks/pre-push` pasa los tests antes de cada `git push` y no deja s
 Versionado semántico. Cada cambio actualiza `VERSION`, `CHANGELOG.md`, el historial de la página principal y crea una etiqueta git `vX.Y.Z`.
 
 ## Licencias
-Los manuales son contenido con copyright de Wizards of the Coast: se usan solo de forma personal y nunca se suben al repositorio ni se empaquetan en el instalador. Herramienta no oficial, sin relación con Wizards of the Coast.
-
+Los manuales son contenido con copyright de Wizards of the Coast: se usan solo de forma personal y nunca se suben al repositorio ni se empaquetan en el instalador.
 ## Cuentas y catálogo (Supabase)
 
 El acceso es **solo por invitación**, con correo y contraseña (sin Discord). La app (web y escritorio) pide la cuenta la primera vez en cada equipo; sin conexión, la copia local solo se ofrece en un equipo donde ya se haya entrado.
