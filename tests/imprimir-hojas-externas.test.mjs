@@ -23,6 +23,8 @@ const TAIL=`<script>
   const wait=ms=>new Promise(r=>setTimeout(r,ms)),R={};
   try{
     await wait(1500);
+    // con la máquina cargada los módulos pueden tardar más en cargar y exponer prtVista: se espera a que esté (hasta ~15 s más)
+    for(let i=0;i<150&&typeof window.prtVista!=='function';i++)await wait(100);
     // ¿se pueden leer las reglas de las hojas externas?
     R.ilegibles=0;R.legibles=0;
     for(const l of document.querySelectorAll('link[rel="stylesheet"][href^="css/"]')){try{l.sheet.cssRules;R.legibles++;}catch(e){if(e.name==='SecurityError')R.ilegibles++;}}
