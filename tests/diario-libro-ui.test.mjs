@@ -35,7 +35,7 @@ test('el CSS del libro del diario cuelga de su zona, sin !important, en @media s
   for(const c of ['libro','cuero','pagina','cinta','cintas','pliego','esquina','pager'])assert.ok(!new RegExp('class="(?:[^"]* )?'+c+'(?: [^"]*)?"').test(vista),'clase sin prefijo: .'+c);
   // la zona está en el arranque y en ESTILO_ZONAS
   assert.ok(PAGE.includes("'grimorio-campana','grimorio-diario','mesa-arcana'"),'grimorio-diario en ESTILO_ZONAS');
-  assert.ok(PAGE.includes("dataset.estilo='grimorio-ficha grimorio-compendio grimorio-campana grimorio-diario mesa-arcana anillos'"),'grimorio-diario en el arranque');
+  assert.ok(PAGE.includes("dataset.estilo='grimorio-ficha grimorio-compendio grimorio-campana grimorio-diario mesa-arcana anillos grimorio-cronica'"),'grimorio-diario en el arranque');
 });
 
 test('el diario viejo de la hoja desaparece: ni pestañas de escribir ni acciones de páginas; «Abrir diario» lleva al libro',()=>{

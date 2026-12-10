@@ -25,6 +25,7 @@ import {_set_cpDirty,campDelPend,CP,cpFlush,CPKEY,cpLoad,cpSinVacias,cpToday} fr
 import {cambiosPuerta,PJC,pjCargado,PJCFG,PJKEY,pjLoad} from '../vistas/personajes-motor.js';
 import {DIA,diaEsDueno,diaFundeNube,diaLoad,diaNorm,diaSave} from '../vistas/diario-datos.js';
 import {diaSesAlLlegar,GD,gdPinta,gdT} from '../vistas/diario-libro.js';
+import {crAlLlegar} from '../vistas/cronica.js';
 import {pjRender} from '../vistas/personajes.js';
 import {_set_cpLoaded,cpDescActivo,cpLoaded,epRender,renderCampana} from '../vistas/campana.js';
 import {myMod} from '../vistas/crear-contenido.js';
@@ -505,6 +506,7 @@ function scApply(r){
   if(nP||nF)SC.veto.clear();   // D4: llegaron fichas o jugadores: puede que ahora sí deje escribir
   if(nE)savePresets();if(nP)saveParty();if(nF)cambiosPuerta().aplicar({yaPuesto:true,origen:'campana',efectos:['arreglo','persistir','mesa']});if(nG)grpSave();
   const snap=scSnapshot();for(const k of r.bajados)if(snap[k]&&SC.l.items[k]&&!SC.diaMezcla.has(k))SC.l.items[k].valor=scClone(snap[k]);   // lo que quedó en local es la referencia: no cuenta como edición
+  if(nCP){try{crAlLlegar();}catch{}}   // La Crónica abierta se rehace con lo que llega, en la misma página
   if(nCP)try{diaSesAlLlegar();}catch{}   // D3: después de fijar la referencia, para que lo que cree el diario sí cuente como edición del jugador
   if(nC){refreshMods();render();renderHome();if(!$('#view-modulos').hidden)renderMods();}
   if(nH){if(!$('#view-referencia').hidden)gkRepinta('referencia');if(!$('#view-homebrew').hidden)gkRepinta('homebrew');renderHome();}

@@ -29,9 +29,9 @@ test('cada archivo de css/ y js/ que enlaza index.html existe y no se enlaza dos
   assert.deepEqual(faltan,[],'index.html enlaza archivos que no existen');
   const vacios=TODOS.filter(f=>!read(f).trim());
   assert.deepEqual(vacios,[],'archivos enlazados vacíos');
-  // un solo módulo de entrada (js/main.js) que importa los 63 de la interfaz; js/core, idioma.js y pwa.js siguen clásicos (los tests de js/core los ejecutan con new Function)
+  // un solo módulo de entrada (js/main.js) que importa los 64 de la interfaz; js/core, idioma.js y pwa.js siguen clásicos (los tests de js/core los ejecutan con new Function)
   assert.deepEqual(MODULOS,['js/main.js'],'la interfaz entra por un solo <script type="module" src="js/main.js">');
-  assert.equal(GRAFO.filter(f=>/^js\/(vistas|servicios)\//.test(f)).length,63,'main.js no llega a los 63 módulos de js/vistas y js/servicios');
+  assert.equal(GRAFO.filter(f=>/^js\/(vistas|servicios)\//.test(f)).length,64,'main.js no llega a los 64 módulos de js/vistas y js/servicios');
   assert.deepEqual(GRAFO.filter(f=>/^js\/core\/|^js\/(idioma|pwa)\.js$/.test(f)),[],'un script clásico se importa como módulo');
 });
 

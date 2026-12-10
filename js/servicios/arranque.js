@@ -1,4 +1,4 @@
-import './catalogo-comunidad.js';
+import '../vistas/cronica.js';
 import {tokBoot} from './modulos.js';
 import {showView} from '../vistas/paginas.js';
 import {grIrCampana} from '../vistas/portada-barra-y-vida.js';

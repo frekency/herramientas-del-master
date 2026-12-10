@@ -20,6 +20,7 @@ function libroDe(url){
   if(a==='campana'||a==='jugadores')return 'campana';
   if(a==='personajes')return b?'hoja':'lista';   // D9: la lista de personajes también es un libro
   if(a==='diario')return b?'diario:'+b:null;   // el libro del diario de un personaje
+  if(a==='cronica')return 'cronica';   // La Crónica (tanda 4), con su cinta o capítulo dentro
   if(a==='criaturas'||a==='conjuros'||a==='referencia'||a==='homebrew')return 'compendio:'+a;
   if(a==='compendio'){let t=b||'';if(!t)try{t=Store.get('cm-last')||'';}catch{}return gkTab(t)?'compendio:'+t:null;}   // sin apartado, showView lleva al último
   return null;

@@ -186,6 +186,7 @@ function route(){
   if(a==='jugadores')return {page:'campana',tab:'jugadores',slug:''};
   if(a==='personajes')return {page:'personajes',slug:b||''};
   if(a==='diario')return {page:'diario',slug:b||''};   // el libro del diario de un personaje (D1)
+  if(a==='cronica')return {page:'cronica',slug:b||''};   // La Crónica (tanda 4): #cronica[/<cinta o id de sesión>]
   if(a==='referencia'||a==='homebrew')return {page:a,tab:'',slug:b||''};   // libros de Referencia y Homebrew (C5): la regla abierta
   return {page:a||'inicio'};
 }

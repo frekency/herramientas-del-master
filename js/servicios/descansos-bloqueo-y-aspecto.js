@@ -209,7 +209,7 @@ for(const k of ['view'])$('#pf-'+k).addEventListener('change',e=>{const b=$('#'+
 /* Zonas de estilo (Grimorio por zona, Mesa arcana y anillos): siempre activas para todos, sin opción en Preferencias. Van en html[data-estilo],
    que ya pone el script de arranque (mismas zonas, mismo orden) para que la página no parpadee; aquí se garantiza por si acaso. La preferencia
    antigua PREFS.estilo (copias y cuentas de antes) se ignora: no se lee ni se escribe. */
-const ESTILO_ZONAS=['grimorio-ficha','grimorio-compendio','grimorio-campana','grimorio-diario','mesa-arcana','anillos'];
+const ESTILO_ZONAS=['grimorio-ficha','grimorio-compendio','grimorio-campana','grimorio-diario','mesa-arcana','anillos','grimorio-cronica'];
 document.documentElement.dataset.estilo=ESTILO_ZONAS.join(' ');
 /* Efectos del Grimorio de la ficha (fase 2, encargo D): borrón de tinta en un 20 natural tirado desde la hoja y lacre al terminar un
    descanso largo. Interruptor propio en PREFS.efectos (sin guardar = sí; viaja con las preferencias a la cuenta y a la copia completa),
