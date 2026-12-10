@@ -52,7 +52,7 @@ document.addEventListener('click',e=>{
   if(curView()==='inicio')catCambiaSec(sec,false);
   else{_set_catSec(sec);_set_catVista('indice');location.hash='#inicio';}
 });
-/* ---------- Vida de la portada (encargo B2): sacar el libro, dados rápidos, círculo arcano y entrada directa a la campaña ----------
+/* ---------- Vida de la portada (encargo B2): sacar el libro, dados rápidos y entrada directa a la campaña ----------
    Presentación encima de la navegación de siempre: el destino es la misma ruta (location.hash) y el mismo tirador de tablas. Nunca bloquea:
    cada animación tiene topes (a los GR_MOV_TOPE ms se navega pase lo que pase y la capa no dura más de 2 s), una excepción navega igual y
    las capas (aria-hidden, sin pulsaciones) se quitan siempre al acabar. Mientras una corre, otro clic en la portada no navega otra vez.
@@ -60,66 +60,13 @@ document.addEventListener('click',e=>{
    Ctrl/Cmd/Mayús/Alt o botón central (abrir en otra pestaña), si otro manejador ya canceló el clic o si el elemento no se ve.
    No usa grEfectosOn(): esa exige además la zona «grimorio-ficha», y la portada es del estilo base (sin zona). */
 const GR_MOV_TOPE=1300;
-let grAbriendo=false,grTrCurso=null;
+let grAbriendo=false;
 function grMovOn(){return PREFS.efectos!==false&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)&&typeof Element.prototype.animate==='function';}
 function grMovSalta(e,el){
   if(!grMovOn()||!e||e.defaultPrevented||(e.button||0)!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return true;
   const r=el&&el.getBoundingClientRect();return !r||r.width<2||r.height<2||r.bottom<0||r.top>innerHeight||getComputedStyle(el).visibility==='hidden';
 }
 /* 1) Abrir el libro: catAbreLibro (la portada del catálogo que crece hacia el centro, más arriba) */
-/* 3) Círculo arcano: el objeto del combate (la tablilla de iniciativa) se cierra y se encoge hacia el centro, se traza un círculo de metal con runas y un
-   sello de lacre (sin vela), a mitad se navega y el círculo se expande y se disipa sobre el destino (1 s). grTransicion({desde,hacia,alTerminar})
-   es reutilizable («Empezar», «Cargar en el combate»…): desde = elemento que se cierra (opcional), hacia = ruta (#combate) o función que
-   navega, alTerminar({animada}) al acabar; devuelve una promesa con lo mismo. Sin movimiento navega al instante y avisa igual. */
-const GR_RUNAS=['M3 29V1M3 10L12 2M3 19L12 11','M3 29V1L12 10V29','M3 1V29M3 8L12 15L3 22','M3 1V29M3 3L12 11M3 12L12 20','M3 1V29M3 3H8L12 7L8 13H3M3 13L12 29','M12 5L3 15L12 25',
-  'M3 5L11 25M11 5L3 25','M3 1V29M11 1V29M3 11L11 19','M10 1L3 12L11 17L3 29','M7 29V1M7 1L2 10M7 1L12 10','M7 1L2 9L7 15L12 9ZM7 15L2 29M7 15L12 29','M3 5L11 25V5L3 25Z'];
-let grCirculoSvg='';
-function grCirculoHTML(){
-  if(grCirculoSvg)return grCirculoSvg;
-  const anillo=(r,n,d0,e)=>Array.from({length:n},(_,i)=>`<path d="${GR_RUNAS[(i+d0)%GR_RUNAS.length]}" transform="rotate(${(360/n*i).toFixed(1)}) translate(0 ${-r}) scale(${e}) translate(-7 -15)"/>`).join('');
-  const poli=(r,n,a0)=>Array.from({length:n},(_,i)=>{const a=(a0+360/n*i)*Math.PI/180;return (i?'L':'M')+(r*Math.cos(a)).toFixed(1)+' '+(r*Math.sin(a)).toFixed(1);}).join('')+'Z';
-  return grCirculoSvg='<svg class="grtr-svg" viewBox="-200 -200 400 400" focusable="false" aria-hidden="true"><g class="grtr-trazos"><g transform="rotate(-90)">'
-    +[190,184,168,136,96,62,46].map((r,i)=>`<circle class="grtr-d" data-o="${[0,0,1,1,2,2,0][i]}" r="${r}" pathLength="1"/>`).join('')+'</g>'
-    +'<circle class="grtr-marcas" r="177" stroke-dasharray="1.3 14.2"/>'
-    +`<g class="grtr-runas">${anillo(152,12,0,1)}</g>`
-    +`<path class="grtr-d" data-o="2" d="${poli(120,3,-90)}" pathLength="1"/><path class="grtr-d" data-o="2" d="${poli(120,3,90)}" pathLength="1"/>`
-    +`<g class="grtr-runas grtr-int">${anillo(79,8,4,.8)}</g></g>`
-    +'<circle class="grtr-sello" r="30"/><path class="grtr-estrella" d="M0 -21L5 -5L21 0L5 5L0 21L-5 5L-21 0L-5 -5Z"/></svg>';
-}
-function grTransicion({desde=null,hacia,alTerminar}={}){
-  if(grTrCurso)return grTrCurso;   // ya hay una en curso: no se navega dos veces
-  const h0=location.hash;let navegado=false;
-  const navega=()=>{if(navegado)return;navegado=true;try{if(typeof hacia==='function')hacia();else if(hacia&&hacia!==h0&&location.hash===h0)location.hash=hacia;}catch(err){console.warn('grTransicion',err);}};
-  const avisa=animada=>{try{alTerminar&&alTerminar({animada});}catch(err){console.warn('grTransicion',err);}return {animada};};
-  if(!grMovOn()){navega();return Promise.resolve(avisa(false));}
-  let capa=null,fin=false,listo;
-  const p=new Promise(ok=>listo=ok);
-  const acaba=()=>{if(fin)return;fin=true;clearTimeout(tMitad);clearTimeout(tIr);clearTimeout(tFin);navega();try{capa&&capa.remove();}catch{}if(desde)desde.style.visibility='';grTrCurso=null;listo(avisa(true));};
-  const D=1000,tMitad=setTimeout(navega,D*.52),tIr=setTimeout(navega,GR_MOV_TOPE),tFin=setTimeout(acaba,GR_MOV_TOPE+500);
-  grTrCurso=p;
-  try{
-    const d=Math.min(.78*Math.min(innerWidth,innerHeight),520),fin2=(Math.hypot(innerWidth,innerHeight)*.55/(.475*d)).toFixed(3);
-    capa=document.createElement('div');capa.className='grtr';capa.setAttribute('aria-hidden','true');
-    capa.innerHTML='<div class="grtr-velo"></div>'+(desde?'<div class="grtr-libro"></div>':'')+`<div class="grtr-circulo" style="--d:${d.toFixed(1)}px">${grCirculoHTML()}</div>`;
-    document.body.append(capa);
-    const an=[],A=(el,kf,o)=>{if(el)an.push(el.animate(kf,{duration:D,fill:'forwards',...o}));};
-    A(capa.querySelector('.grtr-velo'),[{opacity:0},{opacity:.8,offset:.32},{opacity:.8,offset:.6},{opacity:0}]);
-    if(desde){const r=desde.getBoundingClientRect(),L=capa.querySelector('.grtr-libro');Object.assign(L.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});desde.style.visibility='hidden';
-      const mv=`translate(${(innerWidth/2-r.left-r.width/2).toFixed(1)}px,${(innerHeight/2-r.top-r.height/2).toFixed(1)}px)`;
-      A(L,[{transform:'translate(0px,0px) perspective(900px) rotateY(0deg) scale(1)',opacity:1},{transform:'translate(0px,0px) perspective(900px) rotateY(-70deg) scale(1)',opacity:1,offset:.2,easing:'ease-in'},
-        {transform:mv+' perspective(900px) rotateY(-80deg) scale(.35)',opacity:1,offset:.38},{transform:mv+' perspective(900px) rotateY(-80deg) scale(.15)',opacity:0,offset:.46},{transform:mv+' perspective(900px) rotateY(-80deg) scale(.15)',opacity:0}]);}
-    A(capa.querySelector('.grtr-circulo'),[{opacity:0,transform:'scale(.55)'},{opacity:0,transform:'scale(.55)',offset:.28,easing:'cubic-bezier(.16,.8,.24,1)'},{opacity:1,transform:'scale(.8)',offset:.4},
-      {opacity:1,transform:'scale(1)',offset:.6,easing:'cubic-bezier(.62,0,.3,1)'},{opacity:.9,transform:`scale(${(1+(fin2-1)*.45).toFixed(3)})`,offset:.85},{opacity:0,transform:`scale(${fin2})`}]);
-    A(capa.querySelector('.grtr-trazos'),[{strokeWidth:1.6},{strokeWidth:1.6,offset:.6},{strokeWidth:(1.6/fin2).toFixed(3)}]);   // al expandirse, el trazo no engorda
-    for(const c of capa.querySelectorAll('.grtr-d')){const k=+c.dataset.o*.05;
-      A(c,[{strokeDashoffset:1},{strokeDashoffset:1,offset:.3+k,easing:'cubic-bezier(.62,0,.3,1)'},{strokeDashoffset:0,offset:.56+k},{strokeDashoffset:0}]);}
-    capa.querySelectorAll('.grtr-runas,.grtr-marcas').forEach((g,i)=>A(g,[{opacity:0,transform:'rotate(-30deg)'},{opacity:0,transform:`rotate(${i===1?10:-12}deg)`,offset:.38+i*.04},{opacity:1,transform:`rotate(${i===1?-10:8}deg)`,offset:.6+i*.04},{opacity:0,transform:`rotate(${i===1?-40:40}deg)`}]));
-    A(capa.querySelector('.grtr-sello'),[{opacity:0},{opacity:0,offset:.3},{opacity:1,offset:.4},{opacity:1,offset:.8},{opacity:0}]);
-    A(capa.querySelector('.grtr-estrella'),[{opacity:0},{opacity:0,offset:.3},{opacity:1,offset:.4},{opacity:1,offset:.8},{opacity:0}]);
-    Promise.all(an.map(x=>x.finished)).then(acaba,acaba);
-  }catch(err){console.warn('grTransicion',err);acaba();}
-  return p;
-}
 /* 2) Dados rápidos (solo máster: el objeto sale con ve('tablas')): menú anclado al objeto. La tabla al azar se elige con roll() y se tira con
    tbRoll(), los mismos dados de #tablas; el resultado sale en el aviso (role=status) con «Ver tabla». d20 y d100 son roll() con su aviso */
 let grDadosUlt=null,grDadosMenu=null;   // la última tabla tirada o abierta (en esta pestaña) y el menú abierto
@@ -181,7 +128,7 @@ $('#gr-estanteria').addEventListener('click',e=>{
     else if(k==='d20'||k==='d100')grDadosDado(+k.slice(1));
     return;}
   const d=e.target.closest('button[data-grobj="dados"]');if(d){grDadosAbre(d);return;}
-});   // el combate (círculo arcano) y los libros (la portada que crece) los abre catAbre, en el catálogo
+});   // los libros (la portada que crece) los abre catAbre, en el catálogo; el combate navega sin animación
 // el selector de los dados: escribir guarda la configuración; Intro en un campo tira
 $('#gr-estanteria').addEventListener('input',e=>{if(e.target instanceof Element&&e.target.closest('.cat-dcampos'))catDadosCampo();});
 $('#gr-estanteria').addEventListener('change',e=>{if(e.target instanceof Element&&e.target.id==='cat-d100')catDadosCampo();});
@@ -201,4 +148,4 @@ function grIrCampana(){
 }
 export function _set_grAbriendo(v){return grAbriendo=v;}
 export function _set_grDadosUlt(v){return grDadosUlt=v;}
-export {grBarraMq,grBarraFila,grBarra,NAV_CINTA,GR_MOV_TOPE,grAbriendo,grTrCurso,grMovOn,grMovSalta,GR_RUNAS,grCirculoSvg,grCirculoHTML,grTransicion,grDadosUlt,grDadosMenu,grDadosTablas,grDadosTira,grDadosDado,grDadosCierra,grDadosAbre,GR_IR_CAMPANA,grIrCampanaMarca,grIrCampana};
+export {grBarraMq,grBarraFila,grBarra,NAV_CINTA,GR_MOV_TOPE,grAbriendo,grMovOn,grMovSalta,grDadosUlt,grDadosMenu,grDadosTablas,grDadosTira,grDadosDado,grDadosCierra,grDadosAbre,GR_IR_CAMPANA,grIrCampanaMarca,grIrCampana};

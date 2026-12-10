@@ -1,0 +1,256 @@
+/* ===== Libro del combate (fase L, tandas L1–L3: carcasa, cintas, pliego y páginas finales). Maqueta aprobada: prototipos/libro-combate.html, color «cobalto y latón».
+   Solo presentación, solo en pantalla, desde 900 px, con el estilo base (html[data-base="cuero"]) y en la pantalla del combate; bajo 900 px
+   (L4) y a pantalla completa de la ficha (html.ficha-max) todo sigue como antes. main.wrap sigue siendo la raíz (contrato de los tests,
+   paginas.js, jugador.js y el bloqueo con inert) y se pinta como el libro: la cubierta, las cantoneras y el lomo «Combate» son .cb-cuero,
+   .cb-cantonera y .cb-lomo (decorativos, aria-hidden, al final de main.wrap); las dos páginas del pliego son las dos columnas de siempre
+   (section = izquierda, aside.side = derecha) con la costura en medio; la tira de mapas tácticos (#mtbar, que pinta mtTira) son las cintas
+   que asoman por el borde de arriba (mismos ids, data-tac, role=tablist/tab y tabindex en roving). Estructura de la carcasa .gk-* del
+   compendio con prefijo cb- y tokens --cb-*; la piel, el grano y la serif son los comunes (--base-piel, --gr-grano, --gr-serif), sin copiar.
+   Medidas (L2, las de la maqueta): hasta 1320 px, con 22 px a la izquierda y 142 a la derecha (14 y 136 de 900 a 1199) para las cintas
+   de páginas que asoman por el borde derecho; alto fijo (lo que queda bajo la cabecera fija, --barh, con 480 px como mínimo) y cada página
+   con su desplazamiento; páginas .95fr/1.05fr (1.12fr/.88fr de 900 a 1199, como la maqueta a 1024). Fila 1 del pliego: la banda de turnos
+   (#rail y #fsum); fila 2: las páginas. combate-render.js (cbSync) mueve nodos, no los copia: la banda a main.wrap, #endsum a la derecha y
+   los paneles de Registro, Opciones, Bandos, Añadir criatura y Encuentros a las páginas finales de la izquierda (.cb-finales); al salir del
+   libro vuelven a su sitio. Las filas de iniciativa se adaptan al ancho de la página con container queries (contenedor .cb-scroll, no la
+   section: un contenedor captaría las cintas, que se colocan respecto a main.wrap). Dentro del libro, los tokens de la app pasan a la
+   paleta del libro (como .gk-pliego). Contrastes medidos en L0: texto
+   blanco de las cintas ≥ 5,9:1, tinta 14:1, tinta suave 9,4:1, acento 10,1:1, foco 8,9:1 sobre el cuero */
+.cb-cuero,.cb-cantonera,.cb-lomo,.cb-solo{display:none}
+.cb-banda,.cb-scroll{display:contents}   /* envoltorios del libro: fuera de él no cuentan (el orden y las medidas de siempre) */
+@media screen and (min-width:900px){
+/* —— tokens y la raíz: main.wrap deja de ser una hoja y pasa a ser el libro (la cubierta es .cb-cuero, detrás) —— */
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap{
+  --cb-cuero-a:#1e3a6e;--cb-cuero-b:#0e1f40;--cb-costura:rgb(226 200 140/.5);
+  --cb-metal:#c9a54e;--cb-metal-os:#6b5420;--cb-metal-brillo:#f3dfa0;--cb-metal-pag:#b9a060;
+  --cb-papel:#1b1e25;--cb-superficie:#1d2129;--cb-superficie-2:#262b35;--cb-tinta:#e9ebf0;--cb-tinta-suave:#bcc3d1;--cb-linea:rgb(220 228 245/.22);
+  --cb-acento:#f0c27a;--cb-acento-on:#1c1408;--cb-control:#7f8aa3;--cb-foco:#ffe3a8;
+  --cb-canto-1:#2b2f38;--cb-canto-2:#252830;--cb-canto-3:#1f2229;--cb-canto-4:#181a20;
+  --cb-tela-mapa:#2a4f8c;--cb-tela-ini:#2a4f8c;--cb-tela-reg:#5c4a1e;--cb-tela-opc:#4a4f60;--cb-tela-ban:#1d5e66;--cb-tela-add:#6a3d78;--cb-tela-enc:#8a5a10;--cb-luz:rgb(120 150 220/.08);
+  --cb-papel-fondo:radial-gradient(ellipse at 0 0,var(--cb-luz),transparent 45%),radial-gradient(ellipse at 100% 100%,var(--cb-luz),transparent 50%),var(--gr-grano) 0 0/240px 240px,var(--cb-superficie);
+  --cb-esquina:linear-gradient(to bottom right,color-mix(in srgb,var(--cb-superficie) 70%,#c9b98e) 50%,transparent 50%) right bottom/30px 30px no-repeat,linear-gradient(to top left,var(--cb-cuero-b) 50%,transparent 50%) right bottom/30px 30px no-repeat;
+  --bg:var(--cb-superficie);--surface:var(--cb-superficie-2);--surface-2:color-mix(in srgb,var(--cb-acento) 10%,var(--cb-superficie-2));--line:var(--cb-linea);
+  --fg:var(--cb-tinta);--muted:var(--cb-tinta-suave);--accent:var(--cb-acento);--accent-fg:var(--cb-acento-on);--control-line:var(--cb-control);--sb:transparent;--sb-rule:var(--cb-acento);
+  --cb-arriba:64px;--cb-abajo:22px;
+  position:relative;isolation:isolate;box-sizing:border-box;width:min(1320px,calc(100% - 164px));max-width:none;
+  height:max(480px,calc(100dvh - var(--barh,150px) - var(--tb,0px) - 8px - var(--cb-arriba) - var(--cb-abajo)));
+  margin:var(--cb-arriba) 0 var(--cb-abajo) max(22px,calc((100% - 1484px)/2 + 22px));padding:24px 24px 24px 60px;
+  grid-template-columns:minmax(340px,.95fr) minmax(0,1.05fr);grid-template-rows:auto minmax(0,1fr);gap:0;align-items:stretch;
+  border-radius:14px 20px 20px 14px;background:none;box-shadow:none;color:var(--cb-tinta)}
+/* —— cubierta, costura, cantoneras y lomo —— */
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>.cb-cuero{display:block;position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;
+  background:var(--base-piel) 0 0/220px 220px,radial-gradient(ellipse at 30% 10%,rgb(255 235 220/.12),transparent 55%),linear-gradient(var(--cb-cuero-a),var(--cb-cuero-b));background-blend-mode:multiply,normal,normal;
+  box-shadow:0 28px 60px rgb(0 0 0/.55),0 4px 0 rgb(0 0 0/.35),inset 0 0 0 2px rgb(0 0 0/.4),inset 0 2px 0 rgb(255 235 200/.14),inset 0 -14px 28px rgb(0 0 0/.35)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>.cb-cuero::after{content:"";position:absolute;inset:9px;border-radius:10px 15px 15px 10px;border:1.5px dashed var(--cb-costura);box-shadow:0 0 0 1px rgb(0 0 0/.25)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>.cb-cantonera{display:block;position:absolute;z-index:1;width:34px;height:34px;pointer-events:none;border-bottom-right-radius:100%;box-shadow:1px 2px 3px rgb(0 0 0/.5);
+  background:radial-gradient(circle at 12px 12px,var(--cb-metal-brillo) 0 1.6px,var(--cb-metal-os) 2.4px 4px,transparent 4.6px),linear-gradient(135deg,var(--cb-metal-brillo),var(--cb-metal) 45%,var(--cb-metal-os))}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>.cb-c1{top:0;left:0;border-top-left-radius:14px}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>.cb-c2{top:0;right:0;transform:scaleX(-1);border-top-left-radius:20px}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>.cb-c3{bottom:0;left:0;transform:scaleY(-1);border-top-left-radius:14px}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>.cb-c4{bottom:0;right:0;transform:scale(-1,-1);border-top-left-radius:20px}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>.cb-lomo{display:grid;place-items:center;position:absolute;z-index:1;left:12px;top:24px;bottom:24px;width:40px;overflow:hidden;pointer-events:none;
+  background:linear-gradient(var(--cb-metal-os),var(--cb-metal) 50%,var(--cb-metal-os)) 0 6%/100% 8px no-repeat,linear-gradient(var(--cb-metal-os),var(--cb-metal) 50%,var(--cb-metal-os)) 0 94%/100% 8px no-repeat,
+    linear-gradient(var(--cb-metal-os),var(--cb-metal) 50%,var(--cb-metal-os)) 0 16%/100% 4px no-repeat,linear-gradient(var(--cb-metal-os),var(--cb-metal) 50%,var(--cb-metal-os)) 0 84%/100% 4px no-repeat}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>.cb-lomo span{writing-mode:vertical-rl;transform:rotate(180deg);letter-spacing:.18em;font-family:var(--gr-serif);font-size:16px;font-weight:700;line-height:1;font-variant:small-caps;color:var(--cb-metal-brillo);text-shadow:0 -1px 0 rgb(0 0 0/.7),0 1px 0 rgb(255 240 190/.25)}
+/* —— el pliego (L2): alto fijo (lo que queda bajo la cabecera fija, --barh) y cada página con su desplazamiento. Fila 1: la banda de turnos;
+   fila 2: las dos páginas (section = izquierda, aside.side = derecha) con la sombra de la costura y la esquina doblada —— */
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>:is(section,.side){grid-row:2;box-sizing:border-box;min-width:0;min-height:0;color:var(--cb-tinta);
+  box-shadow:0 1px 0 var(--cb-canto-1),0 2px 0 var(--cb-canto-2),0 3px 0 var(--cb-canto-3),0 4px 0 var(--cb-canto-4),0 6px 10px rgb(0 0 0/.35);
+  outline:1.5px solid color-mix(in srgb,var(--cb-metal-pag) 55%,transparent);outline-offset:-9px}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>section{grid-column:1;display:flex;flex-direction:column;gap:10px;overflow:hidden;padding:20px 26px 14px 22px;border-radius:8px 0 0 8px;
+  background:var(--cb-esquina),linear-gradient(90deg,transparent 90%,rgb(0 0 0/.45) 100%),var(--cb-papel-fondo)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>.side{grid-column:2;display:flex;flex-direction:column;gap:12px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;padding:20px 26px 14px 32px;border-radius:0 8px 8px 0;
+  scrollbar-width:thin;scrollbar-color:var(--cb-linea) transparent;background:var(--cb-esquina),linear-gradient(270deg,transparent 92%,rgb(0 0 0/.45) 100%),var(--cb-papel-fondo)}
+/* piezas que solo existen en el libro (fuera de él no se ven y los envoltorios no cuentan) */
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-solo{display:revert}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-scroll{display:block;flex:1 1 auto;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;margin:0 -10px 0 -4px;padding:2px 10px 6px 4px;
+  scrollbar-width:thin;scrollbar-color:var(--cb-linea) transparent;container:cbpag/inline-size}
+/* cabecera de la página izquierda: emblema, rótulo (mapa táctico y estado) y título */
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-cab{flex:none;display:flex;align-items:center;gap:10px;min-height:44px}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-emblema{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;color:var(--cb-acento);
+  background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--cb-acento) 18%,var(--cb-superficie-2)),var(--cb-papel));box-shadow:0 0 0 2px var(--cb-metal),0 0 0 3px var(--cb-metal-os),0 3px 6px rgb(0 0 0/.4)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-emblema .ic{width:18px;height:18px;stroke-width:2}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-cabt{flex:1 1 auto;min-width:0}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-rotulo{margin:0;font-family:var(--f-body);font-size:11.5px;font-weight:700;letter-spacing:.08em;line-height:1.3;text-transform:uppercase;color:var(--cb-tinta-suave);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-titulo{margin:1px 0 0;padding:0;border:0;font-family:var(--gr-serif);font-size:23px;font-weight:700;letter-spacing:0;line-height:1.15;color:var(--cb-acento);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* pie: paginador «página N de M» */
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-pie{flex:none;display:flex;align-items:center;justify-content:center;gap:12px;padding-top:8px;border-top:1px solid var(--cb-linea)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-pie p{margin:0;min-width:13ch;text-align:center;font-size:13.5px;font-weight:600}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-pie .btn{min-width:44px;min-height:44px;padding:0 12px;justify-content:center;border:1px solid var(--cb-control);border-radius:10px;background:none;color:var(--cb-tinta)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-pie .btn:hover{border-color:var(--cb-acento)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-pie .btn[aria-disabled="true"]{opacity:.45;cursor:default}
+/* banda de turnos: cubre las dos páginas (cbSync la saca de la lista y la pone en main.wrap); fichas de turno (#rail) y contadores por bando (#fsum) */
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>.cb-banda{grid-row:1;grid-column:1/-1;display:flex;align-items:center;gap:8px 16px;min-width:0;margin:0 0 8px;padding:8px 14px;border-radius:8px;background:var(--cb-papel-fondo);
+  box-shadow:0 1px 0 var(--cb-canto-1),0 2px 0 var(--cb-canto-2),0 4px 8px rgb(0 0 0/.35);outline:1.5px solid color-mix(in srgb,var(--cb-metal-pag) 55%,transparent);outline-offset:-5px}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>.cb-banda:has(>#rail[hidden]){display:none}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>.cb-banda>.cb-rotulo{flex:none}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail:not([hidden]){flex:1 1 auto;display:block;min-width:0;margin:0}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .dial{display:none}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .track{position:relative;display:flex;gap:3px;padding:2px 2px 6px;overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--cb-linea) transparent}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .tok{position:relative;flex:none;display:grid;place-items:center;box-sizing:border-box;width:44px;height:44px;margin:0;padding:0;border:2px solid var(--fc);border-radius:50%;
+  background:color-mix(in srgb,var(--fc) 14%,var(--cb-superficie-2));color:var(--cb-tinta);font:800 13px var(--f-body);cursor:pointer}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .tok em{position:absolute;right:-4px;bottom:-4px;min-width:20px;height:18px;box-sizing:border-box;padding:0 3px;border:1px solid var(--cb-linea);border-radius:9px;background:var(--cb-papel);
+  font-size:10.5px;font-style:normal;font-weight:700;line-height:16px;text-align:center;color:var(--cb-tinta-suave)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .tok :is(.hpl,.tn){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .tok.cur{border-color:var(--cb-acento);background:var(--cb-acento);color:var(--cb-acento-on);box-shadow:0 0 0 3px color-mix(in srgb,var(--cb-acento) 35%,transparent)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .tok.down{opacity:.45;text-decoration:line-through}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .tok:hover{filter:brightness(1.15)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .tok:focus-visible{outline:3px solid var(--cb-foco);outline-offset:2px}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #fsum{flex:none;flex-wrap:nowrap;gap:6px;margin:0}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #fsum .fsum{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:0 10px;border:1px solid color-mix(in srgb,var(--fc) 60%,transparent);border-radius:999px;background:none;font-size:12.5px;font-weight:600;white-space:nowrap}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #fsum .num{font-variant-numeric:tabular-nums}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #fsum .mini{display:none}
+/* lista de iniciativa: herramientas con «+ Criatura»; filas que se adaptan al ancho de la PÁGINA (container queries sobre .cb-scroll) */
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .listhead{gap:8px;margin:2px 0 8px}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .listhead h2{flex:1 1 auto;padding:0;border:0;font-family:var(--gr-serif);font-size:18px;font-weight:700;letter-spacing:0;color:var(--cb-tinta)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .listhead .tools{gap:5px}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .listhead .tools .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;padding:0 10px;font-size:13px}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .listhead .tools .cb-mas{padding:0 14px}
+/* página estrecha: herramientas solo con icono (nombre en el title y para el lector) y el título de la lista solo para el lector: la cabecera del pliego ya dice qué página es */
+@container cbpag (max-width:479px){
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .listhead .cb-bl,html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .listhead h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .listhead .tools{flex-wrap:nowrap}
+}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .list{gap:5px}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .row{border:1px solid var(--cb-linea);border-left:4px solid var(--fc);border-radius:4px 8px 8px 4px;background:color-mix(in srgb,var(--cb-superficie-2) 55%,transparent);box-shadow:none}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .row.cur{border-color:var(--cb-acento);border-left-color:var(--fc);background:color-mix(in srgb,var(--cb-acento) 15%,var(--cb-superficie));box-shadow:inset 0 0 0 1px var(--cb-acento)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .rmain{grid-template-columns:44px minmax(0,1fr) auto 40px auto;grid-template-areas:"i n h a q";gap:4px 8px;align-items:center;min-height:58px;box-sizing:border-box;padding:6px 8px 6px 6px}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .rmain>.c-init{grid-area:i}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .rmain>.c-name{grid-area:n;min-width:0}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .rmain>.c-hp{grid-area:h}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .rmain>.c-ac{grid-area:a}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .rmain>.c-quick{grid-area:q}
+@container cbpag (max-width:469px){
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .rmain{grid-template-columns:44px minmax(0,1fr) auto 40px;grid-template-areas:"i n n a" "i h q q";row-gap:4px}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .rmain>.c-hp.con-anillo{flex-direction:row;justify-self:start;gap:6px}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .rmain>.c-quick{justify-self:end}
+}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .c-init input{box-sizing:border-box;width:44px;height:44px;aspect-ratio:auto;margin:0;padding:0;border:1px solid var(--cb-control);border-radius:8px;background:color-mix(in srgb,var(--cb-papel) 70%,#000);
+  color:var(--cb-tinta);font:700 18px var(--gr-serif);font-variant-numeric:tabular-nums}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .row.cur .c-init input{border-color:var(--cb-acento);background:var(--cb-acento);color:var(--cb-acento-on)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .row .name{font-family:var(--gr-serif);font-size:16px;font-weight:600;color:var(--cb-tinta)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .row .meta{gap:3px 4px;margin-top:2px}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .row .chip{min-height:20px;padding:0 7px;border-color:var(--cb-linea);background:none;font-size:11.5px;font-weight:600;color:var(--cb-tinta-suave)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .row .turnflag{padding:1px 7px;border-radius:999px;background:var(--cb-acento);color:var(--cb-acento-on);font-size:10.5px;font-weight:800}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .c-hp{min-width:0;gap:2px}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .c-hp.con-anillo{flex-direction:column;align-items:center;gap:1px}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .c-hp .anillo.p{--anillo-tam:28px;--anillo-grosor:3px}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .c-hp .anillo.p .anillo-c{font-size:9px}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .c-hp .hptext{flex-wrap:wrap;justify-content:center;gap:0 4px;font-size:11px;line-height:1.2;white-space:nowrap;color:var(--cb-tinta-suave)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .c-hp:not(.con-anillo){width:84px}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .c-hp .hptext b{font-size:15px;color:var(--cb-tinta)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .c-hp .hpst{display:block;margin:0;font-size:10.5px;text-align:center}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .c-hp .hpbar{height:6px;border-radius:3px;background:rgb(0 0 0/.4)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .c-ac{display:flex;flex-direction:column-reverse;align-items:center;justify-content:center;box-sizing:border-box;width:40px;height:44px;line-height:1;
+  border:1.5px solid var(--cb-metal-pag);border-radius:6px 6px 19px 19px;background:color-mix(in srgb,var(--cb-metal) 10%,var(--cb-papel))}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .c-ac small{margin:0 0 2px;font-size:9px;font-weight:700;letter-spacing:.06em;color:var(--cb-tinta-suave)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .c-ac .shield{width:auto;height:auto;margin:0;padding:0;clip-path:none;background:none;font:700 15px var(--f-body);font-variant-numeric:tabular-nums;color:var(--cb-tinta)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .c-quick{gap:3px}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .c-quick input{box-sizing:border-box;flex:none;width:44px;min-width:0;height:34px;padding:0 4px;text-align:center}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .c-quick :is(.qb,.more){box-sizing:border-box;min-width:32px;height:34px;padding:0 6px}
+@media (pointer:coarse){html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .c-quick :is(input,.qb,.more){min-width:44px;min-height:44px}}
+/* páginas finales de la izquierda: solo se ve la elegida (data-cbpag en main.wrap); en la de Iniciativa, la lista */
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap:not([data-cbpag="iniciativa"]) .cb-scroll>:not(.cb-finales),html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap[data-cbpag="iniciativa"] .cb-finales{display:none}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-finales>[data-cbp]{display:none;gap:10px;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-finales>[data-cbp]::before,html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-finales>[data-cbp]>h2{display:none}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap[data-cbpag="registro"] .cb-finales>[data-cbp="registro"],html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap[data-cbpag="opciones"] .cb-finales>[data-cbp="opciones"],html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap[data-cbpag="bandos"] .cb-finales>[data-cbp="bandos"],html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap[data-cbpag="anadir"] .cb-finales>[data-cbp="anadir"],html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap[data-cbpag="encuentros"] .cb-finales>[data-cbp="encuentros"]{display:flex;flex-direction:column}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-finales .log{max-height:none;overflow:visible;gap:0;font-size:13.5px}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-finales .log li{grid-template-columns:44px minmax(0,1fr);gap:8px;padding:7px 4px;border-bottom:1px solid var(--cb-linea);line-height:1.4}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-finales .log li.round{padding:12px 4px 4px;margin:0;border-top:0;border-bottom:1px solid color-mix(in srgb,var(--cb-acento) 45%,transparent);font:700 16px var(--gr-serif);color:var(--cb-acento)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-finales .opts label{min-height:44px;gap:10px;line-height:1.3}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-finales .opts input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:var(--cb-acento)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-finales .frow{padding:6px 0;border-bottom:1px solid var(--cb-linea)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-finales .addgrid{gap:10px}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-finales .enclist li{border:0;border-bottom:1px solid var(--cb-linea);border-radius:0;padding:8px 0}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-finales .hint{margin:4px 0 0;font-size:12.5px;line-height:1.45;color:var(--cb-tinta-suave)}
+/* página derecha: la ficha del turno (fija al pasar las páginas de la izquierda), el resumen del final o la portadilla */
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .side>.mesatoggle{display:none}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #curpanel{gap:10px;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #curpanel::before{display:none}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #curtitle{min-height:44px;margin:0;padding:0;border:0;cursor:default;font-family:var(--f-body);font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--cb-tinta-suave)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #curtitle::after{content:none}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #cursb .sb{padding:0;border:0;background:none}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #cursb .sb h3{font-family:var(--gr-serif);font-size:28px;font-weight:700;color:var(--cb-acento)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #cursb .sb .sub{font-family:var(--gr-serif);color:var(--cb-tinta-suave)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #cursb .sb h4{font-family:var(--gr-serif);font-size:17px;color:var(--cb-acento)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #cursb .sb .abil div{border:1px solid var(--cb-linea);background:none}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #cursb .nostat{padding:8px 12px;border:3px double color-mix(in srgb,var(--cb-metal-pag) 60%,transparent);border-radius:6px;background:color-mix(in srgb,var(--cb-acento) 6%,var(--cb-superficie))}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .side>#endsum:not([hidden])::before{content:"Resumen del combate";display:flex;align-items:center;min-height:44px;font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--cb-tinta-suave)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .side>#endsum{margin:0}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .side>#endsum .endsum{padding:14px 16px;border:3px double color-mix(in srgb,var(--cb-metal-pag) 70%,transparent);border-radius:8px;background:color-mix(in srgb,var(--cb-acento) 7%,var(--cb-superficie))}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .side>#endsum h3{font-family:var(--gr-serif);font-size:21px;color:var(--cb-acento)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-portada{flex:1 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:24px 12px;text-align:center}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .side:has(>#curpanel:not([hidden])) .cb-portada,html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .side:has(>#endsum:not([hidden])) .cb-portada{display:none}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-portada .cb-emblema{width:88px;height:88px;margin-bottom:6px}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-portada .cb-emblema .ic{width:44px;height:44px;stroke-width:1.6}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-portada h3{margin:0;font-family:var(--gr-serif);font-size:32px;line-height:1.15;color:var(--cb-acento)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-portada p{margin:0;max-width:42ch;color:var(--cb-tinta-suave);line-height:1.5}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-portada .cb-lema{font-family:var(--gr-serif);font-size:17px;font-style:italic;color:var(--cb-tinta)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-portada .cb-lema:empty{display:none}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-portada .inline{justify-content:center;gap:6px;margin-top:8px}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-portada .btn{min-height:44px}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap[data-cbvacio] .cb-portada .inline{display:none}
+/* cintas de las páginas: por el borde derecho, con cola de milano; asoman por detrás de la cubierta (hueco de 142/136 px a la derecha) */
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>.cb-paginas{position:absolute;z-index:-2;right:-128px;top:66px;width:172px;display:flex;flex-direction:column;gap:8px;filter:drop-shadow(3px 3px 3px rgb(0 0 0/.45))}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-pag{display:block;width:172px;height:46px;margin:0;padding:0;border:0;background:none;color:#fff;cursor:pointer}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-pag .cb-tela{position:relative;display:flex;align-items:center;justify-content:flex-end;height:100%;padding:0 22px 0 0;font-size:13px;font-weight:700;color:#fff;text-shadow:0 1px 1px rgb(0 0 0/.55);
+  clip-path:polygon(0 0,100% 0,calc(100% - 10px) 50%,100% 100%,0 100%);
+  background:repeating-linear-gradient(0deg,rgb(0 0 0/.08) 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,rgb(255 255 255/.07) 0 1px,transparent 1px 3px),linear-gradient(180deg,rgb(255 255 255/.16),transparent 35%,rgb(0 0 0/.22)),var(--tela,var(--cb-tela-ini))}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-pag .cb-tela::after{content:"";position:absolute;inset:4px 14px 4px 40px;border:1px dashed rgb(255 255 255/.34);pointer-events:none}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-pag[aria-selected="true"]{translate:14px 0}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-pag[aria-selected="true"] .cb-tela{font-weight:800;box-shadow:inset 0 0 0 2px rgb(255 255 255/.5)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-pag:hover .cb-tela{filter:brightness(1.15)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-pag:focus-visible{outline:3px solid var(--cb-foco);outline-offset:-3px}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-pag[data-p="registro"]{--tela:var(--cb-tela-reg)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-pag[data-p="opciones"]{--tela:var(--cb-tela-opc)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-pag[data-p="bandos"]{--tela:var(--cb-tela-ban)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-pag[data-p="anadir"]{--tela:var(--cb-tela-add)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-pag[data-p="encuentros"]{--tela:var(--cb-tela-enc)}
+@media (prefers-reduced-motion:no-preference){html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-pag{transition:translate .2s ease}}
+/* «Historial» (botón flotante): abajo a la izquierda tapaba el libro y abajo a la derecha, en ventanas bajas, la cinta «Encuentros»; en el libro
+   va arriba a la derecha, bajo la cabecera, en el hueco que queda sobre las cintas de páginas */
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) .histfab{left:auto;right:12px;top:calc(var(--barh,150px) + var(--tb,0px) + 18px);bottom:auto}
+/* —— cintas de los mapas tácticos: tela con trama y pespunte, texto blanco; asoman por detrás de la cubierta, por arriba. La activa sobresale
+   y lleva renombrar, mesa y cerrar; «+ Combate» es una solapa de cuero con costura. #mtbar no es posicionado por su sección: se coloca
+   respecto a main.wrap —— */
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .mtbar:not([hidden]){position:absolute;z-index:-2;left:64px;right:28px;top:-56px;height:66px;display:flex;align-items:flex-start;gap:3px;margin:0;padding:0;filter:drop-shadow(0 -2px 3px rgb(0 0 0/.4))}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .mtlist{flex:0 1 auto;align-self:stretch;align-items:flex-start;gap:3px;min-width:0;padding:10px 2px 0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .mtlist::-webkit-scrollbar{display:none}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .mtt{position:relative;align-items:stretch;height:58px;min-height:0;border:0;border-radius:5px 5px 0 0;color:#fff;text-shadow:0 1px 1px rgb(0 0 0/.55);
+  background:repeating-linear-gradient(0deg,rgb(0 0 0/.08) 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,rgb(255 255 255/.07) 0 1px,transparent 1px 3px),linear-gradient(180deg,rgb(255 255 255/.16),transparent 35%,rgb(0 0 0/.22)),var(--cb-tela-mapa)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .mtt::after{content:"";position:absolute;inset:3px 3px 0;border:1px dashed rgb(255 255 255/.34);border-bottom:0;border-radius:3px 3px 0 0;pointer-events:none}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .mtt.on{translate:0 -8px;box-shadow:inset 0 0 0 2px var(--cb-metal-brillo)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .mtt:not(.on):hover{filter:brightness(1.14)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .mtt [role="tab"]{display:grid;align-content:start;gap:1px;min-width:132px;max-width:240px;min-height:44px;padding:8px 14px 0;border-radius:5px 5px 0 0;color:#fff}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .mtt [role="tab"] b{font-size:13.5px;font-weight:700}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .mtt.on [role="tab"] b{font-weight:800}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .mtt [role="tab"] small{font-size:11.5px;font-weight:600;color:#fff}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .mtt .mtx{flex:none;width:44px;height:44px;min-height:44px;border-left:1px dashed rgb(255 255 255/.3);border-radius:0;color:#fff}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .mtt .mtx:last-child{border-top-right-radius:5px}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .mtt .mtx:hover{color:#fff;background:rgb(255 255 255/.12)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .mtt :is([role="tab"],.mtx):focus-visible{outline:3px solid var(--cb-foco);outline-offset:-3px}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .mtt .mtin{align-self:flex-start;width:min(240px,60vw);min-height:44px;margin:7px 7px 0;padding:4px 10px;border:1px solid rgb(255 255 255/.55);border-radius:6px;background:rgb(0 0 0/.32);color:#fff}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .mtt .mtin:focus-visible{outline:3px solid var(--cb-foco);outline-offset:1px}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #mtnew{flex:none;display:inline-flex;align-items:flex-start;justify-content:flex-start;gap:6px;box-sizing:border-box;height:58px;min-height:44px;min-width:44px;margin:10px 0 0;padding:12px 14px 0;
+  border:1.5px dashed var(--cb-costura);border-bottom:0;border-radius:5px 5px 0 0;background:linear-gradient(var(--cb-cuero-a),var(--cb-cuero-b));box-shadow:none;
+  color:var(--base-crema);font-size:13.5px;font-weight:700;line-height:1.2;text-shadow:0 1px 1px rgb(0 0 0/.5)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #mtnew:hover:not(:disabled){filter:brightness(1.2)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #mtnew:disabled{opacity:.55;cursor:default}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #mtnew:focus-visible{outline:3px solid var(--cb-foco);outline-offset:-3px}
+@media (prefers-reduced-motion:no-preference){html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .mtt{transition:translate .2s ease}}
+}
+/* —— de 900 a 1199 px (como la maqueta a 1024): menos margen (hueco de 136 px a la derecha para las cintas de páginas), la página izquierda
+   algo más ancha que la derecha, el lomo, las páginas y las cintas se aprietan —— */
+@media screen and (min-width:900px) and (max-width:1199px){
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap{--cb-arriba:62px;--cb-abajo:16px;width:min(1320px,calc(100% - 150px));margin-left:14px;padding:20px 20px 20px 56px;grid-template-columns:minmax(360px,1.12fr) minmax(0,.88fr)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>.cb-lomo{left:10px}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>section{padding:18px 22px 12px 18px}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>.side{padding:18px 22px 12px 28px}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .mtbar:not([hidden]){left:60px;right:20px}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .mtt [role="tab"]{min-width:120px;max-width:200px}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #cursb .sb h3{font-size:25px}
+}
+/* —— ventanas bajas: menos aire en las páginas —— */
+@media screen and (min-width:900px) and (max-height:800px){
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>:is(section,.side){gap:8px;padding-top:16px}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-cab{min-height:40px}
+}

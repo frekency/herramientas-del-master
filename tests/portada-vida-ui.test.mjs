@@ -1,7 +1,7 @@
 // Vida de la portada (el catálogo): abrir un libro con la portada que crece (catAbreLibro), dados en la página derecha y el menú de los dados
-// rápidos, círculo arcano al abrir el combate (id «pantalla» de B2), la bandeja de los dados y entrada directa en #campana tras cambiar de campaña desde su renglón. Todo es
+// rápidos, el combate (id «pantalla» de B2) sin animación, la bandeja de los dados y entrada directa en #campana tras cambiar de campaña desde su renglón. Todo es
 // presentación encima de la navegación de siempre: con «menos movimiento» o los efectos apagados se navega al instante y sin capas; con
-// efectos, a mitad de la animación se navega a la misma ruta y las capas (.cat-clon, .grtr) se retiran siempre; Ctrl o el botón central no se
+// efectos, a mitad de la animación se navega a la misma ruta y las capas (.cat-clon) se retiran siempre; Ctrl o el botón central no se
 // interceptan y un doble clic navega una sola vez. A escritorio abre el renglón; en la versión reducida (390 px) el renglón lleva a la página
 // del libro y abre «Abrir». Desde la tanda 7, a escritorio y hacia un libro no hay clon: el catálogo se cierra y se abre el libro (libroCambia).
 // Necesita Edge o Chrome (variable BROWSER para indicar otro); si no hay ninguno, el test se salta. El tiempo es virtual (--virtual-time-budget).
@@ -23,7 +23,7 @@ const head=`<script>window.__err=[];addEventListener('error',e=>__err.push(e.mes
 const PREP=`
   const R={c:[]},wait=ms=>new Promise(r=>setTimeout(r,ms)),ok=(n,v,x)=>R.c.push([n+(v||x===undefined?'':' '+JSON.stringify(x)),!!v]);
   const G=()=>document.getElementById('gr-estanteria'),q=s=>G().querySelector(s);
-  const capas=()=>document.querySelectorAll('.cat-clon,.grtr').length;
+  const capas=()=>document.querySelectorAll('.cat-clon').length;
   const inicio=async()=>{location.hash='#inicio';await wait(400);};
   const ver=el=>{el.scrollIntoView({block:'center'});return el;};
   const ancho=()=>innerWidth>=900;
@@ -106,26 +106,19 @@ const TAIL_MESA=`<script>
   try{
     await wait(1200);await esperaAcceso();await inicio();datos();await wait(200);
     PREFS.bandejaDados=false;   // d20 rápido en el aviso, síncrono, como antes de la bandeja de dados (la prueba bandeja-dados-ui)
-    // (f) el combate (renglón «pantalla» de B2): con efectos apagados, #combate en el acto; con efectos, el círculo arcano y luego nada
+    // (f) el combate (renglón «pantalla» de B2): sin animación, con o sin efectos entra en #combate en el acto y sin capas
     PREFS.efectos=false;elige('pantalla').click();
     ok('pantalla con efectos apagados: #combate en el acto y sin capas',location.hash==='#combate'&&!capas());
     await inicio();delete PREFS.efectos;
     elige('pantalla').click();
-    const c=document.querySelector('.grtr');
-    ok('pantalla con efectos: capa del círculo (aria-hidden, sin pulsaciones) con su SVG',!!c&&c.getAttribute('aria-hidden')==='true'&&getComputedStyle(c).pointerEvents==='none'&&!!c.querySelector('svg .grtr-d')&&location.hash==='#inicio');
-    await wait(1800);
-    ok('tras el círculo, #combate y sin capas',location.hash==='#combate'&&!capas()&&!grTrCurso);
-    // con un combate en curso también («Seguir el combate»); la ventana de mesa no anima
+    ok('pantalla con efectos: también #combate en el acto, sin círculo ni capas',location.hash==='#combate'&&!capas()&&!document.querySelector('.grtr'));
+    // con un combate en curso («Seguir el combate») igual; la ventana de mesa tampoco anima
     await inicio();state.active=true;state.round=2;renderHome();
     {const b=elige('pantalla');b.click();
-      ok('con combate en curso también hay círculo',b.textContent==='Seguir el combate'&&document.querySelectorAll('.grtr').length===1);}
-    await wait(1800);state.active=false;
+      ok('con combate en curso también entra sin animación',b.textContent==='Seguir el combate'&&location.hash==='#combate'&&!capas());}
+    state.active=false;
     await inicio();elige('ventana').click();
     ok('«Pantalla del máster» (la ventana de mesa) sin animación',location.hash==='#mesa'&&!capas());
-    // grTransicion es reutilizable: navega, llama a alTerminar y resuelve
-    await inicio();
-    {let a=null;const r=await grTransicion({hacia:'#encuentros',alTerminar:x=>a=x});
-      ok('grTransicion({hacia,alTerminar}) navega, avisa y limpia',location.hash==='#encuentros'&&r.animada&&a&&a.animada&&!capas());}
     // (e) dados: el menú de siempre («Más tiradas») en la página derecha
     await inicio();sinAcceso();elige('dados');
     const b=ver(q('#cat-der button[data-grobj="dados"]'));
@@ -265,7 +258,7 @@ function corre(nombre,cab,cola,ancho,minimo){
 // el mínimo es el número de comprobaciones del flujo completo: 13 en el del libro, 37 en el de la mesa y 6 en el de la campaña
 testNav('Vida de la portada: abrir un libro (efectos, sin efectos, Ctrl, doble clic, topes)',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:180000},corre('__libro.html',head,TAIL_LIBRO,1280,13));
 testNav('Vida de la portada: abrir un libro desde la página del libro (390 px)',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:180000},corre('__libro390.html',head,TAIL_LIBRO,390,13));
-testNav('Vida de la portada: círculo arcano del combate y dados en la bandeja',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:180000},corre('__mesa.html',head,TAIL_MESA,1280,37));
+testNav('Vida de la portada: el combate sin animación y dados en la bandeja',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:180000},corre('__mesa.html',head,TAIL_MESA,1280,37));
 testNav('Vida de la portada: dados a 390 px',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:180000},corre('__mesa390.html',head,TAIL_MESA,390,37));
 testNav('Vida de la portada: el renglón de otra campaña entra directo en #campana tras recargar',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:180000},corre('__camp.html',headCamp,TAIL_CAMP,1280,6));
 
@@ -273,11 +266,10 @@ testNav('Vida de la portada: el renglón de otra campaña entra directo en #camp
 test('vida de la portada: CSS con ámbito, sin !important, con «menos movimiento» y fuera de la impresión',()=>{
   const css=[...PAGE.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(m=>m[1]).join('\n').replace(/\/\*[\s\S]*?\*\//g,'');
   const partes=sel=>{const o=[];let d=0,a='';for(const ch of sel){if(ch==='(')d++;if(ch===')')d--;if(ch===','&&!d){o.push(a);a='';}else a+=ch;}o.push(a);return o.map(x=>x.trim()).filter(Boolean);};
-  const reglas=[...css.matchAll(/([^{}]*)\{([^{}]*)\}/g)].filter(m=>/\.grtr|\.grdm|\.cat-dados-w|\.cat-o-dados|\.cat-clon|\.cat-tirada|\.cat-rodando/.test(m[1]));
+  const reglas=[...css.matchAll(/([^{}]*)\{([^{}]*)\}/g)].filter(m=>/\.grdm|\.cat-dados-w|\.cat-o-dados|\.cat-clon|\.cat-tirada|\.cat-rodando/.test(m[1]));
   assert.ok(reglas.length>=15,'faltan las reglas de la vida de la portada');
   for(const [,sel,b] of reglas){for(const s of partes(sel))assert.match(s,/^html\[data-base="cuero"\]/,'selector fuera de ámbito: '+s);assert.ok(!/!important/.test(b),'sin !important: '+sel);}
-  assert.match(css,/@media \(prefers-reduced-motion:reduce\)\{html\[data-base="cuero"\] \.grtr\{display:none\}\}/,'falta la red de seguridad de «menos movimiento»');
-  assert.match(css,/@media print\{html\[data-base="cuero"\] :is\(\.grtr,\.grdm\)\{display:none\}\}/,'las capas no deben imprimirse');
+  assert.match(css,/@media print\{html\[data-base="cuero"\] \.grdm\{display:none\}\}/,'el menú de los dados no debe imprimirse');
   assert.ok(!/\.tomo-|\.grest-|grAbreLibro|grAreaPagina|grAbrePantalla/.test(PAGE.replace(/longrest/g,'')),'quedan restos de la estantería (tomo-, grest-, grAbreLibro, grAreaPagina, grAbrePantalla)');
   assert.match(css,/@media \(prefers-reduced-motion:reduce\)\{html\[data-base="cuero"\] \.cat-clon\{display:none\}\}/,'el clon de abrir, fuera con «menos movimiento»');
   assert.match(css,/@media print\{html\[data-base="cuero"\] \.cat-clon\{display:none\}\}/,'el clon de abrir no se imprime');
@@ -299,7 +291,7 @@ test('vida de la portada: topes, saltos y marca de un solo uso',()=>{
   assert.match(PAGE,/function grMovOn\(\)\{return PREFS\.efectos!==false&&!\(window\.matchMedia&&matchMedia\('\(prefers-reduced-motion: reduce\)'\)\.matches\)/,'salta con efectos apagados y con «menos movimiento»');
   assert.match(PAGE,/e\.defaultPrevented\|\|\(e\.button\|\|0\)!==0\|\|e\.ctrlKey\|\|e\.metaKey\|\|e\.shiftKey\|\|e\.altKey/,'no intercepta modificadores ni otros botones');
   // abrir un libro del catálogo: mismas guardas y topes que la vida de la portada (navega a la mitad; la capa, como mucho GR_MOV_TOPE + 0,7 s)
-  assert.match(PAGE,/function catAbreLibro\(e,a\)\{\n  if\(grAbriendo\|\|grTrCurso\)\{e\.preventDefault\(\);return;\}/,'catAbreLibro no navega dos veces');
+  assert.match(PAGE,/function catAbreLibro\(e,a\)\{\n  if\(grAbriendo\)\{e\.preventDefault\(\);return;\}/,'catAbreLibro no navega dos veces');
   assert.match(PAGE,/grMovSalta\(e,f\)\)return;/,'catAbreLibro salta sin movimiento o con modificadores');
   assert.match(PAGE,/D=600,tMitad=setTimeout\(ir,D\*\.5\),tIr=setTimeout\(ir,GR_MOV_TOPE\),tFin=setTimeout\(acaba,GR_MOV_TOPE\+700\)/,'los topes de catAbreLibro');
   assert.match(PAGE,/case 'campgo':if\(Store\.campaigns\.select\(b\.dataset\.id\)\)\{if\(b\.closest\('#gr-estanteria'\)&&!b\.hasAttribute\('data-cat-solo'\)\)grIrCampanaMarca\(b\.dataset\.id\);libroCierra\(recarga\);\}break;/,'la marca solo desde el renglón del catálogo (no desde «Cambiar a esta campaña»); antes de recargar, la tapa se cierra');
@@ -309,5 +301,5 @@ test('vida de la portada: topes, saltos y marca de un solo uso',()=>{
   assert.match(PAGE,/function libroCierra\(luego\)\{\n  let ya=false;const el=libroActual\(\),sigue=\(\)=>\{if\(ya\)return;ya=true;clearTimeout\(t\);luego\(\);\},t=setTimeout\(sigue,LIBRO_CIERRA_TOPE\);\n  if\(!el\|\|!grMovOn\(\)\|\|!matchMedia\('\(min-width:900px\)'\)\.matches\)\{sigue\(\);return;\}/,'libroCierra recarga siempre');
   // abrir un libro desde el catálogo en escritorio: la transición de cerrar y abrir, sin clon y con las mismas guardas
   assert.match(PAGE,/if\(libroAnima\(libroDe\(location\.href\),libroDe\(href\)\)\)\{\n    const suelta=\(\)=>\{clearTimeout\(tS\);_set_grAbriendo\(false\);\},tS=setTimeout\(suelta,GR_MOV_TOPE\);/,'catAbreLibro, en escritorio, deja el efecto a libroCambia y suelta grAbriendo como mucho a GR_MOV_TOPE');
-  assert.match(PAGE,/function grTransicion\(\{desde=null,hacia,alTerminar\}=\{\}\)/,'grTransicion reutilizable con {desde,hacia,alTerminar}');
+  assert.ok(!/grTransicion|grCirculoHTML|\.grtr/.test(PAGE),'quedan restos del círculo arcano (grTransicion, grCirculoHTML, .grtr)');
 });

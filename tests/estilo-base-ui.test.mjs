@@ -201,7 +201,8 @@ const TAIL=`<script>
         // con los libros del compendio (#compendio abre el último libro: al empezar, el Bestiario, tanda C3), la página izquierda del libro (.gk-izq)
         if(h!=='#inicio'){const p=document.querySelector('.vpage:not([hidden])'),gc=h==='#campana'&&/(^| )grimorio-campana( |$)/.test(H.dataset.estilo||'')&&p.querySelector('.gc-pagina');
           const gk=h==='#compendio'&&/(^| )grimorio-compendio( |$)/.test(H.dataset.estilo||'')&&p.querySelector('.gk-libro .gk-izq');
-          const v=h==='#combate'?document.querySelector('main.wrap'):gc||gk||p;const cs=getComputedStyle(v),b=rgb(cs.backgroundColor),f=rgb(cs.color);
+          // el combate desde 900 px es el libro del combate (css/libro-combate.css, L1): main.wrap es la cubierta y el papel, su página izquierda (la section)
+          const v=h==='#combate'?document.querySelector(innerWidth>=900?'main.wrap > section':'main.wrap'):gc||gk||p;const cs=getComputedStyle(v),b=rgb(cs.backgroundColor),f=rgb(cs.color);
           ok(t+' '+h+': el contenido es una hoja de papel opaca con tinta legible',b&&b[3]===1&&ratio(f,b)>=4.5);}
       }
     }
