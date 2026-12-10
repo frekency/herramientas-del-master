@@ -6,6 +6,7 @@ import {OBJ_KIND} from './compendio.js';
 import {VT_TIPOS} from './compendio-libros.js';
 import {grMovOn} from './portada-barra-y-vida.js';
 import {libroTr,libroVtActiva} from './libro-transiciones.js';
+import {libroPasa,libroPuedePasar,paginaTr} from './libro-hoja.js';
 import {curView} from './compendio-rutas.js';
 import {Indice} from './paleta-comandos.js';
 import {DIA_COLORES,DIA_GLIFOS,DIA_MAXB,DIA_MAXCAP,DIA_MAXIT,DIA_MAXMAR,DIA_MAXX,DIA_TIPOS,diaCP,diaEsDueno,diaHoy,diaIso,diaNum,diaSemilla,diaSesEntrada,diaSesNuevas,diaSesSincro} from './diario-datos.js';
@@ -78,10 +79,15 @@ function gdEnfoca(k){
   try{n.focus({preventScroll:true});if((n.tagName==='TEXTAREA'||/^(text|search)$/.test(n.type))&&n.setSelectionRange&&document.activeElement===n){const l=n.value.length;n.setSelectionRange(l,l);}}catch{}
 }
 function gdRefresca(foco){const v=$('#view-diario'),a=document.activeElement,k=foco||(v&&v.contains(a)?gdClaveFoco(a):'');gdPinta();gdEnfoca(k);}
-// giro de página (View Transitions, tipo «gd-pasa»): solo con efectos y sin «menos movimiento»; si no, en el acto
+/* giro de página. Desde 900 px (libroPuedePasar), la hoja de dos caras de libroPasa: en el diario cambian siempre las dos páginas (izqCambia),
+   gira la derecha (#gd-der) sobre el lomo y las cintas y las solapas, fuera de las páginas, no giran (se ponen al día debajo). Si no (menos de
+   900 px, pantalla completa…), la View Transition de siempre (tipo «gd-pasa»), solo con efectos y sin «menos movimiento»; si no, en el acto */
 function gdNav(cambio,dir,foco){
   let hecho=false;
   const hacer=()=>{if(hecho)return;hecho=true;if(cambio)cambio();gdPinta();};
+  if(paginaTr||libroPuedePasar()){
+    libroPasa({dir:dir||'forward',cambio:()=>{hacer();gdEnfoca(foco);},raiz:()=>$('#view-diario .gd-libro'),der:()=>$('#gd-der'),izq:()=>$('#gd-izq'),izqCambia:true});
+    return;}
   if(VT_TIPOS&&grMovOn()&&document.visibilityState!=='hidden'&&!libroTr&&!libroVtActiva()){
     try{const vt=document.startViewTransition({update:hacer,types:[dir||'forward','gd-pasa']});for(const p of [vt.ready,vt.finished])p.catch(()=>{});vt.updateCallbackDone.catch(()=>{}).then(()=>gdEnfoca(foco));
       setTimeout(()=>{if(hecho)return;hacer();gdEnfoca(foco);try{vt.skipTransition();}catch{}},GR_PASA_ESPERA);   // si la transición no llega a empezar, el cambio se hace igual

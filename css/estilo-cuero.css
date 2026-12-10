@@ -272,27 +272,38 @@ html[data-base="cuero"]:not(.ficha-max) #view-personajes:has(>#pj-body>.pjsheet)
 html[data-base="cuero"]:not(.ficha-max) #view-personajes:has(>#pj-body>.pjsheet)>.vhead>#pj-max{margin:0}
 html[data-base="cuero"]:not(.ficha-max) #view-personajes:has(>#pj-body>.pjsheet)>.vhead .pjmaxt{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 }
-/* —— cerrar y abrir entre libros (tanda 7, libroCambia): solo durante la View Transition libro-cambia, desde 900 px y sin «menos movimiento».
-   El libro a la vista se llama «libro» (cada uno con el ámbito de su zona); el resto de la página (root) cambia en el acto. La tapa del que sale
-   gira sobre el lomo hasta quedar de canto y se oscurece (380 ms); la del que entra gira desde el otro lado y se aclara (420 ms, tras la otra):
-   cada una enseña su propio cuero, el que tenga (madera, verde, azul noche…). Debajo, el grupo pinta la cubierta común en cuero oscuro, que no se
-   mueve: las dos cubiertas miden y están igual (libroMide). En total, 800 ms —— */
-@media screen and (min-width:900px) and (prefers-reduced-motion:no-preference){
-html[data-base="cuero"]:active-view-transition-type(libro-cambia) #view-inicio:not([hidden]) #gr-estanteria .cat-libro{view-transition-name:libro}
-html[data-estilo~="grimorio-campana"]:active-view-transition-type(libro-cambia) :is(#view-campana,#view-jugadores,#view-encuentros):not([hidden]) .gc-libro{view-transition-name:libro}
-html[data-estilo~="grimorio-compendio"]:active-view-transition-type(libro-cambia) :is(#view-compendio,#view-conjuros,#view-criaturas,#view-armas,#view-referencia,#view-homebrew):not([hidden]) .gk-libro{view-transition-name:libro}
-html[data-base="cuero"]:active-view-transition-type(libro-cambia) #view-personajes:not([hidden]) #pj-body>:is(.pjsheet,.pl-libro){view-transition-name:libro}
-html[data-estilo~="grimorio-diario"]:active-view-transition-type(libro-cambia) #view-diario:not([hidden]) .gd-libro{view-transition-name:libro}
-html[data-base="cuero"]:active-view-transition-type(libro-cambia)::view-transition-group(root){animation:none}
-html[data-base="cuero"]:active-view-transition-type(libro-cambia)::view-transition-old(root),html[data-base="cuero"]:active-view-transition-type(libro-cambia)::view-transition-new(root){animation:none;mix-blend-mode:normal}
-html[data-base="cuero"]:active-view-transition-type(libro-cambia)::view-transition-group(libro){animation-duration:.8s;border-radius:14px 20px 20px 14px;background-color:#22150d;background-image:linear-gradient(90deg,rgb(0 0 0/.22),transparent 44%,rgb(0 0 0/.5) 50%,transparent 56%,rgb(0 0 0/.22));box-shadow:0 18px 44px rgb(0 0 0/.55),inset 0 0 0 2px rgb(255 220 170/.08)}
-html[data-base="cuero"]:active-view-transition-type(libro-cambia)::view-transition-image-pair(libro){perspective:2600px}
-html[data-base="cuero"]:active-view-transition-type(libro-cambia)::view-transition-old(libro),html[data-base="cuero"]:active-view-transition-type(libro-cambia)::view-transition-new(libro){transform-origin:50% 50%;backface-visibility:hidden;mix-blend-mode:normal;animation-fill-mode:both;animation-iteration-count:1}
-html[data-base="cuero"]:active-view-transition-type(libro-cambia)::view-transition-old(libro){animation-name:libro-cierra;animation-duration:.38s;animation-timing-function:cubic-bezier(.5,0,.75,.4)}
-html[data-base="cuero"]:active-view-transition-type(libro-cambia)::view-transition-new(libro){animation-name:libro-abre;animation-duration:.42s;animation-delay:.38s;animation-timing-function:cubic-bezier(.2,.6,.3,1)}
-}
-@keyframes libro-cierra{from{transform:rotateY(0);filter:brightness(1)}to{transform:rotateY(90deg);filter:brightness(.45)}}
-@keyframes libro-abre{from{transform:rotateY(-90deg);filter:brightness(.45)}to{transform:rotateY(0);filter:brightness(1)}}
+/* —— cerrar y abrir entre libros (tanda 7, libroCambia en libro-transiciones.js; el efecto del prototipo transicion-libros.html): mientras dura
+   (unos 1,3 s) el libro se parte con clones fijos hermanos suyos, que se quitan siempre al acabar; el original queda oculto debajo, sin
+   moverse. .libro-izq es el libro recortado a su mitad izquierda (se queda) y la hoja (.libro-hoja), a la derecha; la tapa (.libro-tapa), a la
+   izquierda y solo con el cuero (el hijo de cada libro cuya clase acaba en «-cuero»; en la hoja del
+   personaje, el fondo de la raíz) y el título. Las dos giran sobre el lomo (el centro de la caja) sin enseñar su revés. El giro, la perspectiva
+   (proporcional a la hoja, 5,5 × W/2, no fija), el sombreado y el desplazamiento los pone el script con element.animate; la posición y el
+   tamaño de cada clon, también (en línea). Aquí, lo fijo. Los recortes dejan margen a cintas, sombras y solapas que sobresalen. Sin ámbito de
+   zona: los clones son de cualquier libro y solo existen desde 900 px, con efectos y sin «menos movimiento» (libroMueve). El !important es
+   para que nada del libro clonado (sus animaciones, lo que deja ver) gane a los clones —— */
+.libro-clon,.libro-clon *{animation:none!important;transition:none!important}
+.libro-hoja,.libro-tapa{transform-origin:50% 50%!important;transform-style:flat!important;backface-visibility:hidden!important}
+.libro-izq{clip-path:inset(-80px 50% -80px -170px)!important}
+.libro-hoja{clip-path:inset(-80px -240px -80px 50%)!important}
+.libro-tapa{clip-path:inset(-80px 50% -80px 0)!important}
+.libro-tapa *{visibility:hidden!important}
+.libro-tapa :is([class$="-cuero"],[class*="-cuero "]),.libro-tapa>.libro-tapa-tit{visibility:visible!important}
+.libro-tapa-tit{position:absolute;left:0;top:0;bottom:0;width:50%;z-index:9;box-sizing:border-box;display:flex;align-items:center;justify-content:center;padding:0 12%;
+  font-family:var(--gr-serif,Georgia,serif);font-weight:700;line-height:1.25;letter-spacing:.08em;text-transform:uppercase;text-align:center;
+  color:var(--gr-metal-brillo,#f1deae);text-shadow:0 2px 3px rgb(0 0 0/.65);pointer-events:none}
+.libro-tapa-tit::before{content:"";position:absolute;inset:8%;border:2px solid var(--gr-metal,#b69a62);border-radius:8px;opacity:.5}
+.libro-sombra{opacity:0;pointer-events:none}
+.libro-sombra.izq{border-radius:14px 0 0 14px;background:linear-gradient(to left,rgb(0 0 0/.9),transparent 75%)}
+.libro-sombra.der{border-radius:0 20px 20px 0;background:linear-gradient(to right,rgb(0 0 0/.9),transparent 75%)}
+.libro-velo{position:fixed;z-index:2147483000;pointer-events:none;opacity:0;border-radius:16px;background:#0b0806}
+@media print{.libro-clon,.libro-sombra,.libro-velo{display:none}}
+/* —— pasar página dentro de un libro (libroPasa en libro-hoja.js; el modo «Nuevo» de paginaNuevo en el prototipo): mientras dura (640 ms, o
+   510 si solo se levanta la hoja) el libro se cubre con clones fijos hermanos suyos (.libro-clon.libro-pag), cada uno recortado a su página
+   con un clip-path en línea: la hoja que gira (.libro-pag-hoja), su otra cara (.libro-pag-dorso) y la página quieta de debajo
+   (.libro-pag-bajo), con las sombras de siempre (.libro-sombra izq/der, aquí del tamaño de su página). El libro de verdad no se toca: se
+   repinta debajo. El giro (sobre el lomo de la página, con perspectiva proporcional a la página: 5,5 × su ancho, no fija), el sombreado, el
+   eje, la posición y el recorte los pone el script; aquí, solo que no enseñen su revés. No se imprimen (.libro-clon y .libro-sombra, arriba) —— */
+.libro-pag{transform-style:flat!important;backface-visibility:hidden!important}
 /* —— la carta del fondo, viva: solo con #fondo.fm-anima (fondoEfectos: el interruptor «Efectos» encendido, grMovOn) y sin «menos movimiento».
    Solo keyframes de CSS sobre la capa .fm-anim (sin filtros): la ruta avanza muy despacio, la rosa oscila y las marcas laten. Apagado, quieta —— */
 @media screen and (prefers-reduced-motion:no-preference){

@@ -51,17 +51,18 @@ const TAIL_LIBRO=`<script>
     await wait(300);await inicio();delete PREFS.efectos;
     // (b) con efectos: la portada del libro elegido crece y, al acabar, la ruta es la del libro y no queda ninguna capa
     {const a=blanco('pj','a[href="#personajes/p1"]');let n=0;const f=()=>n++;addEventListener('hashchange',f);
-      // en escritorio (tanda 7) no hay clon: el catálogo se cierra y se abre la hoja con la View Transition libro-cambia (se anotan sus tipos)
-      const tipos=[],sv=document.startViewTransition;if(sv)document.startViewTransition=function(o){tipos.push(...((o&&o.types)||[]));return sv.call(document,o);};
+      // en escritorio (tanda 7) no hay clon que crece: el catálogo se cierra y se abre la hoja partiendo el libro en clones (.libro-clon: se anota si aparecen)
+      let partido=0;const mo=new MutationObserver(ms=>{for(const m of ms)for(const x of m.addedNodes)if(x.nodeType===1&&x.matches('.libro-clon'))partido++;});mo.observe(document.body,{childList:true,subtree:true});
       a.click();const c=document.querySelector('.cat-clon');
       if(ancho())ok('con efectos, en escritorio, sin clon: la cubierta cierra y abre (y no se navega dos veces mientras)',capas()===0&&grAbriendo&&location.hash==='#personajes/p1');
       else ok('con efectos, la portada sale como un clon fijo (aria-hidden, sin pulsaciones)',capas()===1&&!!c&&c.classList.contains('cat-portada')&&c.querySelector('.cat-ptit').textContent==='Aria'&&c.getAttribute('aria-hidden')==='true'&&getComputedStyle(c).pointerEvents==='none'&&location.hash==='#inicio');
       // (d) doble clic y otros libros durante la animación: no navegan otra vez
       a.click();ren('a[href="#personajes"]').click();
-      await wait(2200);removeEventListener('hashchange',f);if(sv)document.startViewTransition=sv;
+      await wait(2200);removeEventListener('hashchange',f);mo.disconnect();
       ok('tras la animación, la ruta es la del libro y no queda ninguna capa',location.hash==='#personajes/p1'&&!capas()&&!grAbriendo,{h:location.hash,c:capas()});
       ok('doble clic y clics durante la animación: una sola navegación',n===1,n);
-      if(ancho()&&VT_TIPOS)ok('en escritorio, la transición es la del cambio de libro',tipos.includes('libro-cambia')&&!document.documentElement.matches(':active-view-transition'),tipos);}
+      if(ancho()){await wait(1500);   // más que LIBRO_TOPE desde el clic: termine la animación o el tope, todo limpio
+        ok('en escritorio, el cambio de libro parte el libro y no deja clones, parpadeo, libro oculto ni libroTr',partido>0&&!document.querySelector('.libro-clon,.libro-sombra,.libro-velo')&&libroTr===null&&!document.querySelector('#pj-body>.pjsheet')?.style.visibility&&!document.querySelector('#pj-body>.pjsheet')?.style.opacity,partido);}}
     // (c) Ctrl y botón central no se interceptan (el navegador abre otra pestaña)
     await inicio();
     {const a=blanco('comp','[data-grlib="reglas"]');let prev=null;
@@ -298,7 +299,12 @@ test('vida de la portada: topes, saltos y marca de un solo uso',()=>{
   assert.match(PAGE,/let grEntra=false;try\{grEntra=grIrCampana\(\);\}catch\(e\)\{console\.warn\('grIrCampana',e\);\}[^\n]*\nshowView\(\);\nif\(grEntra\)requestAnimationFrame\(\(\)=>\{try\{libroAbre\(\);\}/,'la marca se consume al arrancar, antes del primer showView; si se entra en la campaña, su tapa se abre');
   // cerrar antes de recargar: con tope (se recarga aunque la animación no acabe) y en el acto sin movimiento, en el móvil o sin libro
   assert.match(PAGE,/const LIBRO_CIERRA_TOPE=[3-9]\d\d;/,'tope del cierre antes de recargar');
-  assert.match(PAGE,/function libroCierra\(luego\)\{\n  let ya=false;const el=libroActual\(\),sigue=\(\)=>\{if\(ya\)return;ya=true;clearTimeout\(t\);luego\(\);\},t=setTimeout\(sigue,LIBRO_CIERRA_TOPE\);\n  if\(!el\|\|!grMovOn\(\)\|\|!matchMedia\('\(min-width:900px\)'\)\.matches\)\{sigue\(\);return;\}/,'libroCierra recarga siempre');
+  {const tope=+PAGE.match(/const LIBRO_CIERRA_TOPE=(\d+);/)[1],cierre=+PAGE.match(/const LIBRO_CIERRA=(\d+),/)[1];
+   assert.ok(tope>cierre,'el tope deja acabar el cierre ('+cierre+' ms) antes de recargar ('+tope+' ms)');}
+  // el cierre es el del cambio de libro (libroParte + libroGira hasta -180°), sin View Transitions; el libro se queda cerrado hasta que la página se va
+  assert.match(PAGE,/function libroCierra\(luego\)\{\n  let ya=false,c=null;const el=libroPartible\(\),sigue=\(\)=>\{if\(ya\)return;ya=true;clearTimeout\(t\);try\{luego\(\);\}finally\{setTimeout\(\(\)=>libroQuita\(c\),LIBRO_TOPE\);\}\},t=setTimeout\(sigue,LIBRO_CIERRA_TOPE\);\n  if\(!el\|\|!libroMueve\(\)\)\{sigue\(\);return;\}\n  try\{c=libroParte\(el,libroTitulo\(libroDe\(location\.href\)\)\);libroGira\(c,0,-180,LIBRO_CIERRA,LIBRO_EC\)\.then\(sigue,sigue\);\}catch\{libroQuita\(c\);c=null;sigue\(\);\}/,'libroCierra recarga siempre');
+  // y tras recargar, solo la apertura (el motor sin cierre ni cambio)
+  assert.match(PAGE,/function libroAbre\(\)\{\n  if\(libroTr\|\|!libroMueve\(\)\|\|!libroPartible\(\)\)return;\n  try\{libroEfecto\(\{sale:false,cambio:null,entra:true\}\);\}/,'libroAbre: solo la apertura, con las mismas guardas');
   // abrir un libro desde el catálogo en escritorio: la transición de cerrar y abrir, sin clon y con las mismas guardas
   assert.match(PAGE,/if\(libroAnima\(libroDe\(location\.href\),libroDe\(href\)\)\)\{\n    const suelta=\(\)=>\{clearTimeout\(tS\);_set_grAbriendo\(false\);\},tS=setTimeout\(suelta,GR_MOV_TOPE\);/,'catAbreLibro, en escritorio, deja el efecto a libroCambia y suelta grAbriendo como mucho a GR_MOV_TOPE');
   assert.ok(!/grTransicion|grCirculoHTML|\.grtr/.test(PAGE),'quedan restos del círculo arcano (grTransicion, grCirculoHTML, .grtr)');

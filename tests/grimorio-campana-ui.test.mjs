@@ -68,6 +68,25 @@ test('libro de campaña: estructura y CSS en su ámbito',()=>{
   assert.ok(!/(^|[\s,{])\.(libro|cuero|pagina|cinta|cintas|pliego|lomo-grab|esquina|pager)\b/m.test(css),'clases del prototipo sin prefijo gc-');
 });
 
+// Estático: el pase de página de la campaña usa libroPasa desde 900 px sobre la página derecha (.gc-der) de la vista visible. Una fila de la
+// lista (o de encuentros) solo cambia la marca y la derecha: la hoja se levanta (izqCambia:false); un apartado o una cinta cambian las dos: giro
+// completo. Si el destino es otra vista (Campaña, Grupo, Encuentros), la View Transition «gc-pasa» de siempre (los clones se esconderían con la
+// vista vieja). El cambio conserva repon (el desplazamiento) y enfoca (el foco); los repintados globales no tocan los clones
+test('el pase de página de la campaña: libroPasa desde 900 px en la misma vista y la View Transition gc-pasa de respaldo',()=>{
+  const i=PAGE.indexOf('function gcIr(a){'),f=i<0?'':PAGE.slice(i,PAGE.indexOf("document.addEventListener('click'",i));
+  assert.ok(f.length>500,'falta gcIr');
+  assert.match(PAGE,/import \{libroPasa,libroPuedePasar,paginaTr\} from '\.\/libro-hoja\.js';\s*import \{route\}/,'campana.js importa el motor');
+  assert.match(f,/const t1=h\.split\('\/'\)\[1\]\|\|'',v1='view-'\+\(t1==='jugadores'\|\|t1==='encuentros'\?t1:'campana'\),v0=a\.closest\('\.vpage'\);/,'la vista de destino, por la ruta');
+  assert.match(f,/if\(paginaTr\|\|\(libroPuedePasar\(\)&&!!v0&&v0\.id===v1\)\)\{\s*const pg=c=>\(\)=>document\.querySelector\('\.vpage:not\(\[hidden\]\) \.gc-libro'\+c\);\s*libroPasa\(\{dir,cambio:\(\)=>cambia\(\)\.then\(enfoca\),raiz:pg\(''\),der:pg\(' \.gc-der'\),izq:pg\(' \.gc-izq'\),izqCambia:!lista\}\)\.then\(gcPliega\);\s*return;\}/,
+    'el motor solo en la misma vista: fila, la hoja se levanta; apartado o cinta, giro completo; foco tras el cambio y esquina al acabar');
+  assert.match(f,/const f=\(\)=>\{if\(fin\)return;fin=true;repon\(\);res\(\);\};addEventListener\('hashchange',f,\{once:true\}\);setTimeout\(f,400\);location\.hash=h;/,'el cambio repone el desplazamiento y se cumple con su hashchange (tope de 400 ms)');
+  assert.match(f,/document\.startViewTransition\(\{update:cambia,types:lista\?\[dir,'interior','gc-pasa'\]:\[dir,'gc-pasa'\]\}\)/,'el respaldo con View Transition sigue');
+  assert.match(f,/vt\.updateCallbackDone\.catch\(\(\)=>\{\}\)\.then\(\(\)=>\{enfoca\(\);gcPliega\(\);\}\);/,'con el respaldo, foco y esquina como siempre');
+  assert.ok(f.indexOf('libroPasa(')<f.indexOf('if(!GC_VT')&&f.indexOf('libroPasa(')<f.indexOf('startViewTransition'),'primero el motor; la View Transition, si no puede');
+  assert.match(PAGE,/document\.querySelectorAll\('\[data-cptabs\]'\)\.forEach\(n=>\{if\(n\.closest\('\.libro-clon'\)\)return;/,'las cintas y los apartados no se repintan en los clones');
+  assert.match(PAGE,/document\.querySelectorAll\('\[data-gcresumen\]'\)\.forEach\(p=>\{if\(p\.closest\('\.libro-clon'\)\)return;/,'el resumen de la cabecera no se repinta en los clones');
+});
+
 const head=`<script>window.__err=[];addEventListener('error',e=>__err.push(e.message));addEventListener('unhandledrejection',e=>__err.push(String(e.reason)));localStorage.clear();</script>`;
 const TAIL=`<script>
 (async()=>{
@@ -96,6 +115,43 @@ const TAIL=`<script>
     PRESETS.push({id:'e1',n:'Emboscada goblin',items:[]});savePresets();
     PARTY.push({id:'p1',n:'Ana',hp:10,ac:12,in:0});Store.set(GKEY,JSON.stringify(Grupos.sincronizar([],['p1'],{p1:'Ana'})));
     relPon(Harptos.nuevo(1491,3,21,14));
+    // desde 900 px el pase de página (libroPasa) cubre el libro con clones hasta que acaba (o el tope de 3,5 s si el tiempo virtual no mueve las
+    // animaciones), y los clones duplicarían cintas y filas en las cuentas: los flujos van sin Efectos (cambio en el acto) y el pase se prueba
+    // aparte (?pase)
+    if(innerWidth>=900&&!/pase/.test(location.search))PREFS.efectos=false;
+    if(/pase/.test(location.search)){
+      // ---- el pase de página (libroPasa, js/vistas/libro-hoja.js): una fila solo levanta la hoja (la página derecha); un apartado o una cinta
+      // giran la hoja entera (con la izquierda nueva por detrás); a otra vista (Grupo, Encuentros), la View Transition de siempre, sin clones.
+      // Con --virtual-time-budget las animaciones no avanzan y manda el tope de 3,5 s: de ahí las esperas de 4 s
+      PREFS.efectos=false;await go('#campana/sesion/s0');delete PREFS.efectos;   // entrar sin el cambio de libro
+      const L=q('.gc-libro'),pags=()=>document.querySelectorAll('.libro-pag,.libro-sombra').length,inert0=document.querySelectorAll('[inert]').length,roles=[];
+      let vistos=0;const mo=new MutationObserver(ms=>{for(const m of ms)for(const x of m.addedNodes)if(x.nodeType===1&&x.matches('.libro-pag')){vistos++;roles.push([...x.classList].find(c=>c.startsWith('libro-pag-')));}});
+      for(const id of ['view-campana','view-jugadores','view-encuentros'])mo.observe(W(id),{childList:true,subtree:true});
+      const limpio=()=>paginaTr===null&&!pags()&&document.querySelectorAll('[inert]').length===inert0&&[L,q('.gc-izq'),q('.gc-der')].every(e=>!e.style.clipPath&&!e.style.visibility&&getComputedStyle(e).visibility!=='hidden');
+      const enFoco=()=>!!document.activeElement&&document.activeElement.getAttribute('href')===location.hash&&!document.activeElement.closest('.libro-clon');
+      {const h0=location.hash;pulsa('#cp-items li:not([hidden]) .cpit:not(.on)');await wait(60);
+        ok('pase: una fila cambia en el acto y la cubre con la hoja (clones detrás del libro); el foco, en la fila nueva',location.hash!==h0&&paginaTr!==null&&vistos>=1
+          &&[...document.querySelectorAll('.libro-pag')].every(n=>L.compareDocumentPosition(n)&Node.DOCUMENT_POSITION_FOLLOWING)&&L.contains(W('cp-det'))&&enFoco());
+        await wait(4000);
+        ok('pase: con una fila la hoja solo se levanta (sin otra cara) y al acabar no queda nada',roles.every(r=>r!=='libro-pag-dorso')&&limpio());}
+      await go('#campana/sesion');
+      {const n=vistos;pulsa('.cpt a[href="#campana/diario"]');await wait(60);
+        const viejo=document.querySelector('#view-campana .libro-pag-bajo .gc-titulo');
+        ok('pase: un apartado cambia las dos páginas en el acto; la izquierda vieja (clon) no se repinta',location.hash==='#campana/diario'&&paginaTr!==null&&q('.gc-titulo').textContent==='Diario'&&!!viejo&&viejo.textContent==='Sesiones'&&enFoco());
+        await wait(4000);
+        ok('pase: con un apartado la hoja gira entera (con su otra cara) y al acabar no queda nada',roles.slice(n).includes('libro-pag-dorso')&&limpio());}
+      {const n=vistos;pulsa('.cpsg[data-gccinta="preparar"]');await wait(4000);
+        ok('pase: una cinta también gira la hoja entera y limpia',location.hash==='#campana/npc'&&roles.slice(n).includes('libro-pag-dorso')&&limpio()&&enFoco());}
+      {const n=vistos;pulsa('.cpsg[data-gccinta="grupo"]');await wait(60);const sin=vistos===n&&paginaTr===null;await wait(1200);
+        ok('pase: a otra vista (Grupo), sin clones (la View Transition de siempre)',sin&&location.hash==='#campana/jugadores'&&vis(W('view-jugadores'))&&W('view-campana').hidden&&vistos===n&&limpio());}
+      await go('#campana/sesion');
+      {pulsa('.cpt a[href="#campana/diario"]');await wait(60);const a=paginaTr;pulsa('.cpt a[href="#campana/sesion"]');
+        ok('pase: otro pase encima corta el primero (sin clones) y cambia en el acto',!!a&&paginaTr===null&&!pags());await wait(800);}
+      {PREFS.efectos=false;const n=vistos,h0=location.hash;pulsa('.cpt a[href="#campana/diario"]');await wait(600);
+        ok('pase: sin Efectos, en el acto y sin clones',location.hash!==h0&&location.hash==='#campana/diario'&&paginaTr===null&&!pags()&&vistos===n);delete PREFS.efectos;}
+      mo.disconnect();
+      throw 'fin';
+    }
     if(/reducido/.test(location.search)){
       // versión reducida (ventana estrecha, ≤ 680 px): sin calendario, la lista sola y nada se sale por los lados
       await go('#campana/sesion');
@@ -284,3 +340,4 @@ pasada('Libro de campaña: cintas, páginas, Grupo, Encuentros, Resumen, sin bar
 pasada('Libro de campaña: ventana baja (1024×768), cinco cintas y libro quieto',1024,'?ventana',6);
 pasada('Libro de campaña: ventana baja (900×700), cinco cintas y libro quieto',900,'?ventana',6);
 pasada('Libro de campaña: versión reducida sin calendario',500,'?reducido',10);
+pasada('Libro de campaña: pase de página (libroPasa): fila (la hoja se levanta), apartado y cinta (giro completo), otra vista, cortes y sin Efectos',1440,'?pase',8);

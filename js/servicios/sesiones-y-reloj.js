@@ -105,7 +105,7 @@ function gcResumenTxt(k){
   return n(L.length,c)+(k==='nota'||k==='diario'?'':' · '+n(v,['visible','visibles'])+' '+T('para los jugadores'));
 }
 function gcResumen(k){
-  document.querySelectorAll('[data-gcresumen]').forEach(p=>{const t=gcResumenTxt(k);if(p.textContent!==t)p.textContent=t;p.hidden=!t;});
+  document.querySelectorAll('[data-gcresumen]').forEach(p=>{if(p.closest('.libro-clon'))return;const t=gcResumenTxt(k);if(p.textContent!==t)p.textContent=t;p.hidden=!t;});
   const nb=document.querySelector('#view-campana [data-act="cpnew"]');if(nb&&GC_NUEVO[k]){const t=T(GC_NUEVO[k]);if(nb.textContent!==t)nb.textContent=t;}
 }
 function sesRender(){
