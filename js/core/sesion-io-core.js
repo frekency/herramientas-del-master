@@ -3,7 +3,8 @@
    analizar(entrada, ctx) recibe lo que ya hay (ctx.items = notas de la campaña, ctx.presets = encuentros guardados) y devuelve, sin cambiar nada,
    lo que habría que añadir; quien llama lo guarda. Lo que ya existe (mismo tipo y nombre, o mismo nombre de encuentro) se conserva y se enlaza:
    nunca se pisa. La sesión se crea siempre nueva. Los enlaces entre elementos son por nombre, como en el resto de la campaña.
-   ctx: {items, presets, hoy:'AAAA-MM-DD', uid(), criatura(nombre)→{tpl,hp,ac,ib}|null, Notas, Eventos} (los dos últimos, por defecto, los globales). */
+   ctx: {items, presets, hoy:'AAAA-MM-DD', uid(), criatura(nombre)→{tpl,hp,ac,ib}|null, Notas, Eventos, Harptos} (los tres últimos, por defecto, los globales;
+   Harptos —reloj-core, que se carga antes— valida la fecha del mundo contra el calendario). */
 window.SesionIO=(()=>{
   const FORMATO='hdm-sesion',VERSION=1,MAX_ITEMS=2000;
   const SECCIONES=[['pnj','npc'],['lugares','lugar'],['tiendas','tienda'],['misiones','mision'],['puzzles','puzzle'],['documentos','handout'],['notas','nota']];
@@ -23,7 +24,7 @@ window.SesionIO=(()=>{
 
   function analizar(entrada,ctx){
     ctx=ctx||{};
-    const N=ctx.Notas||window.Notas,EV=ctx.Eventos||window.Eventos,uid=ctx.uid||uidPor;
+    const N=ctx.Notas||window.Notas,EV=ctx.Eventos||window.Eventos,H=ctx.Harptos||window.Harptos,uid=ctx.uid||uidPor;
     const items=Array.isArray(ctx.items)?ctx.items:[],presets=Array.isArray(ctx.presets)?ctx.presets:[];
     const errores=[],avisos=[],fallo=()=>({ok:false,errores,avisos});
     let d=entrada;
@@ -143,7 +144,16 @@ window.SesionIO=(()=>{
     if(items.length+nuevos.length+1>MAX_ITEMS)errores.push('La campaña no tiene sitio: el máximo es '+MAX_ITEMS+' elementos y esto añadiría '+(nuevos.length+1));
     const sesion=N.norm({tipo:'sesion',nombre,texto:s(S.plan,100000),campos:{fecha,estado,escenas,encuentros:resuelve(S.encuentros,'sesion'),publico:s(S.resumenJugadores,100000),resumen:s(S.resumen,100000),lectura:s(S.introduccion,100000),fm:S.fechaMundo,fmFin:S.fechaMundoFin}});
     if(!sesion)errores.push('sesion: no se ha podido leer');
-    else for(const [k,c] of [['fechaMundo','fm'],['fechaMundoFin','fmFin']])if(S[k]!=null&&!sesion.campos[c])avisos.push('sesion: «'+k+'» no es una fecha del mundo válida ({"a":1492,"m":5,"d":2} o {"a":1492,"f":"midsummer"}); se ignora');
+    else for(const [k,c] of [['fechaMundo','fm'],['fechaMundoFin','fmFin']]){
+      if(S[k]==null)continue;
+      if(!sesion.campos[c]){avisos.push('sesion: «'+k+'» no es una fecha del mundo válida ({"a":1492,"m":5,"d":2} o {"a":1492,"f":"midsummer"}); se ignora');continue;}
+      /* la forma vale (notas-core); el calendario (qué fiestas hay, el Escudo-encuentro solo en bisiestos) lo sabe Harptos: si no cuadra, la sesión entra sin esa fecha */
+      if(H&&H.fmNorm&&!H.fmNorm(sesion.campos[c])){
+        const v=sesion.campos[c];
+        avisos.push('sesion: «'+k+'» no existe en el calendario de Harptos ('+(v.f?(v.f==='shieldmeet'?'el Escudo-encuentro solo cae en años bisiestos y '+v.a+' no lo es':'no hay ninguna fiesta «'+v.f+'»'):'fecha fuera del calendario')+'); la sesión se importa sin esa fecha');
+        sesion.campos[c]=null;
+      }
+    }
     if(items.some(o=>o.tipo==='sesion'&&clave(o.nombre)===clave(nombre)))avisos.push('sesion: ya tenías una sesión llamada «'+nombre+'»; se crea otra igual');
     if(errores.length)return fallo();
     return {ok:true,sesion,items:[...nuevos,sesion],presets:presetsNuevos,avisos,

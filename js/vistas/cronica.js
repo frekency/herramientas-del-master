@@ -6,7 +6,7 @@ import {libroMide} from './portada-estanteria.js';
 import {grMovOn} from './portada-barra-y-vida.js';
 import {curView} from './compendio-rutas.js';
 import {esJug} from './jugador.js';
-import {cpToday} from './campana-datos.js';
+import {CP,cpToday} from './campana-datos.js';
 import {PREFKEY} from '../servicios/impresion.js';
 import {lsGet,lsSet} from '../servicios/modulos.js';
 import {PREFS} from '../servicios/descansos-bloqueo-y-aspecto.js';
@@ -20,6 +20,7 @@ import {PJC,pjCargado,pjLoad} from './personajes-motor.js';
    Índice, Línea del tiempo y Eventos; las que no caben pasan a «Más»). El máster la abre como vista previa: lo mismo que ve un jugador.
    Datos: SOLO scCronica() (CronicaDatos.libro con lo público; el jugador desde sus copias «pub_<id>», el máster desde scPub). Nunca lee CP en
    crudo, así que nada privado del máster (resumen, plan, notas, escenas sin publicar, eventos sin publicar o posteriores a lo jugado) llega aquí.
+   (La única excepción es la firma de crNovedades, que solo mira id, «editado» y tamaño de las copias «pub_» para saber si rehacer el libro.)
    Rutas: #cronica (abre en el marcapáginas), #cronica/<cinta> (indice, proximas, misiones, pnj, tiempo, eventos, inicio) y #cronica/<id de
    sesión> (ese capítulo). Las cintas cambian dentro del libro sin tocar la ruta.
    Marcapáginas, capítulos leídos y «cada capítulo en página nueva»: por campaña, en la CUENTA (PREFS.cronica[<campaña>], que viaja con las
@@ -1050,15 +1051,29 @@ function crAlLlegar(){
 const crCinta=k=>ACC.cinta({dataset:{k},classList:{contains:()=>false},closest:()=>null});
 const crEstado=()=>({V,L,M,PG});
 /* para la estantería (tanda 5), sin abrir el libro: cuántos capítulos publicados no ha leído el jugador (según su lector guardado) y la
-   próxima sesión ('en curso', 'hoy' o su fecha corta). Solo el hecho: ni nombres ni texto. El máster no tiene novedades (vista previa). */
+   próxima sesión ('en curso', 'hoy' o su fecha corta). Solo el hecho: ni nombres ni texto. El máster no tiene novedades (vista previa).
+   Barato: el libro (scCronica) solo se rehace cuando cambia la firma de sus datos de origen (campaña, rol, día y las copias «pub_<id>»: cada
+   copia que llega de la sincronización es un objeto nuevo con su «editado»); se guardan solo los ids de los capítulos y la próxima sesión.
+   Los leídos NO van en la memoria: se leen cada vez del lector, así el aviso desaparece en cuanto se lee. */
+let NOV={firma:null,caps:[],prox:null};
+function novFirma(){
+  let r='';try{r=Store.campaigns.rol();}catch{}
+  let f=campId()+'|'+r+'|'+HOY()+'|'+CP.length;
+  for(const x of CP){const id=x&&String(x.id||'');if(!id.startsWith('pub_'))continue;const c=x.campos||{};
+    f+='|'+id+':'+x.editado+':'+String(x.texto||'').length+':'+(c.estado||'')+':'+(c.fecha||'');}
+  return f;
+}
 function crNovedades(){
   const nada={nuevos:0,prox:''};
   if(esDM())return nada;
-  let D=null;try{D=scCronica();}catch{return nada;}
-  const caps=D&&Array.isArray(D.caps)?D.caps:[],l=V.abierto&&L?L:lectorLee(),leidos=new Set(l.leidos);
-  const p=D&&Array.isArray(D.proximas)?D.proximas[0]:null;
+  if(NOV.firma===null||NOV.firma!==novFirma()){
+    let D=null;try{D=scCronica();}catch{return nada;}   // scCronica carga CP si aún no estaba: la firma se toma después
+    const p=D&&Array.isArray(D.proximas)?D.proximas[0]:null;
+    NOV={firma:novFirma(),caps:(D&&Array.isArray(D.caps)?D.caps:[]).map(c=>c.id),prox:p?{estado:p.estado,fecha:p.fecha}:null};
+  }
+  const l=V.abierto&&L?L:lectorLee(),leidos=new Set(l.leidos),p=NOV.prox;
   const prox=!p?'':p.estado==='en curso'?'en curso':p.fecha===HOY()?'hoy':p.fecha?fCorta(p.fecha):'';
-  return {nuevos:caps.filter(c=>!leidos.has(c.id)).length,prox};
+  return {nuevos:NOV.caps.filter(id=>!leidos.has(id)).length,prox};
 }
 
 /* ---------- escuchas delegadas (solo dentro de #view-cronica) ---------- */

@@ -95,6 +95,10 @@ const TAIL=`<script>
     await go('#inicio');
     ok('portada: leídos, desaparece el aviso',!!ren()&&!ren().querySelector('.cat-chapita')&&!/nuevo/.test(dato()));
     ok('portada: queda la próxima sesión, solo con su fecha',/^próxima: /.test(dato().trim())&&!/huida/i.test(ren().outerHTML));
+    // 5) la memoria de crNovedades no deja datos viejos: llega por sincronización una copia nueva (sesión jugada) y vuelve el aviso
+    CP.push(scPubNota('s4',{nombre:'El regreso',fecha:'2026-02-01',estado:'jugada',publico:'Volvisteis.',escenas:[]}));
+    await go('#campana/sesion');await go('#inicio');
+    ok('portada: tras sincronizar un capítulo nuevo, «1 nuevo»',!!ren()&&dato().trim()==='1 nuevo');
   }catch(e){(window.__err=window.__err||[]).push('flujo: '+e+' '+String(e.stack).slice(0,300));}
   R.err=window.__err||[];
   const pre=document.createElement('pre');pre.id='__res';pre.textContent=JSON.stringify(R);document.body.append(pre);
@@ -119,6 +123,6 @@ testNav('La Crónica (enlaces): copiar a mi diario sin duplicar, leer en la Cró
     const R=JSON.parse(m[1].replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&'));
     assert.deepEqual(R.err,[],'errores de JavaScript (comprobaciones hasta ahí: '+JSON.stringify(R.c)+')');
     assert.deepEqual(R.c.filter(c=>!c[1]).map(c=>c[0]),[],'comprobaciones que fallan');
-    assert.equal(R.c.length,21,'el flujo se quedó a medias ('+R.c.length+')');
+    assert.equal(R.c.length,22,'el flujo se quedó a medias ('+R.c.length+')');
   }finally{srv.close();try{rmSync(prof,{recursive:true,force:true});}catch{}}
 });

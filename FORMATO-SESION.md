@@ -48,7 +48,7 @@ Dos formas, en el calendario de Harptos:
 - **Día de un mes:** `{ "a": 1492, "m": 5, "d": 2 }` → 2 de Mirtul de 1492 DR. `a` es el año DR (de -9999 a 9999), `m` el mes (1 a 12) y `d` el día (1 a 30).
 - **Fiesta:** `{ "a": 1492, "f": "midsummer" }` → Pleno Verano de 1492 DR. `f` es la clave de la fiesta: `midwinter`, `greengrass`, `midsummer`, `shieldmeet` (solo en años bisiestos), `highharvest` o `moon`.
 
-Una fecha con forma no válida (sin año, mes 13, día 31…) se ignora con un aviso; el resto de la sesión se importa igual. Escribe las claves de fiesta tal cual: una clave que no existe, o el Escudo-encuentro en un año no bisiesto, no da aviso al importar pero la Crónica la trata como sin fecha.
+Una fecha con forma no válida (sin año, mes 13, día 31…) se ignora con un aviso; el resto de la sesión se importa igual. Escribe las claves de fiesta tal cual: una clave que no existe, o el Escudo-encuentro en un año no bisiesto, también da un aviso y la sesión se importa sin esa fecha.
 
 ### Escena
 

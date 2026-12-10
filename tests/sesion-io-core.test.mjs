@@ -5,7 +5,7 @@ import {PAGE} from './lib.mjs';
 
 function cargar(){
   const window={};
-  for(const id of ['notas-core','ev-core','sesion-io-core']){
+  for(const id of ['reloj-core','notas-core','ev-core','sesion-io-core']){   // el mismo orden que en index.html: Harptos antes que SesionIO
     const m=PAGE.match(new RegExp('<script id="'+id+'">([\\s\\S]*?)</script>'));
     assert.ok(m,'falta <script id="'+id+'"> en index.html');
     new Function('window',m[1])(window);
@@ -85,6 +85,23 @@ test('lo dudoso se importa pero avisa',()=>{
     assert.match(txt,rx);
   assert.equal(r.sesion.campos.fecha,'2026-12-06');assert.equal(r.sesion.campos.estado,'planeada');
   assert.equal(r.presets[0].items[0].maxHp,1);   // sin ficha ni PG: 1 PG, avisado
+});
+
+test('fecha del mundo con buena forma pero fuera del calendario de Harptos: avisa y la sesión entra sin esa fecha',()=>{
+  const w=cargar(),a=s=>w.SesionIO.analizar(minimo(s),ctxBase(w));
+  const r=a({fechaMundo:{a:1492,f:'xyz'},fechaMundoFin:{a:1491,f:'shieldmeet'}});
+  assert.equal(r.ok,true,JSON.stringify(r.errores));
+  assert.equal(r.sesion.campos.fm,null);assert.equal(r.sesion.campos.fmFin,null);
+  assert.ok(r.items.includes(r.sesion));
+  const txt=r.avisos.join('\n');
+  assert.match(txt,/«fechaMundo» no existe en el calendario de Harptos \(no hay ninguna fiesta «xyz»\); la sesión se importa sin esa fecha/);
+  assert.match(txt,/«fechaMundoFin» no existe en el calendario de Harptos \(el Escudo-encuentro solo cae en años bisiestos y 1491 no lo es\)/);
+  /* las válidas, sin aviso: el Escudo-encuentro en bisiesto y una fiesta normal */
+  const ok=a({fechaMundo:{a:1492,f:'shieldmeet'},fechaMundoFin:{a:1492,f:'midsummer'}});
+  assert.deepEqual(ok.avisos,[]);assert.deepEqual(ok.sesion.campos.fm,{a:1492,f:'shieldmeet'});assert.deepEqual(ok.sesion.campos.fmFin,{a:1492,f:'midsummer'});
+  /* sin Harptos (otro contexto) no rompe: solo valida la forma */
+  const sinH=w.SesionIO.analizar(minimo({fechaMundo:{a:1492,f:'xyz'}}),ctxBase(w,{Harptos:{}}));
+  assert.equal(sinH.ok,true);
 });
 
 test('las criaturas pueden fijar sus propios PG, CA, iniciativa, facción y color',()=>{
