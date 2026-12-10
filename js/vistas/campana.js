@@ -10,6 +10,7 @@ import {addPC,GRP,loadEncounter} from './grupos-campana.js';
 import {compList} from './compendio.js';
 import {VT_TIPOS} from './compendio-libros.js';
 import {grMovOn} from './portada-barra-y-vida.js';
+import {libroPasa,libroPuedePasar,paginaTr} from './libro-hoja.js';
 import {route} from './compendio-rutas.js';
 import {esJug,JUG_NO} from './jugador.js';
 import {crActions} from './paleta-comandos.js';
@@ -169,7 +170,7 @@ function cpRenderTabs(sel,q){
   /* La Crónica (tanda 5): el jugador, en Jugar, tiene a mano su libro (fuera de las pestañas: no es un apartado). El máster ya la tiene en la
      estantería como vista previa */
   const crAcc=esJug()&&cur[0]==='Jugar'?'<p class="cp-cracceso"><a class="btn" href="#cronica" data-cpcronica>'+ic('scroll')+' Abrir la Crónica</a></p>':'';
-  document.querySelectorAll('[data-cptabs]').forEach(n=>{n.innerHTML=(n.closest('.gc-libro')?gcSeg+rot+(n.closest('#view-jugadores')?'':'<h2 class="gc-titulo">'+esc(T(tl))+'</h2>')+gcTabs:seg+tabs)+crAcc;});
+  document.querySelectorAll('[data-cptabs]').forEach(n=>{if(n.closest('.libro-clon'))return;n.innerHTML=(n.closest('.gc-libro')?gcSeg+rot+(n.closest('#view-jugadores')?'':'<h2 class="gc-titulo">'+esc(T(tl))+'</h2>')+gcTabs:seg+tabs)+crAcc;});
   try{gcResumen(sel);}catch{}
   document.querySelectorAll('[data-cpcamp]').forEach(n=>{n.textContent=(Store.campaigns.activeName()||T('Sin campaña'))+' ▾';});
   {const c=nombreCampVisible();document.querySelectorAll('[data-gclomo]').forEach(n=>{n.textContent=c?c+' · Libro de campaña':'Libro de campaña';});}
@@ -363,6 +364,14 @@ function gcIr(a){
     if(der){const b=document.querySelector('.bar'),cb=b&&/sticky|fixed/.test(getComputedStyle(b).position)?Math.max(0,b.getBoundingClientRect().bottom):0;scrollTo(0,Math.max(0,der.getBoundingClientRect().top+scrollY-cb-8));}
     else if(Math.abs(scrollY-y0)>1)scrollTo(0,y0);};
   const cambia=()=>{if(ya)return Promise.resolve();ya=true;return new Promise(res=>{let fin=false;const f=()=>{if(fin)return;fin=true;repon();res();};addEventListener('hashchange',f,{once:true});setTimeout(f,400);location.hash=h;});};
+  /* desde 900 px (libroPuedePasar), la hoja de libroPasa sobre la página derecha (.gc-der) de la vista visible: con una fila de la lista solo
+     cambian la marca y la derecha (la hoja se levanta, izqCambia:false); con un apartado o una cinta cambian las dos (giro completo). Si el
+     destino es otra vista (Campaña, Grupo, Encuentros), los clones del libro viejo se esconderían con su vista: ahí sigue la View Transition */
+  const t1=h.split('/')[1]||'',v1='view-'+(t1==='jugadores'||t1==='encuentros'?t1:'campana'),v0=a.closest('.vpage');
+  if(paginaTr||(libroPuedePasar()&&!!v0&&v0.id===v1)){
+    const pg=c=>()=>document.querySelector('.vpage:not([hidden]) .gc-libro'+c);
+    libroPasa({dir,cambio:()=>cambia().then(enfoca),raiz:pg(''),der:pg(' .gc-der'),izq:pg(' .gc-izq'),izqCambia:!lista}).then(gcPliega);
+    return;}
   if(!GC_VT||!grMovOn()||document.visibilityState==='hidden'){cambia().then(enfoca);return;}
   try{const vt=document.startViewTransition({update:cambia,types:lista?[dir,'interior','gc-pasa']:[dir,'gc-pasa']});
     for(const p of [vt.ready,vt.finished])p.catch(()=>{});

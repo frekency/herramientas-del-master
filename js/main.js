@@ -1,4 +1,4 @@
-/* Punto de entrada de la interfaz (módulos ES). Importa los 64 archivos de js/vistas y js/servicios en el orden de siempre.
+/* Punto de entrada de la interfaz (módulos ES). Importa los 65 archivos de js/vistas y js/servicios en el orden de siempre.
    Orden de evaluación: un módulo se evalúa DESPUÉS de los que importa, así que con importaciones cruzadas el orden cambiaría (y habría
    constantes usadas antes de existir). Por eso cada archivo importa primero al anterior («cadena») y aquí se empieza por el ÚLTIMO:
    el recorrido baja por la cadena hasta el primero y se evalúan exactamente en el orden de antes (utilidades-iniciales … arranque).
@@ -37,6 +37,7 @@ import './vistas/portada-catalogo.js';
 import './vistas/portada-barra-y-vida.js';
 import './vistas/compendio-criaturas.js';
 import './vistas/compendio-conjuros.js';
+import './vistas/libro-hoja.js';
 import './vistas/libro-transiciones.js';
 import './vistas/compendio-rutas.js';
 import './vistas/jugador.js';

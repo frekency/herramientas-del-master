@@ -27,7 +27,7 @@ test('la lista de personajes es un libro: pjListHTML devuelve .pl-libro, libroDe
   assert.match(PAGE,/function pjFila\(f\)\{/);assert.ok(!PAGE.includes('function pjCard('),'queda pjCard');
   assert.match(PAGE,/if\(a==='personajes'\)return b\?'hoja':'lista';/,'libroDe: la lista y la hoja son libros distintos');
   assert.ok(PAGE.includes("'#view-personajes:not([hidden]) #pj-body>.pl-libro'"),'libroActual no conoce el libro de la lista');
-  assert.ok(PAGE.includes('#view-personajes:not([hidden]) #pj-body>:is(.pjsheet,.pl-libro){view-transition-name:libro}'),'la transición de libro no incluye la lista');
+  assert.match(PAGE,/function libroPartible\(\)\{\n  const el=libroActual\(\);/,'el cambio de libro no parte la lista (libroPartible no sale de libroActual)');
   assert.match(PAGE,/Store\.root\.set\('pj-ultimo',/,'pjRoute no recuerda el último personaje abierto');
   assert.match(PAGE,/if\(!s&&pjEdit!=='new'\)\{pjlFiltra\(\);try\{libroMide\(\);\}catch\{\}\}/,'pjRender no filtra ni mide el libro de la lista');
   // CSS: todo bajo html[data-base="cuero"] #view-personajes, con la cubierta común y una columna hasta 899 px

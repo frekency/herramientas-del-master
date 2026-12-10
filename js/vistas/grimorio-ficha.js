@@ -9,13 +9,31 @@ import {_set_grTabElegida,_set_pjTab,grTabElegida,PJ_ABIERTO,pjAtqHTML,pjConfigD
 import {pjInventarioHTML,pjMonturasHTML,pjRestHTML} from './ficha-inventario.js';
 import {pjDecHTML,pjLevelHTML} from './ficha-ventanas.js';
 import {_set_aniImprime,_set_grImprime,_set_grPagRO,aniImprime,anillosOn,GR_PASA_ESPERA,GR_TINTA_MS,GR_VT,grEfectosOn,grFichaOn,grImprime,grPag,grPagRO,grScrollLee,grTituloHTML} from '../servicios/descansos-bloqueo-y-aspecto.js';
+import {libroPasa,libroPuedePasar,paginaTr} from './libro-hoja.js';
 function grPliega(sh){const g=sh&&sh.querySelector('.pjhoja>.grpag');if(!g||!g.animate||!g.getClientRects().length)return;
   try{g.animate([{transform:'scale(1)'},{transform:'scale(2.4)',offset:.4},{transform:'scale(1)'}],{duration:650,easing:'ease-in-out',pseudoElement:'::after'});}catch{}}
-function grPasa(sh,dir,interior,aplicar){
+/* las dos mitades del papel (.pjhoja, con su zoom k) a los lados del lomo, en coordenadas de la ventana: la derecha va del lomo al borde
+   derecho del papel, con el pie (.grpag) y la esquina doblada; las cintas (.pjtabs) quedan fuera. El eje es el centro de la columna del lomo
+   (relleno + 1.ª columna + la mitad de la 2.ª, donde .pjhoja::before pinta el cuero); cada mitad deja fuera los 8 px de cuero de su lado */
+function grMitades(){
+  const s=document.querySelector('#pj-body>.pjsheet'),h=s&&s.querySelector('.pjhoja');if(!h||!s.querySelector('.pjres')||!s.querySelector('.pjmain'))return null;
+  const H=h.getBoundingClientRect(),c=getComputedStyle(h),col=c.gridTemplateColumns.split(' ').map(parseFloat),k=H.width/parseFloat(c.width);
+  if(col.length!==3||col.some(v=>!(v>0))||!(k>0))return null;
+  const x=H.left+(parseFloat(c.paddingLeft)+col[0]+col[1]/2)*k,b=8*k;
+  return H.height>0&&x-b>H.left&&x+b<H.right?{izq:new DOMRect(H.left,H.top,x-b-H.left,H.height),der:new DOMRect(x+b,H.top,H.right-x-b,H.height)}:null;
+}
+/* pasar la página de la hoja. Desde 900 px (libroPuedePasar), la hoja de dos caras de libroPasa sobre el lomo: clones de #pj-body entero
+   (pjRender rehace su contenido y el CSS cuelga de #pj-body>.pjsheet), hermanos tras él. Cintas y paginador: la izquierda no cambia, la hoja
+   solo se levanta (izq false); páginas del Grimorio: 'auto'. Si no (menos de 900 px, pantalla completa…), la View Transition de siempre (gr-pasa) */
+function grPasa(sh,dir,interior,aplicar,izq){
   if(!grEfectosOn()){aplicar();return;}
   let hecho=false;const foco=document.activeElement;
   const f=()=>{if(hecho)return;hecho=true;try{aplicar();}catch(e){window.reportError?reportError(e):setTimeout(()=>{throw e;});}
     grPliega(sh);const a=document.activeElement;if(foco&&foco.isConnected&&(!a||a===document.body))foco.focus({preventScroll:true});};
+  if(paginaTr||(libroPuedePasar()&&grMitades())){
+    libroPasa({dir,cambio:f,raiz:()=>$('#pj-body'),der:()=>(grMitades()||{}).der,izq:()=>(grMitades()||{}).izq,izqCambia:izq||false,
+      izqClave:()=>{const r=document.querySelector('#pj-body>.pjsheet .pjres');return r?r.textContent:'';}});
+    return;}
   if(!GR_VT||document.visibilityState==='hidden'){f();return;}
   try{const vt=document.startViewTransition({update:f,types:interior?[dir,'interior','gr-pasa']:[dir,'gr-pasa']});
     for(const p of [vt.updateCallbackDone,vt.ready,vt.finished])p.catch(()=>{});
@@ -66,7 +84,7 @@ function grVistaAbre(modo,tit,sub,opSel){
   grVista={id:pjSel,modo,tit,sub,ver:modo==='nivel'?T('Subir de nivel'):sub,tab:prev?prev.tab:pjTab,foco:prev?prev.foco:(k||opSel||null),scr:prev?prev.scr:grScrollLee()};grvUlt=null;
   const ir=()=>{pjRender();const s2=document.querySelector('#pj-body>.pjsheet'),lb=grvLibro(s2);if(lb){s2.querySelector('.pjmain').scrollTop=0;grPag(s2);}
     const t=document.getElementById('grv-t');if(t)t.focus({preventScroll:lb});};
-  if(sh)grPasa(sh,'forward',false,ir);else ir();
+  if(sh)grPasa(sh,'forward',false,ir,'auto');else ir();
 }
 /* selector del control que abrió la página (data-act y clase, para distinguir el «Largo» de la columna del atajo del pie) */
 function grvClave(a){const b=a.closest('[data-act]');if(!b)return null;return '[data-act="'+CSS.escape(b.dataset.act)+'"]'+[...b.classList].map(c=>'.'+CSS.escape(c)).join('');}
@@ -79,7 +97,7 @@ function grVistaCierra(dest){
     if(lb&&t===v.tab&&v.scr){s2.querySelector('.pjmain').scrollTop=v.scr.m;const r=s2.querySelector('.pjres');if(r)r.scrollTop=v.scr.r;grPag(s2);}
     let el=null;if(dest)el=s2.querySelector('.pjtab[data-t="'+CSS.escape(dest)+'"]');else if(v.foco){try{el=[...s2.querySelectorAll(v.foco)].find(x=>x.getClientRects().length&&!x.disabled)||null;}catch{}}
     if(!el)el=s2.querySelector('.pjtab[aria-selected="true"]');if(el)el.focus({preventScroll:lb});};
-  if(sh)grPasa(sh,'backward',false,ir);else ir();
+  if(sh)grPasa(sh,'backward',false,ir,'auto');else ir();
 }
 function grVistaSale(b){
   const v=grVista,t=b.dataset.t,ir=()=>{if(grVista!==v)return;if(b.dataset.open)PJ_ABIERTO.add(b.dataset.open);grPgVa=null;grVistaCierra(t);};   // la cinta lleva a la página 1 (encargo H)
@@ -325,7 +343,7 @@ function grPgOtraVez(forzar){
     const rc=m.getBoundingClientRect(),k=Math.round(rc.width)+'x'+Math.round(rc.height)+(grLibro(sh)?'L':'');if(k===grPgTam&&forzar!==true)return;grPgTam=k;grReparte(sh);});
 }
 if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener('loadingdone',()=>grPgOtraVez(true));
-document.addEventListener('load',e=>{const i=e.target;if(i&&i.tagName==='IMG'&&i.closest&&i.closest('#pj-body>.pjsheet[data-grpags] .grcu'))grPgOtraVez(true);},true);
+document.addEventListener('load',e=>{const i=e.target;if(i&&i.tagName==='IMG'&&i.closest&&i.closest('#pj-body>.pjsheet[data-grpags] .grcu')&&!i.closest('.libro-clon'))grPgOtraVez(true);},true);
 /* teclado: ← y → (e Inicio y Fin) con el foco en el paginador o en el cuerpo de la página. En captura y sin seguir: las flechas sueltas
    (fuera de un control) son del atajo del combate (turno siguiente o anterior), que no debe moverse al pasar páginas */
 document.addEventListener('keydown',e=>{
@@ -358,4 +376,4 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 
 export function _set_grPgVa(v){return grPgVa=v;}
 export function _set_grVista(v){return grVista=v;}
-export {grPliega,grPasa,grPasaTab,grVista,grvUlt,grvPulsado,grVistaPuede,grVistaHTML,grvFocoLee,grvFocoPon,grvPinta,grvLibro,grVistaAbre,grvClave,grVistaCierra,grVistaSale,grHpVisto,grTinta,grEscribe,grAnillo,anillo,grPgVa,grIrTras,grKn,grPgTam,grPgRaf,grPgK,grCu,grLibro,grPags,grPagAct,grHabHTML,grCompHTML,grPaneles,grEsTit,grPartible,grClon,grParte,grHoja,grPartePag,grTitRas,grUne,grDeshaz,grReparte,grMuestra,grPagPinta,grIrPag,grIrClave,grFocoLee,grFocoPon,grPagsIni,grPgOtraVez};
+export {grPliega,grMitades,grPasa,grPasaTab,grVista,grvUlt,grvPulsado,grVistaPuede,grVistaHTML,grvFocoLee,grvFocoPon,grvPinta,grvLibro,grVistaAbre,grvClave,grVistaCierra,grVistaSale,grHpVisto,grTinta,grEscribe,grAnillo,anillo,grPgVa,grIrTras,grKn,grPgTam,grPgRaf,grPgK,grCu,grLibro,grPags,grPagAct,grHabHTML,grCompHTML,grPaneles,grEsTit,grPartible,grClon,grParte,grHoja,grPartePag,grTitRas,grUne,grDeshaz,grReparte,grMuestra,grPagPinta,grIrPag,grIrClave,grFocoLee,grFocoPon,grPagsIni,grPgOtraVez};

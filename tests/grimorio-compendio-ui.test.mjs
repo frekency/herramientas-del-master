@@ -432,6 +432,21 @@ test('libro del compendio: rutas, búsqueda y rendimiento por construcción',()=
   assert.match(PAGE,/const Indice=\(\(\)=>\{[\s\S]*?invalida\(\)\{L=null;_set_CM_ALL\(null\);\}/,'al cambiar los módulos se rehace la lista guardada');
 });
 
+// Estático: el pase de página del compendio usa libroPasa desde 900 px. Entre entradas solo cambia la página derecha (el índice, solo su fila
+// marcada): gira .gk-der y la hoja solo se levanta (izqCambia:false). La esquina se sigue plegando al acabar y la View Transition «gk-pasa» queda
+// de respaldo (por debajo de 900 px, sin el motor)
+test('el pase de página del compendio: libroPasa desde 900 px (la hoja se levanta) y la View Transition gk-pasa de respaldo',()=>{
+  const f=PAGE.slice(PAGE.indexOf('function gkIr(h){'),PAGE.indexOf('function cmIr(h){'));
+  assert.ok(f.length>200,'falta gkIr');
+  assert.match(PAGE,/import \{libroPasa,libroPuedePasar,paginaTr\} from '\.\/libro-hoja\.js';\s*import \{renderCreatureView,/,'compendio-libros.js importa el motor');
+  assert.match(f,/if\(paginaTr\|\|libroPuedePasar\(\)\)\{\s*const pg=c=>\(\)=>\{const L=gkLibro\(\);return L&&L\.querySelector\(c\);\};\s*libroPasa\(\{dir,cambio:cambia,raiz:gkLibro,der:pg\('\.gk-der'\),izq:pg\('\.gk-izq'\),izqCambia:false\}\)\.then\(gkPliega\);\s*return;\}/,
+    'el motor: gira la página derecha del libro a la vista, el índice no cambia y la esquina se pliega al acabar');
+  assert.match(f,/const cambia=\(\)=>\{if\(ya\)return Promise\.resolve\(\);ya=true;return new Promise\(res=>\{[^}]*\};addEventListener\('hashchange',f,\{once:true\}\);setTimeout\(f,400\);location\.hash=h;\}\);\};/,'el cambio devuelve la promesa de su hashchange (tope de 400 ms)');
+  assert.match(f,/document\.startViewTransition\(\{update:cambia,types:\[dir,'interior','gk-pasa'\]\}\)/,'el respaldo con View Transition sigue');
+  assert.match(f,/vt\.updateCallbackDone\.catch\(\(\)=>\{\}\)\.then\(gkPliega\);/,'con el respaldo, la esquina también se pliega');
+  assert.ok(f.indexOf('libroPasa(')<f.indexOf('if(!GK_VT')&&f.indexOf('libroPasa(')<f.indexOf('startViewTransition'),'primero el motor; la View Transition, si no puede');
+});
+
 const head=`<script>window.__err=[];addEventListener('error',e=>__err.push(e.message));addEventListener('unhandledrejection',e=>__err.push(String(e.reason)));localStorage.clear();</script>`;
 const TAIL=`<script>
 (async()=>{
@@ -480,10 +495,39 @@ const TAIL=`<script>
     // el acceso obligatorio (#acctmodal, modal) se abre al terminar de arrancar: mientras está abierto, el resto de la página no recibe teclas
     ${ACCESO_JS}await (window.__acEsperar?window.__acEsperar():wait(250));
     PREFS.bandejaDados=false;   // tiradas síncronas, como antes de la bandeja de dados (la prueba la bandeja-dados-ui)
+    // desde 900 px el pase de página (libroPasa) cubre la entrada con clones del libro hasta que acaba (o el tope de 3,5 s si el tiempo virtual no
+    // mueve las animaciones), y los clones duplicarían filas y cintas en las cuentas: los flujos van sin Efectos (cambio en el acto) y el pase se
+    // prueba aparte (?pase)
+    if(innerWidth>=900&&!/pase/.test(location.search))PREFS.efectos=false;
     {const ac=document.getElementById('acctmodal');if(ac&&!ac.hidden){ac.hidden=true;syncModalOpen();}
      // depende de la red (supabase-js del CDN) y puede abrirse más tarde, a mitad del flujo, dejando la página inerte: se vuelve a cerrar en el acto
      if(ac)new MutationObserver(()=>{if(!ac.hidden){ac.hidden=true;syncModalOpen();}}).observe(ac,{attributes:true,attributeFilter:['hidden']});}await wait(100);
     ${MANUAL_JS}
+    if(/pase/.test(location.search)){
+      // ---- el pase de página (libroPasa, js/vistas/libro-hoja.js) en el Libro de conjuros (391 entradas): entre entradas solo gira la página
+      // derecha y el índice no cambia, así que la hoja solo se levanta (sin otra cara). Clones detrás del libro (los ids dan el original); con
+      // --virtual-time-budget las animaciones no avanzan y manda el tope de 3,5 s: de ahí las esperas de 4 s
+      PREFS.efectos=false;await go('#compendio/conjuros');await go(fichaHref('conjuros',VS_RES[6].n));delete PREFS.efectos;   // entrar sin el cambio de libro
+      const Lc=LC(),pags=()=>document.querySelectorAll('.libro-pag,.libro-sombra').length,inert0=document.querySelectorAll('[inert]').length,roles=[];
+      let vistos=0;const mo=new MutationObserver(ms=>{for(const m of ms)for(const x of m.addedNodes)if(x.nodeType===1&&x.matches('.libro-pag')){vistos++;roles.push([...x.classList].find(c=>c.startsWith('libro-pag-')));}});mo.observe(C(),{childList:true});
+      const limpio=()=>paginaTr===null&&!pags()&&document.querySelectorAll('[inert]').length===inert0&&[Lc,cq('.gk-izq'),cq('.gk-der')].every(e=>!e.style.clipPath&&!e.style.visibility&&getComputedStyle(e).visibility!=='hidden');
+      ok('pase: el libro y su entrada a la vista, con Efectos',vis(Lc)&&vis(cq('.gk-der'))&&grMovOn()&&libroPuedePasar());
+      {const h0=location.hash;cq('[data-gkmv="1"]').click();await wait(60);
+        ok('pase: avanzar cambia la entrada en el acto y la cubre con la hoja (clones detrás del libro: los ids dan el original)',location.hash!==h0&&paginaTr!==null&&vistos>=1
+          &&[...document.querySelectorAll('.libro-pag')].every(n=>Lc.compareDocumentPosition(n)&Node.DOCUMENT_POSITION_FOLLOWING)&&Lc.contains(document.getElementById('gk-ent-conjuros')));
+        await wait(4000);
+        ok('pase: al acabar no quedan clones, recortes, libro oculto, inert ni paginaTr; la hoja solo se levanta (sin otra cara)',limpio()&&roles.every(r=>r==='libro-pag-hoja'));}
+      {const h0=location.hash,n=vistos;cq('[data-gkmv="-1"]').click();await wait(60);const medio=paginaTr!==null&&location.hash!==h0;await wait(4000);
+        ok('pase: retroceder también gira (la vieja quieta debajo y la nueva baja), sin otra cara, y limpia',medio&&vistos-n>=2&&roles.slice(n).every(r=>r==='libro-pag-hoja'||r==='libro-pag-bajo')&&limpio());}
+      {cq('[data-gkmv="1"]').click();await wait(60);const a=paginaTr;cq('[data-gkmv="1"]').click();
+        ok('pase: otro pase encima corta el primero (sin clones) y cambia en el acto',!!a&&paginaTr===null&&!pags());await wait(600);}
+      {cq('[data-gkmv="-1"]').click();await wait(60);const a=paginaTr!==null;PREFS.efectos=false;location.hash='#compendio/reglas';await wait(60);   // sin Efectos: sin el cambio de libro encima
+        ok('pase: otro enlace lo corta antes de pintar el destino',a&&paginaTr===null&&!pags()&&location.hash==='#compendio/reglas'&&C().hidden);delete PREFS.efectos;await wait(900);}
+      {PREFS.efectos=false;await go(fichaHref('conjuros',VS_RES[6].n));const n=vistos,h0=location.hash;cq('[data-gkmv="1"]').click();await wait(60);
+        ok('pase: sin Efectos, en el acto y sin clones',location.hash!==h0&&paginaTr===null&&!pags()&&vistos===n);delete PREFS.efectos;}
+      mo.disconnect();
+      throw 'fin';
+    }
     if(/reducido/.test(location.search)){
       await go('#compendio/reglas');
       ok('reducido: sin fila de cintas (siguen en el DOM, horizontales); en su lugar «A–Z» en la fila de búsqueda',!vis(q('[data-gkcintas]'))&&cintas().length>2&&q('[data-gkcintas]').getAttribute('aria-orientation')==='horizontal'
@@ -514,6 +558,7 @@ const TAIL=`<script>
        tecla(document.activeElement,'Escape');await wait(100);}
       filas()[0].click();await wait(900);
       ok('reducido: al abrir una entrada el índice se pliega y queda «Volver al índice»',!vis(q('#gk-indice'))&&vis(q('[data-gkvolver]'))&&!vis(q('[data-gkcintas]')));
+      ok('reducido: por debajo de 900 px no hay pase de página con clones (libroPasa): ni clones ni paginaTr',!libroPuedePasar()&&paginaTr===null&&!document.querySelector('.libro-pag,.libro-pag-sombra'));
       ok('reducido: la entrada se ve con la ficha real y sin los apartados encima',vis(q('#gk-ent'))&&!!q('#gk-ent .sb h3')&&!vis(V().querySelector('.cmtabs')));
       ok('reducido: el foco no se queda en una fila escondida',!document.activeElement||!V().contains(document.activeElement)||document.activeElement.getClientRects().length>0);
       q('[data-gkvolver]').click();await wait(700);
@@ -1138,7 +1183,8 @@ const pasada=(nombre,ancho,busca,cuantas)=>testNav(nombre,{skip:!BROWSER&&'no ha
 });
 pasada('Libro del compendio: Reglas, cintas, búsqueda (C6: también en el texto), entrada, Atrás, otros libros, «Cambiar de libro», «Abrir al azar», peso y valor, jugador y Subclases',1440,'',45);
 pasada('Libro del compendio: ventana baja (1024×768), el libro cabe (C6), cintas que no se montan, barra de acciones solo icono (también en el Bestiario y la Armería)',1024,'?ventana',14);
-pasada('Libro del compendio: versión reducida (sin fila de cintas: «A–Z» con rejilla; índice plegado al abrir una entrada, «Cambiar de libro», también en Conjuros, el Bestiario y la Armería)',500,'?reducido',32);
+pasada('Libro del compendio: versión reducida (sin fila de cintas: «A–Z» con rejilla; índice plegado al abrir una entrada, «Cambiar de libro», también en Conjuros, el Bestiario y la Armería)',500,'?reducido',33);
+pasada('Libro del compendio: pase de página (libroPasa) en el Libro de conjuros: la hoja se levanta al avanzar y al retroceder, cortes y sin Efectos',1440,'?pase',7);
 pasada('Armería (C4): carcasa, cabecera de una línea, índice compacto con «Copiar tabla», casilla «revisada», filtros, cintas, búsqueda, entrada con su tira de datos, barra de acciones, Atrás y «Cambiar de libro»',1440,'?armeria',21);
 pasada('Libro de conjuros (C2): carcasa, cabecera de una línea, índice compacto, cintas, filtros, búsqueda (C6: también en el texto y en inglés), entrada, tira de datos, barra de acciones, Atrás, «Cambiar de libro» y jugador',1440,'?conjuros',41);
 pasada('Tablas, Referencia rápida y Homebrew (C5): libros, cabecera de una línea, tokens propios, filtros, cintas, búsqueda (C6: también en el texto), entrada, acciones, «Abrir al azar», «Cambiar de libro» y jugador sin tablas',1440,'?c5',34);

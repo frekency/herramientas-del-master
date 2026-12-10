@@ -502,11 +502,8 @@ test('efectos de página (encargo F2): dos bloques propios con ámbito, solo con
     const vt=[...r.matchAll(/::view-transition-[a-z-]+\(([\w-]+)\)/g)].map(x=>x[1]);
     return vt.length?vt.every(n=>n.startsWith(p+'-')||(n==='root'&&t===p+'-pasa')):t===p+'-pasa'&&/^ /.test(r);};
   const partes=sel=>{const o=[];let d=0,a='';for(const ch of sel){if(ch==='(')d++;if(ch===')')d--;if(ch===','&&!d){o.push(a);a='';}else a+=ch;}o.push(a);return o.map(x=>x.trim()).filter(Boolean);};   // las comas de :is(…) no separan selectores
-  // (y el cambio de libro de la tanda 7, tipo libro-cambia: cada libro con su zona o el estilo base, y solo los nombres libro y root)
-  const cambioLibro=s=>{const m=/^html\[(data-base="cuero"|data-estilo~="grimorio-(campana|compendio|diario|cronica)")\]:active-view-transition-type\(libro-cambia\)/.exec(s);if(!m)return false;
-    const r=s.slice(m[0].length),vt=[...r.matchAll(/::view-transition-[a-z-]+\(([\w-]+)\)/g)].map(x=>x[1]);return vt.length?vt.every(n=>n==='libro'||n==='root'):/^ /.test(r);};
+  // (el cambio de libro de la tanda 7 ya no es una View Transition: parte el libro con clones; no le queda ninguna regla aquí)
   for(const {sel,cuerpo} of reglas(sinBloques(INI_F2,INI_F2M))){
-    if(partes(sel).every(cambioLibro)){const n=cuerpo.match(/view-transition-name\s*:\s*([\w-]+)/);assert.ok(!n||n[1]==='libro','cambio de libro con nombre ajeno: '+sel);continue;}
     if(partes(sel).every(giroLibro)){const n=cuerpo.match(/view-transition-name\s*:\s*([\w-]+)/);assert.ok(!n||/^(gc|gk|gd|cr)-/.test(n[1])||n[1]==='none','giro de libro con nombre ajeno: '+sel);continue;}
     assert.ok(!/data-grefectos|::view-transition|active-view-transition/.test(sel),'regla de los efectos de página fuera de sus bloques: '+sel);}
 });
@@ -518,9 +515,18 @@ test('efectos de página (encargo F2): marca en <html>, pase de página que siem
   assert.ok(!/\$\('#pf-efectos'\)/.test(PAGE),'ya no hay casilla de efectos: el interruptor de la barra repinta con grEfectosPon');
   assert.ok(!/\$\('#pf-estilo'\)/.test(PAGE),'sin el bloque de zonas, nadie lo busca (un $(…) nulo cortaría el script)');
   // el pase: solo con grEfectosOn(); View Transition con tipos; lo de siempre se aplica una vez y siempre (si no llega la foto, por tiempo)
-  const pasa=PAGE.match(/function grPasa\(sh,dir,interior,aplicar\)\{([\s\S]*?)\n\}\n/);assert.ok(pasa,'falta grPasa');
+  const pasa=PAGE.match(/function grPasa\(sh,dir,interior,aplicar,izq\)\{([\s\S]*?)\n\}\n/);assert.ok(pasa,'falta grPasa');
   assert.match(pasa[1],/^\n  if\(!grEfectosOn\(\)\)\{aplicar\(\);return;\}/);
   assert.match(pasa[1],/if\(hecho\)return;hecho=true;/);
+  // desde 900 px, la hoja de libroPasa: clones de #pj-body entero (pjRender rehace su contenido), la mitad derecha del papel gira sobre el
+  // lomo (grMitades) y la izquierda solo cambia en las páginas del Grimorio ('auto'); la View Transition queda de respaldo
+  assert.match(pasa[1],/if\(paginaTr\|\|\(libroPuedePasar\(\)&&grMitades\(\)\)\)\{\n    libroPasa\(\{dir,cambio:f,raiz:\(\)=>\$\('#pj-body'\),der:\(\)=>\(grMitades\(\)\|\|\{\}\)\.der,izq:\(\)=>\(grMitades\(\)\|\|\{\}\)\.izq,izqCambia:izq\|\|false,/);
+  assert.ok(pasa[1].indexOf('libroPasa(')<pasa[1].indexOf('startViewTransition'),'primero el motor; la View Transition, si no puede');
+  assert.match(PAGE,/import \{libroPasa,libroPuedePasar,paginaTr\} from '\.\/libro-hoja\.js';\nfunction grPliega\(/,'grimorio-ficha.js importa el motor');
+  assert.match(PAGE,/const x=H\.left\+\(parseFloat\(c\.paddingLeft\)\+col\[0\]\+col\[1\]\/2\)\*k,b=8\*k;/,'el eje, en el centro de la columna del lomo (con el zoom de la hoja)');
+  assert.match(PAGE,/if\(sh\)grPasa\(sh,'forward',false,ir,'auto'\);else ir\(\);/,'abrir una página del Grimorio: la izquierda, si cambia');
+  assert.match(PAGE,/if\(sh\)grPasa\(sh,'backward',false,ir,'auto'\);else ir\(\);/,'cerrarla: la izquierda, si cambia');
+  assert.match(PAGE,/i\.closest\('#pj-body>\.pjsheet\[data-grpags\] \.grcu'\)&&!i\.closest\('\.libro-clon'\)\)/,'las imágenes de los clones no reparten la hoja');
   assert.match(pasa[1],/document\.startViewTransition\(\{update:f,types:interior\?\[dir,'interior','gr-pasa'\]:\[dir,'gr-pasa'\]\}\)/);
   assert.match(pasa[1],/setTimeout\(\(\)=>\{if\(hecho\)return;f\(\);try\{vt\.skipTransition\(\);\}catch\{\}\},GR_PASA_ESPERA\)/);
   assert.match(pasa[1],/\}catch\{f\(\);\}$/);
@@ -1016,21 +1022,46 @@ const TAIL_LIBRO=`<script>
       ok('gastar un hueco desde el libro',pjGet(pjSel).f.slotsUsados[0]===2&&q('.pjres .grcuenta').textContent==='2/4');
       document.getElementById('pj-amt').value=3;q('[data-act="pjdano"]').click();await wait(250);
       ok('el daño baja el anillo',q('.grpg-p').value===pjGet(pjSel).f.hp&&pjGet(pjSel).f.hp===7);}
-    // encargo F2: efectos de página (la casilla de efectos viene marcada). Sin fotogramas (--dump-dom con tiempo virtual) la transición de
-    // vista no llega a hacer la foto: se comprueba que se lanza y que, aun así, el cambio se aplica (por tiempo) y no deja nada vivo
+    // encargo F2: efectos de página (la casilla de efectos viene marcada). A 1280 px el pase es el de libroPasa (js/vistas/libro-hoja.js): el
+    // cambio se hace en el acto debajo de clones de #pj-body (hermanos tras él, inert y aria-hidden) y la mitad derecha del papel gira sobre el
+    // lomo. Sin fotogramas (--dump-dom con tiempo virtual) el giro no avanza y los clones se quitan con el tope (LIBRO_TOPE, 3,5 s): se espera 4 s.
+    // Por debajo de 900 px sigue la View Transition (gr-pasa), que se prueba fingiendo una ventana estrecha para el script (matchMedia)
     {const efectos=async on=>{const c=document.querySelector('#grbar .grbar-ef input');c.checked=on;c.dispatchEvent(new Event('change',{bubbles:true}));await wait(100);};   // encargo E6: el interruptor de la barra
       const vivas=()=>document.getAnimations().filter(a=>(a.effect&&a.effect.pseudoElement||'').startsWith('::view-transition')).length;
-      const pasando=()=>H.matches(':active-view-transition');
-      ok('F2: con el Grimorio y la casilla, html[data-grefectos]',H.hasAttribute('data-grefectos')&&grEfectosOn());
+      const clones=()=>[...document.querySelectorAll('.libro-clon,.libro-sombra')];
+      const pasando=()=>paginaTr!==null||clones().length>0||H.matches(':active-view-transition');
+      const limpio=()=>paginaTr===null&&!clones().length&&!document.querySelector('#view-personajes [inert]')&&!body().style.clipPath&&!body().style.visibility&&!vivas();
+      const corta=()=>{if(paginaTr)paginaTr.corta();};   // quita un pase en curso (el cambio ya está hecho): sin esperar 4 s al tope
+      corta();   // el último pase de las cintas de antes
+      ok('F2: con el Grimorio y la casilla, html[data-grefectos]',H.hasAttribute('data-grefectos')&&grEfectosOn()&&libroPuedePasar()&&limpio());
       {const c=cs('.grpag','::after');ok('F2: esquina doblada decorativa en la página derecha',c.content==='""'&&c.pointerEvents==='none'&&c.position==='absolute');}
-      // cinta: se lanza el pase, el foco se queda en la cinta y, al acabar, la pestaña es la nueva y no queda nada vivo
-      {const b=q('.pjtab[data-t="rasgos"]');b.focus();b.click();const lanzado=pasando();
-        ok('F2: al cambiar de cinta se pasa la página (View Transition)',lanzado);
-        await wait(1000);ok('F2: tras el pase, la pestaña nueva, el foco en su cinta y sin nada vivo',!pasando()&&!vivas()&&body().querySelector('.pjsheet').dataset.tab==='rasgos'&&q('.pjtab[aria-selected="true"]').dataset.t==='rasgos'&&document.activeElement===b&&cs('.pjmain').viewTransitionName==='none'&&q('.pjmain').scrollTop===0);}
-      // paginador (en Combate, que tiene varias páginas): también se pasa la página y el foco sigue en el botón
-      {await pestana('combate');await wait(1000);const s=q('.grpag-b[data-grpag="1"]');s.focus();s.click();const lanzado=pasando();await wait(1000);
-        ok('F2: «›» pasa la página con el giro y el foco sigue en él',lanzado&&!pasando()&&/^página 2 de/.test(q('.grpag-t').textContent)&&document.activeElement===s);
-        q('.pjmain').scrollTop=0;await pestana('combate');await wait(1000);}
+      // cinta: la hoja se levanta (la izquierda no cambia: un solo clon, la derecha vieja), el cambio ya está hecho debajo y el foco, en la cinta
+      {const b=q('.pjtab[data-t="rasgos"]');b.focus();b.click();const cl=clones(),m=grMitades(),hp=q('.pjhoja').getBoundingClientRect(),r=body().getBoundingClientRect();
+        ok('F2: al cambiar de cinta se pasa la página (libroPasa: clon de #pj-body tras él, inert y aria-hidden; sin View Transition)',paginaTr!==null&&!H.matches(':active-view-transition')&&cl.length===1
+          &&cl[0].id==='pj-body'&&cl[0].classList.contains('libro-pag-hoja')&&cl[0].hasAttribute('inert')&&cl[0].getAttribute('aria-hidden')==='true'&&cl[0].previousElementSibling===body()&&document.getElementById('pj-body')===body()
+          &&body().querySelector('.pjsheet').dataset.tab==='rasgos'&&document.activeElement===b);
+        // gira la mitad derecha del papel (del lomo al borde derecho de .pjhoja, con el pie y la esquina); las cintas quedan fuera
+        const cp=cl[0].style.clipPath,ins=cp.startsWith('inset(')?cp.slice(6).split(' ').slice(0,4).map(parseFloat):[];   // (sin barras invertidas: esto va dentro de una plantilla)
+        ok('F2: la hoja que gira es la mitad derecha del papel, desde el lomo ('+ins+')',!!m&&ins.length===4&&Math.abs(r.left+ins[3]-m.der.left)<1&&Math.abs(r.top+ins[0]-hp.top)<1&&Math.abs(r.bottom-ins[2]-hp.bottom)<1
+          &&Math.abs(m.der.right-hp.right)<1&&m.der.left>q('.pjres').getBoundingClientRect().right&&m.der.left<q('.pjmain').getBoundingClientRect().left&&q('.grpag').getBoundingClientRect().left>=m.der.left);
+        await wait(400);ok('F2: el eje del giro, en el lomo',Math.abs(parseFloat(cl[0].style.transformOrigin)-(m.der.left-r.left))<1||!cl[0].isConnected);   // (el clon gira: su caja ya no es la del libro)
+        await wait(4000);ok('F2: tras el pase, la pestaña nueva, el foco en su cinta y sin clones, recortes, inert ni paginaTr',limpio()&&body().querySelector('.pjsheet').dataset.tab==='rasgos'&&q('.pjtab[aria-selected="true"]').dataset.t==='rasgos'&&document.activeElement===q('.pjtab[data-t="rasgos"]')&&cs('.pjmain').viewTransitionName==='none'&&q('.pjmain').scrollTop===0);}
+      // paginador (en Combate, que tiene varias páginas): también se pasa la página (la hoja se levanta) y el foco sigue en el botón
+      {await pestana('combate');corta();const s=q('.grpag-b[data-grpag="1"]');s.focus();s.click();const lanzado=paginaTr!==null&&clones().length===1&&/^página 2 de/.test(q('.grpag-t').textContent);await wait(300);corta();
+        ok('F2: «›» pasa la página con el giro y el foco sigue en él',lanzado&&limpio()&&/^página 2 de/.test(q('.grpag-t').textContent)&&document.activeElement===s);
+        q('.pjmain').scrollTop=0;await pestana('combate');corta();}
+      // una página del Grimorio (el descanso corto): abrir pasa hacia delante y «Volver a la hoja», hacia atrás; pjRender rehace #pj-body
+      // debajo y los clones (fuera de él) siguen vivos hasta el tope
+      {q('.pjres [data-act="pjshort"]').click();const a=paginaTr!==null&&clones().length>=1&&!!document.getElementById('grv');await wait(4000);
+        ok('F2: abrir el descanso corto pasa la página y, al acabar, sin restos y el foco en su título',a&&limpio()&&document.activeElement===document.getElementById('grv-t'));
+        q('.grv-volver').click();const v=paginaTr!==null&&clones().length>=1&&!q('#grv');await wait(300);corta();   // (los clones, detrás, aún llevan #grv)
+        ok('F2: «Volver a la hoja» la pasa hacia atrás y no deja restos',v&&limpio()&&body().querySelector('.pjsheet').dataset.tab==='combate');}
+      // respaldo: por debajo de 900 px (aquí, fingido para el script), la View Transition de siempre y ningún clon
+      {const mm=window.matchMedia;window.matchMedia=x=>String(x).includes('min-width:900px')?{matches:false,media:x,onchange:null,addEventListener(){},removeEventListener(){},addListener(){},removeListener(){}}:mm.call(window,x);
+        try{const b=q('.pjtab[data-t="rasgos"]');b.focus();b.click();const vt=H.matches(':active-view-transition')&&!clones().length&&paginaTr===null;await wait(1000);
+          ok('F2: por debajo de 900 px, la View Transition gr-pasa (sin clones) y, al acabar, nada vivo',vt&&limpio()&&!H.matches(':active-view-transition')&&body().querySelector('.pjsheet').dataset.tab==='rasgos'&&document.activeElement===q('.pjtab[data-t="rasgos"]')&&cs('.pjmain').viewTransitionName==='none');}
+        finally{window.matchMedia=mm;}
+        await pestana('combate');corta();}
       // tinta y anillo: el número nuevo se escribe; el value es el nuevo desde el principio; al acabar, como sin efectos
       {const hp0=pjGet(pjSel).f.hp;document.getElementById('pj-amt').value=2;q('[data-act="pjdano"]').click();await wait(50);
         const e=q('.gr-escribe'),p=q('.grpg-p');
@@ -1074,7 +1105,8 @@ const TAIL_G=`<script>
   const abiertos=()=>[...document.querySelectorAll('dialog')].filter(d=>d.open).map(d=>d.id||d.className).join();
   const norm=f=>{const x=v=>Array.isArray(v)?v.map(x):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().filter(k=>!['t','id','r','por'].includes(k)).map(k=>[k,x(v[k])])):v;return JSON.stringify(x(f));};
   const ficha=()=>norm(pjGet(pjSel).f);
-  const cont=()=>document.getElementById('grv-body')||document.getElementById('pjm-body');
+  // (#grv se busca dentro de #pj-body: desde 900 px, el pase de página deja un rato detrás clones de #pj-body con la página que se cerró)
+  const cont=()=>q('#grv-body')||document.getElementById('pjm-body');
   const cambia=(el,v)=>{if(el.type==='checkbox'||el.type==='radio')el.checked=v;else el.value=v;el.dispatchEvent(new Event('change',{bubbles:true}));};
   const ctl=r=>[...r.querySelectorAll('*')].filter(e=>e.id||[...e.attributes].some(a=>a.name==='data-act'||a.name.startsWith('data-pj'))).map(e=>e.tagName+(e.id?'#'+e.id:'')+[...e.attributes].filter(a=>a.name==='data-act'||a.name.startsWith('data-pj')).map(a=>' '+a.name+'='+a.value).join('')).join(',');
   const rellena=async()=>{for(let i=0;i<40;i++){const c=cont(),go=c.querySelector('[data-act="pjlvgo"]');if(go&&!go.disabled)return true;let h=false;
@@ -1082,15 +1114,15 @@ const TAIL_G=`<script>
     if(!h)for(const inp of c.querySelectorAll('input[data-pjlpick]'))if(!inp.value){const dl=document.getElementById(inp.getAttribute('list')),us=[...c.querySelectorAll('input[data-pjlpick]')].map(x=>x.value),o=dl&&[...dl.options].map(o=>o.value).find(v=>!us.includes(v));if(o){cambia(inp,o);h=true;break;}}
     if(!h)for(const cb of c.querySelectorAll('input[data-pjlchk]:not(:checked):not(:disabled)')){cambia(cb,true);h=true;break;}
     if(!h)return false;await wait(30);}return false;};
-  const cierra=async()=>{for(let i=0;i<3;i++){const b=document.querySelector('#grv .grv-volver')||(document.getElementById('pjmodal').open&&document.querySelector('#pjmodal [data-act="pjclose"]'));if(!b)break;b.click();await wait(300);}};
+  const cierra=async()=>{for(let i=0;i<3;i++){const b=q('#grv .grv-volver')||(document.getElementById('pjmodal').open&&document.querySelector('#pjmodal [data-act="pjclose"]'));if(!b)break;b.click();await wait(300);}};
   const recorrido=async()=>{const o={html:[],ctl:[]};
     q('.pjdesc~.pjacc [data-act="pjlevel"],[data-act="pjlevel"]').click();await wait(400);
-    o.abre=document.getElementById('grv')?'pagina':abiertos();o.html.push(cont().innerHTML);o.ctl.push(ctl(cont()));
+    o.abre=q('#grv')?'pagina':abiertos();o.html.push(cont().innerHTML);o.ctl.push(ctl(cont()));
     o.lleno=await rellena();o.html.push(cont().innerHTML);cont().querySelector('[data-act="pjlvgo"]').click();await wait(500);await cierra();
     const L=q('.pjdesc [data-act="pjlong"]');L.dataset.armed='1';L.click();await wait(500);
-    o.largo=document.getElementById('grv')?'pagina':abiertos();if(o.largo){o.html.push(cont().innerHTML);o.ctl.push(ctl(cont()));const cb=cont().querySelector('input[data-pjspprep]:not(:checked)');if(cb){cambia(cb,true);await wait(200);}o.html.push(cont().innerHTML);}
+    o.largo=q('#grv')?'pagina':abiertos();if(o.largo){o.html.push(cont().innerHTML);o.ctl.push(ctl(cont()));const cb=cont().querySelector('input[data-pjspprep]:not(:checked)');if(cb){cambia(cb,true);await wait(200);}o.html.push(cont().innerHTML);}
     await cierra();
-    q('.pjdesc [data-act="pjshort"]').click();await wait(400);const raiz=document.getElementById('grv-body')||q('.pjres');o.corto=document.getElementById('grv')?'pagina':raiz.querySelector('[data-act="pjshortdone"]')?'panel':'';
+    q('.pjdesc [data-act="pjshort"]').click();await wait(400);const raiz=q('#grv-body')||q('.pjres');o.corto=q('#grv')?'pagina':raiz.querySelector('[data-act="pjshortdone"]')?'panel':'';
     o.html.push(raiz.querySelector('[data-act="pjshortdone"]').closest('.pjbox').outerHTML);
     const c0=Object.keys(Ficha.dg(pjGet(pjSel).f))[0],d=document.getElementById('pjd-'+c0);if(d){d.value=3;document.querySelector('[data-act="pjdado"][data-c="'+c0+'"]').click();await wait(300);}
     document.querySelector('[data-act="pjshortdone"]').click();await wait(500);await cierra();
@@ -1119,22 +1151,22 @@ const TAIL_G=`<script>
     q('.pjtab[data-t="rasgos"]').click();await wait(300);
     const f0=ficha(),lv=q('[data-act="pjlevel"]');
     if(lv){lv.focus();lv.click();await wait(400);
-      ok('nivel: región con su título y el foco en él, sin diálogos ni contenido en el diálogo ('+[!!document.getElementById('grv'),document.activeElement.id,abiertos(),document.getElementById('pjm-body').innerHTML.length,!!q('.pjmain .pjpan')]+')',!!document.getElementById('grv')&&document.getElementById('grv').getAttribute('role')==='region'&&document.activeElement.id==='grv-t'&&!abiertos()&&document.getElementById('pjm-body').innerHTML===''&&!q('.pjmain .pjpan'));
+      ok('nivel: región con su título y el foco en él, sin diálogos ni contenido en el diálogo ('+[!!q('#grv'),document.activeElement.id,abiertos(),document.getElementById('pjm-body').innerHTML.length,!!q('.pjmain .pjpan')]+')',!!q('#grv')&&q('#grv').getAttribute('role')==='region'&&document.activeElement.id==='grv-t'&&!abiertos()&&document.getElementById('pjm-body').innerHTML===''&&!q('.pjmain .pjpan'));
       q('.pjtab[data-t="notas"]').click();await wait(200);const pide=document.querySelector('dialog.ask[open]');
       ok('nivel: la cinta pregunta «¿Descartar los cambios?»',!!pide&&/Descartar los cambios/.test(pide.textContent));
       if(pide){pide.querySelector('.btn.ghost').click();await wait(300);}
-      ok('nivel: «Seguir aquí» se queda en la página',!!document.getElementById('grv')&&pjTab==='rasgos');
+      ok('nivel: «Seguir aquí» se queda en la página',!!q('#grv')&&pjTab==='rasgos');
       document.getElementById('grv-t').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await wait(400);
-      ok('nivel: Esc vuelve a Rasgos sin cambiar nada y con el foco en «Subir de nivel»',!document.getElementById('grv')&&pjTab==='rasgos'&&ficha()===f0&&document.activeElement.dataset.act==='pjlevel');
-      q('[data-act="pjlevel"]').click();await wait(400);document.querySelector('#grv-body [data-act="pjclose"]').click();await wait(400);
-      ok('nivel: «Cancelar» igual',!document.getElementById('grv')&&pjTab==='rasgos'&&ficha()===f0&&document.activeElement.dataset.act==='pjlevel');}
+      ok('nivel: Esc vuelve a Rasgos sin cambiar nada y con el foco en «Subir de nivel»',!q('#grv')&&pjTab==='rasgos'&&ficha()===f0&&document.activeElement.dataset.act==='pjlevel');
+      q('[data-act="pjlevel"]').click();await wait(400);q('#grv-body [data-act="pjclose"]').click();await wait(400);
+      ok('nivel: «Cancelar» igual',!q('#grv')&&pjTab==='rasgos'&&ficha()===f0&&document.activeElement.dataset.act==='pjlevel');}
     else ok('hay «Subir de nivel» para la segunda prueba',false);
     q('.pjdesc [data-act="pjshort"]').click();await wait(400);
     const hp=pjGet(pjSel).f.hp;document.getElementById('pj-amt').value=1;q('[data-act="pjdano"]').click();await wait(300);
-    ok('corto: la página izquierda sigue viva mientras la página está abierta',pjGet(pjSel).f.hp===hp-1&&!!document.getElementById('grv'));
-    document.querySelector('#grv [data-act="pjshortcancel"]').click();await wait(400);
-    ok('corto: cancelar vuelve a la pestaña',!document.getElementById('grv')&&pjRest===null&&pjTab==='rasgos');
-    ok('otros diálogos siguen siendo diálogos (exportar)',(q('[data-act="pjexport"]').click(),document.getElementById('pjmodal').open&&!document.getElementById('grv')));
+    ok('corto: la página izquierda sigue viva mientras la página está abierta',pjGet(pjSel).f.hp===hp-1&&!!q('#grv'));
+    q('#grv [data-act="pjshortcancel"]').click();await wait(400);
+    ok('corto: cancelar vuelve a la pestaña',!q('#grv')&&pjRest===null&&pjTab==='rasgos');
+    ok('otros diálogos siguen siendo diálogos (exportar)',(q('[data-act="pjexport"]').click(),document.getElementById('pjmodal').open&&!q('#grv')));
     document.querySelector('#pjmodal [data-act="pjclose"]').click();
     ok('sin scroll horizontal',document.documentElement.scrollWidth<=innerWidth);
     R.fin=true;

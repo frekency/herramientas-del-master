@@ -80,6 +80,15 @@
         ],
         "createdAt": "2026-12-06T20:04:50.790Z",
         "reason": "Los gradientes radiales son la luz literal de lámpara y antorchas del fondo propuesto, motivo de la propuesta"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "css/libro-combate.css"
+        ],
+        "createdAt": "2026-12-10T17:56:03.046Z",
+        "reason": "falso positivo: el filo izquierdo de cada fila de iniciativa es el color del bando (--fc: jugadores, aliados, enemigos), patrón funcional que ya tenía .row en base.css; no es acento decorativo. Decide Claude, sin confirmación del usuario"
       }
     ]
   }

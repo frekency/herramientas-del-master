@@ -507,8 +507,6 @@ html[data-estilo~="grimorio-cronica"] #view-cronica .cr-vacio-album { height: 10
   html[data-estilo~="grimorio-cronica"] #view-cronica.vpage { padding-bottom: 0; margin-bottom: 0; }
   html[data-estilo~="grimorio-cronica"] #view-cronica .cr-vista { box-sizing: border-box; width: var(--libro-ancho); max-width: none; height: var(--libro-alto); min-height: 0; margin: var(--libro-mt) 0 calc(18px + var(--libro-app)) var(--libro-ml); }
 }
-/* cerrar y abrir entre libros (libroCambia, tanda 7 del catálogo): el libro entero, barra incluida, es «libro» durante la transición */
-html[data-estilo~="grimorio-cronica"]:active-view-transition-type(libro-cambia) #view-cronica:not([hidden]) .cr-vista { view-transition-name: libro; }
 /* pase de página: View Transition con los tipos cr-pasa y forward/backward. La página que gira solo se nombra durante cr-pasa */
 @media screen and (prefers-reduced-motion: no-preference) {
   html[data-estilo~="grimorio-cronica"]:active-view-transition-type(cr-pasa) #view-cronica:not([hidden]) .cr-pag.der { view-transition-name: cr-pagina; }

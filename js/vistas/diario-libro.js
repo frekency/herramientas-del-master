@@ -183,7 +183,7 @@ function gdPagina(pag,l,otra){
 }
 // el foco puede llevar a otra «página» de una página (el navegador desplaza la columna): se ajusta a la página entera y al paginador
 document.addEventListener('scroll',ev=>{
-  const fl=ev.target;if(!(fl instanceof Element)||!fl.matches('#view-diario .gd-flujo')||!gdAncho())return;
+  const fl=ev.target;if(!(fl instanceof Element)||!fl.matches('#view-diario .gd-flujo')||fl.closest('.libro-clon')||!gdAncho())return;   // los clones de un efecto de libro (libroPasa, libroCambia) copian el desplazamiento: no cuentan
   const w=parseFloat(fl.style.getPropertyValue('--gd-colw'))||0;if(!w)return;
   const paso=w+GD_GAP,k=Math.round(fl.scrollLeft/paso),pag=fl.closest('.gd-pagina'),l=pag&&pag.id==='gd-der'?'der':'izq';
   if(Math.abs(fl.scrollLeft-k*paso)>1)fl.scrollLeft=k*paso;

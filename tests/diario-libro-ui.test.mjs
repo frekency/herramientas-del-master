@@ -38,6 +38,17 @@ test('el CSS del libro del diario cuelga de su zona, sin !important, en @media s
   assert.ok(PAGE.includes("dataset.estilo='grimorio-ficha grimorio-compendio grimorio-campana grimorio-diario mesa-arcana anillos grimorio-cronica'"),'grimorio-diario en el arranque');
 });
 
+// Estático: el pase de página del diario usa libroPasa desde 900 px (cambian las dos páginas; gira #gd-der) y deja la View Transition
+// «gd-pasa» de respaldo para lo demás (menos de 900 px); los clones del efecto no cuentan para la paginación del diario
+test('el pase de página del diario: libroPasa desde 900 px y la View Transition gd-pasa de respaldo',()=>{
+  const f=PAGE.slice(PAGE.indexOf('function gdNav(cambio,dir,foco){'),PAGE.indexOf('const gdMueve='));
+  assert.ok(f.length>200,'falta gdNav');
+  assert.match(f,/if\(paginaTr\|\|libroPuedePasar\(\)\)\{\n    libroPasa\(\{dir:dir\|\|'forward',cambio:\(\)=>\{hacer\(\);gdEnfoca\(foco\);\},raiz:\(\)=>\$\('#view-diario \.gd-libro'\),der:\(\)=>\$\('#gd-der'\),izq:\(\)=>\$\('#gd-izq'\),izqCambia:true\}\);\n    return;\}/,'el motor, con las dos páginas del diario y el foco tras el cambio');
+  assert.match(f,/document\.startViewTransition\(\{update:hacer,types:\[dir\|\|'forward','gd-pasa'\]\}\)/,'el respaldo con View Transition sigue');
+  assert.ok(f.indexOf('libroPasa(')<f.indexOf('startViewTransition'),'primero el motor; la View Transition, si no puede');
+  assert.match(PAGE,/fl\.matches\('#view-diario \.gd-flujo'\)\|\|fl\.closest\('\.libro-clon'\)/,'el desplazamiento de los clones no cambia la página del diario');
+});
+
 test('el diario viejo de la hoja desaparece: ni pestañas de escribir ni acciones de páginas; «Abrir diario» lleva al libro',()=>{
   assert.ok(!/data-act="diaadd"|data-act="diacat"|data-act="diasem"|data-act="diadel"|data-act="diacatnew"/.test(PAGE),'quedan acciones del diario de páginas');
   assert.ok(!/case 'diaadd'/.test(PAGE),'queda el manejador de las páginas');
@@ -68,6 +79,9 @@ const TAIL=`<script>
     ${ACCESO_JS}await (window.__acEsperar?window.__acEsperar():wait(250));
     {const ac=document.getElementById('acctmodal');if(ac&&!ac.hidden){ac.hidden=true;syncModalOpen();}const it=document.getElementById('intro');if(it)it.hidden=true;await wait(100);}
     if(!pjCargado)pjLoad();
+    // desde 900 px el pase de página (libroPasa) cubre el libro con clones hasta 640 ms (o el tope de 3,5 s si el tiempo virtual no mueve las
+    // animaciones): el flujo va sin Efectos (cambio en el acto) y el pase se prueba aparte, al final
+    if(ancho)PREFS.efectos=false;
     if(doce){const d=diaGet('c1');for(const [n,c,g] of [['Amigos','pino','corazon'],['Enemigos','lacre','calavera'],['Lugares','oliva','bandera']])d.mar.push({id:'mx'+d.mar.length,n,c,g});diaPon('c1',d);}
     else{const d=diaGet('c1');for(const [n,c,g] of [['Conspiración del Culto','tinta','ojo'],['Sildar','pino','corazon'],['Phandalin','oliva','bandera'],['Magia','ciruela','estrella']])if(d.mar.length<7)d.mar.push({id:'mx'+d.mar.length,n,c,g});diaPon('c1',d);}   // D5: siete marcas en el borde
     // ---- desde la hoja: la fila del objeto con «Abrir diario»
@@ -297,6 +311,32 @@ const TAIL=`<script>
     await abreLibro();
     ok('D3: el máster no crea entradas en el diario de un personaje con jugador vinculado',!deSes('s5').length&&!q('.gd-avisoses')&&!diaEsDueno(pjGet('c1').f));
     GRP=[];grpSave();
+    // ---- el pase de página (libroPasa, js/vistas/libro-hoja.js). Desde 900 px: la hoja de dos caras con clones detrás del libro, que se
+    // quitan solos (o con el tope de 3,5 s: con el tiempo virtual las animaciones pueden no avanzar). En estrecho, la View Transition de siempre
+    {const pags=()=>document.querySelectorAll('.libro-pag,.libro-sombra').length,inert0=document.querySelectorAll('[inert]').length,L=q('.gd-libro');
+      let vistos=0;const mo=new MutationObserver(ms=>{for(const m of ms)for(const x of m.addedNodes)if(x.nodeType===1&&x.matches('.libro-pag'))vistos++;});mo.observe(V(),{childList:true});
+      const limpio=()=>paginaTr===null&&!pags()&&document.querySelectorAll('[inert]').length===inert0&&[L,q('#gd-izq'),q('#gd-der')].every(e=>!e.style.clipPath&&!e.style.visibility&&getComputedStyle(e).visibility!=='hidden');
+      delete PREFS.efectos;
+      if(ancho){
+        await pulsa('#gd-tc-marcas',60);
+        ok('pase: avanzar cambia el pliego en el acto y lo cubre con la hoja (clones detrás del libro: los ids dan el original; el foco, en la cinta)',GD.vista==='marcas'&&paginaTr!==null&&vistos>=2
+          &&qa('.libro-pag').every(n=>L.compareDocumentPosition(n)&Node.DOCUMENT_POSITION_FOLLOWING)&&L.contains(document.getElementById('gd-izq'))&&document.activeElement===document.getElementById('gd-tc-marcas'));
+        await wait(4000);
+        ok('pase: al acabar no quedan clones, recortes, libro oculto, inert ni paginaTr',limpio()&&vis(q('#gd-izq'))&&vis(q('#gd-der')));
+        {const n=vistos;await pulsa('#gd-tc-diario',60);const medio=paginaTr!==null&&vistos>n;await wait(4000);
+          ok('pase: retroceder también gira la hoja, y limpia',medio&&GD.vista==='diario'&&limpio());}
+        {await pulsa('#gd-tc-pendientes',60);const a=paginaTr;await pulsa('#gd-tc-marcas',60);
+          ok('pase: otro pase encima corta el primero (sin clones) y cambia en el acto',!!a&&GD.vista==='marcas'&&paginaTr===null&&!pags());}
+        {await pulsa('#gd-tc-diario',60);const a=paginaTr!==null;PREFS.efectos=false;location.hash='#personajes/c1';await wait(60);
+          ok('pase: otro enlace lo corta antes de pintar el destino',a&&paginaTr===null&&!pags()&&location.hash==='#personajes/c1'&&V().hidden);
+          await go('#diario/c1');}
+        {const n=vistos;await pulsa('#gd-tc-marcas',60);
+          ok('pase: con Efectos apagado, en el acto y sin clones',GD.vista==='marcas'&&vistos===n&&limpio());
+          await pulsa('#gd-tc-diario',60);}
+      }else{const n=vistos;await pulsa('#gd-tc-marcas',900);
+        ok('en estrecho no hay hoja de clones (la View Transition de siempre)',GD.vista==='marcas'&&vistos===n&&limpio());
+        await pulsa('#gd-tc-diario',900);}
+      mo.disconnect();}
     // ---- volver: Esc y «Cerrar el libro»
     document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await wait(900);
     ok('Esc cierra el libro y vuelve a la hoja',location.hash==='#personajes/c1');

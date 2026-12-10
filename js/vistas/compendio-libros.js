@@ -6,6 +6,7 @@ import {CM_ALL,CM_ALL_TAB,CM_RES,CM_TABS,cmBody,cmNomF,cmTab,hbOn,LIBROS_CM,rend
 import {INV_ALL,INV_RES,invFiltra,invHechas,renderInv} from './inventario.js';
 import {libroMide} from './portada-estanteria.js';
 import {grMovOn} from './portada-barra-y-vida.js';
+import {libroPasa,libroPuedePasar,paginaTr} from './libro-hoja.js';
 import {renderCreatureView,VC_ALL,VC_RES,vcFiltra} from './compendio-criaturas.js';
 import {renderSpellView,VS_RES,vsFiltra} from './compendio-conjuros.js';
 import {CTABS,curView,fichaHref,renderCmNav,slugOf} from './compendio-rutas.js';
@@ -323,9 +324,15 @@ function gkPliega(){const q=document.querySelector(':is(#view-compendio,#view-co
 function gkIr(h){
   if(!h||h===location.hash)return;
   const R=gkX().res,s=h.slice(h.lastIndexOf('/')+1),i0=R.findIndex(x=>slugOf(x.n)===GK.slug),i1=R.findIndex(x=>slugOf(x.n)===s),dir=i0<0||!GK.slug||i1>=i0?'forward':'backward';
-  if(!GK_VT||!grMovOn()||document.visibilityState==='hidden'){location.hash=h;return;}
   let ya=false;
   const cambia=()=>{if(ya)return Promise.resolve();ya=true;return new Promise(res=>{let fin=false;const f=()=>{if(fin)return;fin=true;res();};addEventListener('hashchange',f,{once:true});setTimeout(f,400);location.hash=h;});};
+  /* desde 900 px (libroPuedePasar), la hoja de libroPasa: gira la página derecha (.gk-der) sobre su lomo. El índice (.gk-izq) no cambia entre
+     entradas (solo la fila marcada), así que la hoja solo se levanta (izqCambia:false). Si no, la View Transition de siempre (gk-pasa) */
+  if(paginaTr||libroPuedePasar()){
+    const pg=c=>()=>{const L=gkLibro();return L&&L.querySelector(c);};
+    libroPasa({dir,cambio:cambia,raiz:gkLibro,der:pg('.gk-der'),izq:pg('.gk-izq'),izqCambia:false}).then(gkPliega);
+    return;}
+  if(!GK_VT||!grMovOn()||document.visibilityState==='hidden'){location.hash=h;return;}
   try{const vt=document.startViewTransition({update:cambia,types:[dir,'interior','gk-pasa']});
     for(const p of [vt.ready,vt.finished])p.catch(()=>{});
     vt.updateCallbackDone.catch(()=>{}).then(gkPliega);
