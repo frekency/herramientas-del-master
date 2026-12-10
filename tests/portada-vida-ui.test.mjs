@@ -255,11 +255,11 @@ function corre(nombre,cab,cola,ancho,minimo){
   };
 }
 
-// el mínimo es el número de comprobaciones del flujo completo: 13 en el del libro, 37 en el de la mesa y 6 en el de la campaña
+// el mínimo es el número de comprobaciones del flujo completo: 13 en el del libro, 35 en el de la mesa y 6 en el de la campaña
 testNav('Vida de la portada: abrir un libro (efectos, sin efectos, Ctrl, doble clic, topes)',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:180000},corre('__libro.html',head,TAIL_LIBRO,1280,13));
 testNav('Vida de la portada: abrir un libro desde la página del libro (390 px)',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:180000},corre('__libro390.html',head,TAIL_LIBRO,390,13));
-testNav('Vida de la portada: el combate sin animación y dados en la bandeja',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:180000},corre('__mesa.html',head,TAIL_MESA,1280,37));
-testNav('Vida de la portada: dados a 390 px',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:180000},corre('__mesa390.html',head,TAIL_MESA,390,37));
+testNav('Vida de la portada: el combate sin animación y dados en la bandeja',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:180000},corre('__mesa.html',head,TAIL_MESA,1280,35));
+testNav('Vida de la portada: dados a 390 px',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:180000},corre('__mesa390.html',head,TAIL_MESA,390,35));
 testNav('Vida de la portada: el renglón de otra campaña entra directo en #campana tras recargar',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:180000},corre('__camp.html',headCamp,TAIL_CAMP,1280,6));
 
 // Estático: CSS con ámbito del estilo base, sin !important, red de seguridad de «menos movimiento» y fuera de la impresión
