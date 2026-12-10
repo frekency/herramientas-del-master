@@ -18,9 +18,9 @@ import {CLSN,PJC,pjCargado,pjDatosClase,pjEq,pjLoad,pjStatM} from './personajes-
 import {diaGet} from './diario-datos.js';
 import {gdEsDueno,gdNombreLibro} from './diario-libro.js';
 import {pjwHabKey} from './creador-personaje.js';
-import {cpRenderDet} from './sesion-en-juego.js';
+import {cpEvEstado,cpRenderDet} from './sesion-en-juego.js';
 import {gcAnillo,gcFechaCorta,gcResumen,relLoad,sesAhora,sesDur} from '../servicios/sesiones-y-reloj.js';
-import {nombreCampVisible,scPub} from '../servicios/campanas-cuentas-y-sincronizacion.js';
+import {nombreCampVisible,scPub,scPubCtx} from '../servicios/campanas-cuentas-y-sincronizacion.js';
 /* ---------- planificador de encuentros (dentro de la Campaña; el combate solo los usa) ---------- */
 var epSel=null,epDraft=null,epHits=[],epGen={dif:'moderado',max:6,variedad:3,tipo:''};
 const epXp=m=>m?(Number(m.xp)>0?Number(m.xp):Encuentros.xpDeVD(m.cr)):0;
@@ -145,9 +145,9 @@ function epLanzarYa(guardar,ids){
   loadEncounter({items:epToItems(d.rows),eventos:Eventos.normLista(d.eventos)});location.hash='combate';
 }
 
-const CPTABS=()=>[['resumen','Resumen','hourglass'],...Notas.TIPOS.slice(0,2),['jugadores','Jugadores','shield'],...Notas.TIPOS.slice(2,6),['encuentros','Encuentros','d20'],...Notas.TIPOS.slice(6),['opciones','Opciones','sliders']];
+const CPTABS=()=>[['resumen','Resumen','hourglass'],...Notas.TIPOS.slice(0,2),['jugadores','Jugadores','shield'],...Notas.TIPOS.slice(2,6),['encuentros','Encuentros','d20'],...Notas.TIPOS.slice(6),['evento','Eventos','star'],['opciones','Opciones','sliders']];
 /* las pestañas de la campaña: cinco segmentos (Resumen, Jugar, Preparar, Grupo y Opciones, este solo del máster); el segmento elegido enseña solo sus pestañas */
-const CP_GRUPOS=[['Resumen',['resumen']],['Jugar',['sesion','diario','encuentros']],['Preparar',['npc','lugar','tienda','mision','puzzle','handout','nota']],['Grupo',['jugadores']],['Opciones',['opciones']]];
+const CP_GRUPOS=[['Resumen',['resumen']],['Jugar',['sesion','diario','encuentros']],['Preparar',['npc','lugar','tienda','mision','puzzle','handout','nota','evento']],['Grupo',['jugadores']],['Opciones',['opciones']]];
 /* El jugador solo ve Resumen, Jugar y Grupo. En Jugar: sesiones, su diario y, si el máster ha enseñado algo de ese tipo (PNJ, lugares, misiones…), la pestaña correspondiente. */
 const cpGrupos=()=>esJug()?[['Resumen',['resumen']],['Jugar',['sesion','diario',...['npc','lugar','tienda','mision','puzzle','handout'].filter(k=>CP.some(x=>x.tipo===k))]],['Grupo',['jugadores']]]:CP_GRUPOS;
 const cpMisPJ=()=>PJC.filter(f=>f&&f.origen==='campana'&&gdEsDueno(f));   // el diario solo llega a su dueño (o el grupo dice que el personaje es suyo)
@@ -191,8 +191,8 @@ function renderCampana(){
   if(r.tab==='encuentros'){epRoute(r.slug);cpRenderTabs('encuentros',false);return;}
   if(r.tab==='opciones'&&!jug){_set_cpTipo('opciones');_set_cpSel(null);try{Store.set('cp-last','opciones');}catch{}cpRenderTabs('opciones',false);gcOpcRender();return;}
   if(r.tab==='resumen'){_set_cpTipo('resumen');_set_cpSel(null);try{Store.set('cp-last','resumen');}catch{}cpRenderTabs('resumen',false);gcResRender();return;}   // A8: Resumen, también para el jugador (con lo que le llega)
-  const ok=Notas.TIPOS.some(t=>t[0]===r.tab);
-  if(!ok){let k='sesion';try{k=Store.get('cp-last')||k;}catch{}location.replace('#campana/'+(Notas.TIPOS.some(t=>t[0]===k)||k==='resumen'||(k==='opciones'&&!jug)?k:'sesion'));return;}   // un jugador que entre por #campana/opciones cae en Sesiones
+  const ok=Notas.TIPOS.some(t=>t[0]===r.tab)||(r.tab==='evento'&&!jug);   // Eventos (La Crónica): apartado de Preparar, solo del máster
+  if(!ok){let k='sesion';try{k=Store.get('cp-last')||k;}catch{}location.replace('#campana/'+(Notas.TIPOS.some(t=>t[0]===k)||k==='resumen'||((k==='opciones'||k==='evento')&&!jug)?k:'sesion'));return;}   // un jugador que entre por #campana/opciones cae en Sesiones
   if(jug&&r.tab==='diario'){_set_cpTipo('diario');_set_cpSel(null);cpRenderTabs('diario',false);cpRenderDiarioJug();return;}
   _set_cpTipo(r.tab);try{Store.set('cp-last',cpTipo);}catch{}
   _set_cpSel(r.slug&&cpGet(r.slug)&&cpGet(r.slug).tipo===cpTipo?r.slug:null);
@@ -204,11 +204,13 @@ let cpLoaded=false;
 /* A7: filas como las del prototipo: título, debajo la fecha real (sesiones) o lo de siempre (cpMeta), y a la derecha las marcas (acompaña,
    visibilidad) y el chip de estado de la sesión. En una búsqueda, el subtítulo dice además de qué tipo es */
 const gcSubFila=i=>cpQ?T(Notas.SING[i.tipo])+(cpMeta(i)?' · '+cpMeta(i):''):i.tipo==='sesion'?(gcFechaCorta(i.campos.fecha)||T('Sin fecha')):cpMeta(i);
-const gcEstFila=i=>{const e=i.tipo==='sesion'?String(i.campos.estado||''):'';return e?'<span class="gc-est" data-gcest="'+esc(e.replace(' ','-'))+'">'+esc(T(cpCap(e)))+'</span>':'';};
+const gcEstFila=(i,ctx)=>{
+  if(i.tipo==='evento'){const s=cpEvEstado(i,ctx);return '<span class="gc-est" data-gcest="ev-'+s.k+'" title="'+esc(s.txt)+'">'+(s.k==='oculto'||s.k==='incompleto'?ic('warn')+' ':'')+esc(s.l)+'</span>';}   // La Crónica: privado, publicado, anunciado o aviso
+  const e=i.tipo==='sesion'?String(i.campos.estado||''):'';return e?'<span class="gc-est" data-gcest="'+esc(e.replace(' ','-'))+'">'+esc(T(cpCap(e)))+'</span>':'';};
 function cpRenderList(){
   const base=cpQ?Notas.buscar(CP,cpQ):CP.filter(i=>i.tipo===cpTipo);
-  const rows=cpSorted(base);
-  $('#cp-items').innerHTML=rows.length?rows.map(i=>`<li><a class="cpit${i.id===cpSel?' on':''}${i.tipo==='handout'?' ho':''}" href="${esc(Notas.href(i))}" data-gctipo="${esc(i.tipo)}"${i.tipo==='sesion'?` data-gcest="${esc(String(i.campos.estado||'').replace(' ','-'))}"`:''}>${i.tipo==='handout'&&i.img?`<img class="cpthumb" src="${i.img}" alt="" loading="lazy">`:''}<span class="nm">${esc(cpName(i))}</span><small>${esc(gcSubFila(i))}</small><span class="gc-marcas">${i.tipo==='npc'&&i.campos.acompana?`<span class="cpacb" title="${esc(T('Acompaña ahora al grupo'))}">${esc(T('Acompaña'))}</span>`:''}${i.visibilidad!=='dm'?`<span class="pub" title="${esc(i.visibilidad==='enlace'?T('Lo verá cualquiera con el enlace'):T('Lo verán los jugadores'))}">${ic(i.visibilidad==='enlace'?'chain':'eye')}</span>`:scPub(i)?`<span class="pub parcial" title="${esc(T('Los jugadores ven solo una parte'))}">${ic('eye')}</span>`:''}${gcEstFila(i)}</span></a></li>`).join(''):(cpQ?`<li class="empty">${T('Nada coincide con la búsqueda.')}</li>`:'');
+  const rows=cpSorted(base),ctx=rows.some(i=>i.tipo==='evento')?scPubCtx(CP):null;   // ctx: el límite de lo jugado, una vez para todos los eventos
+  $('#cp-items').innerHTML=rows.length?rows.map(i=>`<li><a class="cpit${i.id===cpSel?' on':''}${i.tipo==='handout'?' ho':''}" href="${esc(Notas.href(i))}" data-gctipo="${esc(i.tipo)}"${i.tipo==='sesion'?` data-gcest="${esc(String(i.campos.estado||'').replace(' ','-'))}"`:i.tipo==='evento'?` data-gcest="ev-${cpEvEstado(i,ctx).k}"`:''}>${i.tipo==='handout'&&i.img?`<img class="cpthumb" src="${i.img}" alt="" loading="lazy">`:''}<span class="nm">${esc(cpName(i))}</span><small>${esc(gcSubFila(i))}</small><span class="gc-marcas">${i.tipo==='npc'&&i.campos.acompana?`<span class="cpacb" title="${esc(T('Acompaña ahora al grupo'))}">${esc(T('Acompaña'))}</span>`:''}${i.visibilidad!=='dm'?`<span class="pub" title="${esc(i.visibilidad==='enlace'?T('Lo verá cualquiera con el enlace'):T('Lo verán los jugadores'))}">${ic(i.visibilidad==='enlace'?'chain':'eye')}</span>`:i.tipo!=='evento'&&scPub(i)?`<span class="pub parcial" title="${esc(T('Los jugadores ven solo una parte'))}">${ic('eye')}</span>`:''}${gcEstFila(i,ctx)}</span></a></li>`).join(''):(cpQ?`<li class="empty">${T('Nada coincide con la búsqueda.')}</li>`:'');
   gcPagina();   // Libro de campaña (A1): la lista, de 6 en 6
   if(cpTipo!=='opciones')gcResumen(cpTipo);   // A7: la línea de resumen de la cabecera
   {const ib=document.querySelector('#view-campana .cpbar [data-act="sesstart"]');if(ib)ib.hidden=esJug()||cpTipo!=='sesion'||!!Notas.activa(CP);}   // «Iniciar sesión» (antes en la franja): solo el máster, en Sesiones y sin otra en curso

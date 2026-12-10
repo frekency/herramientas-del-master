@@ -83,7 +83,7 @@ async function simImporta(){
 }
 /* A7: la cabecera de la página izquierda (como la del prototipo): qué crea el botón de cada apartado y la línea de resumen. Solo cuenta lo
    que ya hay en los datos; no inventa nada */
-const GC_NUEVO={sesion:'+ Nueva sesión',diario:'+ Nueva entrada',npc:'+ Nuevo PNJ',lugar:'+ Nuevo lugar',tienda:'+ Nueva tienda',mision:'+ Nueva misión',puzzle:'+ Nuevo puzzle o juego',handout:'+ Nuevo documento',nota:'+ Nueva nota'};
+const GC_NUEVO={sesion:'+ Nueva sesión',diario:'+ Nueva entrada',npc:'+ Nuevo PNJ',lugar:'+ Nuevo lugar',tienda:'+ Nueva tienda',mision:'+ Nueva misión',puzzle:'+ Nuevo puzzle o juego',handout:'+ Nuevo documento',nota:'+ Nueva nota',evento:'+ Nuevo evento'};
 const GC_CUENTA={diario:['entrada','entradas'],npc:['PNJ','PNJ'],lugar:['lugar','lugares'],tienda:['tienda','tiendas'],mision:['misión','misiones'],puzzle:['puzzle o juego','puzzles y juegos'],handout:['documento','documentos'],nota:['nota','notas']};
 const gcFechaCorta=f=>/^\d{4}-\d{2}-\d{2}$/.test(f||'')?new Date(f+'T12:00').toLocaleDateString(LANG,{day:'numeric',month:'short',year:'numeric'}):'';
 function gcResumenTxt(k){
@@ -98,6 +98,7 @@ function gcResumenTxt(k){
   if(k==='opciones'){const a=Notas.activa(CP);return a?T('Sesión en curso')+': '+cpName(a):T('Sin sesión activa');}
   if(k==='resumen'){const rl=relLoad();if(!rl)return T('Reloj de campaña sin configurar');const f=Harptos.fecha(Math.floor(rl.min/1440));
     return Harptos.texto(f)+' · '+Harptos.hora(rl.min)+' · '+T(f.estacion.charAt(0).toUpperCase()+f.estacion.slice(1))+(Harptos.puedeLargo(rl)?' · '+T('Descanso largo disponible'):'');}   // A8: la fecha del mundo, como la decía la franja
+  if(k==='evento'&&!jug){const L=CP.filter(i=>i.tipo==='evento');return n(L.length,['evento','eventos'])+' · '+n(L.filter(i=>i.campos.pub).length,['marcado para publicar','marcados para publicar']);}   // La Crónica: los eventos nunca son visibles enteros; cuentan los marcados
   const c=GC_CUENTA[k];if(!c||(jug&&k==='diario'))return '';   // el diario del jugador es el de su personaje: sin recuento de entradas
   const L=CP.filter(i=>i.tipo===k);if(jug)return n(L.length,c);
   const v=L.filter(i=>i.visibilidad&&i.visibilidad!=='dm').length;
@@ -217,4 +218,4 @@ function relModalHTML(){
   return h;
 }
 export function _set_REL(v){return REL=v;}
-export {sesAhora,sesCarga,sesGuarda,sesDur,sesUsa,sesHoy,cpSesNuevaHTML,simBorr,simHTML,simCopia,simLista,simErr,simOk,simCriatura,simImporta,GC_NUEVO,GC_CUENTA,gcFechaCorta,gcResumenTxt,gcResumen,sesRender,sesAbre,sesCierra,sesInicioHTML,sesFinHTML,sesActuar,pjRelojPregunta,RELKEY,REL,relLoad,relPon,relMaster,relRender,gcAnillo,relModalHTML};
+export {sesMundo,sesAhora,sesCarga,sesGuarda,sesDur,sesUsa,sesHoy,cpSesNuevaHTML,simBorr,simHTML,simCopia,simLista,simErr,simOk,simCriatura,simImporta,GC_NUEVO,GC_CUENTA,gcFechaCorta,gcResumenTxt,gcResumen,sesRender,sesAbre,sesCierra,sesInicioHTML,sesFinHTML,sesActuar,pjRelojPregunta,RELKEY,REL,relLoad,relPon,relMaster,relRender,gcAnillo,relModalHTML};

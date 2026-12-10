@@ -35,12 +35,12 @@ import {_set_pjMontSel,pjInvOrd,pjInvOrdSet,pjLlenaCont,pjPesoDe} from './ficha-
 import {_set_pjIncSalta,pjCerrar,pjDecAbrir,pjDecTope,pjExp,pjExportHTML,pjFin,pjImportHTML,pjLevelAbrir,pjLevelHTML,pjLvCand,pjLvND,pjLvSel,pjModal,pjmPinta,pjNuevaCopia} from './ficha-ventanas.js';
 import {evCarta,evManual,evReloj} from './eventos.js';
 import {_set_epDraft,_set_epEvHits,_set_epSel,epAddMon,epDraft,epEvHits,epEvNuevo,epGenerar,epGuardar,epHits,epLanzar,epLanzarYa,epRender,epRenderDet,epRowFromMon,epSel,lanzGuardar} from './campana.js';
-import {cpNew,cpRenderDet,juegoAct,juegoNotaPJ} from './sesion-en-juego.js';
+import {cpEvDesdeEscena,cpFmQuita,cpFmReloj,cpNew,cpRenderDet,juegoAct,juegoNotaPJ} from './sesion-en-juego.js';
 import {hbAct} from './reglas.js';
 import {itAct} from './crear-contenido.js';
 import {prtGen,prtHoja,prtImprimir,prtOpciones,prtSesion,prtVista,prtVistaCierra} from '../servicios/impresion.js';
 import {audAnadir,audCarga,audGuarda,audRender,bkBajar,updRefresca} from '../servicios/copias.js';
-import {cpSesNuevaHTML,pjRelojPregunta,sesAbre,sesActuar,sesCierra,simCopia,simHTML,simImporta} from '../servicios/sesiones-y-reloj.js';
+import {cpSesNuevaHTML,pjRelojPregunta,sesMundo,sesAbre,sesActuar,sesCierra,simCopia,simHTML,simImporta} from '../servicios/sesiones-y-reloj.js';
 import {grEfecto,grFichaOn,lkBloquear,lkGuardar,lkGuardarPin,lkPrefs,PREFS,relActuar} from '../servicios/descansos-bloqueo-y-aspecto.js';
 import {_set_grPgVa,grIrClave,grPasaTab,grReparte,grVista,grVistaAbre,grVistaCierra,grVistaPuede,grVistaSale} from './grimorio-ficha.js';
 import {acOpen,campOpen,pzHash,pzNorm,renderAcct,renderCamps,SB,SB_USER,scRun,scSoltar,scVincular} from '../servicios/campanas-cuentas-y-sincronizacion.js';
@@ -122,7 +122,7 @@ function extraAct(act,b,c,e){
     case 'lkclear':lkGuardar({pin:null,on:false});lkPrefs();toast(T('PIN quitado'));break;
     case 'pfclose':$('#prefmodal').hidden=true;syncModalOpen();break;
     case 'cpnew':{if(cpTipo==='sesion'){if(!esJug())sesAbre('Nueva sesión',cpSesNuevaHTML());break;}   // A7: la sesión nueva pide su fecha
-      const it=Notas.nuevo(cpTipo,'');if(!it)break;if(cpTipo==='diario')it.campos.fecha=cpToday();_set_cpBorr({it,ini:cpFirma(it)});   // D6: borrador hasta que se escriba algo
+      const it=Notas.nuevo(cpTipo,'');if(!it)break;if(cpTipo==='diario')it.campos.fecha=cpToday();if(cpTipo==='evento')it.campos.fecha=sesMundo();_set_cpBorr({it,ini:cpFirma(it)});   // el evento nuevo empieza en la fecha del reloj (si lo hay)   // D6: borrador hasta que se escriba algo
       _set_cpFocus(true);_set_cpEdit(true);location.hash=Notas.href(it);break;}
     case 'cpencload':{const p=PRESETS.find(x=>x.id===b.dataset.id);if(p)loadEncounter(p);break;}
     case 'mesaini':{if(!window.__AppShell)break;
@@ -317,6 +317,9 @@ function extraAct(act,b,c,e){
     case 'cpescencrm':{const it=cpGet(cpSel),e=it&&it.campos.escenas[+b.dataset.i];if(!e)break;e.enc.splice(+b.dataset.j,1);cpEscAb.add(cpSel+':'+b.dataset.i);it.editado=Date.now();_set_cpDirty(true);cpFlush();cpRenderDet();break;}
     case 'cpescmv':{const it=cpGet(cpSel);if(!it)break;const l=it.campos.escenas,i=+b.dataset.i,j=i+ +b.dataset.d;if(!l||j<0||j>=l.length)break;[l[i],l[j]]=[l[j],l[i]];cpEscAb.clear();it.editado=Date.now();_set_cpDirty(true);cpFlush();cpRenderDet();break;}
     case 'cprm':{const it=cpGet(cpSel);if(!it)break;it.campos[b.dataset.f].splice(+b.dataset.i,1);cpEscAb.clear();it.editado=Date.now();_set_cpDirty(true);cpFlush();cpRenderDet();break;}
+    case 'cpescev':cpEvDesdeEscena(+b.dataset.i);break;   // La Crónica: «Marcar como evento» / «Editar evento» en una escena
+    case 'cpfmreloj':cpFmReloj(b.dataset.campo);break;   // selector de fecha del mundo: «Usar reloj» y «Quitar»
+    case 'cpfmquita':cpFmQuita(b.dataset.campo);break;
     case 'cpdel':{const it=cpGet(cpSel);if(!it)break;_set_CP(CP.filter(x=>x!==it));_set_cpDirty(true);cpFlush();toast('Borrado');location.hash='#campana/'+it.tipo;break;}
     case 'cpcrlink':{const it=cpGet(cpSel),v=($('#cp-cr').value||'').trim().toLowerCase();const m=v&&allBest().find(x=>x.n.toLowerCase()===v||(x.en&&x.en.toLowerCase()===v));if(!it)break;if(!m){toast('No encuentro esa criatura');break;}it.campos.criatura=tkey(m);it.editado=Date.now();_set_cpDirty(true);cpFlush();cpRenderDet();break;}
     case 'cpstcopy':{const it=cpGet(cpSel),m=it&&it.campos.criatura&&tpl(it.campos.criatura);if(!m)break;
