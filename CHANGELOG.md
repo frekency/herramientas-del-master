@@ -6,6 +6,12 @@ Artifact publicado: https://claude.ai/artifact/N4KWLLNZUVYXCYNriSYwtP
 
 ## [Sin publicar]
 
+## [1.141.0] - 2026-12-10
+### Añadido
+- **Portada cerrada de La Crónica:** el libro se ve primero cerrado, con tapa de cuero negro y plata, título, nombre de la campaña, progreso de lectura y «N nuevos»; se abre con «Empezar a leer» o «Continuar donde lo dejé» y gira por el lomo (sin animación con «menos movimiento»). Las rutas a una cinta o capítulo y el enlace del diario abren el libro directamente.
+### Cambiado
+- **Importar sesión:** avisa si la fecha del mundo trae una fiesta que no existe o el Escudo-encuentro en un año no bisiesto (la sesión se importa sin esa fecha); el aviso de novedades de la portada ya no recalcula todo el libro al pintar la estantería.
+
 ## [1.140.0] - 2026-12-10
 ### Añadido
 - **La Crónica, el libro de la campaña para los jugadores:** un libro propio (`#cronica`, en la estantería de la portada) con un capítulo por sesión jugada (su fecha del mundo, el resumen compartido y las escenas publicadas) y cintas PNJ, Misiones, Próximas, Eventos y Línea del tiempo. Solo enseña lo que el máster ha publicado: nada de sus notas, secretos ni planes. El marcapáginas (dónde se quedó leyendo cada uno) se guarda en la cuenta y viaja entre dispositivos.
