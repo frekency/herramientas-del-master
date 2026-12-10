@@ -917,6 +917,7 @@ const TAIL_LIBRO=`<script>
     if(ac)new MutationObserver(()=>{if(!ac.hidden){ac.hidden=true;syncModalOpen();}}).observe(ac,{attributes:true,attributeFilter:['hidden']});
     ok('arranque: las seis zonas activas de serie y sin casillas de zona en Preferencias',document.documentElement.dataset.estilo==='grimorio-ficha grimorio-compendio grimorio-campana grimorio-diario mesa-arcana anillos grimorio-cronica'&&!document.querySelector('#prefmodal [data-pfestilo],#pf-estilo')&&!document.getElementById('pf-efectos')&&!!document.querySelector('#grbar .grbar-ef input'));
     delete document.documentElement.dataset.estilo;grEfectosPinta();   // el resto del flujo parte de «sin zonas», como antes de E6
+    PREFS.efectos=false;   // desde 900 px el cambio de libro lleva su efecto (cierre y apertura, o el tope de 3,5 s con el tiempo virtual): el flujo va sin Efectos, con el cambio en el acto
     location.hash='#personajes/c1';await wait(500);
     {const s=document.getElementById('pj-rol');s.value='dm';s.dispatchEvent(new Event('change',{bubbles:true}));await wait(150);}
     ok('ventana de escritorio ('+innerWidth+' px)',innerWidth>=1200);
@@ -1032,6 +1033,7 @@ const TAIL_LIBRO=`<script>
       const pasando=()=>paginaTr!==null||clones().length>0||H.matches(':active-view-transition');
       const limpio=()=>paginaTr===null&&!clones().length&&!document.querySelector('#view-personajes [inert]')&&!body().style.clipPath&&!body().style.visibility&&!vivas();
       const corta=()=>{if(paginaTr)paginaTr.corta();};   // quita un pase en curso (el cambio ya está hecho): sin esperar 4 s al tope
+      await efectos(true);   // el flujo va sin Efectos (arriba, para que el cambio de libro sea en el acto): aquí se encienden con la casilla de la barra
       corta();   // el último pase de las cintas de antes
       ok('F2: con el Grimorio y la casilla, html[data-grefectos]',H.hasAttribute('data-grefectos')&&grEfectosOn()&&libroPuedePasar()&&limpio());
       {const c=cs('.grpag','::after');ok('F2: esquina doblada decorativa en la página derecha',c.content==='""'&&c.pointerEvents==='none'&&c.position==='absolute');}
@@ -1135,6 +1137,7 @@ const TAIL_G=`<script>
     if(ac)new MutationObserver(()=>{if(!ac.hidden){ac.hidden=true;syncModalOpen();}}).observe(ac,{attributes:true,attributeFilter:['hidden']});
     ok('arranque: las seis zonas activas de serie y sin casillas de zona en Preferencias',document.documentElement.dataset.estilo==='grimorio-ficha grimorio-compendio grimorio-campana grimorio-diario mesa-arcana anillos grimorio-cronica'&&!document.querySelector('#prefmodal [data-pfestilo],#pf-estilo')&&!document.getElementById('pf-efectos')&&!!document.querySelector('#grbar .grbar-ef input'));
     delete document.documentElement.dataset.estilo;grEfectosPinta();   // el resto del flujo parte de «sin zonas», como antes de E6
+    PREFS.efectos=false;   // desde 900 px el cambio de libro lleva su efecto (cierre y apertura, o el tope de 3,5 s con el tiempo virtual): el flujo va sin Efectos, con el cambio en el acto
     location.hash='#personajes/l1';await wait(500);
     const sPJ=JSON.stringify(PJ);
     const A=await recorrido();

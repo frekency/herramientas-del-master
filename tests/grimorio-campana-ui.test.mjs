@@ -65,7 +65,8 @@ test('libro de campaña: estructura y CSS en su ámbito',()=>{
   assert.match(css,/html\[data-estilo~="grimorio-campana"\]:is\(\[data-page="campana"\],\[data-page="jugadores"\],\[data-page="encuentros"\]\) #sesbar\{display:none\}/,'la franja de sesión no se pinta dentro del libro');
   // A6: la cabecera de la página respira (más relleno arriba en escritorio que en reducido)
   assert.match(css,/@media \(min-width:900px\)\{[^@]*\.gc-pagina\{padding-top:52px\}/,'relleno superior de las páginas en escritorio');
-  assert.ok(!/(^|[\s,{])\.(libro|cuero|pagina|cinta|cintas|pliego|lomo-grab|esquina|pager)\b/m.test(css),'clases del prototipo sin prefijo gc-');
+  // las clases libro-clon/-hoja/-izq/-pag/-sombra/-tapa/-velo son del motor de pase de página y cambio entre libros (estilo-cuero.css), compartido por todos los libros: no son del prototipo
+  assert.ok(!/(^|[\s,{])\.(?!libro-(?:clon|hoja|izq|pag|sombra|tapa|velo)\b)(libro|cuero|pagina|cinta|cintas|pliego|lomo-grab|esquina|pager)\b/m.test(css),'clases del prototipo sin prefijo gc-');
 });
 
 // Estático: el pase de página de la campaña usa libroPasa desde 900 px sobre la página derecha (.gc-der) de la vista visible. Una fila de la

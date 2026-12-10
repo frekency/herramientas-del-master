@@ -53,6 +53,7 @@ const TAIL=`<script>
     await wait(1200);
     ${ACCESO_JS}await (window.__acEsperar?window.__acEsperar():wait(250));
     {const ac=document.getElementById('acctmodal');if(ac&&!ac.hidden){ac.hidden=true;syncModalOpen();}const it=document.getElementById('intro');if(it)it.hidden=true;await wait(100);}
+    PREFS.efectos=false;   // desde 900 px el cambio de libro lleva su efecto (cierre y apertura, o el tope de 3,5 s con el tiempo virtual): el flujo va sin Efectos, con el cambio en el acto
     // ---- el libro vacío: portadilla (dos páginas) o índice (una), con ejemplos y aviso de «sin cuenta»
     await go('#compendio/tablas');
     ok('#compendio/tablas es el libro de Tablas, sin la pantalla de antes',!!q('#view-compendio .gk-libro[data-gklibro="tablas"]')&&!q('#view-tablas'));

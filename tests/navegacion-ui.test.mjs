@@ -97,6 +97,7 @@ const TAIL_ANCHO=`<script>
     await wait(1200);
     const movil=innerWidth<=680,nv=document.querySelector('.pagenav'),pill=document.getElementById('nav-cbpill'),dot=()=>nv.querySelector('a.main[href="#campana"] .navdot');
     R.ancho=innerWidth;
+    PREFS.efectos=false;   // desde 900 px el cambio de libro lleva su efecto (cierre y apertura, o el tope de 3,5 s con el tiempo virtual): el flujo va sin Efectos, con el cambio en el acto
     await go('#campana/sesion');state.active=true;state.round=3;navCombat();await wait(100);
     ok('sin desplazamiento horizontal',document.documentElement.scrollWidth<=innerWidth+1);
     const mains=[...nv.querySelectorAll('a.main')];

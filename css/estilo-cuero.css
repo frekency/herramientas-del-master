@@ -288,10 +288,10 @@ html[data-base="cuero"]:not(.ficha-max) #view-personajes:has(>#pj-body>.pjsheet)
 .libro-tapa{clip-path:inset(-80px 50% -80px 0)!important}
 .libro-tapa *{visibility:hidden!important}
 .libro-tapa :is([class$="-cuero"],[class*="-cuero "]),.libro-tapa>.libro-tapa-tit{visibility:visible!important}
-.libro-tapa-tit{position:absolute;left:0;top:0;bottom:0;width:50%;z-index:9;box-sizing:border-box;display:flex;align-items:center;justify-content:center;padding:0 12%;
+html[data-base="cuero"] .libro-tapa-tit{position:absolute;left:0;top:0;bottom:0;width:50%;z-index:9;box-sizing:border-box;display:flex;align-items:center;justify-content:center;padding:0 12%;
   font-family:var(--gr-serif,Georgia,serif);font-weight:700;line-height:1.25;letter-spacing:.08em;text-transform:uppercase;text-align:center;
   color:var(--gr-metal-brillo,#f1deae);text-shadow:0 2px 3px rgb(0 0 0/.65);pointer-events:none}
-.libro-tapa-tit::before{content:"";position:absolute;inset:8%;border:2px solid var(--gr-metal,#b69a62);border-radius:8px;opacity:.5}
+html[data-base="cuero"] .libro-tapa-tit::before{content:"";position:absolute;inset:8%;border:2px solid var(--gr-metal,#b69a62);border-radius:8px;opacity:.5}
 .libro-sombra{opacity:0;pointer-events:none}
 .libro-sombra.izq{border-radius:14px 0 0 14px;background:linear-gradient(to left,rgb(0 0 0/.9),transparent 75%)}
 .libro-sombra.der{border-radius:0 20px 20px 0;background:linear-gradient(to right,rgb(0 0 0/.9),transparent 75%)}

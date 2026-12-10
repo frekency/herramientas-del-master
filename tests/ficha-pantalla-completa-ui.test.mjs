@@ -62,6 +62,7 @@ const TAIL=`<script>
     await wait(1200);
     ${ACCESO_JS}await (window.__acEsperar?window.__acEsperar():wait(250));
     const ac=document.getElementById('acctmodal');if(ac&&!ac.hidden){ac.hidden=true;syncModalOpen();}await wait(100);
+    PREFS.efectos=false;   // desde 900 px el cambio de libro lleva su efecto (cierre y apertura, o el tope de 3,5 s con el tiempo virtual): el flujo va sin Efectos, con el cambio en el acto
     // el acceso obligatorio depende de la red (supabase-js del CDN) y puede abrirse más tarde, a mitad del flujo: abierto es un <dialog> modal
     // y la pantalla completa, con razón, no atiende Esc. Si se abre, se vuelve a cerrar en el acto (el observador corre antes del siguiente paso)
     if(ac)new MutationObserver(()=>{if(!ac.hidden){ac.hidden=true;syncModalOpen();}}).observe(ac,{attributes:true,attributeFilter:['hidden']});

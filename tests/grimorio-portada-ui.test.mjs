@@ -251,6 +251,7 @@ const TAIL_CUBIERTA=`<script>
   const go=async h=>{location.hash=h;await wait(700);scrollTo(0,0);await wait(100);};
   try{
     await wait(1200);await esperaAcceso();
+    PREFS.efectos=false;   // desde 900 px el cambio de libro lleva su efecto (cierre y apertura, o el tope de 3,5 s con el tiempo virtual): aquí se miden las cubiertas, con el cambio en el acto
     Store.campaigns.create('La primera');if(!pjCargado)pjLoad();
     PJ.push(Ficha.norm({id:'p1',nombre:'Aria',niveles:[{c:'mago',hp:6},{c:'mago',hp:4}],origen:'libre'}));
     const caja=s=>{const e=document.querySelector(s);if(!e||!e.getClientRects().length)return null;const r=e.getBoundingClientRect();return [r.left,r.top,r.width,r.height].map(Math.round);};

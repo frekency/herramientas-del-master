@@ -27,6 +27,7 @@ const TAIL=`<script>
     await wait(1200);
     ${ACCESO_JS}await (window.__acEsperar?window.__acEsperar():wait(250));
     {const ac=document.getElementById('acctmodal');if(ac&&!ac.hidden){ac.hidden=true;syncModalOpen();}await wait(100);}
+    PREFS.efectos=false;   // desde 900 px el cambio de libro lleva su efecto (cierre y apertura, o el tope de 3,5 s con el tiempo virtual): el flujo va sin Efectos, con el cambio en el acto
     Store.campaigns.create('Phandelver');
     if(!pjCargado)pjLoad();if(!cpLoaded){cpLoad();cpLoaded=true;}
     CP.push(Notas.norm({id:'p1',tipo:'npc',nombre:'PIP',texto:'NOTAS-PRIVADAS',visibilidad:'jugadores',campos:{rol:'Mediano',secreto:'SECRETO-PIP',estado:'vivo'}}));

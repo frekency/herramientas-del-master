@@ -121,7 +121,7 @@ html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .rmain>.c
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .rmain>.c-quick{grid-area:q}
 @container cbpag (max-width:469px){
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .rmain{grid-template-columns:44px minmax(0,1fr) auto 40px;grid-template-areas:"i n n a" "i h q q";row-gap:4px}
-html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .rmain>.c-hp.con-anillo{flex-direction:row;justify-self:start;gap:6px}
+html[data-estilo~="anillos"][data-page="combate"]:not(.ficha-max) main.wrap .rmain>.c-hp.con-anillo{flex-direction:row;justify-self:start;gap:6px}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .rmain>.c-quick{justify-self:end}
 }
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .c-init input{box-sizing:border-box;width:44px;height:44px;aspect-ratio:auto;margin:0;padding:0;border:1px solid var(--cb-control);border-radius:8px;background:color-mix(in srgb,var(--cb-papel) 70%,#000);
@@ -131,12 +131,12 @@ html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .row .nam
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .row .meta{gap:3px 4px;margin-top:2px}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .row .chip{min-height:20px;padding:0 7px;border-color:var(--cb-linea);background:none;font-size:11.5px;font-weight:600;color:var(--cb-tinta-suave)}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .row .turnflag{padding:1px 7px;border-radius:999px;background:var(--cb-acento);color:var(--cb-acento-on);font-size:10.5px;font-weight:800}
-html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .c-hp{min-width:0;gap:2px}
-html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .c-hp.con-anillo{flex-direction:column;align-items:center;gap:1px}
-html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .c-hp .anillo.p{--anillo-tam:28px;--anillo-grosor:3px}
-html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .c-hp .anillo.p .anillo-c{font-size:9px}
+/* las reglas del anillo de PG cuelgan de la zona «anillos» (así lo exige su prueba), no de data-base; el ancho de 84 px es el de sin anillo y .con-anillo lo suelta */
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .c-hp{min-width:0;gap:2px;width:84px}
+html[data-estilo~="anillos"][data-page="combate"]:not(.ficha-max) main.wrap .c-hp.con-anillo{flex-direction:column;align-items:center;gap:1px;width:auto}
+html[data-estilo~="anillos"][data-page="combate"]:not(.ficha-max) main.wrap .c-hp .anillo.p{--anillo-tam:28px;--anillo-grosor:3px}
+html[data-estilo~="anillos"][data-page="combate"]:not(.ficha-max) main.wrap .c-hp .anillo.p .anillo-c{font-size:9px}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .c-hp .hptext{flex-wrap:wrap;justify-content:center;gap:0 4px;font-size:11px;line-height:1.2;white-space:nowrap;color:var(--cb-tinta-suave)}
-html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .c-hp:not(.con-anillo){width:84px}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .c-hp .hptext b{font-size:15px;color:var(--cb-tinta)}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .c-hp .hpst{display:block;margin:0;font-size:10.5px;text-align:center}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .c-hp .hpbar{height:6px;border-radius:3px;background:rgb(0 0 0/.4)}

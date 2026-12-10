@@ -97,7 +97,8 @@ test('libro del compendio: CSS en su ámbito, sin !important, tokens por familia
   assert.ok(!/Rockwell|Copperplate|Trajan|Roboto Slab|Cambria|Book Antiqua/i.test(CSS),'fuentes sin aprobar en el CSS');
   // giro de página propio (tipo gk-pasa) y con «menos movimiento» nada
   assert.match(CSS,/@media screen and \(prefers-reduced-motion:no-preference\)\{\s*html\[data-estilo~="grimorio-compendio"\]:active-view-transition-type\(gk-pasa\) :is\(#view-compendio,#view-conjuros,#view-criaturas,#view-armas,#view-referencia,#view-homebrew\):not\(\[hidden\]\) \.gk-der\{view-transition-name:gk-pagina\}/,'giro de la página derecha');
-  assert.ok(!/(^|[\s,{])\.(libro|cuero|pagina|cinta|cintas|pliego|lomo-grab|esquina|pager)\b/m.test(CSS),'clases del prototipo sin prefijo');
+  // las clases libro-clon/-hoja/-izq/-pag/-sombra/-tapa/-velo son del motor de pase de página y cambio entre libros (estilo-cuero.css), compartido por todos los libros: no son del prototipo
+  assert.ok(!/(^|[\s,{])\.(?!libro-(?:clon|hoja|izq|pag|sombra|tapa|velo)\b)(libro|cuero|pagina|cinta|cintas|pliego|lomo-grab|esquina|pager)\b/m.test(CSS),'clases del prototipo sin prefijo');
 });
 
 test('motor LIBROS_CM: un libro por apartado, con lo que pinta la carcasa',()=>{
