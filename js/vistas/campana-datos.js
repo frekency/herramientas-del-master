@@ -30,6 +30,34 @@ const CP_ACT=['Aliado','Amistoso','Neutral','Receloso','Hostil'];
 const ESC_TIPOS=[['','Sin tipo'],['exploracion','Exploración'],['social','Social'],['combate','Combate'],['misterio','Misterio'],['descanso','Descanso'],['otra','Otra']];
 const cpEscAb=new Set();
 const escTipoL=t=>T((ESC_TIPOS.find(x=>x[0]===t)||ESC_TIPOS[0])[1]);
+/* La Crónica (tanda 3, lado del máster): tipos de evento (Notas.EV_TIPOS) con su nombre */
+const EV_NOMBRES={revelacion:'Revelación',descubrimiento:'Descubrimiento',alianza:'Alianza',traicion:'Traición',muerte:'Muerte',victoria:'Victoria',perdida:'Pérdida',giro:'Giro'};
+const evTipoL=t=>EV_NOMBRES[t]?T(EV_NOMBRES[t]):'';
+/* Selector de fecha del mundo (calendario de Harptos): día, mes o fiesta y año. Lo usan el evento (fecha, fin) y la sesión (fm, fmFin).
+   El <select> lleva los meses y las fiestas en el orden del calendario (valor «m5» o «f:midsummer»); con una fiesta, el día no cuenta.
+   Lo que se escribe se valida con Harptos.fmNorm y solo se guarda una fecha válida (si no, null y el aviso debajo). */
+const CPFM={fecha:['Fecha del mundo',false],fin:['Hasta',true],fm:['Al empezar la sesión',true],fmFin:['Al terminar la sesión',true]};
+function cpFmCampo(campo,v){
+  const [etq,quita]=CPFM[campo]||[campo,true],f=Harptos.fmNorm(v),sel=f?(f.f?'f:'+f.f:'m'+f.m):'';
+  const opts=[];Harptos.MESES.forEach((m,i)=>{opts.push(['m'+(i+1),m[1]]);for(const x of Harptos.FIESTAS)if(x.tras===i+1)opts.push(['f:'+x.k,x.n+' ('+T(x.bisiesto?'fiesta, solo en años bisiestos':'fiesta')+')']);});
+  return `<fieldset class="cpfm" data-cpfm="${campo}"><legend>${esc(T(etq))}</legend><div class="cpfmrow">
+    <label class="f cpfmd">${T('Día')}<input type="number" inputmode="numeric" min="1" max="30" data-cpfmp="d" value="${f&&!f.f?f.d:''}"${f&&f.f?' disabled':''}></label>
+    <label class="f cpfmm">${T('Mes o fiesta')}<select data-cpfmp="m"><option value="">—</option>${opts.map(([k,l])=>`<option value="${k}"${k===sel?' selected':''}>${esc(l)}</option>`).join('')}</select></label>
+    <label class="f cpfma">${T('Año (DR)')}<input type="number" inputmode="numeric" min="-9999" max="9999" data-cpfmp="a" value="${f?f.a:''}"></label>
+    <span class="cpfmbot"><button type="button" class="btn sm" data-act="cpfmreloj" data-campo="${campo}" title="${esc(T('Toma la fecha que marca ahora el reloj de la campaña'))}">${T('Usar reloj')}</button>${quita?`<button type="button" class="btn sm ghost" data-act="cpfmquita" data-campo="${campo}">${T('Quitar')}</button>`:''}</span></div>
+    <p class="cpfmtx noi18n">${esc(f?Harptos.fmTexto(f):T('Sin fecha'))}</p><p class="cpfmerr" role="alert"${f||!v?' hidden':''}>${f||!v?'':esc(T('Fecha no válida'))}</p></fieldset>`;
+}
+/* lee un selector: {vacio} si no hay nada escrito; si no, la fecha tal cual ({a,m,d} o {a,f}) y el motivo si no vale */
+function cpFmLee(fs){
+  const g=k=>{const n=fs.querySelector('[data-cpfmp="'+k+'"]');return n?String(n.value).trim():'';},a=g('a'),m=g('m'),d=g('d');
+  if(!a&&!m&&!d)return {vacio:true,v:null,error:''};
+  const fi=m.startsWith('f:')?m.slice(2):'',raw=fi?{a,f:fi}:{a,m:m.slice(1),d},v=Harptos.fmNorm(raw);
+  if(v)return {vacio:false,v,error:''};
+  const an=/^-?\d+$/.test(a)?+a:NaN;
+  const error=!Number.isInteger(an)||an<-9999||an>9999?'Falta el año (de -9999 a 9999).':!m?'Elige el mes o la fiesta.'
+    :fi?(Harptos.FIESTAS.some(x=>x.k===fi&&x.bisiesto)?'El Escudo-encuentro solo cae en años bisiestos (divisibles entre 4).':'Esa fiesta no existe.'):'El día va de 1 a 30.';
+  return {vacio:false,v:null,error:T(error)};
+}
 function cpEscEncs(it,e,n){
   const ids=e.enc||[],libres=PRESETS.filter(p=>!ids.includes(p.id));
   return `<div class="escenc"><h5>${T('Encuentros')}</h5>${ids.map((id,j)=>{const p=PRESETS.find(x=>x.id===id);
@@ -51,6 +79,7 @@ function cpEscenas(it){
         <label class="f">${T('Resumen para los jugadores')}<textarea rows="2" ${k('r')} placeholder="${esc(T('Lo que saben o han vivido los jugadores en esta escena'))}">${esc(e.r||'')}</textarea></label>
         ${cpEscEncs(it,e,n)}
         <div class="escact"><label class="chk"><input type="checkbox" ${k('pub')}${e.pub?' checked':''}> ${T('Mostrar el resumen a los jugadores')}</label>
+          <button type="button" class="btn sm" data-act="cpescev" data-i="${n}" title="${esc(T('Un hito de la Crónica con la fecha del mundo de la sesión, enlazado a esta escena. Nace privado.'))}">${e.t&&CP.some(x=>x.tipo==='evento'&&x.campos.sesion===it.id&&x.campos.escena===e.t)?T('Editar evento'):T('Marcar como evento')}</button>
           <button type="button" class="btn sm ghost" data-act="cpescmv" data-i="${n}" data-d="-1" aria-label="${esc(T('Subir'))}"${n?'':' disabled'}>↑</button><button type="button" class="btn sm ghost" data-act="cpescmv" data-i="${n}" data-d="1" aria-label="${esc(T('Bajar'))}"${n<rows.length-1?'':' disabled'}>↓</button>
           <button type="button" class="btn sm ghost" data-act="cprm" data-f="escenas" data-i="${n}" aria-label="${esc(T('Quitar'))}">✕</button></div></div></details>`;}).join('')}<button type="button" class="btn sm" data-act="cpadd" data-f="escenas">+ ${T('Añadir escena')}</button></div>`;
 }
@@ -163,9 +192,11 @@ function cpMeta(i){
   if(i.tipo==='tienda')return c.dueno||c.lugar||'';
   if(i.tipo==='puzzle')return [c.clase,T(cpCap(c.estado))].filter(Boolean).join(' · ');
   if(i.tipo==='mision'){const o=c.objetivos||[];return [T(cpCap(c.estado)),o.length&&o.filter(x=>x.ok).length+'/'+o.length].filter(Boolean).join(' · ');}
+  if(i.tipo==='evento')return [evTipoL(c.tipo)||T('Sin tipo'),Harptos.fmRango(c.fecha,c.fin)||T('Sin fecha')].join(' · ');
   return '';
 }
 function cpSorted(list){
+  if(list.length&&list.every(i=>i.tipo==='evento'))return Harptos.fmOrdenar([...list].sort((a,b)=>cpName(a).localeCompare(cpName(b),LANG)),i=>i.campos.fecha);   // los eventos, por fecha del mundo (sin fecha, al final)
   const fecha=i=>i.campos.fecha||'';
   return [...list].sort((a,b)=>(a.tipo==='sesion'||a.tipo==='diario')&&a.tipo===b.tipo?(fecha(b).localeCompare(fecha(a))||b.editado-a.editado):cpName(a).localeCompare(cpName(b),LANG));
 }
@@ -201,4 +232,4 @@ export function _set_cpQ(v){return cpQ=v;}
 export function _set_cpSel(v){return cpSel=v;}
 export function _set_cpTab(v){return cpTab=v;}
 export function _set_cpTipo(v){return cpTipo=v;}
-export {campDelPend,cpTab,CP,cpTipo,cpSel,cpEdit,cpQ,cpLastSel,cpTimer,cpDirty,cpFocus,CPKEY,CPF,CPLISTS,CP_ACT,ESC_TIPOS,cpEscAb,escTipoL,cpEscEncs,cpEscenas,cpHandout,cpCartaImg,cpZoomCierra,cpZoom,cpMapa,cpPinArm,cpMapImage,cpMigas,PUBF,cpPubBloque,cpPubVista,CPIMG,cpZ,cpLoad,cpBorr,cpFirma,cpBorrPersiste,cpSinVacias,cpFlush,cpSoon,cpGet,cpName,cpToday,cpCap,cpMeta,cpSorted};
+export {campDelPend,cpTab,CP,cpTipo,cpSel,cpEdit,cpQ,cpLastSel,cpTimer,cpDirty,cpFocus,CPKEY,CPF,CPLISTS,CP_ACT,ESC_TIPOS,cpEscAb,escTipoL,EV_NOMBRES,evTipoL,CPFM,cpFmCampo,cpFmLee,cpEscEncs,cpEscenas,cpHandout,cpCartaImg,cpZoomCierra,cpZoom,cpMapa,cpPinArm,cpMapImage,cpMigas,PUBF,cpPubBloque,cpPubVista,CPIMG,cpZ,cpLoad,cpBorr,cpFirma,cpBorrPersiste,cpSinVacias,cpFlush,cpSoon,cpGet,cpName,cpToday,cpCap,cpMeta,cpSorted};

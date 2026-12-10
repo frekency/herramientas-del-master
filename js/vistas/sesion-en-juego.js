@@ -1,18 +1,18 @@
 import './campana.js';
-import {$,esc} from '../servicios/utilidades-iniciales.js';
+import {$,esc,ic} from '../servicios/utilidades-iniciales.js';
 import {allBest} from '../servicios/bestiario-datos.js';
 import {toast} from './combate.js';
 import {rich} from './ficha-criatura.js';
 import {PRESETS} from '../servicios/conjuros-datos.js';
 import {esJug} from './jugador.js';
-import {_set_cpDirty,_set_cpFocus,_set_cpPinArm,_set_cpQ,CP,cpCap,cpEdit,cpEscAb,cpEscenas,CPF,cpFlush,cpFocus,cpGet,cpHandout,CPIMG,CPLISTS,cpMapa,cpMapImage,cpMeta,cpMigas,cpName,cpPinArm,cpPubBloque,cpPubVista,cpQ,cpSel,cpSoon,cpTab,cpTipo,cpToday,escTipoL} from './campana-datos.js';
+import {_set_cpDirty,_set_cpFocus,_set_cpPinArm,_set_cpQ,CP,cpCap,cpEdit,cpEscAb,cpEscenas,CPF,cpFlush,cpFocus,cpGet,cpHandout,CPIMG,CPLISTS,cpMapa,cpMapImage,cpMeta,cpMigas,cpName,cpPinArm,cpPubBloque,cpPubVista,cpQ,cpSel,cpSoon,cpTab,cpTipo,cpToday,escTipoL,cpFmCampo,cpFmLee,evTipoL} from './campana-datos.js';
 import {cambiosPuerta,PJC,pjCargado,PJERR,pjLoad,PJROL} from './personajes-motor.js';
 import {pjCtx} from './personajes.js';
 import {_set_pjTab} from './ficha-completa.js';
 import {cpChecks,cpCreature,cpDescEstado,cpEncs,cpField,cpInv,cpRef,cpRefSb,cpRenderList,cpRenderTabs,cpStats,cpTabsBar,cpTabsInit,encSum,gcOpcRender,gcResRender} from './campana.js';
-import {GC_NUEVO} from '../servicios/sesiones-y-reloj.js';
+import {GC_NUEVO,sesMundo} from '../servicios/sesiones-y-reloj.js';
 import {desPJ} from '../servicios/descansos-bloqueo-y-aspecto.js';
-import {scPub} from '../servicios/campanas-cuentas-y-sincronizacion.js';
+import {scPub,scPubCtx} from '../servicios/campanas-cuentas-y-sincronizacion.js';
 /* ---------- sesión en juego: introducción → escenas → modo libre, con altas rápidas guardadas como notas ---------- */
 const JUEGO_ADD=[['npc','PNJ'],['mision','Misión'],['encuentro','Encuentro'],['lugar','Lugar'],['nota','Nota']];
 function juegoPasos(it){return [{k:'i',t:'Introducción'},...(it.campos.escenas||[]).map((e,n)=>({k:String(n),t:e.t||T('Escena')+' '+(n+1)})),{k:'l',t:'Modo libre'}];}
@@ -125,8 +125,10 @@ function cpRenderDet(){
   if(cpTipo==='opciones'){gcOpcRender();return;}
   if(cpTipo==='resumen'){gcResRender();return;}
   const el=$('#cp-det'),it=cpSel&&cpGet(cpSel);
+  if(!it&&cpTipo==='evento'&&!esJug()){el.innerHTML=cpEvAyuda(!CP.some(i=>i.tipo==='evento'));return;}   // La Crónica: sin evento abierto, cómo funcionan
   if(!it){const vacio=!cpQ&&!CP.some(i=>i.tipo===cpTipo);el.innerHTML=`<div class="empty">${T(esJug()?(vacio?'Todavía no hay nada aquí. Lo que el máster comparta saldrá en esta pantalla.':'Elige algo de la lista.'):vacio?'La página está en blanco. Pulsa «'+(GC_NUEVO[cpTipo]||'+ Nuevo')+'» para escribir la primera.':'Elige algo de la lista o crea uno nuevo.')}</div>`;return;}
   if(it.id.startsWith('pub_')||(it.tipo==='handout'&&Store.campaigns.rol()==='jugador')){el.innerHTML=cpPubVista(it);return;}
+  if(it.tipo==='evento'){el.innerHTML=cpEvento(it);cpFmRevisa(it);if(cpFocus){_set_cpFocus(false);const t=el.querySelector('.cptitle');if(t)t.focus();}return;}
   const lists=(CPLISTS[it.tipo]||[]).map(l=>cpChecks(it,l)).join('')+(it.tipo==='sesion'?cpEscenas(it):'');
   const dl=['sesion','npc','lugar','mision','puzzle'].map(t=>`<datalist id="cp-dl-${t}">${CP.filter(x=>x.tipo===t).map(x=>`<option value="${esc(x.nombre)}">`).join('')}</datalist>`).join('');
   const back=Notas.retroenlaces(CP,it);
@@ -136,7 +138,7 @@ function cpRenderDet(){
   const tabs=it.tipo==='sesion'?cpTabsBar()+cpIniciaHTML(it):'';
   if(it.tipo==='sesion'&&cpTab!=='plan'){el.innerHTML=`${dl}${head}${tabs}${cpTabCuerpo(it)}<div class="cpfoot"><button type="button" class="btn danger sm" data-act="cpdel" data-confirm>${T('Borrar')}</button></div>`;return;}
   el.innerHTML=`${dl}${it.tipo==='lugar'?cpMigas(it):''}${head}${tabs}${it.tipo==='npc'?`<label class="cpacomp"><input type="checkbox" data-cpf="campos.acompana"${it.campos.acompana?' checked':''}> <span><b>${esc(T('Acompaña ahora al grupo'))}</b><small>${esc(T('Al empezar un combate se te preguntará si entra con los jugadores.'))}</small></span></label>`:''}
-    <div class="cpfields">${CPF[it.tipo].filter(f=>f[2]!=='area').map(f=>cpField(it,f)).join('')}</div>${CPF[it.tipo].some(f=>f[2]==='area')?`<div class="cpareas">${CPF[it.tipo].filter(f=>f[2]==='area').map(f=>cpField(it,f)).join('')}</div>`:''}${it.tipo==='tienda'?cpDescEstado(it):''}
+    <div class="cpfields">${CPF[it.tipo].filter(f=>f[2]!=='area').map(f=>cpField(it,f)).join('')}</div>${CPF[it.tipo].some(f=>f[2]==='area')?`<div class="cpareas">${CPF[it.tipo].filter(f=>f[2]==='area').map(f=>cpField(it,f)).join('')}</div>`:''}${it.tipo==='tienda'?cpDescEstado(it):''}${it.tipo==='sesion'?cpFmSesion(it):''}
     ${CPIMG.includes(it.tipo)?`<div class="cpimgbox">${it.img?`<img class="cpimg" src="${it.img}" alt="">`:''}<label class="btn sm">${it.img?T('Cambiar imagen'):T('Añadir imagen')}<input type="file" accept="image/*" id="cp-img" hidden></label>${it.img?`<button type="button" class="btn sm ghost" data-act="cpimgrm">${T('Quitar imagen')}</button>`:''}${it.img&&window.__AppShell?`<button type="button" class="btn sm primary" data-act="cpmesa">${T('Mostrar en la mesa')}</button><button type="button" class="btn sm ghost" data-act="cpmesaclear">${T('Limpiar la mesa')}</button>`:''}</div>`:''}${it.tipo==='npc'?cpTokBox(it):''}
     ${it.tipo==='npc'?cpStats(it)+cpRef(it)+cpCreature(it):''}
     ${it.tipo==='lugar'?cpMapa(it):''}
@@ -153,7 +155,111 @@ function cpRenderDet(){
     <div class="cpfoot">${it.tipo==='sesion'||it.tipo==='puzzle'?'<span></span>':`<label class="f cpvis">${T('Quién puede verlo')}<select data-cpf="visibilidad">${[['dm','Solo yo (máster)'],['jugadores','Jugadores de la campaña'],['enlace','Cualquiera con el enlace']].map(([k,l])=>`<option value="${k}"${k===it.visibilidad?' selected':''}>${esc(T(l))}</option>`).join('')}</select><small class="hint">${T('Todavía no se comparte nada: se aplicará al publicar la campaña.')}</small></label>`}
       <button type="button" class="btn danger sm" data-act="cpdel" data-confirm>${T('Borrar')}</button></div>
     <datalist id="cp-dl-cr">${cpCrOptions()}</datalist>`;
+  if(it.tipo==='sesion')cpFmRevisa(it);
   if(cpFocus){_set_cpFocus(false);const t=el.querySelector('.cptitle');if(t)t.focus();}
+}
+/* ---------- La Crónica (tanda 3, lado del máster): eventos en Preparar y fecha del mundo de la sesión ----------
+   El evento es una nota «evento» de Notas (se guarda y sincroniza como las demás: «nota:<id>» entera para el máster y, si se publica,
+   «pub:<id>» con lo que sale de CronicaDatos.pubEvento). Aquí solo se edita: qué ve el jugador lo decide siempre pubEvento */
+function cpEvEstado(it,ctx){
+  const c=it.campos;ctx=ctx||scPubCtx(CP);
+  if(!c.pub)return {k:'privado',l:T('Privado'),txt:T('Solo lo ves tú. Marca «Publicar al jugador» para que salga en su Crónica.')+(c.anuncia?' '+T('«Anunciar» solo cuenta si además lo publicas.'):'')};
+  const falta=[!String(it.nombre||'').trim()&&T('el título'),!Notas.EV_TIPOS.includes(c.tipo)&&T('el tipo'),!Harptos.fmValida(c.fecha)&&T('la fecha')].filter(Boolean);
+  if(falta.length)return {k:'incompleto',l:T('Incompleto'),txt:T('Está marcado para publicar, pero falta')+' '+falta.join(', ')+': '+T('el jugador no lo ve hasta que lo completes.')};
+  const p=CronicaDatos.pubEvento(it,ctx);
+  if(p&&!p.anuncio)return {k:'publicado',l:T('Publicado'),txt:T('El jugador lo ve entero: título, fecha, tipo y texto.')
+    +(c.sesion&&!p.sesion?' '+T('La sesión vinculada aún no está jugada y publicada: el enlace a ella no se ve todavía.'):p.sesion&&c.escena&&!p.escena?' '+T('La escena vinculada no está marcada como visible: el enlace a ella no se ve.'):'')};
+  if(p)return {k:'anunciado',l:T('Anunciado'),txt:T('El grupo aún no ha llegado a esta fecha: el jugador solo ve el título, la fecha y el tipo, como «Aún por llegar». El texto y el vínculo saldrán cuando llegue.')};
+  return {k:'oculto',l:T('Oculto · futuro'),txt:T('Está publicado, pero el grupo aún no ha llegado a esta fecha y el jugador no lo ve. Marca «Anunciar» si quieres que vea ya el título y la fecha.')};
+}
+/* hasta dónde ha llegado el grupo: el límite de lo que el jugador ve */
+function cpEvLimite(ctx){
+  const lim=(ctx||scPubCtx(CP)).limite;
+  return lim?T('Hasta dónde ha llegado el grupo')+': '+Harptos.fmTexto(lim)+' ('+T('fin de la última sesión jugada y publicada')+'). '+T('Lo que caiga después no se ve, salvo lo anunciado.')
+    :T('Todavía no hay ninguna sesión jugada y publicada con fecha del mundo: los eventos publicados no se ven y los anunciados salen solo con título y fecha.');
+}
+function cpEvVisHTML(it){
+  const ctx=scPubCtx(CP),s=cpEvEstado(it,ctx);
+  return '<p class="cpevest" data-gcest="ev-'+s.k+'">'+(s.k==='oculto'||s.k==='incompleto'?ic('warn')+' ':'')+'<b>'+esc(s.l)+'.</b> '+esc(s.txt)+'</p><p class="hint" style="display:block">'+esc(cpEvLimite(ctx))+'</p>';
+}
+const cpEvVisRefresca=it=>{const b=document.querySelector('#cp-det .cpevvis');if(b)b.innerHTML=cpEvVisHTML(it);};
+const cpEvFinAb=new Set();   // eventos con «Dura más de un día» marcado aunque aún no tengan fin válido
+function cpEvEscSel(it){
+  const c=it.campos,s=c.sesion&&CP.find(x=>x.id===c.sesion&&x.tipo==='sesion'),es=s?(s.campos.escenas||[]).filter(e=>e.t):[];
+  return `<div class="cpevesc"><label class="f">${T('Escena (opcional)')}<select data-cpf="campos.escena"${s?'':' disabled'}><option value="">${esc(T(s?'Toda la sesión':'Elige antes la sesión'))}</option>${es.map(e=>`<option value="${esc(e.t)}"${e.t===c.escena?' selected':''}>${esc(e.t)}</option>`).join('')}${c.escena&&!es.some(e=>e.t===c.escena)?`<option value="${esc(c.escena)}" selected>${esc(c.escena)} (${esc(T('ya no está en la sesión'))})</option>`:''}</select></label>${s?`<a class="wl" href="${esc(Notas.href(s))}">${T('Abrir la sesión')} ↗</a>`:''}</div>`;
+}
+function cpEvento(it){
+  const c=it.campos,fin=!!c.fin||cpEvFinAb.has(it.id),sv=c.sesion||'';
+  const ses=CP.filter(x=>x.tipo==='sesion').sort((a,b)=>(a.campos.fecha||'9999').localeCompare(b.campos.fecha||'9999')||a.creado-b.creado);
+  return `<div class="cphead bfilters"><input class="cptitle" data-cpf="nombre" value="${esc(it.nombre)}" maxlength="80" placeholder="${esc(T('Título del evento'))}" aria-label="${esc(T('Título del evento'))}"></div>
+    <p class="pcsub">${esc(T('Evento de la Crónica: un hito de la historia con su fecha del mundo. No hace falta que sea una escena.'))}</p>
+    <div class="cpfields"><label class="f">${T('Tipo')}<select data-cpf="campos.tipo"><option value="">${esc(T('Sin tipo (no se publica)'))}</option>${Notas.EV_TIPOS.map(k=>`<option value="${k}"${k===c.tipo?' selected':''}>${esc(evTipoL(k))}</option>`).join('')}</select></label></div>
+    ${cpFmCampo('fecha',c.fecha)}
+    <label class="chk"><input type="checkbox" data-cpevfin${fin?' checked':''}> ${T('Dura más de un día (hasta otra fecha)')}</label>
+    ${fin?cpFmCampo('fin',c.fin):''}
+    <div class="cpfields cpevvinc"><label class="f">${T('Sesión vinculada (opcional)')}<select data-cpf="campos.sesion"><option value="">${esc(T('Sin vincular (solo por fecha)'))}</option>${ses.map(x=>`<option value="${esc(x.id)}"${x.id===sv?' selected':''}>${esc(cpName(x)+(x.campos.fecha?' · '+x.campos.fecha:''))}</option>`).join('')}${sv&&!ses.some(x=>x.id===sv)?`<option value="${esc(sv)}" selected>${esc(T('Sesión borrada'))}</option>`:''}</select></label>${cpEvEscSel(it)}</div>
+    <div class="cppubbox cpevpub"><h4>${T('Lo que ve el jugador')}</h4>
+      <label class="f">${T('Texto para los jugadores')} <small>${T('(opcional; como mucho 400 caracteres)')}</small><textarea rows="3" maxlength="400" data-cpf="campos.publico" placeholder="${esc(T('Lo que saben los personajes de este hito'))}">${esc(c.publico||'')}</textarea></label>
+      <label class="chk"><input type="checkbox" data-cpf="campos.pub"${c.pub?' checked':''}> ${T('Publicar al jugador')}</label>
+      <label class="chk"><input type="checkbox" data-cpf="campos.anuncia"${c.anuncia?' checked':''}> ${T('Anunciar antes de que llegue (solo título y fecha)')}</label>
+      <div class="cpevvis" aria-live="polite">${cpEvVisHTML(it)}</div></div>
+    <label class="f cparea cpsecreto"><span>${T('Notas del máster')} <em class="cpsolo">${ic('lock')} ${esc(T('solo tú'))}</em></span><textarea rows="4" data-cpf="campos.notas" placeholder="${esc(T('Lo que hay detrás. Nunca se publica.'))}">${esc(c.notas||'')}</textarea></label>
+    <div class="cpfoot"><span></span><button type="button" class="btn danger sm" data-act="cpdel" data-confirm>${T('Borrar')}</button></div>`;
+}
+function cpEvAyuda(vacio){
+  return '<div class="cpopc cpevayuda"><h2 class="cpopct">'+esc(T('Cómo funcionan'))+'</h2>'
+    +'<p>'+esc(T('Un evento es un hito de la historia con su fecha del mundo (calendario de Harptos; las fiestas también valen). No tiene por qué ser una escena: basta un título, un tipo y una fecha. Si lo vinculas a una sesión o a una escena, la Crónica lo pone en ese pasaje; si no, por su fecha: antes de la campaña, entre dos sesiones o dentro de una.'))+'</p>'
+    +'<p>'+esc(T('Qué ve el jugador: nada mientras sea privado. Publicado, lo ve entero cuando el grupo ha llegado a su fecha (el fin, en el mundo, de la última sesión jugada y publicada). Si es posterior, solo lo ve si lo anuncias, y entonces únicamente el título, la fecha y el tipo. Las notas del máster nunca se publican.'))+'</p>'
+    +'<p>'+esc(T('Atajo: en cada escena de una sesión, «Marcar como evento».'))+'</p>'
+    +'<p class="pcsub">'+esc(cpEvLimite())+'</p>'
+    +'<p class="pcsub">'+esc(T(vacio?'Pulsa «+ Nuevo evento» para escribir el primero.':'Elige un evento de la lista o crea uno nuevo.'))+'</p></div>';
+}
+/* fecha del mundo de la sesión (plan): al empezar y al terminar; se rellena sola con el reloj (iniciar, finalizar, marcarla jugada a mano) */
+function cpFmSesion(it){
+  return '<div class="cpck cpfmses" data-f="mundo"><h4>'+esc(T('Fecha del mundo'))+'</h4><p class="hint" style="display:block">'
+    +esc(T('Se rellena sola con el reloj de la campaña al iniciar y al finalizar la sesión, y al marcarla como jugada a mano si no tiene fin. Puedes cambiarla. La Crónica coloca la sesión en la línea del tiempo con ella, y el fin de la última sesión jugada y publicada marca hasta dónde ha llegado el grupo.'))+'</p>'
+    +cpFmCampo('fm',it.campos.fm)+cpFmCampo('fmFin',it.campos.fmFin)+'</div>';
+}
+/* valida los selectores de fecha abiertos (cada uno y el par inicio-fin) y guarda solo lo válido; pinta los avisos */
+const CPFM_PAR={evento:['fecha','fin'],sesion:['fm','fmFin']};
+function cpFmRevisa(it){
+  const par=CPFM_PAR[it&&it.tipo],det=$('#cp-det');if(!par||!det)return;
+  const L={},[a,b]=par;
+  for(const k of par){const fs=det.querySelector('[data-cpfm="'+k+'"]');if(fs)L[k]={fs,...cpFmLee(fs)};}
+  if(L[a]&&L[a].vacio&&it.tipo==='evento')L[a].error=T('Sin fecha, el evento no se publica.');
+  if(L[b]&&L[b].v){const ini=L[a]?L[a].v:it.campos[a];if(ini&&Harptos.fmCmp(L[b].v,ini)<0){L[b].v=null;L[b].error=T('No puede ser anterior a la fecha de inicio.');}}
+  let cambia=false;
+  for(const k of Object.keys(L)){const r=L[k],fs=r.fs,d=fs.querySelector('[data-cpfmp="d"]'),m=fs.querySelector('[data-cpfmp="m"]');
+    if(d&&m)d.disabled=m.value.startsWith('f:');   // una fiesta no tiene día
+    const tx=fs.querySelector('.cpfmtx');if(tx)tx.textContent=r.v?Harptos.fmTexto(r.v):T('Sin fecha');
+    const er=fs.querySelector('.cpfmerr');if(er){if(er.textContent!==r.error)er.textContent=r.error;er.hidden=!r.error;}
+    fs.toggleAttribute('data-cpfmmal',!!r.error);
+    const v=r.v||null;if(JSON.stringify(v)!==JSON.stringify(it.campos[k]||null)){it.campos[k]=v;cambia=true;}}
+  if(cambia){it.editado=Date.now();cpSoon();cpRenderList();}
+  if(it.tipo==='evento')cpEvVisRefresca(it);
+}
+/* «Usar reloj» y «Quitar» de un selector de fecha */
+function cpFmReloj(campo){
+  const it=cpSel&&cpGet(cpSel);if(!it||!CPFM_PAR[it.tipo]||!CPFM_PAR[it.tipo].includes(campo))return;
+  const m=sesMundo();if(!m){toast(T('El reloj de la campaña no está configurado: ponlo en Opciones › Reloj'));return;}
+  it.campos[campo]=m;if(campo==='fin')cpEvFinAb.add(it.id);it.editado=Date.now();_set_cpDirty(true);cpFlush();cpRenderDet();cpRenderList();
+  const b=document.querySelector('#cp-det [data-act="cpfmreloj"][data-campo="'+campo+'"]');if(b)try{b.focus();}catch{}
+}
+function cpFmQuita(campo){
+  const it=cpSel&&cpGet(cpSel);if(!it||!CPFM_PAR[it.tipo]||!CPFM_PAR[it.tipo].includes(campo)||campo==='fecha')return;
+  it.campos[campo]=null;if(campo==='fin')cpEvFinAb.delete(it.id);it.editado=Date.now();_set_cpDirty(true);cpFlush();cpRenderDet();cpRenderList();
+}
+/* Atajo «Marcar como evento» en una escena: crea el evento (privado) con el título de la escena, la fecha del mundo de la sesión (o del
+   reloj) y el vínculo sesión + escena, y abre su editor. Si la escena ya tiene evento, lo abre */
+function cpEvDesdeEscena(n){
+  const s=cpSel&&cpGet(cpSel);if(!s||s.tipo!=='sesion'||esJug())return;
+  const e=(s.campos.escenas||[])[n];if(!e)return;
+  const ya=e.t&&CP.find(x=>x.tipo==='evento'&&x.campos.sesion===s.id&&x.campos.escena===e.t);
+  if(ya){location.hash=Notas.href(ya);return;}
+  if(!CP.includes(s))CP.push(s);   // una sesión aún en borrador pasa a la campaña (el evento la enlaza)
+  const ev=Notas.norm({tipo:'evento',nombre:(String(e.t||'').trim()||T('Escena')+' '+(n+1)).slice(0,80),campos:{fecha:s.campos.fm||s.campos.fmFin||sesMundo(),sesion:s.id,escena:e.t||'',pub:false}});
+  if(!ev)return;
+  CP.push(ev);_set_cpDirty(true);cpFlush();_set_cpFocus(true);location.hash=Notas.href(ev);toast(T('Evento creado. Es privado hasta que lo publiques'));
 }
 let cpCrHtml='',cpCrN=-1;
 function cpCrOptions(){const l=allBest();if(l.length!==cpCrN){cpCrN=l.length;cpCrHtml=l.map(m=>`<option value="${esc(m.n)}">`).join('');}return cpCrHtml;}
@@ -211,7 +317,11 @@ function cpImage(file,it,hecho){
   const det=$('#cp-det');
   det.addEventListener('input',e=>{
     const it=cpGet(cpSel);if(!it)return;const t=e.target;
-    if(t.dataset.cpf){cpSet(it,t.dataset.cpf,t.type==='checkbox'?t.checked:t.value);if(t.dataset.cpf==='nombre'||t.dataset.cpf.startsWith('campos.'))cpRenderList();}
+    if(t.dataset.cpf){cpSet(it,t.dataset.cpf,t.type==='checkbox'?t.checked:t.value);if(t.dataset.cpf==='nombre'||t.dataset.cpf.startsWith('campos.'))cpRenderList();
+      if(it.tipo==='sesion'&&t.dataset.cpf==='campos.estado'&&t.value==='jugada'&&!it.campos.fmFin){const m=sesMundo();   // jugada a mano y sin fin del mundo: el del reloj (como al finalizarla)
+        if(m){it.campos.fmFin=m;cpSoon();const fs=det.querySelector('[data-cpfm="fmFin"]');if(fs){fs.outerHTML=cpFmCampo('fmFin',m);cpFmRevisa(it);}toast(T('Fecha del mundo al terminar: la del reloj'));}}
+      if(it.tipo==='evento'){if(t.dataset.cpf==='campos.sesion'){it.campos.escena='';const x=det.querySelector('.cpevesc');if(x)x.outerHTML=cpEvEscSel(it);}cpEvVisRefresca(it);}}
+    else if(t.dataset.cpfmp)cpFmRevisa(it);
     else if(t.dataset.cpck){const [f,n,w]=t.dataset.cpck.split(':'),r=it.campos[f]?.[+n];if(r){if(w==='ok')r.ok=t.checked;else r.t=t.value;it.editado=Date.now();cpSoon();}}
     else if(t.dataset.cpesc){const [n,f]=t.dataset.cpesc.split(':'),r=it.campos.escenas?.[+n];if(r){
       r[f]=(f==='ok'||f==='pub')?t.checked:t.value;it.editado=Date.now();cpSoon();
@@ -232,6 +342,9 @@ function cpImage(file,it,hecho){
   det.addEventListener('change',e=>{
     const it=cpGet(cpSel);if(!it)return;const t=e.target;
     if(t.dataset.cpref==='c'){t.dispatchEvent(new Event('input',{bubbles:true}));return;}
+    if(t.hasAttribute('data-cpevfin')&&it.tipo==='evento'){   // «Dura más de un día»: abre el fin (empieza en la misma fecha) o lo quita
+      if(t.checked){cpEvFinAb.add(it.id);if(!it.campos.fin&&it.campos.fecha)it.campos.fin={...it.campos.fecha};}else{cpEvFinAb.delete(it.id);it.campos.fin=null;}
+      it.editado=Date.now();_set_cpDirty(true);cpFlush();cpRenderDet();cpRenderList();const n=$('#cp-det [data-cpfm="fin"] [data-cpfmp="d"]')||$('#cp-det [data-cpevfin]');if(n)try{n.focus();}catch{}return;}
     if(t.dataset.cpf==='tipo'){
       const n=Notas.norm({...it,tipo:t.value,campos:it.campos});if(!n)return;
       Object.assign(it,n,{id:it.id});it.editado=Date.now();_set_cpDirty(true);cpFlush();location.hash=Notas.href(it);
@@ -283,4 +396,4 @@ function cpAcPick(n){
 }
 $('#cp-q').addEventListener('input',e=>{_set_cpQ(e.target.value.trim());cpRenderList();cpRenderTabs(cpTipo,cpQ);});
 
-export {JUEGO_ADD,juegoPasos,juegoPaso,juegoVuelta,juegoLeer,cpJuego,juegoNpj,JN_TIPOS,juegoNotasPJ,juegoNotaPJ,juegoAct,cpTabCuerpo,gcVistaPrevia,cpIniciaHTML,cpRenderDet,cpCrHtml,cpCrN,cpCrOptions,cpNew,cpSet,imgReduce,cpTokBox,imgComprimir,cpImage,cpAcSt,cpAcHide,cpAcShow,cpAcPick};
+export {cpEvEstado,cpEvLimite,cpEvVisHTML,cpEvVisRefresca,cpEvFinAb,cpEvEscSel,cpEvento,cpEvAyuda,cpFmSesion,CPFM_PAR,cpFmRevisa,cpFmReloj,cpFmQuita,cpEvDesdeEscena,JUEGO_ADD,juegoPasos,juegoPaso,juegoVuelta,juegoLeer,cpJuego,juegoNpj,JN_TIPOS,juegoNotasPJ,juegoNotaPJ,juegoAct,cpTabCuerpo,gcVistaPrevia,cpIniciaHTML,cpRenderDet,cpCrHtml,cpCrN,cpCrOptions,cpNew,cpSet,imgReduce,cpTokBox,imgComprimir,cpImage,cpAcSt,cpAcHide,cpAcShow,cpAcPick};

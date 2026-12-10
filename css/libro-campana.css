@@ -339,3 +339,23 @@ html[data-estilo~="grimorio-campana"]:active-view-transition-type(forward)::view
 html[data-estilo~="grimorio-campana"]:active-view-transition-type(backward)::view-transition-old(gc-pagina){animation-name:gr-desliza-sale-der;z-index:2;box-shadow:none}
 html[data-estilo~="grimorio-campana"]:active-view-transition-type(backward)::view-transition-new(gc-pagina){animation-name:gr-desliza-entra-izq;z-index:1;box-shadow:none}
 }
+/* La Crónica (tanda 3): apartado Eventos de Preparar. Filas con la cinta del estado de publicación, chips de estado (los avisos, a trazos y con
+   icono: nunca solo el color) y el selector de fecha del mundo del evento y de la sesión */
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .cpit[data-gctipo="evento"]{--gc-rib:#e6c35c}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .cpit[data-gcest="ev-publicado"]{--gc-rib:var(--gc-ok)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .cpit[data-gcest="ev-anunciado"]{--gc-rib:var(--gc-aviso)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .cpit:is([data-gcest="ev-oculto"],[data-gcest="ev-incompleto"]){--gc-rib:var(--gc-lacre-cl)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-est[data-gcest="ev-publicado"]{color:var(--gc-ok)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-est[data-gcest="ev-anunciado"]{color:var(--gc-aviso)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-est:is([data-gcest="ev-oculto"],[data-gcest="ev-incompleto"]){border-style:dashed;color:#ff9c9c}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-est .ic{width:12px;height:12px;margin-right:4px}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .cpfm{border-color:var(--gc-linea);border-radius:10px;background:color-mix(in srgb,var(--gc-superficie) 80%,transparent)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .cpfm legend{font-family:var(--gr-serif,Georgia,serif);font-size:16px;font-weight:700;color:var(--gc-escrito)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .cpfmtx{font-family:var(--gr-serif,Georgia,serif);font-style:italic;color:var(--gc-tinta-suave)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .cpfmerr{color:#ff9c9c}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .cpfm[data-cpfmmal]{border-color:var(--gc-lacre-cl)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .cpevest{color:var(--gc-tinta)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .cpevest[data-gcest="ev-publicado"] b{color:var(--gc-ok)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .cpevest[data-gcest="ev-anunciado"] b{color:var(--gc-aviso)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .cpevest:is([data-gcest="ev-oculto"],[data-gcest="ev-incompleto"]){padding:8px 10px;border:1px dashed var(--gc-lacre-cl);border-radius:8px;color:#ffc4c4}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .cpevest .ic{width:14px;height:14px;vertical-align:-2px}
