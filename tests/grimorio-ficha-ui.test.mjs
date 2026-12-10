@@ -497,17 +497,17 @@ test('efectos de página (encargo F2): dos bloques propios con ámbito, solo con
   assert.match(cuerpoM(PASA+'gr-pasa) .bar'),/view-transition-name:gr-barra/,'la barra de la app queda encima de la página que pasa');
   // fuera de los dos bloques, ninguna regla con data-grefectos ni con los pseudoelementos del pase
   // (salvo el giro propio de los libros de campaña, del compendio y del diario: su zona, su tipo de pase y sus nombres gc-/gk-, o root durante su pase)
-  const giroLibro=s=>{const m=/^html\[data-estilo~="grimorio-(campana|compendio|diario)"\]:active-view-transition-type\(([\w-]+)\)/.exec(s);if(!m)return false;const p=m[1]==='campana'?'gc':m[1]==='diario'?'gd':'gk',t=m[2],r=s.slice(m[0].length);
+  const giroLibro=s=>{const m=/^html\[data-estilo~="grimorio-(campana|compendio|diario|cronica)"\]:active-view-transition-type\(([\w-]+)\)/.exec(s);if(!m)return false;const p=m[1]==='campana'?'gc':m[1]==='diario'?'gd':m[1]==='cronica'?'cr':'gk',t=m[2],r=s.slice(m[0].length);
     if(!(t===p+'-pasa'||['forward','backward','interior'].includes(t)))return false;
     const vt=[...r.matchAll(/::view-transition-[a-z-]+\(([\w-]+)\)/g)].map(x=>x[1]);
     return vt.length?vt.every(n=>n.startsWith(p+'-')||(n==='root'&&t===p+'-pasa')):t===p+'-pasa'&&/^ /.test(r);};
   const partes=sel=>{const o=[];let d=0,a='';for(const ch of sel){if(ch==='(')d++;if(ch===')')d--;if(ch===','&&!d){o.push(a);a='';}else a+=ch;}o.push(a);return o.map(x=>x.trim()).filter(Boolean);};   // las comas de :is(…) no separan selectores
   // (y el cambio de libro de la tanda 7, tipo libro-cambia: cada libro con su zona o el estilo base, y solo los nombres libro y root)
-  const cambioLibro=s=>{const m=/^html\[(data-base="cuero"|data-estilo~="grimorio-(campana|compendio|diario)")\]:active-view-transition-type\(libro-cambia\)/.exec(s);if(!m)return false;
+  const cambioLibro=s=>{const m=/^html\[(data-base="cuero"|data-estilo~="grimorio-(campana|compendio|diario|cronica)")\]:active-view-transition-type\(libro-cambia\)/.exec(s);if(!m)return false;
     const r=s.slice(m[0].length),vt=[...r.matchAll(/::view-transition-[a-z-]+\(([\w-]+)\)/g)].map(x=>x[1]);return vt.length?vt.every(n=>n==='libro'||n==='root'):/^ /.test(r);};
   for(const {sel,cuerpo} of reglas(sinBloques(INI_F2,INI_F2M))){
     if(partes(sel).every(cambioLibro)){const n=cuerpo.match(/view-transition-name\s*:\s*([\w-]+)/);assert.ok(!n||n[1]==='libro','cambio de libro con nombre ajeno: '+sel);continue;}
-    if(partes(sel).every(giroLibro)){const n=cuerpo.match(/view-transition-name\s*:\s*([\w-]+)/);assert.ok(!n||/^(gc|gk|gd)-/.test(n[1])||n[1]==='none','giro de libro con nombre ajeno: '+sel);continue;}
+    if(partes(sel).every(giroLibro)){const n=cuerpo.match(/view-transition-name\s*:\s*([\w-]+)/);assert.ok(!n||/^(gc|gk|gd|cr)-/.test(n[1])||n[1]==='none','giro de libro con nombre ajeno: '+sel);continue;}
     assert.ok(!/data-grefectos|::view-transition|active-view-transition/.test(sel),'regla de los efectos de página fuera de sus bloques: '+sel);}
 });
 
