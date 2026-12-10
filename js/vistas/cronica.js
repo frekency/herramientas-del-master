@@ -21,7 +21,7 @@ import {PJC,pjCargado,pjLoad} from './personajes-motor.js';
    Datos: SOLO scCronica() (CronicaDatos.libro con lo público; el jugador desde sus copias «pub_<id>», el máster desde scPub). Nunca lee CP en
    crudo, así que nada privado del máster (resumen, plan, notas, escenas sin publicar, eventos sin publicar o posteriores a lo jugado) llega aquí.
    (La única excepción es la firma de crNovedades, que solo mira id, «editado» y tamaño de las copias «pub_» para saber si rehacer el libro.)
-   Rutas: #cronica (abre en el marcapáginas), #cronica/<cinta> (indice, proximas, misiones, pnj, tiempo, eventos, inicio) y #cronica/<id de
+   Rutas: #cronica (la portada cerrada; al abrirla, el marcapáginas), #cronica/<cinta> (indice, proximas, misiones, pnj, tiempo, eventos, inicio) y #cronica/<id de
    sesión> (ese capítulo). Las cintas cambian dentro del libro sin tocar la ruta.
    Marcapáginas, capítulos leídos y «cada capítulo en página nueva»: por campaña, en la CUENTA (PREFS.cronica[<campaña>], que viaja con las
    preferencias a datos_usuario «preferencias», como PREFS.efectos) y en una caché local (cronica-lector-v1); al abrir manda el más reciente.
@@ -169,7 +169,7 @@ function crVerDiario(id){
 }
 
 /* ---------- estado ---------- */
-const V={abierto:false,cinta:'leer',pag:0,q:'',tipos:[],lugares:[],panel:false,masAb:false,tlSel:null,evSel:null,ancla:null,npcPag:0,npcSel:null,tlEsc:'dia',soloEv:false,misAb:false,vistaI:'',vistaD:'',vuelta:''};
+const V={abierto:false,tapa:false,cinta:'leer',pag:0,q:'',tipos:[],lugares:[],panel:false,masAb:false,tlSel:null,evSel:null,ancla:null,npcPag:0,npcSel:null,tlEsc:'dia',soloEv:false,misAb:false,vistaI:'',vistaD:'',vuelta:''};
 let M=null,B=[],L=null,PG={pages:[],firma:'',capPag:{},finPag:{},H:0,W:0};
 
 /* ---------- modelo: lo que entrega scCronica() (CronicaDatos.libro), y nada más ---------- */
@@ -428,7 +428,7 @@ function marcaBusqueda(root){
 
 /* ---------- pintado general ---------- */
 function render(){
-  if(!V.abierto||!M)return;
+  if(!V.abierto||!M||V.tapa)return;   // con la portada cerrada no se pinta ni se pagina (el libro está oculto: mediría cero)
   q('#cr-libro').dataset.cinta=V.cinta;
   pintaBarra();pintaCintas();pintaPanel();
   const cI=q('#cr-cIzq'),cD=q('#cr-cDer');
@@ -905,6 +905,7 @@ function aviso(txt,visible){
 /* ---------- acciones (data-cr) ---------- */
 const FOCO_CINTA={indice:'#cr-tIndice',tiempo:'#cr-tTiempo',proximas:'#cr-tProx',misiones:'#cr-tMis',eventos:'#cr-tEv'};
 const ACC={
+  abrir:el=>crAbre(el.dataset.modo),
   cerrar:()=>crCierra(),
   sig:()=>sig(),
   ant:()=>ant(),
@@ -963,7 +964,21 @@ function crMonta(){
   const cant='<i class="cr-cantonera c1"></i><i class="cr-cantonera c2"></i><i class="cr-cantonera c3"></i><i class="cr-cantonera c4"></i>';
   v.innerHTML=`<svg class="cr-sprite" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false"><defs>${Object.entries(ICONOS).map(([k,p])=>`<symbol id="cr-${k}" viewBox="${k==='i-orla'?'0 0 90 12':'0 0 24 24'}">${g(p)}</symbol>`).join('')}</defs></svg>
 <div class="cr-vista">
-  <header class="cr-barra">
+  <section class="cr-portada" id="cr-portada" aria-labelledby="cr-ptTit" hidden>
+    <div class="cr-tapa" id="cr-tapa">${cant}
+      <div class="cr-tapa-in">
+        ${svg('i-emblema','cr-tapa-emb')}
+        <h2 class="cr-tapa-tit" id="cr-ptTit">La Crónica</h2>
+        <p class="cr-tapa-sup">de <b class="noi18n" id="cr-ptCamp"></b></p>
+        <p class="cr-tapa-sub">La campaña tal como la vive el grupo: lo que ha pasado, quién es quién, qué queda por hacer y cuándo se juega</p>
+        <p class="cr-tapa-hoy" id="cr-ptHoy" hidden></p>
+        <span class="cr-filete-plata" aria-hidden="true"></span>
+        <div class="cr-cartela" id="cr-ptCartela"></div>
+        <div class="cr-tapa-acc" id="cr-ptAcc"></div>
+      </div>
+    </div>
+  </section>
+  <header class="cr-barra" id="cr-barra">
     <h2 class="cr-marca">${svg('i-emblema','')}<span>La Crónica <span class="cr-marca-camp noi18n" id="cr-bCamp"></span><small id="cr-bProg"></small></span></h2>
     <div class="cr-barra-herr">
       <span class="cr-dm" id="cr-bDm" hidden></span>
@@ -999,7 +1014,7 @@ function crMonta(){
   pl.addEventListener('pointercancel',()=>{tx=null;});
   /* cambios de tamaño: se vuelve a paginar conservando la página que se lee */
   if(window.ResizeObserver)new ResizeObserver(()=>{clearTimeout(tRs);tRs=setTimeout(()=>{
-    if(!V.abierto||curView()!=='cronica')return;
+    if(!V.abierto||V.tapa||curView()!=='cronica')return;
     const r=q('#cr-cIzq').getBoundingClientRect();
     if(Math.floor(r.height)-2===PG.H&&Math.floor(r.width)===PG.W)return;
     const act=document.activeElement,foco=act&&act.id&&act.closest('#view-cronica')?'#'+CSS.escape(act.id):'';
@@ -1023,29 +1038,96 @@ function crRuta(slug){
   M=construyeModelo();
   if(nuevo){L=lectorCarga();Object.assign(V,{panel:false,masAb:false,npcSel:null,evSel:null,tlSel:null,q:'',tipos:[],lugares:[],npcPag:0,vistaI:'',vistaD:''});}
   B=construyeBloques();PG.firma='';V.abierto=true;
-  const s=String(slug||'');
+  const s=String(slug||''),eraTapa=!nuevo&&V.tapa;
+  /* la portada cerrada: solo al entrar por #cronica (la estantería, Campaña › Jugar); las rutas profundas (cinta o capítulo) abren el libro
+     directamente, y si en esta sesión ya estaba abierto (volver del diario, recargar) también */
+  if(nuevo)V.tapa=!s&&!crRecordada();else if(s)V.tapa=false;
+  if(!V.tapa)crRecuerda(true);
   if(CINTAS_K.includes(s)&&s!=='leer'){V.cinta=s;if(nuevo||!V.ancla)V.ancla=L.pos||{bid:'portadilla',w:0};}
   else if(s&&M.caps.some(c=>c.id===s)){V.cinta='leer';V.ancla={bid:s+':cab',w:0};}
   else if(s==='inicio'){V.cinta='leer';V.ancla={bid:'portadilla',w:0};}
   else if(nuevo||s==='leer'||!s){V.cinta='leer';V.ancla=nuevo||s?(L.pos||{bid:'portadilla',w:0}):V.ancla;}
   V.pag=0;
+  pintaTapa();
   crMide();try{libroMide();}catch{}
   render();
-  if(nuevo){
+  if(nuevo&&V.tapa){
+    enfoca('#cr-ptAbrir');
+    requestAnimationFrame(()=>{if(curView()!=='cronica'||!V.tapa)return;crMide();enfoca('#cr-ptAbrir');
+      aviso('La Crónica, cerrada. '+(L.pos?'«Continuar donde lo dejé» la abre en tu marcapáginas.':'«Empezar a leer» la abre por el principio.'));});
+  }
+  else if(nuevo||eraTapa){
     const foco=V.cinta==='leer'?'#cr-btnSig':FOCO_CINTA[V.cinta]||'#cr-tc-'+V.cinta;
     requestAnimationFrame(()=>{if(curView()!=='cronica')return;crMide();render();enfoca(foco);
       aviso(V.cinta==='leer'?`Crónica abierta en la página ${V.pag+1} de ${PG.pages.length}.`:'Crónica abierta.');});
   }
 }
+/* la portada cerrada (el libro antes de abrirlo, como en el prototipo): cubierta de cuero negro con plata, el título, la campaña, el progreso
+   y, al jugador, la insignia «N nuevos» (cuántos capítulos sin leer, nunca cuáles). Se abre con sus botones (clic, Intro o Espacio) */
+function pintaTapa(){
+  const pt=q('#cr-portada');if(!pt)return;
+  pt.hidden=!V.tapa;q('#cr-barra').hidden=V.tapa;q('#cr-libro').hidden=V.tapa;
+  if(!V.tapa||!M||!L)return;
+  const pr=progreso(),p0=M.proximas[0],hoy=!!p0&&(p0.estado==='en curso'||p0.fecha===HOY());
+  q('#cr-ptCamp').textContent=CAMPANA();
+  const av=q('#cr-ptHoy');av.hidden=!hoy;   // aviso discreto, sin el nombre de la sesión
+  av.innerHTML=hoy?`<span class="cr-punto" aria-hidden="true"></span>${p0.estado==='en curso'?'Sesión en curso ahora':'Hoy hay sesión'}`:'';
+  const nCap=M.caps.length===1?'1 capítulo publicado':M.caps.length+' capítulos publicados';
+  q('#cr-ptCartela').innerHTML=esDM()
+    ?`<p><b>Vista previa del máster</b> · ${nCap}</p><p>Lo mismo que leen tus jugadores: solo lo publicado</p>`
+    :`<p><b>${esc(txtProg(pr))}</b></p><p>${!pr.total?'Cuando el máster publique la primera sesión, aparecerá aquí':pr.nuevos?`<span class="cr-insignia" id="cr-ptNuevos">${pr.nuevos===1?'1 nuevo':pr.nuevos+' nuevos'}</span> ${pr.nuevos===1?'capítulo sin leer':'capítulos sin leer'}`:'Estás al día'}</p>`;
+  q('#cr-ptAcc').innerHTML=`<button type="button" class="cr-btn plata" id="cr-ptAbrir" data-cr="abrir" data-modo="seguir">${svg('i-marcador')}${L.pos?'Continuar donde lo dejé':'Empezar a leer'}</button>
+    ${L.pos?'<button type="button" class="cr-btn cuero" id="cr-ptInicio" data-cr="abrir" data-modo="inicio">Desde el principio</button>':''}
+    <button type="button" class="cr-btn cuero" id="cr-ptIndice" data-cr="abrir" data-modo="indice">${svg('i-indice')}Índice</button>
+    <button type="button" class="cr-btn cuero" id="cr-ptProx" data-cr="abrir" data-modo="proximas">${svg('i-cal')}Próximas sesiones</button>`;
+}
+/* abrir la tapa: gira por el lomo como en el prototipo (650 ms); sin efectos o con «menos movimiento», en el acto. modo: seguir (el
+   marcapáginas), inicio, indice o proximas */
+let crAnim=false;
+async function crAbre(modo){
+  if(!V.abierto||!V.tapa||crAnim)return;
+  const tapa=q('#cr-tapa');
+  if(animar()&&tapa&&typeof tapa.animate==='function'&&document.visibilityState!=='hidden'){
+    crAnim=true;let a=null;
+    try{a=tapa.animate([{transform:'rotateY(0)',opacity:1},{transform:'rotateY(-96deg)',opacity:1,offset:.85},{transform:'rotateY(-104deg)',opacity:0}],{duration:650,easing:'cubic-bezier(.45, .05, .3, 1)',fill:'forwards'});
+      await Promise.race([a.finished,new Promise(r=>setTimeout(r,900))]);}catch{/* cancelada */}
+    crAnim=false;
+    crAbreYa(modo);try{if(a)a.cancel();}catch{}
+    return;
+  }
+  crAbreYa(modo);
+}
+function crAbreYa(modo){
+  if(!V.abierto||!V.tapa||curView()!=='cronica')return;
+  V.tapa=false;crRecuerda(true);
+  if(modo==='indice'||modo==='proximas')V.cinta=modo;
+  else{V.cinta='leer';V.ancla=modo==='inicio'||!L.pos?{bid:'portadilla',w:0}:L.pos;}
+  if(!V.ancla)V.ancla=L.pos||{bid:'portadilla',w:0};
+  V.pag=0;PG.firma='';
+  pintaTapa();crMide();render();
+  const foco=V.cinta==='leer'?'#cr-btnSig':FOCO_CINTA[V.cinta]||'#cr-tc-'+V.cinta;
+  enfoca(foco);
+  requestAnimationFrame(()=>{if(curView()!=='cronica'||V.tapa)return;crMide();render();enfoca(foco);
+    aviso(V.cinta==='leer'?`Crónica abierta en la página ${V.pag+1} de ${PG.pages.length}.`:'Crónica abierta.');});
+}
+/* abierto durante la sesión (por campaña): cambiar de cinta o ir y volver del diario no la cierra. Cerrar (Esc o el botón) y salir a otra
+   vista que no sea el diario lo olvidan: la próxima entrada por #cronica vuelve a la portada */
+const CR_ABIERTA='cr-abierta';
+function crRecordada(){try{return sessionStorage.getItem(CR_ABIERTA)===campId();}catch{return false;}}
+function crRecuerda(si){try{if(si)sessionStorage.setItem(CR_ABIERTA,campId());else sessionStorage.removeItem(CR_ABIERTA);}catch{}}
 /* al salir de la vista: se guarda el lector */
-function crSale(){if(!V.abierto)return;lectorGuarda();V.abierto=false;V.panel=false;V.masAb=false;}
-function crCierra(){lectorGuarda();location.hash=V.vuelta||'#inicio';}
-/* llega algo de la campaña (scApply): con el libro abierto y sin escribir en él, se rehace con lo nuevo conservando la página */
+function crSale(){if(!V.abierto)return;lectorGuarda();V.abierto=false;V.panel=false;V.masAb=false;
+  if(!/^#diario\//.test(location.hash))crRecuerda(false);}
+function crCierra(){crRecuerda(false);lectorGuarda();location.hash=V.vuelta||'#inicio';}
+/* llega algo de la campaña (scApply): con el libro abierto y sin escribir en él, se rehace con lo nuevo conservando la página (con la
+   portada cerrada, se repinta la portada) */
 function crAlLlegar(){
   if(!V.abierto||curView()!=='cronica')return;
   const a=document.activeElement;if(a&&a.closest&&a.closest('#view-cronica')&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;
   const an=V.cinta==='leer'?(V.ancla||anclaDe(V.pag)):V.ancla;
-  M=construyeModelo();B=construyeBloques();PG.firma='';V.ancla=an;render();
+  M=construyeModelo();B=construyeBloques();PG.firma='';V.ancla=an;
+  if(V.tapa){const f=document.activeElement&&document.activeElement.id;pintaTapa();if(f&&f.startsWith('cr-pt'))enfoca('#'+CSS.escape(f));return;}
+  render();
 }
 /* para los tests y la consola: cambia de cinta aunque esté en «Más»; y el estado */
 const crCinta=k=>ACC.cinta({dataset:{k},classList:{contains:()=>false},closest:()=>null});
@@ -1107,6 +1189,7 @@ document.addEventListener('keydown',ev=>{
   const el=ev.target,tag=el&&el.tagName||'',enCampo=tag==='INPUT'||tag==='SELECT'||tag==='TEXTAREA';
   const dentro=el instanceof Element&&!!el.closest('#view-cronica'),libre=el===document.body||el===document.documentElement||dentro;
   if(!libre)return;
+  if(V.tapa){if(ev.key==='Escape'&&!crAnim){ev.preventDefault();crCierra();}return;}   // la portada: Esc cierra el libro entero; sus botones abren
   if(ev.key==='Enter'&&el.dataset&&el.dataset.crc==='q'){ev.preventDefault();clearTimeout(tQ);render();ACC.coincSig();return;}
   if(el.getAttribute&&el.getAttribute('role')==='tab'&&el.closest('#cr-cintas')&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(ev.key)){
     ev.preventDefault();
@@ -1132,7 +1215,7 @@ document.addEventListener('keydown',ev=>{
   else if(ev.key==='End'){ev.preventDefault();irPag(PG.pages.length-1);}
 });
 addEventListener('resize',()=>{if(V.abierto&&curView()==='cronica')crMide();});
-ancho.addEventListener('change',()=>{if(V.abierto&&curView()==='cronica'){const a=V.ancla||anclaDe(V.pag);PG.firma='';crMide();repagina(a);render();}});
+ancho.addEventListener('change',()=>{if(V.abierto&&!V.tapa&&curView()==='cronica'){const a=V.ancla||anclaDe(V.pag);PG.firma='';crMide();repagina(a);render();}});
 addEventListener('pagehide',()=>{if(L)lectorGuarda();});
 /* Cerrar vuelve a donde se estaba (la portada, el libro de campaña…); si se entró directo, a la portada */
 addEventListener('hashchange',e=>{const n=String(e.newURL||''),o=String(e.oldURL||''),h=o.indexOf('#')<0?'':o.slice(o.indexOf('#'));

@@ -1,6 +1,6 @@
 /* ===== La Crónica (tanda 4, libro del jugador; prototipos/grimorio-cronologia.html): zona grimorio-cronica, siempre activa.
    Cuero negro de tinta con plata (ciruela y plata en las cintas), papel oscuro con grano. Es el CSS del prototipo con su prefijo cr- y sus tokens
-   --cr-*, todo colgado de html[data-estilo~="grimorio-cronica"] #view-cronica (sin la barra del prototipo, la portada cerrada, el aviso propio,
+   --cr-*, todo colgado de html[data-estilo~="grimorio-cronica"] #view-cronica (sin la barra del prototipo, el aviso propio,
    el formulario de eventos ni los huecos del máster, que en la app viven en el libro de campaña). El tema de la app es oscuro y único.
    Medidas: desde 900 px, la cubierta común (libroMide: --libro-*) para la barra y el libro juntos (.cr-vista), con las cintas en la reserva de
    la derecha; por debajo, el alto que queda en la ventana (--cr-alto, crMide) y las cintas en fila sobre el libro. No se imprime ===== */
@@ -29,6 +29,28 @@ html[data-estilo~="grimorio-cronica"] #view-cronica .cr-btn.cuero[aria-expanded=
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-btn .cr-cnt { min-width: 20px; padding: 2px 5px; border-radius: 99px; font: 700 11.5px/1 var(--cr-sans); color: #1b1a1e; background: var(--cr-plata-brillo); }
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-ibtn { width: 44px; height: 44px; padding: 0; display: inline-grid; place-items: center; }
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-ibtn svg { width: 20px; height: 20px; }
+/* ============================== PORTADA (el libro cerrado; dentro de .cr-vista, que ocupa la cubierta común) ============================== */
+html[data-estilo~="grimorio-cronica"] #view-cronica .cr-portada { flex: 1 1 auto; min-height: 0; display: grid; place-items: center; grid-template-columns: minmax(0, 1fr); perspective: 2200px; container-type: size; }
+html[data-estilo~="grimorio-cronica"] #view-cronica .cr-tapa { position: relative; width: min(100cqw, 72cqh, 475px); aspect-ratio: .72; border-radius: 6px 16px 16px 6px; transform-origin: 0 50%; background: var(--cr-piel), radial-gradient(ellipse at 35% 18%, rgb(230 225 245 / .12), transparent 55%), linear-gradient(var(--cr-cuero-a), var(--cr-cuero-b)); background-blend-mode: multiply, normal, normal; box-shadow: 0 28px 60px rgb(0 0 0 / .6), inset 0 0 0 2px rgb(0 0 0 / .45), inset 16px 0 0 rgb(0 0 0 / .28), inset 18px 0 0 rgb(255 255 255 / .05); display: flex; flex-direction: column; }
+html[data-estilo~="grimorio-cronica"] #view-cronica .cr-tapa::after { content: ""; position: absolute; inset: 12px 12px 12px 26px; border-radius: 6px 10px 10px 6px; border: 1.5px dashed var(--cr-costura); pointer-events: none; }
+html[data-estilo~="grimorio-cronica"] #view-cronica .cr-tapa-in { position: relative; z-index: 1; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(6px, 1.6cqh, 10px); padding: 34px 30px 30px 44px; text-align: center; color: var(--cr-crema); overflow: hidden; }
+/* las medidas del prototipo iban en vh; aquí, en unidades del contenedor (.cr-portada), porque la cubierta común es más baja que la ventana */
+html[data-estilo~="grimorio-cronica"] #view-cronica .cr-tapa-emb { width: clamp(44px, 13cqh, 92px); height: auto; aspect-ratio: 1; flex: none; color: var(--cr-plata); filter: drop-shadow(0 2px 0 rgb(0 0 0 / .6)); }
+html[data-estilo~="grimorio-cronica"] #view-cronica .cr-tapa-tit { margin: 0; font: 700 clamp(28px, min(11cqw, 8.6cqh), 56px)/1.05 var(--cr-serif); font-variant: small-caps; letter-spacing: .06em; color: var(--cr-plata-brillo); text-shadow: 0 2px 0 rgb(0 0 0 / .65), 0 0 18px rgb(200 205 220 / .18); }
+html[data-estilo~="grimorio-cronica"] #view-cronica .cr-tapa-sup { margin: 0; font: italic 600 clamp(15px, 2.9cqh, 19px)/1.2 var(--cr-serif); color: var(--cr-crema-suave); }
+html[data-estilo~="grimorio-cronica"] #view-cronica .cr-tapa-sup b { font-style: normal; font-variant: small-caps; letter-spacing: .04em; color: var(--cr-crema); }
+html[data-estilo~="grimorio-cronica"] #view-cronica .cr-tapa-sub { margin: 0; font: italic clamp(13px, 2.4cqh, 15.5px)/1.35 var(--cr-serif); color: var(--cr-crema-suave); }
+@container (max-height: 600px) {
+  html[data-estilo~="grimorio-cronica"] #view-cronica .cr-tapa-sub { display: none; }   /* cubierta baja: la entradilla cede su sitio a los botones */
+}
+html[data-estilo~="grimorio-cronica"] #view-cronica .cr-tapa-hoy { margin: 0; display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 99px; font: 600 13.5px/1.3 var(--cr-sans); color: var(--cr-crema); background: rgb(0 0 0 / .35); border: 1px solid rgb(143 211 160 / .6); }
+html[data-estilo~="grimorio-cronica"] #view-cronica .cr-punto { width: 9px; height: 9px; flex: none; border-radius: 50%; background: var(--cr-ok); box-shadow: 0 0 0 3px rgb(143 211 160 / .25); }
+html[data-estilo~="grimorio-cronica"] #view-cronica .cr-filete-plata { width: 60%; height: 7px; flex: none; background: linear-gradient(var(--cr-plata-os), var(--cr-plata) 50%, var(--cr-plata-os)) 0 0 / 100% 3px no-repeat, linear-gradient(var(--cr-plata-os), var(--cr-plata) 50%, var(--cr-plata-os)) 0 5px / 100% 1px no-repeat; opacity: .8; }
+html[data-estilo~="grimorio-cronica"] #view-cronica .cr-cartela { margin: 6px 0 2px; padding: 10px 16px; max-width: 100%; border-radius: 4px; font: 14px/1.4 var(--cr-sans); color: var(--cr-tinta); background: var(--cr-grano) 0 0 / 240px, var(--cr-sup); background-blend-mode: soft-light, normal; box-shadow: inset 0 0 0 1px var(--cr-plata-os), inset 0 0 0 3px var(--cr-sup), inset 0 0 0 4px rgb(195 200 207 / .4), 0 3px 8px rgb(0 0 0 / .5); }
+html[data-estilo~="grimorio-cronica"] #view-cronica .cr-cartela b { color: var(--cr-titulo); }
+html[data-estilo~="grimorio-cronica"] #view-cronica .cr-cartela p { margin: 0; }
+html[data-estilo~="grimorio-cronica"] #view-cronica .cr-insignia { display: inline-block; padding: 2px 8px; border-radius: 99px; font: 700 12.5px/1.3 var(--cr-sans); color: #1b1a1e; background: var(--cr-nuevo); }
+html[data-estilo~="grimorio-cronica"] #view-cronica .cr-tapa-acc { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 4px; }
 /* ============================== VISTA DEL LIBRO ============================== */
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-vista { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 8px; position: relative; }
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-barra { flex: none; position: relative; z-index: 6; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 12px; border-radius: 12px; color: var(--cr-crema); background: var(--cr-piel), linear-gradient(var(--cr-cuero-a), var(--cr-cuero-b)); background-blend-mode: multiply, normal; box-shadow: 0 6px 18px rgb(0 0 0 / .45), inset 0 1px 0 rgb(255 255 255 / .1); }
@@ -433,6 +455,7 @@ html[data-estilo~="grimorio-cronica"] #view-cronica .cr-plegable > div { padding
   html[data-estilo~="grimorio-cronica"] #view-cronica { --cr-hx: 26px; }
   html[data-estilo~="grimorio-cronica"] #view-cronica .cr-pliego { inset: 11px; }
   html[data-estilo~="grimorio-cronica"] #view-cronica .cr-marca small { white-space: normal; }
+  html[data-estilo~="grimorio-cronica"] #view-cronica .cr-tapa-in { padding: 26px 20px 22px 34px; gap: 8px; }
 }
 @media (min-width: 900px) {
   html[data-estilo~="grimorio-cronica"] #view-cronica .cr-libro { margin: 0; }
@@ -463,6 +486,7 @@ html[data-estilo~="grimorio-cronica"] #view-cronica .cr-plegable > div { padding
 }
 
 /* ============================== EN LA APP: medidas, cubierta común y transiciones ============================== */
+html[data-estilo~="grimorio-cronica"] #view-cronica.vpage { background: none; box-shadow: none; }   /* como los otros libros: sin la tarjeta de la página detrás (con la portada cerrada se veía) */
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-vista { height: var(--cr-alto, calc(100dvh - 150px)); min-height: 460px; font: 16px/1.55 var(--cr-serif); color: var(--cr-tinta); }
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-vista a.cr-btn { text-decoration: none; }
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-vacio-album { height: 100%; display: grid; place-content: center; gap: 6px; text-align: center; }
