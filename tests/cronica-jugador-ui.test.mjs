@@ -28,6 +28,7 @@ const TAIL=`<script>
     await wait(1200);
     ${ACCESO_JS}await (window.__acEsperar?window.__acEsperar():wait(250));
     {const ac=document.getElementById('acctmodal');if(ac&&!ac.hidden){ac.hidden=true;syncModalOpen();}await wait(100);}
+    PREFS.efectos=false;   // desde 900 px el cambio de libro lleva su efecto (cierre y apertura, o el tope de 3,5 s con el tiempo virtual): el flujo va sin Efectos, con el cambio en el acto
     Store.campaigns.create('La Corona de Ceniza');
     if(!pjCargado)pjLoad();if(!cpLoaded){cpLoad();cpLoaded=true;}
     const N=o=>{const n=Notas.norm(o),i=CP.findIndex(x=>x.id===n.id);if(i>=0)CP[i]=n;else CP.push(n);};
@@ -55,6 +56,7 @@ const TAIL=`<script>
     ok('portada: al entrar por #cronica, el libro cerrado (sin barra ni páginas)',crEstado().V.tapa===true&&!q('#cr-portada').hidden&&q('#cr-barra').hidden&&q('#cr-libro').hidden);
     ok('portada: título, campaña y vista previa, sin nada de los capítulos',/La Crónica/.test(q('#cr-ptTit').textContent)&&q('#cr-ptCamp').textContent==='La Corona de Ceniza'&&/Vista previa del máster/.test(q('#cr-ptCartela').textContent)&&!/fragua|juicio|huida|Orlan/i.test(q('#cr-portada').textContent)&&sinDM());
     ok('portada: se abre con un botón nativo y enfocado (Intro y Espacio lo pulsan)',document.activeElement===q('#cr-ptAbrir')&&q('#cr-ptAbrir').tagName==='BUTTON'&&q('#cr-ptAbrir').type==='button'&&/Empezar a leer/.test(q('#cr-ptAbrir').textContent));
+    delete PREFS.efectos;   // la tapa solo gira con Efectos: aquí se prueba con ellos y el resto del flujo vuelve a ir sin ellos
     {const giros=[],an=Element.prototype.animate;Element.prototype.animate=function(k,o){if(this.id==='cr-tapa')giros.push(o&&o.duration);return an.call(this,k,o);};
      document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));await wait(100);
      ok('portada: las flechas no pasan páginas con el libro cerrado',crEstado().V.tapa===true&&q('#cr-libro').hidden);
@@ -64,6 +66,7 @@ const TAIL=`<script>
      ok('portada: mientras gira la tapa, sigue a la vista',crEstado().V.tapa===true&&!q('#cr-portada').hidden);
      await wait(1000);Element.prototype.animate=an;
      ok('portada: el clic la abre con el giro de la tapa (650 ms), y el foco pasa al libro',giros.length===1&&giros[0]===650&&q('#cr-portada').hidden&&!q('#cr-libro').hidden&&!q('#cr-barra').hidden&&crEstado().V.tapa===false&&document.activeElement===q('#cr-btnSig'));}
+    PREFS.efectos=false;
     ok('máster: #cronica abre la vista, con la zona de estilo propia',!V().hidden&&!!q('.cr-vista')&&document.documentElement.dataset.estilo.split(' ').includes('grimorio-cronica'));
     ok('máster: insignia de vista previa',!!q('#cr-bDm')&&!q('#cr-bDm').hidden&&/Vista previa/.test(q('#cr-bDm').textContent));
     ok('máster: dos capítulos publicados (la planeada no cuenta)',crEstado().M.caps.length===2&&crEstado().M.futura&&crEstado().M.futura.nombre==='La huida');

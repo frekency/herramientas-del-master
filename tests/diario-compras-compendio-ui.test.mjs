@@ -47,6 +47,7 @@ const TAIL=`<script>
     await wait(1200);
     ${ACCESO_JS}await (window.__acEsperar?window.__acEsperar():wait(250));
     {const ac=document.getElementById('acctmodal');if(ac&&!ac.hidden){ac.hidden=true;syncModalOpen();}const it=document.getElementById('intro');if(it)it.hidden=true;await wait(100);}
+    PREFS.efectos=false;   // desde 900 px el cambio de libro lleva su efecto (cierre y apertura, o el tope de 3,5 s con el tiempo virtual): el flujo va sin Efectos, con el cambio en el acto
     importModule(${JSON.stringify(MOD)},'prueba-compras.json','');await wait(600);   // se llama «Manual del jugador…»: el único libro que ve el jugador (modVeJug)try{Indice.invalida();}catch{}
     location.hash='#diario/c1';await wait(1400);
     GD.vista='diario';GD.sel='ec';GD.modo='entrada';GD.lado='izq';gdPinta();await wait(900);

@@ -183,6 +183,7 @@ const TAIL=`<script>
   const inv=()=>[...document.querySelectorAll('.bar [data-act],.bar [id],.pagenav [data-act],.pagenav a[href],.pagenav [id]')].filter(e=>!e.closest('#grbar')&&e.id!=='grbar-est'&&e.id!=='grbar').map(e=>e.tagName+(e.id||'')+(e.dataset.act||'')+(e.getAttribute('href')||'')).join(' ');
   try{
     await wait(1200);
+    PREFS.efectos=false;   // desde 900 px el cambio de libro lleva su efecto (cierre y apertura, o el tope de 3,5 s con el tiempo virtual): el flujo va sin Efectos, con el cambio en el acto
     ok('el estilo base está puesto',H.dataset.base==='cuero');
     const inv0=inv();
     {const bi=document.querySelector('.bar-in'),r=bi.getBoundingClientRect(),n=bi.querySelector('.nav');

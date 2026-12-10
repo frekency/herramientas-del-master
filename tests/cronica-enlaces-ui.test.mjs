@@ -29,6 +29,7 @@ const TAIL=`<script>
     await wait(1200);
     ${ACCESO_JS}await (window.__acEsperar?window.__acEsperar():wait(250));
     {const ac=document.getElementById('acctmodal');if(ac&&!ac.hidden){ac.hidden=true;syncModalOpen();}await wait(100);}
+    PREFS.efectos=false;   // desde 900 px el cambio de libro lleva su efecto (cierre y apertura, o el tope de 3,5 s con el tiempo virtual): el flujo va sin Efectos, con el cambio en el acto
     if(!pjCargado)pjLoad();if(!cpLoaded){cpLoad();cpLoaded=true;}
     // el máster: dos sesiones jugadas y publicadas, una planeada en el futuro; notas privadas por todas partes
     const N=o=>CP.push(Notas.norm(o));
