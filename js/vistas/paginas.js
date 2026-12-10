@@ -19,6 +19,7 @@ import {BLOQUE,esJug,JUG_NO,navCombat,navRev,navSep,refreshCompView} from './jug
 import {_set_cpBorr,CP,cpName} from './campana-datos.js';
 import {PJ,PJC,pjCargado,pjLoad} from './personajes-motor.js';
 import {gdRuta,gdSale} from './diario-libro.js';
+import {crRuta,crSale} from './cronica.js';
 import {_set_pjAutoNuevo,cjRender,pjRoute} from './personajes.js';
 import {renderCampana} from './campana.js';
 import {sesHoy,sesRender,sesUsa} from '../servicios/sesiones-y-reloj.js';
@@ -44,7 +45,7 @@ function showView(){
     if(gkTab(r.tab)&&GK.tab!==r.tab){GK.letra='';if(GK_PROPIAS.includes(r.tab)){const gi=$('#gk-indice-'+r.tab);if(gi)gi.scrollTop=0;}}   // otro libro (p. ej. de Reglas a Conjuros): la cinta vuelve a «Todo»
   }
   const v2=viewOf(r);
-  const pages=['inicio','utilidades','campana','jugadores','encuentros','personajes','criaturas','conjuros','compendio','ficha','referencia','homebrew','revision','armas','modulos','mesa','cambios','cambios-jugadores','diario'],isPage=pages.includes(v2);   // D8: sin 'tablas' (su pantalla es el libro de #view-compendio)
+  const pages=['inicio','utilidades','campana','jugadores','encuentros','personajes','criaturas','conjuros','compendio','ficha','referencia','homebrew','revision','armas','modulos','mesa','cambios','cambios-jugadores','diario','cronica'],isPage=pages.includes(v2);   // D8: sin 'tablas' (su pantalla es el libro de #view-compendio)
   for(const id of pages)$('#view-'+id).hidden=v2!==id;
   if(r.page==='campana')renderCampana();
   $('main.wrap').hidden=isPage;
@@ -62,6 +63,7 @@ function showView(){
   if(v2==='jugadores')renderParty();
   if(v2==='personajes')pjRoute(r.slug);else _set_pjAutoNuevo(false);
   if(v2==='diario')gdRuta(r.slug);else gdSale();
+  if(v2==='cronica')crRuta(r.slug);else crSale();   // La Crónica (tanda 4): el libro del jugador
   if(r.page!=='campana')_set_cpBorr(null);if(!(r.page==='compendio'&&r.tab==='tablas'&&r.slug))_set_tbBorr(null);   // D6: los borradores de nota y de tabla no sobreviven a otra vista (D8: la de Tablas es su libro)
   if(r.page==='compendio'){if(v2==='conjuros')fillSpellFilters();refreshCompView(gkSigue);}
   if(v2==='referencia'||v2==='homebrew')gkPropia(r,gkSigue);   // libros de Referencia y Homebrew (C5); sin la zona, renderRef y renderHB

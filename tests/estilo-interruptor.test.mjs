@@ -8,7 +8,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {PAGE,SCRIPTS} from './lib.mjs';
 
-const ZONAS=['grimorio-ficha','grimorio-compendio','grimorio-campana','grimorio-diario','mesa-arcana','anillos'];   // grimorio-diario: el libro del diario (D1)
+const ZONAS=['grimorio-ficha','grimorio-compendio','grimorio-campana','grimorio-diario','mesa-arcana','anillos','grimorio-cronica'];   // grimorio-diario: el libro del diario (D1)
 const ARRANQUE=SCRIPTS.find(s=>s.includes("dataset.skin='limpio'"));
 // Ejecuta el script de arranque con unas preferencias guardadas y devuelve el dataset de <html>
 function arranca(prefs){
@@ -40,7 +40,7 @@ test('Preferencias no tiene casillas de zonas ni de efectos: los efectos van sol
   assert.match(PAGE,/b\.querySelector\('\.grbar-ef input'\)\.addEventListener\('change',ev=>grEfectosPon\(ev\.target\.checked\)\);/);
   assert.match(PAGE,/function grEfectosPon\(on\)\{setPref\('efectos',!!on\);try\{grBarra\(\);\}catch\{\}grEfectosPinta\(\);\}/);
   assert.ok(!/pf-estilo|pfestilo|estiloLee|estiloPinta|setPref\('estilo'/.test(PAGE),'queda código del interruptor de estilos');
-  assert.ok(PAGE.includes("const ESTILO_ZONAS=['grimorio-ficha','grimorio-compendio','grimorio-campana','grimorio-diario','mesa-arcana','anillos'];\ndocument.documentElement.dataset.estilo=ESTILO_ZONAS.join(' ');"),'el JS principal también garantiza las zonas');
+  assert.ok(PAGE.includes("const ESTILO_ZONAS=['grimorio-ficha','grimorio-compendio','grimorio-campana','grimorio-diario','mesa-arcana','anillos','grimorio-cronica'];\ndocument.documentElement.dataset.estilo=ESTILO_ZONAS.join(' ');"),'el JS principal también garantiza las zonas');
   assert.match(PAGE,/<span class="un">Preferencias<\/span><span class="ud">Vista, unidades, modo seguro y PIN\.<\/span>/);
 });
 

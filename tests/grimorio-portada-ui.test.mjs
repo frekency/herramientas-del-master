@@ -351,7 +351,7 @@ const bloque=(css,ini)=>{const i=css.indexOf(ini);if(i<0)return '';let d=0,j=css
 // Estático: la portada ya no es una zona (ni en el arranque, ni en ESTILO_ZONAS, ni en Preferencias) y su CSS cuelga del estilo base
 test('el catálogo es la portada del estilo base: sin zona ni casilla, y su CSS cuelga de html[data-base="cuero"]',()=>{
   assert.ok(!PAGE.includes('grimorio-portada'),'no queda ninguna referencia a la zona «grimorio-portada»');
-  assert.ok(PAGE.includes("dataset.estilo='grimorio-ficha grimorio-compendio grimorio-campana grimorio-diario mesa-arcana anillos'"),'el arranque sigue con las demás zonas (siempre activas desde E6)');
+  assert.ok(PAGE.includes("dataset.estilo='grimorio-ficha grimorio-compendio grimorio-campana grimorio-diario mesa-arcana anillos grimorio-cronica'"),'el arranque sigue con las demás zonas (siempre activas desde E6)');
   assert.ok(PAGE.includes('<div id="gr-estanteria" hidden></div>'),'el contenedor, oculto hasta que renderHome lo pinta');
   assert.ok(!/grest-falso|grest-relleno/.test(PAGE),'quedan restos de los lomos de relleno');
   const css=CSS();

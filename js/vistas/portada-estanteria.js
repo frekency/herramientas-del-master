@@ -50,7 +50,7 @@ function catClaveFoco(el){
 const LIBRO_MIN=440,LIBRO_MAX=1500,LIBRO_HUECO=16,LIBRO_PIE=18,LIBRO_APP=44,LIBRO_BLOQUES=['campana','compendio'];
 function libroActual(){
   if(document.documentElement.classList.contains('ficha-max'))return null;   // a pantalla completa la hoja tiene sus medidas
-  for(const s of ['#view-inicio:not([hidden]) #gr-estanteria .cat-libro','.vpage:not([hidden]) .gc-libro','.vpage:not([hidden]) .gk-libro','#view-diario:not([hidden]) .gd-libro:not([hidden])','#view-personajes:not([hidden]) #pj-body>.pjsheet','#view-personajes:not([hidden]) #pj-body>.pl-libro']){
+  for(const s of ['#view-inicio:not([hidden]) #gr-estanteria .cat-libro','.vpage:not([hidden]) .gc-libro','.vpage:not([hidden]) .gk-libro','#view-diario:not([hidden]) .gd-libro:not([hidden])','#view-cronica:not([hidden]) .cr-vista','#view-personajes:not([hidden]) #pj-body>.pjsheet','#view-personajes:not([hidden]) #pj-body>.pl-libro']){
     const e=document.querySelector(s);if(e&&e.getClientRects().length)return e;}
   return null;
 }
@@ -128,7 +128,8 @@ const CAT_EM={torre:'M5 21V9h2V6h2v3h2V6h2v3h2V6h2v3h2v12zM10 21v-4a2 2 0 0 1 4 
   cambio:'M4 8h15l-4-4M20 16H5l4 4',mas:'M12 5v14M5 12h14',balanza:'M12 3v18M7.5 21h9M4 7h16M6 7l-3 7a3 3 0 0 0 6 0zM18 7l-3 7a3 3 0 0 0 6 0z',
   gema:'M6.5 4h11L21 9l-9 11L3 9zM3 9h18M9 4l3 5 3-5M12 9v11M7.5 9L12 20M16.5 9L12 20',laurel:'M7 9a5 5 0 1 0 10 0a5 5 0 1 0-10 0M9 13.5L7.5 21l4.5-2.5 4.5 2.5-1.5-7.5',
   ramas:'M12 21V11M12 11L6.5 5.5M12 11l5.5-5.5M12 15.5l-4-3M12 15.5l4-3M4.4 5a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0M16.4 5a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0',
-  hoja:'M5 19C5 10 10 5 20 4c0 10-5 15-14 15zM5 19l9-9',espadas:'M4 4l12 12M20 4L8 16M13.5 18.5l5-5M5.5 13.5l5 5M3 21l3-3M21 21l-3-3',cruz:'M5 5l10 10M19 5L9 15M14 17l3-3M7 14l3 3'};
+  hoja:'M5 19C5 10 10 5 20 4c0 10-5 15-14 15zM5 19l9-9',espadas:'M4 4l12 12M20 4L8 16M13.5 18.5l5-5M5.5 13.5l5 5M3 21l3-3M21 21l-3-3',cruz:'M5 5l10 10M19 5L9 15M14 17l3-3M7 14l3 3',
+  reloj:'M7 3h10M7 21h10M8 3c0 5 8 6 8 9s-8 4-8 9M16 3c0 5-8 6-8 9s8 4 8 9'};
 function catEm(k){if(CAT_IC[k])return ic(CAT_IC[k]);if(String(k).startsWith('cls-'))return ic(k);const d=CAT_EM[k];return d?`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`:'';}
 // cada familia del compendio, con la piel y el metal de sus libros ([piel, metal, metal brillante], los del prototipo), su capítulo y su texto
 const CAT_COMP={
@@ -169,7 +170,11 @@ function catLibros(){
       if(jug)acc.push({t:'Ver el diario',href:'#campana/diario'});   // el jugador: Campaña › Jugar › Diario
       L.push({id:'camp:'+c.id,s:'camp',t:nom,d:'activa',dl:'la campaña activa',cls:'cat-chip',c:col,em:'torre',sub:'Libro de campaña',rot:'Campaña · activa',
         desc:'El libro de la campaña: sesiones, lugares, personajes no jugadores y notas, con su calendario.',n:nSes?nSes+(nSes===1?' sesión':' sesiones'):'',
-        el:{href:'#campana',attrs:' data-grlomo="campana"'},abrir:'Abrir',acc});}
+        el:{href:'#campana',attrs:' data-grlomo="campana"'},abrir:'Abrir',acc});
+      // La Crónica (tanda 4): el libro del jugador de la campaña activa; el máster la abre como vista previa
+      L.push({id:'cronica',s:'camp',t:'La Crónica',d:jug?'leer':'vista previa',dl:jug?'lo que ha vivido el grupo, sesión a sesión':'la vista previa de lo que leen tus jugadores',c:['#2f2d33','#c3c8cf','#f3f5f8'],em:'reloj',sub:'De '+nom,rot:'Campaña · crónica',
+        desc:jug?'Lo que el grupo ha vivido, contado por el máster sesión a sesión: capítulos, línea del tiempo, eventos, PNJ, misiones y próximas sesiones. Se abre donde lo dejaste.':'Lo que leen tus jugadores: solo lo publicado de cada sesión jugada, sus eventos, PNJ y misiones públicas.',
+        el:{href:'#cronica',attrs:' data-grlomo="cronica"'},abrir:jug?'Leer':'Ver la vista previa',acc:[{t:'Índice',href:'#cronica/indice'},{t:'Próximas sesiones',href:'#cronica/proximas'}]});}
     else L.push({id:'camp:'+c.id,s:'camp',t:nom,d:'cambiar',dl:'cambiar a esta campaña (se recarga la página)',c:col,em:'torre',sub:'Libro de campaña',rot:'Campaña',
       desc:'Al abrirla pasa a ser la campaña activa (la página se recarga): la cabecera, la nota de hoy y el combate la siguen.',
       el:{act:'campgo',attrs:` data-grlomo="campana" data-id="${esc(c.id)}"`},abrir:'Abrir',
