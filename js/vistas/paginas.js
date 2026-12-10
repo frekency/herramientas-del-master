@@ -110,10 +110,9 @@ function renderHome(){
    cinta abierta (renglones con el título entero); la derecha, el libro elegido de frente o el objeto de la mesa. Es solo presentación: cada
    renglón y cada «Abrir» es un enlace a una ruta que ya existe o un botón con un data-act que ya existe, con los datos reales de la app, y lo
    que no ve el jugador sale de esJug(), ctabs() y JUG_NO, como en las tarjetas. Los renglones conservan data-grlomo (campana, pj, comp),
-   data-grlib y data-grobj (pantalla, dados, modulos…) para la vida de la portada (B2: la animación de abrir, los dados y el círculo arcano).
+   data-grlib y data-grobj (pantalla, dados, modulos…) para la vida de la portada (B2: la animación de abrir y los dados).
    catSec y catSel (la cinta abierta y el libro elegido de cada una) sobreviven a los repintados (renderHome, renderCamps, refreshCompData);
    si el elegido desaparece, se cae al de por defecto o al primero. Tanda 1: estructura, datos y elegir (ratón, foco y clic) y cambiar de
    cinta. Tanda 2: la placa de búsqueda (catQ, «/» la enfoca; Ctrl K sigue siendo la paleta), el orden Uso/A–Z (catOrden), el teclado del
-   índice, la vista índice/libro del móvil (catVista, data-cat-vista), abrir con la portada que crece (catAbreLibro) o el círculo arcano
-   (la pantalla, grTransicion) y los dados en la página derecha (catDado). */
+   índice, la vista índice/libro del móvil (catVista, data-cat-vista), abrir con la portada que crece (catAbreLibro) y los dados en la página derecha (catDado). */
 export {showView,renderHome};

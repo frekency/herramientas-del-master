@@ -4,7 +4,7 @@ import {_set_MY,cleanList,cTpl,laMax,lrMax,MY,normItem,saveBest,searchBest,tkey,
 import {_set_state,save,state,undoStack} from '../servicios/estado-combate.js';
 import {applyHP,askSorpresa,cmpInit,commit,d20,esPNJ,fac,fixOrder,get,hpFrom,hpModo,isPC,log,next,prev,roll,sortInto,toast,todasCriaturas,undoLbls} from './combate.js';
 import {doRoll,histAbre,histBorra,histCierra} from '../servicios/historial-tiradas.js';
-import {render} from './combate-render.js';
+import {CB_PAGS,cbIr,cbOn,cbPag,render} from './combate-render.js';
 import {mkSummary,MOB} from './combate-iniciativa.js';
 import {_set_bSel,_set_bTy,bSel,bTy,renderBest} from './bestiario.js';
 import {addFromTpl,closeModals,openBest,syncModalOpen} from './compendio-dar.js';
@@ -114,7 +114,12 @@ document.addEventListener('click',e=>{
     case 'mkfromrow':openEditor({n:c.name.replace(/ \d+$/,''),sz:'Medium',ty:'Humanoid',ac:c.ac,hp:c.maxHp,in:c.initBonus,ab:[10,10,10,10,10,10]},{asNew:true,relink:[c.id]});break;
     // bestiario
     case 'sheetfold':if(!MOB.matches)break;{const p=$('#curpanel'),c=p.classList.toggle('folded');try{Store.set('combat-sheet-folded',c?'1':'');}catch(e){}}break;
-    case 'railgo':{const el=document.querySelector(`.row[data-id="${b.dataset.id}"]`);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');}}break;
+    // libro del combate: cintas de páginas, paginador, «+ Criatura» (página «Añadir criatura») y «Empezar» de la portadilla
+    case 'cbpag':cbIr(b.dataset.p);break;
+    case 'cbpaso':{if(b.getAttribute('aria-disabled')==='true')break;const i=CB_PAGS.findIndex(x=>x[0]===cbPag)+ +b.dataset.d;if(CB_PAGS[i])cbIr(CB_PAGS[i][0]);break;}
+    case 'addquick':{if(cbOn)cbIr('anadir');else $('#addform').scrollIntoView({behavior:'smooth',block:'start'});$('#a-name').focus({preventScroll:cbOn});break;}
+    case 'cbempezar':$('#next').click();break;
+    case 'railgo':{if(cbOn&&cbPag!=='iniciativa')cbIr('iniciativa');const el=document.querySelector(`.row[data-id="${b.dataset.id}"]`);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');}}break;
     case 'gosheet':$('#curpanel').classList.remove('folded');$('#curpanel').scrollIntoView({behavior:'smooth',block:'start'});break;
     case 'openbest':openBest();break;
     case 'openpal':Paleta.abre();break;
@@ -210,6 +215,14 @@ $('#a-name').addEventListener('keydown',e=>{
   else if(e.key==='Escape'){S.hidden=true;}
 });
 
+/* teclado de las cintas de páginas del libro, en captura (como las de los mapas): las flechas no llegan a los atajos de turno */
+document.addEventListener('keydown',e=>{
+  const t=e.target.closest&&e.target.closest('#cbpags [role="tab"]');if(!t||e.altKey||e.ctrlKey||e.metaKey)return;
+  const L=[...document.querySelectorAll('#cbpags [role="tab"]')],i=L.indexOf(t);let j=null;
+  if(e.key==='ArrowDown'||e.key==='ArrowRight')j=(i+1)%L.length;else if(e.key==='ArrowUp'||e.key==='ArrowLeft')j=(i-1+L.length)%L.length;
+  else if(e.key==='Home')j=0;else if(e.key==='End')j=L.length-1;
+  if(j===null)return;e.preventDefault();e.stopPropagation();cbIr(L[j].dataset.p,true);
+},true);
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&document.body.classList.contains('modal-open')){if(!$('#iomodal').hidden)$('#iomodal').hidden=true;else if(!$('#pcmodal').hidden){$('#pcmodal').hidden=true;syncModalOpen();}else if(!$('#jugmodal').hidden){$('#jugmodal').hidden=true;syncModalOpen();}else if(!$('#editmodal').hidden){$('#editmodal').hidden=true;if($('#bestmodal').hidden)document.body.classList.remove('modal-open');}else closeModals();return;}
   if(e.target.matches('[data-amt]')&&e.key==='Enter'){e.preventDefault();const c=get(e.target.closest('.row').dataset.id);applyHP(c,e.shiftKey?'heal':'dmg',e.target.value);return;}

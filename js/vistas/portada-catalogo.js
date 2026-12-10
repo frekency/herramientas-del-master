@@ -3,7 +3,7 @@ import {$,esc,ic,sgn} from '../servicios/utilidades-iniciales.js';
 import {combateEnCurso,roll} from './combate.js';
 import {tbRoll} from './tablas.js';
 import {_set_catDado,_set_catL,_set_catOrden,_set_catPorId,_set_catQ,_set_catSec,_set_catVista,_set_grEstUlt,CAT_GRUPOS,CAT_ROMANOS,CAT_SECC,catAjusta,catAtrs,catDado,catElegido,catEm,catHoyHTML,catL,catLibros,catNombreSec,catOrden,catPorId,catPortada,catQ,catRenglon,catSec,catSel,catVis,catVista,grEstanteria} from './portada-estanteria.js';
-import {_set_grAbriendo,_set_grDadosUlt,GR_MOV_TOPE,grAbriendo,grDadosTablas,grMovOn,grMovSalta,grTransicion,grTrCurso} from './portada-barra-y-vida.js';
+import {_set_grAbriendo,_set_grDadosUlt,GR_MOV_TOPE,grAbriendo,grDadosTablas,grMovOn,grMovSalta} from './portada-barra-y-vida.js';
 import {libroAnima,libroDe,libroTr} from './libro-transiciones.js';
 import {curView} from './compendio-rutas.js';
 import {esJug} from './jugador.js';
@@ -309,10 +309,10 @@ function catDadosCampo(){
   catDadosCfg=k;catDadosPinta();
 }
 /* abrir con animación (fiel al prototipo): la portada del libro elegido (o el objeto) se clona fija, avanza al centro creciendo, gira sobre
-   el lomo y se desvanece (600 ms); a la mitad se navega a la ruta real y la vista se pinta debajo. Mismos topes y guardas que el círculo arcano
+   el lomo y se desvanece (600 ms); a la mitad se navega a la ruta real y la vista se pinta debajo. Con los topes y guardas de la vida de la portada
    (GR_MOV_TOPE, grAbriendo, grMovSalta): sin efectos, con reduced-motion o con teclas modificadoras, el enlace de siempre */
 function catAbreLibro(e,a){
-  if(grAbriendo||grTrCurso){e.preventDefault();return;}   // ya hay un libro saliendo: no se navega dos veces
+  if(grAbriendo){e.preventDefault();return;}   // ya hay un libro saliendo: no se navega dos veces
   const href=a.getAttribute('href')||'',h0=location.hash,f=document.querySelector('#cat-der .cat-zona > *');
   if(!href.startsWith('#')||href===h0||!f||grMovSalta(e,f))return;
   e.preventDefault();_set_grAbriendo(true);
@@ -341,13 +341,10 @@ function catAbreLibro(e,a){
       {duration:D,easing:'cubic-bezier(.4,.05,.3,1)',fill:'forwards'}).finished.then(acaba,acaba);
   }catch(err){console.warn('catAbreLibro',err);acaba();}
 }
-// «Abrir» y los renglones: el combate con el círculo arcano (grTransicion), los libros con la portada que crece; los data-act siguen al delegado global, sin animación
+// «Abrir» y los renglones: los libros con la portada que crece; el combate y los objetos de la mesa navegan sin animación, y los data-act siguen al delegado global
 function catAbre(e,el,l){
   if(!el||!l)return;
-  if(l.pantalla){
-    if(grAbriendo||grTrCurso){e.preventDefault();return;}
-    if(esJug()||grMovSalta(e,el))return;
-    e.preventDefault();grTransicion({desde:$('#cat-der .cat-obj')||el,hacia:el.getAttribute('href')||'#combate'});return;}
+  if(l.pantalla){if(grAbriendo)e.preventDefault();return;}   // el combate: sin animación, navega el enlace de siempre
   if(el.matches('a[href]')&&!l.obj)catAbreLibro(e,el);   // solo los libros: los objetos de la mesa (ventana, módulos, revisión, novedades) navegan sin más
 }
 {const g=$('#gr-estanteria'),ancho=()=>matchMedia('(min-width:900px)').matches,fino=()=>matchMedia('(hover:hover) and (pointer:fine)').matches;let tPasa=0;

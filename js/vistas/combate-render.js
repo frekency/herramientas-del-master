@@ -8,17 +8,73 @@ import {_set_mesaIni,_set_mesaWasActive,mesaEst,mesaIni,mesaSendIni,mesaWasActiv
 import {_set_lastTurnKey,_set_lastTurnMapa,lastTurnKey,lastTurnMapa,mesaEscIniOn} from './mesa-estudio-acciones.js';
 import {MOB,railHTML,rowHTML,sumHTML} from './combate-iniciativa.js';
 import {renderBest} from './bestiario.js';
-import {mtFijaDe,mtFocoFijo,mtMesaSync,mtTira} from './mapas-tacticos.js';
+import {mtFijaDe,mtFocoFijo,mtMesaSync,mtNombre,mtTira} from './mapas-tacticos.js';
 import {renderEnc,renderParty} from './grupos-campana.js';
 import {renderHome} from './paginas.js';
 import {navCombat,refreshCompView} from './jugador.js';
 import {pjRender} from './personajes.js';
 import {evCheck,evRender} from './eventos.js';
 import {cpRenderTabs,epRender} from './campana.js';
+/* ---------- libro del combate (css/libro-combate.css): desde 900 px, con el estilo de cuero, en #combate y fuera de la ficha a pantalla completa.
+   Los nodos no se copian: cambian de contenedor (con una marca para volver a su sitio al salir del libro). La banda de turnos (#rail y #fsum)
+   cubre las dos páginas; el resumen del final (#endsum) pasa a la página derecha; Registro, Opciones, Bandos, Añadir criatura y Encuentros son
+   páginas finales de la izquierda (cintas por el borde derecho y paginador «página N de M»); la ficha de la derecha no cambia ---------- */
+const CB_PAGS=[['iniciativa','Iniciativa','sword'],['registro','Registro','hourglass'],['opciones','Opciones','d20'],['bandos','Bandos','people'],['anadir','Añadir criatura','plusc'],['encuentros','Encuentros','book']];
+let cbPag='iniciativa',cbOn=false,cbVer=true;   // cbVer: al entrar en el libro (o al cargar) se busca el turno una vez
+const cbMQ=matchMedia('screen and (min-width:900px)'),cbMarcas=new Map();
+const cbModo=()=>{const R=document.documentElement;return cbMQ.matches&&R.dataset.base==='cuero'&&R.dataset.page==='combate'&&!R.classList.contains('ficha-max');};
+function cbMueve(el,haz){if(!el)return;if(!cbMarcas.has(el)){const m=document.createComment('libro del combate');el.before(m);cbMarcas.set(el,m);}haz(el);}
+function cbSync(){
+  const on=cbModo();if(on===cbOn)return;cbOn=on;
+  const W=$('main.wrap'),sec=$('#cbizq'),side=$('.side');if(!W||!sec||!side)return;
+  if(on){
+    cbMueve($('.cb-banda'),el=>sec.before(el));
+    cbMueve($('#endsum'),el=>side.querySelector('.cb-portada').after(el));
+    for(const k of ['registro','opciones','bandos','anadir','encuentros'])cbMueve(side.querySelector(`[data-cbp="${k}"]`),el=>$('#cbfinales').append(el));
+    sec.setAttribute('role','tabpanel');cbVer=true;
+  }else{
+    for(const [el,m] of cbMarcas)m.after(el);
+    sec.removeAttribute('role');sec.removeAttribute('aria-labelledby');
+  }
+  cbPinta();
+}
+function cbIr(p,foco){
+  if(!CB_PAGS.some(x=>x[0]===p))return;cbPag=p;cbPinta();
+  if(foco)$('#cbp-'+p)?.focus();
+  const sc=$('#cbscroll');if(sc)sc.scrollTop=0;
+}
+// cabecera de la página izquierda, cintas de páginas, paginador y portadilla de la derecha
+function cbPinta(){
+  const W=$('main.wrap');if(!W)return;W.dataset.cbpag=cbPag;
+  const i=CB_PAGS.findIndex(x=>x[0]===cbPag),P=CB_PAGS[i],s=state;
+  for(const [k] of CB_PAGS){const b=$('#cbp-'+k);if(b){const on=k===cbPag;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;}}
+  if(cbOn)$('#cbizq').setAttribute('aria-labelledby','cbp-'+cbPag);
+  {const t=`página ${i+1} de ${CB_PAGS.length}`,e=$('#cbpn');if(e.textContent!==t)e.textContent=t;}   // aria-live: solo cuando cambia
+  W.querySelectorAll('[data-act="cbpaso"]').forEach(b=>{const d=+b.dataset.d;b.setAttribute('aria-disabled',i+d<0||i+d>=CB_PAGS.length);});
+  $('#cbemb').setAttribute('href','#i-'+P[2]);
+  const nom=mtNombre(s.mapaFoco)||T('Combate'),n=s.order.length;
+  const sub=s.active?`${T('Ronda')} ${s.round} · ${T('turno')} ${$('#turn').textContent.replace('/',' de ')}`:s.summary?`Terminado en la ronda ${s.summary.r}`:T('Sin empezar');
+  $('#cbrot').textContent=i?nom:`Mapa táctico · ${sub}`;
+  $('#cbtit').textContent=i?P[1]:nom;
+  $('#cbptit').textContent=nom;$('#cbplema').textContent=s.active?'':s.summary?'Terminado':T('Sin empezar');
+  const nb=new Set(s.creatures.map(c=>c.factionId)).size;
+  $('#cbptxt').textContent=n?`${n} ${n===1?'criatura':'criaturas'} en ${nb} ${nb===1?'bando':'bandos'}. Tira la iniciativa de los PNJ y pulsa «Empezar»; la ficha de quien tenga el turno aparecerá en esta página.`:'Sin criaturas todavía: añádelas desde la página «Añadir criatura» o con «Añadir el grupo».';
+  W.toggleAttribute('data-cbvacio',!n);
+}
+cbMQ.addEventListener('change',()=>{try{cbSync();}catch(e){console.warn('cbSync',e);}});
+new MutationObserver(()=>{try{cbSync();}catch(e){console.warn('cbSync',e);}}).observe(document.documentElement,{attributes:true,attributeFilter:['data-base','data-page','class']});
+// deja a la vista, dentro de la página izquierda, la fila del turno (sin mover la ventana)
+function cbVeTurno(){
+  const sc=$('#cbscroll'),c=sc&&sc.querySelector('.row.cur');if(!c)return;
+  const a=c.getBoundingClientRect(),b=sc.getBoundingClientRect();if(a.top>=b.top&&a.bottom<=b.bottom)return;
+  const top=sc.scrollTop+a.top-b.top-(a.height>=b.height?0:Math.min(48,(b.height-a.height)/2));
+  sc.scrollTop=Math.max(0,top);   /* sin animación: se pasa turno a menudo */
+}
 /* ---------- render ---------- */
 function render(){
   try{navCombat();}catch{}
   try{mtTira();}catch(e){console.warn('mtTira',e);}
+  try{cbSync();}catch(e){console.warn('cbSync',e);}
   const s=state, n=s.order.length, cur=s.active?get(s.order[s.turnIdx]):null;
   $('#example').hidden=!s.example;
   {const r=$('#rail');r.hidden=!s.order.length;if(s.order.length){r.innerHTML=railHTML(s);const tr=r.querySelector('.track'),t=r.querySelector('.tok.cur');if(t&&tr.clientWidth)tr.scrollLeft=t.offsetLeft-tr.clientWidth/2+t.offsetWidth/2;}}
@@ -71,7 +127,8 @@ function render(){
     // al pasar turno, si la lista quedó fuera de la vista, se vuelve a su principio
     const key=s.active?`${s.round}:${s.turnIdx}`:'',mismoMapa=lastTurnMapa===s.mapaFoco;_set_lastTurnMapa(s.mapaFoco);   /* cambiar de mapa táctico (o deshacer a otro) no es pasar turno: ni desplazamiento ni aviso */
     if(!mismoMapa)_set_lastTurnKey(null);
-    if(s.active&&s.rotate!==false&&key!==lastTurnKey&&lastTurnKey!==null){const h=document.querySelector('main.wrap .listhead'),r=h&&h.getBoundingClientRect();if(r&&(r.top<0||r.top>innerHeight*.6))h.scrollIntoView({behavior:'smooth',block:'start'});}
+    if(cbOn){if(s.active&&cbPag==='iniciativa'&&(cbVer||key!==lastTurnKey&&lastTurnKey!==null))cbVeTurno();cbVer=false;}   /* en el libro, el turno se busca dentro del desplazamiento de la página izquierda */
+    else if(s.active&&s.rotate!==false&&key!==lastTurnKey&&lastTurnKey!==null){const h=document.querySelector('main.wrap .listhead'),r=h&&h.getBoundingClientRect();if(r&&(r.top<0||r.top>innerHeight*.6))h.scrollIntoView({behavior:'smooth',block:'start'});}
     if(s.active&&key!==lastTurnKey&&lastTurnKey!==null){const c=s.creatures.find(x=>x.id===s.order[s.turnIdx]);if(c)$('#turnlive').textContent=`${T('Ronda')} ${s.round}: ${c.name}`;}
     _set_lastTurnKey(key);
   }
@@ -103,6 +160,7 @@ function render(){
     mtMesaSync();
   }
   evCheck();evRender();
+  cbPinta();
 }
 
-export {render};
+export {render,cbIr,cbPag,cbOn,CB_PAGS};

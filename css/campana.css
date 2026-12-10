@@ -1,7 +1,7 @@
 /* ===== Campaña: notas, PNJ, lugares… ===== */
 .evbar{display:flex;flex-direction:column;gap:8px;margin:8px 0}
-/* tira de mapas tácticos (A3, provisional: L la sustituye por las cintas del libro del combate); solo en la pantalla del combate y solo para el máster */
-.mtbar{display:none;align-items:center;gap:8px;max-width:1320px;margin:0 auto;box-sizing:border-box;padding-block:6px 0;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+/* tira de mapas tácticos (A3); solo en la pantalla del combate y solo para el máster. Desde 900 px, css/libro-combate.css la pinta como las cintas del libro del combate (L1); bajo 900 px sigue esta tira (hasta L4) */
+.mtbar{display:none;align-items:center;gap:8px;margin:0 0 12px;box-sizing:border-box;padding:0}   /* dentro del bloque del combate (main.wrap), encima del orden de iniciativa */
 :root[data-page="combate"] .mtbar:not([hidden]){display:flex}
 .mtlist{position:relative;display:flex;align-items:center;gap:6px;min-width:0;padding-block:3px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin}
 .mtt{display:inline-flex;align-items:center;flex:none;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--fg)}

@@ -214,7 +214,7 @@ function catLibros(){
       desc:m.desc,n:cuenta,el:{href,attrs:` data-grlomo="comp" data-grlib="${esc(k)}"`},abrir:'Abrir'});}
   // Mesa: objetos, no libros (el jugador, «Mi mesa»: preferencias, cuenta y novedades)
   const rot=jug?'Sobre tu mesa':'Sobre la mesa del máster';
-  // el combate (id «pantalla», data-grobj y clase cat-pantalla de B2: entra con el círculo arcano) y la pantalla del máster, que es la ventana de mesa
+  // el combate (id «pantalla», data-grobj y clase cat-pantalla de B2: entra sin animación) y la pantalla del máster, que es la ventana de mesa
   const cb=combateEnCurso();   // en cualquier mapa táctico; con dos o más, «N combates en curso»
   if(ve('combate'))L.push({id:'pantalla',s:'mesa',obj:'combate',em:'espadas',t:'Combate',d:cb.n>1?cb.n+' combates':cb.n?'ronda '+cb.ronda:'iniciativa y turnos',dl:cb.n?combateEnCursoTxt():'iniciativa y turnos',rot,
     desc:'Iniciativa, puntos de golpe, estados y turnos de todos, a la vista solo de ti.',n:cb.n?combateEnCursoTxt(' · '):'',
