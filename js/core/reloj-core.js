@@ -67,5 +67,63 @@ const CLIMA={
   otoño:['Tormenta de otoño','Tormenta de otoño','Lluvia fuerte','Lluvia fuerte','Lluvia','Lluvia','Llovizna','Llovizna','Niebla espesa','Niebla espesa','Nublado','Nublado','Nublado y ventoso','Fresco y despejado','Fresco y despejado','Fresco y despejado','Viento fuerte','Viento fuerte','Primeras heladas','Día dorado y soleado']
 };
 const clima=(est,d20)=>{const t=CLIMA[est]||CLIMA.primavera;return t[Math.min(19,Math.max(0,(d20|0)-1))];};
-g.Harptos={MESES,FIESTAS,CLIMA,bis,diasAnio,fecha,aDia,texto,hora,norm,nuevo,sumar,corto,largo,proximoLargo,puedeLargo,desc,clima};
+/* ---- Fecha del mundo (La Crónica: sesiones y eventos de la campaña) ----
+   Forma: {a,m,d} (día d de 1 a 30 del mes m de 1 a 12, año a) o {a,f} (una fiesta: f = clave de FIESTAS; el Escudo-encuentro solo en años
+   bisiestos). El año puede ser negativo (trasfondo antiguo): de -9999 a 9999. El día absoluto es el mismo que el del reloj (0 = 1 de Martillo
+   del año 0 DR) y vale también para años negativos. Lo que no es una fecha válida (null, mes 13, fiesta que no toca…) se ordena al final. */
+const FM_MIN=-9999,FM_MAX=9999;
+const fmEnt=v=>typeof v==='number'?v:typeof v==='string'&&/^\s*-?\d+\s*$/.test(v)?+v:NaN;
+const fmAntes=a=>a>0?antes(a):-(365*-a+Math.floor(-a/4));   // días de los años anteriores a «a»; para a≤0, negativo (de a a -1)
+function fmNorm(x){
+  if(!x||typeof x!=='object')return null;
+  const a=fmEnt(x.a);if(!Number.isInteger(a)||a<FM_MIN||a>FM_MAX)return null;
+  if(x.f!=null&&x.f!==''){const f=FIESTAS.find(y=>y.k===x.f);return f&&(!f.bisiesto||bis(a))?{a,f:f.k}:null;}
+  const m=fmEnt(x.m),d=fmEnt(x.d);
+  return Number.isInteger(m)&&m>=1&&m<=12&&Number.isInteger(d)&&d>=1&&d<=30?{a,m,d}:null;
+}
+const fmValida=x=>fmNorm(x)!==null;
+/* fecha del mundo → día absoluto (NaN si no es válida) */
+function fmDia(x){
+  const f=fmNorm(x);if(!f)return NaN;
+  let r=fmAntes(f.a);
+  for(const t of tramos(f.a)){if(f.f?t.fiesta&&t.fiesta.k===f.f:t.mes===f.m)return r+(f.f?0:f.d-1);r+=t.n;}
+  return NaN;
+}
+/* día absoluto → fecha del mundo (null fuera de rango) */
+function fmDeDia(n){
+  n=Math.floor(+n);if(!Number.isFinite(n))return null;
+  let a=Math.floor(n/365.25);while(fmAntes(a)>n)a--;while(fmAntes(a+1)<=n)a++;
+  if(a<FM_MIN||a>FM_MAX)return null;
+  let r=n-fmAntes(a);
+  for(const t of tramos(a)){if(r<t.n)return t.fiesta?{a,f:t.fiesta.k}:{a,m:t.mes,d:r+1};r-=t.n;}
+  return null;
+}
+/* la fecha del mundo que marca el reloj de la campaña (estado de camp-reloj-v1), o null sin reloj */
+const fmDeReloj=r=>r&&typeof r==='object'?fmDeDia(Math.floor(norm(r).min/1440)):null;
+/* -1, 0 o 1; las no válidas van detrás de las válidas (y empatan entre sí) */
+function fmCmp(a,b){const x=fmDia(a),y=fmDia(b),vx=!Number.isNaN(x),vy=!Number.isNaN(y);if(!vx||!vy)return vx===vy?0:vx?-1:1;return x<y?-1:x>y?1:0;}
+const fmIgual=(a,b)=>fmValida(a)&&fmCmp(a,b)===0;
+/* copia ordenada por fecha del mundo (estable); «de» saca la fecha de cada elemento */
+const fmOrdenar=(lista,de)=>{de=typeof de==='function'?de:(x=>x);return (Array.isArray(lista)?lista:[]).slice().sort((p,q)=>fmCmp(de(p),de(q)));};
+/* días de a a b (negativo si b es anterior); null si alguna no es válida */
+const fmEntre=(a,b)=>{const x=fmDia(a),y=fmDia(b);return Number.isNaN(x)||Number.isNaN(y)?null:y-x;};
+/* ¿es un rango válido? inicio válido y, si hay fin, válido y no anterior al inicio */
+const fmRangoOk=(ini,fin)=>fmValida(ini)&&(fin==null||(fmValida(fin)&&fmCmp(fin,ini)>=0));
+const fmNombre=f=>f.f?FIESTAS.find(y=>y.k===f.f).n:MESES[f.m-1][1];
+/* «2 de Mirtul, 1492 DR» / «Pleno Verano, 1492 DR»; '' si no es válida */
+function fmTexto(x){const f=fmNorm(x);return f?(f.f?fmNombre(f):f.d+' de '+fmNombre(f))+', '+f.a+' DR':'';}
+/* «2 Mirtul» / «Pleno Verano» (sin año) */
+function fmCorta(x){const f=fmNorm(x);return f?(f.f?fmNombre(f):f.d+' '+fmNombre(f)):'';}
+/* rango legible: «1 de Ches, 1470 – 20 de Eleint, 1478 DR», «13 Kythorn – 2 de Flamerule, 1492 DR», «2–3 de Mirtul, 1492 DR» */
+function fmRango(a,b){
+  const x=fmNorm(a),y=fmNorm(b);if(!x)return '';
+  if(!y||fmCmp(x,y)===0)return fmTexto(x);
+  if(x.a!==y.a)return fmTexto(x).replace(/ DR$/,'')+' – '+fmTexto(y);
+  if(x.f||y.f||x.m!==y.m)return fmCorta(x)+' – '+fmTexto(y);
+  return x.d+'–'+fmTexto(y);
+}
+/* las fiestas que hay en el año a (el Escudo-encuentro solo en bisiestos), para elegirlas como fecha */
+const fmFiestas=a=>FIESTAS.filter(f=>!f.bisiesto||bis(fmEnt(a)));
+g.Harptos={MESES,FIESTAS,CLIMA,bis,diasAnio,fecha,aDia,texto,hora,norm,nuevo,sumar,corto,largo,proximoLargo,puedeLargo,desc,clima,
+  fmNorm,fmValida,fmDia,fmDeDia,fmDeReloj,fmCmp,fmIgual,fmOrdenar,fmEntre,fmRangoOk,fmTexto,fmCorta,fmRango,fmFiestas};
 })(typeof window!=='undefined'?window:globalThis);

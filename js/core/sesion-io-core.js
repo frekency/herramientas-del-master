@@ -8,7 +8,7 @@ window.SesionIO=(()=>{
   const FORMATO='hdm-sesion',VERSION=1,MAX_ITEMS=2000;
   const SECCIONES=[['pnj','npc'],['lugares','lugar'],['tiendas','tienda'],['misiones','mision'],['puzzles','puzzle'],['documentos','handout'],['notas','nota']];
   const K_RAIZ=['formato','version','sesion','encuentros',...SECCIONES.map(s=>s[0])];
-  const K_SESION=['nombre','fecha','estado','plan','introduccion','resumen','resumenJugadores','escenas','encuentros'];
+  const K_SESION=['nombre','fecha','estado','plan','introduccion','resumen','resumenJugadores','escenas','encuentros','fechaMundo','fechaMundoFin'];   // fechaMundo(Fin): opcionales, {a,m,d} o {a,f} (fiesta)
   const K_ESCENA=['titulo','tipo','lugar','pnj','textoJugadores','plan','resumenJugadores','mostrarResumen','hecha','encuentros'];
   const K_ITEM=['nombre','texto','visibilidad','campos','img','mapa','tok'];
   const K_ENC=['nombre','criaturas','eventos'];
@@ -141,8 +141,9 @@ window.SesionIO=(()=>{
       escenas.push({t:titulo||('Escena '+(i+1)),tipo,lugar,pnj,l:s(e.textoJugadores,4000),d:s(e.plan,4000),r:s(e.resumenJugadores,2000),pub:!!e.mostrarResumen,ok:!!e.hecha,enc:resuelve(e.encuentros,w)});
     });
     if(items.length+nuevos.length+1>MAX_ITEMS)errores.push('La campaña no tiene sitio: el máximo es '+MAX_ITEMS+' elementos y esto añadiría '+(nuevos.length+1));
-    const sesion=N.norm({tipo:'sesion',nombre,texto:s(S.plan,100000),campos:{fecha,estado,escenas,encuentros:resuelve(S.encuentros,'sesion'),publico:s(S.resumenJugadores,100000),resumen:s(S.resumen,100000),lectura:s(S.introduccion,100000)}});
+    const sesion=N.norm({tipo:'sesion',nombre,texto:s(S.plan,100000),campos:{fecha,estado,escenas,encuentros:resuelve(S.encuentros,'sesion'),publico:s(S.resumenJugadores,100000),resumen:s(S.resumen,100000),lectura:s(S.introduccion,100000),fm:S.fechaMundo,fmFin:S.fechaMundoFin}});
     if(!sesion)errores.push('sesion: no se ha podido leer');
+    else for(const [k,c] of [['fechaMundo','fm'],['fechaMundoFin','fmFin']])if(S[k]!=null&&!sesion.campos[c])avisos.push('sesion: «'+k+'» no es una fecha del mundo válida ({"a":1492,"m":5,"d":2} o {"a":1492,"f":"midsummer"}); se ignora');
     if(items.some(o=>o.tipo==='sesion'&&clave(o.nombre)===clave(nombre)))avisos.push('sesion: ya tenías una sesión llamada «'+nombre+'»; se crea otra igual');
     if(errores.length)return fallo();
     return {ok:true,sesion,items:[...nuevos,sesion],presets:presetsNuevos,avisos,

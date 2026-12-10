@@ -139,13 +139,15 @@ function sesFinHTML(a){
    +(relLoad()?'<label class="f">'+esc(T('Días que han pasado en el juego durante la sesión (opcional)'))+'<input type="number" id="ses-dias" min="0" max="3650" value="0" style="width:100px"></label>':'')
    +'<div class="inline"><button type="button" class="btn primary" data-act="sesfin">'+esc(T('Finalizar sesión'))+'</button><button type="button" class="btn ghost" data-act="sesclose">'+esc(T('Seguir jugando'))+'</button></div>';
 }
+/* La Crónica: fecha del mundo que marca ahora el reloj de la campaña (null si no está configurado). Se guarda en la sesión al empezar (fm) y al terminar (fmFin) */
+const sesMundo=r=>Harptos.fmDeReloj(r===undefined?relLoad():r);
 function sesActuar(act,id0){
   sesCarga();cpFlush();
   if(act==='sesstart'){if(Notas.activa(CP)){sesRender();return;}sesAbre('Iniciar sesión',sesInicioHTML());}
-  else if(act==='sesini'){const r=id0&&Notas.iniciarSesion(CP,id0,sesAhora());if(!r||!r.ok){toast(T('No se ha podido iniciar la sesión'));return;}sesGuarda(r.items);_set_cpTab('juego');if(/^#campana/.test(location.hash))cpRenderDet();toast(T('Sesión iniciada'));}   // «Iniciar esta sesión» de una sesión planeada, en el libro
-  else if(act==='seshoy'){const h=sesHoy(),r=h&&Notas.iniciarSesion(CP,h.id,sesAhora());if(!r||!r.ok){toast(T('No se ha podido iniciar la sesión'));return;}sesGuarda(r.items);_set_cpTab('juego');toast(T('Sesión iniciada'));}
+  else if(act==='sesini'){const r=id0&&Notas.iniciarSesion(CP,id0,sesAhora(),sesMundo());if(!r||!r.ok){toast(T('No se ha podido iniciar la sesión'));return;}sesGuarda(r.items);_set_cpTab('juego');if(/^#campana/.test(location.hash))cpRenderDet();toast(T('Sesión iniciada'));}   // «Iniciar esta sesión» de una sesión planeada, en el libro
+  else if(act==='seshoy'){const h=sesHoy(),r=h&&Notas.iniciarSesion(CP,h.id,sesAhora(),sesMundo());if(!r||!r.ok){toast(T('No se ha podido iniciar la sesión'));return;}sesGuarda(r.items);_set_cpTab('juego');toast(T('Sesión iniciada'));}
   else if(act==='sesgo'){
-    const id=$('#ses-sel').value,r=id?Notas.iniciarSesion(CP,id,sesAhora()):Notas.nuevaSesion(CP,$('#ses-nom').value,sesAhora());
+    const id=$('#ses-sel').value,r=id?Notas.iniciarSesion(CP,id,sesAhora(),sesMundo()):Notas.nuevaSesion(CP,$('#ses-nom').value,sesAhora(),sesMundo());
     if(!r.ok){toast(T('No se ha podido iniciar la sesión'));return;}
     sesGuarda(r.items);sesCierra();_set_cpTab('juego');toast(T('Sesión iniciada'));
     {const a=Notas.activa(CP);if(a&&/^#campana/.test(location.hash)&&location.hash!==Notas.href(a))location.hash=Notas.href(a);}   // desde el libro, se abre la sesión que empieza
@@ -153,9 +155,10 @@ function sesActuar(act,id0){
   else if(act==='sesend'){const a=Notas.activa(CP);if(a)sesAbre('Finalizar sesión',sesFinHTML(a));}
   else if(act==='sesfin'){
     const a=Notas.activa(CP);if(!a){sesCierra();return;}
-    const r=Notas.finalizarSesion(CP,a.id,{resumen:$('#ses-res').value,compartir:$('#ses-pub').checked,proxima:$('#ses-next').value,ahora:sesAhora()});
+    const dj=$('#ses-dias')?Math.max(0,Math.floor(+$('#ses-dias').value||0)):0,rl=relLoad(),rf=dj&&rl?Harptos.sumar(rl,dj*1440,'Fin de sesión'):rl;   // fmFin: el reloj con los días que han pasado
+    const r=Notas.finalizarSesion(CP,a.id,{resumen:$('#ses-res').value,compartir:$('#ses-pub').checked,proxima:$('#ses-next').value,ahora:sesAhora(),mundo:sesMundo(rf)});
     if(!r.ok){toast(T('No se ha podido finalizar la sesión'));return;}
-    const dj=$('#ses-dias')?Math.max(0,Math.floor(+$('#ses-dias').value||0)):0;if(dj&&relLoad())relPon(Harptos.sumar(relLoad(),dj*1440,'Fin de sesión'));
+    if(dj&&rl)relPon(rf);
     sesGuarda(r.items);sesCierra();toast(T($('#ses-res').value.trim()?'Sesión finalizada. El resumen está en la sesión':'Sesión finalizada')+(r.proxima?' · '+T('Próxima sesión planeada'):''));bkAuto();
   }
 }
