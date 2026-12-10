@@ -11,6 +11,9 @@ import {PREFKEY} from '../servicios/impresion.js';
 import {lsGet,lsSet} from '../servicios/modulos.js';
 import {PREFS} from '../servicios/descansos-bloqueo-y-aspecto.js';
 import {nombreCampVisible,scCronica} from '../servicios/campanas-cuentas-y-sincronizacion.js';
+import {DIA_MAXCAP,diaLoad,diaNorm,diaPon,diaSesEntrada} from './diario-datos.js';
+import {gdAbreEntrada,gdEsDueno} from './diario-libro.js';
+import {PJC,pjCargado,pjLoad} from './personajes-motor.js';
 /* ---------- La Crónica (tanda 4): el libro del jugador, #cronica ----------
    prototipos/grimorio-cronologia.html llevado a la app (paridad en prototipos/paridad/cronologia.md). Es la puerta del jugador a la campaña: un
    libro paginado con un capítulo por sesión publicada, su hilo del tiempo y los eventos, y cintas a la derecha (Leer, Próximas, Misiones, PNJ,
@@ -23,7 +26,11 @@ import {nombreCampVisible,scCronica} from '../servicios/campanas-cuentas-y-sincr
    preferencias a datos_usuario «preferencias», como PREFS.efectos) y en una caché local (cronica-lector-v1); al abrir manda el más reciente.
    Viendo la app como un jugador (Store.campaigns.vista()) solo se guarda en la caché: no se pisan las preferencias del máster.
    Pintado y paginación como el prototipo (medidor invisible, párrafos partidos por palabras); los ids llevan el prefijo «cr-» y las acciones
-   van por data-cr con escuchas delegadas en #view-cronica (como data-gd en el diario). */
+   van por data-cr con escuchas delegadas en #view-cronica (como data-gd en el diario).
+   Enlaces (tanda 5): cada capítulo lleva «Copiar a mi diario» (crea en el diario del personaje del jugador la entrada de sesión, con
+   diaSesEntrada y lo publicado del capítulo; una por sesión, por su «ses») o, si ya está, «Ver en mi diario» (abre esa entrada). En el diario,
+   la hoja del máster lleva «Leer en la Crónica» (#cronica/<id de sesión>). crNovedades() da a la estantería cuántos capítulos hay sin leer
+   y la próxima sesión, sin contenido. */
 const H=()=>window.Harptos;
 const q=s=>document.querySelector(s),qa=s=>[...document.querySelectorAll(s)];
 const reducido=matchMedia('(prefers-reduced-motion: reduce)'),ancho=matchMedia('(min-width: 900px)'),estrecho=matchMedia('(max-width: 559px)');
@@ -64,6 +71,7 @@ const ICONOS={
   'i-mundo':'<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c3 3 3 14 0 17M12 3.5c-3 3-3 14 0 17"/>',
   'i-pin':'<path d="M12 21s-6.5-6.2-6.5-11A6.5 6.5 0 0 1 18.5 10c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
   'i-ok':'<path d="M5 12.5l4.2 4.2L19 7"/>',
+  'i-pluma':'<path d="M20 4C12 4 7 9 6 18M6 18l-2 2M6 18c5 0 9-3 10-8M9.5 14h4.5"/>',
   'i-libro':'<path d="M4 6c3-2 6-2 8 0 2-2 5-2 8 0v13c-3-2-6-2-8 0-2-2-5-2-8 0z M12 6v13"/>',
   'i-hilo':'<circle cx="12" cy="4.5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19.5" r="2"/><path d="M12 6.5v3.5M12 14v3.5"/>',
   'i-indice':'<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/>',
@@ -106,16 +114,16 @@ const campId=()=>{try{return Store.campaigns.active()||'local';}catch{return 'lo
 function cacheLee(){try{const o=JSON.parse(Store.get(CR_CACHE)||'null');return o&&typeof o==='object'&&!Array.isArray(o)?o:{};}catch{return {};}}
 const firmaLector=l=>JSON.stringify({pos:l.pos,leidos:l.leidos,nuevaPag:l.nuevaPag});
 let lFirma='';
-/* el de la cuenta y el de la caché: manda el más reciente (t) */
-function lectorCarga(){
+/* el de la cuenta y el de la caché: manda el más reciente (t). lectorLee solo lee (la estantería lo usa sin abrir el libro) */
+function lectorLee(){
   const c=campId(),b=cacheLee()[c];
   let pc=null;try{pc=(lsGet(PREFKEY)||{}).cronica;}catch{}   // lo guardado (lo que trae la sincronización de la cuenta), o lo de esta sesión
   if(!pc||typeof pc!=='object')pc=PREFS&&PREFS.cronica;
   const a=pc&&typeof pc==='object'?pc[c]:null;
   const x=a?lectorNorm(a):null,y=b?lectorNorm(b):null;
-  const l=x&&(!y||x.t>=y.t)?x:y||lectorVacio();
-  lFirma=firmaLector(l);return l;
+  return x&&(!y||x.t>=y.t)?x:y||lectorVacio();
 }
+function lectorCarga(){const l=lectorLee();lFirma=firmaLector(l);return l;}
 function lectorGuarda(){
   if(!L)return;
   const f=firmaLector(L);if(f===lFirma)return;
@@ -125,6 +133,38 @@ function lectorGuarda(){
   let vista=false;try{vista=!!Store.campaigns.vista();}catch{}
   if(vista)return;   // viendo la app como un jugador: no se tocan las preferencias del máster
   try{let pc=(lsGet(PREFKEY)||{}).cronica;if(!pc||typeof pc!=='object')pc=PREFS.cronica;PREFS.cronica={...(pc&&typeof pc==='object'?pc:{}),[c]:o};lsSet(PREFKEY,PREFS);}catch{}
+}
+
+/* ---------- el diario del jugador (tanda 5): «Copiar a mi diario» y «Ver en mi diario» ----------
+   El diario es el del personaje de campaña del jugador (el mismo criterio que Campaña › Jugar › Diario: gdEsDueno). El máster (vista previa)
+   y quien ve la app como un jugador (Store.campaigns.vista()) no copian nada. Con varios personajes, el primero. */
+function crPJ(){
+  if(esDM())return null;
+  let vista=false;try{vista=!!Store.campaigns.vista();}catch{}
+  if(vista)return null;
+  try{if(!pjCargado)pjLoad();}catch{}
+  try{return PJC.find(f=>f&&f.origen==='campana'&&gdEsDueno(f))||null;}catch{return null;}
+}
+/* la entrada del diario que viene de esa sesión (por su «ses» o por su hoja del máster), o null */
+function crEntrada(f,ses){
+  const d=f&&diaLoad()[f.id];if(!d)return null;
+  return d.cap.find(e=>e.ses===ses||e.b.some(b=>b.tipo==='dm'&&b.ses===ses))||null;
+}
+/* copia un capítulo al diario: la entrada de sesión de siempre (diaSesEntrada) con lo publicado del capítulo, y nada más. No duplica:
+   si ya hay una entrada de esa sesión, la devuelve. Si el jugador la había descartado o borrado, deja de estarlo. → {e, nueva} o null */
+function crCopiaDiario(id){
+  const f=crPJ(),c=M&&M.caps.find(x=>x.id===id);if(!f||!c)return null;
+  const ya=crEntrada(f,c.id);if(ya)return {e:ya,nueva:false};
+  const d=diaLoad()[f.id]||diaNorm({});
+  if(d.cap.length>=DIA_MAXCAP){aviso('Tu diario ya tiene '+DIA_MAXCAP+' entradas, el máximo. Borra alguna para copiar este capítulo.',true);return null;}
+  const e=diaSesEntrada({id:c.id,n:c.n,f:{nombre:c.nombre,fecha:c.fecha,x:c.publico,esc:c.escenas.map(x=>({t:x.t,tipo:x.tipo,r:x.r}))}});
+  d.cap.push(e);d.desc=d.desc.filter(x=>x!==c.id);
+  diaPon(f.id,d);
+  return {e:crEntrada(f,c.id)||e,nueva:true};
+}
+function crVerDiario(id){
+  const f=crPJ(),e=f&&crEntrada(f,id);if(!e)return;
+  lectorGuarda();gdAbreEntrada(f.id,e.id);
 }
 
 /* ---------- estado ---------- */
@@ -252,9 +292,12 @@ function htmlFrag(f){
     case 'evs':return `<div class="cr-b cr-evs${top}${clsFiltro(b)}">${b.evs.map(htmlEvItem).join('')}</div>`;
     case 'cab':{
       const c=b.c,et=esDM()?'':leido(c.id)?'<span class="cr-etq leido">Leído</span>':'<span class="cr-etq">Nuevo</span>';
+      const pj=crPJ(),acc=!pj?'':crEntrada(pj,c.id)
+        ?`<button type="button" class="cr-btn hecho" data-cr="verDiario" data-id="${esc(c.id)}" id="cr-dia-${esc(c.id)}">${svg('i-ok')}Ver en mi diario</button>`
+        :`<button type="button" class="cr-btn" data-cr="aDiario" data-id="${esc(c.id)}" id="cr-dia-${esc(c.id)}">${svg('i-pluma')}Copiar a mi diario</button>`;
       return `<header class="cr-b cr-cab${top}" id="cr-cap-${esc(c.id)}" style="--pt:26px"><span class="cr-nodo cr-nodo-cap" aria-hidden="true">${c.n}</span>
         <p class="cr-cab-rot">Sesión ${c.n}${et}</p><h2 class="cr-cab-tit">${esc(c.nombre)}</h2>
-        <p class="cr-cab-fechas">${c.fecha?`<span>${svg('i-cal')}<span class="sr">En la mesa: </span>${esc(fLarga(c.fecha))}</span>`:''}${c.fm?`<span>${svg('i-mundo')}<span class="sr">En el mundo: </span>${esc(fmRango(c.fm,c.fmFin))}</span>`:''}</p>${orla()}</header>`;
+        <p class="cr-cab-fechas">${c.fecha?`<span>${svg('i-cal')}<span class="sr">En la mesa: </span>${esc(fLarga(c.fecha))}</span>`:''}${c.fm?`<span>${svg('i-mundo')}<span class="sr">En el mundo: </span>${esc(fmRango(c.fm,c.fmFin))}</span>`:''}</p>${acc?`<div class="cr-cab-acc">${acc}</div>`:''}${orla()}</header>`;
     }
     case 'h':return `<p class="cr-b cr-sub-md${top}${clsFiltro(b)}">${htmlTokens(b.tk,0,b.tk.length)}</p>`;
     case 'escs':return `<p class="cr-b cr-sep-esc${top}">${b.solo?'Lo que pasó, escena a escena':'Escenas de la sesión'}</p>`;
@@ -308,7 +351,7 @@ function pagina(){
   const cuerpo=q('#cr-cIzq'),med=q('#cr-medidor');if(!cuerpo||!med)return false;
   const r=cuerpo.getBoundingClientRect(),H=Math.floor(r.height)-2,W=Math.floor(r.width);   // la caja, no clientWidth: en las cintas con scroll la barra lo cambiaría
   if(H<120||W<120)return false;
-  const firma=W+'x'+H+'|'+(esDM()?'dm':'j')+'|'+L.nuevaPag+'|'+B.length;
+  const firma=W+'x'+H+'|'+(esDM()?'dm':'j')+'|'+L.nuevaPag+'|'+B.length+'|'+(crPJ()?'d':'');   // d: las cabeceras llevan el botón del diario
   if(firma===PG.firma)return false;
   med.style.width=W+'px';
   for(const el of [med,cuerpo,q('#cr-cDer')])if(el)el.style.setProperty('--cr-h',H+'px');
@@ -546,7 +589,9 @@ function pintaIndice(){
        <div class="cr-fila-acc"><a class="cr-btn" href="#campana/sesion" id="cr-idxCamp">Ir al libro de campaña</a></div></div>`
     :`<div class="cr-tarj"><p class="cr-grande">${esc(txtProg(pr))}</p><div class="cr-progreso" role="img" aria-label="${pr.pct} % de la Crónica leído"><i style="width:${pr.pct}%"></i></div>
        <p>${pr.total?pr.nuevos?`<b>${pr.nuevos===1?'1 capítulo nuevo':pr.nuevos+' capítulos nuevos'}</b> sin leer.`:'Estás al día.':'Cuando el máster publique la primera sesión, aparecerá aquí.'} Tu marcapáginas está ${L.pos?'en la '+esc(txtPos()):'al principio'}; se guarda en tu cuenta y te sigue en cualquier dispositivo.</p>
-       <div class="cr-fila-acc"><button type="button" class="cr-btn plata" data-cr="seguir" id="cr-idxSeguir">${svg('i-marcador')}Continuar donde lo dejé</button></div></div>`;
+       <div class="cr-fila-acc"><button type="button" class="cr-btn plata" data-cr="seguir" id="cr-idxSeguir">${svg('i-marcador')}Continuar donde lo dejé</button></div></div>
+     <p class="cr-nota-p" id="cr-idxDiario">${crPJ()?'<b>Con tu diario:</b> cada capítulo se puede copiar a tu diario con «Copiar a mi diario». En el diario, la hoja del máster lleva «Leer en la Crónica», que abre este libro en ese capítulo.'
+       :'<b>Tu diario:</b> para copiar capítulos a tu diario necesitas un personaje tuyo en esta campaña. Cuando lo tengas, cada capítulo llevará «Copiar a mi diario».'}</p>`;
   const ajustes=`<h3 class="cr-sec">Ajustes de lectura</h3>
     <label class="cr-interruptor"><input type="checkbox" role="switch" id="cr-ajNueva" data-crc="nuevaPag"${L.nuevaPag?' checked':''}><span class="cr-pista" aria-hidden="true"></span><span>Cada capítulo empieza en página nueva<small>Si está apagado, el texto sigue sin cortes de una sesión a la siguiente.</small></span></label>
     ${esDM()?'':`<div class="cr-fila-acc" style="margin-top:6px"><button type="button" class="cr-btn fino" data-cr="todoLeido" id="cr-ajTodo">Marcar todo como leído</button><button type="button" class="cr-btn fino" data-cr="olvidar" id="cr-ajOlvida">Empezar de cero</button></div>`}`;
@@ -875,6 +920,12 @@ const ACC={
   npcVolver:()=>{const id=V.npcSel;V.npcSel=null;const i=M.pnj.findIndex(n=>n.id===id);if(i>=0)V.npcPag=alinea(Math.floor(i/POR_PAG));nav(null,'backward',id?'#cr-np-'+CSS.escape(id):'#cr-btnSig');},
   seguir:()=>{if(!L.pos){irPag(0,'#cr-btnSig');return;}irA(L.pos,'#cr-btnSig');aviso('Vuelves a tu marcapáginas: '+txtPos()+'.');},
   irCap:el=>irA({bid:el.dataset.id+':cab',w:0},'#cr-btnSig'),
+  aDiario:el=>{
+    const id=el.dataset.id,r=crCopiaDiario(id);if(!r)return;
+    const c=M.caps.find(x=>x.id===id);render();enfoca('#cr-dia-'+CSS.escape(id));
+    aviso(r.nueva?`Copiada a tu diario: «Sesión ${c.n}: ${c.nombre}». En el diario, su hoja del máster lleva «Leer en la Crónica».`:'Este capítulo ya está en tu diario.',true);
+  },
+  verDiario:el=>crVerDiario(el.dataset.id),
   irFinal:()=>irA({bid:'final',w:0},'#cr-btnAnt'),
   tlSel:el=>{V.tlSel=el.dataset.id;render();enfoca('#cr-tl-'+CSS.escape(el.dataset.id));if(!dos())alVista(q('#cr-tlDet'));},
   tlEv:el=>{
@@ -998,6 +1049,17 @@ function crAlLlegar(){
 /* para los tests y la consola: cambia de cinta aunque esté en «Más»; y el estado */
 const crCinta=k=>ACC.cinta({dataset:{k},classList:{contains:()=>false},closest:()=>null});
 const crEstado=()=>({V,L,M,PG});
+/* para la estantería (tanda 5), sin abrir el libro: cuántos capítulos publicados no ha leído el jugador (según su lector guardado) y la
+   próxima sesión ('en curso', 'hoy' o su fecha corta). Solo el hecho: ni nombres ni texto. El máster no tiene novedades (vista previa). */
+function crNovedades(){
+  const nada={nuevos:0,prox:''};
+  if(esDM())return nada;
+  let D=null;try{D=scCronica();}catch{return nada;}
+  const caps=D&&Array.isArray(D.caps)?D.caps:[],l=V.abierto&&L?L:lectorLee(),leidos=new Set(l.leidos);
+  const p=D&&Array.isArray(D.proximas)?D.proximas[0]:null;
+  const prox=!p?'':p.estado==='en curso'?'en curso':p.fecha===HOY()?'hoy':p.fecha?fCorta(p.fecha):'';
+  return {nuevos:caps.filter(c=>!leidos.has(c.id)).length,prox};
+}
 
 /* ---------- escuchas delegadas (solo dentro de #view-cronica) ---------- */
 document.addEventListener('click',ev=>{
@@ -1060,4 +1122,4 @@ addEventListener('pagehide',()=>{if(L)lectorGuarda();});
 /* Cerrar vuelve a donde se estaba (la portada, el libro de campaña…); si se entró directo, a la portada */
 addEventListener('hashchange',e=>{const n=String(e.newURL||''),o=String(e.oldURL||''),h=o.indexOf('#')<0?'':o.slice(o.indexOf('#'));
   if(/#cronica(\/|$)/.test(n)&&!/#cronica(\/|$)/.test(o))V.vuelta=h&&h!=='#'?h:'#inicio';});
-export {crRuta,crSale,crCierra,crAlLlegar,crCinta,crEstado,crMide};
+export {crRuta,crSale,crCierra,crAlLlegar,crCinta,crEstado,crMide,crNovedades,crCopiaDiario};

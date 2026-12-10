@@ -14,6 +14,7 @@ import {CP,cpName} from './campana-datos.js';
 import {CLSC,CLSN,PJ,PJC,pjCargado,pjLoad} from './personajes-motor.js';
 import {sesAhora,sesCarga,sesDur,sesHoy,sesUsa} from '../servicios/sesiones-y-reloj.js';
 import {campNoCrea,campVacia,campVisibles} from '../servicios/campanas-cuentas-y-sincronizacion.js';
+import {crNovedades} from './cronica.js';
 let grEstUlt=null;
 let catSec='camp',catPorId={},catVis={};const catSel={};
 let catQ='',catOrden='uso',catVista='indice',catDado=null,catL=[];   // tanda 2: la búsqueda, el orden del índice, la vista del móvil (índice o libro), la última tirada de los dados y los libros del último pintado
@@ -171,8 +172,12 @@ function catLibros(){
       L.push({id:'camp:'+c.id,s:'camp',t:nom,d:'activa',dl:'la campaña activa',cls:'cat-chip',c:col,em:'torre',sub:'Libro de campaña',rot:'Campaña · activa',
         desc:'El libro de la campaña: sesiones, lugares, personajes no jugadores y notas, con su calendario.',n:nSes?nSes+(nSes===1?' sesión':' sesiones'):'',
         el:{href:'#campana',attrs:' data-grlomo="campana"'},abrir:'Abrir',acc});
-      // La Crónica (tanda 4): el libro del jugador de la campaña activa; el máster la abre como vista previa
-      L.push({id:'cronica',s:'camp',t:'La Crónica',d:jug?'leer':'vista previa',dl:jug?'lo que ha vivido el grupo, sesión a sesión':'la vista previa de lo que leen tus jugadores',c:['#2f2d33','#c3c8cf','#f3f5f8'],em:'reloj',sub:'De '+nom,rot:'Campaña · crónica',
+      // La Crónica (tanda 4): el libro del jugador de la campaña activa; el máster la abre como vista previa. Tanda 5: al jugador, la chapita
+      // «N nuevos» si hay capítulos sin leer desde su marcapáginas o, si no, la próxima sesión; sin novedades, «leer» (nunca nombres ni texto)
+      let nov={nuevos:0,prox:''};if(jug)try{nov=crNovedades();}catch{}
+      const crN=nov.nuevos?nov.nuevos+(nov.nuevos===1?' nuevo':' nuevos'):'',crP=!crN&&nov.prox?(/^(hoy|en curso)$/.test(nov.prox)?'sesión '+nov.prox:'próxima: '+nov.prox):'';
+      L.push({id:'cronica',s:'camp',t:'La Crónica',d:crN||crP||(jug?'leer':'vista previa'),cls:crN?'cat-chapita':'',n:crN?(nov.nuevos===1?'1 capítulo sin leer':nov.nuevos+' capítulos sin leer'):'',
+        dl:jug?'lo que ha vivido el grupo, sesión a sesión'+(crN?'; '+(nov.nuevos===1?'1 capítulo sin leer':nov.nuevos+' capítulos sin leer'):crP?'; '+crP:''):'la vista previa de lo que leen tus jugadores',c:['#2f2d33','#c3c8cf','#f3f5f8'],em:'reloj',sub:'De '+nom,rot:'Campaña · crónica',
         desc:jug?'Lo que el grupo ha vivido, contado por el máster sesión a sesión: capítulos, línea del tiempo, eventos, PNJ, misiones y próximas sesiones. Se abre donde lo dejaste.':'Lo que leen tus jugadores: solo lo publicado de cada sesión jugada, sus eventos, PNJ y misiones públicas.',
         el:{href:'#cronica',attrs:' data-grlomo="cronica"'},abrir:jug?'Leer':'Ver la vista previa',acc:[{t:'Índice',href:'#cronica/indice'},{t:'Próximas sesiones',href:'#cronica/proximas'}]});}
     else L.push({id:'camp:'+c.id,s:'camp',t:nom,d:'cambiar',dl:'cambiar a esta campaña (se recarga la página)',c:col,em:'torre',sub:'Libro de campaña',rot:'Campaña',
