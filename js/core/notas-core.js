@@ -2,18 +2,30 @@
 /* Notas de campaña: modelo, Markdown seguro y enlaces [[así]]. Sin DOM ni almacenamiento: se prueba aparte. */
 window.Notas=(()=>{
   const TIPOS=[['sesion','Sesiones','scroll'],['diario','Diario','book'],['npc','PNJ','people'],['lugar','Lugares','map'],['tienda','Tiendas','bag'],['mision','Misiones','target'],['puzzle','Puzzles y juegos','d20'],['handout','Galería','image'],['nota','Notas','list']];
-  const SING={sesion:'Sesión',diario:'Entrada',npc:'PNJ',lugar:'Lugar',tienda:'Tienda',mision:'Misión',puzzle:'Puzzle o juego',handout:'Documento',nota:'Nota'};
+  /* tipos válidos en el modelo que aún no tienen pestaña propia (no van en TIPOS, que pinta las pestañas y el selector de tipo):
+     «evento» = hito de la Crónica con fecha del mundo. No entran en búsquedas, enlaces [[…]] ni menciones hasta que tengan su sitio. */
+  const OCULTOS=['evento'];
+  const SING={sesion:'Sesión',diario:'Entrada',npc:'PNJ',lugar:'Lugar',tienda:'Tienda',mision:'Misión',puzzle:'Puzzle o juego',handout:'Documento',nota:'Nota',evento:'Evento'};
   const ESTADOS={sesion:['planeada','en curso','jugada','cancelada'],mision:['pendiente','activa','completada','fallida'],puzzle:['pendiente','en juego','resuelto','fallido']};
   const VIS=['dm','jugadores','enlace'];
   const MAX={mapa:900000,items:2000,nombre:120,texto:100000,campo:2000,filas:200,img:400000,tok:60000};
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const str=(v,n)=>typeof v==='string'?v.slice(0,n):'';
-  const tipoOk=t=>TIPOS.some(x=>x[0]===t);
+  const tipoOk=t=>TIPOS.some(x=>x[0]===t)||OCULTOS.includes(t);
+  const enlazable=i=>!OCULTOS.includes(i.tipo);
   const uid=()=>'n'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
   const idOk=s=>typeof s==='string'&&/^[A-Za-z0-9_-]{1,40}$/.test(s);
   const checks=v=>(Array.isArray(v)?v:[]).slice(0,MAX.filas).map(e=>({t:str(e&&e.t,600),ok:!!(e&&e.ok)})).filter(e=>e.t||e.ok);
   const ESC_T=['exploracion','social','combate','misterio','descanso','otra'];
   const escs=v=>(Array.isArray(v)?v:[]).slice(0,MAX.filas).map(e=>({t:str(e&&e.t,300),ok:!!(e&&e.ok),tipo:ESC_T.includes(e&&e.tipo)?e.tipo:'',d:str(e&&e.d,4000),r:str(e&&e.r,2000),l:str(e&&e.l,4000),enc:ids(e&&e.enc),lugar:str(e&&e.lugar,120),pnj:str(e&&e.pnj,120),pub:!!(e&&e.pub)})).filter(e=>e.t||e.ok||e.d||e.r||e.l);
+  /* fecha del mundo: {a,m,d} o {a,f} (fiesta). Aquí solo la forma (año -9999..9999, mes 1-12, día 1-30, clave de fiesta en minúsculas);
+     el calendario (qué fiestas existen, el Escudo-encuentro solo en bisiestos, orden y textos) lo sabe Harptos (reloj-core: fmNorm, fmCmp…) */
+  const fm=v=>{if(!v||typeof v!=='object')return null;const n=x=>typeof x==='number'?x:typeof x==='string'&&/^\s*-?\d+\s*$/.test(x)?+x:NaN,a=n(v.a);
+    if(!Number.isInteger(a)||a<-9999||a>9999)return null;
+    if(v.f!=null&&v.f!=='')return typeof v.f==='string'&&/^[a-z]{1,20}$/.test(v.f)?{a,f:v.f}:null;
+    const m=n(v.m),d=n(v.d);return Number.isInteger(m)&&m>=1&&m<=12&&Number.isInteger(d)&&d>=1&&d<=30?{a,m,d}:null;};
+  /* tipos de evento de la Crónica (cada uno con glifo, nombre y color en el libro); '' = sin tipo (no se publica) */
+  const EV_TIPOS=['revelacion','descubrimiento','alianza','traicion','muerte','victoria','perdida','giro'];
   const pines=v=>(Array.isArray(v)?v:[]).slice(0,80).map(e=>({x:Math.min(100,Math.max(0,+(e&&e.x)||0)),y:Math.min(100,Math.max(0,+(e&&e.y)||0)),l:str(e&&e.l,120)})).filter(e=>e.l);
   const ids=v=>(Array.isArray(v)?v:[]).filter(idOk).filter((x,i,a)=>a.indexOf(x)===i).slice(0,50);
   const inv=v=>(Array.isArray(v)?v:[]).slice(0,MAX.filas).map(e=>({n:str(e&&e.n,120),p:str(e&&e.p,40),c:str(e&&e.c,20)})).filter(e=>e.n);
@@ -26,7 +38,7 @@ window.Notas=(()=>{
     return {c:/^[a-z]{0,20}$/.test(v.c||'')?(v.c||''):'',n:n(v.n,1,20,1),sub:str(v.sub,80),car:[0,1,2,3,4,5].map(i=>n(car[i],1,30,null)),hab:str(v.hab,400),eq:str(v.eq,600)};};
   /* campos permitidos por tipo y cómo se limpian */
   const CAMPOS={
-    sesion:{fecha:'s',estado:'e',escenas:'x',encuentros:'d',inicio:'s',fin:'s',publico:'r',resumen:'r',paso:'s',extras:'d',lectura:'r'},
+    sesion:{fecha:'s',estado:'e',escenas:'x',encuentros:'d',inicio:'s',fin:'s',publico:'r',resumen:'r',paso:'s',extras:'d',lectura:'r',fm:'f',fmFin:'f'},   // fm/fmFin: fecha del mundo al empezar y al terminar
     diario:{fecha:'s',sesion:'s'},
     npc:{rol:'s',lugar:'s',actitud:'s',aspecto:'s',quiere:'s',secreto:'s',criatura:'s',equipo:'s',eventos:'c',publico:'p',stats:'t',ref:'k',inventario:'i',acompana:'b'},
     lugar:{clase:'s',padre:'s',pines:'m',publico:'p',vermapa:'b',combate:'b'},
@@ -34,18 +46,22 @@ window.Notas=(()=>{
     mision:{estado:'e',encargo:'s',recompensa:'s',objetivos:'c',publico:'p',verobj:'b'},
     puzzle:{estado:'e',clase:'s',lugar:'s',reglas:'r',solucion:'r',fallo:'r',recompensa:'s',pistas:'c',respuesta:'s',hash:'s',jugable:'b',publico:'p'},
     handout:{doc:'s'},
-    nota:{}
+    nota:{},
+    /* evento de la Crónica: tipo, fecha del mundo y fin opcional (rangos), texto breve para los jugadores, publicar, anunciar antes de que
+       llegue, sesión (id) y escena (título) vinculadas, y notas privadas del máster (nunca salen de «nota:<id>») */
+    evento:{tipo:'v',fecha:'f',fin:'f',publico:'q',pub:'b',anuncia:'b',sesion:'j',escena:'s',notas:'r'}
   };
   function norm(x){
     if(!x||typeof x!=='object'||!tipoOk(x.tipo))return null;
     const t=x.tipo,c={},src=x.campos&&typeof x.campos==='object'?x.campos:{};
     for(const [k,k2] of Object.entries(CAMPOS[t])){
       const v=src[k];
-      c[k]=k2==='k'?refc(v):k2==='t'?stat(v):k2==='b'?!!v:k2==='m'?pines(v):k2==='x'?escs(v):k2==='p'?str(v,5000):k2==='r'?str(v,MAX.texto):k2==='c'?checks(v):k2==='d'?ids(v):k2==='i'?inv(v):k2==='e'?(ESTADOS[t].includes(v)?v:ESTADOS[t][0]):str(v,MAX.campo);
+      c[k]=k2==='f'?fm(v):k2==='v'?(EV_TIPOS.includes(v)?v:''):k2==='q'?str(v,400):k2==='j'?(idOk(v)?v:''):k2==='k'?refc(v):k2==='t'?stat(v):k2==='b'?!!v:k2==='m'?pines(v):k2==='x'?escs(v):k2==='p'?str(v,5000):k2==='r'?str(v,MAX.texto):k2==='c'?checks(v):k2==='d'?ids(v):k2==='i'?inv(v):k2==='e'?(ESTADOS[t].includes(v)?v:ESTADOS[t][0]):str(v,MAX.campo);
     }
+    if(t==='evento'&&!c.fecha)c.fin=null;   // sin inicio no hay rango
     const img=typeof x.img==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(x.img)&&x.img.length<=(t==='handout'?MAX.mapa:MAX.img)?x.img:null;
     const mapa=t==='lugar'&&typeof x.mapa==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(x.mapa)&&x.mapa.length<=MAX.mapa?x.mapa:null;
-    const o={id:idOk(x.id)?x.id:uid(),tipo:t,nombre:str(x.nombre,MAX.nombre),texto:str(x.texto,MAX.texto),visibilidad:(t==='sesion'||t==='puzzle')&&!String(x.id||'').startsWith('pub_')?'dm':VIS.includes(x.visibilidad)?x.visibilidad:(x.publico?'jugadores':'dm'),img,campos:c,
+    const o={id:idOk(x.id)?x.id:uid(),tipo:t,nombre:str(x.nombre,MAX.nombre),texto:str(x.texto,MAX.texto),visibilidad:(t==='sesion'||t==='puzzle'||t==='evento')&&!String(x.id||'').startsWith('pub_')?'dm':VIS.includes(x.visibilidad)?x.visibilidad:(x.publico?'jugadores':'dm'),img,campos:c,
       creado:Number.isFinite(+x.creado)?+x.creado:Date.now(),editado:Number.isFinite(+x.editado)?+x.editado:Date.now()};
     if(mapa)o.mapa=mapa;
     const tok=t==='npc'&&typeof x.tok==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(x.tok)&&x.tok.length<=MAX.tok?x.tok:null;
@@ -61,20 +77,20 @@ window.Notas=(()=>{
   }
   const guardar=items=>JSON.stringify({v:1,items});
   const clave=s=>String(s||'').trim().toLowerCase();
-  const porNombre=(items,nombre)=>{const k=clave(nombre);return k?items.find(i=>clave(i.nombre)===k)||null:null;};
+  const porNombre=(items,nombre)=>{const k=clave(nombre);return k?items.find(i=>enlazable(i)&&clave(i.nombre)===k)||null:null;};
   /* [[Nombre]] o [[Nombre|texto]] */
   const WL=/\[\[([^\[\]|\n]{1,120})(?:\|([^\[\]\n]{1,120}))?\]\]/g;
   const enlaces=texto=>{const o=[];for(const m of String(texto||'').matchAll(WL))o.push(m[1].trim());return o;};
   /* textos donde pueden aparecer enlaces: el cuerpo y los campos de texto libre */
   const textos=i=>[i.texto,...Object.values(i.campos).filter(v=>typeof v==='string')].join('\n');
   /* menciona a it con [[enlace]] o con un campo de enlace (dueño, lugar, encargo…) que sea exactamente su nombre */
-  const retroenlaces=(items,it)=>it.nombre?items.filter(o=>o.id!==it.id&&(enlaces(textos(o)).some(n=>clave(n)===clave(it.nombre))||menciona(textos(o),it.nombre)||Object.values(o.campos).some(v=>typeof v==='string'&&clave(v)===clave(it.nombre)))):[];
+  const retroenlaces=(items,it)=>it.nombre?items.filter(o=>o.id!==it.id&&enlazable(o)&&(enlaces(textos(o)).some(n=>clave(n)===clave(it.nombre))||menciona(textos(o),it.nombre)||Object.values(o.campos).some(v=>typeof v==='string'&&clave(v)===clave(it.nombre)))):[];
   const href=i=>`#campana/${i.tipo}/${i.id}`;
   const UNESC=h=>h.replace(/&amp;|&lt;|&gt;|&quot;|&#39;/g,e=>({'&amp;':'&','&lt;':'<','&gt;':'>','&quot;':'"','&#39;':"'"}[e]));
   const reEsc=s=>s.replace(/[.*+?^$(){}|[\]\\]/g,'\\$&');
   const LIM='(?<![\\p{L}\\p{N}_&#])',FIN='(?![\\p{L}\\p{N}_])';
   /* nombres enlazables: al menos 3 letras, los más largos primero para que «Faro Viejo» gane a «Faro» */
-  const nombresAuto=(items,self)=>[...new Set(items.filter(i=>i.id!==self&&i.nombre&&i.nombre.trim().length>=3).map(i=>i.nombre.trim()))].sort((a,b)=>b.length-a.length);
+  const nombresAuto=(items,self)=>[...new Set(items.filter(i=>i.id!==self&&enlazable(i)&&i.nombre&&i.nombre.trim().length>=3).map(i=>i.nombre.trim()))].sort((a,b)=>b.length-a.length);
   const menciona=(texto,nombre)=>{const n=String(nombre||'').trim();return n.length>=3&&new RegExp(LIM.replace('&#','')+reEsc(n)+FIN,'iu').test(String(texto||''));};
   /* convierte en enlaces las menciones a otros elementos en el texto ya escapado (no toca enlaces ni código) */
   function autolink(html,items,self){
@@ -114,35 +130,37 @@ window.Notas=(()=>{
     }
     flush();close();return out.join('');
   }
-  const buscar=(items,q)=>{const k=clave(q);return k?items.filter(i=>clave(i.nombre).includes(k)||clave(textos(i)).includes(k)):items;};
+  const buscar=(items,q)=>{const k=clave(q);return k?items.filter(i=>enlazable(i)&&(clave(i.nombre).includes(k)||clave(textos(i)).includes(k))):items;};
   /* ---- sesiones: se activa la que toca, se juega y se finaliza con un resumen opcional para el diario ----
      inicio y fin son marcas de tiempo (ms) escritas como texto. Cada operación devuelve {ok,items,…} sin tocar los originales. */
   const sesiones=items=>items.filter(i=>i.tipo==='sesion');
   const activa=items=>sesiones(items).filter(i=>i.campos.estado==='en curso').sort((a,b)=>(+b.campos.inicio||0)-(+a.campos.inicio||0))[0]||null;
   const fechaDe=ms=>{const d=new Date(ms),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());};
   const reemplaza=(items,it)=>items.map(x=>x.id===it.id?it:x);
-  function iniciarSesion(items,id,ahora){
+  /* mundo (opcional): la fecha del mundo del reloj de la campaña al empezar; solo rellena «fm» si la sesión aún no tiene (el máster la puede haber puesto) */
+  function iniciarSesion(items,id,ahora,mundo){
     ahora=Number.isFinite(+ahora)?+ahora:Date.now();
     const it=items.find(i=>i.id===id);if(!it||it.tipo!=='sesion')return {ok:false,error:'no_existe'};
     const otra=activa(items);if(otra)return {ok:false,error:otra.id===id?'ya_en_curso':'otra_en_curso',activa:otra};
     if(it.campos.estado!=='planeada')return {ok:false,error:'no_planeada'};
-    const n=norm({...it,campos:{...it.campos,estado:'en curso',inicio:String(ahora),fin:'',fecha:it.campos.fecha||fechaDe(ahora)},editado:ahora});
+    const n=norm({...it,campos:{...it.campos,estado:'en curso',inicio:String(ahora),fin:'',fecha:it.campos.fecha||fechaDe(ahora),fm:it.campos.fm||fm(mundo)},editado:ahora});
     return {ok:true,items:reemplaza(items,n),sesion:n};
   }
-  function nuevaSesion(items,nombre,ahora){
+  function nuevaSesion(items,nombre,ahora,mundo){
     ahora=Number.isFinite(+ahora)?+ahora:Date.now();
     if(activa(items))return {ok:false,error:'otra_en_curso'};
     const it=norm({tipo:'sesion',nombre:str(nombre,MAX.nombre).trim()||'Sesión '+(sesiones(items).length+1),campos:{fecha:fechaDe(ahora),estado:'planeada'}});
     if(items.length>=MAX.items)return {ok:false,error:'demasiados'};
-    return iniciarSesion([...items,it],it.id,ahora);
+    return iniciarSesion([...items,it],it.id,ahora,mundo);
   }
-  /* op: {resumen:'texto opcional', compartir:true|false, ahora} → la sesión pasa a «jugada» y el resumen se guarda en la propia sesión (pestaña del máster y, si se comparte, la de los jugadores) */
+  /* op: {resumen:'texto opcional', compartir:true|false, ahora, mundo} → la sesión pasa a «jugada» y el resumen se guarda en la propia sesión (pestaña del máster y, si se comparte, la de los jugadores).
+     mundo (opcional): la fecha del mundo del reloj al terminar; solo rellena «fmFin» si la sesión aún no tiene */
   function finalizarSesion(items,id,op){
     op=op||{};const ahora=Number.isFinite(+op.ahora)?+op.ahora:Date.now();
     const it=items.find(i=>i.id===id);if(!it||it.tipo!=='sesion')return {ok:false,error:'no_existe'};
     if(it.campos.estado!=='en curso')return {ok:false,error:'no_en_curso'};
     const res=str(op.resumen,MAX.texto).trim(),une=(v,t)=>str(v,MAX.texto).trim()?str(str(v,MAX.texto).trim()+'\n\n'+t,MAX.texto):t;
-    const campos={...it.campos,estado:'jugada',fin:String(ahora)};
+    const campos={...it.campos,estado:'jugada',fin:String(ahora),fmFin:it.campos.fmFin||fm(op.mundo)};
     if(res){campos.resumen=une(campos.resumen,res);if(op.compartir)campos.publico=une(campos.publico,res);}   // el resumen queda en las pestañas de la sesión
     const fin=norm({...it,campos,editado:ahora});
     let out=reemplaza(items,fin);const diario=null;
@@ -157,7 +175,7 @@ window.Notas=(()=>{
   /* Lo que una sesión menciona (con [[enlaces]] o por nombre en su plan, escenas y campos), más lo que eso enlaza un nivel: dueño de tienda, lugar de un PNJ… */
   function referenciados(items,it){
     const txt=[textos(it),...(it.campos.escenas||[]).map(e=>[e.t,e.d,e.r,e.lugar,e.pnj].filter(Boolean).join(' · '))].join('\n'),por=enlaces(txt).map(clave);
-    const util=o=>!['sesion','diario','nota'].includes(o.tipo)&&o.nombre;
+    const util=o=>!['sesion','diario','nota',...OCULTOS].includes(o.tipo)&&o.nombre;
     const lv1=items.filter(o=>o.id!==it.id&&util(o)&&(por.includes(clave(o.nombre))||menciona(txt,o.nombre)));
     const ids=new Set(lv1.map(o=>o.id)),extra=[];
     for(const o of lv1)for(const v of Object.values(o.campos)){if(typeof v!=='string'||!v)continue;const x=porNombre(items,v);if(x&&x.id!==it.id&&util(x)&&!ids.has(x.id)){ids.add(x.id);extra.push(x);}}
@@ -183,5 +201,5 @@ window.Notas=(()=>{
   const lugaresDentro=(items,it)=>items.filter(o=>o.tipo==='lugar'&&o.id!==it.id&&clave(o.campos.padre)&&clave(o.campos.padre)===clave(it.nombre));
   const ruta=(items,it)=>{const r=[],vis=new Set([it.id]);let p=it;for(let i=0;i<8;i++){const u=porNombre(items.filter(o=>o.tipo==='lugar'),p.campos.padre);if(!u||vis.has(u.id))break;vis.add(u.id);r.unshift(u);p=u;}return r;};
   const encsDe=it=>{const l=[...(it.campos.encuentros||[])];for(const e of it.campos.escenas||[])for(const id of e.enc||[])if(!l.includes(id))l.push(id);return l;};
-  return {lugaresDentro,ruta,encsDe,referenciados,calendario,sesionDeHoy,estadisticas,fechaDe,activa,iniciarSesion,nuevaSesion,finalizarSesion,minutosDe,VIS,TIPOS,SING,ESTADOS,CAMPOS,norm,nuevo,cargar,guardar,porNombre,enlaces,retroenlaces,md,buscar,href,uid,menciona};
+  return {lugaresDentro,ruta,encsDe,referenciados,calendario,sesionDeHoy,estadisticas,fechaDe,activa,iniciarSesion,nuevaSesion,finalizarSesion,minutosDe,VIS,TIPOS,OCULTOS,EV_TIPOS,SING,ESTADOS,CAMPOS,norm,nuevo,cargar,guardar,porNombre,enlaces,retroenlaces,md,buscar,href,uid,menciona};
 })();
