@@ -134,7 +134,8 @@ test('D8: la herramienta de Tablas vive en su libro (#compendio/tablas) con todo
   assert.match(PAGE,/else if\(tab==='tablas'\)tbEntrada\(el,slug\);else renderFicha\(tab,slug,el,null\);/,'gkEntrada pinta la tabla con tbEntrada');
   assert.match(PAGE,/\$\('#cm-new'\)\.dataset\.act=cmTab==='tablas'\?'tbnew':'itnew';/,'«+ Nueva tabla» es el «+» del índice');
   assert.match(PAGE,/function tbAvisoLocal\(\)\{[\s\S]*?class="quietnote localwarn"[\s\S]*?data-act="acopen"[\s\S]*?data-act="lwhide"/,'el aviso sin cuenta (tbAvisoLocal)');
-  assert.match(PAGE,/function tbPortadilla\(\)\{[\s\S]*?data-act="tbnew"[\s\S]*?data-act="tbexamples"[\s\S]*?tbAvisoLocal\(\)/,'la portadilla: nueva, ejemplos y el aviso sin cuenta');
+  assert.match(PAGE,/function tbPortadilla\(\)\{[\s\S]*?data-act="tbnew"[\s\S]*?tbAvisoLocal\(\)/,'la portadilla: nueva y el aviso sin cuenta');
+  assert.ok(!/data-act="tbexamples"/.test(PAGE),'ya no hay tablas de ejemplo');
   for(const ev of ['input','change','keydown'])assert.ok(PAGE.includes("document.addEventListener('"+ev+"',e=>{\n  if(!tbDentro(e))return;"),'oyente de '+ev+' de #tb-main delegado');
 });
 

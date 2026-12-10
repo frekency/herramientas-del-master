@@ -122,10 +122,10 @@ function catObjeto(l){
         +`<rect x="144" y="${y-7}" width="${w}" height="6" rx="3" fill="#5a3a20" opacity=".75"/><rect x="144" y="${y+4}" width="${Math.round(w*.55)}" height="4" rx="2" fill="#5a3a20" opacity=".4"/>`;
       const espada=r=>`<g transform="translate(318 150) rotate(${r})"><path d="M0-112l8 15v112H-8V-97z" fill="url(#catAcero)" stroke="#3a3a40" stroke-width="1.5"/><path d="M0-104V12" stroke="#fff" stroke-opacity=".45" stroke-width="1.5"/>`
         +`<rect x="-28" y="15" width="56" height="9" rx="4" fill="#c9a54e" stroke="#6b5630" stroke-width="1.5"/><rect x="-5" y="24" width="10" height="34" rx="3" fill="#3a2416"/><circle cy="64" r="8" fill="#d4b06a" stroke="#6b5630" stroke-width="1.5"/></g>`;
-      return `<div class="cat-obj cat-o-combate" role="img" aria-label="Tablilla de iniciativa con las fichas de turno en orden y dos espadas cruzadas"><span class="cat-sombra"></span>`
-        +`<svg viewBox="0 0 400 300" aria-hidden="true"><defs><linearGradient id="catMadera" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7a5536"/><stop offset="1" stop-color="#3f2a18"/></linearGradient>`
+      return `<div class="cat-obj cat-o-combate" role="img" aria-label="Tablilla de iniciativa, de cuero azul y latón, con las fichas de turno en orden y dos espadas cruzadas"><span class="cat-sombra"></span>`
+        +`<svg viewBox="0 0 400 300" aria-hidden="true"><defs><linearGradient id="catMadera" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a4f8c"/><stop offset="1" stop-color="#0e1f40"/></linearGradient>`
         +`<linearGradient id="catAcero" x1="0" x2="1"><stop offset="0" stop-color="#8d929c"/><stop offset=".5" stop-color="#e8ebf0"/><stop offset="1" stop-color="#7a7f89"/></linearGradient></defs>`
-        +`<rect x="66" y="34" width="218" height="236" rx="12" fill="url(#catMadera)" stroke="#2a1c10" stroke-width="2"/><rect x="74" y="42" width="202" height="220" rx="8" fill="none" stroke="#e2c89c" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="5 4"/>`
+        +`<rect x="66" y="34" width="218" height="236" rx="12" fill="url(#catMadera)" stroke="#07122a" stroke-width="2"/><rect x="74" y="42" width="202" height="220" rx="8" fill="none" stroke="#e2c88c" stroke-opacity=".5" stroke-width="1.5" stroke-dasharray="5 4"/>`
         +`<rect x="88" y="74" width="174" height="174" rx="4" fill="#eadcb8"/><rect x="128" y="50" width="94" height="16" rx="4" fill="#c9a54e" stroke="#6b5630" stroke-width="1.5"/>`
         +`<path d="M84 96h14l-5 8 5 8H84z" fill="#a82626"/>`+fila(104,'#2f6b9a',18,96)+fila(146,'#a82626',15,80)+fila(188,'#6a3d78',12,104)+fila(230,'#a82626',7,70)
         +espada(-38)+espada(38)+`</svg></div>`;}
@@ -341,10 +341,13 @@ function catAbreLibro(e,a){
       {duration:D,easing:'cubic-bezier(.4,.05,.3,1)',fill:'forwards'}).finished.then(acaba,acaba);
   }catch(err){console.warn('catAbreLibro',err);acaba();}
 }
-// «Abrir» y los renglones: los libros con la portada que crece; el combate y los objetos de la mesa navegan sin animación, y los data-act siguen al delegado global
+// «Abrir» y los renglones: los libros con la portada que crece; el combate (un libro más: se abre con el efecto de libro desde 900 px) y los objetos de la mesa navegan sin animación, y los data-act siguen al delegado global
 function catAbre(e,el,l){
   if(!el||!l)return;
-  if(l.pantalla){if(grAbriendo)e.preventDefault();return;}   // el combate: sin animación, navega el enlace de siempre
+  if(l.pantalla){   // el combate: desde 900 px, el libro de la portada se cierra y se abre el del combate (libroCambia, desde el hashchange); si no, el enlace de siempre
+    if(grAbriendo){e.preventDefault();return;}
+    if(el.matches('a[href]')&&libroAnima(libroDe(location.href),libroDe(el.getAttribute('href')||'')))catAbreLibro(e,el);
+    return;}
   if(el.matches('a[href]')&&!l.obj)catAbreLibro(e,el);   // solo los libros: los objetos de la mesa (ventana, módulos, revisión, novedades) navegan sin más
 }
 {const g=$('#gr-estanteria'),ancho=()=>matchMedia('(min-width:900px)').matches,fino=()=>matchMedia('(hover:hover) and (pointer:fine)').matches;let tPasa=0;

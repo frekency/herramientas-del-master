@@ -2,7 +2,7 @@ import './ficha-ventanas.js';
 import {$,esc,uid} from '../servicios/utilidades-iniciales.js';
 import {laMax,lrMax,tpl} from '../servicios/bestiario-datos.js';
 import {save,state} from '../servicios/estado-combate.js';
-import {commit,d20,log,toast} from './combate.js';
+import {commit,d20,log,tiraIniciativas,toast} from './combate.js';
 import {_set_mesaIni,mesaEst,mesaIni,mesaSendIni} from './mesa-estudio.js';
 import {addCreature} from './combate-acciones.js';
 import {mtFocoFijo} from './mapas-tacticos.js';
@@ -48,14 +48,17 @@ function evReloj(op){
   save();evRender();if(window.__AppShell&&(mesaIni||mtFocoFijo()))mesaSendIni(false);
 }
 function evAplicar(id,op){
+  const r0=Eventos.disparar(state.ev,id,{ronda:state.round,ahora:Date.now()});if(!r0.ok)return;
+  const its=op.refuerzos&&r0.efecto.refuerzos.length?epToItems(r0.efecto.refuerzos):[];
+  tiraIniciativas(its.map(()=>false),{quien:r0.efecto.n},rs=>{   /* los d20 de todos los refuerzos, juntos en una sola tirada de la bandeja; el evento se vuelve a disparar sobre el estado de ahora */
   const r=Eventos.disparar(state.ev,id,{ronda:state.round,ahora:Date.now()});if(!r.ok)return;const e=r.efecto;
   commit(()=>{
     state.ev=r.s;
-    if(op.refuerzos&&e.refuerzos.length){
-      for(const it of epToItems(e.refuerzos)){
+    if(its.length){
+      for(const [i,it] of its.entries()){
         let f=state.factions.find(x=>x.name===it.fname);if(!f){f={id:uid(),name:it.fname||'Enemigos',color:it.fcolor||'#d0453c',pc:false};state.factions.push(f);}
         const m=tpl(it.tpl);
-        addCreature({id:uid(),name:it.name,factionId:f.id,init:d20()+(it.initBonus||0),initBonus:it.initBonus||0,hp:it.maxHp,maxHp:it.maxHp,temp:0,ac:it.ac,conds:[],notes:it.notes||'',ds:0,df:0,tpl:m?it.tpl:null,used:{},uses:{},la:m?laMax(m):0,lr:m?lrMax(m):0});
+        addCreature({id:uid(),name:it.name,factionId:f.id,init:(rs[i]??d20())+(it.initBonus||0),initBonus:it.initBonus||0,hp:it.maxHp,maxHp:it.maxHp,temp:0,ac:it.ac,conds:[],notes:it.notes||'',ds:0,df:0,tpl:m?it.tpl:null,used:{},uses:{},la:m?laMax(m):0,lr:m?lrMax(m):0});
       }
     }
     log(T('Evento')+': '+e.n+((op.aviso&&e.aviso.texto)?' — '+e.aviso.texto:''));
@@ -67,6 +70,7 @@ function evAplicar(id,op){
     if(nota){_set_mesaIni(false);mesaEst.que='imagen';mesaEst.titulo=op.mesa&&e.aviso.texto?e.aviso.texto:nota.nombre;mesaEst.congelado=false;S.mesa.enviar({tipo:'imagen',src:nota.img,titulo:mesaEst.titulo});}
     else if(op.mesa&&e.aviso.texto){_set_mesaIni(false);mesaEst.que='aviso';mesaEst.titulo=e.n;mesaEst.congelado=false;S.mesa.enviar({tipo:'aviso',titulo:e.n,texto:e.aviso.texto});}
   }
+  });
 }
 var evUlt=0;
 setInterval(()=>{

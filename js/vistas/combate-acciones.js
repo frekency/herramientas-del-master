@@ -2,14 +2,14 @@ import './editor-criatura.js';
 import {$,CLABEL,esc,ic,tr,TYPE,uid} from '../servicios/utilidades-iniciales.js';
 import {_set_MY,cleanList,cTpl,laMax,lrMax,MY,normItem,saveBest,searchBest,tkey,tpl} from '../servicios/bestiario-datos.js';
 import {_set_state,save,state,undoStack} from '../servicios/estado-combate.js';
-import {applyHP,askSorpresa,cmpInit,commit,d20,esPNJ,fac,fixOrder,get,hpFrom,hpModo,isPC,log,next,prev,roll,sortInto,toast,todasCriaturas,undoLbls} from './combate.js';
+import {applyHP,askSorpresa,cmpInit,commit,d20,esPNJ,fac,fixOrder,get,hpFrom,hpModo,isPC,log,next,prev,roll,sortInto,tiraIniciativas,toast,todasCriaturas,undoLbls} from './combate.js';
 import {doRoll,histAbre,histBorra,histCierra} from '../servicios/historial-tiradas.js';
 import {CB_PAGS,cbIr,cbOn,cbPag,render} from './combate-render.js';
 import {mkSummary,MOB} from './combate-iniciativa.js';
 import {_set_bSel,_set_bTy,bSel,bTy,renderBest} from './bestiario.js';
 import {addFromTpl,closeModals,openBest,syncModalOpen} from './compendio-dar.js';
 import {openEditor} from './editor-criatura.js';
-import {mtNombre} from './mapas-tacticos.js';
+import {mtEncElegir,mtNombre} from './mapas-tacticos.js';
 import {cleanMods,mods,refreshMods,saveMods} from '../servicios/modulos.js';
 import {backupData,PARTY,PRESETS,saveParty,savePresets} from '../servicios/conjuros-datos.js';
 import {_set_GRP,grpSave,grpSync,openPC,renderParty} from './grupos-campana.js';
@@ -77,25 +77,29 @@ document.addEventListener('click',e=>{
       if(c.ds>=3){log(`${c.name} se estabiliza`);toast(`${c.name} está estable`);}if(c.df>=3){log(`${c.name} muere`);toast(`${c.name} ha muerto`);}});break;
     case 'up':case 'down':commit(()=>{const o=state.order,i=o.indexOf(c.id),j=act==='up'?i-1:i+1;if(j<0||j>=o.length)return;const curId=o[state.turnIdx];[o[i],o[j]]=[o[j],o[i]];state.turnIdx=o.indexOf(curId);});break;
     case 'oculto':commit(()=>{c.oculto=!c.oculto;log(c.oculto?`${c.name} se oculta a los jugadores`:`${c.name} se muestra a los jugadores`);});break;
-    case 'reroll':commit(()=>{const r=d20();c.init=r+(c.initBonus||0);log(`${c.name} tira iniciativa: ${r} → ${c.init}`);});break;
+    case 'reroll':{const id=c.id;tiraIniciativas([false],{quien:c.name,boton:b},([r])=>{const x=get(id);if(x)commit(()=>{x.init=r+(x.initBonus||0);log(`${x.name} tira iniciativa: ${r} → ${x.init}`);});});break;}
     case 'dup':commit(()=>{const base=c.name.replace(/ \d+$/,'');const n=structuredClone(c);n.id=uid();n.name=`${base} ${nextName(base)}`;const m=cTpl(c);n.hp=n.maxHp=m?hpFrom(m):c.maxHp;n.conds=[];n.temp=0;n.used={};n.uses={};addCreature(n);log(`Entra ${n.name}`);});break;
     case 'del':commit(()=>{const i=state.order.indexOf(c.id);const curId=state.order[state.turnIdx];state.creatures=state.creatures.filter(x=>x!==c);state.order.splice(i,1);
       if(state.active){if(curId===c.id)state.turnIdx=i>=state.order.length?0:i;else state.turnIdx=state.order.indexOf(curId);}log(`${c.name} sale del combate`);},T('Quitar del combate'));toast(`${c.name} ${T('sale del combate')}`,6000,true);break;
-    case 'rollnpc':askSorpresa().then(ids=>{if(!ids)return;commit(()=>{
-      let k=0,s=0;const mode=state.iniMode||'tirada',porTipo=new Map(),sor=new Set(ids);
+    case 'rollnpc':askSorpresa().then(ids=>{if(!ids)return;
+      const mode=state.iniMode||'tirada',porTipo=new Map(),sor=new Set(ids),slots=[];   /* slots: lo que tira un d20 (o 2 con desventaja) y las criaturas que lo comparten */
       for(const x of state.creatures)if(esPNJ(x)){
-        const des=sor.has(x.factionId);let r;
-        if(mode==='fija')r=des?5:10;
-        else{const key=(x.tpl||x.name.replace(/ \d+$/,''))+'|'+(des?'d':'n'),tira=()=>des?Math.min(d20(),d20()):d20();
-          if(mode==='grupo'){if(!porTipo.has(key))porTipo.set(key,tira());r=porTipo.get(key);}else r=tira();}
-        x.init=r+(x.initBonus||0);k++;if(des)s++;}
-      const nom=ids.map(id=>fac(id).name).join(', ');
-      log(`Iniciativa ${mode==='fija'?'fija':mode==='grupo'?'por tipo':'tirada'} para ${k} PNJ`+(ids.length?` · sorpresa: ${nom}${s?` (${s} PNJ con desventaja)`:''}`:' · sin sorpresa'));
-      if(ids.some(id=>fac(id).pc))toast(T('Los jugadores han sido sorprendidos: tiran su iniciativa con desventaja'),6000);
-      sortInto(state);});});break;
+        const des=sor.has(x.factionId);
+        if(mode==='grupo'){const key=(x.tpl||x.name.replace(/ \d+$/,''))+'|'+(des?'d':'n');let sl=porTipo.get(key);if(!sl){sl={des,ids:[]};porTipo.set(key,sl);slots.push(sl);}sl.ids.push(x.id);}
+        else slots.push({des,ids:[x.id]});}
+      const fin=rs=>commit(()=>{
+        let k=0,s=0;
+        slots.forEach((sl,i)=>{for(const id of sl.ids){const x=get(id);if(!x)continue;x.init=rs[i]+(x.initBonus||0);k++;if(sl.des)s++;}});
+        const nom=ids.map(id=>fac(id).name).join(', ');
+        log(`Iniciativa ${mode==='fija'?'fija':mode==='grupo'?'por tipo':'tirada'} para ${k} PNJ`+(ids.length?` · sorpresa: ${nom}${s?` (${s} PNJ con desventaja)`:''}`:' · sin sorpresa'));
+        if(ids.some(id=>fac(id).pc))toast(T('Los jugadores han sido sorprendidos: tiran su iniciativa con desventaja'),6000);
+        sortInto(state);});
+      /* 'fija': sin dados (5 con sorpresa, 10 si no). Con dados: todos los d20 juntos en UNA tirada de la bandeja y un solo paso de deshacer; si se cancela, no cambia nada */
+      if(mode==='fija')fin(slots.map(sl=>sl.des?5:10));
+      else tiraIniciativas(slots.map(sl=>sl.des),{quien:T('PNJ'),boton:b},fin);});break;
     case 'sort':commit(()=>{sortInto(state);},T('Ordenar'));break;
     case 'end':commit(()=>{state.summary=mkSummary();state.active=false;state.turnIdx=0;log(`Fin del combate tras ${state.round} rondas`);},T('Terminar combate'));toast(T('Combate terminado'),6000,true);break;
-    case 'newenc':commit(()=>{state.summary=null;state.creatures=state.creatures.filter(isPC);state.creatures.forEach(c=>delete c.hph);state.active=false;state.round=1;state.total=0;state.turnIdx=0;state.log=[];state.example=false;state.lastRoll=null;sortInto(state);},T('Nuevo encuentro'));toast(T('Listo para el siguiente encuentro'),6000,true);break;
+    case 'newenc':commit(()=>{state.summary=null;state.creatures=state.creatures.filter(isPC);state.creatures.forEach(c=>delete c.hph);state.active=false;state.round=1;state.total=0;state.turnIdx=0;state.log=[];state.example=false;state.lastRoll=null;sortInto(state);},T('Nuevo encuentro'));toast(T('Listo para el siguiente encuentro'),6000,true);mtEncElegir(null,{nuevo:true});break;
     case 'clearall':commit(()=>{state.summary=null;state.creatures=[];state.order=[];state.active=false;state.round=1;state.total=0;state.log=[];state.example=false;state.lastRoll=null;{const usa=new Set(todasCriaturas().map(c=>c.factionId));state.factions=state.factions.filter((f,i)=>i<3||usa.has(f.id));}},T('Vaciar el combate'));toast(T('Combate vaciado'),6000,true);break;   // fin, nuevo encuentro y vaciar: solo el mapa táctico en foco; se quedan los bandos que usan los demás
     case 'addfac':commit(()=>{const cols=['#d08a2c','#2aa3a3','#c2508f','#7a8a3a','#5f6fd6'];state.factions.push({id:uid(),name:'Nuevo bando',color:cols[state.factions.length%cols.length],pc:false});});break;
     // fichas
@@ -241,21 +245,24 @@ $('#addform').addEventListener('submit',e=>{
   const name=$('#a-name').value.trim();if(!name)return;
   const qty=Math.max(1,Math.min(20,parseInt($('#a-qty').value,10)||1));
   const bonus=parseInt($('#a-bonus').value,10)||0,hpE=$('#a-hp').value||'1',initE=$('#a-init').value.trim();
-  const ac=parseInt($('#a-ac').value,10);const fid=$('#a-fac').value;const m=tpl(formTpl);
+  const ac=parseInt($('#a-ac').value,10);const fid=$('#a-fac').value;const m=tpl(formTpl),tpC=formTpl;
+  const rueda=initE===''&&(state.active||!fac(fid).pc);   /* si hay que tirar la iniciativa, los d20 de todas las criaturas van juntos en una tirada de la bandeja */
+  tiraIniciativas(Array(rueda?qty:0).fill(false),{quien:name},rs=>{
   commit(()=>{
     state.example&&(state.example=false);
     const startN=qty>1?nextName(name):0;
     for(let i=0;i<qty;i++){
       const hp=roll(hpE)?.v||1;
       let init=initE===''?null:parseInt(initE,10);
-      if(init===null&&(state.active||!fac(fid).pc)){init=d20()+bonus;}
+      if(init===null&&rueda){init=(rs[i]??d20())+bonus;}
       const c={id:uid(),name:qty>1?`${name} ${startN+i}`:name,factionId:fid,init:isNaN(init)?null:init,initBonus:bonus,hp,maxHp:hp,temp:0,ac:isNaN(ac)?null:ac,conds:[],notes:'',ds:0,df:0,
-        tpl:m?formTpl:null,used:{},uses:{},la:m?laMax(m):0,lr:m?lrMax(m):0};
+        tpl:m?tpC:null,used:{},uses:{},la:m?laMax(m):0,lr:m?lrMax(m):0};
       addCreature(c);log(`Entra ${c.name}${c.init!=null?` (inic. ${c.init})`:''}`);
     }
   });
   formTpl=null;renderLinked();
   $('#a-name').value='';$('#a-init').value='';$('#a-hp').value='';$('#a-ac').value='';$('#a-bonus').value='0';$('#a-name').focus();
+  });
 });
 
 // deshacer devuelve el foco al mapa táctico donde se hizo el cambio (va en la instantánea); con más de uno, el aviso lo nombra

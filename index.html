@@ -22,6 +22,7 @@
 <script src="js/core/store.js"></script>
 <script id="ev-core" src="js/core/ev-core.js"></script>
 <script id="mapas-tacticos-core" src="js/core/mapas-tacticos-core.js"></script>
+<script id="persecucion-core" src="js/core/persecucion-core.js"></script>
 <script id="sync-core" src="js/core/sync-core.js"></script>
 <script id="enc-core" src="js/core/enc-core.js"></script>
 <script id="ficha-core" src="js/core/ficha-core.js"></script>
@@ -1260,10 +1261,6 @@
     <header class="cb-cab cb-solo"><span class="cb-emblema" aria-hidden="true"><svg class="ic"><use id="cbemb" href="#i-sword"/></svg></span><div class="cb-cabt"><p class="cb-rotulo noi18n" id="cbrot"></p><h2 class="cb-titulo noi18n" id="cbtit"></h2></div></header>
     <div class="cb-scroll" id="cbscroll">
     <p class="quietnote localwarn" hidden><span>Sin cuenta, lo que creas se guarda solo en este navegador.</span> <button type="button" class="linkbtn" data-act="acopen">Entrar para guardarlo</button><button type="button" class="qclose" data-act="lwhide" title="Ocultar aviso" aria-label="Ocultar aviso">✕</button></p>
-    <p class="quietnote" id="example" hidden>
-      <span>Esto es un <b>combate de ejemplo</b> para que veas cómo funciona.</span>
-      <button type="button" class="linkbtn" data-act="clearall" data-confirm>Vaciar y empezar el mío</button>
-    </p>
     <div class="evbar" id="evbar" hidden></div>
     <div id="endsum" hidden></div>
     <div class="cb-banda"><p class="cb-rotulo cb-solo" aria-hidden="true">Turnos</p><div class="rail" id="rail" aria-label="Orden de iniciativa" hidden></div><div class="factions" id="fsum"></div></div>
@@ -1649,10 +1646,10 @@
         <p class="hint" style="display:block;margin:0">Tus personajes, criaturas, encuentros, tablas, módulos y el combate en curso se guardan en tu cuenta y te siguen a cualquier dispositivo donde entres.</p>
         <div class="inline"><button type="button" class="btn" data-act="acapis" id="ac-apis-btn" hidden>Claves de APIs</button><button type="button" class="btn" data-act="pfopen"><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg> Preferencias</button><button type="button" class="btn" data-act="acsync">Sincronizar ahora</button><button type="button" class="btn" data-act="openio">Copias de seguridad</button><button type="button" class="btn" data-act="acgo" data-to="newpass">Cambiar contraseña</button><button type="button" class="btn danger" data-act="acout">Cerrar sesión</button></div>
       </div>
-      <div class="acex">
+      <div class="acex" id="ac-ex" hidden>
         <h3>Datos de ejemplo</h3>
-        <p class="hint" style="display:block;margin:0">Añade dos personajes, un combate, un encuentro guardado y tres tablas para ver cómo funciona todo, con criaturas y conjuros de tus manuales.</p>
-        <div class="inline"><button type="button" class="btn" data-act="acexample" id="ac-exbtn">Insertar datos de ejemplo</button><button type="button" class="btn danger" data-act="acexdel" id="ac-exdel" data-confirm>Eliminar datos de ejemplo</button><span class="pcsub" id="ac-exnote"></span></div>
+        <p class="hint" style="display:block;margin:0">Quedan datos de ejemplo de una versión anterior (personajes, combate, encuentro o tablas). Se pueden eliminar sin tocar lo tuyo.</p>
+        <div class="inline"><button type="button" class="btn danger" data-act="acexdel" id="ac-exdel" data-confirm>Eliminar datos de ejemplo</button></div>
       </div>
       <p class="acmsg" id="ac-msg" aria-live="polite"></p>
     </div>

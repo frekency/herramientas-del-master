@@ -1,5 +1,5 @@
 // Vida de la portada (el catálogo): abrir un libro con la portada que crece (catAbreLibro), dados en la página derecha y el menú de los dados
-// rápidos, el combate (id «pantalla» de B2) sin animación, la bandeja de los dados y entrada directa en #campana tras cambiar de campaña desde su renglón. Todo es
+// rápidos, el combate (id «pantalla» de B2: un libro más desde 900 px, con el efecto de libro), la bandeja de los dados y entrada directa en #campana tras cambiar de campaña desde su renglón. Todo es
 // presentación encima de la navegación de siempre: con «menos movimiento» o los efectos apagados se navega al instante y sin capas; con
 // efectos, a mitad de la animación se navega a la misma ruta y las capas (.cat-clon) se retiran siempre; Ctrl o el botón central no se
 // interceptan y un doble clic navega una sola vez. A escritorio abre el renglón; en la versión reducida (390 px) el renglón lleva a la página
@@ -19,7 +19,7 @@ const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Appli
 const BROWSER=BROWSERS.find(b=>existsSync(b));
 
 const head=`<script>window.__err=[];addEventListener('error',e=>__err.push(e.message));addEventListener('unhandledrejection',e=>__err.push(String(e.reason)));localStorage.clear();</script>`;
-// datos comunes: dos campañas, un personaje y las tablas de ejemplo
+// datos comunes: dos campañas, un personaje y tres tablas propias
 const PREP=`
   const R={c:[]},wait=ms=>new Promise(r=>setTimeout(r,ms)),ok=(n,v,x)=>R.c.push([n+(v||x===undefined?'':' '+JSON.stringify(x)),!!v]);
   const G=()=>document.getElementById('gr-estanteria'),q=s=>G().querySelector(s);
@@ -37,7 +37,7 @@ const PREP=`
   const sinAcceso=()=>{const ac=document.getElementById('acctmodal');if(ac&&!ac.hidden){ac.hidden=true;syncModalOpen();}};
   const esperaAcceso=async()=>{${ACCESO_JS}await (window.__acEsperar?window.__acEsperar():wait(250));sinAcceso();await wait(100);};
   const datos=()=>{Store.campaigns.create('La cripta del eco');Store.campaigns.create('Tumba de la aniquilación');if(!pjCargado)pjLoad();
-    PJ.push(Ficha.norm({id:'p1',nombre:'Aria',niveles:[{c:'mago',hp:6}],origen:'libre'}));TABLES.push(...exampleTables());renderHome();};`;
+    PJ.push(Ficha.norm({id:'p1',nombre:'Aria',niveles:[{c:'mago',hp:6}],origen:'libre'}));TABLES.push(tbMake('Nombres de aventureros',10,['Nombre'],{Nombre:['Aldric','Bram','Corwin','Darian','Edric','Faelan','Garrick','Halvar','Ivo','Jareth']},'{Nombre}'),tbMake('Botín de bolsillo',6,['Objeto'],{Objeto:['Un dado','Una gema','Un mapa','Una llave','Una moneda','Un anillo']},'{Objeto}'),tbMake('Encuentro en el camino',6,['Quién'],{'Quién':['Un mercader','Lobos','Una patrulla','Un peregrino','Un goblin','Bandidos']},'{Quién}'));renderHome();};`;
 const fin=`R.err=window.__err||[];const pre=document.createElement('pre');pre.id='__res';pre.textContent=JSON.stringify(R);document.body.append(pre);`;
 
 const TAIL_LIBRO=`<script>
@@ -107,19 +107,23 @@ const TAIL_MESA=`<script>
   try{
     await wait(1200);await esperaAcceso();await inicio();datos();await wait(200);
     PREFS.bandejaDados=false;   // d20 rápido en el aviso, síncrono, como antes de la bandeja de dados (la prueba bandeja-dados-ui)
-    // (f) el combate (renglón «pantalla» de B2): sin animación, con o sin efectos entra en #combate en el acto y sin capas
+    // (f) el combate (renglón «pantalla» de B2) es un libro más (fase L5): sin efectos entra en #combate en el acto y sin capas; con efectos, desde 900 px, abre con el efecto de libro (libroCambia), sin clon del catálogo (.cat-clon) ni círculo
+    const quieto=async()=>{for(let i=0;i<400&&(grAbriendo||libroTr||document.documentElement.dataset.page!=='combate');i++)await wait(20);};
     PREFS.efectos=false;elige('pantalla').click();
-    ok('pantalla con efectos apagados: #combate en el acto y sin capas',location.hash==='#combate'&&!capas());
+    ok('pantalla con efectos apagados: #combate en el acto y sin capas',location.hash==='#combate'&&!capas()&&!grAbriendo);
     await inicio();delete PREFS.efectos;
     elige('pantalla').click();
-    ok('pantalla con efectos: también #combate en el acto, sin círculo ni capas',location.hash==='#combate'&&!capas()&&!document.querySelector('.grtr'));
-    // con un combate en curso («Seguir el combate») igual; la ventana de mesa tampoco anima
+    ok('pantalla con efectos: #combate sin círculo ni clon del catálogo; en escritorio, con el efecto de libro en marcha',location.hash==='#combate'&&!capas()&&!document.querySelector('.grtr')&&grAbriendo===ancho());
+    await quieto();
+    ok('al acabar el efecto no queda nada colgado y se ve el combate',!grAbriendo&&!libroTr&&!document.querySelector('.libro-clon,.libro-sombra,.libro-velo,.cat-clon')&&document.documentElement.dataset.page==='combate'&&!document.querySelector('main.wrap').hidden&&!document.querySelector('main.wrap').style.visibility);
+    PREFS.efectos=false;
+    // con un combate en curso («Seguir el combate») igual; la ventana de mesa no cambia: ni con efectos hay animación
     await inicio();state.active=true;state.round=2;renderHome();
     {const b=elige('pantalla');b.click();
-      ok('con combate en curso también entra sin animación',b.textContent==='Seguir el combate'&&location.hash==='#combate'&&!capas());}
-    state.active=false;
+      ok('con combate en curso también entra en #combate',b.textContent==='Seguir el combate'&&location.hash==='#combate'&&!capas());}
+    state.active=false;delete PREFS.efectos;
     await inicio();elige('ventana').click();
-    ok('«Pantalla del máster» (la ventana de mesa) sin animación',location.hash==='#mesa'&&!capas());
+    ok('«Pantalla del máster» (la ventana de mesa) sin animación, ni con efectos',location.hash==='#mesa'&&!capas()&&!grAbriendo&&!libroTr&&!document.querySelector('.libro-clon'));
     // (e) dados: el menú de siempre («Más tiradas») en la página derecha
     await inicio();sinAcceso();elige('dados');
     const b=ver(q('#cat-der button[data-grobj="dados"]'));
@@ -256,11 +260,11 @@ function corre(nombre,cab,cola,ancho,minimo){
   };
 }
 
-// el mínimo es el número de comprobaciones del flujo completo: 13 en el del libro, 35 en el de la mesa y 6 en el de la campaña
+// el mínimo es el número de comprobaciones del flujo completo: 13 en el del libro, 36 en el de la mesa y 6 en el de la campaña
 testNav('Vida de la portada: abrir un libro (efectos, sin efectos, Ctrl, doble clic, topes)',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:180000},corre('__libro.html',head,TAIL_LIBRO,1280,13));
 testNav('Vida de la portada: abrir un libro desde la página del libro (390 px)',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:180000},corre('__libro390.html',head,TAIL_LIBRO,390,13));
-testNav('Vida de la portada: el combate sin animación y dados en la bandeja',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:180000},corre('__mesa.html',head,TAIL_MESA,1280,35));
-testNav('Vida de la portada: dados a 390 px',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:180000},corre('__mesa390.html',head,TAIL_MESA,390,35));
+testNav('Vida de la portada: el combate como libro, la ventana de mesa y dados en la bandeja',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:180000},corre('__mesa.html',head,TAIL_MESA,1280,36));
+testNav('Vida de la portada: dados a 390 px',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:180000},corre('__mesa390.html',head,TAIL_MESA,390,36));
 testNav('Vida de la portada: el renglón de otra campaña entra directo en #campana tras recargar',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:180000},corre('__camp.html',headCamp,TAIL_CAMP,1280,6));
 
 // Estático: CSS con ámbito del estilo base, sin !important, red de seguridad de «menos movimiento» y fuera de la impresión

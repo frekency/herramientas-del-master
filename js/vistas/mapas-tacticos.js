@@ -2,10 +2,12 @@ import './combate-acciones.js';
 import {$,esc,ic,uid} from '../servicios/utilidades-iniciales.js';
 import {save,state,undoStack} from '../servicios/estado-combate.js';
 import {commit,fac,fixOrder,get,log,next,prev,toast,undoLbls} from './combate.js';
-import {render} from './combate-render.js';
+import {cbIr,cbOn,cbPag,render} from './combate-render.js';
 import {mesaEst,mesaIni,mesaIniData,mesaVent} from './mesa-estudio.js';
 import {armed,undo} from './combate-acciones.js';
 import {esJug} from './jugador.js';
+import {PRESETS} from '../servicios/conjuros-datos.js';
+import {loadEncounter} from './grupos-campana.js';
 /* ---------- varios mapas tácticos (A2: sin interfaz todavía; la tira de pestañas de A3 usa estas funciones) ----------
    Enfocar no es un paso deshacible; crear, renombrar, mover y cerrar pasan por commit (un movimiento entre mapas tácticos se deshace entero). */
 const mtExiste=id=>state.mapasTacticos.some(m=>m.id===id);
@@ -159,26 +161,43 @@ function mtTira(){
 function mtMenuCierra(volver){
   const m=$('#mtmenu');if(m.hidden)return;
   m.hidden=true;m.innerHTML='';mtMenuFn=[];const r=mtMenuRef;mtMenuAn=null;mtMenuRef=null;
-  if(volver&&r){const el=r.rowId?document.querySelector(`.row[data-id="${r.rowId}"] [data-tac="${r.tac}"]`):document.querySelector(`#mtbar [data-tac="${r.tac}"]`);if(el)el.focus({preventScroll:true});}
+  if(volver&&r){const el=r.rowId?document.querySelector(`.row[data-id="${r.rowId}"] [data-tac="${r.tac}"]`):(document.querySelector(`#mtbar [data-tac="${r.tac}"]`)||document.querySelector(`[data-tac="${r.tac}"]`));if(el)el.focus({preventScroll:true});}
 }
-function mtMenuAbre(an,titulo,items){
+/* an puede ser null (el menú sale centrado, sin botón al que volver); opc.cancelar cambia el rótulo del último botón */
+function mtMenuAbre(an,titulo,items,opc={}){
   const m=$('#mtmenu');
-  if(!m.hidden&&mtMenuAn===an){mtMenuCierra(true);return;}
+  if(an&&!m.hidden&&mtMenuAn===an){mtMenuCierra(true);return;}
   mtMenuCierra(false);
-  mtMenuAn=an;mtMenuRef={tac:an.dataset.tac,rowId:(an.closest('.row')||{dataset:{}}).dataset.id||''};
+  mtMenuAn=an;mtMenuRef=an?{tac:an.dataset.tac,rowId:(an.closest('.row')||{dataset:{}}).dataset.id||''}:null;
   mtMenuFn=items.map(x=>x.fn);m.setAttribute('aria-label',titulo);
-  m.innerHTML=`<p class="mtq">${esc(titulo)}</p>`+items.map((x,i)=>`<button type="button" class="btn${x.peligro?' danger':''}" data-tac="op" data-i="${i}"${x.confirmar?' data-confirm':''}${x.off?' disabled':''}${x.titulo?` title="${esc(x.titulo)}"`:''}>${esc(x.t)}</button>`).join('')+'<button type="button" class="btn ghost" data-tac="menucancel">Cancelar</button>';
+  m.innerHTML=`<p class="mtq">${esc(titulo)}</p>`+items.map((x,i)=>`<button type="button" class="btn${x.peligro?' danger':''}" data-tac="op" data-i="${i}"${x.confirmar?' data-confirm':''}${x.off?' disabled':''}${x.titulo?` title="${esc(x.titulo)}"`:''}>${esc(x.t)}</button>`).join('')+`<button type="button" class="btn ghost" data-tac="menucancel">${esc(opc.cancelar||'Cancelar')}</button>`;
   m.hidden=false;
-  const r=an.getBoundingClientRect(),w=m.offsetWidth,h=m.offsetHeight;
-  m.style.left=Math.max(12,Math.min(r.left,innerWidth-w-12))+'px';
-  m.style.top=(r.bottom+8+h<=innerHeight-8?r.bottom+8:Math.max(8,r.top-h-8))+'px';
+  const w=m.offsetWidth,h=m.offsetHeight;
+  if(an){const r=an.getBoundingClientRect();
+    m.style.left=Math.max(12,Math.min(r.left,innerWidth-w-12))+'px';
+    m.style.top=(r.bottom+8+h<=innerHeight-8?r.bottom+8:Math.max(8,r.top-h-8))+'px';}
+  else{m.style.left=Math.max(12,(innerWidth-w)/2)+'px';m.style.top=Math.max(8,(innerHeight-h)/3)+'px';}
   const p=m.querySelector('button:not(:disabled)');if(p)p.focus({preventScroll:true});
+}
+/* Encuentros guardados al empezar un combate nuevo: solo si hay alguno. «nuevo» (combate recién creado o vaciado): el último botón es
+   «Empezar vacío» y cargar uno deja un solo paso de deshacer (el de antes de crear el combate). Sin «nuevo» (botón del combate vacío) es «Cancelar». */
+function mtEncElegir(an,{nuevo=false}={}){
+  if(esJug()||!PRESETS.length)return false;
+  if(an&&!an.getClientRects().length)an=null;   /* anclado a un botón que no se ve: sale centrado */
+  const n0=undoStack.length;
+  const items=PRESETS.map(p=>({t:`${p.n} · ${mtPlural(p.items.length)}`,fn:()=>{
+    loadEncounter(p,{replace:false,fin:()=>{
+      if(nuevo&&n0>0&&undoStack.length===n0+1){undoStack.pop();undoLbls.pop();undoLbls[undoLbls.length-1]=`Cargar «${p.n}»`;}   /* crear/vaciar y cargar: un solo deshacer */
+    }});}}));
+  mtMenuAbre(an,'¿Cargar un encuentro guardado?',items,nuevo?{cancelar:'Empezar vacío'}:{});
+  return true;
 }
 function mtNuevoUI(){
   if(state.mapasTacticos.length>=MapasTacticos.MAX_MAPAS){toast(`Ya hay ${state.mapasTacticos.length} mapas tácticos, que es el máximo`);return;}
   const r=mtCrear(mtNombreLibre());if(!r.ok){toast('No se ha podido crear otro mapa táctico');return;}
   mtEnfocar(r.id);mtFocoTab();mtAnuncia(`Mapa táctico «${mtNombre(r.id)}» creado y en foco`);
   toast(`«${mtNombre(r.id)}» creado`,6000,true);
+  mtEncElegir($('#mtbar [data-tac="nuevo"]'),{nuevo:true});
 }
 function mtRenombrarUI(){
   const id=state.mapaFoco,w=mtTab(id)&&mtTab(id).parentElement;if(!w||mtEditando)return;
@@ -230,6 +249,7 @@ document.addEventListener('click',e=>{
   switch(b.dataset.tac){
     case 'tab':{const id=b.dataset.id;if(id!==state.mapaFoco&&mtEnfocar(id))mtAnuncia(`Mapa táctico «${mtNombre(id)}» en foco`);break;}
     case 'nuevo':mtNuevoUI();break;
+    case 'encpick':mtEncElegir(b);break;
     case 'ren':mtRenombrarUI();break;
     case 'cerrar':mtCerrarUI(b);break;
     case 'mesa':mtMesaUI(b);break;
@@ -259,6 +279,7 @@ $('#mtlist').addEventListener('dblclick',e=>{const t=e.target.closest('[role="ta
 $('#next').onclick=next;$('#prev').onclick=prev;$('#undo').onclick=undo;
 $('#view').value=document.documentElement.dataset.view||'';
 $('#view').addEventListener('change',e=>{const v=e.target.value;if(v)document.documentElement.dataset.view=v;else delete document.documentElement.dataset.view;try{Store.set('combat-view',v);}catch(err){}});
-$('#cfgbtn').addEventListener('click',e=>{const r=document.documentElement,on=r.dataset.cfg!=='1';if(on)r.dataset.cfg='1';else delete r.dataset.cfg;e.currentTarget.setAttribute('aria-expanded',on);if(on&&!document.documentElement.hasAttribute('data-mesa'))document.querySelector('.cfg').scrollIntoView({behavior:'smooth',block:'start'});});
+$('#cfgbtn').addEventListener('click',e=>{if(cbOn){cbIr(cbPag==='opciones'?'iniciativa':'opciones');return;}   /* en el libro, «Ajustes» pasa a la página «Opciones» (y vuelve a la de Iniciativa); el aria-expanded lo pone cbPinta */
+  const r=document.documentElement,on=r.dataset.cfg!=='1';if(on)r.dataset.cfg='1';else delete r.dataset.cfg;e.currentTarget.setAttribute('aria-expanded',on);if(on&&!document.documentElement.hasAttribute('data-mesa'))document.querySelector('.cfg').scrollIntoView({behavior:'smooth',block:'start'});});
 
-export {mtExiste,mtNombre,mtD,mtLog,mtEnfocar,mtCrear,mtRenombrar,mtMover,mtCerrar,MT_SIN_MESA,mesaFija,mesaFijaUlt,mtMesaOk,mtFijaDe,mtFijaId,mtVentanasFijas,mtFocoFijo,mesaFijaEnvia,mtMesaSuelta,mtMesaSync,mtMesaEstado,mtMesaAjusta,mtMesaHaz,mtMesaUI,mtMesaBtn,mtTiraH,mtEditando,mtMenuFn,mtMenuAn,mtMenuRef,mtEstado,mtTab,mtPlural,mtFocoTab,mtAnuncia,mtNombreLibre,mtTira,mtMenuCierra,mtMenuAbre,mtNuevoUI,mtRenombrarUI,mtCerrarHaz,mtCerrarUI,mtMoverHaz,mtMoverMenu};
+export {mtEncElegir,mtExiste,mtNombre,mtD,mtLog,mtEnfocar,mtCrear,mtRenombrar,mtMover,mtCerrar,MT_SIN_MESA,mesaFija,mesaFijaUlt,mtMesaOk,mtFijaDe,mtFijaId,mtVentanasFijas,mtFocoFijo,mesaFijaEnvia,mtMesaSuelta,mtMesaSync,mtMesaEstado,mtMesaAjusta,mtMesaHaz,mtMesaUI,mtMesaBtn,mtTiraH,mtEditando,mtMenuFn,mtMenuAn,mtMenuRef,mtEstado,mtTab,mtPlural,mtFocoTab,mtAnuncia,mtNombreLibre,mtTira,mtMenuCierra,mtMenuAbre,mtNuevoUI,mtRenombrarUI,mtCerrarHaz,mtCerrarUI,mtMoverHaz,mtMoverMenu};

@@ -64,7 +64,6 @@ h2{font-family:var(--f-display);font-weight:700;font-size:17px;letter-spacing:.0
 .side{display:flex;flex-direction:column;gap:16px;min-width:0}
 .acex{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
 .acex h3{margin:0;font-size:15px}
-.example{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;border:1px dashed var(--accent);border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:14px}
 .factions{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .fsum{display:flex;align-items:center;gap:8px;padding:5px 10px;border-radius:999px;background:color-mix(in srgb,var(--fc) 14%,var(--surface));border:1px solid color-mix(in srgb,var(--fc) 40%,var(--line));font-size:13px}
 .dot{width:9px;height:9px;border-radius:50%;background:var(--fc);flex:none}

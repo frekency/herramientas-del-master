@@ -1,7 +1,7 @@
 /* ===== Vista minimalista: solo lo que se usa en mesa ===== */
 .mini-only{display:none}
 :root[data-view="mini"] .mini-only{display:inline-flex}
-:root[data-view="mini"] .hint,:root[data-view="mini"] #example,:root[data-view="mini"] .c-total,:root[data-view="mini"] .brand,:root[data-view="mini"] .skin>span,:root[data-view="mini"] .fchip,:root[data-view="mini"] .bchip,:root[data-view="mini"] .name .book,:root[data-view="mini"] .c-ac small,:root[data-view="mini"] .sb .sub,:root[data-view="mini"] .sb .sbnote,:root[data-view="mini"] .sb .ln[data-l="Idiomas"],:root[data-view="mini"] .sb .ln[data-l="VD"],:root[data-view="mini"] .sb .ln[data-l="Equipo"],:root[data-view="mini"] .sb .ln[data-l="Sentidos"],:root[data-view="mini"] .sb hr,:root[data-view="mini"] #a-init,:root[data-view="mini"] #a-bonus{display:none!important}
+:root[data-view="mini"] .hint,:root[data-view="mini"] .c-total,:root[data-view="mini"] .brand,:root[data-view="mini"] .skin>span,:root[data-view="mini"] .fchip,:root[data-view="mini"] .bchip,:root[data-view="mini"] .name .book,:root[data-view="mini"] .c-ac small,:root[data-view="mini"] .sb .sub,:root[data-view="mini"] .sb .sbnote,:root[data-view="mini"] .sb .ln[data-l="Idiomas"],:root[data-view="mini"] .sb .ln[data-l="VD"],:root[data-view="mini"] .sb .ln[data-l="Equipo"],:root[data-view="mini"] .sb .ln[data-l="Sentidos"],:root[data-view="mini"] .sb hr,:root[data-view="mini"] #a-init,:root[data-view="mini"] #a-bonus{display:none!important}
 :root[data-view="mini"] label.f:has(#a-init),:root[data-view="mini"] label.f:has(#a-bonus){display:none}
 :root[data-view="mini"]:not([data-cfg="1"]) .cfg{display:none}
 :root[data-view="mini"] .bar-in{padding-block:6px;gap:8px 14px}

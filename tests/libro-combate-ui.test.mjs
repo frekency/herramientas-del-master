@@ -2,7 +2,7 @@
 // desde 900 px, con el estilo de cuero, el combate es un libro de alto fijo con la banda de turnos sobre las dos páginas, la lista con su propio
 // desplazamiento (el turno se busca dentro de ella), «+ Criatura», las cintas de páginas por el borde derecho (teclado en captura) con su
 // paginador y las páginas finales (Registro, Opciones, Bandos, Añadir criatura, Encuentros), que son los MISMOS nodos de siempre en otro sitio.
-// Bajo 900 px todo sigue como antes. Necesita Edge o Chrome (variable BROWSER para indicar otro); si no hay ninguno, los tests se saltan.
+// Bajo 900 px (L4) es una columna: la misma cubierta, las cintas de mapas por arriba y las hojas apiladas (ver «por tamaño» al final). Necesita Edge o Chrome (variable BROWSER para indicar otro); si no hay ninguno, los tests se saltan.
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import test from 'node:test';
@@ -34,6 +34,18 @@ test('libro del combate: estructura de la página (cintas de páginas, paginador
   assert.ok(/@container cbpag/.test(C)&&/container:cbpag\/inline-size/.test(C),'las filas se adaptan al ancho de la página (container queries)');
   assert.doesNotMatch(C,/max-width:980px|min-width:1181px/,'quedan las soluciones provisionales de L1');
 });
+test('libro del combate (L4): el CSS de menos de 900 px y el común cuelgan del estilo de cuero y de la pantalla del combate',()=>{
+  const C=read('css/libro-combate.css'),i=C.indexOf('@media screen and (max-width:899px){');
+  assert.ok(i>0,'falta el bloque de menos de 900 px');
+  const estrecho=C.slice(i),comun=C.slice(C.indexOf('@media screen{'),C.indexOf('@media screen and (min-width:900px){'));
+  for(const [n,b] of [['bajo 900 px',estrecho],['común a todos los tamaños',comun]]){
+    const reglas=b.split('\n').filter(l=>/\{/.test(l)&&!/^\s*(@media|\})/.test(l)&&!/^\s*\/\*/.test(l)&&!/^\s{2}/.test(l)&&/^[^@]/.test(l));
+    const sueltas=reglas.filter(l=>!/^html\[data-base="cuero"\](\[data-view="mini"\])?\[data-page="combate"\]:not\(\.ficha-max\)/.test(l)&&!/^@media \(/.test(l));
+    assert.deepEqual(sueltas.map(l=>l.slice(0,90)),[],'reglas del CSS «'+n+'» fuera del ámbito del libro');
+  }
+  assert.ok(/max-width:680px\)\{[^]*?margin:58px auto calc\(132px \+ env\(safe-area-inset-bottom/.test(estrecho),'en el móvil el hueco de la barra fija es el margen de abajo de la cubierta');
+  assert.ok(/@media screen and \(min-width:900px\)\{[^]*?\.mtbar:not\(\[hidden\]\)\{left:64px;right:28px\}/.test(C),'las cintas de mapas llegan de borde a borde bajo 900 px y con hueco desde 900');
+});
 
 const mk=(id,name,fac,init,hp,conds=[])=>({id,name,factionId:fac,init,initBonus:1,hp,maxHp:hp,temp:0,ac:13,conds,notes:'',ds:0,df:0,tpl:null,used:{},uses:{},la:0,lr:0});
 const FAC=[{id:'pj',name:'Jugadores',color:'#3d7bd9',pc:true},{id:'al',name:'Aliados',color:'#3fa266',pc:false},{id:'en',name:'Enemigos',color:'#d0453c',pc:false}];
@@ -52,6 +64,8 @@ const COMUN=`const R={c:[]},wait=ms=>new Promise(r=>setTimeout(r,ms)),ok=(n,v,x)
  kd=(el,k)=>el.dispatchEvent(new KeyboardEvent('keydown',{key:k,bubbles:true,cancelable:true})),
  hasta=async fn=>{for(let i=0;i<400;i++){try{if(fn())return true;}catch(e){}await wait(15);}return false;},
  cuando=async(n,fn,dx)=>{const v=await hasta(fn);ok(n,v,v?'':(()=>{try{return dx?dx():'';}catch(e){return 'dx: '+e;}})());return v;},
+ frame=async()=>{let f=false;requestAnimationFrame(()=>requestAnimationFrame(()=>{f=true;}));for(let i=0;i<3000&&!f;i++)await fetch('/__acwait').catch(()=>{});},   // dos fotogramas reales
+ reposo=async()=>{let y=-1;for(let i=0;i<40;i++){await frame();if(i>1&&scrollY===y)return;y=scrollY;}},   // un desplazamiento pendiente cierra el menú de mapas
  caja=e=>e.getBoundingClientRect(),
  dentro=(e,c)=>{const a=caja(e),b=caja(c);return a.top>=b.top-1&&a.bottom<=b.bottom+1&&a.left>=b.left-1&&a.right<=b.right+1;},
  asoma=(e,c)=>{const a=caja(e),b=caja(c);return a.top>=b.top-1&&a.top<b.bottom-8&&a.left>=b.left-1&&a.right<=b.right+1;};   // empieza a la vista (un registro largo sigue con el desplazamiento)`;
@@ -121,6 +135,61 @@ const SIN_LIBRO=`
  ok('la página no tiene alto fijo',getComputedStyle(Q('#cbscroll')).display==='contents'&&W.scrollHeight<=W.clientHeight+1);
 `;
 const pagina=(st,cuerpo)=>paginaTest(head(st),flujo(cuerpo));
+/* La ficha (statblock) de la criatura desplegada va a la página derecha y el token en la tira de turnos. Dos criaturas del bestiario propio: el trasgo con un token
+   (PNG de 1×1) y el orco con un token que no es una imagen (no carga: vuelve a las iniciales); la 3.ª criatura sin ficha ni token */
+const PNG='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',ROTA='data:image/png;base64,AAAA';
+const bicho=(id,n,tok)=>({id,n,sz:'Small',ty:'Humanoid',al:'Neutral Evil',ac:15,hp:7,hd:'2d6',sp:'30 ft.',in:2,ab:[8,14,10,10,8,8],sv:[-1,2,0,0,-1,-1],cr:'1/4',tok,t:[['Escape ágil','Puede Destrabarse o Esconderse como acción adicional.']],a:[['Cimitarra','Ataque cuerpo a cuerpo: +4. Impacto: 5 (1d6 + 2) cortante.']]});
+const CRF=[mk('a1','Lyra','pj',19,24),mk('a2','Trasgo 1','en',17,7),mk('a3','Orco 1','en',14,15),mk('a4','Mastín','al',12,11),mk('a5','Trasgo 2','en',10,7)];
+CRF[1].tpl='my:g1';CRF[2].tpl='my:g2';CRF[4].tpl='my:g1';
+const FICHAS={...NUEVE,creatures:CRF,order:CRF.map(c=>c.id),log:[],mapasDormidos:{m2:NUEVE.mapasDormidos.m2}};
+const paginaF=(cuerpo,st=FICHAS)=>paginaTest(head(st)+`<script>localStorage.setItem('combat-bestiary-v1',${JSON.stringify(JSON.stringify([bicho('g1','Trasgo',PNG),bicho('g2','Orco',ROTA)]))});</script>`,
+  flujo(cuerpo).replace("QA('#list .row').length===9","QA('#list .row').length===5"));
+const FICHA_LIBRO=`
+ PREFS.efectos=false;
+ const W=Q('main.wrap'),side=Q('main.wrap>.side'),der=()=>Q('#cursb .sb')?.dataset.cid||'',tit=()=>Q('#curtitle').textContent,tog=id=>Q('.row[data-id="'+id+'"] [data-act="toggle"]').click();
+ ok('es el libro',window.cbOn===true);
+ // tira de turnos: token del bestiario (el del statblock) con aro de bando, insignia de iniciativa y las iniciales cuando no hay imagen o no carga
+ const tk=id=>Q('#rail .tok[data-id="'+id+'"]');
+ ok('con token: el disco lleva la imagen (circular, recortada) y conserva el aro de bando y la insignia de iniciativa',!!tk('a2').querySelector('.disc.conimg img.dimg')&&tk('a2').querySelector('img').getAttribute('src')===${JSON.stringify(PNG)}&&getComputedStyle(tk('a2').querySelector('img')).objectFit==='cover'&&getComputedStyle(tk('a2').querySelector('img')).borderRadius==='50%'&&getComputedStyle(tk('a2')).borderTopColor===getComputedStyle(tk('a3')).borderTopColor&&tk('a2').querySelector('em').textContent==='17');
+ ok('el nombre sigue en title y para el lector (iniciales y nombre)',tk('a2').title==='Trasgo 1'&&!!tk('a2').querySelector('.tn')&&tk('a2').querySelector('.ini').textContent==='T1');
+ ok('sin ficha: las iniciales de siempre, sin imagen',!tk('a1').querySelector('img')&&tk('a1').querySelector('.disc').textContent.startsWith('L')&&!tk('a1').querySelector('.conimg'));
+ await cuando('un token que no carga cae a las iniciales, sin icono roto',()=>!tk('a3').querySelector('img')&&!tk('a3').querySelector('.conimg')&&/^O1/.test(tk('a3').querySelector('.disc').textContent));
+ ok('el token de 44 px sigue siendo un círculo',caja(tk('a2')).width>=43.5&&getComputedStyle(tk('a2')).borderRadius==='50%');
+ // sin desplegar: la derecha sigue el turno (Lyra no tiene ficha: resumen) y ninguna fila lleva statblock
+ ok('sin desplegar, la derecha es la del turno',/Lyra/.test(tit())&&!Q('#cursb .sb')&&Q('#cursb .nostat')&&QA('#list .rdet').length===0);
+ // desplegar el trasgo: su statblock sale en la derecha, no en la fila
+ tog('a2');
+ await cuando('desplegar muestra su ficha en la página derecha',()=>der()==='a2'&&/Trasgo 1/.test(tit()),()=>tit()+' '+der());
+ ok('el statblock completo está en la derecha (con acciones)',side.contains(Q('#cursb .sb'))&&/Cimitarra/.test(Q('#cursb').textContent)&&!!Q('#cursb .sb [data-roll]'));
+ ok('la fila desplegada lleva los controles pero no el statblock',QA('.row[data-id="a2"] .rdet .sb').length===0&&!!Q('.row[data-id="a2"] .rdet .condgrid')&&!!Q('.row[data-id="a2"] [data-act="reroll"]')&&!!Q('.row[data-id="a2"] [data-act="del"]'));
+ ok('sin ids repetidos (init-, amt-, dur-, cc-, e-*)',['init-a2','amt-a2','dur-a2','cc-a2','e-name-a2','e-hp-a2','e-notes-a2'].every(i=>QA('#'+i).length===1)&&QA('#list [id],#curpanel [id]').length===new Set(QA('#list [id],#curpanel [id]').map(e=>e.id)).size);
+ ok('la ficha de la derecha tiene su propio desplazamiento',getComputedStyle(side).overflowY==='auto'&&side.scrollHeight>=side.clientHeight);
+ // desplegar otra criatura cambia la derecha; una sin ficha enseña su resumen
+ tog('a3');
+ await cuando('otra criatura desplegada cambia la derecha (el orco, con ficha)',()=>der()==='a3'&&/Orco 1/.test(tit()),()=>tit()+' '+der());
+ ok('solo una desplegada a la vez (la anterior se pliega)',QA('#list .rdet').length===1);
+ tog('a4');
+ await cuando('una criatura sin ficha enseña su resumen en la derecha',()=>/Mastín/.test(tit())&&!Q('#cursb .sb')&&!!Q('#cursb .nostat'),()=>tit());
+ // la derecha no sigue al turno mientras haya una desplegada; al plegar vuelve al turno
+ next();
+ await cuando('con una desplegada, pasar turno no cambia la derecha',()=>state.turnIdx===1&&/Mastín/.test(tit()));
+ tog('a4');
+ await cuando('plegar vuelve a la ficha del turno (el trasgo en turno)',()=>der()==='a2'&&/Ficha del turno · Trasgo 1/.test(tit()),()=>tit());
+ ok('sin ninguna desplegada, ninguna fila lleva statblock',QA('#list .rdet').length===0&&QA('#list .sb').length===0);
+ next();next();
+ await cuando('al pasar turno sin desplegar, la derecha sigue al turno',()=>state.turnIdx===3&&/Mastín/.test(tit()));
+ // acciones de la ficha de la derecha sobre su criatura
+ tog('a5');await cuando('trasgo 2 desplegado',()=>der()==='a5');
+ ok('el cuerpo del libro sigue sin desbordar',document.documentElement.scrollWidth<=innerWidth+1);
+`;
+const FICHA_COLUMNA=`
+ PREFS.efectos=false;
+ ok('una columna: no es el libro',window.cbOn===false);
+ Q('.row[data-id="a2"] [data-act="toggle"]').click();
+ await cuando('con una columna el statblock sigue dentro de la fila desplegada',()=>QA('.row[data-id="a2"] .rdet .sb').length===1&&/Cimitarra/.test(Q('.row[data-id="a2"] .rdet').textContent));
+ ok('la ficha del turno sigue en su panel (no cambia al desplegar)',/Lyra/.test(Q('#curtitle').textContent)&&!Q('#cursb .sb'));
+ ok('sin ids repetidos entre la fila y la ficha',QA('#list [id],#curpanel [id]').length===new Set(QA('#list [id],#curpanel [id]').map(e=>e.id)).size);
+`;
 function serve(paginas){
   const srv=http.createServer((q,r)=>{
     const u=decodeURIComponent(new URL(q.url,'http://x').pathname);
@@ -131,8 +200,10 @@ function serve(paginas){
   });
   return new Promise(ok=>srv.listen(0,'127.0.0.1',()=>ok(srv)));
 }
-async function correr(html,ancho,alto,{min=10}={}){
-  const srv=await serve({'/__l.html':html}),prof=mkdtempSync(path.join(os.tmpdir(),'hdm-cb-'));
+/* bajo ~500 px el navegador sin cabeza no baja: con {iframe:[ancho,alto]} la página va en un iframe de ese tamaño (su ventana es la del iframe, con sus @media) */
+const ANFITRION=(w,h)=>`<body style="margin:0"><iframe id="f" src="/__m.html" style="width:${w}px;height:${h}px;border:0"></iframe><script>(async()=>{for(let i=0;i<4000;i++){await new Promise(r=>setTimeout(r,25));const d=document.getElementById('f').contentDocument,x=d&&d.getElementById('__res');if(x){const p=document.createElement('pre');p.id='__res';p.textContent=x.textContent;document.body.append(p);return;}}})();</script>`;
+async function correr(html,ancho,alto,{min=10,iframe=null}={}){
+  const srv=await serve(iframe?{'/__l.html':ANFITRION(iframe[0],iframe[1]),'/__m.html':html}:{'/__l.html':html}),prof=mkdtempSync(path.join(os.tmpdir(),'hdm-cb-'));
   try{
     const dom=await new Promise((ok,ko)=>execFile(BROWSER,['--headless','--disable-gpu','--no-first-run','--no-default-browser-check','--hide-scrollbars',
       `--user-data-dir=${prof}`,`--window-size=${ancho},${alto}`,'--virtual-time-budget=120000','--dump-dom',`http://127.0.0.1:${srv.address().port}/__l.html`],{maxBuffer:64<<20,timeout:170000},(e,out)=>e&&!out?ko(e):ok(out)));
@@ -151,3 +222,120 @@ for(const [w,h] of [[1440,900],[1024,768]])
 testNav('libro del combate: bajo 900 px el combate sigue como antes',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:300000},async()=>{
   await correr(pagina(NUEVE,SIN_LIBRO),800,900,{min:6});
 });
+testNav('libro del combate: la ficha de la criatura desplegada va a la página derecha y la tira de turnos lleva su token',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:300000},async()=>{
+  await correr(paginaF(FICHA_LIBRO),1440,900,{min:20});
+});
+testNav('libro del combate: con una columna (bajo 900 px) el statblock desplegado sigue dentro de su fila',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:300000},async()=>{
+  await correr(paginaF(FICHA_COLUMNA),800,900,{min:4});
+});
+/* ---------- por tamaño (L4): 1440×900, 1024×768, 800×1000, 390×844 y 360×740 con DOS mapas tácticos de nombre largo y el turno en una criatura con ficha ---------- */
+const PRESETS_T=[{id:'e1',n:'Emboscada goblin',items:[1,2,3].map(i=>({tpl:null,name:'Goblin '+i,fname:'Enemigos',fcolor:'#d0453c',maxHp:10,ac:15,initBonus:2,notes:''}))},{id:'e2',n:'Patrulla de lobos del bosque',items:[1,2].map(i=>({tpl:null,name:'Lobo '+i,fname:'Enemigos',fcolor:'#d0453c',maxHp:11,ac:13,initBonus:2,notes:''}))}];
+const TAM={...FICHAS,turnIdx:1,expanded:null,log:[{r:2,msg:'Trasgo 1 recibe 4 de daño',round:false}],mapasTacticos:[{id:'m1',nombre:'Emboscada en el camino real'},{id:'m2',nombre:'Los túneles de la mina vieja'}],mapaFoco:'m1',mapasDormidos:{m2:NUEVE.mapasDormidos.m2}};
+const paginaT=(cuerpo,{mini=false}={})=>paginaTest(head(TAM)+`<script>localStorage.setItem('combat-bestiary-v1',${JSON.stringify(JSON.stringify([bicho('g1','Trasgo',PNG),bicho('g2','Orco',ROTA)]))});localStorage.setItem('combat-presets-v1',${JSON.stringify(JSON.stringify(PRESETS_T))});${mini?"localStorage.setItem('combat-view','mini');":''}</script>`,
+  flujo(cuerpo).replace("QA('#list .row').length===9","QA('#list .row').length===5"));
+const TAMANO=`
+ PREFS.efectos=false;PREFS.bandejaDados=false;
+ const W=Q('main.wrap'),sec=Q('#cbizq'),side=Q('main.wrap>.side'),ancho=innerWidth,alto=innerHeight,movil=ancho<=680,libro=ancho>=900,de=document.documentElement,
+  vis=e=>!!e&&e.checkVisibility(),cabe=r=>r.left>=-0.5&&r.right<=ancho+0.5;
+ ok('ventana de '+ancho+' px: '+(libro?'es el libro de dos páginas':'una columna (no es el libro)'),window.cbOn===libro,String(window.cbOn));
+ ok('con dos mapas tácticos no hay desbordamiento horizontal',de.scrollWidth<=ancho+1&&document.body.scrollWidth<=ancho+1,de.scrollWidth+' '+document.body.scrollWidth+' '+ancho);
+ ok('main.wrap cabe en la ventana',cabe(caja(W)),JSON.stringify(caja(W)));
+ // cintas de mapas: aria, tamaño táctil, a la vista y sin nada encima
+ const tabs=QA('#mtlist [role=tab]'),bar=Q('#mtbar'),nuevo=Q('#mtnew');
+ ok('cintas de mapas: tablist con nombre, dos pestañas, una con tabindex 0 y aria-selected',Q('#mtlist').getAttribute('role')==='tablist'&&!!Q('#mtlist').getAttribute('aria-label')&&tabs.length===2&&tabs.filter(t=>t.tabIndex===0).length===1&&tabs[0].getAttribute('aria-selected')==='true'&&tabs[1].getAttribute('aria-selected')==='false'&&tabs[0].tabIndex===0);
+ ok('la tira de cintas cabe en la ventana y «+ Combate» se ve',cabe(caja(bar))&&vis(nuevo)&&cabe(caja(nuevo)),JSON.stringify([caja(bar),caja(nuevo)]));
+ ok('las cintas y sus botones miden 44 px o más',[...tabs,nuevo,...QA('#mtlist .mtx')].every(e=>caja(e).height>=43.5&&caja(e).width>=43.5),JSON.stringify([...tabs,nuevo,...QA('#mtlist .mtx')].map(e=>[e.textContent.trim().slice(0,8),Math.round(caja(e).width),Math.round(caja(e).height)])));
+ ok('las cintas asoman por encima de la cubierta (44 px a la vista)',caja(W).top-caja(tabs[0]).top>=43.5,caja(W).top+' '+caja(tabs[0]).top);
+ {const t=caja(tabs[0]),e=document.elementFromPoint(t.left+Math.min(40,t.width/2),t.top+10);ok('nada tapa la cinta activa (el toque llega a ella)',!!e&&e.closest('.mtt')===tabs[0].closest('.mtt'),e&&(e.tagName+'#'+e.id+'.'+e.className));}
+ ok('las cintas son de tela con las ranuras del nombre y el estado',tabs.every(t=>t.querySelector('b')&&t.querySelector('small')&&t.title.includes('criaturas')||t.title.includes('Sin empezar')));
+ // el foco de teclado se ve en las cintas
+ tabs[0].focus();ok('foco visible en la cinta (contorno de 3 px)',getComputedStyle(tabs[0]).outlineStyle!=='none'&&parseFloat(getComputedStyle(tabs[0]).outlineWidth)>=3,getComputedStyle(tabs[0]).outline);
+ if(!libro){
+   // sin cubierta común: cubierta propia, hojas apiladas y sin alto fijo
+   ok('la cubierta de cuero y las cantoneras se ven; el lomo, las cintas de páginas y el paginador no',vis(Q('main.wrap>.cb-cuero'))&&QA('main.wrap>.cb-cantonera').every(vis)&&!vis(Q('.cb-lomo'))&&!vis(Q('#cbpags'))&&!vis(Q('.cb-pie'))&&!vis(Q('.cb-cab')));
+   ok('la cubierta cubre main.wrap',Math.abs(caja(Q('main.wrap>.cb-cuero')).height-caja(W).height)<=1&&Math.abs(caja(Q('main.wrap>.cb-cuero')).width-caja(W).width)<=1);
+   ok('hojas apiladas: la derecha va debajo de la lista, sin alto fijo ni desplazamiento propio',caja(side).top>=caja(sec).bottom-1&&getComputedStyle(Q('#cbscroll')).display==='contents'&&getComputedStyle(side).overflowY!=='auto'&&caja(W).height>caja(sec).height);
+   ok('las hojas caben en la cubierta',[sec,side].every(h=>caja(h).left>=caja(W).left&&caja(h).right<=caja(W).right+0.5));
+   ok('las filas no se salen de la hoja',QA('#list .rmain').every(r=>r.scrollWidth<=r.clientWidth+1&&[...r.children].every(x=>caja(x).right<=caja(r).right+1)));
+ }
+ if(movil){
+   // barra de acciones fija abajo, «ver ficha», «Después» y el hueco de la ficha
+   const nav=Q('.bar .nav'),nv=()=>caja(nav);
+   ok('la barra de acciones es fija y está pegada abajo',getComputedStyle(nav).position==='fixed'&&Math.abs(nv().bottom-alto)<=1&&nv().height>=48,JSON.stringify(nv()));
+   ok('los botones de la barra miden 44 px y caben',[...nav.querySelectorAll('button,a')].filter(vis).every(b=>caja(b).height>=43.5&&caja(b).width>=43.5&&cabe(caja(b))),JSON.stringify([...nav.querySelectorAll('button,a')].filter(vis).map(b=>[b.id,Math.round(caja(b).width),Math.round(caja(b).height)])));
+   ok('«Siguiente» no queda apretado',caja(Q('#next')).width>=100&&Q('#next').scrollWidth<=Q('#next').clientWidth+1,String(caja(Q('#next')).width));
+   const gs=Q('#gosheet');
+   ok('«ver ficha» (#gosheet) se ve, mide 44 px y cabe (el turno es de una criatura con ficha)',vis(gs)&&caja(gs).height>=43.5&&caja(gs).width>=43.5&&cabe(caja(gs)),JSON.stringify(caja(gs)));
+   const cur=Q('#list .row.cur'),nx=Q('#list li.nextup'),sl=Q('#list li.sheetslot');
+   ok('«Después» va justo tras la fila del turno y lista a quien sigue',!!nx&&cur.nextElementSibling===nx&&/Después/.test(nx.textContent)&&nx.querySelectorAll('.nn').length>=1,nx&&nx.textContent);
+   ok('el hueco de la ficha va tras «Después» y lleva #curpanel con la ficha',!!sl&&nx.nextElementSibling===sl&&sl.contains(Q('#curpanel'))&&vis(Q('#curpanel'))&&!!Q('#cursb .sb'));
+   const sv=Element.prototype.scrollIntoView;let llamado=null;Element.prototype.scrollIntoView=function(o){llamado=this;return sv.call(this,{...o,behavior:'instant'});};   // sin desplazamiento suave: el reloj virtual del navegador sin cabeza no lo avanza
+   gs.click();
+   ok('«ver ficha» pide ver la ficha del turno y la despliega',llamado===Q('#curpanel')&&!Q('#curpanel').classList.contains('folded'));
+   await cuando('«ver ficha» lleva la ficha del turno a la vista, bajo la cabecera',()=>{const r=caja(Q('#curpanel'));return r.top>=0&&r.top<alto*.6;},()=>JSON.stringify([caja(Q('#curpanel')),scrollY]));
+   await reposo();
+   // al final de la página: ni la barra fija ni el botón del historial tapan lo último
+   scrollTo(0,de.scrollHeight);
+   await cuando('la página llega a su final',()=>Math.abs(scrollY+alto-de.scrollHeight)<=2,()=>scrollY+' '+de.scrollHeight);
+   await reposo();
+   {const ult=[...side.children].filter(vis).pop(),fab=Q('#histfab');
+    ok('con la página al final, la última sección queda por encima de la barra fija',caja(ult).bottom<=nv().top+0.5&&caja(W).bottom<=nv().top-20,JSON.stringify([caja(ult).bottom,caja(W).bottom,nv().top]));
+    ok('el botón del historial no tapa la cubierta al final',!vis(fab)||caja(fab).top>=caja(W).bottom-1,JSON.stringify([caja(fab),caja(W).bottom]));}
+   scrollTo(0,0);await reposo();
+ }else if(!libro){
+   ok('de 681 a 899 px no hay «Después» ni hueco: la ficha del turno va en la hoja de la derecha',!Q('#list li.nextup')&&!Q('#list li.sheetslot')&&side.contains(Q('#curpanel'))&&!vis(Q('#gosheet')));
+ }
+ // menús de los mapas: caben en la ventana, botones de 44 px, Esc devuelve el foco
+ const menuOk=async(nom,fn)=>{await cuando(nom+': el menú se abre',()=>!Q('#mtmenu').hidden&&QA('#mtmenu button').length>=2,()=>String(Q('#mtmenu').hidden));const m=Q('#mtmenu'),r=caja(m);
+   ok(nom+': el menú cabe en la ventana',!m.hidden&&r.left>=-0.5&&r.right<=ancho+0.5&&r.top>=-0.5&&r.bottom<=alto+0.5,JSON.stringify(r));
+   ok(nom+': botones de 44 px y nombre accesible',[...m.querySelectorAll('button')].every(b=>caja(b).height>=43.5)&&!!m.getAttribute('aria-label'));
+   ok(nom+': sin desbordamiento horizontal con el menú abierto',de.scrollWidth<=ancho+1);
+   kd(m,'Escape');await cuando(nom+': Esc cierra y devuelve el foco',()=>Q('#mtmenu').hidden&&document.activeElement===fn(),()=>String(document.activeElement.outerHTML).slice(0,80));};
+ Q('#mtlist [data-tac=cerrar]').scrollIntoView({block:'nearest',inline:'nearest'});await reposo();
+ Q('#mtlist [data-tac=cerrar]').click();await menuOk('cerrar el mapa',()=>Q('#mtlist [data-tac=cerrar]'));
+ Q('.row[data-id="a2"] [data-act="toggle"]').click();
+ await cuando('el detalle de Trasgo 1 trae «Mover a otro mapa táctico»',()=>Q('.row[data-id="a2"] [data-tac="mover"]'));
+ Q('.row[data-id="a2"] [data-tac="mover"]').scrollIntoView({block:'center'});await reposo();
+ ok('el botón de mover cabe en la ventana',cabe(caja(Q('.row[data-id="a2"] [data-tac="mover"]'))),JSON.stringify(caja(Q('.row[data-id="a2"] [data-tac="mover"]'))));
+ Q('.row[data-id="a2"] [data-tac="mover"]').click();await menuOk('mover a otro mapa',()=>Q('.row[data-id="a2"] [data-tac="mover"]'));
+ // «+ Combate»: crea otro mapa y ofrece los encuentros guardados
+ scrollTo(0,0);await reposo();   // las cintas no son fijas: para tocarlas se sube
+ Q('#mtnew').click();
+ await menuOk('encuentros guardados',()=>Q('#mtnew'));
+ ok('con tres mapas tampoco hay desbordamiento horizontal',de.scrollWidth<=ancho+1&&QA('#mtlist [role=tab]').length===3&&cabe(caja(Q('#mtbar'))));
+`;
+const TAMANO_MINI=`
+ PREFS.efectos=false;PREFS.bandejaDados=false;
+ const W=Q('main.wrap'),ancho=innerWidth,alto=innerHeight,movil=ancho<=680,libro=ancho>=900,de=document.documentElement,vis=e=>!!e&&e.checkVisibility(),cabe=r=>r.left>=-0.5&&r.right<=ancho+0.5;
+ ok('vista Minimalista activa',de.dataset.view==='mini'&&Q('#view').value==='mini');
+ ok('es el libro solo desde 900 px',window.cbOn===libro);
+ ok('sin desbordamiento horizontal en la vista Minimalista',de.scrollWidth<=ancho+1&&cabe(caja(W)),de.scrollWidth+' '+ancho);
+ ok('«Ajustes» (#cfgbtn) se ve, mide 44 px y cabe',vis(Q('#cfgbtn'))&&caja(Q('#cfgbtn')).height>=43.5&&caja(Q('#cfgbtn')).width>=43.5&&cabe(caja(Q('#cfgbtn'))),JSON.stringify(caja(Q('#cfgbtn'))));
+ ok('las cintas de mapas se ven y caben',vis(Q('#mtnew'))&&cabe(caja(Q('#mtbar'))),JSON.stringify(caja(Q('#mtbar'))));
+ ok('las filas se ven sin ayudas largas (sin .hint) y caben',QA('#list .rmain').every(r=>r.scrollWidth<=r.clientWidth+1)&&QA('main.wrap .hint').every(h=>!vis(h)));
+ if(movil){
+   ok('en el móvil la barra fija sigue entera: «Siguiente» no queda apretado y los botones caben',caja(Q('#next')).width>=90&&Q('#next').scrollWidth<=Q('#next').clientWidth+1&&[...Q('.bar .nav').querySelectorAll('button,a')].filter(vis).every(b=>cabe(caja(b))&&caja(b).height>=43.5),String(caja(Q('#next')).width));
+   ok('«ver ficha», «Después» y el hueco de la ficha siguen',vis(Q('#gosheet'))&&!!Q('#list li.nextup')&&!!Q('#list li.sheetslot #curpanel'));
+ }
+ if(libro){
+   // «Ajustes» lleva a la página de Opciones y vuelve a la de Iniciativa; el aria-expanded sigue a la página
+   Q('#cfgbtn').click();
+   await cuando('«Ajustes» abre la página «Opciones» (aria-expanded true)',()=>W.dataset.cbpag==='opciones'&&Q('#cfgbtn').getAttribute('aria-expanded')==='true'&&vis(Q('#o-skip')));
+   Q('#cfgbtn').click();
+   await cuando('«Ajustes» otra vez vuelve a la página de Iniciativa (aria-expanded false)',()=>W.dataset.cbpag==='iniciativa'&&Q('#cfgbtn').getAttribute('aria-expanded')==='false'&&vis(Q('#list')));
+   for(const k of ['registro','opciones','bandos','anadir','encuentros']){Q('#cbp-'+k).click();ok('Minimalista, página '+k+': su panel se ve (los de «ajustes» no se ocultan en el libro)',vis(Q('[data-cbp="'+k+'"]'))&&caja(Q('[data-cbp="'+k+'"]')).height>20,k);}
+   Q('#cbp-iniciativa').click();
+ }else{
+   Q('#cfgbtn').click();
+   await cuando('«Ajustes» muestra encuentros, bandos y opciones en la columna',()=>de.dataset.cfg==='1'&&vis(Q('#encpanel'))&&vis(Q('[data-cbp="opciones"]'))&&Q('#cfgbtn').getAttribute('aria-expanded')==='true');
+   ok('con los ajustes abiertos tampoco desborda',de.scrollWidth<=ancho+1);
+   Q('#cfgbtn').click();
+   await cuando('«Ajustes» otra vez los oculta',()=>de.dataset.cfg!=='1'&&!vis(Q('#encpanel')));
+ }
+`;
+const TAMANOS=[[1440,900],[1024,768],[800,1000],[390,844],[360,740]];
+for(const [w,h] of TAMANOS)for(const [nom,cuerpo,mini] of [['dos mapas, menús y barra fija',TAMANO,false],['vista Minimalista',TAMANO_MINI,true]])
+  testNav(`libro del combate por tamaño ${w}×${h}: ${nom}`,{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:300000},async()=>{
+    const pag=paginaT(cuerpo,{mini});
+    if(w<600)await correr(pag,1000,1000,{min:mini?8:20,iframe:[w,h]});else await correr(pag,w,h,{min:mini?8:20});
+  });

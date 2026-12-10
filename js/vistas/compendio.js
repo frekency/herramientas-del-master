@@ -53,7 +53,7 @@ const LIBROS_CM={
   reglas:{vista:'compendio',titulo:'Libro de reglas',rotulo:'Compendio · reglas',fam:'reglas',ic:'book',busca:'Buscar: ventaja, descanso, cobertura…',filtros:['Categoría'],ver:['Categoría'],orden:'nombre',cintas:['#1d4a75','#3b4f6b','#2f5a6e','#4a4458'],glifo:['☆','★']},
   armas:{vista:'armas',titulo:'Armería',rotulo:'Compendio · armas',fam:'arsenal',ic:'sword',busca:'Buscar: espada, ligera, derribar…',orden:'nombre',cintas:['#36465a','#6b2a2a','#3d4f45','#4a4458'],glifo:['◇','◆']},
   tablas:{vista:'compendio',titulo:'Tablas aleatorias',rotulo:'Compendio · tablas',fam:'tablas',ic:'d20',busca:'Buscar: bagatelas, encuentros…',filtros:['Categoría'],ver:['Dado'],orden:'nombre',cintas:['#5a5a1c','#6b4a14','#3f5a2a','#6a3a2a'],glifo:['⚀','⚅'],
-    donde:'entre las tuyas y las de tus módulos',ayuda:'Elige una en el índice para tirarla o editarla, o crea otra con «+ Nueva tabla».',vacio:'Crea la primera con «+ Nueva tabla», empieza con las de ejemplo o activa un módulo.'},   // D8: la herramienta de Tablas vive aquí
+    donde:'entre las tuyas y las de tus módulos',ayuda:'Elige una en el índice para tirarla o editarla, o crea otra con «+ Nueva tabla».',vacio:'Crea la primera con «+ Nueva tabla» o activa un módulo.'},   // D8: la herramienta de Tablas vive aquí
   // Tanda C5: Referencia y Homebrew no son apartados de CTABS: son libros con su vista y su ruta (#referencia/<regla>, #homebrew/<regla>; ver
   // fichaHref). ap: su nombre en «Cambiar de libro»; donde, ayuda y vacio: lo que dice la portadilla (por defecto, los módulos activos)
   referencia:{vista:'referencia',ruta:'#referencia',ap:'Referencia rápida',titulo:'Referencia rápida',rotulo:'Compendio · referencia',fam:'referencia',ic:'list',busca:'Buscar: agarrado, cobertura, descanso…',filtros:['Categoría'],orden:'categoria',cintas:['#1d5560','#2c4a6b','#5a3a2a','#34505a'],glifo:['☆','★']},
@@ -157,7 +157,7 @@ function renderCompendio(reusa){
   CM_RES=res;const tb=CM_TABS.find(x=>x[0]===cmTab);
   $('#cm-count').textContent=`${res.length} ${res.length===1?tb[2]:tb[3]}`;
   const cols=CM_COLS[cmTab];$('#cm-new').hidden=!nuevo;$('#cm-new').textContent=nuevo||'';$('#cm-new').dataset.ty=cmTab;
-  if(!all.length){$('#cm-list').innerHTML=cmTab==='tablas'?`<div class="empty">Aún no tienes tablas ni las hay en tus módulos activos. Crea una con «+ Nueva tabla», empieza con las de ejemplo o activa un módulo en <a href="#modulos"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg> Módulos</a>.<div class="tbind"><button type="button" class="btn" data-act="tbexamples">Crear tablas de ejemplo</button>${tbAvisoLocal()}</div></div>`   // D8: con una sola página (≤899px) la portadilla no se ve: los ejemplos y el aviso de «sin cuenta» salen aquí
+  if(!all.length){$('#cm-list').innerHTML=cmTab==='tablas'?`<div class="empty">Aún no tienes tablas ni las hay en tus módulos activos. Crea una con «+ Nueva tabla» o activa un módulo en <a href="#modulos"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg> Módulos</a>.<div class="tbind">${tbAvisoLocal()}</div></div>`   /* D8: con una sola página (≤899px) la portadilla no se ve: el aviso de «sin cuenta» sale aquí */
     :`<div class="empty">No hay ${tb[3]} en tus módulos activos. Activa un módulo en <a href="#modulos"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg> Módulos</a>.</div>`;if(gk)gkTrasLista(gk,all,res);return;}
   if(cmTab==='clases'&&res.length){
     const dv=x=>(x.info?.['Dado de puntos de golpe']||x.dado||'').replace(/ (por nivel|per ).*/i,'');

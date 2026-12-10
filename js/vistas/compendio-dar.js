@@ -2,7 +2,7 @@ import './bestiario.js';
 import {$,esc,ic,uid} from '../servicios/utilidades-iniciales.js';
 import {laMax,lrMax,tkey} from '../servicios/bestiario-datos.js';
 import {state} from '../servicios/estado-combate.js';
-import {commit,d20,fac,hpFrom,log,toast} from './combate.js';
+import {commit,d20,fac,hpFrom,log,tiraIniciativas,toast} from './combate.js';
 import {render} from './combate-render.js';
 import {compFind,renderBest} from './bestiario.js';
 import {addCreature,nextName} from './combate-acciones.js';
@@ -109,16 +109,19 @@ function closeModals(){for(const id of ['#delmodal','#bestmodal','#editmodal','#
 function syncModalOpen(){document.body.classList.toggle('modal-open',['#delmodal','#lanzmodal','#audmodal','#sesmodal','#bestmodal','#editmodal','#iomodal','#pcmodal','#jugmodal','#acctmodal','#prefmodal','#qrmodal','#itmodal','#campmodal','#pjvmodal','#palmodal','#histmodal'].some(id=>!$(id).hidden));}
 
 function addFromTpl(m,fid,qty){
+  const rueda=state.active||!fac(fid).pc;   /* los d20 de todas las criaturas, juntos en una sola tirada de la bandeja */
+  tiraIniciativas(Array(rueda?qty:0).fill(false),{quien:m.n},rs=>{
   commit(()=>{
     state.example&&(state.example=false);
     const isPCf=fac(fid).pc, base=m.n;
     const startN=qty>1||state.creatures.some(c=>c.name===base)?nextName(base):0;
     for(let i=0;i<qty;i++){
       const hp=hpFrom(m);
-      const init=(state.active||!isPCf)?d20()+(m.in??0):null;
+      const init=rueda?(rs[i]??d20())+(m.in??0):null;
       const c={id:uid(),name:startN?`${base} ${startN+i}`:base,factionId:fid,init,initBonus:m.in??0,hp,maxHp:hp,temp:0,ac:m.ac??null,conds:[],notes:'',ds:0,df:0,tpl:tkey(m),used:{},uses:{},la:laMax(m),lr:lrMax(m)};
       addCreature(c);log(`Entra ${c.name}${c.init!=null?` (inic. ${c.init})`:''}`);
     }
+  });
   });
 }
 

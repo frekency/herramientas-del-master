@@ -1,7 +1,6 @@
 import './grupos-campana.js';
 import {$,esc,ic,uid} from '../servicios/utilidades-iniciales.js';
 import {cleanList} from '../servicios/bestiario-datos.js';
-import {exampleTables} from '../servicios/estado-combate.js';
 import {roll,toast} from './combate.js';
 import {btAcc} from './compendio-dar.js';
 import {lsGet,lsSet,MODTB} from '../servicios/modulos.js';
@@ -82,13 +81,13 @@ function tbEntrada(el,slug){
   tbPintaMain(tb);
   if(tbFoco&&!mod){tbFoco=false;const n=$('#tb-n');if(n){n.focus({preventScroll:true});n.select();}}
 }
-// D8: lo que la portadilla del libro añade en Tablas: crear una, las de ejemplo (sin tablas propias) y el aviso de «sin cuenta» de la pantalla de antes
+// D8: lo que la portadilla del libro añade en Tablas: crear una y el aviso de «sin cuenta» de la pantalla de antes
 function tbAvisoLocal(){   // el aviso de «sin cuenta» de la pantalla de antes (se oculta con lwhide y no vuelve)
   const lw=(()=>{try{return Store.get('combat-localwarn-off')!=='1'&&!!SB&&!SB_USER&&!SB_STORED();}catch{return false;}})();
   return lw?'<p class="quietnote localwarn"><span>Sin cuenta, lo que creas se guarda solo en este navegador.</span> <button type="button" class="linkbtn" data-act="acopen">Entrar para guardarlo</button><button type="button" class="qclose" data-act="lwhide" title="Ocultar aviso" aria-label="Ocultar aviso">✕</button></p>':'';
 }
 function tbPortadilla(){
-  return `<p class="tbporta"><button type="button" class="btn gk-primera" data-act="tbnew">+ Nueva tabla</button>${TABLES.length?'':'<button type="button" class="btn gk-primera" data-act="tbexamples">Crear tablas de ejemplo</button>'}</p>`+tbAvisoLocal();
+  return `<p class="tbporta"><button type="button" class="btn gk-primera" data-act="tbnew">+ Nueva tabla</button></p>`+tbAvisoLocal();
 }
 // filas de una tabla de solo lectura: las seguidas iguales (rangos del libro) se juntan en una, 01–02
 function tbFilasRO(tb){
@@ -133,11 +132,10 @@ function tbPintaMain(tb){
 function tbSetRows(tb,n){tb.rows=Math.max(1,Math.min(1000,n|0||1));for(const c of tb.cols){const a=tb.cells[c.id]||(tb.cells[c.id]=[]);while(a.length<tb.rows)a.push('');}}
 function tbAct(act,b){
   const tb=curTable();
-  if(tb?._mod&&!['tbnew','tbsel','tbexamples','tbroll','tbclearhist','tbcopy','tbdup'].includes(act))return true;
+  if(tb?._mod&&!['tbnew','tbsel','tbroll','tbclearhist','tbcopy','tbdup'].includes(act))return true;
   switch(act){
     case 'tbnew':{const n=tbMake(tbNomLibre('Nueva tabla'),20,['Resultado']);tbBorr={t:n,ini:JSON.stringify(n)};tbSel=n.id;tbHist=[];tbFoco=true;break;}   // D6: borrador; D8: con un nombre libre y el foco en el nombre
     case 'tbsel':tbSel=b.dataset.id;tbHist=[];_set_grDadosUlt(tbSel);break;   // «Repetir la última» de los dados de la portada: la última abierta o tirada
-    case 'tbexamples':{const n=exampleTables();TABLES.push(...n);tbSel=n[0].id;break;}
 
     case 'tbroll':{if(!tb)return;_set_grDadosUlt(tb.id);const k=+b.dataset.k||1;for(let i=0;i<k;i++){const r=tbRoll(tb);tbHist.unshift({n:tb.n,rows:tb.rows,...r});}tbHist=tbHist.slice(0,60);
       $('#tb-res').innerHTML=tbHistHTML();if(!$('[data-act="tbclearhist"]'))b.parentElement.insertAdjacentHTML('beforeend','<button type="button" class="btn ghost" data-act="tbclearhist">Limpiar</button>');return;}

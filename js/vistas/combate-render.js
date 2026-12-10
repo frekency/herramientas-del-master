@@ -6,10 +6,11 @@ import {fac,get,hpModo,isPC,skipped,todasCriaturas} from './combate.js';
 import {sbHTML} from './ficha-criatura.js';
 import {_set_mesaIni,_set_mesaWasActive,mesaEst,mesaIni,mesaSendIni,mesaWasActive,msCambio,msMapaCombate} from './mesa-estudio.js';
 import {_set_lastTurnKey,_set_lastTurnMapa,lastTurnKey,lastTurnMapa,mesaEscIniOn} from './mesa-estudio-acciones.js';
-import {MOB,railHTML,rowHTML,sumHTML} from './combate-iniciativa.js';
+import {MOB,railHTML,railImgs,rowHTML,sumHTML} from './combate-iniciativa.js';
 import {renderBest} from './bestiario.js';
 import {mtFijaDe,mtFocoFijo,mtMesaSync,mtNombre,mtTira} from './mapas-tacticos.js';
 import {renderEnc,renderParty} from './grupos-campana.js';
+import {PRESETS} from '../servicios/conjuros-datos.js';
 import {renderHome} from './paginas.js';
 import {navCombat,refreshCompView} from './jugador.js';
 import {pjRender} from './personajes.js';
@@ -21,12 +22,13 @@ import {cpRenderTabs,epRender} from './campana.js';
    páginas finales de la izquierda (cintas por el borde derecho y paginador «página N de M»); la ficha de la derecha no cambia ---------- */
 const CB_PAGS=[['iniciativa','Iniciativa','sword'],['registro','Registro','hourglass'],['opciones','Opciones','d20'],['bandos','Bandos','people'],['anadir','Añadir criatura','plusc'],['encuentros','Encuentros','book']];
 let cbPag='iniciativa',cbOn=false,cbVer=true;   // cbVer: al entrar en el libro (o al cargar) se busca el turno una vez
+let cbFichaId=null;
 const cbMQ=matchMedia('screen and (min-width:900px)'),cbMarcas=new Map();
 const cbModo=()=>{const R=document.documentElement;return cbMQ.matches&&R.dataset.base==='cuero'&&R.dataset.page==='combate'&&!R.classList.contains('ficha-max');};
 function cbMueve(el,haz){if(!el)return;if(!cbMarcas.has(el)){const m=document.createComment('libro del combate');el.before(m);cbMarcas.set(el,m);}haz(el);}
-function cbSync(){
-  const on=cbModo();if(on===cbOn)return;cbOn=on;
-  const W=$('main.wrap'),sec=$('#cbizq'),side=$('.side');if(!W||!sec||!side)return;
+function cbSync(){   /* true si ha cambiado entre libro y una columna */
+  const on=cbModo();if(on===cbOn)return false;cbOn=on;
+  const W=$('main.wrap'),sec=$('#cbizq'),side=$('.side');if(!W||!sec||!side)return false;
   if(on){
     cbMueve($('.cb-banda'),el=>sec.before(el));
     cbMueve($('#endsum'),el=>side.querySelector('.cb-portada').after(el));
@@ -36,7 +38,7 @@ function cbSync(){
     for(const [el,m] of cbMarcas)m.after(el);
     sec.removeAttribute('role');sec.removeAttribute('aria-labelledby');
   }
-  cbPinta();
+  cbPinta();return true;
 }
 function cbIr(p,foco){
   if(!CB_PAGS.some(x=>x[0]===p))return;cbPag=p;cbPinta();
@@ -60,9 +62,11 @@ function cbPinta(){
   const nb=new Set(s.creatures.map(c=>c.factionId)).size;
   $('#cbptxt').textContent=n?`${n} ${n===1?'criatura':'criaturas'} en ${nb} ${nb===1?'bando':'bandos'}. Tira la iniciativa de los PNJ y pulsa «Empezar»; la ficha de quien tenga el turno aparecerá en esta página.`:'Sin criaturas todavía: añádelas desde la página «Añadir criatura» o con «Añadir el grupo».';
   W.toggleAttribute('data-cbvacio',!n);
+  if(cbOn)$('#cfgbtn').setAttribute('aria-expanded',cbPag==='opciones');   /* «Ajustes» de la vista Minimalista: abierto = la página de Opciones */
 }
-cbMQ.addEventListener('change',()=>{try{cbSync();}catch(e){console.warn('cbSync',e);}});
-new MutationObserver(()=>{try{cbSync();}catch(e){console.warn('cbSync',e);}}).observe(document.documentElement,{attributes:true,attributeFilter:['data-base','data-page','class']});
+/* al entrar o salir del libro hay que repintar: el statblock de la criatura desplegada está en la página derecha (libro) o dentro de su fila (una columna) */
+cbMQ.addEventListener('change',()=>{try{if(cbSync())render();}catch(e){console.warn('cbSync',e);}});
+new MutationObserver(()=>{try{if(cbSync())render();}catch(e){console.warn('cbSync',e);}}).observe(document.documentElement,{attributes:true,attributeFilter:['data-base','data-page','class']});
 // deja a la vista, dentro de la página izquierda, la fila del turno (sin mover la ventana)
 function cbVeTurno(){
   const sc=$('#cbscroll'),c=sc&&sc.querySelector('.row.cur');if(!c)return;
@@ -76,8 +80,7 @@ function render(){
   try{mtTira();}catch(e){console.warn('mtTira',e);}
   try{cbSync();}catch(e){console.warn('cbSync',e);}
   const s=state, n=s.order.length, cur=s.active?get(s.order[s.turnIdx]):null;
-  $('#example').hidden=!s.example;
-  {const r=$('#rail');r.hidden=!s.order.length;if(s.order.length){r.innerHTML=railHTML(s);const tr=r.querySelector('.track'),t=r.querySelector('.tok.cur');if(t&&tr.clientWidth)tr.scrollLeft=t.offsetLeft-tr.clientWidth/2+t.offsetWidth/2;}}
+  {const r=$('#rail');r.hidden=!s.order.length;if(s.order.length){r.innerHTML=railHTML(s);railImgs(r);const tr=r.querySelector('.track'),t=r.querySelector('.tok.cur');if(t&&tr.clientWidth)tr.scrollLeft=t.offsetLeft-tr.clientWidth/2+t.offsetWidth/2;}}
   {const e=$('#endsum'),x=!s.active&&s.summary;e.hidden=!x;e.innerHTML=x?sumHTML(x):'';}
   document.documentElement.toggleAttribute('data-mesa',!!s.active);
   $('#round').textContent=s.active?s.round:'–';
@@ -94,14 +97,17 @@ function render(){
   const lr=$('#lastroll');lr.hidden=!s.lastRoll;
   if(s.lastRoll)lr.innerHTML=`<b>${s.lastRoll.v}</b><span>${esc(s.lastRoll.lbl)}</span><button class="more" data-act="clearroll" aria-label="Descartar tirada" style="font-size:14px;padding:2px 6px">✕</button>`;
 
-  // ficha del turno
-  const m=cur&&cTpl(cur);
-  $('#curpanel').hidden=!cur;try{$('#curpanel').classList.toggle('folded',Store.get('combat-sheet-folded')==='1');}catch(e){}$('#gosheet').hidden=!m;
-  if(m){$('#curtitle').textContent=`Ficha del turno · ${cur.name}`;$('#cursb').innerHTML=sbHTML(m,cur,{compact:true});}
-  else if(cur){/* sin ficha: lo esencial del turno */
-    let nx=null;for(let k=1;k<n&&!nx;k++){const c=get(s.order[(s.turnIdx+k)%n]);if(c&&!skipped(c)&&c!==cur)nx=c;}
-    $('#curtitle').textContent=`${T('En turno')} · ${cur.name}`;
-    $('#cursb').innerHTML=`<div class="nostat">${safe()&&!isPC(cur)?'':`<div><span>${T('CA')}</span><b>${cur.ac??'–'}</b></div><div><span>${T('PG')}</span><b>${cur.hp}/${cur.maxHp}${cur.temp?` +${cur.temp}`:''}</b></div>`}<div><span>${T('Condiciones')}</span><b>${cur.conds.length?cur.conds.map(x=>esc(x.key==='agotamiento'?`${T('Agotamiento')} ${x.lvl||1}`:(CLABEL[x.key]||x.label))).join(', '):T('Sin condiciones')}</b></div><div><span>${T('Siguiente')}</span><b>${nx?esc(nx.name):'–'}</b></div></div>`;}
+  /* ficha de la página derecha (#curpanel): en el libro, la de la criatura desplegada (state.expanded) y, si no hay ninguna, la del turno; en una columna
+     (móvil, menos de 900 px, fuera del libro) solo la del turno, y el statblock de la desplegada sigue dentro de su fila (rowHTML/detHTML) */
+  const selC=cbOn&&s.expanded?get(s.expanded):null,fc=selC||cur,esT=fc===cur;
+  const m=fc&&cTpl(fc);
+  $('#curpanel').hidden=!fc;try{$('#curpanel').classList.toggle('folded',Store.get('combat-sheet-folded')==='1');}catch(e){}$('#gosheet').hidden=!(cur&&cTpl(cur));
+  if(m){$('#curtitle').textContent=`${esT?T('Ficha del turno'):T('Ficha')} · ${fc.name}`;$('#cursb').innerHTML=sbHTML(m,fc,{compact:true});}
+  else if(fc){/* sin ficha: lo esencial de la criatura */
+    let nx=null;if(esT)for(let k=1;k<n&&!nx;k++){const c=get(s.order[(s.turnIdx+k)%n]);if(c&&!skipped(c)&&c!==fc)nx=c;}
+    $('#curtitle').textContent=`${esT?T('En turno'):T('Ficha')} · ${fc.name}`;
+    $('#cursb').innerHTML=`<div class="nostat">${safe()&&!isPC(fc)?'':`<div><span>${T('CA')}</span><b>${fc.ac??'–'}</b></div><div><span>${T('PG')}</span><b>${fc.hp}/${fc.maxHp}${fc.temp?` +${fc.temp}`:''}</b></div>`}<div><span>${T('Condiciones')}</span><b>${fc.conds.length?fc.conds.map(x=>esc(x.key==='agotamiento'?`${T('Agotamiento')} ${x.lvl||1}`:(CLABEL[x.key]||x.label))).join(', '):T('Sin condiciones')}</b></div>${esT?`<div><span>${T('Siguiente')}</span><b>${nx?esc(nx.name):'–'}</b></div>`:`<div><span>${T('Iniciativa')}</span><b>${fc.init??'–'}</b></div>`}</div>`;}
+  {const k=fc?fc.id:null;if(cbOn&&k!==cbFichaId){const sd=$('.side');if(sd)sd.scrollTop=0;}cbFichaId=k;}   /* otra criatura en la página derecha: se vuelve a su principio */
 
   $('#fsum').innerHTML=s.factions.map(f=>{
     const cs=s.creatures.filter(c=>c.factionId===f.id);if(!cs.length)return'';
@@ -110,7 +116,7 @@ function render(){
   }).join('');
 
   const L=$('#list');
-  if(!n){L.innerHTML=`<li class="empty">El campo de batalla está en calma. Añade jugadores, aliados y enemigos desde «Añadir criatura» o desde ${ic('search')} Buscar.<br><button type="button" class="btn" data-act="acexample" style="margin-top:12px">Insertar datos de ejemplo</button></li>`;}
+  if(!n){L.innerHTML=`<li class="empty">El campo de batalla está en calma. Añade jugadores, aliados y enemigos desde «Añadir criatura» o desde ${ic('search')} Buscar.${PRESETS.length?`<br><button type="button" class="btn" data-tac="encpick" aria-haspopup="dialog" style="margin-top:12px;min-height:44px">Cargar un encuentro guardado…</button>`:''}</li>`;}
   else{
     const rows=s.order.map((id,idx)=>rowHTML(get(id),idx,cur&&cur.id===id));
     const rot=s.active&&s.rotate!==false&&s.turnIdx>0;
