@@ -117,6 +117,10 @@ html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-en
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros)>.vhead .campbtn{max-width:100%;min-height:44px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-pliego{margin:26px 26px 26px 62px;height:var(--gc-alto);grid-template-columns:minmax(280px,.86fr) minmax(0,1.14fr);grid-template-rows:minmax(0,1fr)}
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-izq,html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der{height:100%;min-height:0}
+/* en ventanas bajas la página izquierda (cabecera, apartados, búsqueda, lista y paginador) puede no caber en el libro: se desplaza dentro de
+   su página en vez de asomar por debajo del libro (y alargar la vista, que haría saltar el libro al cambiar de cinta). Las cintas no se
+   recortan: se colocan respecto al libro, no respecto a esta página */
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-izq{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--gc-linea) transparent}
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-pagina{padding-top:52px}
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-cuerpo,html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der>.gc-scroll{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-izq{border-radius:8px 0 0 8px;padding-right:30px;background:linear-gradient(90deg,transparent 90%,var(--gc-lomo-sombra) 100%),var(--gc-papel-fondo)}

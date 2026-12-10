@@ -542,6 +542,15 @@ html[data-base="cuero"] .cat-clon{position:fixed;z-index:90;margin:0;pointer-eve
   html[data-base="cuero"] .cat-desc{margin-left:0}
   html[data-base="cuero"] :is(.cat-datos,.cat-acc,.cat-dados-w){justify-content:flex-start}
 }
+/* la página de los dados se queda en dos columnas hasta una página cuadrada: apilada, la bandeja se queda en una franja de 100 px y el dado
+   sale diminuto (va antes del bloque de página baja, que sigue mandando en las filas y el hueco) */
+@container cat-der (min-aspect-ratio:1/1){
+  html[data-base="cuero"] .cat-frente:has(.cat-dsel){grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);grid-template-rows:minmax(0,1fr);align-items:center;gap:22px}
+  html[data-base="cuero"] .cat-frente:has(.cat-dsel)>.cat-zona{align-self:stretch}
+  html[data-base="cuero"] .cat-ficha:has(.cat-dsel){justify-self:stretch;max-height:100%;text-align:left}
+  html[data-base="cuero"] .cat-ficha:has(.cat-dsel) .cat-desc{margin-left:0}
+  html[data-base="cuero"] .cat-ficha:has(.cat-dsel) :is(.cat-datos,.cat-acc,.cat-dados-w){justify-content:flex-start}
+}
 @container cat-der (max-height:640px){   /* los dados en una página baja: bandeja más corta y selector más prieto (sin bajar la letra); lo que no quepa se desplaza dentro de la ficha */
   html[data-base="cuero"] .cat-frente:has(.cat-dsel){grid-template-rows:minmax(100px,1fr) auto;gap:8px}
   html[data-base="cuero"] .cat-ficha:has(.cat-dsel) .cat-rot{display:none}
