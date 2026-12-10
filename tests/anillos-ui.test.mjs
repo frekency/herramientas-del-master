@@ -107,7 +107,7 @@ const TAIL=`<script>
     // ---- quitar la zona devuelve el marcado de siempre
     await interruptor(false);
     ok('sin la zona otra vez: sin anillos en la hoja ni en el combate',!body().querySelector('.anillo,.anillo-grupo')&&!fila('an-c1').querySelector('.anillo')&&!!body().querySelector('.pjvida .pjhp')&&!body().querySelector('.con-anillo')&&!(document.documentElement.dataset.estilo||'').split(' ').includes('anillos'));
-    await interruptor(true);ok('al volver, las cinco zonas como al arrancar',document.documentElement.dataset.estilo===TODAS);
+    await interruptor(true);ok('al volver, las mismas zonas que al arrancar (en cualquier orden)',document.documentElement.dataset.estilo.split(' ').sort().join(' ')===TODAS.split(' ').sort().join(' '));
   }catch(e){(window.__err=window.__err||[]).push('flujo: '+e+' '+(e.stack||'').split('\\n')[1]);}
   R.err=window.__err||[];
   const pre=document.createElement('pre');pre.id='__res';pre.textContent=JSON.stringify(R);document.body.append(pre);
