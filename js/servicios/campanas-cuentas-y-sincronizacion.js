@@ -398,17 +398,23 @@ function scAvisoVeto(k){
 function scLoad(){SC.cargada=true;try{const o=JSON.parse(Store.get(SCKEY)||'null');if(o){SC.l=Sincro.norm(o.l);SC.since=null;}}catch{}}   // la cuenta manda: se relee todo una vez
 function scSave(){try{Store.set(SCKEY,JSON.stringify({l:SC.l,since:SC.since}));}catch{}}
 const scClone=v=>JSON.parse(JSON.stringify(v));
-/* Lo que el jugador puede ver de una sesión que es solo del máster: el resumen y las escenas marcadas como visibles. Nada más sale de su dispositivo. */
-function scPub(i){
+/* La Crónica: con qué se publica un evento (límite anti-spoiler = fin del mundo de la última sesión jugada y publicada, y qué sesiones y escenas
+   ya son visibles). Sale SOLO de lo que scPub publica de cada sesión. Se calcula de nuevo en cada scSnapshot: al publicar o retirar una sesión,
+   los «pub:» de los eventos cambian solos (y un evento que deja de verse se borra de la cuenta) */
+const scPubCtx=L=>CronicaDatos.contexto((Array.isArray(L)?L:[]).filter(i=>i&&i.tipo==='sesion'&&!String(i.id).startsWith('pub_')).map(s=>{const p=scPub(s);return p?{id:s.id,...p}:null;}).filter(Boolean));
+/* Lo que el jugador puede ver de una sesión que es solo del máster: el resumen y las escenas marcadas como visibles. Nada más sale de su dispositivo.
+   ctx (opcional, solo eventos): el de scPubCtx; sin él se calcula con la campaña cargada */
+function scPub(i,ctx){
   if(i.visibilidad!=='dm')return null;
   const c=i.campos,pu=String(c.publico||'').trim();
+  if(i.tipo==='evento')return CronicaDatos.pubEvento(i,ctx&&typeof ctx==='object'?ctx:scPubCtx(CP));   // nunca «notas»; lo futuro, solo anunciado
   if(i.tipo==='sesion'){
     /* Las próximas sesiones (con fecha) y la que está en curso se enseñan sin más que el nombre y la fecha: ni plan ni escenas. */
     if(c.estado==='en curso'||(c.estado==='planeada'&&c.fecha&&c.fecha>=cpToday()))return {nombre:i.nombre,fecha:c.fecha||'',estado:c.estado,publico:'',escenas:[]};
     if(c.estado!=='jugada')return null;   // los jugadores solo ven el resumen cuando la sesión ha terminado
     const es=(c.escenas||[]).filter(e=>e.pub&&e.t).map(e=>({t:e.t,tipo:e.tipo||'',r:e.r||'',lugar:e.lugar||'',ok:!!e.ok}));
     if(!es.length&&!pu)return null;
-    return {nombre:i.nombre,fecha:c.fecha||'',estado:c.estado||'planeada',publico:pu,escenas:es};
+    return {nombre:i.nombre,fecha:c.fecha||'',estado:c.estado||'planeada',publico:pu,escenas:es,fm:c.fm||null,fmFin:c.fmFin||null};   // fm/fmFin: fecha del mundo (La Crónica), solo de lo jugado
   }
   const base={tipo:i.tipo,nombre:i.nombre,publico:pu,img:i.img||null,tok:i.tok||null};
   if(i.tipo==='npc')return pu?base:null;
@@ -422,16 +428,27 @@ function scPub(i){
 const pzNorm=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 function pzHash(t,sal){let h1=0xdeadbeef^0,h2=0x41c6ce57^0;const x=String(sal)+'|'+t;for(let i=0;i<x.length;i++){const c=x.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677);}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return (4294967296*(2097151&h2)+(h1>>>0)).toString(36);}
 function scPubNota(id,v){
-  const tp=Notas.TIPOS.some(x=>x[0]===v.tipo)?v.tipo:'sesion';
-  if(tp==='sesion')return Notas.norm({id:'pub_'+id,tipo:'sesion',nombre:v.nombre,texto:v.publico,visibilidad:'jugadores',campos:{fecha:v.fecha,estado:v.estado,escenas:(Array.isArray(v.escenas)?v.escenas:[]).map(e=>({t:e.t,tipo:e.tipo,lugar:e.lugar,ok:e.ok,r:e.r||e.d||'',pub:true}))}});
+  const tp=Notas.TIPOS.some(x=>x[0]===v.tipo)||Notas.OCULTOS.includes(v.tipo)?v.tipo:'sesion';   // los tipos sin pestaña (evento) no se degradan a sesión
+  if(tp==='evento')return Notas.norm(CronicaDatos.copiaEvento(id,v));
+  if(tp==='sesion')return Notas.norm({id:'pub_'+id,tipo:'sesion',nombre:v.nombre,texto:v.publico,visibilidad:'jugadores',campos:{fecha:v.fecha,estado:v.estado,fm:v.fm,fmFin:v.fmFin,escenas:(Array.isArray(v.escenas)?v.escenas:[]).map(e=>({t:e.t,tipo:e.tipo,lugar:e.lugar,ok:e.ok,r:e.r||e.d||'',pub:true}))}});
   return Notas.norm({id:'pub_'+id,tipo:tp,nombre:v.nombre,texto:v.publico,visibilidad:'jugadores',img:v.img||null,tok:v.tok||undefined,mapa:v.mapa||undefined,campos:{pistas:(v.pistas||[]).map(t=>({t,ok:true})),jugable:!!v.jugable,hash:v.hash,clase:v.clase,pines:v.pines,inventario:v.inventario,oro:v.oro,descuento:v.descuento,estado:v.estado,objetivos:v.objetivos,verobj:!!v.verobj}});
+}
+/* La Crónica: lo PÚBLICO de la campaña, ya montado para el libro (forma en CronicaDatos.libro). El jugador lo saca de sus copias «pub_<id>»;
+   el máster (vista previa) de scPub de cada nota, o sea, lo mismo que vería un jugador. Nunca pasa CP en crudo */
+function scCronica(){
+  if(!cpLoaded){cpLoad();_set_cpLoaded(true);}
+  const hoy=cpToday();
+  if(Store.campaigns.rol()==='jugador')return CronicaDatos.libro(CronicaDatos.desdeCopias(CP),{hoy});
+  const ctx=scPubCtx(CP),pubs=[];
+  for(const i of CP){if(i.id.startsWith('pub_'))continue;const p=scPub(i,ctx);if(p)pubs.push({...p,id:i.id,ini:i.tipo==='sesion'?+i.campos.inicio||0:0});}   // ini: numerar como el diario
+  return CronicaDatos.libro(pubs,{hoy});
 }
 function scSnapshot(){
   if(!cpLoaded){cpLoad();_set_cpLoaded(true);}cpFlush();
-  const m={};
+  const m={},ctx=scPubCtx(CP);   // ctx: una vez para todos los eventos
   for(const i of CP){
     if(i.id.startsWith('pub_')){const o=SC.l&&SC.l.items['pub:'+i.id.slice(4)];if(o&&!o.del&&o.valor)m['pub:'+i.id.slice(4)]=o.valor;continue;}   // copia de solo lectura de lo que el máster enseña
-    const il=cpSinVacias(i);m['nota:'+i.id]=il;const pb=scPub(il);if(pb)m['pub:'+i.id]=pb;}   // D6: sin las filas vacías
+    const il=cpSinVacias(i);m['nota:'+i.id]=il;const pb=scPub(il,ctx);if(pb)m['pub:'+i.id]=pb;}   // D6: sin las filas vacías
   for(const p of PRESETS)if(p&&p.id&&!p.ex)m['enc:'+p.id]=p;
   for(const p of PARTY)if(p&&p.id&&!p.ex)m['pj:'+p.id]=p;
   if(!pjCargado)pjLoad();grpSync();
@@ -735,4 +752,4 @@ export function _set_SB_NAME(v){return SB_NAME=v;}
 export function _set_SB_USER(v){return SB_USER=v;}
 export function _set_syncBusy(v){return syncBusy=v;}
 export function _set_syncT(v){return syncT=v;}
-export {SB_DM,SB,SB_USER,SB_NAME,syncT,syncBusy,lastRaw,CAT,dmCarga,renderCamps,campNoCrea,campVisibles,nombreCampVisible,campVacia,campPrimeraVista,campPrimera,campOpen,APP_CONFIG,SB_URL,SB_KEY,SB_REF,SYNC_KEYS,SYNC_META,LICS,canon,hsh,lsRaw,AC_ERR,acErr,LA,acMsg,acPane,acApisHTML,acApisPintar,acApiGuardar,acOpen,AC_LOCAL,AC_RED,acPrevio,acBloqueado,JUG_DOMINIO,acCorreo,acDebeCambiar,jugCrearCuenta,introPlay,acLocalVis,acClose,laOn,laToca,laRaiz,laReduce,laT,laPausa,laMonta,laReinicia,laDesmonta,laFoco,laIntroFin,LA_SON,laGira,laRescate,laEntra,laFallo,laAbre,laAbre0,laLocal,SB_STORED,renderAcct,acStatus,sbInit,SCKEY,SC,scAvisoVeto,scLoad,scSave,scClone,scPub,pzNorm,pzHash,scPubNota,scSnapshot,scDetect,scApply,scEscribir,MC_TIPOS,mcSlug,mcHash,mcCompartidos,mcPublicar,mcBajar,MDB,mdbOn,mdbSlug,mdbCfg,mdbConImg,mdbFilas,mdbSubirPronto,mdbSubir,mdbBajar,mdbVigila,scEstado,scRun,scVincular,scSoltadas,scSoltar,scRemotas};
+export {SB_DM,SB,SB_USER,SB_NAME,syncT,syncBusy,lastRaw,CAT,dmCarga,renderCamps,campNoCrea,campVisibles,nombreCampVisible,campVacia,campPrimeraVista,campPrimera,campOpen,APP_CONFIG,SB_URL,SB_KEY,SB_REF,SYNC_KEYS,SYNC_META,LICS,canon,hsh,lsRaw,AC_ERR,acErr,LA,acMsg,acPane,acApisHTML,acApisPintar,acApiGuardar,acOpen,AC_LOCAL,AC_RED,acPrevio,acBloqueado,JUG_DOMINIO,acCorreo,acDebeCambiar,jugCrearCuenta,introPlay,acLocalVis,acClose,laOn,laToca,laRaiz,laReduce,laT,laPausa,laMonta,laReinicia,laDesmonta,laFoco,laIntroFin,LA_SON,laGira,laRescate,laEntra,laFallo,laAbre,laAbre0,laLocal,SB_STORED,renderAcct,acStatus,sbInit,SCKEY,SC,scAvisoVeto,scLoad,scSave,scClone,scPubCtx,scPub,pzNorm,pzHash,scPubNota,scCronica,scSnapshot,scDetect,scApply,scEscribir,MC_TIPOS,mcSlug,mcHash,mcCompartidos,mcPublicar,mcBajar,MDB,mdbOn,mdbSlug,mdbCfg,mdbConImg,mdbFilas,mdbSubirPronto,mdbSubir,mdbBajar,mdbVigila,scEstado,scRun,scVincular,scSoltadas,scSoltar,scRemotas};
