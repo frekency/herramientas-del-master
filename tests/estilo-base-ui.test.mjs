@@ -100,8 +100,9 @@ test('todo el CSS del estilo base cuelga de html[data-base="cuero"], sin !import
 test('la barra conserva sus ids, data-act y rutas (máster y jugador) y añade «Inicio» y los efectos, sin botón de tema',()=>{
   const bar=PAGE.match(/<header class="bar">[\s\S]*?<\/header>/)[0],nav=PAGE.match(/<nav class="pagenav"[\s\S]*?<\/nav>/)[0];
   const ids=h=>[...h.matchAll(/\sid="([^"]+)"/g)].map(m=>m[1]),acts=h=>[...h.matchAll(/data-act="([^"]+)"/g)].map(m=>m[1]),hrefs=h=>[...h.matchAll(/<a [^>]*href="(#[^"]*)"/g)].map(m=>m[1]);
-  assert.deepEqual(ids(bar),['brand','round','turn','total','nowlbl','who','nx','lastroll','camp','view','cfgbtn','prev','next','endbtn','undo','gosheet']);
-  assert.deepEqual(acts(bar),['openparty','openbest','openpal','end','gosheet']);
+  // histbtn / histopen: el historial de tiradas (#histmodal), añadido con la bandeja de dados
+  assert.deepEqual(ids(bar),['brand','round','turn','total','nowlbl','who','nx','lastroll','camp','view','cfgbtn','histbtn','prev','next','endbtn','undo','gosheet']);
+  assert.deepEqual(acts(bar),['openparty','openbest','openpal','histopen','end','gosheet']);
   assert.deepEqual(ids(nav),['nav-pjb','nav-cbpill','nav-rv','acct-btn']);
   assert.deepEqual(acts(nav),['gocombate','acopen','navtoggle']);
   assert.deepEqual(hrefs(nav),['#campana','#personajes','#compendio','#utilidades','#combate','#mesa','#referencia','#homebrew','#compendio/tablas','#modulos','#revision']);   // D8: Tablas enlaza su libro del compendio
@@ -158,8 +159,8 @@ test('impreso, tinta oscura sobre papel claro: los valores claros viven solo en 
   assert.ok(/#printdoc \*\{color:#000!important;background:transparent!important/.test(CSS),'#printdoc no fuerza tinta negra');
 });
 
-test('los 17 diálogos y el bloqueo: marco de cuero con el contenido en papel, sin tocar el Grimorio de la ficha ni la puerta de la web',()=>{
-  assert.equal([...PAGE.matchAll(/<dialog class="modal[^"]*" id="/g)].length,17);
+test('los 18 diálogos y el bloqueo: marco de cuero con el contenido en papel, sin tocar el Grimorio de la ficha ni la puerta de la web',()=>{
+  assert.equal([...PAGE.matchAll(/<dialog class="modal[^"]*" id="/g)].length,18);   // el 18.º, el historial de tiradas (#histmodal)
   assert.ok(PAGE.includes('<dialog id="lockscr" hidden'));
   const W='html[data-base="cuero"] .modal:where(:not(html[data-estilo~="grimorio-ficha"] :is(#pjmodal,#pjvmodal),html.gate-web:not(.con-sesion) #acctmodal))';
   for(const s of [' .mbox{',' .mbox::after{',' .mhead{',' :is(.mbody,.mfoot){'])assert.ok(CSS.includes(W+s),'falta '+s);

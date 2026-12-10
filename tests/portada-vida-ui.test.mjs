@@ -284,7 +284,11 @@ test('vida de la portada: CSS con ámbito, sin !important, con «menos movimient
   // hay varios bloques «sin menos movimiento» (ficha, campaña, compendio…): el de los dados es el que anima .cat-d3p
   {const m=[...css.matchAll(/@media screen and \(prefers-reduced-motion:no-preference\)\{([\s\S]*?)\n\}/g)].find(b=>/\.cat-d3p\{/.test(b[1]));
    assert.ok(m&&/\.cat-rodando \.cat-d3p\{animation:cat-rueda[^}]*cat-bota/.test(m[1])&&/\.cat-rodando:not\(\.cat-ligero\) \.cat-d3d\{animation:cat-gira/.test(m[1]),'los dados 3D ruedan, botan y giran solo sin «menos movimiento» (y los ligeros no giran)');
-   assert.ok(!/animation:cat-(rueda|gira|bota)/.test(css.replace(m?m[0]:'','')),'la animación de los dados solo vive en el bloque sin «menos movimiento»');}
+   // la bandeja de dados (dadosBandeja) reutiliza el giro cat-gira en su propio bloque sin «menos movimiento»: fuera de esos bloques, ninguna
+   const sinMov=/@media (?:screen and )?\(prefers-reduced-motion:no-preference\)\{/g;let resto='',i=0;
+   for(const b of css.matchAll(sinMov)){let j=b.index+b[0].length,d=1;for(;j<css.length&&d;j++){if(css[j]==='{')d++;else if(css[j]==='}')d--;}resto+=css.slice(i,b.index);i=j;}
+   resto+=css.slice(i);
+   assert.ok(!/animation:cat-(rueda|gira|bota)/.test(resto),'la animación de los dados solo vive en bloques sin «menos movimiento»');}
   assert.match(css,/html\[data-base="cuero"\] \.cat-d3c\{[^}]*backface-visibility:hidden/,'las caras de los dados 3D no enseñan su revés');
   assert.ok(!/tc-c-vela|vela/.test(reglas.map(r=>r[0]).join('')),'sin restos de la vela del prototipo');
 });

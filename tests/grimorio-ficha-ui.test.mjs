@@ -441,7 +441,7 @@ test('efectos (encargo D): interruptor propio fuera de ESTILO_ZONAS, solo con el
   assert.match(PAGE,/const GR_EFECTO_MS=700;/);
   assert.doesNotMatch(fx[1],/textContent=|innerHTML|focus\(/,'el efecto no cambia el texto del aviso ni el foco');
   // enganches: 20 natural en las tiradas de la hoja y descanso largo terminado
-  assert.match(PAGE,/toast\(msg,4200\);if\(a===20\)grEfecto\('borron'\);/);
+  assert.match(PAGE,/toast\(msg,4200\);if\(nat===20\)grEfecto\('borron'\);/);   // nat: el d20 que cuenta (con ventaja o desventaja, el elegido)
   assert.match(PAGE,/if\(nat===20&&b\.closest&&b\.closest\('\.pjsheet'\)\)grEfecto\('borron'\);/);
   assert.match(PAGE,/toast\(T\('Descanso largo terminado'\)\);grEfecto\('lacre'\);/);
   assert.equal((PAGE.match(/grEfecto\('/g)||[]).length,3,'solo tres enganches');

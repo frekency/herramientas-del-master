@@ -3,7 +3,6 @@
 /* tira de mapas tácticos (A3, provisional: L la sustituye por las cintas del libro del combate); solo en la pantalla del combate y solo para el máster */
 .mtbar{display:none;align-items:center;gap:8px;max-width:1320px;margin:0 auto;box-sizing:border-box;padding-block:6px 0;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 :root[data-page="combate"] .mtbar:not([hidden]){display:flex}
-html.ficha-max .mtbar{display:none!important}
 .mtlist{position:relative;display:flex;align-items:center;gap:6px;min-width:0;padding-block:3px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin}
 .mtt{display:inline-flex;align-items:center;flex:none;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--fg)}
 .mtt.on{border-color:var(--accent);box-shadow:inset 0 -3px 0 var(--accent)}
