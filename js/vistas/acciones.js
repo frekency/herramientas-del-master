@@ -34,7 +34,7 @@ import {_set_grTabElegida,_set_pjTab,PJ_ABIERTO,pjEspecieDe,pjFormasCupo,pjMaesC
 import {_set_pjMontSel,pjInvOrd,pjInvOrdSet,pjLlenaCont,pjPesoDe} from './ficha-inventario.js';
 import {_set_pjIncSalta,pjCerrar,pjDecAbrir,pjDecTope,pjExp,pjExportHTML,pjFin,pjImportHTML,pjLevelAbrir,pjLevelHTML,pjLvCand,pjLvND,pjLvSel,pjModal,pjmPinta,pjNuevaCopia} from './ficha-ventanas.js';
 import {evCarta,evManual,evReloj} from './eventos.js';
-import {_set_epDraft,_set_epEvHits,_set_epSel,epAddMon,epDraft,epEvHits,epEvNuevo,epGenerar,epGuardar,epHits,epLanzar,epLanzarYa,epRender,epRenderDet,epRowFromMon,epSel,lanzGuardar} from './campana.js';
+import {_set_epDraft,_set_epEvHits,_set_epSel,cpRenderList,epAddMon,epDraft,epEvHits,epEvNuevo,epGenerar,epGuardar,epHits,epLanzar,epLanzarYa,epRender,epRenderDet,epRowFromMon,epSel,lanzGuardar} from './campana.js';
 import {cpEvDesdeEscena,cpFmQuita,cpFmReloj,cpNew,cpRenderDet,juegoAct,juegoNotaPJ} from './sesion-en-juego.js';
 import {hbAct} from './reglas.js';
 import {itAct} from './crear-contenido.js';
@@ -335,6 +335,9 @@ function extraAct(act,b,c,e){
       if(!Notas.porNombre(CP.filter(x=>x.tipo==='lugar'),n)){const l=cpNew('lugar',n);l.campos.padre=it.nombre;l.editado=Date.now();_set_cpDirty(true);cpFlush();}
       _set_cpPinArm(n);cpRenderDet();toast(T('Pulsa en el mapa donde está'));break;}
     case 'cptokrm':{const it=cpGet(cpSel);if(!it)break;delete it.tok;it.editado=Date.now();_set_cpDirty(true);cpFlush();cpRenderDet();break;}
+    case 'cpsoloyo':{const it=cpGet(cpSel);if(!it||it.visibilidad==='dm')break;   // «Pasar a «Solo yo»» del bloque «Lo que ven los jugadores»: lo mismo que elegirlo en «Quién puede verlo»
+      it.visibilidad='dm';it.editado=Date.now();_set_cpDirty(true);cpFlush();cpRenderDet();cpRenderList();
+      const s=$('#cp-det [data-cpf="visibilidad"]');if(s)try{s.focus();}catch{}toast(T('Ficha en «Solo yo»: los jugadores solo ven lo de «Lo que ven los jugadores»'));break;}
     case 'cpimgrm':{const it=cpGet(cpSel);if(!it)break;it.img=null;it.editado=Date.now();_set_cpDirty(true);cpFlush();cpRenderDet();break;}
     case 'campclose':$('#campmodal').hidden=true;syncModalOpen();renderCamps();break;
     case 'scvinc':scVincular(b.dataset.id);break;

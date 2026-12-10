@@ -97,6 +97,8 @@
 .cppubbox{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border:1px solid var(--line);border-radius:6px;background:color-mix(in srgb,var(--accent) 5%,var(--surface,var(--bg)))}
 .cppubbox h4{margin:0}
 .cppubbox small{color:var(--muted)}
+.cppubaviso{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.cppubaviso .hint{margin:0;flex:1 1 220px}
 .cpit .pub.parcial{opacity:.55}
 .cptab{border-collapse:collapse;margin:10px 0;width:100%}
 .cptab th,.cptab td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}

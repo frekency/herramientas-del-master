@@ -5,7 +5,7 @@ import {toast} from './combate.js';
 import {rich} from './ficha-criatura.js';
 import {PRESETS} from '../servicios/conjuros-datos.js';
 import {esJug} from './jugador.js';
-import {_set_cpDirty,_set_cpFocus,_set_cpPinArm,_set_cpQ,CP,cpCap,cpEdit,cpEscAb,cpEscenas,CPF,cpFlush,cpFocus,cpGet,cpHandout,CPIMG,CPLISTS,cpMapa,cpMapImage,cpMeta,cpMigas,cpName,cpPinArm,cpPubBloque,cpPubVista,cpQ,cpSel,cpSoon,cpTab,cpTipo,cpToday,escTipoL,cpFmCampo,cpFmLee,evTipoL} from './campana-datos.js';
+import {_set_cpDirty,_set_cpFocus,_set_cpPinArm,_set_cpQ,CP,cpCap,cpEdit,cpEscAb,cpEscenas,CPF,cpFlush,cpFocus,cpGet,cpHandout,CPIMG,CPLISTS,cpMapa,cpMapImage,cpMeta,cpMigas,cpName,cpPinArm,PUBF,cpPubBloque,cpPubVista,cpQ,cpSel,cpSoon,cpTab,cpTipo,cpToday,escTipoL,cpFmCampo,cpFmLee,evTipoL} from './campana-datos.js';
 import {cambiosPuerta,PJC,pjCargado,PJERR,pjLoad,PJROL} from './personajes-motor.js';
 import {pjCtx} from './personajes.js';
 import {_set_pjTab} from './ficha-completa.js';
@@ -348,7 +348,7 @@ function cpImage(file,it,hecho){
     if(t.dataset.cpf==='tipo'){
       const n=Notas.norm({...it,tipo:t.value,campos:it.campos});if(!n)return;
       Object.assign(it,n,{id:it.id});it.editado=Date.now();_set_cpDirty(true);cpFlush();location.hash=Notas.href(it);
-    }else if(t.dataset.cpf==='visibilidad'){cpRenderList();}else if(t.id==='cp-encsel'&&t.value){(it.campos.encuentros=it.campos.encuentros||[]).push(t.value);it.editado=Date.now();_set_cpDirty(true);cpFlush();cpRenderDet();}
+    }else if(t.dataset.cpf==='visibilidad'){cpRenderList();if(it.tipo in PUBF){cpFlush();cpRenderDet();const s=$('#cp-det [data-cpf="visibilidad"]');if(s)try{s.focus();}catch{}}}   // el bloque «Lo que ven los jugadores» cambia con ellaelse if(t.id==='cp-encsel'&&t.value){(it.campos.encuentros=it.campos.encuentros||[]).push(t.value);it.editado=Date.now();_set_cpDirty(true);cpFlush();cpRenderDet();}
     else if(t.dataset.cpescenc&&t.value){const e=it.campos.escenas[+t.dataset.cpescenc];if(e){(e.enc=e.enc||[]).push(t.value);cpEscAb.add(cpSel+':'+t.dataset.cpescenc);it.editado=Date.now();_set_cpDirty(true);cpFlush();cpRenderDet();}}
     else if(t.id==='cp-mapimg')cpMapImage(t.files[0],it);
     else if(t.id==='cp-img')cpImage(t.files[0],it);

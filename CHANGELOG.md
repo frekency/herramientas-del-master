@@ -6,6 +6,10 @@ Artifact publicado: https://claude.ai/artifact/N4KWLLNZUVYXCYNriSYwtP
 
 ## [Sin publicar]
 
+## [1.143.0] - 2026-12-10
+### Corregido
+- **«Mostrar en La Crónica» en fichas compartidas:** la casilla y el bloque «Lo que ven los jugadores» ahora se ven también en fichas compartidas con los jugadores (PNJ, lugares, tiendas, misiones), con un botón «Pasar a «Solo yo»»; la ficha se repinta al cambiar «Quién puede verlo», así la casilla aparece sin cerrar y reabrir la ficha.
+
 ## [1.142.0] - 2026-12-10
 ### Añadido
 - **PNJ en La Crónica:** cada PNJ puede mostrarse en el libro con su foto, nombre, estado actual (Vivo, Herido, Cautivo, Desaparecido, Muerto), si acompaña al grupo y el texto «Lo que ven los jugadores» en Markdown; se activa con la casilla «Mostrar en La Crónica». El resto de la ficha del PNJ sigue siendo solo del máster.
