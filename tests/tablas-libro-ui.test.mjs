@@ -27,9 +27,10 @@ test('la pantalla #view-tablas ya no existe y todo lo que apuntaba a #tablas lle
   assert.match(PAGE,/Se edita en su <a href="\$\{fichaHref\('tablas',x\.n\)\}">libro de Tablas aleatorias<\/a>/,'el texto «Se edita en…» enlaza el libro');
 });
 
-test('la herramienta pasa en el libro por tbEntrada: el aviso de «sin cuenta» y los ejemplos también salen en el índice de la vista de una página',()=>{
+test('la herramienta pasa en el libro por tbEntrada: el aviso de «sin cuenta» también sale en el índice de la vista de una página y ya no hay tablas de ejemplo',()=>{
   assert.match(PAGE,/function tbAvisoLocal\(\)\{[\s\S]*?class="quietnote localwarn"[\s\S]*?data-act="lwhide"/);
-  assert.match(PAGE,/<div class="tbind"><button type="button" class="btn" data-act="tbexamples">Crear tablas de ejemplo<\/button>\$\{tbAvisoLocal\(\)\}<\/div>/,'el índice vacío ofrece los ejemplos y el aviso');
+  assert.match(PAGE,/<div class="tbind">\$\{tbAvisoLocal\(\)\}<\/div>/,'el índice vacío ofrece el aviso');
+  assert.ok(!/tbexamples|exampleTables|Crear tablas de ejemplo/.test(PAGE),'quedan restos de las tablas de ejemplo');
   assert.match(PAGE,/@media \(min-width:900px\)\{[^\n]*\.gk-izq \.tbind\{display:none\}\}/,'.tbind solo se ve con una página (≤899px)');
 });
 
@@ -54,13 +55,19 @@ const TAIL=`<script>
     ${ACCESO_JS}await (window.__acEsperar?window.__acEsperar():wait(250));
     {const ac=document.getElementById('acctmodal');if(ac&&!ac.hidden){ac.hidden=true;syncModalOpen();}const it=document.getElementById('intro');if(it)it.hidden=true;await wait(100);}
     PREFS.efectos=false;   // desde 900 px el cambio de libro lleva su efecto (cierre y apertura, o el tope de 3,5 s con el tiempo virtual): el flujo va sin Efectos, con el cambio en el acto
-    // ---- el libro vacío: portadilla (dos páginas) o índice (una), con ejemplos y aviso de «sin cuenta»
+    // ---- el libro vacío: portadilla (dos páginas) o índice (una), con el aviso de «sin cuenta» y sin ejemplos
     await go('#compendio/tablas');
     ok('#compendio/tablas es el libro de Tablas, sin la pantalla de antes',!!q('#view-compendio .gk-libro[data-gklibro="tablas"]')&&!q('#view-tablas'));
-    ok('sin tablas: «+ Nueva tabla» (el + del índice) y «Crear tablas de ejemplo» a la vista',vis(q('#cm-new[data-act="tbnew"]'))&&qa('[data-act="tbexamples"]').some(vis));
+    ok('sin tablas: «+ Nueva tabla» (el + del índice) a la vista y ningún botón de tablas de ejemplo',vis(q('#cm-new[data-act="tbnew"]'))&&!q('[data-act="tbexamples"]')&&!/ejemplo/i.test(q('#view-compendio').textContent));
     ok('y el aviso de «sin cuenta» con «Entrar para guardarlo» y su cierre',qa('#view-compendio .localwarn').some(vis)&&qa('#view-compendio .localwarn [data-act="acopen"]').some(vis));
-    await click('[data-act="tbexamples"]',900);
-    ok('los ejemplos crean tres tablas y abren la primera en su ruta',TABLES.length===3&&location.hash.indexOf('#compendio/tablas/')===0&&guardadas().length===3&&!!q('#tb-n'));
+    /* tres tablas propias, sembradas (antes salían de «Crear tablas de ejemplo») */
+    {const ns='Nombre',ap='Apellido',ob='Objeto',qn='Quién',qh='Qué hace';
+     TABLES.push(tbMake('Nombres de aventureros',10,[ns,ap],{[ns]:['Aldric','Bram','Corwin','Darian','Edric','Faelan','Garrick','Halvar','Ivo','Jareth'],[ap]:['Draven','Mornak','Velkar','Ostrel','Brannoc','Kesterly','Vael','Duskar','Harrow','Ilvane']},'{'+ns+'} {'+ap+'}'),
+       tbMake('Botín de bolsillo',6,[ob],{[ob]:['{1d4} po','{2d6} pp','{3d10} pc y una llave oxidada','Un dado de hueso tallado','Una gema que vale {1d4}0 po','Un mapa a medio quemar']},'{'+ob+'}'),
+       tbMake('Encuentro en el camino',6,[qn,qh],{[qn]:['{1d4} bandidos','Un mercader y su mula','{1d6} lobos','Una patrulla de la guardia','Un peregrino herido','Un goblin perdido'],[qh]:['bloquea el paso','pide ayuda','huye de algo peor','vigila desde los árboles','ofrece un trato','os sigue en silencio']},'{'+qn+'} {'+qh+'}.'));
+     saveTables();}
+    await go('#inicio');await go('#compendio/tablas');   /* otra ruta y vuelta: el libro se repinta con las tablas sembradas */
+    ok('con tres tablas propias sembradas el índice las lista y sigue sin haber ejemplos',TABLES.length===3&&guardadas().length===3&&filas().length===3&&!q('[data-act="tbexamples"]'));
     // ---- un módulo con dos tablas (solo lectura)
     importModule(JSON.stringify({modulo:'Manual de tablas de prueba',abrev:'MTP',version:'1.0',licencia:'CC-BY-4.0',tablas:[
       {n:'Clima de montaña',formato:'',modo:'columna',columnas:{Clima:['Niebla','Viento','Nieve','Sol']}},

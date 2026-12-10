@@ -41,7 +41,9 @@ function catClaveFoco(el){
   const d=el.closest('[data-cat-tirar]');if(d)return '[data-cat-tirar="'+CSS.escape(d.dataset.catTirar)+'"]';
   return null;
 }
-/* Una sola cubierta para los cuatro libros (portada, campaña, compendio y hoja del personaje): desde 900 px, la del catálogo para todos y en
+/* (El libro del combate, main.wrap con su cubierta cobalto y latón, también cuenta como libro a la vista para los efectos de libro; lleva sus
+   propias medidas en css/libro-combate.css y no usa las --libro-*.)
+   Una sola cubierta para los cuatro libros (portada, campaña, compendio y hoja del personaje): desde 900 px, la del catálogo para todos y en
    el mismo sitio. Ancho: lo que deja la página menos el margen izquierdo y el hueco de las cintas a la derecha (28 y 172 px; 14 y 136 de 900 a
    1199), hasta 1500 px y centrada. Alto: lo que queda entre la barra y el pie legal (con la línea de la app de la portada, si cabe), sin bajar de
    440 px. Arriba se reserva la barra con su fila más alta (con las subsecciones de Campaña o del Compendio, que en algunos anchos bajan a otra
@@ -51,7 +53,7 @@ function catClaveFoco(el){
 const LIBRO_MIN=440,LIBRO_MAX=1500,LIBRO_HUECO=16,LIBRO_PIE=18,LIBRO_APP=44,LIBRO_BLOQUES=['campana','compendio'];
 function libroActual(){
   if(document.documentElement.classList.contains('ficha-max'))return null;   // a pantalla completa la hoja tiene sus medidas
-  for(const s of ['#view-inicio:not([hidden]) #gr-estanteria .cat-libro','.vpage:not([hidden]) .gc-libro','.vpage:not([hidden]) .gk-libro','#view-diario:not([hidden]) .gd-libro:not([hidden])','#view-cronica:not([hidden]) .cr-vista','#view-personajes:not([hidden]) #pj-body>.pjsheet','#view-personajes:not([hidden]) #pj-body>.pl-libro']){
+  for(const s of ['#view-inicio:not([hidden]) #gr-estanteria .cat-libro','.vpage:not([hidden]) .gc-libro','.vpage:not([hidden]) .gk-libro','#view-diario:not([hidden]) .gd-libro:not([hidden])','#view-cronica:not([hidden]) .cr-vista','#view-personajes:not([hidden]) #pj-body>.pjsheet','#view-personajes:not([hidden]) #pj-body>.pl-libro','html[data-base="cuero"][data-page="combate"] main.wrap:not([hidden])']){
     const e=document.querySelector(s);if(e&&e.getClientRects().length)return e;}
   return null;
 }
@@ -280,7 +282,7 @@ function catHoyHTML(jug){
       else if(h){ses=cpName(h);p='Hoy toca: <b class="noi18n">'+esc(ses)+'</b>';b=`<button type="button" class="cat-btn cat-laton" data-act="seshoy">${catEm('libro')}Iniciar la de hoy</button>`;}}
     {const cb=combateEnCurso();if(cb.n&&!jug){if(!p)p=cb.n>1?`Hay ${cb.n} combates en curso.`:'Hay un combate en curso.';b=`<a class="cat-btn cat-sello" href="#combate">${catEm('cruz')}Seguir el combate · ${cb.n>1?esc(cb.n+' combates en curso'):'ronda '+esc(String(cb.ronda))}</a>`;}}
     if(!p&&campVacia()){p='<small>Primeros pasos</small>Aún no tienes ninguna campaña: empieza por la primera.';
-      b=(campNoCrea()?'':`<button type="button" class="cat-btn cat-laton" data-act="campopen">${catEm('mas')}Crear campaña</button>`)+`<button type="button" class="cat-btn cat-fino" data-act="acexample">Probar con datos de ejemplo</button>`;}
+      b=(campNoCrea()?'':`<button type="button" class="cat-btn cat-laton" data-act="campopen">${catEm('mas')}Crear campaña</button>`);}
   }catch{}
   return p?`<div class="cat-hoy${(b.match(/class="cat-btn/g)||[]).length>1?' cat-hoy-2':''}" role="note" aria-label="Hoy"><p>${p}</p>${b}</div>`:'';
 }

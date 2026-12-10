@@ -1,6 +1,6 @@
 import './control-versiones.js';
 import {$,esc} from './utilidades-iniciales.js';
-import {hasExamples,insertExamples,removeExamples,state} from './estado-combate.js';
+import {hasExamples,removeExamples} from './estado-combate.js';
 import {toast} from '../vistas/combate.js';
 import {renderMods} from '../vistas/modulos-pantalla.js';
 import {showView} from '../vistas/paginas.js';
@@ -123,10 +123,7 @@ async function acAct(act,b){
     case 'acapisback':acPane(SB_USER?'me':'in');break;
     case 'acapisave':{const i=document.querySelector('[data-apik="'+b.dataset.p+'"]');acApiGuardar(b.dataset.p,i?i.value:'');break;}
     case 'acapidel':acApiGuardar(b.dataset.p,'');break;
-    case 'acexdel':{if(!hasExamples())break;removeExamples();$('#ac-exdel').disabled=true;toast(T('Datos de ejemplo eliminados. Lo tuyo se queda como estaba.'));break;}
-    case 'acexample':{
-      if(state.creatures.length&&!(await Dlg.si(T('El combate actual se sustituirá por el de ejemplo. ¿Seguir?'),{aceptar:T('Sustituir')})))break;
-      insertExamples();acClose();location.hash='#combate';toast(T('Datos de ejemplo añadidos: personajes, combate, encuentro y tablas.'),4200);break;}
+    case 'acexdel':{if(!hasExamples())break;removeExamples();$('#ac-exdel').disabled=true;{const x=$('#ac-ex');if(x)x.hidden=true;}toast(T('Datos de ejemplo eliminados. Lo tuyo se queda como estaba.'));break;}
     case 'acsync':await syncPush(true);break;
     case 'acout':await syncPush();await SB.auth.signOut();if(WEB_NUBE){try{sessionStorage.clear();}catch{}try{indexedDB.deleteDatabase('hdm-tokens');}catch{}location.reload();break;}acClose();toast('Sesión cerrada. Tus datos siguen en este navegador');break;
   }

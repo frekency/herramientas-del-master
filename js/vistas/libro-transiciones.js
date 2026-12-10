@@ -3,9 +3,10 @@ import {gkTab} from './compendio-libros.js';
 import {LIBROS_CM} from './compendio.js';
 import {showView} from './paginas.js';
 import {libroActual} from './portada-estanteria.js';
+import {esJug} from './jugador.js';
 import {LIBRO_ESPERA,LIBRO_TOPE,libroMueve,libroVtActiva,libroFotograma,libroCopia,libroSitua,libroCopiaEstado,libroOculta,libroQuita,libroGira,libroOcupadoPon,paginaTr} from './libro-hoja.js';
 /* ---------- Cerrar y abrir entre libros (tanda 7; efecto nuevo del prototipo transicion-libros.html) ----------
-   Al pasar de un libro a otro (el catálogo, la campaña, cada libro del compendio, la lista, la hoja, el diario y La Crónica) el libro que sale
+   Al pasar de un libro a otro (el catálogo, la campaña, cada libro del compendio, la lista, la hoja, el diario, La Crónica y el combate) el libro que sale
    se cierra como uno de verdad: su mitad derecha se levanta sobre el lomo (el centro de la caja) y cae sobre la izquierda enseñando por detrás
    la tapa (su cuero con el título), mientras el libro entero se corre W/4 a la derecha para quedar cerrado y centrado (480 ms). Un parpadeo
    oscuro (90 ms) tapa el cambio real (showView) y el libro que entra se abre al revés (520 ms). Unos 1,3 s en total.
@@ -22,10 +23,11 @@ import {LIBRO_ESPERA,LIBRO_TOPE,libroMueve,libroVtActiva,libroFotograma,libroCop
 const LIBRO_CIERRA=480,LIBRO_VELO=90,LIBRO_ABRE=520,LIBRO_EC='cubic-bezier(.5,0,.25,1)',LIBRO_EA='cubic-bezier(.3,0,.2,1)';
 let libroTr=null,libroHecho='';
 libroOcupadoPon(()=>!!libroTr);   // libroPasa no gira con un cambio de libro en curso
-// qué libro enseña una dirección: catalogo, campana, compendio:<libro> o hoja; null si no es un libro (combate, utilidades, la lista de personajes…)
+// qué libro enseña una dirección: catalogo, campana, compendio:<libro>, hoja o combate; null si no es un libro (utilidades, la mesa, los módulos…)
 function libroDe(url){
   const s=String(url||''),i=s.indexOf('#'),[a,b]=(i<0?'':s.slice(i+1)).split('/').map(x=>{try{return decodeURIComponent(x);}catch{return x;}});
   if(!a||a==='inicio')return 'catalogo';
+  if(a==='combate')return esJug()?null:'combate';   /* el libro del combate (fase L): main.wrap con la cubierta cobalto y latón; solo parte desde 900 px y con el estilo de cuero (libroActual); el jugador no lo ve (showView lo redirige: sin efecto) */
   if(a==='campana'||a==='jugadores')return 'campana';
   if(a==='personajes')return b?'hoja':'lista';   // D9: la lista de personajes también es un libro
   if(a==='diario')return b?'diario:'+b:null;   // el libro del diario de un personaje
@@ -38,7 +40,7 @@ function libroDe(url){
 function libroTitulo(k){
   k=String(k||'');
   if(k==='catalogo')return 'Catálogo';if(k==='campana')return 'Campaña';if(k==='hoja')return 'Hoja de personaje';if(k==='lista')return 'Personajes';
-  if(k==='cronica')return 'La Crónica';if(k.startsWith('diario:'))return 'Diario';
+  if(k==='cronica')return 'La Crónica';if(k.startsWith('diario:'))return 'Diario';if(k==='combate')return 'Combate';
   if(k.startsWith('compendio:')){const t=k.slice(10),L=LIBROS_CM[t];return (L&&L.titulo)||t.charAt(0).toUpperCase()+t.slice(1);}
   return '';
 }

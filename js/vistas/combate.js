@@ -2,6 +2,7 @@ import '../servicios/estado-combate.js';
 import {$,CLABEL,esc,sgn,uid} from '../servicios/utilidades-iniciales.js';
 import {cTpl,laMax,lrMax,tpl} from '../servicios/bestiario-datos.js';
 import {_set_state,save,state,undoStack} from '../servicios/estado-combate.js';
+import {dadosBandeja,dadosBandejaOn,dadosExpr,dadosTxt} from '../servicios/dados-bandeja.js';
 import {render} from './combate-render.js';
 import {addCreature,nextName} from './combate-acciones.js';
 import {CP,cpLoad,cpName} from './campana-datos.js';
@@ -42,6 +43,16 @@ function roll(expr,crit=false){
   const v=parseInt(t,10); return isNaN(v)?null:{v,txt:String(v)};
 }
 const d20=()=>1+Math.floor(Math.random()*20);
+/* d20 de iniciativa por la bandeja de dados: UNA sola tirada con los dados de todas las criaturas (p. ej. 5 enemigos → 5d20 juntos).
+   des: un booleano por criatura (true = desventaja: 2 d20 y se queda el menor). Llama a fin(resultados, uno por criatura) cuando paran los dados;
+   no la llama si se cancela (nada cambia; cancela(), si se pasa, avisa). Sin dados que tirar o con la bandeja apagada, fin se llama en el acto (síncrono, como antes) */
+function tiraIniciativas(des,{quien='',boton=null}={},fin,cancela){
+  const n=des.reduce((s,d)=>s+(d?2:1),0);
+  const reparte=v=>{let k=0;return des.map(d=>{if(!d)return v[k++];const a=v[k++],b=v[k++];return Math.min(a,b);});};
+  if(!n){fin([]);return;}
+  if(!dadosBandejaOn()){fin(reparte(Array.from({length:n},d20)));return;}
+  dadosBandeja({grupos:[{qty:n,sides:20}],elige:n===2&&des.length===1?'min':'',quien,etq:T('iniciativa'),tipo:n===1?'d20':'otra',boton}).then(R=>{if(R)fin(reparte(R.vals[0]));else if(cancela)cancela();});
+}
 function log(msg,round=false){state.log.unshift({r:state.active?state.round:0,msg,round});state.log=state.log.slice(0,150);}
 const undoLbls=[];
 function commit(fn,lbl=''){undoStack.push(JSON.stringify(state));undoLbls.push(lbl);if(undoStack.length>80){undoStack.shift();undoLbls.shift();}
@@ -145,13 +156,20 @@ function askSorpresa(){
     document.body.append(d);try{d.showModal();}catch{fin(false);}
   });
 }
+let arrancando=false;   /* mientras ruedan los dados de las iniciativas que faltan, otro «Empezar» no hace nada */
 function arrancar(){
   if(!state.order.length){toast('Añade criaturas antes de empezar');return;}
-  commit(()=>{state.summary=null;
-    for(const c of state.creatures) if(c.init==null){const r=d20();c.init=r+(c.initBonus||0);log(`${c.name} tira iniciativa: ${r}${c.initBonus?sgn(c.initBonus):''} = ${c.init}`);}
-    sortInto(state);state.active=true;state.round=1;state.total=1;
-    state.turnIdx=firstAlive(0,1);log('Ronda 1',true);beginTurn(get(state.order[state.turnIdx]));
-  });
+  if(arrancando)return;
+  const sin=state.creatures.filter(c=>c.init==null);   /* sus d20, todos juntos en una sola tirada de la bandeja */
+  arrancando=true;
+  tiraIniciativas(sin.map(()=>false),{quien:T('Combate')},rs=>{
+    arrancando=false;const v=new Map(sin.map((c,i)=>[c.id,rs[i]]));
+    commit(()=>{state.summary=null;
+      for(const c of state.creatures) if(c.init==null){const r=v.get(c.id)??d20();c.init=r+(c.initBonus||0);log(`${c.name} tira iniciativa: ${r}${c.initBonus?sgn(c.initBonus):''} = ${c.init}`);}
+      sortInto(state);state.active=true;state.round=1;state.total=1;
+      state.turnIdx=firstAlive(0,1);log('Ronda 1',true);beginTurn(get(state.order[state.turnIdx]));
+    });
+  },()=>{arrancando=false;});
 }
 function next(){
   if(!state.active) return start();
@@ -176,7 +194,14 @@ function prev(){
 function applyHP(c,kind,raw){
   // casilla vacía: el daño usa la última tirada si la hay; si no, − y + quitan o suman 1
   if(String(raw).trim()===''&&kind!=='temp')raw=kind==='dmg'&&state.lastRoll?String(state.lastRoll.v):'1';
+  const x=dadosBandejaOn()&&/[dw]/i.test(raw)?dadosExpr(raw):null;   /* una expresión de dados (2d6+3) se tira en la bandeja; un número, en el acto */
+  if(x){const id=c.id;dadosBandeja({grupos:[{qty:x.n,sides:x.d}],mod:x.k,quien:c.name,etq:kind==='dmg'?'daño':kind==='heal'?'curación':'PG temporales',tipo:kind==='dmg'?'daño':'otra',cuenta:R=>({total:Math.max(0,R.total)})})
+    .then(R=>{const cc=R&&get(id);if(cc)aplicaHP(cc,kind,raw,dadosTxt(x,R.vals[0]));});return;}
   const r=roll(raw);if(!r||r.v<=0){toast('Escribe una cantidad (p. ej. 8 o 2d6+3) o tira el daño desde una ficha');return;}
+  aplicaHP(c,kind,raw,r);
+}
+function aplicaHP(c,kind,raw,r){
+  if(r.v<=0){toast('Escribe una cantidad (p. ej. 8 o 2d6+3) o tira el daño desde una ficha');return;}
   const amt=r.v,dice=/d/.test(raw)?` (${r.txt})`:'';
   commit(()=>{
     if(kind==='dmg'){
@@ -196,4 +221,4 @@ function applyHP(c,kind,raw){
   });
 }
 
-export {mtDatos,todasCriaturas,get,getAny,combateEnCurso,combateEnCursoTxt,fac,isPC,skipped,fixOrder,cmpInit,sortInto,roll,d20,log,undoLbls,commit,toastT,toast,hpModo,hpFrom,beginTurn,firstAlive,acompPend,acompAdd,startAsk,start,esPNJ,askSorpresa,arrancar,next,prev,applyHP};
+export {mtDatos,todasCriaturas,get,getAny,combateEnCurso,combateEnCursoTxt,fac,isPC,skipped,fixOrder,cmpInit,sortInto,roll,d20,tiraIniciativas,log,undoLbls,commit,toastT,toast,hpModo,hpFrom,beginTurn,firstAlive,acompPend,acompAdd,startAsk,start,esPNJ,askSorpresa,arrancar,next,prev,applyHP};

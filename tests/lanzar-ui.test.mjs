@@ -24,6 +24,7 @@ const TAIL=`<script>
   const click=async sel=>{const b=document.querySelector(sel);if(!b)throw new Error('no hay '+sel);b.click();await wait(200);};
   try{
     await wait(1200);
+    PREFS.bandejaDados=false;   /* las iniciativas del encuentro van por la bandeja de dados (asíncrona); aquí se prueba el lanzamiento, no la bandeja */
     // una sesión creada pero sin activar: el combate sigue siendo usable
     CP.push(Notas.nuevo('sesion','Primera'));cpDirty=true;cpFlush();await wait(200);
     const mon={id:'gob',n:'Goblin',hp:7,ac:15,in:2,cr:'1/4'};

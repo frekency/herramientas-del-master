@@ -36,7 +36,7 @@ const TAIL_NUEVA=`<script>
     ok('sin «Mi campaña» ni renglón activo',!/Mi campaña/.test(G().textContent)&&!activa()&&!camp().some(r=>/activa/.test(r.querySelector('.cat-dato')?.textContent||'')));
     ok('la barra dice «Sin campaña» y ofrece crear',barra()==='Sin campaña'&&[...document.getElementById('camp').options].some(o=>o.value==='__mgr'&&o.textContent==='Crear campaña…'));
     {const h=document.getElementById('hs-hoy');
-     ok('«Primeros pasos» propone crear la campaña, un personaje y el ejemplo',!h.hidden&&h.querySelector('[data-act="campopen"]')?.textContent==='Crear campaña'&&!!h.querySelector('a[href="#personajes"]')&&!!h.querySelector('[data-act="acexample"]')&&!/Ponerle nombre|está vacía/.test(h.textContent)&&!!q('.cat-hoy [data-act="campopen"]'));}   // y la nota «Hoy» del catálogo también
+     ok('«Primeros pasos» propone crear la campaña y un personaje, sin datos de ejemplo',!h.hidden&&h.querySelector('[data-act="campopen"]')?.textContent==='Crear campaña'&&!!h.querySelector('a[href="#personajes"]')&&!h.querySelector('[data-act="acexample"]')&&!q('[data-act="acexample"]')&&!/Ponerle nombre|está vacía/.test(h.textContent)&&!!q('.cat-hoy [data-act="campopen"]'));}   // y la nota «Hoy» del catálogo también
     ok('el renglón «Crear campaña» abre el gestor con el nombre enfocado',(()=>{camp()[0].click();return true;})()&&(await wait(150),!document.getElementById('campmodal').hidden&&document.activeElement===document.getElementById('camp-new')&&!document.getElementById('camp-first').hidden&&!document.querySelector('#camp-list [data-camp]')));
     document.querySelector('#campmodal [data-act="campclose"]').click();await wait(100);
     // algo preparado sin campaña: la primera campaña lo adopta (no se crea otra)

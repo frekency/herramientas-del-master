@@ -108,6 +108,7 @@ const TAIL_WEB=`<script>
     ok('un clic fuera de la caja cierra la paleta',pal().hidden&&!document.body.classList.contains('modal-open'));
     await cierraTodo();
     // combate: daño con dados, curación y temporales pasan por applyHP y dejan entrada de deshacer
+    PREFS.bandejaDados=false;   /* el daño con dados (2d6+3) va por la bandeja de dados, asíncrona: aquí se prueba la paleta, con el aviso de siempre (la bandeja, en bandeja-dados-ui) */
     commit(()=>addCreature({id:'pal-c1',name:'Trasgo 1',factionId:state.factions.find(f=>!f.pc).id,ac:15,maxHp:20,hp:20,temp:0,conds:[],used:{},uses:{},init:12,initBonus:2,notes:'',la:0,lr:0}));
     start();await wait(400);
     const T1=()=>state.creatures.find(c=>c.id==='pal-c1');

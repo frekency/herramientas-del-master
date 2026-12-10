@@ -83,6 +83,7 @@ const TAIL=`<script>
     ok('sin acompañar no se pregunta por él',!acompPend().some(x=>x.id===np.id));
     const ck=document.querySelector('[data-cpf="campos.acompana"]');ck.checked=true;ck.dispatchEvent(new Event('input',{bubbles:true}));
     ok('al marcarlo acompaña y sale en la lista',cpGet(np.id).campos.acompana===true&&acompPend().some(x=>x.id===np.id));
+    PREFS.bandejaDados=false;   /* al empezar, las iniciativas que faltan van por la bandeja de dados (asíncrona); aquí se prueba a quién se pregunta, no la bandeja */
     start();await wait(400);
     const dl=document.querySelector('dialog.ask[open]');
     ok('al empezar el combate se pregunta por el PNJ que acompaña',!!dl&&/Brisa/.test(dl.textContent)&&!state.active);

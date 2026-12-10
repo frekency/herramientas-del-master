@@ -4,18 +4,26 @@ import {cTpl,safe,tpl} from '../servicios/bestiario-datos.js';
 import {state} from '../servicios/estado-combate.js';
 import {fac,isPC} from './combate.js';
 import {sbHTML} from './ficha-criatura.js';
-import {render} from './combate-render.js';
+import {cbOn,render} from './combate-render.js';
 import {esJug} from './jugador.js';
 import {anillosOn} from '../servicios/descansos-bloqueo-y-aspecto.js';
 import {anillo} from './grimorio-ficha.js';
+/* En el libro del combate (cbOn) el statblock de la criatura desplegada sale en la página derecha (render() de combate-render.js), no dentro de la fila:
+   aquí queda solo lo que se maneja (estados, salvaciones, campos, notas y botones). Con una columna (móvil, menos de 900 px, fuera del libro) sigue dentro de la fila. */
 /* raíl de fichas de la «Pantalla del máster»: una ficha por criatura, la del turno levantada */
 function railHTML(s){
   const cur=s.active?s.order[s.turnIdx]:null;
   const toks=s.order.map(id=>{const c=s.creatures.find(x=>x.id===id);if(!c)return '';
     const f=fac(c.factionId),pc=c.maxHp?c.hp/c.maxHp:0,col=c.hp<=0||pc<=.25?'var(--crit)':pc<=.5?'var(--warn)':'var(--ok)';
     const ini=c.name.split(/\s+/).filter(w=>/^[\p{Lu}\d]/u.test(w)).map(w=>w[0]).join('').slice(0,2)||c.name.slice(0,1);
-    return `<button type="button" class="tok${id===cur?' cur':''}${c.hp<=0&&!isPC(c)?' down':''}" style="--fc:${f.color}" data-act="railgo" data-id="${id}" title="${esc(c.name)}"><span class="disc">${esc(ini)}<em>${c.init??'–'}</em></span><span class="hpl"><i style="width:${Math.max(0,Math.min(100,pc*100))}%;background:${col}"></i></span><span class="tn">${esc(c.name)}</span></button>`;}).join('');
+    const m=cTpl(c),tk=m&&typeof m.tok==='string'?m.tok:'';   /* el retrato del statblock (m.tok), el mismo que el token de la ventana de mesa; sin él (o si no carga), las iniciales */
+    return `<button type="button" class="tok${id===cur?' cur':''}${c.hp<=0&&!isPC(c)?' down':''}" style="--fc:${f.color}" data-act="railgo" data-id="${id}" title="${esc(c.name)}"><span class="disc${tk?' conimg':''}">${tk?`<img class="dimg" src="${esc(tk)}" alt="" draggable="false">`:''}<span class="ini">${esc(ini)}</span><em>${c.init??'–'}</em></span><span class="hpl"><i style="width:${Math.max(0,Math.min(100,pc*100))}%;background:${col}"></i></span><span class="tn">${esc(c.name)}</span></button>`;}).join('');
   return `<div class="dial"><b>${s.active?s.round:'–'}</b><small>${T('Ronda')}</small></div><div class="track">${toks}</div>`;
+}
+/* una imagen de token que no carga se quita y el disco vuelve a las iniciales (sin dejar un icono roto); se mira tras pintar el raíl */
+function railImgs(r){
+  const quita=i=>{const d=i.closest('.disc');i.remove();if(d)d.classList.remove('conimg');};
+  r.querySelectorAll('.disc img.dimg').forEach(i=>{if(i.complete&&!i.naturalWidth)quita(i);else i.addEventListener('error',()=>quita(i),{once:true});});
 }
 function mkSummary(){
   const cs=state.creatures,np=cs.filter(c=>!isPC(c));
@@ -76,7 +84,7 @@ function rowHTML(c,idx,isCur){
 function detHTML(c,m){
   const has=k=>c.conds.some(x=>x.key===k);
   return `<div class="rdet">
-    ${m?sbHTML(m,c):''}
+    ${m&&!cbOn?sbHTML(m,c):''}
     <div>
       <div class="sec-label">Estados · pulsa para poner o quitar</div>
       <div class="inline" style="margin-bottom:8px"><label class="f" style="flex-direction:row;align-items:center;gap:6px">Duración<input id="dur-${c.id}" type="number" min="1" placeholder="∞" style="width:70px"> rondas</label></div>
@@ -109,4 +117,4 @@ function detHTML(c,m){
   </div>`;
 }
 
-export {railHTML,mkSummary,sumHTML,MOB,rowHTML,detHTML};
+export {railHTML,railImgs,mkSummary,sumHTML,MOB,rowHTML,detHTML};

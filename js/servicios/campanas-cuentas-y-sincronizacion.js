@@ -187,7 +187,8 @@ function acOpen(p){if(LA.abre){LA.pend=p||'me';return;}   // el libro se está a
   if(laToca())laMonta();else laDesmonta();
   $('#acctmodal').hidden=false;syncModalOpen();acPane(p||(SB_USER?'me':'in'));acLocalVis();
   {const b=$('#ac-apis-btn');if(b)b.hidden=!(window.__AppShell&&window.__AppShell.sonidosWeb);}
-  $('#ac-exdel').disabled=!hasExamples();}
+  {const hay=hasExamples(),x=$('#ac-ex');if(x)x.hidden=!hay;$('#ac-exdel').disabled=!hay;}   /* solo hay botón si quedan restos de ejemplo */
+}
 /* El acceso se pide la primera vez en cada equipo (después la sesión queda guardada). Sin conexión solo se ofrece la copia local
    si en este equipo ya se entró alguna vez; si no, hace falta internet y una cuenta para empezar. */
 let AC_LOCAL=false,AC_RED=false;

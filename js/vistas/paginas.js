@@ -84,7 +84,7 @@ function renderHome(){
      else if(sesUsa()){const a=Notas.activa(CP),hoy=a?null:sesHoy();
        if(a)html='<b>'+esc(T('Sesión en curso'))+'</b><span class="pcsub noi18n">'+esc(cpName(a))+'</span><a class="btn primary" href="'+esc(Notas.href(a))+'">'+esc(T('Abrir la sesión'))+'</a>';
        else if(hoy)html='<b>'+esc(T('Hoy toca'))+'</b><span class="pcsub noi18n">'+esc(cpName(hoy))+'</span><button type="button" class="btn primary" data-act="seshoy">'+esc(T('Iniciar la de hoy'))+'</button>';}
-     if(!html&&!cbN&&campVacia())html='<b>'+esc(T('Primeros pasos'))+'</b><span class="pcsub">'+esc(T('Aún no tienes ninguna campaña.'))+'</span>'+(campNoCrea()?'':'<button type="button" class="btn primary" data-act="campopen">'+esc(T('Crear campaña'))+'</button>')+'<a class="btn" href="#personajes">'+esc(T('Crear un personaje'))+'</a><button type="button" class="btn" data-act="acexample">'+esc(T('Probar con datos de ejemplo'))+'</button>';
+     if(!html&&!cbN&&campVacia())html='<b>'+esc(T('Primeros pasos'))+'</b><span class="pcsub">'+esc(T('Aún no tienes ninguna campaña.'))+'</span>'+(campNoCrea()?'':'<button type="button" class="btn primary" data-act="campopen">'+esc(T('Crear campaña'))+'</button>')+'<a class="btn" href="#personajes">'+esc(T('Crear un personaje'))+'</a>';
    }catch{}
    h.innerHTML=html;h.hidden=!html;}
   {const e=$('#hs-camps');if(e)e.textContent='';}
