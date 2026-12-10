@@ -122,7 +122,14 @@ function diaSesAlLlegar(){
 }
 function gdCierra(){if(gdT)gdGuardaYa();location.hash=GD.vuelta&&GD.vuelta!==location.hash?GD.vuelta:'#personajes/'+encodeURIComponent(GD.id);}
 addEventListener('hashchange',e=>{const n=String(e.newURL||''),o=String(e.oldURL||''),h=o.indexOf('#')<0?'':o.slice(o.indexOf('#'));
-  if(/#diario\//.test(n)&&!/#diario\//.test(o))GD.vuelta=/^#(personajes\/[^/]+|campana\/diario)$/.test(h)?h:'';});   // Cerrar vuelve a la hoja o a Campaña › Jugar › Diario
+  if(/#diario\//.test(n)&&!/#diario\//.test(o))GD.vuelta=/^#(personajes\/[^/]+|campana\/diario|cronica(\/[^/]+)?)$/.test(h)?h:'';});   // Cerrar vuelve a la hoja, a Campaña › Jugar › Diario o a la Crónica
+/* La Crónica (tanda 5), «Ver en mi diario»: abre el diario de la ficha fid en la entrada eid (el estado de la vista se toma de sessionStorage al
+   entrar, como al recargar; GD.id vacío obliga a leerlo aunque el diario ya se hubiera abierto antes) */
+function gdAbreEntrada(fid,eid){
+  if(gdT)gdGuardaYa();
+  try{sessionStorage.setItem('gd-vista',JSON.stringify({id:fid,vista:'diario',modo:'entrada',sel:eid}));}catch{}
+  GD.id='';location.hash='#diario/'+encodeURIComponent(fid);
+}
 /* pintar */
 const gdClavePg=l=>(GD.vista==='marcas'?'m':GD.vista==='pendientes'?'p':GD.modo==='entrada'?'e:'+GD.sel:'i')+':'+l;
 function gdPinta(){
@@ -330,7 +337,9 @@ function gdImpresoHTML(e,b){
     +'<p class="gd-imp-meta">Jugada el '+esc(gdFechaLarga(s.fecha))+(e.fm?' · '+esc(gdFmTexto(e.fm)):'')+(corr&&!ret?'<span class="gd-imp-corr">'+esc(corr)+'</span>':'')+'</p>'
     +(nada&&ret?'':'<div class="gd-imp-txt">'+(gdParrafos(s.x)||'<p>El máster no ha escrito resumen; solo ha publicado escenas.</p>')+'</div>')
     +(s.esc.length?'<p class="gd-imp-sub">Escenas</p><ol class="gd-imp-esc">'+s.esc.map(x=>'<li><b>'+esc(x.t)+'</b>'+(x.r?' — '+esc(x.r):'')+'</li>').join('')+'</ol>':'')
-    +'<p class="gd-imp-pie">Solo lectura: lo escribe el máster. Tus notas van aparte.</p></article>';
+    +'<p class="gd-imp-pie">Solo lectura: lo escribe el máster. Tus notas van aparte.</p>'
+    +(viva?'<p class="gd-imp-cr"><a class="gd-wl" href="#cronica/'+encodeURIComponent(String(b.ses).replace(/^pub_/,''))+'" data-gdcronica="'+esc(String(b.ses).replace(/^pub_/,''))+'">Leer en la Crónica'+(n?'<span class="sr-only">: capítulo de la sesión '+n+'</span>':'')+'</a></p>':'')   // La Crónica (tanda 5): ese capítulo
+    +'</article>';
 }
 /* lo pendiente (cinta Pendientes, D2): tareas sin marcar a la izquierda, compras sin hacer y totales a la derecha; se marcan aquí y cambia
    la entrada de origen (change, «pk-ok») */
@@ -367,4 +376,4 @@ function gdEstanteHTML(f,sec){
 }
 /* tras paginar la vista Marcas: el estante usa el alto que quede en su página (si no llega a 150 px, pasa entero a la siguiente) y las
    marcas que no caben en el lomo se resumen en una pegatina «+N» (la descripción accesible las nombra todas) */
-export {GD,GD_GAP,GD_CINTAS,GD_NOTAS,GD_ICO,GD_NOMBL,GD_ICOBL,gdSprite,gdSvg,gdAncho,gdAviso,gdFecha,gdFechaLarga,gdMes,gdPo,gdParrafos,gdFmTexto,gdTramos,gdFmHoy,gdD,gdE,gdBlConAlgo,gdFirma,gdBorrPersiste,gdM,gdUsos,gdCol,gdEsSesion,gdTexto,gdOrdenadas,gdFiltradas,gdTareas,gdTot,gdPend,gdSello,gdSellos,gdNombreLibro,gdEsDueno,gdPuede,gdT,gdGuardaYa,gdGuarda,gdSale,gdRuta,gdAvisoNuevas,diaSesAlLlegar,gdCierra,gdClavePg,gdPinta,gdTrasPintar,gdPagina,gdRepag,gdPagerHTML,gdSolapasHTML,gdPintaSolapas,gdSolapasMide,gdIndiceHTML,gdSesAvisoHTML,gdFilaHTML,gdPortadillaHTML,gdMovNav,gdEntradaHTML,gdFsum,gdBlAcc,gdBloqueHTML,gdImpresoHTML,gdFechaCorta,gdPendGrupo,gdPendTareasHTML,gdPendComprasHTML,gdEstanteHTML};
+export {GD,GD_GAP,GD_CINTAS,GD_NOTAS,GD_ICO,GD_NOMBL,GD_ICOBL,gdSprite,gdSvg,gdAncho,gdAviso,gdFecha,gdFechaLarga,gdMes,gdPo,gdParrafos,gdFmTexto,gdTramos,gdFmHoy,gdD,gdE,gdBlConAlgo,gdFirma,gdBorrPersiste,gdM,gdUsos,gdCol,gdEsSesion,gdTexto,gdOrdenadas,gdFiltradas,gdTareas,gdTot,gdPend,gdSello,gdSellos,gdNombreLibro,gdEsDueno,gdPuede,gdT,gdGuardaYa,gdGuarda,gdSale,gdRuta,gdAvisoNuevas,diaSesAlLlegar,gdCierra,gdAbreEntrada,gdClavePg,gdPinta,gdTrasPintar,gdPagina,gdRepag,gdPagerHTML,gdSolapasHTML,gdPintaSolapas,gdSolapasMide,gdIndiceHTML,gdSesAvisoHTML,gdFilaHTML,gdPortadillaHTML,gdMovNav,gdEntradaHTML,gdFsum,gdBlAcc,gdBloqueHTML,gdImpresoHTML,gdFechaCorta,gdPendGrupo,gdPendTareasHTML,gdPendComprasHTML,gdEstanteHTML};

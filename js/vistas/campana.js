@@ -166,7 +166,10 @@ function cpRenderTabs(sel,q){
   /* A7: cabecera de la página izquierda, como la del prototipo: nombre de la campaña en versalitas y el título del apartado (en Grupo el
      título ya es el «Jugadores» de su cabecera de siempre) */
   const tl=(all.find(t=>t[0]===sel)||[])[1]||cur[0],rot='<p class="gc-rotulo noi18n">'+esc(nombreCampVisible()||'Libro de campaña')+'</p>';
-  document.querySelectorAll('[data-cptabs]').forEach(n=>{n.innerHTML=n.closest('.gc-libro')?gcSeg+rot+(n.closest('#view-jugadores')?'':'<h2 class="gc-titulo">'+esc(T(tl))+'</h2>')+gcTabs:seg+tabs;});
+  /* La Crónica (tanda 5): el jugador, en Jugar, tiene a mano su libro (fuera de las pestañas: no es un apartado). El máster ya la tiene en la
+     estantería como vista previa */
+  const crAcc=esJug()&&cur[0]==='Jugar'?'<p class="cp-cracceso"><a class="btn" href="#cronica" data-cpcronica>'+ic('scroll')+' Abrir la Crónica</a></p>':'';
+  document.querySelectorAll('[data-cptabs]').forEach(n=>{n.innerHTML=(n.closest('.gc-libro')?gcSeg+rot+(n.closest('#view-jugadores')?'':'<h2 class="gc-titulo">'+esc(T(tl))+'</h2>')+gcTabs:seg+tabs)+crAcc;});
   try{gcResumen(sel);}catch{}
   document.querySelectorAll('[data-cpcamp]').forEach(n=>{n.textContent=(Store.campaigns.activeName()||T('Sin campaña'))+' ▾';});
   {const c=nombreCampVisible();document.querySelectorAll('[data-gclomo]').forEach(n=>{n.textContent=c?c+' · Libro de campaña':'Libro de campaña';});}

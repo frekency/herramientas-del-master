@@ -420,6 +420,8 @@
 .cptabs a{display:inline-flex;align-items:center;gap:7px;padding:7px 9px 6px;border:1px solid var(--line);border-bottom:0;border-radius:9px 9px 0 0;background:color-mix(in srgb,var(--fg) 5%,var(--bg));color:var(--muted);text-decoration:none;font-size:14px;white-space:nowrap;margin-top:5px;position:relative;top:0}
 .cptabs a:hover{color:var(--fg);margin-top:2px;padding-top:10px}
 .cptabs a[aria-selected="true"]{border-color:var(--fg);color:var(--fg);background:var(--surface,var(--bg));font-weight:700;margin-top:0;padding-top:11px;margin-bottom:-2px;padding-bottom:8px;box-shadow:inset 0 3px 0 var(--accent)}
+.cptabs .cp-cracceso{margin:10px 0 0}   /* La Crónica (tanda 5): «Abrir la Crónica» del jugador; un botón, no una pestaña */
+.cptabs .cp-cracceso a,.cptabs .cp-cracceso a:hover{margin:0;padding:0 14px;min-height:44px;top:0;border:1px solid var(--line);border-radius:10px;background:var(--surface,var(--bg));color:var(--fg)}
 .cpgrid{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
 .cpgrid.solodet .cplist{display:none}   /* el diario personal del jugador no lleva lista ni calendario */
 #view-jugadores.jug [data-dmonly]{display:none!important}   /* el jugador ve el grupo, sin las herramientas del máster */

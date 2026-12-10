@@ -168,6 +168,11 @@ html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-en
    resumen en letra suave y el botón grande de crear) y filas con su chip de estado a la derecha */
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-rotulo{margin:0;font-family:var(--gc-sans);font-size:12px;font-weight:700;line-height:1.2;letter-spacing:.13em;text-transform:uppercase;color:var(--gc-tinta-suave);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-titulo{margin:2px 0 8px;padding:0;background:none;font-family:var(--gr-serif,Georgia,serif);font-size:clamp(24px,4vw,30px);font-weight:600;line-height:1.15;font-variant:small-caps;letter-spacing:.05em;color:var(--gc-acento)}
+/* La Crónica (tanda 5): «Abrir la Crónica» del jugador, bajo los apartados de Jugar (un enlace con borde de acento, no una pestaña más) */
+html[data-estilo~="grimorio-campana"] #view-campana .cp-cracceso{margin:10px 0 0}
+html[data-estilo~="grimorio-campana"] #view-campana .cp-cracceso a,html[data-estilo~="grimorio-campana"] #view-campana .cp-cracceso a:hover{display:inline-flex;align-items:center;gap:7px;min-height:44px;margin:0;padding:0 14px;top:0;
+  border:1px solid var(--gc-acento);border-radius:10px;background:transparent;color:var(--gc-acento);font-family:var(--gc-sans);font-size:14px;font-weight:700;line-height:1;box-shadow:none;white-space:nowrap}
+html[data-estilo~="grimorio-campana"] #view-campana .cp-cracceso a:focus-visible{outline:3px solid var(--base-laton,#d4b06a);outline-offset:2px}
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-resumen{flex:none;margin:0;font-family:var(--gr-serif,Georgia,serif);font-size:14.5px;line-height:1.45;color:var(--gc-tinta-suave)}
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-izq>.cpbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-izq>:is(.cpbar,.bfilters)>.btn{flex:0 1 auto}
