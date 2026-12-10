@@ -141,12 +141,12 @@ function cpMigas(it){
   const r=Notas.ruta(CP,it);
   return r.length?`<nav class="cpmigas" aria-label="${esc(T('Dentro de'))}">${r.map(x=>`<a class="wl" href="${esc(Notas.href(x))}">${esc(cpName(x))}</a>`).join(' <span aria-hidden="true">›</span> ')} <span aria-hidden="true">›</span></nav>`:'';
 }
-const PUBF={npc:null,lugar:['vermapa','Mostrar el mapa y sus chinchetas'],tienda:['verinv','Mostrar el inventario y los precios'],mision:['verobj','Mostrar el estado y los objetivos'],puzzle:['jugable','Dejar que prueben una respuesta desde su dispositivo']};
+const PUBF={npc:['vercron','Mostrar en La Crónica (foto, nombre, estado y si acompaña)'],lugar:['vermapa','Mostrar el mapa y sus chinchetas'],tienda:['verinv','Mostrar el inventario y los precios'],mision:['verobj','Mostrar el estado y los objetivos'],puzzle:['jugable','Dejar que prueben una respuesta desde su dispositivo']};
 function cpPubBloque(it){
   if(!(it.tipo in PUBF))return '';
   const f=PUBF[it.tipo],todo=it.visibilidad!=='dm';
-  return `<div class="cppubbox"><h4>${T('Lo que ven los jugadores')}</h4>${todo?`<p class="hint">${T('Esta ficha ya es visible entera para los jugadores; este bloque solo hace falta si la pasas a «Solo yo».')}</p>`
-    :`<label class="f">${T('Descripción para los jugadores')}<textarea rows="3" data-cpf="campos.publico">${esc(it.campos.publico||'')}</textarea></label>${f?`<label class="chk"><input type="checkbox" data-cpf="campos.${f[0]}"${it.campos[f[0]]?' checked':''}> ${T(f[1])}</label>`:''}<small>${T('Con «Solo yo», los jugadores ven únicamente esto; el resto de la ficha es solo tuyo.')}</small>`}</div>`;
+  return `<div class="cppubbox"><h4>${T('Lo que ven los jugadores')}</h4>${todo?`<p class="hint">${T('Esta ficha ya es visible entera para los jugadores; este bloque solo hace falta si la pasas a «Solo yo».')}${it.tipo==='npc'?' Para que salga en La Crónica, pásala a «Solo yo» y marca «Mostrar en La Crónica».':''}</p>`
+    :`<label class="f">${T('Descripción para los jugadores')}<textarea rows="3" data-cpf="campos.publico" placeholder="Admite Markdown: **negrita**, *cursiva*, listas con -" aria-describedby="cppub-md">${esc(it.campos.publico||'')}</textarea></label><small class="hint" id="cppub-md">Admite Markdown (**negrita**, *cursiva*, listas con «-», títulos con «#»).${it.tipo==='npc'||it.tipo==='mision'?' Así se lee también en La Crónica.':''}</small>${f?`<label class="chk"><input type="checkbox" data-cpf="campos.${f[0]}"${it.campos[f[0]]?' checked':''}> ${T(f[1])}</label>`:''}<small>${T('Con «Solo yo», los jugadores ven únicamente esto; el resto de la ficha es solo tuyo.')}</small>`}</div>`;
 }
 function cpPubVista(it){
   const e=it.campos.escenas||[],c=it.campos;

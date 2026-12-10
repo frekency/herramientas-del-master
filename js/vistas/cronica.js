@@ -215,6 +215,19 @@ function parrafosMd(txt){
   }
   return out.filter(p=>p.tk.length);
 }
+/* el mismo Markdown ligero, ya en HTML (descripciones públicas de PNJ y misiones): todo pasa por esc en htmlTokens; [[enlaces]] quedan en texto */
+function mdHtml(txt,cls){
+  let h='',li=false;
+  for(const p of parrafosMd(txt)){
+    const t=htmlTokens(p.tk,0,p.tk.length);
+    if(p.v==='li'){if(!li){h+='<ul>';li=true;}h+=`<li>${t}</li>`;continue;}
+    if(li){h+='</ul>';li=false;}
+    h+=p.v==='h'?`<p class="cr-md-h"><b>${t}</b></p>`:p.v==='cita'?`<blockquote>${t}</blockquote>`:`<p>${t}</p>`;
+  }
+  if(li)h+='</ul>';
+  return h?`<div class="${cls||'cr-md'}">${h}</div>`:'';
+}
+const textoPlano=txt=>parrafosMd(txt).map(p=>textoTokens(p.tk,0,p.tk.length)).join(' ');
 /* los bloques del flujo, en orden de lectura. div = se puede partir por palabras; keep = no puede quedar al pie sin lo que le sigue */
 function construyeBloques(){
   const bl=[],EB=M.evBid={};
@@ -764,9 +777,13 @@ const fotoDe=(n,r)=>{const src=imgDe(n);return src
   ?`<span class="cr-foto-marco" style="--r:${r||0}deg">${ladoMarco()}<img src="${esc(src)}" alt="" decoding="async"></span>`
   :`<span class="cr-foto-marco" style="--r:${r||0}deg">${ladoMarco()}<span class="cr-sinrevelar">${svg('i-silueta','')}<b>${esc(iniciales(n.nombre))}</b><small>Sin retrato</small></span></span>`;};
 const primeraFrase=t=>{const m=String(t).match(/^.*?[.!?](\s|$)/);return (m?m[0]:String(t)).trim();};
+const EST_PNJ={vivo:'Vivo',herido:'Herido',cautivo:'Cautivo',desaparecido:'Desaparecido',muerto:'Muerto'};
+/* estado actual y si acompaña al grupo: chapitas con texto (el color solo acompaña) */
+const marcasPNJ=n=>{const e=EST_PNJ[n.estado]?n.estado:'';const h=(e?`<span class="cr-pnj-est ${e}">${EST_PNJ[e]}</span>`:'')+(n.acompana?'<span class="cr-pnj-est acomp">Con el grupo</span>':'');return h?`<span class="cr-pnj-marcas">${h}</span>`:'';};
+const marcasTxt=n=>[EST_PNJ[n.estado]||'',n.acompana?'con el grupo':''].filter(Boolean).join(', ');
 function tarjetaPNJ(n,i){
-  const r=[-1.6,1.2,.8,-1][i%4];
-  return `<button type="button" class="cr-foto" data-cr="npc" data-id="${esc(n.id)}" id="cr-np-${esc(n.id)}" aria-label="${esc(n.nombre)}: ${esc(primeraFrase(n.publico))}">${fotoDe(n,r)}<span class="cr-foto-pie">${esc(n.nombre)}</span><span class="cr-foto-txt">${esc(primeraFrase(n.publico))}</span></button>`;
+  const r=[-1.6,1.2,.8,-1][i%4],fr=primeraFrase(textoPlano(n.publico)),mt=marcasTxt(n);
+  return `<button type="button" class="cr-foto" data-cr="npc" data-id="${esc(n.id)}" id="cr-np-${esc(n.id)}" aria-label="${esc(n.nombre)}${mt?' ('+esc(mt)+')':''}${fr?': '+esc(fr):''}">${fotoDe(n,r)}<span class="cr-foto-pie">${esc(n.nombre)}</span>${marcasPNJ(n)}${fr?`<span class="cr-foto-txt">${esc(fr)}</span>`:''}</button>`;
 }
 function pintaPNJ(){
   repagina();
@@ -778,8 +795,8 @@ function pintaPNJ(){
   if(sel){
     const caps=menciones(sel.nombre);
     const foto=st=>`<div class="cr-ficha-foto"${st?' style="height:auto"':''}>${fotoDe(sel,-1)}<span class="cr-foto-pie">${esc(sel.nombre)}</span><span class="cr-foto-txt">${imgDe(sel)?'Retrato del máster':'Sin retrato'}</span></div>`;
-    const txt=`<p class="cr-rotulo">PNJ · lo que sabéis</p><h2 class="cr-titulo" id="cr-tNpc" tabindex="-1">${esc(sel.nombre)}</h2>
-      <div class="cr-ficha-txt">${String(sel.publico).split(/\n+/).filter(Boolean).map(p=>`<p>${esc(p)}</p>`).join('')}</div>
+    const txt=`<p class="cr-rotulo">PNJ · lo que sabéis</p><h2 class="cr-titulo" id="cr-tNpc" tabindex="-1">${esc(sel.nombre)}</h2>${marcasPNJ(sel)}
+      ${mdHtml(sel.publico,'cr-ficha-txt cr-md')||'<p class="cr-vacio">El máster aún no ha contado nada más de este PNJ.</p>'}
       <h3 class="cr-sec">Aparece en la Crónica</h3>
       ${caps.length?`<ol class="cr-lista">${caps.map(c=>`<li><button type="button" class="cr-fila" data-cr="irCap" data-id="${esc(c.id)}" id="cr-nc-${esc(c.id)}"><span class="cr-num" aria-hidden="true">${c.n}</span><span class="cr-fcu"><b><span class="sr">Sesión ${c.n}: </span>${esc(c.nombre)}</b><small>${esc(fCorta(c.fecha))}</small></span><span class="cr-fder">pág. ${(PG.capPag[c.id]??0)+1}</span></button></li>`).join('')}</ol>`:'<p class="cr-vacio">Aún no aparece por su nombre en ningún capítulo publicado.</p>'}
       <div class="cr-fila-acc" style="margin-top:12px">${volver('cr-npcVolver')}</div>`;
@@ -839,7 +856,7 @@ function tarjetaMis(m){
   const caps=menciones(m.nombre),ob=Array.isArray(m.objetivos)?m.objetivos:[],hechos=ob.filter(o=>o.ok).length,est=EST_MIS[m.estado]?m.estado:'';
   return `<article class="cr-mis ${est}" aria-labelledby="cr-mt-${esc(m.id)}">
     <header><h3 id="cr-mt-${esc(m.id)}">${esc(m.nombre)}</h3>${m.verobj&&est?`<span class="cr-est ${est}">${EST_MIS[est]}</span>`:''}</header>
-    ${m.publico?`<p>${esc(m.publico)}</p>`:''}
+    ${mdHtml(m.publico,'cr-md')}
     ${m.verobj&&ob.length?`<ul class="cr-obj" aria-label="Objetivos: ${hechos} de ${ob.length} hechos">${ob.map(o=>`<li class="${o.ok?'hecho':''}"><span class="cr-casilla" aria-hidden="true">${o.ok?'✓':''}</span><span>${esc(o.t)}<span class="sr">${o.ok?' (hecho)':' (por hacer)'}</span></span></li>`).join('')}</ul>`:''}
     ${!m.verobj?'<p class="cr-mis-nota">El máster no comparte el estado ni los objetivos de esta misión.</p>':''}
     ${caps.length?`<p class="cr-mis-men">Se menciona en ${caps.map(c=>`<button type="button" class="cr-wlb" data-cr="irCap" data-id="${esc(c.id)}">Sesión ${c.n}</button>`).join('')}</p>`:''}

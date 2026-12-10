@@ -216,8 +216,9 @@ document.addEventListener('keydown',e=>{
   if(document.body.classList.contains('modal-open'))return;
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!e.target.matches('input,select,textarea')){e.preventDefault();undo();return;}
   if(e.target.matches('input,select,textarea,button'))return;
-  if(e.key==='ArrowRight'||e.key===' '||e.key==='n'){e.preventDefault();next();}
-  if(e.key==='ArrowLeft'||e.key==='p'){e.preventDefault();prev();}
+  const enCombate=document.documentElement.dataset.page==='combate';   // los atajos de turno, solo en la pantalla de combate (en La Crónica u otro libro, → no arranca el combate ni abre «¿Entran los PNJ que acompañan?»)
+  if(enCombate&&(e.key==='ArrowRight'||e.key===' '||e.key==='n')){e.preventDefault();next();}
+  if(enCombate&&(e.key==='ArrowLeft'||e.key==='p')){e.preventDefault();prev();}
   if(e.key==='b'){e.preventDefault();openBest();}
   if(!e.ctrlKey&&!e.metaKey&&!e.altKey){const B={c:'#combate',1:'#campana',2:'#personajes',3:'#compendio',4:'#utilidades'}[e.key];if(B){e.preventDefault();location.hash=B;}}
 });

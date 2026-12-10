@@ -418,7 +418,9 @@ function scPub(i,ctx){
     return {nombre:i.nombre,fecha:c.fecha||'',estado:c.estado||'planeada',publico:pu,escenas:es,fm:c.fm||null,fmFin:c.fmFin||null};   // fm/fmFin: fecha del mundo (La Crónica), solo de lo jugado
   }
   const base={tipo:i.tipo,nombre:i.nombre,publico:pu,img:i.img||null,tok:i.tok||null};
-  if(i.tipo==='npc')return pu?base:null;
+  /* PNJ: sale con «Lo que ven los jugadores» o con «Mostrar en La Crónica»; además de la foto y el nombre, solo su estado actual y si acompaña.
+     Nada más de la ficha (texto, rol, qué quiere, secreto, actitud, aspecto, lugar, estadísticas, equipo…) */
+  if(i.tipo==='npc'){if(!pu&&!c.vercron)return null;return {...base,estado:Notas.PNJ_EST.includes(c.estado)?c.estado:'',acompana:!!c.acompana,vercron:!!c.vercron};}
   if(i.tipo==='lugar'){const m=c.vermapa&&i.mapa;if(!pu&&!m)return null;return {...base,clase:c.clase||'',mapa:m?i.mapa:null,pines:m?(c.pines||[]):[]};}
   if(i.tipo==='tienda'){const v=c.verinv&&(c.inventario||[]).length;if(!pu&&!v)return null;return {...base,inventario:v?c.inventario:[],oro:v?(c.oro||''):'',descuento:v&&cpDescActivo(c)?c.descuento:''};}
   if(i.tipo==='puzzle'){const ps=(c.pistas||[]).filter(p=>p.ok&&p.t).map(p=>p.t),ra=pzNorm(c.respuesta),jug=!!c.jugable&&!!ra;if(!pu&&!ps.length&&!jug)return null;return {...base,estado:c.estado||'pendiente',pistas:ps,jugable:jug,hash:jug?pzHash(ra,i.id):''};}
@@ -432,7 +434,7 @@ function scPubNota(id,v){
   const tp=Notas.TIPOS.some(x=>x[0]===v.tipo)||Notas.OCULTOS.includes(v.tipo)?v.tipo:'sesion';   // los tipos sin pestaña (evento) no se degradan a sesión
   if(tp==='evento')return Notas.norm(CronicaDatos.copiaEvento(id,v));
   if(tp==='sesion')return Notas.norm({id:'pub_'+id,tipo:'sesion',nombre:v.nombre,texto:v.publico,visibilidad:'jugadores',campos:{fecha:v.fecha,estado:v.estado,fm:v.fm,fmFin:v.fmFin,escenas:(Array.isArray(v.escenas)?v.escenas:[]).map(e=>({t:e.t,tipo:e.tipo,lugar:e.lugar,ok:e.ok,r:e.r||e.d||'',pub:true}))}});
-  return Notas.norm({id:'pub_'+id,tipo:tp,nombre:v.nombre,texto:v.publico,visibilidad:'jugadores',img:v.img||null,tok:v.tok||undefined,mapa:v.mapa||undefined,campos:{pistas:(v.pistas||[]).map(t=>({t,ok:true})),jugable:!!v.jugable,hash:v.hash,clase:v.clase,pines:v.pines,inventario:v.inventario,oro:v.oro,descuento:v.descuento,estado:v.estado,objetivos:v.objetivos,verobj:!!v.verobj}});
+  return Notas.norm({id:'pub_'+id,tipo:tp,nombre:v.nombre,texto:v.publico,visibilidad:'jugadores',img:v.img||null,tok:v.tok||undefined,mapa:v.mapa||undefined,campos:{pistas:(v.pistas||[]).map(t=>({t,ok:true})),jugable:!!v.jugable,hash:v.hash,clase:v.clase,pines:v.pines,inventario:v.inventario,oro:v.oro,descuento:v.descuento,estado:v.estado,objetivos:v.objetivos,verobj:!!v.verobj,acompana:!!v.acompana,vercron:!!v.vercron}});
 }
 /* La Crónica: lo PÚBLICO de la campaña, ya montado para el libro (forma en CronicaDatos.libro). El jugador lo saca de sus copias «pub_<id>»;
    el máster (vista previa) de scPub de cada nota, o sea, lo mismo que vería un jugador. Nunca pasa CP en crudo */

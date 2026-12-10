@@ -370,6 +370,19 @@ html[data-estilo~="grimorio-cronica"] #view-cronica .cr-ficha-foto { height: 100
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-ficha-foto .cr-foto-marco { flex: 0 1 auto; width: min(100%, 300px); aspect-ratio: 4 / 5; max-height: 78%; }
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-ficha-foto .cr-foto-pie { font-size: 24px; }
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-ficha-txt p { margin: 0 0 10px; font: 16px/1.6 var(--cr-serif); }
+/* estado actual del PNJ y «Con el grupo»: chapitas con texto; el color solo acompaña */
+html[data-estilo~="grimorio-cronica"] #view-cronica .cr-pnj-marcas { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 6px; margin: 2px 0 0; }
+html[data-estilo~="grimorio-cronica"] #view-cronica .cr-titulo + .cr-pnj-marcas { justify-content: flex-start; margin: -4px 0 12px; }
+html[data-estilo~="grimorio-cronica"] #view-cronica .cr-pnj-est { display: inline-flex; align-items: center; padding: 2px 8px; border: 1px solid currentColor; border-radius: 99px; font: 700 11px/1.25 var(--cr-sans); letter-spacing: .05em; text-transform: uppercase; color: var(--cr-tinta-suave); }
+html[data-estilo~="grimorio-cronica"] #view-cronica .cr-pnj-est.vivo, html[data-estilo~="grimorio-cronica"] #view-cronica .cr-pnj-est.acomp { color: var(--cr-ok); }
+html[data-estilo~="grimorio-cronica"] #view-cronica .cr-pnj-est.herido, html[data-estilo~="grimorio-cronica"] #view-cronica .cr-pnj-est.cautivo, html[data-estilo~="grimorio-cronica"] #view-cronica .cr-pnj-est.desaparecido { color: var(--cr-aviso); }
+html[data-estilo~="grimorio-cronica"] #view-cronica .cr-pnj-est.muerto { color: var(--cr-t-combate); }
+/* Markdown ligero de las descripciones públicas (PNJ y misiones) */
+html[data-estilo~="grimorio-cronica"] #view-cronica .cr-md ul { margin: 0 0 10px; padding-left: 1.3em; }
+html[data-estilo~="grimorio-cronica"] #view-cronica .cr-md li { margin: 0 0 4px; }
+html[data-estilo~="grimorio-cronica"] #view-cronica .cr-md blockquote { margin: 0 0 10px; padding: 2px 0 2px 12px; border-left: 3px solid var(--cr-linea); font-style: italic; }
+html[data-estilo~="grimorio-cronica"] #view-cronica .cr-md .cr-md-h { margin: 12px 0 6px; color: var(--cr-titulo); }
+html[data-estilo~="grimorio-cronica"] #view-cronica .cr-mis .cr-md p { margin: 0 0 8px; font: 15px/1.55 var(--cr-serif); }
 /* ============================== PRÓXIMAS SESIONES ============================== */
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-proxs { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-prox { display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; align-items: center; gap: 4px 14px; padding: 12px 14px 12px 12px; border: 1px solid var(--cr-linea); border-radius: 10px; background: rgb(0 0 0 / .12); }

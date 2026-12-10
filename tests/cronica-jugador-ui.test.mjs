@@ -30,15 +30,20 @@ const TAIL=`<script>
     {const ac=document.getElementById('acctmodal');if(ac&&!ac.hidden){ac.hidden=true;syncModalOpen();}await wait(100);}
     Store.campaigns.create('La Corona de Ceniza');
     if(!pjCargado)pjLoad();if(!cpLoaded){cpLoad();cpLoaded=true;}
-    const N=o=>CP.push(Notas.norm(o));
+    const N=o=>{const n=Notas.norm(o),i=CP.findIndex(x=>x.id===n.id);if(i>=0)CP[i]=n;else CP.push(n);};
     // dos sesiones jugadas y publicadas (1-3 y 8-9 de Mirtul de 1492), una planeada en el futuro; notas privadas por todas partes
     N({id:'s1',tipo:'sesion',nombre:'La fragua',campos:{fecha:'2026-01-10',estado:'jugada',publico:'Llegasteis a la **fragua** de Orlan.',notas:'SECRETO-1',plan:'SECRETO-PLAN',fm:{a:1492,m:5,d:1},fmFin:{a:1492,m:5,d:3},
       escenas:[{t:'La fragua de Orlan',tipo:'social',lugar:'Forjaluz',pub:true,ok:true,r:'Orlan os recibió.'},{t:'Plan secreto',pub:false,r:'SECRETO-2'}]}});
     N({id:'s2',tipo:'sesion',nombre:'El juicio',campos:{fecha:'2026-01-20',estado:'jugada',publico:'El juicio terminó mal.',notas:'SECRETO-3',fm:{a:1492,m:5,d:8},fmFin:{a:1492,m:5,d:9},escenas:[]}});
     N({id:'s3',tipo:'sesion',nombre:'La huida',campos:{fecha:'2099-03-01',estado:'planeada',notas:'SECRETO-4',escenas:[{t:'Plan secreto',d:'SECRETO-5'}]}});
     for(let i=1;i<=6;i++)N({id:'n'+i,tipo:'npc',nombre:'Testigo '+i,campos:{publico:'Vio algo raro. Nada más.',notas:'SECRETO-PNJ'}});
+    // n2: «Lo que ven los jugadores» en Markdown (con un <script> que tiene que quedar escapado), estado y acompaña; la ficha privada, llena
+    N({id:'n2',tipo:'npc',nombre:'Testigo 2',texto:'SECRETO-TEXTO-PNJ',campos:{publico:'**Mediano** que toca el laúd.\\n- Silba\\n- Ríe\\n<'+'script>window.__xss=1<'+'/script>',estado:'herido',acompana:true,
+      rol:'SECRETO-ROL',lugar:'SECRETO-LUGAR',actitud:'Hostil',aspecto:'SECRETO-ASPECTO',quiere:'SECRETO-QUIERE',secreto:'SECRETO-PNJ',equipo:'SECRETO-EQUIPO',stats:{ataques:'SECRETO-STATS'},eventos:[{t:'SECRETO-EVPNJ',ok:true}]}});
+    // n6: sin texto, solo «Mostrar en La Crónica», muerto
+    N({id:'n6',tipo:'npc',nombre:'Testigo 6',texto:'SECRETO-TEXTO-N6',campos:{publico:'',vercron:true,estado:'muerto',rol:'SECRETO-ROL6'}});
     N({id:'n7',tipo:'npc',nombre:'Oculto',campos:{publico:'',notas:'SECRETO-PNJ-OCULTO'}});
-    N({id:'m1',tipo:'mision',nombre:'Encontrar a Orlan',campos:{publico:'Hay que encontrarlo.',verobj:true,estado:'activa',objetivos:[{t:'Ir a la fragua',ok:true},{t:'Hablar con él',ok:false}],notas:'SECRETO-MIS'}});
+    N({id:'m1',tipo:'mision',nombre:'Encontrar a Orlan',campos:{publico:'Hay que **encontrarlo**.',verobj:true,estado:'activa',objetivos:[{t:'Ir a la fragua',ok:true},{t:'Hablar con él',ok:false}],notas:'SECRETO-MIS'}});
     N({id:'e1',tipo:'evento',nombre:'Orlan os vende',campos:{tipo:'traicion',fecha:{a:1492,m:5,d:2},publico:'Orlan os vendió.',notas:'SECRETO-EV',sesion:'s1',escena:'La fragua de Orlan',pub:true}});
     N({id:'e2',tipo:'evento',nombre:'Cae la torre',campos:{tipo:'giro',fecha:{a:1492,m:5,d:5},publico:'La torre cayó.',pub:true}});
     N({id:'e3',tipo:'evento',nombre:'EVENTO-FUTURO',campos:{tipo:'muerte',fecha:{a:1492,m:6,d:1},publico:'EVENTO-FUTURO',pub:true}});
@@ -53,6 +58,8 @@ const TAIL=`<script>
     {const giros=[],an=Element.prototype.animate;Element.prototype.animate=function(k,o){if(this.id==='cr-tapa')giros.push(o&&o.duration);return an.call(this,k,o);};
      document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));await wait(100);
      ok('portada: las flechas no pasan páginas con el libro cerrado',crEstado().V.tapa===true&&q('#cr-libro').hidden);
+     document.body.dispatchEvent(new KeyboardEvent('keydown',{key:' ',bubbles:true}));await wait(100);
+     ok('portada: con un PNJ que acompaña al grupo, → y Espacio no arrancan el combate ni abren su aviso; el foco sigue en «Empezar a leer»',CP.find(i=>i.id==='n2').campos.acompana===true&&!document.querySelector('dialog[open]')&&!document.body.classList.contains('modal-open')&&document.activeElement===q('#cr-ptAbrir'));
      q('#cr-ptAbrir').click();await wait(60);
      ok('portada: mientras gira la tapa, sigue a la vista',crEstado().V.tapa===true&&!q('#cr-portada').hidden);
      await wait(1000);Element.prototype.animate=an;
@@ -73,6 +80,7 @@ const TAIL=`<script>
     Store.set('cronica-lector-v1','{}');{const p=lsGet(PREFKEY)||{};delete p.cronica;lsSet(PREFKEY,p);}PREFS.cronica={};
     await go('#cronica');
     ok('portada (jugador): salir a la estantería la olvida; vuelve cerrada, con la insignia «2 nuevos» y sin contenido',crEstado().V.tapa===true&&!q('#cr-portada').hidden&&!!q('#cr-ptNuevos')&&q('#cr-ptNuevos').textContent==='2 nuevos'&&!/fragua|juicio|huida|Orlan/i.test(q('#cr-portada').textContent)&&sinDM());
+    ok('portada (jugador): con un PNJ que acompaña al grupo, el foco en su botón principal y ningún diálogo encima',CP.some(i=>i.id==='pub_n2'&&i.campos.acompana)&&document.activeElement===q('#cr-ptAbrir')&&!document.querySelector('dialog[open]'));
     document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await wait(700);
     ok('portada: Esc cierra el libro entero (vuelve a donde se estaba)',location.hash==='#inicio'&&V().hidden);
     await go('#cronica');
@@ -92,8 +100,14 @@ const TAIL=`<script>
     crCinta('pnj');await wait(500);
     ok('jugador: PNJ en un álbum de 4 por página (y 2 en la siguiente)',qa('#cr-cIzq .cr-foto').length===4&&qa('#cr-cDer .cr-foto').length===2&&crEstado().M.pnj.length===6);
     ok('jugador: sin retrato, el marco con iniciales',qa('#cr-cIzq .cr-sinrevelar').length===4);
+    ok('jugador: en el álbum, estado y «Con el grupo» del PNJ',!!q('#cr-np-n2 .cr-pnj-est.herido')&&!!q('#cr-np-n2 .cr-pnj-est.acomp')&&/Herido, con el grupo/.test(q('#cr-np-n2').getAttribute('aria-label')));
+    ok('jugador: un PNJ solo con «Mostrar en La Crónica»: retrato, nombre y estado, sin texto',!!q('#cr-cDer #cr-np-n6 .cr-pnj-est.muerto')&&!q('#cr-np-n6 .cr-foto-txt')&&/Testigo 6/.test(q('#cr-np-n6').textContent));
     q('#cr-np-n2').click();await wait(400);
     ok('jugador: la ficha de un PNJ',!!q('#cr-tNpc')&&q('#cr-tNpc').textContent==='Testigo 2'&&sinDM());
+    ok('jugador: la ficha lleva el estado y si acompaña',!!q('.cr-pnj-marcas .cr-pnj-est.herido')&&!!q('.cr-pnj-marcas .cr-pnj-est.acomp'));
+    ok('jugador: «Lo que ven los jugadores» en Markdown (negrita y lista)',q('.cr-ficha-txt b')&&q('.cr-ficha-txt b').textContent==='Mediano'&&qa('.cr-ficha-txt li').length===2);
+    ok('jugador: un <script> en el texto público queda escapado',!q('#cr-pliego script')&&window.__xss===undefined&&q('.cr-ficha-txt').textContent.includes('<'+'script>window.__xss=1<'+'/script>'));
+    ok('jugador: nada de la ficha privada del PNJ (texto, rol, actitud…)',!/SECRETO|Hostil/.test(V().innerHTML));
     q('#cr-npcVolver').click();await wait(400);
     // eventos: lo futuro no se ve; con pasaje salta a la lectura; sin pasaje (anunciado), su ficha
     crCinta('eventos');await wait(500);
@@ -106,6 +120,7 @@ const TAIL=`<script>
     // misiones, índice y línea del tiempo
     crCinta('misiones');await wait(400);
     ok('jugador: la misión pendiente con sus objetivos',!!q('#cr-mt-m1')&&qa('.cr-obj li').length===2&&qa('.cr-obj li.hecho').length===1);
+    ok('jugador: la descripción de la misión en Markdown',!!q('.cr-mis .cr-md b')&&q('.cr-mis .cr-md b').textContent==='encontrarlo');
     crCinta('tiempo');await wait(400);
     ok('jugador: línea del tiempo con las dos sesiones y el mes de Mirtul',!!q('#cr-tl-s1')&&!!q('#cr-tl-s2')&&/Mirtul de 1492/.test(q('#cr-cIzq').textContent));
     crCinta('indice');await wait(400);
@@ -210,7 +225,7 @@ async function recorre(tail,args,n){
 }
 
 testNav('La Crónica (jugador): portada cerrada, libro con capítulos, cintas, PNJ de 4 en 4, eventos, sin nada del máster, marcapáginas en la cuenta y vista previa del máster',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},
-  ()=>recorre(TAIL,[],49));
+  ()=>recorre(TAIL,[],58));
 
 testNav('La Crónica: con «menos movimiento», la portada se abre sin animación',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},
   ()=>recorre(TAIL_RM,['--force-prefers-reduced-motion'],3));
