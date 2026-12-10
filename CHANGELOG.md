@@ -6,6 +6,17 @@ Artifact publicado: https://claude.ai/artifact/N4KWLLNZUVYXCYNriSYwtP
 
 ## [Sin publicar]
 
+## [1.140.0] - 2026-12-10
+### Añadido
+- **La Crónica, el libro de la campaña para los jugadores:** un libro propio (`#cronica`, en la estantería de la portada) con un capítulo por sesión jugada (su fecha del mundo, el resumen compartido y las escenas publicadas) y cintas PNJ, Misiones, Próximas, Eventos y Línea del tiempo. Solo enseña lo que el máster ha publicado: nada de sus notas, secretos ni planes. El marcapáginas (dónde se quedó leyendo cada uno) se guarda en la cuenta y viaja entre dispositivos.
+- **Eventos del máster:** sección «Eventos» en Preparar para los hitos de la campaña (revelación, descubrimiento, alianza, traición, muerte, victoria, pérdida o giro) con fecha del calendario del juego (día y mes o fiesta, también rangos y años antiguos), un texto breve para los jugadores, notas privadas y la sesión o escena con la que van. Cada evento se publica o se anuncia antes de que llegue; un límite anti-spoiler impide que la Crónica enseñe lo que aún no ha pasado en la partida.
+- **Fecha del mundo de la sesión:** al empezar y al terminar una sesión se apunta sola la fecha del reloj de la campaña, y el máster la puede cambiar en la propia sesión.
+- **«Marcar como evento» desde una escena:** en la sesión en juego, una escena se convierte en evento con su fecha y su sesión ya puestas.
+- **«Copiar a mi diario» y «Leer en la Crónica»:** cada capítulo crea en el diario del personaje del jugador la entrada de esa sesión con lo publicado (una por sesión; si ya está, «Ver en mi diario» la abre), y la hoja del máster del diario lleva «Leer en la Crónica» al capítulo.
+- **Acceso desde Campaña y aviso de novedades en la portada:** el jugador tiene «Abrir la Crónica» en Campaña › Jugar, y el libro de la Crónica en la portada lleva una chapita con los capítulos sin leer o, si no hay, la próxima sesión; el máster la abre como vista previa.
+### Cambiado
+- **Importar sesión:** el formato `hdm-sesion` acepta los campos opcionales `sesion.fechaMundo` y `sesion.fechaMundoFin` (`{"a":1492,"m":5,"d":2}` o una fiesta, `{"a":1492,"f":"midsummer"}`); una fecha no válida se ignora con un aviso.
+
 ## [1.139.0] - 2026-12-09
 ### Añadido
 - **Importar una sesión completa desde un archivo `.json`:** en «+ Nueva sesión» → «Importar sesión desde un archivo» (o pegando el texto). El formato `hdm-sesion` (versión 1) trae la sesión con sus escenas, PNJ, lugares, tiendas, misiones, puzzles, documentos, notas y encuentros con criaturas y eventos. Solo añade: lo que ya existe con el mismo nombre se conserva y se enlaza, la sesión entra siempre nueva y los errores o avisos se explican antes de tocar nada. Incluye «Descargar plantilla» con un ejemplo y el formato documentado en `FORMATO-SESION.md`. El mismo diálogo permite **escribir el resumen de la sesión y copiar un prompt ya montado para Claude** (reglas, formato y resumen); la respuesta de Claude se pega tal cual, con vallas de código y frases alrededor, y se importa.

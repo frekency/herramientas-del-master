@@ -165,7 +165,7 @@ window.SesionIO=(()=>{
   function ejemplo(){return {
     formato:FORMATO,version:VERSION,
     sesion:{
-      nombre:'La emboscada del Camino Real',fecha:'2026-12-12',estado:'planeada',
+      nombre:'La emboscada del Camino Real',fecha:'2026-12-12',estado:'planeada',fechaMundo:{a:1492,m:5,d:2},
       plan:'# Resumen\nEl grupo escolta a [[Marta la herbolaria]] hasta [[Puerto Gris]]. Una banda de goblins los espera en el desfiladero.\n\n- Gancho: Marta lleva una carta sellada.\n- Si salen mal parados, la banda los persigue hasta la posada.',
       introduccion:'La niebla cubre el camino. A lo lejos, el graznido de un cuervo corta el silencio.',
       resumen:'',resumenJugadores:'',
@@ -192,7 +192,7 @@ window.SesionIO=(()=>{
   /* El prompt que se le da a Claude (u otro asistente) junto con el resumen del máster para que devuelva un archivo importable. */
   const PLANTILLA={
     formato:FORMATO,version:VERSION,
-    sesion:{nombre:'',fecha:'AAAA-MM-DD',estado:'planeada',plan:'Resumen general del máster, con [[enlaces]]',introduccion:'Lo que se lee a los jugadores al empezar',resumen:'Resumen del máster (solo si la sesión ya se jugó)',resumenJugadores:'Resumen para los jugadores (solo si ya se jugó)',
+    sesion:{nombre:'',fecha:'AAAA-MM-DD',estado:'planeada',fechaMundo:{a:1492,m:5,d:2},plan:'Resumen general del máster, con [[enlaces]]',introduccion:'Lo que se lee a los jugadores al empezar',resumen:'Resumen del máster (solo si la sesión ya se jugó)',resumenJugadores:'Resumen para los jugadores (solo si ya se jugó)',
       encuentros:['Nombre de un encuentro de abajo'],
       escenas:[{titulo:'',tipo:'social',lugar:'Nombre de un lugar',pnj:'Nombre de un PNJ',textoJugadores:'Lo que se les cuenta al empezar la escena',plan:'Qué ocurre, qué se descubre, cómo se resuelve (solo máster)',resumenJugadores:'',mostrarResumen:false,hecha:false,encuentros:['Nombre de un encuentro']}]},
     encuentros:[{nombre:'',criaturas:[{nombre:'Goblin',cantidad:4,faccion:'Goblins',color:'#5a8a3a',notas:''}],
@@ -218,7 +218,7 @@ window.SesionIO=(()=>{
       '5. Separa lo que sabe el máster de lo que saben los jugadores: plan, secreto y solucion son solo del máster; textoJugadores, resumenJugadores y campos.publico es lo que los jugadores pueden saber.',
       '6. Encuentros: usa nombres de criaturas oficiales (por ejemplo Goblin, Hobgoblin, Lobo, Esqueleto) y pon cantidad. Solo pon pg, ca o iniciativa si yo te los he dado; si no, la herramienta los toma de mi bestiario.',
       '7. visibilidad de los elementos: "dm" salvo que te diga que los jugadores ya lo conocen ("jugadores").',
-      '8. No escribas ids. Fechas como AAAA-MM-DD. Estado de la sesión: planeada, jugada o cancelada.',
+      '8. No escribas ids. Fechas como AAAA-MM-DD. Estado de la sesión: planeada, jugada o cancelada. sesion.fechaMundo (y sesion.fechaMundoFin, al terminar) es la fecha dentro del juego, en el calendario de Harptos: {"a":año DR,"m":mes de 1 a 12,"d":día de 1 a 30} o, si es una fiesta, {"a":año DR,"f":"clave de la fiesta"} (por ejemplo "midsummer"); ponla solo si yo te la doy y, si no, quítala.',
       '9. Los textos pueden usar Markdown simple (#, listas con -, **negrita**) y enlaces [[Nombre]].',
       '10. Omite las secciones vacías o déjalas como [].','',
       '## Formato','',

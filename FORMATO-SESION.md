@@ -30,7 +30,9 @@ Un archivo `.json` con una sesión completa: la sesión con sus escenas, los PNJ
 | Clave | Qué es |
 |---|---|
 | `nombre` | Nombre (si falta, «Sesión N»). |
-| `fecha` | `AAAA-MM-DD` (si falta o es inválida, hoy). |
+| `fecha` | `AAAA-MM-DD` (si falta o es inválida, hoy). Es la fecha de la mesa (cuándo se juega). |
+| `fechaMundo` | Opcional. Fecha **dentro del juego** al empezar la sesión, en el calendario de Harptos (abajo). La Crónica coloca la sesión en su línea del tiempo con ella. Si falta, se rellena sola con el reloj de la campaña al iniciar la sesión. |
+| `fechaMundoFin` | Opcional. Fecha dentro del juego al terminar (misma forma). Si falta, se rellena al finalizarla. El fin de la última sesión jugada y publicada marca hasta dónde ha llegado el grupo en la Crónica. |
 | `estado` | `planeada` (por defecto), `jugada` o `cancelada`. No se puede importar «en curso». |
 | `plan` | El cuerpo de la sesión (solo máster), Markdown con `[[enlaces]]`. |
 | `introduccion` | Lo que lees a los jugadores al empezar. No se publica. |
@@ -38,6 +40,15 @@ Un archivo `.json` con una sesión completa: la sesión con sus escenas, los PNJ
 | `resumenJugadores` | Resumen que ven los jugadores. |
 | `encuentros` | Lista de **nombres** de encuentros (del archivo o de los que ya tienes). |
 | `escenas` | Lista de escenas (abajo). |
+
+#### Fecha del mundo (`fechaMundo`, `fechaMundoFin`)
+
+Dos formas, en el calendario de Harptos:
+
+- **Día de un mes:** `{ "a": 1492, "m": 5, "d": 2 }` → 2 de Mirtul de 1492 DR. `a` es el año DR (de -9999 a 9999), `m` el mes (1 a 12) y `d` el día (1 a 30).
+- **Fiesta:** `{ "a": 1492, "f": "midsummer" }` → Pleno Verano de 1492 DR. `f` es la clave de la fiesta: `midwinter`, `greengrass`, `midsummer`, `shieldmeet` (solo en años bisiestos), `highharvest` o `moon`.
+
+Una fecha con forma no válida (sin año, mes 13, día 31…) se ignora con un aviso; el resto de la sesión se importa igual. Escribe las claves de fiesta tal cual: una clave que no existe, o el Escudo-encuentro en un año no bisiesto, no da aviso al importar pero la Crónica la trata como sin fecha.
 
 ### Escena
 
@@ -96,6 +107,6 @@ Cada uno: `nombre` (obligatorio), `texto` (Markdown), `visibilidad` (`dm` por de
 {
   "formato": "hdm-sesion",
   "version": 1,
-  "sesion": { "nombre": "Sesión 1", "fecha": "2026-12-12", "plan": "Los héroes llegan a [[Puerto Gris]]." }
+  "sesion": { "nombre": "Sesión 1", "fecha": "2026-12-12", "fechaMundo": { "a": 1492, "m": 5, "d": 2 }, "plan": "Los héroes llegan a [[Puerto Gris]]." }
 }
 ```
