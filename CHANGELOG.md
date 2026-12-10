@@ -6,6 +6,13 @@ Artifact publicado: https://claude.ai/artifact/N4KWLLNZUVYXCYNriSYwtP
 
 ## [Sin publicar]
 
+## [1.142.0] - 2026-12-10
+### Añadido
+- **PNJ en La Crónica:** cada PNJ puede mostrarse en el libro con su foto, nombre, estado actual (Vivo, Herido, Cautivo, Desaparecido, Muerto), si acompaña al grupo y el texto «Lo que ven los jugadores» en Markdown; se activa con la casilla «Mostrar en La Crónica». El resto de la ficha del PNJ sigue siendo solo del máster.
+- **Markdown en «Lo que ven los jugadores»:** el bloque admite Markdown en lugares, tiendas, misiones y puzzles; la descripción pública de las misiones también se pinta con Markdown en La Crónica.
+### Corregido
+- **Atajos de turno del combate:** →, Espacio, n, ←, p solo actúan en la pantalla de combate; antes, pulsarlos en cualquier otra pantalla (p. ej. La Crónica) arrancaba un combate en silencio y, con un PNJ que acompaña al grupo, abría el diálogo «¿Entran también en el combate?» y robaba el foco.
+
 ## [1.141.0] - 2026-12-10
 ### Añadido
 - **Portada cerrada de La Crónica:** el libro se ve primero cerrado, con tapa de cuero negro y plata, título, nombre de la campaña, progreso de lectura y «N nuevos»; se abre con «Empezar a leer» o «Continuar donde lo dejé» y gira por el lomo (sin animación con «menos movimiento»). Las rutas a una cinta o capítulo y el enlace del diario abren el libro directamente.

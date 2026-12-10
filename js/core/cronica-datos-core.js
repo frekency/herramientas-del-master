@@ -20,7 +20,7 @@
         en el máster (vista previa): CP.map(i => ({id:i.id, ini, ...scPub(i)})) sin los null (ini = campos.inicio, solo para numerar igual que el diario);
         en el jugador: CronicaDatos.desdeCopias(CP), que lee las copias «pub_<id>» (y nada más).
       Cada elemento: sesión {id, nombre, fecha, estado, publico, escenas:[{t,tipo,r,lugar,ok}], fm, fmFin} (sin «tipo» o tipo 'sesion');
-      PNJ {id, tipo:'npc', nombre, publico, img, tok}; misión {id, tipo:'mision', nombre, publico, img, verobj, estado, objetivos};
+      PNJ {id, tipo:'npc', nombre, publico, img, tok, estado, acompana, vercron}; misión {id, tipo:'mision', nombre, publico, img, verobj, estado, objetivos};
       evento {id, tipo:'evento', nombre, fecha, fin, ev, publico, sesion, escena, anuncio}. Los demás tipos se ignoran.
       Devuelve:
         caps      [{id, n, nombre, fecha, publico, escenas:[{t,tipo,r,lugar,ok,evs:[]}], fm, fmFin, evs:[], pausaEvs:[]}]
@@ -34,7 +34,7 @@
         eventos   [evento] todos los recibidos (también los anunciados), por fecha del mundo (Harptos.fmOrdenar)
         anunciados [evento] los «Aún por llegar» (anuncio:true)
         linea     [{clase:'sesion', id, n, nombre, fecha, fm, fmFin} | {clase:'evento', …evento}] por fecha del mundo; las sesiones sin fm, al final
-        pnj       [{id, tipo, nombre, publico, img, tok}] por nombre; CronicaDatos.paginar(pnj, 4) los parte en páginas del álbum
+        pnj       [{id, tipo, nombre, publico, img, tok, estado, acompana}] por nombre (los que tienen «publico» o «vercron»; estado: Notas.PNJ_EST o ''); CronicaDatos.paginar(pnj, 4) los parte en páginas del álbum
         misiones  [{id, tipo, nombre, publico, img, verobj, estado, objetivos, cerrada}] pendientes primero (cerrada = completada o fallida)
    La Crónica no recibe nunca el estado del máster en crudo: solo esto. */
 window.CronicaDatos=(()=>{
@@ -46,6 +46,7 @@ const fmOk=v=>!!H()&&H().fmValida(v);
 const fmN=v=>fmOk(v)?H().fmNorm(v):null;
 const fmCmp=(a,b)=>H().fmCmp(a,b);
 const evTipoOk=t=>!!N()&&Array.isArray(N().EV_TIPOS)&&N().EV_TIPOS.includes(t);
+const PNJ_EST=()=>N()&&Array.isArray(N().PNJ_EST)?N().PNJ_EST:[];
 const esSesion=x=>!x.tipo||x.tipo==='sesion';
 const sinPub=id=>String(id||'').replace(/^pub_/,'');
 
@@ -89,7 +90,7 @@ function desdeCopias(items){
     const id=sinPub(x.id),c=x.campos&&typeof x.campos==='object'?x.campos:{};
     if(x.tipo==='sesion')out.push({id,nombre:txt(x.nombre),fecha:txt(c.fecha),estado:txt(c.estado),publico:txt(x.texto).trim(),
       escenas:lista(c.escenas).filter(e=>e.t).map(e=>({t:txt(e.t),tipo:txt(e.tipo),r:txt(e.r),lugar:txt(e.lugar),ok:!!e.ok})),fm:fmN(c.fm),fmFin:fmN(c.fmFin)});
-    else if(x.tipo==='npc')out.push({id,tipo:'npc',nombre:txt(x.nombre),publico:txt(x.texto).trim(),img:x.img||null,tok:x.tok||null});
+    else if(x.tipo==='npc')out.push({id,tipo:'npc',nombre:txt(x.nombre),publico:txt(x.texto).trim(),img:x.img||null,tok:x.tok||null,estado:txt(c.estado),acompana:!!c.acompana,vercron:!!c.vercron});
     else if(x.tipo==='mision'){const v=!!c.verobj;out.push({id,tipo:'mision',nombre:txt(x.nombre),publico:txt(x.texto).trim(),img:x.img||null,tok:x.tok||null,verobj:v,estado:v?txt(c.estado):'',objetivos:v?lista(c.objetivos):[]});}
     else if(x.tipo==='evento'){const an=!!c.anuncia;out.push({id,tipo:'evento',nombre:txt(x.nombre),fecha:fmN(c.fecha),fin:an?null:fmN(c.fin),ev:txt(c.tipo),publico:an?'':txt(c.publico).trim(),sesion:an?'':txt(c.sesion),escena:an?'':txt(c.escena),anuncio:an});}
   }
@@ -121,7 +122,8 @@ function libro(pubs,op){
   }
   const linea=H()?H().fmOrdenar([...caps.map(c=>({clase:'sesion',id:c.id,n:c.n,nombre:c.nombre,fecha:c.fecha,fm:c.fm,fmFin:c.fmFin})),...eventos.map(e=>({clase:'evento',...e}))],
     x=>x.clase==='sesion'?x.fm:x.fecha):[];
-  const pnj=L.filter(x=>x.tipo==='npc'&&txt(x.publico).trim()).map(x=>({id:x.id,tipo:'npc',nombre:txt(x.nombre),publico:txt(x.publico).trim(),img:x.img||null,tok:x.tok||null})).sort(porNombre);
+  const pnj=L.filter(x=>x.tipo==='npc'&&(txt(x.publico).trim()||x.vercron)).map(x=>({id:x.id,tipo:'npc',nombre:txt(x.nombre),publico:txt(x.publico).trim(),img:x.img||null,tok:x.tok||null,
+    estado:PNJ_EST().includes(x.estado)?x.estado:'',acompana:!!x.acompana})).sort(porNombre);
   const misiones=L.filter(x=>x.tipo==='mision').map(x=>{const v=!!x.verobj,estado=v?txt(x.estado):'';
     return {id:x.id,tipo:'mision',nombre:txt(x.nombre),publico:txt(x.publico).trim(),img:x.img||null,verobj:v,estado,objetivos:v?lista(x.objetivos).map(o=>({t:txt(o.t),ok:!!o.ok})):[],cerrada:estado==='completada'||estado==='fallida'};})
     .filter(x=>x.publico||x.verobj).sort((a,b)=>a.cerrada-b.cerrada||porNombre(a,b));

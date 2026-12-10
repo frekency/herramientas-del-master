@@ -12,8 +12,18 @@ test('norm: rechaza tipos desconocidos y limpia campos que no son del tipo',()=>
   assert.equal(N.norm({tipo:'hack',nombre:'x'}),null);
   assert.equal(N.norm(null),null);
   const n=N.norm({tipo:'npc',nombre:'Elda',campos:{rol:'Posadera',estado:'activa',__proto__:{x:1},criatura:'my:Commoner'}});
-  assert.deepEqual(Object.keys(n.campos).sort(),['acompana','actitud','aspecto','criatura','equipo','eventos','inventario','lugar','publico','quiere','ref','rol','secreto','stats']);
+  assert.deepEqual(Object.keys(n.campos).sort(),['acompana','actitud','aspecto','criatura','equipo','estado','eventos','inventario','lugar','publico','quiere','ref','rol','secreto','stats','vercron']);
   assert.equal(n.campos.rol,'Posadera');
+  assert.equal(n.campos.estado,'',"un estado que no es de PNJ ('activa') se queda vacío");
+});
+
+test('norm: estado actual y «Mostrar en La Crónica» de un PNJ',()=>{
+  assert.deepEqual(N.PNJ_EST,['vivo','herido','cautivo','desaparecido','muerto']);
+  for(const e of N.PNJ_EST)assert.equal(N.norm({tipo:'npc',nombre:'x',campos:{estado:e}}).campos.estado,e);
+  const v=N.norm({tipo:'npc',nombre:'x'});
+  assert.equal(v.campos.estado,'');assert.equal(v.campos.vercron,false);
+  assert.equal(N.norm({tipo:'npc',nombre:'x',campos:{estado:'<b>Vivo</b>',vercron:1}}).campos.estado,'');
+  assert.equal(N.norm({tipo:'npc',nombre:'x',campos:{vercron:1}}).campos.vercron,true);
 });
 
 test('norm: estadísticas, inventario y acompañar de un PNJ se limpian',()=>{

@@ -122,6 +122,46 @@ test('scPub y scPubNota (interfaz): rama de eventos por CronicaDatos, tipos ocul
   assert.match(src,/return \{nombre:i\.nombre,fecha:c\.fecha\|\|'',estado:c\.estado,publico:'',escenas:\[\]\};/);
 });
 
+/* scPub y scPubNota de verdad (sacados del módulo de la interfaz) con lo mínimo alrededor: así se prueba lo que viaja de un PNJ */
+function scReal(){
+  const src=read('js/servicios/campanas-cuentas-y-sincronizacion.js');
+  const fn=n=>{const i=src.indexOf('function '+n+'(');assert.ok(i>=0,'falta '+n);const j=src.indexOf('\n}\n',i);return src.slice(i,j+2);};
+  return new Function('Notas','CronicaDatos',`const CP=[],cpToday=()=>'2026-12-09',cpDescActivo=()=>false,pzNorm=t=>String(t||''),pzHash=()=>'h',scPubCtx=()=>({limite:null,ses:new Set(),esc:new Set()});
+    ${fn('scPub')}\n${fn('scPubNota')}\nreturn {scPub,scPubNota};`)(N,C);
+}
+const PRIV={rol:'Bardo errante '+SECRETO,lugar:'Faro '+SECRETO,actitud:'Hostil',aspecto:'Voz '+SECRETO,quiere:'Oro '+SECRETO,secreto:SECRETO,criatura:'my:Commoner',equipo:'Laúd '+SECRETO,
+  eventos:[{t:SECRETO,ok:true}],stats:{ca:15,ataques:SECRETO},ref:{c:'bardo',n:3,hab:SECRETO},inventario:[{n:SECRETO,p:'1',c:'1'}]};
+const npc=(id,campos,extra={})=>N.norm({id,tipo:'npc',nombre:'Pip',texto:'Notas del máster '+SECRETO,visibilidad:'dm',campos:{...PRIV,...campos},...extra});
+const sinPrivado=v=>{const s=JSON.stringify(v);return !s.includes(SECRETO)&&!s.includes('Bardo errante')&&!s.includes('Hostil')&&!s.includes('Commoner');};
+
+test('PNJ: sale con «Lo que ven los jugadores» o con «Mostrar en La Crónica»; solo foto, nombre, estado, si acompaña y el texto público',()=>{
+  const {scPub,scPubNota}=scReal();
+  assert.equal(scPub(npc('n0',{})),null,'«Solo yo» sin publico ni vercron: no sale');
+  assert.equal(scPub(npc('n0',{estado:'herido',acompana:true})),null,'el estado o acompañar no bastan para publicarlo');
+  const v=scPub(npc('n1',{vercron:true,estado:'cautivo',acompana:true}));
+  assert.deepEqual(v,{tipo:'npc',nombre:'Pip',publico:'',img:null,tok:null,estado:'cautivo',acompana:true,vercron:true});
+  assert.ok(sinPrivado(v),'nada de la ficha privada viaja');
+  const t=scPub(npc('n2',{publico:'**Mediano** que toca el laúd'}));
+  assert.equal(t.publico,'**Mediano** que toca el laúd');assert.equal(t.vercron,false);assert.equal(t.estado,'');
+  assert.deepEqual(Object.keys(t).sort(),['acompana','estado','img','nombre','publico','tipo','tok','vercron']);
+  assert.ok(sinPrivado(t));
+  assert.equal(scPub(npc('n3',{vercron:true},{visibilidad:'jugadores'})),null,'un PNJ ya compartido entero no pasa por la Crónica (habría duplicado en Campaña)');
+  // copia del jugador: lo mismo, sin nada de más, y el libro igual en el máster y en el jugador
+  const c=scPubNota('n1',v);
+  assert.equal(c.id,'pub_n1');assert.equal(c.tipo,'npc');assert.equal(c.texto,'');
+  assert.equal(c.campos.estado,'cautivo');assert.equal(c.campos.acompana,true);assert.equal(c.campos.vercron,true);
+  assert.ok(sinPrivado(c));assert.equal(c.campos.secreto,'');assert.equal(c.campos.rol,'');
+  const M=C.libro([{id:'n1',...v},{id:'n2',...t}],{hoy:'2026-12-09'}),J=C.libro(C.desdeCopias([c,scPubNota('n2',t)]),{hoy:'2026-12-09'});
+  assert.deepEqual(J,M,'ida y vuelta máster/jugador igual');
+  assert.deepEqual(M.pnj,[{id:'n1',tipo:'npc',nombre:'Pip',publico:'',img:null,tok:null,estado:'cautivo',acompana:true},{id:'n2',tipo:'npc',nombre:'Pip',publico:'**Mediano** que toca el laúd',img:null,tok:null,estado:'',acompana:false}]);
+  assert.ok(sinPrivado(M));
+});
+
+test('libro: un PNJ sin texto ni «Mostrar en La Crónica» no entra; un estado desconocido se queda vacío',()=>{
+  const L=C.libro([{id:'a',tipo:'npc',nombre:'A',publico:'',vercron:false},{id:'b',tipo:'npc',nombre:'B',publico:'',vercron:true,estado:'zombi'}],{hoy:'2026-12-09'});
+  assert.deepEqual(L.pnj.map(x=>[x.id,x.estado]),[['b','']]);
+});
+
 test('libro: capítulos numerados por posición, próximas, eventos repartidos, línea del tiempo, PNJ y misiones; lo mismo en el máster y en el jugador',()=>{
   const HOY='2026-12-09';
   const pubs=[
