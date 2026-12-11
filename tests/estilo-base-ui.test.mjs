@@ -103,7 +103,7 @@ test('la barra conserva sus ids, data-act y rutas (máster y jugador) y añade �
   // histbtn / histopen: el historial de tiradas (#histmodal), añadido con la bandeja de dados
   assert.deepEqual(ids(bar),['brand','round','turn','total','nowlbl','who','nx','lastroll','camp','view','cfgbtn','histbtn','prev','next','endbtn','undo','gosheet']);
   assert.deepEqual(acts(bar),['openparty','openbest','openpal','histopen','end','gosheet']);
-  assert.deepEqual(ids(nav),['nav-pjb','nav-cbpill','nav-rv','acct-btn']);
+  assert.deepEqual(ids(nav),['nav-pjb','nav-cbpill','nav-rv','acct-btn','pant-comp']);
   assert.deepEqual(acts(nav),['gocombate','acopen','navtoggle']);
   assert.deepEqual(hrefs(nav),['#campana','#personajes','#compendio','#utilidades','#combate','#mesa','#referencia','#homebrew','#compendio/tablas','#modulos','#revision']);   // D8: Tablas enlaza su libro del compendio
   // sin menú «Más» (en ningún tamaño): el modo seguro, el bloqueo y la versión (Novedades) pasan a Preferencias; las copias, a la cuenta
