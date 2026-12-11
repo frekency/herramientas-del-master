@@ -141,7 +141,8 @@ test('D8: la herramienta de Tablas vive en su libro (#compendio/tablas) con todo
 
 test('la entrada del libro es la ficha real (renderFicha → bOtherView, con giveBar e itBar)',()=>{
   assert.match(PAGE,/function renderFicha\(tab,slug,el=\$\('#fc-body'\),migas=\$\('#fc-crumbs'\)\)/,'renderFicha sigue pintando en #fc-body por defecto');
-  assert.match(PAGE,/el\.innerHTML=tab==='criaturas'\?crActions\(x\)\+sbHTML\(x,null\):bOtherView\(tab\+':'\+x\.n,false\);/,'la ficha sale de bOtherView (o de crActions + sbHTML)');
+  // el jugador ve la criatura censurada (crCensuraHTML), sin acciones; el máster, crActions + sbHTML
+  assert.match(PAGE,/el\.innerHTML=tab==='criaturas'\?\(crCensurada\(x\)\?crCensuraHTML\(x\):crActions\(x\)\+sbHTML\(x,null\)\):bOtherView\(tab\+':'\+x\.n,false\);/,'la ficha sale de bOtherView (o de crActions + sbHTML, o censurada para el jugador)');
   assert.match(PAGE,/return `\$\{giveBar\(ty,x\.n\)\}\$\{itBar\(ty,x\)\}/,'bOtherView sigue empezando por giveBar e itBar');
   assert.match(PAGE,/renderFicha\(tab,slug,el,null\)/,'el libro pinta la entrada con renderFicha en su página derecha');
 });

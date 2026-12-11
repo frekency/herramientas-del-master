@@ -2,8 +2,10 @@
 /* Grupos de una campaña. Un grupo es un bando que luego se usa como facción en los encuentros: el de los jugadores (lo normal, uno solo),
    aliados, rivales, neutrales. Puro: sin DOM ni almacenamiento.
    Grupo:   {id,n,color,tipo:'jugadores'|'aliados'|'rivales'|'neutral',miembros:[Miembro]}
-   Miembro: {id,k:'jugador'|'criatura'|'pnj'|'pj',ref,n,cant,pj,usuario}
-     jugador  → ref = id de la tarjeta del grupo (PARTY); pj = id del personaje de campaña que lleva ahora; usuario = cuenta (vacío si el máster lo añadió a mano)
+   Miembro: {id,k:'jugador'|'criatura'|'pnj'|'pj',ref,n,cant,pj,usuario,uid}
+     jugador  → ref = id de la tarjeta del grupo (PARTY); usuario = cuenta (vacío si el máster lo añadió a mano); uid = id de esa cuenta (user_id).
+                Con uid, el personaje que lleva se deduce de la ficha (ficha.dueno === uid); pj = id del personaje de campaña que lleva ahora,
+                solo para tarjetas sin cuenta
      criatura → ref = clave del bestiario (my:…, mod:…) · pnj → ref = id de la nota de PNJ · pj → ref = id de un personaje de campaña (p. ej. uno llevado por el máster) */
 window.Grupos=(()=>{
 const TIPOS=['jugadores','aliados','rivales','neutral'],KINDS=['jugador','criatura','pnj','pj'];
@@ -18,7 +20,7 @@ function normMiembro(m){
   if(!m||typeof m!=='object'||!KINDS.includes(m.k))return null;
   const ref=typeof m.ref==='string'?m.ref.slice(0,120):'';if(!ref)return null;
   const o={id:idOk(m.id)?m.id:id('m'),k:m.k,ref,n:txt(m.n,60),cant:m.k==='criatura'?int(m.cant,1,40,1):1};
-  if(m.k==='jugador'){o.pj=idOk(m.pj)?m.pj:'';o.usuario=txt(m.usuario,60);}
+  if(m.k==='jugador'){o.pj=idOk(m.pj)?m.pj:'';o.usuario=txt(m.usuario,60);const u=txt(m.uid,60);if(u)o.uid=u;}
   return o;
 }
 function normGrupo(g){
@@ -87,8 +89,13 @@ function asignarPj(l,mid,fichaId){
   const r=l.map(g=>({...g,miembros:g.miembros.map(m=>{if(m.id!==mid||m.k!=='jugador')return m;hallado=true;return {...m,pj:idOk(fichaId)?fichaId:''};})}));
   return hallado?{ok:true,lista:r}:{ok:false,error:'no_existe'};
 }
-/* ¿Quién lleva este personaje? */
-function dueno(l,fichaId){for(const g of l)for(const m of g.miembros)if(m.k==='jugador'&&m.pj===fichaId)return {g,m};return null;}
+/* ¿Quién lleva este personaje? f: id de la ficha o la ficha entera ({id,dueno}). Con dueño (uid de la cuenta, en la ficha o en duenoUid) manda
+   el miembro con esa cuenta; si no, el que la tiene asignada en pj (tarjetas sin cuenta). */
+function dueno(l,f,duenoUid){
+  const fid=f&&typeof f==='object'?f.id:f,uidF=typeof duenoUid==='string'&&duenoUid?duenoUid:f&&typeof f==='object'&&typeof f.dueno==='string'?f.dueno:'';
+  if(uidF)for(const g of l)for(const m of g.miembros)if(m.k==='jugador'&&m.uid&&m.uid===uidF)return {g,m};
+  for(const g of l)for(const m of g.miembros)if(m.k==='jugador'&&m.pj&&m.pj===fid)return {g,m};   // también un pj antiguo de un miembro que ya tiene cuenta (aún sin migrar)
+  return null;}
 /* Pasa un grupo a bando de combate: devuelve las filas a añadir ({tpl,name,cant,…}) y los miembros que no se pudieron resolver.
    resolver(m) → {tpl?,name,maxHp,ac,initBonus,notes} o null. Los jugadores no salen aquí: entran con su tarjeta (addPC). */
 function aFilas(g,resolver){

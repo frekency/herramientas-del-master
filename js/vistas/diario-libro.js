@@ -167,7 +167,10 @@ function gdTrasPintar(){
   const ta=gdAncho()&&der.querySelector('.gd-cabc')&&der.querySelector('textarea.gd-escrito-plena'),fl=ta&&der.querySelector('.gd-flujo');
   if(ta&&fl){ta.style.height='40px';gdPagina(der,'der');   // primero bajito, para que no salte a la página siguiente; luego, lo que quede
     const cs=getComputedStyle(fl),colh=parseFloat(fl.style.getPropertyValue('--gd-colh'))||0,r=fl.getBoundingClientRect(),t=ta.getBoundingClientRect();
-    if(colh&&t.left<r.left+parseFloat(fl.style.getPropertyValue('--gd-colw'))){ta.style.height=Math.max(96,Math.floor(r.top+(parseFloat(cs.paddingTop)||0)+colh-t.top-4))+'px';gdPagina(der,'der');}}
+    if(colh&&t.left<r.left+parseFloat(fl.style.getPropertyValue('--gd-colw'))){const h=Math.max(96,Math.floor(r.top+(parseFloat(cs.paddingTop)||0)+colh-t.top-4));ta.style.height=h+'px';gdPagina(der,'der');
+      // al crecer, lo que la sigue puede pasar a la página siguiente: aparece el paginador y la página queda más baja; sin quitarle esa
+      // diferencia, las notas ya no caben y saltan enteras a la segunda página
+      const c2=parseFloat(fl.style.getPropertyValue('--gd-colh'))||0;if(c2&&c2<colh){ta.style.height=Math.max(96,h-Math.ceil(colh-c2))+'px';gdPagina(der,'der');}}}
   if(GD.vista==='marcas')gdEstanteMide(der);
   gdSolapasMide();
 }

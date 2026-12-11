@@ -1,6 +1,6 @@
 import './libro-transiciones.js';
 import {$,esc,ic,SIZE,tr,TYPE} from '../servicios/utilidades-iniciales.js';
-import {allBest,safe} from '../servicios/bestiario-datos.js';
+import {allBest,crCensurada,safe} from '../servicios/bestiario-datos.js';
 import {render} from './combate-render.js';
 import {cmSub,compFind,renderBest} from './bestiario.js';
 import {SCHOOLS} from '../servicios/modulos.js';
@@ -53,7 +53,7 @@ function hvHTML(tab,x,sinEnlace){
   const row=(l,v)=>v?`<div class="hvr"><b>${esc(l)}:</b> ${esc(v)}</div>`:'';
   let sub='',body='';const seen=new Set();   // términos subrayados ya usados en esta ficha
   if(tab==='criaturas'){
-    sub=[tr(TYPE,x.ty||''),tr(SIZE,x.sz||''),x.cr!=null?'VD '+x.cr:''].filter(Boolean).join(' · ');
+    sub=[tr(TYPE,x.ty||''),tr(SIZE,x.sz||''),x.cr!=null&&!crCensurada(x)?'VD '+x.cr:''].filter(Boolean).join(' · ');   // censurada (jugador): sin VD
     body=safe()?'':row('CA',x.ac!=null?String(x.ac):'')+row('PG',x.hp!=null?x.hp+(x.hd?' ('+x.hd+')':''):'');
   }else if(tab==='conjuros'){
     sub=[spLevel(x.lv),SCHOOLS[x.sch]].filter(Boolean).join(' · ');

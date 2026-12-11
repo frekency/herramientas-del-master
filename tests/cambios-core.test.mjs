@@ -274,3 +274,20 @@ test('sin llamadas sueltas a pjSave/pjGuardar: solo queda la de pjRender',()=>{
   // pjCommit sigue siendo el envoltorio de la puerta (no se migra en esta tanda)
   assert.match(PAGE,/\nfunction pjCommit\(res,s,via\)\{return cambiosPuerta\(\)\.aplicar\(/);
 });
+
+/* Modelo sin copia: una ficha unida a una campaña (origen:'campana' o con campana) pasa por los permisos aunque no esté en la lista «campana». */
+
+// (r) Jugador con una ficha unida guardada en otra lista: el cambio pasa por Ficha.cambiar; el máster sigue sin pasar.
+test('ficha unida fuera de la lista campaña: el jugador pasa por los permisos, el máster no',()=>{
+  const C=cargar();
+  for(const unida of [{origen:'campana',campana:'c1'},{campana:'c1'}]){
+    const x=crearFalsas({rol:'jugador',cambiar:()=>({ok:false,error:'bloqueado'})});
+    x.listas.libre.set('u1',{id:'u1',nombre:'Cora',hp:9,...unida});
+    const r=C.crear(x.piezas).aplicar({res:{ok:true,f:{id:'u1',nombre:'Cora',hp:4}},lista:'libre',id:'u1',via:'pg',origen:'hoja'});
+    assert.equal(r.ok,false);assert.equal(x.llamadasCambiar.length,1);assert.equal(x.puestos.length,0);
+    const dm=crearFalsas({rol:'dm'});
+    dm.listas.libre.set('u1',{id:'u1',nombre:'Cora',hp:9,...unida});
+    assert.equal(C.crear(dm.piezas).aplicar({res:{ok:true,f:{id:'u1',hp:4}},lista:'libre',id:'u1',via:'pg',origen:'hoja'}).ok,true);
+    assert.equal(dm.llamadasCambiar.length,0);
+  }
+});

@@ -6,6 +6,24 @@ Artifact publicado: https://claude.ai/artifact/N4KWLLNZUVYXCYNriSYwtP
 
 ## [Sin publicar]
 
+## [1.146.0] - 2026-12-11
+### Añadido
+- **Roles DM y jugador:** el DM crea cuentas de jugador y puede crear personajes y asignárselos; el jugador crea los suyos. El jugador ve sus personajes, sus campañas con su Crónica, el Compendio, preferencias básicas y el buscador.
+- **Módulos de la casa por DM:** lo que el DM activa (p. ej. su Manual del Jugador) les llega a todos sus jugadores sin que añadan nada. Las criaturas se ven (nombre, tipo, tamaño, imagen) pero sus estadísticas quedan en «Contenido censurado»; el jugador tampoco puede ordenar ni filtrar por VD, CA o PG. Nuevo `supabase/modulos-dm.sql` y la función `crear-jugador` liga al jugador con su DM.
+- **Personajes sin copia:** un personaje se une a una sola campaña o one-shot sin duplicarse (mismo progreso); «Unir a…», «Unir a esta campaña» y «Quitar de la campaña» en la hoja; el creador permite crearlo ya unido y el DM asignarlo a un jugador. Los personajes se sincronizan en la tabla `personajes` (nuevo `supabase/personajes.sql`).
+- **One-shots:** campaña de una sola sesión que se crea, se cierra y se reabre; los jugadores quedan en solo lectura al cerrarla. Nuevo `supabase/oneshot.sql`.
+- **La Crónica por pertenencia:** el jugador solo ve la campaña si tiene un personaje unido; sin él ve el nombre y el aviso «Unir personaje». De sus compañeros solo ve nombre, retrato, clase y PG.
+- **El libro como menú:** Grupo, Buscar, Ctrl K, historial de tiradas, Efectos y pantalla completa tienen su renglón en el catálogo.
+### Cambiado
+- **Cabecera:** la portada va sin cabecera y el resto de pantallas tiene una barra de una sola fila con «Inicio» y el título de la vista.
+- El aviso «No tienes ningún módulo activado» pasa a ser una nota dentro del libro y, para el jugador, avisa de que su máster aún no ha compartido módulos.
+### Corregido
+- `crear-jugador` avisa si la cuenta se crea pero falla el alta en la campaña.
+- Diario: «Mis notas de la sesión» ya no saltan enteras a la segunda página; hoja del Grimorio: una página que cabía ya no se desplaza 10 px; `--barh` se actualiza al entrar o salir de la portada sin un fotograma de retraso.
+### Para aplicar en Supabase
+- Por este orden: `oneshot.sql`, `modulos-dm.sql`, `personajes.sql`; y redesplegar `crear-jugador`. Sin `personajes.sql` aplicado las fichas no se sincronizan.
+
+
 ## [1.145.0] - 2026-12-11
 ### Añadido
 - **Pantalla completa para móvil y tablet:** botón en la barra de secciones (junto a «Entrar») para ver la app como una aplicación. Solo aparece con pantalla táctil y fuera de la app instalada; en el iPhone, donde Safari no permite pantalla completa, explica cómo añadirla a la pantalla de inicio.

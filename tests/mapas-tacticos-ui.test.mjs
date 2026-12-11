@@ -415,6 +415,9 @@ const JUGADOR=`
  ok('lo que se comparte con la campaña no lleva ninguna clave del combate',!claves.some(k=>/tracker|combat|mapas|mapa-foco|dormid/i.test(k))&&!/mapasTacticos|mapasDormidos|mapaFoco/.test(txt),claves.join());
  ok('ni los nombres de las criaturas de ningún mapa (ni el foco ni los dormidos)',!/Goblin|Orco|Rata|Ladrón|Lyra/.test(txt),txt.slice(0,200));
  ok('la clave del combate solo está en la sincronía de la cuenta propia (SYNC_KEYS), no en lo que se comparte con la campaña',SYNC_KEYS.tracker===KEY&&!claves.includes(KEY)&&!claves.some(k=>k.startsWith('combat')));
+ // B6: el jugador entra en la campaña con un personaje suyo unido (aquí, el de su diario); sin él vería el aviso para unir uno (data-page «unir»)
+ {if(!pjCargado)pjLoad();const f=Ficha.norm({id:'cj1',nombre:'Tor',origen:'campana',campana:act,car:{fue:14,des:12,con:14,int:8,sab:10,car:10},niveles:[{c:'guerrero',hp:10}],hp:12});
+  PJC.push(f);Store.set('camp-fichas-v1',JSON.stringify(PJC));diaPon(f.id,{cap:[{id:'d1',t:'Origen',x:'.',f:'2026-11-27',c:'Personaje'}],sem:1});}
  location.hash='#campana';
  await cuando('rol jugador: la campaña sí se abre',()=>document.documentElement.dataset.page==='campana',()=>document.documentElement.dataset.page);
  location.hash='#combate';

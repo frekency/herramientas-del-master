@@ -140,7 +140,7 @@ test('privacidad: el fondo nunca lleva secretos ni lo que es solo del máster, a
     assert.ok(!new RegExp('"'+k+'"').test(j),'el fondo lleva el campo '+k);
   const s=F.construir(d);
   for(const t of SECRETOS)assert.ok(!s.includes(t),'la carta enseña «'+t+'»');
-  // la puerta de la app no mira el rol: siempre las reglas del jugador
+  // la puerta de la app no mira el rol: siempre las reglas del jugador (solo jugSinPj quita todo al jugador sin personaje unido: B6)
   const fd=PAGE.match(/\nfunction fondoDatos\(\)\{([\s\S]*?)\n\}/)[1];
   assert.ok(!/rol\(\)|esJug\(|vista\(\)/.test(fd),'fondoDatos depende del rol');
   const fuente=PAGE.match(/function datosPublicos\(items,fichas,ctx\)\{([\s\S]*?)\n\}/)[1];

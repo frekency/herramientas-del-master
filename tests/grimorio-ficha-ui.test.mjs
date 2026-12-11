@@ -663,7 +663,7 @@ test('páginas interiores (encargo H): bloque propio con ámbito, una página a 
   assert.match(sello,/width:84px;height:84px;[^}]*border-radius:50%/,'redondo');assert.match(sello,/opacity:\.[2-5]\d?;/,'sutil, con poca opacidad');
   assert.match(sello,/inset:2px auto auto 12px/,'arriba a la izquierda en el libro');assert.match(sello,/inset:-20px 10px auto auto/,'arriba a la derecha en el móvil');
   // título del personaje (decisión del Sr. Soto): solo con el Grimorio, en lugar del lema; su campo, en Configuración DM (campaña) o en
-  // Notas › Identidad (personaje libre); en la ficha («fch:»), nunca en «dmn:»
+  // Notas › Identidad (personaje libre); en la ficha (tabla personajes), nunca en «dmn:»
   assert.match(PAGE,/\+\(gr&&f\.titulo\?'<p class="grtitulo noi18n">'\+esc\(f\.titulo\)\+'<\/p>':''\)/);
   assert.match(PAGE,/pg\('notas','ide',T\('Identidad'\),o\.pIde\+\(o\.camp\?'':grTituloHTML\(f\)\)\)/);
   assert.match(PAGE,/pg\('dm','tit',T\('Título del personaje'\),grTituloHTML\(f\)\)/);
@@ -952,7 +952,7 @@ const TAIL_LIBRO=`<script>
         ok('sello «De campaña» arriba a la izquierda ('+[Math.round(r.left-pg.left),Math.round(r.top-pg.top),Math.round(r.right),Math.round(fo.left)]+')',t.textContent==='De campaña'&&t.classList.contains('grsello-camp')
           &&r.left-pg.left<60&&r.top-pg.top<50&&r.right+3<=fo.left&&r.right<ins.left&&parseFloat(getComputedStyle(t).fontSize)>=11);}
       // título del personaje (decisión del Sr. Soto): por defecto, el lema de la clase; el máster pone otro en Configuración DM y se ve en
-      // su sitio; viaja en «fch:» y no en «dmn:»; el jugador no lo cambia; «Restablecer» vuelve al lema
+      // su sitio; viaja en la ficha (tabla personajes) y no en «dmn:»; el jugador no lo cambia; «Restablecer» vuelve al lema
       {const lema=()=>getComputedStyle(q('.pjidtx'),'::after').content,s=()=>pjGet(pjSel),sh=()=>body().querySelector('.pjsheet'),deClase=()=>/Tomo del arcano/.test(getComputedStyle(sh()).getPropertyValue('--grl-lema'));   // (con 900 px de alto o menos el lema no se pinta: se mira su variable)
         ok('título: por defecto el lema de la clase ('+lema()+')',!q('.grtitulo')&&deClase()&&(innerHeight<=900||/Tomo del arcano/.test(lema())));
         await pestana('dm');const L=grPags(sh()),i=L.findIndex(x=>/Título del personaje/.test(x.querySelector('.grst').textContent));
@@ -960,7 +960,7 @@ const TAIL_LIBRO=`<script>
         const inp=q('.grsp.on input[data-pjf="titulo"]');ok('título: campo con el lema como ejemplo y «Restablecer» apagado sin título',!!inp&&inp.placeholder==='Tomo del arcano'&&+inp.maxLength===40&&q('.grsp.on [data-act="pjtitrst"]').disabled);
         inp.value='Archimaga <i>de</i> Luskan';inp.dispatchEvent(new Event('change',{bubbles:true}));await wait(300);
         ok('título: se muestra en lugar del lema, como texto',s().f.titulo==='Archimaga <i>de</i> Luskan'&&q('.grtitulo').textContent==='Archimaga <i>de</i> Luskan'&&!q('.grtitulo i')&&lema()==='none');
-        const snap=scSnapshot();ok('título: viaja en la ficha (fch:) y no en las notas del máster (dmn:)',(snap['fch:'+pjSel]||{}).titulo===s().f.titulo&&!JSON.stringify(snap['dmn:'+pjSel]||{}).includes('Luskan'));
+        const snap=scSnapshot();ok('título: viaja en la ficha (personajes) y no en las notas del máster (dmn:)',pjsPaquete(s().f).f.titulo===s().f.titulo&&!JSON.stringify(snap['dmn:'+pjSel]||{}).includes('Luskan'));
         const im=Ficha.importar(Ficha.exportar(s().f));ok('título: sobrevive a exportar e importar',im.ok&&im.f.titulo===s().f.titulo);
         const ej=Ficha.editar(s().f,'titulo','Otro',{rol:'jugador'}),cj=Ficha.cambiar(s().real,{...s().f,titulo:'Otro'},{rol:'jugador'},{});
         ok('título: el jugador no lo cambia ('+ej.error+', '+cj.error+')',!ej.ok&&ej.error==='solo_dm'&&!cj.ok&&cj.campo==='titulo');

@@ -177,7 +177,7 @@ test('Bestiario (C3): la carcasa envuelve los nodos de #view-criaturas sin mover
   // motor: tercera vista con la carcasa; gkX sabe su lista, su buscador y cómo repintarla; refreshCompView la sirve
   assert.match(PAGE,/:GK\.tab==='criaturas'\?\{tab:'criaturas',v:\$\('#view-criaturas'\),all:VC_ALL,res:VC_RES,lista:\$\('#vc-list'\),q:'#vc-q',pinta:\(\)=>renderCreatureView\(\)\}/,'gkX del Bestiario');
   assert.match(PAGE,/else if\(v==='criaturas'\)\{if\(libro\)gkRender\(r,nav===true\);else renderCreatureView\(\);\}/,'refreshCompView sirve el Bestiario');
-  assert.match(PAGE,/if\(esJug\(\)&&\(JUG_NO\.includes\(viewOf\(r\)\)\|\|\(r\.page==='compendio'&&\(r\.tab==='criaturas'\|\|r\.tab==='tablas'\)\)\)\)\{location\.replace/,'el jugador sigue sin criaturas y, desde C5, sin tablas (ya no las veía en la lista de apartados)');
+  assert.match(PAGE,/if\(esJug\(\)&&\(JUG_NO\.includes\(viewOf\(r\)\)\|\|\(r\.page==='compendio'&&r\.tab==='tablas'\)\)\)\{location\.replace/,'el jugador, desde C5, sin tablas (ya no las veía en la lista de apartados); las criaturas sí, censuradas');
   // estilo: tokens propios, zarpazos solo con gradientes, versalitas sin cursiva; contrastes medidos
   assert.match(CSS,/\.gk-libro\[data-gklibro="criaturas"\]\{--gk-papel:#1f1a14;--gk-superficie:#221c15;--gk-superficie-2:#2b241b;--gk-tinta:#efe5d3;--gk-tinta-suave:#cdbfa6;[^}]*--gk-acento:#f0a868;[^}]*--gk-control:#9a7e5c;--gk-cuero-a:#5a3a1e;--gk-cuero-b:#2d1a0b;/,'tokens del Bestiario');
   assert.match(CSS,/\[data-gklibro="criaturas"\]\{[^}]*--gk-zarpa:linear-gradient\(/,'el surco del zarpazo es un gradiente');
@@ -235,7 +235,7 @@ test('Armería (C4): la carcasa envuelve los nodos de #view-armas sin moverlos; 
   assert.match(PAGE,/else if\(v==='armas'\)\{if\(libro\)gkRender\(r,nav===true\);else renderInv\(\);\}/,'refreshCompView sirve la Armería');
   assert.match(PAGE,/else if\(r\.tab==='armas'\)\{if\(!nav\|\|GK\.tab!=='armas'\)renderInv\(\);else\{gkMarca\(true\);gkPager\(\);\}\}/,'gkRender: pasar de entrada no repinta el índice');
   assert.match(PAGE,/if\(tab==='armas'\)return invArmas\(\)\.find\(x=>slugOf\(x\.n\)===slug\);/,'#compendio/armas/<arma> encuentra el arma');
-  assert.match(PAGE,/if\(tab==='armas'\)tab='objetos';[^\n]*\n  el\.innerHTML=tab==='criaturas'\?crActions\(x\)\+sbHTML\(x,null\):bOtherView\(tab\+':'\+x\.n,false\);/,'la entrada de un arma es su ficha de Objetos');
+  assert.match(PAGE,/if\(tab==='armas'\)tab='objetos';[^\n]*\n  el\.innerHTML=tab==='criaturas'\?\(crCensurada\(x\)\?crCensuraHTML\(x\):crActions\(x\)\+sbHTML\(x,null\)\):bOtherView\(tab\+':'\+x\.n,false\);/,'la entrada de un arma es su ficha de Objetos');
   assert.match(PAGE,/const GK_PROPIAS=\['conjuros','criaturas','armas','referencia','homebrew'\];/,'ids propios de la carcasa');
   // índice: las mismas tablas por categoría, columnas y casilla; con el libro, filas sprow con data-i en INV_RES (orden visible), dato breve y letra
   const f=PAGE.match(/\nfunction renderInv\(\)\{[\s\S]*?\n\}\n/);assert.ok(f,'falta renderInv');
@@ -286,8 +286,8 @@ test('Tablas, Referencia rápida y Homebrew (C5): libros con su carcasa, los nod
   const L=librosCM();
   // Tablas aleatorias: libro de #view-compendio, solo para el máster (lista de apartados, ruta y paleta)
   assert.equal(L.tablas.vista,'compendio');assert.equal(L.tablas.titulo,'Tablas aleatorias');assert.equal(L.tablas.fam,'tablas');assert.deepEqual(L.tablas.ver,['Dado']);
-  assert.match(PAGE,/\nconst ctabs=\(\)=>esJug\(\)\?CTABS\.filter\(x=>x\[0\]!=='criaturas'&&x\[0\]!=='tablas'\):CTABS;/,'el jugador no tiene Tablas en la lista de apartados');
-  assert.match(PAGE,/const veJug=e=>e\.ty!=='criaturas'&&e\.ty!=='tablas'&&!e\.mag&&!e\.hb;/,'ni en la paleta');
+  assert.match(PAGE,/\nconst ctabs=\(\)=>esJug\(\)\?CTABS\.filter\(x=>x\[0\]!=='tablas'\):CTABS;/,'el jugador no tiene Tablas en la lista de apartados (Criaturas sí, censuradas)');
+  assert.match(PAGE,/const veJug=e=>e\.ty!=='tablas'&&!e\.mag&&!e\.hb;/,'ni en la paleta');
   // Referencia rápida y Homebrew: libros con vista y ruta propias (#referencia/<regla>, #homebrew/<regla>); el título del libro, en la cabecera, la portadilla y el lomo
   for(const [k,v,ti,lomo,q,cat,body,cnt] of [['referencia','view-referencia','Referencia rápida','Referencia rápida','qr-q','qr-cat','qr-body','qr-count'],['homebrew','view-homebrew','Reglas de la casa','Reglas de la casa','hb-q','hb-cat','hb-body','hb-count']]){
     const g=L[k];assert.equal(g.vista,k);assert.equal(g.ruta,'#'+k);assert.equal(g.titulo,ti);
@@ -393,7 +393,7 @@ test('C6: búsqueda por texto completo (nombre primero, texto después), nombre 
   assert.equal(gkBusca(l,'',()=>false,()=>'').res,l,'sin búsqueda, la lista tal cual');
   assert.deepEqual([r.nom.length,r.txt.length],[2,1],'y las dos partes, para ordenarlas aparte');
   // en todos los libros con búsqueda: el separador y la cuenta
-  for(const [fn,re] of [['renderCompendio',/const sep=i=>ntx&&i===itx\?\(grp=null,gkSep\(ntx,cols\.length\+1\)\):''/],['renderSpellView',/gkSep\(ntx,7\)/],['renderCreatureView',/gkSep\(ntx,sf\?5:7\)/],['renderRef',/gkSep\(ntx,1\)/],['renderHB',/gkSep\(ntx,3\)/]]){
+  for(const [fn,re] of [['renderCompendio',/const sep=i=>ntx&&i===itx\?\(grp=null,gkSep\(ntx,cols\.length\+1\)\):''/],['renderSpellView',/gkSep\(ntx,7\)/],['renderCreatureView',/const nc=\(sf\?5:7\)-\(jv\?1:0\);[\s\S]*gkSep\(ntx,nc\)/],['renderRef',/gkSep\(ntx,1\)/],['renderHB',/gkSep\(ntx,3\)/]]){
     const m=PAGE.match(new RegExp('\\nfunction '+fn+'\\(\\)?[^\\n]*\\{[\\s\\S]*?\\n\\}\\n'));assert.ok(m,'falta '+fn);
     assert.match(m[0],/gkBusca\(/,fn+' usa gkBusca');assert.match(m[0],re,fn+' separa las del texto');}
   assert.match(PAGE,/const gkSep=\(n,cols\)=>`<tr class="gk-sep"><td colspan="\$\{cols\}">También en el texto <span class="gk-sep-n">\(\$\{n\}\)<\/span><\/td><\/tr>`;/,'el separador');
@@ -424,7 +424,7 @@ test('libro del compendio: rutas, búsqueda y rendimiento por construcción',()=
   assert.match(PAGE,/function cmIr\(h\)\{const t=GK\.tab;if\(gkTab\(t\)&&curView\(\)===LIBROS_CM\[t\]\.vista&&h\.startsWith\(\(LIBROS_CM\[t\]\.ruta\|\|'#compendio\/'\+t\)\+'\/'\)\)gkIr\(h\);else location\.hash=h;\}/);
   assert.match(PAGE,/addEventListener\('hashchange',f,\{once:true\}\);setTimeout\(f,400\);location\.hash=h;/,'el giro de página cambia location.hash');
   assert.match(PAGE,/try\{Store\.set\('cm-last',r\.tab\);\}catch\{\}/,'cm-last se sigue guardando');
-  assert.match(PAGE,/if\(esJug\(\)&&\(JUG_NO\.includes\(viewOf\(r\)\)\|\|\(r\.page==='compendio'&&\(r\.tab==='criaturas'\|\|r\.tab==='tablas'\)\)\)\)\{location\.replace/,'el jugador sigue sin criaturas');
+  assert.match(PAGE,/if\(esJug\(\)&&\(JUG_NO\.includes\(viewOf\(r\)\)\|\|\(r\.page==='compendio'&&r\.tab==='tablas'\)\)\)\{location\.replace/,'el jugador sigue sin tablas (las criaturas sí, censuradas)');
   assert.match(PAGE,/\$\('#cm-q'\)\.addEventListener\('input',\(\)=>\{clearTimeout\(t\);t=setTimeout\(\(\)=>renderCompendio\(true\),150\);\}\);/,'al teclear, 150 ms de respiro');
   assert.match(PAGE,/const bus=gkBusca\(fil,q,x=>cmNomF\(x\.n\)\.includes\(q\)\|\|\(!!x\.en&&cmNomF\(String\(x\.en\)\)\.includes\(q\)\),/,'busca por el nombre y por el nombre en inglés y, detrás, en el texto (C6)');
   assert.match(PAGE,/res\.slice\(0,500\)/,'el tope de 500 filas sigue');
@@ -879,10 +879,12 @@ const TAIL=`<script>
       ml.querySelector('a[href="#compendio/conjuros"]').click();await hasta(()=>curView()==='conjuros'&&vis(LC()));
       await ir('#compendio/criaturas',()=>vis(LB()));
       ok('C3: de vuelta al Bestiario, con la cinta en «Todo» y la lista entera',curView()==='criaturas'&&bsel()===bc()[0]&&VC_RES.length===allBest().length&&ml.hidden);
-      // jugador: no entra (como siempre)
+      // jugador: entra en el Bestiario, sin VD, CA ni PG en el índice, y la entrada sale censurada (sin estadísticas ni acciones)
       Store.campaigns.setRol(Store.campaigns.active(),'jugador');navRev();
-      await ir('#inicio');location.hash='#compendio/criaturas';await hasta(()=>location.hash==='#compendio/conjuros');
-      ok('C3: el jugador no entra en el Bestiario',location.hash==='#compendio/conjuros');
+      await ir('#inicio');await ir('#compendio/criaturas',()=>curView()==='criaturas'&&bf().length>0);
+      ok('C3: el jugador entra en el Bestiario, sin VD, CA ni PG en el índice',location.hash==='#compendio/criaturas'&&!bq('#vc-list [data-csort="cr"]')&&!bq('#vc-list td[data-l="VD"]')&&!bq('#vc-list td[data-l="PG"]'));
+      await ir(h1,()=>!!bq('#gk-ent-criaturas .sb'));
+      ok('C3: el jugador ve la criatura censurada',await hasta(()=>!!bq('#gk-ent-criaturas .sbcensura'))&&!!bq('#gk-ent-criaturas .sbcensura h3').textContent&&/Contenido censurado/.test(bq('#gk-ent-criaturas .sbcensura').textContent)&&!bq('#gk-ent-criaturas .abil')&&!bq('#gk-ent-criaturas .bactions'));
       Store.campaigns.setRol(Store.campaigns.active(),'master');navRev();
       // C6: búsqueda por texto completo: las que coinciden por el nombre (o el inglés, o el tipo) primero; las del texto, detrás y separadas
       await ir('#compendio/criaturas',()=>curView()==='criaturas'&&bf().length>0);
@@ -974,9 +976,9 @@ const TAIL=`<script>
       ok('C2: a Reglas: su libro, con la cinta en «Todo»',curView()==='compendio'&&L().dataset.gklibro==='reglas'&&ml.hidden&&sel()===cintas()[0]&&CM_RES.length===CM_ALL.length);
       await go('#compendio/conjuros');
       ok('C2: y de vuelta a Conjuros, también en «Todo» y con la lista entera',curView()==='conjuros'&&csel()===cc()[0]&&VS_RES.length===SPELL_LIST.length);
-      // jugador: entra en Conjuros (también si intenta Criaturas) y filtra por clase como siempre
+      // jugador: entra en Conjuros (en Tablas no: va a Conjuros) y filtra por clase como siempre
       Store.campaigns.setRol(Store.campaigns.active(),'jugador');navRev();
-      await go('#compendio/criaturas');
+      await go('#compendio/tablas');
       ok('C2: el jugador va al libro de conjuros',location.hash==='#compendio/conjuros'&&vis(LC()));
       {const cl=document.getElementById('vs-cls'),k=[...cl.options].find(o=>o.value)?.value;cl.value=k;dis(cl);await wait(200);
        ok('C2: el jugador filtra por clase',!!k&&VS_RES.length>0&&VS_RES.every(s=>s.cls.includes(k)));cl.value='';dis(cl);}
@@ -1134,10 +1136,10 @@ const TAIL=`<script>
     ok('el jugador ve el libro sin objetos mágicos',vis(L())&&!CM_ALL.some(x=>x.k==='magico'));
     q('[data-gklibros]').click();await wait(200);
     {const hs=[...q('#gk-libros').querySelectorAll('[data-gklibros-lista] a')].map(a=>a.getAttribute('href'));
-     ok('el jugador no ve Criaturas ni Tablas en «Cambiar de libro»',hs.length>0&&!hs.includes('#compendio/criaturas')&&!hs.includes('#compendio/tablas')&&hs.includes('#compendio/conjuros'));}
+     ok('el jugador ve Criaturas pero no Tablas en «Cambiar de libro»',hs.length>0&&hs.includes('#compendio/criaturas')&&!hs.includes('#compendio/tablas')&&hs.includes('#compendio/conjuros'));}
     tecla(document.activeElement,'Escape');await wait(100);
-    await go('#compendio/criaturas');
-    ok('el jugador no entra en las criaturas',location.hash==='#compendio/conjuros');
+    await go('#compendio/tablas');
+    ok('el jugador no entra en las tablas',location.hash==='#compendio/conjuros');
     Store.campaigns.setRol(Store.campaigns.active(),'master');navRev();
     // C6: Subclases sin fusionar los módulos por fila (antes, subRasgos por cada fila: ~310 ms con los cinco manuales)
     // compList es del módulo y no se puede espiar: cada fusión (compList) lee md.rasgos una vez por módulo activo, así que se cuentan esas lecturas
@@ -1190,4 +1192,4 @@ pasada('Armería (C4): carcasa, cabecera de una línea, índice compacto con «C
 pasada('Libro de conjuros (C2): carcasa, cabecera de una línea, índice compacto, cintas, filtros, búsqueda (C6: también en el texto y en inglés), entrada, tira de datos, barra de acciones, Atrás, «Cambiar de libro» y jugador',1440,'?conjuros',41);
 pasada('Tablas, Referencia rápida y Homebrew (C5): libros, cabecera de una línea, tokens propios, filtros, cintas, búsqueda (C6: también en el texto), entrada, acciones, «Abrir al azar», «Cambiar de libro» y jugador sin tablas',1440,'?c5',34);
 pasada('Tablas, Referencia rápida y Homebrew (C5) en estrecho: «A–Z» con rejilla, índice plegado al abrir una entrada, acciones solo icono',500,'?c5',8);
-pasada('Bestiario (C3): carcasa, cabecera de una línea, índice compacto, filtros y orden, búsqueda (C6: también en el texto), entrada, tira de datos, tiradas, «Añadir al combate», clonar y borrar, Atrás, modo seguro y jugador',1440,'?bestiario',41);
+pasada('Bestiario (C3): carcasa, cabecera de una línea, índice compacto, filtros y orden, búsqueda (C6: también en el texto), entrada, tira de datos, tiradas, «Añadir al combate», clonar y borrar, Atrás, modo seguro y jugador',1440,'?bestiario',42);   // el jugador: entra en el Bestiario y ve la criatura censurada (dos comprobaciones)

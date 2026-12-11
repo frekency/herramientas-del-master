@@ -1,7 +1,7 @@
 import './combate-iniciativa.js';
 import {$,esc,ic,SIZE,tr,TYPE} from '../servicios/utilidades-iniciales.js';
-import {allBest,safe,searchBest,tkey,tpl} from '../servicios/bestiario-datos.js';
-import {sbHTML} from './ficha-criatura.js';
+import {allBest,crCensurada,safe,searchBest,tkey,tpl} from '../servicios/bestiario-datos.js';
+import {crCensuraHTML,sbHTML} from './ficha-criatura.js';
 import {giveBar} from './compendio-dar.js';
 import {SCHOOLS} from '../servicios/modulos.js';
 import {fold,SPELL_LIST,spellBody,SPELLS,spLevel} from '../servicios/conjuros-datos.js';
@@ -68,12 +68,13 @@ function searchAll(ty,q,cat=''){
   const fq=fold(q),hit=n=>!fq||fold(n).includes(fq),out=[];
   if(ty==='conjuros'||ty==='todo')for(const s of SPELL_LIST)if(hit(s.n)||(s.en&&hit(s.en)))out.push({ty:'conjuros',k:'conjuros:'+s.n,n:s.n,en:s.en,sub:[spLevel(s.lv),SCHOOLS[s.sch],s.ab||s.book].filter(Boolean).join(' · ')});
   for(const[tab] of CM_TABS)if(ty===tab||ty==='todo')for(const x of compList(tab))if((hit(x.n)||(tab==='reglas'&&x.cat&&hit(x.cat)))&&(!cat||(tab==='objetos'?x.k===cat:x.cat===cat)))out.push({ty:tab,k:tab+':'+x.n,n:x.n,sub:cmSub(tab,x)});
-  if(ty==='todo'&&!esJug())for(const m of searchBest(q))out.push({ty:'criaturas',k:tkey(m),n:m.n,en:m.en,cr:m.cr,sub:`${tr(SIZE,m.sz||'')} · ${tr(TYPE,m.ty||'')}`});
+  if(ty==='todo')for(const m of searchBest(q))out.push({ty:'criaturas',k:tkey(m),n:m.n,en:m.en,cr:esJug()?undefined:m.cr,sub:`${tr(SIZE,m.sz||'')} · ${tr(TYPE,m.ty||'')}`});   // el jugador también las encuentra (sin VD): su ficha sale censurada
   return out.sort((a,b)=>(fold(b.n).startsWith(fq)-fold(a.n).startsWith(fq))||a.n.localeCompare(b.n,'es'));
 }
 function renderBest(){
   $('#b-ty').innerHTML=BTY.map(([k,l,i])=>`<button type="button" role="tab" data-bty="${k}" aria-selected="${k===bTy}">${i?ic(i)+' ':''}${l}</button>`).join('');
-  const cr=bTy==='criaturas';$('#b-src').hidden=$('#b-cr').hidden=!cr;
+  const cr=bTy==='criaturas';$('#b-src').hidden=!cr;$('#b-cr').hidden=!cr||esJug();   // el jugador no filtra por VD (searchBest también lo ignora)
+  if(esJug())$('#b-cr').value='';
   {const sel=$('#b-cat'),on=['objetos','dotes','reglas'].includes(bTy);sel.hidden=!on;
    if(on&&sel.dataset.ty!==bTy){const L=compList(bTy),cats=bTy==='objetos'?Object.entries(OBJ_KIND):[...new Set(L.map(x=>x.cat).filter(Boolean))].sort((a,b)=>a.localeCompare(b,LANG)).map(c=>[c,c]);
      sel.innerHTML='<option value="">Cualquier categoría</option>'+cats.map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join('');sel.dataset.ty=L.length?bTy:'';}}
@@ -81,10 +82,10 @@ function renderBest(){
   if(!cr)renderBestOther();else{
   const res=searchBest($('#b-q').value,$('#b-src').value,$('#b-cr').value);
   $('#b-count').textContent=allBest().length?`${res.length} criaturas`:'Sin criaturas: activa un módulo en Módulos o crea las tuyas';
-  $('#blist').innerHTML=res.slice(0,400).map(m=>{const k=tkey(m);return `<li><button type="button" data-act="bpick" data-k="${esc(k)}" class="${bSel===k?'on':''}"><span class="bn">${esc(m.n)}${m.id?'<span class="mine">mía</span>':''}</span><span class="bc">VD ${esc(m.cr??'–')}</span><span class="bt">${m.en&&m.en!==m.n?`<i>${esc(m.en)}</i> · `:''}${esc(tr(SIZE,m.sz||''))} · ${esc(tr(TYPE,m.ty||''))} ${safe()?'':` · CA ${m.ac??'–'} · PG ${m.hp??'–'}`}</span></button></li>`;}).join('')||'<li class="hint" style="padding:12px">Nada coincide. Puedes crearla con «+ Nueva criatura».</li>';}
+  $('#blist').innerHTML=res.slice(0,400).map(m=>{const k=tkey(m);return `<li><button type="button" data-act="bpick" data-k="${esc(k)}" class="${bSel===k?'on':''}"><span class="bn">${esc(m.n)}${m.id?'<span class="mine">mía</span>':''}</span><span class="bc">${esJug()?'':`VD ${esc(m.cr??'–')}`}</span><span class="bt">${m.en&&m.en!==m.n?`<i>${esc(m.en)}</i> · `:''}${esc(tr(SIZE,m.sz||''))} · ${esc(tr(TYPE,m.ty||''))} ${safe()?'':` · CA ${m.ac??'–'} · PG ${m.hp??'–'}`}</span></button></li>`;}).join('')||'<li class="hint" style="padding:12px">Nada coincide. Puedes crearla con «+ Nueva criatura».</li>';}
   if(bSel&&bTyOf(bSel)!=='criaturas'){$('#bview').innerHTML=bOtherView(bSel);return;}
   const m=tpl(bSel);
-  $('#bview').innerHTML=m?crActions(m)+goP('criaturas',m.n)+sbHTML(m,null):'<div class="empty">Elige algo de la lista para ver su ficha.<br><span class="hint">Las criaturas se añaden al combate; los conjuros, objetos, dotes, especies y trasfondos se dan a un personaje del grupo, y con una clase puedes crear uno nuevo.</span></div>';
+  $('#bview').innerHTML=m?(crCensurada(m)?goP('criaturas',m.n)+crCensuraHTML(m):crActions(m)+goP('criaturas',m.n)+sbHTML(m,null)):'<div class="empty">Elige algo de la lista para ver su ficha.<br><span class="hint">Las criaturas se añaden al combate; los conjuros, objetos, dotes, especies y trasfondos se dan a un personaje del grupo, y con una clase puedes crear uno nuevo.</span></div>';
 }
 function renderBestOther(){
   const q=$('#b-q').value.trim();
@@ -95,7 +96,7 @@ function renderBestOther(){
   }
   const res=searchAll(bTy,q,$('#b-cat').hidden?'':$('#b-cat').value),one=bTy==='todo';
   $('#b-count').textContent=`${res.length} resultado${res.length===1?'':'s'}${res.length>400?' (se muestran 400)':''}`;
-  $('#blist').innerHTML=res.slice(0,400).map(r=>`<li><button type="button" data-act="bpick" data-k="${esc(r.k)}" class="${bSel===r.k?'on':''}"><span class="bn">${esc(r.n)}</span><span class="bc">${r.ty==='criaturas'?`VD ${esc(r.cr??'–')}`:one?`<span class="bk">${TY_ONE[r.ty]}</span>`:''}</span><span class="bt">${r.ty==='criaturas'&&one?'<span class="bk">Criatura</span> · ':''}${r.en&&r.en!==r.n?`<i>${esc(r.en)}</i> · `:''}${esc(r.sub)}</span></button></li>`).join('')||`<li class="hint" style="padding:12px">Nada coincide.</li>`;
+  $('#blist').innerHTML=res.slice(0,400).map(r=>`<li><button type="button" data-act="bpick" data-k="${esc(r.k)}" class="${bSel===r.k?'on':''}"><span class="bn">${esc(r.n)}</span><span class="bc">${r.ty==='criaturas'?(esJug()?'':`VD ${esc(r.cr??'–')}`):one?`<span class="bk">${TY_ONE[r.ty]}</span>`:''}</span><span class="bt">${r.ty==='criaturas'&&one?'<span class="bk">Criatura</span> · ':''}${r.en&&r.en!==r.n?`<i>${esc(r.en)}</i> · `:''}${esc(r.sub)}</span></button></li>`).join('')||`<li class="hint" style="padding:12px">Nada coincide.</li>`;
 }
 function bOtherView(k,link=true){
   const ty=bTyOf(k),x=bItem(k);

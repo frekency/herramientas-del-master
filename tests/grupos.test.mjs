@@ -9,20 +9,17 @@ new Function('window',PAGE.match(/<script id="grupos-core">([\s\S]*?)<\/script>/
 const F=window.Ficha,G=window.Grupos;
 const lyra=(o={})=>F.norm({id:'base1',nombre:'Lyra',car:{fue:8,des:14,con:14,int:16,sab:10,car:10},niveles:[{c:'mago',hp:6}],...o});
 
-test('copia de campaña: entidad nueva enlazada a la base, con progreso propio',()=>{
-  const b=lyra(),c=F.aCampana(b,{campana:'c1',jugador:'m1',nombreCampana:'Strahd'});
-  assert.notEqual(c.id,b.id);assert.equal(c.origen,'campana');assert.equal(c.base,'base1');assert.equal(c.campana,'c1');assert.equal(c.jugador,'m1');assert.equal(c.estado,'activo');
-  const c2=F.dano(c,3).f;assert.equal(c2.hp,F.hpMax(c)-3);assert.equal(b.hp,F.hpMax(b));            // lo que le pasa a la copia no toca la base
-  assert.equal(F.editar(b,'nombre','Lyra la Sabia').f.nombre,'Lyra la Sabia');assert.equal(c.nombre,'Lyra');  // ni al revés
-});
+// Sin copias (tanda B3): un personaje se UNE a una campaña con su id y su progreso (Ficha.unir); el detalle está en personajes-core.test.mjs
+const unida=(f,ctx)=>F.unir(f,'c1',{nombreCampana:'Strahd',...ctx}).f;
 
-test('una copia de una copia apunta a la base original',()=>{
-  const c=F.aCampana(lyra(),{campana:'c1'}),d=F.aCampana(c,{campana:'c2'});
-  assert.equal(d.base,'base1');assert.equal(d.campana,'c2');
+test('unir a la campaña: la misma entidad pasa a la campaña con su jugador, sin versión base',()=>{
+  const b=lyra(),c=unida(b,{jugador:'m1'});
+  assert.equal(c.id,b.id);assert.equal(c.origen,'campana');assert.equal(c.base,'');assert.equal(c.campana,'c1');assert.equal(c.jugador,'m1');assert.equal(c.estado,'activo');
+  assert.equal(F.unir(c,'c2',{}).error,'otra_campana');                                                // solo en una campaña a la vez
 });
 
 test('estado: caído y retirado solo existen en campaña',()=>{
-  const b=lyra(),c=F.aCampana(b,{campana:'c1'});
+  const b=lyra(),c=unida(b);
   assert.equal(F.cambiarEstado(b,'caido').error,'solo_campana');
   assert.equal(F.cambiarEstado(c,'muerto').error,'estado_invalido');
   const k=F.cambiarEstado(c,'caido').f;assert.equal(k.estado,'caido');assert.ok(k.registro.some(r=>r.a==='estado'));
@@ -30,7 +27,7 @@ test('estado: caído y retirado solo existen en campaña',()=>{
 });
 
 test('sustituir: el viejo queda caído con su historial y el nuevo toma al jugador',()=>{
-  const viejo=F.aCampana(lyra(),{campana:'c1',jugador:'m1'}),nuevo=F.aCampana(lyra({id:'base2',nombre:'Brun'}),{campana:'c1'});
+  const viejo=unida(lyra(),{jugador:'m1'}),nuevo=unida(lyra({id:'base2',nombre:'Brun'}));
   const r=F.sustituir([viejo,nuevo],viejo.id,nuevo.id,'caido');
   assert.ok(r.ok);const [v,n]=r.lista;
   assert.equal(v.estado,'caido');assert.equal(v.nombre,'Lyra');assert.equal(n.estado,'activo');assert.equal(n.jugador,'m1');
@@ -38,17 +35,13 @@ test('sustituir: el viejo queda caído con su historial y el nuevo toma al jugad
 });
 
 test('importar y exportar no se llevan lo de la campaña',()=>{
-  const c=F.cambiarEstado(F.aCampana(lyra(),{campana:'c1',jugador:'m1'}),'caido').f;
+  const c=F.cambiarEstado(unida(lyra(),{jugador:'m1'}),'caido').f;
   const r=F.importar(F.exportar(c));assert.ok(r.ok);
   assert.equal(r.f.origen,'libre');assert.equal(r.f.base,'');assert.equal(r.f.jugador,'');assert.equal(r.f.estado,'activo');
 });
 
-test('árbol global: cada base con sus copias; las copias sin original quedan huérfanas',()=>{
-  const b1=lyra(),b2=lyra({id:'base2',nombre:'Brun'});
-  const a=F.aCampana(b1,{campana:'c1'}),b=F.aCampana(b1,{campana:'c2'}),h=F.aCampana(lyra({id:'borrada'}),{campana:'c1'});
-  const t=F.arbol([b1,b2],[{campana:'c1',nombre:'A',fichas:[a,h]},{campana:'c2',nombre:'B',fichas:[b]}]);
-  assert.equal(t.nodos.find(n=>n.base.id==='base1').copias.length,2);assert.equal(t.nodos.find(n=>n.base.id==='base2').copias.length,0);
-  assert.equal(t.huerfanas.length,1);assert.equal(t.huerfanas[0].f.id,h.id);
+test('el modelo de copias ya no existe: sin aCampana ni arbol',()=>{
+  assert.equal(F.aCampana,undefined);assert.equal(F.arbol,undefined);
 });
 
 test('grupos: sincronizar migra el grupo único y siempre hay uno de jugadores',()=>{
@@ -81,6 +74,21 @@ test('grupos: el jugador lleva un personaje y se sabe quién lleva cada uno',()=
   assert.equal(G.dueno(l,'ficha1').m.id,mid);assert.equal(G.dueno(l,'otra'),null);
   assert.equal(G.asignarPj(l,'nada','x').error,'no_existe');
   assert.equal(G.asignarPj(l,mid,'').lista[0].miembros[0].pj,'');
+});
+
+test('grupos: con cuenta (uid), quien lleva el personaje sale del dueño de la ficha',()=>{
+  let l=G.sincronizar([],['p1','p2'],{});
+  l=l.map(g=>({...g,miembros:g.miembros.map(m=>m.ref==='p1'?{...m,uid:'u-ana',usuario:'ana'}:m)}));
+  l=G.normLista(l);
+  const ana=l[0].miembros.find(m=>m.ref==='p1'),bea=l[0].miembros.find(m=>m.ref==='p2');
+  assert.equal(ana.uid,'u-ana');assert.equal(bea.uid,undefined);                                          // el uid se conserva al sanear; sin cuenta no hay campo
+  assert.equal(G.dueno(l,{id:'f1',dueno:'u-ana'}).m.id,ana.id);                                          // la ficha entera, con su dueño
+  assert.equal(G.dueno(l,'f1','u-ana').m.id,ana.id);                                                     // o el id y el dueño aparte
+  assert.equal(G.dueno(l,'f1'),null);                                                                    // solo con el id no se sabe
+  assert.equal(G.dueno(l,{id:'f1',dueno:'u-nadie'}),null);
+  l=G.asignarPj(l,bea.id,'f2').lista;
+  assert.equal(G.dueno(l,{id:'f2',dueno:''}).m.id,bea.id);                                               // sin cuenta sigue valiendo pj
+  assert.equal(G.normMiembro({k:'jugador',ref:'p9',uid:'x'.repeat(200)}).uid.length,60);
 });
 
 test('grupos: sanea todo',()=>{

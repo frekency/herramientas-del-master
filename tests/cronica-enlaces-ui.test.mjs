@@ -44,11 +44,9 @@ const TAIL=`<script>
     Store.set('cronica-lector-v1','{}');{const p=lsGet(PREFKEY)||{};delete p.cronica;lsSet(PREFKEY,p);}PREFS.cronica={};
     {const D=diaLoad();delete D.c1;diaSave();}   // aún sin diario: el personaje no es suyo
 
-    // 1) sin personaje: no hay botón y el índice lo explica
+    // 1) sin personaje suyo unido (B6): La Crónica no se abre; en su lugar, el aviso para unir uno
     await go('#cronica/s1');
-    ok('sin personaje: ningún capítulo ofrece copiar al diario',!!q('#cr-cap-s1')&&!q('[data-cr="aDiario"]')&&!q('[data-cr="verDiario"]'));
-    crCinta('indice');await wait(400);
-    ok('sin personaje: el índice explica por qué',!!q('#cr-idxDiario')&&/necesitas un personaje/.test(q('#cr-idxDiario').textContent));
+    ok('sin personaje: no ve La Crónica sino el aviso para unir uno',V().hidden&&!q('#cr-cap-s1')&&!!document.querySelector('#view-unir:not([hidden]) .ju-aviso')&&/une uno de tus personajes/.test(document.getElementById('view-unir').textContent));
     await go('#inicio');
 
     // 2) con su diario: copiar, sin duplicar, y ver en el diario
@@ -124,6 +122,6 @@ testNav('La Crónica (enlaces): copiar a mi diario sin duplicar, leer en la Cró
     const R=JSON.parse(m[1].replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&'));
     assert.deepEqual(R.err,[],'errores de JavaScript (comprobaciones hasta ahí: '+JSON.stringify(R.c)+')');
     assert.deepEqual(R.c.filter(c=>!c[1]).map(c=>c[0]),[],'comprobaciones que fallan');
-    assert.equal(R.c.length,22,'el flujo se quedó a medias ('+R.c.length+')');
+    assert.equal(R.c.length,21,'el flujo se quedó a medias ('+R.c.length+')');
   }finally{srv.close();try{rmSync(prof,{recursive:true,force:true});}catch{}}
 });

@@ -12,15 +12,18 @@ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&!window.__
   const instalada=()=>!!window.__AppShell||navigator.standalone===true||['standalone','fullscreen','minimal-ui'].some(m=>matchMedia('(display-mode:'+m+')').matches);
   const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   const puede=!!rq&&d.fullscreenEnabled!==false&&d.webkitFullscreenEnabled!==false;
+  // el renglón «Pantalla completa» del catálogo de la portada (data-act="pantcomp") pregunta aquí si se ofrece y si está puesta
+  const ve=()=>tactil()&&!instalada()&&(puede||ios);
+  window.pantComp={ve,on:()=>!!fe()};
   function pinta(){
     const b=d.getElementById('pant-comp');if(!b)return;
     const on=!!fe();
-    b.hidden=!(tactil()&&!instalada()&&(puede||ios));
+    b.hidden=!ve();
     b.setAttribute('aria-pressed',String(on));
     const t=on?'Salir de pantalla completa':'Pantalla completa';b.title=t;b.setAttribute('aria-label',t);
   }
   d.addEventListener('click',e=>{
-    const b=e.target.closest&&e.target.closest('#pant-comp');if(!b)return;
+    const b=e.target.closest&&e.target.closest('#pant-comp,[data-act="pantcomp"]');if(!b)return;
     if(!puede){if(typeof toast==='function')toast('Para verlo como una app: botón Compartir de Safari → «Añadir a pantalla de inicio».',6000);return;}
     try{
       const p=fe()?(ex&&ex.call(d)):rq.call(el,{navigationUI:'hide'});

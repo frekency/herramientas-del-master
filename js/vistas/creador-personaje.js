@@ -5,6 +5,11 @@ import {compList} from './compendio.js';
 import {_set_pjEdit,ABK,cambiosPuerta,CLSC,CLSN,PJ,PJC,pjDatosClase,pjRasgosNivel} from './personajes-motor.js';
 import {diaSemilla} from './diario-datos.js';
 import {espChips,espOps} from './ficha-completa.js';
+import {pjCtx} from './personajes.js';
+import {toast} from './combate.js';
+import {esJug} from './jugador.js';
+import {GKEY,jugadoresConCuenta} from './grupos-campana.js';
+import {SB_DM,SB_USER} from '../servicios/campanas-cuentas-y-sincronizacion.js';
 /* ---- asistente de creación de personaje (pasos del Manual del Jugador 2024): clase → origen (especie, trasfondo) → características → detalles ---- */
 const PJW_PASOS=['Clase','Origen','Características','Detalles','Resumen'];
 const PJW_STD=[15,14,13,12,10,8],PJW_COSTE={8:0,9:1,10:2,11:3,12:4,13:5,14:7,15:9},PJW_PUNTOS=27;
@@ -164,7 +169,7 @@ function pjwRasgosHTML(w,amb){
 const PJW_ABN={fue:'Fuerza',des:'Destreza',con:'Constitución',int:'Inteligencia',sab:'Sabiduría',car:'Carisma'};
 const PJW_ALIN=['','Legal bueno','Neutral bueno','Caótico bueno','Legal neutral','Neutral','Caótico neutral','Legal malvado','Neutral malvado','Caótico malvado','Sin alineamiento'];
 let PJW=null;
-function pjwNuevo(){return {paso:0,act:'',ab:'',scr:false,eqc:'',eqt:'',cls:'',cm:null,hc:[],ht:[],sk:[],tr:[],cp:[],pp:[],mi:{},esp:'',tf:'',tfm:'21',tfa:['',''],met:'std',pool:PJW_STD.slice(),idi:[],el:{},asig:{},compra:{fue:8,des:8,con:8,int:8,sab:8,car:8},nombre:'',alin:'',lugar:'',personalidad:'',ideales:'',vinculos:'',defectos:'',historia:'',donde:'libre'};}
+function pjwNuevo(){return {paso:0,act:'',ab:'',scr:false,eqc:'',eqt:'',cls:'',cm:null,hc:[],ht:[],sk:[],tr:[],cp:[],pp:[],mi:{},esp:'',tf:'',tfm:'21',tfa:['',''],met:'std',pool:PJW_STD.slice(),idi:[],el:{},asig:{},compra:{fue:8,des:8,con:8,int:8,sab:8,car:8},nombre:'',alin:'',lugar:'',personalidad:'',ideales:'',vinculos:'',defectos:'',historia:'',donde:'libre',para:''};}
 const pjwComp=(lista,n)=>compList(lista).find(x=>fold(x.n)===fold(n))||null;   // lo de tus módulos activos
 const pjwClase=k=>pjwComp('clases',CLSN[k]);
 const pjwAbKey=s=>{const f=fold(s);return Ficha.AB.find(a=>fold(({fue:'Fuerza',des:'Destreza',con:'Constitución',int:'Inteligencia',sab:'Sabiduría',car:'Carisma'})[a])===f)||'';};
@@ -419,8 +424,8 @@ function pjwPaso(w){
       +sec('Personalidad','Unas frases cortas bastan: sirven de guía al interpretarlo.',
         '<div class="pjw-det2">'+ta('personalidad','Rasgos de personalidad',3000,3,'Cómo habla, cómo actúa')+ta('ideales','Ideales',3000,3,'Lo que cree y defiende')+ta('vinculos','Vínculos',3000,3,'Personas, lugares o promesas que le importan')+ta('defectos','Defectos',3000,3,'Lo que le mete en problemas')+'</div>')
       +sec('Historia',null,ta('historia','Su pasado',3000,6,'De dónde viene y qué le ha traído hasta aquí'))
-      +sec('Dónde se guarda','«Mis personajes» lo deja en tu lista; «Esta campaña» lo añade a la campaña abierta.',
-        '<div class="pjw-gr"><label class="pjw-c">'+esc(T('Dónde'))+'<select data-pjw="donde"><option value="libre"'+(w.donde==='libre'?' selected':'')+'>'+esc(T('Mis personajes (libre)'))+'</option><option value="campana"'+(w.donde==='campana'?' selected':'')+'>'+esc(T('Esta campaña'))+'</option></select></label></div>');
+      +sec('Dónde se guarda',pjwCampAct()?'Siempre queda en tus personajes; si lo unes a la campaña abierta, entra en ella sin copiarse.'+(pjwParaOps().length?' Puedes asignárselo a un jugador con cuenta.':''):'Queda en tus personajes; luego puedes unirlo a una campaña desde su hoja.',
+        '<div class="pjw-gr">'+pjDondeCampos('pjw',w.donde,w.para,'pjw-c')+'</div>');
   }
   const R=pjwResumen(w);
   return '<p class="hint">'+esc(T('Así queda la hoja. Pulsa «Crear personaje» o vuelve atrás para cambiar algo.'))+'</p><h4>'+esc(w.nombre||T('Sin nombre'))+' · '+esc(T(CLSN[w.cls]))+' 1 · '+esc(w.esp)+' · '+esc(w.tf)+(w.alin?' · '+esc(T(w.alin)):'')+'</h4>'
@@ -480,7 +485,7 @@ function pjwResumen(w){
   return {origen:o,hab,horig,fin,bloques,rasgos,vel,cmi};
 }
 function pjwFicha(w){   // la ficha que saldría del asistente, sin guardarla
-  const R=pjwResumen(w),tf=pjwComp('trasfondos',w.tf),esp=pjwComp('especies',w.esp),camp=w.donde==='campana',C=Ficha.CLASES[w.cls];
+  const R=pjwResumen(w),tf=pjwComp('trasfondos',w.tf),esp=pjwComp('especies',w.esp),C=Ficha.CLASES[w.cls];   // siempre libre: unirla a la campaña es cosa de pjwCrear (Ficha.unir, sin copia)
   const tam=String(esp&&esp.tam||'').split(' (')[0].split(' ')[0];
   const ahora=Date.now();
   const lin=Object.fromEntries(Object.entries(w.el).filter(([k])=>k[0]==='e').map(([k,v])=>[k.slice(2),v]));
@@ -488,7 +493,7 @@ function pjwFicha(w){   // la ficha que saldría del asistente, sin guardarla
   const hab=C.hab?'':(cmi[0]&&cmi[0].apt)||'';   // la clase que lanza conjuros ya trae su característica; sin ella, la aptitud del Iniciado en la magia
   let f=pjRasgosNivel(Ficha.norm({nombre:w.nombre.trim()||T('Sin nombre'),especie:w.esp,trasfondo:w.tf,car:R.fin,niveles:[{c:w.cls,hp:C.d}],habil:Object.fromEntries(Object.entries(R.hab).filter(([k])=>!R.horig[k])),salvac:C.sv,lin:{v:lin},
     dotes:tf&&tf.dote?[tf.dote]:[],conjuros:cj.tr.concat(cj.cp,cmi.flatMap(q=>q.tr),miC),magia:{hab,niv:Object.fromEntries(cj.cp.concat(miC).map(n=>[n,1])),prep:cj.prep.concat(miC),sp:miC},vel:esp&&esp.vel||'9 m',rasgos:R.rasgos,tamano:/^(Mediano|Pequeño)$/.test(tam)?tam:'',pers:{alineamiento:w.alin,lugar:w.lugar,personalidad:w.personalidad,ideales:w.ideales,vinculos:w.vinculos,defectos:w.defectos,historia:w.historia},
-    otras:{armas:pjwCm(w).filter(x=>x[0]==='a').map(x=>x.slice(2)),armaduras:pjwCm(w).filter(x=>x[0]==='r').map(x=>x.slice(2)),herramientas:pjwHerrFinal(w),idiomas:pjwIdiomas(w).fijos.concat(w.idi)},origen:camp?'campana':'libre',campana:camp?Store.campaigns.active():'',metodo:w.metodo||'',
+    otras:{armas:pjwCm(w).filter(x=>x[0]==='a').map(x=>x.slice(2)),armaduras:pjwCm(w).filter(x=>x[0]==='r').map(x=>x.slice(2)),herramientas:pjwHerrFinal(w),idiomas:pjwIdiomas(w).fijos.concat(w.idi)},origen:'libre',metodo:w.metodo||'',
     registro:R.origen.map(d=>({t:ahora,a:'creacion',d:d.slice(0,200),por:''}))}));
   f=Ficha.sincEspecie(f,esp);   // rasgos fijos y elegidos de la especie, con sus recursos y efectos
   {const E=pjwEqFinal(w);   // equipo inicial elegido (clase y trasfondo): los objetos al inventario y el oro a la bolsa
@@ -499,8 +504,43 @@ function pjwFicha(w){   // la ficha que saldría del asistente, sin guardarla
     if(r.ok)f=r.f;}
   return Ficha.sincDiario(f);
 }
+/* Dónde se guarda un personaje nuevo: siempre en la biblioteca («Solo en mis personajes») y, si se elige, unido a la campaña activa con Ficha.unir
+   (mismo id, sin copia). Solo se ofrece si hay campaña activa con nombre (y, cuando las campañas tengan estado, si está abierta). */
+function pjwCampAct(){
+  const id=Store.campaigns.active(),n=Store.campaigns.activeName();if(!n)return null;
+  const c=Store.campaigns.list().find(x=>x.id===id);if(c&&(c.cerrada||c.estado==='cerrada'||c.estado==='cerrado'))return null;
+  return {id,n,r:Store.campaigns.remote(id)};
+}
+const pjwEsDM=()=>SB_DM!==false&&!esJug();
+/* «Asignar a» (solo el máster): los jugadores del grupo de la campaña con cuenta (uid); el personaje recibe dueno = ese uid. */
+const pjwParaOps=()=>pjwEsDM()&&pjwCampAct()?jugadoresConCuenta():[];
+/* El id de cuenta de quien juega: el de la sesión o, viendo la app como un jugador, el de ese miembro del grupo. */
+function pjwMiUid(){
+  const v=Store.campaigns.vista();
+  if(v){let l=[];try{l=Grupos.normLista(JSON.parse(Store.get(GKEY)||'[]'));}catch{}const m=l.flatMap(g=>g.miembros).find(x=>x.id===v.m);return (m&&m.uid)||'';}
+  return (SB_USER&&SB_USER.id)||'';
+}
+/* El dueño de la ficha nueva: el jugador, siempre él mismo; el máster, el jugador al que se la asigna (solo si se une a la campaña) o nadie. */
+function pjwDueno(w,unida){
+  if(!pjwEsDM())return pjwMiUid();
+  return unida&&w.para&&pjwParaOps().some(o=>o.uid===w.para)?w.para:'';
+}
+/* Los campos «Dónde» y «Asignar a». at: 'pjw' (asistente) o 'pjm' (constructor rápido y prefabricados); cls: clase de cada etiqueta. */
+function pjDondeCampos(at,donde,para,cls){
+  const c=pjwCampAct(),ops=pjwParaOps(),d=c&&donde==='campana'?'campana':'libre';
+  let s='<label class="'+cls+'">'+esc(T('Dónde'))+' <select data-'+at+'="donde"><option value="libre"'+(d==='libre'?' selected':'')+'>'+esc(T('Solo en mis personajes'))+'</option>'
+    +(c?'<option value="campana"'+(d==='campana'?' selected':'')+'>'+esc(T('Unir a'))+' '+esc(c.n)+'</option>':'')+'</select></label>';
+  if(ops.length)s+='<label class="'+cls+'">'+esc(T('Asignar a'))+' <select data-'+at+'="para"'+(d==='campana'?'':' disabled')+' title="'+esc(T('Solo si lo unes a la campaña'))+'"><option value="">'+esc(T('Nadie (sin jugador)'))+'</option>'
+    +ops.map(o=>'<option value="'+esc(o.uid)+'"'+(para===o.uid?' selected':'')+'>'+esc(o.n+(o.usuario&&o.usuario!==o.n?' ('+o.usuario+')':''))+'</option>').join('')+'</select></label>';
+  return s;
+}
 function pjwCrear(w){
-  const f=pjwFicha(w),camp=w.donde==='campana';(camp?PJC:PJ).push(f);cambiosPuerta().aplicar({yaPuesto:true,origen:'creacion',efectos:['arreglo','persistir','combate','mesa']});diaSemilla(f);_set_pjEdit(null);PJW=null;location.hash='personajes/'+f.id;
+  const c=w.donde==='campana'?pjwCampAct():null,dueno=pjwDueno(w,!!c);
+  let f=pjwFicha(w);if(dueno)f={...f,dueno};
+  let u=null;
+  if(c){const r=Ficha.unir(f,{l:c.id,r:c.r},{...pjCtx(),nombreCampana:c.n});if(r.ok)u=r.f;else toast(T('Se ha guardado en tus personajes, pero no se ha podido unir a la campaña'));}
+  if(u)PJC.push(u);else PJ.push(f);
+  f=u||f;cambiosPuerta().aplicar({yaPuesto:true,origen:'creacion',efectos:['arreglo','persistir','combate','mesa']});diaSemilla(f);_set_pjEdit(null);PJW=null;location.hash='personajes/'+f.id;
 }
 export function _set_PJW(v){return PJW=v;}
-export {PJW_PASOS,PJW_STD,PJW_COSTE,PJW_PUNTOS,PJW_NUM,PJW_TABLA,PJW_IDI_STD,PJW_IDI_RAROS,PJW_IDI_CLASE,pjwIdiomas,pjwIdiOk,PJW_APT,PJW_RASGOS,pjwDefs,pjwHabTomadas,pjwHabAjusta,pjwPend,PJW_CJ_BASE,PJW_LIBRO,PJW_MI,pjwCjEsp,pjwCjTomados,pjwCjLista,pjwCjPool,pjwMiFuentes,PJW_APT_CLASE,pjwAptPrev,pjwMiApt,pjwMi,pjwMiPool,pjwMiCupo,pjwMiOk,pjwMiLista,pjwMiAjusta,pjwMiHTML,pjwCjCupo,pjwCjAjusta,pjwCjOk,pjwCjElegidos,pjwCjHTML,pjwElegidas,pjwRasgosHTML,PJW_ABN,PJW_ALIN,PJW,pjwNuevo,pjwComp,pjwClase,pjwAbKey,pjwHabKey,PJW_HAB_PHB,pjwHabClase,pjwHabClaseTxt,pjwOpcTf,pjwBono,pjwBase,pjwGastado,pjwFinal,pjwValido,pjwTarj,pjwPlano,PJ_ARMAS,PJ_ARMR,pjCompDeClase,pjwCm,pjwCmHTML,PJW_HERR_CAT,pjwHerrDe,pjwHerr,pjwHerrOk,pjwHerrFinal,pjwHerrHTML,pjwBloques,pjwHerrRes,pjwCap,pjwEqOpc,pjwEqClave,pjwEqOps,pjwEqOk,pjwEqLista,pjwEqSel,pjwEqTxt,pjwEqRes,pjwEqHTML,pjwEqFinal,PJW_BASE,pjwEsBase,pjwFte,pjwFuenteNota,pjwClsSub,pjwFalta,pjwPaso,pjwResumen,pjwFicha,pjwCrear};
+export {PJW_PASOS,PJW_STD,PJW_COSTE,PJW_PUNTOS,PJW_NUM,PJW_TABLA,PJW_IDI_STD,PJW_IDI_RAROS,PJW_IDI_CLASE,pjwIdiomas,pjwIdiOk,PJW_APT,PJW_RASGOS,pjwDefs,pjwHabTomadas,pjwHabAjusta,pjwPend,PJW_CJ_BASE,PJW_LIBRO,PJW_MI,pjwCjEsp,pjwCjTomados,pjwCjLista,pjwCjPool,pjwMiFuentes,PJW_APT_CLASE,pjwAptPrev,pjwMiApt,pjwMi,pjwMiPool,pjwMiCupo,pjwMiOk,pjwMiLista,pjwMiAjusta,pjwMiHTML,pjwCjCupo,pjwCjAjusta,pjwCjOk,pjwCjElegidos,pjwCjHTML,pjwElegidas,pjwRasgosHTML,PJW_ABN,PJW_ALIN,PJW,pjwNuevo,pjwComp,pjwClase,pjwAbKey,pjwHabKey,PJW_HAB_PHB,pjwHabClase,pjwHabClaseTxt,pjwOpcTf,pjwBono,pjwBase,pjwGastado,pjwFinal,pjwValido,pjwTarj,pjwPlano,PJ_ARMAS,PJ_ARMR,pjCompDeClase,pjwCm,pjwCmHTML,PJW_HERR_CAT,pjwHerrDe,pjwHerr,pjwHerrOk,pjwHerrFinal,pjwHerrHTML,pjwBloques,pjwHerrRes,pjwCap,pjwEqOpc,pjwEqClave,pjwEqOps,pjwEqOk,pjwEqLista,pjwEqSel,pjwEqTxt,pjwEqRes,pjwEqHTML,pjwEqFinal,PJW_BASE,pjwEsBase,pjwFte,pjwFuenteNota,pjwClsSub,pjwFalta,pjwPaso,pjwResumen,pjwFicha,pjwCampAct,pjwEsDM,pjwParaOps,pjwMiUid,pjwDueno,pjDondeCampos,pjwCrear};

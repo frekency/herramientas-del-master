@@ -11,7 +11,7 @@ import {navRev,refreshCompView} from '../vistas/jugador.js';
 import {Indice} from '../vistas/paleta-comandos.js';
 import {pjCfgSet} from '../vistas/personajes.js';
 import {imApply} from './copias.js';
-import {mdbSubirPronto} from './campanas-cuentas-y-sincronizacion.js';
+import {mcCompartidos,mdbSubirPronto} from './campanas-cuentas-y-sincronizacion.js';
 /* ---------- grupo, encuentros y conjuros ---------- */
 const PKEY='combat-party-v1', EKEY='combat-presets-v1', SKEY='combat-spells-v1', LBKEY='combat-books-v1';
 const SCHOOLS=Object.fromEntries(Object.entries({abjuracion:'Abjuración',conjuracion:'Conjuración',adivinacion:'Adivinación',encantamiento:'Encantamiento',evocacion:'Evocación',ilusionismo:'Ilusionismo',nigromancia:'Nigromancia',transmutacion:'Transmutación'}).map(([k,v])=>[k,T(v)]));
@@ -120,7 +120,8 @@ function modTable(x,i,md){
 const tableToMod=tb=>({n:tb.n,formato:tb.fmt,modo:tb.mode==='row'?'fila':'columna',columnas:Object.fromEntries(tb.cols.map(c=>[c.n,(tb.cells[c.id]||[]).slice(0,tb.rows)]))});
 function refreshMods(){
   for(const md of mods().list){const o=OFFICIAL_BYO.find(x=>x.id===md.id);if(o&&md.ab!==o.ab)md.ab=o.ab;}   // abreviaturas antiguas (MdM, MM2024, GXT…) a las de 5etools
-  MODCR=activeMods().flatMap(md=>(md.criaturas||[]).filter(c=>c&&c.n).map(c=>({...c,id:undefined,tok:c.tok||TOKC.get(tokKey(md,c)),src:md.n,_mk:'mod:'+md.id+':'+(c.en||c.n)})));
+  // con las de los módulos de la casa del máster (mcCompartidos): reducidas y marcadas _cen, se ven censuradas
+  MODCR=[...activeMods(),...(()=>{try{return mcCompartidos();}catch{return [];}})()].flatMap(md=>(md.criaturas||[]).filter(c=>c&&c.n).map(c=>({...c,id:undefined,tok:c.tok||TOKC.get(tokKey(md,c)),src:md.n,_mk:'mod:'+md.id+':'+(c.en||c.n)})));
   {const mia=new Set(MY.map(x=>fold(x.n)));MODCR=MODCR.filter(c=>!mia.has(fold(c.n)));
    const abOf=c=>{const md=mods().list.find(x=>x.id===String(c._mk).split(':')[1]);return (md&&(md.ab||md.n))||c.src;};
    // la misma criatura en varios manuales: manda la ya revisada (después, la primera) y las demás solo dan su etiqueta

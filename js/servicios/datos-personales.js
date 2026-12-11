@@ -1,9 +1,6 @@
 import './invitaciones-y-acceso.js';
 import {toast} from '../vistas/combate.js';
 import {lsGet,lsSet,MKEY,MOD_TYPES} from './modulos.js';
-import {curView} from '../vistas/compendio-rutas.js';
-import {pjLoad} from '../vistas/personajes-motor.js';
-import {pjRender} from '../vistas/personajes.js';
 import {_set_syncBusy,_set_syncT,acStatus,canon,hsh,lastRaw,lsRaw,SB,SB_USER,scClone,SYNC_KEYS,SYNC_META,syncBusy,syncT} from './campanas-cuentas-y-sincronizacion.js';
 import {recargaArr} from './invitaciones-y-acceso.js';
 /* ---------- datos personales con control de versiones ----------
@@ -53,6 +50,7 @@ async function spRun(modo){
   try{
     if(modo==='login')spLoad();
     const ahora=Date.now(),snap=spSnapshot();let l=SP.l;
+    for(const k of Object.keys(l.items))if(!(k in SYNC_KEYS))delete l.items[k];   // claves que ya no van aquí (las fichas: tabla personajes) se olvidan sin subirlas
     for(const [cl,v] of Object.entries(snap)){const it=l.items[cl];if(!it||it.del||canon(it.valor)!==canon(v)){const r=Sincro.editar(l,cl,scClone(v),ahora);if(r.ok)l=r.l;}}
     SP.l=l;for(const [cl,k] of Object.entries(SYNC_KEYS))lastRaw[cl]=lsRaw(k);   // el vigilante de cambios compara contra esto
     for(let vuelta=0;vuelta<4;vuelta++){
@@ -79,8 +77,7 @@ async function spRun(modo){
   finally{SP.busy=false;}
   if(!cambiadas.length){try{sessionStorage.removeItem('sync-reload');}catch{}}   // sin cambios, se libera el aviso para que la próxima bajada sí recargue
   else{let otra=false;try{otra=!!sessionStorage.getItem('sync-reload');sessionStorage.removeItem('sync-reload');}catch{}
-    if(!otra){try{sessionStorage.setItem('sync-reload','1');}catch{}recargaArr();}
-    else{try{if(cambiadas.includes('fichas')){pjLoad();if(curView()==='personajes')pjRender();}}catch{}}}   // sin recargar, al menos se vuelven a leer las fichas bajadas
+    if(!otra){try{sessionStorage.setItem('sync-reload','1');}catch{}recargaArr();}}
 }
 const spNombre=k=>T(SP_NOM[k]||'Datos');
 const spCuando=t=>t?new Date(t).toLocaleString():'—';

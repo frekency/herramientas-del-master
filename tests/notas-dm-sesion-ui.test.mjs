@@ -1,5 +1,5 @@
 // Notas del máster sobre cada personaje, a mano desde la sesión en juego, y que NUNCA lleguen a los jugadores:
-// la ficha que se sincroniza («fch:», legible por los jugadores) va sin notas y estas viajan en «dmn:» (solo máster).
+// la ficha que se sincroniza (tabla personajes, que leen su dueño y quien la creó) va sin notas y estas viajan en «dmn:» de la campaña (solo máster).
 // Necesita Edge o Chrome (variable BROWSER para indicar otro); si no hay ninguno, el test se salta.
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -43,19 +43,22 @@ const TAIL=`<script>
     ok('se puede quitar una nota',lyra().dm.length===1&&!det().querySelector('.juegonpj').textContent.includes('hija del rey'));
     // ---- lo que viaja a los jugadores
     const snap=scSnapshot();
-    ok('la ficha sincronizada no lleva las notas',snap['fch:c1']&&snap['fch:c1'].dm.length===0&&!JSON.stringify(snap['fch:c1']).includes('anillo'));
+    {const pv=pjsPaquete(lyra()).f;ok('la ficha que sube a la cuenta (personajes) no lleva las notas',!!pv&&pv.dm.length===0&&!JSON.stringify(pv).includes('anillo')&&!JSON.stringify(pv).includes('hija del rey'));}
+    ok('y la campaña ya no lleva la ficha («fch:»)',!Object.keys(snap).some(k=>k.startsWith('fch:')));
     ok('las notas van en su propia clave de máster',snap['dmn:c1']&&snap['dmn:c1'].dm.length===1&&snap['dmn:c1'].dm[0].txt==='Ha robado el anillo');
     ok('un personaje sin notas no genera clave',!('dmn:c2' in snap));
     ok('la ficha local conserva sus notas (solo se quitan al subir)',lyra().dm.length===1);
     // ---- bajar la ficha de la nube sin notas no borra las del máster
-    scApply({bajados:['fch:c1'],borrados:[]});
-    // (SC.l no tiene esa clave: no hay nada que aplicar, pero no debe romper)
-    ok('aplicar lo bajado no rompe ni pierde las notas',lyra().dm.length===1);
+    {const RID='11111111-1111-4111-8111-111111111111',otro='22222222-2222-4222-8222-222222222222';Store.campaigns.setRemote('local',RID);
+     const fila={id:'c1',dueno_id:otro,creado_por:otro,campana_id:RID,estado:'activo',valor:{...pjsPaquete(lyra()).f,nombre:'Lyra Velamar'},borrado:false,version:2,actualizado:new Date().toISOString()};
+     pjsAplicar({bajados:['p:c1'],borrados:[],subir:[]},{c1:fila},[],'u1');
+     ok('bajar la ficha de la cuenta (sin notas) la pone al día y no pierde las notas del máster',lyra().nombre==='Lyra Velamar'&&lyra().dm.length===1);
+     Store.campaigns.setRemote('local','');}
     // ---- el jugador
     Store.campaigns.setRol(Store.campaigns.active(),'jugador');
     ok('el jugador no ve el bloque',juegoNotasPJ()==='');
     ok('el jugador no sube la clave de notas',!('dmn:c1' in scSnapshot()));
-    ok('el jugador tampoco sube las notas dentro de la ficha',scSnapshot()['fch:c1'].dm.length===0);
+    ok('el jugador tampoco sube las notas dentro de la ficha',pjsPaquete(lyra()).f.dm.length===0);
   }catch(e){(window.__err=window.__err||[]).push('flujo: '+e+' '+String(e.stack).slice(0,300));}
   R.err=window.__err||[];
   const pre=document.createElement('pre');pre.id='__res';pre.textContent=JSON.stringify(R);document.body.append(pre);

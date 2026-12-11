@@ -517,6 +517,10 @@
 }
 @media (max-height:560px){.pjsheet[data-tab=combate] .pjvida{position:static}.pjsheet:not([data-tab=combate]) .pjtabs{position:static}}
 .grpjug{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+/* retrato en las tarjetas del grupo que ve el jugador (el suyo y el de sus compañeros) */
+.grpjug .pc-top{justify-content:flex-start}.grpjug .pc-top .shield{margin-left:auto}
+.grpjug .grpret{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;overflow:hidden;color:var(--pj,var(--accent));border:1.5px solid var(--pj,var(--accent));background:rgb(0 0 0/.15)}
+.grpjug .grpret img{width:100%;height:100%;object-fit:cover}.grpjug .grpret svg{width:22px;height:22px}
 .descpj{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 12px;display:flex;flex-direction:column;gap:10px}
 .descpj h4{margin:0}.descpj h5{margin:0 0 4px;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 .descpj ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:3px;font-size:14px}

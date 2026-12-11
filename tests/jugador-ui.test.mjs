@@ -1,4 +1,4 @@
-// Jugador y DM en el navegador: el DM ve avisos de lo que tocan los jugadores; quien es jugador no ve combate, criaturas ni objetos mágicos.
+// Jugador y DM en el navegador: el DM ve avisos de lo que tocan los jugadores; quien es jugador no ve combate ni objetos mágicos, y las criaturas le salen censuradas.
 // Necesita Edge o Chrome (variable BROWSER para indicar otro); si no hay ninguno, el test se salta.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -49,21 +49,39 @@ const TAIL=`<script>
     location.hash='#combate';await wait(500);
     ok('el jugador no entra en el combate',location.hash==='#inicio');
     location.hash='#compendio/criaturas';await wait(500);
-    ok('ni en las criaturas del compendio',location.hash==='#compendio/conjuros');
+    ok('sí entra en las criaturas del compendio, sin VD, CA ni PG en el índice',location.hash==='#compendio/criaturas'&&!document.querySelector('#vc-list [data-csort="cr"],#vc-list [data-csort="ac"],#vc-list td[data-l="PG"]'));
+    {const cr=document.getElementById('vc-cr'),so=document.getElementById('vc-sort'),dm=['cr','ac','hp'];
+     so.value='cr';cr.value='0-1';renderCreatureView();   // como si los hubiera dejado puestos el DM (o los forzara a mano)
+     ok('el jugador no ordena ni filtra por VD, CA o PG: el filtro de VD oculto y vacío, esas opciones del orden fuera y el orden por nombre',cr.hidden&&cr.closest('label').hidden&&cr.value===''&&so.value==='name'&&[...so.options].filter(o=>dm.includes(o.value)).every(o=>o.hidden&&o.disabled));
+     ok('el filtro de VD no recorta nada con el jugador (searchBest lo ignora)',searchBest('','','0-1').length===allBest().length);
+     const m=allBest().find(x=>(x.t||[]).length&&String(x.t[0][0]||'').trim().length>3),q=m?String(m.t[0][0]).trim():'';
+     if(m){document.getElementById('vc-q').value=q;renderCreatureView();}
+     ok('la búsqueda del jugador no encuentra criaturas por el texto de sus rasgos',!m||!VC_RES.includes(m)||searchBest(q).includes(m)||fold(tr(SIZE,m.sz||'')).includes(fold(q)));
+     document.getElementById('vc-q').value='';renderCreatureView();}
+    {const m=allBest()[0];
+     if(m){location.hash=fichaHref('criaturas',m.n);await wait(500);}
+     const v=[...document.querySelectorAll('#view-criaturas,#view-ficha')].find(x=>!x.hidden);
+     ok('la criatura abierta sale censurada: nombre y tipo, sin estadísticas ni acciones',!m||(!!v&&!!v.querySelector('.sbcensura h3')&&v.querySelector('.sbcensura').textContent.includes('Solo el máster puede ver las estadísticas')&&!v.querySelector('.abil')&&!v.querySelector('.bactions')));}
     location.hash='#mesa';await wait(400);
     ok('ni en la ventana de mesa',location.hash==='#inicio');
     ok('el menú esconde combate, mesa, tablas y módulos',['#combate','#mesa','#compendio/tablas','#modulos'].every(h=>document.querySelector('.pagenav a[href="'+h+'"]').hidden));
     ok('el jugador conserva compendio y personajes',!document.querySelector('.pagenav a[href="#compendio"]').hidden&&!document.querySelector('.pagenav a[href="#personajes"]').hidden);
-    ok('la pestaña de criaturas desaparece',!ctabs().some(x=>x[0]==='criaturas'));
+    ok('la pestaña de criaturas sigue y la de tablas desaparece',ctabs().some(x=>x[0]==='criaturas')&&!ctabs().some(x=>x[0]==='tablas'));
+    ok('una criatura reducida de los módulos del máster siempre sale censurada',crCensurada({n:'X',_cen:1})&&crCensuraHTML({n:'Lobo',ty:'Beast',sz:'Medium',ac:13,hp:11}).includes('Contenido censurado')&&!/13|11/.test(crCensuraHTML({n:'Lobo',ty:'Beast',sz:'Medium',ac:13,hp:11})));
     ok('solo módulos del Manual del Jugador',modVeJug({ref:'mdj'})&&modVeJug({n:'Manual del Jugador 2024'})&&!modVeJug({ref:'gdm',n:'Guía del Máster 2024'})&&!modVeJug({n:'Mi módulo',mine:true}));
     ok('sin objetos mágicos',compList('objetos').every(x=>x.k!=='magico'));
-    ok('la búsqueda no devuelve criaturas',!searchAll('todo','a').some(x=>x.ty==='criaturas'));
+    ok('la búsqueda devuelve criaturas, sin su VD',!allBest().length||searchAll('todo','a').some(x=>x.ty==='criaturas')&&searchAll('todo','a').filter(x=>x.ty==='criaturas').every(x=>x.cr===undefined));
     // ---- ver como jugador
     Store.campaigns.setRol(Store.campaigns.active(),'master');Store.campaigns.verComo({m:'x',n:'Ana',pj:'c1'});
     ok('en «ver como jugador» el rol es de jugador y se sabe quién',Store.campaigns.rol()==='jugador'&&Store.campaigns.vista().n==='Ana');
     navRev();ok('sale el aviso de la vista de jugador',!document.getElementById('vistabar').hidden&&document.getElementById('vistabar').textContent.includes('Ana'));
+    ok('B6: viendo como un jugador que lleva un personaje de la campaña, entra en ella (sin el aviso de unir)',pjAqui()&&!jugSinPj());
+    Store.campaigns.verComo({m:'y',n:'Bea',pj:''});
+    ok('B6: viendo como un jugador sin personaje, la campaña queda tras el aviso',jugSinPj());
     Store.campaigns.verComo(null);
     ok('al salir vuelve a ser el máster',Store.campaigns.rol()==='master'&&!Store.campaigns.vista());
+    renderCreatureView();
+    ok('con el máster vuelven el filtro de VD y el orden por VD, CA y PG',!document.getElementById('vc-cr').hidden&&[...document.getElementById('vc-sort').options].every(o=>!o.hidden&&!o.disabled));
     Store.campaigns.setRol(Store.campaigns.active(),'jugador');
     ok('el jugador no ve avisos de cambios',document.getElementById('nav-pjb').hidden&&document.getElementById('hs-cambios').hidden);
   }catch(e){(window.__err=window.__err||[]).push('flujo: '+e+' '+(e.stack||'').split(String.fromCharCode(10))[1]);}
@@ -83,7 +101,7 @@ function serve(){
   return new Promise(ok=>srv.listen(0,'127.0.0.1',()=>ok(srv)));
 }
 
-testNav('el DM ve los cambios de los jugadores y el jugador no ve combate ni criaturas',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},async()=>{
+testNav('el DM ve los cambios de los jugadores y el jugador no ve combate ni las estadísticas de las criaturas',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},async()=>{
   const srv=await serve(),port=srv.address().port,prof=mkdtempSync(path.join(os.tmpdir(),'hdm-jug-'));
   try{
     const dom=await new Promise((ok,ko)=>execFile(BROWSER,['--headless','--disable-gpu','--no-first-run','--no-default-browser-check',

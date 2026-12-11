@@ -38,6 +38,11 @@ const TAIL_NUEVA=`<script>
     {const h=document.getElementById('hs-hoy');
      ok('«Primeros pasos» propone crear la campaña y un personaje, sin datos de ejemplo',!h.hidden&&h.querySelector('[data-act="campopen"]')?.textContent==='Crear campaña'&&!!h.querySelector('a[href="#personajes"]')&&!h.querySelector('[data-act="acexample"]')&&!q('[data-act="acexample"]')&&!/Ponerle nombre|está vacía/.test(h.textContent)&&!!q('.cat-hoy [data-act="campopen"]'));}   // y la nota «Hoy» del catálogo también
     ok('el renglón «Crear campaña» abre el gestor con el nombre enfocado',(()=>{camp()[0].click();return true;})()&&(await wait(150),!document.getElementById('campmodal').hidden&&document.activeElement===document.getElementById('camp-new')&&!document.getElementById('camp-first').hidden&&!document.querySelector('#camp-list [data-camp]')));
+    {const t=document.getElementById('camp-tipo'),b=document.getElementById('camp-crear');   // B7: el gestor deja elegir «Campaña» (por defecto) o «One-shot»
+     const ini=!!t&&t.value==='campana'&&[...t.options].map(o=>o.value).join()==='campana,oneshot'&&b.textContent==='Crear campaña';
+     t.value='oneshot';t.dispatchEvent(new Event('change',{bubbles:true}));const one=b.textContent==='Crear one-shot';
+     t.value='campana';t.dispatchEvent(new Event('change',{bubbles:true}));
+     ok('el gestor elige entre campaña (por defecto) y one-shot, y el botón dice qué crea',ini&&one&&b.textContent==='Crear campaña');}
     document.querySelector('#campmodal [data-act="campclose"]').click();await wait(100);
     // algo preparado sin campaña: la primera campaña lo adopta (no se crea otra)
     Store.set('combat-presets-v1',JSON.stringify([{id:'e1',n:'Emboscada',items:[]}]));
@@ -100,7 +105,7 @@ async function abre(html,ancho){
 
 testNav('sin campaña por defecto: «Crear campaña» en la portada, adopción del espacio local y jugador',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},async()=>{
   const R=await abre(paginaTest(head({}),TAIL_NUEVA));
-  assert.equal(R.c.length,13,'el flujo se quedó a medias ('+R.c.length+')');
+  assert.equal(R.c.length,14,'el flujo se quedó a medias ('+R.c.length+')');
 });
 testNav('sin campaña por defecto: un índice antiguo con «Mi campaña» con datos se ve con su nombre',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},async()=>{
   const ficha=JSON.stringify([{v:1,id:'c1',nombre:'Lyra',origen:'campana',campana:'local',niveles:[{c:'mago',hp:6}]}]);

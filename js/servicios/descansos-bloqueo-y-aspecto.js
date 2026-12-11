@@ -11,6 +11,7 @@ import {CLSN,PJC,pjCargado,pjDatosClase,pjLoad,pjSel} from '../vistas/personajes
 import {pjCls,pjCtx,pjHpCls,pjSgn} from '../vistas/personajes.js';
 import {pjCA,pjTab} from '../vistas/ficha-completa.js';
 import {cpLoaded} from '../vistas/campana.js';
+import {jugSinPj} from '../vistas/jugador.js';
 import {PREF_DEF,PREFKEY} from './impresion.js';
 import {relLoad,relMaster,relModalHTML,relPon,relRender,sesAbre} from './sesiones-y-reloj.js';
 import {dadosBandeja,dadosBandejaOn} from './dados-bandeja.js';
@@ -266,7 +267,7 @@ function grNom(f){const l=[...String(f.nombre||'')].length;return l>22?'xl':l>16
 const GR_LEMA={barbaro:'Crónica de la furia',bardo:'Cancionero de caminos',brujo:'Libro del pacto',clerigo:'Salterio de la fe',druida:'Herbario de lo salvaje',explorador:'Cuaderno de rastros',
   guerrero:'Armería y crónicas de guerra',hechicero:'Linaje de la chispa',mago:'Tomo del arcano',monje:'Sutras del camino',paladin:'Códice del juramento',picaro:'Diario de sombras'};
 /* título del personaje (decisión del Sr. Soto): sustituye al lema de la clase bajo el nombre. En campaña lo pone el máster (Configuración DM);
-   en un personaje libre, su dueño (Notas › Identidad). Viaja en la ficha («fch:»), no en las notas del máster */
+   en un personaje libre, su dueño (Notas › Identidad). Viaja en la ficha (tabla personajes), no en las notas del máster */
 function grTituloHTML(f){
   return '<p class="pcsub">'+esc(T('Se muestra bajo el nombre. Déjalo vacío para usar el lema de la clase.'))+'</p><div class="pjrow"><label>'+esc(T('Título del personaje'))
     +'<input data-pjf="titulo" maxlength="40" value="'+esc(f.titulo||'')+'" placeholder="'+esc(GR_LEMA[grClase(f)]||'')+'"></label>'
@@ -334,7 +335,8 @@ grEfectosPinta();
    también siendo máster (pantallas compartidas, «Ver como jugador»). Semilla = id de la campaña activa (cada campaña, su continente, estable
    entre cargas), nombre = el de la campaña (vacío en la mesa suelta: «Tierras por descubrir»), fecha = la del reloj de Harptos si lo hay, y
    lo público de CP y PJC solo si ya están cargados (no fuerza su carga: CP lo carga sesRender al arrancar y PJC la portada o quien lo
-   necesite; pjLoad avisa al cargar). Cambiar de campaña recarga la página: basta con pintar al arrancar. Dentro de la misma campaña, quien
+   necesite; pjLoad avisa al cargar). B6: al jugador sin personaje unido a la campaña activa (jugSinPj) no le llega nada de ella salvo el nombre:
+   ni fecha, ni notas, ni fichas. Cambiar de campaña recarga la página: basta con pintar al arrancar. Dentro de la misma campaña, quien
    cambie datos que la carta enseña llama a fondoAviso(), que lanza el evento «hdm:datos»; su oyente repinta 300 ms después del último aviso
    (cpFlush, scApply, relRender, pjLoad, la puerta de cambios de las fichas y renderHome; cambiar de vista no cambia los datos).
    fondoEfectos() pone #fondo.fm-anima (la ruta avanza, la rosa oscila y las marcas laten, solo con keyframes de CSS) con los efectos
@@ -343,8 +345,9 @@ var fondoClave=null,fondoT=0;
 function fondoDatos(){
   let id='',nombre='',fecha='';
   try{id=Store.campaigns.active()||'';nombre=Store.campaigns.activeName()||'';}catch{}
-  try{const r=relLoad();if(r)fecha=Harptos.texto(Harptos.fecha(Math.floor(r.min/1440)));}catch{}
-  const notas=cpLoaded&&Array.isArray(CP)?CP:[],fichas=pjCargado&&Array.isArray(PJC)?PJC:[];
+  let sinPj=false;try{sinPj=jugSinPj();}catch{}   // B6: el jugador sin personaje unido no ve nada de la campaña: ni fecha, ni notas, ni fichas (solo su nombre)
+  if(!sinPj)try{const r=relLoad();if(r)fecha=Harptos.texto(Harptos.fecha(Math.floor(r.min/1440)));}catch{}
+  const notas=!sinPj&&cpLoaded&&Array.isArray(CP)?CP:[],fichas=!sinPj&&pjCargado&&Array.isArray(PJC)?PJC:[];
   return FondoMapa.datosPublicos(notas,fichas,{semilla:id,nombre,fecha,clases:CLSN});
 }
 function fondoAviso(){try{document.dispatchEvent(new CustomEvent('hdm:datos'));}catch{}}

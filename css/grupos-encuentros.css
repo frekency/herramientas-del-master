@@ -245,6 +245,13 @@
 .sptable .num small{display:block;font-size:11px;color:var(--muted)}
 .sptable .src{color:var(--muted);font-size:13px}
 .sbsafe .sbnote{color:var(--muted)}
+/* criatura censurada (el jugador, crCensuraHTML): la cabecera de siempre y, en lugar de la ficha, un sello de latón (--accent, que en cuero es --base-laton) sobre papel rayado */
+.sbcensura .sbcen-cab{display:flex;gap:10px;align-items:center}
+.sbcensura .sbcen-sello{margin:14px 0 6px;padding:16px 14px;text-align:center;border:3px double color-mix(in srgb,var(--accent) 75%,transparent);border-radius:6px;
+  background:repeating-linear-gradient(135deg,transparent 0 9px,color-mix(in srgb,var(--sb-rule) 7%,transparent) 9px 18px),color-mix(in srgb,var(--accent) 8%,transparent)}
+.sbcensura .sbcen-t{display:inline-block;padding:3px 12px;border:2px solid currentColor;border-radius:4px;font-family:var(--f-display);font-weight:800;font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:var(--sb-rule);transform:rotate(-2deg)}
+.sbcensura .sbcen-sello p{margin:10px 0 0;font-style:italic;color:var(--fg)}
+.sbcensura .sbcen-fu{margin:6px 0 0;font-size:12.5px;color:var(--muted)}
 #safe-btn.on{border-color:var(--accent);color:var(--accent)}
 .juegonav{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0}
 .juegonav .pcsub{flex:1;text-align:center}

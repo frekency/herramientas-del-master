@@ -282,14 +282,19 @@ function diaEntradaSesion(ses){const s=diaSesJugadas(diaCP(),scPub).find(x=>x.id
 /* quién crea entradas de sesión en un diario: solo su dueño. El jugador, en el del personaje de campaña vinculado a su cuenta; el máster, solo
    en un personaje de campaña sin jugador vinculado (el suyo). El máster nunca crea ni retoca nada en el diario de un jugador.
    D4: la misma cadena que es_dueno_diario (supabase/diario-personaje.sql): fch:<id>.jugador → pj:<jugador> → su usuario (o, si no, su nick)
-   → perfiles.usuario de la cuenta, sin mayúsculas. Así el cliente solo sube un dia: que la base de datos acepta. */
+   → perfiles.usuario de la cuenta, sin mayúsculas. Así el cliente solo sube un dia: que la base de datos acepta.
+   B6: si la ficha lleva «dueno» (el uid de la cuenta dueña), manda eso: es del jugador conectado si coincide con su uid (SB_USER.id) y de otro
+   si no; sin «dueno» (fichas de antes) o sin sesión, la cadena de siempre queda de respaldo. */
+const diaUid=()=>String((SB_USER&&SB_USER.id)||'');
 const diaYo=()=>String(SB_NAME||(SB_USER&&SB_USER.user_metadata&&SB_USER.user_metadata.usuario)||'').trim().toLowerCase();
 function diaCuenta(f){   // la cuenta (usuario) del jugador que lleva el personaje, por f.jugador; '' si no hay
   if(!f||f.origen!=='campana'||!f.jugador)return '';const p=PARTY.find(x=>x&&x.id===f.jugador);if(!p)return '';
   return String(p.usuario!=null?p.usuario:p.nick||'').trim().toLowerCase();
 }
 function diaVinculado(f){   // ¿lo lleva un jugador con cuenta? (también por el grupo, para fichas de antes de que f.jugador fuera la tarjeta)
-  if(diaCuenta(f))return true;let m=null;try{m=Grupos.dueno(GRP,f.id);}catch{}
+  if(f&&f.dueno&&f.dueno!==diaUid())return true;   // B6: es de otra cuenta
+  if(diaCuenta(f))return true;let m=null;try{m=Grupos.dueno(GRP,f);}catch{}   // la ficha entera: con dueño, el miembro de esa cuenta
+  if(m&&m.m.uid&&m.m.uid!==diaUid())return true;   // lo lleva un miembro con cuenta (otra que la de quien mira)
   const p=m&&PARTY.find(x=>x&&x.id===m.m.ref);return !!(p&&String(p.usuario!=null?p.usuario:p.nick||'').trim());
 }
 /* D4: funde la copia de aquí con la de la cuenta (diaFusiona). Lo que no cabe en los topes no se pierde: se guarda aparte en este dispositivo
@@ -304,7 +309,8 @@ function diaFundeNube(id,local,remoto){
 }
 function diaEsDueno(f){
   if(!f||f.origen!=='campana')return false;
-  if(esJug()){const c=diaCuenta(f),yo=diaYo();return !!(c&&yo&&c===yo);}
+  if(esJug()){const u=diaUid();if(f.dueno&&u)return f.dueno===u;   // B6: el uid de la cuenta dueña manda
+    const c=diaCuenta(f),yo=diaYo();return !!(c&&yo&&c===yo);}
   return !diaVinculado(f);
 }
 /* en el cliente dueño: pone al día las hojas guardadas y, con auto, crea las entradas que falten; guarda solo si cambió algo */
@@ -351,4 +357,4 @@ function pjInvExtra(i){
    dentro de ella («página X de N»: columnas CSS de una página de ancho), sin scroll. En estrecho, una página cada vez («‹ Anterior /
    Siguiente ›»). El jugador solo abre el de su personaje de campaña (gdPuede); el máster, cualquiera. El estado de la vista vive en GD (y la
    entrada abierta en sessionStorage), nunca en la clave del diario. Acciones con data-gd y campos con data-gdcampo (no pasan por data-act) */
-export {DIAKEY,DIA_MAXCAP,DIA_MAXB,DIA_MAXX,DIA_MAXIT,DIA_MAXMAR,DIA_MAXJSON,DIA_CATS,DIA_MAXDEL,DIA_LAPIDA_MS,DIA_COLORES,DIA_GLIFOS,DIA_MARCAS0,DIA_TIPOS,DIA,DIA_OK,diaIdOk,diaTx,diaIso,diaNum,diaFm,diaU,diaLapidas,diaBloqueNorm,diaBloqueNorm0,diaNorm,diaLoad,diaSave,diaGet,diaPon,diaSella,diaFusiona,diaHoy,DIA_SEM,diaSemilla,diaEscs,diaSesFuente,diaSesJugadas,diaSesNum,diaSesNuevas,diaSesEntrada,diaAutoCrea,diaSnapRefresca,diaCP,diaBloqueDm,diaEntradaSesion,diaYo,diaCuenta,diaVinculado,DIA_FUERAKEY,diaFundeNube,diaEsDueno,diaSesSincro,pjSyncDiario,pjInvResumen,pjInvCont,pjInvCqAct,pjInvExtra};
+export {DIAKEY,DIA_MAXCAP,DIA_MAXB,DIA_MAXX,DIA_MAXIT,DIA_MAXMAR,DIA_MAXJSON,DIA_CATS,DIA_MAXDEL,DIA_LAPIDA_MS,DIA_COLORES,DIA_GLIFOS,DIA_MARCAS0,DIA_TIPOS,DIA,DIA_OK,diaIdOk,diaTx,diaIso,diaNum,diaFm,diaU,diaLapidas,diaBloqueNorm,diaBloqueNorm0,diaNorm,diaLoad,diaSave,diaGet,diaPon,diaSella,diaFusiona,diaHoy,DIA_SEM,diaSemilla,diaEscs,diaSesFuente,diaSesJugadas,diaSesNum,diaSesNuevas,diaSesEntrada,diaAutoCrea,diaSnapRefresca,diaCP,diaBloqueDm,diaEntradaSesion,diaUid,diaYo,diaCuenta,diaVinculado,DIA_FUERAKEY,diaFundeNube,diaEsDueno,diaSesSincro,pjSyncDiario,pjInvResumen,pjInvCont,pjInvCqAct,pjInvExtra};

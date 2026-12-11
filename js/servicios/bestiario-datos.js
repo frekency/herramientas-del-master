@@ -65,6 +65,10 @@ function tpl(key){
 }
 /* Modo seguro: oculta lo que los jugadores no deben ver (PG, CA, estadísticas, ataques). Siempre activo para jugadores; el DM lo activa con el botón del menú. */
 const safe=()=>{try{return Store.campaigns.rol()==='jugador'||Store.get('modo-seguro')==='1';}catch{return false;}};
+/* Criatura censurada: el jugador (también en «ver como jugador») ve de una criatura solo su cabecera (nombre, tipo, tamaño e imagen) y un
+   panel «Contenido censurado» en lugar de la ficha; vale para las de los módulos y para las del bestiario propio. Las que llegan reducidas
+   de los módulos del máster (_cen, mcCompartidos) siempre. Es protección de interfaz: lo que ya está en este dispositivo no se cifra. */
+const crCensurada=m=>{try{if(Store.campaigns.rol()==='jugador')return true;}catch{}return !!(m&&m._cen);};
 /* Ficha de una criatura del encuentro: su copia propia (c.sb) si la editaron, o la plantilla. */
 const cTpl=c=>c&&(c.sb||tpl(c.tpl));
 const profB=m=>2+Math.floor((Math.max(crNum(m&&m.cr),1)-1)/4);
@@ -95,6 +99,7 @@ function lrMax(m){for(const[n] of m.t||[]){const x=n.match(/Legendary Resistance
 const laMax=m=>m.l&&m.l.length?(m.lu??3):0;
 function searchBest(q,src='',cr=''){
   q=q.trim().toLowerCase();
+  if(cr&&crCensurada(null))cr='';   // el jugador no filtra por VD (su ficha sale censurada: el filtro la delataría), venga de donde venga
   let[lo,hi]=cr?cr.split('-').map(Number):[null,null];
   return allBest().filter(m=>{
     if(src==='my'&&!m.id)return false; if(src==='mod'&&!m._mk)return false;
@@ -105,4 +110,4 @@ function searchBest(q,src='',cr=''){
 }
 
 export function _set_MY(v){return MY=v;}
-export {MY,cleanList,IMG_TYPES,ITEM_STR,txt,normItem,saveBest,tpl,safe,cTpl,profB,SIZE_DIE,vars,tkey,allBest,lrMax,laMax,searchBest};
+export {MY,cleanList,IMG_TYPES,ITEM_STR,txt,normItem,saveBest,tpl,safe,crCensurada,cTpl,profB,SIZE_DIE,vars,tkey,allBest,lrMax,laMax,searchBest};

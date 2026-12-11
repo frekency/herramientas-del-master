@@ -61,7 +61,8 @@ function nivelConjMax(f){const e=espacios(f);let m=0;e.slots.forEach((n,i)=>{if(
 function norm(x){
   if(!x||typeof x!=='object')return null;
   const f={v:1,id:txt(x.id,40)||'f'+Math.random().toString(36).slice(2,10),nombre:txt(x.nombre)||'Sin nombre',
-    origen:x.origen==='campana'?'campana':'libre',campana:x.origen==='campana'?txt(x.campana,40):'',metodo:x.metodo==='prefab'||x.metodo==='rapido'?x.metodo:'',   // cómo se creó: paso a paso (vacío), constructor rápido o prefabricado
+    origen:x.origen==='campana'?'campana':'libre',campana:x.origen==='campana'?txt(x.campana,40):'',campanaR:x.origen==='campana'?txt(x.campanaR,60):'',dueno:txt(x.dueno,60),   // campanaR: uuid remoto de la campaña a la que está unida (vacío en las fichas antiguas o sin cuenta); dueno: uid de la cuenta del jugador dueño
+    metodo:x.metodo==='prefab'||x.metodo==='rapido'?x.metodo:'',   // cómo se creó: paso a paso (vacío), constructor rápido o prefabricado
    
     base:x.origen==='campana'?txt(x.base,40):'',jugador:x.origen==='campana'?txt(x.jugador,40):'',   // copia de campaña: de qué personaje base viene y qué jugador del grupo la lleva
     estado:x.origen==='campana'&&['caido','retirado'].includes(x.estado)?x.estado:'activo',propietario:txt(x.propietario,40),especie:txt(x.especie),trasfondo:txt(x.trasfondo),ca:int(x.ca,0,40,10),vel:txt(x.vel,20)||'9 m',
@@ -876,7 +877,7 @@ function exportar(f,opts){
 function importar(t){
   let o;try{o=JSON.parse(t);}catch{return no('json');}
   if(!o||o.formato!=='herramientas-del-master/ficha'||o.v!==1)return no('formato');
-  const f=norm(o.ficha);if(!f)return no('ficha');f.origen='libre';f.campana='';f.base='';f.jugador='';f.estado='activo';f.propietario='';f.dm=[];f.id='f'+Math.random().toString(36).slice(2,10);return ok(f); // lo importado nunca entra como personaje de campaña
+  const f=norm(o.ficha);if(!f)return no('ficha');f.origen='libre';f.campana='';f.campanaR='';f.dueno='';f.base='';f.jugador='';f.estado='activo';f.propietario='';f.dm=[];f.id='f'+Math.random().toString(36).slice(2,10);return ok(f); // lo importado nunca entra como personaje de campaña
 }
 /* ---- importar desde Roliando (export «dnd-sheet» v1) ----
    Traduce lo que el modelo de la ficha puede guardar. Lo demás (formas salvajes, monturas, efectos…) se ignora y se avisa.
@@ -1303,12 +1304,32 @@ function comoCombatiente(f){
   if(lanza)o.spc={ab:hab?HAB_ES[hab]:'',dc:mg?mg.cd:null,atk:mg?mg.atq:null,slots,used:usados,list:f.conjuros.slice()};
   return o;
 }
-/* Meter un personaje en una campaña CREA una entidad nueva con progreso propio, enlazada a su versión base (base = id del original).
-   La copia parte del estado actual del original y desde ahí evoluciona sola: lo que cambie después en uno no toca al otro. */
-function aCampana(f,ctx){
-  const c=norm({...JSON.parse(JSON.stringify(f)),id:'f'+Math.random().toString(36).slice(2,10),origen:'campana',campana:ctx&&ctx.campana,
-    base:f.origen==='campana'?f.base:f.id,jugador:ctx&&ctx.jugador,estado:'activo',registro:[],dm:[],pendientes:[]});
-  return c?anota(c,ctx,'entra',txt(ctx&&ctx.nombreCampana,60)):null;
+/* Un personaje se UNE a una campaña (o a un one-shot) SIN copiarse, y solo puede estar en una a la vez.
+   cid = {l: id local de la campaña, r: uuid remoto si lo tiene} o un id suelto (local o remoto). Una ficha antigua de campaña sin campanaR
+   sigue unida a su campaña por el id local. */
+const cidDe=c=>c&&typeof c==='object'?{l:txt(c.l,40),r:txt(c.r,60)}:{l:txt(c,40),r:txt(c,60)};
+function enCampana(f,cid){
+  if(!f||f.origen!=='campana')return false;
+  const {l,r}=cidDe(cid);
+  return !!((l&&f.campana===l)||(r&&f.campanaR===r));
+}
+/* Unir: MUEVE la ficha a la campaña (mismo id, mismo progreso, sin copia). Si ya está en esa campaña, no cambia nada.
+   Falla si está unida a otra: primero hay que quitarla de ella. ctx: {jugador, nombreCampana, quien, ahora}. */
+function unir(f,cid,ctx){
+  if(!f)return no('no_existe');
+  const {l,r}=cid&&typeof cid==='object'?cidDe(cid):{l:txt(cid,40),r:''};if(!l&&!r)return no('sin_campana');   // un id suelto se toma como el local
+  if(enCampana(f,{l,r}))return ok(copia(f));
+  if(f.origen==='campana'&&(f.campana||f.campanaR))return {ok:false,error:'otra_campana',msg:'Este personaje ya está en otra campaña: quítalo de ella antes de unirlo a esta'};
+  const g=norm({...JSON.parse(JSON.stringify(f)),origen:'campana',campana:l,campanaR:r,base:'',jugador:(ctx&&ctx.jugador)||f.jugador,estado:'activo',dm:[],pendientes:[]});
+  return g?ok(anota(g,ctx,'entra',txt(ctx&&ctx.nombreCampana,60))):no('ficha');
+}
+/* Quitar: la ficha vuelve a ser libre con su id y su progreso. Las notas del máster y los cambios propuestos son de la campaña y no la acompañan.
+   (Que lo quite el jugador se marca «retirado» en el servidor; aquí solo cambia la ficha.) */
+function quitar(f,ctx){
+  if(!f)return no('no_existe');
+  if(f.origen!=='campana')return no('solo_campana');
+  const g=norm({...JSON.parse(JSON.stringify(f)),origen:'libre',campana:'',campanaR:'',base:'',jugador:'',estado:'activo',dm:[],pendientes:[]});
+  return g?ok(anota(g,ctx,'sale',txt(ctx&&ctx.nombreCampana,60))):no('ficha');
 }
 /* Estado de una copia de campaña: activo, caído (murió: se conserva con su historial) o retirado (el jugador lo deja). */
 function cambiarEstado(f,estado,ctx){
@@ -1325,11 +1346,5 @@ function sustituir(lista,idViejo,idNuevo,estadoViejo,ctx){
   const n2=copia(r2.f);n2.jugador=v.jugador;
   return {ok:true,lista:lista.map(x=>x.id===v.id?r1.f:x.id===n.id?n2:x)};
 }
-/* Árbol global: cada personaje base con sus versiones de campaña. grupos = [{campana,nombre,fichas:[…]}]. Las copias cuyo original ya no existe quedan «huérfanas». */
-function arbol(bases,grupos){
-  const por=new Map(bases.map(b=>[b.id,{base:b,copias:[]}])),huerfanas=[];
-  for(const g of grupos)for(const f of g.fichas){const e=f.base&&por.get(f.base);const it={f,campana:g.campana,nombre:g.nombre};if(e)e.copias.push(it);else huerfanas.push(it);}
-  return {nodos:[...por.values()],huerfanas};
-}
-return {MONTURAS,MAX_MONTURAS,monturaCarga,monturaAnadir,monturaEditar,monturaQuitar,monturaImg,monturaPasar,carga,sintonia,oroTotal,invUbicar,invPeso,pesoKg,desdeRoliando,conflictos,HAB_NOM,HABIL,PERS,OTRAS,DEFS,salvas,salvBonus,habBonus,pasiva,magia,habilidadSet,salvacionSet,ataqueAnadir,ataqueQuitar,rasgoAnadir,rasgoQuitar,retratoSet,retratoActual,conjuroNivel,conjuroPreparar,listaAnadir,listaQuitar,cambiar,vista,resolver,resolverTodos,retirar,invAnadir,invQuitar,invMarcar,invUsar,invRecargar,invCantidad,invContenido,maestriaCupo,maestriaSet,maestriaCambiar,sincDiario,invGuardar,decisiones,decisionCerrar,trucoLinaje,conjuroSustituir,normPoliticas,POLITICAS_DEFECTO,POLITICAS,GRUPO_DE,MON,aCampana,cambiarEstado,sustituir,arbol,fijarPG,fijarEspacios,lanzar,conjuroAnadir,conjuroQuitar,comoCombatiente,AB,XP,CLASES,dmAnotar,dmQuitar,devolverSlot,devolverPact,devolverRecurso,nuevoRecurso,quitarRecurso,recursosClase,sincRecursos,rasgosNivel,iniciativa,velTxt,penTir,penVel,nivelDa,nivelFalta,subirNivel,doteLeer,doteOk,doteDa,dotesElegibles,formaValida,formasTope,formasCupo,formaAnadir,formaSustituir,crNum,vdTxt,espItems,sincEspecie,efectosClase,derivados,equipado,statblock,activar,desactivar,norm,mod,nivel,nivelClase,prof,clases,hpMax,dg,espacios,nivelConjMax,dano,curar,salvMuerte,muerto,revivir,notaMuerte,temporales,usarSlot,usarPact,usarRecurso,descansoCorto,descansoLargo,puedeSubir,conceder,subir,bajar,editar,exportar,importar};
+return {MONTURAS,MAX_MONTURAS,monturaCarga,monturaAnadir,monturaEditar,monturaQuitar,monturaImg,monturaPasar,carga,sintonia,oroTotal,invUbicar,invPeso,pesoKg,desdeRoliando,conflictos,HAB_NOM,HABIL,PERS,OTRAS,DEFS,salvas,salvBonus,habBonus,pasiva,magia,habilidadSet,salvacionSet,ataqueAnadir,ataqueQuitar,rasgoAnadir,rasgoQuitar,retratoSet,retratoActual,conjuroNivel,conjuroPreparar,listaAnadir,listaQuitar,cambiar,vista,resolver,resolverTodos,retirar,invAnadir,invQuitar,invMarcar,invUsar,invRecargar,invCantidad,invContenido,maestriaCupo,maestriaSet,maestriaCambiar,sincDiario,invGuardar,decisiones,decisionCerrar,trucoLinaje,conjuroSustituir,normPoliticas,POLITICAS_DEFECTO,POLITICAS,GRUPO_DE,MON,unir,quitar,enCampana,cambiarEstado,sustituir,fijarPG,fijarEspacios,lanzar,conjuroAnadir,conjuroQuitar,comoCombatiente,AB,XP,CLASES,dmAnotar,dmQuitar,devolverSlot,devolverPact,devolverRecurso,nuevoRecurso,quitarRecurso,recursosClase,sincRecursos,rasgosNivel,iniciativa,velTxt,penTir,penVel,nivelDa,nivelFalta,subirNivel,doteLeer,doteOk,doteDa,dotesElegibles,formaValida,formasTope,formasCupo,formaAnadir,formaSustituir,crNum,vdTxt,espItems,sincEspecie,efectosClase,derivados,equipado,statblock,activar,desactivar,norm,mod,nivel,nivelClase,prof,clases,hpMax,dg,espacios,nivelConjMax,dano,curar,salvMuerte,muerto,revivir,notaMuerte,temporales,usarSlot,usarPact,usarRecurso,descansoCorto,descansoLargo,puedeSubir,conceder,subir,bajar,editar,exportar,importar};
 })();

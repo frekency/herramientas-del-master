@@ -2,7 +2,7 @@ import './portada-estanteria.js';
 import {$,esc,ic,sgn} from '../servicios/utilidades-iniciales.js';
 import {combateEnCurso,roll} from './combate.js';
 import {tbRoll} from './tablas.js';
-import {_set_catDado,_set_catL,_set_catOrden,_set_catPorId,_set_catQ,_set_catSec,_set_catVista,_set_grEstUlt,CAT_GRUPOS,CAT_ROMANOS,CAT_SECC,catAjusta,catAtrs,catDado,catElegido,catEm,catHoyHTML,catL,catLibros,catNombreSec,catOrden,catPorId,catPortada,catQ,catRenglon,catSec,catSel,catVis,catVista,grEstanteria} from './portada-estanteria.js';
+import {_set_catDado,_set_catL,_set_catOrden,_set_catPorId,_set_catQ,_set_catSec,_set_catVista,_set_grEstUlt,CAT_GRUPOS,CAT_ROMANOS,CAT_SECC,catAjusta,catAtrs,catDado,catElegido,catEm,catHoyHTML,catL,catNoModsHTML,catLibros,catNombreSec,catOrden,catPorId,catPortada,catQ,catRenglon,catSec,catSel,catVis,catVista,grEstanteria} from './portada-estanteria.js';
 import {_set_grAbriendo,_set_grDadosUlt,GR_MOV_TOPE,grAbriendo,grDadosTablas,grMovOn,grMovSalta} from './portada-barra-y-vida.js';
 import {libroAnima,libroDe,libroTr} from './libro-transiciones.js';
 import {curView} from './compendio-rutas.js';
@@ -141,9 +141,9 @@ function catObjeto(l){
         +`</svg></div>`;}
     case 'modulos':return `<div class="cat-obj cat-o-modulos" role="img" aria-label="Tres cuadernillos de módulos en abanico"><span class="cat-sombra"></span>${i('cat-cuad cat-q1')+i('cat-cuad cat-q2')+i('cat-cuad cat-q3')}</div>`;
     case 'revision':return `<div class="cat-obj cat-o-revision" role="img" aria-label="Pila de hojas con un lacre que marca ${l.num} pendientes"><span class="cat-sombra"></span>${i('cat-hoja-r cat-r1')+i('cat-hoja-r cat-r2')+i('cat-hoja-r cat-r3')}<span class="cat-lacre">${l.num}</span></div>`;
-    case 'prefs':return `<div class="cat-obj cat-o-prefs" role="img" aria-label="Placa de latón con tres diales"><span class="cat-sombra"></span><div class="cat-placa-p">${i('cat-dial cat-d1')+i('cat-dial cat-d2')+i('cat-dial cat-d3')}</div></div>`;
+    case 'prefs':return `<div class="cat-obj cat-o-prefs" role="img" aria-label="${l.id==='efectos'?'Placa de latón con tres diales: los efectos':'Placa de latón con tres diales'}"><span class="cat-sombra"></span><div class="cat-placa-p">${i('cat-dial cat-d1')+i('cat-dial cat-d2')+i('cat-dial cat-d3')}</div></div>`;
     case 'cofre':return `<div class="cat-obj cat-o-cofre" role="img" aria-label="Cofre con cerradura de latón"><span class="cat-sombra"></span>${i('cat-tapa')+i('cat-caja')+i('cat-borde')+i('cat-cerradura')}</div>`;
-    case 'perg':return `<div class="cat-obj cat-o-perg" role="img" aria-label="Pergamino de novedades"><span class="cat-sombra"></span>${i('cat-rollo cat-ra')+i('cat-tela-p')+i('cat-rollo cat-rb')}${l.ver?`<span class="cat-nuevo noi18n">${esc(l.ver)}</span>`:''}</div>`;
+    case 'perg':return `<div class="cat-obj cat-o-perg" role="img" aria-label="${l.id==='historial'?'Pergamino del historial de tiradas':'Pergamino de novedades'}"><span class="cat-sombra"></span>${i('cat-rollo cat-ra')+i('cat-tela-p')+i('cat-rollo cat-rb')}${l.ver?`<span class="cat-nuevo noi18n">${esc(l.ver)}</span>`:''}</div>`;
   }
   return '';
 }
@@ -201,10 +201,10 @@ function catIzqHTML(L,jug,sel){
   if(q){const otros=CAT_SECC.filter(s=>s.id!==catSec).map(s=>[s,L.filter(l=>l.s===s.id&&catCoincide(l,q)).length]).filter(([,n])=>n);
     if(otros.length)pie=`<div class="cat-pie-busq"><span>También en:</span>${otros.map(([s,n])=>`<button type="button" data-cat-ir-sec="${s.id}">${esc(catNombreSec(s,jug))} (${n})</button>`).join('')}</div>`;}
   const orden=catSec==='mesa'?'':`<div class="cat-orden" role="group" aria-label="Orden del índice"><button type="button" data-cat-orden="uso" aria-pressed="${catOrden!=='az'}">Uso</button><button type="button" data-cat-orden="az" aria-pressed="${catOrden==='az'}">A–Z</button></div>`;
-  return catHoyHTML(jug)+`<div class="cat-indcab"><div><h2 id="cat-ind-tit">${esc(catNombreSec(sec,jug))}</h2><p>${esc(resumen)}</p></div>${orden}</div><div class="cat-cuerpo" id="cat-cuerpo">${cuerpo}</div>${pie}`;
+  return catHoyHTML(jug)+catNoModsHTML(jug)+`<div class="cat-indcab"><div><h2 id="cat-ind-tit">${esc(catNombreSec(sec,jug))}</h2><p>${esc(resumen)}</p></div>${orden}</div><div class="cat-cuerpo" id="cat-cuerpo">${cuerpo}</div>${pie}`;
 }
 function grEstanteriaHTML(){
-  const jug=esJug(),L=catLibros();
+  const jug=esJug(),L=catLibros();   // B6: lo del jugador sin personaje unido ya viene filtrado de catLibros
   _set_catL(L);_set_catPorId(Object.fromEntries(L.map(l=>[l.id,l])));
   if(!CAT_SECC.some(s=>s.id===catSec))_set_catSec('camp');
   for(const s of CAT_SECC)catVis[s.id]=catElegido(s.id,L,jug);

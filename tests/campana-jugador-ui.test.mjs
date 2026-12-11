@@ -56,7 +56,8 @@ const TAIL=`<script>
     ok('«Cerrar el libro» le devuelve a Campaña › Jugar › Diario',location.hash==='#campana/diario');
     await go('#campana/jugadores');
     ok('ve el grupo en solo lectura',!document.getElementById('view-jugadores').hidden&&document.querySelector('#grp-body .grpjug .pcard').textContent.includes('Lyra')&&document.querySelector('#view-jugadores [data-act="pcnew"]').offsetParent===null);
-    ok('el grupo no enseña PG ni CA',!document.querySelector('#grp-body').textContent.includes('PG')&&!document.querySelector('#grp-body .shield'));
+    // B5: de un compañero (aquí Lyra: sin cuenta, no es «mío») se ven nombre, retrato, clase y PG; ni CA ni enlace a su ficha
+    ok('el grupo enseña al compañero reducido: PG sí, ni CA ni su ficha',!!document.querySelector('#grp-body .grpcomp')&&document.querySelector('#grp-body .grpcomp').textContent.includes('3 / ')&&document.querySelector('#grp-body').textContent.includes('PG')&&!document.querySelector('#grp-body .shield')&&!document.querySelector('#grp-body a[href^="#personajes/"]'));
     await go('#campana/encuentros');
     ok('los encuentros no son del jugador',location.hash==='#inicio');
     // ---- lo que se publica de una sesión

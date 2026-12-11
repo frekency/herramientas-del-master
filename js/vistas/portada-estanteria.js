@@ -9,12 +9,14 @@ import {CM_TABS,compList} from './compendio.js';
 import {invArmas} from './inventario.js';
 import {catDadosMide,grEstanteriaHTML} from './portada-catalogo.js';
 import {grBarra,grDadosTablas} from './portada-barra-y-vida.js';
-import {ctabs,esJug,JUG_NO,pjCambios} from './jugador.js';
+import {ctabs,esJug,JUG_NO,jugCampNombre,jugSinPj,pjCambios} from './jugador.js';
 import {CP,cpName} from './campana-datos.js';
 import {CLSC,CLSN,PJ,PJC,pjCargado,pjLoad} from './personajes-motor.js';
 import {sesAhora,sesCarga,sesDur,sesHoy,sesUsa} from '../servicios/sesiones-y-reloj.js';
-import {campNoCrea,campVacia,campVisibles} from '../servicios/campanas-cuentas-y-sincronizacion.js';
+import {campDistintivos,campNoCrea,campVacia,campVisibles,mcCompartidos} from '../servicios/campanas-cuentas-y-sincronizacion.js';
 import {crNovedades} from './cronica.js';
+import {tiradaLee} from '../servicios/historial-tiradas.js';
+import {PREFS} from '../servicios/descansos-bloqueo-y-aspecto.js';
 let grEstUlt=null;
 let catSec='camp',catPorId={},catVis={};const catSel={};
 let catQ='',catOrden='uso',catVista='indice',catDado=null,catL=[];   // tanda 2: la búsqueda, el orden del índice, la vista del móvil (índice o libro), la última tirada de los dados y los libros del último pintado
@@ -118,12 +120,14 @@ function catAjusta(){
 }
 // en el fotograma siguiente: medir cambia el tamaño de la cubierta (y de #gr-estanteria, observada); dentro de la entrega daría «ResizeObserver loop»
 if(window.ResizeObserver){let roF=0;const ro=new ResizeObserver(()=>{cancelAnimationFrame(roF);roF=requestAnimationFrame(()=>{catMide();catAjusta();catDadosMide();});});for(const s of ['.bar','#view-inicio','#gr-estanteria','#legal','#sesbar','#relbar','#vistabar']){const x=$(s);if(x)ro.observe(x);}}
+// al entrar o salir de pantalla completa, el renglón «Pantalla completa» de la portada dice el estado nuevo
+for(const ev of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(ev,()=>{const v=$('#view-inicio');if(v&&!v.hidden)try{grEstanteria();}catch(e){console.warn('grEstanteria',e);}});
 const CAT_SECC=[{id:'camp',nombre:'Campañas',tela:'#2f5a3a',ico:'torre'},{id:'pj',nombre:'Personajes',tela:'#8e2a2a',ico:'casco'},
   {id:'comp',nombre:'Compendio',tela:'#1d4a75',ico:'libro'},{id:'mesa',nombre:'Mesa del máster',nombreJ:'Mi mesa',corto:'Mesa',tela:'#7a4f0c',ico:'pantalla'}];
 const CAT_GRUPOS=[['ref','Reglas y referencia'],['cc','Criaturas y conjuros'],['obj','Objetos y equipo'],['per','Personaje'],['mio','Mis cosas']];
 const CAT_ROMANOS=['I','II','III','IV','V'];
 // los emblemas: los del sprite de la app cuando lo hay (CAT_IC) y, si no, el trazo del prototipo en un SVG pequeño
-const CAT_IC={garra:'claw',estrella:'star',escudo:'shield',rayo:'bolt',mapa:'map',chispa:'sparkle',pluma:'feather',dado:'d20',lista:'list',engranaje:'gear',pergamino:'scroll'};
+const CAT_IC={garra:'claw',estrella:'star',escudo:'shield',rayo:'bolt',mapa:'map',chispa:'sparkle',pluma:'feather',dado:'d20',lista:'list',engranaje:'gear',pergamino:'scroll',lupa:'search'};
 const CAT_EM={torre:'M5 21V9h2V6h2v3h2V6h2v3h2V6h2v3h2v12zM10 21v-4a2 2 0 0 1 4 0v4',casco:'M5 13a7 7 0 0 1 14 0v7h-4v-5H9v5H5zM12 6V3M8.5 12.5h7',
   libro:'M4 5c3-1.5 5.5-1.5 8 .5 2.5-2 5-2 8-.5v14c-3-1.5-5.5-1.5-8 .5-2.5-2-5-2-8-.5zM12 5.5v14',pantalla:'M2 6l6 2v11l-6-2zM8 8h8v11H8zM16 8l6-2v11l-6 2z',
   ventana:'M4.5 4h15A1.5 1.5 0 0 1 21 5.5v10a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 15.5v-10A1.5 1.5 0 0 1 4.5 4zM8 21h8M12 17v4M7 9l3 3 3-2 4 3',
@@ -132,7 +136,7 @@ const CAT_EM={torre:'M5 21V9h2V6h2v3h2V6h2v3h2V6h2v3h2v12zM10 21v-4a2 2 0 0 1 4 
   gema:'M6.5 4h11L21 9l-9 11L3 9zM3 9h18M9 4l3 5 3-5M12 9v11M7.5 9L12 20M16.5 9L12 20',laurel:'M7 9a5 5 0 1 0 10 0a5 5 0 1 0-10 0M9 13.5L7.5 21l4.5-2.5 4.5 2.5-1.5-7.5',
   ramas:'M12 21V11M12 11L6.5 5.5M12 11l5.5-5.5M12 15.5l-4-3M12 15.5l4-3M4.4 5a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0M16.4 5a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0',
   hoja:'M5 19C5 10 10 5 20 4c0 10-5 15-14 15zM5 19l9-9',espadas:'M4 4l12 12M20 4L8 16M13.5 18.5l5-5M5.5 13.5l5 5M3 21l3-3M21 21l-3-3',cruz:'M5 5l10 10M19 5L9 15M14 17l3-3M7 14l3 3',
-  reloj:'M7 3h10M7 21h10M8 3c0 5 8 6 8 9s-8 4-8 9M16 3c0 5-8 6-8 9s8 4 8 9'};
+  reloj:'M7 3h10M7 21h10M8 3c0 5 8 6 8 9s-8 4-8 9M16 3c0 5-8 6-8 9s8 4 8 9',pantcomp:'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'};
 function catEm(k){if(CAT_IC[k])return ic(CAT_IC[k]);if(String(k).startsWith('cls-'))return ic(k);const d=CAT_EM[k];return d?`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`:'';}
 // cada familia del compendio, con la piel y el metal de sus libros ([piel, metal, metal brillante], los del prototipo), su capítulo y su texto
 const CAT_COMP={
@@ -160,19 +164,26 @@ function catMetal(k){return ['guerrero','paladin','barbaro','picaro','monje','ex
    abrir: el texto del botón principal de la página derecha (mismo destino que el renglón); acc: botones secundarios; n: recuento real */
 function catLibros(){
   const jug=esJug(),C=Store.campaigns,act=C.active(),ve=h=>!(jug&&JUG_NO.includes(h)),L=[];
+  const sinPj=jug&&jugSinPj();   // B6: el jugador sin personaje unido a la campaña activa: de ella solo el nombre y «Unir personaje»
   // Campañas: la activa abre la campaña; las demás cambian a ella (data-act="campgo", que recarga y entra en ella)
   const lista=campVisibles(),camps=[lista.find(c=>c.id===act),...lista.filter(c=>c.id!==act)].filter(Boolean);
-  let nSes=0;try{sesCarga();nSes=CP.filter(i=>i.tipo==='sesion').length;}catch{}
+  let nSes=0;if(!sinPj)try{sesCarga();nSes=CP.filter(i=>i.tipo==='sesion').length;}catch{}
   camps.forEach((c,i)=>{const nom=c.nombre||'Sin nombre',col=CAT_CAMP[i%CAT_CAMP.length];
-    if(c.id===act){const acc=[];
+    /* distintivos «One-shot» y «Terminado» (cerrada): en el dato del renglón, el subtítulo de la portada, la línea de arriba de la ficha y la etiqueta */
+    const one=C.tipo(c.id)==='oneshot',ds=campDistintivos(c.id),dsl=ds.map(x=>x.toLowerCase()),libro=one?'One-shot':'Libro de campaña',quien=one?'One-shot':'Campaña';
+    const fin=C.cerrada(c.id)?' '+(one?'Ha terminado: los jugadores solo pueden leerlo.':'Está cerrada: los jugadores solo pueden leerla.'):'';
+    /* B6: sin personaje suyo unido, la activa lleva al aviso de #campana (data-act="jugunir") y no hay Crónica, Grupo, diario ni acciones de sesión */
+    if(c.id===act&&sinPj)L.push({id:'camp:'+c.id,s:'camp',t:nom,d:'sin personaje',dl:'une uno de tus personajes para entrar',cls:'cat-chip',c:col,em:'torre',sub:[libro,...(C.cerrada(c.id)?[ds[ds.length-1]]:[])].join(' · '),rot:[quien,'activa',...(C.cerrada(c.id)?[dsl[dsl.length-1]]:[])].join(' · '),
+      desc:'Para entrar en '+jugCampNombre()+' une uno de tus personajes.',n:'',el:{act:'jugunir',attrs:' data-grlomo="campana"'},abrir:'Unir personaje',acc:[{t:'Crear un personaje nuevo',act:'pjnew'}]});
+    else if(c.id===act){const acc=[];
       try{if(!jug&&combateEnCurso().n&&ve('combate'))acc.push({t:'Seguir el combate',href:'#combate'});
         else if(sesUsa()){const a=Notas.activa(CP);if(a)acc.push({t:'Abrir la sesión',href:Notas.href(a)});else if(sesHoy())acc.push({t:'Iniciar la de hoy',act:'seshoy'});}
         // con una sesión en curso, el máster tiene aquí lo que daba la franja #sesbar (que ya no se pinta en la portada): los mismos data-act
         if(!jug&&sesUsa()&&Notas.activa(CP))acc.push({t:'Descanso corto',act:'relcorto',attrs:' title="Suma 1 hora y enseña qué hace y qué recupera cada personaje"'},
           {t:'Descanso largo',act:'rellargo',attrs:' title="Suma 8 horas y enseña qué hace y qué recupera cada personaje"'},{t:'Finalizar sesión',act:'sesend'});}catch{}
       if(jug)acc.push({t:'Ver el diario',href:'#campana/diario'});   // el jugador: Campaña › Jugar › Diario
-      L.push({id:'camp:'+c.id,s:'camp',t:nom,d:'activa',dl:'la campaña activa',cls:'cat-chip',c:col,em:'torre',sub:'Libro de campaña',rot:'Campaña · activa',
-        desc:'El libro de la campaña: sesiones, lugares, personajes no jugadores y notas, con su calendario.',n:nSes?nSes+(nSes===1?' sesión':' sesiones'):'',
+      L.push({id:'camp:'+c.id,s:'camp',t:nom,d:['activa',...ds].join(' · '),dl:['la campaña activa',...dsl].join(', '),cls:'cat-chip',c:col,em:'torre',sub:[libro,...(C.cerrada(c.id)?[ds[ds.length-1]]:[])].join(' · '),rot:[quien,'activa',...(C.cerrada(c.id)?[dsl[dsl.length-1]]:[])].join(' · '),
+        desc:'El libro de la campaña: sesiones, lugares, personajes no jugadores y notas, con su calendario.'+fin,n:nSes?nSes+(nSes===1?' sesión':' sesiones'):'',
         el:{href:'#campana',attrs:' data-grlomo="campana"'},abrir:'Abrir',acc});
       // La Crónica (tanda 4): el libro del jugador de la campaña activa; el máster la abre como vista previa. Tanda 5: al jugador, la chapita
       // «N nuevos» si hay capítulos sin leer desde su marcapáginas o, si no, la próxima sesión; sin novedades, «leer» (nunca nombres ni texto)
@@ -182,10 +193,13 @@ function catLibros(){
         dl:jug?'lo que ha vivido el grupo, sesión a sesión'+(crN?'; '+(nov.nuevos===1?'1 capítulo sin leer':nov.nuevos+' capítulos sin leer'):crP?'; '+crP:''):'la vista previa de lo que leen tus jugadores',c:['#2f2d33','#c3c8cf','#f3f5f8'],em:'reloj',sub:'De '+nom,rot:'Campaña · crónica',
         desc:jug?'Lo que el grupo ha vivido, contado por el máster sesión a sesión: capítulos, línea del tiempo, eventos, PNJ, misiones y próximas sesiones. Se abre donde lo dejaste.':'Lo que leen tus jugadores: solo lo publicado de cada sesión jugada, sus eventos, PNJ y misiones públicas.',
         el:{href:'#cronica',attrs:' data-grlomo="cronica"'},abrir:jug?'Leer':'Ver la vista previa',acc:[{t:'Índice',href:'#cronica/indice'},{t:'Próximas sesiones',href:'#cronica/proximas'}]});}
-    else L.push({id:'camp:'+c.id,s:'camp',t:nom,d:'cambiar',dl:'cambiar a esta campaña (se recarga la página)',c:col,em:'torre',sub:'Libro de campaña',rot:'Campaña',
-      desc:'Al abrirla pasa a ser la campaña activa (la página se recarga): la cabecera, la nota de hoy y el combate la siguen.',
+    else L.push({id:'camp:'+c.id,s:'camp',t:nom,d:ds.join(' · ')||'cambiar',dl:[...dsl,'cambiar a esta campaña (se recarga la página)'].join(', '),c:col,em:'torre',sub:[libro,...(C.cerrada(c.id)?[ds[ds.length-1]]:[])].join(' · '),rot:[quien,...(C.cerrada(c.id)?[dsl[dsl.length-1]]:[])].join(' · '),
+      desc:'Al abrirla pasa a ser la campaña activa (la página se recarga): la cabecera, la nota de hoy y el combate la siguen.'+fin,
       el:{act:'campgo',attrs:` data-grlomo="campana" data-id="${esc(c.id)}"`},abrir:'Abrir',
       acc:[{t:'Cambiar a esta campaña',act:'campgo',attrs:` data-id="${esc(c.id)}" data-cat-solo=""`}]});});   // «Abrir» entra en ella; «Cambiar», solo la activa (vuelve a la portada)
+  // el Grupo de la campaña activa (el botón «Grupo» de la cabecera, #jugadores): solo el máster y con alguna campaña
+  if(!jug&&camps.length)L.push({id:'grupo',s:'camp',hueco:true,t:'Grupo',d:'jugadores',dl:'los personajes jugadores de la campaña activa',em:'escudo',sub:'Grupo de la campaña',rot:'Campaña',
+    desc:'Los personajes jugadores de la campaña activa, repartidos en sus grupos, con sus fichas a mano.',el:{href:'#jugadores'},abrir:'Abrir el grupo'});
   // «Crear campaña» quien puede crearlas; «Cambiar de campaña» si hay otra o si no puede crearlas (el jugador: unirse con un código)
   const crea=!jug&&!campNoCrea();
   if(crea)L.push({id:'camp-crear',s:'camp',hueco:true,t:'Crear campaña',d:'nueva',dl:lista.length?'crear otra campaña o gestionar las campañas':'crear tu primera campaña',em:'mas',sub:'Libro en blanco',rot:'Acción',
@@ -195,7 +209,7 @@ function catLibros(){
     el:{act:'campopen',attrs:' data-grlomo="campana" data-grcamp="cambiar"'},abrir:'Elegir campaña'});
   // Personajes: los de la persona y los de la campaña, con el color y el emblema de su clase
   if(!pjCargado)try{pjLoad();}catch{}
-  const fs=PJ.concat(PJC);
+  const fs=sinPj?PJ.slice():PJ.concat(PJC);   // B6: sin personaje suyo unido, las fichas de la campaña activa (de otros jugadores) no salen
   for(const f of fs){const k=(f.niveles&&f.niveles[0]&&f.niveles[0].c)||'',nv=(f.niveles||[]).length,cl=CLSN[k]||'',nom=f.nombre||'Sin nombre',met=catMetal(k);
     let pg=0;try{pg=Ficha.hpMax(f);}catch{}
     L.push({id:'pj:'+f.id,s:'pj',t:nom,d:[nv?'Nv '+nv:'',cl].filter(Boolean).join(' · '),dl:cl?cl+' de nivel '+nv:'personaje',c:[catMezcla(CLSC[k]||'#c9a14a','#2a1d14',.38),met[0],met[1]],
@@ -214,6 +228,10 @@ function catLibros(){
     const cuenta=num!=null?num+' '+(m.u||'entradas'):'';
     L.push({id:'comp:'+k,s:'comp',g:m.g,t:l,d:num!=null?String(num):(m.d||''),dl:cuenta||m.dl||'',num,c:m.c,tx:m.tx,em:m.em,sub:m.sub,rot:'Compendio · '+((CAT_GRUPOS.find(x=>x[0]===m.g)||[])[1]||''),
       desc:m.desc,n:cuenta,el:{href,attrs:` data-grlomo="comp" data-grlib="${esc(k)}"`},abrir:'Abrir'});}
+  // el buscador con filtros (el «Buscar» de la cabecera, data-act="openbest"), al final del capítulo I
+  {const que=jug?'conjuros, objetos, dotes, clases, especies y trasfondos':'criaturas, conjuros, objetos, dotes, clases, especies y trasfondos';
+    L.push({id:'buscar',s:'comp',g:'ref',hueco:true,t:'Buscar en el compendio',d:'con filtros',dl:que,em:'lupa',sub:'Buscador con filtros',rot:'Acción',
+      desc:'Busca '+que+' con filtros, sin salir de donde estás.',el:{act:'openbest'},abrir:'Buscar'});}
   // Mesa: objetos, no libros (el jugador, «Mi mesa»: preferencias, cuenta y novedades)
   const rot=jug?'Sobre tu mesa':'Sobre la mesa del máster';
   // el combate (id «pantalla», data-grobj y clase cat-pantalla de B2: entra sin animación) y la pantalla del máster, que es la ventana de mesa
@@ -225,6 +243,10 @@ function catLibros(){
     desc:'La ventana de mesa: lo que ven los jugadores en la tele o el proyector, en otra ventana.',el:{href:'#mesa',attrs:' data-grobj="ventana"'},abrir:'Abrir la pantalla'});
   if(ve('tablas'))L.push({id:'dados',s:'mesa',obj:'dados',em:'dado',t:'Dados rápidos',d:'d2 a d100',dl:'cualquier dado de d2 a d100 o una tabla al azar',rot,dados:true,
     desc:'Una tirada sin abrir nada: de 1 a 20 dados de 2 a 100 caras, con modificador, o una tabla al azar.',el:null});
+  // el historial de tiradas (el botón del d20 de la cabecera, data-act="histopen"): también el jugador
+  {let k=0;try{k=tiradaLee().length;}catch{}const kt=k+(k===1?' tirada guardada':' tiradas guardadas');
+    L.push({id:'historial',s:'mesa',obj:'perg',em:'dado',t:'Historial de tiradas',d:k?String(k):'sin tiradas',dl:k?kt:'aún no hay tiradas',rot,n:k?kt:'',
+      desc:'Las tiradas hechas en este dispositivo en la campaña activa: quién tiró, qué y cuánto sacó, con filtros.',el:{act:'histopen',attrs:' data-grobj="historial"'},abrir:'Ver el historial'});}
   if(ve('cambios-jugadores')&&!jug){let c={pend:0,nuevos:0};try{c=pjCambios();}catch{}   // lo que antes era la franja de la portada; la chapita solo con propuestas
     const r=[c.pend+' por aprobar',c.nuevos?c.nuevos+(c.nuevos===1?' nuevo':' nuevos'):''].filter(Boolean).join(' · ');
     L.push({id:'cambios',s:'mesa',obj:'cartas',em:'pergamino',t:'Cambios de jugadores',d:c.pend?String(c.pend):c.nuevos?c.nuevos+(c.nuevos===1?' nuevo':' nuevos'):'nada pendiente',
@@ -236,8 +258,23 @@ function catLibros(){
   {let p=0;try{p=pendAll().length;}catch{}
     if(ve('revision')&&p)L.push({id:'revision',s:'mesa',obj:'revision',em:'sello',t:'Revisión',d:String(p),dl:p+' pendientes',cls:'cat-chapita',rot,num:p,
       desc:'Contenido importado que espera a que lo compruebes.',n:p+' pendientes',el:{href:'#revision',attrs:' data-grobj="revision"'},abrir:'Revisar ahora'});}
+  // la paleta de comandos (el «Ctrl K» de la cabecera, data-act="openpal"), con el atajo que enseñe la cabecera (⌘ K en el Mac de escritorio)
+  {const kb=(document.querySelector('.bar [data-act="openpal"] .pal-kbd')?.textContent||'').trim()||'Ctrl K';
+    L.push({id:'paleta',s:'mesa',hueco:true,em:'rayo',t:'Paleta de comandos',d:kb,dl:(jug?'ir a una página o abrir una ficha':'ir a una página, abrir una ficha o aplicar daño')+' ('+kb+')',rot,
+      desc:jug?'Escribe y salta: ir a una página o abrir una ficha sin pasar por los menús.':'Escribe y salta: ir a una página, abrir una ficha o aplicar daño sin pasar por los menús.',
+      el:{act:'openpal',attrs:' aria-keyshortcuts="Control+K Meta+K"'},abrir:'Abrir la paleta'});}
   L.push({id:'prefs',s:'mesa',obj:'prefs',em:'engranaje',t:'Preferencias',d:'vista y unidades',dl:'vista, unidades, modo seguro y PIN',rot,
     desc:'Vista, unidades, modo seguro y PIN.',el:{act:'pfopen',attrs:' data-grobj="preferencias"'},abrir:'Abrir preferencias'});
+  // los efectos (el interruptor «Efectos» de la cabecera, #grbar): el mismo PREFS.efectos, que cambia grEfectosPon (data-act="grefectos")
+  {const on=PREFS.efectos!==false,est=on?'activados':'desactivados';
+    L.push({id:'efectos',s:'mesa',obj:'prefs',em:'chispa',t:'Efectos',d:est,dl:est+': borrón de tinta, lacre y animaciones de los libros',rot,
+      desc:'Los efectos del Grimorio: el borrón de tinta en un 20 natural, el lacre al terminar un descanso largo, la carta del fondo en movimiento y las animaciones al abrir y cambiar de libro.',
+      el:{act:'grefectos',attrs:' data-grobj="efectos"'},abrir:on?'Desactivar los efectos':'Activar los efectos'});}
+  // pantalla completa (el botón #pant-comp de la barra de secciones): solo donde js/pwa.js lo ofrece (móvil y tablet, fuera de la app instalada)
+  {const pc=window.pantComp;if(pc&&pc.ve()){const on=pc.on();
+    L.push({id:'pantcomp',s:'mesa',hueco:true,em:'pantcomp',t:'Pantalla completa',d:on?'activada':'como una app',dl:on?'salir de la pantalla completa':'ver la app a pantalla completa, como una aplicación',rot,
+      desc:'Quita las barras del navegador para verla como una aplicación. En el iPhone explica cómo añadirla a la pantalla de inicio.',
+      el:{act:'pantcomp'},abrir:on?'Salir de pantalla completa':'Pantalla completa'});}}
   L.push({id:'cuenta',s:'mesa',obj:'cofre',em:'cofre',t:'Cuenta y copias',d:'sincronización',dl:'sincronización y copias de seguridad',rot,
     desc:'Tu cuenta, la sincronización entre dispositivos y las copias de seguridad.',el:{act:'acopen',attrs:' data-grobj="cuenta"'},abrir:'Abrir la cuenta'});
   {const v=(document.querySelector('.navver')?.textContent||'').trim();
@@ -274,7 +311,7 @@ function catHoyHTML(jug){
   let p='',b='';
   try{
     let ses='';
-    if(sesUsa()){const a=Notas.activa(CP),h=a?null:sesHoy();
+    if(sesUsa()&&!(jug&&jugSinPj())){const a=Notas.activa(CP),h=a?null:sesHoy();   // B6: el jugador sin personaje unido no ve la sesión de la campaña
       if(a){ses=cpName(a);const ini=+a.campos.inicio?new Date(+a.campos.inicio).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'';   // lo que decía la franja #sesbar: desde cuándo y cuánto lleva
         p='Sesión en curso: <b class="noi18n">'+esc(ses)+'</b>'+(ini?'<span class="cat-hoy-t noi18n"> · desde las '+esc(ini)+' · '+esc(sesDur(Notas.minutosDe(a,sesAhora())))+'</span>':'');
         // el máster entra en la pestaña «En juego» de la sesión (lo que hacía «Sesión en juego» de la franja); el jugador, a la sesión como siempre
@@ -285,6 +322,14 @@ function catHoyHTML(jug){
       b=(campNoCrea()?'':`<button type="button" class="cat-btn cat-laton" data-act="campopen">${catEm('mas')}Crear campaña</button>`);}
   }catch{}
   return p?`<div class="cat-hoy${(b.match(/class="cat-btn/g)||[]).length>1?' cat-hoy-2':''}" role="note" aria-label="Hoy"><p>${p}</p>${b}</div>`:'';
+}
+/* el aviso «No tienes ningún módulo…» (T4): era la franja #hs-nomods bajo la cabecera; sin cabecera en la portada va en el libro, como una
+   nota más tras la de «Hoy» (misma regla que renderHome: sin módulos propios NI compartidos por el máster; el jugador, sin enlace a Módulos) */
+function catNoModsHTML(jug){
+  let n=1;try{n=activeMods().length+mcCompartidos().length;}catch{}
+  if(n)return '';
+  return jug?'<div class="cat-hoy cat-nomods" role="note" aria-label="Sin módulos"><p>Tu máster aún no ha compartido ningún módulo contigo, así que no hay conjuros ni reglas de los manuales.</p></div>'
+    :`<div class="cat-hoy cat-nomods" role="note" aria-label="Sin módulos"><p>No tienes ningún módulo activado, así que no hay criaturas ni conjuros. Añade tu copia del Manual del Jugador 2024 en Módulos.</p><a class="cat-btn cat-fino" href="#modulos">${catEm('modulos')}Ir a Módulos</a></div>`;
 }
 function catPortada(l){
   const n=l.t.length,fs=n>38?'9.4cqi':n>26?'10.4cqi':n>16?'12cqi':n>9?'14cqi':'16cqi',nc=l.hueco||l.s==='comp'?'':' noi18n';
@@ -305,4 +350,4 @@ export function _set_catQ(v){return catQ=v;}
 export function _set_catSec(v){return catSec=v;}
 export function _set_catVista(v){return catVista=v;}
 export function _set_grEstUlt(v){return grEstUlt=v;}
-export {grEstUlt,catSec,catPorId,catVis,catSel,catQ,catOrden,catVista,catDado,catL,grEstanteria,catClaveFoco,LIBRO_MIN,LIBRO_MAX,LIBRO_HUECO,LIBRO_PIE,LIBRO_APP,LIBRO_BLOQUES,libroActual,libroCabecera,libroMide,catMide,catAppH,catAjusta,CAT_SECC,CAT_GRUPOS,CAT_ROMANOS,CAT_IC,CAT_EM,catEm,CAT_COMP,CAT_ORDEN,CAT_CAMP,catLum,catMezcla,catMetal,catLibros,catNombreSec,catElegido,catAtrs,catMini,catRenglon,catHoyHTML,catPortada};
+export {grEstUlt,catSec,catPorId,catVis,catSel,catQ,catOrden,catVista,catDado,catL,grEstanteria,catClaveFoco,LIBRO_MIN,LIBRO_MAX,LIBRO_HUECO,LIBRO_PIE,LIBRO_APP,LIBRO_BLOQUES,libroActual,libroCabecera,libroMide,catMide,catAppH,catAjusta,CAT_SECC,CAT_GRUPOS,CAT_ROMANOS,CAT_IC,CAT_EM,catEm,CAT_COMP,CAT_ORDEN,CAT_CAMP,catLum,catMezcla,catMetal,catLibros,catNombreSec,catElegido,catAtrs,catMini,catRenglon,catHoyHTML,catNoModsHTML,catPortada};
