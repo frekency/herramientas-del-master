@@ -1,8 +1,8 @@
 // Libro del combate (fase L, tandas L1–L3: css/libro-combate.css y el bloque «libro del combate» de js/vistas/combate-render.js), en el navegador:
-// desde 900 px, con el estilo de cuero, el combate es un libro de alto fijo con la banda de turnos sobre las dos páginas, la lista con su propio
+// desde 681 px (compacto de 681 a 899, completo desde 900), con el estilo de cuero, el combate es un libro de alto fijo con la banda de turnos sobre las dos páginas, la lista con su propio
 // desplazamiento (el turno se busca dentro de ella), «+ Criatura», las cintas de páginas por el borde derecho (teclado en captura) con su
 // paginador y las páginas finales (Registro, Opciones, Bandos, Añadir criatura, Encuentros), que son los MISMOS nodos de siempre en otro sitio.
-// Bajo 900 px (L4) es una columna: la misma cubierta, las cintas de mapas por arriba y las hojas apiladas (ver «por tamaño» al final). Necesita Edge o Chrome (variable BROWSER para indicar otro); si no hay ninguno, los tests se saltan.
+// Hasta 680 px (L4) es una columna: la misma cubierta, las cintas de mapas por arriba y las hojas apiladas (ver «por tamaño» al final). Necesita Edge o Chrome (variable BROWSER para indicar otro); si no hay ninguno, los tests se saltan.
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import test from 'node:test';
@@ -34,17 +34,18 @@ test('libro del combate: estructura de la página (cintas de páginas, paginador
   assert.ok(/@container cbpag/.test(C)&&/container:cbpag\/inline-size/.test(C),'las filas se adaptan al ancho de la página (container queries)');
   assert.doesNotMatch(C,/max-width:980px|min-width:1181px/,'quedan las soluciones provisionales de L1');
 });
-test('libro del combate (L4): el CSS de menos de 900 px y el común cuelgan del estilo de cuero y de la pantalla del combate',()=>{
-  const C=read('css/libro-combate.css'),i=C.indexOf('@media screen and (max-width:899px){');
-  assert.ok(i>0,'falta el bloque de menos de 900 px');
-  const estrecho=C.slice(i),comun=C.slice(C.indexOf('@media screen{'),C.indexOf('@media screen and (min-width:900px){'));
-  for(const [n,b] of [['bajo 900 px',estrecho],['común a todos los tamaños',comun]]){
+test('libro del combate (L4): el CSS de una columna (hasta 680 px), el compacto y el común cuelgan del estilo de cuero y de la pantalla del combate',()=>{
+  const C=read('css/libro-combate.css'),i=C.indexOf('@media screen and (max-width:680px){');
+  assert.ok(i>0,'falta el bloque de una columna (hasta 680 px: el umbral de las hojas apiladas)');
+  assert.ok(!/max-width:899px\)\{\nhtml\[data-base="cuero"\]\[data-page="combate"\]:not\(\.ficha-max\) main\.wrap\{position:relative/.test(C),'las hojas apiladas ya no llegan a 899 px: de 681 a 899 es el libro compacto de dos páginas');
+  const estrecho=C.slice(i),comun=C.slice(C.indexOf('@media screen{'),C.indexOf('@media screen and (min-width:681px){'));
+  for(const [n,b] of [['una columna y tamaños pequeños',estrecho],['común a todos los tamaños',comun]]){
     const reglas=b.split('\n').filter(l=>/\{/.test(l)&&!/^\s*(@media|\})/.test(l)&&!/^\s*\/\*/.test(l)&&!/^\s{2}/.test(l)&&/^[^@]/.test(l));
     const sueltas=reglas.filter(l=>!/^html\[data-base="cuero"\](\[data-view="mini"\])?\[data-page="combate"\]:not\(\.ficha-max\)/.test(l)&&!/^@media \(/.test(l));
     assert.deepEqual(sueltas.map(l=>l.slice(0,90)),[],'reglas del CSS «'+n+'» fuera del ámbito del libro');
   }
   assert.ok(/max-width:680px\)\{[^]*?margin:58px auto calc\(132px \+ env\(safe-area-inset-bottom/.test(estrecho),'en el móvil el hueco de la barra fija es el margen de abajo de la cubierta');
-  assert.ok(/@media screen and \(min-width:900px\)\{[^]*?\.mtbar:not\(\[hidden\]\)\{left:64px;right:28px\}/.test(C),'las cintas de mapas llegan de borde a borde bajo 900 px y con hueco desde 900');
+  assert.ok(/@media screen and \(min-width:681px\)\{[^]*?\.mtbar:not\(\[hidden\]\)\{left:64px;right:28px\}/.test(C),'las cintas de mapas llegan de borde a borde en una columna y con hueco desde 681 (el libro)');
 });
 
 const mk=(id,name,fac,init,hp,conds=[])=>({id,name,factionId:fac,init,initBonus:1,hp,maxHp:hp,temp:0,ac:13,conds,notes:'',ds:0,df:0,tpl:null,used:{},uses:{},la:0,lr:0});
@@ -87,7 +88,7 @@ const LIBRO=`
  // banda de turnos sobre las dos páginas
  const banda=Q('main.wrap>.cb-banda');
  ok('la banda de turnos es hija de main.wrap y cubre las dos páginas',!!banda&&caja(banda).left<=caja(sec).left+1&&caja(banda).right>=caja(side).right-1&&caja(banda).bottom<=caja(sec).top+1);
- ok('fichas de turno de 44 px',QA('#rail .tok').length===9&&QA('#rail .tok').every(t=>caja(t).width>=43.5&&caja(t).height>=43.5));
+ ok('fichas de turno de 44 px o más (56 y 68 con más pantalla)',QA('#rail .tok').length===9&&QA('#rail .tok').every(t=>caja(t).width>=43.5&&caja(t).height>=43.5));
  ok('contadores por bando en la banda',banda.contains(Q('#fsum'))&&QA('#fsum .fsum').length===3);
  // filas: sin desbordar a lo ancho de la página
  ok('las filas no se salen de la página',QA('#list .rmain').every(r=>r.scrollWidth<=r.clientWidth+1&&[...r.children].every(x=>caja(x).right<=caja(r).right+1)));
@@ -154,7 +155,7 @@ const FICHA_LIBRO=`
  ok('el nombre sigue en title y para el lector (iniciales y nombre)',tk('a2').title==='Trasgo 1'&&!!tk('a2').querySelector('.tn')&&tk('a2').querySelector('.ini').textContent==='T1');
  ok('sin ficha: las iniciales de siempre, sin imagen',!tk('a1').querySelector('img')&&tk('a1').querySelector('.disc').textContent.startsWith('L')&&!tk('a1').querySelector('.conimg'));
  await cuando('un token que no carga cae a las iniciales, sin icono roto',()=>!tk('a3').querySelector('img')&&!tk('a3').querySelector('.conimg')&&/^O1/.test(tk('a3').querySelector('.disc').textContent));
- ok('el token de 44 px sigue siendo un círculo',caja(tk('a2')).width>=43.5&&getComputedStyle(tk('a2')).borderRadius==='50%');
+ ok('el token (44 px o más) sigue siendo un círculo',caja(tk('a2')).width>=43.5&&getComputedStyle(tk('a2')).borderRadius==='50%');
  // sin desplegar: la derecha sigue el turno (Lyra no tiene ficha: resumen) y ninguna fila lleva statblock
  ok('sin desplegar, la derecha es la del turno',/Lyra/.test(tit())&&!Q('#cursb .sb')&&Q('#cursb .nostat')&&QA('#list .rdet').length===0);
  // desplegar el trasgo: su statblock sale en la derecha, no en la fila
@@ -219,14 +220,14 @@ for(const [w,h] of [[1440,900],[1024,768]])
   testNav(`libro del combate a ${w}×${h}: pliego de alto fijo, banda, turno a la vista, «+ Criatura», cintas de páginas y páginas finales`,{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:300000},async()=>{
     await correr(pagina(NUEVE,LIBRO),w,h,{min:40});
   });
-testNav('libro del combate: bajo 900 px el combate sigue como antes',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:300000},async()=>{
-  await correr(pagina(NUEVE,SIN_LIBRO),800,900,{min:6});
+testNav('libro del combate: hasta 680 px (una columna) el combate sigue como antes',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:300000},async()=>{
+  await correr(pagina(NUEVE,SIN_LIBRO),650,900,{min:6});
 });
 testNav('libro del combate: la ficha de la criatura desplegada va a la página derecha y la tira de turnos lleva su token',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:300000},async()=>{
   await correr(paginaF(FICHA_LIBRO),1440,900,{min:20});
 });
-testNav('libro del combate: con una columna (bajo 900 px) el statblock desplegado sigue dentro de su fila',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:300000},async()=>{
-  await correr(paginaF(FICHA_COLUMNA),800,900,{min:4});
+testNav('libro del combate: con una columna (hasta 680 px) el statblock desplegado sigue dentro de su fila',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:300000},async()=>{
+  await correr(paginaF(FICHA_COLUMNA),650,900,{min:4});
 });
 /* ---------- por tamaño (L4): 1440×900, 1024×768, 800×1000, 390×844 y 360×740 con DOS mapas tácticos de nombre largo y el turno en una criatura con ficha ---------- */
 const PRESETS_T=[{id:'e1',n:'Emboscada goblin',items:[1,2,3].map(i=>({tpl:null,name:'Goblin '+i,fname:'Enemigos',fcolor:'#d0453c',maxHp:10,ac:15,initBonus:2,notes:''}))},{id:'e2',n:'Patrulla de lobos del bosque',items:[1,2].map(i=>({tpl:null,name:'Lobo '+i,fname:'Enemigos',fcolor:'#d0453c',maxHp:11,ac:13,initBonus:2,notes:''}))}];
@@ -235,9 +236,9 @@ const paginaT=(cuerpo,{mini=false}={})=>paginaTest(head(TAM)+`<script>localStora
   flujo(cuerpo).replace("QA('#list .row').length===9","QA('#list .row').length===5"));
 const TAMANO=`
  PREFS.efectos=false;PREFS.bandejaDados=false;
- const W=Q('main.wrap'),sec=Q('#cbizq'),side=Q('main.wrap>.side'),ancho=innerWidth,alto=innerHeight,movil=ancho<=680,libro=ancho>=900,de=document.documentElement,
+ const W=Q('main.wrap'),sec=Q('#cbizq'),side=Q('main.wrap>.side'),ancho=innerWidth,alto=innerHeight,movil=ancho<=680,libro=ancho>=681,compacto=libro&&ancho<900,de=document.documentElement,
   vis=e=>!!e&&e.checkVisibility(),cabe=r=>r.left>=-0.5&&r.right<=ancho+0.5;
- ok('ventana de '+ancho+' px: '+(libro?'es el libro de dos páginas':'una columna (no es el libro)'),window.cbOn===libro,String(window.cbOn));
+ ok('ventana de '+ancho+' px: '+(libro?(compacto?'es el libro de dos páginas, compacto':'es el libro de dos páginas'):'una columna (no es el libro)'),window.cbOn===libro,String(window.cbOn));
  ok('con dos mapas tácticos no hay desbordamiento horizontal',de.scrollWidth<=ancho+1&&document.body.scrollWidth<=ancho+1,de.scrollWidth+' '+document.body.scrollWidth+' '+ancho);
  ok('main.wrap cabe en la ventana',cabe(caja(W)),JSON.stringify(caja(W)));
  // cintas de mapas: aria, tamaño táctil, a la vista y sin nada encima
@@ -263,7 +264,9 @@ const TAMANO=`
    const nav=Q('.bar .nav'),nv=()=>caja(nav);
    ok('la barra de acciones es fija y está pegada abajo',getComputedStyle(nav).position==='fixed'&&Math.abs(nv().bottom-alto)<=1&&nv().height>=48,JSON.stringify(nv()));
    ok('los botones de la barra miden 44 px y caben',[...nav.querySelectorAll('button,a')].filter(vis).every(b=>caja(b).height>=43.5&&caja(b).width>=43.5&&cabe(caja(b))),JSON.stringify([...nav.querySelectorAll('button,a')].filter(vis).map(b=>[b.id,Math.round(caja(b).width),Math.round(caja(b).height)])));
-   ok('«Siguiente» no queda apretado',caja(Q('#next')).width>=100&&Q('#next').scrollWidth<=Q('#next').clientWidth+1,String(caja(Q('#next')).width));
+   ok('«Siguiente» no queda apretado (80 px o más a 400 px o menos, con «Historial» en la barra; 100 si hay más sitio)',caja(Q('#next')).width>=(ancho<=400?80:100)&&Q('#next').scrollWidth<=Q('#next').clientWidth+1,String(caja(Q('#next')).width));
+   ok('«Historial» es un botón más de la barra fija (44 px, cabe) y el botón flotante ya no está',vis(Q('#histbtn'))&&nav.contains(Q('#histbtn'))&&caja(Q('#histbtn')).width>=43.5&&caja(Q('#histbtn')).height>=43.5&&cabe(caja(Q('#histbtn')))&&!vis(Q('#histfab')),JSON.stringify([caja(Q('#histbtn')),vis(Q('#histfab'))]));
+   ok('ningún botón de la barra se superpone con otro',(()=>{const b=[...nav.querySelectorAll('button,a')].filter(vis).map(caja).sort((x,y)=>x.left-y.left);return b.every((x,i)=>!i||x.left>=b[i-1].right-0.5);})());
    const gs=Q('#gosheet');
    ok('«ver ficha» (#gosheet) se ve, mide 44 px y cabe (el turno es de una criatura con ficha)',vis(gs)&&caja(gs).height>=43.5&&caja(gs).width>=43.5&&cabe(caja(gs)),JSON.stringify(caja(gs)));
    const cur=Q('#list .row.cur'),nx=Q('#list li.nextup'),sl=Q('#list li.sheetslot');
@@ -282,8 +285,18 @@ const TAMANO=`
     ok('con la página al final, la última sección queda por encima de la barra fija',caja(ult).bottom<=nv().top+0.5&&caja(W).bottom<=nv().top-20,JSON.stringify([caja(ult).bottom,caja(W).bottom,nv().top]));
     ok('el botón del historial no tapa la cubierta al final',!vis(fab)||caja(fab).top>=caja(W).bottom-1,JSON.stringify([caja(fab),caja(W).bottom]));}
    scrollTo(0,0);await reposo();
- }else if(!libro){
-   ok('de 681 a 899 px no hay «Después» ni hueco: la ficha del turno va en la hoja de la derecha',!Q('#list li.nextup')&&!Q('#list li.sheetslot')&&side.contains(Q('#curpanel'))&&!vis(Q('#gosheet')));
+ }else{
+   ok('desde 681 px no hay «Después» ni hueco (solo en una columna, hasta 680 px): la ficha del turno está a la vista en la página de la derecha, junto a la lista',!Q('#list li.nextup')&&!Q('#list li.sheetslot')&&side.contains(Q('#curpanel'))&&!vis(Q('#gosheet'))&&vis(Q('#curpanel'))&&caja(Q('#curpanel')).top<alto&&caja(Q('#curpanel')).left>=caja(sec).right-1);
+ }
+ if(compacto){
+   // de 681 a 899 px: dos columnas siempre que se pueda (el umbral de las hojas apiladas es 680): libro compacto, sin lomo y con cintas de páginas de solo icono
+   ok('compacto: dos páginas lado a lado, cada una con su ancho útil (izquierda ≥ 290, derecha ≥ 235 px de texto)',caja(side).left>=caja(sec).right-1&&caja(sec).width-parseFloat(getComputedStyle(sec).paddingLeft)-parseFloat(getComputedStyle(sec).paddingRight)>=289&&caja(side).width-parseFloat(getComputedStyle(side).paddingLeft)-parseFloat(getComputedStyle(side).paddingRight)>=234,JSON.stringify([caja(sec),caja(side)]));
+   ok('compacto: sin lomo; las seis cintas de páginas son de solo icono, caben en la ventana y miden 44 px',!vis(Q('.cb-lomo'))&&QA('#cbpags [role=tab]').length===6&&QA('#cbpags [role=tab]').every(t=>vis(t)&&caja(t).right<=ancho+0.5&&caja(t).height>=43.5&&caja(t).width>=43.5&&!!t.querySelector('.cb-ico')&&vis(t.querySelector('.cb-ico'))&&caja(t.querySelector('.cb-tx')).width<=1.5&&t.title===t.querySelector('.cb-tx').textContent));
+   ok('compacto: la lista y sus herramientas caben en su página',QA('#list .rmain').every(r=>r.scrollWidth<=r.clientWidth+1)&&caja(Q('.listhead .tools')).right<=caja(sec).right+0.5&&Q('.listhead').scrollWidth<=Q('.listhead').clientWidth+1);
+   ok('compacto: el statblock no se sale de la página derecha',side.scrollWidth<=side.clientWidth+1);
+   Q('#cbp-opciones').click();
+   ok('compacto: una cinta de solo icono lleva a su página',W.dataset.cbpag==='opciones'&&vis(Q('#o-skip')));
+   Q('#cbp-iniciativa').click();
  }
  // menús de los mapas: caben en la ventana, botones de 44 px, Esc devuelve el foco
  const menuOk=async(nom,fn)=>{await cuando(nom+': el menú se abre',()=>!Q('#mtmenu').hidden&&QA('#mtmenu button').length>=2,()=>String(Q('#mtmenu').hidden));const m=Q('#mtmenu'),r=caja(m);
@@ -306,15 +319,15 @@ const TAMANO=`
 `;
 const TAMANO_MINI=`
  PREFS.efectos=false;PREFS.bandejaDados=false;
- const W=Q('main.wrap'),ancho=innerWidth,alto=innerHeight,movil=ancho<=680,libro=ancho>=900,de=document.documentElement,vis=e=>!!e&&e.checkVisibility(),cabe=r=>r.left>=-0.5&&r.right<=ancho+0.5;
+ const W=Q('main.wrap'),ancho=innerWidth,alto=innerHeight,movil=ancho<=680,libro=ancho>=681,de=document.documentElement,vis=e=>!!e&&e.checkVisibility(),cabe=r=>r.left>=-0.5&&r.right<=ancho+0.5;
  ok('vista Minimalista activa',de.dataset.view==='mini'&&Q('#view').value==='mini');
- ok('es el libro solo desde 900 px',window.cbOn===libro);
+ ok('es el libro desde 681 px (las hojas apiladas, solo hasta 680)',window.cbOn===libro);
  ok('sin desbordamiento horizontal en la vista Minimalista',de.scrollWidth<=ancho+1&&cabe(caja(W)),de.scrollWidth+' '+ancho);
  ok('«Ajustes» (#cfgbtn) se ve, mide 44 px y cabe',vis(Q('#cfgbtn'))&&caja(Q('#cfgbtn')).height>=43.5&&caja(Q('#cfgbtn')).width>=43.5&&cabe(caja(Q('#cfgbtn'))),JSON.stringify(caja(Q('#cfgbtn'))));
  ok('las cintas de mapas se ven y caben',vis(Q('#mtnew'))&&cabe(caja(Q('#mtbar'))),JSON.stringify(caja(Q('#mtbar'))));
  ok('las filas se ven sin ayudas largas (sin .hint) y caben',QA('#list .rmain').every(r=>r.scrollWidth<=r.clientWidth+1)&&QA('main.wrap .hint').every(h=>!vis(h)));
  if(movil){
-   ok('en el móvil la barra fija sigue entera: «Siguiente» no queda apretado y los botones caben',caja(Q('#next')).width>=90&&Q('#next').scrollWidth<=Q('#next').clientWidth+1&&[...Q('.bar .nav').querySelectorAll('button,a')].filter(vis).every(b=>cabe(caja(b))&&caja(b).height>=43.5),String(caja(Q('#next')).width));
+   ok('en el móvil la barra fija sigue entera: «Siguiente» no queda apretado y los botones caben',caja(Q('#next')).width>=(ancho<=380?80:64)&&Q('#next').scrollWidth<=Q('#next').clientWidth+1&&[...Q('.bar .nav').querySelectorAll('button,a')].filter(vis).every(b=>cabe(caja(b))&&caja(b).height>=43.5),String(caja(Q('#next')).width));
    ok('«ver ficha», «Después» y el hueco de la ficha siguen',vis(Q('#gosheet'))&&!!Q('#list li.nextup')&&!!Q('#list li.sheetslot #curpanel'));
  }
  if(libro){
@@ -333,7 +346,7 @@ const TAMANO_MINI=`
    await cuando('«Ajustes» otra vez los oculta',()=>de.dataset.cfg!=='1'&&!vis(Q('#encpanel')));
  }
 `;
-const TAMANOS=[[1440,900],[1024,768],[800,1000],[390,844],[360,740]];
+const TAMANOS=[[1440,900],[1024,768],[923,900],[800,1000],[705,900],[390,844],[360,740]];   // 923 y 705 de ventana son 899 y 681 px de ancho útil: los dos extremos del libro compacto
 for(const [w,h] of TAMANOS)for(const [nom,cuerpo,mini] of [['dos mapas, menús y barra fija',TAMANO,false],['vista Minimalista',TAMANO_MINI,true]])
   testNav(`libro del combate por tamaño ${w}×${h}: ${nom}`,{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:300000},async()=>{
     const pag=paginaT(cuerpo,{mini});

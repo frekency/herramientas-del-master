@@ -6,24 +6,24 @@ import {fac,get,hpModo,isPC,skipped,todasCriaturas} from './combate.js';
 import {sbHTML} from './ficha-criatura.js';
 import {_set_mesaIni,_set_mesaWasActive,mesaEst,mesaIni,mesaSendIni,mesaWasActive,msCambio,msMapaCombate} from './mesa-estudio.js';
 import {_set_lastTurnKey,_set_lastTurnMapa,lastTurnKey,lastTurnMapa,mesaEscIniOn} from './mesa-estudio-acciones.js';
-import {MOB,railHTML,railImgs,rowHTML,sumHTML} from './combate-iniciativa.js';
+import {MOB,railPinta,rowHTML,sumHTML} from './combate-iniciativa.js';
 import {renderBest} from './bestiario.js';
 import {mtFijaDe,mtFocoFijo,mtMesaSync,mtNombre,mtTira} from './mapas-tacticos.js';
 import {renderEnc,renderParty} from './grupos-campana.js';
 import {PRESETS} from '../servicios/conjuros-datos.js';
 import {renderHome} from './paginas.js';
-import {navCombat,refreshCompView} from './jugador.js';
+import {esJug,navCombat,refreshCompView} from './jugador.js';
 import {pjRender} from './personajes.js';
 import {evCheck,evRender} from './eventos.js';
 import {cpRenderTabs,epRender} from './campana.js';
-/* ---------- libro del combate (css/libro-combate.css): desde 900 px, con el estilo de cuero, en #combate y fuera de la ficha a pantalla completa.
+/* ---------- libro del combate (css/libro-combate.css): desde 681 px, con el estilo de cuero, en #combate y fuera de la ficha a pantalla completa.
    Los nodos no se copian: cambian de contenedor (con una marca para volver a su sitio al salir del libro). La banda de turnos (#rail y #fsum)
    cubre las dos páginas; el resumen del final (#endsum) pasa a la página derecha; Registro, Opciones, Bandos, Añadir criatura y Encuentros son
    páginas finales de la izquierda (cintas por el borde derecho y paginador «página N de M»); la ficha de la derecha no cambia ---------- */
 const CB_PAGS=[['iniciativa','Iniciativa','sword'],['registro','Registro','hourglass'],['opciones','Opciones','d20'],['bandos','Bandos','people'],['anadir','Añadir criatura','plusc'],['encuentros','Encuentros','book']];
 let cbPag='iniciativa',cbOn=false,cbVer=true;   // cbVer: al entrar en el libro (o al cargar) se busca el turno una vez
 let cbFichaId=null;
-const cbMQ=matchMedia('screen and (min-width:900px)'),cbMarcas=new Map();
+const cbMQ=matchMedia('screen and (min-width:681px)'),cbMarcas=new Map();
 const cbModo=()=>{const R=document.documentElement;return cbMQ.matches&&R.dataset.base==='cuero'&&R.dataset.page==='combate'&&!R.classList.contains('ficha-max');};
 function cbMueve(el,haz){if(!el)return;if(!cbMarcas.has(el)){const m=document.createComment('libro del combate');el.before(m);cbMarcas.set(el,m);}haz(el);}
 function cbSync(){   /* true si ha cambiado entre libro y una columna */
@@ -40,19 +40,24 @@ function cbSync(){   /* true si ha cambiado entre libro y una columna */
   }
   cbPinta();return true;
 }
+/* las páginas que se ven: en la vista Minimalista, «Registro» (cinta y página) no sale hasta que tenga entradas (decisión del Sr. Soto, 2026-12-11) */
+const cbPagsVis=()=>CB_PAGS.filter(p=>p[0]!=='registro'||document.documentElement.dataset.view!=='mini'||state.log.length>0);
 function cbIr(p,foco){
-  if(!CB_PAGS.some(x=>x[0]===p))return;cbPag=p;cbPinta();
+  if(!cbPagsVis().some(x=>x[0]===p))return;cbPag=p;cbPinta();
   if(foco)$('#cbp-'+p)?.focus();
   const sc=$('#cbscroll');if(sc)sc.scrollTop=0;
 }
 // cabecera de la página izquierda, cintas de páginas, paginador y portadilla de la derecha
 function cbPinta(){
-  const W=$('main.wrap');if(!W)return;W.dataset.cbpag=cbPag;
-  const i=CB_PAGS.findIndex(x=>x[0]===cbPag),P=CB_PAGS[i],s=state;
-  for(const [k] of CB_PAGS){const b=$('#cbp-'+k);if(b){const on=k===cbPag;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;}}
+  const W=$('main.wrap');if(!W)return;
+  const V=cbPagsVis();if(!V.some(x=>x[0]===cbPag))cbPag='iniciativa';   /* la página en que se estaba ya no se ve (Registro en Minimalista): a la primera */
+  W.dataset.cbpag=cbPag;
+  const i=V.findIndex(x=>x[0]===cbPag),P=V[i],s=state;
+  for(const [k,nm] of CB_PAGS){const b=$('#cbp-'+k);if(b){const on=k===cbPag;b.hidden=!V.some(x=>x[0]===k);b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;if(b.title!==nm)b.title=nm;}}
+  {const lg=$('.logpanel');if(lg)lg.toggleAttribute('data-sinlog',!s.log.length);}   /* en una columna (Minimalista), el panel del registro tampoco sale vacío */
   if(cbOn)$('#cbizq').setAttribute('aria-labelledby','cbp-'+cbPag);
-  {const t=`página ${i+1} de ${CB_PAGS.length}`,e=$('#cbpn');if(e.textContent!==t)e.textContent=t;}   // aria-live: solo cuando cambia
-  W.querySelectorAll('[data-act="cbpaso"]').forEach(b=>{const d=+b.dataset.d;b.setAttribute('aria-disabled',i+d<0||i+d>=CB_PAGS.length);});
+  {const t=`página ${i+1} de ${V.length}`,e=$('#cbpn');if(e.textContent!==t)e.textContent=t;}   // aria-live: solo cuando cambia
+  W.querySelectorAll('[data-act="cbpaso"]').forEach(b=>{const d=+b.dataset.d;b.setAttribute('aria-disabled',i+d<0||i+d>=V.length);});
   $('#cbemb').setAttribute('href','#i-'+P[2]);
   const nom=mtNombre(s.mapaFoco)||T('Combate'),n=s.order.length;
   const sub=s.active?`${T('Ronda')} ${s.round} · ${T('turno')} ${$('#turn').textContent.replace('/',' de ')}`:s.summary?`Terminado en la ronda ${s.summary.r}`:T('Sin empezar');
@@ -60,8 +65,8 @@ function cbPinta(){
   $('#cbtit').textContent=i?P[1]:nom;
   $('#cbptit').textContent=nom;$('#cbplema').textContent=s.active?'':s.summary?'Terminado':T('Sin empezar');
   const nb=new Set(s.creatures.map(c=>c.factionId)).size;
-  $('#cbptxt').textContent=n?`${n} ${n===1?'criatura':'criaturas'} en ${nb} ${nb===1?'bando':'bandos'}. Tira la iniciativa de los PNJ y pulsa «Empezar»; la ficha de quien tenga el turno aparecerá en esta página.`:'Sin criaturas todavía: añádelas desde la página «Añadir criatura» o con «Añadir el grupo».';
-  W.toggleAttribute('data-cbvacio',!n);
+  $('#cbptxt').textContent=n?`${n} ${n===1?'criatura':'criaturas'} en ${nb} ${nb===1?'bando':'bandos'}. Tira la iniciativa de los PNJ y pulsa «Empezar»; la ficha de quien tenga el turno aparecerá en esta página.`:'Sin criaturas todavía: añádelas desde la página «Añadir criatura», con «Añadir el grupo» o carga un encuentro guardado.';
+  W.toggleAttribute('data-cbvacio',!n);$('#cbpenc').hidden=!!n||esJug();
   if(cbOn)$('#cfgbtn').setAttribute('aria-expanded',cbPag==='opciones');   /* «Ajustes» de la vista Minimalista: abierto = la página de Opciones */
 }
 /* al entrar o salir del libro hay que repintar: el statblock de la criatura desplegada está en la página derecha (libro) o dentro de su fila (una columna) */
@@ -80,7 +85,7 @@ function render(){
   try{mtTira();}catch(e){console.warn('mtTira',e);}
   try{cbSync();}catch(e){console.warn('cbSync',e);}
   const s=state, n=s.order.length, cur=s.active?get(s.order[s.turnIdx]):null;
-  {const r=$('#rail');r.hidden=!s.order.length;if(s.order.length){r.innerHTML=railHTML(s);railImgs(r);const tr=r.querySelector('.track'),t=r.querySelector('.tok.cur');if(t&&tr.clientWidth)tr.scrollLeft=t.offsetLeft-tr.clientWidth/2+t.offsetWidth/2;}}
+  {const r=$('#rail');r.hidden=!s.order.length;if(s.order.length)railPinta(r,s);}
   {const e=$('#endsum'),x=!s.active&&s.summary;e.hidden=!x;e.innerHTML=x?sumHTML(x):'';}
   document.documentElement.toggleAttribute('data-mesa',!!s.active);
   $('#round').textContent=s.active?s.round:'–';
@@ -93,12 +98,13 @@ function render(){
   $('#next').innerHTML=(s.active?'Siguiente ':'Empezar ')+ic('next');
   $('#prev').disabled=!s.active;
   $('#undo').disabled=!undoStack.length;
+  {const eb=document.querySelector('.listhead [data-act="encpick"]');if(eb)eb.hidden=esJug();}
   $('#o-skip').checked=s.skipDead;$('#o-dur').checked=s.tickDur;$('#o-hpmode').value=hpModo();$('#o-inimode').value=s.iniMode||'tirada';$('#o-recharge').checked=s.autoRecharge;$('#o-rotate').checked=s.rotate!==false;
   const lr=$('#lastroll');lr.hidden=!s.lastRoll;
   if(s.lastRoll)lr.innerHTML=`<b>${s.lastRoll.v}</b><span>${esc(s.lastRoll.lbl)}</span><button class="more" data-act="clearroll" aria-label="Descartar tirada" style="font-size:14px;padding:2px 6px">✕</button>`;
 
   /* ficha de la página derecha (#curpanel): en el libro, la de la criatura desplegada (state.expanded) y, si no hay ninguna, la del turno; en una columna
-     (móvil, menos de 900 px, fuera del libro) solo la del turno, y el statblock de la desplegada sigue dentro de su fila (rowHTML/detHTML) */
+     (móvil, hasta 680 px, fuera del libro) solo la del turno, y el statblock de la desplegada sigue dentro de su fila (rowHTML/detHTML) */
   const selC=cbOn&&s.expanded?get(s.expanded):null,fc=selC||cur,esT=fc===cur;
   const m=fc&&cTpl(fc);
   $('#curpanel').hidden=!fc;try{$('#curpanel').classList.toggle('folded',Store.get('combat-sheet-folded')==='1');}catch(e){}$('#gosheet').hidden=!(cur&&cTpl(cur));
@@ -116,7 +122,7 @@ function render(){
   }).join('');
 
   const L=$('#list');
-  if(!n){L.innerHTML=`<li class="empty">El campo de batalla está en calma. Añade jugadores, aliados y enemigos desde «Añadir criatura» o desde ${ic('search')} Buscar.${PRESETS.length?`<br><button type="button" class="btn" data-tac="encpick" aria-haspopup="dialog" style="margin-top:12px;min-height:44px">Cargar un encuentro guardado…</button>`:''}</li>`;}
+  if(!n){L.innerHTML=`<li class="empty">El campo de batalla está en calma. Añade jugadores, aliados y enemigos desde «Añadir criatura» o desde ${ic('search')} Buscar.${esJug()?'':`<br><button type="button" class="btn" data-act="encpick" aria-haspopup="dialog" title="${PRESETS.length?`${PRESETS.length} ${PRESETS.length===1?'encuentro guardado':'encuentros guardados'}`:'Todavía no hay encuentros guardados'}" style="margin-top:12px;min-height:44px">Cargar un encuentro guardado…</button>`}</li>`;}
   else{
     const rows=s.order.map((id,idx)=>rowHTML(get(id),idx,cur&&cur.id===id));
     const rot=s.active&&s.rotate!==false&&s.turnIdx>0;
@@ -124,7 +130,7 @@ function render(){
     const seq=rot?[...rows.slice(s.turnIdx),`<li class="rsep" role="separator"><span>${T('Ronda')} ${s.round+1}</span></li>`,...rows.slice(0,s.turnIdx)]:rows;
     const mob=MOB.matches&&s.active&&cur;
     if(mob){
-      const nx=[];for(let k=1;k<n&&nx.length<3;k++){const c=get(s.order[(s.turnIdx+k)%n]);if(c&&!(s.skipDead&&c.hp<=0&&!isPC(c)))nx.push(c);}
+      const nx=[];for(let k=1;k<n&&nx.length<3;k++){const c=get(s.order[(s.turnIdx+k)%n]);if(c&&!skipped(c))nx.push(c);}
       const up=nx.length?`<li class="nextup" aria-label="${T('Después')}"><span class="nl">${T('Después')}</span>${nx.map((c,i)=>`<span class="nn${i?'':' first'}" style="--fc:${fac(c.factionId).color}"><span class="dot"></span>${esc(c.name)}</span>`).join('<span class="ar" aria-hidden="true">→</span>')}</li>`:'';
       seq.splice(rot?1:s.turnIdx+1,0,up,'<li class="sheetslot"></li>');
     }
@@ -144,7 +150,7 @@ function render(){
   if(s.factions.some(f=>f.id===v))sel.value=v;
   $('#flist').innerHTML=s.factions.map(f=>{
     const used=todasCriaturas().some(c=>c.factionId===f.id);   // también las de otros mapas tácticos: un bando en uso no se borra
-    return `<div class="frow" data-fid="${f.id}"><input type="color" id="fc-${f.id}" value="${f.color}" data-fact="color" aria-label="Color"><input type="text" id="fn-${f.id}" value="${esc(f.name)}" data-fact="name" aria-label="Nombre del bando"><label><input type="checkbox" data-fact="pc" ${f.pc?'checked':''}>PJ</label><button class="more" data-fact="del" ${used?'disabled title="Tiene criaturas"':'title="Borrar bando"'}>×</button></div>`;
+    return `<div class="frow" data-fid="${f.id}"><input type="color" id="fc-${f.id}" value="${f.color}" data-fact="color" aria-label="Color"><input type="text" id="fn-${f.id}" value="${esc(f.name)}" data-fact="name" aria-label="Nombre del bando"><label><input type="checkbox" data-fact="pc" ${f.pc?'checked':''}>PJ</label><label title="${esc(T('Los aliados caen inconscientes a 0 PG y juegan salvaciones contra muerte, como los jugadores'))}"><input type="checkbox" data-fact="aliado" ${f.aliado||f.id==='al'?'checked':''}${f.id==='al'?' disabled':''}>${esc(T('Aliado'))}</label><button class="more" data-fact="del" ${used?'disabled title="Tiene criaturas"':'title="Borrar bando"'}>×</button></div>`;
   }).join('');
 
   $('#log').innerHTML=s.log.length?s.log.map(e=>e.round?`<li class="round">— ${esc(e.msg)} —</li>`:`<li><span class="r">${e.r?'R'+e.r:''}</span><span>${esc(e.msg)}</span></li>`).join(''):'<li class="hint" style="display:block">Aquí aparecerá lo que pase en el combate.</li>';
@@ -169,4 +175,4 @@ function render(){
   cbPinta();
 }
 
-export {render,cbIr,cbPag,cbOn,CB_PAGS};
+export {render,cbIr,cbPinta,cbPagsVis,cbPag,cbOn,CB_PAGS};

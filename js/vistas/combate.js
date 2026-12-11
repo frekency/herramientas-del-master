@@ -20,7 +20,11 @@ function combateEnCurso(){const a=MapasTacticos.resumen(state).filter(m=>m.activ
 const combateEnCursoTxt=(sep=', ')=>{const e=combateEnCurso();return e.n>1?`${e.n} combates en curso`:`combate en curso${sep}ronda ${e.ronda}`;};
 const fac=id=>state.factions.find(f=>f.id===id)||{name:'¿?',color:'#888',pc:false};
 const isPC=c=>fac(c.factionId).pc;
-const skipped=c=>state.skipDead&&c.hp<=0&&!isPC(c);
+/* jugadores y aliados (bando con pc, el bando «Aliados» de siempre o uno marcado como aliado): a 0 PG caen inconscientes y juegan sus salvaciones contra muerte;
+   con 3 fallos (sin llegar a 3 éxitos) están muertos: no reciben turno y se marcan como muertos. Los enemigos y demás mueren a 0 PG, como siempre */
+const esAliada=c=>{const f=fac(c.factionId);return !!(f.pc||f.aliado||f.id==='al');};
+const muerta=c=>esAliada(c)&&c.hp<=0&&(c.df||0)>=3&&(c.ds||0)<3;
+const skipped=c=>muerta(c)||(state.skipDead&&c.hp<=0&&!esAliada(c));
 function fixOrder(){
   const ids=new Set(state.creatures.map(c=>c.id));
   state.order=state.order.filter(id=>ids.has(id));
@@ -43,17 +47,54 @@ function roll(expr,crit=false){
   const v=parseInt(t,10); return isNaN(v)?null:{v,txt:String(v)};
 }
 const d20=()=>1+Math.floor(Math.random()*20);
+/* Tirada de lote por la bandeja de dados: UNA sola tirada con los dados de todas las criaturas (o cosas) a la vez, un grupo por tipo de dado
+   (5 enemigos con iniciativa y 5d8 de vida → 5d20 y 5d8 juntos). Cada resultado se reparte por dentro a SU pedido: el cartel enseña la suma,
+   pero cada criatura recibe sus dados, no la suma. pedidos: [{n,d}] (n dados de d caras). Llama a fin(valores) con los dados de cada pedido
+   ([[7],[3,5]…]) cuando paran; si se cancela no la llama (nada cambia; cancela(), si se pasa, avisa), salvo con opc.asegura (y sin botón), que
+   entonces aplica valores al azar: para lo que no puede perderse (una recarga). Sin dados que tirar o con la bandeja apagada (tirada rápida),
+   fin se llama en el acto (síncrono, como antes). opc.lista (opcional): reparto => [{etq,val,det}], una fila por criatura para el cartel (sin suma ni total
+   gigante: la suma de dados de criaturas distintas no significa nada); reparto son los dados de cada pedido, como los de fin */
+function tiraLote(pedidos,{quien='',etq='',boton=null,elige='',tipo='otra',asegura=false,lista=null}={},fin,cancela){
+  const vale=p=>p.n>0&&p.d>0,lados=[],cant=new Map();
+  for(const p of pedidos)if(vale(p)){if(!cant.has(p.d)){lados.push(p.d);cant.set(p.d,0);}cant.set(p.d,cant.get(p.d)+p.n);}
+  const reparte=pools=>{const usados=new Map();return pedidos.map(p=>{if(!vale(p))return [];const i=lados.indexOf(p.d),s=usados.get(p.d)||0;usados.set(p.d,s+p.n);return pools[i].slice(s,s+p.n);});};
+  const azar=()=>lados.map(d=>Array.from({length:cant.get(d)},()=>1+Math.floor(Math.random()*d)));
+  if(!lados.length){fin(pedidos.map(()=>[]));return;}
+  if(!dadosBandejaOn()){fin(reparte(azar()));return;}
+  dadosBandeja({grupos:lados.map(d=>({qty:cant.get(d),sides:d})),elige,quien,etq,tipo,boton,...(lista?{porCriatura:R=>lista(reparte(R.vals))}:{})}).then(R=>{if(R)fin(reparte(R.vals));else if(asegura&&!boton)fin(reparte(azar()));else if(cancela)cancela();});
+}
+/* iniciativa y vida por dados de varias criaturas, en una sola tirada. items: uno por criatura, {ini, hp}: ini false = d20, true = desventaja (2 d20 y se
+   queda el menor), null/undefined = no tira iniciativa; hp {n,d,k} = sus dados de vida, o null; nom y bono (opcionales) son el nombre y el bonificador de iniciativa que salen en el cartel. fin recibe [{ini, hp}] (ini: el número del d20; hp: sus dados) */
+function tiraCriaturas(items,{quien='',boton=null}={},fin,cancela){
+  const ped=[],ref=items.map(it=>{const r={ini:-1,hp:-1};
+    if(it.ini!=null){r.ini=ped.length;ped.push({n:it.ini?2:1,d:20});}
+    if(it.hp&&it.hp.n>0&&it.hp.d>0){r.hp=ped.length;ped.push({n:it.hp.n,d:it.hp.d});}
+    return r;});
+  const hayIni=ref.some(r=>r.ini>=0),hayHp=ref.some(r=>r.hp>=0),sola=ped.length===1&&hayIni;   /* una sola criatura con iniciativa y nada más: el d20 (o la desventaja) de siempre */
+  /* con dos o más criaturas el cartel no suma (cada dado es de una criatura): una fila por criatura con su valor final (iniciativa con bonificador, o PG),
+     ordenadas como quedará el orden de iniciativa (mayor valor primero, a igualdad mayor bonificador); item.nom y item.bono, para el cartel */
+  const hijos=ref.filter(r=>r.ini>=0||r.hp>=0).length;
+  const lista=hijos<2?null:rep=>{
+    const f=items.map((it,i)=>{const r=ref[i];if(r.ini<0&&r.hp<0)return null;const nom=it.nom||T('Criatura')+' '+(i+1),bono=+it.bono||0;
+      const pg=r.hp>=0?Math.max(0,rep[r.hp].reduce((a,b)=>a+b,0)+(+it.hp.k||0)):null;
+      if(r.ini>=0){const ds=rep[r.ini],base=Math.min(...ds),val=base+bono;
+        const det=[(ds.length>1?ds.join(' / ')+' → '+base:bono?String(base):'')+(bono?' '+(bono<0?'−':'+')+' '+Math.abs(bono):''),pg!=null?pg+' '+T('PG'):''].filter(Boolean).join(' · ');
+        return {etq:nom,val,det,v:val,b:bono};}
+      return {etq:nom,val:pg,det:T('PG')};}).filter(Boolean);
+    if(f.every(x=>x.v!=null))f.sort((a,b)=>b.v-a.v||b.b-a.b);
+    return f.map(({etq,val,det})=>({etq,val,det}));};
+  tiraLote(ped,{quien,etq:hayIni&&hayHp?T('iniciativa y PG'):hayHp?T('PG'):T('iniciativa'),boton,elige:sola&&ped[0].n===2?'min':'',tipo:sola&&ped[0].n===1?'d20':'otra',lista},
+    vs=>fin(ref.map(r=>({ini:r.ini>=0?Math.min(...vs[r.ini]):null,hp:r.hp>=0?vs[r.hp]:null}))),cancela);
+}
 /* d20 de iniciativa por la bandeja de dados: UNA sola tirada con los dados de todas las criaturas (p. ej. 5 enemigos → 5d20 juntos).
    des: un booleano por criatura (true = desventaja: 2 d20 y se queda el menor). Llama a fin(resultados, uno por criatura) cuando paran los dados;
-   no la llama si se cancela (nada cambia; cancela(), si se pasa, avisa). Sin dados que tirar o con la bandeja apagada, fin se llama en el acto (síncrono, como antes) */
-function tiraIniciativas(des,{quien='',boton=null}={},fin,cancela){
-  const n=des.reduce((s,d)=>s+(d?2:1),0);
-  const reparte=v=>{let k=0;return des.map(d=>{if(!d)return v[k++];const a=v[k++],b=v[k++];return Math.min(a,b);});};
-  if(!n){fin([]);return;}
-  if(!dadosBandejaOn()){fin(reparte(Array.from({length:n},d20)));return;}
-  dadosBandeja({grupos:[{qty:n,sides:20}],elige:n===2&&des.length===1?'min':'',quien,etq:T('iniciativa'),tipo:n===1?'d20':'otra',boton}).then(R=>{if(R)fin(reparte(R.vals[0]));else if(cancela)cancela();});
+   no la llama si se cancela (nada cambia; cancela(), si se pasa, avisa). Sin dados que tirar o con la bandeja apagada, fin se llama en el acto (síncrono, como antes).
+   opc.nombres y opc.bonos (uno por criatura, opcionales): para las filas del cartel (nombre y valor final con bonificador) */
+function tiraIniciativas(des,{quien='',boton=null,nombres=null,bonos=null}={},fin,cancela){
+  tiraCriaturas(des.map((d,i)=>({ini:!!d,nom:nombres?nombres[i]:'',bono:bonos?bonos[i]:0})),{quien,boton},rs=>fin(rs.map(r=>r.ini)),cancela);
 }
-function log(msg,round=false){state.log.unshift({r:state.active?state.round:0,msg,round});state.log=state.log.slice(0,150);}
+const LOG_MAX=1000;
+function log(msg,round=false){state.log.unshift({r:state.active?state.round:0,msg,round});state.log=state.log.slice(0,LOG_MAX);}   /* el registro llega entero a La Crónica (js/vistas/combate-cronica.js): un combate largo pasa de las 150 líneas de antes */
 const undoLbls=[];
 function commit(fn,lbl=''){undoStack.push(JSON.stringify(state));undoLbls.push(lbl);if(undoStack.length>80){undoStack.shift();undoLbls.shift();}
   const top=state.log[0];fn();
@@ -66,12 +107,19 @@ let toastT;function toast(msg,ms=3200,canUndo=false){const t=$('#toast');t.textC
   t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show','act'),ms);}
 /* Vida de las criaturas al añadirlas (opción del combate): media del manual, tirada, tirada con la media como mínimo o máxima. */
 const hpModo=()=>state.hpMode||(state.hpRoll?'tirada':'media');
-function hpFrom(m){
+/* los dados que pide la vida de una criatura ({n,d,k}), o null si no hay que tirar (media, máxima o sin dados); se tiran en la bandeja con tiraCriaturas */
+function hpDados(m){
+  if(!m||!m.hd)return null;const mode=hpModo();
+  return mode==='tirada'||mode==='minmedia'?dadosExpr(m.hd):null;
+}
+/* rs: los dados ya tirados en la bandeja (hpDados); sin ellos, hpFrom tira por su cuenta (solo si no hay bandeja que usar) */
+function hpFrom(m,rs){
   const mode=hpModo();
   if(m.hd&&mode!=='media'){
-    const mm=String(m.hd).replace(/s/g,'').match(/^(d+)d(d+)([+-]d+)?$/i);
-    if(mode==='maxima'&&mm)return Math.max(1,+mm[1]*+mm[2]+(+(mm[3]||0)));
-    const r=roll(m.hd);if(r)return Math.max(1,mode==='minmedia'?Math.max(r.v,m.hp||0):r.v);
+    const x=dadosExpr(m.hd);
+    if(mode==='maxima'&&x)return Math.max(1,x.n*x.d+x.k);
+    const v=x&&rs&&rs.length===x.n?Math.max(0,rs.reduce((a,b)=>a+b,0)+x.k):(roll(m.hd)||{}).v;
+    if(v!=null)return Math.max(1,mode==='minmedia'?Math.max(v,m.hp||0):v);
   }
   return m.hp||1;
 }
@@ -89,15 +137,24 @@ function beginTurn(c){
   if(m){
     c.la=laMax(m);
     if(state.autoRecharge){
+      const pend=[];   /* recargas por d6 de este turno: si hay varias, sus dados van juntos en una sola tirada de la bandeja */
       for(const sec of 'abrl')for(const a of m[sec]||[]){
         const rg=(a[2]||'').match(/(?:Recharge|Recarga) (\d)/i);
-        if(rg&&c.used[a[0]]){const r=1+Math.floor(Math.random()*6);
-          if(r>=+rg[1]){delete c.used[a[0]];log(`${c.name}: ${a[0]} se recarga (d6: ${r})`);toast(`${c.name}: ${a[0]} recargada (${r})`);}
-          else log(`${c.name}: ${a[0]} no se recarga (d6: ${r})`);}
+        if(rg&&c.used[a[0]]&&!pend.some(p=>p.a===a[0]))pend.push({a:a[0],min:+rg[1]});
+      }
+      const aplica=(x,vs)=>pend.forEach((p,i)=>{
+        if(!x.used[p.a])return;const r=vs[i][0];
+        if(r>=p.min){delete x.used[p.a];log(`${x.name}: ${p.a} se recarga (d6: ${r})`);toast(`${x.name}: ${p.a} recargada (${r})`);}
+        else log(`${x.name}: ${p.a} no se recarga (d6: ${r})`);});
+      if(pend.length&&!dadosBandejaOn())aplica(c,pend.map(()=>[1+Math.floor(Math.random()*6)]));
+      else if(pend.length){   /* con la bandeja el resultado llega al parar los dados: se aplica entonces (con su propio paso de deshacer) sobre el estado de ahora; si se cierra antes, con dados al azar */
+        const id=c.id;
+        const lista=pend.length<2?null:rep=>pend.map((p,i)=>({etq:p.a,val:rep[i][0],det:rep[i][0]>=p.min?T('se recarga'):T('no se recarga')+' ('+p.min+'+)'}));   /* cada recarga es de una habilidad distinta: una fila por habilidad, sin suma */
+        tiraLote(pend.map(()=>({n:1,d:6})),{quien:c.name,etq:T('recarga'),asegura:true,lista},vs=>{const x=get(id);if(x)commit(()=>aplica(x,vs));});
       }
     }
   }
-  if(isPC(c)&&c.hp<=0&&c.df<3&&c.ds<3) toast(`${c.name} está a 0 PG: tirada de salvación contra muerte`);
+  if(esAliada(c)&&c.hp<=0&&c.df<3&&c.ds<3) toast(`${c.name} está a 0 PG: tirada de salvación contra muerte`);
 }
 function firstAlive(from,dir){
   const n=state.order.length;let i=from;
@@ -109,16 +166,22 @@ function acompPend(){
   if(!cpLoaded){try{cpLoad();_set_cpLoaded(true);}catch{}}
   return CP.filter(i=>i.tipo==='npc'&&!i.id.startsWith('pub_')&&i.campos.acompana&&!todasCriaturas().some(c=>c.npc===i.id||c.name===cpName(i)||c.name.replace(/ \d+$/,'')===cpName(i)));
 }
-function acompAdd(lista){
+/* fin (opcional) se llama al terminar de añadirlos: si hay vida por dados, los dados de todos van juntos en una sola tirada de la bandeja y se espera a que paren;
+   si se cancela la tirada no se añade ninguno y se llama a cancela */
+function acompAdd(lista,fin,cancela){
+  const filas=lista.map(it=>{const r=cpNpcFila(it)||{tpl:null,name:cpName(it),ac:null,initBonus:0,maxHp:1,notes:'',npc:it.id},t=r.tpl?tpl(r.tpl):null;return {it,r,t};});
+  tiraCriaturas(filas.map(x=>({hp:!x.r.maxHp&&x.t?hpDados(x.t):null,nom:x.r.name})),{quien:T('Combate')},res=>{
   commit(()=>{
     let f=state.factions.find(x=>x.id==='al')||state.factions.find(x=>!x.pc);
     if(!f){f={id:uid(),name:T('Aliados'),color:'#3fa266',pc:false};state.factions.push(f);}
-    for(const it of lista){
-      const r=cpNpcFila(it)||{tpl:null,name:cpName(it),ac:null,initBonus:0,maxHp:1,notes:'',npc:it.id},t=r.tpl?tpl(r.tpl):null,hp=r.maxHp||(t?hpFrom(t):1);
+    filas.forEach(({it,r,t},i)=>{
+      const hp=r.maxHp||(t?hpFrom(t,res[i].hp):1);
       addCreature({id:uid(),name:state.creatures.some(c=>c.name===r.name)?`${r.name} ${nextName(r.name)}`:r.name,factionId:f.id,init:null,initBonus:r.initBonus,hp,maxHp:hp,temp:0,ac:r.ac,conds:[],notes:r.notes||'',ds:0,df:0,tpl:t?r.tpl:null,used:{},uses:{},la:t?laMax(t):0,lr:t?lrMax(t):0,npc:r.npc});
       log(`Entra ${cpName(it)} (acompaña al grupo)`);
-    }
+    });
   });
+  if(fin)fin();
+  },cancela);
 }
 let startAsk=false;
 function start(){
@@ -127,30 +190,36 @@ function start(){
   if(pend.length){
     startAsk=true;
     Dlg.si(T('Estos PNJ acompañan ahora al grupo:')+' '+pend.map(cpName).join(', ')+'.\n\n'+T('¿Entran también en el combate?'),{aceptar:T('Sí, que entren'),cancelar:T('No, solo los demás')})
-      .then(ok=>{startAsk=false;if(ok)acompAdd(pend);arrancar();});
+      .then(ok=>{if(ok)acompAdd(pend,()=>{startAsk=false;arrancar();},()=>{startAsk=false;});else{startAsk=false;arrancar();}});
     return;
   }
   arrancar();
 }
 /* Quién es «no jugador»: todo lo que no sea la ficha de un personaje (también las criaturas puestas por error en la banda de los jugadores) */
 const esPNJ=c=>!c.pcId&&(!isPC(c)||(!!c.tpl&&!/^pc:/.test(c.tpl))||!!c.fid);
-/* ¿Quién lleva la sorpresa? Nadie, los jugadores o una o varias bandas. Resuelve con la lista de ids de banda o null si se cancela. */
-function askSorpresa(){
+/* ¿Quién lleva la sorpresa? Nadie, los jugadores o una o varias bandas. Resuelve con {ids (los ids de banda), repetir (casilla «Volver a tirar también a las que ya
+   tienen iniciativa»)} o null si se cancela. opc.pendientes / opc.total: las criaturas sin iniciativa y las que son «no jugadores»; la casilla solo sale si alguna ya
+   la tiene, desmarcada, salvo que no quede ninguna pendiente (entonces sale marcada y el diálogo lo dice) */
+function askSorpresa({pendientes=null,total=null}={}){
   return new Promise(res=>{
     const d=document.createElement('dialog');d.className='ask';d.setAttribute('aria-labelledby','sor-t');
     const f=document.createElement('form'),p=document.createElement('p');p.id='sor-t';p.className='askt';
-    p.textContent=T('Tirar la iniciativa de todas las criaturas (no jugadores). ¿Quién lleva la sorpresa? Quien la sufre tira con desventaja.');f.append(p);
+    const ya=total!=null&&pendientes!=null&&total>pendientes,ninguna=ya&&pendientes===0;
+    p.textContent=ninguna?T('Todas las criaturas (no jugadores) ya tienen iniciativa. Para tirarla otra vez, deja marcada la casilla de abajo. ¿Quién lleva la sorpresa? Quien la sufre tira con desventaja.')
+      :ya?T('Tirar la iniciativa de las criaturas (no jugadores) que aún no la tienen')+` (${pendientes} ${T('de')} ${total}). `+T('¿Quién lleva la sorpresa? Quien la sufre tira con desventaja.')
+      :T('Tirar la iniciativa de todas las criaturas (no jugadores). ¿Quién lleva la sorpresa? Quien la sufre tira con desventaja.');f.append(p);
     const lista=document.createElement('div');lista.style.cssText='display:flex;flex-direction:column;gap:6px;margin:8px 0';
     const nadie=document.createElement('label');nadie.className='chk';nadie.innerHTML='<input type="checkbox" checked data-nadie> '+esc(T('Nadie'));lista.append(nadie);
     for(const fa of state.factions){const l=document.createElement('label');l.className='chk';l.innerHTML='<input type="checkbox" data-fid="'+esc(fa.id)+'"> <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:'+esc(fa.color)+'"></span> '+esc(fa.pc?T('Jugadores')+(fa.name&&fa.name!==T('Jugadores')?' ('+fa.name+')':''):fa.name);lista.append(l);}
     f.append(lista);
+    if(ya){const rp=document.createElement('label');rp.className='chk';rp.innerHTML='<input type="checkbox" data-repetir'+(ninguna?' checked':'')+'> '+esc(T('Volver a tirar también a las que ya tienen iniciativa'));f.append(rp);}
     lista.addEventListener('change',e=>{const t=e.target;if(t.dataset.nadie!==undefined){if(t.checked)lista.querySelectorAll('[data-fid]').forEach(c=>c.checked=false);else t.checked=true;}
       else{const alg=[...lista.querySelectorAll('[data-fid]')].some(c=>c.checked);lista.querySelector('[data-nadie]').checked=!alg;}});
     const row=document.createElement('div');row.className='inline askrow';
     const no=document.createElement('button');no.type='button';no.className='btn ghost';no.textContent=T('Cancelar');
     const si=document.createElement('button');si.type='submit';si.className='btn primary';si.textContent=T('Tirar y ordenar');
     row.append(no,si);f.append(row);d.append(f);
-    let hecho=false;const fin=v=>{if(hecho)return;hecho=true;res(v?[...lista.querySelectorAll('[data-fid]')].filter(c=>c.checked).map(c=>c.dataset.fid):null);try{d.close();}catch{}d.remove();};
+    let hecho=false;const fin=v=>{if(hecho)return;hecho=true;res(v?{ids:[...lista.querySelectorAll('[data-fid]')].filter(c=>c.checked).map(c=>c.dataset.fid),repetir:!!f.querySelector('[data-repetir]:checked')}:null);try{d.close();}catch{}d.remove();};
     no.addEventListener('click',()=>fin(false));f.addEventListener('submit',e=>{e.preventDefault();fin(true);});
     d.addEventListener('cancel',()=>fin(false));d.addEventListener('close',()=>fin(false));
     document.body.append(d);try{d.showModal();}catch{fin(false);}
@@ -162,7 +231,7 @@ function arrancar(){
   if(arrancando)return;
   const sin=state.creatures.filter(c=>c.init==null);   /* sus d20, todos juntos en una sola tirada de la bandeja */
   arrancando=true;
-  tiraIniciativas(sin.map(()=>false),{quien:T('Combate')},rs=>{
+  tiraIniciativas(sin.map(()=>false),{quien:T('Combate'),nombres:sin.map(c=>c.name),bonos:sin.map(c=>c.initBonus||0)},rs=>{
     arrancando=false;const v=new Map(sin.map((c,i)=>[c.id,rs[i]]));
     commit(()=>{state.summary=null;
       for(const c of state.creatures) if(c.init==null){const r=v.get(c.id)??d20();c.init=r+(c.initBonus||0);log(`${c.name} tira iniciativa: ${r}${c.initBonus?sgn(c.initBonus):''} = ${c.init}`);}
@@ -190,6 +259,34 @@ function prev(){
   });
 }
 
+/* ---------- salvaciones contra muerte ---------- */
+const muereAviso=c=>{log(`${c.name} muere`);toast(`${c.name} ha muerto`);};
+/* lo que da un d20 (reglas 2024): 20 natural = recupera 1 PG; 1 natural = dos fallos; 10 o más = éxito; 9 o menos = fallo */
+function salvMuerteRes(d){
+  return d>=20?{k:'pg',txt:T('recupera 1 PG')}:d<=1?{k:'fa2',txt:T('2 fallos')}:d>=10?{k:'ex',txt:T('éxito')}:{k:'fa',txt:T('fallo')};
+}
+/* aplica el d20 ya tirado: éxito o fallos (3 éxitos = estable, 3 fallos = muerta) o recupera 1 PG y se reinician las marcas; un solo paso de deshacer */
+function salvMuerteAplica(c,d){
+  const id=c.id;
+  commit(()=>{const x=get(id);if(!x)return;const r=salvMuerteRes(d);
+    if(r.k==='pg'){x.hp=1;x.ds=0;x.df=0;x.conds=x.conds.filter(k=>k.key!=='inconsciente');log(`${x.name} tira salvación contra muerte: ${d} → ${r.txt}`);return;}
+    const ds0=x.ds,df0=x.df;
+    if(r.k==='ex')x.ds=Math.min(3,x.ds+1);else x.df=Math.min(3,x.df+(r.k==='fa2'?2:1));
+    log(`${x.name} tira salvación contra muerte: ${d} → ${r.txt}`);
+    if(x.ds>=3&&ds0<3){log(`${x.name} se estabiliza`);toast(`${x.name} está estable`);}
+    if(x.df>=3&&df0<3&&x.ds<3)muereAviso(x);});
+}
+/* la salvación contra muerte de una criatura, con un d20 NEGRO en la bandeja (opcional: normalmente el dado se tira en la mesa y se marcan las casillas a mano).
+   Sin bandeja, tirada rápida con aviso del resultado. Con la bandeja, no cambia nada hasta que paran los dados */
+function salvMuerte(c,boton=null){
+  if(c.hp>0&&!c.ds&&!c.df){toast(`${c.name} no está a 0 PG`);return;}
+  if(muerta(c)){toast(`${c.name} ya ha muerto`);return;}
+  const id=c.id;
+  if(!dadosBandejaOn()){const d=d20(),r=salvMuerteRes(d);toast(`${c.name}: ${T('salvación contra muerte')} ${d} → ${r.txt}`,5000);salvMuerteAplica(c,d);return;}
+  dadosBandeja({grupos:[{qty:1,sides:20}],quien:c.name,etq:T('salvación contra muerte'),tipo:'d20',boton,color:'negro',cuenta:R=>({notas:[...(R.notas||[]),salvMuerteRes(R.base).txt]})})
+    .then(R=>{const x=R&&get(id);if(x)salvMuerteAplica(x,R.base);});
+}
+
 /* ---------- PG ---------- */
 function applyHP(c,kind,raw){
   // casilla vacía: el daño usa la última tirada si la hay; si no, − y + quitan o suman 1
@@ -208,8 +305,8 @@ function aplicaHP(c,kind,raw,r){
       let rest=amt;const absorbed=Math.min(c.temp,rest);c.temp-=absorbed;rest-=absorbed;
       const was=c.hp;c.hp=Math.max(0,c.hp-rest);if(c.hp!==was)c.hph=[...(c.hph||[]),was].slice(-3);
       log(`${c.name} recibe ${amt} de daño${dice}${absorbed?` (${absorbed} a PG temporales)`:''} → ${c.hp}/${c.maxHp}`);
-      if(isPC(c)&&was===0&&amt>0){c.df=Math.min(3,c.df+1);log(`${c.name} suma un fallo de salvación contra muerte`);}
-      else if(was>0&&c.hp===0){log(isPC(c)?`${c.name} cae inconsciente`:`${c.name} cae`);if(isPC(c)&&!c.conds.some(x=>x.key==='inconsciente'))c.conds.push({key:'inconsciente',rounds:null});}
+      if(esAliada(c)&&was===0&&amt>0){const antes=c.df;c.df=Math.min(3,c.df+1);log(`${c.name} suma un fallo de salvación contra muerte`);if(antes<3&&c.df>=3&&c.ds<3)muereAviso(c);}
+      else if(was>0&&c.hp===0){log(esAliada(c)?`${c.name} cae inconsciente`:`${c.name} cae`);if(esAliada(c)&&!c.conds.some(x=>x.key==='inconsciente'))c.conds.push({key:'inconsciente',rounds:null});}
       if(c.conds.some(x=>x.key==='concentracion')&&c.hp>0){const cd=Math.min(30,Math.max(10,Math.floor(amt/2)));log(`${c.name}: salvación de Constitución CD ${cd} para mantener la concentración`);toast(`${c.name} concentrado: salvación de CON CD ${cd}`);}
     }else if(kind==='heal'){
       const was=c.hp;c.hp=Math.min(c.maxHp,c.hp+amt);if(c.hp!==was)c.hph=[...(c.hph||[]),was].slice(-3);
@@ -221,4 +318,4 @@ function aplicaHP(c,kind,raw,r){
   });
 }
 
-export {mtDatos,todasCriaturas,get,getAny,combateEnCurso,combateEnCursoTxt,fac,isPC,skipped,fixOrder,cmpInit,sortInto,roll,d20,tiraIniciativas,log,undoLbls,commit,toastT,toast,hpModo,hpFrom,beginTurn,firstAlive,acompPend,acompAdd,startAsk,start,esPNJ,askSorpresa,arrancar,next,prev,applyHP};
+export {mtDatos,todasCriaturas,get,getAny,combateEnCurso,combateEnCursoTxt,fac,isPC,esAliada,muerta,muereAviso,salvMuerteRes,salvMuerte,skipped,fixOrder,cmpInit,sortInto,roll,d20,tiraLote,tiraCriaturas,tiraIniciativas,log,undoLbls,commit,toastT,toast,hpModo,hpDados,hpFrom,beginTurn,firstAlive,acompPend,acompAdd,startAsk,start,esPNJ,askSorpresa,arrancar,next,prev,applyHP};

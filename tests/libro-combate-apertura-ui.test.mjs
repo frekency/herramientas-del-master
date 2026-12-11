@@ -1,4 +1,4 @@
-// Libro del combate, fase L5 (integración): el objeto «Combate» de la portada («Jugar en mesa» de antes) abre el libro del combate con el efecto de
+// Libro del combate, fase L5 (integración): el objeto «Mapa táctico» de la portada («Jugar en mesa» de antes, dentro de la cinta «Mesa del máster») abre el libro del combate con el efecto de
 // libro de los demás (libroCambia desde el hashchange; libroDe('#combate') = 'combate', libroActual conoce main.wrap), con y sin combate en curso (uno o
 // dos), la vuelta a la estantería («Inicio»), Atrás y Adelante, la píldora de la barra, el jugador (no lo ve) y la ventana de mesa (#mesa), que no cambia.
 // Tiempo virtual (--virtual-time-budget): las animaciones no avanzan y el cambio se remata a los topes (LIBRO_TOPE), así que se espera por sondeo y se
@@ -66,8 +66,8 @@ try{
   const cb=combateEnCurso();
   // (1) la entrada en la estantería: el objeto «Combate» con su dato, su botón, la tablilla cobalto y latón, la nota «Hoy» y la píldora
   const ab=abrir(),r=G().querySelector('#cat-izq .cat-renglon[data-cat-id="pantalla"]');
-  ok('«Combate» es un enlace a #combate en la cinta de la Mesa, con el nombre del libro del combate',!!r&&r.matches('a[href="#combate"]')&&r.querySelector('.cat-tit').textContent==='Combate'&&!/Jugar en mesa/.test(G().textContent));
-  const dato={sin:'iniciativa y turnos',uno:'ronda 2',dos:'2 combates'}[V],txt={sin:'Abrir el combate',uno:'Seguir el combate',dos:'Seguir el combate'}[V];
+  ok('«Mapa táctico» es un enlace a #combate en la cinta de la Mesa del máster (antes «Jugar en mesa»)',!!r&&r.matches('a[href="#combate"]')&&r.querySelector('.cat-tit').textContent==='Mapa táctico'&&!/Jugar en mesa/.test(G().textContent)&&!!r.closest('#cat-izq'));
+  const dato={sin:'iniciativa y turnos',uno:'ronda 2',dos:'2 combates'}[V],txt={sin:'Abrir el mapa táctico',uno:'Seguir el combate',dos:'Seguir el combate'}[V];
   ok('el dato del renglón y el botón dicen el estado ('+V+')',r.querySelector('.cat-dato').textContent===dato&&ab&&ab.textContent===txt&&cb.n===({sin:0,uno:1,dos:2}[V]),[r.querySelector('.cat-dato').textContent,ab&&ab.textContent,cb.n]);
   ok('la tablilla del combate es de cuero cobalto y latón, como la cubierta del libro',/#2a4f8c/.test(q('#cat-der .cat-o-combate svg #catMadera').innerHTML)&&/#c9a54e/.test(q('#cat-der .cat-o-combate svg').innerHTML));
   {const hoy=G().querySelector('.cat-hoy'),sello=hoy&&hoy.querySelector('a.cat-sello[href="#combate"]'),pil=document.getElementById('nav-cbpill');

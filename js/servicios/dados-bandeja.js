@@ -19,6 +19,7 @@ import {PREFS} from './descansos-bloqueo-y-aspecto.js';
    window.__dadosMotor ({roll(notas)→Promise<grupos de dice-box>}) sustituye el motor (tests). */
 const DADOS_RES_MS=10000,DADOS_BANDEJA_MS=3000,DADOS_MAX_3D=30,DADOS_TOPE_CARGA=4000,DADOS_TOPE_TIRADA=10000,DADOS_LADOS=[2,4,6,8,10,12,20,100];
 const DADOS_ENTRA_MS=250,DADOS_DIB_MS=1300,DADOS_DIB_PASO=60,DADOS_DIB_MAX=12;   // dados dibujados: entrada del panel, lanzamiento (+0-250 ms al azar) y desfase entre dados
+const DADOS_COLORES={negro:'#26262b'};   // p.color: dados de otro color que el rojo de siempre (3D: themeColor de dice-box; dibujados: relleno del poliedro)
 const DB={motorP:null,sin3d:false,gl:null,pend:null,cierreT:0,salidaT:0,resT:0,banT:0,resFin:0,resQueda:0,pausa:{h:false,f:false},resEv:null,tam:''};
 /* el cartel dura DADOS_RES_MS desde que aparece y la bandeja se va DADOS_BANDEJA_MS después de aparecer él; los tests los fijan con
    window.__dadosResMs y window.__dadosBandejaMs (como __dadosAnimMs) */
@@ -41,7 +42,7 @@ function dadosNodos(){
     b.innerHTML='<div class="dbandeja-p"><div class="dbandeja-c" id="dbandeja-c" aria-hidden="true"></div><div class="dbandeja-dib" aria-hidden="true"></div><button type="button" class="dbandeja-x" aria-label="'+esc(T('Cerrar la bandeja de dados'))+'">✕</button></div>';
     b.querySelector('.dbandeja-x').addEventListener('click',()=>dadosCierra());
     const r=document.createElement('div');r.id='dresul';r.className='dresul';r.setAttribute('popover','manual');r.setAttribute('role','status');r.setAttribute('aria-live','polite');
-    r.innerHTML='<button type="button" class="dresul-x" aria-label="'+esc(T('Cerrar el resultado'))+'">✕</button><b class="dresul-n"></b><span class="dresul-l"></span>'
+    r.innerHTML='<button type="button" class="dresul-x" aria-label="'+esc(T('Cerrar el resultado'))+'">✕</button><b class="dresul-n"></b><ul class="dresul-lista"></ul><span class="dresul-l"></span>'
       +'<button type="button" class="dresul-hist"><svg class="ic" aria-hidden="true"><use href="#i-d20"/></svg>'+esc(T('Ver historial'))+'</button><span class="dresul-barra" aria-hidden="true"></span>';
     // un clic dentro del cartel ya no lo cierra (se lee y se pulsa «Ver historial»); el de fuera, sí (escucha de captura junto a la de Esc)
     r.querySelector('.dresul-x').addEventListener('click',e=>{e.stopPropagation();dadosCierra();});
@@ -88,6 +89,8 @@ function dadosCuenta(p,g,vals){
   if(pen)det+=' − '+(-pen)+' '+T('cansancio');
   const R={vals,total:base+mod+ext.reduce((s,e)=>s+(+e.v),0)+pen,base,nat20:es20&&base===20,nat1:es20&&base===1,det,notas:[]};
   if(R.nat20)R.notas.push(T('Natural 20'));else if(R.nat1)R.notas.push(T('Pifia'));
+  if(p.porCriatura){const L=typeof p.porCriatura==='function'?p.porCriatura(R):p.porCriatura;
+    if(Array.isArray(L)&&L.length){R.lista=L.map(x=>({etq:String(x.etq??''),val:String(x.val??''),det:x.det?String(x.det):''}));R.sinSuma=true;}}
   if(p.cuenta)Object.assign(R,p.cuenta(R)||{});
   return R;
 }
@@ -99,8 +102,15 @@ function dadosMuestra(R,p){
   try{r.hidePopover();}catch{}try{r.showPopover();}catch{}   // vuelve a subirlo a la capa superior: por encima de un diálogo abierto después
   clearTimeout(DB.resT);r.classList.remove('ve','nat20','nat1','sale','pausa');void r.offsetWidth;   // quitar y volver a poner .ve reinicia la barra
   r.classList.toggle('nat20',!!R.nat20);r.classList.toggle('nat1',!!R.nat1);
-  r.querySelector('.dresul-n').textContent=String(R.total);
-  const l=r.querySelector('.dresul-l'),et=p.hoja?p.etq||'':dadosEtq(p);l.textContent=(et?et+' · ':'')+R.det;
+  /* tirada masiva con un resultado por criatura (R.lista): sin total gigante (la suma de dados de criaturas distintas no significa nada), una fila por criatura */
+  const L=Array.isArray(R.lista)&&R.lista.length?R.lista:null,ul=r.querySelector('.dresul-lista');
+  r.classList.toggle('lista',!!L);
+  r.querySelector('.dresul-n').textContent=L?'':String(R.total);
+  ul.replaceChildren(...(L||[]).map(x=>{const li=document.createElement('li'),q=document.createElement('span'),v=document.createElement('b');
+    q.className='dresul-q';q.textContent=x.etq;v.textContent=x.val;li.append(q,v);
+    if(x.det){const d=document.createElement('small');d.textContent=x.det;li.append(d);}
+    return li;}));
+  const l=r.querySelector('.dresul-l'),et=p.hoja?p.etq||'':dadosEtq(p);l.textContent=L?et:(et?et+' · ':'')+R.det;
   for(const n of R.notas||[]){const s=document.createElement('span');s.className='dresul-nota';s.textContent=n;l.append(' · ',s);}
   // por fases: el cartel dura ms (la barra baja en ese tiempo) y la bandeja se va antes, a los dadosBandejaMs(), y lo deja solo.
   // resEv: el clic que lo ha abierto en el acto (sin 3D ni con «menos movimiento») no cuenta como clic fuera
@@ -134,7 +144,7 @@ function dadosSaleBandeja(){
 /* fundido: el cartel se va con un fundido (a la vez que la bandeja); sin él (otra tirada), en el acto */
 function dadosQuitaResultado(fundido){
   const r=$('#dresul');if(!r)return;clearTimeout(DB.resT);
-  const quita=()=>{r.classList.remove('ve','nat20','nat1','sale','pausa');try{r.hidePopover();}catch{}};
+  const quita=()=>{r.classList.remove('ve','nat20','nat1','sale','pausa','lista');try{r.hidePopover();}catch{}};
   if(!fundido||!r.classList.contains('ve')||dadosMenosMov()){quita();return;}
   r.classList.add('sale');DB.resT=setTimeout(quita,260);
 }
@@ -157,11 +167,11 @@ document.addEventListener('click',e=>{
 },true);
 /* Dados dibujados (sin 3D): un poliedro de catDado3D por dado con su etiqueta («d20»), como mucho DADOS_DIB_MAX y un «+N»; el d100 son
    sus dos d10. entra: si hay que esperar a que entre el panel. Devuelve cuánto hay que esperar hasta que paran (ms) */
-function dadosDibuja(g,vals,entra){
+function dadosDibuja(g,vals,entra,col=''){
   const b=dadosNodos().b,d=b.querySelector('.dbandeja-dib'),L=[];let tot=0;
   g.forEach((x,i)=>vals[i].forEach(v=>{
     const ps=x.sides===100?catD100(v):[{c:x.sides,t:String(v)}];tot+=ps.length;
-    for(const q of ps)if(L.length<DADOS_DIB_MAX)L.push({x:q,et:'d'+x.sides});}));
+    for(const q of ps)if(L.length<DADOS_DIB_MAX)L.push({x:col?{...q,col}:q,et:'d'+x.sides});}));
   const k=L.length,dw=k<=1?50:k===2?40:k<=4?33:k<=6?27:k<=9?22:18;   // lado de cada dado en cqmin del fieltro
   d.style.setProperty('--dw',dw+'cqmin');
   d.classList.remove('rodando');
@@ -192,7 +202,9 @@ function dadosDibuja(g,vals,entra){
   return fin+80;
 }
 /* La tirada. p: {grupos:[{qty,sides}], mod, extras ([{v,o}]: bonos con origen), pen (≤ 0, cansancio), elige ('max'|'min': 2d20 con ventaja o desventaja), quien (personaje o
-   criatura, opcional), etq, tipo ('d20'|'daño'|'otra', para el historial; por defecto según los dados), marcas, boton, cuenta(R)}.
+   criatura, opcional), etq, tipo ('d20'|'daño'|'otra', para el historial; por defecto según los dados), marcas, boton, cuenta(R),
+   color ('negro': todos los dados de esta tirada de ese color, distintos del rojo de siempre), porCriatura (R=>[{etq,val,det?}] o la lista misma: tirada masiva con un resultado por criatura; el cartel enseña una fila por criatura, sin total
+   ni suma, en el orden dado, y la tirada no se apunta en el historial; R.lista y R.sinSuma lo dicen)}.
    Resuelve {vals (por grupo), total, base, nat20, nat1, det, notas, fisica} cuando paran los dados (los 3D o los dibujados; en el acto con
    «menos movimiento»), o null si se cancela. Solo la tirada que se resuelve queda en el historial de tiradas (tiradaDeDados, en cierra) */
 function dadosBandeja(p){
@@ -201,8 +213,8 @@ function dadosBandeja(p){
   if(DB.pend)DB.pend.fin(null);   // otra tirada: sustituye a la anterior
   clearTimeout(DB.cierreT);clearTimeout(DB.banT);dadosQuitaResultado();   // banT: que la salida de la bandeja de la tirada anterior no se lleve esta
   const azar=()=>g.map(x=>Array.from({length:x.qty},()=>1+Math.floor(Math.random()*x.sides)));
-  const cierra=(vals,fisica)=>{const R=dadosCuenta(p,g,vals);R.fisica=fisica;dadosMuestra(R,p);tiradaDeDados(p,g,R);return R;};
-  const n=g.reduce((s,x)=>s+x.qty,0);
+  const cierra=(vals,fisica)=>{const R=dadosCuenta(p,g,vals);R.fisica=fisica;dadosMuestra(R,p);if(!R.sinSuma)tiradaDeDados(p,g,R);return R;};   // una tirada masiva por criatura no tiene un total que apuntar
+  const n=g.reduce((s,x)=>s+x.qty,0),dadoCol=DADOS_COLORES[p.color]||'';   // dados de otro color (p.color), p. ej. la salvación contra muerte en negro
   if(!n||dadosMenosMov()){dadosSaleBandeja();return Promise.resolve(cierra(azar(),false));}   // «menos movimiento»: sin bandeja, en el acto
   const con3d=n<=DADOS_MAX_3D&&g.every(x=>DADOS_LADOS.includes(x.sides))&&dados3dPosible();
   return new Promise(res=>{
@@ -211,7 +223,7 @@ function dadosBandeja(p){
     const b=dadosNodos().b,yaAbierta=b.classList.contains('abierta')&&b.matches(':popover-open');
     dadosAbreBandeja(b);
     // sin física: se lanzan los dados dibujados y, al pararse, el resultado (Math.random); entra: si el panel acaba de empezar a aparecer
-    const sinFisica=entra=>{if(DB.pend!==pe||pe.dib)return;pe.dib=true;clearTimeout(pe.t);const vals=azar(),ms=dadosDibuja(g,vals,entra);
+    const sinFisica=entra=>{if(DB.pend!==pe||pe.dib)return;pe.dib=true;clearTimeout(pe.t);const vals=azar(),ms=dadosDibuja(g,vals,entra,dadoCol);
       pe.t=setTimeout(()=>{if(DB.pend===pe)pe.fin(cierra(vals,false));},ms);};
     if(!con3d){sinFisica(!yaAbierta);return;}
     b.classList.remove('dibuja');b.querySelector('.dbandeja-dib').replaceChildren();
@@ -221,7 +233,7 @@ function dadosBandeja(p){
       if(DB.pend!==pe||pe.dib)return;   // cancelada, o ya ruedan los dibujados (tope de carga)
       const c=$('#dbandeja-c'),k=c.clientWidth+'x'+c.clientHeight;if(k!==DB.tam){DB.tam=k;if(m.resize)m.resize();}
       clearTimeout(pe.t);pe.t=setTimeout(sinFisica3d,DADOS_TOPE_TIRADA);
-      return Promise.resolve(m.roll(g.map(x=>x.qty+'d'+(x.sides===2?6:x.sides)))).then(r=>{
+      return Promise.resolve(m.roll(g.map(x=>dadoCol?{qty:x.qty,sides:x.sides===2?6:x.sides,themeColor:dadoCol}:x.qty+'d'+(x.sides===2?6:x.sides)))).then(r=>{
         if(DB.pend!==pe||pe.dib)return;   // cancelada, o ya se pasó a los dibujados (tope de tirada)
         const vals=dadosLee(g,r);if(!vals){sinFisica3d();return;}
         pe.fin(cierra(vals,true));});

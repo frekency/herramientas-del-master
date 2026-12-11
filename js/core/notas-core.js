@@ -17,7 +17,7 @@ window.Notas=(()=>{
   const idOk=s=>typeof s==='string'&&/^[A-Za-z0-9_-]{1,40}$/.test(s);
   const checks=v=>(Array.isArray(v)?v:[]).slice(0,MAX.filas).map(e=>({t:str(e&&e.t,600),ok:!!(e&&e.ok)})).filter(e=>e.t||e.ok);
   const ESC_T=['exploracion','social','combate','misterio','descanso','otra'];
-  const escs=v=>(Array.isArray(v)?v:[]).slice(0,MAX.filas).map(e=>({t:str(e&&e.t,300),ok:!!(e&&e.ok),tipo:ESC_T.includes(e&&e.tipo)?e.tipo:'',d:str(e&&e.d,4000),r:str(e&&e.r,2000),l:str(e&&e.l,4000),enc:ids(e&&e.enc),lugar:str(e&&e.lugar,120),pnj:str(e&&e.pnj,120),pub:!!(e&&e.pub)})).filter(e=>e.t||e.ok||e.d||e.r||e.l);
+  const escs=v=>(Array.isArray(v)?v:[]).slice(0,MAX.filas).map(e=>({t:str(e&&e.t,300),ok:!!(e&&e.ok),tipo:ESC_T.includes(e&&e.tipo)?e.tipo:'',d:str(e&&e.d,4000),r:str(e&&e.r,2000),l:str(e&&e.l,4000),enc:ids(e&&e.enc),lugar:str(e&&e.lugar,120),pnj:str(e&&e.pnj,120),pub:!!(e&&e.pub),...(e&&typeof e.cb==='string'&&e.cb?{cb:e.cb.slice(0,120),cbr:str(e.cbr,8000),reg:str(e.reg,40000)}:{})})).filter(e=>e.t||e.ok||e.d||e.r||e.l);   /* cb: escena de un combate guardado solo para el máster (id del combate; cbr = su resumen, reg = su registro); nunca se publica */
   /* fecha del mundo: {a,m,d} o {a,f} (fiesta). Aquí solo la forma (año -9999..9999, mes 1-12, día 1-30, clave de fiesta en minúsculas);
      el calendario (qué fiestas existen, el Escudo-encuentro solo en bisiestos, orden y textos) lo sabe Harptos (reloj-core: fmNorm, fmCmp…) */
   const fm=v=>{if(!v||typeof v!=='object')return null;const n=x=>typeof x==='number'?x:typeof x==='string'&&/^\s*-?\d+\s*$/.test(x)?+x:NaN,a=n(v.a);
@@ -40,7 +40,7 @@ window.Notas=(()=>{
     return {c:/^[a-z]{0,20}$/.test(v.c||'')?(v.c||''):'',n:n(v.n,1,20,1),sub:str(v.sub,80),car:[0,1,2,3,4,5].map(i=>n(car[i],1,30,null)),hab:str(v.hab,400),eq:str(v.eq,600)};};
   /* campos permitidos por tipo y cómo se limpian */
   const CAMPOS={
-    sesion:{fecha:'s',estado:'e',escenas:'x',encuentros:'d',inicio:'s',fin:'s',publico:'r',resumen:'r',paso:'s',extras:'d',lectura:'r',fm:'f',fmFin:'f'},   // fm/fmFin: fecha del mundo al empezar y al terminar
+    sesion:{fecha:'s',estado:'e',escenas:'x',encuentros:'d',inicio:'s',fin:'s',publico:'r',resumen:'r',paso:'s',extras:'d',lectura:'r',fm:'f',fmFin:'f',auto:'s'},   // fm/fmFin: fecha del mundo al empezar y al terminar; auto: «combates» = sesión creada sola para guardar combates sin sesión en curso
     diario:{fecha:'s',sesion:'s'},
     npc:{rol:'s',lugar:'s',actitud:'s',aspecto:'s',quiere:'s',secreto:'s',criatura:'s',equipo:'s',eventos:'c',publico:'p',stats:'t',ref:'k',inventario:'i',acompana:'b',estado:'w',vercron:'b'},   // estado: el actual (PNJ_EST o ''); vercron: «Mostrar en La Crónica»
     lugar:{clase:'s',padre:'s',pines:'m',publico:'p',vermapa:'b',combate:'b'},

@@ -2,14 +2,16 @@ import './editor-criatura.js';
 import {$,CLABEL,esc,ic,tr,TYPE,uid} from '../servicios/utilidades-iniciales.js';
 import {_set_MY,cleanList,cTpl,laMax,lrMax,MY,normItem,saveBest,searchBest,tkey,tpl} from '../servicios/bestiario-datos.js';
 import {_set_state,save,state,undoStack} from '../servicios/estado-combate.js';
-import {applyHP,askSorpresa,cmpInit,commit,d20,esPNJ,fac,fixOrder,get,hpFrom,hpModo,isPC,log,next,prev,roll,sortInto,tiraIniciativas,toast,todasCriaturas,undoLbls} from './combate.js';
+import {applyHP,askSorpresa,muereAviso,salvMuerte,cmpInit,commit,d20,esPNJ,fac,fixOrder,get,hpDados,hpFrom,hpModo,isPC,log,next,prev,roll,sortInto,tiraCriaturas,tiraIniciativas,tiraLote,toast,todasCriaturas,undoLbls} from './combate.js';
 import {doRoll,histAbre,histBorra,histCierra} from '../servicios/historial-tiradas.js';
-import {CB_PAGS,cbIr,cbOn,cbPag,render} from './combate-render.js';
-import {mkSummary,MOB} from './combate-iniciativa.js';
+import {dadosExpr} from '../servicios/dados-bandeja.js';
+import {cbIr,cbOn,cbPag,cbPagsVis,render} from './combate-render.js';
+import {condAbierto,mkSummary,MOB,railPaso} from './combate-iniciativa.js';
 import {_set_bSel,_set_bTy,bSel,bTy,renderBest} from './bestiario.js';
 import {addFromTpl,closeModals,openBest,syncModalOpen} from './compendio-dar.js';
 import {openEditor} from './editor-criatura.js';
 import {mtEncElegir,mtNombre} from './mapas-tacticos.js';
+import {cbCronicaAlTerminar,cbCronicaAntesDeLimpiar,cbCronicaGuardar,cbCronicaQuitar,cbCronicaTrasDeshacer,cbCronicaVer} from './combate-cronica.js';
 import {cleanMods,mods,refreshMods,saveMods} from '../servicios/modulos.js';
 import {backupData,PARTY,PRESETS,saveParty,savePresets} from '../servicios/conjuros-datos.js';
 import {_set_GRP,grpSave,grpSync,openPC,renderParty} from './grupos-campana.js';
@@ -44,7 +46,15 @@ document.addEventListener('click',e=>{const p=$('#cpop');if(p.hidden)return;cons
   if(!e.target.closest("#cpop")&&!cpBtn?.contains(e.target))cpClose(false);},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#cpop').hidden){e.stopPropagation();cpClose();}},true);
 addEventListener('scroll',()=>cpClose(false),{passive:true});addEventListener('resize',()=>cpClose(false));
+/* Todas las vías de alta (añadir, duplicar, grupo, encuentro guardado, refuerzos) pasan por aquí: si ya hay una criatura con ese nombre, se le
+   pone el siguiente número («Goblin» → «Goblin 2»); las que ya estaban no cambian de nombre. Los personajes del grupo (pcId) no se renombran. */
+function nombreUnico(name){
+  if(!state.creatures.some(x=>x.name===name))return name;
+  const base=name.replace(/ \d+$/,'')||name;
+  return `${base} ${nextName(base)}`;
+}
 function addCreature(c){
+  if(!c.pcId)c.name=nombreUnico(c.name);
   state.creatures.push(c);
   if(state.active&&c.init!=null){
     const curId=state.order[state.turnIdx];
@@ -55,7 +65,7 @@ function addCreature(c){
 }
 function nextName(base){
   const re=new RegExp('^'+base.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+' (\\d+)$');
-  return Math.max(0,...state.creatures.map(c=>{const m=c.name.match(re);return m?+m[1]:0;}))+1;
+  return Math.max(state.creatures.some(c=>c.name===base)?1:0,...state.creatures.map(c=>{const m=c.name.match(re);return m?+m[1]:0;}))+1;   /* el «Goblin» sin número cuenta como el 1 */
 }
 function sbCreature(b){const sb=b.closest('.sb');return sb&&sb.dataset.cid?get(sb.dataset.cid):null;}
 
@@ -68,22 +78,35 @@ document.addEventListener('click',e=>{
     case 'toggle':state.expanded=state.expanded===c.id?null:c.id;save();render();break;
     case 'dmg':case 'heal':case 'temp':applyHP(c,act,$('#amt-'+c.id).value);break;
     case 'rmcond':commit(()=>{const i=+b.dataset.i,x=c.conds[i];if(x.key==='agotamiento'&&(x.lvl||1)>1){x.lvl--;log(`${c.name}: agotamiento ${x.lvl}`);}else{c.conds.splice(i,1);log(`${c.name} deja de estar ${(CLABEL[x.key]||x.label).toLowerCase()}`);}});break;
-    case 'cond':{const k=b.dataset.k,d=parseInt($('#dur-'+c.id).value,10);commit(()=>{const ex=c.conds.find(x=>x.key===k);
+    case 'cond':{const k=b.dataset.k,d=parseInt($('#dur-'+c.id).value,10);if(!e.shiftKey)condAbierto.delete(c.id);commit(()=>{const ex=c.conds.find(x=>x.key===k);
       if(k==='agotamiento'){if(ex)ex.lvl=Math.min(6,(ex.lvl||1)+1);else c.conds.push({key:k,lvl:1,rounds:null});log(`${c.name}: agotamiento ${ex?ex.lvl:1}`);}
       else if(ex){c.conds=c.conds.filter(x=>x!==ex);log(`${c.name} deja de estar ${CLABEL[k].toLowerCase()}`);}
       else{c.conds.push({key:k,rounds:isNaN(d)?null:d});log(`${c.name} queda ${CLABEL[k].toLowerCase()}${isNaN(d)?'':` (${d} rondas)`}`);}});break;}
-    case 'ccond':{const t=$('#cc-'+c.id).value.trim();if(!t)return;const d=parseInt($('#dur-'+c.id).value,10);commit(()=>{c.conds.push({key:'x'+uid(),label:t,rounds:isNaN(d)?null:d});log(`${c.name}: ${t}${isNaN(d)?'':` (${d} rondas)`}`);});break;}
-    case 'ds':case 'df':commit(()=>{const k=act,v=+b.dataset.v;c[k]=c[k]===v?v-1:v;
-      if(c.ds>=3){log(`${c.name} se estabiliza`);toast(`${c.name} está estable`);}if(c.df>=3){log(`${c.name} muere`);toast(`${c.name} ha muerto`);}});break;
+    case 'ccond':{const t=$('#cc-'+c.id).value.trim();if(!t)return;const d=parseInt($('#dur-'+c.id).value,10);if(!e.shiftKey)condAbierto.delete(c.id);commit(()=>{c.conds.push({key:'x'+uid(),label:t,rounds:isNaN(d)?null:d});log(`${c.name}: ${t}${isNaN(d)?'':` (${d} rondas)`}`);});break;}
+    case 'condtog':{const on=!condAbierto.has(c.id);if(on)condAbierto.add(c.id);else condAbierto.delete(c.id);   /* sin repintar: solo se abre o se pliega el panel de estados de esta criatura */
+      b.setAttribute('aria-expanded',on);const car=b.querySelector('.condcar'),cuerpo=b.parentElement.querySelector('.condbody');if(car)car.textContent=on?'▴':'▾';if(cuerpo)cuerpo.hidden=!on;break;}
+    case 'ds':case 'df':commit(()=>{const k=act,v=+b.dataset.v,ds0=c.ds,df0=c.df;c[k]=c[k]===v?v-1:v;
+      if(c.ds>=3&&ds0<3){log(`${c.name} se estabiliza`);toast(`${c.name} está estable`);}if(c.df>=3&&df0<3)muereAviso(c);});break;
+    case 'dsave':salvMuerte(c,b);break;   /* la salvación contra muerte con el d20 negro de la bandeja (opcional: las casillas se marcan también a mano) */
+    case 'revivir':commit(()=>{c.hp=Math.max(1,c.hp);c.ds=0;c.df=0;c.conds=c.conds.filter(x=>x.key!=='inconsciente');log(`${c.name} vuelve a la vida con ${c.hp} PG`);});break;
+    case 'nomuerte':commit(()=>{c.df=2;log(`${c.name}: se cancela la muerte (2 fallos de salvación contra muerte)`);});break;
     case 'up':case 'down':commit(()=>{const o=state.order,i=o.indexOf(c.id),j=act==='up'?i-1:i+1;if(j<0||j>=o.length)return;const curId=o[state.turnIdx];[o[i],o[j]]=[o[j],o[i]];state.turnIdx=o.indexOf(curId);});break;
     case 'oculto':commit(()=>{c.oculto=!c.oculto;log(c.oculto?`${c.name} se oculta a los jugadores`:`${c.name} se muestra a los jugadores`);});break;
     case 'reroll':{const id=c.id;tiraIniciativas([false],{quien:c.name,boton:b},([r])=>{const x=get(id);if(x)commit(()=>{x.init=r+(x.initBonus||0);log(`${x.name} tira iniciativa: ${r} → ${x.init}`);});});break;}
-    case 'dup':commit(()=>{const base=c.name.replace(/ \d+$/,'');const n=structuredClone(c);n.id=uid();n.name=`${base} ${nextName(base)}`;const m=cTpl(c);n.hp=n.maxHp=m?hpFrom(m):c.maxHp;n.conds=[];n.temp=0;n.used={};n.uses={};addCreature(n);log(`Entra ${n.name}`);});break;
+    case 'dup':{const id=c.id,x=hpDados(cTpl(c));   /* la vida por dados de la copia sale de la bandeja; la criatura se copia al parar los dados, tal como esté entonces */
+      tiraCriaturas([{hp:x}],{quien:c.name,boton:b},([r])=>{const o=get(id);if(!o)return;
+        commit(()=>{const base=o.name.replace(/ \d+$/,'');const n=structuredClone(o);n.id=uid();n.name=`${base} ${nextName(base)}`;const m=cTpl(o);n.hp=n.maxHp=m?hpFrom(m,r.hp):o.maxHp;n.conds=[];n.temp=0;n.used={};n.uses={};addCreature(n);log(`Entra ${n.name}`);});});break;}
     case 'del':commit(()=>{const i=state.order.indexOf(c.id);const curId=state.order[state.turnIdx];state.creatures=state.creatures.filter(x=>x!==c);state.order.splice(i,1);
       if(state.active){if(curId===c.id)state.turnIdx=i>=state.order.length?0:i;else state.turnIdx=state.order.indexOf(curId);}log(`${c.name} sale del combate`);},T('Quitar del combate'));toast(`${c.name} ${T('sale del combate')}`,6000,true);break;
-    case 'rollnpc':askSorpresa().then(ids=>{if(!ids)return;
-      const mode=state.iniMode||'tirada',porTipo=new Map(),sor=new Set(ids),slots=[];   /* slots: lo que tira un d20 (o 2 con desventaja) y las criaturas que lo comparten */
-      for(const x of state.creatures)if(esPNJ(x)){
+    case 'rollnpc':{
+      /* solo a las criaturas (no jugadores) que aún no tienen iniciativa; la casilla del diálogo «Volver a tirar también a las que ya la tienen» las incluye (la tirada de una sola criatura es «Repetir iniciativa») */
+      const todos=state.creatures.filter(esPNJ),pend=todos.filter(x=>x.init==null);
+      if(!todos.length){toast(T('No hay criaturas (que no sean jugadores) a las que tirar la iniciativa'));break;}
+      if(!pend.length)toast(T('Todas las criaturas ya tienen iniciativa: puedes volver a tirarla para todas desde el diálogo'),5000);
+      askSorpresa({pendientes:pend.length,total:todos.length}).then(r=>{if(!r)return;
+      const ids=r.ids,mode=state.iniMode||'tirada',porTipo=new Map(),sor=new Set(ids),slots=[],destino=r.repetir?todos:pend;   /* slots: lo que tira un d20 (o 2 con desventaja) y las criaturas que lo comparten */
+      if(!destino.length){toast(T('Nada que tirar: todas tienen ya su iniciativa'));return;}
+      for(const x of destino){
         const des=sor.has(x.factionId);
         if(mode==='grupo'){const key=(x.tpl||x.name.replace(/ \d+$/,''))+'|'+(des?'d':'n');let sl=porTipo.get(key);if(!sl){sl={des,ids:[]};porTipo.set(key,sl);slots.push(sl);}sl.ids.push(x.id);}
         else slots.push({des,ids:[x.id]});}
@@ -91,16 +114,22 @@ document.addEventListener('click',e=>{
         let k=0,s=0;
         slots.forEach((sl,i)=>{for(const id of sl.ids){const x=get(id);if(!x)continue;x.init=rs[i]+(x.initBonus||0);k++;if(sl.des)s++;}});
         const nom=ids.map(id=>fac(id).name).join(', ');
-        log(`Iniciativa ${mode==='fija'?'fija':mode==='grupo'?'por tipo':'tirada'} para ${k} PNJ`+(ids.length?` · sorpresa: ${nom}${s?` (${s} PNJ con desventaja)`:''}`:' · sin sorpresa'));
+        log(`Iniciativa ${mode==='fija'?'fija':mode==='grupo'?'por tipo':'tirada'} para ${k} PNJ`+(ids.length?` · sorpresa: ${nom}${s?` (${s} PNJ con desventaja)`:''}`:' · sin sorpresa')+(r.repetir&&destino.length>pend.length?' · repetida a las que ya tenían':''));
         if(ids.some(id=>fac(id).pc))toast(T('Los jugadores han sido sorprendidos: tiran su iniciativa con desventaja'),6000);
         sortInto(state);});
-      /* 'fija': sin dados (5 con sorpresa, 10 si no). Con dados: todos los d20 juntos en UNA tirada de la bandeja y un solo paso de deshacer; si se cancela, no cambia nada */
+      /* 'fija': sin dados (5 con sorpresa, 10 si no). Con dados: todos los d20 juntos en UNA tirada de la bandeja y un solo paso de deshacer; si se cancela, no cambia nada.
+         El cartel enseña a cada criatura (o tipo) con su resultado, en el orden de iniciativa, sin sumar los dados */
       if(mode==='fija')fin(slots.map(sl=>sl.des?5:10));
-      else tiraIniciativas(slots.map(sl=>sl.des),{quien:T('PNJ'),boton:b},fin);});break;
+      else{const prim=sl=>get(sl.ids[0]),nom=sl=>{const x=prim(sl);return sl.ids.length>1?x.name.replace(/ \d+$/,'')+' ×'+sl.ids.length:x.name;};
+        tiraIniciativas(slots.map(sl=>sl.des),{quien:T('PNJ'),boton:b,nombres:slots.map(nom),bonos:slots.map(sl=>prim(sl).initBonus||0)},fin);}});break;}
     case 'sort':commit(()=>{sortInto(state);},T('Ordenar'));break;
-    case 'end':commit(()=>{state.summary=mkSummary();state.active=false;state.turnIdx=0;log(`Fin del combate tras ${state.round} rondas`);},T('Terminar combate'));toast(T('Combate terminado'),6000,true);break;
-    case 'newenc':commit(()=>{state.summary=null;state.creatures=state.creatures.filter(isPC);state.creatures.forEach(c=>delete c.hph);state.active=false;state.round=1;state.total=0;state.turnIdx=0;state.log=[];state.example=false;state.lastRoll=null;sortInto(state);},T('Nuevo encuentro'));toast(T('Listo para el siguiente encuentro'),6000,true);mtEncElegir(null,{nuevo:true});break;
-    case 'clearall':commit(()=>{state.summary=null;state.creatures=[];state.order=[];state.active=false;state.round=1;state.total=0;state.log=[];state.example=false;state.lastRoll=null;{const usa=new Set(todasCriaturas().map(c=>c.factionId));state.factions=state.factions.filter((f,i)=>i<3||usa.has(f.id));}},T('Vaciar el combate'));toast(T('Combate vaciado'),6000,true);break;   // fin, nuevo encuentro y vaciar: solo el mapa táctico en foco; se quedan los bandos que usan los demás
+    case 'encpick':mtEncElegir(b);break;
+    case 'end':commit(()=>{state.summary=mkSummary();state.active=false;state.turnIdx=0;log(`Fin del combate tras ${state.round} rondas`);},T('Terminar combate'));cbCronicaAlTerminar();toast(T('Combate terminado'),6000,true);break;
+    case 'cbcronquita':cbCronicaQuitar();break;
+    case 'cbcronguarda':cbCronicaGuardar();break;
+    case 'cbcronver':e.preventDefault();cbCronicaVer();break;
+    case 'newenc':cbCronicaAntesDeLimpiar();commit(()=>{state.summary=null;state.creatures=state.creatures.filter(isPC);state.creatures.forEach(c=>delete c.hph);state.active=false;state.round=1;state.total=0;state.turnIdx=0;state.log=[];state.example=false;state.lastRoll=null;sortInto(state);},T('Nuevo encuentro'));toast(T('Listo para el siguiente encuentro'),6000,true);mtEncElegir(null,{nuevo:true});break;
+    case 'clearall':cbCronicaAntesDeLimpiar();commit(()=>{state.summary=null;state.creatures=[];state.order=[];state.active=false;state.round=1;state.total=0;state.log=[];state.example=false;state.lastRoll=null;{const usa=new Set(todasCriaturas().map(c=>c.factionId));state.factions=state.factions.filter((f,i)=>i<3||usa.has(f.id));}},T('Vaciar el combate'));toast(T('Combate vaciado'),6000,true);break;   // fin, nuevo encuentro y vaciar: solo el mapa táctico en foco; se quedan los bandos que usan los demás
     case 'addfac':commit(()=>{const cols=['#d08a2c','#2aa3a3','#c2508f','#7a8a3a','#5f6fd6'];state.factions.push({id:uid(),name:'Nuevo bando',color:cols[state.factions.length%cols.length],pc:false});});break;
     // fichas
     case 'adv':state.adv=+b.dataset.v;save();render();break;
@@ -120,9 +149,10 @@ document.addEventListener('click',e=>{
     case 'sheetfold':if(!MOB.matches)break;{const p=$('#curpanel'),c=p.classList.toggle('folded');try{Store.set('combat-sheet-folded',c?'1':'');}catch(e){}}break;
     // libro del combate: cintas de páginas, paginador, «+ Criatura» (página «Añadir criatura») y «Empezar» de la portadilla
     case 'cbpag':cbIr(b.dataset.p);break;
-    case 'cbpaso':{if(b.getAttribute('aria-disabled')==='true')break;const i=CB_PAGS.findIndex(x=>x[0]===cbPag)+ +b.dataset.d;if(CB_PAGS[i])cbIr(CB_PAGS[i][0]);break;}
+    case 'cbpaso':{if(b.getAttribute('aria-disabled')==='true')break;const V=cbPagsVis(),i=V.findIndex(x=>x[0]===cbPag)+ +b.dataset.d;if(V[i])cbIr(V[i][0]);break;}
     case 'addquick':{if(cbOn)cbIr('anadir');else $('#addform').scrollIntoView({behavior:'smooth',block:'start'});$('#a-name').focus({preventScroll:cbOn});break;}
     case 'cbempezar':$('#next').click();break;
+    case 'railpaso':railPaso(b);break;
     case 'railgo':{if(cbOn&&cbPag!=='iniciativa')cbIr('iniciativa');const el=document.querySelector(`.row[data-id="${b.dataset.id}"]`);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');}}break;
     case 'gosheet':$('#curpanel').classList.remove('folded');$('#curpanel').scrollIntoView({behavior:'smooth',block:'start'});break;
     case 'openbest':openBest();break;
@@ -176,12 +206,12 @@ $('#b-ty').addEventListener('click',e=>{const b=e.target.closest('[data-bty]');i
 document.addEventListener('change',e=>{
   const el=e.target,frow=el.closest('.frow');
   if(frow&&el.dataset.fact){const f=state.factions.find(x=>x.id===frow.dataset.fid);
-    commit(()=>{if(el.dataset.fact==='color')f.color=el.value;else if(el.dataset.fact==='name')f.name=el.value.trim()||f.name;else if(el.dataset.fact==='pc')f.pc=el.checked;});return;}
+    commit(()=>{if(el.dataset.fact==='color')f.color=el.value;else if(el.dataset.fact==='name')f.name=el.value.trim()||f.name;else if(el.dataset.fact==='pc')f.pc=el.checked;else if(el.dataset.fact==='aliado')f.aliado=el.checked;});return;}
   const row=el.closest('.row');
   if(row&&el.dataset.field){const c=get(row.dataset.id),k=el.dataset.field;
     commit(()=>{let v=el.value;
       if(k==='init'){const r=v.trim()===''?null:parseInt(v,10);c.init=isNaN(r)?null:r;}
-      else if(['hp','maxHp','ac','initBonus'].includes(k)){v=parseInt(v,10);if(isNaN(v))return;c[k]=k==='hp'?Math.max(0,Math.min(v,c.maxHp)):v;if(k==='maxHp')c.hp=Math.min(c.hp,v);}
+      else if(['hp','maxHp','ac','initBonus'].includes(k)){v=parseInt(v,10);if(isNaN(v))return;const hp0=c.hp;c[k]=k==='hp'?Math.max(0,Math.min(v,c.maxHp)):v;if(k==='maxHp')c.hp=Math.min(c.hp,v);if(hp0<=0&&c.hp>0){c.ds=0;c.df=0;}}   /* con 1 PG o más se reinician las marcas de las salvaciones contra muerte */
       else c[k]=k==='name'?(v.trim()||c.name):v;});}
   if(el.id==='o-skip')commit(()=>state.skipDead=el.checked);
   if(el.id==='o-dur')commit(()=>state.tickDur=el.checked);
@@ -200,7 +230,7 @@ function renderLinked(){
 }
 function pickSugg(m){
   formTpl=tkey(m);
-  $('#a-name').value=m.n;$('#a-hp').value=hpModo()==='tirada'&&m.hd?m.hd:(hpModo()!=='media'&&m.hd?hpFrom(m):(m.hp??''));$('#a-ac').value=m.ac??'';$('#a-bonus').value=m.in??0;
+  $('#a-name').value=m.n;$('#a-hp').value=hpDados(m)?m.hd:(hpModo()!=='media'&&m.hd?hpFrom(m):(m.hp??''));   /* con dados (tirada o mínima la media), la expresión: se tira en la bandeja al añadir */$('#a-ac').value=m.ac??'';$('#a-bonus').value=m.in??0;
   $('#sugg').hidden=true;renderLinked();
 }
 $('#a-name').addEventListener('input',e=>{
@@ -222,7 +252,7 @@ $('#a-name').addEventListener('keydown',e=>{
 /* teclado de las cintas de páginas del libro, en captura (como las de los mapas): las flechas no llegan a los atajos de turno */
 document.addEventListener('keydown',e=>{
   const t=e.target.closest&&e.target.closest('#cbpags [role="tab"]');if(!t||e.altKey||e.ctrlKey||e.metaKey)return;
-  const L=[...document.querySelectorAll('#cbpags [role="tab"]')],i=L.indexOf(t);let j=null;
+  const L=[...document.querySelectorAll('#cbpags [role="tab"]:not([hidden])')],i=L.indexOf(t);let j=null;
   if(e.key==='ArrowDown'||e.key==='ArrowRight')j=(i+1)%L.length;else if(e.key==='ArrowUp'||e.key==='ArrowLeft')j=(i-1+L.length)%L.length;
   else if(e.key==='Home')j=0;else if(e.key==='End')j=L.length-1;
   if(j===null)return;e.preventDefault();e.stopPropagation();cbIr(L[j].dataset.p,true);
@@ -247,14 +277,17 @@ $('#addform').addEventListener('submit',e=>{
   const bonus=parseInt($('#a-bonus').value,10)||0,hpE=$('#a-hp').value||'1',initE=$('#a-init').value.trim();
   const ac=parseInt($('#a-ac').value,10);const fid=$('#a-fac').value;const m=tpl(formTpl),tpC=formTpl;
   const rueda=initE===''&&(state.active||!fac(fid).pc);   /* si hay que tirar la iniciativa, los d20 de todas las criaturas van juntos en una tirada de la bandeja */
-  tiraIniciativas(Array(rueda?qty:0).fill(false),{quien:name},rs=>{
+  /* la vida por dados (2d8+4) va en la misma tirada que los d20: un grupo por tipo de dado, un dado (o expresión) por criatura; «tirada con la media como mínimo» si la casilla sigue siendo la expresión de la ficha */
+  const xh=dadosExpr(hpE),suelo=m&&hpModo()==='minmedia'&&hpE===m.hd?m.hp||0:0;
+  const n0=qty>1?nextName(name):0;   /* los nombres que saldrán en el cartel */
+  tiraCriaturas(Array.from({length:qty},(_,i)=>({ini:rueda?false:null,hp:xh,nom:qty>1?`${name} ${n0+i}`:name,bono:bonus})),{quien:name},rs=>{
   commit(()=>{
     state.example&&(state.example=false);
     const startN=qty>1?nextName(name):0;
     for(let i=0;i<qty;i++){
-      const hp=roll(hpE)?.v||1;
+      const hp=xh?Math.max(1,suelo,rs[i].hp.reduce((a,b)=>a+b,0)+xh.k):roll(hpE)?.v||1;
       let init=initE===''?null:parseInt(initE,10);
-      if(init===null&&rueda){init=(rs[i]??d20())+bonus;}
+      if(init===null&&rueda){init=(rs[i].ini??d20())+bonus;}
       const c={id:uid(),name:qty>1?`${name} ${startN+i}`:name,factionId:fid,init:isNaN(init)?null:init,initBonus:bonus,hp,maxHp:hp,temp:0,ac:isNaN(ac)?null:ac,conds:[],notes:'',ds:0,df:0,
         tpl:m?tpC:null,used:{},uses:{},la:m?laMax(m):0,lr:m?lrMax(m):0};
       addCreature(c);log(`Entra ${c.name}${c.init!=null?` (inic. ${c.init})`:''}`);
@@ -266,6 +299,6 @@ $('#addform').addEventListener('submit',e=>{
 });
 
 // deshacer devuelve el foco al mapa táctico donde se hizo el cambio (va en la instantánea); con más de uno, el aviso lo nombra
-function undo(){if(!undoStack.length)return;_set_state(MapasTacticos.norm(JSON.parse(undoStack.pop())));const l=undoLbls.pop();fixOrder();save();render();
+function undo(){if(!undoStack.length)return;const cb0=state.summary&&state.summary.cb;_set_state(MapasTacticos.norm(JSON.parse(undoStack.pop())));const l=undoLbls.pop();fixOrder();save();render();cbCronicaTrasDeshacer(cb0);
   const mt=state.mapasTacticos.length>1?mtNombre(state.mapaFoco):'';toast((l?`${T('Deshecho')}: ${l}`:T('Deshecho'))+(mt?` en «${mt}»`:''));}
-export {armed,cpBtn,confirmPop,cpClose,addCreature,nextName,sbCreature,formTpl,suggIdx,suggRes,renderLinked,pickSugg,undo};
+export {armed,cpBtn,confirmPop,cpClose,addCreature,nextName,nombreUnico,sbCreature,formTpl,suggIdx,suggRes,renderLinked,pickSugg,undo};

@@ -71,6 +71,7 @@ h2{font-family:var(--f-display);font-weight:700;font-size:17px;letter-spacing:.0
 .fsum .mini i{display:block;height:100%;background:var(--fc)}
 .listhead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
 .tools{display:flex;gap:6px;flex-wrap:wrap}
+.listhead .cb-sh{display:none}
 .list{display:flex;flex-direction:column;gap:8px;list-style:none;margin:0;padding:0}
 .empty{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:26px 8px;text-align:center;color:var(--muted)}
 a.btn,a.btn:visited{text-decoration:none}
@@ -135,6 +136,22 @@ label.f input,label.f select,label.f textarea,.cptext{background:var(--surface-2
 label.f textarea{font-family:var(--f-num);font-size:12.5px;line-height:1.45;resize:vertical}
 .inline{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .saves{display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:13px}
+/* .pip también la define impresion-y-creador.css (hoja del personaje) con borde y fondo de var(--pj), que aquí no existe: sin esto las casillas vacías no se ven */
+.saves .pip{flex:none;border:2px solid var(--line);background:transparent;cursor:pointer}
+@media (pointer:coarse){.saves .pip{width:28px;height:28px}}
+.saves .svgrp{display:inline-flex;align-items:center;gap:6px}
+.saves-tirar{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:2px 8px;border:1px dashed var(--line);border-radius:6px;background:none;color:var(--muted);font-size:11px;font-weight:600;line-height:1.2;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+.saves-tirar:hover{background:var(--surface-2);color:var(--fg)}
+.saves-tirar .ic{width:15px;height:15px;flex:none}
+.svdead{display:flex;flex-wrap:wrap;gap:6px;align-items:center;flex-basis:100%}
+.svmsg{font-weight:700;color:var(--crit)}
+.chip.chip-muerta{color:var(--crit);border-color:var(--crit);font-weight:700}
+.row.muerta{filter:grayscale(.85)}
+.tok.muerta{filter:grayscale(1)}
+/* panel de estados: plegado hasta que se pulsa «Estados» (el contador cuenta los activos, que siguen a la vista en los chips de la fila) */
+.condpan{display:grid;gap:8px}
+.condtog{justify-self:start;display:inline-flex;align-items:center;gap:6px}
+.condn{min-width:18px;padding:0 5px;border-radius:9px;background:var(--accent);color:#000;font-size:11px;font-weight:800;line-height:18px;text-align:center}
 .pips{display:inline-flex;gap:4px;vertical-align:middle}
 .pip{width:20px;height:20px;border-radius:50%;border:2px solid var(--line);background:transparent;padding:0}
 .pip.s.on{background:var(--ok);border-color:var(--ok)}

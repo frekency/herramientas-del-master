@@ -31,7 +31,7 @@ function pjAlCombate(){
   if(cambio){try{Store.set(KEY,JSON.stringify(state));}catch{}render();}
 }
 /* La ficha con la forma de la tarjeta de combate, para el panel de turno y la lista de grupos. */
-function pjProy(id){if(!pjCargado)pjLoad();const f=PJC.find(x=>x.id===id);return f?{...Ficha.comoCombatiente(f),ac:pjCA(f).v,tyl:pjCls(f)+(f.especie?' · '+f.especie:''),pen:Ficha.penTir(f)||0}:null;}   // pen: cansancio para los botones de d20 de su tarjeta (sbHTML)
+function pjProy(id){if(!pjCargado)pjLoad();const f=PJC.find(x=>x.id===id);const rt=f?Ficha.retratoActual(f):null,tk=rt&&(rt.tok||rt.img);return f?{...Ficha.comoCombatiente(f),...(tk?{tok:tk}:{}),ac:pjCA(f).v,tyl:pjCls(f)+(f.especie?' · '+f.especie:''),pen:Ficha.penTir(f)||0}:null;}   // pen: cansancio para los botones de d20 de su tarjeta (sbHTML)
 const pjCtx=()=>({rol:PJROL,quien:PJROL==='dm'?T('Máster'):T('Jugador'),ahora:Date.now()});
 const pjCfg=()=>{try{const o=JSON.parse(Store.get(PJCFG)||'{}');return o&&typeof o==='object'&&!Array.isArray(o)?o:{};}catch{return {};}};
 const pjCfgSet=patch=>{try{Store.set(PJCFG,JSON.stringify({...pjCfg(),...patch}));}catch{}try{Indice.invalida();}catch{}};

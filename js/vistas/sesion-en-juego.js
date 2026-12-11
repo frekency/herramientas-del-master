@@ -91,7 +91,7 @@ document.addEventListener('change',e=>{const t=e.target.closest&&e.target.closes
 function cpTabCuerpo(it){
   if(cpTab==='juego')return cpJuego(it);
   if(cpTab==='dm')return '<p class="hint" style="display:block">'+esc(T('Lo que ocurrió de verdad en la sesión, para ti. Solo lo ves tú.'))+'</p><label class="f">'+esc(T('Resumen del máster'))+'<textarea class="cptext" rows="18" data-cpf="campos.resumen" placeholder="'+esc(T('Qué pasó, decisiones de los jugadores, consecuencias, ganchos para la próxima…'))+'">'+esc(it.campos.resumen||'')+'</textarea></label>';
-  const n=(it.campos.escenas||[]).filter(e=>e.pub&&e.t).length;
+  const n=(it.campos.escenas||[]).filter(e=>e.pub&&e.t&&!e.cb).length;
   return '<p class="hint" style="display:block">'+esc(T('Esto es lo único de la sesión que ven los jugadores, y solo cuando la sesión ha terminado: este resumen y el de las escenas que marques como visibles en la planificación.'))+' ('+n+' '+esc(T(n===1?'escena visible':'escenas visibles'))+')</p><label class="f">'+esc(T('Resumen para los jugadores'))+'<textarea class="cptext" rows="18" data-cpf="campos.publico" placeholder="'+esc(T('Lo que saben o han vivido los jugadores'))+'">'+esc(it.campos.publico||'')+'</textarea></label>'+gcVistaPrevia(it);
 }
 /* Libro de campaña (A3): vista previa de la pestaña «Para los jugadores». Se pinta con lo que devuelve scPub (no se toca: solo se lee), así
