@@ -158,7 +158,10 @@ test('mover: un personaje con ficha conserva todo',()=>{
   const foto=structuredClone(pj);
   M.mover(s,{desde:'m1',hasta:id,ids:['pj1']});
   const d=s.mapasDormidos[id];
-  assert.deepEqual(d.creatures.find(c=>c.id==='pj1'),foto);
+  const movido=d.creatures.find(c=>c.id==='pj1');
+  assert.equal(movido.origen.id,'m1');                                               // lo único que cambia es la marca de dónde viene
+  delete movido.origen;
+  assert.deepEqual(movido,foto);
   assert.deepEqual(d.order,['x','pj1','y']);assert.equal(turnoDe(d),'x');
   assert.equal(turnoDe(s),'b');
   assert.equal(M.buscar(s,'pj1'),id);assert.deepEqual(M.verificar(s),[]);
@@ -183,6 +186,74 @@ test('mover: desde un mapa dormido hacia el que está en foco',()=>{
   M.mover(s,{desde:id,hasta:'m1',ids:['x']});
   assert.deepEqual(s.order,['a','x','b','c']);assert.equal(turnoDe(s),'a');
   assert.deepEqual(s.mapasDormidos[id].order,['y']);
+});
+
+test('origen: mover marca la criatura con el mapa del que viene, sin cambiar su nombre ni su nombre repetido',()=>{
+  const {s,id}=dos();
+  s.mapasDormidos[id].creatures.push(cr('r',3,{name:'C a'}));s.mapasDormidos[id].order.push('r');   // en el destino ya hay otra con el mismo nombre
+  assert.ok(!('origen' in s.creatures[0]));
+  assert.deepEqual(M.mover(s,{desde:'m1',hasta:id,ids:['a'],ahora:1234}),{ok:true,movidos:['a'],ignorados:[]});
+  const a=s.mapasDormidos[id].creatures.find(c=>c.id==='a');
+  assert.deepEqual(a.origen,{tipo:'mapa',id:'m1',nombre:'Combate',ts:1234});
+  assert.equal(a.name,'C a');assert.equal(s.mapasDormidos[id].creatures.find(c=>c.id==='r').name,'C a');
+  assert.ok(!('origen' in s.mapasDormidos[id].creatures.find(c=>c.id==='r')));
+  assert.equal(M.nombreOrigen(s,a.origen),'Combate');
+  assert.deepEqual(M.verificar(s),[]);
+  // un grupo entero: todas llevan la marca; sin `ahora` la hora es la actual
+  const antes=Date.now();M.mover(s,{desde:'m1',hasta:id,ids:['b','c']});
+  for(const k of ['b','c']){const o=s.mapasDormidos[id].creatures.find(c=>c.id===k).origen;assert.equal(o.id,'m1');assert.ok(o.ts>=antes);}
+  // ids que no se mueven no se marcan
+  assert.equal(M.mover(s,{desde:'m1',hasta:id,ids:['nada']}).movidos.length,0);
+});
+
+test('origen: si vuelve al mapa del que venía se quita la marca; si va a otro, el origen es el último mapa',()=>{
+  const {s,id}=dos();const id3=M.crear(s,{nombre:'Tejados'}).id;
+  M.mover(s,{desde:'m1',hasta:id,ids:['a'],ahora:1});
+  M.mover(s,{desde:id,hasta:'m1',ids:['a']});
+  assert.ok(!('origen' in s.creatures.find(c=>c.id==='a')));                          // de vuelta en casa: sin marca
+  M.mover(s,{desde:'m1',hasta:id,ids:['a'],ahora:2});M.mover(s,{desde:id,hasta:id3,ids:['a'],ahora:3});
+  assert.deepEqual(s.mapasDormidos[id3].creatures[0].origen,{tipo:'mapa',id,nombre:'Persecución',ts:3});   // viene de «Persecución», no de «Combate»
+  M.mover(s,{desde:id3,hasta:id,ids:['a']});
+  assert.ok(!('origen' in s.mapasDormidos[id].creatures.find(c=>c.id==='a')));
+  assert.deepEqual(M.verificar(s),[]);
+});
+
+test('origen: renombrar el mapa se refleja, y cerrar el mapa de origen deja el nombre guardado; quitarOrigen la borra',()=>{
+  const {s,id}=dos();
+  M.mover(s,{desde:'m1',hasta:id,ids:['a'],ahora:5});
+  const o=s.mapasDormidos[id].creatures.find(c=>c.id==='a').origen;
+  M.renombrar(s,'m1','Emboscada');
+  assert.equal(M.nombreOrigen(s,o),'Emboscada');
+  M.enfocar(s,id);M.cerrar(s,'m1');                                                   // el mapa de origen desaparece: queda el nombre que se guardó
+  assert.equal(M.nombreOrigen(s,o),'Combate');assert.equal(s.creatures.find(c=>c.id==='a').origen.id,'m1');
+  assert.deepEqual(M.verificar(s),[]);
+  assert.deepEqual(M.quitarOrigen(s,'a'),{ok:true,mapa:id});
+  assert.ok(!('origen' in s.creatures.find(c=>c.id==='a')));
+  assert.equal(M.quitarOrigen(s,'a').ok,false);assert.equal(M.quitarOrigen(s,'nada').ok,false);
+});
+
+test('origen: norm lo sanea (datos antiguos sin el campo, basura, persecución y marca del propio mapa) y es idempotente',()=>{
+  const s=M.norm(antiguo([
+    cr('a',10),                                                                       // datos de antes: sin el campo
+    cr('b',9,{origen:'basura'}),cr('c',8,{origen:{tipo:'raro',id:'x1',nombre:'x'}}),cr('d',7,{origen:{tipo:'mapa'}}),
+    cr('e',6,{origen:{tipo:'mapa',id:'otro',nombre:'Tejados\u0007'+'x'.repeat(80),ts:'7'}}),
+    cr('f',5,{origen:{tipo:'persecucion',nombre:'Tras el ladrón',ts:-4}}),
+    cr('g',4,{origen:{tipo:'mapa',id:'m1',nombre:'Combate',ts:1}}),                    // dice venir de este mismo mapa: no vale
+    cr('h',3,{origen:{tipo:'persecucion',id:'../mal'}})]));
+  const o=id=>s.creatures.find(c=>c.id===id).origen;
+  for(const k of 'abcdgh')assert.ok(!('origen' in s.creatures.find(c=>c.id===k)),k);
+  assert.equal(o('e').tipo,'mapa');assert.equal(o('e').id,'otro');assert.equal(o('e').nombre.length,60);assert.ok(!/[\u0000-\u001f]/.test(o('e').nombre));assert.equal(o('e').ts,7);
+  assert.deepEqual(o('f'),{tipo:'persecucion',id:null,nombre:'Tras el ladrón',ts:0});
+  assert.equal(M.nombreOrigen(s,o('f')),'Tras el ladrón');assert.equal(M.nombreOrigen(s,null),'');
+  assert.deepEqual(M.ORIGENES,['mapa','persecucion']);
+  const una=structuredClone(s);M.norm(s);assert.deepEqual(s,una);
+  // un mapa dormido también se sanea, y el origen sobrevive a JSON
+  const {s:t,id}=dos();M.mover(t,{desde:'m1',hasta:id,ids:['a'],ahora:9});
+  t.mapasDormidos[id].creatures.push(cr('z',1,{origen:{tipo:'mapa',id,nombre:'yo mismo'}}));t.mapasDormidos[id].order.push('z');
+  const u=JSON.parse(JSON.stringify(M.norm(t)));
+  assert.ok(!('origen' in u.mapasDormidos[id].creatures.find(c=>c.id==='z')));
+  assert.deepEqual(u.mapasDormidos[id].creatures.find(c=>c.id==='a').origen,{tipo:'mapa',id:'m1',nombre:'Combate',ts:9});
+  assert.deepEqual(u,JSON.parse(JSON.stringify(M.norm(structuredClone(u)))));
 });
 
 test('cerrar: con destino, sin destino y el único mapa',()=>{

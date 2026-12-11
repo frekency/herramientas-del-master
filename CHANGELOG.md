@@ -6,6 +6,18 @@ Artifact publicado: https://claude.ai/artifact/N4KWLLNZUVYXCYNriSYwtP
 
 ## [Sin publicar]
 
+## [1.144.0] - 2026-12-11
+### Añadido
+- **El combate como libro:** libro de dos páginas (desde 681 px) con el orden de iniciativa y la ficha del turno, registro y opciones en páginas finales; se abre desde «Mapa táctico» en la Mesa del máster. Cabecera de «Turnos» con ronda y turno, círculos centrados con carrusel y turno actual en grande; mandos («Empezar», «Siguiente», «Anterior», «Terminar», deshacer) al pie del libro; barra superior siempre de una sola fila.
+- **Varios combates a la vez (mapas tácticos):** cada mapa táctico es una cinta con su combate; mover criaturas entre mapas deja la marca «De: mapa»; cada mapa sigue o fija una ventana de la mesa de jugadores.
+- **Bandeja de dados en todo:** iniciativa, PG, recargas, dado de golpe, 4d6 del creador y clima, tiradas masivas de golpe con un dado por criatura y cartel sin suma. «Tirar iniciativa PNJ» solo tira a quien no tiene iniciativa.
+- **Salvaciones contra muerte:** tirada desde el rótulo (dado negro) o a mano; con tres fallos, jugadores y aliados quedan muertos y se saltan sus turnos. Estados plegados.
+- **Encuentros y La Crónica:** «Cargar encuentro» en cada combate nuevo; nombres repetidos numerados; el combate terminado se guarda en La Crónica como entrada oculta (solo máster) con su registro resumido.
+- **Persecuciones (núcleo de reglas):** reglas del DMG 2024 con captura a 1 casilla, modo manual completo y añadir perseguidor; sin pantalla todavía.
+### Cambiado
+- Se quitan los datos de ejemplo de toda la app.
+- «Jugar en mesa» pasa a llamarse «Mapa táctico».
+
 ## [1.143.0] - 2026-12-10
 ### Corregido
 - **«Mostrar en La Crónica» en fichas compartidas:** la casilla y el bloque «Lo que ven los jugadores» ahora se ven también en fichas compartidas con los jugadores (PNJ, lugares, tiendas, misiones), con un botón «Pasar a «Solo yo»»; la ficha se repinta al cambiar «Quién puede verlo», así la casilla aparece sin cerrar y reabrir la ficha.

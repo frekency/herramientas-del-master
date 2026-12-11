@@ -9,6 +9,7 @@ import {pjRender} from './personajes.js';
 import {_set_PJW,PJW,PJW_ALIN,PJW_APT,PJW_COSTE,PJW_MI,PJW_PASOS,PJW_PUNTOS,PJW_STD,PJW_TABLA,pjwCjAjusta,pjwCjCupo,pjwCjPool,pjwComp,pjwCrear,pjwDefs,pjwEqClave,pjwEqOps,pjwFalta,pjwFicha,pjwGastado,pjwHabAjusta,pjwHabClase,pjwHabKey,pjwHerr,pjwIdiomas,pjwMi,pjwMiCupo,pjwMiFuentes,pjwMiPool,pjwNuevo,pjwOpcTf,pjwPaso,pjwPend,pjwValido} from './creador-personaje.js';
 import {_set_pjTab,pjSheetHTML,pjTab} from './ficha-completa.js';
 import {anillosOn} from '../servicios/descansos-bloqueo-y-aspecto.js';
+import {dadosBandeja,dadosBandejaOn} from '../servicios/dados-bandeja.js';
 import {anillo} from './grimorio-ficha.js';
 /* ---------- método de creación (como en D&D Beyond): paso a paso, constructor rápido o prefabricado ---------- */
 let pjMetodo='';   // '' aún sin elegir · 'std' paso a paso (desde cero) · 'rapido' · 'prefab'
@@ -125,6 +126,15 @@ function pjPrefabHTML(){
 }
 document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.pjm;if(!k)return;PJM[k]=e.target.value;
   const g=document.getElementById('pjm-go');if(g)g.disabled=!(PJM.cls&&PJM.esp&&PJM.tf);});
+/* 4d6 por característica quitando el dado más bajo: las seis, de golpe, en una sola tirada de 24d6 por la bandeja (el cartel enseña una fila por
+   característica con su suma y el dado que se descarta); si se cancela o el asistente ya no es el mismo, no cambia nada. Sin bandeja, en el acto */
+function pjwTira(w,b){
+  const pon=gr=>{if(PJW!==w)return;w.pool=gr.map(d=>{const o=d.slice().sort((x,y)=>y-x);return o[0]+o[1]+o[2];});w.asig={};pjRender();};
+  if(!dadosBandejaOn()){pon(Array.from({length:6},()=>Array.from({length:4},()=>1+Math.floor(Math.random()*6))));return;}
+  const reparte=R=>Array.from({length:6},(_,i)=>R.vals[0].slice(i*4,i*4+4));
+  const fila=(d,i)=>{const o=d.slice().sort((x,y)=>y-x);return {etq:T('Característica')+' '+(i+1),val:String(o[0]+o[1]+o[2]),det:o.slice(0,3).join(' + ')+' · '+T('descarta el')+' '+o[3]};};
+  dadosBandeja({grupos:[{qty:24,sides:6}],etq:T('Tirar 4d6'),tipo:'otra',boton:b,porCriatura:R=>reparte(R).map(fila)}).then(R=>{if(R)pon(reparte(R));});
+}
 function pjwAct(b){
   const w=PJW,a=b.dataset.w,v=b.dataset.v;if(!w)return;const p0=w.paso;
   if(a==='bl'){w.ab=w.ab===v?'':v;}
@@ -134,7 +144,7 @@ function pjwAct(b){
   else if(a==='tf'){if(w.tf!==v){w.tf=v;w.eqt='';w.ht=[];w.tfa=['',''];pjwHabAjusta(w);pjwCjAjusta(w);}}
   else if(a==='tfm'){w.tfm=v==='111'?'111':'21';}
   else if(a==='b2'||a==='b1'){const i=a==='b2'?0:1;w.tfa[i]=w.tfa[i]===v?'':v;if(w.tfa[1-i]===v)w.tfa[1-i]='';}
-  else if(a==='tirar'){w.pool=Array.from({length:6},()=>{const d=[1,2,3,4].map(()=>1+Math.floor(Math.random()*6)).sort((x,y)=>y-x);return d[0]+d[1]+d[2];});w.asig={};}
+  else if(a==='tirar'){pjwTira(w,b);return;}
   else if(a==='ajustar'){const v=PJW_TABLA[w.cls]||PJW_STD;w.met='std';w.pool=PJW_STD.slice();w.asig={};Ficha.AB.forEach((x,i)=>{w.asig[x]=w.pool.indexOf(v[i]);});}
   else if(a==='mas'){const n=w.compra[v];if(n<15&&pjwGastado(w)-PJW_COSTE[n]+PJW_COSTE[n+1]<=PJW_PUNTOS)w.compra[v]=n+1;}
   else if(a==='menos'){if(w.compra[v]>8)w.compra[v]--;}

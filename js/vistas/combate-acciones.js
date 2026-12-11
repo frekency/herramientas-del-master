@@ -91,11 +91,12 @@ document.addEventListener('click',e=>{
     case 'revivir':commit(()=>{c.hp=Math.max(1,c.hp);c.ds=0;c.df=0;c.conds=c.conds.filter(x=>x.key!=='inconsciente');log(`${c.name} vuelve a la vida con ${c.hp} PG`);});break;
     case 'nomuerte':commit(()=>{c.df=2;log(`${c.name}: se cancela la muerte (2 fallos de salvación contra muerte)`);});break;
     case 'up':case 'down':commit(()=>{const o=state.order,i=o.indexOf(c.id),j=act==='up'?i-1:i+1;if(j<0||j>=o.length)return;const curId=o[state.turnIdx];[o[i],o[j]]=[o[j],o[i]];state.turnIdx=o.indexOf(curId);});break;
+    case 'origenx':if(!c||!c.origen)break;commit(()=>{MapasTacticos.quitarOrigen(state,c.id);log(`${c.name} ya no lleva la marca de origen`);},'Quitar la marca de origen');break;
     case 'oculto':commit(()=>{c.oculto=!c.oculto;log(c.oculto?`${c.name} se oculta a los jugadores`:`${c.name} se muestra a los jugadores`);});break;
     case 'reroll':{const id=c.id;tiraIniciativas([false],{quien:c.name,boton:b},([r])=>{const x=get(id);if(x)commit(()=>{x.init=r+(x.initBonus||0);log(`${x.name} tira iniciativa: ${r} → ${x.init}`);});});break;}
     case 'dup':{const id=c.id,x=hpDados(cTpl(c));   /* la vida por dados de la copia sale de la bandeja; la criatura se copia al parar los dados, tal como esté entonces */
       tiraCriaturas([{hp:x}],{quien:c.name,boton:b},([r])=>{const o=get(id);if(!o)return;
-        commit(()=>{const base=o.name.replace(/ \d+$/,'');const n=structuredClone(o);n.id=uid();n.name=`${base} ${nextName(base)}`;const m=cTpl(o);n.hp=n.maxHp=m?hpFrom(m,r.hp):o.maxHp;n.conds=[];n.temp=0;n.used={};n.uses={};addCreature(n);log(`Entra ${n.name}`);});});break;}
+        commit(()=>{const base=o.name.replace(/ \d+$/,'');const n=structuredClone(o);n.id=uid();n.name=`${base} ${nextName(base)}`;const m=cTpl(o);n.hp=n.maxHp=m?hpFrom(m,r.hp):o.maxHp;n.conds=[];n.temp=0;n.used={};n.uses={};delete n.origen;addCreature(n);log(`Entra ${n.name}`);});});break;}
     case 'del':commit(()=>{const i=state.order.indexOf(c.id);const curId=state.order[state.turnIdx];state.creatures=state.creatures.filter(x=>x!==c);state.order.splice(i,1);
       if(state.active){if(curId===c.id)state.turnIdx=i>=state.order.length?0:i;else state.turnIdx=state.order.indexOf(curId);}log(`${c.name} sale del combate`);},T('Quitar del combate'));toast(`${c.name} ${T('sale del combate')}`,6000,true);break;
     case 'rollnpc':{
@@ -147,11 +148,10 @@ document.addEventListener('click',e=>{
     case 'mkfromrow':openEditor({n:c.name.replace(/ \d+$/,''),sz:'Medium',ty:'Humanoid',ac:c.ac,hp:c.maxHp,in:c.initBonus,ab:[10,10,10,10,10,10]},{asNew:true,relink:[c.id]});break;
     // bestiario
     case 'sheetfold':if(!MOB.matches)break;{const p=$('#curpanel'),c=p.classList.toggle('folded');try{Store.set('combat-sheet-folded',c?'1':'');}catch(e){}}break;
-    // libro del combate: cintas de páginas, paginador, «+ Criatura» (página «Añadir criatura») y «Empezar» de la portadilla
+    // libro del combate: cintas de páginas, paginador, y «+ Criatura» (página «Añadir criatura»)
     case 'cbpag':cbIr(b.dataset.p);break;
     case 'cbpaso':{if(b.getAttribute('aria-disabled')==='true')break;const V=cbPagsVis(),i=V.findIndex(x=>x[0]===cbPag)+ +b.dataset.d;if(V[i])cbIr(V[i][0]);break;}
     case 'addquick':{if(cbOn)cbIr('anadir');else $('#addform').scrollIntoView({behavior:'smooth',block:'start'});$('#a-name').focus({preventScroll:cbOn});break;}
-    case 'cbempezar':$('#next').click();break;
     case 'railpaso':railPaso(b);break;
     case 'railgo':{if(cbOn&&cbPag!=='iniciativa')cbIr('iniciativa');const el=document.querySelector(`.row[data-id="${b.dataset.id}"]`);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');}}break;
     case 'gosheet':$('#curpanel').classList.remove('folded');$('#curpanel').scrollIntoView({behavior:'smooth',block:'start'});break;

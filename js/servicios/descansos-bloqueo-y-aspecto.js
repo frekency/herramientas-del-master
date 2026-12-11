@@ -13,6 +13,7 @@ import {pjCA,pjTab} from '../vistas/ficha-completa.js';
 import {cpLoaded} from '../vistas/campana.js';
 import {PREF_DEF,PREFKEY} from './impresion.js';
 import {relLoad,relMaster,relModalHTML,relPon,relRender,sesAbre} from './sesiones-y-reloj.js';
+import {dadosBandeja,dadosBandejaOn} from './dados-bandeja.js';
 import {grCu,grFocoLee,grIrPag,grPagAct,grPagPinta,grPags,grPagsIni,grPasa} from '../vistas/grimorio-ficha.js';
 /* ---- descansos de la sesión: qué hace, qué recupera y qué no recupera cada personaje, y a qué dedica el tiempo ----
    Se simula el descanso en una copia de cada ficha (Ficha.descansoCorto/Largo no tocan la original): lo que cambia es lo que recupera, lo que sigue gastado es lo que no. */
@@ -99,7 +100,12 @@ function relActuar(act){
   }
   if(!r)return;
   if(act==='relsum'){const m=Math.round((+$('#rel-d').value||0)*1440+(+$('#rel-h').value||0)*60);if(m<=0){toast(T('Indica días u horas'));return;}relPon(Harptos.sumar(r,m,$('#rel-q').value));sesAbre('Reloj de campaña',relModalHTML());toast('+'+Harptos.desc(m));}
-  else if(act==='relclima'){const f=Harptos.fecha(Math.floor(r.min/1440)),c=Harptos.clima(f.estacion,1+Math.floor(Math.random()*20));relPon({...r,clima:c});sesAbre('Reloj de campaña',relModalHTML());toast(c);}
+  else if(act==='relclima'){
+    const clima=(r0,n)=>Harptos.clima(Harptos.fecha(Math.floor(r0.min/1440)).estacion,n);
+    const pon=n=>{const r1=relLoad();if(!r1)return;const c=clima(r1,n);relPon({...r1,clima:c});sesAbre('Reloj de campaña',relModalHTML());toast(c);};   // con la bandeja, el reloj puede haber cambiado mientras ruedan los dados: se relee
+    if(!dadosBandejaOn()){pon(1+Math.floor(Math.random()*20));return;}
+    dadosBandeja({grupos:[{qty:1,sides:20}],etq:T('Clima'),tipo:'otra',cuenta:R=>({notas:[...(R.notas||[]),clima(r,R.base)]})}).then(R=>{if(R)pon(R.base);});
+  }
 }
 relRender();
 

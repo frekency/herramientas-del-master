@@ -33,6 +33,13 @@ function cbSync(){   /* true si ha cambiado entre libro y una columna */
     cbMueve($('.cb-banda'),el=>sec.before(el));
     cbMueve($('#endsum'),el=>side.querySelector('.cb-portada').after(el));
     for(const k of ['registro','opciones','bandos','anadir','encuentros'])cbMueve(side.querySelector(`[data-cbp="${k}"]`),el=>$('#cbfinales').append(el));
+    /* los mandos del turno salen de la barra de arriba y viven abajo, en la barra de acciones del libro; el último daño tirado, bajo la cabecera de la página izquierda.
+       Son los mismos nodos (ids, onclick y data-act no cambian): los atajos de teclado y los tests de siempre siguen funcionando */
+    cbMueve($('#undo'),el=>$('#cbacc-izq').append(el));
+    cbMueve($('#prev'),el=>$('#cbacc-cen').append(el));
+    cbMueve($('#next'),el=>$('#cbacc-cen').append(el));
+    cbMueve($('#endbtn'),el=>$('#cbacc-der').append(el));
+    cbMueve($('#lastroll'),el=>$('.cb-cab').after(el));
     sec.setAttribute('role','tabpanel');cbVer=true;
   }else{
     for(const [el,m] of cbMarcas)m.after(el);
@@ -61,7 +68,7 @@ function cbPinta(){
   $('#cbemb').setAttribute('href','#i-'+P[2]);
   const nom=mtNombre(s.mapaFoco)||T('Combate'),n=s.order.length;
   const sub=s.active?`${T('Ronda')} ${s.round} · ${T('turno')} ${$('#turn').textContent.replace('/',' de ')}`:s.summary?`Terminado en la ronda ${s.summary.r}`:T('Sin empezar');
-  $('#cbrot').textContent=i?nom:`Mapa táctico · ${sub}`;
+  $('#cbrot').textContent=i||s.active?(i?nom:'Mapa táctico'):`Mapa táctico · ${sub}`;   /* con el combate en marcha, ronda y turno van en la cabecera de «Turnos» (no se repiten aquí) */
   $('#cbtit').textContent=i?P[1]:nom;
   $('#cbptit').textContent=nom;$('#cbplema').textContent=s.active?'':s.summary?'Terminado':T('Sin empezar');
   const nb=new Set(s.creatures.map(c=>c.factionId)).size;
@@ -95,13 +102,22 @@ function render(){
   $('#who').textContent=cur?cur.name:(n?'Pulsa «Empezar»':'Añade criaturas');
   if(cur){let i=s.turnIdx;let nx=null;for(let k=0;k<n;k++){i=(i+1)%n;if(!skipped(get(s.order[i]))){nx=get(s.order[i]);break;}}$('#nx').textContent=nx&&nx!==cur?`Siguiente: ${nx.name}`:'';}
   else $('#nx').textContent='';
+  {/* cabecera de «Turnos» del libro: ronda, turno y total; quién tiene el turno (grande) y su bando y quién sigue (discreto) */
+    const nm=cur?cur.name:s.summary?'Combate terminado':n?'Sin empezar':'Sin criaturas',nxt=$('#nx').textContent;
+    $('#cbronda').textContent=s.active?`Ronda ${s.round} · Turno ${$('#turn').textContent}`:'';
+    $('#cbquien').textContent=nm;$('#cbquien').title=nm;
+    $('#cbsig').textContent=cur?`${fac(cur.factionId).name}${nxt?' · '+nxt:''}`:s.summary?`Terminado en la ronda ${s.summary.r}`:n?'Pulsa «Empezar»':'';
+    $('#cbtot').textContent=s.active?`Total ${s.total||0}`:'';
+  }
   $('#next').innerHTML=(s.active?'Siguiente ':'Empezar ')+ic('next');
   $('#prev').disabled=!s.active;
   $('#undo').disabled=!undoStack.length;
   {const eb=document.querySelector('.listhead [data-act="encpick"]');if(eb)eb.hidden=esJug();}
   $('#o-skip').checked=s.skipDead;$('#o-dur').checked=s.tickDur;$('#o-hpmode').value=hpModo();$('#o-inimode').value=s.iniMode||'tirada';$('#o-recharge').checked=s.autoRecharge;$('#o-rotate').checked=s.rotate!==false;
   const lr=$('#lastroll');lr.hidden=!s.lastRoll;
-  if(s.lastRoll)lr.innerHTML=`<b>${s.lastRoll.v}</b><span>${esc(s.lastRoll.lbl)}</span><button class="more" data-act="clearroll" aria-label="Descartar tirada" style="font-size:14px;padding:2px 6px">✕</button>`;
+  if(s.lastRoll)lr.innerHTML=cbOn
+    ?`<span class="lr-txt"><span class="lr-et">Último daño tirado</span> <b>${s.lastRoll.v}</b> <span class="lr-lbl">${esc(s.lastRoll.lbl)}</span> <span class="lr-ayuda">Pulsa − en una criatura, con su casilla vacía, para aplicarlo</span></span><button type="button" class="more" data-act="clearroll" aria-label="Descartar el daño tirado" title="Descartar">✕</button>`
+    :`<b>${s.lastRoll.v}</b><span>${esc(s.lastRoll.lbl)}</span><button class="more" data-act="clearroll" aria-label="Descartar tirada" style="font-size:14px;padding:2px 6px">✕</button>`;
 
   /* ficha de la página derecha (#curpanel): en el libro, la de la criatura desplegada (state.expanded) y, si no hay ninguna, la del turno; en una columna
      (móvil, hasta 680 px, fuera del libro) solo la del turno, y el statblock de la desplegada sigue dentro de su fila (rowHTML/detHTML) */
@@ -118,7 +134,7 @@ function render(){
   $('#fsum').innerHTML=s.factions.map(f=>{
     const cs=s.creatures.filter(c=>c.factionId===f.id);if(!cs.length)return'';
     const alive=cs.filter(c=>c.hp>0).length,hp=cs.reduce((a,c)=>a+c.hp,0),max=cs.reduce((a,c)=>a+c.maxHp,0)||1;
-    return `<div class="fsum" style="--fc:${f.color}"><span class="dot"></span><b>${esc(f.name)}</b><span class="num">${alive}/${cs.length}</span><span class="mini" title="${hp}/${max} PG"><i style="width:${Math.round(hp/max*100)}%"></i></span></div>`;
+    return `<div class="fsum" title="${esc(f.name)}" style="--fc:${f.color}"><span class="dot"></span><b>${esc(f.name)}</b><span class="num">${alive}/${cs.length}</span><span class="mini" title="${hp}/${max} PG"><i style="width:${Math.round(hp/max*100)}%"></i></span></div>`;
   }).join('');
 
   const L=$('#list');
