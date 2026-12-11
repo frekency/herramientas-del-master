@@ -149,6 +149,24 @@ const TAIL=`<script>
     // ---- d20 rápido por la bandeja
     {window.__dadosMotor=M;grDadosDado(20);await wait(60);await suelta([[7]]);
       ok('d20 rápido: por la bandeja',num()==='7'&&/^d20 · d20: 7/.test(lin()));await esc();}
+    // ---- tirada masiva por criatura (porCriatura): sin total gigante ni suma, una fila por criatura en el orden dado y fuera del historial; color de los dados
+    {window.__dadosMotor=M;const n0=M.n.length,h0=tiradaLee().length;
+      const pm=dadosBandeja({grupos:[{qty:3,sides:20}],etq:'PNJ · iniciativa',quien:'',porCriatura:R=>[{etq:'Goblin 2',val:R.vals[0][1]+2,det:R.vals[0][1]+' + 2'},{etq:'Goblin 1',val:R.vals[0][0]},{etq:'Orco',val:R.vals[0][2],det:'5 / 9 → 5'}]});
+      await wait(60);await suelta([[3,16,13]]);const Rm=await pm;
+      ok('masiva: el motor recibe un solo 3d20 y la tirada devuelve lista y sinSuma',JSON.stringify(M.n[n0])==='["3d20"]'&&Rm.sinSuma===true&&Rm.lista.length===3);
+      ok('masiva: el cartel no enseña el total (32) sino una fila por criatura, en el orden dado',visto()&&Rs().classList.contains('lista')&&num()===''&&!/32/.test(Rs().textContent)
+        &&[...Rs().querySelectorAll('.dresul-lista li')].map(li=>li.querySelector('.dresul-q').textContent+'='+li.querySelector('b').textContent).join()==='Goblin 2=18,Goblin 1=3,Orco=13');
+      ok('masiva: el rótulo es solo la etiqueta (sin el desglose de la suma) y la tirada no se apunta en el historial',lin()==='PNJ · iniciativa'&&tiradaLee().length===h0);
+      await esc();
+      const p1=dadosBandeja({grupos:[{qty:2,sides:8}],etq:'PG',mod:1});await wait(60);await suelta([[3,4]]);await p1;
+      ok('una sola criatura con varias partes sigue sumando (2d8+1 = 8) y sale en el historial',num()==='8'&&!Rs().classList.contains('lista')&&Rs().querySelectorAll('.dresul-lista li').length===0&&tiradaLee().length===h0+1);
+      await esc();
+      // dados de otro color: el motor recibe la notación con themeColor y los dados dibujados llevan ese relleno
+      const n1=M.n.length,pc=dadosBandeja({grupos:[{qty:1,sides:20}],etq:'salvación contra muerte',color:'negro'});await wait(60);
+      ok('color negro: el motor recibe el d20 con themeColor distinto del rojo de siempre',M.n.length===n1+1&&M.n[n1].length===1&&M.n[n1][0].qty===1&&M.n[n1][0].sides===20&&/^#[0-9a-f]{6}$/i.test(M.n[n1][0].themeColor)&&M.n[n1][0].themeColor!=='#8c1c1c');
+      await suelta([[12]]);await pc;await esc();
+      const n2=M.n.length,pn=dadosBandeja({grupos:[{qty:1,sides:20}],etq:'normal'});await wait(60);
+      ok('sin color, la notación es la de siempre',JSON.stringify(M.n[n2])==='["1d20"]');await suelta([[9]]);await pn;await esc();}
     // ---- preferencia apagada: el aviso de siempre, síncrono
     {const c=document.getElementById('pf-dados');c.checked=false;c.dispatchEvent(new Event('change',{bubbles:true}));await wait(50);
       const n0=M.n.length;ib().click();

@@ -50,7 +50,7 @@ function evReloj(op){
 function evAplicar(id,op){
   const r0=Eventos.disparar(state.ev,id,{ronda:state.round,ahora:Date.now()});if(!r0.ok)return;
   const its=op.refuerzos&&r0.efecto.refuerzos.length?epToItems(r0.efecto.refuerzos):[];
-  tiraIniciativas(its.map(()=>false),{quien:r0.efecto.n},rs=>{   /* los d20 de todos los refuerzos, juntos en una sola tirada de la bandeja; el evento se vuelve a disparar sobre el estado de ahora */
+  tiraIniciativas(its.map(()=>false),{quien:r0.efecto.n,nombres:its.map(it=>it.name),bonos:its.map(it=>it.initBonus||0)},rs=>{   /* los d20 de todos los refuerzos, juntos en una sola tirada de la bandeja; el evento se vuelve a disparar sobre el estado de ahora */
   const r=Eventos.disparar(state.ev,id,{ronda:state.round,ahora:Date.now()});if(!r.ok)return;const e=r.efecto;
   commit(()=>{
     state.ev=r.s;

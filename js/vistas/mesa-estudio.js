@@ -2,7 +2,7 @@ import './combate-render.js';
 import {$,esc} from '../servicios/utilidades-iniciales.js';
 import {cTpl} from '../servicios/bestiario-datos.js';
 import {state} from '../servicios/estado-combate.js';
-import {fac,getAny,isPC,toast} from './combate.js';
+import {esAliada,fac,getAny,muerta,toast} from './combate.js';
 import {msBarra,msBiblio,msInsp,msOv} from './mesa-estudio-inspector.js';
 import {_set_mesaEscIni,mesaEscIni} from './mesa-estudio-acciones.js';
 import {mesaFijaEnvia,mtD,mtFijaDe,mtFijaId,mtFocoFijo,mtVentanasFijas} from './mapas-tacticos.js';
@@ -104,7 +104,7 @@ function mesaIniData(mapa){
   /* sin argumento, el mapa táctico en foco; con un id, ese mapa (el fijo de una ventana puede estar dormido) */
   const s=(mapa&&mapa!==state.mapaFoco&&mtD(mapa))||state,cur=s.active?s.order[s.turnIdx]:null;
   /* a la mesa solo va nombre, turno, caído, color de banda y token: nunca PG, CA, debilidades ni notas. Una criatura oculta va marcada y la ventana la enseña como «Enemigo oculto» */
-  const lista=s.order.map(id=>{const c=s.creatures.find(x=>x.id===id);if(!c)return null;const m=cTpl(c);return {n:c.name,actual:id===cur,caido:c.hp<=0&&!isPC(c),color:fac(c.factionId).color,tok:(m&&typeof m.tok==='string'&&m.tok.length<=60000)?m.tok:'',oculto:!!c.oculto};}).filter(Boolean);
+  const lista=s.order.map(id=>{const c=s.creatures.find(x=>x.id===id);if(!c)return null;const m=cTpl(c);return {n:c.name,actual:id===cur,caido:c.hp<=0&&(!esAliada(c)||muerta(c)),color:fac(c.factionId).color,tok:(m&&typeof m.tok==='string'&&m.tok.length<=60000)?m.tok:'',oculto:!!c.oculto};}).filter(Boolean);
   return {tipo:'iniciativa',activo:!!s.active,ronda:s.active?s.round:0,lista,cuenta:Eventos.cuentaAtras(s.ev,Date.now())};
 }
 /* resumen del grupo para la mesa: solo cifras y nombres de los personajes de la campaña (nada de notas, registro ni datos del máster) */

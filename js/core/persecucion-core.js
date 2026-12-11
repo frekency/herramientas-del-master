@@ -17,13 +17,30 @@ window.Persecucion=(()=>{
    la tabla) y la complicación, si la hay, afecta al SIGUIENTE participante en iniciativa. Termina cuando todas las presas escapan o son alcanzadas, o
    cuando un bando lo deja. Reglas propias de la app (el libro no las da): alcance de captura en casillas, escape opcional por distancia.
 
-   Estado (JSON puro): {v,fase:'preparada'|'turnos'|'cuenta0'|'terminada',modo:'auto'|'manual',ronda,turno,orden:[ids],cerrado,seq,
-   config:{captura,capturaAuto,escapeDist,tabla,complicaciones},entorno:{escondites:'muchos'|'normal'|'pocos',gente:'multitud'|'normal'|'vacia'},
+   Captura (decisión del máster): una presa queda «alcanzada» cuando el líder (el perseguidor más cercano) está a config.distCaptura casillas o menos
+   (por defecto 1 casilla = 5 pies = adyacente). Alcanzar NO termina la persecución: la fase pasa a 'alcanzada' (en espera del máster; `previa` recuerda
+   desde dónde) y mover/terminarTurno se niegan hasta que el máster decida. Salidas: terminar(s,{motivo:'captura',destino:'combate'}) (la persecución solo
+   acaba por una acción explícita en este caso), o seguir quitando la marca (quitar al perseguidor, corregir la posición, ajustar distCaptura/capturaAuto).
+   Con capturaAuto activa la marca se recalcula sola; con capturaAuto en false solo se pone y se quita a mano (corregir {alcanzada}).
+   Escape por distancia (opcional): config.distEscape casillas (por defecto null = desactivado, el libro no lo da); si la presa lo supera, escapa.
+   Las presas empiezan «a la vista» (enVista:true) salvo que se diga lo contrario: a la vista el Sigilo de la cuenta 0 falla sin tirar.
+
+   Modo manual (dados físicos): todo se puede introducir a mano. mover pide el avance; los Dash por encima de 3 + CON piden su salvación de CON CD 10 en los
+   dos modos; resolver() acepta el resultado como {total}, como {d20[,mod]} (total = d20 + mod; sin mod, el bono del pendiente), como {exito:true|false} (salvaciones
+   y Sigilo) y, para la complicación, como {total} o {dado} (el valor del dado de la tabla).
+
+   Estado (JSON puro): {v,fase:'preparada'|'turnos'|'cuenta0'|'alcanzada'|'terminada',previa:null|'turnos'|'cuenta0',modo:'auto'|'manual',ronda,turno,orden:[ids],cerrado,seq,
+   config:{distCaptura,capturaAuto,distEscape,tabla,complicaciones},entorno:{escondites:'muchos'|'normal'|'pocos',gente:'multitud'|'normal'|'vacia'},
    participantes:[{id,nombre,rol:'presa'|'perseguidor',origen:{tipo,id,fid},vel,con,pasiva,sigilo,ib,init,pos,dashes,dashesTurno,saveCon,agot,fuera,enVista,ext,
-   penMov,velFactor,movido}],pendientes:[…],registro:[{r,t}],resultado:null|{motivo,texto,ronda}}. `pos` es la posición en la pista (casillas, mayor = más adelante);
-   la distancia entre una presa y el líder es presa.pos − líder.pos. Tablas de complicaciones: datos inyectables (setTablas/normTablas), no van en el módulo. */
+   penMov,velFactor,movido,alcanzada}],pendientes:[…],registro:[{r,t}],resultado:null|{motivo,texto,ronda,destino:'combate'|'ninguno',alcanzadas:[ids]}}. `pos` es
+   la posición en la pista (casillas, mayor = más adelante); la distancia entre una presa y el líder es presa.pos − líder.pos. Los nombres antiguos de config
+   (captura, escapeDist) se siguen aceptando. Tablas de complicaciones: datos inyectables (setTablas/normTablas), no van en el módulo. */
 const VERSION=1;
-const ROLES=['presa','perseguidor'],MODOS=['auto','manual'],FASES=['preparada','turnos','cuenta0','terminada'];
+const ROLES=['presa','perseguidor'],MODOS=['auto','manual'],FASES=['preparada','turnos','cuenta0','alcanzada','terminada'],DESTINOS=['combate','ninguno'];
+// fases con la persecución en marcha (la pausa 'alcanzada' cuenta como en marcha)
+const EN_MARCHA=['turnos','cuenta0','alcanzada'];
+// por defecto: captura a 1 casilla (adyacente); sin escape por distancia; quien se suma a mitad entra en la casilla 0 (junto a la salida)
+const DIST_CAPTURA=1,DIST_ESCAPE=null,POS_ENTRADA=0;
 const FUERA=['capturado','escapo','agotado','abandono'],MOTIVOS=['dash','complicacion','efecto','sigilo'];
 const ESCONDITES=['muchos','normal','pocos'],GENTE=['multitud','normal','vacia'];
 const ABS=['FUE','DES','CON','INT','SAB','CAR'],EN_AB={STR:'FUE',DEX:'DES',CON:'CON',INT:'INT',WIS:'SAB',CHA:'CAR'};
@@ -143,7 +160,7 @@ function normP(x,usados){
     vel:vel==null?9:Math.min(300,vel),con:int(x.con,-5,10,0),pasiva:int(x.pasiva,0,60,10),sigilo:int(x.sigilo,-10,30,0),ib:int(x.ib,-20,40,0),
     init:nulo(x.init)?null:int(x.init,-30,99,null),pos:int(x.pos,-9999,9999,0),dashes:int(x.dashes,0,99,0),dashesTurno:int(x.dashesTurno,0,DASH_TURNO,0),
     saveCon:int(x.saveCon,0,DASH_TURNO,0),agot:int(x.agot,0,MAX_AGOT,0),fuera:FUERA.includes(x.fuera)?x.fuera:null,enVista:x.enVista!==false,
-    ext:x.ext==='ventaja'||x.ext==='desventaja'?x.ext:null,penMov:int(x.penMov,0,999,0),velFactor:f>=0&&f<=1?Math.round(f*100)/100:1,movido:!!x.movido};
+    ext:x.ext==='ventaja'||x.ext==='desventaja'?x.ext:null,penMov:int(x.penMov,0,999,0),velFactor:f>=0&&f<=1?Math.round(f*100)/100:1,movido:!!x.movido,alcanzada:!!x.alcanzada};
   if(p.agot>=MAX_AGOT&&!p.fuera)p.fuera='agotado';
   return p;
 }
@@ -177,7 +194,9 @@ function norm(s){
   s.modo=MODOS.includes(s.modo)?s.modo:'auto';
   s.participantes=(Array.isArray(s.participantes)?s.participantes:[]).map(x=>normP(x,usados)).filter(Boolean).slice(0,MAX_P);
   const c=obj(s.config)?s.config:{};
-  s.config={captura:int(c.captura,0,99,1),capturaAuto:c.capturaAuto!==false,escapeDist:nulo(c.escapeDist)?null:int(c.escapeDist,1,9999,null),
+  // distCaptura/distEscape son los nombres vigentes; captura/escapeDist, los antiguos
+  const dc=nulo(c.distCaptura)?c.captura:c.distCaptura,de=nulo(c.distEscape)?c.escapeDist:c.distEscape;
+  s.config={distCaptura:int(dc,0,99,DIST_CAPTURA),capturaAuto:c.capturaAuto!==false,distEscape:nulo(de)?DIST_ESCAPE:int(de,1,9999,DIST_ESCAPE),
     tabla:idOk(c.tabla)?c.tabla:null,complicaciones:c.complicaciones!==false};
   const e=obj(s.entorno)?s.entorno:{};
   s.entorno={escondites:ESCONDITES.includes(e.escondites)?e.escondites:'normal',gente:GENTE.includes(e.gente)?e.gente:'normal'};
@@ -188,15 +207,25 @@ function norm(s){
     for(const p of s.participantes)insertarOrden(s,p.id);}
   s.ronda=int(s.ronda,1,9999,1);
   s.turno=int(s.turno,0,Math.max(0,s.orden.length-1),0);
-  if((s.fase==='turnos'||s.fase==='cuenta0')&&!s.orden.length)s.fase='preparada';
-  s.cerrado=s.fase==='turnos'&&!!s.cerrado;
+  if(EN_MARCHA.includes(s.fase)&&!s.orden.length)s.fase='preparada';
+  // presas alcanzadas: solo cuentan en marcha y siendo presa en pista; la fase 'alcanzada' (pausa) va con ellas
+  const enM=EN_MARCHA.includes(s.fase);
+  let previa=s.fase==='alcanzada'?(s.previa==='cuenta0'?'cuenta0':'turnos'):null;
+  for(const p of s.participantes)if(s.fase==='preparada'||(enM&&(p.rol!=='presa'||p.fuera)))p.alcanzada=false;
+  const hay=act(s,'presa').some(p=>p.alcanzada);
+  if(enM&&hay&&s.fase!=='alcanzada'){previa=s.fase;s.fase='alcanzada';}
+  else if(s.fase==='alcanzada'&&!hay){s.fase=previa;previa=null;}
+  s.previa=previa;
+  s.cerrado=(s.fase==='turnos'||(s.fase==='alcanzada'&&s.previa==='turnos'))&&!!s.cerrado;
   const vistos=new Set();
   s.pendientes=(Array.isArray(s.pendientes)?s.pendientes:[]).map(x=>normPend(x,ids)).filter(x=>x&&!vistos.has(x.id)&&vistos.add(x.id));
   if(s.fase==='terminada'||s.fase==='preparada')s.pendientes=[];
   s.seq=Math.max(int(s.seq,0,1e9,0),...s.pendientes.map(x=>int(x.id.slice(1),0,1e9,0)));
   s.registro=(Array.isArray(s.registro)?s.registro:[]).filter(obj).map(x=>({r:int(x.r,1,9999,1),t:txt(x.t,800)})).filter(x=>x.t).slice(-MAX_REG);
   const r=s.resultado;
-  s.resultado=s.fase==='terminada'&&obj(r)?{motivo:txt(r.motivo,40)||'fin',texto:txt(r.texto,300),ronda:int(r.ronda,1,9999,s.ronda)}:s.fase==='terminada'?{motivo:'fin',texto:'',ronda:s.ronda}:null;
+  const alc=obj(r)&&Array.isArray(r.alcanzadas)?r.alcanzadas.filter(idOk).slice(0,MAX_P):[];
+  s.resultado=s.fase==='terminada'&&obj(r)?{motivo:txt(r.motivo,40)||'fin',texto:txt(r.texto,300),ronda:int(r.ronda,1,9999,s.ronda),
+    destino:DESTINOS.includes(r.destino)?r.destino:'ninguno',alcanzadas:alc}:s.fase==='terminada'?{motivo:'fin',texto:'',ronda:s.ronda,destino:'ninguno',alcanzadas:[]}:null;
   return s;
 }
 /* Persecución nueva. `o` puede traer modo, config, entorno y participantes (cada uno con su id de criatura o personaje); todo se normaliza. */
@@ -221,12 +250,14 @@ function lider(s){
   let l=null;for(const p of act(s,'perseguidor'))if(!l||p.pos>l.pos)l=p;
   return l?{id:l.id,nombre:l.nombre,pos:l.pos}:null;
 }
-// casillas entre cada presa en pista y el líder (≤ captura: alcanzada)
+// casillas entre cada presa en pista y el líder (≤ distCaptura: alcanzada)
 function distancias(s){
   asegurar(s);
   const l=lider(s);
-  return act(s,'presa').map(q=>({id:q.id,nombre:q.nombre,gap:l?q.pos-l.pos:null,metros:l?aMetros(q.pos-l.pos):null}));
+  return act(s,'presa').map(q=>({id:q.id,nombre:q.nombre,gap:l?q.pos-l.pos:null,metros:l?aMetros(q.pos-l.pos):null,alcanzada:q.alcanzada}));
 }
+// ids de las presas alcanzadas en pista (la persecución espera al máster mientras haya alguna)
+const alcanzadas=s=>asegurar(s)?act(s,'presa').filter(p=>p.alcanzada).map(p=>p.id):[];
 const turnoDe=s=>s.fase==='turnos'?get(s,s.orden[s.turno]):null;
 function turnoActual(s){asegurar(s);const p=turnoDe(s);return p?{id:p.id,nombre:p.nombre,rol:p.rol}:null;}
 function ventajaSigilo(s,q){
@@ -245,9 +276,9 @@ function necesitaIniciativa(s){
 function resumen(s){
   asegurar(s);
   const l=lider(s),d=distancias(s),t=turnoDe(s);
-  const fila=p=>({id:p.id,nombre:p.nombre,rol:p.rol,pos:p.pos,init:p.init,dashes:p.dashes,dashesGratis:dashesGratis(p),agot:p.agot,fuera:p.fuera,enVista:p.enVista,velCas:velCas(p)});
+  const fila=p=>({id:p.id,nombre:p.nombre,rol:p.rol,pos:p.pos,init:p.init,dashes:p.dashes,dashesGratis:dashesGratis(p),agot:p.agot,fuera:p.fuera,enVista:p.enVista,velCas:velCas(p),alcanzada:p.alcanzada});
   const gaps=d.map(x=>x.gap).filter(x=>x!=null);
-  return {fase:s.fase,modo:s.modo,ronda:s.ronda,turno:t?{id:t.id,nombre:t.nombre}:null,lider:l,distancia:gaps.length?Math.min(...gaps):null,
+  return {fase:s.fase,previa:s.previa,modo:s.modo,ronda:s.ronda,turno:t?{id:t.id,nombre:t.nombre}:null,lider:l,alcanzadas:alcanzadas(s),distancia:gaps.length?Math.min(...gaps):null,
     distanciaM:gaps.length?aMetros(Math.min(...gaps)):null,presas:s.participantes.filter(p=>p.rol==='presa').map(fila),
     perseguidores:s.participantes.filter(p=>p.rol==='perseguidor').map(fila),pendientes:s.pendientes.length,resultado:s.resultado?{...s.resultado}:null};
 }
@@ -270,7 +301,13 @@ function verificar(s){
   const ord=Array.isArray(s.orden)?s.orden:[];
   if(new Set(ord).size!==ord.length)p.push('orden con repetidos');
   for(const id of ord)if(!ids.has(id))p.push(`en el orden falta el participante ${id}`);
-  const enMarcha=s.fase==='turnos'||s.fase==='cuenta0';
+  const enMarcha=EN_MARCHA.includes(s.fase);
+  if(s.fase==='alcanzada'){
+    if(s.previa!=='turnos'&&s.previa!=='cuenta0')p.push('en espera sin fase previa');
+    if(!act(s,'presa').some(x=>x.alcanzada))p.push('en espera del máster sin ninguna presa alcanzada');}
+  else{
+    if(s.previa!=null)p.push('fase previa sin estar en espera');
+    if(s.fase==='turnos'||s.fase==='cuenta0')for(const x of act(s,'presa'))if(x.alcanzada)p.push(`presa alcanzada sin pausar la persecución: ${x.id}`);}
   if(enMarcha){
     if(!act(s,'presa').length)p.push('en marcha sin presas en pista');
     if(!act(s,'perseguidor').length)p.push('en marcha sin perseguidores en pista');
@@ -288,7 +325,13 @@ function verificar(s){
 /* ---------- acciones ---------- */
 const lg=(s,out,t)=>{s.registro.push({r:s.ronda,t});if(s.registro.length>MAX_REG)s.registro.splice(0,s.registro.length-MAX_REG);out.push(t);};
 const err=(error,extra)=>({ok:false,error,...extra});
-function res(s,out,extra){return {ok:true,registro:out,necesitaTirada:clon(s.pendientes),...extra};}
+// si la persecución espera al máster por una presa alcanzada, el resultado lo dice (`alcanzadas`: ids)
+function res(s,out,extra){
+  const r={ok:true,registro:out,necesitaTirada:clon(s.pendientes),...extra};
+  if(s.fase==='alcanzada')r.alcanzadas=alcanzadas(s);
+  return r;
+}
+const MSG_ESPERA='la persecución espera al máster: hay una presa alcanzada (termínala, o quita la captura)';
 function nuevaPend(s,o){
   s.seq++;
   const p=normPend({id:'p'+s.seq,...o},new Set(s.participantes.map(x=>x.id)));
@@ -311,9 +354,13 @@ function motivoFin(s){
 }
 const TXT_FIN={captura:'Alcanzan a la presa: fin de la persecución.',escape:'La presa se escapa: fin de la persecución.',agotamiento:'La presa cae agotada: fin de la persecución.',
   abandono:'La presa lo deja: fin de la persecución.',mixto:'Fin de la persecución: unas presas escapan y otras son alcanzadas.','sin-perseguidores':'Nadie sigue ya a la presa: fin de la persecución.',manual:'El máster da por terminada la persecución.'};
-function terminarInterno(s,out,motivo,texto){
-  s.fase='terminada';s.cerrado=false;s.pendientes=[];
-  s.resultado={motivo,texto:texto||TXT_FIN[motivo]||'Fin de la persecución.',ronda:s.ronda};
+/* Cierra la persecución. destino: a dónde van las criaturas ('combate' = vuelven al combate, 'ninguno'); por defecto 'combate' si el motivo es la captura y 'ninguno'
+   en el resto. Las presas alcanzadas quedan en resultado.alcanzadas y, si el motivo es la captura, pasan a fuera:'capturado'. */
+function terminarInterno(s,out,motivo,texto,destino){
+  const alc=alcanzadas(s),dest=DESTINOS.includes(destino)?destino:motivo==='captura'?'combate':'ninguno';
+  if(motivo==='captura')for(const p of s.participantes)if(alc.includes(p.id))p.fuera='capturado';
+  s.fase='terminada';s.previa=null;s.cerrado=false;s.pendientes=[];
+  s.resultado={motivo,texto:texto||(TXT_FIN[motivo]||'Fin de la persecución.')+(dest==='combate'?' Las criaturas vuelven al combate.':''),ronda:s.ronda,destino:dest,alcanzadas:alc};
   lg(s,out,s.resultado.texto);
 }
 /* Efectos que el módulo sabe modelar; el resto va al registro como aviso para el máster */
@@ -326,20 +373,29 @@ function aplicarEfecto(s,out,p,ef){
   if(ef.danio)lg(s,out,`${p.nombre} sufre ${ef.danio} (tira el daño en la bandeja)`);
   if(ef.texto)lg(s,out,ef.texto);
 }
-/* Tras cambiar posiciones, cansancio o salidas: retira al que llega a 5 niveles, captura o escape por distancia (solo con dist) y fin de la persecución */
+/* Tras cambiar posiciones, cansancio, salidas o la configuración: retira al que llega a 5 niveles, marca o desmarca a las presas alcanzadas (la captura NO termina
+   la persecución: la deja en la fase 'alcanzada', a la espera del máster; con las marcas quitadas vuelve a la fase previa), escape por distancia (solo con dist) y
+   fin de la persecución cuando no quedan presas o perseguidores en pista. */
 function revisar(s,out,dist){
   for(const p of s.participantes){
     if(p.agot>=MAX_AGOT&&!p.fuera){p.fuera='agotado';lg(s,out,`${p.nombre} llega a ${MAX_AGOT} niveles de cansancio y deja la persecución`);}
     else if(p.fuera==='agotado'&&p.agot<MAX_AGOT)p.fuera=null;}
-  if(s.fase!=='turnos'&&s.fase!=='cuenta0')return;
-  if(dist){
-    const l=lider(s);
-    if(l)for(const q of act(s,'presa')){
-      const gap=q.pos-l.pos;
-      if(s.config.capturaAuto&&gap<=s.config.captura){q.fuera='capturado';lg(s,out,`${l.nombre} alcanza a ${q.nombre} (a ${gap} casillas)`);}
-      else if(s.config.escapeDist!=null&&gap>s.config.escapeDist){q.fuera='escapo';lg(s,out,`${q.nombre} se pierde en la distancia (a ${gap} casillas)`);}}}
-  if(!act(s,'presa').length)terminarInterno(s,out,motivoFin(s));
-  else if(!act(s,'perseguidor').length)terminarInterno(s,out,'sin-perseguidores');
+  if(!EN_MARCHA.includes(s.fase))return;
+  const l=lider(s),c=s.config;
+  for(const q of s.participantes){
+    if(q.rol!=='presa'||q.fuera){q.alcanzada=false;continue;}
+    if(!c.capturaAuto)continue;
+    const gap=l?q.pos-l.pos:null,cerca=gap!=null&&gap<=c.distCaptura;
+    if(cerca&&!q.alcanzada){q.alcanzada=true;lg(s,out,`${l.nombre} alcanza a ${q.nombre} (a ${gap} casillas)`);}
+    else if(!cerca&&q.alcanzada){q.alcanzada=false;lg(s,out,`${q.nombre} ya no está al alcance (a ${gap==null?'—':gap} casillas)`);}}
+  if(dist&&c.distEscape!=null&&l)for(const q of act(s,'presa')){
+    const gap=q.pos-l.pos;
+    if(!q.alcanzada&&gap>c.distEscape){q.fuera='escapo';lg(s,out,`${q.nombre} se pierde en la distancia (a ${gap} casillas)`);}}
+  if(!act(s,'presa').length)return terminarInterno(s,out,motivoFin(s));
+  if(!act(s,'perseguidor').length)return terminarInterno(s,out,'sin-perseguidores');
+  const hay=alcanzadas(s).length>0;
+  if(hay&&s.fase!=='alcanzada'){s.previa=s.fase;s.fase='alcanzada';lg(s,out,'La persecución queda a la espera del máster: hay una presa alcanzada');}
+  else if(!hay&&s.fase==='alcanzada'){s.fase=s.previa==='cuenta0'?'cuenta0':'turnos';s.previa=null;lg(s,out,'Ya no hay presas alcanzadas: sigue la persecución');}
 }
 function nuevaRonda(s,out){
   s.ronda++;s.fase='turnos';s.turno=Math.max(0,sigIdx(s,-1));s.cerrado=false;
@@ -371,18 +427,32 @@ function despues(s,out){
 
 /* Anota a un participante (en cualquier momento). Si la persecución ya está en marcha y trae iniciativa entra en su sitio sin quitar el turno a nadie; sin
    iniciativa devuelve necesitaTirada (tipo 'iniciativa') y se completa con ponerIniciativa. */
-function anadir(s,x){
+function sumar(s,x,texto){
   if(!asegurar(s))return err('estado no válido');
   if(s.fase==='terminada')return err('la persecución ha terminado');
   if(s.participantes.length>=MAX_P)return err('demasiados participantes');
   const p=normP(x,new Set(s.participantes.map(q=>q.id)));
   if(!p)return err('participante no válido o repetido');
-  const out=[],enMarcha=s.fase==='turnos'||s.fase==='cuenta0',cur=s.orden[s.turno];
+  const out=[],enMarcha=EN_MARCHA.includes(s.fase),cur=s.orden[s.turno];
   s.participantes.push(p);
   if(enMarcha)insertarOrden(s,p.id);
   if(enMarcha&&cur)s.turno=Math.max(0,s.orden.indexOf(cur));
-  lg(s,out,`${p.nombre} se suma como ${p.rol}`);
+  lg(s,out,texto(p));
+  // en marcha, su posición puede dejar a una presa al alcance (o fuera de él)
+  if(enMarcha){revisar(s,out,true);despues(s,out);}
   return res(s,out,{id:p.id,necesitaIniciativa:necesitaIniciativa(s).filter(n=>n.para===p.id)});
+}
+function anadir(s,x){return sumar(s,x,p=>`${p.nombre} se suma como ${p.rol}`);}
+/* «Se une un enemigo» (y, en general, sumar un perseguidor a mitad de persecución): acción explícita, a mano y sin tirada. Fuerza el rol de perseguidor y lo coloca
+   en `pos` (casillas; por defecto POS_ENTRADA = 0, junto a la salida: el máster no concretó otra cosa; la `pos` de `x` se ignora). Con iniciativa en `x` entra en el
+   orden sin quitar el turno a nadie; sin ella devuelve necesitaIniciativa (para dársela con ponerIniciativa, con el dado físico). Si queda a la distancia de captura de
+   una presa, esta queda alcanzada. */
+function anadirPerseguidor(s,x,{pos=POS_ENTRADA}={}){
+  if(!asegurar(s))return err('estado no válido');
+  if(!obj(x))return err('participante no válido');
+  const n=rg(pos,-9999,9999);
+  if(n==null)return err('posición no válida');
+  return sumar(s,{...x,rol:'perseguidor',pos:n},p=>`${p.nombre} se une a la persecución como perseguidor, en la casilla ${p.pos}`);
 }
 function quitar(s,id){
   if(!asegurar(s))return err('estado no válido');
@@ -440,9 +510,11 @@ function iniciar(s,{distancia}={}){
 }
 /* Movimiento del participante en turno: `dashes` Dash (0 a 4) y, en modo auto, avance calculado con su velocidad (la velocidad una vez y otra por cada
    Dash, menos lo que le cuesten las complicaciones). `avance` (casillas) lo fija a mano: obligatorio en modo manual y, en auto, sustituye al cálculo y
-   se anota. Los Dash por encima de 3 + CON (mín. 1) piden una salvación de CON CD 10 al final del turno (solo en auto). */
+   se anota. Los Dash por encima de 3 + CON (mín. 1) piden una salvación de CON CD 10 al final del turno (en los dos modos: en manual, con el dado físico).
+   Si el movimiento deja a una presa alcanzada, la persecución pasa a la fase 'alcanzada' (el resultado trae `alcanzadas`) y no se cierra sola. */
 function mover(s,{id,dashes=0,avance}={}){
   if(!asegurar(s))return err('estado no válido');
+  if(s.fase==='alcanzada')return err(MSG_ESPERA,{alcanzadas:alcanzadas(s)});
   if(s.fase!=='turnos')return err('no hay un turno en curso');
   if(s.pendientes.length)return err('hay tiradas pendientes',{necesitaTirada:clon(s.pendientes)});
   const p=turnoDe(s);
@@ -456,7 +528,7 @@ function mover(s,{id,dashes=0,avance}={}){
   if(av==null)return err('avance no válido');
   const out=[],antes=p.dashes;
   p.pos+=av;p.dashes+=k;p.dashesTurno=k;p.movido=true;
-  if(s.modo==='auto')p.saveCon=Math.max(0,p.dashes-dashesGratis(p))-Math.max(0,antes-dashesGratis(p));
+  p.saveCon=Math.max(0,p.dashes-dashesGratis(p))-Math.max(0,antes-dashesGratis(p));
   let t=`${p.nombre} avanza ${av} casillas (${aMetros(av)} m)`;
   if(k)t+=`, con ${k} Dash (lleva ${p.dashes} de ${dashesGratis(p)} sin cansarse)`;
   if(manual&&s.modo==='auto'&&av!==calc)t+=`; a mano, el cálculo daba ${calc}`;
@@ -466,9 +538,11 @@ function mover(s,{id,dashes=0,avance}={}){
   return res(s,out,{avance:av});
 }
 /* Cierra el turno actual. En modo auto, si no se ha movido, se mueve con su velocidad sin Dash. Pide, si toca, la salvación de CON de los Dash de más y el d12
-   de complicación (para el siguiente en iniciativa); con todo resuelto pasa solo al siguiente turno (o a la cuenta 0 tras el último). */
+   de complicación (para el siguiente en iniciativa); con todo resuelto pasa solo al siguiente turno (o a la cuenta 0 tras el último). Con una presa alcanzada
+   (fase 'alcanzada') no avanza: espera al máster. */
 function terminarTurno(s){
   if(!asegurar(s))return err('estado no válido');
+  if(s.fase==='alcanzada')return err(MSG_ESPERA,{alcanzadas:alcanzadas(s)});
   if(s.fase!=='turnos')return err('no hay un turno en curso');
   if(s.pendientes.length)return err('hay tiradas pendientes',{necesitaTirada:clon(s.pendientes)});
   const p=turnoDe(s),out=[];
@@ -491,21 +565,47 @@ function terminarTurno(s){
   despues(s,out);
   return res(s,out,aviso?{aviso}:{});
 }
-/* Da el resultado de una tirada pendiente: `id` del pendiente y `total` (con modificadores). Dash: éxito si total ≥ CD. Complicación: total del d12. Efecto
-   de complicación: éxito si total ≥ CD (`eleccion` = la característica elegida, solo para el registro). Sigilo: escapa si total > la pasiva más alta. */
-function resolver(s,{id,total,eleccion}={}){
+/* Lee cómo se da el resultado de una tirada (dados físicos): UNA de estas formas. {total} (con modificadores), {d20[,mod]} (total = d20 + mod; sin mod, el
+   bono del pendiente), {dado} (el valor del dado de la tabla; vale también {total}) y {exito:true|false} (solo salvaciones y pruebas: éxito o fracaso sin número).
+   Devuelve {n,ex,d20} (n null si solo hay éxito/fracaso) o {error}. */
+function leerTirada(pd,a){
+  const hay=[!nulo(a.total),!nulo(a.d20),!nulo(a.dado),a.exito!=null].filter(Boolean).length;
+  if(!hay)return {error:'falta el resultado de la tirada'};
+  if(hay>1)return {error:'da el resultado de una sola forma: total, d20, dado o exito'};
+  const dado=pd.motivo==='complicacion';
+  if(a.exito!=null){
+    if(typeof a.exito!=='boolean')return {error:'exito es sí o no'};
+    if(dado)return {error:'la complicación necesita el valor del dado'};
+    return {n:null,ex:a.exito,d20:null};}
+  if(!nulo(a.d20)){
+    if(dado)return {error:'la complicación se da con el valor del dado, no con un d20'};
+    const d=rg(a.d20,1,20),m=nulo(a.mod)?pd.bono:rg(a.mod,-60,60);
+    if(d==null)return {error:'el d20 va de 1 a 20'};
+    if(m==null)return {error:'modificador no válido'};
+    return {n:d+m,ex:null,d20:d};}
+  const n=rg(!nulo(a.total)?a.total:a.dado,-99,999);
+  if(n==null)return {error:'falta el resultado de la tirada'};
+  return {n,ex:null,d20:null};
+}
+// «12 contra CD 10», «d20 14 + 2 = 16 contra CD 10» o «éxito indicado a mano»
+const cuenta=(e,cd)=>e.ex!=null?`${e.ex?'éxito':'fracaso'} indicado a mano`:e.d20!=null?`d20 ${e.d20} ${e.n-e.d20<0?'−':'+'} ${Math.abs(e.n-e.d20)} = ${e.n} contra CD ${cd}`:`${e.n} contra CD ${cd}`;
+/* Da el resultado de una tirada pendiente: `id` del pendiente y el resultado (ver leerTirada: total, d20 con mod, dado o exito). Dash: éxito si total ≥ CD.
+   Complicación: el valor del d12. Efecto de complicación: éxito si total ≥ CD (`eleccion` = la característica elegida, solo para el registro). Sigilo: escapa
+   si total > la pasiva más alta. */
+function resolver(s,{id,total,d20,mod,dado,exito,eleccion}={}){
   if(!asegurar(s))return err('estado no válido');
   const pd=s.pendientes.find(x=>x.id===id);
   if(!pd)return err('tirada pendiente inexistente');
   const p=get(s,pd.para);
   if(!p)return err('participante inexistente');
-  const n=rg(total,-99,999);
-  if(n==null)return err('falta el resultado de la tirada');
+  const e=leerTirada(pd,{total,d20,mod,dado,exito});
+  if(e.error)return err(e.error);
+  const n=e.n;
   const out=[],quita=()=>{s.pendientes=s.pendientes.filter(x=>x!==pd);};
   if(pd.motivo==='dash'){
     quita();
-    if(n>=pd.cd)lg(s,out,`${p.nombre} aguanta el esprint (${n} contra CD ${pd.cd})`);
-    else{p.agot=Math.min(MAX_AGOT,p.agot+1);lg(s,out,`${p.nombre} falla la salvación (${n} contra CD ${pd.cd}) y gana 1 nivel de cansancio: ${p.agot}`);}
+    if(e.ex!=null?e.ex:n>=pd.cd)lg(s,out,`${p.nombre} aguanta el esprint (${cuenta(e,pd.cd)})`);
+    else{p.agot=Math.min(MAX_AGOT,p.agot+1);lg(s,out,`${p.nombre} falla la salvación (${cuenta(e,pd.cd)}) y gana 1 nivel de cansancio: ${p.agot}`);}
   }else if(pd.motivo==='complicacion'){
     const t=TABLAS.get(pd.tabla);
     if(!t)return err('tabla no cargada: '+pd.tabla);
@@ -523,13 +623,15 @@ function resolver(s,{id,total,eleccion}={}){
       else aplicarEfecto(s,out,p,e.efecto);}
   }else if(pd.motivo==='efecto'){
     quita();
-    const ok=n>=pd.cd;
-    lg(s,out,`${p.nombre} ${ok?'supera':'falla'} la tirada de la complicación (${n} contra CD ${pd.cd}${eleccion?', con '+(ab(eleccion)||txt(eleccion,20)):''})`);
+    const ok=e.ex!=null?e.ex:n>=pd.cd;
+    lg(s,out,`${p.nombre} ${ok?'supera':'falla'} la tirada de la complicación (${cuenta(e,pd.cd)}${eleccion?', con '+(ab(eleccion)||txt(eleccion,20)):''})`);
     aplicarEfecto(s,out,p,ok?pd.enExito:pd.enFallo);
   }else if(pd.motivo==='sigilo'){
     quita();
-    if(n>pd.superar){p.fuera='escapo';lg(s,out,`${p.nombre} se esconde: ${n} supera la pasiva ${pd.superar}${pd.ventaja?` (con ${pd.ventaja})`:''}, escapa`);}
-    else lg(s,out,`${p.nombre} no logra esconderse: ${n} no supera la pasiva ${pd.superar}${pd.ventaja?` (con ${pd.ventaja})`:''}`);
+    const v=pd.ventaja?` (con ${pd.ventaja})`:'',gana=e.ex!=null?e.ex:n>pd.superar;
+    const cifra=e.ex!=null?`${e.ex?'éxito':'fracaso'} indicado a mano`:e.d20!=null?`d20 ${e.d20} ${n-e.d20<0?'−':'+'} ${Math.abs(n-e.d20)} = ${n}`:`${n}`;
+    if(gana){p.fuera='escapo';lg(s,out,`${p.nombre} se esconde: ${e.ex!=null?cifra:`${cifra} supera la pasiva ${pd.superar}`}${v}, escapa`);}
+    else lg(s,out,`${p.nombre} no logra esconderse: ${e.ex!=null?cifra:`${cifra} no supera la pasiva ${pd.superar}`}${v}`);
   }
   revisar(s,out,false);
   despues(s,out);
@@ -549,7 +651,7 @@ function descartar(s,id){
 const en=(a,b)=>v=>rg(v,a,b);
 const CAMPOS_P={pos:en(-9999,9999),dashes:en(0,99),agot:en(0,MAX_AGOT),penMov:en(0,999),con:en(-5,10),pasiva:en(0,60),sigilo:en(-10,30),init:en(-30,99),
   vel:v=>{const m=velocidadDe(v);return m==null?null:Math.min(300,m);},
-  fuera:v=>nulo(v)?null:FUERA.includes(v)?v:undefined,enVista:v=>typeof v==='boolean'?v:undefined,ext:v=>nulo(v)?null:v==='ventaja'||v==='desventaja'?v:undefined,
+  fuera:v=>nulo(v)?null:FUERA.includes(v)?v:undefined,enVista:v=>typeof v==='boolean'?v:undefined,alcanzada:v=>typeof v==='boolean'?v:undefined,ext:v=>nulo(v)?null:v==='ventaja'||v==='desventaja'?v:undefined,
   nombre:v=>txt(v,60)||undefined};
 /* Corrección a mano de un participante: fija valores (pos, dashes, agot, penMov, con, pasiva, sigilo, init, vel, fuera, enVista, ext, nombre) y lo anota en el
    registro con el valor de antes y el de ahora. Vale en cualquier modo. Un valor no válido se rechaza y no cambia nada. `nota` se añade al registro. */
@@ -573,40 +675,46 @@ function corregir(s,id,campos,{nota}={}){
   despues(s,out);
   return res(s,out);
 }
-/* Corrección a mano de la persecución entera: modo, ronda, turno (posición en el orden), captura, capturaAuto, escapeDist, tabla, complicaciones, escondites, gente. */
+/* Corrección a mano de la persecución entera: modo, ronda, turno (posición en el orden), distCaptura (casillas; 1 por defecto), capturaAuto, distEscape (casillas o
+   null = sin escape por distancia, por defecto), tabla, complicaciones, escondites, gente. `captura` y `escapeDist` valen como nombres antiguos. Cambiar la captura o el
+   escape se aplica al momento (puede poner o quitar la espera por una presa alcanzada). */
 function ajustar(s,campos,{nota}={}){
   if(!asegurar(s))return err('estado no válido');
   if(!obj(campos))return err('sin cambios');
   const out=[],c=s.config,e=s.entorno,cambios=[];
+  let alcance=false;
   const fijar=(k,viejo,nuevo,poner)=>{if(viejo!==nuevo){cambios.push(`${k} ${viejo==null?'—':viejo} → ${nuevo==null?'—':nuevo}`);poner(nuevo);}};
-  for(const k of Object.keys(campos)){
-    const v=campos[k];
+  for(const k0 of Object.keys(campos)){
+    const v=campos[k0],k=k0==='captura'?'distCaptura':k0==='escapeDist'?'distEscape':k0;
     if(k==='modo'){if(!MODOS.includes(v))return err('modo no válido');fijar(k,s.modo,v,x=>{s.modo=x;});}
     else if(k==='ronda'){const n=rg(v,1,9999);if(n==null)return err('ronda no válida');fijar(k,s.ronda,n,x=>{s.ronda=x;});}
     else if(k==='turno'){const n=rg(v,0,Math.max(0,s.orden.length-1));if(n==null)return err('turno no válido');
       fijar(k,s.turno,n,x=>{const q=turnoDe(s);if(q){q.movido=false;q.dashesTurno=0;q.penMov=0;q.velFactor=1;}s.turno=x;s.cerrado=false;});}
-    else if(k==='captura'){const n=rg(v,0,99);if(n==null)return err('captura no válida');fijar(k,c.captura,n,x=>{c.captura=x;});}
-    else if(k==='capturaAuto'||k==='complicaciones'){if(typeof v!=='boolean')return err(`${k} es sí o no`);fijar(k,c[k],v,x=>{c[k]=x;});}
-    else if(k==='escapeDist'){const n=rg(v,1,9999);if(!nulo(v)&&n==null)return err('distancia de escape no válida');fijar(k,c.escapeDist,n,x=>{c.escapeDist=x;});}
+    else if(k==='distCaptura'){const n=rg(v,0,99);if(n==null)return err('distancia de captura no válida');alcance=true;fijar(k,c.distCaptura,n,x=>{c.distCaptura=x;});}
+    else if(k==='capturaAuto'||k==='complicaciones'){if(typeof v!=='boolean')return err(`${k} es sí o no`);if(k==='capturaAuto')alcance=true;fijar(k,c[k],v,x=>{c[k]=x;});}
+    else if(k==='distEscape'){const n=rg(v,1,9999);if(!nulo(v)&&n==null)return err('distancia de escape no válida');alcance=true;fijar(k,c.distEscape,n,x=>{c.distEscape=x;});}
     else if(k==='tabla'){if(!nulo(v)&&!idOk(v))return err('tabla no válida');fijar(k,c.tabla,nulo(v)?null:v,x=>{c.tabla=x;});}
     else if(k==='escondites'){if(!ESCONDITES.includes(v))return err('escondites no válidos');fijar(k,e.escondites,v,x=>{e.escondites=x;});}
     else if(k==='gente'){if(!GENTE.includes(v))return err('gente no válida');fijar(k,e.gente,v,x=>{e.gente=x;});}
     else return err(`campo no ajustable: ${k}`);}
   if(!cambios.length)return res(s,out,{aviso:'sin cambios'});
   lg(s,out,`A mano, persecución: ${cambios.join(', ')}${nota?` (${txt(nota,120)})`:''}`);
+  if(alcance){revisar(s,out,true);despues(s,out);}
   return res(s,out);
 }
-/* El máster da por terminada la persecución (un bando lo deja, se pasa a combate…). motivo: 'abandono', 'manual' u otro texto corto. */
-function terminar(s,{motivo='manual',texto}={}){
+/* El máster da por terminada la persecución: es la ÚNICA forma de cerrar una presa alcanzada. motivo: 'captura', 'abandono', 'manual' u otro texto corto.
+   destino: a dónde van las criaturas, 'combate' (vuelven al combate) o 'ninguno'; por defecto 'combate' con el motivo 'captura' y 'ninguno' con el resto. */
+function terminar(s,{motivo='manual',texto,destino}={}){
   if(!asegurar(s))return err('estado no válido');
   if(s.fase==='terminada')return err('la persecución ya ha terminado');
+  if(!nulo(destino)&&!DESTINOS.includes(destino))return err('destino no válido');
   const out=[];
-  terminarInterno(s,out,txt(motivo,40)||'manual',txt(texto,300)||undefined);
+  terminarInterno(s,out,txt(motivo,40)||'manual',txt(texto,300)||undefined,nulo(destino)?undefined:destino);
   return res(s,out);
 }
 
-return {VERSION,ROLES,MODOS,FASES,FUERA,vacia,norm,verificar,resumen,desdeCriatura,velocidadDe,casillas,aMetros,modDe,
+return {VERSION,ROLES,MODOS,FASES,FUERA,DESTINOS,DIST_CAPTURA,DIST_ESCAPE,POS_ENTRADA,vacia,norm,verificar,resumen,desdeCriatura,velocidadDe,casillas,aMetros,modDe,
   normTablas,verificarTabla,setTablas,tablas,tabla,
-  anadir,quitar,cambiarRol,ponerIniciativa,necesitaIniciativa,iniciar,mover,terminarTurno,resolver,descartar,corregir,ajustar,terminar,
-  lider,distancias,turnoActual,pendientes,dashesGratis,dashesRestantes,velCas,avanceDe};
+  anadir,anadirPerseguidor,quitar,cambiarRol,ponerIniciativa,necesitaIniciativa,iniciar,mover,terminarTurno,resolver,descartar,corregir,ajustar,terminar,
+  lider,distancias,alcanzadas,turnoActual,pendientes,dashesGratis,dashesRestantes,velCas,avanceDe};
 })();

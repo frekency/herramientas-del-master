@@ -62,8 +62,14 @@ test('avance y alcance: el más rápido se acerca por turnos y la presa es alcan
   for(const gap of [6,4,2]){turno(s);turno(s);assert.deepEqual(C.distancias(s).map(d=>d.gap),[gap]);}
   assert.equal(s.fase,'turnos','a 2 casillas aún no la alcanza (alcance de captura: 1)');
   turno(s);const f=turno(s);
+  // alcanzada: la persecución NO termina, queda a la espera del máster
+  assert.equal(s.fase,'alcanzada');assert.equal(s.previa,'turnos');assert.equal(s.resultado,null);assert.equal(q(s,'q').alcanzada,true);assert.equal(q(s,'q').fuera,null);
+  assert.ok(f.registro.some(t=>/alcanza a Q/.test(t)));assert.deepEqual(f.alcanzadas,['q']);
+  assert.deepEqual(C.verificar(s),[]);
+  assert.equal(C.mover(s,{}).ok,false);assert.equal(C.terminarTurno(s).ok,false);
+  // el máster la cierra con una acción explícita
+  ok(C.terminar(s,{motivo:'captura',destino:'combate'}));
   assert.equal(s.fase,'terminada');assert.equal(s.resultado.motivo,'captura');assert.equal(q(s,'q').fuera,'capturado');
-  assert.ok(f.registro.some(t=>/alcanza a Q/.test(t)));
   assert.deepEqual(C.verificar(s),[]);
   assert.equal(C.mover(s,{}).ok,false);
 });
@@ -77,18 +83,134 @@ test('con la misma velocidad la distancia no cambia, y varios perseguidores: el 
   assert.equal(C.resumen(s).distancia,5);assert.equal(C.resumen(s).distanciaM,7.5);
 });
 
-test('captura: alcance configurable, sin captura automática y escape opcional por distancia',()=>{
-  let s=armar([P('q','presa',9,15),P('a','perseguidor',9,10)],{distancia:2,config:{captura:2}});
-  assert.equal(s.fase,'terminada','a la distancia de captura al empezar: ya está alcanzada');assert.equal(s.resultado.motivo,'captura');
-  s=armar([P('q','presa',9,15),P('a','perseguidor',9,10)],{distancia:1,config:{capturaAuto:false}});
-  assert.equal(s.fase,'turnos','sin captura automática el máster decide');
+test('captura: por defecto a 1 casilla (adyacente); alcanzar no termina, espera al máster',()=>{
+  assert.equal(C.DIST_CAPTURA,1);assert.equal(C.vacia().config.distCaptura,1);
+  // a 2 casillas aún no; a 1 (adyacente) queda alcanzada y la persecución se detiene sin cerrarse
+  let s=armar([P('q','presa',9,15),P('a','perseguidor',9,10)],{distancia:2});
+  assert.equal(s.fase,'turnos');assert.equal(q(s,'q').alcanzada,false);
+  s=armar([P('q','presa',9,15),P('a','perseguidor',9,10)],{distancia:1});
+  assert.equal(s.fase,'alcanzada','a 1 casilla desde el principio: alcanzada, sin terminar');assert.equal(s.resultado,null);
+  assert.deepEqual(C.resumen(s).alcanzadas,['q']);assert.equal(C.resumen(s).fase,'alcanzada');assert.deepEqual(C.verificar(s),[]);
+  const e=C.mover(s,{});assert.equal(e.ok,false);assert.deepEqual(e.alcanzadas,['q']);assert.match(e.error,/espera al máster/);
+  assert.equal(C.terminarTurno(s).ok,false);
+  // ni resolver ni corregir la cierran solos; solo terminar
+  C.corregir(s,'a',{dashes:2});assert.equal(s.fase,'alcanzada');
+  const t=ok(C.terminar(s,{motivo:'captura',destino:'combate'}));
+  assert.equal(s.fase,'terminada');assert.deepEqual(s.resultado.alcanzadas,['q']);assert.equal(s.resultado.destino,'combate');assert.match(t.registro[0],/vuelven al combate/);
+  assert.equal(q(s,'q').fuera,'capturado');assert.deepEqual(C.verificar(s),[]);
+  // sin destino explícito: 'combate' para la captura y 'ninguno' para lo demás
+  s=armar([P('q','presa',9,15),P('a','perseguidor',9,10)],{distancia:1});
+  ok(C.terminar(s,{motivo:'captura'}));assert.equal(s.resultado.destino,'combate');
+  s=armar([P('q','presa',9,15),P('a','perseguidor',9,10)],{distancia:1});
+  ok(C.terminar(s,{motivo:'abandono'}));assert.equal(s.resultado.destino,'ninguno');assert.equal(q(s,'q').fuera,null,'solo la captura marca a la presa como capturada');
+  s=armar([P('q','presa',9,15),P('a','perseguidor',9,10)],{distancia:1});
+  assert.equal(C.terminar(s,{motivo:'captura',destino:'luna'}).ok,false);assert.equal(s.fase,'alcanzada');
+  // un perseguidor ya delante de la presa también la alcanza; la distancia de captura es configurable
+  s=armar([P('q','presa',9,15),P('a','perseguidor',9,10)],{distancia:3,config:{distCaptura:3}});
+  assert.equal(s.fase,'alcanzada');
+  s=armar([P('q','presa',9,15),P('a','perseguidor',9,10)],{distancia:1,config:{distCaptura:0}});
+  assert.equal(s.fase,'turnos','con distCaptura 0 solo cuenta compartir casilla');
+  // nombres antiguos de la configuración
+  assert.equal(C.vacia({config:{captura:2,escapeDist:9}}).config.distCaptura,2);assert.equal(C.vacia({config:{captura:2,escapeDist:9}}).config.distEscape,9);
+});
+
+test('captura: se sale de la espera quitando la captura (ajustar, corregir, quitar) y la persecución sigue donde estaba',()=>{
+  // en medio de una ronda: tras la espera vuelve a 'turnos' con el mismo turno
+  const nuevo=()=>{const s=armar([P('q','presa',9,15),P('a','perseguidor',12,10),P('b','perseguidor',9,5)],{distancia:3});
+    turno(s);ok(C.mover(s,{}));assert.equal(s.fase,'alcanzada','q avanza 6 (a 9) y a avanza 8: queda a 1 casilla de la presa');
+    return s;};
+  let s=nuevo();
+  assert.equal(s.previa,'turnos');assert.equal(C.turnoActual(s),null,'sin fase de turnos no hay turno en curso');assert.equal(s.orden[s.turno],'a');
+  // 1) distCaptura a 0: la marca se recalcula y se quita
+  let r=ok(C.ajustar(s,{distCaptura:0}));
+  assert.equal(s.fase,'turnos');assert.equal(s.previa,null);assert.equal(q(s,'q').alcanzada,false);assert.equal(C.turnoActual(s).id,'a');assert.ok(r.registro.some(t=>/sigue la persecución/.test(t)));
+  ok(C.terminarTurno(s));assert.equal(C.turnoActual(s).id,'b','el turno de A se cierra con normalidad');
+  // 2) quitar al perseguidor que alcanza
+  s=nuevo();ok(C.quitar(s,'a'));assert.equal(s.fase,'turnos');assert.equal(q(s,'q').alcanzada,false);
+  // 3) corregir la posición de la presa lejos
+  s=nuevo();ok(C.corregir(s,'q',{pos:q(s,'q').pos+5}));assert.equal(s.fase,'turnos');assert.deepEqual(C.verificar(s),[]);
+  // 4) sin captura automática, la marca es a mano: ni se pone ni se quita sola
+  s=nuevo();ok(C.ajustar(s,{capturaAuto:false}));assert.equal(s.fase,'alcanzada','la marca que ya había se queda');
+  ok(C.corregir(s,'q',{alcanzada:false}));assert.equal(s.fase,'turnos');
+  ok(C.corregir(s,'q',{alcanzada:true}));assert.equal(s.fase,'alcanzada','el máster la marca a mano');
+  assert.equal(C.corregir(s,'q',{alcanzada:'sí'}).ok,false);
+  // con capturaAuto activa la marca se recalcula al corregir
+  s=nuevo();ok(C.corregir(s,'q',{alcanzada:false}));assert.equal(s.fase,'alcanzada','sigue a 1 casilla: se vuelve a marcar');
+  // si queda a medias en cuenta 0 (pendiente de Sigilo), vuelve a 'cuenta0'
+  const u=armar([P('q','presa',9,15,{enVista:false}),P('a','perseguidor',9,10,{pasiva:9})],{distancia:30});
+  turno(u);const f=turno(u);assert.equal(u.fase,'cuenta0');assert.ok(f.necesitaTirada.length);
+  ok(C.corregir(u,'q',{pos:q(u,'a').pos+1}));assert.equal(u.fase,'alcanzada');assert.equal(u.previa,'cuenta0');assert.deepEqual(C.verificar(u),[]);
+  ok(C.corregir(u,'q',{pos:q(u,'a').pos+9}));assert.equal(u.fase,'cuenta0');assert.equal(u.pendientes.length,1,'la tirada de Sigilo sigue pendiente');
+  ok(C.resolver(u,{id:u.pendientes[0].id,total:3}));assert.equal(u.fase,'turnos');assert.equal(u.ronda,2);
+});
+
+test('captura: varias presas, una alcanzada espera al máster y las demás siguen al reanudar; el máster puede apartar a la alcanzada',()=>{
+  const s=armar([P('q','presa',9,15),P('r','presa',9,14),P('a','perseguidor',12,10)],{distancia:9});
+  C.corregir(s,'q',{pos:q(s,'a').pos+1});
+  assert.equal(s.fase,'alcanzada');assert.deepEqual(C.alcanzadas(s),['q']);assert.equal(q(s,'r').alcanzada,false);
+  // «terminar» con motivo captura marca como capturadas solo las alcanzadas
+  ok(C.terminar(s,{motivo:'captura',destino:'combate'}));
+  assert.equal(q(s,'q').fuera,'capturado');assert.equal(q(s,'r').fuera,null);assert.deepEqual(s.resultado.alcanzadas,['q']);
+  // quitar a una presa alcanzada con otra en pista no cierra: sigue la persecución
+  const u=armar([P('q','presa',9,15),P('r','presa',9,14),P('a','perseguidor',12,10)],{distancia:9});
+  C.corregir(u,'q',{pos:q(u,'a').pos+1});ok(C.quitar(u,'q'));assert.equal(u.fase,'turnos');assert.deepEqual(C.verificar(u),[]);
+});
+
+test('captura: tras alcanzar, resolver y terminarTurno no cierran solos; norm repara el estado de espera',()=>{
+  // al moverse el perseguidor y llegar a 1 casilla: el resultado de mover avisa y terminarTurno no cierra
+  const v=armar([P('q','presa',9,15),P('a','perseguidor',12,10)],{distancia:3});
+  ok(C.mover(v,{avance:0}));ok(C.terminarTurno(v));
+  const m=ok(C.mover(v,{avance:2}));assert.equal(v.fase,'alcanzada');assert.deepEqual(m.alcanzadas,['q']);
+  assert.equal(C.terminarTurno(v).ok,false);assert.equal(v.fase,'alcanzada');
+  // alcanzada con el turno cerrado y una salvación de Dash pendiente: resolverla no hace avanzar el turno; al quitar la captura, sí
+  const s=armar([P('q','presa',9,15,{con:-4}),P('a','perseguidor',12,10)],{distancia:7});
+  ok(C.mover(s,{dashes:2,avance:0}));
+  const t=ok(C.terminarTurno(s));assert.equal(t.necesitaTirada.length,1,'un Dash de más: hay una salvación');
+  ok(C.corregir(s,'q',{pos:1}));assert.equal(s.fase,'alcanzada');assert.equal(s.previa,'turnos');assert.equal(s.cerrado,true);assert.equal(s.pendientes.length,1);
+  ok(C.resolver(s,{id:t.necesitaTirada[0].id,total:15}));
+  assert.equal(s.fase,'alcanzada','resuelta la salvación, sigue esperando al máster');assert.equal(C.turnoActual(s),null);
+  assert.deepEqual(C.verificar(s),[]);
+  const copia=structuredClone(s);
+  ok(C.ajustar(s,{distCaptura:0}));assert.equal(s.fase,'turnos');assert.equal(C.turnoActual(s).id,'a','al quitar la captura el turno cerrado pasa al siguiente');
+  // norm: fase 'alcanzada' sin ninguna presa alcanzada o con previa rara se corrige; una presa alcanzada con la fase en marcha pasa a espera
+  Object.assign(s,copia);
+  const x=structuredClone(s);x.participantes.find(p=>p.id==='q').alcanzada=false;C.norm(x);assert.equal(x.fase,'turnos');assert.equal(x.previa,null);
+  const y=structuredClone(s);y.fase='turnos';y.previa=null;C.norm(y);assert.equal(y.fase,'alcanzada');assert.equal(y.previa,'turnos');
+  const z=structuredClone(s);z.previa='rara';C.norm(z);assert.equal(z.previa,'turnos');
+  const w=structuredClone(s);w.participantes.find(p=>p.id==='q').rol='perseguidor';C.norm(w);assert.equal(w.participantes[0].alcanzada,false);
+  assert.deepEqual(C.verificar(s),[]);
+  const roto=structuredClone(s);roto.previa=null;assert.ok(C.verificar(roto).some(p=>/sin fase previa/.test(p)));
+  const roto2=structuredClone(s);roto2.fase='turnos';assert.ok(C.verificar(roto2).some(p=>/sin pausar/.test(p)));
+});
+
+test('escape por distancia: opcional (distEscape, por defecto desactivado) y no vale para una presa alcanzada',()=>{
+  assert.equal(C.DIST_ESCAPE,null);assert.equal(C.vacia().config.distEscape,null);
   // la presa (8 casillas) gana 2 por ronda al perseguidor (6): de 3 pasa a 11, a 5 y, al volver a moverse, a 13 (más de 12)
-  s=armar([P('q','presa',12,15),P('a','perseguidor',9,10)],{distancia:3,config:{escapeDist:12}});
+  let s=armar([P('q','presa',12,15),P('a','perseguidor',9,10)],{distancia:3,config:{distEscape:12}});
   turno(s);assert.equal(s.fase,'turnos');turno(s);assert.deepEqual(C.distancias(s).map(d=>d.gap),[5]);turno(s);
-  assert.equal(s.fase,'terminada');assert.equal(s.resultado.motivo,'escape');assert.equal(q(s,'q').fuera,'escapo');
+  assert.equal(s.fase,'terminada');assert.equal(s.resultado.motivo,'escape');assert.equal(s.resultado.destino,'ninguno');assert.equal(q(s,'q').fuera,'escapo');
   s=armar([P('q','presa',12,15),P('a','perseguidor',9,10)],{distancia:5});
   for(let i=0;i<5;i++){turno(s);turno(s);}
-  assert.equal(s.fase,'turnos','sin escapeDist la distancia sola no basta (el libro no la da)');
+  assert.equal(s.fase,'turnos','sin distEscape la distancia sola no basta (el libro no la da)');
+  // se ajusta a mano y se aplica al momento; antiguo nombre escapeDist admitido
+  ok(C.ajustar(s,{distEscape:8}));assert.equal(s.fase,'terminada','la distancia ya superaba 8');assert.equal(s.resultado.motivo,'escape');
+  s=armar([P('q','presa',12,15),P('a','perseguidor',9,10)],{distancia:20});
+  ok(C.ajustar(s,{escapeDist:30}));assert.equal(s.config.distEscape,30);ok(C.ajustar(s,{distEscape:null}));assert.equal(s.config.distEscape,null);
+  assert.equal(C.ajustar(s,{distEscape:0}).ok,false);assert.equal(C.ajustar(s,{distCaptura:-1}).ok,false);
+  // una presa alcanzada no escapa por la distancia aunque otra regla lo dijera
+  s=armar([P('q','presa',9,15),P('a','perseguidor',9,10)],{distancia:1,config:{distEscape:1}});
+  assert.equal(s.fase,'alcanzada');
+});
+
+test('presa «a la vista» por defecto',()=>{
+  const s=armar([P('q','presa',9,15),P('a','perseguidor',9,10)],{distancia:20});
+  assert.equal(q(s,'q').enVista,true);assert.equal(q(s,'a').enVista,true);
+  assert.equal(C.vacia({participantes:[{id:'x',rol:'presa'}]}).participantes[0].enVista,true);
+  assert.equal(C.vacia({participantes:[C.desdeCriatura({id:'x',name:'X'},{rol:'presa'})]}).participantes[0].enVista,true);
+  // a la vista: la cuenta 0 no pide Sigilo; fuera de la vista sí
+  turno(s);turno(s);assert.equal(s.pendientes.length,0);assert.equal(s.ronda,2);
+  const u=armar([P('q','presa',9,15,{enVista:false}),P('a','perseguidor',9,10)],{distancia:20});
+  turno(u);assert.equal(turno(u).necesitaTirada[0].motivo,'sigilo');
 });
 
 test('Dash: 3 + CON gratis (mínimo 1); los de más piden salvación de CON CD 10 y dan cansancio',()=>{
@@ -156,7 +278,7 @@ test('modo manual: el máster fija el avance y corrige contadores, y queda anota
   ok(C.terminarTurno(s));
   assert.equal(C.turnoActual(s).id,'a','en manual no se calcula nada solo');
   ok(C.mover(s,{avance:0}));assert.equal(q(s,'a').pos,0);
-  // ni siquiera con los Dash pasados se piden salvaciones: lo lleva el máster a mano
+  // corregir los contadores a mano no genera tiradas por sí solo (solo las genera esprintar en el movimiento)
   C.corregir(s,'q',{dashes:9});
   assert.equal(ok(C.terminarTurno(s)).necesitaTirada.length,0);
   const r=ok(C.corregir(s,'q',{pos:20,dashes:2,agot:1},{nota:'se lo dio la escalera'}));
@@ -184,6 +306,105 @@ test('modo auto: el avance a mano queda anotado junto al cálculo',()=>{
   for(const mal of [-1,'x',1.5,10000])assert.equal(C.mover(u,{avance:mal}).ok,false,String(mal));
   assert.equal(C.mover(u,{dashes:5}).ok,false,'hasta 4 Dash por turno');assert.equal(C.mover(u,{dashes:-1}).ok,false);
   assert.equal(u.participantes[0].pos,10,'lo rechazado no mueve a nadie');
+});
+
+test('modo manual: los Dash de más piden su salvación de CON y el resultado se da como éxito/fracaso o como d20 + modificador',()=>{
+  const nuevo=(extra={})=>armar([P('q','presa',9,15,{con:-4,...extra}),P('a','perseguidor',9,10)],{distancia:60,modo:'manual'});
+  // 1 Dash gratis (con −4): 3 Dash = 2 de más = 2 salvaciones, también en manual (dados físicos)
+  let s=nuevo();
+  ok(C.mover(s,{dashes:3,avance:12}));assert.equal(q(s,'q').pos,72);assert.equal(q(s,'q').dashes,3);
+  const r=ok(C.terminarTurno(s));
+  assert.equal(r.necesitaTirada.length,2);assert.ok(r.necesitaTirada.every(t=>t.motivo==='dash'&&t.cd===10&&t.caracteristicas[0]==='CON'));
+  assert.equal(C.turnoActual(s).id,'q');
+  // éxito/fracaso sin número
+  const a=ok(C.resolver(s,{id:r.necesitaTirada[0].id,exito:true}));
+  assert.equal(q(s,'q').agot,0);assert.match(a.registro[0],/aguanta el esprint \(éxito indicado a mano\)/);
+  const b=ok(C.resolver(s,{id:r.necesitaTirada[1].id,exito:false}));
+  assert.equal(q(s,'q').agot,1);assert.match(b.registro[0],/falla la salvación \(fracaso indicado a mano\).*cansancio: 1/);
+  assert.equal(C.turnoActual(s).id,'a','resueltas, el turno pasa');
+  // d20 + modificador: con mod explícito, y sin mod usa el bono del pendiente (CON −4 y −2 por nivel de cansancio)
+  s=nuevo();ok(C.mover(s,{dashes:2,avance:8}));
+  let t=ok(C.terminarTurno(s)).necesitaTirada[0];assert.equal(t.bono,-4);
+  let e=ok(C.resolver(s,{id:t.id,d20:14,mod:-3}));assert.match(e.registro[0],/aguanta el esprint \(d20 14 − 3 = 11 contra CD 10\)/);assert.equal(q(s,'q').agot,0);
+  s=nuevo();ok(C.mover(s,{dashes:2,avance:8}));
+  t=ok(C.terminarTurno(s)).necesitaTirada[0];
+  e=ok(C.resolver(s,{id:t.id,d20:13}));assert.match(e.registro[0],/falla la salvación \(d20 13 − 4 = 9 contra CD 10\)/);assert.equal(q(s,'q').agot,1);
+  // lo no válido se rechaza sin tocar nada: d20 fuera de rango, varias formas a la vez, exito no booleano, sin dato
+  s=nuevo();ok(C.mover(s,{dashes:2,avance:8}));t=ok(C.terminarTurno(s)).necesitaTirada[0];
+  const antes=JSON.stringify(s);
+  for(const mal of [{},{d20:0},{d20:21},{d20:'x'},{d20:10,mod:'x'},{d20:10,total:10},{exito:true,total:12},{exito:'sí'},{total:''}])assert.equal(C.resolver(s,{id:t.id,...mal}).ok,false,JSON.stringify(mal));
+  assert.equal(JSON.stringify(s),antes);
+  // «total» sigue valiendo (con modificadores ya sumados)
+  ok(C.resolver(s,{id:t.id,total:10}));assert.equal(q(s,'q').agot,0);
+  // en auto también funcionan las tres formas
+  s=armar([P('q','presa',9,15,{con:-4}),P('a','perseguidor',9,10)],{distancia:60});
+  ok(C.mover(s,{dashes:2}));t=ok(C.terminarTurno(s)).necesitaTirada[0];ok(C.resolver(s,{id:t.id,exito:false}));assert.equal(q(s,'q').agot,1);
+});
+
+test('modo manual: complicación con el d12 a mano y Sigilo con éxito/fracaso o d20 + modificador',()=>{
+  const s=armar([P('q','presa',9,15),P('a','perseguidor',12,10)],{distancia:30,modo:'manual',config:{tabla:'prueba12'}});
+  ok(C.mover(s,{avance:6}));
+  const r=ok(C.terminarTurno(s));
+  const c=r.necesitaTirada[0];assert.equal(c.motivo,'complicacion');
+  // el d12 se da como total o como dado; éxito/fracaso y d20 no valen aquí
+  assert.equal(C.resolver(s,{id:c.id,exito:true}).ok,false);assert.equal(C.resolver(s,{id:c.id,d20:5}).ok,false);assert.equal(C.resolver(s,{id:c.id,dado:13}).ok,false);
+  const e=ok(C.resolver(s,{id:c.id,dado:4}));assert.match(e.registro[0],/Complicación para A \(tirada 4\)/);
+  // la tirada que pide la complicación (salvación de CON CD 10): d20 + mod o éxito/fracaso
+  const t=s.pendientes[0];assert.equal(t.motivo,'efecto');
+  const f=ok(C.resolver(s,{id:t.id,d20:4,mod:5}));assert.match(f.registro[0],/falla la tirada de la complicación \(d20 4 \+ 5 = 9 contra CD 10\)/);
+  assert.equal(q(s,'a').velFactor,0.5);
+  const u=armar([P('q','presa',9,15),P('a','perseguidor',12,10)],{distancia:30,modo:'manual',config:{tabla:'prueba12'}});
+  ok(C.mover(u,{avance:6}));const g=ok(C.terminarTurno(u));ok(C.resolver(u,{id:g.necesitaTirada[0].id,total:3}));
+  const h=ok(C.resolver(u,{id:u.pendientes[0].id,exito:true}));assert.match(h.registro[0],/supera la tirada de la complicación \(éxito indicado a mano\)/);
+  assert.equal(q(u,'a').velFactor,1);
+  // Sigilo: éxito/fracaso sin número, o d20 con el bono de Sigilo; el avance también a mano (obligatorio en manual)
+  const parts=()=>[P('q','presa',9,15,{enVista:false,sigilo:3}),P('a','perseguidor',9,10,{pasiva:13})];
+  let v=armar(parts(),{distancia:30,modo:'manual'});
+  assert.equal(C.mover(v,{}).ok,false,'en manual el avance es obligatorio');
+  ok(C.mover(v,{avance:5}));ok(C.terminarTurno(v));ok(C.mover(v,{avance:5}));
+  let sg=ok(C.terminarTurno(v)).necesitaTirada[0];assert.deepEqual({m:sg.motivo,b:sg.bono,sup:sg.superar},{m:'sigilo',b:3,sup:13});
+  ok(C.resolver(v,{id:sg.id,exito:false}));assert.equal(q(v,'q').fuera,null);assert.equal(v.fase,'turnos');assert.equal(v.ronda,2);
+  v=armar(parts(),{distancia:30,modo:'manual'});
+  ok(C.mover(v,{avance:5}));ok(C.terminarTurno(v));ok(C.mover(v,{avance:5}));sg=ok(C.terminarTurno(v)).necesitaTirada[0];
+  const w=ok(C.resolver(v,{id:sg.id,d20:11}));
+  assert.match(w.registro[0],/se esconde: d20 11 \+ 3 = 14 supera la pasiva 13/);assert.equal(v.fase,'terminada');assert.equal(q(v,'q').fuera,'escapo');
+  v=armar(parts(),{distancia:30,modo:'manual'});
+  ok(C.mover(v,{avance:5}));ok(C.terminarTurno(v));ok(C.mover(v,{avance:5}));sg=ok(C.terminarTurno(v)).necesitaTirada[0];
+  ok(C.resolver(v,{id:sg.id,d20:10}));assert.equal(q(v,'q').fuera,null,'13 no supera 13');
+  v=armar(parts(),{distancia:30,modo:'manual'});
+  ok(C.mover(v,{avance:5}));ok(C.terminarTurno(v));ok(C.mover(v,{avance:5}));sg=ok(C.terminarTurno(v)).necesitaTirada[0];
+  const x=ok(C.resolver(v,{id:sg.id,exito:true}));assert.match(x.registro[0],/se esconde: éxito indicado a mano/);assert.equal(q(v,'q').fuera,'escapo');
+});
+
+test('anadirPerseguidor: se une a mitad de persecución, a mano, en la casilla indicada (0 por defecto) y sin quitar el turno a nadie',()=>{
+  assert.equal(C.POS_ENTRADA,0);
+  const s=armar([P('q','presa',9,15),P('a','perseguidor',9,10)],{distancia:20});
+  turno(s);assert.equal(C.turnoActual(s).id,'a');
+  const r=ok(C.anadirPerseguidor(s,P('z','presa',12,12,{pos:99})));
+  const z=q(s,'z');
+  assert.equal(z.rol,'perseguidor','fuerza el rol de perseguidor');assert.equal(z.pos,0,'por defecto entra en la casilla 0 (la `pos` de los datos se ignora)');
+  assert.deepEqual(s.orden,['q','z','a']);assert.equal(C.turnoActual(s).id,'a','no quita el turno');assert.deepEqual(r.necesitaIniciativa,[]);
+  assert.match(r.registro[0],/Z se une a la persecución como perseguidor, en la casilla 0/);assert.deepEqual(C.verificar(s),[]);
+  // en la casilla que se diga, que puede estar más adelante; el líder cambia
+  ok(C.anadirPerseguidor(s,P('y','perseguidor',9,3),{pos:22}));assert.equal(q(s,'y').pos,22);assert.equal(C.lider(s).id,'y');
+  // sin iniciativa: pide la tirada (a mano) y no entra en el orden hasta tenerla
+  const n=ok(C.anadirPerseguidor(s,P('w','perseguidor',9,null,{ib:2})));
+  assert.deepEqual(n.necesitaIniciativa.map(x=>[x.para,x.tipo,x.bono]),[['w','iniciativa',2]]);assert.ok(!s.orden.includes('w'));
+  ok(C.ponerIniciativa(s,{id:'w',total:11}));assert.ok(s.orden.includes('w'));assert.equal(C.turnoActual(s).id,'a');
+  // errores: repetido, posición no válida, fuera de una persecución en marcha ya terminada
+  assert.equal(C.anadirPerseguidor(s,P('z','perseguidor',9,1)).ok,false);
+  for(const mal of ['x',1.5,100000])assert.equal(C.anadirPerseguidor(s,P('v','perseguidor',9,1),{pos:mal}).ok,false,String(mal));
+  assert.equal(C.anadirPerseguidor(s,null).ok,false);assert.ok(!q(s,'v'));
+  // si entra a 1 casilla de una presa, la alcanza y la persecución espera
+  const t=armar([P('q','presa',9,15),P('a','perseguidor',9,10)],{distancia:20});
+  const u=ok(C.anadirPerseguidor(t,P('b','perseguidor',9,5),{pos:19}));
+  assert.equal(t.fase,'alcanzada');assert.deepEqual(u.alcanzadas,['q']);
+  // en preparada también se puede; y terminada no
+  const p=C.vacia();ok(C.anadirPerseguidor(p,P('a','presa',9,5)));assert.equal(q(p,'a').rol,'perseguidor');
+  ok(C.terminar(t,{}));assert.equal(C.anadirPerseguidor(t,P('c','perseguidor',9,1)).ok,false);
+  // anadir (genérico) sigue sin tocar la posición, pero también deja la captura al día
+  const g=armar([P('q','presa',9,15),P('a','perseguidor',9,10)],{distancia:20});
+  ok(C.anadir(g,P('b','perseguidor',9,5,{pos:19})));assert.equal(g.fase,'alcanzada');
 });
 
 test('Sigilo en la cuenta 0: contra la mayor Percepción pasiva, solo si sale de la vista, escapa si la SUPERA',()=>{
@@ -420,7 +641,8 @@ test('norm: idempotente con datos viejos, parciales o corruptos',()=>{
   assert.deepEqual({vel:a.vel,init:a.init,agot:a.agot,fuera:a.fuera,pos:a.pos,con:a.con,rol:a.rol},{vel:9,init:12,agot:5,fuera:'agotado',pos:7,con:10,rol:'presa'},'5 niveles de cansancio: fuera');
   const b=s.participantes[1];
   assert.deepEqual({nombre:b.nombre,rol:b.rol,origen:b.origen,vf:b.velFactor,ext:b.ext,init:b.init},{nombre:'B',rol:'perseguidor',origen:{tipo:null,id:null,fid:'f1'},vf:1,ext:null,init:null});
-  assert.deepEqual(s.config,{captura:1,capturaAuto:true,escapeDist:null,tabla:'prueba12',complicaciones:true});assert.equal(s.cerrado,false);assert.equal(s.resultado,null);
+  assert.deepEqual(s.config,{distCaptura:1,capturaAuto:true,distEscape:null,tabla:'prueba12',complicaciones:true});assert.equal(s.cerrado,false);assert.equal(s.resultado,null);
+  assert.equal(s.previa,null);assert.equal(a.alcanzada,false);
   const una=structuredClone(s);C.norm(s);assert.deepEqual(s,una,'idempotente');
   assert.deepEqual(C.verificar(s),[]);
   assert.notDeepEqual(copia,s);
@@ -500,11 +722,13 @@ test('fuzz: acciones al azar (con generador propio) no rompen la coherencia ni l
   for(let ronda=0;ronda<40;ronda++){
     const modo=rnd(3)?'auto':'manual';
     const s=armar([P('q','presa',6+rnd(7),15,{con:rnd(5)-2}),P('r','presa',9,13,{enVista:!!rnd(2)}),P('a','perseguidor',9+rnd(4),10,{pasiva:8+rnd(8)}),P('b','perseguidor',9,6)],
-      {distancia:4+rnd(30),modo,config:{tabla:rnd(2)?'prueba12':null,captura:rnd(3),escapeDist:rnd(4)?null:20+rnd(20)},entorno:{escondites:['muchos','normal','pocos'][rnd(3)]}});
+      {distancia:4+rnd(30),modo,config:{tabla:rnd(2)?'prueba12':null,distCaptura:rnd(3),distEscape:rnd(4)?null:20+rnd(20)},entorno:{escondites:['muchos','normal','pocos'][rnd(3)]}});
     let nuevos=0;
     for(let i=0;i<120&&s.fase!=='terminada';i++){
       const k=rnd(12);let r;
-      if(k<3)r=C.mover(s,{dashes:rnd(3),avance:modo==='manual'||!rnd(5)?rnd(14):undefined});
+      // con una presa alcanzada la persecución espera: a veces el máster la cierra, a veces quita la captura (a la distancia 0 solo cuenta compartir casilla)
+      if(s.fase==='alcanzada'&&rnd(3)===0){r=rnd(3)?C.ajustar(s,{distCaptura:0}):C.terminar(s,{motivo:'captura',destino:'combate'});}
+      else if(k<3)r=C.mover(s,{dashes:rnd(3),avance:modo==='manual'||!rnd(5)?rnd(14):undefined});
       else if(k<6)r=C.terminarTurno(s);
       else if(k<9&&s.pendientes.length){const t=s.pendientes[rnd(s.pendientes.length)];vistos.add(t.motivo);r=C.resolver(s,{id:t.id,total:1+rnd(t.motivo==='complicacion'?12:25)});}
       else if(k===9)r=C.corregir(s,s.participantes[rnd(s.participantes.length)].id,[{pos:rnd(60)},{dashes:rnd(9)},{agot:rnd(6)},{enVista:!!rnd(2)},{fuera:rnd(2)?null:'abandono'},{init:rnd(30)},{ext:['ventaja','desventaja',null][rnd(3)]}][rnd(7)]);

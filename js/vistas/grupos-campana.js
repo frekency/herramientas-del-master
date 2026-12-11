@@ -2,7 +2,7 @@ import '../servicios/conjuros-datos.js';
 import {$,AB,esc,mod,sgn,uid} from '../servicios/utilidades-iniciales.js';
 import {allBest,laMax,lrMax,tkey,tpl} from '../servicios/bestiario-datos.js';
 import {state} from '../servicios/estado-combate.js';
-import {commit,d20,fac,hpFrom,isPC,log,sortInto,tiraIniciativas,toast,todasCriaturas} from './combate.js';
+import {commit,d20,fac,hpDados,hpFrom,isPC,log,sortInto,tiraCriaturas,tiraIniciativas,toast,todasCriaturas} from './combate.js';
 import {compFind,renderBest} from './bestiario.js';
 import {fillCompDL,syncModalOpen} from './compendio-dar.js';
 import {secToText,textToSec} from './editor-criatura.js';
@@ -142,28 +142,34 @@ function renderParty(){
 /* Pasa un grupo al combate: su bando (se crea si no está) y cada miembro. Los jugadores entran con su tarjeta. */
 function grpAlCombate(g){
   if(!pjCargado)pjLoad();
-  let n=0;const fallan=[];
-  const fid=()=>{let f=state.factions.find(x=>x.name===g.n);if(!f){f={id:uid(),name:g.n,color:g.color,pc:g.tipo==='jugadores'};state.factions.push(f);}return f.id;};
+  let n=0;
+  const fid=()=>{let f=state.factions.find(x=>x.name===g.n);if(!f){f={id:uid(),name:g.n,color:g.color,pc:g.tipo==='jugadores',...(g.tipo==='aliados'?{aliado:true}:{})};state.factions.push(f);}return f.id;};
+  const r=Grupos.aFilas(g,m=>{
+    if(m.k==='criatura'){const t=tpl(m.ref);return t?{tpl:m.ref,name:m.n||t.n,ac:t.ac,initBonus:t.in??0}:null;}
+    if(m.k==='pnj'){const it=cpGet(m.ref);return it?cpNpcFila(it):null;}
+    if(m.k==='pj'){const f=PJC.find(x=>x.id===m.ref);return f?{name:f.nombre,maxHp:Ficha.hpMax(f),ac:pjCA(f).v,initBonus:Ficha.iniciativa(f)+(Ficha.penTir(f)||0),pj:true}:null;}   // con el cansancio: es la tirada del combate (como pjAlCombate)
+    return null;});
+  /* todos los dados del grupo (iniciativa y vida por dados de cada criatura) juntos en una sola tirada de la bandeja; el grupo entra al parar, en un solo paso de deshacer */
+  const fx=state.factions.find(x=>x.name===g.n),rueda=state.active||!(fx?fx.pc:g.tipo==='jugadores'),items=[];
+  for(const f of r.filas){const t=f.tpl?tpl(f.tpl):null,x=!f.maxHp&&t?hpDados(t):null,base=f.name,startN=f.cant>1||state.creatures.some(c=>c.name===base)?nextName(base):0;
+    for(let i=0;i<f.cant;i++)items.push({ini:rueda?false:null,hp:x,nom:startN?`${base} ${startN+i}`:base,bono:f.initBonus||0});}
+  tiraCriaturas(items,{quien:g.n},rs=>{
+  let k=0;
   commit(()=>{
     if(g.tipo==='jugadores'){for(const m of g.miembros){const p=PARTY.find(x=>x.id===m.ref);if(p&&addPC(p))n++;}}
-    const r=Grupos.aFilas(g,m=>{
-      if(m.k==='criatura'){const t=tpl(m.ref);return t?{tpl:m.ref,name:m.n||t.n,ac:t.ac,initBonus:t.in??0}:null;}
-      if(m.k==='pnj'){const it=cpGet(m.ref);return it?cpNpcFila(it):null;}
-      if(m.k==='pj'){const f=PJC.find(x=>x.id===m.ref);return f?{name:f.nombre,maxHp:Ficha.hpMax(f),ac:pjCA(f).v,initBonus:Ficha.iniciativa(f)+(Ficha.penTir(f)||0),pj:true}:null;}   // con el cansancio: es la tirada del combate (como pjAlCombate)
-      return null;});
-    fallan.push(...r.fallan);
     for(const f of r.filas){
-      const t=f.tpl?tpl(f.tpl):null,id=fid(),isPCf=state.factions.find(x=>x.id===id).pc,base=f.name,startN=f.cant>1||state.creatures.some(c=>c.name===base)?nextName(base):0;
+      const t=f.tpl?tpl(f.tpl):null,id=fid(),base=f.name,startN=f.cant>1||state.creatures.some(c=>c.name===base)?nextName(base):0;
       for(let i=0;i<f.cant;i++){
-        const hp=f.maxHp||(t?hpFrom(t):1);
-        const c={id:uid(),name:startN?`${base} ${startN+i}`:base,factionId:id,init:(state.active||!isPCf)?d20()+f.initBonus:null,initBonus:f.initBonus,hp,maxHp:hp,temp:0,ac:f.ac,conds:[],notes:f.notes||'',ds:0,df:0,tpl:t?f.tpl:null,used:{},uses:{},la:t?laMax(t):0,lr:t?lrMax(t):0,...(f.npc?{npc:f.npc}:{})};
+        const q=rs[k++],hp=f.maxHp||(t?hpFrom(t,q.hp):1);
+        const c={id:uid(),name:startN?`${base} ${startN+i}`:base,factionId:id,init:q.ini!=null?q.ini+f.initBonus:null,initBonus:f.initBonus,hp,maxHp:hp,temp:0,ac:f.ac,conds:[],notes:f.notes||'',ds:0,df:0,tpl:t?f.tpl:null,used:{},uses:{},la:t?laMax(t):0,lr:t?lrMax(t):0,...(f.npc?{npc:f.npc}:{})};
         addCreature(c);n++;
       }
     }
     if(n){state.example=false;if(!state.active)sortInto(state);log(`Entra el grupo ${g.n} (${n})`);}
   });
   if(!n)toast(T('Nada que añadir: los miembros ya están o no se pueden resolver'));
-  else toast(fallan.length?`${g.n}: ${n} · ${T('sin criatura vinculada')}: ${fallan.map(grpMiembroNombre).join(', ')}`:`${g.n}: ${n}`);
+  else toast(r.fallan.length?`${g.n}: ${n} · ${T('sin criatura vinculada')}: ${r.fallan.map(grpMiembroNombre).join(', ')}`:`${g.n}: ${n}`);
+  });
 }
 function grpAct(act,b){
   const g=grpGet(b.dataset.id);
@@ -349,7 +355,7 @@ function saveEncounter(){
 /* opc.replace fuerza «reemplazar» o «añadir» (si no, lo que diga la casilla del panel); opc.fin se llama al terminar de cargar */
 function loadEncounter(p,opc={}){
   const replace=opc.replace??$('#enc-replace').checked;
-  tiraIniciativas(p.items.map(()=>false),{quien:p.n},rs=>{   /* los d20 de todas las criaturas del encuentro, juntos en una sola tirada de la bandeja */
+  tiraIniciativas(p.items.map(()=>false),{quien:p.n,nombres:p.items.map(it=>it.name),bonos:p.items.map(it=>it.initBonus||0)},rs=>{   /* los d20 de todas las criaturas del encuentro, juntos en una sola tirada de la bandeja */
   commit(()=>{
     {const ya=replace?[]:state.ev.lista,nuevos=Eventos.normLista(p.eventos).filter(e=>!ya.some(y=>y.id===e.id));
      state.ev=Eventos.crear([...ya,...nuevos]);}

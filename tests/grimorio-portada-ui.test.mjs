@@ -72,9 +72,9 @@ const TAIL=`<script>
     ok('las tablas abren su libro del compendio (D8: ya no la pantalla #tablas)',!!ren('a[data-grlib="tablas"][href="#compendio/tablas"]')&&!ren('a[href="#tablas"]'));
     await sec('mesa');
     ok('la mesa del máster: combate, pantalla del máster (la ventana de mesa), dados y módulos',!!ren('a[data-grobj="pantalla"][href="#combate"]')&&!!ren('a[data-grobj="ventana"][href="#mesa"]')&&!!ren('[data-cat-id="dados"]')&&!!ren('a[data-grobj="modulos"][href="#modulos"]'));
-    ok('la mesa, en orden: Combate, Pantalla del máster, Dados rápidos, Cambios de jugadores, Módulos…, Preferencias, Cuenta y copias, Novedades',
+    ok('la mesa, en orden: Mapa táctico, Pantalla del máster, Dados rápidos, Cambios de jugadores, Módulos…, Preferencias, Cuenta y copias, Novedades',
       rens('[data-cat-id]').map(r=>r.dataset.catId).filter(k=>k!=='revision').join()==='pantalla,ventana,dados,cambios,modulos,prefs,cuenta,novedades'
-      &&tits().slice(0,4).join('|')==='Combate|Pantalla del máster|Dados rápidos|Cambios de jugadores');
+      &&tits().slice(0,4).join('|')==='Mapa táctico|Pantalla del máster|Dados rápidos|Cambios de jugadores');
     catElige('cambios',false);
     ok('«Cambios de jugadores» sin propuestas: sin chapita, las cartas con la marca y «Revisar» a su página',ren('[data-cat-id="cambios"]').getAttribute('href')==='#cambios-jugadores'
       &&!ren('[data-cat-id="cambios"] .cat-chapita')&&ren('[data-cat-id="cambios"]').querySelector('.cat-dato').textContent==='nada pendiente'
@@ -86,8 +86,8 @@ const TAIL=`<script>
     ok('preferencias, cuenta y novedades',!!ren('button[data-grobj="preferencias"][data-act="pfopen"]')&&!!ren('button[data-grobj="cuenta"][data-act="acopen"]')&&!!ren('a[data-grobj="novedades"][href="#cambios"]'));
     ok('la revisión solo con pendientes',!!ren('[data-grobj="revision"]')===(pendAll().length>0));
     catElige('pantalla',false);
-    ok('sin combate, «Combate» con su tablilla y «Abrir el combate»',ren('[data-cat-id="pantalla"]').querySelector('.cat-tit').textContent==='Combate'&&ren('[data-cat-id="pantalla"]').querySelector('.cat-dato').textContent==='iniciativa y turnos'
-      &&!!q('#cat-der .cat-o-combate svg')&&!q('#cat-der .cat-o-pantalla')&&q('#cat-der a.cat-abrir.cat-pantalla[href="#combate"]').textContent==='Abrir el combate'&&!/Jugar en mesa/.test(G().textContent));
+    ok('sin combate, «Mapa táctico» con su tablilla y «Abrir el mapa táctico» (ya no «Jugar en mesa»)',ren('[data-cat-id="pantalla"]').querySelector('.cat-tit').textContent==='Mapa táctico'&&ren('[data-cat-id="pantalla"]').querySelector('.cat-dato').textContent==='iniciativa y turnos'
+      &&!!q('#cat-der .cat-o-combate svg')&&!q('#cat-der .cat-o-pantalla')&&q('#cat-der a.cat-abrir.cat-pantalla[href="#combate"]').textContent==='Abrir el mapa táctico'&&/^Mapa táctico/.test(q('#cat-der .cat-o-combate').getAttribute('aria-label'))&&!/Jugar en mesa/.test(G().textContent));
     const enl=await enCadaCinta(()=>qa('a[href]').map(a=>a.getAttribute('href')));
     ok('cada enlace va a una ruta que route() reconoce',enl.length>=15&&enl.every(rutaOk));
     const sinNombre=await enCadaCinta(()=>qa('.cat-renglon,.cat-cinta,#cat-der .cat-btn').filter(a=>(a.getAttribute('aria-label')||a.textContent).trim().length<4));

@@ -1,4 +1,4 @@
-import '../vistas/cronica.js';
+import '../vistas/combate-cronica.js';
 import {tokBoot} from './modulos.js';
 import {showView} from '../vistas/paginas.js';
 import {grIrCampana} from '../vistas/portada-barra-y-vida.js';

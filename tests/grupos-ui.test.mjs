@@ -46,6 +46,7 @@ const TAIL=`<script>
     const f=document.querySelector('form[data-grpadd]');f.querySelector('[data-grpcr]').value='Orco de prueba';f.querySelector('[data-grpn]').value='3';f.requestSubmit();await wait(200);
     ok('criatura añadida al grupo',GRP.find(x=>x.id===g.id).miembros.some(m=>m.k==='criatura'&&m.cant===3)&&$$('#grp-body .grprow').length===1);
     // al combate
+    PREFS.bandejaDados=false;   // las tiradas del grupo, síncronas y en el acto (la bandeja la prueba bandeja-dados-ui)
     grpAct('grpcombat',{dataset:{id:g.id}});await wait(200);
     ok('tres orcos en el combate y su bando',state.creatures.filter(c=>c.name.startsWith('Orco de prueba')).length===3&&state.factions.some(x=>x.name==='Orcos'&&!x.pc));
     grpAct('grpcombat',{dataset:{id:GRP[0].id}});await wait(200);

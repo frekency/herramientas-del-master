@@ -72,6 +72,13 @@ html[data-base="cuero"] .dbandeja-dib .cat-d3c text.cat-dl{font-family:Inter,sys
   color:var(--base-crema,#f3e6c8);text-shadow:0 2px 0 rgb(0 0 0/.5),0 0 28px rgb(212 176 106/.35)}
 :where(html[data-base="cuero"]) .dresul-l{display:block;align-self:stretch;text-align:center;font-family:"Palatino Linotype",Palatino,Georgia,serif;font-size:clamp(15px,2.2vw,20px);line-height:1.35;color:var(--base-crema-suave,#dccaa6)}
 :where(html[data-base="cuero"]) .dresul-nota{font-weight:700;color:var(--base-laton,#d4b06a)}
+/* tirada masiva con un resultado por criatura (R.lista): sin número gigante; una ficha por criatura (nombre, valor final y, pequeño, de dónde sale), en el orden de la lista */
+.dresul-n:empty,.dresul:not(.lista) .dresul-lista,.dresul.lista .dresul-hist{display:none}
+:where(html[data-base="cuero"]) .dresul-lista{list-style:none;margin:6px 0 0;padding:0 4px 0 0;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:100%;max-height:min(56vh,440px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+:where(html[data-base="cuero"]) .dresul-lista li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:0 12px;flex:0 1 200px;min-width:150px;box-sizing:border-box;padding:6px 12px;border:1px solid rgb(212 176 106/.4);border-radius:12px;background:rgb(0 0 0/.3);text-align:left;font-family:"Palatino Linotype",Palatino,Georgia,serif}
+:where(html[data-base="cuero"]) .dresul-lista .dresul-q{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(15px,2.2vw,18px);color:var(--base-crema-suave,#dccaa6)}
+:where(html[data-base="cuero"]) .dresul-lista b{font-size:clamp(26px,4.4vw,36px);font-weight:700;line-height:1;font-variant-numeric:lining-nums tabular-nums;color:var(--base-crema,#f3e6c8);text-shadow:0 2px 0 rgb(0 0 0/.5)}
+:where(html[data-base="cuero"]) .dresul-lista small{grid-column:1/-1;font-size:13px;line-height:1.3;color:var(--base-laton,#d4b06a)}
 :where(html[data-base="cuero"]) .dresul.nat20 .dresul-n{color:var(--base-laton,#d4b06a);text-shadow:0 2px 0 rgb(0 0 0/.5),0 0 34px rgb(212 176 106/.7)}
 :where(html[data-base="cuero"]) .dresul.nat1 .dresul-n,:where(html[data-base="cuero"]) .dresul.nat1 .dresul-nota{color:var(--base-peligro,#f2836f)}
 @media (prefers-reduced-motion:no-preference){.dresul.ve{animation:dresul-entra .35s cubic-bezier(.2,.8,.25,1)}}

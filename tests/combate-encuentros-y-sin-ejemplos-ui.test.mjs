@@ -1,8 +1,8 @@
 // Sin datos de ejemplo y encuentros guardados al empezar un combate nuevo, en el navegador.
 //  - Ninguna pantalla ofrece ya «Insertar datos de ejemplo», «Probar con datos de ejemplo» ni «Crear tablas de ejemplo»; el botón de borrar los restos de
 //    ejemplo (cuenta → Datos de ejemplo) solo sale si quedan restos.
-//  - «+ Combate» y «Nuevo encuentro» preguntan «¿Cargar un encuentro guardado?» solo si hay encuentros guardados; el combate vacío ofrece «Cargar un
-//    encuentro guardado…» solo si los hay.
+//  - «+ Combate» y «Nuevo encuentro» preguntan «¿Cargar un encuentro guardado?» solo si hay encuentros guardados; el combate vacío ofrece siempre «Cargar un
+//    encuentro guardado…» (sin ninguno, el menú lo dice: ver combate-barra-iniciativa-ui).
 // Dos pasadas: 1440×900 (libro del combate) y 390×844. Necesita Edge o Chrome (variable BROWSER para indicar otro); si no hay ninguno, se saltan.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -50,7 +50,7 @@ const TAIL=`<script>
     /* ---- sin ningún dato de ejemplo en ninguna pantalla */
     ok('el combate vacío no ofrece datos de ejemplo ni el aviso de «combate de ejemplo»',!Q('[data-act=acexample]')&&!Q('[data-act=tbexamples]')&&!Q('#example')&&!/ejemplo/i.test(Q('#list').textContent));
     ok('el combate vacío sigue diciendo algo útil',/El campo de batalla está en calma/.test(Q('#list').textContent)&&/Añadir criatura/.test(Q('#list').textContent));
-    ok('sin encuentros guardados, el combate vacío no ofrece cargar uno',PRESETS.length===0&&!Q('[data-tac=encpick]'));
+    ok('sin encuentros guardados, el combate vacío sigue ofreciendo cargar uno (el menú dice que no hay; se prueba en combate-barra-iniciativa-ui)',PRESETS.length===0&&!!Q('#list [data-act=encpick]')&&!!Q('.listhead [data-act=encpick]'));
     ok('sin restos de ejemplo no hay nada de ejemplos en la cuenta',!hasExamples()&&(()=>{acOpen('me');return Q('#ac-ex').hidden&&!Q('[data-act=acexample]');})());
     cierraAc();await wait(100);
     for(const h of ['#inicio','#compendio/tablas','#personajes','#campana']){location.hash=h;await wait(500);ok('sin botones de ejemplo en '+h,!Q('[data-act=acexample]')&&!Q('[data-act=tbexamples]'));}
@@ -62,16 +62,16 @@ const TAIL=`<script>
     ok('«Nuevo encuentro» sin encuentros guardados tampoco pregunta',!menuAbierto());
     /* ---- con encuentros guardados */
     PRESETS.push(preset('e1','Emboscada goblin',['Goblin 1','Goblin 2','Jefe goblin']),preset('e2','Patrulla de lobos',['Lobo 1','Lobo 2']));savePresets();render();
-    await cuando('el combate vacío ofrece «Cargar un encuentro guardado…»',()=>!!Q('[data-tac=encpick]')&&Q('[data-tac=encpick]').textContent.trim()==='Cargar un encuentro guardado…',()=>Q('#list').innerHTML);
-    ok('el botón del combate vacío mide 44 px',Q('[data-tac=encpick]').getBoundingClientRect().height>=43.5);
-    await clic('[data-tac=encpick]');
+    await cuando('el combate vacío ofrece «Cargar un encuentro guardado…»',()=>!!Q('#list [data-act=encpick]')&&Q('#list [data-act=encpick]').textContent.trim()==='Cargar un encuentro guardado…',()=>Q('#list').innerHTML);
+    ok('el botón del combate vacío mide 44 px',Q('#list [data-act=encpick]').getBoundingClientRect().height>=43.5);
+    await clic('#list [data-act=encpick]');
     await cuando('la lista: título, un botón por encuentro con su nombre y nº de criaturas, y Cancelar; el foco dentro',()=>menuAbierto()&&opciones().length===2&&Q('#mtmenu .mtq').textContent==='¿Cargar un encuentro guardado?'
       &&opciones()[0].textContent==='Emboscada goblin · 3 criaturas'&&opciones()[1].textContent==='Patrulla de lobos · 2 criaturas'&&QA('#mtmenu button').length===3&&Q('#mtmenu [data-tac=menucancel]').textContent==='Cancelar'&&Q('#mtmenu').contains(document.activeElement),()=>Q('#mtmenu').textContent+' | foco: '+document.activeElement.outerHTML.slice(0,80)+' | hidden '+Q('#mtmenu').hidden+' '+JSON.stringify(Q('#mtmenu').getBoundingClientRect()));
     ok('accesible: role=dialog con nombre y botones de 44 px',Q('#mtmenu').getAttribute('role')==='dialog'&&!!Q('#mtmenu').getAttribute('aria-label')&&QA('#mtmenu button').every(b=>b.getBoundingClientRect().height>=43.5));
     kd(Q('#mtmenu'),'Escape');
-    await cuando('Esc cierra la lista sin cargar nada y devuelve el foco al botón',()=>!menuAbierto()&&noPJ().length===0&&document.activeElement===Q('[data-tac=encpick]'));
-    await clic('[data-tac=encpick]');await hasta(()=>opciones().length===2);opciones()[1].click();
-    await cuando('elegir uno desde el combate vacío carga sus criaturas',()=>!menuAbierto()&&noPJ().join()==='Lobo 1,Lobo 2'&&!Q('[data-tac=encpick]'),()=>noPJ()+'');
+    await cuando('Esc cierra la lista sin cargar nada y devuelve el foco al botón',()=>!menuAbierto()&&noPJ().length===0&&document.activeElement===Q('#list [data-act=encpick]'));
+    await clic('#list [data-act=encpick]');await hasta(()=>opciones().length===2);opciones()[1].click();
+    await cuando('elegir uno desde el combate vacío carga sus criaturas',()=>!menuAbierto()&&noPJ().join()==='Lobo 1,Lobo 2'&&!Q('#list [data-act=encpick]'),()=>noPJ()+'');
     /* ---- «+ Combate» con encuentros guardados */
     const mapas0=state.mapasTacticos.length;
     await clic('#mtnew');

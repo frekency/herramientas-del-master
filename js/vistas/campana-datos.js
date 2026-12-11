@@ -64,10 +64,21 @@ function cpEscEncs(it,e,n){
     return `<div class="cprow cpenc"><span class="cpencn">${p?`<b>${esc(p.n)}</b><small>${esc(encSum(p))}</small>`:`<i>${T('Encuentro borrado')}</i>`}</span>${p?`<button type="button" class="btn sm primary" data-act="cpencload" data-id="${esc(id)}">${T('Cargar en el combate')}</button>`:''}<button type="button" class="btn sm ghost" data-act="cpescencrm" data-i="${n}" data-j="${j}" aria-label="${esc(T('Quitar'))}">✕</button></div>`;}).join('')}
     ${libres.length?`<select data-cpescenc="${n}" aria-label="${esc(T('Añadir encuentro…'))}"><option value="">${T('Añadir encuentro…')}</option>${libres.map(p=>`<option value="${esc(p.id)}">${esc(p.n)}</option>`).join('')}</select>`:(ids.length?'':`<p class="hint">${T('Aún no hay encuentros guardados. Guárdalos desde Combate.')}</p>`)}</div>`;
 }
+/* Escena de un combate terminado (js/vistas/combate-cronica.js): solo para el máster. Lleva su resumen y el registro del combate para editarlos; no tiene nada para los jugadores */
+function cpEscCombate(e,n,it,total){
+  const k=f=>`data-cpesc="${n}:${f}"`,ab=cpEscAb.has(it.id+':'+n);
+  return `<details class="esc esc-cb${e.ok?' hecha':''}" data-n="${n}" data-t="combate"${ab?' open':''}><summary><span class="escn" aria-hidden="true">${n+1}</span><input type="checkbox" ${k('ok')}${e.ok?' checked':''} aria-label="${esc(T('Hecho'))}"><input type="text" class="esct" ${k('t')} value="${esc(e.t)}" placeholder="${esc(T('Título de la escena'))}" aria-label="${esc(T('Título de la escena'))}"><span class="esctipo">${esc(T('Combate'))}</span><span class="esctipo escpriv">${esc(T('Solo máster'))}</span><span class="escpub" hidden></span></summary>
+    <div class="escbody"><p class="hint">${T('Guardado al terminar el combate. Solo lo ves tú: los jugadores no lo ven ni se publica.')}</p>
+      <label class="f">${T('Resumen del combate')}<textarea rows="7" ${k('cbr')}>${esc(e.cbr||'')}</textarea></label>
+      <label class="f">${T('Registro del combate')} <small>${T('(comprimido: puedes editarlo y usarlo para escribir la crónica; el registro original sigue en la página «Registro» del combate)')}</small><textarea class="escreg" rows="14" ${k('reg')} spellcheck="false">${esc(e.reg||'')}</textarea></label>
+      <div class="escact"><button type="button" class="btn sm ghost" data-act="cpescmv" data-i="${n}" data-d="-1" aria-label="${esc(T('Subir'))}"${n?'':' disabled'}>↑</button><button type="button" class="btn sm ghost" data-act="cpescmv" data-i="${n}" data-d="1" aria-label="${esc(T('Bajar'))}"${n<total-1?'':' disabled'}>↓</button>
+        <button type="button" class="btn sm ghost" data-act="cprm" data-f="escenas" data-i="${n}" aria-label="${esc(T('Quitar'))}">✕</button></div></div></details>`;
+}
 function cpEscenas(it){
   if(PRESETS.some(p=>!p.id)){PRESETS.forEach(p=>{p.id=p.id||uid();});savePresets();}
   const rows=it.campos.escenas||[];
   return `<div class="cpck cpesc" data-f="escenas"><h4>${T('Escenas')}</h4><p class="hint">${T('Cada escena es un capítulo de la sesión: su plan es solo tuyo y su resumen puede verlo el jugador.')}</p>${rows.map((e,n)=>{
+    if(e.cb)return cpEscCombate(e,n,it,rows.length);
     const k=f=>`data-cpesc="${n}:${f}"`,ab=cpEscAb.has(it.id+':'+n)||(!e.t&&!e.d&&!e.r);
     return `<details class="esc${e.ok?' hecha':''}" data-n="${n}" data-t="${esc(e.tipo||'')}"${ab?' open':''}><summary><span class="escn" aria-hidden="true">${n+1}</span><input type="checkbox" ${k('ok')}${e.ok?' checked':''} aria-label="${esc(T('Hecho'))}"><input type="text" class="esct" ${k('t')} value="${esc(e.t)}" placeholder="${esc(T('Título de la escena'))}" aria-label="${esc(T('Título de la escena'))}"><span class="esctipo"${e.tipo?'':' hidden'}>${esc(escTipoL(e.tipo))}</span><span class="escpub"${e.pub?'':' hidden'}>${T('Visible')}</span></summary>
       <div class="escbody"><div class="escgrid">

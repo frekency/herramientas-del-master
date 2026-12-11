@@ -2,7 +2,7 @@ import './combate-acciones.js';
 import {$,esc,ic,uid} from '../servicios/utilidades-iniciales.js';
 import {save,state,undoStack} from '../servicios/estado-combate.js';
 import {commit,fac,fixOrder,get,log,next,prev,toast,undoLbls} from './combate.js';
-import {cbIr,cbOn,cbPag,render} from './combate-render.js';
+import {cbIr,cbOn,cbPag,cbPinta,render} from './combate-render.js';
 import {mesaEst,mesaIni,mesaIniData,mesaVent} from './mesa-estudio.js';
 import {armed,undo} from './combate-acciones.js';
 import {esJug} from './jugador.js';
@@ -14,7 +14,7 @@ const mtExiste=id=>state.mapasTacticos.some(m=>m.id===id);
 const mtNombre=id=>(state.mapasTacticos.find(m=>m.id===id)||{}).nombre||'';
 const mtD=id=>id===state.mapaFoco?state:state.mapasDormidos[id];   // los datos de un mapa táctico (la raíz si está en foco)
 // apunta en el registro de cualquier mapa táctico (el que está en foco, con log() de siempre)
-function mtLog(id,msg){if(id===state.mapaFoco){log(msg);return;}const d=mtD(id);if(!d)return;d.log.unshift({r:d.active?d.round:0,msg,round:false});d.log=d.log.slice(0,150);}
+function mtLog(id,msg){if(id===state.mapaFoco){log(msg);return;}const d=mtD(id);if(!d)return;d.log.unshift({r:d.active?d.round:0,msg,round:false});d.log=d.log.slice(0,1000);}
 function mtEnfocar(id){
   if(id===state.mapaFoco||!mtExiste(id))return false;
   if(state.ev&&state.ev.reloj&&state.ev.reloj.corre)state.ev=Eventos.pausar(state.ev,Date.now());   // el reloj de eventos del que sale se para y no vuelve a correr solo
@@ -161,14 +161,14 @@ function mtTira(){
 function mtMenuCierra(volver){
   const m=$('#mtmenu');if(m.hidden)return;
   m.hidden=true;m.innerHTML='';mtMenuFn=[];const r=mtMenuRef;mtMenuAn=null;mtMenuRef=null;
-  if(volver&&r){const el=r.rowId?document.querySelector(`.row[data-id="${r.rowId}"] [data-tac="${r.tac}"]`):(document.querySelector(`#mtbar [data-tac="${r.tac}"]`)||document.querySelector(`[data-tac="${r.tac}"]`));if(el)el.focus({preventScroll:true});}
+  if(volver&&r){const el=r.el&&r.el.isConnected?r.el:r.act?document.querySelector(`[data-act="${r.act}"]`):r.rowId?document.querySelector(`.row[data-id="${r.rowId}"] [data-tac="${r.tac}"]`):(document.querySelector(`#mtbar [data-tac="${r.tac}"]`)||document.querySelector(`[data-tac="${r.tac}"]`));if(el)el.focus({preventScroll:true});}
 }
 /* an puede ser null (el menú sale centrado, sin botón al que volver); opc.cancelar cambia el rótulo del último botón */
 function mtMenuAbre(an,titulo,items,opc={}){
   const m=$('#mtmenu');
   if(an&&!m.hidden&&mtMenuAn===an){mtMenuCierra(true);return;}
   mtMenuCierra(false);
-  mtMenuAn=an;mtMenuRef=an?{tac:an.dataset.tac,rowId:(an.closest('.row')||{dataset:{}}).dataset.id||''}:null;
+  mtMenuAn=an;mtMenuRef=an?{tac:an.dataset.tac,act:an.dataset.tac?'':an.dataset.act||'',el:an,rowId:(an.closest('.row')||{dataset:{}}).dataset.id||''}:null;
   mtMenuFn=items.map(x=>x.fn);m.setAttribute('aria-label',titulo);
   m.innerHTML=`<p class="mtq">${esc(titulo)}</p>`+items.map((x,i)=>`<button type="button" class="btn${x.peligro?' danger':''}" data-tac="op" data-i="${i}"${x.confirmar?' data-confirm':''}${x.off?' disabled':''}${x.titulo?` title="${esc(x.titulo)}"`:''}>${esc(x.t)}</button>`).join('')+`<button type="button" class="btn ghost" data-tac="menucancel">${esc(opc.cancelar||'Cancelar')}</button>`;
   m.hidden=false;
@@ -180,10 +180,16 @@ function mtMenuAbre(an,titulo,items,opc={}){
   const p=m.querySelector('button:not(:disabled)');if(p)p.focus({preventScroll:true});
 }
 /* Encuentros guardados al empezar un combate nuevo: solo si hay alguno. «nuevo» (combate recién creado o vaciado): el último botón es
-   «Empezar vacío» y cargar uno deja un solo paso de deshacer (el de antes de crear el combate). Sin «nuevo» (botón del combate vacío) es «Cancelar». */
+   «Empezar vacío» y cargar uno deja un solo paso de deshacer (el de antes de crear el combate). Sin «nuevo» (botón del combate vacío o de la barra) es «Cancelar».
+   Sin encuentros guardados, «nuevo» (aparece solo al crear el combate) no pregunta nada; con el botón, el menú lo dice y ofrece ir a crearlos. */
 function mtEncElegir(an,{nuevo=false}={}){
-  if(esJug()||!PRESETS.length)return false;
+  if(esJug())return false;
   if(an&&!an.getClientRects().length)an=null;   /* anclado a un botón que no se ve: sale centrado */
+  if(!PRESETS.length){
+    if(nuevo)return false;
+    mtMenuAbre(an,'Todavía no hay encuentros guardados. Puedes prepararlos en La Crónica (pestaña «Encuentros») o guardar este combate en la página «Encuentros» del libro.',[{t:'Ir a los encuentros de La Crónica',fn:()=>{location.hash='campana/encuentros';}}],{cancelar:'Cerrar'});
+    return true;
+  }
   const n0=undoStack.length;
   const items=PRESETS.map(p=>({t:`${p.n} · ${mtPlural(p.items.length)}`,fn:()=>{
     loadEncounter(p,{replace:false,fin:()=>{
@@ -249,7 +255,6 @@ document.addEventListener('click',e=>{
   switch(b.dataset.tac){
     case 'tab':{const id=b.dataset.id;if(id!==state.mapaFoco&&mtEnfocar(id))mtAnuncia(`Mapa táctico «${mtNombre(id)}» en foco`);break;}
     case 'nuevo':mtNuevoUI();break;
-    case 'encpick':mtEncElegir(b);break;
     case 'ren':mtRenombrarUI();break;
     case 'cerrar':mtCerrarUI(b);break;
     case 'mesa':mtMesaUI(b);break;
@@ -278,7 +283,7 @@ $('#mtlist').addEventListener('dblclick',e=>{const t=e.target.closest('[role="ta
   addEventListener('scroll',cierraMenu,{passive:true});addEventListener('resize',cierraMenu);addEventListener('hashchange',cierraMenu);}
 $('#next').onclick=next;$('#prev').onclick=prev;$('#undo').onclick=undo;
 $('#view').value=document.documentElement.dataset.view||'';
-$('#view').addEventListener('change',e=>{const v=e.target.value;if(v)document.documentElement.dataset.view=v;else delete document.documentElement.dataset.view;try{Store.set('combat-view',v);}catch(err){}});
+$('#view').addEventListener('change',e=>{const v=e.target.value;if(v)document.documentElement.dataset.view=v;else delete document.documentElement.dataset.view;try{Store.set('combat-view',v);}catch(err){}try{cbPinta();}catch(err){console.warn('cbPinta',err);}});   /* «Registro» (Minimalista) sale o no según la vista */
 $('#cfgbtn').addEventListener('click',e=>{if(cbOn){cbIr(cbPag==='opciones'?'iniciativa':'opciones');return;}   /* en el libro, «Ajustes» pasa a la página «Opciones» (y vuelve a la de Iniciativa); el aria-expanded lo pone cbPinta */
   const r=document.documentElement,on=r.dataset.cfg!=='1';if(on)r.dataset.cfg='1';else delete r.dataset.cfg;e.currentTarget.setAttribute('aria-expanded',on);if(on&&!document.documentElement.hasAttribute('data-mesa'))document.querySelector('.cfg').scrollIntoView({behavior:'smooth',block:'start'});});
 

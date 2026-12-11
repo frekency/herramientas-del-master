@@ -414,7 +414,7 @@ function scPub(i,ctx){
     /* Las próximas sesiones (con fecha) y la que está en curso se enseñan sin más que el nombre y la fecha: ni plan ni escenas. */
     if(c.estado==='en curso'||(c.estado==='planeada'&&c.fecha&&c.fecha>=cpToday()))return {nombre:i.nombre,fecha:c.fecha||'',estado:c.estado,publico:'',escenas:[]};
     if(c.estado!=='jugada')return null;   // los jugadores solo ven el resumen cuando la sesión ha terminado
-    const es=(c.escenas||[]).filter(e=>e.pub&&e.t).map(e=>({t:e.t,tipo:e.tipo||'',r:e.r||'',lugar:e.lugar||'',ok:!!e.ok}));
+    const es=(c.escenas||[]).filter(e=>e.pub&&e.t&&!e.cb).map(e=>({t:e.t,tipo:e.tipo||'',r:e.r||'',lugar:e.lugar||'',ok:!!e.ok}));
     if(!es.length&&!pu)return null;
     return {nombre:i.nombre,fecha:c.fecha||'',estado:c.estado||'planeada',publico:pu,escenas:es,fm:c.fm||null,fmFin:c.fmFin||null};   // fm/fmFin: fecha del mundo (La Crónica), solo de lo jugado
   }
