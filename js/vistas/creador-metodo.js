@@ -6,7 +6,7 @@ import {fold,SPELL_LIST} from '../servicios/conjuros-datos.js';
 import {compList} from './compendio.js';
 import {CLSC,CLSN} from './personajes-motor.js';
 import {pjRender} from './personajes.js';
-import {_set_PJW,PJW,PJW_ALIN,PJW_APT,PJW_COSTE,PJW_MI,PJW_PASOS,PJW_PUNTOS,PJW_STD,PJW_TABLA,pjwCjAjusta,pjwCjCupo,pjwCjPool,pjwComp,pjwCrear,pjwDefs,pjwEqClave,pjwEqOps,pjwFalta,pjwFicha,pjwGastado,pjwHabAjusta,pjwHabClase,pjwHabKey,pjwHerr,pjwIdiomas,pjwMi,pjwMiCupo,pjwMiFuentes,pjwMiPool,pjwNuevo,pjwOpcTf,pjwPaso,pjwPend,pjwValido} from './creador-personaje.js';
+import {_set_PJW,PJW,PJW_ALIN,PJW_APT,PJW_COSTE,PJW_IDI_STD,PJW_MI,PJW_PASOS,PJW_PUNTOS,PJW_STD,PJW_TABLA,pjwCjAjusta,pjwCjCupo,pjwCjPool,pjwComp,pjwCrear,pjwDefs,pjwEqClave,pjwEqOps,pjwFalta,pjwFicha,pjwGastado,pjwHabAjusta,pjwHabClase,pjwHabKey,pjwHerr,pjwIdiomas,pjwMi,pjwMiCupo,pjwMiFuentes,pjwMiPool,pjwNuevo,pjwOpcTf,pjwPaso,pjwPend,pjwValido} from './creador-personaje.js';
 import {_set_pjTab,pjSheetHTML,pjTab} from './ficha-completa.js';
 import {anillosOn} from '../servicios/descansos-bloqueo-y-aspecto.js';
 import {dadosBandeja,dadosBandejaOn} from '../servicios/dados-bandeja.js';
@@ -43,7 +43,8 @@ function pjwAuto(w,p,rnd){
   for(const amb of ['c','e'])for(let i=0;i<10;i++){   // elecciones de rasgos de clase y especie (unas dependen de otras)
     const pe=pjwPend(w,amb)[0];if(!pe)break;const ops=(pe.ops||[]).filter(x=>!(x&&x.ya)).map(x=>x&&typeof x==='object'?x.v:x).filter(x=>x!==undefined&&x!=='');if(!ops.length)break;
     w.el[amb+':'+pe.id]=rnd?ops[Math.floor(Math.random()*ops.length)]:ops[0];pjwCjAjusta(w);}
-  w.idi=pick(null,pjwIdiomas(w).pool,pjwIdiomas(w).n);
+  const I=pjwIdiomas(w),idi0=pick(null,I.pool.filter(i=>PJW_IDI_STD.includes(i)),I.estandar);   // primero los estándar que se exigen; el resto (el idioma extra del pícaro) sale de toda la lista
+  w.idi=idi0.concat(pick(null,I.pool.filter(i=>!idi0.includes(i)),I.n-idi0.length));
   for(const k of ['hc','ht']){const e=pjwHerr(w).elec.find(x=>x.k===k);if(e)w[k]=pick(null,e.pool,e.n);}
   if(SPELL_LIST.length){
     for(const x of pjwMiFuentes(w)){const m=pjwMi(w,x.k);   // Iniciado en la magia

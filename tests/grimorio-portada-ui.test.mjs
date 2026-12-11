@@ -45,6 +45,7 @@ const TAIL=`<script>
     if(/^#compendio\\//.test(h))bien=bien&&r.tab===h.split('/')[1];if(/^#personajes\\//.test(h))bien=bien&&!!r.slug;history.replaceState(null,'','#inicio');return bien;};
   try{
     await wait(1200);await esperaAcceso();
+    PREFS.efectos=false;   // aquí no se prueban los efectos: con ellos, el cambio de vista deja clones inertes del libro y la vista nueva oculta hasta que acaba la animación (a ritmo real, no virtual), y con la máquina cargada las comprobaciones caían en mitad
     await go('#inicio');
     ok('el estilo base está puesto y no hay interruptor de la portada',H.dataset.base==='cuero'&&!document.querySelector('[data-pfestilo="grimorio-portada"]')&&!(H.dataset.estilo||'').includes('grimorio-portada'));
     // datos reales: dos campañas (la primera adopta el espacio local, que empieza sin nombre) y un personaje
