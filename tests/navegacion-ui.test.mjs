@@ -62,9 +62,13 @@ const TAIL=`<script>
     await go('#utilidades');renderHome();
     ok('el jugador no ve tablas ni módulos en Utilidades',[...document.querySelectorAll('#view-utilidades a.ucard')].filter(a=>/(tablas|modulos)$/.test(a.getAttribute('href'))).length>=2&&[...document.querySelectorAll('#view-utilidades a.ucard')].filter(a=>/(tablas|modulos)$/.test(a.getAttribute('href'))).every(a=>a.hidden));
     await go('#inicio');renderHome();
-    ok('al jugador la portada le oculta combate, mesa y criaturas',['#combate','#mesa','#compendio/criaturas','#compendio/tablas','#tablas','#modulos'].every(h=>{const a=document.querySelector('#view-inicio .bql a[href="'+h+'"]');return !a||a.hidden;}));
+    ok('al jugador la portada le oculta combate, mesa y tablas',['#combate','#mesa','#compendio/tablas','#tablas','#modulos'].every(h=>{const a=document.querySelector('#view-inicio .bql a[href="'+h+'"]');return !a||a.hidden;}));
+    ok('y le deja las criaturas (su ficha sale censurada)',(a=>!a||!a.hidden)(document.querySelector('#view-inicio .bql a[href="#compendio/criaturas"]')));
     await go('#utilidades');
     ok('el jugador conserva preferencias y cuenta',!!document.querySelector('#view-utilidades [data-act="pfopen"]'));
+    // B6: la campaña solo se abre al jugador con un personaje suyo unido (aquí, el de su diario); sin él vería el aviso para unir uno
+    {if(!pjCargado)pjLoad();const f=Ficha.norm({id:'cj1',nombre:'Tor',origen:'campana',campana:Store.campaigns.active(),car:{fue:14,des:12,con:14,int:8,sab:10,car:10},niveles:[{c:'guerrero',hp:10}],hp:12});
+     PJC.push(f);Store.set('camp-fichas-v1',JSON.stringify(PJC));diaPon(f.id,{cap:[{id:'d1',t:'Origen',x:'.',f:'2026-11-27',c:'Personaje'}],sem:1});}
     await go('#campana/sesion');
     ok('el jugador ve solo Resumen, Jugar y Grupo en Campaña, sin Encuentros ni Preparar',[...document.querySelectorAll('#view-campana .cptabs')[0].querySelectorAll('.cpsg')].map(x=>x.textContent).join()==='Resumen,Jugar,Grupo'&&![...document.querySelectorAll('#view-campana .cptabs')[0].querySelectorAll('.cpt a')].some(a=>/encuentros/.test(a.getAttribute('href'))));
     await go('#combate');
@@ -101,19 +105,21 @@ const TAIL_ANCHO=`<script>
     await go('#campana/sesion');state.active=true;state.round=3;navCombat();await wait(100);
     ok('sin desplazamiento horizontal',document.documentElement.scrollWidth<=innerWidth+1);
     const mains=[...nv.querySelectorAll('a.main')];
-    ok('los cuatro enlaces de sección se ven y conservan su nombre',mains.length===4&&mains.every(vis)&&mains.map(a=>a.firstElementChild.nextElementSibling.textContent).join()==='Campaña,Personajes,Compendio,Utilidades');
+    // T4 (opción B): desde 681 px las secciones no van en la barra (viven en las cintas del libro); en el móvil siguen en su fila de iconos
+    ok('los cuatro enlaces de sección conservan su nombre; se ven solo en el móvil',mains.length===4&&mains.every(a=>vis(a)===movil)&&mains.map(a=>a.firstElementChild.nextElementSibling.textContent).join()==='Campaña,Personajes,Compendio,Utilidades');
+    ok('«Inicio» (la marca, a la portada) y el título de la vista se ven',vis(document.getElementById('brand'))&&document.getElementById('brand').getAttribute('href')==='#inicio'&&toque(document.getElementById('brand'))&&vis(document.getElementById('bar-tit'))&&document.getElementById('bar-tit').textContent==='Campaña');
     ok('la sección actual sigue marcada con aria-current',nv.querySelector('a.main[href="#campana"]').getAttribute('aria-current')==='page');
     if(movil){
       ok('móvil: los iconos de sección miden al menos 44×44 y caben en una fila',mains.every(toque)&&new Set(mains.map(a=>Math.round(caja(a).top))).size===1);
       ok('móvil: el texto de las secciones no se ve, pero sigue en el DOM (no display:none)',mains.every(a=>{const s=a.querySelector('span:not(.navbadge):not(.navdot)');return getComputedStyle(s).display!=='none'&&caja(s).width<=1;}));
-      ok('móvil: la lupa, los efectos y la cuenta son botones de 44 px',toque(document.querySelector('.bar .nav [data-act="openbest"]'))&&toque(document.querySelector('#grbar .grbar-ef'))&&(document.getElementById('acct-btn').hidden||toque(document.getElementById('acct-btn'))));
+      ok('móvil: la lupa y la cuenta son botones de 44 px; los efectos ya no ocupan la barra (renglón del catálogo)',toque(document.querySelector('.bar .nav [data-act="openbest"]'))&&!vis(document.getElementById('grbar'))&&(document.getElementById('acct-btn').hidden||toque(document.getElementById('acct-btn'))));
       ok('móvil: la píldora del combate no se ve (sigue en el DOM)',!pill.hidden&&!vis(pill));
       ok('móvil: el punto rojo de Campaña se ve con el combate en curso',vis(dot())&&caja(dot()).width>=8&&/ronda 3$/.test(dot().textContent));
-      ok('móvil: la lupa y los efectos van en la fila del título',Math.abs(caja(document.querySelector('.bar .nav [data-act="openbest"]')).top-caja(document.querySelector('.brand')).top)<4);
+      ok('móvil: la lupa va en la fila de «Inicio» y el título',Math.abs(caja(document.querySelector('.bar .nav [data-act="openbest"]')).top-caja(document.getElementById('brand')).top)<4&&Math.abs(caja(document.getElementById('bar-tit')).top-caja(document.getElementById('brand')).top)<14);
     }else{
       ok('ancho: la píldora del combate se ve con la ronda',vis(pill)&&/R3/.test(pill.textContent));
       ok('ancho: sin punto rojo',!vis(dot()));
-      ok('ancho: los enlaces de sección llevan su nombre a la vista',mains.every(a=>caja(a.querySelector('span')).width>20));
+      ok('ancho: la barra es de una fila (Inicio, título, píldora y herramientas a la misma altura)',[document.getElementById('brand'),document.getElementById('bar-tit'),pill,document.querySelector('.bar .nav [data-act="openbest"]')].every(e=>Math.abs((caja(e).top+caja(e).bottom)/2-(caja(document.getElementById('brand')).top+caja(document.getElementById('brand')).bottom)/2)<6));
     }
     await go('#combate');
     ok('en el combate no hay punto ni píldora',!vis(dot())&&!vis(pill));

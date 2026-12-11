@@ -8,7 +8,7 @@ import {fold,SPELLS} from '../servicios/conjuros-datos.js';
 import {compList} from './compendio.js';
 import {ABK,ABN,CLSN,pjDatosClase,pjEfectosHTML,pjEq,pjEstadosHTML,pjMuerteAyuda,pjRest,PJROL,pjSel} from './personajes-motor.js';
 import {gdPuede} from './diario-libro.js';
-import {pjCls,pjClsIco,pjCol,pjCriterio,pjDiaAccesoHTML,PJEST,pjEstado,pjGet,pjHpCls,pjPend,pjPendientesHTML,pjRelHTML,pjSgn} from './personajes.js';
+import {pjCls,pjClsIco,pjCol,pjCriterio,pjDiaAccesoHTML,PJEST,pjEstado,pjGet,pjHpCls,pjPend,pjPendientesHTML,pjRelHTML,pjSgn,pjUnirHTML} from './personajes.js';
 import {PJ_ARMAS,PJ_ARMR,pjwPlano} from './creador-personaje.js';
 import {pjPips,pjRecBloq} from './creador-metodo.js';
 import {pjInventarioHTML,pjMonturasHTML,pjRestHTML} from './ficha-inventario.js';
@@ -379,7 +379,7 @@ function pjSheetHTML(f,lista){
   if(!pjTabs(f).some(x=>x[0]===pjTab))pjTab=pjTabs(f)[0][0];
   // ---- avisos (campaña, propuestas)
   const dead=Ficha.muerto(f);
-  const rel=pjRelHTML(f);   // en campaña (franja del máster: estado, versión base, quién lo lleva) va dentro de Configuración DM; las versiones de un personaje libre siguen arriba
+  const rel=pjRelHTML(f);   // en campaña (franja del máster: estado, campaña, quién lo lleva) va dentro de Configuración DM; un personaje libre no tiene franja (sin copias)
   let av=(dead?'':pjIncSaltaAviso(f))+(camp?'':rel)+pjPendientesHTML(f);
   // ---- resumen (columna izquierda)
   let r='<aside class="pjres"><div class="pjid"><div class="pjrethd"><button type="button" class="pjfoto'+(rt.estado?' est':'')+'" data-act="pjtab" data-t="notas" data-open="ret" title="'+esc(T('Cambiar retrato'))+'" aria-label="'+esc(T('Cambiar retrato'))+'">'+(foto?'<img src="'+foto+'" alt="">':'<span class="pjav pjico">'+pjClsIco(f)+'</span>')+'</button>'
@@ -436,7 +436,7 @@ function pjSheetHTML(f,lista){
   const pExpT=camp?(crit==='xp'?'Experiencia':'Hitos'):'Experiencia',pExp='<div class="pjrow">'
     +((!camp||crit==='xp')?'<label>XP'+inp('xp',f.xp,'number',' style="width:110px"')+'</label>'+(N<20?'<span class="pcsub">'+esc(T('Siguiente nivel'))+': '+sig+' XP</span>':'<span class="pcsub">'+esc(T('Nivel máximo'))+'</span>'):'')
     +(camp&&crit==='hito'&&PJROL==='dm'?'<span>'+esc(T('Subidas concedidas'))+': <b>'+f.concedidas+'</b></span><button type="button" class="btn sm" data-act="pjconceder">'+esc(T('Conceder subida'))+'</button>':'')+'</div>';
-  const pAcc='<div class="pjrow">'+(camp?'':'<button type="button" class="btn" data-act="pjtocamp">'+esc(T('Pasar a la campaña (copia)'))+'</button>')+'<button type="button" class="btn" data-act="pjdup">'+esc(T('Duplicar'))+'</button><button type="button" class="btn danger" data-act="pjdel" data-confirm>'+esc(T('Borrar personaje'))+'</button></div>';
+  const pAcc='<div class="pjrow">'+pjUnirHTML(f)+'<button type="button" class="btn" data-act="pjdup">'+esc(T('Duplicar'))+'</button><button type="button" class="btn danger" data-act="pjdel" data-confirm>'+esc(T('Borrar personaje'))+'</button></div>';
   const regL=f.registro.slice(-40).reverse().map(x=>'<li><small class="pcsub noi18n">'+esc(new Date(x.t).toLocaleString())+(x.por?' · '+esc(x.por):'')+'</small><span class="noi18n">'+esc(x.a+(x.d?': '+x.d:''))+'</span></li>').join('');
   const pRegistro='<details class="pjbox"><summary>'+esc(T('Registro de cambios'))+' ('+f.registro.length+')</summary><ul class="pjlist">'+regL+'</ul></details>';
   let pan;

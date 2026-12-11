@@ -5,7 +5,7 @@ import {toast} from '../vistas/combate.js';
 import {syncModalOpen} from '../vistas/compendio-dar.js';
 import {PRESETS,savePresets} from './conjuros-datos.js';
 import {route} from '../vistas/compendio-rutas.js';
-import {esJug} from '../vistas/jugador.js';
+import {esJug,jugSinPj} from '../vistas/jugador.js';
 import {_set_CP,_set_cpDirty,_set_cpTab,CP,cpFlush,cpLoad,cpName,cpQ,cpTipo,cpToday} from '../vistas/campana-datos.js';
 import {_set_cpLoaded,cpLoaded,cpRenderList,cpRenderTabs,gcOpcRender,gcOpcVivo,gcResRender} from '../vistas/campana.js';
 import {cpRenderDet} from '../vistas/sesion-en-juego.js';
@@ -110,7 +110,7 @@ function gcResumen(k){
 }
 function sesRender(){
   const b=$('#sesbar');if(!b)return;sesCarga();
-  if(!sesUsa()){b.hidden=true;b.innerHTML='';return;}
+  if(!sesUsa()||jugSinPj()){b.hidden=true;b.innerHTML='';return;}   // B6: el jugador sin personaje unido no ve nada de la campaña
   const a=Notas.activa(CP),libro=['campana','inicio'].includes(route().page);   // en la portada tampoco: la nota «Hoy» del catálogo y la campaña activa ya la llevan
   try{gcOpcVivo(a);}catch{}   // la cinta Opciones del libro (punto «en curso» y tiempo que lleva)
   b.classList.toggle('on',!!a&&!libro);b.hidden=!a||libro;

@@ -137,12 +137,12 @@ const TAIL_WEB=`<script>
     await tecla('Enter',{el:inp()});
     ok('modo seguro: el aviso no enseña los PG que quedan',!/\\d+\\/20/.test(document.getElementById('toast').textContent));
     Store.set('modo-seguro','');
-    // jugador («Ver como jugador»): sin criaturas, tablas, objetos mágicos ni nada de combate
-    Store.campaigns.verComo({n:'Ana'});
+    // jugador («Ver como jugador»): sin tablas, objetos mágicos ni nada de combate; las criaturas, solo por su nombre (la ficha, censurada)
+    Store.campaigns.verComo({n:'Ana'});location.hash='#inicio';await wait(400);   // en la app, «Ver como jugador» recarga la página (grpvercomo): no queda pintada la ficha del máster
     Paleta.abre();await wait(150);
     ok('jugador: sin la página de combate ni comandos de combate o deshacer',!filas().some(t=>t.startsWith('Combate')||t.includes('Siguiente turno')||t.includes('Deshacer')));
     await escribe('dragon');
-    ok('jugador: no ve criaturas',!filas().some(t=>t.includes('Dragón rojo joven')||t.includes('Criatura')));
+    ok('jugador: encuentra la criatura, pero sin VD, PG ni CA',filas().some(t=>t.includes('Dragón rojo joven'))&&!filas().some(t=>/VD |PG \\d|CA \\d/.test(t)));
     await escribe('vorpal');
     ok('jugador: no ve objetos mágicos',!filas().some(t=>t.includes('Espada vorpal')));
     await escribe('botin');
@@ -151,7 +151,11 @@ const TAIL_WEB=`<script>
     ok('jugador: sí ve el equipo del Manual del Jugador',filas().some(t=>t.includes('Cuerda de cáñamo')));
     await escribe('daño trasgo 5');
     ok('jugador: ningún comando de daño',!filas().some(t=>t.includes('a Trasgo 1')));
-    ok('jugador: el índice filtra al consultar',Indice.busca('dragon').res.every(e=>e.ty!=='criaturas'));
+    ok('jugador: el índice da las criaturas',Indice.busca('dragon').res.some(e=>e.ty==='criaturas'));
+    await escribe('dragon rojo');await tecla('Enter',{el:inp()});await wait(500);
+    {const v=[...document.querySelectorAll('#view-criaturas,#view-ficha')].find(x=>!x.hidden);
+     ok('jugador: Intro abre la criatura censurada, sin estadísticas ni «Añadir al combate»',location.hash==='#compendio/criaturas/dragon-rojo-joven'&&!!v&&!!v.querySelector('.sbcensura')&&v.querySelector('.sbcensura').textContent.includes('Contenido censurado')&&!v.querySelector('.abil')&&!v.querySelector('[data-act="badd"]'));}
+    Paleta.abre();await wait(150);
     Store.campaigns.verComo(null);
     await escribe('dragon');
     ok('al volver a máster se ven otra vez',filas().some(t=>t.includes('Dragón rojo joven')));
@@ -184,7 +188,9 @@ const TAIL_APP=`<script>
     location.hash='#compendio';await wait(400);
     {const bar=document.querySelector('header.bar'),nav=document.querySelector('.pagenav');
      ok('escritorio: sin barra lateral (ni buscador ni campaña propios, ni hueco a la izquierda)',!document.querySelector('.navsearch,.sbcamp')&&!document.documentElement.classList.contains('sb-min')&&parseFloat(getComputedStyle(document.body).paddingLeft)===0);
-     ok('escritorio: la cabecera se ve fuera del combate, con las secciones dentro de la placa',document.documentElement.dataset.page!=='combate'&&getComputedStyle(bar).display!=='none'&&bar.offsetHeight>0&&nav.parentElement===document.querySelector('.bar-in')&&getComputedStyle(nav).position!=='fixed');}
+     // T4 (opción B): una fila con «Inicio» y el título; la .pagenav sigue dentro de la placa, pero sus secciones viven en el libro de la portada
+     ok('escritorio: la cabecera se ve fuera del combate, con la .pagenav dentro de la placa y sin las secciones a la vista',document.documentElement.dataset.page!=='combate'&&getComputedStyle(bar).display!=='none'&&bar.offsetHeight>0&&nav.parentElement===document.querySelector('.bar-in')&&getComputedStyle(nav).position!=='fixed'
+       &&[...nav.querySelectorAll('a.main')].every(a=>!a.checkVisibility())&&document.getElementById('brand').checkVisibility()&&!!document.getElementById('bar-tit').textContent);}
     // pantalla de bloqueo: Ctrl+K no abre nada encima del PIN, y bloquear con la paleta abierta la cierra
     lkPinta(true);await wait(100);
     await tecla('k',{ctrl:true,el:document.getElementById('lk-pin')});

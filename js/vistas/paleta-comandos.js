@@ -1,9 +1,9 @@
 import './jugador.js';
 import {$,esc,ic,SIZE,tr,TYPE} from '../servicios/utilidades-iniciales.js';
-import {allBest,safe,tkey} from '../servicios/bestiario-datos.js';
+import {allBest,crCensurada,safe,tkey} from '../servicios/bestiario-datos.js';
 import {state,undoStack} from '../servicios/estado-combate.js';
 import {applyHP,combateEnCurso,get,next,prev,toast,undoLbls} from './combate.js';
-import {sbHTML} from './ficha-criatura.js';
+import {crCensuraHTML,sbHTML} from './ficha-criatura.js';
 import {bOtherView,cmSub,TY_ONE} from './bestiario.js';
 import {btAcc,openBest,syncModalOpen} from './compendio-dar.js';
 import {undo} from './combate-acciones.js';
@@ -39,8 +39,8 @@ const Indice=(()=>{
     return out;
   }
   function lista(){const f=firmaAhora();if(!L||f!==firma){try{L=hace();}catch(e){L=[];}firma=f;}return L;}
-  // lo que un jugador no ve: criaturas, tablas, objetos mágicos y las reglas homebrew propias del máster
-  const veJug=e=>e.ty!=='criaturas'&&e.ty!=='tablas'&&!e.mag&&!e.hb;
+  // lo que un jugador no ve: tablas, objetos mágicos y las reglas homebrew propias del máster (las criaturas sí: su ficha sale censurada)
+  const veJug=e=>e.ty!=='tablas'&&!e.mag&&!e.hb;
   // por nombre español o inglés: igual, empieza por, una palabra empieza por, lo contiene; y si no, todas las palabras en cualquier orden
   // («bola fuego», «rojo dragon»), primero si todas son comienzo de palabra
   function busca(q,max=50){
@@ -163,7 +163,7 @@ function renderFicha(tab,slug,el=$('#fc-body'),migas=$('#fc-crumbs')){   // el l
     el.innerHTML=`<div class="empty">${T('No encuentro esta entrada en tus módulos activos. Revisa')} <a href="#modulos">${ic('box')} ${T('Módulos')}</a> ${T('o vuelve al listado.')}</div>`;return;
   }
   if(tab==='armas')tab='objetos';   // Armería (C4): la entrada de un arma es su ficha de Objetos (franja de datos, «Dar a…», clonar, editar)
-  el.innerHTML=tab==='criaturas'?crActions(x)+sbHTML(x,null):bOtherView(tab+':'+x.n,false);
+  el.innerHTML=tab==='criaturas'?(crCensurada(x)?crCensuraHTML(x):crActions(x)+sbHTML(x,null)):bOtherView(tab+':'+x.n,false);   // el jugador: la criatura censurada, sin acciones
 }
 
 export {Indice,Paleta,crActions,renderFicha};

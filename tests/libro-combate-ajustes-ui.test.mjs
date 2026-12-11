@@ -130,9 +130,12 @@ const LUPA=`
  ok('estamos a '+ancho+' px, '+(mini?'en la vista Minimalista':'en la vista completa'),ancho<=380&&(mini===(de.dataset.view==='mini')),String(ancho));
  ok(mini?'combate, Minimalista, ≤ 380 px: la lupa no está en la barra fija':'combate, vista completa, ≤ 380 px: la lupa sigue en la barra fija',mini?!vis(lupa()):vis(lupa())&&caja(lupa()).width>=43.5);
  ok(mini?'combate, Minimalista: «Siguiente» no queda apretado (≥ 80 px) al quitar la lupa':'combate, completa: «Siguiente» no queda apretado (≥ 80 px)',caja(Q('#next')).width>=80&&Q('#next').scrollWidth<=Q('#next').clientWidth+1,String(caja(Q('#next')).width));
- for(const h of ['#campana','#personajes','#compendio/clases','#inicio']){
+ for(const h of ['#campana','#personajes','#compendio/clases']){
    location.hash=h;await cuando('en '+h+' ('+(mini?'Minimalista':'completa')+')',()=>de.dataset.page!=='combate'&&location.hash.startsWith(h.slice(0,6)));await frame();await frame();
    ok('fuera del combate ('+h+'), la lupa se mantiene a '+ancho+' px'+(mini?' también en Minimalista':''),!!lupa()&&vis(lupa())&&caja(lupa()).width>=40,lupa()?JSON.stringify(caja(lupa())):'sin lupa');}
+ /* T4 (opción B): la portada no lleva cabecera (ni lupa): «Buscar en el compendio» es un renglón del catálogo, con la misma acción */
+ location.hash='#inicio';await cuando('en #inicio ('+(mini?'Minimalista':'completa')+')',()=>de.dataset.page==='inicio');await frame();await frame();
+ ok('en la portada ('+ancho+' px'+(mini?', Minimalista':'')+') no hay cabecera y el catálogo ofrece «Buscar» (openbest)',!vis(Q('header.bar'))&&catLibros().some(l=>l.id==='buscar'&&l.el&&l.el.act==='openbest'),lupa()?JSON.stringify(caja(lupa())):'sin lupa');
  location.hash='#combate';await cuando('vuelta al combate',()=>de.dataset.page==='combate');await frame();await frame();
  ok('al volver al combate, vuelve a quitarse solo en Minimalista',mini?!vis(lupa()):vis(lupa()));
 `;

@@ -23,7 +23,8 @@ const STORE={
   'combat-bestiary-v1':[{id:'k1',n:'Orco de prueba',ty:'Humanoide',cr:'1/2',xp:100,ac:13,hp:15,hd:'2d8+6',in:1,ab:[16,12,16,7,11,10],sv:[0,0,0,0,0,0]}],
   'fichas-v1':[ficha({id:'b1',nombre:'Lyra'})],
   'camp-fichas-v1':[ficha({id:'c1',nombre:'Lyra (campaña)',origen:'campana',campana:'local',base:'b1'}),ficha({id:'c2',nombre:'Brun',origen:'campana',campana:'local'}),
-    ficha({id:'c3',nombre:'Mira',origen:'campana',campana:'local',ca:15,niveles:Array(5).fill({c:'mago',hp:4}),conjuros:['Bola de fuego']})],
+    ficha({id:'c3',nombre:'Mira',origen:'campana',campana:'local',ca:15,niveles:Array(5).fill({c:'mago',hp:4}),conjuros:['Bola de fuego']}),
+    ficha({id:'c4',nombre:'Nim',origen:'campana',campana:'local'}),ficha({id:'c5',nombre:'Ajena',origen:'campana',campana:'local',dueno:'u-otro'})],
 };
 const head=`<script>window.__err=[];addEventListener('error',e=>__err.push(e.message));addEventListener('unhandledrejection',e=>__err.push(String(e.reason)));
 localStorage.clear();for(const[k,v]of Object.entries(${JSON.stringify(STORE)}))localStorage.setItem(k,JSON.stringify(v));</script>`;
@@ -77,17 +78,30 @@ const TAIL=`<script>
     // muere Brun
     grpAct('grpmuere',{dataset:{id:m1.id}});await wait(200);
     ok('Brun cae y Ana queda sin personaje',PJC.find(x=>x.id==='c2').estado==='caido'&&GRP[0].miembros.find(m=>m.ref==='p1').pj==='');
+    // B4: Bea tiene cuenta (uid): el personaje que lleva sale del dueño de la ficha, sin pj ni «jugador»
+    GRP[0].miembros.find(m=>m.ref==='p2').uid='u-bea';grpSave();renderParty();await wait(100);
+    const mb=GRP[0].miembros.find(m=>m.ref==='p2'),opB=[...document.querySelector('[data-grppj="'+mb.id+'"]').options].map(o=>o.value),opA=[...document.querySelector('[data-grppj="'+m1.id+'"]').options].map(o=>o.value);
+    ok('el selector ofrece los activos sin dueño, no los de otra cuenta',opB.includes('c4')&&!opB.includes('c5')&&opA.includes('c4')&&!opA.includes('c5'));
+    const sbu=document.querySelector('[data-grppj="'+mb.id+'"]');sbu.value='c4';sbu.dispatchEvent(new Event('change',{bubbles:true}));await wait(200);
+    ok('asignar a un jugador con cuenta pone el dueño en la ficha y no escribe pj ni «jugador»',PJC.find(x=>x.id==='c4').dueno==='u-bea'&&GRP[0].miembros.find(m=>m.ref==='p2').pj===''&&PJC.find(x=>x.id==='c4').jugador!=='p2');
+    ok('el vínculo se deduce del dueño (pjDeMiembro y Grupos.dueno)',pjDeMiembro(GRP[0].miembros.find(m=>m.ref==='p2')).id==='c4'&&Grupos.dueno(GRP,PJC.find(x=>x.id==='c4')).m.ref==='p2'&&pjDeJugador('p2').id==='c4');
+    ok('la tarjeta de Bea enseña a Nim y Ana ya no puede elegirlo',document.querySelector('[data-grppj="'+mb.id+'"]').value==='c4'&&![...document.querySelector('[data-grppj="'+m1.id+'"]').options].some(o=>o.value==='c4'));
+    {const c4=PJC.find(x=>x.id==='c4'),n=mb.n;   // Grupos.dueno con la ficha entera: la lista, la hoja y el diario ven al jugador con cuenta
+     ok('Personajes y la hoja dicen que Nim lo lleva Bea (por su dueño)',!!n&&pjFila(c4).includes('Lo lleva')&&pjFila(c4).includes(n)&&pjRelHTML(c4).includes(n)&&!pjRelHTML(c4).includes('sin asignar'));
+     ok('el diario de Nim es de una cuenta (el máster no es su dueño)',diaVinculado(c4)&&!diaEsDueno(c4));}
+    const sbx=document.querySelector('[data-grppj="'+mb.id+'"]');sbx.value='';sbx.dispatchEvent(new Event('change',{bubbles:true}));await wait(200);
+    ok('«sin personaje» le quita el dueño',PJC.find(x=>x.id==='c4').dueno===''&&!pjDeMiembro(GRP[0].miembros.find(m=>m.ref==='p2')));
     // los grupos no son bandos de jugadores si no lo son
     ok('el grupo de rivales no pasa a jugadores',Grupos.agregar(GRP,g.id,{k:'jugador',ref:'p2'}).ok===false);
     // vista global
     location.hash='#personajes';await wait(500);
     const body=document.getElementById('pj-body').innerHTML;
     ok('Personajes: caídos y retirados',body.includes('pl-baja')&&body.includes('Lyra (campaña)'));
-    ok('Personajes: la base enseña su versión de campaña',body.includes('pjcopias')&&body.includes('Mi campaña'));
+    ok('Personajes: sin copias ni versiones base; Lyra libre sigue en «Mis personajes»',!body.includes('Versión base')&&!body.includes('Copias sin versión base')&&body.includes('href="#personajes/b1"'));
     location.hash='#personajes/c2';await wait(400);
-    ok('hoja de campaña: base, estado y reactivar',document.getElementById('pj-body').innerHTML.includes('pjrel')&&document.querySelector('[data-act="pjestado"][data-e="activo"]'));
+    ok('hoja de campaña: su campaña, estado, reactivar y quitar de la campaña',document.getElementById('pj-body').innerHTML.includes('pjrel')&&document.querySelector('.pjrel').textContent.includes('Mi campaña')&&document.querySelector('[data-act="pjestado"][data-e="activo"]')&&!!document.querySelector('[data-act="pjquitar"]'));
     location.hash='#personajes/b1';await wait(400);
-    ok('hoja base: versiones en campañas',document.getElementById('pj-body').innerHTML.includes('pjchip'));
+    ok('hoja libre: se puede unir a esta campaña (sin copia)',!!document.querySelector('[data-act="pjunir"]')&&!document.querySelector('[data-act="pjquitar"]'));
     // borrar un grupo con jugadores no se puede; con criaturas sí
     ok('no se borra el último grupo de jugadores',Grupos.borrar(GRP,GRP[0].id).ok===false);
     grpAct('grpdel',{dataset:{id:g.id}});location.hash='#jugadores';await wait(300);

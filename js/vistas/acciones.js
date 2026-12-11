@@ -27,7 +27,7 @@ import {esJug,PJ_VISTO,pjAvisos,refreshCompView} from './jugador.js';
 import {_set_campDelPend,_set_CP,_set_cpBorr,_set_cpDirty,_set_cpEdit,_set_cpFocus,_set_cpPinArm,_set_cpTab,campDelPend,CP,cpCartaImg,cpEdit,cpEscAb,cpFirma,cpFlush,cpGet,cpPinArm,cpSel,cpSoon,cpTipo,cpToday,cpZoom} from './campana-datos.js';
 import {_set_pjEdit,_set_pjModo,_set_pjRest,cambiosPuerta,PJ,PJC,pjCargado,pjDatosClase,pjLoad,pjLvl,pjRasgosNivel,pjRest,PJROL,pjSel,pjStatM} from './personajes-motor.js';
 import {pjInvCont,pjInvCqAct} from './diario-datos.js';
-import {cjRender,pjAbrirNuevo,pjCommit,pjCriterio,pjCtx,pjGet,pjPoliticas,pjRender} from './personajes.js';
+import {cjRender,pjAbrirNuevo,pjCommit,pjCriterio,pjCtx,pjGet,pjPoliticas,pjQuitar,pjRender,pjUnir} from './personajes.js';
 import {_set_PJW,pjwNuevo} from './creador-personaje.js';
 import {_set_pjMetodo,pjMetodo,pjRecBloq,PJV,pjVista,pjVistaCierra,pjwAct,pjwPrefab,pjwRapido} from './creador-metodo.js';
 import {_set_grTabElegida,_set_pjTab,PJ_ABIERTO,pjEspecieDe,pjFormasCupo,pjMaesCupo,pjPrepSoloNivel,pjTab,pjTabs} from './ficha-completa.js';
@@ -41,12 +41,13 @@ import {itAct} from './crear-contenido.js';
 import {prtGen,prtHoja,prtImprimir,prtOpciones,prtSesion,prtVista,prtVistaCierra} from '../servicios/impresion.js';
 import {audAnadir,audCarga,audGuarda,audRender,bkBajar,updRefresca} from '../servicios/copias.js';
 import {cpSesNuevaHTML,pjRelojPregunta,sesMundo,sesAbre,sesActuar,sesCierra,simCopia,simHTML,simImporta} from '../servicios/sesiones-y-reloj.js';
-import {grEfecto,grFichaOn,lkBloquear,lkGuardar,lkGuardarPin,lkPrefs,PREFS,relActuar} from '../servicios/descansos-bloqueo-y-aspecto.js';
+import {grEfecto,grEfectosPon,grFichaOn,lkBloquear,lkGuardar,lkGuardarPin,lkPrefs,PREFS,relActuar} from '../servicios/descansos-bloqueo-y-aspecto.js';
 import {_set_grPgVa,grIrClave,grPasaTab,grReparte,grVista,grVistaAbre,grVistaCierra,grVistaPuede,grVistaSale} from './grimorio-ficha.js';
-import {acOpen,campOpen,pzHash,pzNorm,renderAcct,renderCamps,SB,SB_USER,scRun,scSoltar,scVincular} from '../servicios/campanas-cuentas-y-sincronizacion.js';
+import {acOpen,campCerrar,campOpen,pzHash,pzNorm,renderAcct,renderCamps,SB,SB_USER,scRun,scSoltar,scVincular} from '../servicios/campanas-cuentas-y-sincronizacion.js';
 import {scForzar} from '../servicios/control-versiones.js';
 import {acAct,scInvCarga,scInvCrear,scTraer} from '../servicios/invitaciones-y-acceso.js';
 import {catAct} from '../servicios/catalogo-comunidad.js';
+import {grEstanteria} from './portada-estanteria.js';
 function extraAct(act,b,c,e){
   if(act.startsWith('pj')&&act!=='pjtab'&&act!=='pjrevivir'&&act!=='pjmuertenota'&&b.closest&&b.closest('.pjsheet')&&pjSel){   // ficha de un personaje muerto: bloqueada
     const s=pjGet(pjSel);if(s&&Ficha.muerto(s.f)){toast(T('Personaje muerto: la ficha está bloqueada. Solo se puede ver el inventario.'));return;}}
@@ -74,6 +75,8 @@ function extraAct(act,b,c,e){
       const tb=modTable(x,0,null);if(!tb)break;tb.id=uid();delete tb._mod;TABLES.push(tb);saveTables();_set_tbSel(tb.id);
       toast(T('Copia propia creada en Tablas: corrígela allí y la del libro dejará de salir pendiente'));try{renderRev();}catch{}try{refreshCompView();}catch{}break;}
     case 'openparty':location.hash='jugadores';break;
+    // el renglón «Efectos» del catálogo: lo mismo que el interruptor de la cabecera (grEfectosPon) y repinta la portada con el estado nuevo
+    case 'grefectos':grEfectosPon(PREFS.efectos===false);if(b.closest&&b.closest('#gr-estanteria'))try{grEstanteria();}catch(err){console.warn('grEstanteria',err);}break;
     case 'gocombate':location.hash='#combate';break;
     case 'campopen':campOpen();break;
     case 'cfgtoggle':$('#cfgbtn').click();break;
@@ -248,8 +251,11 @@ function extraAct(act,b,c,e){
     case 'pjtitrst':{const s=pjGet(pjSel);if(s)pjCommit(Ficha.editar(s.f,'titulo','',pjCtx()),s);break;}   // vuelve el lema de la clase
     case 'pjdecmant':{const s=pjGet(pjSel);if(s)pjCommit(Ficha.decisionCerrar(s.f,b.dataset.id),s);break;}
     case 'pjconceder':{const s=pjGet(pjSel);if(s)pjCommit(Ficha.conceder(s.f,1,pjCtx()),s);break;}
-    case 'pjtocamp':{const s=pjGet(pjSel);if(!s)break;const c=Ficha.aCampana(s.f,{campana:Store.campaigns.active(),nombreCampana:Store.campaigns.activeName(),quien:Store.campaigns.activeName(),ahora:Date.now()});PJC.push(c);cambiosPuerta().aplicar({yaPuesto:true,origen:'creacion',efectos:['arreglo','persistir','combate','mesa']});toast(T('Copia creada en la campaña; el original sigue en Mis personajes'));location.hash='personajes/'+c.id;break;}
-    case 'pjdup':{const s=pjGet(pjSel);if(!s)break;const c=pjNuevaCopia(s.f,{nombre:s.f.nombre+' (2)',jugador:'',estado:'activo'});(s.lista==='campana'?PJC:PJ).push(c);cambiosPuerta().aplicar({yaPuesto:true,origen:'creacion',efectos:['arreglo','persistir','combate','mesa']});location.hash='personajes/'+c.id;break;}
+    case 'pjunir':{const s=pjGet(pjSel);if(s&&s.lista==='libre')pjUnir(s.f.id,Store.campaigns.active());break;}   // une (sin copia) a la campaña activa: mismo id, la hoja sigue abierta
+    case 'pjunirsel':{const s=pjGet(pjSel),c=($('#pjunir-c')||{}).value||'';if(!s||s.lista!=='libre')break;if(!c){toast(T('Elige una campaña'));break;}
+      if(pjUnir(s.f.id,c)&&c!==Store.campaigns.active())location.hash='personajes';break;}   // unido a otra campaña: se ve en «Mis personajes» con su etiqueta
+    case 'pjquitar':{const id=b.dataset.id||pjSel;if(id)pjQuitar(id);break;}   // vuelve a «Mis personajes» (libre) con su progreso
+    case 'pjdup':{const s=pjGet(pjSel);if(!s)break;const c=pjNuevaCopia(s.f,{nombre:s.f.nombre+' (2)',origen:'libre',campana:'',campanaR:'',base:'',jugador:'',estado:'activo',pendientes:[]});PJ.push(c);cambiosPuerta().aplicar({yaPuesto:true,origen:'creacion',efectos:['arreglo','persistir','combate','mesa']});location.hash='personajes/'+c.id;break;}   // el duplicado va a «Mis personajes», sin unir a ninguna campaña
     case 'pjdmadd':{const s=pjGet(pjSel);if(!s)break;const x=$('#pjdm-x');if(pjCommit(Ficha.dmAnotar(s.f,{tipo:$('#pjdm-t').value,txt:x.value},pjCtx()),s))toast(T('Anotado'));break;}
     case 'pjinvconj':{const s=pjGet(pjSel);if(!s)break;const it=s.f.inventario.find(y=>y.id===b.dataset.id),cx=it&&compFind('objetos',it.n),c=cx&&Array.isArray(cx.conj)&&cx.conj[+b.dataset.k];if(!c)break;
       if(cx.s&&!it.sin){toast(T('Hace falta sintonizar el objeto'));break;}
@@ -296,8 +302,8 @@ function extraAct(act,b,c,e){
     case 'cjaceptartodo':case 'cjrechazartodo':{const s=pjGet(b.dataset.f);if(s&&!esJug())pjCommit(Ficha.resolverTodos(s.f,act==='cjaceptartodo',pjCtx()),s);cjRender();pjAvisos();break;}
     case 'pjaceptartodo':case 'pjrechazartodo':{const s=pjGet(pjSel);if(s)pjCommit(Ficha.resolverTodos(s.f,act==='pjaceptartodo',pjCtx()),s);break;}
     case 'pjretirar':{const s=pjGet(pjSel);if(s)pjCommit(Ficha.retirar(s.real,b.dataset.id,pjCtx()),s);break;}
-    case 'pjestado':{const s=pjGet(pjSel);if(!s)break;const r=Ficha.cambiarEstado(s.f,b.dataset.e,pjCtx());
-      if(r.ok&&b.dataset.e!=='activo'){const d=Grupos.dueno(GRP,s.f.id);if(d){_set_GRP(Grupos.asignarPj(GRP,d.m.id,'').lista);grpSave();}}   // el jugador queda libre para elegir otro
+    case 'pjestado':{const s=pjGet(pjSel);if(!s||s.lista!=='campana')break;const r=Ficha.cambiarEstado(s.f,b.dataset.e,pjCtx());   // el estado (activo, caído, retirado) es de la ficha unida a esta campaña
+      if(r.ok&&b.dataset.e!=='activo'){const d=Grupos.dueno(GRP,s.real);if(d){_set_GRP(Grupos.asignarPj(GRP,d.m.id,'').lista);grpSave();}}   // el jugador queda libre para elegir otro
       pjCommit(r,s);break;}
     case 'pjircamp':{if(Store.campaigns.select(b.dataset.camp)){try{location.hash='personajes/'+b.dataset.id;}catch{}recarga();}break;}
     case 'pjdel':{const s=pjGet(pjSel);if(!s)break;const arr=s.lista==='campana'?PJC:PJ,i=arr.findIndex(x=>x.id===s.f.id);if(i>=0)arr.splice(i,1);cambiosPuerta().aplicar({yaPuesto:true,origen:'hoja',efectos:['arreglo','persistir','combate','mesa']});location.hash='personajes';toast(T('Personaje borrado'));break;}
@@ -343,6 +349,7 @@ function extraAct(act,b,c,e){
     case 'cpimgrm':{const it=cpGet(cpSel);if(!it)break;it.img=null;it.editado=Date.now();_set_cpDirty(true);cpFlush();cpRenderDet();break;}
     case 'campclose':$('#campmodal').hidden=true;syncModalOpen();renderCamps();break;
     case 'scvinc':scVincular(b.dataset.id);break;
+    case 'campcerrar':case 'campreabrir':if(!b.disabled){b.disabled=true;campCerrar(act==='campcerrar').finally(()=>{b.disabled=false;});}break;   // Opciones › Estado (solo el máster)
     case 'sctraer':scTraer(b.dataset.id,b.dataset.n,false,b.dataset.rol);break;
     case 'scahora':scRun(true);break;
     case 'scinv':scInvCrear();break;

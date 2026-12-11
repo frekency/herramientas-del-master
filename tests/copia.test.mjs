@@ -16,7 +16,7 @@ const Copia=nuevoCopia();
 
 test('qué claves viajan en la copia y cuáles no',()=>{
   for(const k of ['fichas-v1','combat-party-v1','camp:c1abc:camp-notes-v1','combat-prefs-v1','camp-notes-v1'])assert.ok(Copia.claveOk(k),k);
-  for(const k of ['sb-xyz-auth-token','bloqueo-v1','camp-sync-v1','camp:c1abc:camp-sync-v1','combat-campaigns-v1','__migrado_localstorage','__proto__','a b','','x'.repeat(200),5,'combat-theme','camp:c1abc:combat-theme'])assert.ok(!Copia.claveOk(k),String(k));
+  for(const k of ['sb-xyz-auth-token','bloqueo-v1','camp-sync-v1','camp:c1abc:camp-sync-v1','combat-campaigns-v1','__migrado_localstorage','__proto__','a b','','x'.repeat(200),5,'combat-theme','camp:c1abc:combat-theme','pj-sync-v1','pj-companeros-v1'])assert.ok(!Copia.claveOk(k),String(k));
 });
 test('una copia antigua con el tema guardado (combat-theme) se restaura sin error y el tema se ignora; las nuevas no lo escriben',()=>{
   const vieja=JSON.stringify({formato:'herramientas-del-master/copia',v:1,creada:'2026-01-01T00:00:00.000Z',app:'v1.100',campanas:[{id:'local',nombre:'Mi campaña'}],datos:{'fichas-v1':'[1]','combat-theme':'light','combat-prefs-v1':'{"dist":"m","theme":"light"}'}});
@@ -85,4 +85,15 @@ test('restaurar no escribe en campañas que la copia no declara ni toca la sesi�
   // lo que filtra Copia.leer protege el token; el almacén solo se fía de lo que ya pasó por ahí
   const r=Copia.leer(JSON.stringify({formato:'herramientas-del-master/copia',v:1,datos:{'sb-a-auth-token':'ajena','fichas-v1':'[]'}}));
   Store.restore(r.datos,r.campanas);assert.equal(m.get('sb-a-auth-token'),'mia');
+});
+
+test('la copia conserva el tipo one-shot y el estado cerrado de cada campaña (y nada raro)',()=>{
+  const r=Copia.leer(Copia.empaquetar({},[{id:'local',nombre:'A',sinNombre:false},{id:'c1',nombre:'Posada',tipo:'oneshot',estado:'cerrada'},{id:'c2',nombre:'B',tipo:'raro',estado:'x'}],1,'v'));
+  assert.deepEqual(r.campanas,[{id:'local',nombre:'A',sinNombre:false},{id:'c1',nombre:'Posada',tipo:'oneshot',estado:'cerrada'},{id:'c2',nombre:'B'}]);
+  const origen=nuevoStore();const o=origen.Store.campaigns.create('Base');const p=origen.Store.campaigns.create('Posada',{tipo:'oneshot'});origen.Store.campaigns.setInfo(p,{estado:'cerrada'});
+  const d=origen.Store.dump();
+  assert.deepEqual(d.campanas.find(c=>c.id===p),{id:p,nombre:'Posada',tipo:'oneshot',estado:'cerrada'});
+  assert.equal(o,'local');assert.ok(!('tipo' in d.campanas.find(c=>c.id==='local')),'una campaña abierta normal no lleva tipo ni estado en la copia');
+  const dest=nuevoStore();dest.Store.restore(d.datos,Copia.leer(Copia.empaquetar(d.datos,d.campanas,1,'v')).campanas);
+  assert.equal(dest.Store.campaigns.tipo(p),'oneshot');assert.equal(dest.Store.campaigns.cerrada(p),true);
 });

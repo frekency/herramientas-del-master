@@ -1,12 +1,12 @@
-import './campanas-cuentas-y-sincronizacion.js';
+import './personajes-sync.js';
 import {$,esc} from './utilidades-iniciales.js';
 import {toast} from '../vistas/combate.js';
 import {_set_PARTY,_set_PRESETS,PARTY,PRESETS,saveParty,savePresets} from './conjuros-datos.js';
 import {_set_GRP,grpSave} from '../vistas/grupos-campana.js';
 import {HBKEY} from '../vistas/compendio.js';
 import {_set_cpDirty,CP,CPKEY} from '../vistas/campana-datos.js';
-import {cambiosPuerta,PJC,pjCargado,PJCFG,pjLoad} from '../vistas/personajes-motor.js';
-import {canon,SB,SB_USER,SC,scEscribir,scLoad,scRun,scSave,scSnapshot} from './campanas-cuentas-y-sincronizacion.js';
+import {PJCFG} from '../vistas/personajes-motor.js';
+import {campSoloLectura,canon,SB,SB_USER,SC,scEscribir,scLoad,scRun,scSave,scSnapshot} from './campanas-cuentas-y-sincronizacion.js';
 /* ---------- control de versiones (escritorio): qué difiere de la cuenta y subir/descargar a la fuerza ---------- */
 const scVcOn=()=>!!(SB&&SB_USER&&Store.campaigns.remote(Store.campaigns.active()));
 function scVcHTML(){
@@ -19,6 +19,7 @@ function scVcPinta(){const b=$('#camp-vc');if(b)b.innerHTML=scVcHTML();}
 /* Compara este dispositivo con la cuenta (lectura completa) y, tras confirmar con las cifras delante, deja uno igual al otro. */
 async function scForzar(dir){
   if(SC.busy||!SB||!SB_USER)return;const cid=Store.campaigns.remote(Store.campaigns.active());if(!cid)return;
+  if(dir==='subir'&&campSoloLectura()){toast(T('La campaña está cerrada: solo puedes leerla'));return;}   // jugador en una campaña cerrada: la cuenta no le deja escribir
   if(typeof navigator!=='undefined'&&navigator.onLine===false){toast(T('Sin conexión'));return;}
   SC.busy=true;let ok=false;
   try{
@@ -43,7 +44,7 @@ async function scForzar(dir){
       SC.l=Sincro.vacio();
       CP.length=0;_set_cpDirty(false);try{Store.set(CPKEY,Notas.guardar(CP));}catch{}
       _set_PRESETS(PRESETS.filter(p=>p&&p.ex));savePresets();_set_PARTY(PARTY.filter(p=>p&&p.ex));saveParty();
-      if(!pjCargado)pjLoad();PJC.splice(0,PJC.length);cambiosPuerta().aplicar({yaPuesto:true,origen:'campana',efectos:['arreglo','persistir','mesa']});_set_GRP([]);grpSave();try{Store.remove(PJCFG);Store.remove(HBKEY);}catch{}
+      _set_GRP([]);grpSave();try{Store.remove(PJCFG);Store.remove(HBKEY);}catch{}   // las fichas no: viven en la tabla personajes (vaciarlas aquí las borraría de la cuenta)
     }
     if(sub)SC.l=Sincro.vacio();
     SC.since=null;scSave();ok=true;

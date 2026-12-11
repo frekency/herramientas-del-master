@@ -14,16 +14,18 @@ import {fondoEfectos,grEfectosPon,PREFS} from '../servicios/descansos-bloqueo-y-
    prototipo. Aquí se añaden la píldora «Inicio» (#inicio, marcada como página actual solo en la portada) y el interruptor de efectos;
    es el único control de los efectos (ya no hay casilla en Preferencias): guarda PREFS.efectos con grEfectosPon. El tema es oscuro y único: no hay botón de tema.
    Se llama al cambiar de vista (showView) y al pintar la portada, así que siempre existen y están al día. */
-/* la barra de una fila (desde 681 px): las secciones (.pagenav) van dentro de la placa, tras la marca, y la cuenta al final, tras las
-   herramientas (así el orden del tabulador es el que se ve); en el móvil vuelven a su sitio (las secciones, bajo la placa). Igual en la
-   app de escritorio */
+/* la barra de una fila (desde 681 px): la .pagenav va dentro de la placa, tras «Inicio» (#brand) y el título de la vista (#bar-tit), y la
+   cuenta al final, tras las herramientas (así el orden del tabulador es el que se ve); en el móvil vuelven a su sitio (las secciones, bajo
+   la placa). Igual en la app de escritorio. T4 (opción B): desde 681 px las secciones (a.main, a.sub) no se ven en la barra (viven en las
+   cintas del libro de la portada); la .pagenav sigue ahí por la píldora del combate y la pantalla completa, y conserva su estado (.on).
+   «Efectos» (#grbar) y la píldora #grbar-est siguen en el DOM pero no se ven: los efectos están en el renglón del catálogo e «Inicio» es la marca */
 let grBarraMq=null;
 function grBarraFila(){
   const nav=$('.pagenav'),bi=$('.bar-in'),br=bi&&bi.querySelector('.brand'),ac=$('#acct-btn');
   if(!nav||!br||!window.matchMedia)return;
   if(!grBarraMq){grBarraMq=matchMedia('(min-width:681px)');grBarraMq.addEventListener?.('change',grBarraFila);}
-  const hr=bi.querySelector('.nav');
-  if(grBarraMq.matches){if(nav.parentElement!==bi)br.after(nav);if(ac&&hr&&ac.parentElement!==hr)hr.append(ac);}
+  const hr=bi.querySelector('.nav'),tr=bi.querySelector(':scope>.bar-tit')||br;   // T4: tras «Inicio» y el título de la vista (la .pagenav solo enseña ahí la píldora del combate y la pantalla completa)
+  if(grBarraMq.matches){if(nav.parentElement!==bi||nav.previousElementSibling!==tr)tr.after(nav);if(ac&&hr&&ac.parentElement!==hr)hr.append(ac);}
   else{if(ac&&ac.parentElement!==nav)nav.querySelector('.navtoggle')?.before(ac);if(nav.parentElement===bi)bi.closest('.bar').after(nav);}
 }
 function grBarra(){

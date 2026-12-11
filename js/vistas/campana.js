@@ -21,7 +21,7 @@ import {gdEsDueno,gdNombreLibro} from './diario-libro.js';
 import {pjwHabKey} from './creador-personaje.js';
 import {cpEvEstado,cpRenderDet} from './sesion-en-juego.js';
 import {gcAnillo,gcFechaCorta,gcResumen,relLoad,sesAhora,sesDur} from '../servicios/sesiones-y-reloj.js';
-import {nombreCampVisible,scPub,scPubCtx} from '../servicios/campanas-cuentas-y-sincronizacion.js';
+import {campSoloLectura,nombreCampVisible,scPub,scPubCtx} from '../servicios/campanas-cuentas-y-sincronizacion.js';
 /* ---------- planificador de encuentros (dentro de la Campaña; el combate solo los usa) ---------- */
 var epSel=null,epDraft=null,epHits=[],epGen={dif:'moderado',max:6,variedad:3,tipo:''};
 const epXp=m=>m?(Number(m.xp)>0?Number(m.xp):Encuentros.xpDeVD(m.cr)):0;
@@ -170,7 +170,9 @@ function cpRenderTabs(sel,q){
   /* La Crónica (tanda 5): el jugador, en Jugar, tiene a mano su libro (fuera de las pestañas: no es un apartado). El máster ya la tiene en la
      estantería como vista previa */
   const crAcc=esJug()&&cur[0]==='Jugar'?'<p class="cp-cracceso"><a class="btn" href="#cronica" data-cpcronica>'+ic('scroll')+' Abrir la Crónica</a></p>':'';
-  document.querySelectorAll('[data-cptabs]').forEach(n=>{if(n.closest('.libro-clon'))return;n.innerHTML=(n.closest('.gc-libro')?gcSeg+rot+(n.closest('#view-jugadores')?'':'<h2 class="gc-titulo">'+esc(T(tl))+'</h2>')+gcTabs:seg+tabs)+crAcc;});
+  /* one-shot terminado o campaña cerrada: el jugador solo lee (ver campSoloLectura); se lo dice la propia campaña */
+  const solo=campSoloLectura()?'<p class="cp-sololect" role="status" data-cpsolo>'+ic('warn')+' '+esc(T(Store.campaigns.tipo()==='oneshot'?'Este one-shot ha terminado: puedes leerlo todo, pero ya no se guarda nada nuevo.':'Esta campaña está cerrada: puedes leerla, pero ya no se guarda nada nuevo.'))+'</p>':'';
+  document.querySelectorAll('[data-cptabs]').forEach(n=>{if(n.closest('.libro-clon'))return;n.innerHTML=(n.closest('.gc-libro')?gcSeg+rot+(n.closest('#view-jugadores')?'':'<h2 class="gc-titulo">'+esc(T(tl))+'</h2>')+gcTabs:seg+tabs)+solo+crAcc;});
   try{gcResumen(sel);}catch{}
   document.querySelectorAll('[data-cpcamp]').forEach(n=>{n.textContent=(Store.campaigns.activeName()||T('Sin campaña'))+' ▾';});
   {const c=nombreCampVisible();document.querySelectorAll('[data-gclomo]').forEach(n=>{n.textContent=c?c+' · Libro de campaña':'Libro de campaña';});}
@@ -225,13 +227,15 @@ function cpRenderList(){
    Página izquierda: el índice de apartados (Sesión · Descansos · Reloj) como filas de la lista; derecha: el apartado elegido
    (#campana/opciones/<apartado>). Solo presentación: los botones llevan los mismos data-act que la franja y el reloj (sesstart, sesjuego,
    sesend, relcorto, rellargo, relabrir), así que hacen lo mismo (sesActuar, relActuar → descAbre). */
-const GC_OPC=[['sesion','Sesión'],['descansos','Descansos'],['reloj','Reloj']];
+const GC_OPC=[['sesion','Sesión'],['descansos','Descansos'],['reloj','Reloj'],['estado','Estado']];   // Estado: cerrar o reabrir la campaña o el one-shot
 function gcOpcRender(){
   const det=$('#cp-det'),ul=$('#cp-items');if(!det||!ul||esJug())return;
   const r=route(),k=GC_OPC.some(x=>x[0]===r.slug)?r.slug:'sesion',a=Notas.activa(CP),rl=relLoad();
   const ae=document.activeElement,foco=ae&&(det.contains(ae)||ul.contains(ae))?(ae.dataset.act?'[data-act="'+ae.dataset.act+'"]':ae.getAttribute('href')?'a[href="'+ae.getAttribute('href')+'"]':''):'';
   const desc=rl?T(Harptos.puedeLargo(rl)?'Descanso largo disponible':'Próximo descanso largo en')+(Harptos.puedeLargo(rl)?'':' '+Harptos.desc(Harptos.proximoLargo(rl)-rl.min)):T('Reloj de campaña sin configurar');
-  const meta={sesion:a?T('En curso')+' · '+cpName(a):T('Sin sesión activa'),descansos:desc,reloj:rl?Harptos.texto(Harptos.fecha(Math.floor(rl.min/1440)))+' · '+Harptos.hora(rl.min):T('Sin configurar')};
+  const one=Store.campaigns.tipo()==='oneshot',cerr=Store.campaigns.cerrada();
+  const meta={sesion:a?T('En curso')+' · '+cpName(a):T('Sin sesión activa'),descansos:desc,reloj:rl?Harptos.texto(Harptos.fecha(Math.floor(rl.min/1440)))+' · '+Harptos.hora(rl.min):T('Sin configurar'),
+    estado:T(one?'One-shot':'Campaña')+' · '+T(cerr?(one?'terminado':'cerrada'):(one?'abierto':'abierta'))};
   ul.innerHTML=GC_OPC.map(([q,l])=>`<li><a class="cpit${q===k?' on':''}" href="#campana/opciones/${q}" data-gctipo="opciones"${q==='sesion'&&a?' data-gcest="en-curso"':''}><span class="nm">${esc(T(l))}</span><small class="noi18n">${esc(meta[q])}</small></a></li>`).join('');
   gcPagina();
   let h='<div class="cpopc"><h2 class="cpopct">'+esc(T((GC_OPC.find(x=>x[0]===k)||GC_OPC[0])[1]))+'</h2>';
@@ -247,6 +251,11 @@ function gcOpcRender(){
     h+='<p class="cpopcest noi18n"><span class="cpopcpunto'+(rl&&Harptos.puedeLargo(rl)?' on':'')+'" aria-hidden="true"></span><span>'+esc(desc)+'</span></p>'
       +'<p class="pcsub">'+esc(T(rl?'Cada descanso suma su tiempo al reloj y enseña qué hace y qué recupera cada personaje.':'Sin reloj, el descanso enseña qué hace y qué recupera cada personaje, pero el tiempo no se mueve.'))+'</p>'
       +'<div class="cpopcbot"><button type="button" class="btn" data-act="relcorto" title="'+esc(T('Suma 1 hora y enseña qué hace y qué recupera cada personaje'))+'">'+esc(T('Descanso corto'))+'</button><button type="button" class="btn" data-act="rellargo" title="'+esc(T('Suma 8 horas y enseña qué hace y qué recupera cada personaje'))+'">'+esc(T('Descanso largo'))+'</button></div>';
+  }else if(k==='estado'){
+    /* cerrar o reabrir (solo el máster: esta cinta no la ve el jugador). Lo hace campCerrar con la RPC cerrar_campana */
+    h+='<p class="cpopcest"><span class="cpopcpunto'+(cerr?'':' on')+'" aria-hidden="true"></span><span><b>'+esc(T(one?'One-shot':'Campaña'))+'</b> · '+esc(T(cerr?(one?'Terminado':'Cerrada'):(one?'Abierto':'Abierta')))+'</span></p>'
+      +'<p class="pcsub">'+esc(T(cerr?'Los jugadores solo pueden leerla: no escriben en su diario ni en sus fichas, y nadie nuevo puede unirse. Tú sigues pudiendo escribir (por ejemplo, el resumen final).':(one?'Un one-shot es una campaña de una sola sesión. Al terminarla, ciérralo: los jugadores podrán leerlo todo, pero no escribir en su diario ni en sus fichas, y nadie nuevo podrá unirse. Se puede reabrir.':'Al cerrarla, los jugadores podrán leerla, pero no escribir en su diario ni en sus fichas, y nadie nuevo podrá unirse. Se puede reabrir.')))+'</p>'
+      +'<div class="cpopcbot">'+(cerr?'<button type="button" class="btn primary" data-act="campreabrir">'+esc(T('Reabrir'))+'</button>':'<button type="button" class="btn" data-act="campcerrar">'+esc(T(one?'Cerrar one-shot':'Cerrar campaña'))+'</button>')+'</div>';
   }else{
     if(rl){const f=Harptos.fecha(Math.floor(rl.min/1440));
       h+='<p class="cpopcest noi18n">'+gcAnillo(rl.min)+'<span><b>'+esc(Harptos.texto(f))+'</b> · '+esc(Harptos.hora(rl.min))+' · '+esc(T(f.estacion.charAt(0).toUpperCase()+f.estacion.slice(1)))+(rl.clima?' · '+esc(rl.clima):'')+'</span></p>'

@@ -55,7 +55,8 @@ test('el diario viejo de la hoja desaparece: ni pestañas de escribir ni accione
   assert.ok(!/pk:'diac'/.test(PAGE),'queda el salto a «Páginas del diario» del Grimorio');
   assert.match(PAGE,/case 'diaabrir':\{const id=b\.dataset\.id\|\|pjSel;if\(id\)location\.hash='#diario\/'\+encodeURIComponent\(id\);break;\}/);
   assert.match(PAGE,/if\(a==='diario'\)return \{page:'diario',slug:b\|\|''\};/,'la ruta #diario/<id>');
-  assert.match(PAGE,/if\(v2==='diario'\)gdRuta\(r\.slug\);else gdSale\(\);/,'showView entra y sale del libro');
+  // B6: el jugador sin personaje unido (sinPj) no entra en su diario: ve el aviso para unir uno
+  assert.match(PAGE,/if\(v2==='diario'&&!sinPj\)gdRuta\(r\.slug\);else gdSale\(\);/,'showView entra y sale del libro');
 });
 
 const STORE={'camp-fichas-v1':[{v:1,id:'c1',nombre:'Lyra Velamar',origen:'campana',campana:'local',especie:'Elfa',car:{fue:8,des:14,con:14,int:16,sab:10,car:10},niveles:[{c:'mago',hp:6},{c:'mago',hp:4}],hp:10,

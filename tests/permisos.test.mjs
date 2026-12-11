@@ -89,5 +89,5 @@ test('las propuestas se sanean, no salen al exportar y una ficha libre no las ti
   assert.equal(f.pendientes.length,1);assert.equal(f.pendientes[0].partes.length,1);
   const e=JSON.parse(F.exportar(f));assert.deepEqual(e.ficha.pendientes,[]);
   assert.deepEqual(F.norm({origen:'libre',pendientes:f.pendientes}).pendientes,[]);
-  assert.deepEqual(F.aCampana(F.norm({nombre:'L'}),{campana:'c'}).pendientes,[]);
+  assert.deepEqual(F.unir(F.norm({nombre:'L'}),'c',{}).f.pendientes,[]);
 });

@@ -24,7 +24,8 @@ function crear(p){
     const real=p.obtener(c.lista,c.id);
     if(!real)return {ok:false,avisos,propuestos};
     let nueva=res.f;
-    if(c.lista==='campana'&&p.rol()!=='dm'){   // el jugador: cada cambio pasa por los permisos de la campaña
+    const unida=c.lista==='campana'||real.origen==='campana'||!!real.campana;   // ficha de la lista de campaña (formato antiguo) o unida a una campaña (sin copia)
+    if(unida&&p.rol()!=='dm'){   // el jugador: cada cambio pasa por los permisos de la campaña
       const r=p.Ficha.cambiar(real,res.f,p.ctx(),p.politicas(),c.via);
       if(!r.ok){avisa('El máster tiene bloqueado ese cambio');if(toca.includes('pantalla'))efecto('pantalla',false);return {ok:false,avisos,propuestos};}
       nueva=r.f;propuestos=r.propuestos||[];

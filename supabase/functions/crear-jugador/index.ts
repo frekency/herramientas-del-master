@@ -1,6 +1,6 @@
 // Herramientas del Máster · función «crear-jugador» (Supabase Edge Function)
 // Un DM crea la cuenta de un jugador que no tiene: usuario + contraseña provisional (la app le obliga a cambiarla al entrar).
-// Despliegue: ver supabase/README-funciones.md. Solo acepta a quien tenga la marca DM (supabase/dm.sql).
+// Despliegue: ver supabase/README-funciones.md. Solo acepta a quien tenga la marca DM (supabase/dm.sql) y usa jugadores_dm (supabase/modulos-dm.sql).
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 
 const CORS = {
@@ -69,7 +69,19 @@ Deno.serve(async (req) => {
     user_metadata: { usuario, cambiar_pass: true, creado_por: u.user.id },
   });
   if (error || !nuevo?.user) return json({ error: error?.message ?? 'no se pudo crear' }, 400);
-  if (cid) await admin.from('miembros_campana').insert({ campana_id: cid, user_id: nuevo.user.id, rol: 'jugador' });
+  // 5) la campaña: si falla, la cuenta ya existe y se devuelve igual (con su contraseña), pero con un aviso para el DM
+  let aviso: string | undefined;
+  if (cid) {
+    const { error: eMiembro } = await admin.from('miembros_campana').insert({ campana_id: cid, user_id: nuevo.user.id, rol: 'jugador' });
+    if (eMiembro) aviso = `la cuenta se ha creado, pero no se ha podido añadir a la campaña (${eMiembro.message})`;
+  }
+  // 6) el jugador queda ligado a este DM (jugadores_dm, supabase/modulos-dm.sql): así ve los módulos de la casa del DM aunque no
+  //    esté en ninguna campaña suya. Solo se escribe aquí, con la clave de servicio; nunca a partir de los metadatos del usuario (él puede cambiarlos).
+  const { error: eDm } = await admin.from('jugadores_dm').insert({ jugador_id: nuevo.user.id, dm_id: u.user.id });
+  if (eDm) {
+    const m = `no se ha podido ligar a tus jugadores, así que no verá tus módulos hasta que entre en una campaña tuya (${eDm.message})`;
+    aviso = aviso ? `${aviso}; además, ${m}` : `la cuenta se ha creado, pero ${m}`;
+  }
 
-  return json({ ok: true, usuario, password: pass, user_id: nuevo.user.id });
+  return json({ ok: true, usuario, password: pass, user_id: nuevo.user.id, ...(aviso ? { aviso } : {}) });
 });

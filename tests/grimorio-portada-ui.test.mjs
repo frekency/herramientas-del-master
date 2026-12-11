@@ -3,7 +3,7 @@
 // es la nota «Hoy» y el índice de la cinta abierta (renglones con el título entero); la derecha, el libro elegido de frente o el objeto de la
 // mesa. Solo presentación: cada renglón y cada «Abrir» es un enlace a una ruta que route() reconoce o un botón con un data-act que ya existe.
 // Las tarjetas se ocultan (no se borran: renderHome escribe en sus ids). La barra lleva en todas las páginas la píldora «Inicio» y los efectos.
-// El jugador no ve la pantalla del máster, la ventana de mesa, los dados, los módulos, la revisión ni los libros de Criaturas y Tablas, pero
+// El jugador no ve la pantalla del máster, la ventana de mesa, los dados, los módulos, la revisión ni el libro de Tablas (Criaturas sí, censuradas), pero
 // sí Preferencias y Cuenta. Con un combate en curso, la nota «Hoy» y la pantalla dicen «Seguir el combate». Por debajo de 900 px, una página:
 // el índice o, al tocar un renglón, la página del libro con «‹ Índice».
 // Necesita Edge o Chrome (variable BROWSER para indicar otro); si no hay ninguno, el test se salta.
@@ -55,17 +55,25 @@ const TAIL=`<script>
     renderHome();await wait(100);
     ok('el catálogo se ve y las tarjetas no (siguen en el DOM)',vis(G())&&!vis(document.querySelector('#view-inicio .bqs4'))&&document.querySelectorAll('#view-inicio .bqs4 .bq').length===4);
     // la barra: la placa usa la barra real; se añaden «Inicio» y los efectos, que mueven el control de Preferencias. El tema es oscuro y único: sin botón de tema
-    ok('la barra lleva «Inicio» (página actual) y los efectos, sin botón de tema',!!document.querySelector('.pagenav a#grbar-est[href="#inicio"][aria-current="page"]')&&document.getElementById('grbar-est').textContent==='Inicio'&&!document.querySelector('#grbar .grbar-tema')&&!!document.querySelector('.bar .nav #grbar .grbar-ef input[role="switch"]'));
+    // T4 (opción B): la portada no lleva cabecera (el libro es el menú: sus renglones llevan Buscar, Historial, Paleta, Efectos, Preferencias y Cuenta);
+    // la barra sigue en el DOM con «Inicio» (#grbar-est, página actual) y el interruptor de efectos, ocultos
+    ok('la portada no lleva cabecera; la barra sigue en el DOM con «Inicio» (página actual) y los efectos, sin botón de tema',!vis(document.querySelector('header.bar'))&&!document.querySelector('.pagenav').checkVisibility()&&document.body.classList.contains('en-portada')
+      &&!!document.querySelector('.pagenav a#grbar-est[href="#inicio"][aria-current="page"]')&&document.getElementById('grbar-est').textContent==='Inicio'&&!document.querySelector('#grbar .grbar-tema')&&!!document.querySelector('.bar .nav #grbar .grbar-ef input[role="switch"]'));
     ok('sin atributo de tema ni selector en Preferencias',!('theme' in H.dataset)&&!document.getElementById('pf-theme'));
     {const e=document.querySelector('#grbar .grbar-ef input'),antes=PREFS.efectos!==false;e.checked=!antes;e.dispatchEvent(new Event('change',{bubbles:true}));const d=PREFS.efectos!==false;e.checked=antes;e.dispatchEvent(new Event('change',{bubbles:true}));
       ok('el interruptor de efectos cambia la preferencia real (y vuelve)',d!==antes&&(PREFS.efectos!==false)===antes);}
     await go('#compendio');
-    ok('fuera de la portada, «Inicio» y los efectos siguen en la barra; «Inicio» ya no es la página actual',vis(document.getElementById('grbar'))&&vis(document.getElementById('grbar-est'))&&!document.getElementById('grbar-est').hasAttribute('aria-current'));
+    ok('fuera de la portada, la barra de una fila con «Inicio» (la marca) y el título; los efectos, solo en el catálogo; #grbar-est ya no es la página actual',vis(document.querySelector('header.bar'))&&vis(document.getElementById('brand'))&&document.getElementById('brand').getAttribute('href')==='#inicio'
+      &&!!document.getElementById('bar-tit').textContent&&!vis(document.getElementById('grbar'))&&!vis(document.getElementById('grbar-est'))&&!document.getElementById('grbar-est').hasAttribute('aria-current'));
     await go('#inicio');await sec('camp');
     ok('cuatro cintas en una lista de pestañas: Campañas, Personajes, Compendio y Mesa del máster',!!q('.cat-cintas[role="tablist"]')&&qa('.cat-cinta[role="tab"]').map(c=>c.getAttribute('aria-label')).join()==='Campañas,Personajes,Compendio,Mesa del máster'&&qa('.cat-cinta[aria-selected="true"]').length===1);
     ok('una página de índice (con su título) y una del libro elegido',!!q('#cat-pag-izq[role="tabpanel"] #cat-ind-tit')&&q('#cat-ind-tit').textContent==='Campañas'&&!!q('#cat-pag-der #cat-der .cat-portada'));
     ok('un renglón por campaña: la activa abre la campaña y dice «activa»; la otra cambia a ella',rens('[data-grlomo="campana"]').filter(a=>a.matches('a[href="#campana"]')).length===1&&ren('a[href="#campana"]').querySelector('.cat-dato').textContent==='activa'&&!!ren('button[data-grlomo="campana"][data-act="campgo"][data-id]'));
-    ok('renglón para cambiar de campaña',!!ren('button[data-grlomo="campana"][data-act="campopen"]'));
+    {const C=Store.campaigns,o=C.list().find(c=>c.nombre==='La otra campaña').id;   // B7: distintivos «One-shot» y «Terminado» en el renglón y la portada del libro
+     C.setInfo(o,{tipo:'oneshot',estado:'cerrada'});grEstanteria();await wait(100);
+     const r=ren('button[data-grlomo="campana"][data-act="campgo"][data-id="'+o+'"]'),l=catLibros().find(x=>x.id==='camp:'+o);
+     ok('un one-shot terminado lleva sus distintivos en el renglón y en su portada',!!r&&r.querySelector('.cat-dato').textContent==='One-shot · Terminado'&&/one-shot, terminado/.test(r.getAttribute('aria-label'))&&l.sub==='One-shot · Terminado'&&/^One-shot/.test(l.rot)&&ren('a[href="#campana"]').querySelector('.cat-dato').textContent==='activa');
+     C.setInfo(o,{tipo:'campana',estado:'abierta'});grEstanteria();await wait(100);}
     await sec('pj');
     ok('un renglón por personaje y el de todos',!!ren('a[data-grlomo="pj"][href="#personajes/p1"][data-clase="mago"]')&&!!ren('a[data-grlomo="pj"][href="#personajes"]'));
     await sec('comp');
@@ -73,9 +81,10 @@ const TAIL=`<script>
     ok('las tablas abren su libro del compendio (D8: ya no la pantalla #tablas)',!!ren('a[data-grlib="tablas"][href="#compendio/tablas"]')&&!ren('a[href="#tablas"]'));
     await sec('mesa');
     ok('la mesa del máster: combate, pantalla del máster (la ventana de mesa), dados y módulos',!!ren('a[data-grobj="pantalla"][href="#combate"]')&&!!ren('a[data-grobj="ventana"][href="#mesa"]')&&!!ren('[data-cat-id="dados"]')&&!!ren('a[data-grobj="modulos"][href="#modulos"]'));
-    ok('la mesa, en orden: Mapa táctico, Pantalla del máster, Dados rápidos, Cambios de jugadores, Módulos…, Preferencias, Cuenta y copias, Novedades',
-      rens('[data-cat-id]').map(r=>r.dataset.catId).filter(k=>k!=='revision').join()==='pantalla,ventana,dados,cambios,modulos,prefs,cuenta,novedades'
-      &&tits().slice(0,4).join('|')==='Mapa táctico|Pantalla del máster|Dados rápidos|Cambios de jugadores');
+    // (la revisión, solo con pendientes; la pantalla completa, solo en móvil y tablet: ver js/pwa.js)
+    ok('la mesa, en orden: Mapa táctico, Pantalla del máster, Dados rápidos, Historial de tiradas, Cambios de jugadores, Módulos…, Paleta de comandos, Preferencias, Efectos, Cuenta y copias, Novedades',
+      rens('[data-cat-id]').map(r=>r.dataset.catId).filter(k=>k!=='revision'&&k!=='pantcomp').join()==='pantalla,ventana,dados,historial,cambios,modulos,paleta,prefs,efectos,cuenta,novedades'
+      &&tits().slice(0,4).join('|')==='Mapa táctico|Pantalla del máster|Dados rápidos|Historial de tiradas');
     catElige('cambios',false);
     ok('«Cambios de jugadores» sin propuestas: sin chapita, las cartas con la marca y «Revisar» a su página',ren('[data-cat-id="cambios"]').getAttribute('href')==='#cambios-jugadores'
       &&!ren('[data-cat-id="cambios"] .cat-chapita')&&ren('[data-cat-id="cambios"]').querySelector('.cat-dato').textContent==='nada pendiente'
@@ -86,6 +95,19 @@ const TAIL=`<script>
     ok('los dados: d20, d100 y tabla al azar en la página, la bandeja y el menú de siempre',!!q('#cat-der [data-cat-tirar="d20"]')&&!!q('#cat-der [data-cat-tirar="d100"]')&&!!q('#cat-der [data-cat-tirar="tabla"]')&&!!q('#cat-der .cat-o-dados .cat-band .cat-fieltro')&&!!q('#cat-der .cat-dados-w button[data-grobj="dados"][aria-haspopup="menu"]'));
     ok('preferencias, cuenta y novedades',!!ren('button[data-grobj="preferencias"][data-act="pfopen"]')&&!!ren('button[data-grobj="cuenta"][data-act="acopen"]')&&!!ren('a[data-grobj="novedades"][href="#cambios"]'));
     ok('la revisión solo con pendientes',!!ren('[data-grobj="revision"]')===(pendAll().length>0));
+    // el catálogo como menú: lo de la cabecera, con sus mismas acciones
+    ok('historial de tiradas y paleta de comandos, con las acciones de la cabecera',!!ren('button[data-cat-id="historial"][data-act="histopen"]')&&!!ren('button[data-cat-id="paleta"][data-act="openpal"]'));
+    ok('la pantalla completa solo donde la barra ofrece su botón',!!ren('[data-cat-id="pantcomp"][data-act="pantcomp"]')===!document.getElementById('pant-comp').hidden);
+    {catElige('efectos',false);const antes=PREFS.efectos!==false,dato=()=>ren('[data-cat-id="efectos"]').querySelector('.cat-dato').textContent;
+      const d0=dato();q('#cat-der button.cat-abrir[data-act="grefectos"]').click();await wait(40);
+      const cambia=(PREFS.efectos!==false)!==antes&&dato()!==d0&&document.querySelector('#grbar .grbar-ef input').checked===(PREFS.efectos!==false);
+      q('#cat-der button.cat-abrir[data-act="grefectos"]').click();await wait(40);
+      ok('«Efectos» cambia la misma preferencia que el interruptor de la barra (y vuelve)',cambia&&(PREFS.efectos!==false)===antes&&dato()===d0);}
+    await sec('camp');
+    ok('el grupo de la campaña (el «Grupo» de la cabecera) en Campañas',!!ren('a[data-cat-id="grupo"][href="#jugadores"]'));
+    await sec('comp');
+    ok('el buscador con filtros (el «Buscar» de la cabecera) en el Compendio',!!ren('button[data-cat-id="buscar"][data-act="openbest"]'));
+    await sec('mesa');
     catElige('pantalla',false);
     ok('sin combate, «Mapa táctico» con su tablilla y «Abrir el mapa táctico» (ya no «Jugar en mesa»)',ren('[data-cat-id="pantalla"]').querySelector('.cat-tit').textContent==='Mapa táctico'&&ren('[data-cat-id="pantalla"]').querySelector('.cat-dato').textContent==='iniciativa y turnos'
       &&!!q('#cat-der .cat-o-combate svg')&&!q('#cat-der .cat-o-pantalla')&&q('#cat-der a.cat-abrir.cat-pantalla[href="#combate"]').textContent==='Abrir el mapa táctico'&&/^Mapa táctico/.test(q('#cat-der .cat-o-combate').getAttribute('aria-label'))&&!/Jugar en mesa/.test(G().textContent));
@@ -110,20 +132,26 @@ const TAIL=`<script>
     ok('a escritorio, el índice y el libro a la vez',!matchMedia('(max-width:899px)').matches&&vis(q('.cat-izq'))&&vis(q('.cat-der'))&&getComputedStyle(q('.cat-cintas')).flexDirection==='column'&&!vis(q('.cat-volver')));
     state.active=false;renderHome();
     // jugador
+    // B6: el jugador lleva un personaje suyo (dueno = su cuenta) unido a la campaña activa; sin él solo vería «Unir personaje» (jugador-sin-personaje-ui)
+    SB_USER={id:'u-jug'};PJC.push(Ficha.norm({id:'cj1',nombre:'Bram',niveles:[{c:'guerrero',hp:10}],origen:'campana',campana:Store.campaigns.active(),dueno:'u-jug'}));
     Store.campaigns.setRol(Store.campaigns.active(),'jugador');renderHome();
+    ok('el jugador tiene personaje en la campaña (no es «jugador sin personaje»)',!jugSinPj());
     ok('el jugador ve «Mi mesa»',q('#cat-cinta-mesa').getAttribute('aria-label')==='Mi mesa');
     const jugMesa=await enCadaCinta(()=>[...['pantalla','ventana','dados','cambios','modulos','revision'].filter(k=>q('[data-grobj="'+k+'"],[data-cat-id="'+k+'"]')),...(q('a[href="#combate"],a[href="#mesa"],[data-cat-tirar]')?['enlace']:[])]);
     ok('el jugador no ve la pantalla, la ventana de mesa, los dados, los módulos ni la revisión',!jugMesa.length);
     await sec('comp');
-    ok('el jugador no ve los libros de Criaturas ni de Tablas',!q('[data-grlib="criaturas"]')&&!q('[data-grlib="tablas"]')&&!q('a[href="#tablas"]')&&!q('a[href="#compendio/tablas"]'));
+    ok('el jugador ve el libro de Criaturas (fichas censuradas) pero no el de Tablas',!!ren('[data-grlib="criaturas"]')&&!q('[data-grlib="tablas"]')&&!q('a[href="#tablas"]')&&!q('a[href="#compendio/tablas"]'));
     ok('el jugador sigue viendo el compendio',!!ren('[data-grlib="conjuros"]'));
+    ok('el jugador tiene el buscador',!!ren('[data-act="openbest"]'));
     await sec('mesa');
     ok('el jugador conserva Preferencias y Cuenta',!!ren('[data-act="pfopen"]')&&!!ren('[data-act="acopen"]'));
+    ok('el jugador tiene el historial de tiradas, la paleta y los efectos',!!ren('[data-act="histopen"]')&&!!ren('[data-act="openpal"]')&&!!ren('[data-act="grefectos"]'));
     await sec('pj');
     ok('el jugador sigue viendo sus personajes',!!ren('a[href="#personajes/p1"]'));
     await sec('camp');
+    ok('el jugador no tiene el grupo del máster',!q('[data-cat-id="grupo"]')&&!q('a[href="#jugadores"]'));
     ok('el jugador tiene «Ver el diario» en su campaña activa',[...q('#cat-der .cat-acc').querySelectorAll('a')].some(a=>a.getAttribute('href')==='#campana/diario'&&a.textContent==='Ver el diario'));
-    Store.campaigns.setRol(Store.campaigns.active(),'master');renderHome();
+    Store.campaigns.setRol(Store.campaigns.active(),'master');SB_USER=null;{const k=PJC.findIndex(f=>f.id==='cj1');if(k>=0)PJC.splice(k,1);}renderHome();
     // sin personajes: la cinta lleva solo «Crear un personaje» y el libro conserva su alto
     {await sec('pj');const alto=()=>Math.round(G().getBoundingClientRect().height),a0=alto();
       const guard=PJ.splice(0),guardC=PJC.splice(0);renderHome();await wait(40);
@@ -257,14 +285,21 @@ const TAIL_CUBIERTA=`<script>
     PJ.push(Ficha.norm({id:'p1',nombre:'Aria',niveles:[{c:'mago',hp:6},{c:'mago',hp:4}],origen:'libre'}));
     const caja=s=>{const e=document.querySelector(s);if(!e||!e.getClientRects().length)return null;const r=e.getBoundingClientRect();return [r.left,r.top,r.width,r.height].map(Math.round);};
     const sinScroll=()=>document.documentElement.scrollHeight<=innerHeight+1&&document.documentElement.scrollWidth<=innerWidth+1;
-    const M={};
+    const M={};let A=0,B=-1;   // A: lo que mide la barra en las otras vistas; B: --barh en la portada
     for(const [n,h,s] of [['campaña','#campana','.vpage:not([hidden]) .gc-cuero'],['compendio','#compendio/reglas','.vpage:not([hidden]) .gk-cuero'],['hoja','#personajes/p1','#pj-body>.pjsheet'],['portada','#inicio','#gr-estanteria .cat-cuero']]){
       await go(h);
-      if(n==='portada'){const b=document.getElementById('hs-nomods');if(b)b.hidden=true;libroMide();await wait(100);}
+      if(n==='portada'){const b=document.getElementById('hs-nomods');if(b)b.hidden=true;libroMide();await wait(100);B=parseFloat(getComputedStyle(H).getPropertyValue('--barh'));}
+      else A=Math.max(A,document.querySelector('header.bar').offsetHeight);
       M[n]=caja(s);ok(n+': la cubierta se ve y la página no se desplaza',!!M[n]&&sinScroll());
     }
     const ref=M['portada']||[0,0,0,0];
-    for(const n of ['campaña','compendio','hoja'])ok(n+': misma cubierta que la portada ('+M[n]+' frente a '+ref+')',!!M[n]&&M[n].every((v,i)=>Math.abs(v-ref[i])<=1));
+    // T4 (opción B): la portada no lleva cabecera y su libro sube a ese sitio; en las demás vistas la cubierta es la misma entre ellas, con el
+    // mismo ancho y el mismo pie que la de la portada, y empieza más abajo (bajo la barra de una fila)
+    const c0=M['campaña']||[0,0,0,0];
+    for(const n of ['compendio','hoja'])ok(n+': misma cubierta que la de campaña ('+M[n]+' frente a '+c0+')',!!M[n]&&M[n].every((v,i)=>Math.abs(v-c0[i])<=1));
+    for(const n of ['campaña','compendio','hoja'])ok(n+': mismo ancho y pie que la portada, bajo la barra ('+M[n]+' frente a '+ref+')',!!M[n]&&Math.abs(M[n][0]-ref[0])<=1&&Math.abs(M[n][2]-ref[2])<=1
+      &&Math.abs(M[n][1]+M[n][3]-ref[1]-ref[3])<=1&&M[n][1]>=ref[1]+A-1);
+    ok('en la portada la barra no se ve (--barh 0) y en las demás mide una fila ('+A+' px)',B===0&&A>40&&A<=110);
     ok('la cubierta llena la ventana bajo la barra: hasta 1500 px de ancho y al menos 440 de alto',ref[2]>0&&ref[2]<=1500&&ref[3]>=440&&ref[1]+ref[3]<=innerHeight);
     ok('las medidas, en <html> (--libro-*)',['--libro-ancho','--libro-alto','--libro-top','--libro-x'].every(k=>parseFloat(H.style.getPropertyValue(k))>0)&&Math.round(parseFloat(H.style.getPropertyValue('--libro-alto')))===ref[3]);
   }catch(e){(window.__err=window.__err||[]).push('flujo: '+e+' '+String(e.stack).slice(0,200));}
@@ -351,7 +386,7 @@ function corre(nombre,cola,ancho,minimo,exacto){
 testNav('Grimorio en la portada: el catálogo (cintas, índice, libro, búsqueda, orden y teclado)',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},corre('__portada.html',TAIL,1280,59));
 testNav('Grimorio en la portada: vista índice / libro a 390 px',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},corre('__portada390.html',TAIL_390,390,13,true));
 testNav('Grimorio en la portada: renombrar una campaña en el gestor cambia su renglón',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},corre('__renombra.html',TAIL_RENOMBRA,1280,3,true));
-testNav('una sola cubierta: portada, campaña, compendio y hoja miden y se colocan igual (1440 px)',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},corre('__cubierta.html',TAIL_CUBIERTA,1440,9,true));
+testNav('una sola cubierta: portada, campaña, compendio y hoja miden y se colocan igual (1440 px)',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},corre('__cubierta.html',TAIL_CUBIERTA,1440,12,true));
 testNav('cerrar y abrir entre libros: portada, campaña, compendio y hoja; Atrás; corte; sin efectos y con «menos movimiento» en el acto (1440 px)',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},corre('__trans.html',TAIL_TRANS,1440,15));
 
 const CSS=()=>[...PAGE.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(m=>m[1]).join('\n').replace(/\/\*[\s\S]*?\*\//g,'');

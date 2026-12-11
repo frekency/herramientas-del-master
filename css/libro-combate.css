@@ -458,8 +458,8 @@ html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail:not
 /* —— barra de arriba en el combate (decisiones del Sr. Soto, 2026-12-11): es siempre la misma fila de una sola altura, antes y durante el combate. Todo lo propio del
    combate vive dentro del libro: ronda, turno y quién tiene el turno en la cabecera de «Turnos» (#cbturnos); Anterior, Siguiente/Empezar, Terminar y Deshacer en la
    barra de acciones de abajo (#cbacc); el último daño tirado bajo la cabecera de la página izquierda. Aquí quedan la marca, las secciones, Buscar, la paleta, el
-   historial, los efectos y la cuenta. El selector de campaña no hace falta en el combate (se elige desde su menú o su libro). Por debajo de 1280 px la marca se
-   esconde (queda la píldora «Inicio») y el interruptor de efectos se queda en su pista, como en el móvil. Los selectores llevan «:root» para ganar a la placa de cuero
+   historial, los efectos y la cuenta. El selector de campaña no hace falta en el combate (se elige desde su menú o su libro). T4: la marca es «Inicio» y se ve
+   siempre (con el título «Combate»); las secciones, el historial y los efectos ya no van en la barra (estilo-cuero.css). Los selectores llevan «:root» para ganar a la placa de cuero
    (estilo-cuero.css). Hasta 680 px no cambia nada: la barra fija de abajo sigue con sus botones, la ronda y el turno —— */
 @media screen and (min-width:681px){
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max):root .bar{padding:6px 4px 5px}
@@ -470,7 +470,6 @@ html[data-base="cuero"][data-page="combate"]:not(.ficha-max):root .bar .nav .cam
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max):root .bar .nav{order:4;margin-left:auto}
 }
 @media screen and (min-width:681px) and (max-width:1279px){
-html[data-base="cuero"][data-page="combate"]:not(.ficha-max):root .brand{display:none}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max):root .grbar-eft{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max):root .bar .nav select{max-width:150px}
 }

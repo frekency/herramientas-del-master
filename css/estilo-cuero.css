@@ -167,8 +167,23 @@ html[data-base="cuero"]:root .pagenav a.on:is(.main,.sub) .ic{color:inherit}
 html[data-base="cuero"]:root .bar .nav .btn.primary:hover,html[data-base="cuero"]:root .pagenav a.on:is(.main,.sub):hover,html[data-base="cuero"]:root #grbar-est[aria-current]:hover{border-color:#fff4dc;background:#fff4dc;color:var(--base-tinta-cuero)}
 html[data-base="cuero"]:root .pagenav #nav-cbpill{position:relative;z-index:1;border:1px solid var(--gr-metal-brillo);background:var(--gr-lacre);color:#fff}
 html[data-base="cuero"]:root :is(.bar,.pagenav) :focus-visible{outline:3px solid var(--gr-foco-cuero);outline-offset:3px}
-html[data-base="cuero"]:root #grbar{display:inline-flex;align-items:center;gap:8px 12px;flex-wrap:wrap}
-html[data-base="cuero"]:root #grbar-est{display:inline-flex;align-items:center;text-decoration:none}
+/* T4 (opción B): «Efectos» (#grbar) y la píldora «Inicio» (#grbar-est) siguen en el DOM pero no se ven en la barra: los efectos tienen su
+   renglón en el catálogo de la portada (data-act="grefectos") e «Inicio» es la marca (#brand), con el libro y su nombre */
+html[data-base="cuero"]:root #grbar{display:none;align-items:center;gap:8px 12px;flex-wrap:wrap}
+html[data-base="cuero"]:root #grbar-est{display:none;align-items:center;text-decoration:none}
+/* la portada no lleva cabecera: el libro es el menú y ocupa su sitio (libroMide y catMide miden 0 de barra; --barh vale 0) */
+html[data-base="cuero"]:root body.en-portada>:is(header.bar,.pagenav){display:none}
+/* «Inicio» (la marca: el libro y su nombre, un enlace a #inicio) y el título de la vista, en la misma fila */
+html[data-base="cuero"]:root .brand{flex:none}
+html[data-base="cuero"]:root .brand a{padding:0 14px 0 10px;border:1px solid rgb(226 200 156/.35);border-radius:999px;background:rgb(0 0 0/.2);text-decoration:none}
+html[data-base="cuero"]:root .brand a:hover{border-color:var(--gr-crema);background:rgb(0 0 0/.36)}
+html[data-base="cuero"]:root .brand a::before{width:24px;height:24px}
+html[data-base="cuero"]:root .bar-tit{position:relative;z-index:1;flex:1 1 auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+  font-family:Georgia,Palatino,"Palatino Linotype",serif;font-size:19px;font-weight:600;line-height:1.2;color:var(--gr-crema);text-shadow:0 1px 0 rgb(0 0 0/.5)}
+html[data-base="cuero"]:root .bar-tit:empty{display:none}
+/* el historial de tiradas tiene su botón flotante (#histfab) en todas las páginas y su renglón en el catálogo: fuera del combate no ocupa la barra
+   (en el combate del móvil sigue en la barra fija de abajo; en el de escritorio, abajo en la regla de 681 px) */
+html[data-base="cuero"]:root:not([data-page="combate"]) .bar .nav #histbtn{display:none}
 /* interruptor «Efectos» como el del prototipo: la casilla real, invisible encima de la pista */
 html[data-base="cuero"]:root .grbar-ef{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:14px;font-weight:600;color:var(--gr-crema);cursor:pointer}
 html[data-base="cuero"]:root .grbar-ef input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
@@ -178,16 +193,22 @@ html[data-base="cuero"]:root .grbar-ef input:checked+.grbar-pista{background:var
 html[data-base="cuero"]:root .grbar-ef input:checked+.grbar-pista::after{translate:20px 0}
 html[data-base="cuero"]:root .grbar-ef:has(input:focus-visible){outline:3px solid var(--gr-foco-cuero);outline-offset:3px;border-radius:99px}
 @media (min-width:681px){
-  /* una fila: marca · secciones (la .pagenav, dentro de la .bar-in) · herramientas a la derecha · «Entrar» al final; si no cabe, envuelve por bloques */
-  html[data-base="cuero"]:root .bar-in{flex-wrap:wrap}
-  html[data-base="cuero"]:root .bar-in>.pagenav{display:flex;width:auto;flex:0 1 auto;flex-wrap:wrap;align-items:center;gap:6px 4px;min-width:0;padding:0;margin:0;background:none;box-shadow:none}
+  /* una sola fila (T4, opción B): «Inicio» · el título de la vista · la .pagenav (solo la píldora del combate y la pantalla completa) · las
+     herramientas a la derecha · «Entrar» al final. No envuelve: el título se corta con puntos suspensivos y el selector de campaña encoge */
+  html[data-base="cuero"]:root .bar-in{flex-wrap:nowrap}
+  html[data-base="cuero"]:root .bar-in>.pagenav{display:flex;width:auto;flex:none;flex-wrap:nowrap;align-items:center;gap:6px 4px;min-width:0;padding:0;margin:0;background:none;box-shadow:none}
   html[data-base="cuero"]:root .bar-in>.pagenav::after{content:none}
-  html[data-base="cuero"]:root .bar .nav{gap:8px;margin-left:auto}
+  html[data-base="cuero"]:root .bar .nav{flex:0 1 auto;flex-wrap:nowrap;gap:8px;min-width:0;margin-left:auto}
+  html[data-base="cuero"]:root .bar .nav .campsel{flex:0 1 auto;min-width:0}
+  html[data-base="cuero"]:root .bar .nav .campsel select{width:100%;min-width:96px}
+  html[data-base="cuero"]:root .bar .nav #histbtn{display:none}   /* el historial: #histfab y el renglón del catálogo (también en el combate de escritorio) */
+  /* la vista Minimalista esconde la marca en el combate (con !important, vistas-y-movil.css): allí «Inicio» es la píldora #grbar-est, para no dejar callejón */
+  html[data-base="cuero"][data-view="mini"][data-page="combate"]:root .bar-in>.pagenav #grbar-est{display:inline-flex}
   /* las píldoras de las secciones, como las del prototipo: sin icono, Inter 600 14px, borde de costura tenue */
   html[data-base="cuero"]:root .pagenav a.main,
   html[data-base="cuero"]:root .pagenav #nav-cbpill,html[data-base="cuero"]:root .pagenav a.sub,html[data-base="cuero"]:root #grbar-est{min-height:44px;padding:0 14px;border-radius:999px;font-size:14px;line-height:1;border-color:rgb(226 200 156/.35);background:rgb(0 0 0/.2)}
   html[data-base="cuero"]:root .pagenav :is(a.main,a.sub){align-items:center;gap:6px;white-space:nowrap}
-  html[data-base="cuero"]:root .pagenav :is(a.main,a.sub.sv):not([hidden]){display:inline-flex}   /* las subsecciones de otro bloque y las ocultas al jugador siguen sin verse */
+  html[data-base="cuero"]:root .bar-in>.pagenav :is(a.main,a.sub,.navsep){display:none}   /* T4: las secciones viven en las cintas del libro de la portada (siguen en el DOM con su .on y su aria-current) */
   html[data-base="cuero"]:root .pagenav :is(a.main,a.sub) .ic{display:none}
   html[data-base="cuero"]:root .pagenav :is(a.main,a.sub):not(.on):hover,html[data-base="cuero"]:root #grbar-est:not([aria-current]):hover{border-color:rgb(226 200 156/.7);background:rgb(0 0 0/.32)}
   html[data-base="cuero"]:root .pagenav a.on:is(.main,.sub),html[data-base="cuero"]:root #grbar-est[aria-current]{border-color:var(--gr-crema);background:var(--gr-crema)}
@@ -237,7 +258,9 @@ html[data-base="cuero"]:root .grbar-ef:has(input:focus-visible){outline:3px soli
     background-image:var(--gr-piel),linear-gradient(color-mix(in srgb,var(--gr-cuero) 50%,var(--gr-cuero-2)),var(--gr-cuero-2));background-size:220px 220px,auto;background-position:0 -60px,0 0;box-shadow:0 6px 18px rgb(0 0 0/.45)}
   html[data-base="cuero"]:root .pagenav::after{inset:0 4px 4px;border-top:0;border-radius:0 0 9px 9px}
   html[data-base="cuero"]:root .bar-in{flex-wrap:wrap;gap:4px 8px}
-  html[data-base="cuero"]:root .brand{flex:1 1 0;min-width:0;overflow:visible;white-space:normal;font-size:17px;line-height:1.1;letter-spacing:.05em}   /* el nombre entero, en dos líneas si no cabe, con la lupa y los efectos a su derecha: una fila menos */
+  html[data-base="cuero"]:root .brand{flex:none;min-width:0;font-size:17px;line-height:1.1;letter-spacing:.05em}   /* «Inicio» a la izquierda, el título de la vista en medio y la lupa a la derecha: una fila */
+  html[data-base="cuero"]:root .bar-tit{flex:1 1 0;font-size:17px}   /* base 0: el título encoge en vez de bajar a otra fila */
+  html[data-base="cuero"]:root[data-page="combate"] .bar-tit{display:none}   /* en el combate del móvil la fila es de la ronda y el turno (las secciones de abajo llevan al libro) */
   html[data-base="cuero"]:root .bar .nav,html[data-base="cuero"]:root #grbar{flex:none;flex-wrap:nowrap;gap:6px}
   html[data-base="cuero"]:root .grbar-eft{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}   /* «Efectos» se sigue leyendo, solo se ve la pista */
   html[data-base="cuero"]:root .bar .nav .btn{min-width:44px;min-height:44px;border-radius:999px}
@@ -317,6 +340,7 @@ html[data-base="cuero"] #fondo.fm-anima .fm-marca{animation:fm-late 3.6s ease-in
 html[data-base="cuero"] #view-inicio{max-width:none;padding:0}
 html[data-base="cuero"] #view-inicio > :is(.mdbanner,#hs-cambios){box-sizing:border-box;width:calc(100% - 32px);max-width:1288px;margin:6px auto 0}
 html[data-base="cuero"] #view-inicio > #hs-hoy{display:none}   /* la nota «Hoy» va en el libro */
+html[data-base="cuero"] #view-inicio > #hs-nomods{display:none}   /* T4: el aviso «sin módulos» también va en el libro (catNoModsHTML), no bajo la barra */
 /* la descarga de la app de escritorio: una línea discreta bajo el libro (el libro le deja sitio con --cat-abajo); en < 900 px no cabe sin desplazar y se oculta */
 html[data-base="cuero"] #view-inicio > #hs-app:not([hidden]){display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 14px;box-sizing:border-box;width:calc(100% - 32px);max-width:1288px;margin:0 auto;padding:0 8px;
   border:0;border-radius:0;background:none;box-shadow:none;color:#bfb39d;font-size:13px;line-height:1.3}

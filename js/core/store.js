@@ -70,12 +70,24 @@ window.Store=(()=>{
     visibles:()=>load().list.filter(c=>!(c.id===BASE&&c.sinNombre)).map(c=>({...c})),
     // Crear: si «local» sigue sin nombre, la primera campaña la adopta (se le pone el nombre; sus datos se quedan donde están).
     // o.aparte: siempre una campaña nueva (las que llegan de la cuenta no se quedan con «local»)
-    create(n,o){n=clean(n);if(!n)throw new Error('nombre vacío');const b=load().list.find(c=>c.id===BASE);
-      if(b.sinNombre&&!(o&&o.aparte)){b.nombre=n;b.sinNombre=false;save();return BASE;}
+    // o.tipo: 'oneshot' (campaña de una sola sesión) o 'campana' (por defecto). Toda campaña nace abierta.
+    create(n,o){n=clean(n);if(!n)throw new Error('nombre vacío');const b=load().list.find(c=>c.id===BASE),tipo=o&&o.tipo==='oneshot'?'oneshot':'campana';
+      if(b.sinNombre&&!(o&&o.aparte)){b.nombre=n;b.sinNombre=false;b.tipo=tipo;b.estado='abierta';save();return BASE;}
       if(idx.list.length>=MAX)throw new Error('demasiadas campañas');
-      const id='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);idx.list.push({id,nombre:n,creado:Date.now()});save();return id;},
+      const id='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);idx.list.push({id,nombre:n,creado:Date.now(),tipo,estado:'abierta'});save();return id;},
+    // Tipo (campaña o one-shot) y estado (abierta o cerrada) de una campaña (sin id, la activa). Las guardadas antes de existir valen 'campana' y 'abierta'.
+    // El estado lo manda la cuenta (campanas.estado): scRemotas lo trae y setInfo lo guarda aquí. setInfo devuelve si cambió algo.
+    tipo:id=>{const c=load().list.find(x=>x.id===(id||load().active));return c&&c.tipo==='oneshot'?'oneshot':'campana';},
+    estado:id=>{const c=load().list.find(x=>x.id===(id||load().active));return c&&c.estado==='cerrada'?'cerrada':'abierta';},
+    cerrada:id=>campaigns.estado(id)==='cerrada',
+    setInfo(id,o){const c=load().list.find(x=>x.id===id);if(!c||!o)return false;let cambio=false,guarda=false;
+      if(o.tipo==='oneshot'||o.tipo==='campana'){if((c.tipo==='oneshot'?'oneshot':'campana')!==o.tipo)cambio=true;if(c.tipo!==o.tipo){c.tipo=o.tipo;guarda=true;}}
+      if(o.estado==='abierta'||o.estado==='cerrada'){if((c.estado==='cerrada'?'cerrada':'abierta')!==o.estado)cambio=true;if(c.estado!==o.estado){c.estado=o.estado;guarda=true;}}
+      if(guarda)save();return cambio;},
     // Lee una clave de otra campaña (solo lectura): el listado global de personajes enseña las copias de todas.
     readIn:(id,k)=>{if(!load().list.some(c=>c.id===id)||!SCOPED.has(k))return null;return B.get(id===BASE?k:'camp:'+id+':'+k);},
+    // Escribe una clave de otra campaña sin cambiar de campaña: unir un personaje a otra campaña (o quitarlo de ella) toca su lista de fichas.
+    writeIn:(id,k,v)=>{if(!load().list.some(c=>c.id===id)||!SCOPED.has(k))return false;B.set(id===BASE?k:'camp:'+id+':'+k,v);return true;},
     // El rol es de cada campaña, no de la cuenta: quien la crea es su máster y quien entra por invitación es jugador. Cualquiera puede ser máster en una y jugador en otra.
     // «Ver como jugador» (solo el máster, solo esta pestaña): la campaña activa se comporta como la vería ese jugador. No toca datos ni sincroniza.
     vista:()=>{try{const o=JSON.parse(sessionStorage.getItem('ver-como-jugador')||'null');return o&&typeof o==='object'?o:null;}catch{return null;}},
@@ -87,7 +99,7 @@ window.Store=(()=>{
     // Borra todo el contenido de una campaña y su vínculo con la cuenta; la local se queda vacía en la lista.
     // Vaciar «local» la devuelve a «Sin campaña» (sin nombre ni rol), como recién estrenada: si no, quedaba en la lista una campaña vacía con su nombre.
     vaciar(id){const c=load().list.find(x=>x.id===id);if(!c)return false;for(const k of SCOPED)B.remove(id===BASE?k:'camp:'+id+':'+k);delete c.remoto;
-      if(id===BASE){c.nombre='';c.sinNombre=true;delete c.rol;}save();return true;},
+      if(id===BASE){c.nombre='';c.sinNombre=true;delete c.rol;delete c.tipo;delete c.estado;}save();return true;},
     rename(id,n){n=clean(n);const c=load().list.find(x=>x.id===id);if(!c||!n)return false;c.nombre=n;if(id===BASE)c.sinNombre=false;save();return true;},   // con nombre, «local» ya es una campaña (y no vuelve a quedarse sin él)
     select(id){if(!load().list.some(c=>c.id===id))return false;idx.active=id;save();return true;},
     // La campaña «local» no se borra (es donde viven los datos de siempre y los de la cuenta); las demás sí, con sus datos.
@@ -98,14 +110,16 @@ window.Store=(()=>{
   // Copia completa: todas las claves de la persona y de sus campañas. La librería de la cuenta (sb-…) no se toca aquí.
   const dump=()=>{const ids=new Set(load().list.map(c=>c.id)),d={};
     for(const k of (B.keys?B.keys():[])){if(k.startsWith('camp:')&&!ids.has(k.split(':')[1]))continue;const v=B.get(k);if(typeof v==='string')d[k]=v;}
-    return {datos:d,campanas:load().list.map(c=>c.id===BASE?{id:c.id,nombre:c.nombre,sinNombre:!!c.sinNombre}:{id:c.id,nombre:c.nombre})};};
+    const info=c=>({...(c.tipo==='oneshot'?{tipo:'oneshot'}:{}),...(c.estado==='cerrada'?{estado:'cerrada'}:{})});   // solo lo que no es lo de por defecto (campaña abierta)
+    return {datos:d,campanas:load().list.map(c=>c.id===BASE?{id:c.id,nombre:c.nombre,sinNombre:!!c.sinNombre,...info(c)}:{id:c.id,nombre:c.nombre,...info(c)})};};
   // Restaurar: las campañas que falten se crean y lo que traiga la copia sustituye a lo de esas campañas; no se tocan la campaña activa ni los vínculos con la cuenta.
   // «local» solo cambia si aquí sigue sin nombre y en la copia era una campaña (indicador sinNombre:false o, en copias antiguas sin él, nombre propio o datos)
   const restore=(datos,campanas)=>{load();
-    for(const c of campanas||[])if(c&&/^[a-z0-9]{1,40}$/i.test(c.id)&&c.id!==BASE&&!idx.list.some(x=>x.id===c.id)&&idx.list.length<MAX)idx.list.push({id:c.id,nombre:clean(c.nombre)||'Campaña',creado:Date.now()});
+    for(const c of campanas||[])if(c&&/^[a-z0-9]{1,40}$/i.test(c.id)&&c.id!==BASE&&!idx.list.some(x=>x.id===c.id)&&idx.list.length<MAX)idx.list.push({id:c.id,nombre:clean(c.nombre)||'Campaña',creado:Date.now(),tipo:c.tipo==='oneshot'?'oneshot':'campana',estado:c.estado==='cerrada'?'cerrada':'abierta'});
     {const b=idx.list.find(c=>c.id===BASE),cb=(campanas||[]).find(c=>c&&c.id===BASE);
      if(b.sinNombre&&cb&&cb.sinNombre!==true){const n=clean(cb.nombre);
-       if(cb.sinNombre===false||(n&&n!==DEF)||conDatos(k=>datos&&typeof datos[k]==='string'?datos[k]:null)){b.nombre=n||DEF;b.sinNombre=false;}}}
+       if(cb.sinNombre===false||(n&&n!==DEF)||conDatos(k=>datos&&typeof datos[k]==='string'?datos[k]:null)){b.nombre=n||DEF;b.sinNombre=false;
+         if(cb.tipo==='oneshot')b.tipo='oneshot';if(cb.estado==='cerrada')b.estado='cerrada';}}}
     save();const ids=new Set(idx.list.map(c=>c.id));let n=0;
     for(const [k,v] of Object.entries(datos||{})){if(typeof v!=='string'||/^(sb-|__)/.test(k)||k===IDX)continue;if(k.startsWith('camp:')&&!ids.has(k.split(':')[1]))continue;B.set(k,v);n++;}
     return n;};

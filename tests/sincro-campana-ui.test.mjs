@@ -28,22 +28,37 @@ const TAIL=`<script>
     await wait(1200);
     scLoad();
     const snap=scSnapshot();
-    ok('la campaña sube sus notas, la ficha, el grupo y los permisos',!!snap['nota:s1']&&!!snap['fch:c1']&&Object.keys(snap).some(k=>k.startsWith('grp:'))&&!!snap['cfg:permisos']);
-    // llegan de otro dispositivo: una ficha nueva, un grupo y los permisos
-    const nueva=JSON.parse(JSON.stringify(PJC[0]));nueva.id='zz1';nueva.nombre='Brann';
-    let l=Sincro.editar(SC.l,'fch:zz1',nueva,1).l;
-    l=Sincro.editar(l,'grp:gx1',{id:'gx1',n:'Rivales',tipo:'rivales',miembros:[]},1).l;
+    ok('la campaña sube sus notas, el grupo y los permisos; las fichas ya no (van en la tabla personajes)',!!snap['nota:s1']&&!Object.keys(snap).some(k=>k.startsWith('fch:'))&&Object.keys(snap).some(k=>k.startsWith('grp:'))&&!!snap['cfg:permisos']);
+    // las notas del máster de una ficha siguen viajando por la campaña, aparte («dmn:», solo máster)
+    PJC[0].dm=[{id:'d1',t:1,tipo:'nota',txt:'Lleva el anillo'}];
+    ok('las notas del máster de la ficha van en «dmn:» y la ficha no va',!!scSnapshot()['dmn:c1']&&scSnapshot()['dmn:c1'].dm.length===1&&!scSnapshot()['fch:c1']);
+    PJC[0].dm=[];
+    // llegan de otro dispositivo: un grupo y los permisos
+    let l=Sincro.editar(SC.l,'grp:gx1',{id:'gx1',n:'Rivales',tipo:'rivales',miembros:[]},1).l;
     l=Sincro.editar(l,'cfg:permisos',{permisos:{inventario:'libre'}},1).l;
-    SC.l=l;scApply({bajados:['fch:zz1','grp:gx1','cfg:permisos'],borrados:[]});
-    ok('la ficha que llega de otro dispositivo se guarda',PJC.some(f=>f.id==='zz1'&&f.nombre==='Brann')&&JSON.parse(Store.get(PJCKEY)).some(f=>f.id==='zz1'));
+    SC.l=l;scApply({bajados:['grp:gx1','cfg:permisos'],borrados:[]});
     ok('el grupo que llega se guarda',GRP.some(g=>g.id==='gx1')&&JSON.parse(Store.get(GKEY)).some(g=>g.id==='gx1'));
     ok('los permisos que llegan se guardan',JSON.parse(Store.get(PJCFG)).permisos.inventario==='libre');
     // borrados en el otro dispositivo
-    scApply({bajados:[],borrados:['fch:zz1','grp:gx1']});
-    ok('lo borrado en otro dispositivo desaparece aquí',!PJC.some(f=>f.id==='zz1')&&!GRP.some(g=>g.id==='gx1'));
-    // la biblioteca de la cuenta incluye los personajes libres
-    ok('los personajes libres viajan con la biblioteca de la cuenta',SYNC_KEYS.fichas==='fichas-v1');
-    ok('el estado de sincronización no viaja en la copia de seguridad',!Copia.claveOk('combat-sync-v2')&&!Copia.claveOk('combat-sync-v1'));
+    scApply({bajados:[],borrados:['grp:gx1']});
+    ok('lo borrado en otro dispositivo desaparece aquí',!GRP.some(g=>g.id==='gx1'));
+    // la biblioteca de fichas ya no va en datos_usuario: tabla personajes (js/servicios/personajes-sync.js)
+    ok('los personajes ya no viajan con los datos de la cuenta (datos_usuario)',!('fichas' in SYNC_KEYS));
+    ok('el estado de sincronización no viaja en la copia de seguridad',!Copia.claveOk('combat-sync-v2')&&!Copia.claveOk('combat-sync-v1')&&!Copia.claveOk('pj-sync-v1'));
+    // B7: un jugador en una campaña cerrada (one-shot terminado) solo baja: no intenta escribir (ni 42501 ni «Hay un cambio que la cuenta no te deja guardar»)
+    {const RID='11111111-1111-4111-8111-111111111111',esc=[],est={tipo:'oneshot',estado:'cerrada'};
+     const qb=t=>{const q={op:'select',select(){return q;},eq(){return q;},not(){return q;},gt(){return q;},order(){return q;},limit(){return q;},
+       insert(v){esc.push(t+':insert:'+v.clave);q.op='insert';return q;},update(){esc.push(t+':update');q.op='update';return q;},
+       single(){return Promise.resolve({data:{version:1},error:null});},maybeSingle(){return Promise.resolve({data:t==='campanas'?{...est}:null,error:null});},
+       then(a,b){return Promise.resolve(q.op==='update'?{data:[{version:2}],error:null}:{data:[],error:null}).then(a,b);}};return q;};
+     SB={from:qb,rpc:async()=>({error:null})};SB_USER={id:'u1'};
+     const C=Store.campaigns;C.setRemote('local',RID);C.setRol('local','jugador');C.setInfo('local',{tipo:'oneshot',estado:'cerrada'});
+     SC.veto.clear();SC.avisoVeto=false;SC.busy=false;
+     await scRun(false);
+     ok('jugador en un one-shot terminado: no se escribe nada en la cuenta',campSoloLectura()&&!esc.length&&!SC.veto.size&&!SC.avisoVeto&&/Solo lectura/.test(SC.msg));
+     est.estado='abierta';await scRun(false);
+     ok('si el máster lo reabre, se entera en la siguiente pasada y vuelve a subir',!C.cerrada()&&!campSoloLectura()&&esc.some(x=>x.startsWith('datos_campana:')));
+     C.setRol('local','master');SB=null;SB_USER=null;}
   }catch(e){(window.__err=window.__err||[]).push('flujo: '+e+' '+(e.stack||'').split('\\n')[1]);}
   R.err=window.__err||[];
   const pre=document.createElement('pre');pre.id='__res';pre.textContent=JSON.stringify(R);document.body.append(pre);
@@ -61,7 +76,7 @@ function serve(){
   return new Promise(ok=>srv.listen(0,'127.0.0.1',()=>ok(srv)));
 }
 
-testNav('sincronización: fichas, grupos y permisos de la campaña',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},async()=>{
+testNav('sincronización: grupos, permisos y notas del máster de la campaña (las fichas van aparte)',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},async()=>{
   const srv=await serve(),port=srv.address().port,prof=mkdtempSync(path.join(os.tmpdir(),'hdm-sc-'));
   try{
     const dom=await new Promise((ok,ko)=>execFile(BROWSER,['--headless','--disable-gpu','--no-first-run','--no-default-browser-check',
@@ -71,6 +86,6 @@ testNav('sincronización: fichas, grupos y permisos de la campaña',{skip:!BROWS
     const R=JSON.parse(m[1].replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&'));
     assert.deepEqual(R.err,[],'errores de JavaScript');
     assert.deepEqual(R.c.filter(c=>!c[1]).map(c=>c[0]),[],'comprobaciones que fallan');
-    assert.ok(R.c.length>=7,'el flujo se quedó a medias ('+R.c.length+')');
+    assert.ok(R.c.length>=9,'el flujo se quedó a medias ('+R.c.length+')');
   }finally{srv.close();try{rmSync(prof,{recursive:true,force:true});}catch{}}
 });

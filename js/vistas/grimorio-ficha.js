@@ -230,7 +230,7 @@ function grPaneles(f,o){
   const notas=pg('notas','notas',T('Notas'),o.pNotasCaja,{sinh3:1})
     +(D?pg('notas','dia',T('Diario'),D,{sinh3:1}):'')
     +pg('notas','dm',T('Solo para el máster'),o.pDmSolo)+pg('notas','ret',T('Retrato'),pjRetratosHTML(f))+pg('notas','ide',T('Identidad'),o.pIde+(o.camp?'':grTituloHTML(f)))
-    +pg('notas','exp',T(o.pExpT),o.pExp)+pg('notas','per',T('Personalidad e historia'),pend('pers')+pjPersHTML(f))+pg('notas','acc',T('Copias y borrado'),o.pAcc);
+    +pg('notas','exp',T(o.pExpT),o.pExp)+pg('notas','per',T('Personalidad e historia'),pend('pers')+pjPersHTML(f))+pg('notas','acc',T('Campaña y borrado'),o.pAcc);
   // Configuración DM: una página por sección
   let dm='';
   if(PJROL==='dm'){const reg=o.regL?'<div class="pjbox"><ul class="pjlist">'+o.regL+'</ul></div>':'<p class="pcsub">'+esc(T('Sin cambios anotados.'))+'</p>';

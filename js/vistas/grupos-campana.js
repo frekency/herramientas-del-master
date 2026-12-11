@@ -10,17 +10,34 @@ import {addCreature,nextName} from './combate-acciones.js';
 import {fold,PARTY,pcSub,PRESETS,saveParty,savePresets,SPELL_LIST,SPELLS} from '../servicios/conjuros-datos.js';
 import {esJug} from './jugador.js';
 import {CP,cpGet,cpName} from './campana-datos.js';
-import {_set_PJC,cambiosPuerta,PJC,pjCargado,PJCKEY,PJERR,pjLoad} from './personajes-motor.js';
-import {pjCls,pjCtx,pjProy} from './personajes.js';
+import {_set_PJC,cambiosPuerta,CLSN,PJC,pjCargado,PJCKEY,PJERR,pjLoad} from './personajes-motor.js';
+import {pjCls,pjClsIco,pjCol,pjCtx,pjProy} from './personajes.js';
 import {PJ_ABIERTO,pjCA} from './ficha-completa.js';
 import {cpNpcFila} from './campana.js';
 import {cpCrOptions} from './sesion-en-juego.js';
-import {jugCrearCuenta,SB,SB_DM,SB_USER} from '../servicios/campanas-cuentas-y-sincronizacion.js';
+import {jugCrearCuenta,SB,SB_DM,SB_NAME,SB_USER} from '../servicios/campanas-cuentas-y-sincronizacion.js';
+import {pjsCompaneros} from '../servicios/personajes-sync.js';
+/* El personaje de campaña que lleva un miembro jugador. Con cuenta (uid): la ficha activa cuyo dueño es esa cuenta (o, si aún no se migró, la de
+   su pj antiguo). Sin cuenta: la asignada en pj. todos: también la asignada caída o retirada (para enseñarla y darla por caída). */
+function pjDeMiembro(m,todos){
+  if(!m||m.k!=='jugador')return null;if(!pjCargado)pjLoad();
+  if(m.uid){const f=PJC.find(x=>x.dueno===m.uid&&x.estado==='activo');if(f)return f;}
+  const f=m.pj?PJC.find(x=>x.id===m.pj):null;return f&&(todos||f.estado==='activo')?f:null;
+}
+/* ¿Puede llevar este miembro esta ficha? La suya (dueño = su cuenta) o una sin dueño que no lleve ya nadie. */
+const pjLibrePara=(x,m)=>x.estado==='activo'&&(!!(m&&m.uid)&&x.dueno===m.uid||!x.dueno&&!Grupos.dueno(GRP,x));
+/* Jugadores del grupo de la campaña activa con cuenta (uid): a quién puede asignar el máster un personaje al crearlo. Solo lee lo guardado. */
+function jugadoresConCuenta(){
+  let l=[];try{l=Grupos.normLista(JSON.parse(Store.get(GKEY)||'[]'));}catch{}
+  const vistos=new Set(),r=[];
+  for(const g of l)if(g.tipo==='jugadores')for(const m of g.miembros)if(m.k==='jugador'&&m.uid&&!vistos.has(m.uid)){vistos.add(m.uid);const p=PARTY.find(x=>x.id===m.ref);r.push({uid:m.uid,n:(p&&p.n)||m.n||m.usuario||'',usuario:m.usuario||''});}
+  return r;
+}
 /* El personaje de campaña que lleva el jugador de esta tarjeta (si lleva uno y está activo). */
 function pjDeJugador(pid){
   if(!pjCargado)pjLoad();grpSync();
   const m=GRP.flatMap(g=>g.miembros).find(x=>x.k==='jugador'&&x.ref===pid);
-  return m&&m.pj?PJC.find(f=>f.id===m.pj&&f.estado==='activo')||null:null;
+  return pjDeMiembro(m);
 }
 /* Si el jugador lleva un personaje, el combate usa su ficha (PG, CA, iniciativa, espacios, conjuros); si no, la tarjeta del jugador. */
 function addPC(p0){
@@ -45,12 +62,15 @@ function grpSync(){
   GRP=Grupos.sincronizar(l,ids,Object.fromEntries(PARTY.map(p=>[p.id,p.n])));
   for(const g of GRP)for(const m of g.miembros)if(m.k==='jugador'){const p=PARTY.find(x=>x.id===m.ref);if(p)m.n=p.n;}
   for(const g of GRP)for(const m of g.miembros)if(m.k==='jugador'&&m.pj&&!PJC.some(x=>x.id===m.pj))m.pj='';   // el personaje se borró
+  /* Con cuenta (uid), el vínculo es el dueño de la ficha: el pj antiguo de un miembro con cuenta pasa a dueño de su ficha (si no tenía) y se vacía.
+     D4 (solo tarjetas sin cuenta): la ficha guarda en «jugador» la tarjeta (pj:<id>) de quien la lleva, como espera es_dueno_diario; antes guardaba
+     el id del miembro del grupo. Solo el máster lo corrige (el jugador no escribe fichas ajenas); sube con la ficha en la siguiente sincronización. */
+  let fj=false;
+  if(Store.campaigns.rol()!=='jugador')for(const g of GRP)for(const m of g.miembros)if(m.k==='jugador'&&m.pj){const i=PJC.findIndex(x=>x.id===m.pj);
+    if(m.uid){if(i>=0&&!PJC[i].dueno){PJC[i]={...PJC[i],dueno:m.uid};fj=true;}m.pj='';}
+    else if(i>=0&&PJC[i].jugador!==m.ref){PJC[i]={...PJC[i],jugador:m.ref};fj=true;}}
   if(JSON.stringify(GRP)!==antes)grpSave();
-  /* D4: la ficha guarda en «jugador» la tarjeta (pj:<id>) de quien la lleva, como espera es_dueno_diario; antes guardaba el id del miembro del
-     grupo. Solo el máster lo corrige (el jugador no escribe fichas ajenas); sube con la ficha en la siguiente sincronización. */
-  if(Store.campaigns.rol()!=='jugador'){let fj=false;
-    for(const g of GRP)for(const m of g.miembros)if(m.k==='jugador'&&m.pj){const i=PJC.findIndex(x=>x.id===m.pj);if(i>=0&&PJC[i].jugador!==m.ref){PJC[i]={...PJC[i],jugador:m.ref};fj=true;}}
-    if(fj)try{Store.set(PJCKEY,JSON.stringify(PJC));}catch{}}
+  if(fj)try{Store.set(PJCKEY,JSON.stringify(PJC));}catch{}
 }
 function grpSave(){try{Store.set(GKEY,JSON.stringify(GRP));}catch{toast(T('No se pudo guardar'));}}
 const grpGet=id=>GRP.find(g=>g.id===id);
@@ -68,12 +88,12 @@ function cuentaBase(m){
 }
 function pcCardHTML(p,m){
   if(!pjCargado)pjLoad();
-  const f=m&&m.pj?PJC.find(x=>x.id===m.pj):null,y=f&&f.estado==='activo'?pjProy(f.id):null;
+  const f=m?pjDeMiembro(m,true):null,y=f&&f.estado==='activo'?pjProy(f.id):null;
   const inC=todasCriaturas().some(c=>c.pcId===p.id);
   if(y)p={...p,n:y.n,hp:y.hp,cur:y.cur,temp:y.temp,ac:y.ac,in:y.in,spc:y.spc,tyl:y.tyl,inv:null};   // con personaje, la tarjeta enseña su ficha
   const pct=p.hp?(p.cur??p.hp)/p.hp:0,col=pct<=.25?'var(--crit)':pct<=.5?'var(--warn)':'var(--ok)';
   const sl=(p.spc?.slots||[]).map((n,i)=>n?`${i+1}:${n-(p.spc.used?.[i]||0)}/${n}`:'').filter(Boolean).join(' ');
-  const libres=PJC.filter(x=>x.estado==='activo'&&(x.id===(m&&m.pj)||!Grupos.dueno(GRP,x.id)));
+  const libres=PJC.filter(x=>x.estado==='activo'&&(x.id===(f&&f.id)||pjLibrePara(x,m)));   // los activos sin dueño que no lleva nadie, o los de este jugador
   const pjl=m?`<div class="pcpj">${f?`<a class="noi18n" href="#personajes/${esc(f.id)}">${esc(f.nombre)}</a> <small>${esc(pjCls(f))}</small>`:`<span class="pcsub">${esc(T('Sin personaje'))}</span>`}
     <select data-grppj="${esc(m.id)}" aria-label="${esc(T('Personaje que lleva'))}"><option value="">${esc(T('— elegir personaje —'))}</option>${libres.map(x=>`<option value="${esc(x.id)}"${f&&x.id===f.id?' selected':''}>${esc(x.nombre)}</option>`).join('')}</select>
     ${f?`<button class="btn sm danger" data-act="grpmuere" data-id="${esc(m.id)}" data-confirm title="${esc(T('Queda en la campaña como caído y el jugador puede elegir otro'))}">${esc(T('Ha caído'))}</button>`:''}</div>`:'';
@@ -95,7 +115,7 @@ function grpMiembroNombre(m){
   return m.n;
 }
 function grpAddFormHTML(g){
-  const npcs=CP.filter(x=>x.tipo==='npc'),pjs=PJC.filter(x=>x.estado==='activo'&&!Grupos.dueno(GRP,x.id));
+  const npcs=CP.filter(x=>x.tipo==='npc'),pjs=PJC.filter(x=>x.estado==='activo'&&!Grupos.dueno(GRP,x));
   return `<form class="grpadd" data-grpadd="${esc(g.id)}"><label>${esc(T('Qué'))}<select data-grpk><option value="criatura">${esc(T('Criatura del bestiario'))}</option><option value="pnj">${esc(T('PNJ de la campaña'))}</option><option value="pj">${esc(T('Personaje de la campaña'))}</option></select></label>
     <label data-grpw="criatura">${esc(T('Criatura'))}<input data-grpcr list="grp-dl-cr" placeholder="${esc(T('Buscar criatura…'))}"></label>
     <label data-grpw="criatura">${esc(T('Cantidad'))}<input data-grpn type="number" min="1" max="40" value="1"></label>
@@ -116,15 +136,43 @@ function grpHTML(g){
     ${grpForm===g.id?grpAddFormHTML(g):''}
     <div class="${jug?'pgrid':'grplist'}">${cuerpo||`<p class="pcsub">${esc(T(jug?'Aún no hay jugadores. Crea el primero con «+ Nuevo jugador».':'Grupo vacío. Pulsa «+ Añadir».'))}</p>`}</div></section>`;
 }
-/* El jugador ve su grupo en solo lectura: quién es cada personaje y qué lleva. Nada de PG, CA ni herramientas del máster. */
+/* ¿Esta tarjeta es la de quien usa la app (el jugador)? Por su cuenta (uid o usuario) o, viendo la app como un jugador, por el miembro elegido. */
+function grpEsMio(m){
+  const v=Store.campaigns.vista();if(v)return v.m===m.id;
+  if(SB_USER&&SB_USER.id&&m.uid)return m.uid===SB_USER.id;
+  const yo=String(SB_NAME||(SB_USER&&SB_USER.user_metadata&&SB_USER.user_metadata.usuario)||'').trim().toLowerCase();
+  return !!yo&&String(m.usuario||'').trim().toLowerCase()===yo;
+}
+/* B5: el personaje de un compañero ya no llega entero (tabla personajes): de la vista personajes_companeros solo su resumen, por su cuenta (uid) */
+function grpCompanero(m){
+  if(!m||!m.uid)return null;
+  try{return pjsCompaneros().find(x=>x.dueno_id===m.uid)||null;}catch{return null;}
+}
+function grpCompHTML(m,c){
+  const r=c.resumen,cls=Object.entries(r.clases||{}),fx={niveles:cls.length?[{c:cls[0][0]}]:[]},foto=r.ret&&(r.ret.tok||r.ret.img);
+  const ret='<span class="grpret"'+(cls.length?' style="--pj:'+esc(pjCol(fx))+'"':'')+'>'+(foto?'<img src="'+esc(foto)+'" alt="">':pjClsIco(fx))+'</span>';
+  const txt=cls.map(([k,n])=>T(CLSN[k])+' '+n).join(' / ')||T('Sin clase');
+  return '<div class="pcard grpcomp" data-grpm="'+esc(m.id)+'"><div class="pc-top">'+ret+'<div style="min-width:0"><b class="pn noi18n">'+esc(r.nombre||m.n||'')+'</b>'
+    +'<div class="pcsub noi18n">'+esc(txt)+'</div></div></div><div class="hptext"><span><b>'+Math.max(0,r.pg.cur)+'</b> / '+r.pg.max+' PG</span></div></div>';
+}
+/* El jugador ve su grupo en solo lectura, sin herramientas del máster. De sus compañeros, solo nombre, retrato, clase y PG (actuales / máximos):
+   ni su hoja, ni enlace a su ficha, ni inventario ni notas. Su propia tarjeta, completa y con el enlace a su ficha. */
 function renderGrupoJug(){
   if(!pjCargado)pjLoad();
   try{GRP=Grupos.normLista(JSON.parse(Store.get(GKEY)||'[]'));}catch{}   // sin grpSync: el jugador no crea ni recoloca grupos
-  const gs=GRP.filter(g=>g.tipo==='jugadores'),ficha=m=>m.pj&&PJC.find(x=>x.id===m.pj);
-  const tarj=m=>{const p=PARTY.find(x=>x.id===m.ref),f=ficha(m);if(f&&f.estado&&f.estado!=='activo')return '';
-    return '<div class="pcard"><div class="pc-top"><div style="min-width:0"><b class="pn noi18n">'+esc(f?f.nombre:(p?p.n:m.n)||'')+'</b>'
-      +'<div class="pcsub noi18n">'+(f?esc([f.especie,pjCls(f)].filter(Boolean).join(' · ')):esc(T('Aún sin personaje')))+'</div></div></div>'
-      +(f&&p?'<div class="pcsub">'+esc(T('Jugador'))+': <span class="noi18n">'+esc(p.n)+'</span></div>':'')+'</div>';};
+  const gs=GRP.filter(g=>g.tipo==='jugadores');
+  const tarj=m=>{const p=PARTY.find(x=>x.id===m.ref),f=pjDeMiembro(m,true);if(f&&f.estado&&f.estado!=='activo')return '';
+    const mio=grpEsMio(m);
+    if(!f&&!mio){const c=grpCompanero(m);if(c)return grpCompHTML(m,c);}   // el compañero, reducido (personajes_companeros)
+    const rt=f?Ficha.retratoActual(f):null,foto=rt&&(rt.tok||rt.img),mx=f?Ficha.hpMax(f):0;
+    const ret=f?'<span class="grpret"'+(f.niveles[0]?' style="--pj:'+esc(pjCol(f))+'"':'')+'>'+(foto?'<img src="'+esc(foto)+'" alt="">':pjClsIco(f))+'</span>':'';
+    const pg=f?'<div class="hptext"><span><b>'+Math.max(0,f.hp)+'</b> / '+mx+' PG</span>'+(mio&&f.temp?'<span class="tmp">+'+f.temp+' temp</span>':'')+'</div>':'';
+    if(!mio)return '<div class="pcard grpcomp" data-grpm="'+esc(m.id)+'"><div class="pc-top">'+ret+'<div style="min-width:0"><b class="pn noi18n">'+esc(f?f.nombre:(p?p.n:m.n)||'')+'</b>'
+      +'<div class="pcsub noi18n">'+(f?esc(pjCls(f)):esc(T('Aún sin personaje')))+'</div></div></div>'+pg+'</div>';
+    return '<div class="pcard grpyo" data-grpm="'+esc(m.id)+'"><div class="pc-top">'+ret+'<div style="min-width:0"><b class="pn noi18n">'+esc(f?f.nombre:(p?p.n:m.n)||'')+'</b>'
+      +'<div class="pcsub noi18n">'+(f?esc([f.especie,pjCls(f)].filter(Boolean).join(' · ')):esc(T('Aún sin personaje')))+'</div></div>'+(f?'<div class="shield">'+esc(String(pjCA(f).v??'–'))+'</div>':'')+'</div>'
+      +pg+(p?'<div class="pcsub">'+esc(T('Jugador'))+': <span class="noi18n">'+esc(p.n)+'</span> · '+esc(T('Tú'))+'</div>':'')
+      +(f?'<div class="inline"><a class="btn sm" href="#personajes/'+esc(f.id)+'">'+esc(T('Abrir ficha'))+'</a></div>':'')+'</div>';};
   const cuerpo=gs.map(g=>{const t=g.miembros.filter(m=>m.k==='jugador').map(tarj).join('');
     return '<section class="grp" style="--gc:'+esc(g.color)+'"><header class="grph"><span class="grpdot" aria-hidden="true"></span><b class="noi18n">'+esc(g.n)+'</b></header><div class="grpjug">'+(t||'<p class="pcsub">'+esc(T('Aún no hay nadie en el grupo.'))+'</p>')+'</div></section>';}).join('');
   $('#grp-body').innerHTML=cuerpo||'<div class="empty">'+esc(T('El máster todavía no ha formado el grupo.'))+'</div>';
@@ -184,8 +232,9 @@ function grpAct(act,b){
     case 'grpvistasalir':{Store.campaigns.verComo(null);location.hash='#jugadores';recarga();break;}
     case 'grpvercomo':{
       const m=GRP.flatMap(x=>x.miembros).find(x=>x.id===b.dataset.id);if(!m||Store.campaigns.rol()==='jugador')break;
-      Store.campaigns.verComo({m:m.id,n:m.n||'',pj:m.pj||''});
-      location.hash=m.pj?'#personajes/'+m.pj:'#inicio';recarga();break;}
+      const vp=pjDeMiembro(m),pj=vp?vp.id:'';
+      Store.campaigns.verComo({m:m.id,n:m.n||'',pj});
+      location.hash=pj?'#personajes/'+pj:'#inicio';recarga();break;}
     case 'grpcuenta':{
       const m=GRP.flatMap(x=>x.miembros).find(x=>x.id===b.dataset.id);if(!m||m.usuario)break;
       const base=String(m.n||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9_.-]+/g,'').slice(0,24);
@@ -193,14 +242,14 @@ function grpAct(act,b){
         u=String(u||'').trim()||base;if(!u)return;
         try{
           const r=await jugCrearCuenta(u,Store.campaigns.remote(Store.campaigns.active()));
-          m.usuario=r.usuario;grpSave();renderParty();
+          m.usuario=r.usuario;if(r.user_id)m.uid=String(r.user_id);grpSave();renderParty();   // con uid, el personaje que lleva sale del dueño de la ficha (grpSync migra su pj)
           const NL=String.fromCharCode(10)+String.fromCharCode(10);
-          if(await Dlg.si(T('Cuenta creada. Dale al jugador estos datos; la contraseña solo se muestra ahora y tendrá que cambiarla al entrar.')+NL+T('Usuario')+': '+r.usuario+String.fromCharCode(10)+T('Contraseña')+': '+r.password,{aceptar:T('Copiar contraseña'),cancelar:T('Cerrar')})){try{await navigator.clipboard.writeText(r.password);toast(T('Copiada'));}catch{}}
+          if(await Dlg.si((r.aviso?T('Aviso')+': '+r.aviso+NL:'')+T('Cuenta creada. Dale al jugador estos datos; la contraseña solo se muestra ahora y tendrá que cambiarla al entrar.')+NL+T('Usuario')+': '+r.usuario+String.fromCharCode(10)+T('Contraseña')+': '+r.password,{aceptar:T('Copiar contraseña'),cancelar:T('Cerrar')})){try{await navigator.clipboard.writeText(r.password);toast(T('Copiada'));}catch{}}
         }catch(err){toast(T('No se ha podido crear la cuenta')+': '+(err&&err.message||err),6000);}
       });break;}
     case 'grpmuere':{
       if(!pjCargado)pjLoad();
-      const m=GRP.flatMap(x=>x.miembros).find(x=>x.id===b.dataset.id),f=m&&PJC.find(x=>x.id===m.pj);if(!f)break;
+      const m=GRP.flatMap(x=>x.miembros).find(x=>x.id===b.dataset.id),f=pjDeMiembro(m,true);if(!f)break;
       const r=Ficha.cambiarEstado(f,'caido',pjCtx());if(!r.ok){toast(T(PJERR[r.error]||'No se ha podido'));break;}
       PJC[PJC.findIndex(x=>x.id===f.id)]=r.f;cambiosPuerta().aplicar({yaPuesto:true,origen:'grupo',efectos:['arreglo','persistir','combate','mesa']});GRP=Grupos.asignarPj(GRP,m.id,'').lista;grpSave();renderParty();toast(`${f.nombre}: ${T('caído. Elige otro personaje para el jugador')}`);break;}
   }
@@ -218,10 +267,18 @@ document.addEventListener('change',e=>{
   if(el.dataset.grppj!==undefined){
     if(!pjCargado)pjLoad();
     const m=GRP.flatMap(x=>x.miembros).find(x=>x.id===el.dataset.grppj);if(!m)return;
-    const viejo=m.pj&&PJC.find(x=>x.id===m.pj),nuevo=el.value&&PJC.find(x=>x.id===el.value);
+    const viejo=pjDeMiembro(m,true),nuevo=el.value&&PJC.find(x=>x.id===el.value);
     if(nuevo&&viejo&&viejo.id!==nuevo.id){const r=Ficha.sustituir(PJC,viejo.id,nuevo.id,'retirado',pjCtx());if(r.ok){_set_PJC(r.lista);cambiosPuerta().aplicar({yaPuesto:true,origen:'grupo',efectos:['arreglo','persistir','combate','mesa']});}}   // el que deja pasa a «retirado»; si murió, usa «Ha caído»
-    GRP=Grupos.asignarPj(GRP,m.id,el.value).lista;
-    if(nuevo){const i=PJC.findIndex(x=>x.id===nuevo.id);if(i>=0&&PJC[i].jugador!==m.ref){PJC[i]={...PJC[i],jugador:m.ref};/* D4: la tarjeta del jugador (pj:<id>), que es lo que mira es_dueno_diario */cambiosPuerta().aplicar({yaPuesto:true,origen:'grupo',efectos:['arreglo','persistir','combate','mesa']});}}
+    if(m.uid){   // con cuenta: el vínculo es el dueño de la ficha (no se escribe pj ni «jugador»); «sin personaje» le quita el dueño al que llevaba
+      const pon=(id,d)=>{const i=PJC.findIndex(x=>x.id===id);if(i>=0&&PJC[i].dueno!==d){PJC[i]={...PJC[i],dueno:d};return true;}return false;};
+      let cambia=false;
+      if(nuevo)cambia=pon(nuevo.id,m.uid);else if(viejo&&viejo.estado==='activo')cambia=pon(viejo.id,'');
+      if(m.pj){GRP=Grupos.asignarPj(GRP,m.id,'').lista;}
+      if(cambia)cambiosPuerta().aplicar({yaPuesto:true,origen:'grupo',efectos:['arreglo','persistir','combate','mesa']});
+    }else{
+      GRP=Grupos.asignarPj(GRP,m.id,el.value).lista;
+      if(nuevo){const i=PJC.findIndex(x=>x.id===nuevo.id);if(i>=0&&PJC[i].jugador!==m.ref){PJC[i]={...PJC[i],jugador:m.ref};/* D4: la tarjeta del jugador (pj:<id>), que es lo que mira es_dueno_diario */cambiosPuerta().aplicar({yaPuesto:true,origen:'grupo',efectos:['arreglo','persistir','combate','mesa']});}}
+    }
     grpSave();renderParty();
   }
 });
@@ -280,9 +337,9 @@ $('#jugform').addEventListener('submit',async e=>{
     if(!u){toast(T('Para crear la cuenta hace falta un nick de al menos 3 caracteres'));return;}
     try{
       const r=await jugCrearCuenta(u,Store.campaigns.remote(Store.campaigns.active()),mail);
-      m.usuario=r.usuario;grpSave();renderParty();
+      m.usuario=r.usuario;if(r.user_id)m.uid=String(r.user_id);grpSave();renderParty();
       const NL=String.fromCharCode(10);
-      if(await Dlg.si(T('Cuenta creada. Dale al jugador estos datos; la contraseña solo se muestra ahora y tendrá que cambiarla al entrar.')+NL+NL+T('Usuario')+': '+r.usuario+(mail?NL+T('Correo')+': '+mail:'')+NL+T('Contraseña')+': '+r.password,{aceptar:T('Copiar contraseña'),cancelar:T('Cerrar')})){try{await navigator.clipboard.writeText(r.password);toast(T('Copiada'));}catch{}}
+      if(await Dlg.si((r.aviso?T('Aviso')+': '+r.aviso+NL+NL:'')+T('Cuenta creada. Dale al jugador estos datos; la contraseña solo se muestra ahora y tendrá que cambiarla al entrar.')+NL+NL+T('Usuario')+': '+r.usuario+(mail?NL+T('Correo')+': '+mail:'')+NL+T('Contraseña')+': '+r.password,{aceptar:T('Copiar contraseña'),cancelar:T('Cerrar')})){try{await navigator.clipboard.writeText(r.password);toast(T('Copiada'));}catch{}}
     }catch(err){toast(T('El jugador se ha guardado, pero no se ha podido crear la cuenta')+': '+(err&&err.message||err),7000);}
   }
 });
@@ -381,4 +438,4 @@ function loadEncounter(p,opc={}){
 }
 
 export function _set_GRP(v){return GRP=v;}
-export {pjDeJugador,addPC,GKEY,GTIPO,GRP,grpForm,grpSync,grpSave,grpGet,grpKind,cuentaHTML,cuentaBase,pcCardHTML,grpMiembroNombre,grpAddFormHTML,grpHTML,renderGrupoJug,renderParty,grpAlCombate,grpAct,pcEditId,pcSpells,pcInv,renderPcInv,addPcInv,renderPcSpells,jugEditId,openJug,openPC,addPcSpell,renderEnc,saveEncounter,loadEncounter};
+export {pjDeMiembro,pjLibrePara,jugadoresConCuenta,grpEsMio,pjDeJugador,addPC,GKEY,GTIPO,GRP,grpForm,grpSync,grpSave,grpGet,grpKind,cuentaHTML,cuentaBase,pcCardHTML,grpMiembroNombre,grpAddFormHTML,grpHTML,renderGrupoJug,renderParty,grpAlCombate,grpAct,pcEditId,pcSpells,pcInv,renderPcInv,addPcInv,renderPcSpells,jugEditId,openJug,openPC,addPcSpell,renderEnc,saveEncounter,loadEncounter};

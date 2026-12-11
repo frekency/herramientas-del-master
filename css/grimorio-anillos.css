@@ -654,6 +654,9 @@ html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-grpags] .pjpan{flex:1
 html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-grpags] .grsp{display:none;flex:1 1 auto;min-height:0}
 html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-grpags] .grsp.on{display:flex}
 html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-grpags] .grcu{flex:1 1 auto;min-height:0;margin:0 -10px 0 -4px;padding:2px 10px 0 4px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--gr-linea) transparent}
+/* el margen de abajo del último elemento no cuenta para el reparto (grParte mide el borde, no el margen): sin quitarlo, una página que cabe se
+   desplazaba esos pocos px (p. ej. el .pcsub final de Ataques, 13 px) */
+html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-grpags] .grcu>:last-child{margin-bottom:0}
 html[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet[data-grpags] .pjmgrid{grid-template-columns:minmax(0,1fr)}
 }
 /* hasta 860 px, la Hoja (la cinta de entrada) es como Combate: la columna entera (espacios, recursos, descansos, muerte) y la barra de PG fija */

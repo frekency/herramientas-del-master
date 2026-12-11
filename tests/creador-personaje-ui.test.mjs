@@ -132,6 +132,7 @@ const TAIL=`<script>
     await click('[data-w="sig"]');
     ok('paso 4 Detalles: nombre, alineamiento, personalidad, ideales, vínculos, defectos e historia juntos',!!q('#pjw-n')&&!!q('[data-pjw="alin"]')&&['personalidad','ideales','vinculos','defectos','historia'].every(k=>!!q('textarea[data-pjw="'+k+'"]')));
     ok('los pasos son 5 y el último de datos es Detalles',q('.pjw-pasos').children.length===5);
+    ok('«Dónde»: «Solo en mis personajes» y, solo con campaña activa, «Unir a <campaña>»; sin jugadores con cuenta no hay «Asignar a»',(s=>{const n=Store.campaigns.activeName();return !!s&&s.options[0].value==='libre'&&s.options[0].textContent==='Solo en mis personajes'&&(n?s.options.length===2&&s.options[1].textContent==='Unir a '+n:s.options.length===1);})(q('[data-pjw="donde"]'))&&!q('[data-pjw="para"]'));
     await sel('[data-pjw="alin"]','Legal bueno');
     q('#pjw-n').value='Brenna';q('#pjw-n').dispatchEvent(new Event('input',{bubbles:true}));
     for(const [k,v] of [['personalidad','Directa y leal'],['ideales','Honor'],['vinculos','Mi hermana'],['defectos','Terca'],['historia','Soldado retirado']]){const e=q('textarea[data-pjw="'+k+'"]');e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));}
@@ -139,6 +140,7 @@ const TAIL=`<script>
     ok('el resumen va en bloques (habilidades, dotes, equipo…) y guarda el desglose aparte',document.querySelectorAll('.pjw-res section').length>=6&&body().textContent.includes('Dotes y mejoras')&&body().textContent.includes('Legal bueno')&&body().textContent.includes('trasfondo Acólito')&&body().textContent.includes('Arco largo'));
     await click('[data-w="sig"]');
     const f=PJ[PJ.length-1];
+    ok('queda en la biblioteca como libre y sin dueño (lo crea el máster sin asignarlo)',f.origen==='libre'&&f.campana===''&&f.dueno==='');
     ok('la ficha guarda los idiomas',f.otras.idiomas.join()==='Común,Enano,Elfo');
     ok('la ficha creada lleva nombre, clase, especie y trasfondo',!!f&&f.nombre==='Brenna'&&f.niveles[0].c==='guerrero'&&f.especie==='Humano'&&f.trasfondo==='Acólito');
     ok('características: reparto + trasfondo',f.car.fue===15&&f.car.con===14&&f.car.des===13&&f.car.sab===14&&f.car.car===11&&f.car.int===8);

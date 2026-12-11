@@ -79,7 +79,7 @@ try{
   await hasta(()=>H.dataset.page==='combate'&&!wrap().hidden&&window.cbOn===ancho());
   ok('se ve el libro del combate (cbOn desde 900 px) y la estantería queda oculta',H.dataset.page==='combate'&&!wrap().hidden&&window.cbOn===ancho()&&document.getElementById('view-inicio').hidden,[window.cbOn,H.dataset.page]);
   ok('en el combate la píldora de la barra se oculta (ya se está en él)',document.getElementById('nav-cbpill').hidden);
-  (document.getElementById('grbar-est')||document.querySelector('a[href="#inicio"]')).click();
+  (document.getElementById('brand')||document.querySelector('a[href="#inicio"]')).click();
   await hasta(()=>H.dataset.page==='inicio'&&!document.getElementById('view-inicio').hidden);
   ok('«Inicio» cierra el libro y vuelve a la estantería, con la Mesa y el combate donde estaban',location.hash==='#inicio'&&wrap().hidden&&!G().hidden&&!!q('#cat-izq .cat-renglon[data-cat-id="pantalla"][aria-current]'),[location.hash]);
   ok('con la estantería a la vista, la píldora refleja el combate en curso',document.getElementById('nav-cbpill').hidden===(V==='sin'));
@@ -104,7 +104,7 @@ try{
    ok('los clones del combate llevan su cubierta cobalto (.cb-cuero) y las cintas de mapas',!!document.querySelector('.libro-izq.wrap .cb-cuero')&&!!document.querySelector('.libro-hoja.wrap .mtbar'));
    ok('al acabar (o a su tope) queda el libro a la vista y limpio',await hasta(limpio,600)&&!wrap().hidden);
    // (5) cerrar el libro del combate con efecto: «Inicio» lo cierra con la tapa «Combate» y deja la estantería
-   nuevo();(document.getElementById('grbar-est')||document.querySelector('a[href="#inicio"]')).click();
+   nuevo();(document.getElementById('brand')||document.querySelector('a[href="#inicio"]')).click();
    ok('«Inicio» cierra el libro del combate: sus clones y la tapa «Combate»',await hasta(()=>tapas.includes('Combate')&&partidos.includes('wrap')),[tapas,partidos]);
    ok('tras el cierre (o su tope) se ve la estantería y no queda nada',await hasta(()=>limpio()&&H.dataset.page==='inicio'&&wrap().hidden,600)&&location.hash==='#inicio'&&!G().hidden);
    // Atrás durante el efecto lo corta y pinta el destino

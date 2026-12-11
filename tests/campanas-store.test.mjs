@@ -226,3 +226,34 @@ test('vaciar deja la campaña «local» sin datos ni vínculo con la cuenta, y n
   assert.deepEqual(Store.campaigns.list().map(c=>c.id).sort(),['local',id].sort());   // «local» no sale de la lista
   assert.equal(Store.campaigns.vaciar('no-existe'),false);
 });
+
+test('one-shots y campañas cerradas: tipo y estado en el índice, con «campaña abierta» por defecto',()=>{
+  const {Store,datos}=nuevo({'combat-campaigns-v1':JSON.stringify({v:1,active:'local',defRev:1,list:[{id:'local',nombre:'Vieja',creado:1,sinNombre:false},{id:'cvieja',nombre:'Sin tipo',creado:2}]})});
+  // las guardadas antes de existir el tipo y el estado valen campaña abierta
+  assert.equal(Store.campaigns.tipo('cvieja'),'campana');assert.equal(Store.campaigns.estado('cvieja'),'abierta');assert.equal(Store.campaigns.cerrada('cvieja'),false);
+  assert.equal(Store.campaigns.tipo(),'campana','sin id, la activa');
+  // crear: por defecto campaña; con {tipo:'oneshot'}, one-shot. Las dos nacen abiertas y se guardan en el índice
+  const c=Store.campaigns.create('La cripta'),o=Store.campaigns.create('Noche en la posada',{tipo:'oneshot'});
+  assert.equal(Store.campaigns.tipo(c),'campana');assert.equal(Store.campaigns.tipo(o),'oneshot');assert.equal(Store.campaigns.estado(o),'abierta');
+  const idx=JSON.parse(datos.get('combat-campaigns-v1'));
+  assert.deepEqual([idx.list.find(x=>x.id===o).tipo,idx.list.find(x=>x.id===o).estado],['oneshot','abierta']);
+  assert.equal(idx.list.find(x=>x.id===c).tipo,'campana');
+  assert.equal(Store.campaigns.create('Raro',{tipo:'otro'})&&Store.campaigns.tipo(Store.campaigns.list().at(-1).id),'campana','un tipo desconocido es campaña');
+  // setInfo: guarda lo que manda la cuenta y dice si cambió algo
+  assert.equal(Store.campaigns.setInfo(o,{estado:'cerrada'}),true);assert.equal(Store.campaigns.cerrada(o),true);
+  assert.equal(Store.campaigns.setInfo(o,{tipo:'oneshot',estado:'cerrada'}),false,'sin cambios');
+  assert.equal(Store.campaigns.setInfo(o,{estado:'rara'}),false,'un estado desconocido no se guarda');assert.equal(Store.campaigns.cerrada(o),true);
+  assert.equal(Store.campaigns.setInfo('cvieja',{tipo:'campana',estado:'abierta'}),false,'lo mismo que el valor por defecto no es un cambio');
+  assert.equal(JSON.parse(datos.get('combat-campaigns-v1')).list.find(x=>x.id==='cvieja').estado,'abierta','pero queda guardado');
+  assert.equal(Store.campaigns.setInfo(o,{estado:'abierta'}),true);assert.equal(Store.campaigns.cerrada(o),false);
+  assert.equal(Store.campaigns.setInfo('no-existe',{estado:'cerrada'}),false);
+});
+
+test('one-shot: la «local» sin nombre lo adopta y vaciarla le quita tipo y estado',()=>{
+  const {Store}=nuevo();
+  const id=Store.campaigns.create('Una noche',{tipo:'oneshot'});
+  assert.equal(id,'local');assert.equal(Store.campaigns.tipo('local'),'oneshot');
+  Store.campaigns.setInfo('local',{estado:'cerrada'});
+  assert.ok(Store.campaigns.vaciar('local'));
+  assert.equal(Store.campaigns.tipo('local'),'campana');assert.equal(Store.campaigns.estado('local'),'abierta');
+});

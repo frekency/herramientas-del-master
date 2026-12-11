@@ -1,5 +1,5 @@
 // D9: la lista de Personajes (#personajes) es un libro (clases pl-, zona del estilo base: el cuero de la hoja), no la rejilla de tarjetas de antes.
-// Izquierda, «El grupo»: búsqueda, «+ Nuevo personaje» y las secciones (En esta campaña, Caídos y retirados, Mis personajes con sus copias), una
+// Izquierda, «El grupo»: búsqueda, «+ Nuevo personaje» y las secciones (En esta campaña, Caídos y retirados, Mis personajes con su campaña), una
 // fila por personaje con la marca de color de su clase. Derecha, el panel de la cinta (Resumen y, solo máster, Máster). Una fila abre su hoja
 // (#personajes/<id>), «+ Nuevo personaje» el selector de método, y sin personajes el selector se abre solo. Pasadas: 1440×900 (dos páginas),
 // 390×844 (una columna) y vacío.
@@ -22,7 +22,8 @@ test('la lista de personajes es un libro: pjListHTML devuelve .pl-libro, libroDe
   assert.ok(f.length>500,'falta pjListHTML');
   for(const c of ['pl-libro','pl-izq','pl-der','pl-cintas','pl-cuero','pl-pliego','pl-lomo'])assert.ok(f.includes(c),'el libro no lleva '+c);
   assert.ok(!/pjgrid|pjcard|pjsec/.test(f),'la lista no puede volver a la rejilla de tarjetas');
-  for(const c of ['En esta campaña','Caídos y retirados','Mis personajes','Copias sin versión base','Aún no hay personajes en esta campaña.','Todavía no has creado ninguno.'])assert.ok(f.includes(c),'falta el texto «'+c+'»');
+  for(const c of ['En esta campaña','Caídos y retirados','Mis personajes','Aún no hay personajes en esta campaña.','Todavía no has creado ninguno.'])assert.ok(f.includes(c),'falta el texto «'+c+'»');
+  for(const c of ['Copias sin versión base','Ficha.arbol','pjGruposCamp','se crea una copia'])assert.ok(!f.includes(c),'vuelve el modelo de copias: «'+c+'»');   // tanda B3: un personaje se une sin copiarse
   for(const a of ['data-act="pjnew"','data-act="pjimport"','data-act="pjprintblank"','data-pjcfg','data-pjrol','pjCambiosHTML()','pjPermisosHTML()'])assert.ok(f.includes(a),'se perdió '+a);
   assert.match(PAGE,/function pjFila\(f\)\{/);assert.ok(!PAGE.includes('function pjCard('),'queda pjCard');
   assert.match(PAGE,/if\(a==='personajes'\)return b\?'hoja':'lista';/,'libroDe: la lista y la hoja son libros distintos');
@@ -84,14 +85,15 @@ const TAIL=`<script>
     // ---- el libro
     ok('la lista de Personajes es un libro (.pl-libro) y no la rejilla de antes',!!q('#pj-body>.pl-libro')&&!q('#pj-body .pjgrid')&&!q('#pj-body .pjcard'));
     ok('lleva dos páginas: «El grupo» a la izquierda y el panel de la cinta a la derecha',!!q('.pl-izq')&&!!q('.pl-der')&&q('.pl-izq h3').textContent.trim()==='El grupo');
-    ok('una fila por personaje: 3 activos, 2 caídos o retirados y 2 versiones base',qa('#pj-body .pl-fila').length===7&&qa('.pl-sec').length===3&&qa('.pl-baja .pl-fila').length===2&&qa('.pl-sec h4').map(h=>h.textContent).join().includes('Copias sin versión base'));
+    ok('una fila por personaje: 3 activos, 2 caídos o retirados y 2 en «Mis personajes»; sin sección de copias',qa('#pj-body .pl-fila').length===7&&qa('.pl-sec').length===2&&qa('.pl-baja .pl-fila').length===2&&!qa('.pl-sec h4').map(h=>h.textContent).join().includes('Copias'));
     const f1=q('#pj-body a.pl-fila[href="#personajes/c1"]');
     ok('la fila enseña nombre, clase y nivel, especie y PG, y es un enlace a su hoja',!!f1&&f1.textContent.includes('Lyra Velamar')&&f1.textContent.includes('Mago 2')&&f1.textContent.includes('Elfa')&&/10/.test(f1.querySelector('.pl-pg b').textContent)&&f1.querySelector('.pl-pg').textContent.includes('PG'));
     ok('lleva la marca de color de su clase (--pj) y un objetivo de al menos 44 px de alto',!!f1&&/^#|^rgb|^hsl|^var/.test(f1.style.getPropertyValue('--pj').trim())&&rect(f1).height>=44);
     ok('clases distintas, marcas distintas',q('a.pl-fila[href="#personajes/c1"]').style.getPropertyValue('--pj')!==q('a.pl-fila[href="#personajes/c2"]').style.getPropertyValue('--pj'));
     ok('«Caídos y retirados» es un desplegable cerrado con su cuenta y el estado de cada uno',!!q('details.pl-baja')&&!q('details.pl-baja').open&&q('details.pl-baja summary').textContent.includes('(2)')&&q('details.pl-baja').textContent.includes('Caído')&&q('details.pl-baja').textContent.includes('Retirado'));
-    ok('«Mis personajes»: la base enseña su copia en campaña',qa('.pl-sec').some(s=>s.textContent.includes('Mis personajes')&&s.querySelector('.pjcopias .pjchip')));
-    ok('la copia de campaña dice cuál es su versión base',q('a.pl-fila[href="#personajes/c2"]').textContent.includes('Versión base'));
+    ok('«Mis personajes»: los libres, sin etiqueta de campaña',qa('.pl-sec').some(s=>s.textContent.includes('Mis personajes')&&!!s.querySelector('a.pl-fila[href="#personajes/b1"]')&&!s.querySelector('.pjcopias')));
+    ok('la ficha de campaña ya no habla de versiones base',!q('a.pl-fila[href="#personajes/c2"]').textContent.includes('Versión base')&&!document.getElementById('pj-body').textContent.includes('Versión base'));
+    ok('la lista antigua de la campaña entra en la biblioteca única sin perderse',JSON.parse(Store.root.get('fichas-v1')).filter(f=>/^c[1-5]$/.test(f.id)).length===5&&JSON.parse(Store.get('camp-fichas-v1')).length===5);
     ok('el botón «+ Nuevo personaje» está a la vista y el título de siempre sigue en el DOM',vis(q('.pl-nuevo[data-act="pjnew"]'))&&!!q('#view-personajes .vhead')&&!!q('#pj-rol')&&!!q('#pj-count'));
     ok('la cuenta de personajes de la cabecera sigue al día',q('#pj-count').textContent.trim()==='7');
     // ---- geometría: dos páginas en escritorio, una columna hasta 899 px

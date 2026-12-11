@@ -9,7 +9,7 @@ import {MS_WEB_N,MS_WEB_PEDIR,msWebEstado} from '../vistas/mesa-estudio-inspecto
 import {mesaResultado} from '../vistas/mesa-estudio-acciones.js';
 import {openBest,syncModalOpen} from '../vistas/compendio-dar.js';
 import {mtMesaEstado} from '../vistas/mapas-tacticos.js';
-import {_set_MODS,activeMods,cleanMods,EKEY,imgKey,MKEY,mods,PKEY,refreshMods,TOKC,tokExtraer,tokGuardar,tokKey} from './modulos.js';
+import {_set_MODS,activeMods,activeModsG,cleanMods,EKEY,imgKey,MKEY,mods,OFFICIAL_BYO,PKEY,refreshMods,TOKC,tokDB,tokExtraer,tokGuardar,tokKey} from './modulos.js';
 import {mergeSpells,PARTY,PRESETS,saveParty,savePresets} from './conjuros-datos.js';
 import {_set_GRP,GRP,grpSave,grpSync,renderEnc,renderParty} from '../vistas/grupos-campana.js';
 import {TKEY} from '../vistas/tablas.js';
@@ -36,6 +36,7 @@ import {scVcPinta} from './control-versiones.js';
 import {acEscritorio,acSignedIn,recargaArr,scInvCarga,scTraer,scUnirse} from './invitaciones-y-acceso.js';
 import {modPeso} from './datos-personales.js';
 import {loadCatalog} from './catalogo-comunidad.js';
+import {pjsRun} from './personajes-sync.js';
 window.claude?.hot?.snapshot?.(()=>state);
 // Estado de la cuenta: declarado antes de boot() porque las vistas lo consultan al pintar
 let SB_DM=null;   // true/false una vez comprobado en la cuenta; null = no se sabe (sin sesión): no se esconde nada, la base de datos ya decide
@@ -50,19 +51,26 @@ async function dmCarga(){
   if(!SB||!SB_USER)return;
   try{const {data,error}=await SB.from('dms').select('user_id').eq('user_id',SB_USER.id).maybeSingle();if(error)return;SB_DM=!!data;}catch{return;}
   try{renderCamps();}catch{}
+  // módulos de la casa (modulos_dm): el DM sube los suyos; todos bajan los de sus DM (un DM también puede jugar en la campaña de otro)
+  if(SB_DM)mdmSubirPronto();
+  if(!(await mdmBajar())&&SB_DM===false)try{refreshMods();render();refreshCompView();}catch{}   // ya se sabe que juega: lo guardado de su DM cuenta
 }
 function renderCamps(){
+  campPinta();
+  scRemotas();
+  if(!$('#view-inicio').hidden)try{grEstanteria();}catch(e){console.warn('grEstanteria',e);}   // renombrar, borrar, traer o cerrar el gestor: los lomos de campaña de la portada, al día
+}
+/* El selector de la cabecera (#camp) y el gestor de campañas, sin ir a la cuenta */
+function campPinta(){
   const C=Store.campaigns,act=C.active();
   {const f=$('#camp-first');if(f)f.hidden=C.visibles().length>0||SB_DM===false;}
   const lista=campVisibles();
   // sin campaña con nombre activa: «Sin campaña» (el espacio local) y el gestor, que con ninguna campaña se llama «Crear campaña…»
   $('#camp').innerHTML=(lista.some(c=>c.id===act)?'':`<option value="${esc(C.BASE)}" selected>${esc(T('Sin campaña'))}</option>`)
-    +lista.map(c=>`<option value="${esc(c.id)}"${c.id===act?' selected':''}>${esc(c.nombre)}</option>`).join('')+`<option value="__mgr">${esc(T(!lista.length&&SB_DM!==false?'Crear campaña…':'Gestionar campañas…'))}</option>`;
-  $('#camp-list').innerHTML=lista.map(c=>`<li class="camprow${c.id===act?' on':''}"><input class="txt noi18n" data-camp="${esc(c.id)}" value="${esc(c.nombre)}" maxlength="60" aria-label="${esc(T('Nombre de la campaña'))}"><span class="inline">${c.id===act?`<span class="chip">${esc(T('activa'))}</span>`:`<button class="btn sm" data-act="campgo" data-id="${esc(c.id)}">${esc(T('Abrir'))}</button>`}${SB_USER?(C.remote(c.id)?`<span class="chip" title="${esc(T('Sincronizada con tu cuenta'))}">${esc(T('Sincronizada'))}</span>`:`<button class="btn sm" data-act="scvinc" data-id="${esc(c.id)}">${esc(T('Sincronizar'))}</button>`):''}<button class="btn sm danger" data-act="campdel" data-id="${esc(c.id)}">${esc(T('Borrar'))}</button></span></li>`).join('');
+    +lista.map(c=>`<option value="${esc(c.id)}"${c.id===act?' selected':''}>${esc([c.nombre,...campDistintivos(c.id)].join(' · '))}</option>`).join('')+`<option value="__mgr">${esc(T(!lista.length&&SB_DM!==false?'Crear campaña…':'Gestionar campañas…'))}</option>`;
+  $('#camp-list').innerHTML=lista.map(c=>`<li class="camprow${c.id===act?' on':''}"><input class="txt noi18n" data-camp="${esc(c.id)}" value="${esc(c.nombre)}" maxlength="60" aria-label="${esc(T('Nombre de la campaña'))}"><span class="inline">${campDistintivos(c.id).map(d=>`<span class="chip">${esc(d)}</span>`).join('')}${c.id===act?`<span class="chip">${esc(T('activa'))}</span>`:`<button class="btn sm" data-act="campgo" data-id="${esc(c.id)}">${esc(T('Abrir'))}</button>`}${SB_USER?(C.remote(c.id)?`<span class="chip" title="${esc(T('Sincronizada con tu cuenta'))}">${esc(T('Sincronizada'))}</span>`:`<button class="btn sm" data-act="scvinc" data-id="${esc(c.id)}">${esc(T('Sincronizar'))}</button>`):''}<button class="btn sm danger" data-act="campdel" data-id="${esc(c.id)}">${esc(T('Borrar'))}</button></span></li>`).join('');
   $('#camp-new').placeholder=T('Nombre de la nueva campaña');
   {const cf=$('#camp-form');if(cf)cf.hidden=SB_DM===false;}   // quien no es DM no crea campañas: se une con un código
-  scRemotas();
-  if(!$('#view-inicio').hidden)try{grEstanteria();}catch(e){console.warn('grEstanteria',e);}   // renombrar, borrar, traer o cerrar el gestor: los lomos de campaña de la portada, al día
 }
 (function(){const K={campana:1,personajes:2,compendio:3,utilidades:4};document.querySelectorAll('.pagenav a.main[data-blk]').forEach(a=>{const k=K[a.dataset.blk];if(k&&!a.title)a.title='Atajo: tecla '+k;});})();
 /* ¿Quien está conectado no puede crear campañas (cuenta de jugador)? Se puede llamar antes de declarar SB_DM (arranque) */
@@ -71,6 +79,39 @@ function campNoCrea(){try{return SB_DM===false;}catch{return false;}}
 function campVisibles(){const C=Store.campaigns,l=C.visibles();return l.filter(c=>!(WEB_NUBE&&c.id===C.BASE&&!c.remoto&&C.list().some(x=>x.remoto)));}
 /* Nombre de la campaña activa tal como la enseña el selector: solo si es una de campVisibles(); si no, '' (para títulos y etiquetas, no para los datos) */
 function nombreCampVisible(){const C=Store.campaigns,a=C.active(),c=campVisibles().find(x=>x.id===a);return c&&c.nombre||'';}
+/* One-shots y campañas cerradas (supabase/oneshot.sql). Distintivos para el selector, el gestor y la portada: «One-shot» y, si está cerrada,
+   «Terminado» («Terminada» si es una campaña). Sin id, los de la activa */
+function campDistintivos(id){const C=Store.campaigns,one=C.tipo(id)==='oneshot',l=[];if(one)l.push(T('One-shot'));if(C.cerrada(id))l.push(T(one?'Terminado':'Terminada'));return l;}
+/* ¿Quien mira esta campaña (sin id, la activa) solo puede leerla? Un jugador en una campaña cerrada: la base de datos no le deja escribir
+   (campana_abierta), así que la sincronización no sube nada suyo (ni diario, ni notas, ni fichas) y la campaña lo avisa. El máster sí escribe */
+function campSoloLectura(id){const C=Store.campaigns;return C.rol(id)==='jugador'&&C.cerrada(id);}
+/* Tras saber que cambió el tipo o el estado de una campaña: el selector, el gestor, la portada y, si es la activa, la campaña abierta */
+function campInfoCambio(id){
+  const C=Store.campaigns;
+  try{campPinta();}catch{}
+  if(!$('#view-inicio').hidden)try{grEstanteria();}catch{}
+  if(id===C.active()){if(!$('#view-campana').hidden)try{renderCampana();}catch{}
+    if(campSoloLectura(id))scAvisoSoloLectura();}
+}
+/* El máster cierra (cerrar=true) o reabre su campaña o one-shot: en la cuenta con la RPC cerrar_campana (solo el máster, lo comprueba la base
+   de datos) y aquí en el índice. Una campaña que no está en la cuenta se cierra solo en este dispositivo. Al cerrar se pide confirmación */
+async function campCerrar(cerrar,id){
+  const C=Store.campaigns;id=id||C.active();
+  if(!C.list().some(x=>x.id===id))return false;
+  if(C.rol(id)==='jugador'){toast(T('Solo el máster puede cerrar o reabrir la campaña'));return false;}
+  const one=C.tipo(id)==='oneshot',nom=(C.list().find(x=>x.id===id)||{}).nombre||'';
+  if(cerrar&&typeof Dlg!=='undefined'&&!(await Dlg.si(T(one?'¿Cerrar el one-shot':'¿Cerrar la campaña')+' «'+nom+'»?\n\n'+T('Los jugadores podrán leerlo todo, pero no escribir en su diario ni en sus fichas, y nadie nuevo podrá unirse. Tú sigues pudiendo escribir (por ejemplo, el resumen final). Se puede reabrir cuando quieras.'),{aceptar:T(one?'Cerrar one-shot':'Cerrar campaña')})))return false;
+  const rid=C.remote(id);
+  if(rid){
+    if(!SB||!SB_USER){toast(T('Entra con tu cuenta para cerrarla o reabrirla'));return false;}
+    const {error}=await SB.rpc('cerrar_campana',{cid:rid,cerrar:!!cerrar});
+    if(error){toast(T(cerrar?'No se ha podido cerrar':'No se ha podido reabrir')+': '+error.message,7000);return false;}
+  }
+  C.setInfo(id,{estado:cerrar?'cerrada':'abierta'});
+  toast(T(cerrar?(one?'One-shot terminado: los jugadores ya solo pueden leerlo':'Campaña cerrada: los jugadores ya solo pueden leerla'):(one?'One-shot reabierto':'Campaña reabierta')),5000);
+  campInfoCambio(id);
+  return true;
+}
 /* Sin ninguna campaña (solo el espacio local, sin nombre) y sin nada preparado en él: la portada propone los primeros pasos */
 function campVacia(){const C=Store.campaigns;if(C.visibles().length||C.remote(C.BASE))return false;
   try{if(Notas.cargar(Store.get('camp-notes-v1')).length)return false;}catch{}
@@ -125,9 +166,10 @@ $('#camp-list').addEventListener('change',e=>{const i=e.target.closest('[data-ca
     if(f&&/^https:\/\/github\.com\//.test(f.browser_download_url)){a.href=f.browser_download_url;a.textContent=txt+(/^v\d/.test(r.tag_name)?' ('+r.tag_name+')':'');}
   }).catch(()=>{});
 })();
-$('#camp-form').addEventListener('submit',e=>{e.preventDefault();const n=$('#camp-new').value;
-  (async()=>{try{const id=Store.campaigns.create(n);Store.campaigns.select(id);if(WEB_NUBE&&SB_USER)await scVincular(id);   // en la web la campaña nace ya en la cuenta
-    toast('Campaña creada');recarga();}catch(err){toast(T('No se ha podido crear la campaña')+': '+err.message);}})();});
+$('#camp-form').addEventListener('submit',e=>{e.preventDefault();const n=$('#camp-new').value,tipo=($('#camp-tipo')||{}).value==='oneshot'?'oneshot':'campana';   // «Campaña» o «One-shot» (una sola sesión)
+  (async()=>{try{const id=Store.campaigns.create(n,{tipo});Store.campaigns.select(id);if(WEB_NUBE&&SB_USER)await scVincular(id);   // en la web la campaña nace ya en la cuenta
+    toast(tipo==='oneshot'?'One-shot creado':'Campaña creada');recarga();}catch(err){toast(T(tipo==='oneshot'?'No se ha podido crear el one-shot':'No se ha podido crear la campaña')+': '+err.message);}})();});
+{const t=$('#camp-tipo'),b=$('#camp-crear');if(t&&b)t.addEventListener('change',()=>{b.textContent=T(t.value==='oneshot'?'Crear one-shot':'Crear campaña');});}   // el botón dice qué se va a crear
 $('#del-in').addEventListener('input',e=>{const p=campDelPend;$('#del-ok').disabled=!(p&&e.target.value.trim()===p.nombre.trim());});
 $('#del-in').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(!$('#del-ok').disabled)$('#del-ok').click();}});
 $('#camp-join').addEventListener('submit',e=>{e.preventDefault();scUnirse($('#camp-code').value);});
@@ -143,6 +185,7 @@ const SB_URL=APP_CONFIG.supabaseUrl||'https://mjzolxysvxoauvaxuqcq.supabase.co',
 const SB_REF=(()=>{try{return new URL(SB_URL).hostname.split('.')[0];}catch(e){return '';}})();
 const SYNC_KEYS={tracker:KEY,bestiario:BKEY,grupo:PKEY,encuentros:EKEY,tablas:TKEY,modulos:MKEY,preferencias:PREFKEY,fichas:PJKEY},SYNC_META='combat-sync-v1';
 delete SYNC_KEYS.modulos;   // los módulos van por su cuenta (modulos_usuario), troceados, igual en la web que en el escritorio
+delete SYNC_KEYS.fichas;    // los personajes también: tabla personajes (js/servicios/personajes-sync.js). La clave sigue admitida en datos_usuario (schema.sql)
 const LICS=['CC-BY-4.0','CC-BY-SA-4.0','CC0','Todos los derechos reservados'];
 const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(q=>[q,x[q]])):x);
 const hsh=s=>{let x=5381;for(let i=0;i<s.length;i++)x=(Math.imul(x,33)^s.charCodeAt(i))>>>0;return x.toString(36)+'.'+s.length;};
@@ -198,7 +241,8 @@ const acBloqueado=()=>acDebeCambiar()||(document.documentElement.classList.conta
 const JUG_DOMINIO='jugadores.herramientas.local';
 const acCorreo=t=>{t=String(t||'').trim();return t.includes('@')?t:t.toLowerCase()+'@'+JUG_DOMINIO;};
 const acDebeCambiar=()=>!!(SB_USER&&SB_USER.user_metadata&&SB_USER.user_metadata.cambiar_pass===true);
-/* El DM da de alta a un jugador sin cuenta (función de Supabase «crear-jugador», que solo acepta a un DM). Devuelve {usuario,password}. */
+/* El DM da de alta a un jugador sin cuenta (función de Supabase «crear-jugador», que solo acepta a un DM). Devuelve {usuario,password}
+   y, si la cuenta se creó pero no entró en la campaña, {aviso} con el motivo (la cuenta y la contraseña valen igual). */
 async function jugCrearCuenta(usuario,campanaRid,email){
   if(!SB||!SB_USER)throw new Error(T('Entra con tu cuenta'));
   if(campanaRid){   // la campaña vinculada tiene que existir en la cuenta y ser de quien está conectado; si no, se explica o se revincula en vez de fallar con «no es suya»
@@ -397,7 +441,18 @@ function scAvisoVeto(k){
   if(SC.avisoVeto)return;SC.avisoVeto=true;
   toast(k.startsWith('dia:')?'Tu diario no se ha podido subir a la cuenta: el máster tiene que asignarte este personaje en Grupo. Se queda guardado en este dispositivo.':'Hay un cambio que la cuenta no te deja guardar; se queda en este dispositivo.',7000);
 }
-function scLoad(){SC.cargada=true;try{const o=JSON.parse(Store.get(SCKEY)||'null');if(o){SC.l=Sincro.norm(o.l);SC.since=null;}}catch{}}   // la cuenta manda: se relee todo una vez
+/* Una vez por campaña y pestaña: el jugador está en una campaña cerrada (solo lectura). Lo suyo no se sube (ver scRun) */
+function scAvisoSoloLectura(){
+  const C=Store.campaigns,a=C.active();if(SC.avisoSolo===a)return;SC.avisoSolo=a;
+  toast(T(C.tipo(a)==='oneshot'?'Este one-shot ha terminado: puedes leerlo todo, pero ya no se guarda nada nuevo en la cuenta.':'Esta campaña está cerrada: puedes leerla, pero ya no se guarda nada nuevo en la cuenta.'),7000);
+}
+/* Tipo y estado de una campaña en la cuenta (sin oneshot.sql en Supabase, la consulta falla y no se toca nada): lo guarda y avisa si cambió */
+async function scInfoRemota(id,rid){
+  try{const {data,error}=await SB.from('campanas').select('tipo,estado').eq('id',rid).maybeSingle();if(error||!data)return null;
+    if(Store.campaigns.setInfo(id,{tipo:data.tipo,estado:data.estado}))campInfoCambio(id);return data;}catch{return null;}
+}
+function scLoad(){SC.cargada=true;try{const o=JSON.parse(Store.get(SCKEY)||'null');if(o){SC.l=Sincro.norm(o.l);SC.since=null;}}catch{}   // la cuenta manda: se relee todo una vez
+  for(const k of Object.keys(SC.l.items))if(k.startsWith('fch:'))delete SC.l.items[k];}   // las fichas ya no van por la campaña (tabla personajes): lo que quedara se olvida sin borrarlo de la cuenta
 function scSave(){try{Store.set(SCKEY,JSON.stringify({l:SC.l,since:SC.since}));}catch{}}
 const scClone=v=>JSON.parse(JSON.stringify(v));
 /* La Crónica: con qué se publica un evento (límite anti-spoiler = fin del mundo de la última sesión jugada y publicada, y qué sesiones y escenas
@@ -456,10 +511,10 @@ function scSnapshot(){
   for(const p of PRESETS)if(p&&p.id&&!p.ex)m['enc:'+p.id]=p;
   for(const p of PARTY)if(p&&p.id&&!p.ex)m['pj:'+p.id]=p;
   if(!pjCargado)pjLoad();grpSync();
-  /* Fichas de los personajes de la campaña. Las notas del máster (f.dm) NUNCA van dentro de «fch:», que leen los jugadores:
-     van aparte en «dmn:<id>», una clave que la política de jugadores.sql no deja leer (solo el máster). */
+  /* Las fichas de los personajes ya no van por la campaña: viven en la tabla personajes (js/servicios/personajes-sync.js), sin las notas del
+     máster (f.dm). Esas notas siguen aquí, en «dmn:<id>», una clave que los jugadores no pueden leer (solo el máster). */
   const soyDM=Store.campaigns.rol()!=='jugador';
-  for(const f of PJC)if(f&&f.id){const nd=f.dm&&f.dm.length;m['fch:'+f.id]=nd?{...f,dm:[]}:f;if(soyDM&&nd)m['dmn:'+f.id]={dm:f.dm};}
+  if(soyDM)for(const f of PJC)if(f&&f.id&&f.dm&&f.dm.length)m['dmn:'+f.id]={dm:f.dm};
   /* diario de cada personaje de campaña. D4: el jugador solo el suyo (lo que acepta es_dueno_diario); con lápidas aunque se quede sin entradas */
   for(const f of PJC)if(f&&f.id&&(soyDM||diaEsDueno(f))){const d=diaLoad()[f.id];if(d&&(d.cap.length||(d.del&&d.del.length)))m['dia:'+f.id]=d;}
   for(const g of GRP)if(g&&g.id)m['grp:'+g.id]=g;                 // grupos (jugadores, aliados, rivales…)
@@ -489,8 +544,6 @@ function scApply(r){
     else if(tp==='pub'&&it.valor&&typeof it.valor==='object'){if(Store.campaigns.rol()==='jugador'){const n=scPubNota(id,it.valor);if(n){put(CP,n);nCP=true;}}}
     else if(tp==='enc'&&it.valor&&Array.isArray(it.valor.items)){put(PRESETS,{...scClone(it.valor),id});nE=true;}
     else if(tp==='pj'&&it.valor&&typeof it.valor==='object'){put(PARTY,{...scClone(it.valor),id});nP=true;}
-    else if(tp==='fch'&&it.valor&&typeof it.valor==='object'){if(!pjCargado)pjLoad();const prev=PJC.find(y=>y.id===id),f=Ficha.norm({...scClone(it.valor),id});
-      if(f){f.dm=Store.campaigns.rol()==='jugador'?[]:prev?prev.dm:f.dm;put(PJC,f);nF=true;}}   // las notas del máster no vienen en la ficha: el jugador no las tiene y el máster conserva las suyas
     else if(tp==='dmn'&&it.valor&&typeof it.valor==='object'){if(Store.campaigns.rol()!=='jugador')notasDM.push([id,it.valor]);}
     else if(tp==='dia'&&it.valor&&typeof it.valor==='object'){diaLoad();   // D4: se funde con lo de aquí (nunca se pisa); si queda algo propio por subir, no se toma por referencia
       const nube=diaNorm(it.valor),m=DIA[id]?diaFundeNube(id,DIA[id],nube):nube;DIA[id]=m;diaSave(true);if(!Sincro.igual(m,nube))SC.diaMezcla.add(k);nF=true;
@@ -502,7 +555,7 @@ function scApply(r){
   for(const k of r.borrados){const [tp,id]=parte(k);
     if(tp==='hb'&&Store.campaigns.rol()==='jugador'){const l=hbcLoad().filter(y=>y.id!==k);if(l.length!==hbcLoad().length){hbcSave(l);nH=true;}}
     else if(tp==='nota')nCP=quita(CP,id)||nCP;else if(tp==='pub')nCP=quita(CP,'pub_'+id)||nCP;else if(tp==='enc')nE=quita(PRESETS,id)||nE;else if(tp==='pj')nP=quita(PARTY,id)||nP;
-    else if(tp==='fch'){if(!pjCargado)pjLoad();nF=quita(PJC,id)||nF;}else if(tp==='grp'){const l=GRP.slice();if(quita(l,id)){_set_GRP(l);nG=true;}}
+    else if(tp==='grp'){const l=GRP.slice();if(quita(l,id)){_set_GRP(l);nG=true;}}
     else if(tp==='dmn'&&Store.campaigns.rol()!=='jugador'){const f=PJC.find(y=>y.id===id);if(f&&f.dm&&f.dm.length){f.dm=[];nF=true;}}}   // otro dispositivo vació las notas
   if(notasDM.length){if(!pjCargado)pjLoad();for(const [id,v] of notasDM){const f=PJC.find(y=>y.id===id);if(!f)continue;const n=Ficha.norm({...f,dm:Array.isArray(v.dm)?v.dm:[]});if(n){n.dm=n.dm.slice(0,300);put(PJC,n);nF=true;}}}
   if(nCP){_set_cpDirty(false);try{Store.set(CPKEY,Notas.guardar(CP));}catch{}}
@@ -531,58 +584,163 @@ async function scEscribir(cid,u){
   if(error){if(error.code==='42501')return {ok:false,rls:true};throw error;}
   return data&&data.length?{ok:true,version:data[0].version}:{ok:false};   // 0 filas = otro dispositivo se adelantó
 }
-/* ---------- módulos compartidos con la campaña ----------
-   El máster publica en datos_campana (claves «modc.…», fuera de la sincronización normal) el contenido de los módulos que tiene activos
-   en su cuenta Y en la campaña, solo lo que puede ver un jugador (sin criaturas, tablas ni objetos mágicos). Si desactiva el módulo en
-   cualquiera de los dos sitios, se retira de la cuenta y en la siguiente sincronización el jugador deja de verlo. El jugador lo guarda
-   en su copia local (IndexedDB) y lo usa el compendio, los conjuros y el creador de fichas. */
-const MC_TIPOS=['conjuros','objetos','clases','rasgos','especies','dotes','trasfondos','reglas'];
+/* ---------- módulos de la casa por DM (tabla modulos_dm, supabase/modulos-dm.sql) ----------
+   Lo que un DM tiene activado en su cuenta lo ven todos sus jugadores sin hacer nada: los que creó él (jugadores_dm) y los de sus
+   campañas. El DM lo sube troceado (menos de 1,4 MB por trozo) y separado por nivel:
+   · 'publico' (p.…): lo que un jugador puede ver de los módulos oficiales: los tipos de MC_TIPOS (sin objetos mágicos) y las criaturas
+     REDUCIDAS (mdmReducida: nombre, nombre en inglés, tipo, tamaño, token y página; nada de estadísticas, acciones, CA, PG ni VD).
+   · 'dm' (d.…): todo lo demás: criaturas completas, objetos mágicos, tablas y los módulos que no son oficiales (homebrew).
+   El jugador solo puede leer lo público (lo decide la base de datos); lo guarda en IndexedDB (clave «moddm|<dm>», por trozo y con su
+   hora, para bajar solo lo que cambia) y mcCompartidos() lo suma a lo suyo en el compendio, los conjuros y el creador de fichas.
+   Sustituye al canal anterior por campaña (claves «modc.…» de datos_campana), que el jugador nunca pudo leer. */
+const MC_TIPOS=['conjuros','objetos','clases','rasgos','especies','dotes','trasfondos','reglas'];   // lo público de un módulo oficial, además de las criaturas reducidas
+const MDM_PUB=[...MC_TIPOS,'criaturas'];
 const mcSlug=id=>String(id).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,30)||'m';
 const mcHash=t=>{let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return t.length+':'+h;};
-function mcCompartidos(){
-  if(!esJug()||Store.campaigns.vista())return [];
-  const cid=Store.campaigns.remote(Store.campaigns.active());if(!cid)return [];
-  const l=TOKC.get('modc|'+cid);if(!Array.isArray(l))return [];
-  const propios=new Set(activeMods().filter(modVeJug).map(m=>m.id));
-  return l.filter(m=>m&&!propios.has(m.id)).map(m=>({...m,_comp:true}));
+const mdmReducida=c=>{const r={n:String(c.n||'')};for(const f of ['en','ty','sz','pg','tok'])if(c[f]!=null&&c[f]!=='')r[f]=c[f];return r;};   // lo único de una criatura que sale de la cuenta del DM para sus jugadores
+const mdmOficial=md=>OFFICIAL_BYO.some(o=>o.id===md.ref||o.id===md.id);
+var MDM={t:null,ocupado:false,repite:false,bajando:false,avisado:false,aviso2:false,ver:0,cache:null};
+/* Las entradas «moddm|…» de TOKC (que también guarda todos los tokens e ilustraciones): se recorre TOKC solo cuando cambia, no en cada
+   llamada. Cambia al bajar (mdmBajar sube MDM.ver) o al cargar o extraer imágenes (cambia TOKC.size: tokBoot, tokExtraer). */
+function mdmEntradas(){
+  const firma=MDM.ver+'|'+TOKC.size;
+  if(!MDM.cache||MDM.cache.firma!==firma){const l=[];for(const [k,v] of TOKC)if(k.startsWith('moddm|')&&v&&typeof v==='object')l.push(v);MDM.cache={firma,l};}
+  return MDM.cache.l;
 }
-async function mcPublicar(cid){
-  if(!SB||!SB_USER||Store.campaigns.vista()||Store.campaigns.rol()==='jugador')return;
-  const quiero=new Map();
-  for(const md of activeMods()){
-    for(const t of MC_TIPOS){
-      const items=(md[t]||[]).filter(x=>x&&x.n&&!(t==='objetos'&&x.k==='magico')).map(x=>{const y={...x};delete y.dudas;delete y.img;return y;});
-      if(!items.length)continue;
-      let parte=[],tam=0,i=0;
-      const vuelca=()=>{if(parte.length){quiero.set(`modc.${mcSlug(md.id)}.${t}.${i++}`,{m:{id:md.id,n:md.n,ab:md.ab||'',ref:md.ref||''},t,items:parte});parte=[];tam=0;}};
-      for(const x of items){const n=JSON.stringify(x).length;if(tam+n>1400000)vuelca();parte.push(x);tam+=n;}
-      vuelca();
+/* Módulos que llegan de los DM de quien está conectado (solo si juega: rol de jugador en la campaña o cuenta sin la marca DM, y con sesión:
+   sin ella no se sabe de quién es lo bajado). Los que ya tiene activados él mismo con el mismo id mandan.
+   Se deduplica por id del módulo y no por DM+id a propósito: a modulos_dm solo sube como 'publico' lo de los módulos OFICIALES (mdmFilas),
+   cuyo id es el del catálogo (mdj, mdm…); un jugador con dos DM que tienen el mismo manual vería cada conjuro, objeto y criatura dos veces
+   (y dos criaturas con la misma clave _mk 'mod:<id>:<nombre>'). El mismo id es el mismo libro: basta uno. */
+function mcCompartidos(){
+  try{
+    if(Store.campaigns.vista()||!(esJug()||SB_DM===false))return [];
+    const yo=SB_USER&&SB_USER.id;if(!yo)return [];
+    const propios=new Set(activeMods().filter(modVeJug).map(m=>m.id)),ya=new Set(),out=[];
+    for(const v of mdmEntradas()){
+      if(v.u!==yo||v.dm===yo)continue;   // lo bajado con otra cuenta en este dispositivo no vale
+      if(!Array.isArray(v.lista))v.lista=mdmLista(v.filas);
+      for(const m of v.lista)if(m&&m.id&&!propios.has(m.id)&&!ya.has(m.id)){ya.add(m.id);out.push({...m,_comp:true});}
+    }
+    return out;
+  }catch{return [];}   // al arrancar, antes de que exista lo que usa
+}
+/* Todas las filas de una consulta, por rangos de 1000 y con orden fijo: PostgREST corta en su máximo (1000 en Supabase) sin avisar.
+   Con count:'exact' se sabe si se ha leído todo (completo); si no (se cortó, o cambió entre páginas), quien llama no debe dar nada por borrado. */
+async function mdmPaginas(q,max=40){
+  const out=[];let total=null;
+  for(let p=0;p<max;p++){
+    const {data,error,count}=await q().range(out.length,out.length+999);if(error)throw error;
+    if(typeof count==='number')total=count;
+    const d=data||[];out.push(...d);
+    if(!d.length||total!=null&&out.length>=total)break;
+  }
+  return {filas:out,completo:total!=null&&out.length===total};
+}
+function mdmLista(filas){
+  const por=new Map(),ids=Object.keys(filas||{}).sort((a,b)=>a.localeCompare(b,'en',{numeric:true}));
+  for(const id of ids){const v=filas[id]&&filas[id].v;if(!v||!v.m||!v.m.id||!MDM_PUB.includes(v.t)||!Array.isArray(v.items))continue;
+    const md=por.get(v.m.id)||{id:String(v.m.id),n:String(v.m.n||''),ab:String(v.m.ab||''),ref:String(v.m.ref||'')};
+    // por si acaso, aquí también: de una criatura solo lo reducido (marcada _cen: se ve censurada) y ningún objeto mágico
+    const items=v.t==='criaturas'?v.items.filter(c=>c&&c.n).map(c=>({...mdmReducida(c),_cen:1})):v.t==='objetos'?v.items.filter(x=>x&&x.k!=='magico'):v.items;
+    md[v.t]=(md[v.t]||[]).concat(items);por.set(v.m.id,md);}
+  return cleanMods([...por.values()]);
+}
+/* Las filas que el DM quiere en modulos_dm: {id:{nivel,datos:{m,t,items}}}. Las ilustraciones grandes (img) no se suben aquí: ya
+   viajan en modulos_usuario; las criaturas llevan su token. */
+function mdmFilas(){
+  const f={};
+  const pon=(nivel,md,t,items)=>{
+    if(!items.length)return;
+    const m={id:md.id,n:md.n,ab:md.ab||'',ref:md.ref||''},pre=(nivel==='publico'?'p.':'d.')+mdbSlug(md.id)+'.'+t+'.';
+    let parte=[],tam=0,i=0;
+    const vuelca=()=>{if(parte.length){f[pre+(i++)]={nivel,datos:{m,t,items:parte}};parte=[];tam=0;}};
+    for(const x of items){const n=JSON.stringify(x).length;
+      if(n>1400000){console.warn('Módulos de la casa: «'+String(x.n).slice(0,80)+'» ('+md.n+') es demasiado grande para compartirlo con tus jugadores; se omite');continue;}   // solo no cabría en ningún trozo: no bloquea a los demás
+      if(tam+n>1400000)vuelca();parte.push(x);tam+=n;}
+    vuelca();
+  };
+  const limpio=(md,t,x)=>{const y={...mdbConImg(md,t,x)};delete y.dudas;delete y.img;return y;};
+  for(const md of activeModsG()){
+    const ofi=mdmOficial(md);
+    for(const [t,v] of Object.entries(md)){
+      if(!Array.isArray(v)||!/^[a-z]+$/.test(t))continue;
+      const items=v.filter(x=>x&&typeof x==='object'&&x.n);if(!items.length)continue;
+      if(!ofi){pon('dm',md,t,items.map(x=>limpio(md,t,x)));continue;}   // homebrew y módulos que no son oficiales: solo para el DM
+      if(t==='criaturas'){pon('publico',md,t,items.map(x=>mdmReducida(mdbConImg(md,t,x))));pon('dm',md,t,items.map(x=>limpio(md,t,x)));}
+      else if(t==='objetos'){pon('publico',md,t,items.filter(x=>x.k!=='magico').map(x=>limpio(md,t,x)));pon('dm',md,t,items.filter(x=>x.k==='magico').map(x=>limpio(md,t,x)));}
+      else pon(MC_TIPOS.includes(t)?'publico':'dm',md,t,items.map(x=>limpio(md,t,x)));   // tablas y cualquier tipo nuevo: solo para el DM
     }
   }
-  const hk='mc-pub-'+cid;let hs={};try{hs=JSON.parse(Store.root.get(hk)||'{}')||{};}catch{}
-  const {data:ex,error:e0}=await SB.from('datos_campana').select('clave').eq('campana_id',cid).like('clave','modc.%').limit(1000);if(e0)throw e0;
-  const hay=new Set((ex||[]).map(r=>r.clave)),nuevo={};
-  for(const [k,v] of quiero){
-    const h=mcHash(JSON.stringify(v));nuevo[k]=h;
-    if(hay.has(k)&&hs[k]===h)continue;
-    const {error}=await SB.from('datos_campana').upsert({campana_id:cid,clave:k,valor:v,borrado:false},{onConflict:'campana_id,clave'});if(error)throw error;
-  }
-  const sobran=[...hay].filter(k=>!quiero.has(k));
-  if(sobran.length){const {error}=await SB.from('datos_campana').delete().eq('campana_id',cid).in('clave',sobran);if(error)throw error;}
-  try{Store.root.set(hk,JSON.stringify(nuevo));}catch{}
+  return f;
 }
-async function mcBajar(cid){
-  if(!SB||!SB_USER||Store.campaigns.vista())return;
-  const {data,error}=await SB.from('datos_campana').select('clave,valor').eq('campana_id',cid).like('clave','modc.%').limit(1000);if(error)throw error;
-  const por=new Map();
-  for(const r of data||[]){const v=r.valor;if(!v||!v.m||!v.m.id||!MC_TIPOS.includes(v.t)||!Array.isArray(v.items))continue;
-    const md=por.get(v.m.id)||{id:String(v.m.id),n:String(v.m.n||''),ab:String(v.m.ab||''),ref:String(v.m.ref||'')};
-    md[v.t]=(md[v.t]||[]).concat(v.items);por.set(v.m.id,md);}
-  const lista=cleanMods([...por.values()]);
-  TOKC.set('modc|'+cid,lista);
-  await tokGuardar([['modc|'+cid,lista]]);
-  try{refreshMods();render();refreshCompView();}catch{}
+/* El DM sube sus módulos de la casa: solo con la marca DM, con los módulos de la cuenta ya bajados (MDB.listo: no se borra nada por
+   arrancar vacío) y nunca en «ver como jugador». Primero se retira lo que sobra (así no cuenta para el límite de 400 trozos) y luego se
+   sube lo que cambia (huella por trozo en este dispositivo). Un trozo rechazado no frena a los demás: se sigue y al final se avisa del primero. */
+const mdmPuedeSubir=()=>mdbOn()&&MDB.listo&&SB_DM===true&&!Store.campaigns.vista();
+function mdmSubirPronto(){if(!mdmPuedeSubir())return;clearTimeout(MDM.t);MDM.t=setTimeout(()=>{MDM.t=null;mdmSubir().catch(e=>{if(!MDM.avisado){MDM.avisado=true;toast(T('Tus jugadores no reciben tus módulos: falta ejecutar supabase/modulos-dm.sql en Supabase o no hay conexión.')+' '+(e&&e.message||''),9000);}});},4000);}
+async function mdmSubir(){
+  if(!mdmPuedeSubir())return;
+  if(MDM.ocupado){MDM.repite=true;return;}
+  MDM.ocupado=true;
+  try{
+    const yo=SB_USER.id,f=mdmFilas(),hk='mdm-hash-'+yo;let hs={};try{hs=JSON.parse(Store.root.get(hk)||'{}')||{};}catch{}
+    // el índice entero, por rangos (si se queda corto, lo que falte se vuelve a subir: no se pierde nada)
+    const {filas:ex}=await mdmPaginas(()=>SB.from('modulos_dm').select('id',{count:'exact'}).eq('dm_id',yo).order('id'));
+    const hay=new Set(ex.map(r=>r.id));let err1=null;
+    const sobran=[...hay].filter(id=>!(id in f));   // solo se borra lo que ya no está en sus módulos
+    for(let i=0;i<sobran.length;i+=100){const {error}=await SB.from('modulos_dm').delete().eq('dm_id',yo).in('id',sobran.slice(i,i+100));if(error)err1=err1||error;}
+    for(const id of Object.keys(hs))if(!(id in f))delete hs[id];
+    try{Store.root.set(hk,JSON.stringify(hs));}catch{}
+    for(const [id,v] of Object.entries(f)){
+      const h=mcHash(v.nivel+JSON.stringify(v.datos));
+      if(hay.has(id)&&hs[id]===h)continue;
+      const {error}=await SB.from('modulos_dm').upsert({dm_id:yo,id,nivel:v.nivel,datos:v.datos},{onConflict:'dm_id,id'});
+      if(error){err1=err1||error;delete hs[id];continue;}   // ese trozo se reintentará la próxima vez; los demás siguen
+      hs[id]=h;try{Store.root.set(hk,JSON.stringify(hs));}catch{}
+    }
+    try{Store.root.set(hk,JSON.stringify(hs));}catch{}
+    if(err1)throw err1;   // mdmSubirPronto avisa (una vez)
+  }finally{MDM.ocupado=false;if(MDM.repite){MDM.repite=false;mdmSubirPronto();}}
 }
+/* Quien juega baja lo público de sus DM (lo filtra la base de datos): primero el índice (id y hora de cada trozo, poca cosa) y luego
+   solo los trozos nuevos o cambiados. Al iniciar sesión, al volver a la pestaña y cada minuto. */
+async function mdmBajar(){
+  if(!mdbOn()||MDM.bajando)return false;
+  MDM.bajando=true;
+  try{
+    const yo=SB_USER.id;
+    // sin las filas propias (un DM no se baja lo suyo; sí lo de otro DM en cuya campaña juegue) y por rangos: el índice puede pasar de 1000
+    const {filas:ix,completo}=await mdmPaginas(()=>SB.from('modulos_dm').select('dm_id,id,actualizado',{count:'exact'}).eq('nivel','publico').neq('dm_id',yo).order('dm_id').order('id'));
+    const por={};for(const r of ix)if(r&&r.dm_id&&r.dm_id!==yo)(por[r.dm_id]||(por[r.dm_id]={}))[r.id]=r.actualizado;
+    const borrar=[],poner=[];
+    // DM que ya no es suyo, o lo de otra cuenta. Con el índice incompleto no se da por desaparecido ningún DM (sí se tira lo de otra cuenta)
+    for(const [k,v] of TOKC)if(k.startsWith('moddm|')&&(!v||v.u!==yo||completo&&!por[k.slice(6)]))borrar.push(k);
+    for(const [dm,horas] of Object.entries(por)){
+      const k='moddm|'+dm,ant=TOKC.get(k),prev=ant&&ant.u===yo&&ant.filas||{},filas={},cambian=[];
+      if(!completo)for(const id in prev)if(!(id in horas))filas[id]=prev[id];   // índice cortado: los trozos que no ha traído se conservan
+      for(const [id,a] of Object.entries(horas)){if(prev[id]&&prev[id].a===a)filas[id]=prev[id];else cambian.push(id);}
+      if(!cambian.length&&Object.keys(prev).length===Object.keys(filas).length)continue;
+      for(let i=0;i<cambian.length;i+=4){   // de pocos en pocos: cada trozo puede pesar más de 1 MB
+        const {data,error}=await SB.from('modulos_dm').select('id,datos,actualizado').eq('dm_id',dm).eq('nivel','publico').in('id',cambian.slice(i,i+4));if(error)throw error;
+        for(const r of data||[])filas[r.id]={a:r.actualizado,v:r.datos};}
+      poner.push([k,{u:yo,dm,filas}]);
+    }
+    if(!borrar.length&&!poner.length)return false;
+    for(const k of borrar)TOKC.delete(k);
+    for(const [k,v] of poner)TOKC.set(k,{...v,lista:mdmLista(v.filas)});
+    MDM.ver++;   // mcCompartidos vuelve a mirar TOKC
+    await Promise.race([tokGuardar(poner),new Promise(r=>setTimeout(r,8000))]);
+    if(borrar.length)try{const db=await tokDB();await new Promise(ok=>{const tx=db.transaction('t','readwrite'),st=tx.objectStore('t');for(const k of borrar)st.delete(k);tx.oncomplete=ok;tx.onerror=ok;tx.onabort=ok;});}catch{}
+    try{refreshMods();render();refreshCompView();}catch{}
+    return true;
+  }catch(e){
+    if(!MDM.aviso2){MDM.aviso2=true;console.warn('Módulos de tu máster: no se han podido bajar (¿falta supabase/modulos-dm.sql o no hay conexión?)',e&&e.message||e);}
+    return false;
+  }finally{MDM.bajando=false;}
+}
+MDM.vig=setInterval(()=>{if(!document.hidden)mdmBajar();},60000);
+addEventListener('visibilitychange',()=>{if(!document.hidden)mdmBajar();});
 /* ---------- módulos de la cuenta (modulos_usuario) ----------
    Los módulos viven en Supabase y son los mismos en la web y en la app de escritorio: lo que subes o cambias en un sitio llega al otro tal cual
    (fichas, páginas e ilustraciones) y lo que quitas se quita en los dos. Una fila por módulo y por tipo (troceado a ~2 MB), más «cfg» con lo
@@ -613,7 +771,7 @@ function mdbFilas(){
   }
   return f;
 }
-function mdbSubirPronto(){if(!mdbOn()||!MDB.listo)return;clearTimeout(MDB.t);MDB.t=setTimeout(()=>{MDB.t=null;mdbSubir().catch(e=>toast(T('No se han podido guardar los módulos en tu cuenta')+': '+(e&&e.message||e),6000));},1500);}
+function mdbSubirPronto(){if(!mdbOn()||!MDB.listo)return;clearTimeout(MDB.t);MDB.t=setTimeout(()=>{MDB.t=null;mdbSubir().catch(e=>toast(T('No se han podido guardar los módulos en tu cuenta')+': '+(e&&e.message||e),6000));},1500);mdmSubirPronto();}   // y, si es DM, a sus jugadores (modulos_dm)
 async function mdbSubir(){
   if(!mdbOn()||!MDB.listo)return;
   if(MDB.ocupado){MDB.repite=true;return;}   // hay una subida o una bajada en marcha: se repite al acabar para no perder este cambio
@@ -657,7 +815,7 @@ async function mdbBajar(){
     Store.root.set(MKEY,JSON.stringify({on,list}));_set_MODS(null);
     MDB.hash=hash;MDB.v=(cfg&&cfg.valor&&cfg.valor.v)||0;MDB.listo=true;
     try{const h=mdbFilas();for(const k of Object.keys(h))if(k in hash||k==='cfg')MDB.hash[k]=mcHash(JSON.stringify(h[k]));}catch{}   // lo que se sube se compara con lo que se vería aquí, no con el orden de las claves de la nube
-    if(subir){delete MDB.hash.cfg;mdbSubirPronto();}
+    if(subir){delete MDB.hash.cfg;mdbSubirPronto();}else mdmSubirPronto();   // el DM, con la cuenta ya bajada, pone al día lo que ven sus jugadores
     try{refreshMods();render();refreshCompView();if(location.hash==='#modulos')renderMods();}catch{}
   }catch(e){
     if(!MDB.avisado){MDB.avisado=true;toast(T('No se han podido bajar tus módulos de la cuenta. Falta ejecutar supabase/modulos_usuario.sql en Supabase o no hay conexión.')+' '+(e&&e.message||''),9000);}
@@ -674,12 +832,17 @@ addEventListener('visibilitychange',()=>{if(!document.hidden)mdbVigila();});
 function scEstado(m){SC.msg=m;const e=$('#camp-sc');if(e)e.textContent=m;scVcPinta();}
 async function scRun(manual){
   if(SC.busy||!SB||!SB_USER||Store.campaigns.vista())return;   // en «ver como jugador» no se sube ni se baja nada
-  const cid=Store.campaigns.remote(Store.campaigns.active());if(!cid)return;
+  const cid=Store.campaigns.remote(Store.campaigns.active());if(!cid){await pjsRun(manual);return;}   // sin campaña de la cuenta, solo los personajes
   if(typeof navigator!=='undefined'&&navigator.onLine===false){scEstado(T('Sin conexión: los cambios se guardan aquí y se subirán al volver'));return;}
   SC.busy=true;if(!SC.cargada)scLoad();
-  const res={bajados:0,subidas:0,rechazadas:0},intentos={};
+  const res={bajados:0,subidas:0,rechazadas:0},intentos={},act=Store.campaigns.active();
   try{
-    scDetect();
+    /* Primero los personajes (tabla personajes): unir uno a la campaña es lo que deja al jugador leerla y escribir su diario (tiene_pj_en) */
+    {const p=await pjsRun(manual);res.bajados+=p.bajados;res.subidas+=p.subidas;}
+    /* Jugador en una campaña cerrada: solo baja (la base de datos no le deja escribir). Mientras tanto se mira si el máster la reabrió */
+    let solo=campSoloLectura(act);
+    if(solo){await scInfoRemota(act,cid);solo=campSoloLectura(act);if(solo)scAvisoSoloLectura();}
+    if(!solo)scDetect();
     let completa=false;                                   // tras un rechazo se vuelve a leer todo: la fila en disputa puede no estar en la lectura incremental
     for(let vuelta=0;vuelta<5;vuelta++){
       let q=SB.from('datos_campana').select('clave,valor,version,actualizado,borrado').eq('campana_id',cid).not('clave','like','modc.%');
@@ -687,7 +850,8 @@ async function scRun(manual){
       const {data,error}=await q.order('actualizado',{ascending:true}).limit(1000);
       if(error)throw error;
       const remoto={};let max=SC.since,maxMs=SC.since?Date.parse(SC.since):0;
-      for(const r of data){const ms=Date.parse(r.actualizado)||0;remoto[r.clave]={valor:r.valor,version:r.version,actualizado:ms,borrado:!!r.borrado};if(ms>=maxMs){maxMs=ms;max=r.actualizado;}}
+      for(const r of data){const ms=Date.parse(r.actualizado)||0;if(ms>=maxMs){maxMs=ms;max=r.actualizado;}if(String(r.clave).startsWith('fch:'))continue;   // fichas antiguas de la campaña: ya no se usan (tabla personajes)
+        remoto[r.clave]={valor:r.valor,version:r.version,actualizado:ms,borrado:!!r.borrado};}
       const f=Sincro.fusionar(SC.l,remoto,Date.now(),{incremental:(!!SC.since&&!completa)||Store.campaigns.rol(Store.campaigns.active())==='jugador',manual:false,
         fundir:(k,a,b)=>k.startsWith('dia:')?diaFundeNube(k.slice(4),a,b):undefined});   // D4: los diarios se funden por entrada; lo demás, manda la cuenta
       completa=false;
@@ -696,8 +860,10 @@ async function scRun(manual){
       if(f.bajados.length){   // lo bajado se guarda tal como queda en este dispositivo (ya normalizado): así no se confunde con una edición propia
         try{const snap=scSnapshot();for(const k of f.bajados){const it=SC.l.items[k];if(it&&!it.dirty&&snap[k]!==undefined&&!(SC.diaMezcla&&SC.diaMezcla.has(k)))it.valor=scClone(snap[k]);}}catch{}}
       let rechazo=false;
-      for(const u of f.subir){if(SC.veto.has(u.clave))continue;
+      for(const u of f.subir){if(solo)break;if(SC.veto.has(u.clave))continue;
         const w=await scEscribir(cid,u);if(w.ok){SC.l=Sincro.confirmar(SC.l,{clave:u.clave,version:w.version});res.subidas++;continue;}
+        /* un jugador rechazado: puede que el máster haya cerrado la campaña. Si es así, se deja de subir y se avisa de la solo lectura (no del veto) */
+        if(w.rls&&Store.campaigns.rol(act)==='jugador'){await scInfoRemota(act,cid);if(campSoloLectura(act)){solo=true;scAvisoSoloLectura();break;}}
         /* D4: la base de datos no deja escribir esta clave (42501), o un diario se rechaza dos veces en la misma pasada (una actualización que
            la política no deja ver devuelve 0 filas): se deja de intentar en esta sesión, sin cortar lo demás, y se avisa una vez */
         if(w.rls||(u.clave.startsWith('dia:')&&(intentos[u.clave]=(intentos[u.clave]||0)+1)>=2)){SC.veto.add(u.clave);scAvisoVeto(u.clave);continue;}
@@ -708,9 +874,9 @@ async function scRun(manual){
     }
     scSave();
     const hora=new Date().toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'});
-    scEstado(T('Sincronizada')+' '+hora);
+    scEstado(T(campSoloLectura(act)?'Solo lectura (campaña cerrada) · al día':'Sincronizada')+' '+hora);
     if(manual)toast(T('Sincronizada')+': '+res.subidas+' ↑ · '+res.bajados+' ↓');
-    try{if(Store.campaigns.rol()==='jugador')await mcBajar(cid);else await mcPublicar(cid);}catch{}   // contenido de los módulos activos de la campaña
+    // los módulos de la casa del máster ya no van por la campaña: ver mdmSubir y mdmBajar (modulos_dm)
   }catch(err){scEstado(T('No se ha podido sincronizar')+': '+(err&&err.message||err));scSave();}
   finally{SC.busy=false;}
   return res;
@@ -718,8 +884,9 @@ async function scRun(manual){
 async function scVincular(localId){
   if(!SB||!SB_USER)return;
   if(SB_DM===false){toast(T('Solo un DM puede crear campañas en la cuenta'));return;}const C=Store.campaigns,c=C.list().find(x=>x.id===localId);if(!c)return;
-  const {data,error}=await SB.from('campanas').insert({nombre:c.nombre.padEnd(2,'·')}).select('id').single();
-  if(error){toast(T('No se ha podido sincronizar')+': '+error.message);return;}
+  const one=C.tipo(localId)==='oneshot';   // el tipo solo se manda si es un one-shot: así crear campañas sigue funcionando aunque falte oneshot.sql
+  const {data,error}=await SB.from('campanas').insert({nombre:c.nombre.padEnd(2,'·'),...(one?{tipo:'oneshot'}:{})}).select('id').single();
+  if(error){toast(T('No se ha podido sincronizar')+': '+(one&&/tipo/.test(error.message||'')?T('falta ejecutar supabase/oneshot.sql en Supabase'):error.message));return;}
   C.setRemote(localId,data.id);renderCamps();
   if(localId===C.active()){SC.l=Sincro.vacio();SC.since=null;scSave();scRun(true);}else toast(T('Se sincronizará al abrirla'));
 }
@@ -730,19 +897,24 @@ async function scRemotas(auto){
   const box=$('#camp-remote');if(!box)return;
   const jf=$('#camp-join');if(jf)jf.hidden=!(SB&&SB_USER);
   if(!SB||!SB_USER){box.textContent='';const iv=$('#camp-inv');if(iv)iv.textContent='';return;}
-  const {data:mi,error}=await SB.from('miembros_campana').select('campana_id,rol,campanas(nombre)').eq('user_id',SB_USER.id);
+  // con el tipo y el estado de cada una (one-shot, cerrada); sin oneshot.sql en Supabase esas columnas no existen: se piden solo los nombres
+  let {data:mi,error}=await SB.from('miembros_campana').select('campana_id,rol,campanas(nombre,tipo,estado)').eq('user_id',SB_USER.id);
+  if(error)({data:mi,error}=await SB.from('miembros_campana').select('campana_id,rol,campanas(nombre)').eq('user_id',SB_USER.id));
   if(error||!mi){return;}
-  const data=mi.filter(m=>m.campanas).map(m=>({id:m.campana_id,nombre:m.campanas.nombre,rol:m.rol})).sort((a,b)=>a.nombre.localeCompare(b.nombre));
+  const data=mi.filter(m=>m.campanas).map(m=>({id:m.campana_id,nombre:m.campanas.nombre,rol:m.rol,tipo:m.campanas.tipo,estado:m.campanas.estado})).sort((a,b)=>a.nombre.localeCompare(b.nombre));
+  /* tipo y estado al índice local (las que ya están aquí y las que se acaban de traer); si cambia el de alguna, se repinta lo que lo enseña */
+  const scInfo=()=>{for(const c of Store.campaigns.list()){if(!c.remoto)continue;const f=data.find(x=>x.id===c.remoto);if(f&&Store.campaigns.setInfo(c.id,{tipo:f.tipo,estado:f.estado}))campInfoCambio(c.id);}};
   {let cambio=false;   // el rol (máster/jugador) lo manda la cuenta, no lo que haya quedado guardado en este dispositivo: así un jugador que entra aquí no ve lo del máster
    for(const c of Store.campaigns.list()){if(!c.remoto)continue;const f=data.find(x=>x.id===c.remoto);if(!f)continue;
      const quiere=f.rol==='jugador'?'jugador':'master';
      if((c.rol==='jugador')!==(quiere==='jugador')){Store.campaigns.setRol(c.id,quiere);if(quiere==='master')try{Store.root.remove('pj-rol:'+c.id);}catch{}   // de vuelta a máster: sin vista previa de jugador heredada
        if(c.id===Store.campaigns.active())cambio=true;}}
-   if(cambio){recargaArr();return;}}
+   if(cambio){scInfo();recargaArr();return;}}
+  scInfo();
   const ya=new Set(Store.campaigns.list().map(c=>c.remoto).filter(Boolean));let libres=data.filter(c=>!ya.has(c.id));
   if(auto){   // al iniciar sesión, las campañas de la cuenta que faltan aquí se añaden solas; su contenido baja al abrirlas
     const sol=new Set(scSoltadas()),nuevas=libres.filter(c=>!sol.has(c.id));
-    if(nuevas.length){for(const c of nuevas)scTraer(c.id,c.nombre,true,c.rol);toast(T(nuevas.length===1?'Se ha añadido una campaña de tu cuenta: ábrela para ver su contenido':'Se han añadido campañas de tu cuenta: ábrelas para ver su contenido'),5000);renderCamps();return;}
+    if(nuevas.length){for(const c of nuevas)scTraer(c.id,c.nombre,true,c.rol);scInfo();toast(T(nuevas.length===1?'Se ha añadido una campaña de tu cuenta: ábrela para ver su contenido':'Se han añadido campañas de tu cuenta: ábrelas para ver su contenido'),5000);renderCamps();return;}
   }
   box.innerHTML=libres.length?'<span class="scrow">'+esc(T('Campañas de tu cuenta que aún no están aquí'))+'</span>'+libres.map(c=>'<div class="scrow"><b class="noi18n">'+esc(c.nombre)+'</b><button type="button" class="btn sm" data-act="sctraer" data-id="'+esc(c.id)+'" data-n="'+esc(c.nombre)+'" data-rol="'+esc(c.rol)+'">'+esc(T('Traer'))+'</button></div>').join(''):'';
   const hay=Store.campaigns.remote(Store.campaigns.active());
@@ -757,4 +929,4 @@ export function _set_SB_NAME(v){return SB_NAME=v;}
 export function _set_SB_USER(v){return SB_USER=v;}
 export function _set_syncBusy(v){return syncBusy=v;}
 export function _set_syncT(v){return syncT=v;}
-export {SB_DM,SB,SB_USER,SB_NAME,syncT,syncBusy,lastRaw,CAT,dmCarga,renderCamps,campNoCrea,campVisibles,nombreCampVisible,campVacia,campPrimeraVista,campPrimera,campOpen,APP_CONFIG,SB_URL,SB_KEY,SB_REF,SYNC_KEYS,SYNC_META,LICS,canon,hsh,lsRaw,AC_ERR,acErr,LA,acMsg,acPane,acApisHTML,acApisPintar,acApiGuardar,acOpen,AC_LOCAL,AC_RED,acPrevio,acBloqueado,JUG_DOMINIO,acCorreo,acDebeCambiar,jugCrearCuenta,introPlay,acLocalVis,acClose,laOn,laToca,laRaiz,laReduce,laT,laPausa,laMonta,laReinicia,laDesmonta,laFoco,laIntroFin,LA_SON,laGira,laRescate,laEntra,laFallo,laAbre,laAbre0,laLocal,SB_STORED,renderAcct,acStatus,sbInit,SCKEY,SC,scAvisoVeto,scLoad,scSave,scClone,scPubCtx,scPub,pzNorm,pzHash,scPubNota,scCronica,scSnapshot,scDetect,scApply,scEscribir,MC_TIPOS,mcSlug,mcHash,mcCompartidos,mcPublicar,mcBajar,MDB,mdbOn,mdbSlug,mdbCfg,mdbConImg,mdbFilas,mdbSubirPronto,mdbSubir,mdbBajar,mdbVigila,scEstado,scRun,scVincular,scSoltadas,scSoltar,scRemotas};
+export {SB_DM,SB,SB_USER,SB_NAME,syncT,syncBusy,lastRaw,CAT,dmCarga,renderCamps,campNoCrea,campVisibles,nombreCampVisible,campDistintivos,campSoloLectura,campInfoCambio,campCerrar,campPinta,scAvisoSoloLectura,scInfoRemota,campVacia,campPrimeraVista,campPrimera,campOpen,APP_CONFIG,SB_URL,SB_KEY,SB_REF,SYNC_KEYS,SYNC_META,LICS,canon,hsh,lsRaw,AC_ERR,acErr,LA,acMsg,acPane,acApisHTML,acApisPintar,acApiGuardar,acOpen,AC_LOCAL,AC_RED,acPrevio,acBloqueado,JUG_DOMINIO,acCorreo,acDebeCambiar,jugCrearCuenta,introPlay,acLocalVis,acClose,laOn,laToca,laRaiz,laReduce,laT,laPausa,laMonta,laReinicia,laDesmonta,laFoco,laIntroFin,LA_SON,laGira,laRescate,laEntra,laFallo,laAbre,laAbre0,laLocal,SB_STORED,renderAcct,acStatus,sbInit,SCKEY,SC,scAvisoVeto,scLoad,scSave,scClone,scPubCtx,scPub,pzNorm,pzHash,scPubNota,scCronica,scSnapshot,scDetect,scApply,scEscribir,MC_TIPOS,mcSlug,mcHash,mcCompartidos,MDM_PUB,mdmReducida,mdmOficial,MDM,mdmLista,mdmFilas,mdmPuedeSubir,mdmSubirPronto,mdmSubir,mdmBajar,MDB,mdbOn,mdbSlug,mdbCfg,mdbConImg,mdbFilas,mdbSubirPronto,mdbSubir,mdbBajar,mdbVigila,scEstado,scRun,scVincular,scSoltadas,scSoltar,scRemotas};

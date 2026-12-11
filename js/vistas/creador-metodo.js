@@ -6,14 +6,14 @@ import {fold,SPELL_LIST} from '../servicios/conjuros-datos.js';
 import {compList} from './compendio.js';
 import {CLSC,CLSN} from './personajes-motor.js';
 import {pjRender} from './personajes.js';
-import {_set_PJW,PJW,PJW_ALIN,PJW_APT,PJW_COSTE,PJW_IDI_STD,PJW_MI,PJW_PASOS,PJW_PUNTOS,PJW_STD,PJW_TABLA,pjwCjAjusta,pjwCjCupo,pjwCjPool,pjwComp,pjwCrear,pjwDefs,pjwEqClave,pjwEqOps,pjwFalta,pjwFicha,pjwGastado,pjwHabAjusta,pjwHabClase,pjwHabKey,pjwHerr,pjwIdiomas,pjwMi,pjwMiCupo,pjwMiFuentes,pjwMiPool,pjwNuevo,pjwOpcTf,pjwPaso,pjwPend,pjwValido} from './creador-personaje.js';
+import {_set_PJW,PJW,PJW_ALIN,PJW_APT,PJW_COSTE,PJW_IDI_STD,PJW_MI,PJW_PASOS,PJW_PUNTOS,PJW_STD,PJW_TABLA,pjwCjAjusta,pjwCjCupo,pjwCjPool,pjwComp,pjwCrear,pjwDefs,pjwEqClave,pjwEqOps,pjwFalta,pjwFicha,pjwGastado,pjwHabAjusta,pjwHabClase,pjwHabKey,pjwHerr,pjwIdiomas,pjwMi,pjwMiCupo,pjwMiFuentes,pjwMiPool,pjwNuevo,pjwOpcTf,pjwPaso,pjwPend,pjwValido,pjwCampAct,pjDondeCampos} from './creador-personaje.js';
 import {_set_pjTab,pjSheetHTML,pjTab} from './ficha-completa.js';
 import {anillosOn} from '../servicios/descansos-bloqueo-y-aspecto.js';
 import {dadosBandeja,dadosBandejaOn} from '../servicios/dados-bandeja.js';
 import {anillo} from './grimorio-ficha.js';
 /* ---------- método de creación (como en D&D Beyond): paso a paso, constructor rápido o prefabricado ---------- */
 let pjMetodo='';   // '' aún sin elegir · 'std' paso a paso (desde cero) · 'rapido' · 'prefab'
-const PJM={cls:'',esp:'',tf:'',donde:''};
+const PJM={cls:'',esp:'',tf:'',donde:'',para:''};
 const PJ_NOMBRES=['Aldric','Brunhilda','Caelan','Dara','Eldrin','Fenna','Garrick','Hilda','Isolde','Jorun','Kaelen','Lyra','Mirna','Nerys','Orin','Perrin','Quilla','Rhogar','Sael','Tamsin','Ulric','Vesna','Wynn','Xanthe','Yorick','Zefira'];
 /* Los prefabricados son fichas ya hechas de nivel 1, una por clase; el asistente rellena lo que falta con lo recomendado y la ficha se reclama de un clic. */
 const PJ_PREFAB=[
@@ -59,7 +59,7 @@ function pjwAuto(w,p,rnd){
 }
 /* Crea la ficha con lo rellenado; si algo no se pudo completar (por ejemplo, conjuros aún sin cargar), abre el asistente con lo ya elegido. */
 function pjwGenera(w,metodo){
-  w.metodo=metodo;w.donde=PJM.donde==='campana'&&Store.campaigns.active()?'campana':'libre';
+  w.metodo=metodo;w.donde=PJM.donde==='campana'&&pjwCampAct()?'campana':'libre';w.para=PJM.para||'';
   if([0,1,2].every(i=>pjwValido(w,i))){_set_PJW(w);pjwCrear(w);toast(T('Personaje creado')+': '+(w.nombre||''));return true;}
   w.paso=[0,1,2].find(i=>!pjwValido(w,i));_set_PJW(w);pjMetodo='std';pjRender();toast(T('No se pudo completar todo solo: revisa lo que falta en el asistente'));return false;
 }
@@ -95,10 +95,11 @@ function pjwRapido(){
   Object.assign(w,{cls:PJM.cls,esp:PJM.esp,tf:PJM.tf,nombre:PJ_NOMBRES[Math.floor(Math.random()*PJ_NOMBRES.length)],alin:PJW_ALIN.filter(Boolean)[Math.floor(Math.random()*(PJW_ALIN.filter(Boolean).length))]});
   pjwAuto(w,null,true);pjwGenera(w,'rapido');
 }
+/* «Solo en mis personajes» o «Unir a <campaña activa>» (sin copia) y, para el máster, «Asignar a» un jugador con cuenta (pjDondeCampos) */
 function pjDondeHTML(){
-  if(!Store.campaigns.active())return '';
+  if(!pjwCampAct())return '';
   if(!PJM.donde)PJM.donde='campana';
-  return '<label class="pjmet-donde">'+esc(T('Dónde'))+' <select data-pjm="donde"><option value="campana"'+(PJM.donde==='campana'?' selected':'')+'>'+esc(T('Esta campaña'))+'</option><option value="libre"'+(PJM.donde==='libre'?' selected':'')+'>'+esc(T('Mis personajes (libre)'))+'</option></select></label>';
+  return pjDondeCampos('pjm',PJM.donde,PJM.para,'pjmet-donde');
 }
 const pjMetCab=(t,sub)=>'<header class="pjw-cab"><h3 id="pjw-h">'+esc(T(t))+'</h3><span class="pjw-cnt">'+esc(T(sub))+'</span></header>';
 function pjMetodoHTML(){
@@ -126,6 +127,7 @@ function pjPrefabHTML(){
    +'<div class="pjrow pjw-pie"><button type="button" class="btn ghost" data-act="pjmet" data-v="">← '+esc(T('Volver'))+'</button></div></section>';
 }
 document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.pjm;if(!k)return;PJM[k]=e.target.value;
+  if(k==='donde')for(const s of document.querySelectorAll('[data-pjm="para"]'))s.disabled=PJM.donde!=='campana';   // asignar a un jugador solo si se une a la campaña
   const g=document.getElementById('pjm-go');if(g)g.disabled=!(PJM.cls&&PJM.esp&&PJM.tf);});
 /* 4d6 por característica quitando el dado más bajo: las seis, de golpe, en una sola tirada de 24d6 por la bandeja (el cartel enseña una fila por
    característica con su suma y el dado que se descarta); si se cancela o el asistente ya no es el mismo, no cambia nada. Sin bandeja, en el acto */
@@ -180,7 +182,8 @@ function pjwCambio(el){
   else if(k==='met'){w.met=el.value;w.asig={};w.pool=el.value==='std'?PJW_STD.slice():w.pool;if(el.value==='dados'&&w.pool===PJW_STD)w.pool=PJW_STD.slice();}
   else if(k==='asig')w.asig[el.dataset.a]=+el.value;
   else if(k==='alin'){w.alin=el.value;return true;}
-  else if(k==='donde'){w.donde=el.value==='campana'?'campana':'libre';return true;}
+  else if(k==='donde'){w.donde=el.value==='campana'?'campana':'libre';for(const s of document.querySelectorAll('[data-pjw="para"]'))s.disabled=w.donde!=='campana';return true;}
+  else if(k==='para'){w.para=el.value;return true;}
   else return false;
   pjRender();return true;
 }

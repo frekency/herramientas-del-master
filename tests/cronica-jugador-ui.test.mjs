@@ -79,6 +79,8 @@ const TAIL=`<script>
     // 2) el jugador: copias «pub_<id>» (lo que le llega de la sincronización) y nada más
     const copias=CP.filter(i=>!i.id.startsWith('pub_')).map(i=>{const p=scPub(i);return p?scPubNota(i.id,p):null;}).filter(Boolean);
     Store.campaigns.setRol(Store.campaigns.active(),'jugador');
+    // B6: el jugador solo ve La Crónica con un personaje suyo unido a la campaña (dueno: su cuenta; sin sesión, vale su diario recibido)
+    PJC.push(Ficha.norm({id:'cj1',nombre:'Lyra',origen:'campana',dueno:'uid-jug',car:{fue:8,des:14,con:14,int:16,sab:10,car:10},niveles:[{c:'mago',hp:6}],hp:6}));diaPon('cj1',{cap:[],sem:1});
     CP.length=0;CP.push(...copias);
     Store.set('cronica-lector-v1','{}');{const p=lsGet(PREFKEY)||{};delete p.cronica;lsSet(PREFKEY,p);}PREFS.cronica={};
     await go('#cronica');

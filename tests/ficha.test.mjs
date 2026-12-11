@@ -228,12 +228,12 @@ test('decisiones de conjuros: la lista y el manejador solo dejan entrar conjuros
 });
 
 // título del personaje (decisión del Sr. Soto, Grimorio): vacío = el lema de la clase. En campaña solo lo cambia el máster (como la
-// experiencia); en un personaje libre, su dueño. Se guarda en la ficha, así que sobrevive a exportar, importar y a la copia de campaña
-test('título del personaje: dato de la ficha, solo el máster en campaña, se conserva al exportar, importar y copiar a la campaña',()=>{
+// experiencia); en un personaje libre, su dueño. Se guarda en la ficha, así que sobrevive a exportar, importar y a unirse a una campaña
+test('título del personaje: dato de la ficha, solo el máster en campaña, se conserva al exportar, importar y unir a la campaña',()=>{
   assert.equal(base().titulo,'','sin título por defecto (fichas guardadas antes: también vacío)');
   assert.equal(base({titulo:'  Azote\u0007 del norte '+'x'.repeat(60)}).titulo.length,40,'recortado a 40 caracteres y sin controles');
   const libre=F.editar(base(),'titulo','Archimaga de Luskan',{rol:'jugador'});assert.ok(libre.ok);assert.equal(libre.f.titulo,'Archimaga de Luskan');
-  const camp=F.aCampana(libre.f,{campana:'c',jugador:'j'});assert.equal(camp.titulo,'Archimaga de Luskan','la copia de campaña lo conserva');
+  const camp=F.unir(libre.f,'c',{jugador:'j'}).f;assert.equal(camp.titulo,'Archimaga de Luskan','al unirse a la campaña lo conserva');
   assert.equal(F.editar(camp,'titulo','Otro',{rol:'jugador'}).error,'solo_dm');
   assert.equal(F.editar(camp,'titulo','Otro',{rol:'dm'}).f.titulo,'Otro');
   const c=F.cambiar(camp,{...camp,titulo:'Otro'},{rol:'jugador'},{});assert.equal(c.ok,false);assert.equal(c.campo,'titulo','tampoco como propuesta');

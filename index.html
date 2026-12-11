@@ -37,6 +37,7 @@
 <script id="fondo-mapa-core" src="js/core/fondo-mapa-core.js"></script>
 <script id="cronica-datos-core" src="js/core/cronica-datos-core.js"></script>
 <script id="registro-combate-core" src="js/core/registro-combate-core.js"></script>
+<script id="personajes-core" src="js/core/personajes-core.js"></script>
 <script>/* modo app: solo existe en la app de escritorio (la expone preload.js) */
 (()=>{const S=window.__AppShell;if(!S)return;const R=document.documentElement;R.classList.add('app-escritorio','app-'+S.platform);})();
 </script>
@@ -77,7 +78,8 @@
 <div class="apptitle" aria-hidden="true"><b class="noi18n">Herramientas del Máster</b><span class="noi18n" id="apptitle-c"></span></div>
 <header class="bar">
   <div class="bar-in">
-    <h1 class="brand"><a href="#inicio" id="brand" title="Ir al inicio">Iniciativa</a></h1>
+    <h1 class="brand"><a href="#inicio" id="brand" title="Volver al libro (inicio)">Inicio</a></h1>
+    <span class="bar-tit" id="bar-tit"></span>
     <div class="counters">
       <div class="counter"><small>Ronda</small><b id="round">–</b></div>
       <div class="counter"><small>Turno</small><b id="turn">–</b></div>
@@ -1774,7 +1776,7 @@
             <div class="scremote" id="camp-inv"></div>
       <form class="inline" id="camp-join" hidden><input class="txt noi18n" id="camp-code" maxlength="20" autocomplete="off" aria-label="Código de invitación" placeholder="Código de invitación" style="flex:1 1 200px"><button class="btn" type="submit">Unirme con un código</button></form>
       <p class="hint" id="camp-first" style="display:block;margin:0" hidden><b>Aún no tienes ninguna campaña.</b> Ponle nombre y pulsa «Crear campaña»; lo que ya tengas preparado pasa a ella.</p>
-      <form class="inline" id="camp-form"><input class="txt noi18n" id="camp-new" maxlength="60" aria-label="Nueva campaña" style="flex:1 1 200px"><button class="btn primary" type="submit">Crear campaña</button></form>
+      <form class="inline" id="camp-form"><input class="txt noi18n" id="camp-new" maxlength="60" aria-label="Nueva campaña" style="flex:1 1 200px"><select id="camp-tipo" aria-label="Tipo" title="Un one-shot es una campaña de una sola sesión: al terminarla la cierras y queda de solo lectura para los jugadores"><option value="campana" selected>Campaña</option><option value="oneshot">One-shot</option></select><button class="btn primary" type="submit" id="camp-crear">Crear campaña</button></form>
     </div>
   </div>
 </dialog>

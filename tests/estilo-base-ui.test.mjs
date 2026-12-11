@@ -97,11 +97,11 @@ test('todo el CSS del estilo base cuelga de html[data-base="cuero"], sin !import
   for(const s of ['html[data-base="cuero"]{background:','.vpage:not(#view-inicio)','.mbox::after','#lockscr .lkbox{','.bar-in::after'])assert.ok(pant.includes(s),'no está en @media screen: '+s);
 });
 
-test('la barra conserva sus ids, data-act y rutas (máster y jugador) y añade «Inicio» y los efectos, sin botón de tema',()=>{
+test('la barra conserva sus ids, data-act y rutas (máster y jugador), con «Inicio» (la marca) y el título de la vista, sin botón de tema',()=>{
   const bar=PAGE.match(/<header class="bar">[\s\S]*?<\/header>/)[0],nav=PAGE.match(/<nav class="pagenav"[\s\S]*?<\/nav>/)[0];
   const ids=h=>[...h.matchAll(/\sid="([^"]+)"/g)].map(m=>m[1]),acts=h=>[...h.matchAll(/data-act="([^"]+)"/g)].map(m=>m[1]),hrefs=h=>[...h.matchAll(/<a [^>]*href="(#[^"]*)"/g)].map(m=>m[1]);
   // histbtn / histopen: el historial de tiradas (#histmodal), añadido con la bandeja de dados
-  assert.deepEqual(ids(bar),['brand','round','turn','total','nowlbl','who','nx','lastroll','camp','view','cfgbtn','histbtn','prev','next','endbtn','undo','gosheet']);
+  assert.deepEqual(ids(bar),['brand','bar-tit','round','turn','total','nowlbl','who','nx','lastroll','camp','view','cfgbtn','histbtn','prev','next','endbtn','undo','gosheet']);
   assert.deepEqual(acts(bar),['openparty','openbest','openpal','histopen','end','gosheet']);
   assert.deepEqual(ids(nav),['nav-pjb','nav-cbpill','nav-rv','acct-btn','pant-comp']);
   assert.deepEqual(acts(nav),['gocombate','acopen','navtoggle']);
@@ -116,6 +116,11 @@ test('la barra conserva sus ids, data-act y rutas (máster y jugador) y añade �
   // en el móvil la píldora del combate se cambia por un punto en el icono de Campaña
   assert.ok(/<a href="#campana" class="main"[^>]*>[^]*?<span class="navdot noi18n" hidden><\/span><\/a>/.test(nav),'falta el punto del combate en Campaña');
   assert.ok(/e\.textContent='Inicio'/.test(PAGE)&&!/'Estantería'/.test(PAGE),'la píldora se llama «Inicio»');
+  // T4 (opción B): la marca es «Inicio» (enlace a la portada) y le sigue el título de la vista, que pinta showView
+  assert.ok(/<h1 class="brand"><a href="#inicio" id="brand"[^>]*>Inicio<\/a><\/h1>\s*<span class="bar-tit" id="bar-tit"><\/span>/.test(bar),'la marca es «Inicio» y le sigue #bar-tit');
+  assert.ok(/document\.body\.classList\.toggle\('en-portada',v2==='inicio'&&!sinPj\)/.test(PAGE),'showView pone body.en-portada en la portada');
+  // T4: el aviso «sin módulos» ya no flota bajo la cabecera: va en el libro, tras la nota «Hoy», y la franja #hs-nomods no se ve en la portada
+  assert.ok(/catHoyHTML\(jug\)\+catNoModsHTML\(jug\)/.test(PAGE)&&/#view-inicio > #hs-nomods\{display:none\}/.test(PAGE),'el aviso sin módulos va en el libro de la portada');
   assert.ok(/const JUG_NO=\['combate','encuentros','mesa','tablas','modulos','revision','cambios-jugadores'\]/.test(PAGE),'el jugador sigue sin combate, mesa, tablas, módulos, revisión ni cambios de jugadores');
   assert.ok(!/grbar-tema|grOscuro|Tema oscuro/.test(PAGE),'queda el botón «Tema oscuro» de la placa');
   assert.ok(/class="grbar-ef"/.test(PAGE),'falta el interruptor «Efectos» de la placa');
@@ -185,10 +190,11 @@ const TAIL=`<script>
     await wait(1200);
     PREFS.efectos=false;   // desde 900 px el cambio de libro lleva su efecto (cierre y apertura, o el tope de 3,5 s con el tiempo virtual): el flujo va sin Efectos, con el cambio en el acto
     ok('el estilo base está puesto',H.dataset.base==='cuero');
+    await go('#compendio');   // T4: la portada no lleva cabecera; la barra se mide en otra vista
     const inv0=inv();
     {const bi=document.querySelector('.bar-in'),r=bi.getBoundingClientRect(),n=bi.querySelector('.nav');
-     ok('desde 681 px la placa es una barra a todo el ancho: marca, secciones y herramientas dentro, «Entrar» al final',innerWidth>=681&&r.width>=innerWidth-40
-       &&bi.querySelector(':scope > .brand + .pagenav')&&!!n&&n.lastElementChild?.id==='acct-btn'&&!document.querySelector('body > .pagenav, .bar + .pagenav'));}
+     ok('desde 681 px la placa es una barra a todo el ancho: «Inicio», título, .pagenav y herramientas dentro, «Entrar» al final',innerWidth>=681&&r.width>=innerWidth-40
+       &&bi.querySelector(':scope > .brand + .bar-tit + .pagenav')&&!!n&&n.lastElementChild?.id==='acct-btn'&&!document.querySelector('body > .pagenav, .bar + .pagenav'));}
     ok('sin atributo de tema',!('theme' in H.dataset));
     ok('color-scheme oscuro',getComputedStyle(H).colorScheme==='dark');
     for(const t of ['oscuro']){
@@ -196,7 +202,14 @@ const TAIL=`<script>
         await go(h);
         {const f=document.getElementById('fondo'),cs=f&&getComputedStyle(f);
          ok(t+' '+h+': el fondo de la página es la carta (#fondo fija, bajo todo, con su dibujo)',!!cs&&cs.display==='block'&&cs.position==='fixed'&&cs.zIndex==='-1'&&cs.pointerEvents==='none'&&!!f.querySelector('svg.fm-base'));}
-        ok(t+' '+h+': la placa de la barra lleva «Inicio» y los efectos, sin botón de tema',vis(document.getElementById('grbar-est'))&&vis(document.getElementById('grbar'))&&!document.querySelector('#grbar .grbar-tema')&&!!document.querySelector('#grbar .grbar-ef input')&&document.getElementById('grbar-est').hasAttribute('aria-current')===(h==='#inicio'));
+        // T4 (opción B): en la portada no hay cabecera (el libro es el menú); en el resto, una fila con «Inicio» y el título de la vista.
+        // Los efectos (#grbar) y la píldora #grbar-est siguen en el DOM pero no se ven: los efectos están en su renglón del catálogo
+        {const bar=document.querySelector('header.bar'),bi=document.querySelector('.bar-in'),fila=el=>{const a=el.getBoundingClientRect(),b=bi.getBoundingClientRect();return a.top>=b.top-1&&a.bottom<=b.bottom+1&&a.height<b.height;};
+         if(h==='#inicio')ok(t+' '+h+': la portada no lleva cabecera ni secciones (--barh 0)',!vis(bar)&&!document.querySelector('.pagenav').checkVisibility()&&document.body.classList.contains('en-portada')&&parseFloat(getComputedStyle(H).getPropertyValue('--barh'))===0&&(catCambiaSec('mesa'),!!document.querySelector('#gr-estanteria [data-act="grefectos"]')));   // el catálogo solo pinta la cinta abierta: los efectos van en la Mesa
+         else ok(t+' '+h+': una fila con «Inicio» y el título, sin secciones, efectos ni botón de tema',vis(bar)&&!document.body.classList.contains('en-portada')&&vis(document.getElementById('brand'))&&document.getElementById('brand').getAttribute('href')==='#inicio'&&document.getElementById('brand').textContent==='Inicio'
+           &&!!document.getElementById('bar-tit').textContent&&vis(document.getElementById('bar-tit'))&&!vis(document.getElementById('grbar'))&&!vis(document.getElementById('grbar-est'))&&!document.querySelector('#grbar .grbar-tema')&&!!document.querySelector('#grbar .grbar-ef input')
+           &&[...document.querySelectorAll('.pagenav a.main,.pagenav a.sub')].every(a=>!vis(a))&&[...bi.querySelectorAll('.brand,.bar-tit,.nav .btn,.nav select')].filter(e=>e.checkVisibility()).every(fila)
+           &&Math.abs(parseFloat(getComputedStyle(H).getPropertyValue('--barh'))-bar.offsetHeight)<=1);}
         ok(t+' '+h+': sin desplazamiento horizontal',H.scrollWidth<=innerWidth+1);
         // con el libro de campaña, la vista deja de ser hoja (el libro va sobre la carta) y el papel es la página del libro (.gc-pagina)
         // con los libros del compendio (#compendio abre el último libro: al empezar, el Bestiario, tanda C3), la página izquierda del libro (.gk-izq)

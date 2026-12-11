@@ -5,12 +5,12 @@ import {VT_TIPOS} from './compendio-libros.js';
 import {libroMide} from './portada-estanteria.js';
 import {grMovOn} from './portada-barra-y-vida.js';
 import {curView} from './compendio-rutas.js';
-import {esJug} from './jugador.js';
+import {esJug,jugSinPj,pjEsMio} from './jugador.js';
 import {CP,cpToday} from './campana-datos.js';
 import {PREFKEY} from '../servicios/impresion.js';
 import {lsGet,lsSet} from '../servicios/modulos.js';
 import {PREFS} from '../servicios/descansos-bloqueo-y-aspecto.js';
-import {nombreCampVisible,scCronica} from '../servicios/campanas-cuentas-y-sincronizacion.js';
+import {nombreCampVisible,SB_USER,scCronica} from '../servicios/campanas-cuentas-y-sincronizacion.js';
 import {DIA_MAXCAP,diaLoad,diaNorm,diaPon,diaSesEntrada} from './diario-datos.js';
 import {gdAbreEntrada,gdEsDueno} from './diario-libro.js';
 import {PJC,pjCargado,pjLoad} from './personajes-motor.js';
@@ -138,13 +138,15 @@ function lectorGuarda(){
 
 /* ---------- el diario del jugador (tanda 5): «Copiar a mi diario» y «Ver en mi diario» ----------
    El diario es el del personaje de campaña del jugador (el mismo criterio que Campaña › Jugar › Diario: gdEsDueno). El máster (vista previa)
-   y quien ve la app como un jugador (Store.campaigns.vista()) no copian nada. Con varios personajes, el primero. */
+   y quien ve la app como un jugador (Store.campaigns.vista()) no copian nada. Con varios personajes, el primero.
+   B6: primero el que lleva el uid de la cuenta en «dueno»; si no hay, la cadena de siempre (pjEsMio: diario recibido o es_dueno_diario). */
 function crPJ(){
   if(esDM())return null;
   let vista=false;try{vista=!!Store.campaigns.vista();}catch{}
   if(vista)return null;
   try{if(!pjCargado)pjLoad();}catch{}
-  try{return PJC.find(f=>f&&f.origen==='campana'&&gdEsDueno(f))||null;}catch{return null;}
+  let yo='';try{yo=String((SB_USER&&SB_USER.id)||'');}catch{}
+  try{return (yo&&PJC.find(f=>f&&f.dueno===yo))||PJC.find(f=>f&&!f.dueno&&f.origen==='campana'&&gdEsDueno(f))||PJC.find(f=>f&&pjEsMio(f))||null;}catch{return null;}
 }
 /* la entrada del diario que viene de esa sesión (por su «ses» o por su hoja del máster), o null */
 function crEntrada(f,ses){
@@ -1050,6 +1052,7 @@ function crMide(){
 }
 /* entrar en #cronica[/<cinta o id de sesión>] (desde showView) */
 function crRuta(slug){
+  if(jugSinPj())return;   // B6: sin un personaje suyo unido a la campaña, el jugador no ve La Crónica (showView ya pinta el aviso)
   crMonta();if(!montado)return;
   const nuevo=!V.abierto;
   M=construyeModelo();
@@ -1139,7 +1142,7 @@ function crCierra(){crRecuerda(false);lectorGuarda();location.hash=V.vuelta||'#i
 /* llega algo de la campaña (scApply): con el libro abierto y sin escribir en él, se rehace con lo nuevo conservando la página (con la
    portada cerrada, se repinta la portada) */
 function crAlLlegar(){
-  if(!V.abierto||curView()!=='cronica')return;
+  if(!V.abierto||curView()!=='cronica'||jugSinPj())return;
   const a=document.activeElement;if(a&&a.closest&&a.closest('#view-cronica')&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;
   const an=V.cinta==='leer'?(V.ancla||anclaDe(V.pag)):V.ancla;
   M=construyeModelo();B=construyeBloques();PG.firma='';V.ancla=an;
@@ -1164,7 +1167,7 @@ function novFirma(){
 }
 function crNovedades(){
   const nada={nuevos:0,prox:''};
-  if(esDM())return nada;
+  if(esDM()||jugSinPj())return nada;
   if(NOV.firma===null||NOV.firma!==novFirma()){
     let D=null;try{D=scCronica();}catch{return nada;}   // scCronica carga CP si aún no estaba: la firma se toma después
     const p=D&&Array.isArray(D.proximas)?D.proximas[0]:null;

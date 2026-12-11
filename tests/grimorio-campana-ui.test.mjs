@@ -266,7 +266,7 @@ const TAIL=`<script>
     relPon(Harptos.nuevo(1491,3,21,14));CP=CP.filter(i=>!['mx','nx'].includes(i.id));{const s=CP.find(i=>i.id==='s1');s.campos.inicio='';s.campos.fin='';}cpDirty=true;cpFlush();
     // A6: la cinta Opciones (solo el máster) lleva lo que antes era la franja de sesión; dentro del libro la franja no se pinta
     await go('#campana/opciones');
-    ok('Opciones: ruta propia, su cinta elegida y su índice (Sesión, Descansos, Reloj)',location.hash==='#campana/opciones'&&cintasDe('view-campana').includes('Opciones*')&&qa('#cp-items .cpit').map(a=>a.querySelector('.nm').textContent).join()==='Sesión,Descansos,Reloj'&&q('.cpbar').hidden);
+    ok('Opciones: ruta propia, su cinta elegida y su índice (Sesión, Descansos, Reloj, Estado)',location.hash==='#campana/opciones'&&cintasDe('view-campana').includes('Opciones*')&&qa('#cp-items .cpit').map(a=>a.querySelector('.nm').textContent).join()==='Sesión,Descansos,Reloj,Estado'&&q('.cpbar').hidden);
     ok('Opciones › Sesión sin sesión en curso: «Sin sesión activa» e «Iniciar sesión», sin franja',/Sin sesión activa/.test(W('cp-det').textContent)&&!!W('cp-det').querySelector('[data-act="sesstart"]')&&W('sesbar').hidden);
     W('cp-det').querySelector('[data-act="sesstart"]').click();await wait(200);document.querySelector('#ses-body [data-act="sesgo"]').click();await wait(900);
     ok('iniciar desde Opciones abre la sesión, sin franja encima del libro y con el punto «en curso» en la cinta',!!Notas.activa(CP)&&location.hash===Notas.href(Notas.activa(CP))&&W('sesbar').hidden&&vis(q('[data-gcencurso]'))&&!!q('#cp-items .cpit[data-gcest="en-curso"]'));
@@ -283,7 +283,9 @@ const TAIL=`<script>
       ok('la pestaña «Para los jugadores» trae la vista previa',vis(pv)&&pv.getAttribute('aria-label')==='Vista previa: lo que ven los jugadores'&&/Phandalin/.test(pv.textContent));
       ok('la vista previa enseña solo las escenas visibles',!!pv&&/Emboscada/.test(pv.textContent)&&!/Plan secreto/.test(pv.textContent));
       ok('la vista previa se distingue del papel del máster',!!pv&&getComputedStyle(pv).backgroundColor!==getComputedStyle(q('.gc-der')).backgroundColor);}
-    // jugador: solo Resumen, Jugar y Grupo
+    // jugador: solo Resumen, Jugar y Grupo. B6: entra con un personaje suyo unido a la campaña (aquí, el de su diario); sin él solo vería el aviso
+    {const f=Ficha.norm({id:'cj1',nombre:'Lyra',origen:'campana',campana:Store.campaigns.active(),car:{fue:8,des:14,con:14,int:16,sab:10,car:10},niveles:[{c:'mago',hp:6}],hp:6});
+     PJC.push(f);Store.set('camp-fichas-v1',JSON.stringify(PJC));diaPon(f.id,{cap:[{id:'d1',t:'Origen',x:'Nació en el puerto.',f:'2026-11-27',c:'Personaje'}],sem:1});}
     Store.campaigns.setRol(Store.campaigns.active(),'jugador');
     await go('#campana/sesion');
     ok('el jugador solo ve las cintas Resumen, Jugar y Grupo',qa('.gc-cintas .cpsg').map(nomC).join()==='Resumen,Jugar,Grupo');

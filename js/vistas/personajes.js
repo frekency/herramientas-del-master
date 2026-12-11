@@ -1,7 +1,7 @@
 import './diario-acciones.js';
 import {$,esc,ic,KEY} from '../servicios/utilidades-iniciales.js';
 import {state} from '../servicios/estado-combate.js';
-import {todasCriaturas} from './combate.js';
+import {todasCriaturas,toast} from './combate.js';
 import {render} from './combate-render.js';
 import {fillCompDL} from './compendio-dar.js';
 import {fold} from '../servicios/conjuros-datos.js';
@@ -9,9 +9,9 @@ import {GRP,grpSync} from './grupos-campana.js';
 import {libroMide} from './portada-estanteria.js';
 import {grMovOn} from './portada-barra-y-vida.js';
 import {curView} from './compendio-rutas.js';
-import {esJug,PJ_VISTO,pjCambios} from './jugador.js';
+import {esJug,jugDuenoAlUnir,PJ_VISTO,pjCambios} from './jugador.js';
 import {Indice} from './paleta-comandos.js';
-import {_set_pjEdit,_set_pjModo,_set_pjRest,_set_pjSel,ABK,cambiosPuerta,CLSC,CLSN,PJ,PJC,pjCargado,PJCFG,PJCKEY,pjDatosClase,pjEdit,pjGuardar,pjLoad,pjLvl,pjRest,PJROL,pjSel,pjSyncRec} from './personajes-motor.js';
+import {_set_pjEdit,_set_pjModo,_set_pjRest,_set_pjSel,ABK,cambiosPuerta,CLSC,CLSN,PJ,PJC,PJX,pjCargado,PJCFG,PJCKEY,PJERR,pjDatosClase,pjEdit,pjGuardar,pjLoad,pjLvl,pjRest,PJROL,pjSel,pjSyncRec} from './personajes-motor.js';
 import {_set_PJW,PJW} from './creador-personaje.js';
 import {_set_pjMetodo,pjFormHTML,PJV} from './creador-metodo.js';
 import {pjCA,pjSheetHTML,pjTab} from './ficha-completa.js';
@@ -19,7 +19,7 @@ import {pjInvDiaFila} from './ficha-inventario.js';
 import {_set_pjIncSalta,pjDecHTML,pjInconsc,pjIncSalta,pjLevelHTML,pjModal} from './ficha-ventanas.js';
 import {grFichaOn,grPagIni,grScrollLee} from '../servicios/descansos-bloqueo-y-aspecto.js';
 import {_set_grVista,grTinta,grvFocoLee,grvFocoPon,grVista} from './grimorio-ficha.js';
-import {nombreCampVisible} from '../servicios/campanas-cuentas-y-sincronizacion.js';
+import {campSoloLectura,nombreCampVisible} from '../servicios/campanas-cuentas-y-sincronizacion.js';
 function pjDiaAccesoHTML(f){const i=(f.inventario||[]).find(x=>x.dia)||{n:'Diario de '+(f.nombre||'')};return '<div class="pjbox"><h3>'+esc(T('Diario'))+'</h3><ul class="pjlist">'+pjInvDiaFila(i,f)+'</ul></div>';}
 /* Guardar desde la ficha o desde un panel: además, la criatura que la representa en el combate toma sus valores. (El combate llama a la puerta con origen 'combate', que omite este efecto: va en el otro sentido.) */
 function pjSave(){cambiosPuerta().aplicar({yaPuesto:true,origen:'hoja',efectos:['arreglo','persistir','combate','mesa']});}   // envoltorio temporal
@@ -52,13 +52,15 @@ const pjClsIco=(f,cl)=>'<svg class="ic'+(cl?' '+cl:'')+'" aria-hidden="true"><us
 const pjSgn=n=>(n>=0?'+':'')+n;
 function pjRoute(slug){
   if(!pjCargado)pjLoad();
-  if(slug&&!pjGet(slug)){location.replace('#personajes');return;}
+  if(slug&&!pjGet(slug)){const x=PJX.find(f=>f.id===slug),c=x&&pjCampDe(x);   // unido a otra campaña del dispositivo: se cambia a ella y se abre allí su hoja (como su etiqueta)
+    if(c&&Store.campaigns.select(c.id)){recarga();return;}
+    location.replace('#personajes');return;}
   _set_pjSel(slug||null);_set_pjEdit(null);_set_pjRest(null);_set_grVista(null);_set_pjIncSalta(null);
   if(slug)try{Store.root.set('pj-ultimo',slug);}catch{}   // D9: el «Último abierto» del libro de la lista
   /* sin ningún personaje, entrar en «Personajes» desde otra vista abre ya el creador (como el botón «+ Nuevo personaje»); dentro de la vista no se
      repite: cancelar, o borrar el último y volver a la lista, deja la lista vacía */
   const entra=!pjAutoNuevo;pjAutoNuevo=true;
-  if(entra&&!slug&&PJ.length+PJC.length===0&&!PJV&&!Store.campaigns.vista())pjAbrirNuevo();
+  if(entra&&!slug&&PJ.length+PJC.length+PJX.length===0&&!PJV&&!Store.campaigns.vista())pjAbrirNuevo();
   pjRender();
 }
 var pjAutoNuevo=false;   // ya se está en «Personajes» (y el creador, si tocaba, ya se abrió solo); showView lo limpia al salir de la vista
@@ -68,7 +70,7 @@ function pjRender(){
   if(!pjCargado)pjLoad();
   try{if(pjSyncRec())pjGuardar();}catch{}   // recursos y rasgos de clase al día antes de pintar (los datos de clase pueden llegar después, con los módulos)
   const body=$('#pj-body');if(!body)return;
-  $('#pj-count').textContent=(PJ.length+PJC.length)||'';
+  $('#pj-count').textContent=(PJ.length+PJC.length+PJX.length)||'';
   const rs=$('#pj-rol');if(rs)rs.value=PJROL;
   const vr=$('#pj-ver');if(vr)vr.hidden=Store.campaigns.rol()==='jugador';   // quien es jugador en esta campaña no puede ponerse de máster
   const s=pjSel&&pjGet(pjSel);
@@ -125,36 +127,84 @@ document.addEventListener('keydown',e=>{   // Esc en el modo CSS (con la API, Es
   pjMax(false);
 });
 const PJEST={activo:'Activo',caido:'Caído',retirado:'Retirado'};
-/* Fichas de campaña de TODAS las campañas (la activa ya está cargada; las demás se leen sin cambiar de campaña). */
-function pjGruposCamp(){
-  const act=Store.campaigns.active();
-  return Store.campaigns.list().map(c=>{
-    let fichas=[];
-    if(c.id===act)fichas=PJC;
-    else try{fichas=JSON.parse(Store.campaigns.readIn(c.id,PJCKEY)||'[]').slice(0,200).map(Ficha.norm).filter(Boolean);}catch{fichas=[];}
-    return {campana:c.id,nombre:c.id===Store.campaigns.BASE&&c.sinNombre?T('Sin campaña'):c.nombre,fichas};
-  });
+/* Campañas y personajes (modelo sin copia, tanda B3): un personaje se UNE a una campaña o a un one-shot sin copiarse y solo está en una a la vez.
+   pjCampDe: la campaña del dispositivo a la que está unido (por id local o uuid remoto), o null. pjCampNombre: su nombre para enseñarlo. */
+const pjCampNom=c=>c.id===Store.campaigns.BASE&&c.sinNombre?T('Sin campaña'):c.nombre;
+function pjCampDe(f){
+  if(!f||f.origen!=='campana')return null;
+  if(PJC.some(x=>x.id===f.id))return Store.campaigns.list().find(c=>c.id===Store.campaigns.active())||null;   // la lista de la campaña activa manda (en otro dispositivo, campana puede ser el id local del máster)
+  return Store.campaigns.list().find(c=>(f.campana&&c.id===f.campana)||(f.campanaR&&c.remoto===f.campanaR))||null;
+}
+function pjCampNombre(f){if(!f||f.origen!=='campana')return '';const c=pjCampDe(f);return c?pjCampNom(c):T('Otra campaña');}
+/* Campañas a las que se puede unir un personaje: las del dispositivo con nombre y ABIERTAS (campañas y one-shots; en una cerrada no entra nadie).
+   La activa solo cuenta si es una campaña de verdad (no «Sin campaña») y está abierta. */
+const pjCampsUnibles=()=>Store.campaigns.visibles().filter(c=>!Store.campaigns.cerrada(c.id));
+const pjActUnible=()=>pjCampsUnibles().some(c=>c.id===Store.campaigns.active());
+const pjListaDe=id=>{try{const a=JSON.parse(Store.campaigns.readIn(id,PJCKEY)||'[]');return Array.isArray(a)?a:[];}catch{return [];}};
+/* Unir: la ficha libre se MUEVE (mismo id, mismo progreso). A la campaña activa pasa a PJC; a otra, a PJX y a la lista de fichas de esa campaña
+   (la que manda al abrirla). Falla si ya está en otra (Ficha.unir: otra_campana). Devuelve si se unió. */
+function pjUnir(id,cid){
+  if(!pjCargado)pjLoad();
+  const i=PJ.findIndex(x=>x.id===id),f=i>=0?PJ[i]:PJC.find(x=>x.id===id)||PJX.find(x=>x.id===id);
+  if(!f){toast(T(PJERR.no_existe));return false;}
+  const c=pjCampsUnibles().find(x=>x.id===cid);if(!c){toast(T(PJERR.sin_campana));return false;}
+  const r=Ficha.unir(i>=0?jugDuenoAlUnir(f,c.id):f,{l:c.id,r:Store.campaigns.remote(c.id)},{...pjCtx(),nombreCampana:pjCampNom(c)});   // un jugador con cuenta se queda de dueño (jugDuenoAlUnir); el máster no
+  if(!r.ok){toast(T(PJERR[r.error]||r.msg||PJERR.invalido));return false;}
+  if(i<0){toast(T('Ya está en esa campaña'));return false;}
+  PJ.splice(i,1);
+  if(c.id===Store.campaigns.active())PJC.push(r.f);
+  else{PJX.push(r.f);const l=pjListaDe(c.id).filter(x=>x&&x.id!==r.f.id);l.push(r.f);try{Store.campaigns.writeIn(c.id,PJCKEY,JSON.stringify(l));}catch{toast(T('No se pudo guardar'));}}
+  cambiosPuerta().aplicar({yaPuesto:true,origen:'hoja',efectos:['arreglo','persistir','combate','mesa','pantalla']});
+  toast(T('Unido a')+' '+pjCampNom(c));return true;
+}
+/* Quitar: la ficha unida vuelve a «Mis personajes» como libre, con su id y su progreso (las notas del máster y los cambios pendientes se quedan
+   en la campaña: Ficha.quitar). Si era de otra campaña, sale también de la lista de fichas de esa campaña. */
+function pjQuitar(id){
+  if(!pjCargado)pjLoad();
+  const j=PJC.findIndex(x=>x.id===id),k=j<0?PJX.findIndex(x=>x.id===id):-1,f=j>=0?PJC[j]:k>=0?PJX[k]:null;
+  if(!f){toast(T(PJERR.no_existe));return false;}
+  const c=pjCampDe(f),r=Ficha.quitar(f.origen==='campana'?f:{...f,origen:'campana'},{...pjCtx(),nombreCampana:c?pjCampNom(c):''});   // una ficha de la lista antigua sin origen también es de la campaña
+  if(!r.ok){toast(T(PJERR[r.error]||PJERR.invalido));return false;}
+  if(j>=0)PJC.splice(j,1);
+  else{PJX.splice(k,1);if(c){const l=pjListaDe(c.id),m=l.filter(x=>!x||x.id!==id);if(m.length!==l.length)try{Store.campaigns.writeIn(c.id,PJCKEY,JSON.stringify(m));}catch{}}}
+  PJ.push(r.f);
+  cambiosPuerta().aplicar({yaPuesto:true,origen:'hoja',efectos:['arreglo','persistir','combate','mesa','pantalla']});
+  try{grpSync();}catch{}   // quien lo llevaba en el grupo queda libre para elegir otro
+  toast(T('Ha vuelto a Mis personajes'));return true;
+}
+/* Botones de la hoja: «Unir a esta campaña» (libre y con campaña activa), «Unir a…» (desplegable con las campañas del dispositivo) y, si está
+   unido, «Quitar de la campaña» (pide confirmación; no para un jugador en una campaña cerrada, que solo la lee). Solo campañas abiertas. */
+function pjUnirHTML(f){
+  if(f.origen==='campana'||PJC.some(x=>x.id===f.id))return PJC.some(x=>x.id===f.id)&&campSoloLectura()?'':'<button type="button" class="btn" data-act="pjquitar" data-id="'+esc(f.id)+'" data-confirm title="'+esc(T('Quitar de la campaña: vuelve a «Mis personajes» con su progreso'))+'">'+esc(T('Quitar de la campaña'))+'</button>';
+  const cs=pjCampsUnibles();
+  return (pjActUnible()?'<button type="button" class="btn" data-act="pjunir">'+esc(T('Unir a esta campaña'))+'</button>':'')
+    +(cs.length?'<label class="pjunir">'+esc(T('Unir a…'))+' <select id="pjunir-c" aria-label="'+esc(T('Campaña a la que unirlo'))+'"><option value="">'+esc(T('Elige campaña'))+'</option>'
+      +cs.map(c=>'<option value="'+esc(c.id)+'" class="noi18n">'+esc(pjCampNom(c))+'</option>').join('')+'</select></label><button type="button" class="btn" data-act="pjunirsel">'+esc(T('Unir'))+'</button>':'');
 }
 /* D9: una fila del libro de la lista (antes, la tarjeta pjCard): enlace a su hoja con la marca de color de su clase, el retrato o icono, nombre,
-   «Clase N · especie», etiquetas (estado, método, cambios pendientes, quién lo lleva, versión base) y PG */
+   «Clase N · especie», etiquetas (estado, método, cambios pendientes, quién lo lleva) y PG */
 const pjlTxt=f=>fold([f.nombre,pjCls(f),f.especie].filter(Boolean).join(' '));
 function pjFila(f){
-  const mx=Ficha.hpMax(f),pct=mx?Math.max(0,Math.min(100,Math.round(100*f.hp/mx))):0,camp=f.origen==='campana',d=camp?Grupos.dueno(GRP,f.id):null,b=camp&&f.base?PJ.find(x=>x.id===f.base):null,muerto=Ficha.muerto(f);
+  const mx=Ficha.hpMax(f),pct=mx?Math.max(0,Math.min(100,Math.round(100*f.hp/mx))):0,camp=f.origen==='campana',d=camp?Grupos.dueno(GRP,f):null,muerto=Ficha.muerto(f);
   const rt0=Ficha.retratoActual(f);
   const tags=(f.metodo?'<span class="pjtag">'+esc(T(f.metodo==='prefab'?'Prefabricado':'Constructor rápido'))+'</span>':'')+(camp&&f.estado!=='activo'?'<span class="pjtag pjtag-'+f.estado+'">'+esc(T(PJEST[f.estado]))+'</span>':'')
     +(camp&&f.pendientes.length&&PJROL==='dm'?'<span class="pjtag pjtag-pend">'+f.pendientes.length+' '+esc(T(f.pendientes.length===1?'cambio pendiente':'cambios pendientes'))+'</span>':'')
-    +(d?'<span class="pcsub">'+esc(T('Lo lleva'))+' <span class="noi18n">'+esc(d.m.n)+'</span></span>':'')+(b?'<span class="pcsub">'+esc(T('Versión base'))+': <span class="noi18n">'+esc(b.nombre)+'</span></span>':'');
+    +(d?'<span class="pcsub">'+esc(T('Lo lleva'))+' <span class="noi18n">'+esc(d.m.n)+'</span></span>':'');
   return '<a class="pl-fila'+(muerto?' pl-muerto':camp&&f.estado!=='activo'?' pl-apagado':'')+'" href="#personajes/'+esc(f.id)+'" data-pl-clase="'+esc(f.niveles[0]?f.niveles[0].c:'')+'" style="--pj:'+pjCol(f)+'">'
     +'<span class="pl-av'+(rt0.tok?' pl-tok':'')+'">'+(rt0.tok?'<img src="'+esc(rt0.tok)+'" alt="">':pjClsIco(f))+'</span>'
     +'<span class="pl-tx"><span class="pl-nm"><b class="noi18n">'+esc(f.nombre)+'</b>'+(muerto?'<span class="pjtag pjmuertotag">'+esc(T('Muerto'))+'</span>':'')+'</span>'
     +'<small>'+esc(pjCls(f))+(f.especie?' · '+esc(f.especie):'')+'</small>'+(tags?'<span class="pl-tags">'+tags+'</span>':'')+'</span>'
     +'<span class="pl-pg" title="'+esc(T('Puntos de golpe'))+'"><b>'+f.hp+'</b><span>/'+mx+' '+esc(T('PG'))+'</span><i class="pjhp mini"><i class="'+pjHpCls(pct)+'" style="width:'+pct+'%"></i></i></span></a>';
 }
-/* Una versión de campaña de un personaje: enlace si es de la campaña actual; si no, cambia de campaña y la abre. */
-function pjChip(c){
-  const f=c.f,txt=c.nombre+' · '+T('Nv')+' '+Ficha.nivel(f)+(f.estado!=='activo'?' · '+T(PJEST[f.estado]):''),cls='pjchip'+(f.estado!=='activo'?' pjapagado':'');
-  return c.campana===Store.campaigns.active()?'<a class="'+cls+' noi18n" href="#personajes/'+esc(f.id)+'">'+esc(txt)+'</a>'
-    :'<button type="button" class="'+cls+' noi18n" data-act="pjircamp" data-camp="'+esc(c.campana)+'" data-id="'+esc(f.id)+'">'+esc(txt)+'</button>';
+/* La campaña (o one-shot) a la que está unido un personaje, con su NOMBRE, bajo su fila de «Mis personajes»: si es otra campaña del dispositivo,
+   la etiqueta cambia a ella y abre su hoja; si la campaña no está en el dispositivo, se puede quitar de ella desde aquí. Libre: nada. */
+function pjChip(f){
+  if(!f||f.origen!=='campana')return '';
+  const c=pjCampDe(f),txt=pjCampNombre(f)+' · '+T('Nv')+' '+Ficha.nivel(f)+(f.estado!=='activo'?' · '+T(PJEST[f.estado]):''),cls='pjchip'+(f.estado!=='activo'?' pjapagado':'');
+  return '<div class="pjcopias"><span class="pcsub">'+esc(T('Unido a'))+'</span>'
+    +(!c?'<span class="'+cls+' noi18n">'+esc(txt)+'</span><button type="button" class="btn sm" data-act="pjquitar" data-id="'+esc(f.id)+'" data-confirm title="'+esc(T('Quitar de la campaña: vuelve a «Mis personajes» con su progreso'))+'">'+esc(T('Quitar de la campaña'))+'</button>'
+      :c.id===Store.campaigns.active()?'<a class="'+cls+' noi18n" href="#personajes/'+esc(f.id)+'">'+esc(txt)+'</a>'
+      :'<button type="button" class="'+cls+' noi18n" data-act="pjircamp" data-camp="'+esc(c.id)+'" data-id="'+esc(f.id)+'" title="'+esc(T('Cambiar a esa campaña y abrir su hoja'))+'">'+esc(txt)+'</button>')+'</div>';
 }
 function pjCambiosHTML(){
   if(esJug())return '';
@@ -166,7 +216,7 @@ function pjCambiosHTML(){
    +'</div>';
 }
 /* D9: la lista de Personajes es un libro (clases pl-, zona del estilo base: el cuero de la hoja). Izquierda, «El grupo»: búsqueda, «+ Nuevo personaje»
-   y las secciones de siempre (En esta campaña, Caídos y retirados, Mis personajes con sus copias y las copias sin versión base). Derecha, el
+   y las secciones (En esta campaña, Caídos y retirados, y Mis personajes: los libres y los unidos a otras campañas, cada uno con su campaña). Derecha, el
    panel de la cinta abierta: Resumen (cifras, grupo, último abierto con «Abrir su hoja», criterio de subida y atajos) y, solo máster, Máster
    (vista previa de jugador, cambios de los jugadores y permisos). Sin personajes, el selector de método se abre solo (pjRoute) y, si se cancela,
    el libro sale vacío. Lo que se teclea en la búsqueda y la cinta abierta se recuerdan al repintar (pjlQ, pjlCinta) */
@@ -175,9 +225,9 @@ const PJL_CINTAS=[['resumen','Resumen'],['master','Máster']];
 function pjListHTML(){
   grpSync();
   const vj=Store.campaigns.vista(),crit=pjCriterio(),activos=PJC.filter(f=>f.estado==='activo'&&(!vj||f.id===vj.pj)),baja=PJC.filter(f=>f.estado!=='activo');
-  const t=Ficha.arbol(PJ,pjGruposCamp()),jug=Store.campaigns.rol()==='jugador',dm=PJROL==='dm',camp=nombreCampVisible()||T('Sin campaña');
+  const mios=[...PJ,...PJX],jug=Store.campaigns.rol()==='jugador',dm=PJROL==='dm',camp=nombreCampVisible()||T('Sin campaña');   // sin copias: cada personaje sale una sola vez
   if(jug&&pjlCinta==='master')pjlCinta='resumen';
-  const cj=jug?{pend:0}:pjCambios(),total=activos.length+baja.length+t.nodos.length;
+  const cj=jug?{pend:0}:pjCambios(),total=activos.length+baja.length+mios.length;
   const ult=(()=>{let id='';try{id=Store.root.get('pj-ultimo')||'';}catch{}return id?pjGet(id):null;})();
   const li=(f,extra)=>'<li data-pl-t="'+esc(pjlTxt(f))+'">'+pjFila(f)+(extra||'')+'</li>';
   const izq='<section class="pl-pagina pl-izq" aria-label="'+esc(T('El grupo'))+'"><div class="pl-cab"><span class="pl-emb" aria-hidden="true">'+ic('people')+'</span><p class="pl-miga">'+esc(T('Personajes'))+' ›</p><h3 class="pl-titulo">'+esc(T('El grupo'))+'</h3></div>'
@@ -187,11 +237,10 @@ function pjListHTML(){
     +'<section class="pl-sec"><h4>'+esc(T('En esta campaña'))+' <span class="pcsub noi18n">'+esc(camp)+'</span></h4>'
     +(activos.length?'<ul class="pl-lista">'+activos.map(f=>li(f)).join('')+'</ul>':'<p class="pcsub">'+esc(T('Aún no hay personajes en esta campaña.'))+'</p>')+'</section>'
     +(baja.length?'<details class="pl-baja"'+(pjlBaja?' open':'')+'><summary>'+esc(T('Caídos y retirados'))+' ('+baja.length+')</summary><ul class="pl-lista">'+baja.map(f=>li(f)).join('')+'</ul></details>':'')
-    +'<section class="pl-sec"><h4>'+esc(T('Mis personajes'))+'</h4><p class="pcsub">'+esc(T('Tu versión base de cada personaje; al meterlo en una campaña se crea una copia con progreso propio'))+'</p>'
-    +(t.nodos.length?'<ul class="pl-lista">'+t.nodos.map(n=>li(n.base,n.copias.length?'<div class="pjcopias"><span class="pcsub">'+esc(T('En campañas'))+'</span>'+n.copias.map(pjChip).join('')+'</div>':'')).join('')+'</ul>':'<p class="pcsub">'+esc(T('Todavía no has creado ninguno.'))+'</p>')+'</section>'
-    +(t.huerfanas.length?'<section class="pl-sec"><h4>'+esc(T('Copias sin versión base'))+'</h4><p class="pcsub">'+esc(T('Su personaje base se borró; siguen funcionando en su campaña'))+'</p><div class="pjcopias">'+t.huerfanas.map(pjChip).join('')+'</div></section>':'')
+    +'<section class="pl-sec"><h4>'+esc(T('Mis personajes'))+'</h4>'
+    +(mios.length?'<ul class="pl-lista">'+mios.map(f=>li(f,pjChip(f))).join('')+'</ul>':'<p class="pcsub">'+esc(T(PJC.length?'No hay personajes fuera de esta campaña.':'Todavía no has creado ninguno.'))+'</p>')+'</section>'
     +'<p class="pcsub pl-sinres" id="pl-sinres" hidden>'+esc(T('Ningún personaje coincide con la búsqueda.'))+'</p></div></section>';
-  const cifras=[['Activos',activos.length],['Caídos y retirados',baja.length],['Mis personajes',t.nodos.length]];
+  const cifras=[['Activos',activos.length],['Caídos y retirados',baja.length],['Mis personajes',mios.length]];
   const nvs=activos.map(f=>Ficha.nivel(f)).filter(n=>n>0);
   if(nvs.length)cifras.push(['Nivel medio',(nvs.reduce((a,b)=>a+b,0)/nvs.length).toFixed(1).replace(/\.0$/,'')]);
   const resumen='<p class="pl-rotulo">'+esc(T('Personajes'))+' · <span class="noi18n">'+esc(camp)+'</span></p><h3 class="pl-nombre">'+esc(T('Resumen del grupo'))+'</h3>'
@@ -317,7 +366,7 @@ function cjRender(){
   try{grpSync();}catch{}
   const c=pjCambios(),fs=PJC.filter(f=>f.origen==='campana'&&f.pendientes.length);
   if(N)N.textContent=c.pend+' '+T('por aprobar')+(c.nuevos?' · '+c.nuevos+' '+T(c.nuevos===1?'nuevo':'nuevos'):'');
-  const jug=f=>{const d=Grupos.dueno(GRP,f.id);return d?d.m.n:'';};
+  const jug=f=>{const d=Grupos.dueno(GRP,f);return d?d.m.n:'';};
   let h=fs.length?fs.map(f=>{const j=jug(f);
     return '<section class="pjbox pjpend cj-pj" aria-labelledby="cj-pj-'+esc(f.id)+'"><div class="cj-pjcab"><h3 id="cj-pj-'+esc(f.id)+'"><a class="noi18n" href="#personajes/'+esc(f.id)+'">'+esc(f.nombre||T('Sin nombre'))+'</a></h3>'
       +'<span class="pcsub noi18n">'+esc(pjCls(f))+' · '+esc(T('Nv'))+' '+Ficha.nivel(f)+'</span><span class="pcsub">'+esc(T('Jugador'))+': <b class="noi18n">'+esc(j||T('sin asignar'))+'</b></span>'
@@ -338,19 +387,18 @@ function cjRender(){
   L.innerHTML=h;
 }
 const pjPend=(f,...cs)=>f.pendientes&&f.pendientes.some(p=>p.partes.some(x=>cs.includes(x.c)))?' <span class="pjtag pjtag-pend">'+esc(T('pendiente'))+'</span>':'';
-/* Relación del personaje con su base, su jugador y sus versiones. */
+/* Relación del personaje con su campaña y su jugador (sin copias: un personaje libre no tiene versiones en campañas). */
 function pjRelHTML(f){
   if(f.origen==='campana'){
-    const b=f.base&&PJ.find(x=>x.id===f.base),d=Grupos.dueno(GRP,f.id);
+    const d=Grupos.dueno(GRP,f);   // la ficha entera: con dueño (uid) manda el miembro de esa cuenta
     return '<div class="pjbox pjrel"><div class="pjrow"><span class="pjtag pjtag-'+f.estado+'">'+esc(T(PJEST[f.estado]))+'</span>'
-      +(b||f.base?'<span>'+esc(T('Copia de'))+': '+(b?'<a class="noi18n" href="#personajes/'+esc(b.id)+'">'+esc(b.nombre)+'</a>':'<span class="pcsub">'+esc(T('el original ya no existe'))+'</span>')+'</span>':'')   // sin original: no se muestra nada (se creó en la campaña)
+      +'<span>'+esc(T('Campaña'))+': <span class="noi18n">'+esc(pjCampNombre(f))+'</span></span>'
       +'<span>'+esc(T('Jugador'))+': '+(d?'<span class="noi18n">'+esc(d.m.n)+'</span> <span class="pcsub noi18n">('+esc(d.g.n)+')</span>':'<span class="pcsub">'+esc(T('sin asignar'))+'</span>')+'</span>'
       +(f.estado==='activo'?'<button type="button" class="btn sm danger" data-act="pjestado" data-e="caido" data-confirm>'+esc(T('Ha caído'))+'</button><button type="button" class="btn sm" data-act="pjestado" data-e="retirado">'+esc(T('Retirar'))+'</button>'
         :'<button type="button" class="btn sm" data-act="pjestado" data-e="activo">'+esc(T('Reactivar'))+'</button>')+'</div></div>';
   }
-  const n=Ficha.arbol([f],pjGruposCamp()).nodos[0];
-  return n&&n.copias.length?'<div class="pjbox pjrel"><div class="pjrow"><span class="pcsub">'+esc(T('Versiones en campañas'))+'</span>'+n.copias.map(pjChip).join('')+'</div></div>':'';
+  return '';
 }
 export function _set_pjAutoNuevo(v){return pjAutoNuevo=v;}
 export function _set_pjReint(v){return pjReint=v;}   // solo los tests de navegador (cortan la espera de los datos de clase)
-export {pjDiaAccesoHTML,pjSave,pjAlCombate,pjProy,pjCtx,pjCfg,pjCfgSet,pjPoliticas,PJGRUPO,PJPOL,pjCriterio,pjGet,pjCommit,pjHpCls,pjEstado,pjCls,pjCol,pjClsIco,pjSgn,pjRoute,pjAutoNuevo,pjAbrirNuevo,pjReint,pjRender,pjMaxOn,pjMaxApi,pjMaxBoton,pjMax,PJEST,pjGruposCamp,pjlTxt,pjFila,pjChip,pjCambiosHTML,pjlCinta,pjlQ,pjlBaja,PJL_CINTAS,pjListHTML,pjlFiltra,pjPermisosHTML,pjResumen,pjPendientesHTML,CJ_CAMPO,cjFecha,cjValor,cjNombre,cjFila,cjPasa,cjLista,cjParteHTML,cjRender,pjPend,pjRelHTML};
+export {pjDiaAccesoHTML,pjSave,pjAlCombate,pjProy,pjCtx,pjCfg,pjCfgSet,pjPoliticas,PJGRUPO,PJPOL,pjCriterio,pjGet,pjCommit,pjHpCls,pjEstado,pjCls,pjCol,pjClsIco,pjSgn,pjRoute,pjAutoNuevo,pjAbrirNuevo,pjReint,pjRender,pjMaxOn,pjMaxApi,pjMaxBoton,pjMax,PJEST,pjCampNom,pjCampDe,pjCampNombre,pjCampsUnibles,pjActUnible,pjUnir,pjQuitar,pjUnirHTML,pjlTxt,pjFila,pjChip,pjCambiosHTML,pjlCinta,pjlQ,pjlBaja,PJL_CINTAS,pjListHTML,pjlFiltra,pjPermisosHTML,pjResumen,pjPendientesHTML,CJ_CAMPO,cjFecha,cjValor,cjNombre,cjFila,cjPasa,cjLista,cjParteHTML,cjRender,pjPend,pjRelHTML};

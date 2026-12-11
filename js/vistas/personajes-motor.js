@@ -17,12 +17,30 @@ const CLSN={barbaro:'Bárbaro',bardo:'Bardo',brujo:'Brujo',clerigo:'Clérigo',dr
 const CLSC={barbaro:'#d0453c',bardo:'#c15fa8',brujo:'#7a4bd0',clerigo:'#d9b24a',druida:'#4f9a5a',explorador:'#6f9a3a',guerrero:'#b07a45',hechicero:'#e0663f',mago:'#3d7bd9',monje:'#3aa3a3',paladin:'#e0c060',picaro:'#7c8798'};
 const ABN={fue:'Fuerza',des:'Destreza',con:'Constitución',int:'Inteligencia',sab:'Sabiduría',car:'Carisma'};
 const ABK={fue:'FUE',des:'DES',con:'CON',int:'INT',sab:'SAB',car:'CAR'};
-const PJERR={dote_requisitos:'No cumples los requisitos de esa dote',montura_llena:'La montura no puede cargar tanto peso',contiene:'Saca antes lo que lleva dentro ese contenedor',invalido:'Dato no válido',demasiado_grande:'La imagen es demasiado grande',simbolico:'Es el diario del personaje: no se quita ni se cambia',sin_capacidad:'No cabe: el contenedor no aguanta tanto peso',ya_esta:'Ya tienes ese conjuro',mae_bloqueada:'La maestría elegida solo se cambia tras un descanso largo',ya_activo:'Ya está activo',sin_espacio:'No quedan espacios de ese nivel',agotado:'Recurso agotado',sin_dados:'No quedan dados de golpe',dado_invalido:'Resultado de dado no válido',faltan_xp:'Aún no tiene la experiencia necesaria',sin_hito:'El máster aún no ha concedido la subida',nivel_maximo:'Ya es de nivel 20',falta_mejora:'Este nivel exige una mejora de característica o una dote',mejora_invalida:'La mejora no es válida',mejora_no_toca:'Este nivel no da mejora',tope_20:'Una característica no puede pasar de 20',bloqueado:'En un personaje de campaña eso solo cambia al subir de nivel',solo_dm:'Solo el máster puede hacerlo',hp_invalido:'El resultado de PG no es válido',clase_invalida:'Clase no válida',nada_que_devolver:'No hay nada que devolver',vacio:'Escribe algo primero',solo_campana:'Solo en personajes de campaña',sin_nombre:'Ponle un nombre',demasiados:'Hay demasiados',no_existe:'No existe',muerto:'El personaje está muerto: la ficha está bloqueada hasta que el máster lo devuelva a la vida',no_a_cero:'Solo se tira con 0 PG',no_muerto:'El personaje no está muerto',estable:'Ya está estable'};
+const PJERR={dote_requisitos:'No cumples los requisitos de esa dote',montura_llena:'La montura no puede cargar tanto peso',contiene:'Saca antes lo que lleva dentro ese contenedor',invalido:'Dato no válido',demasiado_grande:'La imagen es demasiado grande',simbolico:'Es el diario del personaje: no se quita ni se cambia',sin_capacidad:'No cabe: el contenedor no aguanta tanto peso',ya_esta:'Ya tienes ese conjuro',mae_bloqueada:'La maestría elegida solo se cambia tras un descanso largo',ya_activo:'Ya está activo',sin_espacio:'No quedan espacios de ese nivel',agotado:'Recurso agotado',sin_dados:'No quedan dados de golpe',dado_invalido:'Resultado de dado no válido',faltan_xp:'Aún no tiene la experiencia necesaria',sin_hito:'El máster aún no ha concedido la subida',nivel_maximo:'Ya es de nivel 20',falta_mejora:'Este nivel exige una mejora de característica o una dote',mejora_invalida:'La mejora no es válida',mejora_no_toca:'Este nivel no da mejora',tope_20:'Una característica no puede pasar de 20',bloqueado:'En un personaje de campaña eso solo cambia al subir de nivel',solo_dm:'Solo el máster puede hacerlo',hp_invalido:'El resultado de PG no es válido',clase_invalida:'Clase no válida',nada_que_devolver:'No hay nada que devolver',vacio:'Escribe algo primero',solo_campana:'Solo en personajes de campaña',sin_nombre:'Ponle un nombre',demasiados:'Hay demasiados',no_existe:'No existe',muerto:'El personaje está muerto: la ficha está bloqueada hasta que el máster lo devuelva a la vida',no_a_cero:'Solo se tira con 0 PG',no_muerto:'El personaje no está muerto',estable:'Ya está estable',otra_campana:'Este personaje ya está en otra campaña: quítalo de ella antes de unirlo a esta',sin_campana:'Elige una campaña'};
 var PJROL=(()=>{try{return Store.campaigns.rol()==='jugador'||Store.root.get('pj-rol:'+Store.campaigns.active())==='jugador'?'jugador':'dm';}catch{return 'dm';}})();   // el rol sale de la campaña; el máster puede probar la vista de jugador (por campaña: la clave global antigua «pj-rol» ya no se lee). Cambiar de campaña siempre recarga, así que se calcula una vez
-var PJ=[],PJC=[],pjCargado=false,pjSel=null,pjEdit=null,pjRest=null,pjLvl=null,pjModo='';
+var PJ=[],PJC=[],PJX=[],pjCargado=false,pjSel=null,pjEdit=null,pjRest=null,pjLvl=null,pjModo='';
+/* Personajes sin copia (tanda B3): una sola biblioteca de fichas en el dispositivo (fichas-v1, en la raíz: va en las copias de seguridad) con las
+   libres y las unidas a cualquier campaña o one-shot. Al cargar se reparte (Personajes.repartir) en PJ (libres), PJC (unidas a la campaña activa)
+   y PJX (unidas a otras campañas: solo se ven en la lista de Personajes). La lista de la campaña activa (camp-fichas-v1, formato antiguo, la que
+   leen y escriben la sincronización y los grupos) sigue mandando sobre quién está en ella: sus fichas son PJC tal cual, sin tocarlas (así no
+   parecen cambios ante la nube), y entran en la biblioteca como unidas a esta campaña (Personajes.desdeFormatoAntiguo). Una ficha de la biblioteca
+   unida a la campaña activa que ya no está en su lista (la campaña se vació) o unida a una campaña que ya no existe en el dispositivo (y sin
+   uuid remoto) vuelve a «Mis personajes» con su progreso. persistir guarda la unión de las tres listas en la biblioteca y PJC en su campaña. */
+const PJMAX=600;
+function pjCampAct(){const l=Store.campaigns.active();let r='';try{r=Store.campaigns.remote(l)||'';}catch{}return {l,r};}
+const pjBiblioteca=()=>[...PJ,...Personajes.desdeFormatoAntiguo(PJC,Store.campaigns.active()),...PJX];
 function pjLoad(){pjCargado=true;
-  const rd=raw=>{try{const a=JSON.parse(raw||'[]');return (Array.isArray(a)?a:[]).slice(0,200).map(Ficha.norm).filter(Boolean);}catch{return [];}};
-  PJ=rd(Store.root.get(PJKEY));PJC=rd(Store.get(PJCKEY));
+  const rd=(raw,n)=>{try{const a=JSON.parse(raw||'[]');return (Array.isArray(a)?a:[]).slice(0,n).map(Ficha.norm).filter(Boolean);}catch{return [];}};
+  const c=pjCampAct(),lib=rd(Store.root.get(PJKEY),PJMAX),leg=rd(Store.get(PJCKEY),200),ids=new Set(leg.map(f=>f.id));
+  const R=Personajes.repartir(lib.filter(f=>!ids.has(f.id)),c),camps=Store.campaigns.list();
+  const existe=f=>camps.some(x=>(f.campana&&x.id===f.campana)||(f.campanaR&&x.remoto===f.campanaR));
+  const suelta=f=>{const q=Ficha.quitar(f,{quien:'',ahora:Date.now()});return q.ok?q.f:f;};
+  /* B5: una ficha con campanaR unida a la campaña activa sigue en ella aunque no esté en su lista (la tabla personajes manda: llega de la cuenta o la
+     campaña se acaba de traer); solo se sueltan las que no tienen uuid remoto */
+  PJ=[...R.PJ,...R.PJC.filter(f=>!f.campanaR).map(suelta),...R.PJX.filter(f=>!existe(f)&&!f.campanaR).map(suelta)];
+  PJC=[...leg,...R.PJC.filter(f=>!!f.campanaR)];PJX=R.PJX.filter(f=>existe(f)||!!f.campanaR);
+  try{const b=JSON.stringify(pjBiblioteca());if(b!==JSON.stringify(lib))Store.root.set(PJKEY,b);}catch{}   // la lista antigua entra en la biblioteca (sin perderla: camp-fichas-v1 no se toca)
   try{if(pjSyncRec())cambiosPuerta().aplicar({yaPuesto:true,origen:'hoja',efectos:['arreglo','persistir','mesa']});}catch{}
   fondoAviso();   // las hojas de la carta del fondo, ahora que hay personajes cargados
 }
@@ -150,7 +168,7 @@ function cambiosPuerta(){
     obtener:(l,id)=>(lista(l)||[]).find(x=>x.id===id)||null,
     poner:(l,id,f)=>{const arr=lista(l);if(!arr)return;const i=arr.findIndex(x=>x.id===id);if(i>=0)arr[i]=f;},
     arreglo:()=>pjSyncRec(),
-    persistir:()=>{Store.root.set(PJKEY,JSON.stringify(PJ));Store.set(PJCKEY,JSON.stringify(PJC));fondoAviso();},   // si lanza, la puerta avisa «No se pudo guardar»; la carta del fondo solo se repinta si cambian nombre, clase, especie, nivel o estado (firma)
+    persistir:()=>{Store.root.set(PJKEY,JSON.stringify(pjBiblioteca()));Store.set(PJCKEY,JSON.stringify(PJC));fondoAviso();},   // la biblioteca con las tres listas y, aparte, la lista de la campaña activa; si lanza, la puerta avisa «No se pudo guardar»; la carta del fondo solo se repinta si cambian nombre, clase, especie, nivel o estado (firma)
     combate:()=>pjAlCombate(),mesa:()=>mesaGrupoSend(),
     pantalla:({hojaCambio})=>{pjRender();if(hojaCambio!==false)pjDecRefrescar();},
     avisar:t=>toast(T(t)),textoError:c=>PJERR[c]}));   // textos en español: los traduce avisar
@@ -164,4 +182,4 @@ export function _set_pjModo(v){return pjModo=v;}
 export function _set_pjRest(v){return pjRest=v;}
 export function _set_PJROL(v){return PJROL=v;}
 export function _set_pjSel(v){return pjSel=v;}
-export {PJKEY,PJCKEY,PJCFG,CLSN,CLSC,ABN,ABK,PJERR,PJROL,PJ,PJC,pjCargado,pjSel,pjEdit,pjRest,pjLvl,pjModo,pjLoad,pjDatosClase,pjRasgosNivel,EF_EN,pjEstadoLineas,pjMuerteAyuda,pjEstadosHTML,pjEfectosHTML,pjEq,pjStatM,pjSyncRec,CAMBIOS_PUERTA,cambiosPuerta,pjGuardar};
+export {PJKEY,PJCKEY,PJCFG,CLSN,CLSC,ABN,ABK,PJERR,PJROL,PJ,PJC,PJX,PJMAX,pjCampAct,pjBiblioteca,pjCargado,pjSel,pjEdit,pjRest,pjLvl,pjModo,pjLoad,pjDatosClase,pjRasgosNivel,EF_EN,pjEstadoLineas,pjMuerteAyuda,pjEstadosHTML,pjEfectosHTML,pjEq,pjStatM,pjSyncRec,CAMBIOS_PUERTA,cambiosPuerta,pjGuardar};

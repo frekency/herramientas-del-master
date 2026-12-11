@@ -35,6 +35,14 @@ function rich(desc){
   return h;
 }
 function rollList(s){return esc(s).replace(/−/g,'-').replace(/([^,;]+?)\s([+-]\d+)(?=\s*[,;]|\s*$)/g,(_,n,v)=>`${n} <button type="button" class="rl" data-roll="chk" data-mod="${+v}" data-lbl="${n.trim()}" title="Tirar ${n.trim()}">${v}</button>`);}
+/* Criatura censurada (crCensurada: el jugador): la cabecera de siempre (imagen, token, nombre, tipo y tamaño), un sello «Contenido censurado»
+   en lugar de la ficha y la fuente. Sin CA, PG, VD, características, rasgos ni acciones, ni botones para añadirla al combate */
+function crCensuraHTML(m){
+  if(!m)return '';
+  const sub=[tr(TYPE,m.ty||''),tr(SIZE,m.sz||'').toLowerCase()].filter(Boolean).join(' '),fu=[m.src,m.pg?'p. '+m.pg:''].filter(Boolean).join(', ');
+  return `<div class="sb sbcensura" data-who="${esc(m.n)}">${m.img?`<img class="crart" src="${m.img}" alt="">`:''}<div class="sbcen-cab">${m.tok?`<img class="tokimg" src="${m.tok}" alt="">`:''}<div><h3>${esc(m.n)}</h3>${sub?`<div class="sub">${esc(sub)}</div>`:''}</div></div>`
+    +`<div class="sbcen-sello" role="note"><span class="sbcen-t">Contenido censurado</span><p>Solo el máster puede ver las estadísticas de esta criatura.</p></div>${fu?`<p class="sbcen-fu">Fuente: ${esc(fu)}</p>`:''}</div>`;
+}
 function sbHTML(m,c,{compact=false}={}){
   if(!m)return '';
   const who=c?c.name:m.n, cid=c?c.id:'';
@@ -101,4 +109,4 @@ function pjAdvHTML(f){
     +[...por].map(([o,L])=>'<span class="pjtag pjadvchip" title="'+esc(T('Ventaja en')+' '+L.join(', '))+'">'+esc(T('Ventaja')+': '+o)+'</span>').join('')+'</div>';
 }
 
-export {diceify,rich,rollList,sbHTML,penAttr,PJ_ADV,claveAttr,pjVentaja,pjAdvHTML};
+export {diceify,rich,rollList,crCensuraHTML,sbHTML,penAttr,PJ_ADV,claveAttr,pjVentaja,pjAdvHTML};
