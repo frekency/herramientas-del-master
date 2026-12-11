@@ -311,8 +311,11 @@ $('#pc-spin').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefaul
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='pj-spin'){e.preventDefault();document.querySelector('[data-act="pjspadd"]').click();}
   else if(e.key==='Enter'&&e.target&&e.target.dataset&&e.target.dataset.pjenter!==undefined){e.preventDefault();const b=e.target.closest('.pjrow').parentElement.querySelector('[data-act^="pj"][data-act$="add"]');const mine=e.target.closest('.pjrow').querySelector('[data-act$="add"]');(mine||b)?.click();}});
 document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.pjdet){if(d.open)PJ_ABIERTO.add(d.dataset.pjdet);else PJ_ABIERTO.delete(d.dataset.pjdet);}},true);
-/* alto de la barra superior fija: la columna de la hoja y la barra de vida se pegan justo debajo, sin quedar tapadas */
-try{const b=document.querySelector('.bar');if(b&&window.ResizeObserver)new ResizeObserver(()=>document.documentElement.style.setProperty('--barh',b.offsetHeight+'px')).observe(b);}catch{}
+/* alto de la barra superior fija: la columna de la hoja y la barra de vida se pegan justo debajo, sin quedar tapadas.
+   ResizeObserver solo avisa y se escribe --barh en el siguiente fotograma, y solo si cambió: --barh da el alto del libro del combate, que puede hacer
+   aparecer la barra de desplazamiento y cambiar el ancho de la propia barra; hacerlo dentro de la entrega daba «ResizeObserver loop» */
+try{const b=document.querySelector('.bar');if(b&&window.ResizeObserver){let raf=0;
+  new ResizeObserver(()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;const h=b.offsetHeight+'px',st=document.documentElement.style;if(st.getPropertyValue('--barh')!==h)st.setProperty('--barh',h);});}).observe(b);}}catch{}
 $('#pc-invin').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addPcInv();}});
 $('#pcform').addEventListener('submit',e=>{
   e.preventDefault();
