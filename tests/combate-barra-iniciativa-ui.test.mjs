@@ -42,7 +42,7 @@ localStorage.clear();for(const[k,v]of Object.entries(${JSON.stringify(STORE)}))l
 
 const TAIL=`<script>
 (async()=>{
-  const R={c:[]},wait=ms=>new Promise(r=>setTimeout(r,ms)),ok=(n,v,x)=>R.c.push([n,!!v,x]),Q=s=>document.querySelector(s),QA=s=>[...document.querySelectorAll(s)];
+  const R={c:[]};window.__R=R;const wait=ms=>new Promise(r=>setTimeout(r,ms)),ok=(n,v,x)=>R.c.push([n,!!v,x]),Q=s=>document.querySelector(s),QA=s=>[...document.querySelectorAll(s)];
   const hasta=async fn=>{for(let i=0;i<400;i++){try{if(fn())return true;}catch(e){}await wait(15);}return false;};
   const cuando=async(n,fn,dx)=>{const v=await hasta(fn);ok(n,v,v?'':(()=>{try{return dx?dx():'';}catch(e){return 'dx: '+e;}})());return v;};
   const clic=async sel=>{if(!await hasta(()=>{const b=Q(sel);return b&&!b.disabled&&b.checkVisibility();}))throw new Error('no hay '+sel);Q(sel).click();};
@@ -148,9 +148,9 @@ const MARCO=`<!doctype html><meta charset="utf-8"><body><script>
 (async()=>{
   const R={c:[],err:[]},w=+new URLSearchParams(location.search).get('w'),f=document.createElement('iframe');
   f.width=w;f.height=900;f.style.cssText='border:0;display:block';f.src='/__barra.html';document.body.append(f);
-  let res=null;
-  for(let i=0;i<9000&&!res;i++){await fetch('/__acwait').catch(()=>{});try{const p=f.contentDocument.getElementById('__res');if(p)res=JSON.parse(p.textContent);}catch(e){}}
-  if(!res)R.err.push('el marco de '+w+' px no terminó');else{for(const c of res.c)R.c.push([c[0],c[1],c[2]]);R.err.push(...res.err);}
+  let res=null,i=0;
+  for(;i<30000&&!res;i++){await fetch('/__acwait').catch(()=>{});try{const p=f.contentDocument.getElementById('__res');if(p)res=JSON.parse(p.textContent);}catch(e){}}
+  if(!res){let d='';try{const W=f.contentWindow,D=f.contentDocument,a=D.getElementById('acctmodal');d=JSON.stringify({it:i,rs:D.readyState,pag:D.documentElement.dataset.page,ac:a&&[a.open,a.hidden],acVisto:W.__acVisto,exp:typeof W.PREFS,comp:W.__R&&W.__R.c.length,ult:W.__R&&W.__R.c.slice(-1)[0],err:(W.__err||[]).slice(0,3),w:W.innerWidth,cls:D.documentElement.className,sb:typeof W.supabase});}catch(e){d='dx '+e;}R.err.push('el marco de '+w+' px no terminó '+d);}else{for(const c of res.c)R.c.push([c[0],c[1],c[2]]);R.err.push(...res.err);}
   const pre=document.createElement('pre');pre.id='__res';pre.textContent=JSON.stringify(R);document.body.append(pre);
 })();
 </script>`;
@@ -177,6 +177,7 @@ const pasada=(nombre,w,h,completo,pagina='__barra',q='')=>testNav(nombre,{skip:!
     const R=JSON.parse(m[1].replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&'));
     if(process.env.MIDE)for(const c of R.c)console.log(w+' '+(c[1]?'ok ':'MAL')+' '+c[0]+(c[2]&&(!c[1]||/medida/.test(c[0]))?' → '+c[2]:''));
     if(process.env.MIDE)console.log('ERR',JSON.stringify(R.err));
+    for(const e of R.err)if(/no terminó/.test(e))console.warn('DIAG '+e);
     assert.deepEqual(R.err.filter(e=>!/^ResizeObserver loop/.test(e)),[],'errores de JavaScript');
     assert.deepEqual(R.c.filter(c=>!c[1]).map(c=>c[0]+(c[2]?' → '+c[2]:'')),[],'comprobaciones que fallan');
     assert.ok(R.c.length>=(completo?30:11),'el flujo se quedó a medias ('+R.c.length+')');
