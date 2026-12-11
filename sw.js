@@ -1,7 +1,7 @@
 /* Service worker de la web (PWA). Primero la red y, si no hay conexión, la última copia guardada:
    así las actualizaciones llegan siempre y la app abre sin conexión con lo que ya se haya visitado.
    Solo guarda peticiones GET del propio sitio; nada de otros dominios (cuentas, nube). */
-const VERSION='1.144.0';
+const VERSION='1.145.0';
 const CACHE='hdm-'+VERSION;
 // Archivos de la página separados de index.html: los css/ y los js/. JS_PRECARGA va en el orden de index.html (scripts clásicos y js/main.js) y, justo
 // detrás de js/main.js, los módulos que importa en el orden de sus import (sin repetir: cada uno en su última aparición). Si añades un archivo, va aquí.

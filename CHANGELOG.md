@@ -6,6 +6,10 @@ Artifact publicado: https://claude.ai/artifact/N4KWLLNZUVYXCYNriSYwtP
 
 ## [Sin publicar]
 
+## [1.145.0] - 2026-12-11
+### Añadido
+- **Pantalla completa para móvil y tablet:** botón en la barra de secciones (junto a «Entrar») para ver la app como una aplicación. Solo aparece con pantalla táctil y fuera de la app instalada; en el iPhone, donde Safari no permite pantalla completa, explica cómo añadirla a la pantalla de inicio.
+
 ## [1.144.0] - 2026-12-11
 ### Añadido
 - **El combate como libro:** libro de dos páginas (desde 681 px) con el orden de iniciativa y la ficha del turno, registro y opciones en páginas finales; se abre desde «Mapa táctico» en la Mesa del máster. Cabecera de «Turnos» con ronda y turno, círculos centrados con carrusel y turno actual en grande; mandos («Empezar», «Siguiente», «Anterior», «Terminar», deshacer) al pie del libro; barra superior siempre de una sola fila.

@@ -155,11 +155,11 @@ html[data-base="cuero"]:root .bar .nav .pal-kbd{color:inherit}
 /* píldoras: fondo de cuero más oscuro, borde de costura y crema; la de la página en la que estás, crema con tinta */
 html[data-base="cuero"]:root .bar .nav .btn,html[data-base="cuero"]:root .bar .nav select,
 html[data-base="cuero"]:root .pagenav a.main,
-html[data-base="cuero"]:root #acct-btn,html[data-base="cuero"]:root .pagenav .navtoggle,
+html[data-base="cuero"]:root #acct-btn,html[data-base="cuero"]:root #pant-comp,html[data-base="cuero"]:root .pagenav .navtoggle,
 html[data-base="cuero"]:root .pagenav a.sub,html[data-base="cuero"]:root #grbar-est{position:relative;z-index:1;border:1px solid rgb(226 200 156/.5);background:rgb(0 0 0/.22);color:var(--gr-crema);font-family:var(--f-body);font-weight:600;box-shadow:none}
 html[data-base="cuero"]:root .bar .nav .btn:hover,html[data-base="cuero"]:root .bar .nav select:hover,
 html[data-base="cuero"]:root .pagenav a.main:hover,
-html[data-base="cuero"]:root #acct-btn:hover,html[data-base="cuero"]:root .pagenav .navtoggle:hover,html[data-base="cuero"]:root .pagenav a.sub:hover,html[data-base="cuero"]:root #grbar-est:hover{border-color:var(--gr-crema);background:rgb(0 0 0/.36);color:var(--gr-crema)}
+html[data-base="cuero"]:root #acct-btn:hover,html[data-base="cuero"]:root #pant-comp:hover,html[data-base="cuero"]:root .pagenav .navtoggle:hover,html[data-base="cuero"]:root .pagenav a.sub:hover,html[data-base="cuero"]:root #grbar-est:hover{border-color:var(--gr-crema);background:rgb(0 0 0/.36);color:var(--gr-crema)}
 html[data-base="cuero"]:root .bar .nav select{min-height:44px;padding:0 12px;border-radius:999px;color-scheme:dark;font-size:14px}
 /* lo que está encendido (la página en la que estás) y la acción principal (Empezar / Siguiente del combate): crema con tinta */
 html[data-base="cuero"]:root #grbar-est[aria-current],html[data-base="cuero"]:root .pagenav a.on:is(.main,.sub),html[data-base="cuero"]:root .bar .nav .btn.primary{border-color:var(--gr-crema);background:var(--gr-crema);color:var(--base-tinta-cuero)}
@@ -242,7 +242,7 @@ html[data-base="cuero"]:root .grbar-ef:has(input:focus-visible){outline:3px soli
   html[data-base="cuero"]:root .grbar-eft{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}   /* «Efectos» se sigue leyendo, solo se ve la pista */
   html[data-base="cuero"]:root .bar .nav .btn{min-width:44px;min-height:44px;border-radius:999px}
   html[data-base="cuero"]:root .pagenav a.main{border-radius:10px}
-  html[data-base="cuero"]:root .pagenav .acct{min-width:44px;min-height:44px;border-radius:999px}
+  html[data-base="cuero"]:root .pagenav :is(.acct,.pantcomp){min-width:44px;min-height:44px;border-radius:999px}
   html[data-base="cuero"]:root #grbar-est{display:none}
   html[data-base="cuero"]:root .pagenav a.sub{border-radius:10px}
   /* combate en el móvil: las acciones bajan a una tira de cuero fija al pie, al alcance del pulgar (el tema y los efectos siguen en Preferencias) */
