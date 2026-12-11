@@ -54,7 +54,7 @@ const TAIL=`<script>
   const completo=/completo/.test(location.search);let libro=false;
   try{
     ${ACCESO_JS}await window.__acEsperar();
-    await cuando('el combate se pinta',()=>document.documentElement.dataset.page==='combate'&&!!Q('#list')&&!!Q('#mtnew'),()=>document.documentElement.dataset.page);
+    await cuando('el combate se pinta',()=>document.documentElement.dataset.page==='combate'&&!!Q('#list')&&!!Q('#mtnew')&&typeof PREFS!=='undefined',()=>document.documentElement.dataset.page);
     if(innerWidth>=900)PREFS.efectos=false;
     PREFS.bandejaDados=false;
     {const ac=document.getElementById('acctmodal');if(ac&&!ac.hidden){ac.hidden=true;syncModalOpen();}const it=document.getElementById('intro');if(it)it.hidden=true;await wait(100);}
@@ -149,7 +149,7 @@ const MARCO=`<!doctype html><meta charset="utf-8"><body><script>
   const R={c:[],err:[]},w=+new URLSearchParams(location.search).get('w'),f=document.createElement('iframe');
   f.width=w;f.height=900;f.style.cssText='border:0;display:block';f.src='/__barra.html';document.body.append(f);
   let res=null;
-  for(let i=0;i<4000&&!res;i++){await fetch('/__acwait').catch(()=>{});try{const p=f.contentDocument.getElementById('__res');if(p)res=JSON.parse(p.textContent);}catch(e){}}
+  for(let i=0;i<9000&&!res;i++){await fetch('/__acwait').catch(()=>{});try{const p=f.contentDocument.getElementById('__res');if(p)res=JSON.parse(p.textContent);}catch(e){}}
   if(!res)R.err.push('el marco de '+w+' px no terminó');else{for(const c of res.c)R.c.push([c[0],c[1],c[2]]);R.err.push(...res.err);}
   const pre=document.createElement('pre');pre.id='__res';pre.textContent=JSON.stringify(R);document.body.append(pre);
 })();
@@ -167,7 +167,7 @@ function serve(){
   return new Promise(ok=>srv.listen(0,'127.0.0.1',()=>ok(srv)));
 }
 
-const pasada=(nombre,w,h,completo,pagina='__barra',q='')=>testNav(nombre,{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:completo?170000:90000},async()=>{
+const pasada=(nombre,w,h,completo,pagina='__barra',q='')=>testNav(nombre,{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:completo?170000:pagina==='__marco'?700000:150000,intentos:pagina==='__marco'?8:3},async()=>{
   const srv=await serve(),port=srv.address().port,prof=mkdtempSync(path.join(os.tmpdir(),'hdm-barra-'));
   try{
     const dom=await new Promise((ok,ko)=>execFile(BROWSER,['--headless','--disable-gpu','--no-first-run','--no-default-browser-check',

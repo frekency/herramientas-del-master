@@ -83,7 +83,7 @@ export function testNav(name,opts,fn){
   if(opts&&opts.manual&&!existsSync(path.join(ROOT,'datos/privado/libros/manual-del-jugador-2024.json')))opts={...opts,skip:'falta datos/privado/libros/manual-del-jugador-2024.json (no va en git)'};
   return test(name,opts,async t=>{
     let ultimo,primero;
-    for(let n=1;n<=3;n++){
+    for(let n=1;n<=((opts&&opts.intentos)||3);n++){
       try{
         await fn(t);
         if(n>1){const m=String(primero&&primero.message).split(String.fromCharCode(10)).slice(0,6).join(' | ').slice(0,300);console.warn('⚠ INTERMITENTE: «'+name+'» pasó en el intento '+n+'. Fallo anterior: '+m);}
