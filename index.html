@@ -526,6 +526,14 @@
   <div class="vhead"><h2>Historial de cambios</h2><span class="pcsub" id="cl-count"></span>
     <a class="btn" href="#inicio" style="margin-left:auto">← Inicio</a></div>
   <ol class="changelog" id="changelog-full">
+    <li><h3>v1.144 <span>11 dic 2026</span></h3><ul>
+      <li><b>El combate, un libro.</b> La pantalla de combate es ahora un libro de dos páginas (desde 681 px): el orden de iniciativa a la izquierda y la ficha de quien tiene el turno a la derecha, con el registro y las opciones en páginas finales. Se accede desde «Mapa táctico», en la Mesa del máster.</li>
+      <li><b>Varios combates a la vez.</b> Cada mapa táctico es una cinta del libro con su propio combate; las criaturas que se pasan de uno a otro llevan la marca «De: mapa». Cada mapa puede seguir o fijar una ventana de la mesa de jugadores.</li>
+      <li><b>Mandos al pie del libro.</b> «Empezar», «Siguiente», «Anterior», «Terminar» y deshacer están abajo; la ronda y el turno van en la cabecera de «Turnos», con círculos centrados, carrusel y el turno actual en grande. La barra superior es siempre una sola fila.</li>
+      <li><b>Todas las tiradas por la bandeja.</b> La iniciativa de varias criaturas, los PG, las recargas, el dado de golpe, el 4d6 del creador y el clima se tiran de golpe en la bandeja, con un dado por criatura (sin sumar). «Tirar iniciativa PNJ» solo tira a quien aún no la tiene.</li>
+      <li><b>Salvaciones contra muerte.</b> Se pueden tirar pulsando el rótulo (dado negro) o marcar a mano; con tres fallos, jugadores y aliados quedan «Muertos» y se saltan sus turnos. Los estados salen plegados.</li>
+      <li><b>Encuentros y La Crónica.</b> «Cargar encuentro» en cada combate nuevo, nombres repetidos numerados y sin datos de ejemplo. Al terminar, el combate queda guardado en La Crónica como entrada oculta, solo para el máster, con su registro resumido.</li>
+      <li><b>Persecuciones (reglas).</b> Base de las persecuciones del DMG 2024 (captura a 1 casilla, modo manual completo); su pantalla llegará en una próxima versión.</li></ul></li>
     <li><h3>v1.143 <span>10 dic 2026</span></h3><ul>
       <li><b>«Mostrar en La Crónica» en fichas compartidas.</b> La casilla y el bloque «Lo que ven los jugadores» se ven también en fichas compartidas con los jugadores (PNJ, lugares, tiendas, misiones), con un botón «Pasar a «Solo yo»». La ficha se repinta al cambiar «Quién puede verlo», así la casilla aparece sin cerrar y reabrir la ficha.</li></ul></li>
     <li><h3>v1.142 <span>10 dic 2026</span></h3><ul>
@@ -1264,7 +1272,7 @@
     <p class="quietnote localwarn" hidden><span>Sin cuenta, lo que creas se guarda solo en este navegador.</span> <button type="button" class="linkbtn" data-act="acopen">Entrar para guardarlo</button><button type="button" class="qclose" data-act="lwhide" title="Ocultar aviso" aria-label="Ocultar aviso">✕</button></p>
     <div class="evbar" id="evbar" hidden></div>
     <div id="endsum" hidden></div>
-    <div class="cb-banda"><p class="cb-rotulo cb-solo" aria-hidden="true">Turnos</p><div class="rail" id="rail" role="group" aria-label="Orden de iniciativa" hidden></div><div class="factions" id="fsum"></div></div>
+    <div class="cb-banda"><div class="cb-turnos cb-solo" id="cbturnos"><p class="cb-rotulo noi18n"><span>Turnos</span><span id="cbronda"></span><span class="cb-tot" id="cbtot"></span></p><p class="cb-quien noi18n" id="cbquien"></p><p class="cb-sig noi18n" id="cbsig"></p></div><div class="rail" id="rail" role="group" aria-label="Orden de iniciativa" hidden></div><div class="factions" id="fsum"></div></div>
     <div class="listhead">
       <h2>Orden de iniciativa</h2>
       <div class="tools">
@@ -1282,7 +1290,7 @@
   </section>
 
   <aside class="side">
-    <div class="cb-portada cb-solo"><span class="cb-emblema" aria-hidden="true"><svg class="ic"><use href="#i-sword"/></svg></span><h3 class="noi18n" id="cbptit"></h3><p class="cb-lema" id="cbplema"></p><p id="cbptxt"></p><div id="cbpenc" hidden><button type="button" class="btn primary" data-act="encpick" aria-haspopup="dialog" title="Cargar un encuentro guardado en este mapa táctico"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg> Cargar encuentro</button></div><div class="inline"><button type="button" class="btn" data-act="rollnpc" title="Tira d20 + bonificador para las criaturas que no son jugadores y aún no tienen iniciativa (las que ya la tienen se respetan; el diálogo permite volver a tirarla para todas)"><svg class="ic" aria-hidden="true"><use href="#i-d20"/></svg> Tirar iniciativa PNJ</button><button type="button" class="btn primary" data-act="cbempezar">Empezar <svg class="ic" aria-hidden="true"><use href="#i-next"/></svg></button></div></div>
+    <div class="cb-portada cb-solo"><span class="cb-emblema" aria-hidden="true"><svg class="ic"><use href="#i-sword"/></svg></span><h3 class="noi18n" id="cbptit"></h3><p class="cb-lema" id="cbplema"></p><p id="cbptxt"></p><div id="cbpenc" hidden><button type="button" class="btn primary" data-act="encpick" aria-haspopup="dialog" title="Cargar un encuentro guardado en este mapa táctico"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg> Cargar encuentro</button></div><div class="inline"><button type="button" class="btn" data-act="rollnpc" title="Tira d20 + bonificador para las criaturas que no son jugadores y aún no tienen iniciativa (las que ya la tienen se respetan; el diálogo permite volver a tirarla para todas)"><svg class="ic" aria-hidden="true"><use href="#i-d20"/></svg> Tirar iniciativa PNJ</button></div></div>
     <div class="panel" id="curpanel" hidden>
       <h2 id="curtitle" data-act="sheetfold">Ficha del turno</h2>
       <div id="cursb"></div>
@@ -1341,6 +1349,7 @@
       <ul class="log" id="log"></ul>
     </div>
   </aside>
+  <div class="cb-acciones cb-solo" id="cbacc" role="group" aria-label="Turno del combate"><div class="cb-acc-izq" id="cbacc-izq"></div><div class="cb-acc-cen" id="cbacc-cen"></div><div class="cb-acc-der" id="cbacc-der"></div></div>
   <div class="cb-paginas cb-solo" id="cbpags" role="tablist" aria-label="Páginas del libro" aria-orientation="vertical"><button type="button" role="tab" class="cb-pag" id="cbp-iniciativa" data-act="cbpag" data-p="iniciativa" aria-selected="true" aria-controls="cbizq" tabindex="0"><span class="cb-tela"><svg class="ic cb-ico" aria-hidden="true"><use href="#i-sword"/></svg><span class="cb-tx">Iniciativa</span></span></button><button type="button" role="tab" class="cb-pag" id="cbp-registro" data-act="cbpag" data-p="registro" aria-selected="false" aria-controls="cbizq" tabindex="-1"><span class="cb-tela"><svg class="ic cb-ico" aria-hidden="true"><use href="#i-hourglass"/></svg><span class="cb-tx">Registro</span></span></button><button type="button" role="tab" class="cb-pag" id="cbp-opciones" data-act="cbpag" data-p="opciones" aria-selected="false" aria-controls="cbizq" tabindex="-1"><span class="cb-tela"><svg class="ic cb-ico" aria-hidden="true"><use href="#i-d20"/></svg><span class="cb-tx">Opciones</span></span></button><button type="button" role="tab" class="cb-pag" id="cbp-bandos" data-act="cbpag" data-p="bandos" aria-selected="false" aria-controls="cbizq" tabindex="-1"><span class="cb-tela"><svg class="ic cb-ico" aria-hidden="true"><use href="#i-people"/></svg><span class="cb-tx">Bandos</span></span></button><button type="button" role="tab" class="cb-pag" id="cbp-anadir" data-act="cbpag" data-p="anadir" aria-selected="false" aria-controls="cbizq" tabindex="-1"><span class="cb-tela"><svg class="ic cb-ico" aria-hidden="true"><use href="#i-plusc"/></svg><span class="cb-tx">Añadir criatura</span></span></button><button type="button" role="tab" class="cb-pag" id="cbp-encuentros" data-act="cbpag" data-p="encuentros" aria-selected="false" aria-controls="cbizq" tabindex="-1"><span class="cb-tela"><svg class="ic cb-ico" aria-hidden="true"><use href="#i-book"/></svg><span class="cb-tx">Encuentros</span></span></button></div>
   <div class="cb-cuero" aria-hidden="true"></div><span class="cb-cantonera cb-c1" aria-hidden="true"></span><span class="cb-cantonera cb-c2" aria-hidden="true"></span><span class="cb-cantonera cb-c3" aria-hidden="true"></span><span class="cb-cantonera cb-c4" aria-hidden="true"></span><div class="cb-lomo" aria-hidden="true"><span>Combate</span></div>
 </main>
@@ -1697,7 +1706,7 @@
       <div class="pf-izq">
       <div id="upd-box" style="display:grid;gap:8px">
         <h3>Actualizaciones de la app</h3>
-        <p class="pf-nov">Novedades · <a href="#cambios" class="navver" title="Historial de cambios">v1.143</a></p>
+        <p class="pf-nov">Novedades · <a href="#cambios" class="navver" title="Historial de cambios">v1.144</a></p>
         <p class="pcsub" id="upd-solo" hidden><b>Solo disponible en la app de escritorio.</b> Aquí se ve, pero está bloqueado.</p>
         <p class="pcsub" id="upd-msg"></p>
         <div class="inline"><button type="button" class="btn" data-act="updbuscar">Buscar actualizaciones</button><button type="button" class="btn primary" data-act="updinstalar" hidden>Reiniciar e instalar</button><button type="button" class="btn" data-act="updabrir" hidden>Ver la versión</button></div>

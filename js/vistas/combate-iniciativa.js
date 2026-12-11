@@ -11,14 +11,20 @@ import {anillo} from './grimorio-ficha.js';
 import {cbCronicaHTML} from './combate-cronica.js';
 /* En el libro del combate (cbOn) el statblock de la criatura desplegada sale en la página derecha (render() de combate-render.js), no dentro de la fila:
    aquí queda solo lo que se maneja (estados, salvaciones, campos, notas y botones). Con una columna (móvil, menos de 900 px, fuera del libro) sigue dentro de la fila. */
+/* marca de «viene de otro mapa táctico» (o de una persecución): el nombre de dónde viene y el texto que la explica; null si la criatura no la lleva */
+function origenInfo(s,c){
+  const o=c&&c.origen;if(!o||typeof o!=='object')return null;
+  const n=MapasTacticos.nombreOrigen(s,o)||(o.tipo==='persecucion'?'otra persecución':'otro combate');
+  return {n,t:o.tipo==='persecucion'?`Viene de la persecución «${n}»`:`Viene de «${n}»`};
+}
 /* raíl de fichas de la «Pantalla del máster»: una ficha por criatura, la del turno levantada */
 function railHTML(s,desb=false){
   const cur=s.active?s.order[s.turnIdx]:null;
   const toks=s.order.map(id=>{const c=s.creatures.find(x=>x.id===id);if(!c)return '';
     const f=fac(c.factionId),pc=c.maxHp?c.hp/c.maxHp:0,col=c.hp<=0||pc<=.25?'var(--crit)':pc<=.5?'var(--warn)':'var(--ok)';
     const ini=c.name.split(/\s+/).filter(w=>/^[\p{Lu}\d]/u.test(w)).map(w=>w[0]).join('').slice(0,2)||c.name.slice(0,1);
-    const m=cTpl(c),tk=m&&typeof m.tok==='string'?m.tok:'';   /* el retrato del statblock (m.tok), el mismo que el token de la ventana de mesa; sin él (o si no carga), las iniciales */
-    return `<button type="button" class="tok${id===cur?' cur':''}${c.hp<=0&&!esAliada(c)||muerta(c)?' down':''}${muerta(c)?' muerta':''}" style="--fc:${f.color}" data-act="railgo" data-id="${id}" title="${esc(c.name)}${muerta(c)?' · '+esc(T('muerta')):''}"><span class="disc${tk?' conimg':''}">${tk?`<img class="dimg" src="${esc(tk)}" alt="" draggable="false">`:''}<span class="ini">${esc(ini)}</span><em>${c.init??'–'}</em></span><span class="hpl"><i style="width:${Math.max(0,Math.min(100,pc*100))}%;background:${col}"></i></span><span class="tn">${esc(c.name)}</span></button>`;}).join('');
+    const m=cTpl(c),tk=m&&typeof m.tok==='string'?m.tok:'',og=origenInfo(s,c);   /* el retrato del statblock (m.tok), el mismo que el token de la ventana de mesa; sin él (o si no carga), las iniciales */
+    return `<button type="button" class="tok${id===cur?' cur':''}${c.hp<=0&&!esAliada(c)||muerta(c)?' down':''}${muerta(c)?' muerta':''}" style="--fc:${f.color}" data-act="railgo" data-id="${id}" title="${esc(c.name)}${muerta(c)?' · '+esc(T('muerta')):''}"><span class="disc${tk?' conimg':''}">${tk?`<img class="dimg" src="${esc(tk)}" alt="" draggable="false">`:''}<span class="ini">${esc(ini)}</span><em>${c.init??'–'}</em></span>${og?`<span class="orig" role="img" title="${esc(og.t)}" aria-label="${esc(og.t)}">${ic('move')}</span>`:''}<span class="hpl"><i style="width:${Math.max(0,Math.min(100,pc*100))}%;background:${col}"></i></span><span class="tn">${esc(c.name)}</span></button>`;}).join('');
   const fl=(d,lbl,p)=>`<button type="button" class="rail-fl" data-act="railpaso" data-d="${d}" aria-label="${lbl}" aria-disabled="false"${desb?'':' hidden'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg></button>`;
   return `<div class="dial"><b>${s.active?s.round:'–'}</b><small>${T('Ronda')}</small></div>${fl(-1,'Anteriores','M15 5l-7 7 7 7')}<div class="track">${toks}</div>${fl(1,'Siguientes','M9 5l7 7-7 7')}`;
 }
@@ -113,12 +119,14 @@ function rowHTML(c,idx,isCur){
   const down=c.hp<=0,hid=safe()&&!isPC(c),dead=muerta(c);   // dead: jugador o aliado con 3 fallos de salvación contra muerte; sin turno, atenuado y sin anillo de PG
   const ph=state.lastRoll?String(state.lastRoll.v):'1';
   const ani=!hid&&!dead&&anillosOn();   // anillo de PG en lugar de la barra; en modo seguro (enemigo) ni PG ni anillo
+  /* chip «De: mapa» de la criatura que viene de otro mapa táctico (con × para quitar la marca) */
+  const og=origenInfo(state,c),ochip=og?`<span class="chip ochip" title="${esc(og.t)}">${ic('move')}<span class="otxt">De: <b class="noi18n">${esc(og.n)}</b></span>${esJug()?'':`<button type="button" class="ox" data-act="origenx" aria-label="Quitar la marca de origen" title="Quitar la marca de origen">×</button>`}</span>`:'';
   return `<li class="row ${isCur?'cur':''} ${down&&!esAliada(c)||dead?'down':''}${dead?' muerta':''}" style="--fc:${f.color}" data-id="${c.id}">
   <div class="rmain">
     <div class="c-init"><input id="init-${c.id}" data-field="init" value="${c.init??''}" inputmode="numeric" aria-label="Iniciativa" title="Iniciativa (bonif. ${sgn(c.initBonus||0)})"></div>
     <div class="c-name" data-act="toggle">
       <div class="name">${esc(c.name)}${m&&m.n!==c.name&&!c.name.startsWith(m.n)?`<span class="book">· ${esc(m.n)}</span>`:''}</div>
-      <div class="meta">${isCur?'<span class="turnflag">En turno</span>':''}${c.oculto?`<span class="chip" title="${esc(T('Los jugadores la ven como «Enemigo oculto»'))}">${ic('eyeoff')} ${esc(T('Oculta'))}</span>`:''}<span class="chip fchip" style="border-color:color-mix(in srgb,${f.color} 50%,var(--line))"><span class="dot" style="--fc:${f.color}"></span>${esc(f.name)}</span>${m?`<span class="chip bchip" title="Tiene ficha">${ic('book')}</span>`:''}${chips}${dead?`<span class="chip chip-muerta" title="${esc(T('Tres fallos de salvación contra muerte: no recibe turno'))}">† ${esc(T('Muerta'))}</span>`:esAliada(c)&&down||c.ds||c.df?`<span class="chip">Salv. ✓${c.ds} ✗${c.df}</span>`:''}</div>
+      <div class="meta">${isCur?'<span class="turnflag">En turno</span>':''}${c.oculto?`<span class="chip" title="${esc(T('Los jugadores la ven como «Enemigo oculto»'))}">${ic('eyeoff')} ${esc(T('Oculta'))}</span>`:''}<span class="chip fchip" style="border-color:color-mix(in srgb,${f.color} 50%,var(--line))"><span class="dot" style="--fc:${f.color}"></span>${esc(f.name)}</span>${ochip}${m?`<span class="chip bchip" title="Tiene ficha">${ic('book')}</span>`:''}${chips}${dead?`<span class="chip chip-muerta" title="${esc(T('Tres fallos de salvación contra muerte: no recibe turno'))}">† ${esc(T('Muerta'))}</span>`:esAliada(c)&&down||c.ds||c.df?`<span class="chip">Salv. ✓${c.ds} ✗${c.df}</span>`:''}</div>
     </div>
     <div class="c-hp${ani?' con-anillo':''}">${ani?anillo(c.hp,c.maxHp,{etiqueta:T('Puntos de golpe')+' · '+c.name,cls:c.hp<=0||pct<=.25?'crit':pct<=.5?'warn':'ok',texto:String(Math.round(Math.min(1,Math.max(0,pct))*100)),tam:'p',valuetext:c.hp+' de '+c.maxHp+' puntos de golpe'+(c.temp?', '+c.temp+' temporales':'')}):''}
       <div class="hptext">${hid?`<span><b>${c.hp<=0?T('Caído'):pct<=.5?T('Maltrecho'):T('Ileso')}</b></span>`:`<span>${(c.hph||[]).map(v=>`<s class="hph">${v}</s>`).join('')}<b>${c.hp}</b> / ${c.maxHp} PG${c.hp>0&&pct<=.5?`<span class="hpst" style="--hc:${col}">${T('Maltrecho')}</span>`:''}</span>${c.temp?`<span class="tmp">+${c.temp} temp</span>`:''}`}</div>

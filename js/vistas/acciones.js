@@ -155,7 +155,9 @@ function extraAct(act,b,c,e){
     case 'pjclose':if(grVista&&b.closest('#grv'))grVistaCierra();else pjCerrar();break;   // en la página del Grimorio (encargo G), cerrar vuelve a la pestaña
     case 'pjlevel':pjLevelAbrir();break;
     case 'pjlvsug':{if(!pjLvl)break;const nd=pjLvND(),p=nd&&nd.pide.find(x=>x.id===b.dataset.id),s=pjGet(pjSel);if(!p||!s)break;const ok=new Set(pjLvCand(s.f,p).map(c=>c.v));pjLvl.pick[p.id]=(p.sug||[]).filter(n=>ok.has(n)).slice(0,p.n);pjmPinta(pjLevelHTML());break;}
-    case 'pjlvroll':{if(!pjLvl)break;pjLvl.pgm='dado';pjLvl.tirada=String(1+Math.floor(Math.random()*Ficha.CLASES[pjLvl.c].d));pjmPinta(pjLevelHTML());break;}
+    case 'pjlvroll':{if(!pjLvl)break;const L=pjLvl,d=Ficha.CLASES[L.c].d,pon=v=>{if(pjLvl!==L)return;L.pgm='dado';L.tirada=String(v);pjmPinta(pjLevelHTML());};   // la subida de nivel puede haberse cerrado mientras ruedan los dados
+      if(!dadosBandejaOn()){pon(1+Math.floor(Math.random()*d));break;}
+      const s=pjGet(pjSel);dadosBandeja({grupos:[{qty:1,sides:d}],quien:s?s.f.nombre:'',etq:T('dado de golpe'),tipo:'otra',boton:b}).then(R=>{if(R)pon(R.vals[0][0]);});break;}
     case 'pjlvgo':{const s=pjGet(pjSel);if(!s||!pjLvl)break;const L=pjLvl,op={c:L.c,hp:L.hp};
       const nd=pjLvND(),pide=nd?nd.pide.some(p=>p.t==='mejora'):([4,8,12,16,19].includes(Ficha.nivelClase(s.f,L.c)+1)||(Ficha.CLASES[L.c].mej||[]).includes(Ficha.nivelClase(s.f,L.c)+1));
       if(pide)op.mejora=L.modo==='dote'?{dote:L.dote}:L.modo==='2'?{[L.a1]:2}:(L.a1===L.a2?{[L.a1]:2}:{[L.a1]:1,[L.a2]:1});

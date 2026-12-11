@@ -207,6 +207,44 @@ testNav('mapas tácticos: crear, pestañas, renombrar, mover, deshacer, cerrar y
   await correr({'/__p.html':pagina(BASE,flujo(FLUJO))},'/__p.html',{min:55});
 });
 
+/* ---------- 1b. Marca de origen: la criatura movida conserva el nombre y lleva «De: <mapa>» en su fila y en la tira de turnos ---------- */
+const ORIGEN_ESTADO={...DOS,mapasDormidos:{m2:dorm([mk('z1','Rata','en',10,3),mk('z3','Goblin 1','en',9,7)],true,2)}};   /* en el destino ya hay otro «Goblin 1» */
+const ORIGEN=`
+ PREFS.efectos=false;
+ const fila=id=>Q('.row[data-id="'+id+'"]'),chip=id=>Q('.row[data-id="'+id+'"] .ochip'),ins=id=>Q('#rail .tok[data-id="'+id+'"] .orig'),nom=id=>{const f=fila(id);return f?f.querySelector('.name').firstChild.textContent:null;};
+ ok('sin mover nada no hay marcas ni en las filas ni en la tira',QA('.ochip').length===0&&QA('#rail .orig').length===0&&QA('#rail .tok').length===4);
+ /* mover «Goblin 1» de «Emboscada» a «Tras el ladrón», donde ya hay otro «Goblin 1» */
+ state.expanded='a2';save();render();
+ await clic('.row[data-id="a2"] [data-tac="mover"]');await hasta(()=>menu().length===2);
+ menu()[0].click();
+ await cuando('movida: sigue llamándose «Goblin 1» (sin número), con su marca guardada y el otro «Goblin 1» sin marca',()=>{const c=getAny('a2'),z=getAny('z3');return !get('a2')&&c&&c.name==='Goblin 1'&&z&&z.name==='Goblin 1'&&c.origen&&c.origen.tipo==='mapa'&&c.origen.id==='m1'&&c.origen.nombre==='Emboscada'&&c.origen.ts>0&&!z.origen;},()=>JSON.stringify(getAny('a2')&&getAny('a2').origen));
+ tabs()[1].click();await cuando('en foco «Tras el ladrón», con las dos criaturas llamadas igual',()=>state.mapaFoco==='m2'&&nom('a2')==='Goblin 1'&&nom('z3')==='Goblin 1',()=>state.mapaFoco+' '+nom('a2')+' '+nom('z3'));
+ await cuando('la fila de la movida lleva el chip «De: Emboscada» con su aviso y la otra no lleva nada',()=>chip('a2')&&/^De: Emboscada/.test(chip('a2').textContent.trim())&&chip('a2').title==='Viene de «Emboscada»'&&!chip('z3'),()=>fila('a2').innerHTML.slice(0,400));
+ ok('el chip se ve (no está recortado ni oculto) y cabe en su fila',(()=>{const r=chip('a2').getBoundingClientRect(),f=fila('a2').getBoundingClientRect();return r.width>20&&r.height>=16&&r.right<=f.right+1;})());
+ ok('el chip lleva el icono de flecha y un × que se puede leer: «Quitar la marca de origen»',!!chip('a2').querySelector('svg use[href="#i-move"]')&&chip('a2').querySelector('.ox').getAttribute('aria-label')==='Quitar la marca de origen'&&chip('a2').querySelector('.ox').title==='Quitar la marca de origen');
+ ok('la tira de turnos lleva una insignia de esquina en la movida, con title y aria-label iguales, y no en la otra',!!ins('a2')&&ins('a2').title==='Viene de «Emboscada»'&&ins('a2').getAttribute('aria-label')==='Viene de «Emboscada»'&&ins('a2').getAttribute('role')==='img'&&!ins('z3')&&QA('#rail .orig').length===1,()=>QA('#rail .tok').map(t=>t.innerHTML.slice(0,60)).join('|'));
+ ok('la insignia se ve con tamaño y es de cobalto con latón',(()=>{const r=ins('a2').getBoundingClientRect(),cs=getComputedStyle(ins('a2'));return r.width>=14&&r.height>=14&&cs.backgroundColor==='rgb(42, 79, 140)';})(),()=>getComputedStyle(ins('a2')).backgroundColor);
+ ok('el guardado lleva el origen en la criatura y sigue coherente; cargarlo lo devuelve igual',(()=>{save();const g=JSON.parse(Store.get('combat-tracker-v1'));const c=g.mapaFoco==='m2'?g.creatures.find(x=>x.id==='a2'):null;const n=load(),d=n.mapaFoco==='m2'?n.creatures.find(x=>x.id==='a2'):null;return !!c&&c.origen.id==='m1'&&MapasTacticos.verificar(g).length===0&&!!d&&JSON.stringify(d.origen)===JSON.stringify(c.origen);})());
+ /* quitar la marca desde la fila: un paso de Deshacer */
+ const n0=undoStack.length;
+ chip('a2').querySelector('.ox').click();
+ await cuando('el × quita la marca de la fila y de la tira, sin tocar el nombre',()=>!chip('a2')&&!ins('a2')&&!getAny('a2').origen&&nom('a2')==='Goblin 1'&&undoStack.length===n0+1,()=>JSON.stringify(getAny('a2').origen)+' '+undoStack.length);
+ undo();
+ await cuando('Deshacer devuelve la marca en la fila y en la tira',()=>!!chip('a2')&&!!ins('a2')&&getAny('a2').origen.id==='m1'&&undoStack.length===n0,()=>JSON.stringify(getAny('a2').origen));
+ /* volver al mapa del que viene: la marca se quita sola; Deshacer lo devuelve a «Tras el ladrón» con la marca */
+ mtMover('m2','m1',['a2']);
+ await cuando('de vuelta en «Emboscada» no lleva marca (y sigue llamándose igual)',()=>{const c=state.mapasDormidos.m1&&state.mapasDormidos.m1.creatures.find(x=>x.id==='a2');return !!c&&!c.origen&&c.name==='Goblin 1'&&!get('a2');});
+ undo();
+ await cuando('deshacer el regreso: otra vez en «Tras el ladrón» con la marca',()=>!!get('a2')&&!!get('a2').origen&&get('a2').origen.id==='m1'&&!!chip('a2'),()=>JSON.stringify(getAny('a2')&&getAny('a2').origen));
+ /* moverla otra vez a un tercer mapa: el origen es el último mapa del que viene */
+ const m3=mtCrear('Tejados');mtMover('m2',m3.id,['a2']);
+ await cuando('en el tercer mapa lleva «Tras el ladrón» como origen (no «Emboscada») y el mismo nombre',()=>{const c=getAny('a2');return !!c&&!get('a2')&&c.name==='Goblin 1'&&c.origen&&c.origen.id==='m2'&&c.origen.nombre==='Tras el ladrón';},()=>JSON.stringify(getAny('a2')&&getAny('a2').origen));
+ ok('el estado queda coherente al final',MapasTacticos.verificar(state).length===0);
+`;
+testNav('mapas tácticos: la criatura movida conserva el nombre y lleva la marca «De: …» en la fila y en la tira; se quita y se deshace',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:300000},async()=>{
+  await correr({'/__p.html':pagina(ORIGEN_ESTADO,flujo(ORIGEN))},'/__p.html',{min:14});
+});
+
 /* ---------- 2. Recargar: todo sigue (dos cargas seguidas de la misma página, la segunda sin sembrar nada) ---------- */
 const R1=`
  await clic('#mtnew');

@@ -42,6 +42,7 @@ const TAIL=`<script>
     setv('#rel-d','1');setv('#rel-h','2');
     await click('[data-act="relsum"]');
     ok('sumar 1 día y 2 horas de viaje',rb().textContent.includes('22 de Ches, 1491 DR')&&rb().textContent.includes('19:00'));
+    PREFS.bandejaDados=false;   // el clima tira un d20: con la bandeja es asíncrono (lo prueba tiradas-bandeja-ui); aquí, en el acto
     await click('[data-act="relclima"]');
     ok('se sortea un clima de la estación',(JSON.parse(Store.get('camp-reloj-v1')).clima||'').length>0);
     mod().hidden=true;

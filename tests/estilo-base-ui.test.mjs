@@ -180,7 +180,7 @@ const TAIL=`<script>
   const rgb=s=>{const m=s.match(/rgba?\\(([\\d.]+),? ([\\d.]+),? ([\\d.]+)(?:,? \\/?\\s*([\\d.]+))?/);return m?[+m[1],+m[2],+m[3],m[4]===undefined?1:+m[4]]:null;};
   const lum=c=>{const f=v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4;};return .2126*f(c[0])+.7152*f(c[1])+.0722*f(c[2]);};
   const ratio=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);};
-  const inv=()=>[...document.querySelectorAll('.bar [data-act],.bar [id],.pagenav [data-act],.pagenav a[href],.pagenav [id]')].filter(e=>!e.closest('#grbar')&&e.id!=='grbar-est'&&e.id!=='grbar').map(e=>e.tagName+(e.id||'')+(e.dataset.act||'')+(e.getAttribute('href')||'')).join(' ');
+  const inv=()=>[...document.querySelectorAll('.bar [data-act],.bar [id],.pagenav [data-act],.pagenav a[href],.pagenav [id]')].filter(e=>!e.closest('#grbar')&&e.id!=='grbar-est'&&e.id!=='grbar'&&!/^(prev|next|endbtn|undo|lastroll)$/.test(e.id)).map(e=>e.tagName+(e.id||'')+(e.dataset.act||'')+(e.getAttribute('href')||'')).join(' ');
   try{
     await wait(1200);
     PREFS.efectos=false;   // desde 900 px el cambio de libro lleva su efecto (cierre y apertura, o el tope de 3,5 s con el tiempo virtual): el flujo va sin Efectos, con el cambio en el acto

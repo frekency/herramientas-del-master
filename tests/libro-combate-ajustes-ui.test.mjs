@@ -109,9 +109,11 @@ const CABECERA=`
  const h=caja(Q('header.bar')),W=Q('main.wrap'),w=caja(W),ancho=innerWidth,alto=innerHeight,tope=ancho>=1000?135:ancho>=900?170:215;
  ok('la cabecera ('+ancho+' px) mide '+Math.round(h.height)+' px (tope '+tope+')',h.height<=tope,JSON.stringify(h));
  ok('el cuero cobalto y latón del libro sigue (cubierta y lomo o cintas de páginas)',vis(Q('main.wrap>.cb-cuero'))&&(ancho<900?vis(Q('#cbpags')):vis(Q('.cb-lomo'))));
- ok('el turno se lee: nombre de quien tiene el turno a la vista y dentro de la cabecera',vis(Q('#who'))&&Q('#who').textContent==='Goblin jefe'&&caja(Q('#who')).width>=60&&caja(Q('#who')).right<=h.right+1&&caja(Q('#who')).bottom<=h.bottom,JSON.stringify([caja(Q('#who')),h]));
- ok('ronda, turno y los botones de la cabecera caben en ella',['#round','#turn','#prev','#next','#endbtn','#undo'].every(s=>vis(Q(s))&&caja(Q(s)).bottom<=h.bottom+1&&caja(Q(s)).right<=ancho+1),['#round','#turn','#prev','#next','#endbtn','#undo'].map(s=>s+':'+JSON.stringify(caja(Q(s)))).join(' '));
- ok('«Siguiente» y los botones miden 44 px',[...QA('.bar .nav .btn')].filter(vis).every(b=>caja(b).height>=43.5),'');
+ /* 2026-12-11: ronda, turno, quién tiene el turno y los botones del turno ya no van en la cabecera de arriba sino en el libro (ver libro-combate-barra-ui) */
+ ok('el turno se lee en la cabecera de «Turnos» del libro: nombre de quien tiene el turno a la vista',vis(Q('#cbquien'))&&Q('#cbquien').textContent==='Goblin jefe'&&caja(Q('#cbquien')).width>=60&&Q('.cb-banda').contains(Q('#cbquien')),JSON.stringify(caja(Q('#cbquien'))));
+ ok('ronda y turno en esa cabecera; los botones del turno, dentro del libro y a la vista',Q('#cbronda').textContent==='Ronda 2 · Turno 2/5'&&['#prev','#next','#endbtn','#undo'].every(s=>vis(Q(s))&&Q('main.wrap').contains(Q(s))&&caja(Q(s)).right<=ancho+1),['#prev','#next','#endbtn','#undo'].map(s=>s+':'+JSON.stringify(caja(Q(s)))).join(' '));
+ ok('la cabecera de arriba ya no lleva ronda, turno ni los botones del turno',!vis(Q('#round'))&&!vis(Q('#who'))&&['#prev','#next','#endbtn','#undo'].every(s=>!Q('header.bar').contains(Q(s))));
+ ok('«Siguiente» y los botones miden 44 px',[...QA('.bar .nav .btn'),...QA('#cbacc .btn')].filter(vis).every(b=>caja(b).height>=43.5),'');
  ok('el libro empieza justo bajo la cabecera con sus cintas de mapas (≤ 60 px de aire)',w.top-h.bottom<=60,String(w.top-h.bottom));
  if(alto>=676&&ancho>=900)ok('la página no hace scroll (el libro cabe bajo la cabecera)',de.scrollHeight<=alto+1&&w.bottom<=alto+1,JSON.stringify([de.scrollHeight,alto,w.bottom]));
  ok('sin desbordamiento horizontal',de.scrollWidth<=ancho+1);

@@ -4,14 +4,30 @@ window.MapasTacticos=(()=>{
    El estado raíz `s` es el mapa EN FOCO con su forma de siempre (creatures, order, active, turnIdx…). En la raíz se añaden:
    mapasTacticos: [{id,nombre,tipo:'combate',mesa:'sigue'|'fija',ventana:1..8,capa}] en orden de pestaña (incluye el que está en foco)
    mapaFoco: id del mapa en foco · mapasDormidos: {[id]:{creatures,order,active,turnIdx,round,total,log,summary,ev,expanded}} de los demás.
-   Lo compartido (factions, skipDead, hpMode…) queda en la raíz. Invariante: cada criatura (id) y cada personaje (fid) en un solo mapa. */
+   Lo compartido (factions, skipDead, hpMode…) queda en la raíz. Invariante: cada criatura (id) y cada personaje (fid) en un solo mapa.
+   Campo opcional de cada criatura: origen {tipo:'mapa'|'persecucion', id, nombre, ts}, de dónde viene si la han movido (marca visible «De: …»). `mover` lo pone,
+   lo quita si vuelve a ese mapa, y `quitarOrigen` lo borra a mano. Una criatura sin el campo (datos antiguos) no lleva marca. Las persecuciones usarán la misma forma. */
 const CAMPOS=['creatures','order','active','turnIdx','round','total','log','summary','ev','expanded'];
-const TIPOS=['combate'],MESAS=['sigue','fija'],MAX_MAPAS=12;
+const TIPOS=['combate'],MESAS=['sigue','fija'],MAX_MAPAS=12,ORIGENES=['mapa','persecucion'];
 const int=(v,a,b,d=0)=>{v=Math.trunc(Number(v));return Number.isFinite(v)?Math.min(b,Math.max(a,v)):d;};
 const txt=(v,n)=>typeof v==='string'?v.replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,n):'';
 const idOk=x=>typeof x==='string'&&/^[a-z0-9]{1,24}$/i.test(x);
 const obj=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
 const nombreDe=t=>t==='combate'?'Combate':'Mapa';
+/* origen de una criatura saneado, o null si no vale. `aqui`: el mapa donde está ahora (una marca «viene de este mismo mapa» no tiene sentido y se quita) */
+function normOrigen(o,aqui){
+  if(!obj(o)||!ORIGENES.includes(o.tipo))return null;
+  const id=idOk(o.id)?o.id:null,nombre=txt(o.nombre,60);
+  if(o.tipo==='mapa'&&(!id||id===aqui))return null;
+  if(!id&&!nombre)return null;
+  return {tipo:o.tipo,id,nombre,ts:int(o.ts,0,8.64e15,0)};
+}
+// el nombre con que se enseña un origen: el actual del mapa si todavía existe (por si lo renombraron), si no el que se guardó
+function nombreOrigen(s,o){
+  if(!obj(o))return '';
+  if(o.tipo==='mapa'&&Array.isArray(s.mapasTacticos)){const m=s.mapasTacticos.find(x=>x&&x.id===o.id);if(m&&m.nombre)return m.nombre;}
+  return txt(o.nombre,60);
+}
 // los datos de un mapa vacío (ev con la misma forma que Eventos.crear([]))
 const vacio=()=>({creatures:[],order:[],active:false,turnIdx:0,round:1,total:0,log:[],summary:null,
   ev:{lista:[],hecho:{},descartado:{},retorno:{},pend:[],reloj:{acum:0,corre:false,desde:0}},expanded:null});
@@ -71,7 +87,9 @@ function norm(s){
     const d=datos(s,id),fidsAqui=new Set();
     d.creatures=d.creatures.filter(c=>{
       if(!obj(c)||ids.has(c.id)||(c.fid!=null&&fids.has(c.fid)))return false;
-      ids.add(c.id);if(c.fid!=null)fidsAqui.add(c.fid);return true;});
+      ids.add(c.id);if(c.fid!=null)fidsAqui.add(c.fid);
+      if('origen' in c){const o=normOrigen(c.origen,id);if(o)c.origen=o;else delete c.origen;}
+      return true;});
     for(const f of fidsAqui)fids.add(f);
     arreglarOrden(d);}
   return s;
@@ -116,13 +134,15 @@ function enfocar(s,id){
 /* Pasa criaturas de un mapa a otro conservando el objeto entero (iniciativa, PG, condiciones, usos, fid…).
    Origen activo: misma lógica que «sale del combate» (si se va quien tiene el turno, lo toma quien queda en su sitio, o el primero si era el último).
    Destino activo: cada una entra en su puesto según la iniciativa (como addCreature) sin quitar el turno a quien lo tiene; sin iniciativa queda
-   pendiente (init null) al final. Destino inactivo: se reordena entero por iniciativa (como sortInto). */
-function mover(s,{desde,hasta,ids}={}){
+   pendiente (init null) al final. Destino inactivo: se reordena entero por iniciativa (como sortInto).
+   El nombre no cambia; la criatura queda marcada con su origen (el mapa del que viene, el último), salvo que vuelva al mapa del que venía: entonces se le quita. `ahora`: la hora de la marca (para pruebas). */
+function mover(s,{desde,hasta,ids,ahora}={}){
   asegurar(s);
   if(!existe(s,desde)||!existe(s,hasta))return {ok:false,error:'mapa inexistente'};
   if(!Array.isArray(ids))return {ok:false,error:'sin criaturas'};
   if(desde===hasta)return {ok:true,movidos:[],ignorados:[...ids]};
   const o=datos(s,desde),d=datos(s,hasta),cmp=comparador(s),movidos=[],ignorados=[];
+  const ts=int(ahora??Date.now(),0,8.64e15,0),nomDesde=s.mapasTacticos.find(m=>m.id===desde).nombre;
   for(const cid of ids){
     const c=o.creatures.find(x=>x.id===cid);
     if(!c||movidos.includes(cid)){ignorados.push(cid);continue;}
@@ -131,7 +151,9 @@ function mover(s,{desde,hasta,ids}={}){
     o.creatures=o.creatures.filter(x=>x!==c);if(i>=0)o.order.splice(i,1);
     if(o.active){if(curId===cid)o.turnIdx=i<0||i>=o.order.length?0:i;else o.turnIdx=Math.max(0,o.order.indexOf(curId));}
     else o.turnIdx=Math.max(0,Math.min(o.turnIdx,o.order.length-1));
-    // entra en el destino
+    // entra en el destino, con la marca de de dónde viene (o sin ella si vuelve al mapa del que venía)
+    if(c.origen&&c.origen.tipo==='mapa'&&c.origen.id===hasta)delete c.origen;
+    else c.origen={tipo:'mapa',id:desde,nombre:nomDesde,ts};
     d.creatures.push(c);
     if(d.active){
       const cur=d.order[d.turnIdx];
@@ -142,6 +164,14 @@ function mover(s,{desde,hasta,ids}={}){
     movidos.push(cid);}
   if(movidos.length&&!d.active)d.order=[...d.creatures].sort(cmp).map(c=>c.id);
   return {ok:true,movidos,ignorados};
+}
+// quita la marca de origen de una criatura (en el mapa que sea): {ok,mapa} o {ok:false} si no existe o no la llevaba
+function quitarOrigen(s,idCriatura){
+  asegurar(s);
+  const m=buscar(s,idCriatura);if(m==null)return {ok:false,error:'criatura inexistente'};
+  const c=datos(s,m).creatures.find(x=>x.id===idCriatura);
+  if(!c.origen)return {ok:false,error:'sin marca de origen'};
+  delete c.origen;return {ok:true,mapa:m};
 }
 // cierra un mapa (nunca el único); sus criaturas pasan a `destino` o se descartan si no hay
 function cerrar(s,id,{destino}={}){
@@ -195,5 +225,5 @@ function verificar(s){
       if(c.fid!=null){if(fids.has(c.fid)&&fids.get(c.fid)!==id)p.push(`personaje repetido: ${c.fid} (${fids.get(c.fid)} y ${id})`);else fids.set(c.fid,id);}}}
   return p;
 }
-return {CAMPOS,TIPOS,MAX_MAPAS,vacio,norm,crear,renombrar,ajustarMesa,enfocar,cerrar,mover,criaturas,buscar,activos,hayActivo,resumen,verificar};
+return {CAMPOS,TIPOS,MAX_MAPAS,ORIGENES,vacio,norm,crear,renombrar,ajustarMesa,enfocar,cerrar,mover,quitarOrigen,nombreOrigen,criaturas,buscar,activos,hayActivo,resumen,verificar};
 })();
