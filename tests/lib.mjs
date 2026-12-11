@@ -60,7 +60,10 @@ export const mime=f=>MIME[path.extname(f).toLowerCase()]||'application/octet-str
      a una función (toast=…) no la cambia dentro de los módulos (y en un módulo estricto lanza error): se observa su efecto en el DOM o en Store.
    - El head sigue siendo clásico y corre antes que la página (localStorage, sustitutos de fetch, recogida de errores). ACCESO_JS y MANUAL_JS se pegan
      dentro del tail y valen igual en un módulo. */
-export const EXPONER='<script>window.__HDM_EXPONER=true</script>';
+/* Dentro de un marco (iframe) se quita navigator.locks ANTES de que cargue el SDK de la cuenta: con el cerrojo del navegador, supabase-js tarda ~14 s reales
+   en terminar su arranque (el acceso obligatorio tarda ese tiempo en abrirse; en una ventana normal, 0,3 s), y los marcos de los tests (320/390 px y demás)
+   se rendían antes («el marco de 390 px no terminó») según el ritmo de la máquina. Sin cerrojo usa el suyo en memoria y arranca en el acto. */
+export const EXPONER="<script>window.__HDM_EXPONER=true;if(self!==top)try{Object.defineProperty(navigator,'locks',{value:undefined});}catch(e){}</script>";
 export const aModulo=tail=>tail.replace(/<script>/g,'<script type="module">');
 export const paginaTest=(head='',tail='',pagina=PAGE_NAV)=>EXPONER+head+pagina+aModulo(tail);
 // Scripts en línea de la página (con los externos de js/ ya incrustados)
