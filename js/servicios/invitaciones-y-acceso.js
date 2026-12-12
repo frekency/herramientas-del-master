@@ -62,10 +62,14 @@ var ARR={on:false,recarga:false};
 function recargaArr(){if(ARR.on)ARR.recarga=true;else recarga();}
 async function acSignedIn(){
   ARR.on=true;ARR.recarga=false;
+  const listo=LA.listo;if(listo)listo.empezado=true;   // entrada con la llave en la web: el libro abierto espera a que esto acabe (laEsperaDatos)
   let fallo=null;
   try{await acSignedIn0();}catch(e){fallo=e;}
   finally{ARR.on=false;}
-  if(ARR.recarga){ARR.recarga=false;if(LA.fin)await LA.fin;recarga();return;}   // la pantalla de carga sigue puesta hasta que la página se reinicia (tras abrirse el libro del acceso, si se está abriendo)
+  if(listo)listo.fin(ARR.recarga);   // con o sin error: el libro deja de esperar (si va a recargar, no enseña la app)
+  if(ARR.recarga){ARR.recarga=false;
+    if(listo)for(let i=0;i<50&&!LA.fin&&LA.ocupado;i++)await new Promise(r=>setTimeout(r,100));   // la cuenta respondió antes de que el libro empezara a abrirse (laAbre): se le deja abrirse
+    if(LA.fin)await LA.fin;recarga();return;}   // la pantalla de carga sigue puesta hasta que la página se reinicia (tras abrirse el libro del acceso, si se está abriendo)
   loadDone();
   if(fallo)throw fallo;
 }

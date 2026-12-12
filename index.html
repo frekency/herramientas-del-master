@@ -541,6 +541,7 @@
     <a class="btn" href="#inicio" style="margin-left:auto">← Inicio</a></div>
   <ol class="changelog" id="changelog-full">
     <li><h3>v1.147 <span>12 dic 2026</span></h3><ul>
+      <li><b>v1.147.1 · Una sola carga al entrar.</b> En la web, el libro de acceso espera con «Cargando tus datos…» a que bajen los datos de la cuenta y la app se muestra una sola vez, ya con datos, sin la segunda carga con la app vacía.</li>
       <li><b>Una placa de latón en lugar de la cabecera.</b> En escritorio, «Inicio», el buscador y «Entrar» van en una placa sobre el borde superior del libro. En el catálogo el buscador filtra los libros; en los demás abre la paleta (Ctrl K).</li>
       <li><b>Borrar una campaña.</b> Nueva opción en Opciones del libro de campaña, solo para el máster, con confirmación y copia previa opcional. Los personajes se conservan y pasan a «Mis personajes», sin campaña.</li>
       <li><b>Todos los libros, iguales de tamaño y de acabado.</b> Ocupan el alto de la ventana, con las dos páginas del mismo ancho, el canal dorado central y el marco del catálogo. Si una página no cabe, una flecha avisa y avanza al pulsarla.</li>
@@ -1584,7 +1585,7 @@
           <p class="la-saludo">Bienvenido,</p>
           <p class="la-nombre" id="la-nombre">viajero</p>
           <svg class="la-raya" viewBox="0 0 200 14" preserveAspectRatio="none" focusable="false"><path pathLength="1" d="M2 8 C 40 2, 70 13, 110 7 S 170 4, 198 8"/></svg>
-          <p class="la-peq">Abriendo el libro…</p>
+          <p class="la-peq" id="la-pie">Abriendo el libro…</p>
         </div>
         <div class="la-tapa">
           <div class="la-cara la-frente" id="la-frente">

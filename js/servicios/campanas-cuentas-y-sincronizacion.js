@@ -194,8 +194,8 @@ const AC_ERR=[[/invalid login credentials/i,'Correo o contraseña incorrectos'],
 const acErr=e=>{const m=(AC_ERR.find(([r])=>r.test(e?.message||''))||[])[1];return m?T(m):'Error: '+(e?.message||e);};
 /* El libro del acceso obligatorio (ver laMonta): abre = la sesión ya entró y el libro se está abriendo (acOpen, acPane, acMsg y acClose
    esperan); ocupado = la llave está en marcha; pend/msg = lo que se pidió mientras tanto; foco = enfocar el correo al acabar la intro;
-   fin = la promesa de la apertura en curso (laAbre). */
-var LA={abre:false,ocupado:false,pend:null,msg:null,foco:false,fin:null};
+   fin = la promesa de la apertura en curso (laAbre); listo = el aviso de que acSignedIn ha bajado los datos de la cuenta (laListo, solo web). */
+var LA={abre:false,ocupado:false,pend:null,msg:null,foco:false,fin:null,listo:null};
 function acMsg(t,ok){if(LA.abre){LA.msg=[t,ok];return;}const m=$('#ac-msg');m.textContent=t||'';m.classList.toggle('ok',!!ok);}
 function acPane(p){
   if(LA.abre)return;   // a media apertura del libro no se cambia de panel (acOpen lo deja para el final)
@@ -293,7 +293,7 @@ function laMonta(){
   d.querySelector('[data-pane="in"]').noValidate=true;   // los campos vacíos los avisa la hoja, sin el globo del navegador
 }
 function laReinicia(){
-  const r=laRaiz();r.dataset.tapa='cerrada';r.dataset.llave='reposo';delete r.dataset.vista;delete r.dataset.traba;r.style.removeProperty('--dx');r.style.removeProperty('--dy');
+  const r=laRaiz();r.dataset.tapa='cerrada';r.dataset.llave='reposo';delete r.dataset.vista;delete r.dataset.traba;delete r.dataset.espera;$('#la-pie').textContent='Abriendo el libro…';r.style.removeProperty('--dx');r.style.removeProperty('--dy');
   $('#la-frente').inert=false;$('#la-llave').disabled=false;$('#acctmodal [data-pane="in"]').removeAttribute('aria-busy');$('#la-estado').textContent='';
   $('#ac-in-pass').type='password';$('#acctmodal .la-ver').setAttribute('aria-pressed','false');
 }
@@ -342,7 +342,7 @@ function laGira(){
   r.dataset.llave='dentro';LA_SON.mete();
 }
 /* si algo inesperado corta la secuencia, el libro no se queda bloqueado: se cierra con llave y vuelve a pedir la contraseña */
-function laRescate(e){LA.abre=LA.ocupado=false;LA.pend=LA.msg=null;if(laOn())laReinicia();acMsg(acErr(e));}
+function laRescate(e){LA.abre=LA.ocupado=false;LA.pend=LA.msg=LA.listo=null;if(laOn())laReinicia();acMsg(acErr(e));}
 async function laEntra(){
   if(LA.ocupado)return;
   const mail=$('#ac-in-mail'),pass=$('#ac-in-pass'),correo=mail.value.trim();
@@ -350,7 +350,7 @@ async function laEntra(){
   if(!SB){AC_RED=true;acLocalVis();acMsg(T('No hay conexión con el servidor'));return;}   // supabase-js no llegó a cargar: solo queda la copia local
   acMsg('');$('#ac-red-box').hidden=true;
   try{
-    laGira();
+    laGira();LA.listo=WEB_NUBE?laListo():null;   // en la web, la app no se enseña hasta que acSignedIn baja los datos (ver laEsperaDatos)
     const pausa=laT(850);let error=null,tm=0;
     try{const r=await Promise.race([SB.auth.signInWithPassword({email:acCorreo(correo),password:pass.value}),
         new Promise((_,ko)=>{tm=setTimeout(()=>ko(new Error('network: el servidor no responde')),20000);})]);   // sin respuesta en 20 s, como sin conexión
@@ -358,13 +358,13 @@ async function laEntra(){
     clearTimeout(tm);await pausa;
     if(error){await laFallo(error);return;}
     pass.value='';
-    await laAbre(()=>SB_NAME||(SB_USER&&SB_USER.user_metadata&&SB_USER.user_metadata.usuario)||(correo.includes('@')?'':correo));
-    toast(T('Has entrado'));
+    const tarde=await laAbre(()=>SB_NAME||(SB_USER&&SB_USER.user_metadata&&SB_USER.user_metadata.usuario)||(correo.includes('@')?'':correo));
+    if(tarde)toast('Tus datos están tardando en llegar: la mesa se abre y se irán cargando cuando responda la cuenta.',7000);else toast(T('Has entrado'));
   }catch(e){laRescate(e);}
 }
 /* la llave no abre: tintinea, el cierre tiembla, vuelve a su sitio y se pide otra vez la contraseña */
 async function laFallo(err){
-  const r=laRaiz();LA.abre=false;LA.pend=LA.msg=null;
+  const r=laRaiz();LA.abre=false;LA.pend=LA.msg=LA.listo=null;
   r.dataset.traba='1';LA_SON.traba();await laT(650);delete r.dataset.traba;
   const enIn=!$('#acctmodal [data-pane="in"]').hidden;   // si mientras tanto se fue a «Olvidé mi contraseña», el aviso no va ahí
   if(enIn)acMsg(acErr(err));
@@ -377,8 +377,25 @@ async function laFallo(err){
 /* la llave gira, la tapa se abre, la primera página saluda y el libro se acerca y se desvanece. Al final siempre se desmonta y se cierra.
    LA.fin es la promesa en curso: acSignedIn la espera antes de recargar la página para no cortar la animación. */
 function laAbre(nombre){const p=laAbre0(nombre);LA.fin=p;p.finally(()=>{if(LA.fin===p)LA.fin=null;});return p;}
+/* Web: el aviso de acSignedIn. laEntra lo crea al girar la llave; acSignedIn lo marca al empezar (empezado) y lo cumple al acabar, con o sin
+   error, diciendo si va a recargar la página (hecho, recarga). Así el libro no destapa la app vacía ni la enseña justo antes de recargar. */
+function laListo(){let ok;const l={empezado:false,hecho:false,recarga:false};l.p=new Promise(r=>{ok=r;});l.fin=rec=>{l.hecho=true;l.recarga=!!rec;ok(l.recarga);};return l;}
+const LA_TOPE=15000;   // si la cuenta no responde, la mesa se abre igual a los 15 s (con aviso): un fallo de red no deja la pantalla fija
+/* el libro abierto espera a que bajen los datos de la cuenta; devuelve true si acSignedIn va a recargar la página (entonces la app no se enseña)
+   y 'tope' si la cuenta no ha respondido a tiempo (laEntra lo avisa) */
+async function laEsperaDatos(r){
+  const l=LA.listo;LA.listo=null;
+  if(!l||!SB_USER||!(l.empezado||l.hecho))return false;   // sin acSignedIn en marcha (copia local, contraseña provisional…) no hay nada que esperar
+  if(!l.hecho){
+    r.dataset.espera='1';$('#la-pie').textContent='Cargando tus datos…';$('#la-estado').textContent='Cargando tus datos.';
+    let tm=0;const tope=new Promise(ok=>{tm=setTimeout(()=>ok('tope'),LA_TOPE);});
+    const v=await Promise.race([l.p,tope]);clearTimeout(tm);
+    if(v==='tope')return 'tope';
+  }
+  return l.recarga;
+}
 async function laAbre0(nombre){
-  const r=laRaiz(),limite=Date.now()+1000;
+  const r=laRaiz(),limite=Date.now()+1000;let recarga=false,tarde=false;
   try{
     $('#la-estado').textContent='Llave aceptada. Abriendo el libro.';
     r.dataset.llave='girada';LA_SON.gira();
@@ -387,10 +404,14 @@ async function laAbre0(nombre){
     $('#la-nombre').textContent=$('#la-nombre2').textContent=nombre()||'viajero';
     $('#la-frente').inert=true;r.dataset.tapa='abierta';LA_SON.abre();   // la tapa ya no se puede tocar ni enfocar
     await laT(2200,900);   // sin movimiento también se deja leer el saludo
+    const e=await laEsperaDatos(r);tarde=e==='tope';
+    if(e===true){recarga=true;return;}   // va a recargar: el libro se queda abierto y la app sin enseñar hasta que la página se reinicia
+    delete r.dataset.espera;
     r.dataset.vista='app';document.documentElement.classList.remove('cargando');   // se acerca a la página y se desvanece con la mesa: debajo está la app
     await laT(900,340);
   }catch{}
   finally{
+    if(recarga)return;   // acSignedIn recarga en cuanto acaba esta promesa (LA.fin): no se desmonta nada
     for(let i=0;i<30&&laToca();i++)await laPausa(100);   // la sesión la confirma onAuthStateChange
     LA.abre=LA.ocupado=false;
     const pend=LA.pend,msg=LA.msg;LA.pend=LA.msg=null;
@@ -401,6 +422,7 @@ async function laAbre0(nombre){
       if(p){acOpen(p);if(msg)acMsg(msg[0],msg[1]);}   // lo que se pidió a media apertura (contraseña nueva, elegir usuario…)
     }
   }
+  return tarde;   // true: se abrió por el tope, sin los datos de la cuenta
 }
 async function laLocal(){
   if(LA.ocupado)return;
