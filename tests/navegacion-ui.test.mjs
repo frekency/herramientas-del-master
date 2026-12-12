@@ -104,11 +104,17 @@ const TAIL_ANCHO=`<script>
     PREFS.efectos=false;   // desde 900 px el cambio de libro lleva su efecto (cierre y apertura, o el tope de 3,5 s con el tiempo virtual): el flujo va sin Efectos, con el cambio en el acto
     await go('#campana/sesion');state.active=true;state.round=3;navCombat();await wait(100);
     ok('sin desplazamiento horizontal',document.documentElement.scrollWidth<=innerWidth+1);
+    // desde 900 px la Campaña es un libro y la cabecera es la placa de latón (libro-placa.css): sin título, secciones ni píldora (el rumbo lo dan
+    // las cintas y el catálogo); la barra con el título y la píldora del combate se mira en una vista que no es libro, Utilidades
+    const placa=innerWidth>=900,sec=placa?'utilidades':'campana',tit=placa?'Utilidades':'Campaña';
+    if(placa){ok('ancho: en el libro de Campaña la cabecera es la placa, sin título ni píldora',document.documentElement.classList.contains('libro-placa')&&vis(document.getElementById('brand'))&&!vis(document.getElementById('bar-tit'))&&!vis(pill));
+      await go('#utilidades');navCombat();await wait(100);
+      ok('ancho: fuera de los libros, la cabecera vuelve a ser la barra',!document.documentElement.classList.contains('libro-placa'));}
     const mains=[...nv.querySelectorAll('a.main')];
     // T4 (opción B): desde 681 px las secciones no van en la barra (viven en las cintas del libro); en el móvil siguen en su fila de iconos
     ok('los cuatro enlaces de sección conservan su nombre; se ven solo en el móvil',mains.length===4&&mains.every(a=>vis(a)===movil)&&mains.map(a=>a.firstElementChild.nextElementSibling.textContent).join()==='Campaña,Personajes,Compendio,Utilidades');
-    ok('«Inicio» (la marca, a la portada) y el título de la vista se ven',vis(document.getElementById('brand'))&&document.getElementById('brand').getAttribute('href')==='#inicio'&&toque(document.getElementById('brand'))&&vis(document.getElementById('bar-tit'))&&document.getElementById('bar-tit').textContent==='Campaña');
-    ok('la sección actual sigue marcada con aria-current',nv.querySelector('a.main[href="#campana"]').getAttribute('aria-current')==='page');
+    ok('«Inicio» (la marca, a la portada) y el título de la vista se ven',vis(document.getElementById('brand'))&&document.getElementById('brand').getAttribute('href')==='#inicio'&&toque(document.getElementById('brand'))&&vis(document.getElementById('bar-tit'))&&document.getElementById('bar-tit').textContent===tit);
+    ok('la sección actual sigue marcada con aria-current',nv.querySelector('a.main[href="#'+sec+'"]').getAttribute('aria-current')==='page');
     if(movil){
       ok('móvil: los iconos de sección miden al menos 44×44 y caben en una fila',mains.every(toque)&&new Set(mains.map(a=>Math.round(caja(a).top))).size===1);
       ok('móvil: el texto de las secciones no se ve, pero sigue en el DOM (no display:none)',mains.every(a=>{const s=a.querySelector('span:not(.navbadge):not(.navdot)');return getComputedStyle(s).display!=='none'&&caja(s).width<=1;}));

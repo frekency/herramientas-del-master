@@ -39,11 +39,11 @@ html[data-base="cuero"] #view-personajes :is(.pl-libro,.cl-libro),html[data-esti
 .lb-desliza>span::before{content:"";width:9px;height:9px;margin-top:-5px;border:solid currentColor;border-width:0 2.5px 2.5px 0;rotate:45deg}
 .lb-desliza>span:hover{filter:brightness(1.1)}
 /* las barras de desplazamiento de las páginas, finas y del tono del papel */
-:is(.cat-int,.cat-cuerpo,.pl-cuerpo,.pl-der-in,.cl-izq,.pjw-cuerpo,.cl-der-in,.gk-cuerpo,.gk-scroll,.gc-izq,.gc-cuerpo,.gc-scroll,.cr-scroll,.cb-scroll,main.wrap>.side,.pjres,.pjmain,.grcu){scrollbar-width:thin;scrollbar-color:var(--lb-linea,rgb(239 230 210/.24)) transparent}
+html[data-base="cuero"] :is(.cat-int,.cat-cuerpo,.pl-cuerpo,.pl-der-in,.cl-izq,.pjw-cuerpo,.cl-der-in,.gk-cuerpo,.gk-scroll,.gc-izq,.gc-cuerpo,.gc-scroll,.cr-scroll,.cb-scroll,main.wrap>.side,.pjres,.pjmain,.grcu){scrollbar-width:thin;scrollbar-color:var(--lb-linea,rgb(239 230 210/.24)) transparent}
 @media (min-width:900px){
 /* —— canal central: la columna de en medio del pliego, latón con remaches (el del catálogo es su .cat-canal) —— */
-html[data-base="cuero"] #view-personajes :is(.pl-pliego,.cl-pliego)::before,html[data-estilo~="grimorio-compendio"] .gk-pliego::before,html[data-estilo~="grimorio-campana"] .gc-pliego::before,
-html[data-estilo~="grimorio-diario"] #view-diario .gd-pliego::before,html[data-estilo~="grimorio-cronica"] #view-cronica .cr-pliego::before,html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap::before{
+html[data-base="cuero"] #view-personajes :is(.pl-pliego,.cl-pliego)::before,html[data-base="cuero"][data-estilo~="grimorio-compendio"] .gk-pliego::before,html[data-base="cuero"][data-estilo~="grimorio-campana"] .gc-pliego::before,
+html[data-base="cuero"][data-estilo~="grimorio-diario"] #view-diario .gd-pliego::before,html[data-base="cuero"][data-estilo~="grimorio-cronica"] #view-cronica .cr-pliego::before,html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap::before{
   content:"";grid-column:2;grid-row:1;position:relative;z-index:3;margin:-6px 0;border-radius:3px;pointer-events:none;box-shadow:0 0 8px rgb(0 0 0/.6);
   background:radial-gradient(circle at 50% 12px,var(--lb-metal-brillo) 0 2px,var(--lb-metal-os) 2.6px 3.6px,transparent 4px) top/100% 24px no-repeat,radial-gradient(circle at 50% calc(100% - 12px),var(--lb-metal-brillo) 0 2px,var(--lb-metal-os) 2.6px 3.6px,transparent 4px) bottom/100% 24px no-repeat,
     linear-gradient(90deg,color-mix(in srgb,var(--lb-metal-os) 70%,#000),var(--lb-metal) 30%,var(--lb-metal-brillo) 50%,var(--lb-metal) 70%,color-mix(in srgb,var(--lb-metal-os) 70%,#000))}
@@ -53,7 +53,7 @@ html[data-estilo~="grimorio-diario"] #view-diario .gd-int::after,html[data-estil
   background:var(--lb-e) top left/22px 3px no-repeat,var(--lb-e) top left/3px 22px no-repeat,var(--lb-e) top right/22px 3px no-repeat,var(--lb-e) top right/3px 22px no-repeat,
     var(--lb-e) bottom left/22px 3px no-repeat,var(--lb-e) bottom left/3px 22px no-repeat,var(--lb-e) bottom right/22px 3px no-repeat,var(--lb-e) bottom right/3px 22px no-repeat}
 /* —— etiqueta de lomo vertical en los libros que no la tenían (diario y Crónica): la del catálogo (.cat-lomo-grab), con el nombre del libro —— */
-html[data-estilo~="grimorio-diario"] #view-diario .gd-libro::before,html[data-estilo~="grimorio-cronica"] #view-cronica .cr-libro::before{position:absolute;z-index:3;left:12px;top:26px;bottom:26px;width:42px;box-sizing:border-box;overflow:hidden;pointer-events:none;
+html[data-base="cuero"][data-estilo~="grimorio-diario"] #view-diario .gd-libro::before,html[data-base="cuero"][data-estilo~="grimorio-cronica"] #view-cronica .cr-libro::before{position:absolute;z-index:3;left:12px;top:26px;bottom:26px;width:42px;box-sizing:border-box;overflow:hidden;pointer-events:none;
   writing-mode:vertical-rl;rotate:180deg;text-align:center;line-height:42px;white-space:nowrap;letter-spacing:.24em;font:700 15px/42px var(--gr-serif,Georgia,Palatino,serif);font-variant:small-caps;color:var(--lb-metal-brillo);text-shadow:0 -1px 0 rgb(0 0 0/.7),0 1px 0 rgb(255 240 190/.25);
   background:linear-gradient(var(--lb-metal-os),var(--lb-metal) 50%,var(--lb-metal-os)) 0 6%/100% 8px no-repeat,linear-gradient(var(--lb-metal-os),var(--lb-metal) 50%,var(--lb-metal-os)) 0 94%/100% 8px no-repeat,
     linear-gradient(var(--lb-metal-os),var(--lb-metal) 50%,var(--lb-metal-os)) 0 16%/100% 4px no-repeat,linear-gradient(var(--lb-metal-os),var(--lb-metal) 50%,var(--lb-metal-os)) 0 84%/100% 4px no-repeat}
@@ -61,7 +61,7 @@ html[data-estilo~="grimorio-diario"] #view-diario .gd-libro::before{content:"Dia
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-libro::before{content:"La Crónica"/""}
 }
 @media (min-width:900px) and (max-width:1199px){
-html[data-estilo~="grimorio-diario"] #view-diario .gd-libro::before,html[data-estilo~="grimorio-cronica"] #view-cronica .cr-libro::before{left:8px;width:38px;font-size:13px;line-height:38px;letter-spacing:.2em}
+html[data-base="cuero"][data-estilo~="grimorio-diario"] #view-diario .gd-libro::before,html[data-base="cuero"][data-estilo~="grimorio-cronica"] #view-cronica .cr-libro::before{left:8px;width:38px;font-size:13px;line-height:38px;letter-spacing:.2em}
 }
 }
 @media print{.lb-desliza{display:none}}

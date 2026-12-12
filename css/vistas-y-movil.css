@@ -1,7 +1,7 @@
 /* ===== Vista minimalista: solo lo que se usa en mesa ===== */
 .mini-only{display:none}
 :root[data-view="mini"] .mini-only{display:inline-flex}
-:root[data-view="mini"] .hint,:root[data-view="mini"] .c-total,:root[data-view="mini"] .brand,:root[data-view="mini"] .skin>span,:root[data-view="mini"] .fchip,:root[data-view="mini"] .bchip,:root[data-view="mini"] .name .book,:root[data-view="mini"] .c-ac small,:root[data-view="mini"] .sb .sub,:root[data-view="mini"] .sb .sbnote,:root[data-view="mini"] .sb .ln[data-l="Idiomas"],:root[data-view="mini"] .sb .ln[data-l="VD"],:root[data-view="mini"] .sb .ln[data-l="Equipo"],:root[data-view="mini"] .sb .ln[data-l="Sentidos"],:root[data-view="mini"] .sb hr,:root[data-view="mini"] #a-init,:root[data-view="mini"] #a-bonus{display:none!important}
+:root[data-view="mini"] .hint,:root[data-view="mini"] .c-total,:root[data-view="mini"]:not(.libro-placa) .brand,:root[data-view="mini"] .skin>span,:root[data-view="mini"] .fchip,:root[data-view="mini"] .bchip,:root[data-view="mini"] .name .book,:root[data-view="mini"] .c-ac small,:root[data-view="mini"] .sb .sub,:root[data-view="mini"] .sb .sbnote,:root[data-view="mini"] .sb .ln[data-l="Idiomas"],:root[data-view="mini"] .sb .ln[data-l="VD"],:root[data-view="mini"] .sb .ln[data-l="Equipo"],:root[data-view="mini"] .sb .ln[data-l="Sentidos"],:root[data-view="mini"] .sb hr,:root[data-view="mini"] #a-init,:root[data-view="mini"] #a-bonus{display:none!important}
 :root[data-view="mini"] label.f:has(#a-init),:root[data-view="mini"] label.f:has(#a-bonus){display:none}
 :root[data-view="mini"]:not([data-cfg="1"]) .cfg{display:none}
 :root[data-view="mini"] .bar-in{padding-block:6px;gap:8px 14px}
@@ -164,7 +164,7 @@ main.wrap .listhead{scroll-margin-top:100px}/* notas discretas: avisan sin quita
 #loading{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:radial-gradient(ellipse 65% 55% at 50% 50%,rgb(12 9 6/.55),transparent);transition:opacity .25s}
 #loading.out{opacity:0;pointer-events:none}
 html.cargando{overflow:hidden}
-html.cargando body>*:not(#fondo):not(#loading):not(#acctmodal){visibility:hidden}
+html.cargando body>*:not(#fondo):not(#loading):not(#acctmodal):not(#toast){visibility:hidden}   /* el aviso (#toast) sí se ve: p. ej. el error de entrada de sbInit, con el acceso abierto */
 #loading .ld-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 :is(#loading,.intro) .ld-ruta{width:min(92vw,900px);height:auto;overflow:visible}
 :is(#loading,.intro) .ld-base{fill:none;stroke:#d4b06a;stroke-width:3;stroke-dasharray:3 11;stroke-linecap:round;opacity:.45}

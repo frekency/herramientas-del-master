@@ -835,7 +835,9 @@ const TAIL=`<script>
         await interruptor('grimorio-ficha',true);
         ok(nombre+': encendido, el mismo HTML',R0.innerHTML===h0);
         ok(nombre+': encendido, los mismos controles (data-act, data-pj*, data-w)',ctlDe(R0)===k0);
-        if(nombre!=='lista')ok(nombre+': encendido, cambia la presentación',cssDe(R0)!==c0);   // D9: la lista es su propio libro (clases pl-, zona base cuero) y no depende del interruptor de la hoja
+        // D9: la lista es su propio libro (clases pl-, zona base cuero) y no depende del interruptor de la hoja; T2: el selector de método y el
+        // constructor rápido tampoco (son el libro del creador, .cl-libro de libro-creador.css, que fija sus propios colores)
+        if(!['lista','método de creación','constructor rápido'].includes(nombre))ok(nombre+': encendido, cambia la presentación',cssDe(R0)!==c0);
         if(dlg)ok(nombre+': encendido, el diálogo es de papel con textura',/svg/.test(getComputedStyle(R0.querySelector('.mbox')).backgroundImage));
         await tema();textos(nombre+' (oscuro)',R0);
         await interruptor('grimorio-ficha',false);

@@ -23,7 +23,7 @@ import {readFileSync,existsSync,mkdtempSync,rmSync} from 'node:fs';
 import {execFile} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import {ROOT,mime,paginaTest,PAGE,MANUAL_JS,testNav,ACCESO_JS} from './lib.mjs';
+import {ROOT,mime,paginaTest,PAGE,MANUAL_JS,testNav,ACCESO_JS,read} from './lib.mjs';
 
 const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe',
   '/usr/bin/google-chrome','/usr/bin/chromium','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
@@ -76,7 +76,10 @@ test('libro del compendio: el marcado envuelve los nodos de siempre sin moverlos
 });
 
 test('libro del compendio: CSS en su ámbito, sin !important, tokens por familia y solo fuentes admitidas',()=>{
-  const reglas=[...CSS.matchAll(/([^{}]*)\{([^{}]*)\}/g)].filter(m=>/\.gk-|gk-pagina|gk-barra|gk-pasa|--gk-|#gk-/.test(m[1]+m[2])&&!/^\s*(\d+%|from|to)\s*$/.test(m[1])&&!/@property|@keyframes/.test(m[1]));
+  // sin la carcasa común de los libros (css/libro-carcasa.css): junta en sus reglas los selectores de todos los libros y cuelga del estilo base (lo mira grimorio-portada-ui)
+  const carcasa=read('css/libro-carcasa.css').replace(/\/\*[\s\S]*?\*\//g,'');
+  assert.ok(CSS.includes(carcasa),'la carcasa común está en la página');
+  const reglas=[...CSS.replace(carcasa,'').matchAll(/([^{}]*)\{([^{}]*)\}/g)].filter(m=>/\.gk-|gk-pagina|gk-barra|gk-pasa|--gk-|#gk-/.test(m[1]+m[2])&&!/^\s*(\d+%|from|to)\s*$/.test(m[1])&&!/@property|@keyframes/.test(m[1]));
   assert.ok(reglas.length>=80,'faltan las reglas del libro ('+reglas.length+')');
   for(const [,sel] of reglas)for(const s of partes(sel))
     assert.match(s,/^(html\[data-estilo~="grimorio-compendio"\]|html:not\(\[data-estilo~="grimorio-compendio"\]\) :is\(#view-compendio,#view-conjuros,#view-criaturas,#view-armas,#view-referencia,#view-homebrew\) |:is\(#view-compendio,#view-conjuros,#view-criaturas,#view-armas,#view-referencia,#view-homebrew\) )/,'selector fuera de ámbito: '+s);
@@ -840,8 +843,11 @@ const TAIL=`<script>
       const f=bf()[0],nom=VC_RES[0].n;f.click();await hasta(()=>location.hash===fichaHref('criaturas',nom)&&!!bq('#gk-ent-criaturas .sb h3'));
       ok('C3: la fila abre la entrada en el libro y con su ruta',curView()==='criaturas'&&bq('#gk-ent-criaturas .sb h3').textContent===nom&&f.getAttribute('aria-current')==='true'&&/^entrada \\d+ de \\d+$/.test(bq('[data-gkpager]').textContent));
       ok('C3: la entrada es la ficha real (crActions + sbHTML)',!!bq('#gk-ent-criaturas .gk-acciones .bactions[data-k]')&&!!bq('#gk-ent-criaturas .sb[data-who] .abil')&&!!bq('#gk-ent-criaturas [data-roll="chk"]')&&!!bq('#gk-ent-criaturas .advsel'));
+      // con la página de un solo tamaño (≈478 px a 1440×900) bando, cantidad y los dos botones con texto no caben en una fila: los botones
+      // conservan el texto y la barra pasa a dos filas como mucho, sin desborde
+      const dosFilas=()=>new Set([...document.querySelectorAll('.vpage:not([hidden]) .gk-acciones :is(.btn,select)')].map(x=>Math.round(x.getBoundingClientRect().top))).size<=2;
       {const r=barra(),ad=bq('.gk-acciones [data-act="badd"]');
-       ok('C3: acciones en una fila con icono y texto, 44 px y el nombre de siempre; bando y cantidad con title',r.fila&&r.alto&&r.texto&&ad.textContent==='Añadir al combate'&&ad.getAttribute('aria-label')==='Añadir al combate'
+       ok('C3: acciones en dos filas como mucho, con icono y texto, 44 px y el nombre de siempre; bando y cantidad con title',dosFilas()&&r.alto&&r.texto&&ad.textContent==='Añadir al combate'&&ad.getAttribute('aria-label')==='Añadir al combate'
          &&bq('.gk-acciones .bv-fac').title==='Bando'&&bq('.gk-acciones .bv-qty').title==='Cantidad'&&bq('.gk-acciones').scrollWidth<=bq('.gk-acciones').clientWidth+1);}
       {const t=bq('#gk-ent-criaturas .sbtira'),ln=k=>t.querySelector('.ln[data-l="'+k+'"]'),top=e=>Math.round(e.getBoundingClientRect().top),fu=ln('Fuente'),sp=fu&&fu.querySelector('span');
        ok('C3: tira de datos: CA, PG, iniciativa y fuente en la misma fila; la fuente en una línea con el nombre completo en title; como mucho 2 filas',!!fu&&vis(fu)&&['CA','PG','Iniciativa'].every(k=>Math.abs(top(ln(k))-top(fu))<=2)
@@ -857,7 +863,7 @@ const TAIL=`<script>
       document.getElementById('ed-n').value='Zzprueba bestiario';document.getElementById('editform').requestSubmit();
       // (la búsqueda «goblin» sigue puesta: la copia está en el bestiario aunque no salga en esa lista)
       ok('C3: la copia guardada se abre en el libro y queda en el bestiario como propia',await hasta(()=>location.hash===fichaHref('criaturas','Zzprueba bestiario')&&(bq('#gk-ent-criaturas .sb h3')||{}).textContent==='Zzprueba bestiario')&&allBest().some(m=>m.n==='Zzprueba bestiario'&&m.id)&&document.getElementById('editmodal').hidden);
-      {const r=barra();ok('C3: la propia lleva «Editar» y «Borrar» con icono en la barra',r.fila&&!!bq('.gk-acciones [data-act="bedit"] svg.ic')&&!!bq('.gk-acciones [data-act="bdel"][data-confirm] svg.ic'));}
+      {const r=barra();ok('C3: la propia lleva «Editar» y «Borrar» con icono en la barra (dos filas como mucho, sin desborde)',dosFilas()&&r.texto&&bq('.gk-acciones').scrollWidth<=bq('.gk-acciones').clientWidth+1&&!!bq('.gk-acciones [data-act="bedit"] svg.ic')&&!!bq('.gk-acciones [data-act="bdel"][data-confirm] svg.ic'));}
       bq('.gk-acciones [data-act="bdel"]').click();await hasta(()=>!document.getElementById('cpop').hidden);
       document.querySelector('#cpop [data-cp="yes"]').click();
       ok('C3: «Borrar» (con confirmación) la quita y vuelve al índice',await hasta(()=>location.hash==='#compendio/criaturas')&&!allBest().some(m=>m.n==='Zzprueba bestiario')&&!MY.some(m=>m.n==='Zzprueba bestiario'));

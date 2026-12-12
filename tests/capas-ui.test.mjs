@@ -60,7 +60,8 @@ const TAIL=`<script>
     await wait(4500);
     ok('al terminar deja ver el formulario',it.hidden);
     introPlay();await wait(100);ok('y cada vez que aparece el acceso vuelve a verse',!it.hidden);it.hidden=true;
-    // preguntas propias (sustituyen a confirm y prompt)
+    // preguntas propias (sustituyen a confirm y prompt), ya dentro de la app: al entrar se quita html.cargando (con el acceso abierto oculta la página y nada se puede enfocar)
+    document.documentElement.classList.remove('cargando');
     let r1;Dlg.si('¿Seguro?').then(v=>r1=v);await wait(100);
     const q1=document.querySelector('dialog.ask');
     ok('la confirmación es un <dialog> modal y el foco empieza en la opción segura',!!q1&&q1.open&&document.activeElement===q1.querySelector('button[type=button]'));

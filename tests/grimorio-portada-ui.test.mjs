@@ -57,7 +57,11 @@ const TAIL=`<script>
     // la barra: la placa usa la barra real; se añaden «Inicio» y los efectos, que mueven el control de Preferencias. El tema es oscuro y único: sin botón de tema
     // T4 (opción B): la portada no lleva cabecera (el libro es el menú: sus renglones llevan Buscar, Historial, Paleta, Efectos, Preferencias y Cuenta);
     // la barra sigue en el DOM con «Inicio» (#grbar-est, página actual) y el interruptor de efectos, ocultos
-    ok('la portada no lleva cabecera; la barra sigue en el DOM con «Inicio» (página actual) y los efectos, sin botón de tema',!vis(document.querySelector('header.bar'))&&!document.querySelector('.pagenav').checkVisibility()&&document.body.classList.contains('en-portada')
+    // Desde 900 px la cabecera es la placa de latón (html.libro-placa) a caballo sobre el libro: solo [Inicio] (#brand), la búsqueda (en la portada,
+    // la del catálogo encima) y la cuenta (#acct-btn); ni el título, ni el selector de campaña, ni la navegación
+    const vb=s=>{const e=document.querySelector(s);return !!e&&e.checkVisibility({visibilityProperty:true});};
+    ok('la portada lleva la placa (Inicio, búsqueda y cuenta), no la cabecera; la barra sigue en el DOM con «Inicio» (página actual) y los efectos, sin botón de tema',H.classList.contains('libro-placa')&&vis(document.querySelector('header.bar'))&&vb('#brand')&&vb('#acct-btn')&&!vb('#bar-tit')&&!vb('select#camp')
+      &&!document.querySelector('.pagenav').checkVisibility()&&document.body.classList.contains('en-portada')
       &&!!document.querySelector('.pagenav a#grbar-est[href="#inicio"][aria-current="page"]')&&document.getElementById('grbar-est').textContent==='Inicio'&&!document.querySelector('#grbar .grbar-tema')&&!!document.querySelector('.bar .nav #grbar .grbar-ef input[role="switch"]'));
     ok('sin atributo de tema ni selector en Preferencias',!('theme' in H.dataset)&&!document.getElementById('pf-theme'));
     {const e=document.querySelector('#grbar .grbar-ef input'),antes=PREFS.efectos!==false;e.checked=!antes;e.dispatchEvent(new Event('change',{bubbles:true}));const d=PREFS.efectos!==false;e.checked=antes;e.dispatchEvent(new Event('change',{bubbles:true}));
@@ -293,14 +297,13 @@ const TAIL_CUBIERTA=`<script>
       M[n]=caja(s);ok(n+': la cubierta se ve y la página no se desplaza',!!M[n]&&sinScroll());
     }
     const ref=M['portada']||[0,0,0,0];
-    // T4 (opción B): la portada no lleva cabecera y su libro sube a ese sitio; en las demás vistas la cubierta es la misma entre ellas, con el
-    // mismo ancho y el mismo pie que la de la portada, y empieza más abajo (bajo la barra de una fila)
+    // un solo tamaño de libro: desde 900 px la cabecera es una placa a caballo sobre el borde de arriba del libro (--barh 0), así que la
+    // cubierta de campaña, compendio y hoja es la MISMA que la de la portada (mismo sitio, ancho y alto), no más abajo
     const c0=M['campaña']||[0,0,0,0];
     for(const n of ['compendio','hoja'])ok(n+': misma cubierta que la de campaña ('+M[n]+' frente a '+c0+')',!!M[n]&&M[n].every((v,i)=>Math.abs(v-c0[i])<=1));
-    for(const n of ['campaña','compendio','hoja'])ok(n+': mismo ancho y pie que la portada, bajo la barra ('+M[n]+' frente a '+ref+')',!!M[n]&&Math.abs(M[n][0]-ref[0])<=1&&Math.abs(M[n][2]-ref[2])<=1
-      &&Math.abs(M[n][1]+M[n][3]-ref[1]-ref[3])<=1&&M[n][1]>=ref[1]+A-1);
+    for(const n of ['campaña','compendio','hoja'])ok(n+': misma cubierta que la portada ('+M[n]+' frente a '+ref+')',!!M[n]&&M[n].every((v,i)=>Math.abs(v-ref[i])<=1));
     ok('en la portada la barra no se ve (--barh 0) y en las demás mide una fila ('+A+' px)',B===0&&A>40&&A<=110);
-    ok('la cubierta llena la ventana bajo la barra: hasta 1500 px de ancho y al menos 440 de alto',ref[2]>0&&ref[2]<=1500&&ref[3]>=440&&ref[1]+ref[3]<=innerHeight);
+    ok('la cubierta llena la ventana bajo la placa: hasta 2000 px de ancho y al menos 440 de alto',ref[2]>0&&ref[2]<=2000&&ref[3]>=440&&ref[1]+ref[3]<=innerHeight);
     ok('las medidas, en <html> (--libro-*)',['--libro-ancho','--libro-alto','--libro-top','--libro-x'].every(k=>parseFloat(H.style.getPropertyValue(k))>0)&&Math.round(parseFloat(H.style.getPropertyValue('--libro-alto')))===ref[3]);
   }catch(e){(window.__err=window.__err||[]).push('flujo: '+e+' '+String(e.stack).slice(0,200));}
   ${FIN}
@@ -417,7 +420,7 @@ test('el catálogo es la portada del estilo base: sin zona ni casilla, y su CSS 
   assert.match(PAGE,/function catMide\(\)\{\n  if\(innerWidth>=900\)\{libroMide\(\);return;\}/,'falta catMide (y que desde 900 px mande libroMide)');
   // desde 900 px, la cubierta común de los cuatro libros (libroMide escribe --libro-* en <html>): el catálogo la toma tal cual
   assert.match(PAGE,/function libroMide\(\)\{[\s\S]*?'--libro-ancho':[\s\S]*?'--libro-alto':[\s\S]*?'--libro-top':/,'falta libroMide');
-  assert.match(PAGE,/const LIBRO_MIN=440,LIBRO_MAX=1500,/,'mínimo de alto y máximo de ancho de la cubierta');
+  assert.match(PAGE,/const LIBRO_MIN=440,LIBRO_MAX=2000,/,'mínimo de alto y máximo de ancho de la cubierta');
   assert.match(css,/@media \(min-width:900px\)\{\n  html\[data-base="cuero"\] #gr-estanteria\{height:auto;padding:0 0 18px\}\n  html\[data-base="cuero"\] \.cat-libro\{width:var\(--libro-ancho\);max-width:none;height:var\(--libro-alto\);margin:var\(--libro-mt\) 0 0 var\(--libro-ml\)\}/,'el catálogo, con la cubierta común');
 });
 
@@ -429,7 +432,7 @@ test('versión reducida del catálogo: vista índice / libro bajo 900 px',()=>{
   assert.match(red,/\.cat-volver\{display:flex/,'«‹ Índice» solo en la versión reducida');
   assert.match(red,/\.cat-pliego\[data-cat-vista="libro"\] \.cat-buscador\{display:none\}/,'sin búsqueda en la página del libro');
   assert.match(red,/\.cat-cintas\{[^}]*top:-40px/,'las cintas, arriba');
-  assert.match(anc,/\.cat-pliego\{[^}]*grid-template-columns:minmax\(0,1fr\) 16px minmax\(0,1\.08fr\)/,'dos páginas y el lomo a escritorio');
+  assert.match(anc,/\.cat-pliego\{[^}]*grid-template-columns:minmax\(0,1fr\) 16px minmax\(0,1fr\)/,'dos páginas del mismo ancho (carcasa común) y el lomo a escritorio');
   assert.match(anc,/\.cat-cintas\{[^}]*flex-direction:column/,'las cintas por el borde, en columna');
   assert.match(css,/\nhtml\[data-base="cuero"\] \.cat-volver\{display:none\}/,'fuera de la versión reducida, sin «‹ Índice»');
   // objetivos de 44 px y títulos enteros (sin recorte ni puntos suspensivos)

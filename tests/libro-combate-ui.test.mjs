@@ -246,7 +246,8 @@ const TAMANO=`
  ok('cintas de mapas: tablist con nombre, dos pestañas, una con tabindex 0 y aria-selected',Q('#mtlist').getAttribute('role')==='tablist'&&!!Q('#mtlist').getAttribute('aria-label')&&tabs.length===2&&tabs.filter(t=>t.tabIndex===0).length===1&&tabs[0].getAttribute('aria-selected')==='true'&&tabs[1].getAttribute('aria-selected')==='false'&&tabs[0].tabIndex===0);
  ok('la tira de cintas cabe en la ventana y «+ Combate» se ve',cabe(caja(bar))&&vis(nuevo)&&cabe(caja(nuevo)),JSON.stringify([caja(bar),caja(nuevo)]));
  ok('las cintas y sus botones miden 44 px o más',[...tabs,nuevo,...QA('#mtlist .mtx')].every(e=>caja(e).height>=43.5&&caja(e).width>=43.5),JSON.stringify([...tabs,nuevo,...QA('#mtlist .mtx')].map(e=>[e.textContent.trim().slice(0,8),Math.round(caja(e).width),Math.round(caja(e).height)])));
- ok('las cintas asoman por encima de la cubierta (44 px a la vista)',caja(W).top-caja(tabs[0]).top>=43.5,caja(W).top+' '+caja(tabs[0]).top);
+ if(ancho>=900)ok('desde 900 px, las cintas asoman por el borde derecho de la cubierta (44 px a la vista) y no por encima (allí va la placa)',caja(tabs[0]).right-caja(W).right>=43.5&&caja(tabs[0]).top>=caja(W).top,caja(W).right+' '+caja(tabs[0]).right+' '+caja(W).top+' '+caja(tabs[0]).top);
+ else ok('las cintas asoman por encima de la cubierta (44 px a la vista)',caja(W).top-caja(tabs[0]).top>=43.5,caja(W).top+' '+caja(tabs[0]).top);
  {const t=caja(tabs[0]),e=document.elementFromPoint(t.left+Math.min(40,t.width/2),t.top+10);ok('nada tapa la cinta activa (el toque llega a ella)',!!e&&e.closest('.mtt')===tabs[0].closest('.mtt'),e&&(e.tagName+'#'+e.id+'.'+e.className));}
  ok('las cintas son de tela con las ranuras del nombre y el estado',tabs.every(t=>t.querySelector('b')&&t.querySelector('small')&&t.title.includes('criaturas')||t.title.includes('Sin empezar')));
  // el foco de teclado se ve en las cintas
@@ -323,7 +324,8 @@ const TAMANO_MINI=`
  ok('vista Minimalista activa',de.dataset.view==='mini'&&Q('#view').value==='mini');
  ok('es el libro desde 681 px (las hojas apiladas, solo hasta 680)',window.cbOn===libro);
  ok('sin desbordamiento horizontal en la vista Minimalista',de.scrollWidth<=ancho+1&&cabe(caja(W)),de.scrollWidth+' '+ancho);
- ok('«Ajustes» (#cfgbtn) se ve, mide 44 px y cabe',vis(Q('#cfgbtn'))&&caja(Q('#cfgbtn')).height>=43.5&&caja(Q('#cfgbtn')).width>=43.5&&cabe(caja(Q('#cfgbtn'))),JSON.stringify(caja(Q('#cfgbtn'))));
+ if(ancho>=900)ok('desde 900 px «Ajustes» no va en la placa (solo Inicio, búsqueda y cuenta): las Opciones se abren con su cinta, que se ve, mide 44 px y cabe',!vis(Q('#cfgbtn'))&&vis(Q('#cbp-opciones'))&&caja(Q('#cbp-opciones')).height>=43.5&&caja(Q('#cbp-opciones')).width>=43.5&&cabe(caja(Q('#cbp-opciones'))),JSON.stringify(caja(Q('#cbp-opciones'))));
+ else ok('«Ajustes» (#cfgbtn) se ve, mide 44 px y cabe',vis(Q('#cfgbtn'))&&caja(Q('#cfgbtn')).height>=43.5&&caja(Q('#cfgbtn')).width>=43.5&&cabe(caja(Q('#cfgbtn'))),JSON.stringify(caja(Q('#cfgbtn'))));
  ok('las cintas de mapas se ven y caben',vis(Q('#mtnew'))&&cabe(caja(Q('#mtbar'))),JSON.stringify(caja(Q('#mtbar'))));
  ok('las filas se ven sin ayudas largas (sin .hint) y caben',QA('#list .rmain').every(r=>r.scrollWidth<=r.clientWidth+1)&&QA('main.wrap .hint').every(h=>!vis(h)));
  if(movil){

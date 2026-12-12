@@ -30,7 +30,8 @@ const TAIL_NUEVA=`<script>
 (async()=>{
   ${COMUN}
   try{
-    await wait(1200);location.hash='#inicio';await wait(500);await pinta();
+    await wait(1200);document.documentElement.classList.remove('cargando');   // sin cuenta, la app queda oculta tras el acceso (html.cargando): aquí no se entra
+    location.hash='#inicio';await wait(500);await pinta();
     ok('instalación nueva: «local» sin nombre',Store.campaigns.sinNombre()&&Store.campaigns.activeName()===''&&!Store.campaigns.visibles().length);
     ok('la cinta Campañas solo lleva «Crear campaña»',camp().length===1&&tits()[0]==='Crear campaña'&&camp()[0].matches('button[data-act="campopen"][data-grcamp="crear"].cat-accion'));
     ok('sin «Mi campaña» ni renglón activo',!/Mi campaña/.test(G().textContent)&&!activa()&&!camp().some(r=>/activa/.test(r.querySelector('.cat-dato')?.textContent||'')));

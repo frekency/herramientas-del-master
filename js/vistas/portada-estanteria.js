@@ -70,7 +70,10 @@ const LIBRO_PLACA_ALTO=50,LIBRO_PLACA_ARRIBA=28,   // 50 - 28 = 22 px dentro de 
   LIBRO_PLACA_HUECO=8;   // con la placa, el alto entero de la ventana (decisión del Sr. Soto): 8 px sobre la placa (16 con el margen del body); abajo, solo el margen del libro (LIBRO_PIE, el «18px» del CSS)
 let libroCabRef={k:'',h:0};
 // html.libro-placa: desde 900 px y con un libro abierto; el CSS (libro-placa.css) restila la cabecera como la placa
-function libroPlacaPon(on){const R=document.documentElement;if(R.classList.contains('libro-placa')!==on)R.classList.toggle('libro-placa',on);}
+// al quitarla, --barh se vuelve a medir en el acto: la que había era la de la placa (showView mide antes de libroMide) y el ResizeObserver
+// la corrige un fotograma después (o nunca, si no llega a pintarse un fotograma), con la cabecera tapando lo de arriba mientras tanto
+function libroPlacaPon(on){const R=document.documentElement;if(R.classList.contains('libro-placa')===on)return;R.classList.toggle('libro-placa',on);
+  if(!on){const b=document.querySelector('header.bar');if(b){const h=b.offsetHeight+'px';if(R.style.getPropertyValue('--barh')!==h)R.style.setProperty('--barh',h);}}}
 function libroActual(){
   if(document.documentElement.classList.contains('ficha-max'))return null;   // a pantalla completa la hoja tiene sus medidas
   for(const s of ['#view-inicio:not([hidden]) #gr-estanteria .cat-libro','.vpage:not([hidden]) .gc-libro','.vpage:not([hidden]) .gk-libro','#view-diario:not([hidden]) .gd-libro:not([hidden])','#view-cronica:not([hidden]) .cr-vista','#view-personajes:not([hidden]) #pj-body>.pjsheet','#view-personajes:not([hidden]) #pj-body>.pl-libro','#view-personajes:not([hidden]) #pj-body>.cl-libro','html[data-base="cuero"][data-page="combate"] main.wrap:not([hidden])']){
