@@ -46,11 +46,11 @@ function i18nStart(dict){
 }
 // El diccionario se pide de forma síncrona: es un archivo pequeño y así todo el código puede usar T() desde el arranque.
 // El historial de cambios de cada idioma va aparte, en i18n/changelog.<idioma>.html.
-function loadDone(){const el=document.getElementById('loading');if(!el)return;el.classList.add('out');setTimeout(()=>el.remove(),260);}
+function loadDone(sigueMapa){const el=document.getElementById('loading');if(!el)return;el.classList.add('out');if(!sigueMapa)document.documentElement.classList.remove('cargando');setTimeout(()=>el.remove(),260);}
 const whenReady=f=>document.readyState==='loading'?addEventListener('DOMContentLoaded',f):f();
 /* En la web con sesión guardada, la pantalla de carga se mantiene hasta que acaba el arranque (acSignedIn: sesión, datos de la cuenta y campaña abierta),
    que puede acabar en una recarga: así se ve una sola carga continua y no tres «minicargas» seguidas. Si algo se cuelga, a los 15 s se quita igual. */
-const loadHold=()=>{try{return !!(WEB_NUBE&&SB_STORED());}catch{return false;}};
+const loadHold=()=>{try{return document.documentElement.classList.contains('gate-web')||!!(WEB_NUBE&&SB_STORED());}catch{return false;}};   // con el acceso obligatorio (html.gate-web, que pone sbInit) la carga sigue hasta saber si hay sesión: entonces entra la app o sale la intro del acceso, siempre sobre el mapa
 whenReady(()=>requestAnimationFrame(()=>{if(loadHold())setTimeout(loadDone,15000);else loadDone();}));
 // Idioma de los datos (la herramienta es solo en español)
 const DATA_LANG='es';

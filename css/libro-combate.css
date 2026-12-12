@@ -9,9 +9,9 @@
    (section = izquierda, aside.side = derecha) con la costura en medio; la tira de mapas tácticos (#mtbar, que pinta mtTira) son las cintas
    que asoman por el borde de arriba (mismos ids, data-tac, role=tablist/tab y tabindex en roving). Estructura de la carcasa .gk-* del
    compendio con prefijo cb- y tokens --cb-*; la piel, el grano y la serif son los comunes (--base-piel, --gr-grano, --gr-serif), sin copiar.
-   Medidas (L2, las de la maqueta): hasta 1320 px, con 22 px a la izquierda y 142 a la derecha (14 y 136 de 900 a 1199) para las cintas
-   de páginas que asoman por el borde derecho; alto fijo (lo que queda bajo la cabecera fija, --barh, con 480 px como mínimo) y cada página
-   con su desplazamiento; páginas .95fr/1.05fr (1.12fr/.88fr de 900 a 1199, como la maqueta a 1024). Fila 1 del pliego: la banda de turnos
+   Medidas: desde 900 px, la cubierta común de los libros (libroMide, --libro-*: mismo tamaño que los demás, proporción --libro-ratio, centrada;
+   las cintas de páginas asoman por el borde derecho en su reserva); de 681 a 899 px, las de la maqueta (L2): ancho de la página menos 56 px,
+   alto fijo (lo que queda bajo la cabecera fija, --barh, con 480 px como mínimo). Cada página con su desplazamiento; páginas .95fr/1.05fr (1.12fr/.88fr de 900 a 1199, como la maqueta a 1024). Fila 1 del pliego: la banda de turnos
    (#rail y #fsum); fila 2: las páginas. combate-render.js (cbSync) mueve nodos, no los copia: la banda a main.wrap, #endsum a la derecha y
    los paneles de Registro, Opciones, Bandos, Añadir criatura y Encuentros a las páginas finales de la izquierda (.cb-finales); al salir del
    libro vuelven a su sitio. Las filas de iniciativa se adaptan al ancho de la página con container queries (contenedor .cb-scroll, no la
@@ -93,10 +93,10 @@ html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>.cb-lomo 
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>:is(section,.side){grid-row:2;box-sizing:border-box;min-width:0;min-height:0;color:var(--cb-tinta);
   box-shadow:0 1px 0 var(--cb-canto-1),0 2px 0 var(--cb-canto-2),0 3px 0 var(--cb-canto-3),0 4px 0 var(--cb-canto-4),0 6px 10px rgb(0 0 0/.35);
   outline:1.5px solid color-mix(in srgb,var(--cb-metal-pag) 55%,transparent);outline-offset:-9px}
-html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>section{grid-column:1;display:flex;flex-direction:column;gap:10px;overflow:hidden;padding:20px 26px 14px 22px;border-radius:8px 0 0 8px;
-  background:var(--cb-esquina),linear-gradient(90deg,transparent 90%,rgb(0 0 0/.45) 100%),var(--cb-papel-fondo)}
-html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>.side{grid-column:2;display:flex;flex-direction:column;gap:12px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;padding:20px 26px 14px 32px;border-radius:0 8px 8px 0;
-  scrollbar-width:thin;scrollbar-color:var(--cb-linea) transparent;background:var(--cb-esquina),linear-gradient(270deg,transparent 92%,rgb(0 0 0/.45) 100%),var(--cb-papel-fondo)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>section{grid-column:1;display:flex;flex-direction:column;gap:10px;overflow:hidden;padding:20px 44px 14px 22px;border-radius:8px 0 0 8px;
+  background:var(--cb-esquina),linear-gradient(90deg,transparent calc(100% - 22px),rgb(0 0 0/.07) calc(100% - 9px),rgb(0 0 0/.2) 100%),var(--cb-papel-fondo)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>.side{grid-column:2;display:flex;flex-direction:column;gap:12px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;padding:20px 26px 14px 52px;border-radius:0 8px 8px 0;
+  scrollbar-width:thin;scrollbar-color:var(--cb-linea) transparent;background:var(--cb-esquina),linear-gradient(270deg,transparent calc(100% - 22px),rgb(0 0 0/.07) calc(100% - 9px),rgb(0 0 0/.2) 100%),var(--cb-papel-fondo)}
 /* piezas que solo existen en el libro (fuera de él no se ven y los envoltorios no cuentan) */
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-solo{display:revert}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-scroll{display:block;flex:1 1 auto;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;margin:0 -10px 0 -4px;padding:2px 10px 6px 4px;
@@ -349,15 +349,16 @@ html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-pag[d
 /* «Historial» (botón flotante): abajo a la izquierda tapaba el libro y abajo a la derecha, en ventanas bajas, la cinta «Encuentros»; en el libro
    va arriba a la derecha, bajo la cabecera, en el hueco que queda sobre las cintas de páginas */
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) .histfab{left:auto;right:12px;top:calc(var(--barh,150px) + var(--tb,0px) + 18px);bottom:auto}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) .histfab.pantcomp{translate:0 52px}   /* arriba, la pantalla completa va debajo del historial (desde 900 px, con la placa, los dos bajan abajo a la derecha: libro-placa.css) */
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .mtbar:not([hidden]){left:64px;right:28px}
 }
 /* —— de 900 a 1199 px (como la maqueta a 1024): menos margen (hueco de 136 px a la derecha para las cintas de páginas), la página izquierda
    algo más ancha que la derecha, el lomo, las páginas y las cintas se aprietan —— */
 @media screen and (min-width:900px) and (max-width:1199px){
-html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap{--cb-arriba:50px;--cb-abajo:16px;width:min(1320px,calc(100% - 150px));margin-left:14px;padding:20px 20px 20px 56px;grid-template-columns:minmax(360px,1.12fr) minmax(0,.88fr)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap{padding:20px 20px 20px 56px}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>.cb-lomo{left:10px}
-html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>section{padding:18px 22px 12px 18px}
-html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>.side{padding:18px 22px 12px 28px}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>section{padding:18px 32px 12px 18px}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>.side{padding:18px 22px 12px 32px}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .mtbar:not([hidden]){left:60px;right:20px}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .mtt [role="tab"]{min-width:120px;max-width:200px}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #cursb .sb h3{font-size:25px}
@@ -366,6 +367,34 @@ html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #cursb .s
 @media screen and (min-width:900px) and (max-height:800px){
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>:is(section,.side){gap:8px;padding-top:16px}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-cab{min-height:40px}
+}
+/* —— desde 900 px, la cubierta común de los libros (libroMide, --libro-*): el mismo tamaño y el mismo sitio que los demás libros (proporción
+   --libro-ratio, centrada). libroMide deja a la derecha hueco para las cintas de páginas y de mapas (128 px); arriba, nada propio (tanda B1).
+   --cb-arriba y --cb-abajo se derivan de la cubierta común (solo valen aquí para quien las lea) —— */
+@media screen and (min-width:900px){
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap{--cb-arriba:var(--libro-mt);--cb-abajo:calc(18px + var(--libro-app));
+  width:var(--libro-ancho);height:var(--libro-alto);margin:var(--cb-arriba) 0 var(--cb-abajo) var(--libro-ml)}
+/* carcasa común (libro-carcasa.css): las dos páginas del mismo ancho con el canal de latón en medio (el ::before de main.wrap, en la fila de
+   las páginas) y el marco interior en el fondo de cada página (--lb-marco) en vez del filete (outline) y de la sombra de la costura. Las
+   filas de iniciativa se adaptan al ancho con sus container queries (.cb-scroll); de 681 a 899 px sigue como estaba */
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap{grid-template-columns:minmax(0,1fr) 16px minmax(0,1fr)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>:is(section,.side){outline:0}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>section{grid-column:1;padding-right:32px;background:var(--cb-esquina),var(--lb-marco),var(--cb-papel-fondo)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>.side{grid-column:3;padding-left:32px;background:var(--cb-esquina),var(--lb-marco),var(--cb-papel-fondo)}
+/* —— las cintas de los mapas tácticos (tanda B1, aprobado por el Sr. Soto): ya no cuelgan por encima de la cubierta (chocaban con la placa y
+   obligaban a bajar el libro); van por el borde derecho, como las de páginas y las del catálogo, debajo de ellas (6 × 54 px desde 66 px) y
+   hasta 24 px del pie. Cada mapa es una cinta de tela: su nombre a la derecha (recortado con puntos suspensivos) y, en la activa, una fila
+   con renombrar, mesa y cerrar; «+ Combate», una solapa de cuero al final. Si no caben, la lista se desplaza en vertical (barra fina) —— */
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .mtbar:not([hidden]){left:auto;right:-122px;top:406px;bottom:24px;width:172px;height:auto;flex-direction:column;align-items:stretch;gap:8px;filter:drop-shadow(3px 3px 3px rgb(0 0 0/.45))}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .mtlist{flex:0 1 auto;flex-direction:column;align-items:stretch;gap:8px;min-height:0;padding:0;overflow-x:hidden;overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgb(255 255 255/.35) transparent}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .mtt{flex:none;display:flex;flex-wrap:wrap;justify-content:flex-end;height:auto;border-radius:0 6px 6px 0}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .mtt::after{inset:3px 3px 3px 46px;border-bottom:1px dashed rgb(255 255 255/.34);border-radius:3px}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .mtt [role="tab"]{flex:1 1 100%;justify-items:end;align-content:center;min-width:0;max-width:none;min-height:46px;padding:5px 18px 5px 50px;border-radius:0 6px 6px 0;text-align:right}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .mtt [role="tab"] :is(b,small){max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .mtt .mtx{width:40px;height:44px;min-height:44px;border-left:0;border-top:1px dashed rgb(255 255 255/.3)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .mtt .mtx:last-child{border-top-right-radius:0;border-bottom-right-radius:6px}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .mtt .mtin{flex:1 1 100%;width:auto;margin:5px 8px 5px 48px}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #mtnew{flex:none;width:172px;height:46px;align-items:center;justify-content:flex-end;padding:0 18px 0 50px;border:1.5px dashed var(--cb-costura);border-left:0;border-radius:0 6px 6px 0}
 }
 
 /* —— hasta 680 px (L4): una sola columna. Sin cubierta común ni alto fijo: main.wrap lleva la cubierta de cuero y las cintas de mapas por arriba
@@ -414,6 +443,7 @@ html[data-base="cuero"][data-page="combate"]:not(.ficha-max) #cfgbtn .ic{width:2
    cabecera de escritorio) y el botón flotante se quita, solo en el combate */
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max):root .bar .nav #histbtn{display:inline-flex}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) .histfab{display:none}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) .histfab.pantcomp:not([hidden]){display:inline-flex;top:auto;bottom:calc(88px + env(safe-area-inset-bottom,0px));translate:none}   /* la pantalla completa sí flota, sobre la barra fija */
 }
 /* barra de acciones fija en pantallas muy estrechas (360–440 px): con «ver ficha» (y «Ajustes» en la vista Minimalista) son hasta siete botones y «Siguiente» quedaba
    en un hueco de 44 px sin poder leerse. Se aprietan los huecos, «Siguiente» va sin flecha y, a 380 px o menos, la vista Minimalista deja la lupa fuera de la barra (queda Ctrl K) */

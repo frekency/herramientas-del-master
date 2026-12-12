@@ -159,12 +159,27 @@ main.wrap .listhead{scroll-margin-top:100px}/* notas discretas: avisan sin quita
 .btn,.btn.sm{min-height:40px}
 .c-init input{min-height:44px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-#loading{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:var(--bg);transition:opacity .25s}
+/* pantalla de carga: transparente, para que se vea la carta viva del fondo (#fondo); mientras html.cargando, el resto de la página se oculta.
+   Encima, una ruta de A a B con «Cargando…» escrito a lo largo: la tinta avanza (.ld-avance) y un dado la recorre (.ld-viajero, SMIL) */
+#loading{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:radial-gradient(ellipse 65% 55% at 50% 50%,rgb(12 9 6/.55),transparent);transition:opacity .25s}
 #loading.out{opacity:0;pointer-events:none}
-#loading .ld{display:flex;flex-direction:column;align-items:center;gap:14px;color:var(--muted);font-size:14px}
-#loading .ld b{font-family:var(--f-display);font-size:22px;color:var(--fg);letter-spacing:.02em}
-#loading .d20{width:44px;height:44px;animation:ldspin 1.1s linear infinite;color:var(--accent)}
-@keyframes ldspin{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){#loading .d20{animation:none}}
+html.cargando{overflow:hidden}
+html.cargando body>*:not(#fondo):not(#loading):not(#acctmodal){visibility:hidden}
+#loading .ld-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+:is(#loading,.intro) .ld-ruta{width:min(92vw,900px);height:auto;overflow:visible}
+:is(#loading,.intro) .ld-base{fill:none;stroke:#d4b06a;stroke-width:3;stroke-dasharray:3 11;stroke-linecap:round;opacity:.45}
+:is(#loading,.intro) .ld-avance{fill:none;stroke:#e0906a;stroke-width:3.4;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:0;opacity:.85;animation:ld-avanza 4.5s linear infinite}
+:is(#loading,.intro) .ld-a circle{fill:none;stroke:#d4b06a;stroke-width:3}
+:is(#loading,.intro) .ld-a circle+circle{fill:#d4b06a}
+:is(#loading,.intro) .ld-a{transform:translate(70px,470px)}
+:is(#loading,.intro) .ld-b path{fill:none;stroke:#e0906a;stroke-width:6;stroke-linecap:round;animation:ld-late 1.8s ease-in-out infinite}
+:is(#loading,.intro) .ld-txt{font-family:Georgia,serif;font-style:italic;font-weight:700;font-size:38px;fill:#f1e3bd;stroke:#17110a;stroke-width:6;stroke-linejoin:round;paint-order:stroke}
+:is(#loading,.intro) .ld-viajero path{fill:#17110a;fill-opacity:.85;stroke:#f1e3bd;stroke-width:3;stroke-linejoin:round}
+@keyframes ld-avanza{0%{stroke-dashoffset:100;opacity:.85}78%{stroke-dashoffset:0;opacity:.85}100%{stroke-dashoffset:0;opacity:0}}
+@keyframes ld-late{0%,100%{opacity:.45}50%{opacity:1}}
+/* la intro del acceso: la tinta se traza una sola vez, en lo que dura la intro, y el dado llega a B */
+.intro .ld-avance{animation:ld-traza 3.2s linear 1 forwards}
+@keyframes ld-traza{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){:is(#loading,.intro) .ld-viajero{display:none}}
 #loading [lang]{display:none}
 html:not([lang]) #loading [lang="es"],html[lang="es"] #loading [lang="es"],html[lang="en"] #loading [lang="en"],html[lang="fr"] #loading [lang="fr"],html[lang="pt"] #loading [lang="pt"],html[lang="it"] #loading [lang="it"],html[lang="de"] #loading [lang="de"]{display:inline}

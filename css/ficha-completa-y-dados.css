@@ -15,9 +15,12 @@ html.ficha-max #view-personajes.vpage{position:fixed;inset:0;z-index:25;box-sizi
 html.ficha-max #view-personajes>.vhead{justify-content:flex-end;min-height:0;margin:0 0 6px;padding:0}
 html.ficha-max #view-personajes>.vhead>:not(#pj-max){display:none}
 /* el libro de la ficha (desde 861 px) usa el alto ganado; desde 1200 px se coloca respecto al borde de esta vista, no al de la página */
-html.ficha-max[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet{--grl-alto:clamp(520px,calc(100dvh - 120px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)),1240px);--grl-cub:auto;--grl-cubh:100dvh;--grl-ancho:auto;--grl-ml:0px;--grl-mt:0px;--grl-mb:0px;--grl-k:1}
+html.ficha-max[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet{--grl-alto:clamp(520px,calc(100dvh - 120px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)),1240px);--grl-cub:auto;--grl-cubh:100dvh;--grl-ancho:auto;--grl-ml:0px;--grl-mt:0px;--grl-mb:0px;--grl-k:1;--grl-izq:290px}   /* --grl-izq: la columna fija de siempre (fuera de aquí, desde 900 px, es la mitad del libro) */
 @media (min-width:1200px){   /* a pantalla completa no manda la cubierta común de los libros: el ancho y el zoom de siempre */
-html.ficha-max[data-estilo~="grimorio-ficha"] #view-personajes #pj-body>.pjsheet{--grl-ancho:var(--grl-w);--grl-ml:calc(var(--grl-l) - var(--grl-x0));--grl-k:clamp(1,min(calc(1 + tan(atan2(100vw - 1500px,2000px))),calc(1 + tan(atan2(100dvh - 950px,500px)))),1.15)}
+html.ficha-max[data-estilo~="grimorio-ficha"] #view-personajes #pj-body>.pjsheet{--grl-ancho:var(--grl-w);--grl-ml:calc(var(--grl-l) - var(--grl-x0));--grl-k:clamp(1,min(calc(1 + tan(atan2(100vw - 1500px,2000px))),calc(1 + tan(atan2(100dvh - 950px,500px)))),1.15);--grl-izq:350px}
+}
+@media (min-width:1440px){
+html.ficha-max[data-estilo~="grimorio-ficha"] #view-personajes #pj-body>.pjsheet{--grl-izq:380px}
 }
 html.ficha-max[data-estilo~="grimorio-ficha"] #view-personajes #pj-body>.pjsheet{--grl-x0:max(16px,env(safe-area-inset-left,0px))}
 @media (min-width:861px) and (max-width:1199px){   /* aquí las cintas van en fila encima de la hoja */
@@ -99,11 +102,15 @@ html[data-base="cuero"] .dbandeja-dib .cat-d3c text.cat-dl{font-family:Inter,sys
 .dresul.ve .dresul-barra{animation:dresul-baja var(--dresul-ms,10000ms) linear forwards}
 .dresul.pausa .dresul-barra{animation-play-state:paused}
 @keyframes dresul-baja{from{transform:scaleX(1)}to{transform:scaleX(0)}}
-/* botón flotante del historial de tiradas (#histfab): abajo a la izquierda en todas las páginas (también la hoja del personaje, donde no
-   está la barra del combate), por encima de la hoja a pantalla completa (z 25) y por debajo de los diálogos (30) y el aviso (40).
-   Solo el icono por debajo de 700 px; sube por encima de la barra fija del combate en el móvil y del pie fijo del creador de personajes.
+/* botón flotante del historial de tiradas (#histfab): abajo a la DERECHA en todas las páginas (decisión del Sr. Soto, tanda B1; antes a la
+   izquierda; también la hoja del personaje, donde no está la barra del combate), sobre el fondo y fuera de la cubierta (desde 900 px, en la
+   reserva de las cintas de la derecha, bajo ellas), por encima de la hoja a pantalla completa (z 25) y por debajo de los diálogos (30) y el aviso (40).
+   Con su nombre solo desde 1280 px de ancho y 720 de alto; en las versiones reducidas, solo el icono (el nombre, en aria-label y title).
+   Sube por encima de la barra fija del combate en el móvil y del pie fijo del creador de personajes.
+   Encima, apilado y con el mismo aspecto, el botón de pantalla completa (#pant-comp, la misma clase .histfab; js/pwa.js decide si se ofrece:
+   móvil y tablet, fuera de la app instalada; «Salir» cuando ya lo está): sigue al historial a donde vaya, 52 px más arriba.
    No sale con un diálogo abierto (también el acceso con llave y el bloqueo, que son diálogos) ni al imprimir */
-:where(html[data-base="cuero"]) .histfab{position:fixed;left:max(12px,env(safe-area-inset-left,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:28;
+:where(html[data-base="cuero"]) .histfab{position:fixed;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:28;
   display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;box-sizing:border-box;padding:0 14px 0 12px;
   border:1px solid var(--base-laton,#d4b06a);border-radius:999px;background-color:var(--base-cuero-2,#3a2d25);
   background-image:linear-gradient(180deg,rgb(255 235 200/.12),rgb(0 0 0/.22));color:var(--base-crema,#f3e6c8);
@@ -114,9 +121,18 @@ html[data-base="cuero"] .dbandeja-dib .cat-d3c text.cat-dl{font-family:Inter,sys
 :where(html[data-base="cuero"]) .histfab-n{position:absolute;top:-7px;right:-7px;min-width:20px;height:20px;box-sizing:border-box;padding:0 5px;border-radius:10px;
   background:var(--base-laton,#d4b06a);color:#2a1f14;font:700 11px/20px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:center;box-shadow:0 1px 3px rgb(0 0 0/.4)}
 .histfab-n[hidden]{display:none}
-@media (max-width:699px){.histfab{padding:0}.histfab-t{display:none}}
+@media (max-width:1279px),(max-height:719px){.histfab{padding:0}.histfab-t{display:none}}
+.histfab.pantcomp{padding:0;translate:0 -52px}
+/* gana a las píldoras de la barra (estilo-cuero.css daba a #pant-comp posición relativa y fondo de cuero oscuro cuando vivía en la .pagenav) */
+html[data-base="cuero"]:root #pant-comp.histfab,html[data-base="cuero"]:root #pant-comp.histfab:hover{position:fixed;z-index:28;border:1px solid var(--base-laton,#d4b06a);background-color:var(--base-cuero-2,#3a2d25);
+  background-image:linear-gradient(180deg,rgb(255 235 200/.12),rgb(0 0 0/.22));color:var(--base-crema,#f3e6c8);box-shadow:0 4px 14px rgb(0 0 0/.4)}
+.histfab.pantcomp[hidden]{display:none}
+.histfab.pantcomp .pcm-sal,.histfab.pantcomp[aria-pressed="true"] .pcm-ent{display:none}
+.histfab.pantcomp[aria-pressed="true"] .pcm-sal{display:inline}
+.histfab.pantcomp .ic{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @media (max-width:680px){:root[data-page="combate"] .histfab{bottom:calc(76px + env(safe-area-inset-bottom,0px))}}
-:root[data-page="personajes"] body:has(#pj-body>.pjw .pjw-pie) .histfab{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+:root[data-page="personajes"] body:has(#pj-body>.pjw:not(.cl-libro) .pjw-pie) .histfab{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+@media (max-width:899px){:root[data-page="personajes"] body:has(#pj-body>.cl-libro .pjw-pie) .histfab{bottom:calc(84px + env(safe-area-inset-bottom,0px))}}   /* el libro del asistente: su pie solo va fijo abajo en el móvil */
 body.modal-open .histfab,body:has(dialog[open]) .histfab{display:none}
 @media print{.histfab{display:none!important}}
 #histmodal .hist-nota{margin:-4px 0 0;font-size:13px}

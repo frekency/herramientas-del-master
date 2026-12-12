@@ -156,6 +156,8 @@ function mtTira(){
   if(had)(key&&lista.querySelector(`[data-tac="${key.t}"]${key.id?`[data-id="${key.id}"]`:''}`)||mtTab(state.mapaFoco)||nb).focus({preventScroll:true});
   const t=mtTab(state.mapaFoco),w=t&&t.parentElement;
   if(w&&lista.scrollWidth>lista.clientWidth)lista.scrollLeft=Math.max(0,w.offsetLeft-Math.max(0,(lista.clientWidth-w.offsetWidth)/2));
+  if(w&&lista.scrollHeight>lista.clientHeight)lista.scrollTop=Math.max(0,w.offsetTop-lista.offsetTop-Math.max(0,(lista.clientHeight-w.offsetHeight)/2));   /* en columna (desde 900 px): la activa, a la vista */
+  {const o=matchMedia('(min-width:900px)').matches?'vertical':'horizontal';if(lista.getAttribute('aria-orientation')!==o)lista.setAttribute('aria-orientation',o);}
 }
 /* menú pequeño de elección (destino de un movimiento, qué hacer al cerrar): botones, flechas arriba y abajo, Esc cierra */
 function mtMenuCierra(volver){
@@ -274,7 +276,7 @@ $('#mtmenu').addEventListener('keydown',e=>{
 $('#mtlist').addEventListener('keydown',e=>{
   const t=e.target.closest('[role="tab"]');if(!t)return;
   const tabs=[...$('#mtlist').querySelectorAll('[role="tab"]')],i=tabs.indexOf(t);let j=-1;
-  if(e.key==='ArrowRight')j=(i+1)%tabs.length;else if(e.key==='ArrowLeft')j=(i-1+tabs.length)%tabs.length;else if(e.key==='Home')j=0;else if(e.key==='End')j=tabs.length-1;
+  if(e.key==='ArrowRight'||e.key==='ArrowDown')j=(i+1)%tabs.length;else if(e.key==='ArrowLeft'||e.key==='ArrowUp')j=(i-1+tabs.length)%tabs.length;   /* ↑/↓ también: desde 900 px las cintas van en columna (B1) */else if(e.key==='Home')j=0;else if(e.key==='End')j=tabs.length-1;
   if(j>=0){e.preventDefault();tabs.forEach((x,k)=>{x.tabIndex=k===j?0:-1;});tabs[j].focus();return;}   /* las flechas solo mueven el foco; Intro o Espacio activa la pestaña */
   if((e.key==='Enter'||e.key==='F2')&&t.getAttribute('aria-selected')==='true'){e.preventDefault();mtRenombrarUI();}
 });

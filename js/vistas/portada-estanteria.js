@@ -43,19 +43,37 @@ function catClaveFoco(el){
   const d=el.closest('[data-cat-tirar]');if(d)return '[data-cat-tirar="'+CSS.escape(d.dataset.catTirar)+'"]';
   return null;
 }
-/* (El libro del combate, main.wrap con su cubierta cobalto y latón, también cuenta como libro a la vista para los efectos de libro; lleva sus
-   propias medidas en css/libro-combate.css y no usa las --libro-*.)
-   Una sola cubierta para los cuatro libros (portada, campaña, compendio y hoja del personaje): desde 900 px, la del catálogo para todos y en
-   el mismo sitio. Ancho: lo que deja la página menos el margen izquierdo y el hueco de las cintas a la derecha (28 y 172 px; 14 y 136 de 900 a
-   1199), hasta 1500 px y centrada. Alto: lo que queda entre la barra y el pie legal (con la línea de la app de la portada, si cabe), sin bajar de
-   440 px. Arriba se reserva la barra con su fila más alta (con las subsecciones de Campaña o del Compendio, que en algunos anchos bajan a otra
+/* Una sola cubierta para todos los libros (portada, campaña, compendio, diario, crónica, Personajes, creador, hoja del personaje y combate):
+   desde 900 px, la misma caja para todos, del mismo tamaño en cualquier página. Regla (decisión del Sr. Soto): el alto es siempre el entero
+   disponible; la proporción del libro abierto (ancho / alto) va de LIBRO_RATIO_MIN (1,1) a LIBRO_RATIO (1,414, dos A4 juntas).
+   - Área disponible. Ancho: la página menos las reservas laterales: a la izquierda, lo que asoman las marcas del diario (130 px desde 1280; 86
+     de 900 a 1279; su --gd-solapa + --gd-sal) y como poco el margen de antes (28; 14 de 900 a 1199); a la derecha, el hueco de las cintas (172;
+     136 de 900 a 1199). Alto: lo que queda entre la barra (o la placa) y el pie, dejando arriba el hueco, sin bajar de 440 px. Ningún libro
+     lleva ya cintas por encima de la cubierta (las de los mapas del combate pasaron al borde derecho, tanda B1): todos en el mismo sitio.
+   - Caja: ancho = mín(LIBRO_MAX, ancho disponible, alto disponible × 1,414) y alto = mín(alto disponible, ancho / 1,1). En una ventana apaisada
+     el libro llega abajo y lo limita el alto (1,414, centrado a lo ancho); en una más alta lo limita el ancho y el libro crece en vertical hasta
+     abajo, sin pasar de 1,1 (más alto y estrecho no: entonces se queda arriba, bajo la placa). Si en una ventana muy baja el ancho quedara por
+     debajo de LIBRO_ANCHO_MIN (700 px), se relaja la proporción (más ancho) solo hasta ese mínimo. --libro-ratio lleva la proporción real.
+   - El alto se calcula con la cabecera de referencia (libroCabRef: la más alta medida para este tamaño de ventana, con la barra contada también
+     en la portada, que no la enseña), así la caja mide lo mismo en todas las páginas; la posición, con la cabecera real de la página.
+   - Por debajo de 900 px no hace nada: cada libro va en una columna con sus propias medidas (catMide, crMide...).
+   Arriba se reserva la barra con su fila más alta (con las subsecciones de Campaña o del Compendio, que en algunos anchos bajan a otra
    fila), así la cubierta no se mueve al cambiar de libro. Escribe en <html> las --libro-* (ver el CSS) y, para el libro abierto, los márgenes
    (--libro-ml, --libro-mt) que lo llevan a su sitio desde donde lo deja su vista; si algo de la vista (un aviso) lo empujara, el libro baja y
    encoge en vez de montarse. La app de escritorio descuenta su barra de título (el body la deja como relleno arriba) */
-const LIBRO_MIN=440,LIBRO_MAX=1500,LIBRO_HUECO=16,LIBRO_PIE=18,LIBRO_APP=44,LIBRO_BLOQUES=['campana','compendio'];
+const LIBRO_MIN=440,LIBRO_MAX=2000,LIBRO_HUECO=16,LIBRO_PIE=18,LIBRO_APP=44,LIBRO_BLOQUES=['campana','compendio'];
+const LIBRO_RATIO=1.414,LIBRO_RATIO_MIN=1.1,LIBRO_ANCHO_MIN=700;
+/* La placa de latón (tanda B1 de «el libro es la app»): desde 900 px, en las pantallas que son un libro (libroActual), la cabecera (header.bar)
+   deja de ocupar sitio arriba y se pinta como una placa clavada en el borde superior de la cubierta, centrada: LIBRO_PLACA_ALTO de alto, algo
+   más de la mitad (LIBRO_PLACA_ARRIBA) por encima de la cubierta. Siempre en el mismo sitio de la ventana (--placa-top: el hueco de arriba) */
+const LIBRO_PLACA_ALTO=50,LIBRO_PLACA_ARRIBA=28,   // 50 - 28 = 22 px dentro de la cubierta: lo que dejan sobre el papel los pliegos (el del catálogo, 22)
+  LIBRO_PLACA_HUECO=8;   // con la placa, el alto entero de la ventana (decisión del Sr. Soto): 8 px sobre la placa (16 con el margen del body); abajo, solo el margen del libro (LIBRO_PIE, el «18px» del CSS)
+let libroCabRef={k:'',h:0};
+// html.libro-placa: desde 900 px y con un libro abierto; el CSS (libro-placa.css) restila la cabecera como la placa
+function libroPlacaPon(on){const R=document.documentElement;if(R.classList.contains('libro-placa')!==on)R.classList.toggle('libro-placa',on);}
 function libroActual(){
   if(document.documentElement.classList.contains('ficha-max'))return null;   // a pantalla completa la hoja tiene sus medidas
-  for(const s of ['#view-inicio:not([hidden]) #gr-estanteria .cat-libro','.vpage:not([hidden]) .gc-libro','.vpage:not([hidden]) .gk-libro','#view-diario:not([hidden]) .gd-libro:not([hidden])','#view-cronica:not([hidden]) .cr-vista','#view-personajes:not([hidden]) #pj-body>.pjsheet','#view-personajes:not([hidden]) #pj-body>.pl-libro','html[data-base="cuero"][data-page="combate"] main.wrap:not([hidden])']){
+  for(const s of ['#view-inicio:not([hidden]) #gr-estanteria .cat-libro','.vpage:not([hidden]) .gc-libro','.vpage:not([hidden]) .gk-libro','#view-diario:not([hidden]) .gd-libro:not([hidden])','#view-cronica:not([hidden]) .cr-vista','#view-personajes:not([hidden]) #pj-body>.pjsheet','#view-personajes:not([hidden]) #pj-body>.pl-libro','#view-personajes:not([hidden]) #pj-body>.cl-libro','html[data-base="cuero"][data-page="combate"] main.wrap:not([hidden])']){
     const e=document.querySelector(s);if(e&&e.getClientRects().length)return e;}
   return null;
 }
@@ -69,29 +87,68 @@ function libroCabecera(){
   const bs=getComputedStyle(document.body);
   return document.body.getBoundingClientRect().top+scrollY+(parseFloat(bs.paddingTop)||0)+(parseFloat(bs.borderTopWidth)||0)+h;
 }
+/* la cabecera de referencia para el alto de la caja: la real de esta página o, en la portada (que la oculta con body.en-portada), la que tendría
+   si se viera; y nunca menos que la más alta ya medida con este tamaño de ventana (otra página puede llevar más franjas). Así la caja mide lo
+   mismo en todas las páginas; se olvida al cambiar el tamaño de la ventana */
+function libroCabeceraRef(cab,placa){
+  const B=document.body,k=innerWidth+'x'+innerHeight+(placa?'p':'');let h=cab;   // con la placa la cabecera no ocupa sitio: su referencia va aparte
+  if(!placa&&B.classList.contains('en-portada')){B.classList.remove('en-portada');try{h=Math.max(h,libroCabecera());}finally{B.classList.add('en-portada');}}
+  if(libroCabRef.k!==k)libroCabRef={k,h:0};
+  libroCabRef.h=Math.max(libroCabRef.h,h);return libroCabRef.h;
+}
 function libroMide(){
-  const R=document.documentElement,B=document.body;if(!B||innerWidth<900)return;
+  const R=document.documentElement,B=document.body;if(!B)return;
+  if(innerWidth<900){libroPlacaPon(false);placaCatalogo();return;}
+  const L=libroActual(),placa=!!L;libroPlacaPon(placa);   // antes de medir: con la placa, la cabecera ya no cuenta arriba
   const bs=getComputedStyle(B),pl=parseFloat(bs.paddingLeft)||0,br=B.getBoundingClientRect();
   const bl=parseFloat(bs.borderLeftWidth)||0,x0=br.left+scrollX+pl+bl,W=br.width-pl-bl-(parseFloat(bs.paddingRight)||0)-(parseFloat(bs.borderRightWidth)||0);
-  const grande=innerWidth>=1200,ri=grande?28:14,rd=grande?172:136;
-  const w=Math.max(0,Math.min(LIBRO_MAX,W-ri-rd)),x=Math.round(x0+ri+Math.max(0,(W-ri-rd-w)/2));
-  let top=Math.round(libroCabecera()+LIBRO_HUECO);
+  // reservas laterales: a la izquierda, las marcas del diario (--gd-solapa + --gd-sal: 110+20 desde 1280, 76+10 de 900 a 1279) o el margen de siempre
+  const grande=innerWidth>=1200,ri=Math.max(grande?28:14,innerWidth>=1280?130:86),rd=grande?172:136,Wd=Math.max(0,W-ri-rd);
+  const cab=libroCabecera(),cabRef=libroCabeceraRef(cab,placa);
+  // arriba, el hueco y, con la placa, lo que asoma de ella por encima de la cubierta (igual en todos los libros, también en el combate)
+  const sobre=placa?LIBRO_PLACA_ARRIBA:0,hueco=placa?LIBRO_PLACA_HUECO:LIBRO_HUECO;
+  let top=Math.round(cab+hueco+sobre);const topRef=Math.round(cabRef+hueco+sobre);
   let pie=(parseFloat(bs.paddingBottom)||0)+(parseFloat(bs.borderBottomWidth)||0)+(parseFloat(bs.marginBottom)||0);
   {const lg=$('#legal');if(lg){const cs=getComputedStyle(lg);if(cs.display!=='none')pie+=lg.offsetHeight+(parseFloat(cs.marginTop)||0)+(parseFloat(cs.marginBottom)||0);}}
-  // la línea de la app de escritorio (#hs-app, bajo la portada): su fila (LIBRO_APP) se reserva en todos los libros si la cubierta no baja de su
-  // mínimo; en la portada solo se ve si cabe en esa fila (en ventanas estrechas se parte en dos y se quita)
-  let app=0;
-  {const a=$('#hs-app');if(a&&!a.hidden){app=innerHeight-top-pie-LIBRO_PIE-LIBRO_APP>=LIBRO_MIN?LIBRO_APP:0;
-    let ve=!!app;if(ve&&a.closest('.vpage:not([hidden])')){a.classList.remove('cat-sin-sitio');ve=a.offsetHeight<=LIBRO_APP+1;}
-    if(a.classList.contains('cat-sin-sitio')===ve)a.classList.toggle('cat-sin-sitio',!ve);}}
-  let alto=Math.max(LIBRO_MIN,Math.round(innerHeight-top-pie-LIBRO_PIE-app)),ml=x-x0,mt=LIBRO_HUECO;
-  const L=libroActual();
+  // la línea de la app de escritorio (#hs-app) ya no va bajo la portada (decisión del Sr. Soto, tanda B1): vive en Preferencias y el libro no le
+  // reserva fila; --libro-app queda en 0 (lo siguen leyendo los márgenes de abajo de cada libro) y LIBRO_APP, solo exportada
+  const app=0;
+  // la caja: el alto entero disponible, con la proporción entre LIBRO_RATIO_MIN y LIBRO_RATIO (ver el comentario de arriba)
+  const Hd=Math.max(LIBRO_MIN,Math.round(innerHeight-topRef-pie-LIBRO_PIE-app));
+  const w=Math.round(Math.max(Math.min(LIBRO_MAX,Wd,Hd*LIBRO_RATIO),Math.min(Wd,LIBRO_ANCHO_MIN)));
+  let alto=Math.min(Hd,Math.round(w/LIBRO_RATIO_MIN));
+  const x=Math.round(x0+ri+Math.max(0,(Wd-w)/2));
+  let ml=x-x0,mt=hueco+sobre;
   if(L){const cs=getComputedStyle(L),r=L.getBoundingClientRect(),sl=r.left+scrollX-(parseFloat(cs.marginLeft)||0),st=r.top+scrollY-(parseFloat(cs.marginTop)||0);
     ml=x-sl;mt=top-st;if(mt<0){alto=Math.max(LIBRO_MIN,alto+Math.round(mt));top-=Math.round(mt);mt=0;}}
-  const v={'--libro-ancho':Math.round(w)+'px','--libro-alto':alto+'px','--libro-x':x+'px','--libro-top':top+'px','--libro-ml':+ml.toFixed(2)+'px','--libro-mt':+mt.toFixed(2)+'px','--libro-reserva':rd+'px','--libro-app':app+'px'};
+  const v={'--libro-ancho':w+'px','--libro-alto':alto+'px','--libro-ratio':String(+(w/alto).toFixed(3)),'--libro-x':x+'px','--libro-top':top+'px','--libro-ml':+ml.toFixed(2)+'px','--libro-mt':+mt.toFixed(2)+'px','--libro-reserva':rd+'px','--libro-app':app+'px','--placa-top':Math.round(cab+hueco)+'px'};
   for(const k in v)if(R.style.getPropertyValue(k)!==v[k])R.style.setProperty(k,v[k]);
+  placaCatalogo();
 }
 addEventListener('resize',()=>{try{libroMide();}catch(e){console.warn('libroMide',e);}});
+/* La búsqueda del catálogo en la placa: desde 900 px, la placa de latón del catálogo es la común (la cabecera), y su campo es el de siempre
+   (#cat-q, con su filtro, su teclado y «/»). Ese campo se pinta en la rejilla del pliego (así sigue en el móvil, como primera fila); con la
+   placa se saca a #gr-estanteria (fuera de la cubierta, que aísla sus capas y quedaría debajo de la placa) y se coloca encima del hueco del
+   campo de la placa (.placa-q, que en el catálogo se queda vacío). Sin la placa vuelve a su fila. Conserva el foco y lo escrito */
+let placaRO=null;
+function placaCatalogo(){
+  const g=$('#gr-estanteria'),cb=g&&g.querySelector('.cat-buscador');if(!cb)return;
+  const hueco=document.querySelector('header.bar .placa-q');
+  const on=document.documentElement.classList.contains('libro-placa')&&!g.hidden&&!!g.closest('.vpage:not([hidden])')&&!!hueco;
+  const f=document.activeElement,foco=f&&cb.contains(f)?f:null,sel=foco&&foco.id==='cat-q'?[foco.selectionStart,foco.selectionEnd]:null;
+  const vuelve=()=>{if(foco&&document.activeElement!==foco)try{foco.focus({preventScroll:true});if(sel)foco.setSelectionRange(sel[0],sel[1]);}catch{}};
+  if(!on){
+    if(cb.parentElement===g){const p=g.querySelector('.cat-pliego');if(p){p.prepend(cb);vuelve();}}
+    cb.classList.remove('cat-en-placa');for(const k of ['--pq-x','--pq-y','--pq-w','--pq-h'])cb.style.removeProperty(k);
+    return;}
+  if(cb.parentElement!==g){g.append(cb);vuelve();}
+  cb.classList.add('cat-en-placa');
+  const s=hueco.getBoundingClientRect(),r=g.getBoundingClientRect();
+  const v={'--pq-x':s.left-r.left-g.clientLeft,'--pq-y':s.top-r.top-g.clientTop,'--pq-w':s.width,'--pq-h':s.height};
+  for(const k in v){const px=+v[k].toFixed(2)+'px';if(cb.style.getPropertyValue(k)!==px)cb.style.setProperty(k,px);}
+  // si la placa cambia de ancho (el nombre de la cuenta, la campaña), el campo la sigue
+  if(!placaRO&&window.ResizeObserver){let raf=0;placaRO=new ResizeObserver(()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;try{placaCatalogo();}catch{}});});placaRO.observe(hueco);}
+}
 /* el libro ocupa el alto que queda entre la barra (con los avisos) y el pie legal: --cat-arriba es dónde empieza (en la portada la barra
    no es fija) y --cat-abajo, lo que queda debajo de él; así la página no se desplaza. Desde 900 px manda la cubierta común (libroMide) */
 function catMide(){
@@ -104,13 +161,8 @@ function catMide(){
   const t=Math.max(0,Math.round(r.top+scrollY))+'px',b=Math.max(0,Math.round(fin-r.bottom))+'px';
   if(g.style.getPropertyValue('--cat-arriba')!==t)g.style.setProperty('--cat-arriba',t);
   if(g.style.getPropertyValue('--cat-abajo')!==b)g.style.setProperty('--cat-abajo',b);
-  // la línea de la app de escritorio (#hs-app, bajo el libro) solo se queda si el libro conserva su alto mínimo (440 px) con ella debajo
-  const app=$('#hs-app');if(!app||app.hidden)return;
-  const fuera=app.classList.contains('cat-sin-sitio'),h=fuera?catAppH:app.offsetHeight;if(!fuera)catAppH=h;
-  const cabe=innerHeight-(r.top+scrollY)-(parseFloat(b)-(fuera?0:h))-h>=440;
-  if(cabe===fuera){app.classList.toggle('cat-sin-sitio',!cabe);catMide();}
 }
-let catAppH=0;
+let catAppH=0;   // ya sin uso (la línea de la app de escritorio pasó a Preferencias); se conserva por su exportación
 /* el título de la portada nunca se parte a media palabra ni se sale: se reduce hasta caber entero */
 function catAjusta(){
   const p=document.querySelector('#cat-der .cat-portada');if(!p)return;
@@ -350,4 +402,4 @@ export function _set_catQ(v){return catQ=v;}
 export function _set_catSec(v){return catSec=v;}
 export function _set_catVista(v){return catVista=v;}
 export function _set_grEstUlt(v){return grEstUlt=v;}
-export {grEstUlt,catSec,catPorId,catVis,catSel,catQ,catOrden,catVista,catDado,catL,grEstanteria,catClaveFoco,LIBRO_MIN,LIBRO_MAX,LIBRO_HUECO,LIBRO_PIE,LIBRO_APP,LIBRO_BLOQUES,libroActual,libroCabecera,libroMide,catMide,catAppH,catAjusta,CAT_SECC,CAT_GRUPOS,CAT_ROMANOS,CAT_IC,CAT_EM,catEm,CAT_COMP,CAT_ORDEN,CAT_CAMP,catLum,catMezcla,catMetal,catLibros,catNombreSec,catElegido,catAtrs,catMini,catRenglon,catHoyHTML,catNoModsHTML,catPortada};
+export {grEstUlt,catSec,catPorId,catVis,catSel,catQ,catOrden,catVista,catDado,catL,grEstanteria,catClaveFoco,LIBRO_MIN,LIBRO_MAX,LIBRO_HUECO,LIBRO_PIE,LIBRO_APP,LIBRO_BLOQUES,LIBRO_RATIO,LIBRO_RATIO_MIN,LIBRO_ANCHO_MIN,LIBRO_PLACA_ALTO,LIBRO_PLACA_ARRIBA,LIBRO_PLACA_HUECO,libroPlacaPon,placaCatalogo,libroActual,libroCabecera,libroMide,catMide,catAppH,catAjusta,CAT_SECC,CAT_GRUPOS,CAT_ROMANOS,CAT_IC,CAT_EM,catEm,CAT_COMP,CAT_ORDEN,CAT_CAMP,catLum,catMezcla,catMetal,catLibros,catNombreSec,catElegido,catAtrs,catMini,catRenglon,catHoyHTML,catNoModsHTML,catPortada};

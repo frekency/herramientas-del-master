@@ -89,6 +89,15 @@
         ],
         "createdAt": "2026-12-10T17:56:03.046Z",
         "reason": "falso positivo: el filo izquierdo de cada fila de iniciativa es el color del bando (--fc: jugadores, aliados, enemigos), patrón funcional que ya tenía .row en base.css; no es acento decorativo. Decide Claude, sin confirmación del usuario"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "css/libro-creador.css"
+        ],
+        "createdAt": "2026-12-12T09:32:49.313Z",
+        "reason": "marca de color de clase en las fichas prefabricadas: replica la marca de .pl-fila de la lista de Personajes (libro-personajes.css, D9 del prototipo aprobado); codifica información (clase), no es adorno; no confirmado expresamente por el Sr. Soto"
       }
     ]
   }

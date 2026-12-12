@@ -115,7 +115,9 @@ html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-en
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros)>.vhead{position:absolute;z-index:1;top:var(--libro-top);left:calc(var(--libro-x) + var(--libro-ancho) + 14px);width:calc(var(--libro-reserva) - 22px);margin:0}
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros)>.vhead h2{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros)>.vhead .campbtn{max-width:100%;min-height:44px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-pliego{margin:26px 26px 26px 62px;height:var(--gc-alto);grid-template-columns:minmax(280px,.86fr) minmax(0,1.14fr);grid-template-rows:minmax(0,1fr)}
+/* carcasa común (libro-carcasa.css): las dos páginas del mismo ancho con el canal de latón en medio (el ::before del pliego) y el marco interior
+   en el fondo de cada página (--lb-marco) en vez del filete (outline) y de la sombra del pliegue */
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-pliego{margin:26px 26px 26px 62px;height:var(--gc-alto);grid-template-columns:minmax(0,1fr) 16px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-izq,html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der{height:100%;min-height:0}
 /* en ventanas bajas la página izquierda (cabecera, apartados, búsqueda, lista y paginador) puede no caber en el libro: se desplaza dentro de
    su página en vez de asomar por debajo del libro (y alargar la vista, que haría saltar el libro al cambiar de cinta). Las cintas no se
@@ -123,8 +125,9 @@ html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-en
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-izq{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--gc-linea) transparent}
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-pagina{padding-top:52px}
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-cuerpo,html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der>.gc-scroll{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
-html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-izq{border-radius:8px 0 0 8px;padding-right:30px;background:linear-gradient(90deg,transparent 90%,var(--gc-lomo-sombra) 100%),var(--gc-papel-fondo)}
-html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der{border-radius:0 8px 8px 0;padding-left:38px;background:linear-gradient(270deg,transparent 92%,var(--gc-lomo-sombra) 100%),var(--gc-papel-fondo)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-pagina{outline:0}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-izq{grid-column:1;border-radius:8px 0 0 8px;padding-right:32px;background:var(--lb-marco),var(--gc-papel-fondo)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der{grid-column:3;border-radius:0 8px 8px 0;padding-left:32px;background:var(--lb-marco),var(--gc-papel-fondo)}
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-esquina{width:36px;height:36px}
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-cintas{left:auto;right:-96px;top:70px;width:138px;flex-direction:column;gap:14px;filter:drop-shadow(3px 3px 3px rgb(0 0 0/.45))}
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-cinta{flex:none;width:138px;height:46px}
@@ -364,3 +367,9 @@ html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-en
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .cpevest[data-gcest="ev-anunciado"] b{color:var(--gc-aviso)}
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .cpevest:is([data-gcest="ev-oculto"],[data-gcest="ev-incompleto"]){padding:8px 10px;border:1px dashed var(--gc-lacre-cl);border-radius:8px;color:#ffc4c4}
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .cpevest .ic{width:14px;height:14px;vertical-align:-2px}
+/* Opciones › Borrar en el libro: la fila del índice va aparte, con la cinta en lacre, y el botón es de lacre con texto blanco (≥ 5,9:1, AA) */
+html[data-estilo~="grimorio-campana"] #view-campana .gc-opc-peligro{border-top-color:var(--gc-linea)}
+html[data-estilo~="grimorio-campana"] #view-campana .gc-opc-peligro .cpit{--gc-rib:var(--gc-lacre-cl)}
+html[data-estilo~="grimorio-campana"] #view-campana .gc-der .cpopcpeligro .btn.danger{background:var(--gc-lacre);border:1px solid #e9a0a0;color:#fff;font-weight:600}
+html[data-estilo~="grimorio-campana"] #view-campana .gc-der .cpopcpeligro .btn.danger:hover{background:var(--gc-lacre-cl)}
+html[data-estilo~="grimorio-campana"] #view-campana .gc-der .cpopcpeligro .btn.danger:focus-visible{outline:2px solid var(--gc-foco-cuero);outline-offset:2px}

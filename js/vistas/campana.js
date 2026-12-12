@@ -227,18 +227,19 @@ function cpRenderList(){
    Página izquierda: el índice de apartados (Sesión · Descansos · Reloj) como filas de la lista; derecha: el apartado elegido
    (#campana/opciones/<apartado>). Solo presentación: los botones llevan los mismos data-act que la franja y el reloj (sesstart, sesjuego,
    sesend, relcorto, rellargo, relabrir), así que hacen lo mismo (sesActuar, relActuar → descAbre). */
-const GC_OPC=[['sesion','Sesión'],['descansos','Descansos'],['reloj','Reloj'],['estado','Estado']];   // Estado: cerrar o reabrir la campaña o el one-shot
+const GC_OPC=[['sesion','Sesión'],['descansos','Descansos'],['reloj','Reloj'],['estado','Estado'],['borrar','Borrar']];   // Estado: cerrar o reabrir la campaña o el one-shot. Borrar: al final y aparte (acción destructiva)
 function gcOpcRender(){
   const det=$('#cp-det'),ul=$('#cp-items');if(!det||!ul||esJug())return;
-  const r=route(),k=GC_OPC.some(x=>x[0]===r.slug)?r.slug:'sesion',a=Notas.activa(CP),rl=relLoad();
+  const C=Store.campaigns,opc=GC_OPC.filter(x=>x[0]!=='borrar'||!(C.active()===C.BASE&&C.sinNombre()));   // «Sin campaña» no es una campaña: no hay nada que borrar
+  const r=route(),k=opc.some(x=>x[0]===r.slug)?r.slug:'sesion',a=Notas.activa(CP),rl=relLoad();
   const ae=document.activeElement,foco=ae&&(det.contains(ae)||ul.contains(ae))?(ae.dataset.act?'[data-act="'+ae.dataset.act+'"]':ae.getAttribute('href')?'a[href="'+ae.getAttribute('href')+'"]':''):'';
   const desc=rl?T(Harptos.puedeLargo(rl)?'Descanso largo disponible':'Próximo descanso largo en')+(Harptos.puedeLargo(rl)?'':' '+Harptos.desc(Harptos.proximoLargo(rl)-rl.min)):T('Reloj de campaña sin configurar');
   const one=Store.campaigns.tipo()==='oneshot',cerr=Store.campaigns.cerrada();
   const meta={sesion:a?T('En curso')+' · '+cpName(a):T('Sin sesión activa'),descansos:desc,reloj:rl?Harptos.texto(Harptos.fecha(Math.floor(rl.min/1440)))+' · '+Harptos.hora(rl.min):T('Sin configurar'),
-    estado:T(one?'One-shot':'Campaña')+' · '+T(cerr?(one?'terminado':'cerrada'):(one?'abierto':'abierta'))};
-  ul.innerHTML=GC_OPC.map(([q,l])=>`<li><a class="cpit${q===k?' on':''}" href="#campana/opciones/${q}" data-gctipo="opciones"${q==='sesion'&&a?' data-gcest="en-curso"':''}><span class="nm">${esc(T(l))}</span><small class="noi18n">${esc(meta[q])}</small></a></li>`).join('');
+    estado:T(one?'One-shot':'Campaña')+' · '+T(cerr?(one?'terminado':'cerrada'):(one?'abierto':'abierta')),borrar:T('Los personajes se conservan')};
+  ul.innerHTML=opc.map(([q,l])=>`<li${q==='borrar'?' class="gc-opc-peligro"':''}><a class="cpit${q===k?' on':''}" href="#campana/opciones/${q}" data-gctipo="opciones"${q==='sesion'&&a?' data-gcest="en-curso"':''}><span class="nm">${esc(T(l))}</span><small class="noi18n">${esc(meta[q])}</small></a></li>`).join('');
   gcPagina();
-  let h='<div class="cpopc"><h2 class="cpopct">'+esc(T((GC_OPC.find(x=>x[0]===k)||GC_OPC[0])[1]))+'</h2>';
+  let h='<div class="cpopc"><h2 class="cpopct">'+esc(T(k==='borrar'?(one?'Borrar one-shot':'Borrar campaña'):(GC_OPC.find(x=>x[0]===k)||GC_OPC[0])[1]))+'</h2>';
   if(k==='sesion'){
     if(a){const ini=+a.campos.inicio?new Date(+a.campos.inicio).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'';
       h+='<p class="cpopcest noi18n"><span class="cpopcpunto on" aria-hidden="true"></span><span><b>'+esc(T('Sesión en curso'))+':</b> <a href="'+esc(Notas.href(a))+'">'+esc(cpName(a))+'</a>'+(ini?' · '+esc(T('desde las'))+' '+ini:'')+'</span></p>'
@@ -256,6 +257,12 @@ function gcOpcRender(){
     h+='<p class="cpopcest"><span class="cpopcpunto'+(cerr?'':' on')+'" aria-hidden="true"></span><span><b>'+esc(T(one?'One-shot':'Campaña'))+'</b> · '+esc(T(cerr?(one?'Terminado':'Cerrada'):(one?'Abierto':'Abierta')))+'</span></p>'
       +'<p class="pcsub">'+esc(T(cerr?'Los jugadores solo pueden leerla: no escriben en su diario ni en sus fichas, y nadie nuevo puede unirse. Tú sigues pudiendo escribir (por ejemplo, el resumen final).':(one?'Un one-shot es una campaña de una sola sesión. Al terminarla, ciérralo: los jugadores podrán leerlo todo, pero no escribir en su diario ni en sus fichas, y nadie nuevo podrá unirse. Se puede reabrir.':'Al cerrarla, los jugadores podrán leerla, pero no escribir en su diario ni en sus fichas, y nadie nuevo podrá unirse. Se puede reabrir.')))+'</p>'
       +'<div class="cpopcbot">'+(cerr?'<button type="button" class="btn primary" data-act="campreabrir">'+esc(T('Reabrir'))+'</button>':'<button type="button" class="btn" data-act="campcerrar">'+esc(T(one?'Cerrar one-shot':'Cerrar campaña'))+'</button>')+'</div>';
+  }else if(k==='borrar'){
+    /* solo el máster (esta cinta no la ve el jugador): abre el diálogo de siempre (#delmodal, data-act campdel), que enseña qué se pierde y pide el nombre */
+    h+='<div class="cpopcpeligro"><p class="pcsub">'+esc(T(one?'Borra el one-shot con sus sesiones, encuentros, grupo, notas y combate.':'Borra la campaña con sus sesiones, encuentros, grupo, notas y combate.'))+'</p>'
+      +'<p class="pcsub"><b>'+esc(T('Los personajes no se borran:'))+'</b> '+esc(T('pasan a «Mis personajes», sin campaña, con su ficha, su progreso y su diario.'))+'</p>'
+      +'<p class="pcsub">'+esc(T('Antes de borrar verás qué se pierde y tendrás que escribir el nombre. No se puede deshacer.'))+'</p>'
+      +'<div class="cpopcbot"><button type="button" class="btn danger" data-act="campdel" data-id="'+esc(C.active())+'">'+esc(T(one?'Borrar one-shot…':'Borrar campaña…'))+'</button></div></div>';
   }else{
     if(rl){const f=Harptos.fecha(Math.floor(rl.min/1440));
       h+='<p class="cpopcest noi18n">'+gcAnillo(rl.min)+'<span><b>'+esc(Harptos.texto(f))+'</b> · '+esc(Harptos.hora(rl.min))+' · '+esc(T(f.estacion.charAt(0).toUpperCase()+f.estacion.slice(1)))+(rl.clima?' · '+esc(rl.clima):'')+'</span></p>'

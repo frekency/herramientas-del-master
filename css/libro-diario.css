@@ -1,6 +1,7 @@
 /* ===== El libro del diario (D1, prototipos/grimorio-diario.html): zona grimorio-diario, siempre activa. Cuero burdeos con cantoneras de latón,
    papel oscuro con grano; la hoja impresa del máster (.gd-impreso) y «Mis notas de la sesión» (.gd-escrito, con renglones) copiadas del
-   prototipo. Desde 900 px: la cubierta común (libroMide) menos el ancho de las solapas de las marcas, que asoman por el borde izquierdo; cintas
+   prototipo. Desde 900 px: la cubierta común (libroMide), del mismo tamaño que los demás libros; las solapas de las marcas asoman por el borde
+   izquierdo, fuera de ella, en la reserva izquierda de libroMide (--gd-solapa + --gd-sal: 130 px, 86 de 900 a 1279); cintas
    Diario y Marcas por el derecho; cada página se pagina en columnas de su ancho (gdPagina), sin scroll. En estrecho, cintas en fila arriba,
    chips de marcas sobre el índice y una página cada vez. Tokens --gd-* solo bajo #view-diario; el libro no se imprime ===== */
 @media screen{
@@ -412,16 +413,16 @@ html[data-estilo~="grimorio-diario"] #view-diario .gd-cabc-1{flex-wrap:wrap}   /
 html[data-estilo~="grimorio-diario"] #view-diario .gd-cabc input.gd-titulo-e{flex-basis:100%}
 }
 @media (min-width:560px){html[data-estilo~="grimorio-diario"] #view-diario .gd-int{padding:32px 34px 36px}}
-/* —— escritorio (desde 900 px): la cubierta común menos las solapas; pliego de alto fijo; cada página, paginada en columnas —— */
+/* —— escritorio (desde 900 px): la cubierta común (las solapas, fuera); pliego de alto fijo; cada página, paginada en columnas —— */
 @media (min-width:900px){
 html[data-estilo~="grimorio-diario"] #view-diario.vpage{padding-bottom:0;margin-bottom:0}
 html[data-estilo~="grimorio-diario"] #view-diario>.vhead{position:absolute;z-index:1;top:var(--libro-top);left:calc(var(--libro-x) + var(--libro-ancho) + 14px);width:calc(var(--libro-reserva) - 22px);margin:0}
 html[data-estilo~="grimorio-diario"] #view-diario>.vhead h2{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 html[data-estilo~="grimorio-diario"] #view-diario .gd-cerrar{width:100%;justify-content:center;font-size:13px}
-html[data-estilo~="grimorio-diario"] #view-diario .gd-libro{box-sizing:border-box;width:calc(var(--libro-ancho) - var(--gd-solapa));max-width:none;height:var(--libro-alto);margin:var(--libro-mt) 0 calc(18px + var(--libro-app)) calc(var(--libro-ml) + var(--gd-solapa))}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-libro{box-sizing:border-box;width:var(--libro-ancho);max-width:none;height:var(--libro-alto);margin:var(--libro-mt) 0 calc(18px + var(--libro-app)) var(--libro-ml)}   /* la cubierta común, como los demás: las marcas asoman fuera, en la reserva izquierda que deja libroMide */
 html[data-estilo~="grimorio-diario"] #view-diario .gd-chips{display:none}
-/* las marcas (D5): cintas de marcador que salen por el borde izquierdo (espejo de las de la derecha), muesca en V hacia fuera; el libro cede
-   --gd-solapa a su izquierda y la cinta asoma además --gd-sal en el margen; el otro extremo entra 12 px en la tapa, oscurecido (pasa por debajo).
+/* las marcas (D5): cintas de marcador que salen por el borde izquierdo (espejo de las de la derecha), muesca en V hacia fuera; asoman
+   --gd-solapa + --gd-sal a su izquierda, fuera de la cubierta (libroMide deja ese hueco); el otro extremo entra 12 px en la tapa, oscurecido (pasa por debajo).
    Caben las 12 (DIA_MAXMAR) siempre: 40 px cada una y, si el alto no da, encogen hasta 26 (compactas); no hace falta «+N» */
 html[data-estilo~="grimorio-diario"] #view-diario .gd-solapas{position:absolute;z-index:3;left:calc(-1 * (var(--gd-solapa) + var(--gd-sal)));top:40px;bottom:40px;width:calc(var(--gd-solapa) + var(--gd-sal) + 12px);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:4px;margin:0;padding:0;filter:drop-shadow(-3px 3px 3px rgb(0 0 0/.45))}
 html[data-estilo~="grimorio-diario"] #view-diario .gd-solapa{flex:0 1 40px;min-height:26px;width:100%;box-sizing:border-box;justify-content:flex-start;gap:5px;padding:0 8px 0 20px;font-size:12.5px;text-align:left;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,14px 50%);
@@ -440,12 +441,14 @@ html[data-estilo~="grimorio-diario"] #view-diario .gd-cinta{flex:none;width:164p
 html[data-estilo~="grimorio-diario"] #view-diario .gd-tela{justify-content:flex-start;align-items:center;padding:0 20px 0 48px;clip-path:polygon(0 0,100% 0,calc(100% - 16px) 50%,100% 100%,0 100%)}
 html[data-estilo~="grimorio-diario"] #view-diario .gd-tela::after{inset:3px 18px 3px 44px}
 html[data-estilo~="grimorio-diario"] #view-diario .gd-cinta[aria-selected="true"]{translate:16px 0}
-html[data-estilo~="grimorio-diario"] #view-diario .gd-pliego{margin:26px;height:calc(100% - 52px);grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+/* carcasa común (libro-carcasa.css): a la izquierda, el rótulo del lomo («Diario», el ::before del libro, junto a las marcas); las dos páginas
+   del mismo ancho con el canal de latón en medio (el ::before del pliego) en vez de la sombra del pliegue, y las escuadras en las esquinas */
+html[data-estilo~="grimorio-diario"] #view-diario .gd-pliego{margin:26px 26px 26px 62px;height:calc(100% - 52px);grid-template-columns:minmax(0,1fr) 16px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
 html[data-estilo~="grimorio-diario"] #view-diario .gd-pagina{height:100%}
-html[data-estilo~="grimorio-diario"] #view-diario .gd-izq{border-radius:8px 0 0 8px;background:linear-gradient(90deg,transparent 90%,var(--gd-lomo-sombra) 100%),var(--gd-sup)}
-html[data-estilo~="grimorio-diario"] #view-diario .gd-der{border-radius:0 8px 8px 0;background:linear-gradient(270deg,transparent 92%,var(--gd-lomo-sombra) 100%),var(--gd-sup)}
-html[data-estilo~="grimorio-diario"] #view-diario .gd-int{padding:30px 30px 20px 32px}
-html[data-estilo~="grimorio-diario"] #view-diario .gd-der .gd-int{padding:30px 32px 20px 38px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-izq{grid-column:1;border-radius:8px 0 0 8px;background:var(--gd-sup)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-der{grid-column:3;border-radius:0 8px 8px 0;background:var(--gd-sup)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-int{padding:30px 32px 20px 32px}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-der .gd-int{padding:30px 32px 20px 32px}
 html[data-estilo~="grimorio-diario"] #view-diario .gd-esquina{width:36px;height:36px}
 html[data-estilo~="grimorio-diario"] #view-diario .gd-movnav{display:none}
 html[data-estilo~="grimorio-diario"] #view-diario .gd-int>.gd-flujo{flex:1 1 0;min-height:0;overflow:hidden;padding:4px;column-width:var(--gd-colw,100vw);column-gap:40px;column-fill:auto}
@@ -463,7 +466,7 @@ html[data-estilo~="grimorio-diario"] #view-diario .gd-solapa:not(:hover,:focus-v
 }
 /* ventanas bajas (1024×768, 1366×768): márgenes y títulos más justos para que quepa más en cada página */
 @media (min-width:900px) and (max-height:820px){
-html[data-estilo~="grimorio-diario"] #view-diario .gd-pliego{margin:18px;height:calc(100% - 36px)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-pliego{margin:18px 18px 18px 62px;height:calc(100% - 36px)}
 html[data-estilo~="grimorio-diario"] #view-diario .gd-int,html[data-estilo~="grimorio-diario"] #view-diario .gd-der .gd-int{padding-top:20px;padding-bottom:12px}
 html[data-estilo~="grimorio-diario"] #view-diario .gd-titulo{font-size:22px;margin-bottom:4px}
 html[data-estilo~="grimorio-diario"] #view-diario .gd-rotulo{margin-bottom:2px}

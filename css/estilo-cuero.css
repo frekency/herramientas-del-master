@@ -284,8 +284,11 @@ html[data-base="cuero"]:root .grbar-ef:has(input:focus-visible){outline:3px soli
    coloca igual en todos, y cada libro ajusta dentro su pliego (márgenes, lomo, cintas). La medida la toma libroMide() de la ventana (lo que deja
    la barra con su fila más alta, el pie legal y la línea de la app) y la escribe en <html>: --libro-ancho y --libro-alto (la cubierta),
    --libro-x y --libro-top (dónde queda en la página), --libro-ml y --libro-mt (los márgenes que llevan allí al libro de la vista abierta),
-   --libro-reserva (el hueco de las cintas, a la derecha) y --libro-app (la línea de la app bajo la portada). Aquí, el respaldo hasta que mide —— */
-html{--libro-ancho:min(1500px,calc(100vw - 216px));--libro-alto:max(440px,calc(100dvh - 290px));--libro-x:36px;--libro-top:104px;--libro-ml:28px;--libro-mt:16px;--libro-reserva:172px;--libro-app:0px}
+   --libro-reserva (el hueco de las cintas, a la derecha), --libro-app (la línea de la app bajo la portada) y --libro-ratio (la proporción de la
+   cubierta: 1,414 de ancho por 1 de alto, dos páginas verticales 1:√2; el libro no se estira en ventanas apaisadas, se centra). La caja mide lo
+   mismo en todos los libros y páginas; por debajo de 900 px no se usa. Aquí, el respaldo hasta que mide (130 + 172 px de reservas laterales;
+   arriba, 44 px de hueco para las cintas de mapas del combate) —— */
+html{--libro-ratio:1.414;--libro-alto:max(440px,calc(100dvh - 318px));--libro-ancho:min(1500px,calc(100vw - 302px),calc(var(--libro-alto) * var(--libro-ratio)));--libro-x:166px;--libro-top:132px;--libro-ml:130px;--libro-mt:44px;--libro-reserva:172px;--libro-app:0px}
 /* la hoja del personaje abierta (no a pantalla completa): la vista deja de añadir margen bajo el libro y su cabecera no lo empuja hacia abajo:
    el título y la cuenta quedan para el lector y «Pantalla completa», en lo alto del hueco de las cintas (solo el icono: el nombre, para el lector y en el título) */
 @media (min-width:900px){
@@ -406,10 +409,12 @@ html[data-base="cuero"] .cat-pagina{position:relative;z-index:2;isolation:isolat
 html[data-base="cuero"] .cat-pagina::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
   background:radial-gradient(ellipse at 0 0,rgb(150 95 30/.10),transparent 45%),radial-gradient(ellipse at 100% 100%,rgb(150 95 30/.10),transparent 50%),var(--cat-manchas) 0 0/640px 640px,var(--cat-grano) 0 0/240px 240px}
 html[data-base="cuero"] .cat-int{position:relative;flex:1 1 auto;display:flex;flex-direction:column;min-height:0;padding:22px 20px 24px}
-html[data-base="cuero"] .cat-int::before{content:"";position:absolute;inset:8px;pointer-events:none;border:1.5px solid #8a7440;border-radius:6px;opacity:.55;box-shadow:inset 0 0 0 3px transparent,inset 0 0 0 4px var(--cat-linea)}
-html[data-base="cuero"] .cat-int::after{content:"";position:absolute;inset:5px;pointer-events:none;opacity:.9;--cat-e:linear-gradient(135deg,var(--cat-laton-brillo),var(--cat-laton) 55%,var(--cat-laton-os));
+/* el filete (a 8 px, con su banda interior) y las escuadras de latón (a 5 px), en un solo pseudoelemento de la página (no de .cat-int, que se
+   desplaza por dentro si no cabe): borde transparente de 3 px, el filete con sombras interiores y las escuadras en el fondo desde el borde */
+html[data-base="cuero"] .cat-pagina::after{content:"";position:absolute;inset:5px;z-index:2;pointer-events:none;border:3px solid transparent;border-radius:9px;opacity:.9;
+  box-shadow:inset 0 0 0 1.5px rgb(138 116 64/.61),inset 0 0 0 5.5px color-mix(in srgb,var(--cat-linea) 61%,transparent);--cat-e:linear-gradient(135deg,var(--cat-laton-brillo),var(--cat-laton) 55%,var(--cat-laton-os));
   background:var(--cat-e) top left/22px 3px no-repeat,var(--cat-e) top left/3px 22px no-repeat,var(--cat-e) top right/22px 3px no-repeat,var(--cat-e) top right/3px 22px no-repeat,
-    var(--cat-e) bottom left/22px 3px no-repeat,var(--cat-e) bottom left/3px 22px no-repeat,var(--cat-e) bottom right/22px 3px no-repeat,var(--cat-e) bottom right/3px 22px no-repeat}
+    var(--cat-e) bottom left/22px 3px no-repeat,var(--cat-e) bottom left/3px 22px no-repeat,var(--cat-e) bottom right/22px 3px no-repeat,var(--cat-e) bottom right/3px 22px no-repeat;background-origin:border-box}
 html[data-base="cuero"] .cat-int > *{position:relative;z-index:1;min-height:0}
 html[data-base="cuero"] .cat-esquina{position:absolute;right:0;bottom:0;z-index:3;width:30px;height:30px;pointer-events:none;filter:drop-shadow(-2px -2px 2px rgb(0 0 0/.4));
   background:linear-gradient(to bottom right,color-mix(in srgb,var(--cat-papel-claro) 60%,#8c7a58) 50%,transparent 50%),linear-gradient(to top left,var(--cat-cuero-b) 50%,transparent 50%)}
@@ -703,14 +708,18 @@ html[data-base="cuero"] .cat-o-perg .cat-nuevo{position:absolute;z-index:2;right
 @media (min-width:900px){
   html[data-base="cuero"] #gr-estanteria{height:auto;padding:0 0 18px}
   html[data-base="cuero"] .cat-libro{width:var(--libro-ancho);max-width:none;height:var(--libro-alto);margin:var(--libro-mt) 0 0 var(--libro-ml)}   /* la cubierta común (libroMide) */
-  html[data-base="cuero"] .cat-pliego{margin:22px 26px 24px 64px;grid-template-columns:minmax(0,1fr) 16px minmax(0,1.08fr)}
-  html[data-base="cuero"] .cat-izq{grid-column:1;border-radius:8px 0 0 8px;background:linear-gradient(90deg,transparent 88%,rgb(0 0 0/.45) 100%),var(--cat-papel-claro)}
+  html[data-base="cuero"] .cat-pliego{margin:22px 26px 24px 64px;grid-template-columns:minmax(0,1fr) 16px minmax(0,1fr)}   /* las dos páginas, del mismo ancho (carcasa común: libro-carcasa.css) */
+  html[data-base="cuero"] .cat-izq{grid-column:1;border-radius:8px 0 0 8px}   /* sin la sombra del pliegue: el canal de latón separa las páginas */
   html[data-base="cuero"] .cat-canal{display:block;grid-column:2;position:relative;z-index:3;margin:-6px 0;border-radius:3px;box-shadow:0 0 8px rgb(0 0 0/.6);
     background:radial-gradient(circle at 50% 12px,#fff3c8 0 2px,#6b5630 2.6px 3.6px,transparent 4px) top/100% 24px no-repeat,radial-gradient(circle at 50% calc(100% - 12px),#fff3c8 0 2px,#6b5630 2.6px 3.6px,transparent 4px) bottom/100% 24px no-repeat,
       linear-gradient(90deg,#4a3a1a,#b69a62 30%,#f1deae 50%,#b69a62 70%,#4a3a1a)}
-  html[data-base="cuero"] .cat-der{grid-column:3;border-radius:0 8px 8px 0;background:linear-gradient(270deg,transparent 90%,rgb(0 0 0/.45) 100%),var(--cat-papel-claro)}
-  html[data-base="cuero"] .cat-izq > .cat-int{padding:26px 26px 28px 28px}
+  html[data-base="cuero"] .cat-der{grid-column:3;border-radius:0 8px 8px 0}
+  html[data-base="cuero"] .cat-izq > .cat-int{padding:26px 32px 28px 28px}   /* 32 px de aire junto al canal, en las dos páginas */
   html[data-base="cuero"] .cat-der > .cat-int{padding:26px 30px 30px 32px}
+  /* si lo fijo de la página izquierda (la nota «Hoy», el aviso sin módulos, la cabecera y el pie) no deja sitio al índice, el índice conserva
+     unas filas a la vista y la página entera se desplaza por dentro (con la flecha de libroDesliza) en vez de dejarlo en una rendija */
+  html[data-base="cuero"] .cat-izq > .cat-int{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
+  html[data-base="cuero"] .cat-izq .cat-cuerpo{min-height:150px}
   html[data-base="cuero"] .cat-esquina{width:38px;height:38px}
   html[data-base="cuero"] .cat-lomo-grab{display:grid;place-items:center;position:absolute;z-index:3;left:12px;top:26px;bottom:26px;width:42px;pointer-events:none;
     background:linear-gradient(#6b5630,#c9a54e 50%,#6b5630) 0 6%/100% 8px no-repeat,linear-gradient(#6b5630,#c9a54e 50%,#6b5630) 0 94%/100% 8px no-repeat,linear-gradient(#6b5630,#c9a54e 50%,#6b5630) 0 16%/100% 4px no-repeat,linear-gradient(#6b5630,#c9a54e 50%,#6b5630) 0 84%/100% 4px no-repeat}
@@ -731,8 +740,8 @@ html[data-base="cuero"] .cat-o-perg .cat-nuevo{position:absolute;z-index:2;right
   html[data-base="cuero"] .cat-tela{padding-left:56px;font-size:13px}
   html[data-base="cuero"] .cat-tela svg{display:none}
   html[data-base="cuero"] .cat-tela::after{inset:3px 18px 3px 50px}
-  html[data-base="cuero"] .cat-izq > .cat-int{padding:22px 18px 24px 20px}
-  html[data-base="cuero"] .cat-der > .cat-int{padding:22px 22px 24px 24px}
+  html[data-base="cuero"] .cat-izq > .cat-int{padding:22px 32px 24px 20px}
+  html[data-base="cuero"] .cat-der > .cat-int{padding:22px 22px 24px 32px}
   html[data-base="cuero"] .cat-tit{font-size:16px}
   html[data-base="cuero"] .cat-buscador{margin-bottom:10px}
 }

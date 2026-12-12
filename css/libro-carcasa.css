@@ -1,0 +1,67 @@
+/* ===== Carcasa común de los libros (tanda A2 de «el libro es la app»): el acabado del «Catálogo de la biblioteca» (estilo-cuero.css, .cat-*) en
+   todos los libros; cada uno conserva su cuero, sus cintas y su decoración y solo da aquí sus colores (--lb-*). Va la última: después de las
+   hojas de cada libro. Solo en pantalla y solo desde 900 px (en una columna cada libro sigue como estaba).
+   - Colores de cada libro (--lb-metal, --lb-metal-os, --lb-metal-brillo: canal, remaches y escuadras; --lb-filete y --lb-linea: el marco
+     interior; --lb-papel: el degradado de la flecha de «hay más abajo»). La hoja del personaje usa sus --gr-* en grimorio-anillos.css.
+   - Canal central: una columna de 16 px entre las dos páginas (rejilla minmax(0,1fr) 16px minmax(0,1fr) en la hoja de cada libro), pintada
+     por el ::before del pliego como .cat-canal: latón con un remache arriba y otro abajo, sin la sombra del pliegue de antes.
+   - Marco interior de cada página: filete fino a 8 px del borde, su banda interior y las escuadras de las cuatro esquinas a 5 px. En los
+     libros cuyo papel lleva el grano en el fondo (Personajes, creador, compendio, campaña y combate) son capas de fondo (--lb-marco) que la
+     página pone delante de su papel: el fondo no se desplaza con el contenido, así que el marco se queda quieto aunque la página tenga scroll.
+     El catálogo, el diario y la Crónica (grano en el ::before de la página) los pintan con un pseudoelemento.
+   - Flecha de «hay más abajo» (.lb-desliza, la pone libroDesliza en libro-hoja.js): abajo y en el centro de la página que se desplaza, sobre
+     un degradado del color del papel; solo mientras queda contenido por debajo; al pulsarla avanza un trozo ===== */
+@media screen{
+/* —— colores de cada libro —— */
+html[data-base="cuero"] #gr-estanteria{--lb-metal:var(--cat-laton);--lb-metal-os:var(--cat-laton-os);--lb-metal-brillo:var(--cat-laton-brillo);--lb-filete:#8a7440;--lb-linea:var(--cat-linea);--lb-papel:var(--cat-papel-claro)}
+html[data-base="cuero"] #view-personajes .pl-libro{--lb-metal:var(--pl-laton);--lb-metal-os:var(--pl-laton-os);--lb-metal-brillo:var(--pl-laton-brillo);--lb-filete:var(--pl-laton);--lb-linea:var(--pl-linea);--lb-papel:var(--pl-sup)}
+html[data-base="cuero"] #view-personajes .cl-libro{--lb-metal:var(--cl-laton);--lb-metal-os:var(--cl-laton-os);--lb-metal-brillo:var(--cl-laton-brillo);--lb-filete:var(--cl-laton);--lb-linea:var(--cl-linea);--lb-papel:var(--cl-sup)}
+html[data-estilo~="grimorio-compendio"] .gk-libro{--lb-metal:var(--gk-metal);--lb-metal-os:var(--gk-metal-os);--lb-metal-brillo:var(--gk-metal-brillo);--lb-filete:var(--gk-metal-pag);--lb-linea:var(--gk-linea);--lb-papel:var(--gk-superficie)}
+html[data-estilo~="grimorio-campana"] .gc-libro{--lb-metal:var(--gc-metal);--lb-metal-os:var(--gc-metal-os);--lb-metal-brillo:var(--gc-metal-brillo);--lb-filete:var(--gc-metal-pag);--lb-linea:var(--gc-linea);--lb-papel:var(--gc-superficie)}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-libro{--lb-metal:var(--gd-laton);--lb-metal-os:var(--gd-laton-os);--lb-metal-brillo:var(--gd-laton-brillo);--lb-filete:var(--gd-metal-pag);--lb-linea:var(--gd-linea);--lb-papel:var(--gd-sup)}
+html[data-estilo~="grimorio-cronica"] #view-cronica .cr-vista{--lb-metal:var(--cr-plata);--lb-metal-os:var(--cr-plata-os);--lb-metal-brillo:var(--cr-plata-brillo);--lb-filete:var(--cr-filete);--lb-linea:var(--cr-linea);--lb-papel:var(--cr-sup)}
+html[data-base="cuero"][data-page="combate"] main.wrap{--lb-metal:var(--cb-metal);--lb-metal-os:var(--cb-metal-os);--lb-metal-brillo:var(--cb-metal-brillo);--lb-filete:var(--cb-metal-pag);--lb-linea:var(--cb-linea);--lb-papel:var(--cb-superficie)}
+/* el marco interior como capas de fondo, con los colores del libro (se resuelven en la raíz de cada libro y las páginas lo heredan hecho) */
+html[data-base="cuero"] #view-personajes :is(.pl-libro,.cl-libro),html[data-estilo~="grimorio-compendio"] .gk-libro,html[data-estilo~="grimorio-campana"] .gc-libro,html[data-base="cuero"][data-page="combate"] main.wrap{
+  --lb-e:linear-gradient(135deg,var(--lb-metal-brillo),var(--lb-metal) 55%,var(--lb-metal-os));
+  --lb-f:linear-gradient(color-mix(in srgb,var(--lb-filete) 55%,transparent),color-mix(in srgb,var(--lb-filete) 55%,transparent));
+  --lb-b:linear-gradient(color-mix(in srgb,var(--lb-linea) 55%,transparent),color-mix(in srgb,var(--lb-linea) 55%,transparent));
+  --lb-marco:var(--lb-e) left 5px top 5px/22px 3px no-repeat,var(--lb-e) left 5px top 5px/3px 22px no-repeat,var(--lb-e) right 5px top 5px/22px 3px no-repeat,var(--lb-e) right 5px top 5px/3px 22px no-repeat,
+    var(--lb-e) left 5px bottom 5px/22px 3px no-repeat,var(--lb-e) left 5px bottom 5px/3px 22px no-repeat,var(--lb-e) right 5px bottom 5px/22px 3px no-repeat,var(--lb-e) right 5px bottom 5px/3px 22px no-repeat,
+    var(--lb-f) left 8px top 8px/calc(100% - 16px) 1.5px no-repeat,var(--lb-f) left 8px bottom 8px/calc(100% - 16px) 1.5px no-repeat,var(--lb-f) left 8px top 8px/1.5px calc(100% - 16px) no-repeat,var(--lb-f) right 8px top 8px/1.5px calc(100% - 16px) no-repeat,
+    var(--lb-b) left 9.5px top 9.5px/calc(100% - 19px) 4px no-repeat,var(--lb-b) left 9.5px bottom 9.5px/calc(100% - 19px) 4px no-repeat,var(--lb-b) left 9.5px top 9.5px/4px calc(100% - 19px) no-repeat,var(--lb-b) right 9.5px top 9.5px/4px calc(100% - 19px) no-repeat}
+/* —— la flecha de «hay más abajo» (también en una columna: solo sale si la página se desplaza por dentro) —— */
+.lb-desliza{position:absolute!important;z-index:4;display:flex;justify-content:center;align-items:flex-end;box-sizing:border-box;height:52px;padding-bottom:6px;pointer-events:none;
+  background:linear-gradient(to bottom,transparent,color-mix(in srgb,var(--lb-papel,#211c16) 92%,transparent) 70%)}
+.lb-desliza[hidden]{display:none}
+.lb-desliza>span{pointer-events:auto;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;cursor:pointer;color:#2a1f0c;
+  background:radial-gradient(circle at 35% 30%,var(--lb-metal-brillo,#f1deae),var(--lb-metal,#d4b06a) 55%,var(--lb-metal-os,#6b5630));box-shadow:0 2px 5px rgb(0 0 0/.55),inset 0 1px 0 rgb(255 255 255/.45)}
+.lb-desliza>span::before{content:"";width:9px;height:9px;margin-top:-5px;border:solid currentColor;border-width:0 2.5px 2.5px 0;rotate:45deg}
+.lb-desliza>span:hover{filter:brightness(1.1)}
+/* las barras de desplazamiento de las páginas, finas y del tono del papel */
+:is(.cat-int,.cat-cuerpo,.pl-cuerpo,.pl-der-in,.cl-izq,.pjw-cuerpo,.cl-der-in,.gk-cuerpo,.gk-scroll,.gc-izq,.gc-cuerpo,.gc-scroll,.cr-scroll,.cb-scroll,main.wrap>.side,.pjres,.pjmain,.grcu){scrollbar-width:thin;scrollbar-color:var(--lb-linea,rgb(239 230 210/.24)) transparent}
+@media (min-width:900px){
+/* —— canal central: la columna de en medio del pliego, latón con remaches (el del catálogo es su .cat-canal) —— */
+html[data-base="cuero"] #view-personajes :is(.pl-pliego,.cl-pliego)::before,html[data-estilo~="grimorio-compendio"] .gk-pliego::before,html[data-estilo~="grimorio-campana"] .gc-pliego::before,
+html[data-estilo~="grimorio-diario"] #view-diario .gd-pliego::before,html[data-estilo~="grimorio-cronica"] #view-cronica .cr-pliego::before,html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap::before{
+  content:"";grid-column:2;grid-row:1;position:relative;z-index:3;margin:-6px 0;border-radius:3px;pointer-events:none;box-shadow:0 0 8px rgb(0 0 0/.6);
+  background:radial-gradient(circle at 50% 12px,var(--lb-metal-brillo) 0 2px,var(--lb-metal-os) 2.6px 3.6px,transparent 4px) top/100% 24px no-repeat,radial-gradient(circle at 50% calc(100% - 12px),var(--lb-metal-brillo) 0 2px,var(--lb-metal-os) 2.6px 3.6px,transparent 4px) bottom/100% 24px no-repeat,
+    linear-gradient(90deg,color-mix(in srgb,var(--lb-metal-os) 70%,#000),var(--lb-metal) 30%,var(--lb-metal-brillo) 50%,var(--lb-metal) 70%,color-mix(in srgb,var(--lb-metal-os) 70%,#000))}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap::before{grid-row:2}   /* el combate: la fila de las páginas (arriba, la banda de turnos; abajo, la barra de acciones) */
+/* —— escuadras de las esquinas en los libros que ya tenían el filete en un pseudoelemento (diario y Crónica): las del catálogo —— */
+html[data-estilo~="grimorio-diario"] #view-diario .gd-int::after,html[data-estilo~="grimorio-cronica"] #view-cronica .cr-int::after{content:"";position:absolute;inset:5px;pointer-events:none;opacity:.9;--lb-e:linear-gradient(135deg,var(--lb-metal-brillo),var(--lb-metal) 55%,var(--lb-metal-os));
+  background:var(--lb-e) top left/22px 3px no-repeat,var(--lb-e) top left/3px 22px no-repeat,var(--lb-e) top right/22px 3px no-repeat,var(--lb-e) top right/3px 22px no-repeat,
+    var(--lb-e) bottom left/22px 3px no-repeat,var(--lb-e) bottom left/3px 22px no-repeat,var(--lb-e) bottom right/22px 3px no-repeat,var(--lb-e) bottom right/3px 22px no-repeat}
+/* —— etiqueta de lomo vertical en los libros que no la tenían (diario y Crónica): la del catálogo (.cat-lomo-grab), con el nombre del libro —— */
+html[data-estilo~="grimorio-diario"] #view-diario .gd-libro::before,html[data-estilo~="grimorio-cronica"] #view-cronica .cr-libro::before{position:absolute;z-index:3;left:12px;top:26px;bottom:26px;width:42px;box-sizing:border-box;overflow:hidden;pointer-events:none;
+  writing-mode:vertical-rl;rotate:180deg;text-align:center;line-height:42px;white-space:nowrap;letter-spacing:.24em;font:700 15px/42px var(--gr-serif,Georgia,Palatino,serif);font-variant:small-caps;color:var(--lb-metal-brillo);text-shadow:0 -1px 0 rgb(0 0 0/.7),0 1px 0 rgb(255 240 190/.25);
+  background:linear-gradient(var(--lb-metal-os),var(--lb-metal) 50%,var(--lb-metal-os)) 0 6%/100% 8px no-repeat,linear-gradient(var(--lb-metal-os),var(--lb-metal) 50%,var(--lb-metal-os)) 0 94%/100% 8px no-repeat,
+    linear-gradient(var(--lb-metal-os),var(--lb-metal) 50%,var(--lb-metal-os)) 0 16%/100% 4px no-repeat,linear-gradient(var(--lb-metal-os),var(--lb-metal) 50%,var(--lb-metal-os)) 0 84%/100% 4px no-repeat}
+html[data-estilo~="grimorio-diario"] #view-diario .gd-libro::before{content:"Diario"/""}
+html[data-estilo~="grimorio-cronica"] #view-cronica .cr-libro::before{content:"La Crónica"/""}
+}
+@media (min-width:900px) and (max-width:1199px){
+html[data-estilo~="grimorio-diario"] #view-diario .gd-libro::before,html[data-estilo~="grimorio-cronica"] #view-cronica .cr-libro::before{left:8px;width:38px;font-size:13px;line-height:38px;letter-spacing:.2em}
+}
+}
+@media print{.lb-desliza{display:none}}

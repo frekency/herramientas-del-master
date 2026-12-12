@@ -6,6 +6,19 @@ Artifact publicado: https://claude.ai/artifact/N4KWLLNZUVYXCYNriSYwtP
 
 ## [Sin publicar]
 
+## [1.147.0] - 2026-12-12
+### Añadido
+- **Placa de latón en el libro:** en escritorio la cabecera desaparece de las pantallas-libro y sus funciones pasan a una placa a caballo sobre el borde superior del libro, con «Inicio», un campo de búsqueda (en el catálogo filtra los libros; en los demás abre la paleta, también con Ctrl K) y «Entrar». Siempre queda por encima de la animación al cambiar de libro.
+- **Borrar campaña:** nueva opción «Borrar» en la cinta Opciones del libro de campaña (solo para el máster), con diálogo que resume lo que se borra, copia previa opcional y confirmación escribiendo el nombre. Los personajes de la campaña se conservan y pasan a «Mis personajes», sin campaña.
+- **Flecha de desplazamiento:** cuando una página del libro no cabe, una flecha de latón centrada abajo avisa y avanza al pulsarla.
+- **Historial y pantalla completa flotantes** abajo a la derecha (solo el icono en ventanas reducidas). El aviso de descarga de la app de escritorio pasa a las Preferencias.
+### Cambiado
+- **Un solo tamaño de libro en toda la app** y a todo el alto de la ventana (proporción entre 1,1 y 1,414), centrado y sin estirarse en pantallas anchas.
+- **Todos los libros con el acabado del catálogo:** páginas izquierda y derecha siempre iguales, canal dorado central con remaches, marco interior con esquinas y cantoneras; cada libro conserva su color y su decoración.
+- **Crear personaje, como libro:** método, paso a paso, constructor rápido y prefabricados en un libro de dos páginas con cintas y la ficha en construcción a la izquierda.
+- **Combate:** las pestañas de mapas pasan a cintas en el borde derecho del libro.
+- Sombra del pliegue más suave y más aire entre el contenido y el centro del libro.
+
 ## [1.146.0] - 2026-12-11
 ### Añadido
 - **Roles DM y jugador:** el DM crea cuentas de jugador y puede crear personajes y asignárselos; el jugador crea los suyos. El jugador ve sus personajes, sus campañas con su Crónica, el Compendio, preferencias básicas y el buscador.

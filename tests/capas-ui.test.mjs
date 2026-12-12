@@ -54,7 +54,7 @@ const TAIL=`<script>
     // intro de la pantalla de acceso
     const ac2=document.getElementById('acctmodal');ac2.hidden=false;await wait(50);
     introPlay();const it=document.getElementById('intro');await wait(300);
-    ok('la intro se ve dentro del acceso y dibuja los contornos',!it.hidden&&it.getBoundingClientRect().width>0&&it.querySelectorAll('.ist').length===5&&getComputedStyle(it.querySelector('.ist')).strokeDasharray!=='none');
+    ok('la intro se ve dentro del acceso y traza la ruta sobre el mapa (sin el d20 ni el título antiguos)',!it.hidden&&it.getBoundingClientRect().width>0&&!!it.querySelector('.ld-avance')&&!!it.querySelector('.ld-txt')&&!it.querySelector('.intro-n,.intro-d20')&&getComputedStyle(it).backgroundColor!=='rgb(0, 0, 0)');
     it.click();document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));await wait(200);
     ok('un clic o una tecla no la saltan: se ve entera',!it.hidden);
     await wait(4500);
