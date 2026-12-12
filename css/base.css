@@ -255,6 +255,10 @@ html.gate-web #acctmodal.la-on .la-peq{font:600 max(12px,calc(var(--u)*2.4))/1.3
 html.gate-web #acctmodal.la-on .la-saludo{font:italic max(18px,calc(var(--u)*4.2))/1.2 var(--la-serif);color:var(--la-crema-suave)}
 html.gate-web #acctmodal.la-on .la-nombre{font:max(30px,calc(var(--u)*8.4))/1.1 var(--la-mano);color:var(--la-rubrica);overflow-wrap:anywhere}
 html.gate-web #acctmodal.la-on .la-raya{width:70%;height:14px;overflow:visible}
+/* en la web, el libro abierto espera a que bajen los datos de la cuenta (laEsperaDatos): el pie dice «Cargando tus datos…» y late despacio */
+html.gate-web #acctmodal.la-on .la-raiz[data-espera] #la-pie{animation:la-espera 1.4s ease-in-out infinite alternate}
+@keyframes la-espera{to{opacity:.4}}
+@media (prefers-reduced-motion:reduce){html.gate-web #acctmodal.la-on .la-raiz[data-espera] #la-pie{animation:none}}
 html.gate-web #acctmodal.la-on .la-raya path{fill:none;stroke:var(--la-rubrica);stroke-width:2;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 1s .5s ease-out}
 html.gate-web #acctmodal.la-on .la-raiz[data-tapa="abierta"] .la-raya path{stroke-dashoffset:0}
 /* la tapa se abre por el lomo. En reposo es plana: con preserve-3d (y las caras con backface-visibility) Chrome manda los clics de los

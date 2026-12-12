@@ -6,6 +6,10 @@ Artifact publicado: https://claude.ai/artifact/N4KWLLNZUVYXCYNriSYwtP
 
 ## [Sin publicar]
 
+## [1.147.1] - 2026-12-12
+### Corregido
+- **Doble carga al iniciar sesión en la web:** el libro de acceso se queda abierto con «Cargando tus datos…» hasta que bajan los datos de la cuenta y la app se muestra una sola vez, ya con datos; si hay que recargar, se recarga sin haber enseñado la app vacía. Si la cuenta tarda más de 15 s, se abre igual y avisa.
+
 ## [1.147.0] - 2026-12-12
 ### Añadido
 - **Placa de latón en el libro:** en escritorio la cabecera desaparece de las pantallas-libro y sus funciones pasan a una placa a caballo sobre el borde superior del libro, con «Inicio», un campo de búsqueda (en el catálogo filtra los libros; en los demás abre la paleta, también con Ctrl K) y «Entrar». Siempre queda por encima de la animación al cambiar de libro.
