@@ -266,7 +266,7 @@ const TAIL=`<script>
     relPon(Harptos.nuevo(1491,3,21,14));CP=CP.filter(i=>!['mx','nx'].includes(i.id));{const s=CP.find(i=>i.id==='s1');s.campos.inicio='';s.campos.fin='';}cpDirty=true;cpFlush();
     // A6: la cinta Opciones (solo el máster) lleva lo que antes era la franja de sesión; dentro del libro la franja no se pinta
     await go('#campana/opciones');
-    ok('Opciones: ruta propia, su cinta elegida y su índice (Sesión, Descansos, Reloj, Estado)',location.hash==='#campana/opciones'&&cintasDe('view-campana').includes('Opciones*')&&qa('#cp-items .cpit').map(a=>a.querySelector('.nm').textContent).join()==='Sesión,Descansos,Reloj,Estado'&&q('.cpbar').hidden);
+    ok('Opciones: ruta propia, su cinta elegida y su índice (Sesión, Descansos, Reloj, Estado y, aparte, Borrar)',location.hash==='#campana/opciones'&&cintasDe('view-campana').includes('Opciones*')&&qa('#cp-items .cpit').map(a=>a.querySelector('.nm').textContent).join()==='Sesión,Descansos,Reloj,Estado,Borrar'&&!!q('#cp-items .gc-opc-peligro')&&q('.cpbar').hidden);
     ok('Opciones › Sesión sin sesión en curso: «Sin sesión activa» e «Iniciar sesión», sin franja',/Sin sesión activa/.test(W('cp-det').textContent)&&!!W('cp-det').querySelector('[data-act="sesstart"]')&&W('sesbar').hidden);
     W('cp-det').querySelector('[data-act="sesstart"]').click();await wait(200);document.querySelector('#ses-body [data-act="sesgo"]').click();await wait(900);
     ok('iniciar desde Opciones abre la sesión, sin franja encima del libro y con el punto «en curso» en la cinta',!!Notas.activa(CP)&&location.hash===Notas.href(Notas.activa(CP))&&W('sesbar').hidden&&vis(q('[data-gcencurso]'))&&!!q('#cp-items .cpit[data-gcest="en-curso"]'));

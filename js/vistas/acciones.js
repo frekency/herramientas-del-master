@@ -27,7 +27,7 @@ import {esJug,PJ_VISTO,pjAvisos,refreshCompView} from './jugador.js';
 import {_set_campDelPend,_set_CP,_set_cpBorr,_set_cpDirty,_set_cpEdit,_set_cpFocus,_set_cpPinArm,_set_cpTab,campDelPend,CP,cpCartaImg,cpEdit,cpEscAb,cpFirma,cpFlush,cpGet,cpPinArm,cpSel,cpSoon,cpTipo,cpToday,cpZoom} from './campana-datos.js';
 import {_set_pjEdit,_set_pjModo,_set_pjRest,cambiosPuerta,PJ,PJC,pjCargado,pjDatosClase,pjLoad,pjLvl,pjRasgosNivel,pjRest,PJROL,pjSel,pjStatM} from './personajes-motor.js';
 import {pjInvCont,pjInvCqAct} from './diario-datos.js';
-import {cjRender,pjAbrirNuevo,pjCommit,pjCriterio,pjCtx,pjGet,pjPoliticas,pjQuitar,pjRender,pjUnir} from './personajes.js';
+import {cjRender,pjAbrirNuevo,pjCommit,pjCriterio,pjCtx,pjGet,pjLiberarDeCampana,pjPoliticas,pjQuitar,pjRender,pjUnir} from './personajes.js';
 import {_set_PJW,pjwNuevo} from './creador-personaje.js';
 import {_set_pjMetodo,pjMetodo,pjRecBloq,PJV,pjVista,pjVistaCierra,pjwAct,pjwPrefab,pjwRapido} from './creador-metodo.js';
 import {_set_grTabElegida,_set_pjTab,PJ_ABIERTO,pjEspecieDe,pjFormasCupo,pjMaesCupo,pjPrepSoloNivel,pjTab,pjTabs} from './ficha-completa.js';
@@ -48,6 +48,43 @@ import {scForzar} from '../servicios/control-versiones.js';
 import {acAct,scInvCarga,scInvCrear,scTraer} from '../servicios/invitaciones-y-acceso.js';
 import {catAct} from '../servicios/catalogo-comunidad.js';
 import {grEstanteria} from './portada-estanteria.js';
+import {PJS,pjsCargar} from '../servicios/personajes-sync.js';
+/* Borrar una campaña: el personaje de un jugador que en la cuenta vuelve a él (ni es mío ni lo creé yo) sale de este dispositivo en vez de quedarse
+   aquí como libre (el máster deja de poder leerlo). Misma regla que la sincronización de personajes para no borrar de la cuenta lo ajeno. */
+function campPjAjeno(f){
+  const yo=SB_USER&&SB_USER.id;if(!yo||!f)return false;
+  try{pjsCargar();}catch{return false;}
+  const M=PJS.m[f.id];return !!M&&!!M.d&&M.d!==yo&&M.cp!==yo;
+}
+/* Resumen del diálogo de borrar campaña: qué se borra (lo que cuelga solo de la campaña, con cuántos hay) y qué se conserva (los personajes) */
+function campBorrarResumenHTML(id,propia){
+  const C=Store.campaigns,lee=k=>{try{return JSON.parse(C.readIn(id,k)||'null');}catch{return null;}},n=v=>Array.isArray(v)?v.length:0;
+  const pl=(c,u,m)=>c+' '+T(c===1?u:m);
+  if(id===C.active())try{cpFlush();}catch{}
+  let notas=[];try{notas=Notas.cargar(C.readIn(id,'camp-notes-v1'));}catch{}
+  const ses=notas.filter(x=>x.tipo==='sesion').length,dia=notas.filter(x=>x.tipo==='diario').length,prep=notas.length-ses-dia;
+  const enc=n(lee('combat-presets-v1')),grp=n(lee('combat-party-v1')),grs=n(lee('camp-grupos-v1')),tr=lee('combat-tracker-v1');
+  const comb=!!tr&&typeof tr==='object'&&((Array.isArray(tr.creatures)&&tr.creatures.length>0)||!!tr.active);
+  const hb=lee('camp-homebrew-v1'),reglas=!!hb&&typeof hb==='object'&&Object.keys(hb).some(k=>k!=='v');
+  const se=[];
+  if(ses)se.push(pl(ses,'sesión','sesiones'));
+  if(dia)se.push(pl(dia,'entrada del diario de campaña','entradas del diario de campaña'));
+  if(prep)se.push(pl(prep,'nota de preparación (PNJ, lugares, misiones…)','notas de preparación (PNJ, lugares, misiones…)'));
+  if(enc)se.push(pl(enc,'encuentro','encuentros'));
+  if(comb)se.push(T('el combate en curso y sus mapas tácticos'));
+  if(grp)se.push(pl(grp,'miembro del grupo','miembros del grupo'));
+  if(grs)se.push(pl(grs,'grupo (aliados, rivales…)','grupos (aliados, rivales…)'));
+  if(reglas)se.push(T('las reglas de la casa de la campaña'));
+  se.push(T('el reloj, la configuración y las notas del máster sobre cada personaje'));
+  const cu={ajenos:0};let pj=0;try{pj=pjLiberarDeCampana(id,{solo:true,ajeno:propia?campPjAjeno:null,cuenta:cu});}catch(e){console.error(e);}
+  const aj=cu.ajenos;
+  const co=[];
+  co.push(pj?pl(pj,'personaje: pasa a «Mis personajes», sin campaña, con su ficha, su progreso y su diario','personajes: pasan a «Mis personajes», sin campaña, con su ficha, su progreso y su diario'):T('Los personajes no se borran nunca: si alguno estaba en esta campaña, pasa a «Mis personajes», sin campaña.'));
+  if(aj)co.push(pl(aj,'personaje de un jugador: sigue siendo suyo, sin campaña (deja de verse aquí)','personajes de tus jugadores: siguen siendo suyos, sin campaña (dejan de verse aquí)'));
+  if(propia)co.push(T('En la cuenta, los diarios de personaje se guardaban con la campaña: se conservan en los dispositivos donde ya estén.'));
+  const li=a=>'<ul>'+a.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';
+  return '<p><b>'+esc(T('Se borra para siempre'))+'</b></p>'+li(se)+'<p><b>'+esc(T('Se conserva'))+'</b></p>'+li(co);
+}
 function extraAct(act,b,c,e){
   if(act.startsWith('pj')&&act!=='pjtab'&&act!=='pjrevivir'&&act!=='pjmuertenota'&&b.closest&&b.closest('.pjsheet')&&pjSel){   // ficha de un personaje muerto: bloqueada
     const s=pjGet(pjSel);if(s&&Ficha.muerto(s.f)){toast(T('Personaje muerto: la ficha está bloqueada. Solo se puede ver el inventario.'));return;}}
@@ -358,14 +395,17 @@ function extraAct(act,b,c,e){
     case 'scforzar':scForzar(b.dataset.d);break;
     case 'campgo':if(Store.campaigns.select(b.dataset.id)){if(b.closest('#gr-estanteria')&&!b.hasAttribute('data-cat-solo'))grIrCampanaMarca(b.dataset.id);libroCierra(recarga);}break;   // desde la portada, tras recargar se entra en #campana («Cambiar a esta campaña», data-cat-solo, se queda en la portada)
     case 'campdel':{const C=Store.campaigns,id=b.dataset.id,c=C.list().find(x=>x.id===id);if(!c)break;
-      const rid=C.remote(id),propia=!!rid&&C.rol(id)!=='jugador'&&!!SB_USER;
-      _set_campDelPend({id,rid,propia,nombre:c.nombre});
-      $('#del-txt').textContent=T(propia?'Se borrará también de tu cuenta, con todas sus notas, encuentros y fichas, y desaparecerá de todos tus dispositivos. No se puede deshacer.':rid?'Se quitará de este dispositivo. Seguirá existiendo en la cuenta de su máster.':'Se borrará la campaña y todo su contenido de este dispositivo. No se puede deshacer.');
-      $('#del-nom').textContent=c.nombre;$('#del-in').value='';$('#del-ok').disabled=true;$('#delmodal').hidden=false;syncModalOpen();setTimeout(()=>$('#del-in').focus(),30);break;}
+      const rid=C.remote(id),propia=!!rid&&C.rol(id)!=='jugador'&&!!SB_USER,borra=!rid||propia;   // borra: la campaña deja de existir (y sus personajes quedan libres)
+      _set_campDelPend({id,rid,propia,borra,nombre:c.nombre||T('Sin campaña')});
+      $('#del-txt').textContent=T(propia?'Se borrará también de tu cuenta y desaparecerá de todos tus dispositivos y de los de tus jugadores.':rid?'Se quitará de este dispositivo. Seguirá existiendo en la cuenta de su máster.':'Se borrará la campaña de este dispositivo.');
+      const res=$('#del-res');res.innerHTML=borra?campBorrarResumenHTML(id,propia):'';res.hidden=!borra;$('#del-copia').hidden=!borra;
+      $('#del-nom').textContent=c.nombre||T('Sin campaña');$('#del-in').value='';$('#del-in').placeholder=T('Escribe')+' «'+(c.nombre||T('Sin campaña'))+'»';$('#del-ok').disabled=true;$('#delmodal').hidden=false;syncModalOpen();setTimeout(()=>$('#del-in').focus(),30);break;}
     case 'delcancel':$('#delmodal').hidden=true;_set_campDelPend(null);syncModalOpen();break;
     case 'delok':{const p=campDelPend;if(!p||$('#del-in').value.trim()!==p.nombre.trim())break;
       const C=Store.campaigns;$('#del-ok').disabled=true;
       const fin=()=>{const was=C.active()===p.id;$('#delmodal').hidden=true;_set_campDelPend(null);syncModalOpen();
+        if(p.borra){try{const n=pjLiberarDeCampana(p.id,{ajeno:p.propia?campPjAjeno:null});if(n)toast(n===1?T('1 personaje ha pasado a Mis personajes, sin campaña'):n+' '+T('personajes han pasado a Mis personajes, sin campaña'),5000);}catch(e){console.error(e);}}   // los personajes nunca se borran con la campaña
+        if(was&&location.hash.startsWith('#campana'))try{history.replaceState(null,'',location.pathname+location.search);}catch{}   // tras recargar, al inicio (el libro de esa campaña ya no existe)
         if(p.id===C.BASE){C.vaciar(p.id);toast(T('Campaña borrada'));recarga();return;}   // la local no sale de la lista: se queda vacía y sin nombre («Sin campaña» al recargar)
         if(C.remove(p.id)){toast(T('Campaña borrada'));if(was)recarga();else renderCamps();}};
       if(p.propia){SB.from('campanas').delete().eq('id',p.rid).then(({error})=>{if(error){toast(T('No se ha podido borrar de tu cuenta')+': '+error.message,6000);$('#del-ok').disabled=false;return;}fin();});break;}

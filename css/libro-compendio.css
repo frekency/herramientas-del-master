@@ -21,7 +21,7 @@
 html[data-estilo~="grimorio-compendio"] :is(#view-compendio,#view-conjuros,#view-criaturas,#view-armas,#view-referencia,#view-homebrew) .gk-libro{--gk-papel:#231e16;--gk-superficie:#2a241b;--gk-superficie-2:#332b20;--gk-tinta:#efe6d2;--gk-tinta-suave:#d0c3a4;--gk-linea:rgb(239 230 210/.24);
   --gk-acento:#f0c27a;--gk-acento-on:#1c1408;--gk-control:#9a8458;--gk-foco-cuero:#ffe3a8;
   --gk-cuero-a:#5c1d22;--gk-cuero-b:#3a0f13;--gk-costura:rgb(226 200 140/.46);--gk-crema:#f3e6c8;
-  --gk-metal:#c9a54e;--gk-metal-os:#6b5420;--gk-metal-brillo:#f3dfa0;--gk-metal-pag:#b9a060;--gk-lomo-sombra:rgb(0 0 0/.5);
+  --gk-metal:#c9a54e;--gk-metal-os:#6b5420;--gk-metal-brillo:#f3dfa0;--gk-metal-pag:#b9a060;--gk-lomo-sombra:rgb(0 0 0/.5);--gk-pliegue:rgb(0 0 0/.2);--gk-pliegue-medio:rgb(0 0 0/.07);
   --gk-canto-1:#3a3328;--gk-canto-2:#2e281f;--gk-canto-3:#241f18;--gk-canto-4:#1a1611;
   --gk-sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --gk-alto:calc(var(--libro-alto) - 48px);   /* el pliego: la cubierta común (libroMide) menos sus márgenes de 24 px arriba y abajo */
@@ -226,7 +226,7 @@ html[data-estilo~="grimorio-compendio"] :is(#view-compendio,#view-conjuros,#view
    (4,7:1 sobre la superficie 2); texto blanco de las cintas ≥ 8,7:1; foco #ffe3a8 sobre el acero ≥ 6:1; texto sobre el acento 9,3:1 */
 html[data-estilo~="grimorio-compendio"] :is(#view-compendio,#view-conjuros,#view-criaturas,#view-armas,#view-referencia,#view-homebrew) .gk-libro[data-gklibro="armas"]{--gk-papel:#1b1e22;--gk-superficie:#1e2226;--gk-superficie-2:#272c32;--gk-tinta:#e9ecef;--gk-tinta-suave:#bfc7d0;--gk-linea:rgb(220 228 236/.22);
   --gk-acento:#ffa08c;--gk-acento-on:#2a0c06;--gk-control:#8a96a3;--gk-cuero-a:#4b5561;--gk-cuero-b:#252b32;--gk-costura:rgb(228 235 243/.3);
-  --gk-metal:#9aa7b6;--gk-metal-os:#4a5560;--gk-metal-brillo:#e4ebf3;--gk-metal-pag:#8f9cab;--gk-lomo-sombra:rgb(0 0 0/.55);
+  --gk-metal:#9aa7b6;--gk-metal-os:#4a5560;--gk-metal-brillo:#e4ebf3;--gk-metal-pag:#8f9cab;--gk-lomo-sombra:rgb(0 0 0/.55);--gk-pliegue:rgb(0 0 0/.22);--gk-pliegue-medio:rgb(0 0 0/.077);
   --gk-canto-1:#2c3138;--gk-canto-2:#252a30;--gk-canto-3:#1f2328;--gk-canto-4:#181b1f;
   --gk-forma:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%);--gk-forma-f:polygon(0 6px,6px 0,calc(100% - 6px) 0,100% 6px,100% 100%,0 100%);
   --gk-remache:radial-gradient(circle at 45% 40%,var(--gk-metal-brillo) 0 1px,var(--gk-metal) 1.8px 3px,var(--gk-metal-os) 3.6px 4.2px,transparent 4.8px);
@@ -609,7 +609,9 @@ html[data-estilo~="grimorio-compendio"] :is(#view-compendio,#view-conjuros,#view
 @media (min-width:900px){
 html[data-estilo~="grimorio-compendio"] :is(#view-compendio,#view-conjuros,#view-criaturas,#view-armas,#view-referencia,#view-homebrew) .gk-libro{box-sizing:border-box;width:var(--libro-ancho);max-width:none;height:var(--libro-alto);margin:var(--libro-mt) 0 calc(18px + var(--libro-app)) var(--libro-ml)}   /* la cubierta común (libroMide) */
 html[data-estilo~="grimorio-compendio"] :is(#view-compendio,#view-conjuros,#view-criaturas,#view-armas,#view-referencia,#view-homebrew).vpage{padding-bottom:0;margin-bottom:0}   /* el pie legal sigue al libro sin hueco */
-html[data-estilo~="grimorio-compendio"] :is(#view-compendio,#view-conjuros,#view-criaturas,#view-armas,#view-referencia,#view-homebrew) .gk-pliego{margin:24px 24px 24px 60px;height:var(--gk-alto);grid-template-columns:minmax(300px,.86fr) minmax(0,1.14fr);grid-template-rows:minmax(0,1fr)}
+/* carcasa común (libro-carcasa.css): las dos páginas del mismo ancho con el canal de latón en medio (el ::before del pliego) y el marco interior
+   en el fondo de cada página (--lb-marco) en vez del filete (outline) y de la sombra del pliegue */
+html[data-estilo~="grimorio-compendio"] :is(#view-compendio,#view-conjuros,#view-criaturas,#view-armas,#view-referencia,#view-homebrew) .gk-pliego{margin:24px 24px 24px 60px;height:var(--gk-alto);grid-template-columns:minmax(0,1fr) 16px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
 /* cintas en fila (no caben en vertical): la cubierta no se mueve; asoman sobre el cuero, por encima del pliego, que baja 20 px para dejarlas ver */
 html[data-estilo~="grimorio-compendio"] :is(#view-compendio,#view-conjuros,#view-criaturas,#view-armas,#view-referencia,#view-homebrew) .gk-libro[data-gkfila] .gk-cintas{z-index:0;top:4px}
 html[data-estilo~="grimorio-compendio"] :is(#view-compendio,#view-conjuros,#view-criaturas,#view-armas,#view-referencia,#view-homebrew) .gk-libro[data-gkfila] .gk-pliego{position:relative;z-index:1;margin-top:44px;height:calc(var(--gk-alto) - 20px)}
@@ -618,8 +620,9 @@ html[data-estilo~="grimorio-compendio"] :is(#view-compendio,#view-conjuros,#view
 html[data-estilo~="grimorio-compendio"] :is(#view-compendio,#view-conjuros,#view-criaturas,#view-armas,#view-referencia,#view-homebrew) .gk-izq{gap:8px;padding-top:22px;padding-bottom:20px}   /* índice: más filas a la vista */
 html[data-estilo~="grimorio-compendio"] :is(#view-compendio,#view-conjuros,#view-criaturas,#view-armas,#view-referencia,#view-homebrew) :is(.gk-cuerpo,.gk-der>.gk-scroll){overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
 html[data-estilo~="grimorio-compendio"] :is(#view-compendio,#view-conjuros,#view-criaturas,#view-armas,#view-referencia,#view-homebrew) .gk-cuerpo{position:relative}   /* los textos solo para el lector de las filas (.sr-only, absolutos) se quedan dentro del scroll: antes alargaban la página */
-html[data-estilo~="grimorio-compendio"] :is(#view-compendio,#view-conjuros,#view-criaturas,#view-armas,#view-referencia,#view-homebrew) .gk-izq{border-radius:8px 0 0 8px;padding-right:28px;background:linear-gradient(90deg,transparent 90%,var(--gk-lomo-sombra) 100%),var(--gk-papel-fondo)}
-html[data-estilo~="grimorio-compendio"] :is(#view-compendio,#view-conjuros,#view-criaturas,#view-armas,#view-referencia,#view-homebrew) .gk-der{border-radius:0 8px 8px 0;padding-left:36px;background:linear-gradient(270deg,transparent 92%,var(--gk-lomo-sombra) 100%),var(--gk-papel-fondo)}
+html[data-estilo~="grimorio-compendio"] :is(#view-compendio,#view-conjuros,#view-criaturas,#view-armas,#view-referencia,#view-homebrew) .gk-pagina{outline:0}
+html[data-estilo~="grimorio-compendio"] :is(#view-compendio,#view-conjuros,#view-criaturas,#view-armas,#view-referencia,#view-homebrew) .gk-izq{grid-column:1;border-radius:8px 0 0 8px;padding-right:32px;background:var(--lb-marco),var(--gk-papel-fondo)}
+html[data-estilo~="grimorio-compendio"] :is(#view-compendio,#view-conjuros,#view-criaturas,#view-armas,#view-referencia,#view-homebrew) .gk-der{grid-column:3;border-radius:0 8px 8px 0;padding-left:32px;background:var(--lb-marco),var(--gk-papel-fondo)}
 html[data-estilo~="grimorio-compendio"] :is(#view-compendio,#view-conjuros,#view-criaturas,#view-armas,#view-referencia,#view-homebrew) .gk-esquina{width:36px;height:36px}
 html[data-estilo~="grimorio-compendio"] :is(#view-compendio,#view-conjuros,#view-criaturas,#view-armas,#view-referencia,#view-homebrew) .gk-libro:not([data-gkfila]) .gk-cintas{left:auto;right:-44px;top:40px;width:84px;height:auto;flex-direction:column;gap:2px;padding:0;overflow:visible;filter:drop-shadow(3px 3px 3px rgb(0 0 0/.45))}
 html[data-estilo~="grimorio-compendio"] :is(#view-compendio,#view-conjuros,#view-criaturas,#view-armas,#view-referencia,#view-homebrew) .gk-libro:not([data-gkfila]) .gk-cinta{width:84px;height:24px}

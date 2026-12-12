@@ -1,12 +1,12 @@
 import './creador-personaje.js';
-import {$,esc} from '../servicios/utilidades-iniciales.js';
+import {$,esc,ic} from '../servicios/utilidades-iniciales.js';
 import {toast} from './combate.js';
 import {syncModalOpen} from './compendio-dar.js';
 import {fold,SPELL_LIST} from '../servicios/conjuros-datos.js';
 import {compList} from './compendio.js';
-import {CLSC,CLSN} from './personajes-motor.js';
+import {ABK,CLSC,CLSN} from './personajes-motor.js';
 import {pjRender} from './personajes.js';
-import {_set_PJW,PJW,PJW_ALIN,PJW_APT,PJW_COSTE,PJW_IDI_STD,PJW_MI,PJW_PASOS,PJW_PUNTOS,PJW_STD,PJW_TABLA,pjwCjAjusta,pjwCjCupo,pjwCjPool,pjwComp,pjwCrear,pjwDefs,pjwEqClave,pjwEqOps,pjwFalta,pjwFicha,pjwGastado,pjwHabAjusta,pjwHabClase,pjwHabKey,pjwHerr,pjwIdiomas,pjwMi,pjwMiCupo,pjwMiFuentes,pjwMiPool,pjwNuevo,pjwOpcTf,pjwPaso,pjwPend,pjwValido,pjwCampAct,pjDondeCampos} from './creador-personaje.js';
+import {_set_PJW,PJW,PJW_ALIN,PJW_APT,PJW_COSTE,PJW_IDI_STD,PJW_MI,PJW_PASOS,PJW_PUNTOS,PJW_STD,PJW_TABLA,pjwCjAjusta,pjwCjCupo,pjwCjPool,pjwComp,pjwCrear,pjwDefs,pjwEqClave,pjwEqOps,pjwFalta,pjwFicha,pjwGastado,pjwHabAjusta,pjwHabClase,pjwHabKey,pjwHerr,pjwIdiomas,pjwMi,pjwMiCupo,pjwMiFuentes,pjwMiPool,pjwNuevo,pjwOpcTf,pjwPaso,pjwPend,pjwValido,pjwCampAct,pjDondeCampos,pjwResumen,pjwBase,pjwFinal,PJW_ABN} from './creador-personaje.js';
 import {_set_pjTab,pjSheetHTML,pjTab} from './ficha-completa.js';
 import {anillosOn} from '../servicios/descansos-bloqueo-y-aspecto.js';
 import {dadosBandeja,dadosBandejaOn} from '../servicios/dados-bandeja.js';
@@ -101,30 +101,45 @@ function pjDondeHTML(){
   if(!PJM.donde)PJM.donde='campana';
   return pjDondeCampos('pjm',PJM.donde,PJM.para,'pjmet-donde');
 }
-const pjMetCab=(t,sub)=>'<header class="pjw-cab"><h3 id="pjw-h">'+esc(T(t))+'</h3><span class="pjw-cnt">'+esc(T(sub))+'</span></header>';
+/* T2: el selector de método, el constructor rápido y los prefabricados son el mismo libro que el asistente (clLibroHTML, css/libro-creador.css),
+   sin cintas (aún no hay pasos). Izquierda: el título (pjMetCab), la explicación y «Dónde» (pjDondeHTML, solo con campaña); derecha: las
+   opciones (cl-der-in, con su scroll desde 900 px) y el pie con los botones, como en el asistente (en el móvil, fijo abajo). */
+const CL_CUERO='<div class="cl-cuero" aria-hidden="true"><i class="cl-cantonera cl-c1"></i><i class="cl-cantonera cl-c2"></i><i class="cl-cantonera cl-c3"></i><i class="cl-cantonera cl-c4"></i></div>';
+// la carcasa común del libro del creador: o.cls (clases de más), o.attrs (atributos de más), o.cintas, o.izq y o.der (las dos páginas)
+const clLibroHTML=o=>'<section class="pjbox pjw cl-libro'+(o.cls?' '+o.cls:'')+'" aria-labelledby="pjw-h"'+(o.attrs||'')+'>'+(o.cintas||'')+CL_CUERO
+  +'<div class="cl-lomo" aria-hidden="true"><span>'+esc(T('Nuevo personaje'))+'</span></div><div class="cl-pliego">'+o.izq+o.der+'</div></section>';
+const pjMetCab=(t,sub)=>'<header class="pjw-cab"><p class="cl-rotulo">'+esc(T('Nuevo personaje'))+'</p><h3 id="pjw-h">'+esc(T(t))+'</h3><p class="pjw-cnt cl-sub">'+esc(T(sub))+'</p></header>';
+// las dos páginas de las pantallas de método: t/sub (título), txt (explicación, HTML), donde (HTML), rot (rótulo de la derecha), cuerpo y pie (HTML)
+const clMetHTML=(cls,t,sub,txt,donde,rot,cuerpo,pie)=>clLibroHTML({cls:'cl-met '+cls,
+  izq:'<section class="cl-pagina cl-izq" aria-label="'+esc(T(t))+'"><span class="cl-emb" aria-hidden="true">'+ic('people')+'</span>'+pjMetCab(t,sub)+(txt||'')+(donde?'<div class="cl-donde">'+donde+'</div>':'')+'</section>',
+  der:'<section class="cl-pagina cl-der"><p class="cl-rotulo">'+esc(T(rot))+'</p><div class="cl-der-in">'+cuerpo+'</div><div class="pjrow pjw-pie">'+pie+'</div><span class="cl-esquina" aria-hidden="true"></span></section>'});
 function pjMetodoHTML(){
   const ic=c=>'<i style="--pj:'+CLSC[c]+'"><svg class="ic" aria-hidden="true"><use href="#i-cls-'+c+'"/></svg></i>';
   const tj=(v,art,t,d,b)=>'<button type="button" class="pjmet-op pjban" data-act="pjmet" data-v="'+v+'"><span class="pjban-art '+v+'" aria-hidden="true">'+art+'</span><span class="pjban-body"><b>'+esc(T(t))+'</b><small>'+esc(T(d))+'</small></span><span class="pjban-go">'+esc(T(b))+' ›</span></button>';
-  return '<section class="pjbox pjw" aria-labelledby="pjw-h">'+pjMetCab('Método de creación','Elige cómo quieres crear tu personaje')
-   +'<div class="pjban-grid">'
-   +tj('std',ic('guerrero')+ic('mago')+ic('picaro'),'Paso a paso','Crea tu personaje desde cero siguiendo el Manual del Jugador: clase, origen, características y detalles.','Empezar')
-   +tj('rapido','<b>⚡</b>','Constructor rápido','Responde tres preguntas (clase, especie y trasfondo) y se genera al azar un personaje de nivel 1 completo.','Empezar')
-   +tj('prefab',Object.keys(CLSC).map(ic).join(''),'Prefabricado','Explora una selección de personajes ya hechos y listos para jugar y reclama uno.','Ver personajes')
-   +'</div><div class="pjrow pjw-pie"><button type="button" class="btn ghost" data-act="pjcancel">'+esc(T('Cancelar'))+'</button></div></section>';
+  return clMetHTML('cl-metodo','Método de creación','Elige cómo quieres crear tu personaje',
+    '<p class="hint">'+esc(T('Puedes crearlo paso a paso, generarlo con tres preguntas o reclamar uno ya hecho. Después podrás editarlo en su hoja.'))+'</p>',
+    '','Tres maneras de empezar',
+    '<div class="pjban-grid">'
+     +tj('std',ic('guerrero')+ic('mago')+ic('picaro'),'Paso a paso','Crea tu personaje desde cero siguiendo el Manual del Jugador: clase, origen, características y detalles.','Empezar')
+     +tj('rapido','<b>⚡</b>','Constructor rápido','Responde tres preguntas (clase, especie y trasfondo) y se genera al azar un personaje de nivel 1 completo.','Empezar')
+     +tj('prefab',Object.keys(CLSC).map(ic).join(''),'Prefabricado','Explora una selección de personajes ya hechos y listos para jugar y reclama uno.','Ver personajes')
+     +'</div>',
+    '<button type="button" class="btn ghost" data-act="pjcancel">'+esc(T('Cancelar'))+'</button>');
 }
 function pjRapidoHTML(){
   const sel=(k,t,L)=>'<label class="pjmet-f">'+esc(T(t))+' <select data-pjm="'+k+'"><option value="">'+esc(T('Elegir…'))+'</option>'+L.map(([v,n])=>'<option value="'+esc(v)+'"'+(PJM[k]===v?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select></label>';
-  return '<section class="pjbox pjw" aria-labelledby="pjw-h">'+pjMetCab('Constructor rápido','Tres preguntas')
-   +'<p class="hint">'+esc(T('Elige clase, especie y trasfondo: el resto del personaje de nivel 1 (habilidades, equipo, conjuros, idiomas…) se genera al azar y luego puedes editarlo.'))+'</p>'
-   +'<div class="pjmet-qs">'+sel('cls','1. Clase',Object.keys(CLSN).map(k=>[k,T(CLSN[k])]))+sel('esp','2. Especie',compList('especies').map(x=>[x.n,x.n]))+sel('tf','3. Trasfondo',compList('trasfondos').map(x=>[x.n,x.n]))+'</div>'
-   +pjDondeHTML()
-   +'<div class="pjrow pjw-pie"><button type="button" class="btn ghost" data-act="pjmet" data-v="">← '+esc(T('Volver'))+'</button><button type="button" class="btn primary" id="pjm-go" data-act="pjmetgo"'+(PJM.cls&&PJM.esp&&PJM.tf?'':' disabled')+'>'+esc(T('Generar personaje'))+'</button></div></section>';
+  return clMetHTML('cl-rapido','Constructor rápido','Tres preguntas',
+    '<p class="hint">'+esc(T('Elige clase, especie y trasfondo: el resto del personaje de nivel 1 (habilidades, equipo, conjuros, idiomas…) se genera al azar y luego puedes editarlo.'))+'</p>',
+    pjDondeHTML(),'Tres preguntas',
+    '<div class="pjmet-qs">'+sel('cls','1. Clase',Object.keys(CLSN).map(k=>[k,T(CLSN[k])]))+sel('esp','2. Especie',compList('especies').map(x=>[x.n,x.n]))+sel('tf','3. Trasfondo',compList('trasfondos').map(x=>[x.n,x.n]))+'</div>',
+    '<button type="button" class="btn ghost" data-act="pjmet" data-v="">← '+esc(T('Volver'))+'</button><button type="button" class="btn primary" id="pjm-go" data-act="pjmetgo"'+(PJM.cls&&PJM.esp&&PJM.tf?'':' disabled')+'>'+esc(T('Generar personaje'))+'</button>');
 }
 function pjPrefabHTML(){
-  return '<section class="pjbox pjw" aria-labelledby="pjw-h">'+pjMetCab('Personajes prefabricados','Fichas de nivel 1 listas para jugar')
-   +'<p class="hint">'+esc(T('Reclama uno y se añade a tus personajes con su hoja completa; después puedes cambiarle el nombre y editarlo.'))+'</p>'+pjDondeHTML()
-   +'<div class="pjmet-grid pjmet-pre">'+PJ_PREFAB.map((p,i)=>'<article class="pjmet-card" style="--pj:'+(CLSC[p.cls]||'var(--accent)')+'"><svg class="ic" aria-hidden="true"><use href="#i-cls-'+p.cls+'"/></svg><b class="noi18n">'+esc(p.nombre)+'</b><small class="noi18n">'+esc(p.esp)+' · '+esc(T(CLSN[p.cls]))+' 1 · '+esc(p.tf)+'</small><span>'+esc(p.d)+'</span><span class="pjmet-bt"><button type="button" class="btn" data-act="pjvista" data-i="'+i+'">'+esc(T('Ver ficha'))+'</button><button type="button" class="btn primary" data-act="pjprefab" data-i="'+i+'">'+esc(T('Reclamar'))+'</button></span></article>').join('')+'</div>'
-   +'<div class="pjrow pjw-pie"><button type="button" class="btn ghost" data-act="pjmet" data-v="">← '+esc(T('Volver'))+'</button></div></section>';
+  return clMetHTML('cl-prefab','Personajes prefabricados','Fichas de nivel 1 listas para jugar',
+    '<p class="hint">'+esc(T('Reclama uno y se añade a tus personajes con su hoja completa; después puedes cambiarle el nombre y editarlo.'))+'</p>',
+    pjDondeHTML(),PJ_PREFAB.length+' '+T('personajes listos para jugar'),
+    '<div class="pjmet-grid pjmet-pre">'+PJ_PREFAB.map((p,i)=>'<article class="pjmet-card" style="--pj:'+(CLSC[p.cls]||'var(--accent)')+'"><svg class="ic" aria-hidden="true"><use href="#i-cls-'+p.cls+'"/></svg><b class="noi18n">'+esc(p.nombre)+'</b><small class="noi18n">'+esc(p.esp)+' · '+esc(T(CLSN[p.cls]))+' 1 · '+esc(p.tf)+'</small><span>'+esc(p.d)+'</span><span class="pjmet-bt"><button type="button" class="btn" data-act="pjvista" data-i="'+i+'">'+esc(T('Ver ficha'))+'</button><button type="button" class="btn primary" data-act="pjprefab" data-i="'+i+'">'+esc(T('Reclamar'))+'</button></span></article>').join('')+'</div>',
+    '<button type="button" class="btn ghost" data-act="pjmet" data-v="">← '+esc(T('Volver'))+'</button>');
 }
 document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.pjm;if(!k)return;PJM[k]=e.target.value;
   if(k==='donde')for(const s of document.querySelectorAll('[data-pjm="para"]'))s.disabled=PJM.donde!=='campana';   // asignar a un jugador solo si se une a la campaña
@@ -187,17 +202,63 @@ function pjwCambio(el){
   else return false;
   pjRender();return true;
 }
+/* T1: el asistente «paso a paso» es un libro de dos páginas (clases cl-, css/libro-creador.css) con la carcasa del de la lista (.pl-libro). Los cinco
+   pasos son cintas de tela: los mismos botones data-act="pjw" data-w="ir" de siempre (pjwAct decide si se puede ir; la cinta de un paso al que
+   aún no se llega solo lleva aria-disabled). Izquierda, «El personaje» que se va construyendo (pjwVivoHTML, se repinta con pjRender como todo el
+   asistente); derecha, el paso (pjwPaso) con su pie. La ficha en vivo va en un <details>: sin tocarlo, abierta desde 900 px y cerrada por debajo;
+   pjwVivo recuerda, por separado en escritorio y en móvil, lo que hizo el usuario (solo su clic en el resumen: el «toggle» también salta al
+   pintar un <details open> y lo dejaría abierto para siempre), para que no se cierre ni se abra solo con cada repintado. */
+const pjwVivo={esc:null,mov:null},pjwVivoK=()=>innerWidth>=900?'esc':'mov';
+document.addEventListener('click',e=>{const s=e.target.closest&&e.target.closest('#pj-body details.cl-vivo>summary');if(s)pjwVivo[pjwVivoK()]=!s.parentElement.open;});
+function pjwVivoHTML(w){
+  let R=null;if(w.cls)try{R=pjwResumen(w);}catch{R=null;}   // sin clase no hay resumen (salvaciones, dado de golpe…)
+  const C=w.cls&&Ficha.CLASES[w.cls],esp=w.esp?pjwComp('especies',w.esp):null,tf=w.tf?pjwComp('trasfondos',w.tf):null,b=pjwBase(w),fin=pjwFinal(w);
+  const hueco='<span class="cl-hueco">'+esc(T('Sin elegir'))+'</span>',nom=(w.nombre||'').trim();
+  const linea=[w.cls?T(CLSN[w.cls])+' 1':'',w.esp,w.tf].filter(Boolean).join(' · ');
+  const dato=(k,v)=>'<div><dt>'+esc(T(k))+'</dt><dd>'+(v?esc(v):hueco)+'</dd></div>';
+  const cifras=[];
+  if(C&&b.con){const duro=tf&&fold(tf.dote||'')==='duro'?2:0;cifras.push(['PG',String(Math.max(1,C.d+Math.floor((fin.con-10)/2))+duro)]);}   // los PG de nivel 1, como pjwResumen
+  if(C)cifras.push(['Dado de golpe','d'+C.d]);
+  {const v=(R&&R.vel)||(esp&&esp.vel)||'';if(v)cifras.push(['Velocidad',String(v)]);}
+  const LIS=['Habilidades','Salvaciones','Rasgos elegidos','Trucos','Conjuros de especie','Iniciado en la magia','Libro de conjuros','Conjuros de nivel 1','Conjuros preparados','Idiomas','Dotes y mejoras','Herramientas','Equipo'];
+  const datos=R?R.bloques.filter(([k,v])=>LIS.includes(k)&&v&&v!=='—'):[];
+  const k=pjwVivoK(),abierto=pjwVivo[k]===null?k==='esc':pjwVivo[k];
+  return '<section class="cl-pagina cl-izq" aria-label="'+esc(T('El personaje'))+'">'
+    +'<div class="cl-cab"><span class="cl-emb" aria-hidden="true"'+(w.cls?' style="--pj:'+CLSC[w.cls]+'"><svg class="ic"><use href="#i-cls-'+w.cls+'"/></svg>':'>'+ic('people'))+'</span>'
+    +'<div class="cl-cab-tx"><p class="cl-miga">'+esc(T('Nuevo personaje')+' · '+T('Paso')+' '+(w.paso+1)+' '+T('de')+' '+PJW_PASOS.length)+'</p>'
+    +'<h3 class="cl-titulo'+(nom?' noi18n':' cl-sin')+'">'+esc(nom||T('Sin nombre'))+'</h3></div></div>'
+    +'<details class="cl-vivo"'+(abierto?' open':'')+'><summary><span class="cl-linea">'+(linea?esc(linea):esc(T('Aún sin clase ni origen')))+'</span></summary><div class="cl-vivo-in">'
+    +'<dl class="cl-origen">'+dato('Clase',w.cls?T(CLSN[w.cls])+' 1':'')+dato('Especie',w.esp)+dato('Trasfondo',w.tf)+(w.alin?dato('Alineamiento',T(w.alin)):'')+'</dl>'
+    +'<section class="cl-sec"><h4>'+esc(T('Características'))+'</h4><ul class="cl-car">'+Ficha.AB.map(a=>{const m=Math.floor((fin[a]-10)/2);
+      return '<li><abbr title="'+esc(T(PJW_ABN[a]))+'">'+esc(ABK[a])+'</abbr><b>'+(b[a]?fin[a]:'—')+'</b><span>'+(b[a]?(m>=0?'+':'')+m:'&nbsp;')+'</span></li>';}).join('')+'</ul></section>'
+    +(cifras.length?'<dl class="cl-cifras">'+cifras.map(c=>'<div><dt>'+esc(T(c[0]))+'</dt><dd>'+esc(c[1])+'</dd></div>').join('')+'</dl>':'')
+    +(datos.length?'<dl class="cl-datos">'+datos.map(([k,v])=>'<div><dt>'+esc(T(k))+'</dt><dd>'+esc(v)+'</dd></div>').join('')+'</dl>'
+      :'<p class="cl-hueco">'+esc(T(w.cls?'Lo que elijas en cada paso aparecerá aquí.':'Elige una clase para empezar a ver su hoja.'))+'</p>')
+    +'</div></details></section>';
+}
 function pjFormHTML(){
   if(!PJW){if(pjMetodo==='rapido')return pjRapidoHTML();if(pjMetodo==='prefab')return pjPrefabHTML();if(pjMetodo!=='std')return pjMetodoHTML();_set_PJW(pjwNuevo());}
   const w=PJW,ult=w.paso===PJW_PASOS.length-1,cuerpo=pjwPaso(w),ok=pjwValido(w,w.paso),fa=ok?[]:pjwFalta(w,w.paso);
-  return '<section class="pjbox pjw" aria-labelledby="pjw-h"><header class="pjw-cab"><h3 id="pjw-h">'+esc(T('Nuevo personaje'))+'</h3><span class="pjw-cnt">'+esc(T('Paso')+' '+(w.paso+1)+' '+T('de')+' '+PJW_PASOS.length+' · '+T(PJW_PASOS[w.paso]))+'</span></header>'
-    +'<ol class="pjw-pasos">'+PJW_PASOS.map((p,i)=>'<li><button type="button" data-act="pjw" data-w="ir" data-v="'+i+'" class="'+(i===w.paso?'on':i<w.paso?'hecho':'')+'"'+(i===w.paso?' aria-current="step"':'')+'><span>'+(i<w.paso?'✓':i+1)+'</span><i>'+esc(T(p))+'</i></button></li>').join('')+'</ol>'
+  const va=PJW_PASOS.map((_,i)=>pjwValido(w,i)),llega=i=>i<=w.paso||va.slice(0,i).every(Boolean);   // la misma regla que pjwAct (data-w="ir")
+  const der='<section class="cl-pagina cl-der"><header class="pjw-cab"><p class="pjw-cnt cl-rotulo">'+esc(T('Paso')+' '+(w.paso+1)+' '+T('de')+' '+PJW_PASOS.length)+'</p>'
+    +'<h3 id="pjw-h" class="cl-nombre"><span class="sr-only">'+esc(T('Nuevo personaje'))+' · </span>'+esc(T(PJW_PASOS[w.paso]))+'</h3></header>'
     +'<div class="pjw-cuerpo">'+cuerpo+'</div>'
     +'<div class="pjrow pjw-pie"><button type="button" class="btn ghost" data-act="pjcancel">'+esc(T('Cancelar'))+'</button>'
     +'<span class="pjw-falta'+(ok?' ok':'')+'" role="status">'+esc(ok?'✓ '+T(ult?'Todo listo para crear el personaje':'Paso completo'):fa.length?T('Falta')+': '+fa.join(' · '):'')+'</span>'
     +(w.paso>0?'<button type="button" class="btn" data-act="pjw" data-w="atras">← '+esc(T('Atrás'))+'</button>':'')
-    +'<button type="button" class="btn primary" data-act="pjw" data-w="sig"'+(ok?'':' disabled')+'>'+esc(ult?T('Crear personaje'):T('Siguiente')+' →')+'</button></div></section>';
+    +'<button type="button" class="btn primary" data-act="pjw" data-w="sig"'+(ok?'':' disabled')+'>'+esc(ult?T('Crear personaje'):T('Siguiente')+' →')+'</button></div>'
+    +'<span class="cl-esquina" aria-hidden="true"></span></section>';
+  return clLibroHTML({attrs:' data-paso="'+w.paso+'"',izq:pjwVivoHTML(w),der,
+    cintas:'<ol class="pjw-pasos cl-cintas" aria-label="'+esc(T('Pasos de la creación'))+'">'+PJW_PASOS.map((p,i)=>{const on=i===w.paso,he=i<w.paso,va2=llega(i);
+      return '<li><button type="button" data-act="pjw" data-w="ir" data-v="'+i+'" class="cl-cinta'+(on?' on':he?' hecho':'')+(va2?'':' cerrada')+'"'+(on?' aria-current="step"':'')+(va2?'':' aria-disabled="true"')+'><span class="cl-tela"><b class="cl-tela-n">'+(he?'✓':i+1)+'</b><i>'+esc(T(p))+'</i></span></button></li>';}).join('')+'</ol>'});
 }
+/* Las cintas del asistente con ←/→/↑/↓, Inicio y Fin (como las de la lista): pulsan la cinta de al lado (pjwAct decide si se puede ir) y el foco
+   vuelve a la cinta del paso en que se queda */
+document.addEventListener('keydown',e=>{
+  const b=e.target.closest&&e.target.closest('#pj-body .cl-cinta[data-act="pjw"]');if(!b||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(e.key)||e.altKey||e.ctrlKey||e.metaKey)return;
+  const l=[...b.closest('.cl-cintas').querySelectorAll('.cl-cinta')],i=l.indexOf(b),n=e.key==='Home'?0:e.key==='End'?l.length-1:(i+(/Right|Down/.test(e.key)?1:-1)+l.length)%l.length;
+  e.preventDefault();l[n].click();const a=document.querySelector('#pj-body .cl-cinta[aria-current="step"]');if(a)a.focus();
+});
 
 const pjRecBloq=q=>!!q&&(q.rec==='corto'||q.rec==='largo');   // solo se recupera en un descanso, también para el máster; lo «Sin recarga» sí se devuelve a mano
 // et (opcional): nombre del recurso; con los anillos encendidos se pinta además un anillo «libres/total» junto a los mismos botones

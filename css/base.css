@@ -219,7 +219,6 @@ html.gate-web #acctmodal [data-to="signup"]{display:none}
 html.gate-web #acctmodal.la-on{--la-mesa:#251c19;--la-cuero-a:#5b4333;--la-cuero-b:#32241a;--la-costura:rgb(226 200 156/.42);--la-crema:#f3e6c8;--la-crema-suave:#dccaa6;--la-tinta-cuero:#2a1f14;
   --la-guia:#8a7b60;--la-tinta:#efe6d3;--la-tinta-suave:#c8bca5;--la-laton:#d4b06a;--la-laton-os:#6b5630;--la-laton-brillo:#f1deae;--la-rubrica:#e0906a;--la-peligro:#f2836f;--la-ok:#9cc27a;--la-foco:#ffd88a;
   --la-serif:Georgia,Palatino,"Palatino Linotype",serif;--la-sans:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;--la-mano:"Segoe Script","Brush Script MT",cursive,Georgia,serif;
-  --la-madera:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='400'%3E%3Cfilter id='w' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0042 .16' numOctaves='4' seed='5' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .06 0 0 0 0 .02 1.6 0 0 0 -.55'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23w)'/%3E%3C/svg%3E");
   --la-piel:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='c' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.05 .065' numOctaves='4' seed='3' result='n'/%3E%3CfeDiffuseLighting in='n' surfaceScale='2.6' lighting-color='%23ead4b2' diffuseConstant='1.15'%3E%3CfeDistantLight azimuth='235' elevation='58'/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23c)'/%3E%3C/svg%3E");
   --la-manchas:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='640'%3E%3Cfilter id='m' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.011 .017' numOctaves='4' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .38 0 0 0 0 .14 0 0 0 .2 -.1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3C/svg%3E");
   --la-marmol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='500' height='500'%3E%3Cfilter id='k' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.014 .045' numOctaves='5' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .72 0 0 0 0 .5 0 0 0 0 .32 1.6 0 0 0 -.62'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23k)'/%3E%3C/svg%3E");
@@ -227,8 +226,8 @@ html.gate-web #acctmodal.la-on{--la-mesa:#251c19;--la-cuero-a:#5b4333;--la-cuero
 /* el libro nunca baja de 300 px de ancho (420 de alto): si la ventana es más baja (o con zoom), se desplaza en vez de recortarse */
 html.gate-web #acctmodal.la-on .la-raiz{position:fixed;inset:0;display:grid;place-items:safe center;overflow:hidden auto;overscroll-behavior:contain;padding:max(8px,env(safe-area-inset-top,0px)) env(safe-area-inset-right,0px) max(8px,env(safe-area-inset-bottom,0px)) env(safe-area-inset-left,0px)}
 html.gate-web #acctmodal.la-on .la-raiz[data-vista="app"]{overflow:hidden}/* el zoom de salida no saca barras */
-/* la mesa de madera con luz de vela; al entrar se desvanece con el libro y deja ver la app de debajo */
-html.gate-web #acctmodal.la-on .la-fondo{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 38%,rgb(255 190 110/.13),transparent 62%),linear-gradient(rgb(8 5 2/.5),rgb(8 5 2/.5)),var(--la-madera) 0 0/600px 400px,var(--la-mesa);transition:opacity .7s .15s ease-in}
+/* la carta del fondo (#fondo) bajo una sombra suave, con luz de vela; al entrar se desvanece con el libro y deja ver la app de debajo */
+html.gate-web #acctmodal.la-on .la-fondo{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 42%,rgb(8 5 2/.55),rgb(8 5 2/.22) 70%,transparent);transition:opacity .7s .15s ease-in}
 html.gate-web #acctmodal.la-on .la-vela{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse 60% 55% at 50% 40%,rgb(255 200 120/.12),transparent 70%),radial-gradient(ellipse at center,transparent 45%,rgb(0 0 0/.6));animation:la-vela 6s ease-in-out infinite alternate;transition:opacity .7s .15s ease-in}
 html.gate-web #acctmodal.la-on .la-raiz[data-vista="app"] :is(.la-fondo,.la-vela){opacity:0;animation:none}
 @keyframes la-vela{to{opacity:.82}}
@@ -371,21 +370,10 @@ html.gate-web #acctmodal.la-on.la-quieto .la-raiz :is(.la-escena,.la-fondo,.la-v
 .modal{position:fixed;inset:0;z-index:30;background:rgb(10 12 16/.55);display:flex;align-items:flex-start;justify-content:center;padding-block:calc(16px + env(safe-area-inset-top,0px)) calc(16px + env(safe-area-inset-bottom,0px));padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px));overflow:auto}
 dialog.modal,dialog.cpzoom,dialog.prtprev,dialog#lockscr{margin:0;max-width:none;max-height:none;width:auto;height:auto;border:0;color:inherit}
 dialog:not([open]){display:none}
-.intro{position:absolute;inset:0;z-index:5;display:grid;place-content:center;justify-items:center;gap:18px;background:var(--bg,#0b0a09);color:var(--fg);animation:introOut 390ms 3250ms cubic-bezier(.4,0,.2,1) forwards}
+.intro{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:radial-gradient(ellipse 65% 55% at 50% 50%,rgb(12 9 6/.55),transparent);color:var(--fg);animation:introOut 390ms 3250ms cubic-bezier(.4,0,.2,1) forwards}
 .intro[hidden]{display:none}
-.intro-d20{width:clamp(84px,22vmin,150px);height:auto;overflow:visible}
-.intro-d20 .ist{fill:none;stroke:var(--fg);stroke-width:.55;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;animation:introDraw 1720ms var(--d,0ms) cubic-bezier(.45,0,.55,1) forwards}
-.intro-d20 .ifill{fill:var(--accent);stroke:none;opacity:0;animation:introFill 455ms 2015ms cubic-bezier(.45,0,.55,1) forwards}
-.intro-n{margin:0;font-family:var(--f-display);font-weight:700;font-size:clamp(22px,5.6vmin,40px);letter-spacing:.06em;text-align:center;color:transparent;-webkit-text-stroke:.7px var(--fg);clip-path:inset(0 100% 0 0);animation:introWrite 1720ms 200ms cubic-bezier(.45,0,.55,1) forwards,introInk 455ms 2015ms cubic-bezier(.45,0,.55,1) forwards}
-@keyframes introDraw{to{stroke-dashoffset:0}}
-@keyframes introFill{to{opacity:.28}}
-@keyframes introWrite{to{clip-path:inset(0 0 0 0)}}
-@keyframes introInk{to{color:var(--fg);-webkit-text-stroke-width:0}}
 @keyframes introOut{to{opacity:0;visibility:hidden}}
-@media (prefers-reduced-motion:reduce){.intro-d20 .ist{animation:none;stroke-dashoffset:0}
-.intro-d20 .ifill{animation:none;opacity:.28}
-.intro-n{animation:none;clip-path:none;color:var(--fg);-webkit-text-stroke-width:0}
-.intro{animation:introOut 390ms 1400ms cubic-bezier(.4,0,.2,1) forwards}}
+@media (prefers-reduced-motion:reduce){.intro{animation:introOut 390ms 1400ms cubic-bezier(.4,0,.2,1) forwards}}
 dialog.ask{border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--fg);box-shadow:var(--shadow);padding:18px;width:min(440px,calc(100% - 24px));margin:auto}
 dialog.ask::backdrop{background:rgb(10 12 16/.55)}
 .askt{margin:0 0 14px;white-space:pre-wrap;line-height:1.4}

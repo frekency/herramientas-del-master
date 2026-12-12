@@ -198,4 +198,55 @@ function libroPasa(op){
 // la ventana cambia de tamaño durante el pase: los clones ya no casan con el libro; fuera (el cambio ya está hecho)
 addEventListener('resize',()=>{if(paginaTr)try{paginaTr.corta();}catch{}});
 
-export {LIBRO_ESPERA,LIBRO_TOPE,LIBRO_K,libroMueve,libroVtActiva,libroFotograma,libroCopia,libroSitua,libroCopiaEstado,libroOculta,libroQuita,libroBrilloCara,libroBrilloDorso,libroGira,libroOcupadoPon,PAGINA_GIRO,PAGINA_LEVANTA,paginaTr,libroPuedePasar,libroPasa};
+/* ---------- «Hay más abajo»: la flecha de las páginas que se desplazan por dentro (carcasa común, tanda A2) ----------
+   Cada zona de página con scroll propio (LIBRO_DESLIZA; solo cuenta si de verdad se desplaza: overflow-y auto/scroll y contenido de más)
+   lleva una flecha .lb-desliza (aria-hidden: el contenido sigue a mano con la rueda, el dedo y el teclado), abajo y en el centro, sobre un
+   degradado del papel (libro-carcasa.css). Sale solo mientras queda contenido por debajo (scrollTop + clientHeight < scrollHeight) y se va al
+   llegar al final; al pulsarla, la zona avanza un 80 % de su alto (sin animación con «menos movimiento»). La flecha es hermana de la zona
+   (posición absoluta respecto a su bloque contenedor), así no entra en las rejillas ni en el flujo de nadie; si el libro se repinta y la
+   pierde, se vuelve a poner. Se revisa con un fotograma tras cada cambio del DOM, scroll o cambio de tamaño */
+const LIBRO_DESLIZA='.cat-int,.cat-cuerpo,.pl-cuerpo,.pl-der-in,.cl-izq,.cl-libro .pjw-cuerpo,.cl-der-in,.gk-cuerpo,.gk-der>.gk-scroll,.gc-izq,.gc-cuerpo,.gc-der>.gc-scroll,.gc-grpizq>.hint,.gd-int,.cr-cuerpo.cr-scroll,main.wrap .cb-scroll,main.wrap>.side,#pj-body>.pjsheet .pjres,#pj-body>.pjsheet .pjmain,#pj-body>.pjsheet .grcu';
+const libroFlechas=new Map();   // zona → su flecha
+const libroDeslizaMq=matchMedia('(min-width:900px)');   // solo el libro de dos páginas (en una columna, cada libro como estaba)
+let libroDeslizaPend=0;
+function libroDeslizaUna(z){
+  let a=libroFlechas.get(z);
+  const cs=getComputedStyle(z),sc=libroDeslizaMq.matches&&/^(auto|scroll)$/.test(cs.overflowY)&&z.getClientRects().length>0&&!z.closest('.libro-clon,[hidden],[inert]');
+  let mas=sc&&z.scrollHeight-z.clientHeight>4&&Math.ceil(z.scrollTop+z.clientHeight)<z.scrollHeight-2;
+  // dentro de otra zona que se desplaza (el índice del catálogo dentro de su página): si su borde de abajo no se ve, la flecha es la de fuera
+  if(mas)for(let p=z.parentElement;p&&p!==document.body;p=p.parentElement)if(/^(auto|scroll)$/.test(getComputedStyle(p).overflowY)){if(z.getBoundingClientRect().bottom>p.getBoundingClientRect().bottom+1)mas=false;break;}
+  if(!mas){if(a)a.hidden=true;return;}
+  const padre=z.parentElement;if(!padre)return;
+  if(!a||a.parentElement!==padre){
+    if(a)a.remove();
+    a=document.createElement('div');a.className='lb-desliza';a.setAttribute('aria-hidden','true');a.innerHTML='<span></span>';
+    a.firstChild.addEventListener('click',()=>{z.scrollBy({top:Math.round(z.clientHeight*.8),behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});});
+    padre.appendChild(a);libroFlechas.set(z,a);
+  }
+  a.hidden=false;
+  // colocada sobre el borde de abajo de la zona, respecto al bloque contenedor de la flecha (su offsetParent), con lo que este se haya
+  // desplazado y con su zoom (la hoja del personaje lleva zoom: los rectángulos van en px de la ventana y left/top en los suyos)
+  const cb=a.offsetParent||document.body,rz=z.getBoundingClientRect(),rc=cb.getBoundingClientRect(),k=cb.offsetWidth?rc.width/cb.offsetWidth||1:1;
+  const x=(rz.left-rc.left)/k-cb.clientLeft+cb.scrollLeft,y=(rz.bottom-rc.top)/k-cb.clientTop+cb.scrollTop-a.offsetHeight;
+  const ponte=(k,v)=>{if(a.style[k]!==v)a.style[k]=v;};
+  ponte('left',Math.round(x)+'px');ponte('top',Math.round(y)+'px');ponte('width',Math.round(z.clientWidth)+'px');
+}
+function libroDesliza(){
+  libroDeslizaPend=0;
+  for(const [z,a] of libroFlechas)if(!z.isConnected){a.remove();libroFlechas.delete(z);}
+  for(const z of document.querySelectorAll(LIBRO_DESLIZA))try{libroDeslizaUna(z);}catch(e){console.warn('libroDesliza',e);}
+  // una sola flecha por página: si una zona que se desplaza contiene otra que también enseña la suya (el índice del catálogo, .cat-cuerpo,
+  // dentro de su .cat-int cuando las dos sobran un poco), se queda la de dentro y la de fuera se esconde
+  const vivas=[...libroFlechas].filter(([,a])=>!a.hidden);
+  for(const [z,a] of vivas)if(vivas.some(([y])=>y!==z&&z.contains(y)))a.hidden=true;
+}
+const libroDeslizaPide=()=>{if(!libroDeslizaPend)libroDeslizaPend=requestAnimationFrame(libroDesliza);};
+// las mutaciones que causan las propias flechas (su hidden, ponerlas y quitarlas) no cuentan: solo las de fuera de ellas
+const libroEsFlecha=n=>!!(n&&n.classList&&n.classList.contains('lb-desliza'));
+new MutationObserver(ms=>{if(ms.some(m=>m.type==='attributes'?!libroEsFlecha(m.target):![...m.addedNodes,...m.removedNodes].every(libroEsFlecha)))libroDeslizaPide();})
+  .observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','open','class']});
+addEventListener('scroll',libroDeslizaPide,{capture:true,passive:true});
+addEventListener('resize',libroDeslizaPide);
+addEventListener('load',libroDeslizaPide);
+
+export {LIBRO_ESPERA,LIBRO_TOPE,LIBRO_K,libroMueve,libroVtActiva,libroFotograma,libroCopia,libroSitua,libroCopiaEstado,libroOculta,libroQuita,libroBrilloCara,libroBrilloDorso,libroGira,libroOcupadoPon,PAGINA_GIRO,PAGINA_LEVANTA,paginaTr,libroPuedePasar,libroPasa,LIBRO_DESLIZA,libroDesliza};

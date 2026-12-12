@@ -1,0 +1,80 @@
+/* ===== La placa de latón (tanda B1 de «el libro es la app»): desde 900 px, en las pantallas que son un libro (html.libro-placa, lo pone
+   libroMide cuando hay libro abierto), la cabecera de arriba deja de ocupar su fila y se pinta como una placa clavada en el borde superior de
+   la cubierta, centrada e igual en todos los libros (también en el catálogo, que antes no llevaba cabecera). Es la misma header.bar, con sus
+   ids y sus controles: [«Inicio» (#brand)] [campo de búsqueda] [la cuenta (#acct-btn)]. El título de la vista no va (lo dice el rótulo del
+   lomo) ni el selector de campaña (decisión del Sr. Soto: no hace falta; select#camp sigue en el DOM y vale fuera de los libros); lo demás de
+   la cabecera sigue en el DOM sin verse.
+   - Sitio: --placa-top (el hueco de arriba, libroMide) y centrada sobre la cubierta (--libro-x, --libro-ancho); 50 px de alto, 28 por encima
+     de la cubierta y 22 dentro, igual en todos (las cintas de mapas del combate van por el borde derecho). No ocupa sitio: --barh 0.
+   - Siempre encima: por encima de los clones y el velo de las transiciones entre libros (libro-transiciones.js, z 59-61 y 2147483000), que
+     cambian el libro por debajo sin tocarla; con un diálogo abierto (body.modal-open) baja a su capa de siempre, bajo los modales (30).
+   - El campo (.placa-q): en los libros abre la paleta de comandos con lo escrito (portada-barra-y-vida.js); en el catálogo se queda vacío y
+     encima va el #cat-q del catálogo (.cat-buscador.cat-en-placa, placaCatalogo en portada-estanteria.js), con su filtro y su «/».
+   - Latón con remaches como la búsqueda del catálogo; los controles, de 44 px de alto; tinta oscura sobre el latón y crema sobre lo oscuro.
+   Fuera de los libros, en el móvil y por debajo de 900 px, la cabecera sigue como estaba: el campo nuevo no se ve ===== */
+.bar .placa-q{display:none}
+.placa-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+@media screen and (min-width:900px){
+html.libro-placa{--barh:0px!important}   /* la cabecera ya no tapa nada arriba: lo que se pegaba bajo ella (--barh) sube al borde */
+/* sin la cabecera en el flujo, el margen de arriba del libro que es hijo directo del body (el combate, main.wrap) atravesaría el body y libroMide
+   lo volvería a sumar en cada medida: el body contiene los márgenes de sus hijos */
+html.libro-placa body{display:flow-root;margin-bottom:0}   /* abajo, solo el margen del libro (18 px): el del body ya no resta alto */
+/* el historial (y la pantalla completa encima), abajo a la derecha también en el combate (allí iban arriba, bajo la cabecera) */
+html[data-base="cuero"][data-page="combate"].libro-placa:not(.ficha-max) .histfab{top:auto;bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+html[data-base="cuero"][data-page="combate"].libro-placa:not(.ficha-max) .histfab.pantcomp{translate:0 -52px}
+/* —— la placa: la cabecera, fuera del flujo y sobre el borde de la cubierta (también en el catálogo, que la escondía con body.en-portada) —— */
+html[data-base="cuero"][data-page].libro-placa:root header.bar,html[data-base="cuero"][data-page].libro-placa:root body.en-portada>header.bar{
+  display:block;position:absolute;z-index:2147483001;top:var(--placa-top,16px);left:calc(var(--libro-x) + var(--libro-ancho) / 2);translate:-50% 0;
+  box-sizing:border-box;width:min(680px,calc(var(--libro-ancho) - 48px));height:50px;margin:0;padding:0;border:0;background:none;box-shadow:none;container-type:normal}
+html[data-base="cuero"][data-page].libro-placa:root header.bar .bar-in{
+  --fg:#2a1f14;--muted:#4a3a22;
+  display:flex;flex-wrap:nowrap;align-items:center;gap:8px;box-sizing:border-box;width:100%;max-width:none;height:100%;margin:0;padding:3px 18px;border-radius:10px;color:#2a1f14;
+  background:linear-gradient(115deg,#f0dca0,#c9a54e 40%,#e4c97c 62%,#a8873a);background-size:auto;background-blend-mode:normal;
+  box-shadow:0 4px 10px rgb(0 0 0/.45),inset 0 1px 0 rgb(255 255 255/.55),inset 0 -2px 0 rgb(80 56 10/.45)}
+html[data-base="cuero"][data-page].libro-placa:root body.modal-open>header.bar{z-index:6}
+/* los remaches, uno en cada punta (en vez de la costura de la placa de cuero) */
+html[data-base="cuero"][data-page].libro-placa:root header.bar .bar-in::before,html[data-base="cuero"][data-page].libro-placa:root header.bar .bar-in::after{
+  content:"";position:absolute;inset:auto;top:50%;width:7px;height:7px;margin-top:-3.5px;border:0;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle at 35% 35%,#fff3c8,#8a6a28);box-shadow:0 1px 1px rgb(0 0 0/.5)}
+html[data-base="cuero"][data-page].libro-placa:root header.bar .bar-in::before{left:6px}
+html[data-base="cuero"][data-page].libro-placa:root header.bar .bar-in::after{right:6px}
+/* lo que no va en la placa: el título (el rótulo del lomo), la ronda y el turno, las secciones (y su píldora del combate), y de las herramientas
+   todo menos la cuenta (Buscar y Ctrl K los hace el campo; la campaña, el catálogo; el resto vive en el libro, la paleta o el catálogo) */
+html[data-base="cuero"][data-page].libro-placa:root header.bar .bar-in>:is(.bar-tit,.counters,.now,.pagenav){display:none}
+html[data-base="cuero"][data-page].libro-placa:root header.bar .bar-in .nav>:not(#acct-btn){display:none}
+html[data-base="cuero"][data-page].libro-placa:root header.bar .bar-in .nav{display:flex;flex:0 1 auto;flex-wrap:nowrap;align-items:center;gap:8px;min-width:0;margin:0;padding:0;border:0;background:none;box-shadow:none;order:0}
+/* «Inicio»: el libro y su nombre, en tinta sobre el latón (también en la vista Minimalista del combate, que escondía la marca) */
+html[data-base="cuero"][data-page].libro-placa:root header.bar .brand{display:block!important;flex:none;margin:0;color:#2a1f14;font-size:17px;letter-spacing:.05em;text-shadow:0 1px 0 rgb(255 245 210/.5)}
+html[data-base="cuero"][data-page].libro-placa:root header.bar .brand a{min-height:44px;gap:8px;padding:0 12px 0 8px;border:1px solid rgb(80 56 10/.5);border-radius:8px;background:rgb(255 248 225/.2);color:inherit}
+html[data-base="cuero"][data-page].libro-placa:root header.bar .brand a:hover{border-color:#2a1f14;background:rgb(255 248 225/.42)}
+html[data-base="cuero"][data-page].libro-placa:root header.bar .brand a::before{width:22px;height:22px}
+/* el campo: oscuro y hundido en el latón, con la lupa y el atajo */
+html[data-base="cuero"][data-page].libro-placa:root header.bar .placa-q,
+html[data-base="cuero"].libro-placa #gr-estanteria>.cat-buscador.cat-en-placa{
+  display:flex;align-items:center;gap:8px;box-sizing:border-box;min-width:0;height:44px;margin:0;padding:0 8px 0 12px;border-radius:7px;border:1px solid rgb(80 56 10/.6);
+  background:rgb(33 28 22/.94);box-shadow:inset 0 2px 4px rgb(0 0 0/.5);color:#b3a68c;cursor:text}
+html[data-base="cuero"][data-page].libro-placa:root header.bar .placa-q{position:relative;z-index:1;flex:1 1 auto;min-width:150px}
+html[data-base="cuero"][data-page="inicio"].libro-placa:root header.bar .placa-q{visibility:hidden}   /* en el catálogo, su sitio: encima va el #cat-q */
+html[data-base="cuero"][data-page].libro-placa:root header.bar .placa-q svg,html[data-base="cuero"].libro-placa #gr-estanteria>.cat-buscador.cat-en-placa svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
+html[data-base="cuero"][data-page].libro-placa:root header.bar .placa-q input,html[data-base="cuero"].libro-placa #gr-estanteria>.cat-buscador.cat-en-placa input{
+  flex:1 1 auto;min-width:0;height:100%;min-height:0;margin:0;padding:0;border:0;border-radius:0;outline:0;background:transparent;box-shadow:none;color:#efe6d3;font:500 15px Inter,system-ui,sans-serif}
+html[data-base="cuero"][data-page].libro-placa:root header.bar .placa-q input::placeholder,html[data-base="cuero"].libro-placa #gr-estanteria>.cat-buscador.cat-en-placa input::placeholder{color:#b3a68c;opacity:1}
+html[data-base="cuero"][data-page].libro-placa:root header.bar .placa-q input::-webkit-search-cancel-button{display:none}
+html[data-base="cuero"][data-page].libro-placa:root header.bar .placa-q kbd,html[data-base="cuero"].libro-placa #gr-estanteria>.cat-buscador.cat-en-placa kbd{
+  flex:none;margin:0;padding:3px 5px;border-radius:4px;border:1px solid rgb(226 200 156/.45);background:rgb(0 0 0/.3);color:#d9ccb0;font:600 11px/1 Inter,system-ui,sans-serif;white-space:nowrap}
+html[data-base="cuero"][data-page].libro-placa:root header.bar .placa-q:focus-within,html[data-base="cuero"].libro-placa #gr-estanteria>.cat-buscador.cat-en-placa:focus-within{outline:3px solid #3d2a0e;outline-offset:1px}
+html[data-base="cuero"].libro-placa #gr-estanteria>.cat-buscador.cat-en-placa input:focus-visible{outline:0}
+/* el #cat-q del catálogo, fuera de la cubierta y encima del hueco del campo de la placa (las medidas, --pq-*, las pone placaCatalogo) */
+html[data-base="cuero"].libro-placa #gr-estanteria>.cat-buscador.cat-en-placa{position:absolute;z-index:2147483002;left:var(--pq-x);top:var(--pq-y);width:var(--pq-w);height:var(--pq-h);justify-self:auto}
+html[data-base="cuero"].libro-placa body.modal-open #gr-estanteria>.cat-buscador.cat-en-placa{z-index:7}
+html[data-base="cuero"].libro-placa #gr-estanteria>.cat-buscador.cat-en-placa::before,html[data-base="cuero"].libro-placa #gr-estanteria>.cat-buscador.cat-en-placa::after{content:none}
+/* la campaña no va en la placa (libro-combate.css ya la escondía en el combate): select#camp sigue en el DOM, con su JS, para las pantallas que no son libro */
+html[data-base="cuero"][data-page].libro-placa:root header.bar .bar-in .nav .campsel{display:none}
+/* la cuenta: cuero oscuro con letra crema (el latón relleno de antes se perdería sobre la placa) */
+html[data-base="cuero"][data-page].libro-placa:root header.bar .bar-in .nav>#acct-btn:not([hidden]){display:inline-flex;align-items:center;justify-content:center;flex:none;order:0;max-width:170px;min-height:44px;min-width:44px;margin:0;padding:0 14px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+  border:1px solid rgb(40 28 12/.85);border-radius:8px;background:linear-gradient(#4f3a29,#2c2016);color:#f3e6c8;font:600 14px Inter,system-ui,sans-serif;box-shadow:inset 0 1px 0 rgb(255 235 200/.18)}
+html[data-base="cuero"][data-page].libro-placa:root header.bar .bar-in .nav>#acct-btn:hover{background:linear-gradient(#634a35,#3a2a1d);color:#fff4dc}
+html[data-base="cuero"][data-page].libro-placa:root header.bar :focus-visible{outline:3px solid #3d2a0e;outline-offset:2px}
+html[data-base="cuero"][data-page].libro-placa:root header.bar .bar-in .nav>#acct-btn:focus-visible{outline-color:#3d2a0e}
+}
+@media print{.bar .placa-q{display:none}}

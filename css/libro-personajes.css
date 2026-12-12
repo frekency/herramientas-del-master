@@ -5,7 +5,7 @@
    (hoja y creador) no cambia ===== */
 @media screen{
 html[data-base="cuero"] #view-personajes .pl-libro{--pl-cuero-a:var(--base-cuero,#4a3a30);--pl-cuero-b:var(--base-cuero-2,#3a2d25);--pl-costura:var(--base-costura,rgb(226 200 156/.42));--pl-laton:var(--base-laton,#d4b06a);--pl-laton-os:var(--base-laton-os,#6b5630);--pl-laton-brillo:#f3dfa0;--pl-crema:var(--base-crema,#f3e6c8);
-  --pl-papel:#231e16;--pl-sup:#2a241b;--pl-sup2:#332b20;--pl-tinta:#efe6d2;--pl-suave:#d0c3a4;--pl-linea:rgb(239 230 210/.24);--pl-acento:#f0c27a;--pl-acento-on:#1c1408;--pl-control:#9a8458;--pl-foco:#ffe3a8;--pl-sombra:rgb(0 0 0/.5);
+  --pl-papel:#231e16;--pl-sup:#2a241b;--pl-sup2:#332b20;--pl-tinta:#efe6d2;--pl-suave:#d0c3a4;--pl-linea:rgb(239 230 210/.24);--pl-acento:#f0c27a;--pl-acento-on:#1c1408;--pl-control:#9a8458;--pl-foco:#ffe3a8;--pl-sombra:rgb(0 0 0/.2);
   --pl-serif:var(--gr-serif,Palatino,Georgia,serif);--pl-sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --pl-fondo:radial-gradient(ellipse at 0 0,rgb(150 110 50/.06),transparent 45%),radial-gradient(ellipse at 100% 100%,rgb(150 110 50/.06),transparent 50%),var(--gr-grano) 0 0/240px 240px,var(--pl-sup);
   position:relative;isolation:isolate;box-sizing:border-box;font:16px/1.5 var(--pl-sans);color:var(--pl-tinta)}
@@ -105,10 +105,12 @@ html[data-base="cuero"] #view-personajes .pl-lomo{display:grid;place-items:cente
   background:linear-gradient(var(--pl-laton-os),var(--pl-laton) 50%,var(--pl-laton-os)) 0 6%/100% 8px no-repeat,linear-gradient(var(--pl-laton-os),var(--pl-laton) 50%,var(--pl-laton-os)) 0 94%/100% 8px no-repeat,
     linear-gradient(var(--pl-laton-os),var(--pl-laton) 50%,var(--pl-laton-os)) 0 16%/100% 4px no-repeat,linear-gradient(var(--pl-laton-os),var(--pl-laton) 50%,var(--pl-laton-os)) 0 84%/100% 4px no-repeat}
 html[data-base="cuero"] #view-personajes .pl-lomo span{writing-mode:vertical-rl;transform:rotate(180deg);max-height:62%;overflow:hidden;white-space:nowrap;letter-spacing:.16em;font:700 15px/1 var(--pl-serif);font-variant:small-caps;color:var(--pl-laton-brillo);text-shadow:0 -1px 0 rgb(0 0 0/.7)}
-html[data-base="cuero"] #view-personajes .pl-pliego{margin:24px 24px 24px 60px;height:calc(var(--libro-alto) - 48px);display:grid;grid-template-columns:minmax(300px,.9fr) minmax(0,1.1fr);grid-template-rows:minmax(0,1fr)}
+/* carcasa común (libro-carcasa.css): las dos páginas del mismo ancho con el canal de latón en medio (el ::before del pliego) y el marco
+   interior en el fondo de cada página (--lb-marco), en vez de la sombra del pliegue */
+html[data-base="cuero"] #view-personajes .pl-pliego{margin:24px 24px 24px 60px;height:calc(var(--libro-alto) - 48px);display:grid;grid-template-columns:minmax(0,1fr) 16px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
 html[data-base="cuero"] #view-personajes .pl-pagina{height:100%;margin:0}
-html[data-base="cuero"] #view-personajes .pl-izq{border-radius:8px 0 0 8px;padding-right:28px;background:linear-gradient(90deg,transparent 90%,var(--pl-sombra) 100%),var(--pl-fondo)}
-html[data-base="cuero"] #view-personajes .pl-der{border-radius:0 8px 8px 0;padding-left:36px;background:linear-gradient(270deg,transparent 92%,var(--pl-sombra) 100%),var(--pl-fondo)}
+html[data-base="cuero"] #view-personajes .pl-izq{grid-column:1;border-radius:8px 0 0 8px;padding-right:32px;background:var(--lb-marco),var(--pl-fondo)}
+html[data-base="cuero"] #view-personajes .pl-der{grid-column:3;border-radius:0 8px 8px 0;padding-left:32px;background:var(--lb-marco),var(--pl-fondo)}
 html[data-base="cuero"] #view-personajes .pl-cuerpo,html[data-base="cuero"] #view-personajes .pl-der-in{flex:1 1 auto;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
 html[data-base="cuero"] #view-personajes .pl-cintas{position:absolute;z-index:-2;right:-82px;top:40px;left:auto;width:120px;flex-direction:column;gap:2px;padding:0;filter:drop-shadow(3px 3px 3px rgb(0 0 0/.45))}
 html[data-base="cuero"] #view-personajes .pl-cinta{flex:none;width:120px;min-height:0;height:40px}

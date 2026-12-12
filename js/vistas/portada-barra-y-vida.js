@@ -39,7 +39,19 @@ function grBarra(){
   if(e){if(curView()==='inicio')e.setAttribute('aria-current','page');else e.removeAttribute('aria-current');}   // showView también se lo quita al recorrer la .pagenav
   if(b)b.querySelector('.grbar-ef input').checked=PREFS.efectos!==false;
   try{fondoEfectos();}catch{}   // la carta del fondo se mueve o se queda quieta con el mismo interruptor
+  {const k=document.querySelector('.bar .placa-q kbd'),pk=document.querySelector('.bar [data-act="openpal"] .pal-kbd');   // el atajo de la placa, el mismo que enseña «Ctrl K» (⌘ K en el Mac de escritorio)
+    const t=pk&&pk.textContent.trim();if(k&&t&&k.textContent!==t)k.textContent=t;}
 }
+/* El campo de la placa de latón (libro-placa.css; desde 900 px en los libros menos el catálogo, que pone encima su #cat-q): no busca él, abre la
+   paleta de comandos (la misma de Ctrl K, por su botón «openpal» de la cabecera, que sigue en el DOM) con lo escrito. Al pulsarlo, al escribir o
+   con Intro/↓; al llegar con el tabulador solo se enfoca (no salta un diálogo al recorrer la placa). El campo queda vacío: lo escrito pasa a la paleta */
+{const i=document.querySelector('.bar .placa-q input');
+  if(i){const abre=()=>{const t=i.value;i.value='';const bt=document.querySelector('.bar [data-act="openpal"]');if(!bt)return;bt.click();
+      const q=$('#pal-q'),d=$('#palmodal');if(!t||!q||!d||d.hidden)return;
+      q.value=t;q.dispatchEvent(new Event('input'));setTimeout(()=>{try{q.setSelectionRange(t.length,t.length);}catch{}},0);};   // tras el foco que le da la paleta
+    i.addEventListener('click',abre);
+    i.addEventListener('input',e=>{if(!e.isComposing)abre();});
+    i.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key==='ArrowDown')&&!e.isComposing){e.preventDefault();abre();}});}}
 /* Los cuatro enlaces de sección de la barra llevan a la portada con su cinta abierta: Campaña → Campañas, Personajes → Personajes,
    Compendio → Compendio y Utilidades → Mesa del máster («Mi mesa» para el jugador). Conservan su href (marca de la página actual y
    abrir en otra pestaña con Ctrl, Mayús, Alt o botón central, que navegan a la página de siempre). */

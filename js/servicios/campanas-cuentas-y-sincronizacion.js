@@ -263,7 +263,8 @@ async function jugCrearCuenta(usuario,campanaRid,email){
 /* Intro de la pantalla de acceso: el d20 se dibuja, se rellena y deja paso al formulario. Siempre se ve entera (no se puede saltar); con «reducir movimiento» se enseña ya dibujada, sin animar. */
 function introPlay(){
   const el=document.getElementById('intro');if(!el||!el.hidden)return;
-  el.hidden=false;const d=$('#acctmodal');if(laOn())d.classList.add('la-tras-intro');   // el libro llega cuando se va el d20
+  el.hidden=false;try{el.querySelectorAll('animateMotion').forEach(m=>m.beginElement());}catch{}   // el dado sale de A con la intro
+  const d=$('#acctmodal');if(laOn())d.classList.add('la-tras-intro');   // el libro llega cuando se va el d20
   const fin=()=>{clearTimeout(t);el.removeEventListener('animationend',fin2);el.hidden=true;laIntroFin();
     setTimeout(()=>d.classList.remove('la-tras-intro'),1200);};   // cuando el libro ya ha llegado (quitarla antes lo haría saltar)
   const fin2=e=>{if(e.animationName==='introOut')fin();};
@@ -298,7 +299,7 @@ function laReinicia(){
 }
 function laDesmonta(){
   if(!laOn())return;const d=$('#acctmodal');
-  d.append(d.querySelector('.mbox'));d.classList.remove('la-on','la-tras-intro','la-quieto');
+  d.append(d.querySelector('.mbox'));d.classList.remove('la-on','la-tras-intro','la-quieto');document.documentElement.classList.remove('cargando');
   d.querySelector('[data-pane="in"]').noValidate=false;laReinicia();
 }
 /* foco al correo cuando el libro se ve (tras la intro); solo con ratón: en el móvil no se abre el teclado solo */
@@ -386,7 +387,7 @@ async function laAbre0(nombre){
     $('#la-nombre').textContent=$('#la-nombre2').textContent=nombre()||'viajero';
     $('#la-frente').inert=true;r.dataset.tapa='abierta';LA_SON.abre();   // la tapa ya no se puede tocar ni enfocar
     await laT(2200,900);   // sin movimiento también se deja leer el saludo
-    r.dataset.vista='app';   // se acerca a la página y se desvanece con la mesa: debajo está la app
+    r.dataset.vista='app';document.documentElement.classList.remove('cargando');   // se acerca a la página y se desvanece con la mesa: debajo está la app
     await laT(900,340);
   }catch{}
   finally{
@@ -419,7 +420,7 @@ const acStatus=t=>{$('#ac-sync').textContent=t;};
 async function sbInit(){
   if(window.claude)return;
   document.documentElement.classList.add('gate-web');   // acceso obligatorio (web y escritorio): solo entra quien tiene cuenta
-  try{await new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js';s.integrity='sha384-2zrRDgDHSYB/GN3nFW3fsZXoxEhKIr3N2h63Tc6DEOB9JJdFIu8xMJT2Cph/gBil';s.crossOrigin='anonymous';s.onload=ok;s.onerror=ko;document.head.append(s);});}catch{loadDone();if(acPrevio())AC_LOCAL=true;else{AC_RED=true;setTimeout(()=>acOpen('in'),0);}return;}   // sin internet: con acceso previo sigue la copia local; si no, hace falta conexión
+  try{await new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js';s.integrity='sha384-2zrRDgDHSYB/GN3nFW3fsZXoxEhKIr3N2h63Tc6DEOB9JJdFIu8xMJT2Cph/gBil';s.crossOrigin='anonymous';s.onload=ok;s.onerror=ko;document.head.append(s);});}catch{loadDone(!acPrevio());if(acPrevio())AC_LOCAL=true;else{AC_RED=true;setTimeout(()=>acOpen('in'),0);}return;}   // sin internet: con acceso previo sigue la copia local; si no, hace falta conexión
   const INVITADO=/type=(invite|recovery)/.test(location.hash)||new URLSearchParams(location.search).get('tipo')==='recovery';   // el enlace del correo de invitación: hay que elegir contraseña
   SB=window.supabase.createClient(SB_URL,SB_KEY,{auth:{flowType:'pkce',detectSessionInUrl:true}});
   if(new URLSearchParams(location.search).has('error_description')){const m=new URLSearchParams(location.search).get('error_description');history.replaceState(null,'',location.pathname+location.hash);toast('No se ha podido entrar: '+m);}
@@ -427,7 +428,7 @@ async function sbInit(){
   SB.auth.onAuthStateChange((ev,session)=>{
     const u=session?.user||null,was=SB_USER?.id;SB_USER=u;document.documentElement.classList.toggle('con-sesion',!!u);if(u){try{Store.set('acceso-previo','1');}catch{}}
     if(ev==='PASSWORD_RECOVERY'||(INVITADO&&u&&ev==='SIGNED_IN')||acDebeCambiar()){setTimeout(()=>acOpen('newpass'),0);return;}
-    if(!u){loadDone();SB_NAME='';clearInterval(syncT);renderAcct();if(acBloqueado()){setTimeout(()=>{acOpen('in');introPlay();},0);}if(location.hash==='#modulos')renderMods();return;}
+    if(!u){loadDone(acBloqueado());SB_NAME='';clearInterval(syncT);renderAcct();if(acBloqueado()){setTimeout(()=>{acOpen('in');introPlay();},0);}if(location.hash==='#modulos')renderMods();return;}
     if(laOn()&&!LA.abre)setTimeout(()=>{if(laOn()&&!LA.abre){laDesmonta();acClose();}},0);   // la sesión entró por otro lado (otra pestaña) con el libro quieto: se quita
     if(u.id!==was){SB_DM=null;dmCarga();setTimeout(acSignedIn,0);MDB.listo=false;setTimeout(mdbBajar,0);}   // fuera del callback, como pide supabase-js
   });

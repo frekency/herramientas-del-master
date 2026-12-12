@@ -81,10 +81,14 @@ function pjRender(){
   if(!grVista&&pjRest&&s&&pjEdit!=='new'&&grFichaOn()&&!Ficha.muerto(s.f))_set_grVista({id:pjSel,modo:'corto',tit:T('Descanso corto'),sub:T('Gasta dados de golpe para recuperar puntos de golpe'),ver:'',tab:pjTab,foco:'[data-act="pjshort"]',scr:null});
   const gvFoco=grVista?grvFocoLee():null;
   const grScr=s?grScrollLee():null;
+  /* T1: el libro del asistente tiene scroll propio en sus páginas (desde 900 px); al repintar dentro del mismo paso se conserva, y en un paso nuevo empieza arriba */
+  const clAnt=pjEdit==='new'?body.querySelector(':scope>.cl-libro'):null,clScr=clAnt?{p:clAnt.dataset.paso,d:(clAnt.querySelector('.pjw-cuerpo')||{}).scrollTop||0,i:(clAnt.querySelector('.cl-izq')||{}).scrollTop||0}:null;
   body.innerHTML=pjEdit==='new'?pjFormHTML():s?pjSheetHTML(s.f,s.lista):pjListHTML();
   grPagIni(s?grScr:null);
   grTinta(s);   // efectos del Grimorio (encargo F2): si cambiaron los PG del mismo personaje, el número se escribe y el anillo se llena o vacía
   if(!s&&pjEdit!=='new'){pjlFiltra();try{libroMide();}catch{}}   // D9: la búsqueda del libro de la lista sigue puesta tras repintar y la cubierta común vuelve a su sitio (al salir del creador no hay cambio de vista que la mida)
+  {const L=pjEdit==='new'?body.querySelector(':scope>.cl-libro'):null;   // T1: el libro del asistente también toma la cubierta común
+    if(L){try{libroMide();}catch{}if(clScr){const iz=L.querySelector('.cl-izq'),cu=L.querySelector('.pjw-cuerpo');if(iz)iz.scrollTop=clScr.i;if(cu&&clScr.p===L.dataset.paso)cu.scrollTop=clScr.d;}}}
   if(pjIncSalta&&!(s&&s.f.id===pjIncSalta&&pjInconsc(s.f)))_set_pjIncSalta(null);   // el máster que miraba la hoja a 0 PG: al curarse, estabilizarse o morir, deja de hacer falta
   if(gvSuelta&&s&&gvSuelta.id===s.f.id&&!grFichaOn()){if(gvSuelta.modo==='nivel'&&pjLvl){_set_pjModo('nivel');pjModal(gvSuelta.ver,pjLevelHTML());}else if(gvSuelta.modo==='descanso'&&pjDecHTML()){_set_pjModo('descanso');pjModal(gvSuelta.ver,pjDecHTML());}}
   if(gvFoco)grvFocoPon(gvFoco);
@@ -171,6 +175,32 @@ function pjQuitar(id){
   cambiosPuerta().aplicar({yaPuesto:true,origen:'hoja',efectos:['arreglo','persistir','combate','mesa','pantalla']});
   try{grpSync();}catch{}   // quien lo llevaba en el grupo queda libre para elegir otro
   toast(T('Ha vuelto a Mis personajes'));return true;
+}
+/* Borrar una campaña (Opciones › Borrar o el gestor de campañas): sus personajes NO se borran. Cada uno vuelve a «Mis personajes» como libre,
+   con su id, su progreso y su diario (Ficha.quitar, como pjQuitar); también los que solo estaban en la lista de fichas de esa campaña
+   (camp-fichas-v1), que si no se perderían con ella. ajeno(f): los que hay que sacar de este dispositivo en vez de soltarlos (personajes de un
+   jugador que, en la cuenta, vuelven a él: el máster deja de poder leerlos). No toca la cuenta: allí, al borrar la campaña, la columna
+   campana_id se pone a null sola (supabase/personajes.sql: on delete set null). solo: no cambia nada, solo cuenta. Devuelve cuántos suelta
+   (y en o.cuenta.ajenos, cuántos saca por ajenos). */
+function pjLiberarDeCampana(cid,o){
+  o=o||{};if(!pjCargado)pjLoad();
+  const C=Store.campaigns,c=C.list().find(x=>x.id===cid);if(!c)return 0;
+  const rid=C.remote(cid),act=cid===C.active(),ajeno=typeof o.ajeno==='function'?o.ajeno:()=>false;
+  const de=(f,enPJC)=>!!f&&((act&&enPJC)||(f.origen==='campana'&&((f.campana&&f.campana===cid)||(!!rid&&f.campanaR===rid))));
+  const ctx={...pjCtx(),nombreCampana:pjCampNom(c)};
+  const suelta=f=>{const q=Ficha.quitar(f.origen==='campana'?f:{...f,origen:'campana'},ctx);return q.ok?q.f:null;};   // una ficha de la lista antigua sin origen también es de la campaña
+  const ids=new Set([...PJ,...PJC,...PJX].map(f=>f&&f.id)),sueltas=[];let n=0,fuera=0;
+  for(const arr of [PJC,PJX])for(let i=arr.length-1;i>=0;i--){const f=arr[i];if(!de(f,arr===PJC))continue;
+    if(ajeno(f)){fuera++;if(!o.solo)arr.splice(i,1);continue;}
+    const g=suelta(f);if(!g)continue;n++;if(!o.solo){arr.splice(i,1);sueltas.push(g);}}
+  for(const x of pjListaDe(cid)){const f=Ficha.norm(x);if(!f||ids.has(f.id)||ajeno(f))continue;ids.add(f.id);
+    const g=suelta(f);if(!g)continue;n++;if(!o.solo)sueltas.push(g);}
+  if(o.cuenta&&typeof o.cuenta==='object')o.cuenta.ajenos=fuera;
+  if(o.solo||(!sueltas.length&&!fuera))return n;
+  PJ.push(...sueltas);
+  cambiosPuerta().aplicar({yaPuesto:true,origen:'hoja',efectos:['arreglo','persistir','combate','mesa','pantalla']});
+  try{grpSync();}catch{}
+  return n;
 }
 /* Botones de la hoja: «Unir a esta campaña» (libre y con campaña activa), «Unir a…» (desplegable con las campañas del dispositivo) y, si está
    unido, «Quitar de la campaña» (pide confirmación; no para un jugador en una campaña cerrada, que solo la lee). Solo campañas abiertas. */
@@ -401,4 +431,4 @@ function pjRelHTML(f){
 }
 export function _set_pjAutoNuevo(v){return pjAutoNuevo=v;}
 export function _set_pjReint(v){return pjReint=v;}   // solo los tests de navegador (cortan la espera de los datos de clase)
-export {pjDiaAccesoHTML,pjSave,pjAlCombate,pjProy,pjCtx,pjCfg,pjCfgSet,pjPoliticas,PJGRUPO,PJPOL,pjCriterio,pjGet,pjCommit,pjHpCls,pjEstado,pjCls,pjCol,pjClsIco,pjSgn,pjRoute,pjAutoNuevo,pjAbrirNuevo,pjReint,pjRender,pjMaxOn,pjMaxApi,pjMaxBoton,pjMax,PJEST,pjCampNom,pjCampDe,pjCampNombre,pjCampsUnibles,pjActUnible,pjUnir,pjQuitar,pjUnirHTML,pjlTxt,pjFila,pjChip,pjCambiosHTML,pjlCinta,pjlQ,pjlBaja,PJL_CINTAS,pjListHTML,pjlFiltra,pjPermisosHTML,pjResumen,pjPendientesHTML,CJ_CAMPO,cjFecha,cjValor,cjNombre,cjFila,cjPasa,cjLista,cjParteHTML,cjRender,pjPend,pjRelHTML};
+export {pjDiaAccesoHTML,pjSave,pjAlCombate,pjProy,pjCtx,pjCfg,pjCfgSet,pjPoliticas,PJGRUPO,PJPOL,pjCriterio,pjGet,pjCommit,pjHpCls,pjEstado,pjCls,pjCol,pjClsIco,pjSgn,pjRoute,pjAutoNuevo,pjAbrirNuevo,pjReint,pjRender,pjMaxOn,pjMaxApi,pjMaxBoton,pjMax,PJEST,pjCampNom,pjCampDe,pjCampNombre,pjCampsUnibles,pjActUnible,pjUnir,pjQuitar,pjLiberarDeCampana,pjUnirHTML,pjlTxt,pjFila,pjChip,pjCambiosHTML,pjlCinta,pjlQ,pjlBaja,PJL_CINTAS,pjListHTML,pjlFiltra,pjPermisosHTML,pjResumen,pjPendientesHTML,CJ_CAMPO,cjFecha,cjValor,cjNombre,cjFila,cjPasa,cjLista,cjParteHTML,cjRender,pjPend,pjRelHTML};
