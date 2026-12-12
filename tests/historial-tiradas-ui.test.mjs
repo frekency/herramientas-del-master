@@ -129,8 +129,8 @@ const TAIL=`<script>
       ok('✕ cierra el diálogo',D().hidden&&!D().open);}
     // ---- botón flotante: en la hoja del personaje (sin la barra del combate), con la insignia de las tiradas de la campaña
     {const f=document.getElementById('histfab'),n=()=>f.querySelector('.histfab-n'),r=f&&f.getBoundingClientRect();
-      ok('el botón flotante se ve en la hoja, fijo abajo a la izquierda, con nombre accesible',!!f&&getComputedStyle(f).position==='fixed'&&getComputedStyle(f).display!=='none'
-        &&r.left<40&&innerHeight-r.bottom<40&&r.width>=44&&r.height>=44&&/^Historial de tiradas/.test(f.getAttribute('aria-label')));
+      ok('el botón flotante se ve en la hoja, fijo abajo a la derecha (v1.147.0), con nombre accesible',!!f&&getComputedStyle(f).position==='fixed'&&getComputedStyle(f).display!=='none'
+        &&innerWidth-r.right<40&&innerHeight-r.bottom<40&&r.width>=44&&r.height>=44&&/^Historial de tiradas/.test(f.getAttribute('aria-label')));
       ok('sin tiradas, sin insignia',n().hidden);
       tiradaRegistra({quien:'Lyra',etq:'a',det:'d20 3',total:3,tipo:'d20'});tiradaRegistra({quien:'Lyra',etq:'b',det:'d20 4',total:4,tipo:'d20'});
       ok('la insignia cuenta las tiradas de la campaña',!n().hidden&&n().textContent==='2'&&/\\(2 tiradas\\)/.test(f.getAttribute('aria-label')));

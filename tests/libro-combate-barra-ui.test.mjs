@@ -100,7 +100,7 @@ const MANDOS=`
  ok('están abajo, bajo las dos páginas (en el pie del libro)',ids.every(i=>caja(Q(i)).top>=caja(side).bottom-1&&Q('#cbacc').contains(Q(i))),JSON.stringify([caja(Q('#next')),caja(side)]));
  ok('jerarquía: «Siguiente» es la acción primaria (latón, el más grande) y «Anterior» y «Terminar» van con contorno',Q('#next').className.includes('primary')&&getComputedStyle(Q('#next')).backgroundImage.includes('gradient')&&caja(Q('#next')).width>caja(Q('#prev')).width&&caja(Q('#next')).height>=caja(Q('#prev')).height+3&&getComputedStyle(Q('#prev')).backgroundImage==='none'&&getComputedStyle(Q('#endbtn')).backgroundImage==='none',JSON.stringify([caja(Q('#next')),caja(Q('#prev'))]));
  ok('la barra de arriba ya no lleva los mandos del turno, ni ronda, turno, «En turno», último daño ni selector de campaña',barra.querySelectorAll('#prev,#next,#endbtn,#undo,#lastroll').length===0&&!vis(Q('#round'))&&!vis(Q('#turn'))&&!vis(Q('#who'))&&!vis(Q('#nx'))&&!vis(Q('#camp'))&&!vis(Q('.campsel')));
- ok('en la barra de arriba siguen Buscar y la cuenta',vis(Q('.bar [data-act="openbest"]'))&&vis(Q('#acct-btn')),'');
+ ok('en la placa de arriba siguen el campo de búsqueda y la cuenta',vis(Q('header.bar .placa-q input[type=search]'))&&vis(Q('#acct-btn')),'');
  ok('sin desbordamiento horizontal y sin scroll de página',de.scrollWidth<=innerWidth+1&&(innerHeight<676||de.scrollHeight<=innerHeight+1),de.scrollWidth+'/'+innerWidth+' '+de.scrollHeight+'/'+innerHeight);
  // funcionan: siguiente, deshacer, anterior, atajos de teclado
  ok('al empezar: turnIdx 1, ronda 2 y «Anterior» habilitado',state.turnIdx===1&&state.round===2&&!Q('#prev').disabled);
@@ -200,9 +200,9 @@ const ALTURA=`
  ok('la barra es de una sola fila: ningún botón ni sección empieza por debajo de la primera fila',[...barra.querySelectorAll('.pagenav a,.pagenav button,.nav .btn')].filter(vis).every(b=>caja(b).top<caja(barra).top+caja(barra).height*0.7),JSON.stringify(caja(barra)));
  ok('empezar el combate no cambia la campaña activa',camp()===c0,c0+' → '+camp());
  ok('el selector de campaña (oculto aquí) sigue marcando la campaña activa y no «Sin campaña»',Q('#camp').options[Q('#camp').selectedIndex].textContent==='La Mina perdida de Phandelver'&&!vis(Q('#camp')),Q('#camp').options[Q('#camp').selectedIndex].textContent);
- // fuera del combate, la barra es la de siempre: el selector de campaña se ve y no están los mandos del combate
- location.hash='#campana';
- await cuando('en Campaña, el selector de campaña se ve y nombra la campaña activa',()=>de.dataset.page!=='combate'&&vis(Q('#camp'))&&Q('#camp').options[Q('#camp').selectedIndex].textContent==='La Mina perdida de Phandelver',()=>de.dataset.page+' '+vis(Q('#camp')));
+ // fuera de los libros, la barra es la de siempre: el selector de campaña se ve y no están los mandos del combate (en los libros, como Campaña, va la placa sin selector)
+ location.hash='#modulos';
+ await cuando('en Módulos (no es un libro), el selector de campaña se ve y nombra la campaña activa',()=>de.dataset.page!=='combate'&&vis(Q('#camp'))&&Q('#camp').options[Q('#camp').selectedIndex].textContent==='La Mina perdida de Phandelver',()=>de.dataset.page+' '+vis(Q('#camp')));
  ok('y fuera del combate los mandos del turno vuelven a la barra (ocultos, como siempre) y no quedan en el libro',barra.contains(Q('#next'))&&barra.contains(Q('#undo'))&&barra.contains(Q('#prev'))&&barra.contains(Q('#endbtn'))&&barra.contains(Q('#lastroll'))&&Q('#cbacc-cen').children.length===0);
  location.hash='#combate';
  await cuando('al volver al combate el selector se esconde y los mandos vuelven al libro',()=>de.dataset.page==='combate'&&!vis(Q('#camp'))&&Q('#cbacc-cen').contains(Q('#next'))&&vis(Q('#next')),()=>de.dataset.page);

@@ -174,8 +174,7 @@
 #view-unir .ju-nom{font:600 16px/1.3 Georgia,serif;color:#efe6d3}
 #view-unir .ju-unir .ju-nada{margin:16px 0 0}
 #view-unir .ju-crear{margin:16px 0 0}
-/* Opciones › Borrar: apartado al final y separado (acción destructiva). El diálogo #delmodal enseña qué se borra y qué se conserva */
-.gc-opc-peligro{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
+/* Opciones › Borrar: apartado al final y separado (acción destructiva; la separación de su fila va en libro-campana.css). El diálogo #delmodal enseña qué se borra y qué se conserva */
 .cpopcpeligro{display:grid;gap:10px}
 .cpopcpeligro>*{margin:0}
 .cpopcpeligro .btn.danger{min-height:44px;min-width:44px}

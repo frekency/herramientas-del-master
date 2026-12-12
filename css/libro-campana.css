@@ -368,7 +368,7 @@ html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-en
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .cpevest:is([data-gcest="ev-oculto"],[data-gcest="ev-incompleto"]){padding:8px 10px;border:1px dashed var(--gc-lacre-cl);border-radius:8px;color:#ffc4c4}
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .cpevest .ic{width:14px;height:14px;vertical-align:-2px}
 /* Opciones › Borrar en el libro: la fila del índice va aparte, con la cinta en lacre, y el botón es de lacre con texto blanco (≥ 5,9:1, AA) */
-html[data-estilo~="grimorio-campana"] #view-campana .gc-opc-peligro{border-top-color:var(--gc-linea)}
+html[data-estilo~="grimorio-campana"] #view-campana .gc-opc-peligro{margin-top:12px;padding-top:12px;border-top:1px dashed var(--gc-linea)}
 html[data-estilo~="grimorio-campana"] #view-campana .gc-opc-peligro .cpit{--gc-rib:var(--gc-lacre-cl)}
 html[data-estilo~="grimorio-campana"] #view-campana .gc-der .cpopcpeligro .btn.danger{background:var(--gc-lacre);border:1px solid #e9a0a0;color:#fff;font-weight:600}
 html[data-estilo~="grimorio-campana"] #view-campana .gc-der .cpopcpeligro .btn.danger:hover{background:var(--gc-lacre-cl)}

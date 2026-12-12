@@ -103,7 +103,9 @@ test('la barra conserva sus ids, data-act y rutas (máster y jugador), con «Ini
   // histbtn / histopen: el historial de tiradas (#histmodal), añadido con la bandeja de dados
   assert.deepEqual(ids(bar),['brand','bar-tit','round','turn','total','nowlbl','who','nx','lastroll','camp','view','cfgbtn','histbtn','prev','next','endbtn','undo','gosheet']);
   assert.deepEqual(acts(bar),['openparty','openbest','openpal','histopen','end','gosheet']);
-  assert.deepEqual(ids(nav),['nav-pjb','nav-cbpill','nav-rv','acct-btn','pant-comp']);
+  // la pantalla completa (#pant-comp) ya no va en la barra: es un botón flotante, encima del historial (#histfab), fuera de la cabecera
+  assert.deepEqual(ids(nav),['nav-pjb','nav-cbpill','nav-rv','acct-btn']);
+  assert.ok(!/id="pant-comp"/.test(bar)&&/<button type="button" class="histfab pantcomp" id="pant-comp"/.test(PAGE),'#pant-comp es el botón flotante, fuera de la barra');
   assert.deepEqual(acts(nav),['gocombate','acopen','navtoggle']);
   assert.deepEqual(hrefs(nav),['#campana','#personajes','#compendio','#utilidades','#combate','#mesa','#referencia','#homebrew','#compendio/tablas','#modulos','#revision']);   // D8: Tablas enlaza su libro del compendio
   // sin menú «Más» (en ningún tamaño): el modo seguro, el bloqueo y la versión (Novedades) pasan a Preferencias; las copias, a la cuenta
@@ -190,7 +192,7 @@ const TAIL=`<script>
     await wait(1200);
     PREFS.efectos=false;   // desde 900 px el cambio de libro lleva su efecto (cierre y apertura, o el tope de 3,5 s con el tiempo virtual): el flujo va sin Efectos, con el cambio en el acto
     ok('el estilo base está puesto',H.dataset.base==='cuero');
-    await go('#compendio');   // T4: la portada no lleva cabecera; la barra se mide en otra vista
+    await go('#cambios');   // la barra a todo el ancho se mide en una vista que no es un libro (en los libros, desde 900 px, es la placa de latón)
     const inv0=inv();
     {const bi=document.querySelector('.bar-in'),r=bi.getBoundingClientRect(),n=bi.querySelector('.nav');
      ok('desde 681 px la placa es una barra a todo el ancho: «Inicio», título, .pagenav y herramientas dentro, «Entrar» al final',innerWidth>=681&&r.width>=innerWidth-40
@@ -205,8 +207,17 @@ const TAIL=`<script>
         // T4 (opción B): en la portada no hay cabecera (el libro es el menú); en el resto, una fila con «Inicio» y el título de la vista.
         // Los efectos (#grbar) y la píldora #grbar-est siguen en el DOM pero no se ven: los efectos están en su renglón del catálogo
         {const bar=document.querySelector('header.bar'),bi=document.querySelector('.bar-in'),fila=el=>{const a=el.getBoundingClientRect(),b=bi.getBoundingClientRect();return a.top>=b.top-1&&a.bottom<=b.bottom+1&&a.height<b.height;};
-         if(h==='#inicio')ok(t+' '+h+': la portada no lleva cabecera ni secciones (--barh 0)',!vis(bar)&&!document.querySelector('.pagenav').checkVisibility()&&document.body.classList.contains('en-portada')&&parseFloat(getComputedStyle(H).getPropertyValue('--barh'))===0&&(catCambiaSec('mesa'),!!document.querySelector('#gr-estanteria [data-act="grefectos"]')));   // el catálogo solo pinta la cinta abierta: los efectos van en la Mesa
-         else ok(t+' '+h+': una fila con «Inicio» y el título, sin secciones, efectos ni botón de tema',vis(bar)&&!document.body.classList.contains('en-portada')&&vis(document.getElementById('brand'))&&document.getElementById('brand').getAttribute('href')==='#inicio'&&document.getElementById('brand').textContent==='Inicio'
+         // placa de latón (libro-placa.css): desde 900 px, en las pantallas que son un libro (catálogo, compendio, Personajes, campaña y combate),
+         // la cabecera es una placa sobre el borde de la cubierta con «Inicio», el campo de búsqueda y la cuenta; sin título, secciones ni efectos, y sin ocupar sitio (--barh 0)
+         const placa=H.classList.contains('libro-placa'),libro=['#inicio','#compendio','#personajes','#campana','#combate'].includes(h);
+         ok(t+' '+h+': '+(libro?'es un libro y lleva la placa':'no es un libro y lleva la barra'),placa===libro);
+         if(placa){const br=bar.getBoundingClientRect(),q=h==='#inicio'?document.querySelector('#gr-estanteria>.cat-buscador.cat-en-placa'):bar.querySelector('.placa-q');
+           ok(t+' '+h+': la placa lleva «Inicio», el campo y la cuenta en una fila, sin título, secciones ni efectos, dentro de la ventana y sin ocupar sitio (--barh 0)',vis(bar)&&vis(document.getElementById('brand'))&&document.getElementById('brand').getAttribute('href')==='#inicio'&&document.getElementById('brand').textContent==='Inicio'
+             &&!!q&&vis(q)&&vis(document.getElementById('acct-btn'))&&!vis(document.getElementById('bar-tit'))&&!document.querySelector('.pagenav').checkVisibility()&&!vis(document.getElementById('grbar'))&&!vis(document.getElementById('grbar-est'))
+             &&[...bi.querySelectorAll('.brand,.placa-q,.nav .btn,.nav select')].filter(e=>e.checkVisibility()).every(fila)&&br.left>=0&&br.right<=innerWidth&&br.width<innerWidth-40
+             &&parseFloat(getComputedStyle(H).getPropertyValue('--barh'))===0);}
+         if(h==='#inicio')ok(t+' '+h+': la portada no lleva la barra ni secciones, solo la placa (--barh 0)',!document.querySelector('.pagenav').checkVisibility()&&document.body.classList.contains('en-portada')&&parseFloat(getComputedStyle(H).getPropertyValue('--barh'))===0&&(catCambiaSec('mesa'),!!document.querySelector('#gr-estanteria [data-act="grefectos"]')));   // el catálogo solo pinta la cinta abierta: los efectos van en la Mesa
+         else if(!placa)ok(t+' '+h+': una fila con «Inicio» y el título, sin secciones, efectos ni botón de tema',vis(bar)&&!document.body.classList.contains('en-portada')&&vis(document.getElementById('brand'))&&document.getElementById('brand').getAttribute('href')==='#inicio'&&document.getElementById('brand').textContent==='Inicio'
            &&!!document.getElementById('bar-tit').textContent&&vis(document.getElementById('bar-tit'))&&!vis(document.getElementById('grbar'))&&!vis(document.getElementById('grbar-est'))&&!document.querySelector('#grbar .grbar-tema')&&!!document.querySelector('#grbar .grbar-ef input')
            &&[...document.querySelectorAll('.pagenav a.main,.pagenav a.sub')].every(a=>!vis(a))&&[...bi.querySelectorAll('.brand,.bar-tit,.nav .btn,.nav select')].filter(e=>e.checkVisibility()).every(fila)
            &&Math.abs(parseFloat(getComputedStyle(H).getPropertyValue('--barh'))-bar.offsetHeight)<=1);}
@@ -216,7 +227,9 @@ const TAIL=`<script>
         if(h!=='#inicio'){const p=document.querySelector('.vpage:not([hidden])'),gc=h==='#campana'&&/(^| )grimorio-campana( |$)/.test(H.dataset.estilo||'')&&p.querySelector('.gc-pagina');
           const gk=h==='#compendio'&&/(^| )grimorio-compendio( |$)/.test(H.dataset.estilo||'')&&p.querySelector('.gk-libro .gk-izq');
           // el combate desde 900 px es el libro del combate (css/libro-combate.css, L1): main.wrap es la cubierta y el papel, su página izquierda (la section)
-          const v=h==='#combate'?document.querySelector(innerWidth>=900?'main.wrap > section':'main.wrap'):gc||gk||p;const cs=getComputedStyle(v),b=rgb(cs.backgroundColor),f=rgb(cs.color);
+          // Personajes es un libro desde 900 px (la lista o el creador): el papel es su página izquierda
+          const pj=h==='#personajes'&&innerWidth>=900&&p.querySelector('.pl-libro .pl-izq,.cl-libro .cl-izq');
+          const v=h==='#combate'?document.querySelector(innerWidth>=900?'main.wrap > section':'main.wrap'):gc||gk||pj||p;const cs=getComputedStyle(v),b=rgb(cs.backgroundColor),f=rgb(cs.color);
           ok(t+' '+h+': el contenido es una hoja de papel opaca con tinta legible',b&&b[3]===1&&ratio(f,b)>=4.5);}
       }
     }

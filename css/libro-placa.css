@@ -44,7 +44,7 @@ html[data-base="cuero"][data-page].libro-placa:root header.bar .bar-in>:is(.bar-
 html[data-base="cuero"][data-page].libro-placa:root header.bar .bar-in .nav>:not(#acct-btn){display:none}
 html[data-base="cuero"][data-page].libro-placa:root header.bar .bar-in .nav{display:flex;flex:0 1 auto;flex-wrap:nowrap;align-items:center;gap:8px;min-width:0;margin:0;padding:0;border:0;background:none;box-shadow:none;order:0}
 /* «Inicio»: el libro y su nombre, en tinta sobre el latón (también en la vista Minimalista del combate, que escondía la marca) */
-html[data-base="cuero"][data-page].libro-placa:root header.bar .brand{display:block!important;flex:none;margin:0;color:#2a1f14;font-size:17px;letter-spacing:.05em;text-shadow:0 1px 0 rgb(255 245 210/.5)}
+html[data-base="cuero"][data-page].libro-placa:root header.bar .brand{display:block;flex:none;margin:0;color:#2a1f14;font-size:17px;letter-spacing:.05em;text-shadow:0 1px 0 rgb(255 245 210/.5)}
 html[data-base="cuero"][data-page].libro-placa:root header.bar .brand a{min-height:44px;gap:8px;padding:0 12px 0 8px;border:1px solid rgb(80 56 10/.5);border-radius:8px;background:rgb(255 248 225/.2);color:inherit}
 html[data-base="cuero"][data-page].libro-placa:root header.bar .brand a:hover{border-color:#2a1f14;background:rgb(255 248 225/.42)}
 html[data-base="cuero"][data-page].libro-placa:root header.bar .brand a::before{width:22px;height:22px}

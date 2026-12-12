@@ -46,7 +46,7 @@
      en el orden de ESTILO_ZONAS, puestas aquí para que la página no parpadee. La preferencia antigua «estilo» ya no se lee (se queda guardada, sin uso).
      El estilo base (madera, cuero y papel) es único y no tiene interruptor: html[data-base="cuero"] se pone siempre, junto a data-skin.
      El tema es oscuro y único: no hay atributo de tema ni se lee la preferencia antigua del tema (se queda en el almacenamiento, sin uso) */
-}catch(e){}try{document.documentElement.dataset.estilo='grimorio-ficha grimorio-compendio grimorio-campana grimorio-diario mesa-arcana anillos grimorio-cronica';}catch(e){}try{document.documentElement.classList.add('cargando');document.documentElement.dataset.skin='limpio';document.documentElement.dataset.base='cuero';const v=Store.get('combat-view');if(v)document.documentElement.dataset.view=v;}catch(e){}</script>
+}catch(e){}try{document.documentElement.dataset.estilo='grimorio-ficha grimorio-compendio grimorio-campana grimorio-diario mesa-arcana anillos grimorio-cronica';}catch(e){}try{document.documentElement.dataset.skin='limpio';document.documentElement.dataset.base='cuero';const v=Store.get('combat-view');if(v)document.documentElement.dataset.view=v;}catch(e){}try{document.documentElement.classList.add('cargando');}catch(e){}</script>
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/grupos-encuentros.css">
 <link rel="stylesheet" href="css/vistas-y-movil.css">

@@ -121,7 +121,7 @@ html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>.cb-banda
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>.cb-banda:has(>#rail[hidden]){display:none}
 /* cabecera de «Turnos» (a la izquierda de la tira): rótulo con ronda y turno, quién tiene el turno (grande) y su bando y quién sigue (discreto). Sustituye a lo que
    antes iba en la barra de arriba (decisión del Sr. Soto, 2026-12-11: la barra superior es siempre una fila, sin crecer) */
-html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>.cb-banda>.cb-turnos{flex:none;width:clamp(170px,23%,320px);min-width:0;display:grid;gap:1px;align-content:center}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>.cb-banda>.cb-turnos{flex:none;width:clamp(228px,23%,320px);min-width:0;display:grid;gap:1px;align-content:center}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-turnos .cb-rotulo{font-size:12px;color:var(--cb-tinta)}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-turnos .cb-rotulo>span:first-child{color:var(--cb-tinta-suave)}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-turnos .cb-rotulo>span+span:not(:empty)::before{content:" · "}
