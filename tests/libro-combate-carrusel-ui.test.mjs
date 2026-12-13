@@ -150,10 +150,10 @@ const TAMANO=`
  /* sin empezar la cabecera es más alta (unos 136 px frente a 115) y con ventanas de menos de ~700 px de alto el libro ya está en su mínimo de 480 px: ahí el scroll es del libro, no de la tira */
  ok('sin empezar: la página no gana scroll (salvo que el libro esté ya en su alto mínimo)',sinScroll()||getComputedStyle(Q('main.wrap')).height==='480px',de.scrollHeight+'/'+innerHeight+' '+de.scrollWidth+'/'+innerWidth+' libro '+Math.round(caja(Q('main.wrap')).bottom));
 `;
-testNav('tira de turnos: tamaño escalonado (44, 56 y 68 px) según el espacio y el círculo del turno 1,25× mayor, sin scroll de página',{skip,timeout:600000},async()=>{
+testNav('tira de turnos: tamaño escalonado (44, 64 y 84 px) según el espacio y el círculo del turno 1,25× mayor, sin scroll de página',{skip,timeout:600000},async()=>{
   const tam={};
-  /* 1366×768 hace de 44 px: tiene el ancho del escalón de 56 (≥1280) pero no el alto (≥760), así que también prueba la condición de alto (1024×768 sobraba) */
-  for(const [w,h,d] of [[1366,768,44],[1440,900,56],[1920,1080,68]]){
+  /* 1366×768 hace de 44 px: tiene el ancho del escalón de 64 (≥1280) pero no el alto (≥760), así que también prueba la condición de alto (1024×768 sobraba) */
+  for(const [w,h,d] of [[1366,768,44],[1440,900,64],[1920,1080,84]]){
     const R=await correr(pagina(TAMANO),w,h,{min:9});
     tam[w+'x'+h]=R.d;
     assert.equal(R.d,d,`a ${w}×${h} (zona útil de alto ${R.alto}) el círculo base mide ${d} px`);
