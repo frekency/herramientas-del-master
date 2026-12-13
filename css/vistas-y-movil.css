@@ -164,7 +164,7 @@ main.wrap .listhead{scroll-margin-top:100px}/* notas discretas: avisan sin quita
 #loading{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:radial-gradient(ellipse 65% 55% at 50% 50%,rgb(12 9 6/.55),transparent);transition:opacity .25s}
 #loading.out{opacity:0;pointer-events:none}
 html.cargando{overflow:hidden}
-html.cargando body>*:not(#fondo):not(#loading):not(#acctmodal):not(#toast){visibility:hidden}   /* el aviso (#toast) sí se ve: p. ej. el error de entrada de sbInit, con el acceso abierto */
+html.cargando body>*:not(#fondo):not(#loading):not(#acctmodal):not(#toast):not(#lockscr){visibility:hidden}   /* el bloqueo de pantalla (#lockscr) tampoco se oculta: si la mesa está bloqueada, se ve la carta viva y no el formulario escondido por herencia; el aviso (#toast) sí se ve: p. ej. el error de entrada de sbInit, con el acceso abierto */
 #loading .ld-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 :is(#loading,.intro) .ld-ruta{width:min(92vw,900px);height:auto;overflow:visible}
 :is(#loading,.intro) .ld-base{fill:none;stroke:#d4b06a;stroke-width:3;stroke-dasharray:3 11;stroke-linecap:round;opacity:.45}
