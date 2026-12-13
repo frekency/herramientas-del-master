@@ -47,6 +47,7 @@ const TAIL=`<script>
     ok('el atajo bloquea y tapa la app entera',!o.hidden&&getComputedStyle(o).position==='fixed'&&document.getElementById('view-personajes').closest('[inert]')!==null);
     ok('muestra el mensaje',document.getElementById('lk-msg').textContent==='Vuelvo en cinco minutos');
     ok('queda bloqueada aunque se cierre la app',JSON.parse(Store.root.get('bloqueo-v1')).on===true);
+    o.querySelector('.lkbox').getAnimations().forEach(a=>a.finish());   // la transición de 0,3 s (opacidad y visibilidad) se da por terminada: el iframe de la prueba no siempre pinta fotogramas
     ok('en reposo el formulario está escondido (solo se ve el fondo)',o.classList.contains('lk-dormido')&&getComputedStyle(o.querySelector('.lkbox')).visibility==='hidden');
     window.dispatchEvent(new KeyboardEvent('keydown',{key:'a',bubbles:true}));await wait(100);
     ok('una tecla muestra el formulario con el foco en el PIN',!o.classList.contains('lk-dormido')&&getComputedStyle(o.querySelector('.lkbox')).visibility==='visible'&&document.activeElement.id==='lk-pin');
