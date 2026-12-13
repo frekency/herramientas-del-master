@@ -6,6 +6,10 @@ Artifact publicado: https://claude.ai/artifact/N4KWLLNZUVYXCYNriSYwtP
 
 ## [Sin publicar]
 
+## [1.152.0] - 2026-12-13
+### Cambiado
+- **Tira de turnos como rueda:** en el libro del combate, la criatura con el turno ocupa siempre la zona fija del centro (sobre el lomo del libro), resaltada y algo más grande, y las demás giran a su alrededor en el orden de iniciativa, cada vez más tenues cuanto más lejos del turno. Al pasar turno la rueda gira con una animación (con «Efectos» encendido). Se quitan las flechas y el desplazamiento del carrusel; los círculos recuperan su tamaño de siempre (44, 56 y 68 px).
+
 ## [1.151.0] - 2026-12-13
 ### Cambiado
 - **Combate sin contadores por bando:** la banda de «Turnos» ya no muestra las píldoras de Enemigos, Jugadores y Aliados; los círculos de iniciativa son más grandes (64 y 84 px con pantalla amplia) y se reparten por todo el lado derecho de la banda.

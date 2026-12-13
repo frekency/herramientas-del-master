@@ -1,6 +1,6 @@
-// Libro del combate, tira de turnos (#rail) como carrusel (encargo del Sr. Soto, 2026-12-11): los círculos de iniciativa van centrados; si no caben salen dos
-// flechas (botones reales «Anteriores» y «Siguientes») que desplazan la tira y se deshabilitan en los extremos; la criatura con el turno queda siempre a la vista
-// al pasar turno; con pocas criaturas no hay flechas. Necesita Edge o Chrome (variable BROWSER para indicar otro); si no hay ninguno, los tests de navegador se saltan.
+// Libro del combate, tira de turnos (#rail) como rueda (encargo del Sr. Soto, 2026-12-13, que sustituye al carrusel con flechas del 2026-12-11): la criatura con el turno ocupa
+// siempre la zona fija del centro (resaltada) y las demás giran a su alrededor en el orden de iniciativa, cada vez más tenues con la distancia; al pasar turno, la rueda gira
+// (con «Efectos» se anima el deslizamiento). Sin flechas. Necesita Edge o Chrome (variable BROWSER para indicar otro); si no hay ninguno, los tests de navegador se saltan.
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import {readFileSync,existsSync,mkdtempSync,rmSync} from 'node:fs';
@@ -67,81 +67,70 @@ async function correr(html,ancho,alto,{min=3,iframe=null}={}){
 
 const CARRUSEL=`
  PREFS.efectos=false;PREFS.bandejaDados=false;
- const rail=Q('#rail'),tr=()=>Q('#rail .track'),ant=()=>Q('#rail .rail-fl[data-d="-1"]'),sig=()=>Q('#rail .rail-fl[data-d="1"]'),cur=()=>Q('#rail .tok.cur'),sc=()=>Math.round(tr().scrollLeft),
-   max=()=>tr().scrollWidth-tr().clientWidth,deshab=b=>b.getAttribute('aria-disabled')==='true',
-   horiz=(e,c)=>{const a=caja(e),b=caja(c);return a.left>=b.left-1&&a.right<=b.right+1;};
+ const rail=Q('#rail'),tr=()=>Q('#rail .track'),cur=()=>Q('#rail .tok.cur'),cx=e=>{const b=caja(e);return (b.left+b.right)/2;},
+   ids=sel=>QA(sel).map(t=>t.dataset.id).join(','),horiz=(e,c)=>{const a=caja(e),b=caja(c);return a.left>=b.left-1&&a.right<=b.right+1;};
  ok('la tira se ve y tiene '+${N}+' círculos de 44 px',vis(rail)&&QA('#rail .tok').length===${N}&&QA('#rail .tok').every(t=>caja(t).width>=43.5&&caja(t).height>=43.5),String(QA('#rail .tok').length));
  ok('la tira conserva su rol accesible (grupo «Orden de iniciativa»)',rail.getAttribute('role')==='group'&&rail.getAttribute('aria-label')==='Orden de iniciativa');
- // con tantas criaturas no caben: salen las flechas, que son botones reales con nombre
- await cuando('hay desbordamiento: salen las dos flechas',()=>vis(ant())&&vis(sig()),()=>JSON.stringify([ant()&&ant().hidden,sig()&&sig().hidden,tr().scrollWidth,tr().clientWidth,rail.clientWidth]));
- ok('las flechas son botones con aria-label «Anteriores» y «Siguientes»',ant().tagName==='BUTTON'&&sig().tagName==='BUTTON'&&ant().getAttribute('aria-label')==='Anteriores'&&sig().getAttribute('aria-label')==='Siguientes');
- ok('la tira desborda (hay a dónde desplazarse) y los círculos siguen mostrándose enteros dentro de ella',max()>20&&horiz(cur(),tr()),JSON.stringify([max(),caja(cur()),caja(tr())]));
- ok('las flechas caben dentro de la banda y miden 44 px de alto',horiz(ant(),Q('.cb-banda'))&&horiz(sig(),Q('.cb-banda'))&&caja(ant()).height>=43.5&&caja(sig()).height>=43.5);
+ ok('ya no hay flechas: la tira es una rueda',QA('#rail .rail-fl').length===0);
  ok('sin overflow horizontal de la página',de.scrollWidth<=innerWidth+1,de.scrollWidth+' '+innerWidth);
- // turno 1 (el primero): estamos al principio, «Anteriores» deshabilitada y «Siguientes» no
- ok('al principio, «Anteriores» está deshabilitada y «Siguientes» no',sc()===0&&deshab(ant())&&!deshab(sig()),sc()+' '+ant().getAttribute('aria-disabled')+' '+sig().getAttribute('aria-disabled'));
- // flechas con el teclado (botones reales): foco y Enter/clic
- sig().focus();ok('«Siguientes» recibe el foco del teclado',document.activeElement===sig());
- const s0=sc();sig().click();await frame();await frame();
- await cuando('«Siguientes» desplaza la tira hacia la derecha',()=>sc()>s0+20,()=>String(sc()));
- await cuando('y habilita «Anteriores»',()=>!deshab(ant()),()=>String(ant().getAttribute('aria-disabled')));
- // hasta el final
- for(let i=0;i<40&&!deshab(sig());i++){sig().click();await frame();await frame();}
- await cuando('al llegar al final, «Siguientes» se deshabilita (scrollLeft '+'al máximo)',()=>deshab(sig())&&Math.abs(sc()-max())<=2,()=>JSON.stringify([sc(),max(),sig().getAttribute('aria-disabled')]));
- ok('en el extremo derecho, «Anteriores» sigue habilitada',!deshab(ant()));
- sig().click();await frame();await frame();
- ok('pulsar una flecha deshabilitada no hace nada',Math.abs(sc()-max())<=2);
- // de vuelta al principio
- for(let i=0;i<40&&!deshab(ant());i++){ant().click();await frame();await frame();}
- await cuando('de vuelta al principio, «Anteriores» se deshabilita',()=>deshab(ant())&&sc()===0&&!deshab(sig()),()=>JSON.stringify([sc(),ant().getAttribute('aria-disabled')]));
- // pasar turno: el círculo del turno actual queda siempre a la vista
- let mal=[];
+ // la zona fija del centro: solo la criatura del turno, centrada en la tira
+ ok('la criatura del turno está sola en la zona central',QA('#rail .centro .tok').length===1&&cur()&&cur().closest('.centro')&&QA('#rail .lado .tok.cur').length===0);
+ ok('y centrada en la tira (a ±2 px)',Math.abs(cx(cur())-cx(tr()))<=2,cx(cur())+' '+cx(tr()));
+ // las demás giran a su alrededor en el orden de iniciativa: a la derecha las que siguen, a la izquierda las que fueron antes (las últimas de la ronda)
+ ok('a la derecha, las siguientes en orden (c1…c7); a la izquierda, las últimas de la ronda (c8…c13)',ids('#rail .lado.der .tok')==='c1,c2,c3,c4,c5,c6,c7'&&ids('#rail .lado.izq .tok')==='c8,c9,c10,c11,c12,c13',ids('#rail .lado.der .tok')+' | '+ids('#rail .lado.izq .tok'));
+ {const op=sel=>+getComputedStyle(Q(sel)).opacity;
+  ok('cuanto más lejos del turno, más tenue (el siguiente y el anterior casi del todo; el más lejano, menos)',op('#rail .lado.der .tok[data-id="c1"]')>op('#rail .lado.der .tok[data-id="c7"]')&&op('#rail .lado.izq .tok[data-id="c13"]')>op('#rail .lado.izq .tok[data-id="c8"]')&&op('#rail .tok.cur')===1,[op('#rail .lado.der .tok[data-id="c1"]'),op('#rail .lado.der .tok[data-id="c7"]'),op('#rail .tok.cur')].join(' '));}
+ ok('los círculos más próximos caben enteros dentro de la tira',horiz(cur(),tr())&&horiz(Q('#rail .lado.der .tok[data-id="c1"]'),tr())&&horiz(Q('#rail .lado.izq .tok[data-id="c13"]'),tr()));
+ // pasar turno: la criatura del turno sigue en el mismo sitio y la rueda gira
+ const x0=cx(cur());let mal=[];
  for(let i=1;i<${N};i++){
    next();await frame();await frame();
-   const v=await hasta(()=>{const c=cur();return !!c&&c.dataset.id==='c'+i&&horiz(c,tr());});
-   if(!v)mal.push(i+':'+JSON.stringify([cur()&&cur().dataset.id,cur()&&caja(cur()),caja(tr()),sc()]));
+   const v=await hasta(()=>{const c=cur();return !!c&&c.dataset.id==='c'+i&&c.closest('.centro')&&Math.abs(cx(c)-x0)<=1;});
+   const ant=QA('#rail .lado.izq .tok').pop();
+   if(!v||!ant||ant.dataset.id!=='c'+(i-1))mal.push(i+':'+JSON.stringify([cur()&&cur().dataset.id,cur()&&cx(cur()),x0,ant&&ant.dataset.id]));
  }
- ok('tras cada «Siguiente turno» (13 veces), el círculo del turno queda dentro de la tira',mal.length===0,mal.join(' | '));
- ok('al final de la ronda, la tira está al final y «Siguientes» deshabilitada',deshab(sig())&&!deshab(ant()),sc()+' '+max());
+ ok('tras cada «Siguiente turno» (13 veces), la criatura del turno ocupa la zona central, en el mismo sitio, y la anterior queda justo a su izquierda',mal.length===0,mal.join(' | '));
  next();await frame();await frame();
- await cuando('al volver al primero (otra ronda), la tira vuelve a mostrar su círculo',()=>{const c=cur();return !!c&&c.dataset.id==='c0'&&horiz(c,tr());},()=>JSON.stringify([cur()&&cur().dataset.id,sc()]));
- // un render que no cambia de turno (PG) no mueve la tira que el usuario desplazó
- sig().click();await frame();await frame();
- const antes=sc();state.creatures[3].hp-=2;render();await frame();await frame();
- ok('un cambio de PG (mismo turno) no recoloca la tira',Math.abs(sc()-antes)<=1,antes+' '+sc());
- ok('las flechas siguen tras repintar',vis(ant())&&vis(sig()));
+ await cuando('al volver al primero (otra ronda), c0 vuelve al centro',()=>{const c=cur();return !!c&&c.dataset.id==='c0'&&Math.abs(cx(c)-x0)<=1;},()=>String(cur()&&cur().dataset.id));
+ // un render que no cambia de turno (PG) no mueve nada
+ const ordenAntes=ids('#rail .tok');state.creatures[3].hp-=2;render();await frame();await frame();
+ ok('un cambio de PG (mismo turno) no recoloca la rueda',ids('#rail .tok')===ordenAntes&&Math.abs(cx(cur())-x0)<=1);
+ // con «Efectos», el giro se anima: los círculos se deslizan y al terminar todo queda en su sitio
+ PREFS.efectos=true;next();await frame();
+ ok('con «Efectos» el giro anima los círculos (o no hay animaciones si se pide menos movimiento)',matchMedia('(prefers-reduced-motion: reduce)').matches||QA('#rail .tok').some(t=>t.getAnimations().length>0),String(QA('#rail .tok').map(t=>t.getAnimations().length)));
+ QA('#rail .tok').forEach(t=>t.getAnimations().forEach(a=>a.finish()));   // se da por terminada (el tiempo del navegador sin cabeza va a saltos bajo carga): lo que se comprueba es el sitio final
+ await cuando('al acabar la animación, la criatura del turno queda en el centro',()=>QA('#rail .tok').every(t=>t.getAnimations().length===0)&&!!cur()&&cur().dataset.id==='c1'&&Math.abs(cx(cur())-x0)<=1,()=>JSON.stringify([cur()&&cur().dataset.id,cur()&&cx(cur()),x0]));
+ PREFS.efectos=false;
  // el clic en un círculo sigue llevando a su fila
  const k=QA('#rail .tok').find(t=>t.dataset.id==='c5');k.click();
  await cuando('clic en un círculo: su fila de la lista queda marcada',()=>Q('#list .row[data-id="c5"]')&&Q('#list .row[data-id="c5"]').classList.contains('flash'));
- // pocas criaturas: sin flechas y círculos centrados
+ // pocas criaturas: una a cada lado, todas enteras
  state.creatures=state.creatures.slice(0,3);state.order=state.order.slice(0,3);state.turnIdx=0;state.total=3;render();
- await cuando('con 3 criaturas no hay flechas',()=>QA('#rail .tok').length===3&&!vis(ant())&&!vis(sig()),()=>JSON.stringify([QA('#rail .tok').length,ant()&&ant().hidden,sig()&&sig().hidden]));
- ok('con 3 criaturas los tres círculos se ven enteros',QA('#rail .tok').every(t=>horiz(t,rail)));
- {const a=caja(QA('#rail .tok')[0]),b=caja(QA('#rail .tok')[2]),r=caja(rail),c1=(a.left+b.right)/2,c2=(r.left+r.right)/2;
-  ok('y van centrados en la tira (a ±3 px)',Math.abs(c1-c2)<=3,c1+' '+c2);}
- ok('la tira no desborda con 3 criaturas',max()<=1,String(max()));
+ await cuando('con 3 criaturas, una a cada lado de la que tiene el turno',()=>QA('#rail .tok').length===3&&ids('#rail .lado.der .tok')==='c1'&&ids('#rail .lado.izq .tok')==='c2',()=>ids('#rail .lado.der .tok')+' | '+ids('#rail .lado.izq .tok'));
+ ok('con 3 criaturas los tres círculos se ven enteros y la del turno sigue centrada',QA('#rail .tok').every(t=>horiz(t,rail))&&Math.abs(cx(cur())-cx(tr()))<=2);
+ ok('la tira no desborda con 3 criaturas',tr().scrollWidth<=tr().clientWidth+1,tr().scrollWidth+' '+tr().clientWidth);
 `;
 for(const [w,h] of [[1024,768],[705,900]])
-  testNav(`tira de turnos como carrusel a ${w-24} px: flechas, desplazamiento, extremos, turno a la vista y sin flechas con 3`,{skip,timeout:300000},async()=>{
-    await correr(pagina(CARRUSEL),w,h,{min:14});
+  testNav(`tira de turnos como rueda a ${w-24} px: turno fijo en el centro, las demás giran, tenues con la distancia y sin flechas`,{skip,timeout:300000},async()=>{
+    await correr(pagina(CARRUSEL),w,h,{min:16});
   });
 
-/* tamaño escalonado de la tira: el círculo base crece con el espacio (ancho y alto de la ventana) y el del turno se ve 1,25× mayor; la página no gana scroll */
+/* tamaño escalonado de la tira: el círculo base crece con el espacio (ancho y alto de la ventana) y el del turno se ve 1,4× mayor; la página no gana scroll */
 const TAMANO=`
  PREFS.efectos=false;PREFS.bandejaDados=false;
  const tr=()=>Q('#rail .track'),toks=()=>QA('#rail .tok'),cur=()=>Q('#rail .tok.cur'),otros=()=>toks().filter(t=>!t.classList.contains('cur')),
-   sinScroll=()=>de.scrollHeight<=innerHeight+1&&de.scrollWidth<=innerWidth+1,izq=()=>toks().map(t=>t.offsetLeft).join(',');
+   sinScroll=()=>de.scrollHeight<=innerHeight+1&&de.scrollWidth<=innerWidth+1;
  await frame();await frame();
  const base=caja(otros()[0]).width;R.d=Math.round(base);R.alto=innerHeight;
  ok('los círculos que no tienen el turno miden todos lo mismo ('+Math.round(base)+' px)',otros().length===${N}-1&&otros().every(t=>Math.abs(caja(t).width-base)<.6&&Math.abs(caja(t).height-base)<.6),JSON.stringify(otros().map(t=>caja(t).width)));
- ok('el círculo del turno es mayor que los demás (≈1,25×)',caja(cur()).width>base*1.2&&caja(cur()).width<base*1.3&&caja(cur()).height>base*1.2,JSON.stringify([caja(cur()).width,base]));
+ ok('el círculo del turno es mayor que los demás (≈1,4×)',caja(cur()).width>base*1.33&&caja(cur()).width<base*1.47&&caja(cur()).height>base*1.33,JSON.stringify([caja(cur()).width,base]));
  ok('el círculo del turno cabe entero dentro de la tira, sin scroll vertical de la tira',caja(cur()).top>=caja(tr()).top-.5&&caja(cur()).bottom<=caja(tr()).bottom+.5&&tr().scrollHeight<=tr().clientHeight+1,JSON.stringify([caja(cur()),caja(tr()),tr().scrollHeight,tr().clientHeight]));
  ok('la insignia de iniciativa y el anillo siguen la proporción: insignia ≥ 18 px y sin salirse de la tira',toks().every(t=>{const e=t.querySelector('em');return caja(e).height>=17.5&&caja(e).bottom<=caja(tr()).bottom+.5;}));
  ok('la página no gana scroll',sinScroll(),de.scrollHeight+'/'+innerHeight+' '+de.scrollWidth+'/'+innerWidth);
- const l0=izq(),idx0=toks().indexOf(cur());
+ const cx=e=>{const q=caja(e);return (q.left+q.right)/2;},x0=cx(cur()),id0=cur().dataset.id;
  next();await frame();await frame();
- ok('al pasar turno, los demás círculos no se mueven de su sitio (el hueco está reservado)',izq()===l0,l0+' → '+izq());
- ok('y el círculo del turno pasa al siguiente, el anterior vuelve a su tamaño',toks().indexOf(cur())===idx0+1&&Math.abs(caja(toks()[idx0]).width-base)<.6);
+ ok('al pasar turno, el círculo del turno sigue en el mismo sitio (la zona central es fija)',Math.abs(cx(cur())-x0)<=1,x0+' → '+cx(cur()));
+ ok('y el anterior vuelve a su tamaño y queda a su izquierda',(()=>{const t=toks().find(t=>t.dataset.id===id0);return !!t&&Math.abs(caja(t).width-base)<.6&&cx(t)<cx(cur());})());
  ok('la página sigue sin scroll tras pasar turno',sinScroll());
  // sin empezar: sin turno aún, todos iguales
  state.active=false;render();await frame();await frame();
@@ -150,10 +139,10 @@ const TAMANO=`
  /* sin empezar la cabecera es más alta (unos 136 px frente a 115) y con ventanas de menos de ~700 px de alto el libro ya está en su mínimo de 480 px: ahí el scroll es del libro, no de la tira */
  ok('sin empezar: la página no gana scroll (salvo que el libro esté ya en su alto mínimo)',sinScroll()||getComputedStyle(Q('main.wrap')).height==='480px',de.scrollHeight+'/'+innerHeight+' '+de.scrollWidth+'/'+innerWidth+' libro '+Math.round(caja(Q('main.wrap')).bottom));
 `;
-testNav('tira de turnos: tamaño escalonado (44, 64 y 84 px) según el espacio y el círculo del turno 1,25× mayor, sin scroll de página',{skip,timeout:600000},async()=>{
+testNav('tira de turnos: tamaño escalonado (44, 56 y 68 px) según el espacio y el círculo del turno 1,4× mayor, sin scroll de página',{skip,timeout:600000},async()=>{
   const tam={};
-  /* 1366×768 hace de 44 px: tiene el ancho del escalón de 64 (≥1280) pero no el alto (≥760), así que también prueba la condición de alto (1024×768 sobraba) */
-  for(const [w,h,d] of [[1366,768,44],[1440,900,64],[1920,1080,84]]){
+  /* 1366×768 hace de 44 px: tiene el ancho del escalón de 56 (≥1280) pero no el alto (≥760), así que también prueba la condición de alto (1024×768 sobraba) */
+  for(const [w,h,d] of [[1366,768,44],[1440,900,56],[1920,1080,68]]){
     const R=await correr(pagina(TAMANO),w,h,{min:9});
     tam[w+'x'+h]=R.d;
     assert.equal(R.d,d,`a ${w}×${h} (zona útil de alto ${R.alto}) el círculo base mide ${d} px`);

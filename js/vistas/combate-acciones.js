@@ -6,7 +6,7 @@ import {applyHP,askSorpresa,muereAviso,salvMuerte,cmpInit,commit,d20,esPNJ,fac,f
 import {doRoll,histAbre,histBorra,histCierra} from '../servicios/historial-tiradas.js';
 import {dadosExpr} from '../servicios/dados-bandeja.js';
 import {cbIr,cbOn,cbPag,cbPagsVis,render} from './combate-render.js';
-import {condAbierto,mkSummary,MOB,railPaso,selAtajo,selIds,selMarca,selModoSet,selActivo,selPinta} from './combate-iniciativa.js';
+import {condAbierto,mkSummary,MOB,selAtajo,selIds,selMarca,selModoSet,selActivo,selPinta} from './combate-iniciativa.js';
 import {_set_bSel,_set_bTy,bSel,bTy,renderBest} from './bestiario.js';
 import {addFromTpl,closeModals,openBest,syncModalOpen} from './compendio-dar.js';
 import {openEditor} from './editor-criatura.js';
@@ -163,7 +163,6 @@ document.addEventListener('click',e=>{
     case 'cbpag':cbIr(b.dataset.p);break;
     case 'cbpaso':{if(b.getAttribute('aria-disabled')==='true')break;const V=cbPagsVis(),i=V.findIndex(x=>x[0]===cbPag)+ +b.dataset.d;if(V[i])cbIr(V[i][0]);break;}
     case 'addquick':{if(cbOn)cbIr('anadir');else $('#addform').scrollIntoView({behavior:'smooth',block:'start'});$('#a-name').focus({preventScroll:cbOn});break;}
-    case 'railpaso':railPaso(b);break;
     case 'railgo':{if(cbOn&&cbPag!=='iniciativa')cbIr('iniciativa');const el=document.querySelector(`.row[data-id="${b.dataset.id}"]`);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');}}break;
     case 'gosheet':$('#curpanel').classList.remove('folded');$('#curpanel').scrollIntoView({behavior:'smooth',block:'start'});break;
     case 'openbest':openBest();break;
