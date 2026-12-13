@@ -119,6 +119,7 @@ const lkGuardar=p=>{try{Store.root.set('bloqueo-v1',JSON.stringify({...lkLeer(),
 const lkActivo=()=>!$('#lockscr').hidden;
 function lkPinta(si){
   const o=$('#lockscr');o.hidden=!si;
+  document.documentElement.classList.toggle('bloqueado',!!si);   // con la base de cuero, oculta la app y deja ver la carta viva del fondo (ver estilo-cuero.css)
   document.querySelectorAll('body > *:not(#lockscr)').forEach(n=>{if(si){if(!n.inert){n.inert=true;n.dataset.lkInert='1';}}else if(n.dataset.lkInert){n.inert=false;delete n.dataset.lkInert;}});
   if(si){$('#lk-msg').textContent=lkCfg().msg||T('Partida en pausa. Vuelvo enseguida.');$('#lk-pin').value='';$('#lk-err').textContent='';setTimeout(()=>{try{$('#lk-pin').focus();}catch{}},30);}
 }
