@@ -29,7 +29,10 @@ if(WEB_NUBE){
     keys:()=>{const o=new Set(BIG.keys());for(let i=0;i<sessionStorage.length;i++)o.add(sessionStorage.key(i));return [...o];}};
 }
 if(WEB_NUBE)document.documentElement.classList.add('web-nube');
-const recarga=()=>{try{sessionStorage.setItem('recarga-interna','1');}catch{}location.reload();};   // recarga de la propia app: conserva los datos de la pestaña
+const recarga=()=>{try{sessionStorage.setItem('recarga-interna','1');
+    /* web: con la pantalla de carga a la vista, la siguiente sigue donde iba esta (el trazo no vuelve a empezar): ver el script tras #loading en index.html */
+    const L=document.getElementById('loading');if(WEB_NUBE&&L&&!L.classList.contains('out')&&document.documentElement.classList.contains('cargando'))sessionStorage.setItem('carga-desde',String(window.__cargaDesde||Date.now()));}catch{}
+  location.reload();};   // recarga de la propia app: conserva los datos de la pestaña
 window.Store=(()=>{
   const B=window.__StoreBackend||{get:k=>localStorage.getItem(k),set:(k,v)=>localStorage.setItem(k,v),remove:k=>localStorage.removeItem(k),
     keys:()=>{const o=[];for(let i=0;i<localStorage.length;i++)o.push(localStorage.key(i));return o;}};

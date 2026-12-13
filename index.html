@@ -81,13 +81,21 @@
     <g class="ld-b" transform="translate(930 110)"><path d="M-13 -13l26 26M13 -13l-26 26"/></g>
     <text lang="es" class="ld-txt"><textPath href="#ld-camino" startOffset="50%" text-anchor="middle"><tspan dy="-20">Cargando…</tspan></textPath></text><text lang="en" class="ld-txt"><textPath href="#ld-camino" startOffset="50%" text-anchor="middle"><tspan dy="-20">Loading…</tspan></textPath></text><text lang="fr" class="ld-txt"><textPath href="#ld-camino" startOffset="50%" text-anchor="middle"><tspan dy="-20">Chargement…</tspan></textPath></text><text lang="pt" class="ld-txt"><textPath href="#ld-camino" startOffset="50%" text-anchor="middle"><tspan dy="-20">Carregando…</tspan></textPath></text><text lang="it" class="ld-txt"><textPath href="#ld-camino" startOffset="50%" text-anchor="middle"><tspan dy="-20">Caricamento…</tspan></textPath></text><text lang="de" class="ld-txt"><textPath href="#ld-camino" startOffset="50%" text-anchor="middle"><tspan dy="-20">Wird geladen …</tspan></textPath></text>
     <g class="ld-viajero"><path transform="translate(-17 -17) scale(.72)" d="M24 3 43 14v20L24 45 5 34V14Z M24 3 13 30h22Z M5 14l8 16M43 14l-8 16M13 30l11 15 11-15"/>
-      <animateMotion dur="4.5s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1" keyTimes="0;.78;1"><mpath href="#ld-camino"/></animateMotion>
-      <animate attributeName="opacity" dur="4.5s" repeatCount="indefinite" values="1;1;0" keyTimes="0;.78;1"/></g>
+      <animateMotion dur="5s" fill="freeze" calcMode="spline" keyPoints="0;1" keyTimes="0;1" keySplines=".3 .55 .4 1"><mpath href="#ld-camino"/></animateMotion>
+      <animate attributeName="opacity" dur="5.6s" fill="freeze" values="1;1;0" keyTimes="0;.9;1"/></g>
   </svg>
 </div>
+<script>/* la ruta se traza una sola vez (5 s, cada vez más despacio) y queda latiendo, sin volver a empezar. Si la propia app recarga la página durante
+   el arranque (recarga() deja carga-desde), esta carga sigue donde iba la anterior: el trazo y el dado no saltan al principio */
+(()=>{let d=0;try{d=+sessionStorage.getItem('carga-desde')||0;sessionStorage.removeItem('carga-desde');}catch(e){}const t=Date.now()-d;
+  if(d&&t>0&&t<60000){window.__cargaDesde=d;const L=document.getElementById('loading');L.style.setProperty('--ld-ya',(-t/1000).toFixed(2)+'s');try{L.querySelector('.ld-ruta').setCurrentTime(t/1000);}catch(e){}}
+  else window.__cargaDesde=Date.now()-Math.round(performance.now());})();</script>
 
 <div id="fondo" class="noi18n" aria-hidden="true"></div>
 <div class="apptitle" aria-hidden="true"><b class="noi18n">Herramientas del Máster</b><span class="noi18n" id="apptitle-c"></span></div>
+<script>/* web (los datos viven en la cuenta): la carta (#fondo) se pinta ya en el primer fotograma, sin esperar a los módulos (si no, se ve un instante el mar liso).
+   Es la de arranque, la de una pestaña sin datos, la misma que fondoPinta() mantiene mientras dura la carga con sesión guardada (fondoEnCarga) */
+try{if(document.documentElement.classList.contains('web-nube')){const d=FondoMapa.datosPublicos([],[],{semilla:Store.campaigns.BASE}),f=document.getElementById('fondo');f.innerHTML=FondoMapa.construir(d);f.dataset.clave=JSON.stringify(d);}}catch(e){}</script>
 <header class="bar">
   <div class="bar-in">
     <h1 class="brand"><a href="#inicio" id="brand" title="Volver al libro (inicio)">Inicio</a></h1>
@@ -541,6 +549,7 @@
     <a class="btn" href="#inicio" style="margin-left:auto">← Inicio</a></div>
   <ol class="changelog" id="changelog-full">
     <li><h3>v1.147 <span>12 dic 2026</span></h3><ul>
+      <li><b>v1.147.2 · Una sola carga al refrescar.</b> Con la sesión guardada, la segunda carga ya no vuelve a pedir los datos a la red: el dado gira sin cortes y la carta aparece desde el primer momento.</li>
       <li><b>v1.147.1 · Una sola carga al entrar.</b> En la web, el libro de acceso espera con «Cargando tus datos…» a que bajen los datos de la cuenta y la app se muestra una sola vez, ya con datos, sin la segunda carga con la app vacía.</li>
       <li><b>Una placa de latón en lugar de la cabecera.</b> En escritorio, «Inicio», el buscador y «Entrar» van en una placa sobre el borde superior del libro. En el catálogo el buscador filtra los libros; en los demás abre la paleta (Ctrl K).</li>
       <li><b>Borrar una campaña.</b> Nueva opción en Opciones del libro de campaña, solo para el máster, con confirmación y copia previa opcional. Los personajes se conservan y pasan a «Mis personajes», sin campaña.</li>

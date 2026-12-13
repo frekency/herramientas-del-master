@@ -79,6 +79,16 @@ async function spRun(modo){
   else{let otra=false;try{otra=!!sessionStorage.getItem('sync-reload');sessionStorage.removeItem('sync-reload');}catch{}
     if(!otra){try{sessionStorage.setItem('sync-reload','1');}catch{}recargaArr();}}
 }
+/* Web, en la carga que sigue a la recarga del arranque (acFresca): la cuenta se bajó hace un momento y lo bajado sigue en la pestaña. Deja el
+   mismo estado que syncPull (control de versiones, vigilante de cambios) sin volver a pedirlo. false si el registro de versiones no está (no se
+   guardó o no cupo en la pestaña): entonces hay que hacer la bajada normal. */
+function spFresca(){
+  spLoad();if(!SP.base)return false;
+  SP.v2=true;for(const [cl,k] of Object.entries(SYNC_KEYS))lastRaw[cl]=lsRaw(k);   // el vigilante de cambios compara contra esto
+  try{sessionStorage.removeItem('sync-reload');}catch{}   // como una bajada sin cambios: la próxima que traiga algo sí recarga
+  acStatus('Guardado en tu cuenta a las '+new Date().toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'}));
+  startSync();return true;
+}
 const spNombre=k=>T(SP_NOM[k]||'Datos');
 const spCuando=t=>t?new Date(t).toLocaleString():'—';
 // Sincronización (sistema antiguo, sin versiones; solo si no está aplicado supabase/versiones.sql): una fila por clave de localStorage. Se compara por contenido (no por texto: la base de datos reordena las claves).
@@ -126,4 +136,4 @@ addEventListener('visibilitychange',()=>{if(document.hidden&&SB_USER&&!syncBusy)
 let spVisto=0;addEventListener('visibilitychange',()=>{if(!document.hidden&&SB_USER&&SP.v2&&Date.now()-spVisto>15000){spVisto=Date.now();spRun('login');}});   // al volver a la app (móvil en segundo plano) se baja lo nuevo de la cuenta
 addEventListener('online',()=>{if(SB_USER&&!syncBusy)syncPush();});   // al volver internet, lo editado sin conexión se sube ya
 
-export {SPKEY,SP_NOM,SP,spDisp,spLoad,spSave,spProbar,modPeso,spValorSeguro,spSnapshot,spEscribir,spRun,spNombre,spCuando,syncPull,syncPush,startSync,spVisto};
+export {SPKEY,SP_NOM,SP,spDisp,spLoad,spSave,spProbar,modPeso,spValorSeguro,spSnapshot,spEscribir,spRun,spFresca,spNombre,spCuando,syncPull,syncPush,startSync,spVisto};

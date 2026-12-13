@@ -177,6 +177,11 @@ html.cargando body>*:not(#fondo):not(#loading):not(#acctmodal):not(#toast){visib
 :is(#loading,.intro) .ld-viajero path{fill:#17110a;fill-opacity:.85;stroke:#f1e3bd;stroke-width:3;stroke-linejoin:round}
 @keyframes ld-avanza{0%{stroke-dashoffset:100;opacity:.85}78%{stroke-dashoffset:0;opacity:.85}100%{stroke-dashoffset:0;opacity:0}}
 @keyframes ld-late{0%,100%{opacity:.45}50%{opacity:1}}
+/* la pantalla de carga: la tinta se traza una sola vez, cada vez más despacio (como el dado, .ld-viajero), y después late; nunca vuelve a empezar.
+   --ld-ya (negativo) lo pone el script tras #loading cuando la carga sigue a una recarga de la propia app: el trazo sigue donde iba */
+#loading .ld-avance{animation:ld-traza 5s cubic-bezier(.3,.55,.4,1) var(--ld-ya,0s) 1 both,ld-pulsa 2.4s ease-in-out calc(5s + var(--ld-ya,0s)) infinite}
+@keyframes ld-pulsa{0%,100%{opacity:.85}50%{opacity:.4}}
+#loading .ld-viajero{opacity:0}   /* hasta que arranca su animación (SMIL, que manda sobre esto) el dado estaría en la esquina del dibujo: no se ve */
 /* la intro del acceso: la tinta se traza una sola vez, en lo que dura la intro, y el dado llega a B */
 .intro .ld-avance{animation:ld-traza 3.2s linear 1 forwards}
 @keyframes ld-traza{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
