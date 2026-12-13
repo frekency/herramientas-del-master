@@ -1,4 +1,4 @@
-import '../vistas/combate-cronica.js';
+import './partida-encuentro.js';   // cadena de evaluación (js/main.js): va tras partida-encuentro
 import {tokBoot} from './modulos.js';
 import {showView} from '../vistas/paginas.js';
 import {grIrCampana} from '../vistas/portada-barra-y-vida.js';

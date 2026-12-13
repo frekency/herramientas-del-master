@@ -6,6 +6,12 @@ Artifact publicado: https://claude.ai/artifact/N4KWLLNZUVYXCYNriSYwtP
 
 ## [Sin publicar]
 
+## [1.148.0] - 2026-12-13
+### Añadido
+- **Quitar varias criaturas del combate a la vez:** un botón de papelera en la barra de la lista activa casillas en cada fila y una barra con «Todas», «Ninguna», «Caídas» y un atajo por bando; «Quitar N» pide una sola confirmación, deja una sola línea en el registro, reajusta el turno y se deshace entero con un solo Deshacer.
+### Cambiado
+- **Combate más compacto en portátiles pequeños (13"):** en ventanas de 860 px de alto o menos las fuentes del libro del combate bajan (un 10 % y un 16 % por debajo de 760 px), el aviso de «Sin cuenta» y la cabecera de la página ocupan una línea, los botones con ratón miden 34 px, las filas de iniciativa son más bajas y caben 4 filas a 1440×780 (antes 2). La barra de selección queda fija arriba al desplazar la lista. Con pantalla táctil y en ventanas grandes no cambia nada.
+
 ## [1.147.2] - 2026-12-13
 ### Corregido
 - **Una sola carga al refrescar con sesión guardada:** si los datos de la cuenta se acaban de bajar, la segunda carga no vuelve a pedirlos a la red; el dado de carga gira sin parar, la carta aparece desde el primer fotograma y la animación del trazo se reanuda donde iba.

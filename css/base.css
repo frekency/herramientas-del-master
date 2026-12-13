@@ -94,6 +94,24 @@ a.btn:not(.primary):not(.danger),a.btn:not(.primary):not(.danger):visited{color:
 .c-ac{grid-area:a}
 .c-hp{grid-area:h}
 .c-quick{grid-area:q}}
+/* modo «Quitar varias criaturas»: casilla al principio de la fila (la rejilla gana una columna), barra de selección y fila marcada */
+.selrow>.rmain{grid-template-columns:44px 52px minmax(0,1fr) minmax(160px,220px) 54px auto}
+@media (max-width:680px){.selrow>.rmain{grid-template-columns:44px 46px minmax(0,1fr) 50px;grid-template-areas:"s i n a" "h h h h" "q q q q"}
+.c-sel{grid-area:s}}
+.c-sel{display:grid;place-items:center;width:44px;height:44px;cursor:pointer}
+.c-sel input{width:22px;height:22px;margin:0;accent-color:var(--accent);cursor:pointer}
+.c-sel input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.row.sel{border-color:var(--accent);border-left-color:var(--fc);background:color-mix(in srgb,var(--accent) 12%,var(--surface));box-shadow:inset 0 0 0 1px var(--accent)}
+.listhead .tools .btn[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 24%,var(--surface));color:var(--accent)}
+.selbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 8px;padding:8px 10px;border:1px solid var(--accent);border-radius:8px;background:color-mix(in srgb,var(--accent) 9%,var(--surface))}
+.selcount{order:1;flex:1 1 auto;margin:0;font-size:14px;font-weight:700;color:var(--fg)}
+.selatajos{order:3;display:flex;flex-wrap:wrap;gap:6px;flex:1 0 100%;min-width:0}
+.selatajos .btn[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 24%,var(--surface));font-weight:700}
+.selatajos .btn:disabled{opacity:.45;cursor:default}
+.selfac .dot{width:10px;height:10px}
+.selacts{order:2;display:flex;gap:6px;margin-left:auto}
+.selacts .btn:disabled{opacity:.45;cursor:default}
+@media (pointer:coarse){.selbar .btn{min-height:44px}}
 .c-init input{width:100%;text-align:center;font-family:var(--f-num);font-weight:600;font-size:20px;background:var(--surface-2);border:1px solid transparent;border-radius:8px;padding:6px 0}
 .c-init input:hover{border-color:var(--line)}
 .c-name{min-width:0;cursor:pointer}

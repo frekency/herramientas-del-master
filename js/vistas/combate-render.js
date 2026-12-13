@@ -6,9 +6,9 @@ import {fac,get,hpModo,isPC,skipped,todasCriaturas} from './combate.js';
 import {sbHTML} from './ficha-criatura.js';
 import {_set_mesaIni,_set_mesaWasActive,mesaEst,mesaIni,mesaSendIni,mesaWasActive,msCambio,msMapaCombate} from './mesa-estudio.js';
 import {_set_lastTurnKey,_set_lastTurnMapa,lastTurnKey,lastTurnMapa,mesaEscIniOn} from './mesa-estudio-acciones.js';
-import {MOB,railPinta,rowHTML,sumHTML} from './combate-iniciativa.js';
+import {MOB,railPinta,rowHTML,selPinta,selSync,sumHTML} from './combate-iniciativa.js';
 import {renderBest} from './bestiario.js';
-import {mtFijaDe,mtFocoFijo,mtMesaSync,mtNombre,mtTira} from './mapas-tacticos.js';
+import {mtFijaDe,mtFocoFijo,mtMesaSync,mtNombre,mtPartidaNom,mtPartidas,mtPartidaTxt,mtTira} from './mapas-tacticos.js';
 import {renderEnc,renderParty} from './grupos-campana.js';
 import {PRESETS} from '../servicios/conjuros-datos.js';
 import {renderHome} from './paginas.js';
@@ -71,9 +71,12 @@ function cbPinta(){
   $('#cbrot').textContent=i||s.active?(i?nom:'Mapa táctico'):`Mapa táctico · ${sub}`;   /* con el combate en marcha, ronda y turno van en la cabecera de «Turnos» (no se repiten aquí) */
   $('#cbtit').textContent=i?P[1]:nom;
   $('#cbptit').textContent=nom;$('#cbplema').textContent=s.active?'':s.summary?'Terminado':T('Sin empezar');
-  const nb=new Set(s.creatures.map(c=>c.factionId)).size;
-  $('#cbptxt').textContent=n?`${n} ${n===1?'criatura':'criaturas'} en ${nb} ${nb===1?'bando':'bandos'}. Tira la iniciativa de los PNJ y pulsa «Empezar»; la ficha de quien tenga el turno aparecerá en esta página.`:'Sin criaturas todavía: añádelas desde la página «Añadir criatura», con «Añadir el grupo» o carga un encuentro guardado.';
-  W.toggleAttribute('data-cbvacio',!n);$('#cbpenc').hidden=!!n||esJug();
+  const nb=new Set(s.creatures.map(c=>c.factionId)).size,ent=!n&&!esJug(),pts=ent?mtPartidas():[];   /* la entrada del mapa vacío: Crear, Cargar y (si hay combates sin terminar) Retomar */
+  $('#cbptxt').textContent=n?`${n} ${n===1?'criatura':'criaturas'} en ${nb} ${nb===1?'bando':'bandos'}. Tira la iniciativa de los PNJ y pulsa «Empezar»; la ficha de quien tenga el turno aparecerá en esta página.`:`Sin criaturas todavía: crea el encuentro añadiéndolas desde la página «Añadir criatura» o con «Añadir el grupo», carga un encuentro guardado${pts.length?' o retoma un combate sin terminar':''}.`;
+  W.toggleAttribute('data-cbvacio',!n);$('#cbpenc').hidden=!ent;
+  {const rb=$('#cbpret'),cb=$('#cbpenc [data-act="encpick"]');rb.hidden=!pts.length;rb.classList.toggle('primary',!!pts.length);if(cb)cb.classList.toggle('primary',!pts.length);   /* el destacado: Retomar si lo hay; si no, Cargar */
+    if(pts.length){const t=pts.length===1?`Retomar «${mtPartidaNom(pts[0])}» · ronda ${pts[0].resumen.ronda}`:`Retomar (${pts.length} combates sin terminar)`,ti=pts.length===1?`Retoma ${mtPartidaTxt(pts[0])} donde se quedó`:'Elige qué combate sin terminar retomas';
+      if($('#cbpretl').textContent!==t)$('#cbpretl').textContent=t;if(rb.title!==ti)rb.title=ti;if(pts.length>1)rb.setAttribute('aria-haspopup','dialog');else rb.removeAttribute('aria-haspopup');}}
   if(cbOn)$('#cfgbtn').setAttribute('aria-expanded',cbPag==='opciones');   /* «Ajustes» de la vista Minimalista: abierto = la página de Opciones */
 }
 /* al entrar o salir del libro hay que repintar: el statblock de la criatura desplegada está en la página derecha (libro) o dentro de su fila (una columna) */
@@ -137,8 +140,10 @@ function render(){
     return `<div class="fsum" title="${esc(f.name)}" style="--fc:${f.color}"><span class="dot"></span><b>${esc(f.name)}</b><span class="num">${alive}/${cs.length}</span><span class="mini" title="${hp}/${max} PG"><i style="width:${Math.round(hp/max*100)}%"></i></span></div>`;
   }).join('');
 
+  selSync();   /* modo «Quitar varias»: sale si cambió el mapa táctico o se vació la lista, y poda lo marcado que ya no exista */
   const L=$('#list');
-  if(!n){L.innerHTML=`<li class="empty">El campo de batalla está en calma. Añade jugadores, aliados y enemigos desde «Añadir criatura» o desde ${ic('search')} Buscar.${esJug()?'':`<br><button type="button" class="btn" data-act="encpick" aria-haspopup="dialog" title="${PRESETS.length?`${PRESETS.length} ${PRESETS.length===1?'encuentro guardado':'encuentros guardados'}`:'Todavía no hay encuentros guardados'}" style="margin-top:12px;min-height:44px">Cargar un encuentro guardado…</button>`}</li>`;}
+  if(!n){const pts=cbOn||esJug()?[]:mtPartidas();   /* «Retomar…» en la columna (en el libro va en la portada) */
+    L.innerHTML=`<li class="empty">El campo de batalla está en calma. Añade jugadores, aliados y enemigos desde «Añadir criatura» o desde ${ic('search')} Buscar.${esJug()?'':`<br><button type="button" class="btn" data-act="encpick" aria-haspopup="dialog" title="${PRESETS.length?`${PRESETS.length} ${PRESETS.length===1?'encuentro guardado':'encuentros guardados'}`:'Todavía no hay encuentros guardados'}" style="margin-top:12px;min-height:44px">Cargar un encuentro guardado…</button>`}${pts.length?`<br><button type="button" class="btn primary" data-act="retomar"${pts.length>1?' aria-haspopup="dialog"':''} title="${esc(pts.length===1?`Retoma ${mtPartidaTxt(pts[0])} donde se quedó`:`${pts.length} combates sin terminar`)}" style="margin-top:8px;min-height:44px">Retomar…</button>`:''}</li>`;}
   else{
     const rows=s.order.map((id,idx)=>rowHTML(get(id),idx,cur&&cur.id===id));
     const rot=s.active&&s.rotate!==false&&s.turnIdx>0;
@@ -161,6 +166,7 @@ function render(){
     _set_lastTurnKey(key);
   }
 
+  selPinta();
   const sel=$('#a-fac'),v=sel.value;
   sel.innerHTML=s.factions.map(f=>`<option value="${f.id}">${esc(f.name)}</option>`).join('');
   if(s.factions.some(f=>f.id===v))sel.value=v;

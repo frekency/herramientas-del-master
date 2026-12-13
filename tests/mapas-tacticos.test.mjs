@@ -27,7 +27,7 @@ test('norm: migra un estado antiguo a un solo mapa y es idempotente',()=>{
   const s=antiguo([cr('a',10),cr('b',5)],{active:true,round:3,turnIdx:1});
   const copia=structuredClone(s);
   M.norm(s);
-  assert.deepEqual(s.mapasTacticos,[{id:'m1',nombre:'Combate',tipo:'combate',mesa:'sigue',ventana:1,capa:null}]);
+  assert.deepEqual(s.mapasTacticos,[{id:'m1',nombre:'Combate',tipo:'combate',mesa:'sigue',ventana:1,capa:null,encId:null}]);
   assert.equal(s.mapaFoco,'m1');assert.deepEqual(s.mapasDormidos,{});
   // lo de hoy no cambia: solo se suman las tres claves (y summary, que faltaba, queda null)
   const {mapasTacticos,mapasDormidos,mapaFoco,summary,...resto}=s;
@@ -295,7 +295,7 @@ test('sobrevive a JSON y sigue funcionando',()=>{
   assert.deepEqual(M.verificar(t),[]);
   M.enfocar(t,id);M.mover(t,{desde:id,hasta:'m1',ids:['x']});
   assert.equal(M.buscar(t,'x'),'m1');assert.equal(turnoDe(t),'y');
-  assert.deepEqual(t.mapasTacticos[1],{id,nombre:'Persecución',tipo:'combate',mesa:'fija',ventana:3,capa:'capa7'});
+  assert.deepEqual(t.mapasTacticos[1],{id,nombre:'Persecución',tipo:'combate',mesa:'fija',ventana:3,capa:'capa7',encId:null});
   assert.deepEqual(M.verificar(JSON.parse(JSON.stringify(t))),[]);
 });
 
@@ -347,4 +347,27 @@ test('norm: si dos mapas fijan la misma ventana, el primero se queda y el otro v
   assert.deepEqual(M.verificar(s),[]);
   const copia=JSON.parse(JSON.stringify(s));M.norm(s);
   assert.deepEqual(JSON.parse(JSON.stringify(s)),copia);
+});
+
+test('encId: la pestaña conserva el encuentro de su partida y descarta un id no válido',()=>{
+  const {s,id}=dos();
+  s.mapasTacticos[0].encId='e1';s.mapasTacticos[1].encId='../mal';
+  M.norm(s);
+  assert.equal(s.mapasTacticos[0].encId,'e1');assert.equal(s.mapasTacticos[1].encId,null);
+  for(const v of [42,'',null,undefined,{},'x'.repeat(25),'a b'])assert.equal(M.norm(antiguo([],{mapasTacticos:[{id:'m1',encId:v}],mapaFoco:'m1'})).mapasTacticos[0].encId,null,String(v));
+  assert.deepEqual(M.verificar(s),[]);
+});
+
+test('encId: sobrevive a norm, crear, renombrar, mover, enfocar, cerrar otro y deshacer (norm de JSON)',()=>{
+  const {s,id}=dos();
+  s.mapasTacticos[0].encId='abc123';s.mapasTacticos[1].encId='def456';
+  M.norm(s);M.norm(s);
+  const n=M.crear(s,{nombre:'Otro'}).id;
+  assert.equal(s.mapasTacticos.find(m=>m.id===n).encId,null,'un mapa nuevo nace sin encuentro');
+  M.renombrar(s,'m1','Emboscada');M.mover(s,{desde:'m1',hasta:id,ids:['a']});M.enfocar(s,id);M.cerrar(s,n);
+  assert.deepEqual(s.mapasTacticos.map(m=>[m.id,m.encId]),[['m1','abc123'],[id,'def456']]);
+  // deshacer: la app guarda JSON.stringify(state) y lo vuelve a normalizar
+  const t=M.norm(JSON.parse(JSON.stringify(s)));
+  assert.deepEqual(t.mapasTacticos.map(m=>[m.id,m.encId]),[['m1','abc123'],[id,'def456']]);
+  assert.deepEqual(M.verificar(t),[]);
 });

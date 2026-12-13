@@ -7,6 +7,7 @@ import {refreshMods} from './modulos.js';
 import {_set_PARTY,_set_PRESETS,PARTY,PRESETS,saveParty,savePresets} from './conjuros-datos.js';
 import {_set_TABLES,_set_tbHist,_set_tbSel,saveTables,TABLES,tbSel} from '../vistas/tablas.js';
 import {cambiosPuerta,PJC,pjCargado,pjLoad} from '../vistas/personajes-motor.js';
+import {partidaProgramar} from './partida-encuentro.js';
 /* ---------- estado inicial ----------
    La app ya no ofrece crear datos de ejemplo. Lo que quede de versiones anteriores (marcado con ex / state.example) se puede borrar
    desde la ventana de la cuenta con removeExamples, que solo se ofrece si hasExamples() es verdadero. */
@@ -50,6 +51,7 @@ function save(){
     if(p&&(p.cur!==c.hp||(p.temp||0)!==(c.temp||0))){p.cur=c.hp;p.temp=c.temp||0;dirty=true;}}
   if(dirty)saveParty();
   if(dirtyF)cambiosPuerta().aplicar({yaPuesto:true,origen:'combate',efectos:['arreglo','persistir','mesa']});   // vuelta a la ficha: una sola vez, sin eco al combate
+  partidaProgramar();   // la partida sin terminar de cada mapa, a su encuentro guardado (js/servicios/partida-encuentro.js), con un poco de espera
 }
 function migrate(s){
   MapasTacticos.norm(s);   // también un estado importado (boot(data)) o de una versión sin mapas tácticos

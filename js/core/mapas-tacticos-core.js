@@ -2,7 +2,8 @@
 window.MapasTacticos=(()=>{
 /* Varios mapas tácticos a la vez (combates; más adelante, persecuciones). Puro: no toca el DOM ni el `state` global; muta el objeto que recibe.
    El estado raíz `s` es el mapa EN FOCO con su forma de siempre (creatures, order, active, turnIdx…). En la raíz se añaden:
-   mapasTacticos: [{id,nombre,tipo:'combate',mesa:'sigue'|'fija',ventana:1..8,capa}] en orden de pestaña (incluye el que está en foco)
+   mapasTacticos: [{id,nombre,tipo:'combate',mesa:'sigue'|'fija',ventana:1..8,capa,encId}] en orden de pestaña (incluye el que está en foco).
+   encId: id del encuentro guardado (PRESETS) donde se guarda su partida sin terminar (js/servicios/partida-encuentro.js), o null
    mapaFoco: id del mapa en foco · mapasDormidos: {[id]:{creatures,order,active,turnIdx,round,total,log,summary,ev,expanded}} de los demás.
    Lo compartido (factions, skipDead, hpMode…) queda en la raíz. Invariante: cada criatura (id) y cada personaje (fid) en un solo mapa.
    Campo opcional de cada criatura: origen {tipo:'mapa'|'persecucion', id, nombre, ts}, de dónde viene si la han movido (marca visible «De: …»). `mover` lo pone,
@@ -35,7 +36,7 @@ const vacio=()=>({creatures:[],order:[],active:false,turnIdx:0,round:1,total:0,l
 function nuevoId(usados){let id;do id='m'+Math.random().toString(36).slice(2,9);while(usados.has(id));return id;}
 const usadosDe=s=>new Set([...(Array.isArray(s.mapasTacticos)?s.mapasTacticos.map(m=>m&&m.id):[]),...Object.keys(obj(s.mapasDormidos)?s.mapasDormidos:{})]);
 const meta=(id,m={})=>({id,nombre:txt(m.nombre,60)||nombreDe(TIPOS.includes(m.tipo)?m.tipo:'combate'),tipo:TIPOS.includes(m.tipo)?m.tipo:'combate',
-  mesa:MESAS.includes(m.mesa)?m.mesa:'sigue',ventana:int(m.ventana,1,8,1),capa:txt(m.capa,60)||null});
+  mesa:MESAS.includes(m.mesa)?m.mesa:'sigue',ventana:int(m.ventana,1,8,1),capa:txt(m.capa,60)||null,encId:idOk(m.encId)?m.encId:null});
 // cada campo que falta o no encaja vuelve al valor de un mapa vacío (mismo criterio que load() de la app)
 function rellenar(d){
   const e=vacio();
@@ -165,6 +166,26 @@ function mover(s,{desde,hasta,ids,ahora}={}){
   if(movidos.length&&!d.active)d.order=[...d.creatures].sort(cmp).map(c=>c.id);
   return {ok:true,movidos,ignorados};
 }
+/* Quita varias criaturas de un mapa (`d`: el raíz o uno dormido) de una vez, SIN tocar `d`: devuelve {creatures, order, turnIdx, expanded, quitadas} para que quien llama lo aplique
+   (la app lo hace en un solo paso de deshacer). Mismo criterio que «sale del combate» de una en una: con el combate empezado, si se va quien tiene el turno lo toma la primera que
+   quede detrás de él en el orden (la primera de todas si era el final de la lista); si no, sigue teniéndolo la misma criatura. Sin empezar, turnIdx solo se recorta.
+   Los ids que no existen se ignoran; `quitadas` son los objetos de las criaturas quitadas, en el orden de iniciativa; `expanded` pasa a null si era una de ellas. */
+function quitarCriaturas(d,ids){
+  const cr=Array.isArray(d&&d.creatures)?d.creatures:[],ord=Array.isArray(d&&d.order)?d.order:[],pedidas=new Set(Array.isArray(ids)?ids:[]);
+  const fuera=new Set(cr.filter(c=>pedidas.has(c.id)).map(c=>c.id));
+  const creatures=cr.filter(c=>!fuera.has(c.id)),order=ord.filter(id=>!fuera.has(id));
+  const rango=id=>{const i=ord.indexOf(id);return i<0?ord.length:i;};
+  const quitadas=cr.filter(c=>fuera.has(c.id)).sort((a,b)=>rango(a.id)-rango(b.id));
+  let t=int(d&&d.turnIdx,0,1e6,0);
+  if(d&&d.active&&ord[t]!==undefined){
+    const cur=ord[t];
+    t=fuera.has(cur)?ord.slice(0,t).filter(id=>!fuera.has(id)).length:order.indexOf(cur);
+    if(t>=order.length)t=0;
+  }
+  t=Math.max(0,Math.min(t,order.length-1));
+  const expanded=d&&d.expanded!=null&&!fuera.has(d.expanded)?d.expanded:null;
+  return {creatures,order,turnIdx:t,expanded,quitadas};
+}
 // quita la marca de origen de una criatura (en el mapa que sea): {ok,mapa} o {ok:false} si no existe o no la llevaba
 function quitarOrigen(s,idCriatura){
   asegurar(s);
@@ -225,5 +246,5 @@ function verificar(s){
       if(c.fid!=null){if(fids.has(c.fid)&&fids.get(c.fid)!==id)p.push(`personaje repetido: ${c.fid} (${fids.get(c.fid)} y ${id})`);else fids.set(c.fid,id);}}}
   return p;
 }
-return {CAMPOS,TIPOS,MAX_MAPAS,ORIGENES,vacio,norm,crear,renombrar,ajustarMesa,enfocar,cerrar,mover,quitarOrigen,nombreOrigen,criaturas,buscar,activos,hayActivo,resumen,verificar};
+return {CAMPOS,TIPOS,MAX_MAPAS,ORIGENES,vacio,norm,crear,renombrar,ajustarMesa,enfocar,cerrar,mover,quitarCriaturas,quitarOrigen,nombreOrigen,criaturas,buscar,activos,hayActivo,resumen,verificar};
 })();

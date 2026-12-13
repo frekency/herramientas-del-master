@@ -108,6 +108,58 @@ function sumHTML(x){
 const condAbierto=new Set();
 const MOB=matchMedia('(max-width:680px)');
 MOB.addEventListener('change',()=>render());
+/* modo «Quitar varias criaturas» (solo de la pantalla, no se guarda): en cada fila sale una casilla y la barra #selbar enseña cuántas hay marcadas y los atajos.
+   selMapa: el mapa táctico en que se entró; si cambia el foco o se vacía la lista, se sale del modo (selSync, desde render) */
+const selQuitar=new Set();
+let selModo=false,selMapa=null,selClave=null;
+const selActivo=()=>selModo;
+const selIds=()=>[...selQuitar];
+function selModoSet(on){
+  selModo=!!on;selQuitar.clear();selClave=null;selMapa=selModo?state.mapaFoco:null;
+}
+/* antes de pintar la lista: sale del modo si ya no tiene sentido y poda de la selección lo que ya no existe */
+function selSync(){
+  if(!selModo)return;
+  if(selMapa!==state.mapaFoco||!state.order.length){selModoSet(false);return;}
+  const ids=new Set(state.creatures.map(c=>c.id));
+  for(const id of [...selQuitar])if(!ids.has(id))selQuitar.delete(id);
+}
+function selMarca(id,on){if(on)selQuitar.add(id);else selQuitar.delete(id);}
+/* atajos: cada uno es una lista de ids; pulsarlo marca todas o, si ya lo estaban todas, las desmarca */
+function selGrupo(clave){
+  const cs=state.creatures;
+  if(clave==='caidas')return cs.filter(c=>c.hp<=0).map(c=>c.id);
+  if(clave.startsWith('f:'))return cs.filter(c=>c.factionId===clave.slice(2)).map(c=>c.id);
+  return cs.map(c=>c.id);
+}
+function selAtajo(clave){
+  if(clave==='todas'){state.creatures.forEach(c=>selQuitar.add(c.id));return;}
+  if(clave==='ninguna'){selQuitar.clear();return;}
+  const g=selGrupo(clave),todas=g.length&&g.every(id=>selQuitar.has(id));
+  g.forEach(id=>selMarca(id,!todas));
+}
+/* repinta la barra y las casillas sin reconstruir las filas (así no se pierde el foco): la estructura de la barra solo se rehace si cambian los bandos presentes */
+function selPinta(){
+  const bar=document.getElementById('selbar'),tb=document.querySelector('.listhead [data-act="selmodo"]');
+  if(tb){tb.hidden=esJug()||!state.order.length;tb.setAttribute('aria-pressed',selModo);}
+  if(!bar)return;
+  bar.hidden=!selModo;
+  if(!selModo){bar.innerHTML='';selClave=null;return;}
+  const fs=state.factions.filter(f=>state.creatures.some(c=>c.factionId===f.id)),clave=fs.map(f=>f.id+'|'+f.name+'|'+f.color).join('~');
+  if(clave!==selClave){selClave=clave;
+    bar.innerHTML=`<p class="selcount" role="status" aria-live="polite"></p>
+      <div class="selatajos" role="group" aria-label="Marcar de una vez"><button type="button" class="btn sm" data-act="selatajo" data-k="todas">Todas</button><button type="button" class="btn sm" data-act="selatajo" data-k="ninguna">Ninguna</button><button type="button" class="btn sm" data-act="selatajo" data-k="caidas">Caídas</button>${fs.map(f=>`<button type="button" class="btn sm selfac" data-act="selatajo" data-k="f:${esc(f.id)}" style="--fc:${f.color}"><span class="dot" aria-hidden="true"></span>${esc(f.name)}</button>`).join('')}</div>
+      <div class="selacts"><button type="button" class="btn danger" data-act="selquitar" data-confirm></button><button type="button" class="btn ghost" data-act="selcancel">Cancelar</button></div>`;
+  }
+  const n=selQuitar.size,vacio=n>0&&n===state.creatures.length;
+  const cnt=bar.querySelector('.selcount'),q=bar.querySelector('[data-act="selquitar"]');
+  cnt.textContent=`${n} ${n===1?'seleccionada':'seleccionadas'}`;
+  q.textContent=`Quitar ${n}`;q.disabled=!n;
+  q.setAttribute('aria-label',`Quitar ${n} ${n===1?'criatura':'criaturas'} del combate${vacio?'. Quedará vacío el combate':''}`);
+  bar.querySelectorAll('[data-act="selatajo"]').forEach(b=>{const k=b.dataset.k;if(k==='todas'||k==='ninguna')return;
+    const g=selGrupo(k);b.disabled=!g.length;b.setAttribute('aria-pressed',!!g.length&&g.every(id=>selQuitar.has(id)));});
+  document.querySelectorAll('#list .row').forEach(r=>{const on=selQuitar.has(r.dataset.id);r.classList.toggle('sel',on);const i=r.querySelector('[data-selq]');if(i)i.checked=on;});
+}
 function rowHTML(c,idx,isCur){
   const f=fac(c.factionId),pct=c.maxHp?c.hp/c.maxHp:0;
   const col=c.hp<=0?'var(--crit)':pct<=.25?'var(--crit)':pct<=.5?'var(--warn)':'var(--ok)';
@@ -121,8 +173,10 @@ function rowHTML(c,idx,isCur){
   const ani=!hid&&!dead&&anillosOn();   // anillo de PG en lugar de la barra; en modo seguro (enemigo) ni PG ni anillo
   /* chip «De: mapa» de la criatura que viene de otro mapa táctico (con × para quitar la marca) */
   const og=origenInfo(state,c),ochip=og?`<span class="chip ochip" title="${esc(og.t)}">${ic('move')}<span class="otxt">De: <b class="noi18n">${esc(og.n)}</b></span>${esJug()?'':`<button type="button" class="ox" data-act="origenx" aria-label="Quitar la marca de origen" title="Quitar la marca de origen">×</button>`}</span>`:'';
-  return `<li class="row ${isCur?'cur':''} ${down&&!esAliada(c)||dead?'down':''}${dead?' muerta':''}" style="--fc:${f.color}" data-id="${c.id}">
+  const msel=selModo,sel=msel&&selQuitar.has(c.id);   /* modo «Quitar varias»: casilla al principio de la fila */
+  return `<li class="row ${isCur?'cur':''} ${down&&!esAliada(c)||dead?'down':''}${dead?' muerta':''}${msel?' selrow':''}${sel?' sel':''}" style="--fc:${f.color}" data-id="${c.id}">
   <div class="rmain">
+    ${msel?`<label class="c-sel" title="Seleccionar ${esc(c.name)}"><input type="checkbox" data-selq aria-label="Seleccionar ${esc(c.name)}"${sel?' checked':''}></label>`:''}
     <div class="c-init"><input id="init-${c.id}" data-field="init" value="${c.init??''}" inputmode="numeric" aria-label="Iniciativa" title="Iniciativa (bonif. ${sgn(c.initBonus||0)})"></div>
     <div class="c-name" data-act="toggle">
       <div class="name">${esc(c.name)}${m&&m.n!==c.name&&!c.name.startsWith(m.n)?`<span class="book">· ${esc(m.n)}</span>`:''}</div>
@@ -184,4 +238,4 @@ function detHTML(c,m){
   </div>`;
 }
 
-export {condAbierto,railHTML,railImgs,railPinta,railPaso,mkSummary,sumHTML,MOB,rowHTML,detHTML};
+export {selActivo,selIds,selModoSet,selSync,selMarca,selAtajo,selPinta,condAbierto,railHTML,railImgs,railPinta,railPaso,mkSummary,sumHTML,MOB,rowHTML,detHTML};

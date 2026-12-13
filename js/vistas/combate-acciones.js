@@ -6,11 +6,11 @@ import {applyHP,askSorpresa,muereAviso,salvMuerte,cmpInit,commit,d20,esPNJ,fac,f
 import {doRoll,histAbre,histBorra,histCierra} from '../servicios/historial-tiradas.js';
 import {dadosExpr} from '../servicios/dados-bandeja.js';
 import {cbIr,cbOn,cbPag,cbPagsVis,render} from './combate-render.js';
-import {condAbierto,mkSummary,MOB,railPaso} from './combate-iniciativa.js';
+import {condAbierto,mkSummary,MOB,railPaso,selAtajo,selIds,selMarca,selModoSet,selActivo,selPinta} from './combate-iniciativa.js';
 import {_set_bSel,_set_bTy,bSel,bTy,renderBest} from './bestiario.js';
 import {addFromTpl,closeModals,openBest,syncModalOpen} from './compendio-dar.js';
 import {openEditor} from './editor-criatura.js';
-import {mtEncElegir,mtNombre} from './mapas-tacticos.js';
+import {mtEncElegir,mtNombre,mtRetomarElegir} from './mapas-tacticos.js';
 import {cbCronicaAlTerminar,cbCronicaAntesDeLimpiar,cbCronicaGuardar,cbCronicaQuitar,cbCronicaTrasDeshacer,cbCronicaVer} from './combate-cronica.js';
 import {cleanMods,mods,refreshMods,saveMods} from '../servicios/modulos.js';
 import {backupData,PARTY,PRESETS,saveParty,savePresets} from '../servicios/conjuros-datos.js';
@@ -99,6 +99,16 @@ document.addEventListener('click',e=>{
         commit(()=>{const base=o.name.replace(/ \d+$/,'');const n=structuredClone(o);n.id=uid();n.name=`${base} ${nextName(base)}`;const m=cTpl(o);n.hp=n.maxHp=m?hpFrom(m,r.hp):o.maxHp;n.conds=[];n.temp=0;n.used={};n.uses={};delete n.origen;addCreature(n);log(`Entra ${n.name}`);});});break;}
     case 'del':commit(()=>{const i=state.order.indexOf(c.id);const curId=state.order[state.turnIdx];state.creatures=state.creatures.filter(x=>x!==c);state.order.splice(i,1);
       if(state.active){if(curId===c.id)state.turnIdx=i>=state.order.length?0:i;else state.turnIdx=state.order.indexOf(curId);}log(`${c.name} sale del combate`);},T('Quitar del combate'));toast(`${c.name} ${T('sale del combate')}`,6000,true);break;
+    case 'selmodo':selModoSet(!selActivo());render();break;   // «Quitar varias»: activa o desactiva el modo selección (casillas en las filas y barra de selección)
+    case 'selcancel':selModoSet(false);render();break;
+    case 'selatajo':selAtajo(b.dataset.k);selPinta();break;
+    case 'selquitar':{   // UN solo paso de deshacer para todo el lote; la cuenta (pura) sale de MapasTacticos.quitarCriaturas
+      const r=MapasTacticos.quitarCriaturas(state,selIds()),n=r.quitadas.length;
+      selModoSet(false);
+      if(!n){render();break;}
+      commit(()=>{state.creatures=r.creatures;state.order=r.order;state.turnIdx=r.turnIdx;state.expanded=r.expanded;r.quitadas.forEach(x=>condAbierto.delete(x.id));
+        log(n===1?`Sale del combate: ${r.quitadas[0].name}`:`Salen del combate: ${r.quitadas.map(x=>x.name).join(', ')}`);},'Quitar varias del combate');
+      toast(n===1?`${r.quitadas[0].name} sale del combate`:`${n} criaturas salen del combate`,6000,true);break;}
     case 'rollnpc':{
       /* solo a las criaturas (no jugadores) que aún no tienen iniciativa; la casilla del diálogo «Volver a tirar también a las que ya la tienen» las incluye (la tirada de una sola criatura es «Repetir iniciativa») */
       const todos=state.creatures.filter(esPNJ),pend=todos.filter(x=>x.init==null);
@@ -125,6 +135,7 @@ document.addEventListener('click',e=>{
         tiraIniciativas(slots.map(sl=>sl.des),{quien:T('PNJ'),boton:b,nombres:slots.map(nom),bonos:slots.map(sl=>prim(sl).initBonus||0)},fin);}});break;}
     case 'sort':commit(()=>{sortInto(state);},T('Ordenar'));break;
     case 'encpick':mtEncElegir(b);break;
+    case 'retomar':mtRetomarElegir(b);break;   // combates sin terminar (partida-encuentro.js): una, se retoma; varias, menú
     case 'end':commit(()=>{state.summary=mkSummary();state.active=false;state.turnIdx=0;log(`Fin del combate tras ${state.round} rondas`);},T('Terminar combate'));cbCronicaAlTerminar();toast(T('Combate terminado'),6000,true);break;
     case 'cbcronquita':cbCronicaQuitar();break;
     case 'cbcronguarda':cbCronicaGuardar();break;
@@ -205,6 +216,7 @@ $('#b-ty').addEventListener('click',e=>{const b=e.target.closest('[data-bty]');i
 
 document.addEventListener('change',e=>{
   const el=e.target,frow=el.closest('.frow');
+  if(el.matches&&el.matches('input[data-selq]')){const r=el.closest('.row');if(r){selMarca(r.dataset.id,el.checked);selPinta();}return;}   // casilla del modo «Quitar varias»: no repinta las filas (se conserva el foco)
   if(frow&&el.dataset.fact){const f=state.factions.find(x=>x.id===frow.dataset.fid);
     commit(()=>{if(el.dataset.fact==='color')f.color=el.value;else if(el.dataset.fact==='name')f.name=el.value.trim()||f.name;else if(el.dataset.fact==='pc')f.pc=el.checked;else if(el.dataset.fact==='aliado')f.aliado=el.checked;});return;}
   const row=el.closest('.row');

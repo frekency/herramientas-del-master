@@ -31,7 +31,8 @@ const COMUN=`const R={c:[]},wait=ms=>new Promise(r=>setTimeout(r,ms)),ok=(n,v,x)
  hasta=async fn=>{for(let i=0;i<400;i++){try{if(fn())return true;}catch(e){}await wait(15);}return false;},
  cuando=async(n,fn,dx)=>{const v=await hasta(fn);ok(n,v,v?'':(()=>{try{return dx?dx():'';}catch(e){return 'dx: '+e;}})());return v;},
  frame=async()=>{let f=false;requestAnimationFrame(()=>requestAnimationFrame(()=>{f=true;}));for(let i=0;i<3000&&!f;i++)await fetch('/__acwait').catch(()=>{});},
- caja=e=>e.getBoundingClientRect(),vis=e=>!!e&&e.checkVisibility(),de=document.documentElement;`;
+ caja=e=>e.getBoundingClientRect(),vis=e=>!!e&&e.checkVisibility(),de=document.documentElement,
+ MIN=(matchMedia('(pointer:coarse)').matches||!matchMedia('screen and (min-width:900px) and (max-height:860px)').matches)?43.5:31.5;   // desde 900 px y hasta 860 px de alto el libro es compacto (css/libro-combate.css): con ratón, 34 px; con puntero grueso o fuera de ese tamaño, 44`;
 const flujo=(cuerpo,n)=>`<script>(async()=>{${COMUN}
 try{${ACCESO_JS}await window.__acEsperar();
  await cuando('el combate se pinta',()=>document.documentElement.dataset.page==='combate'&&QA('#list .row').length===${n});
@@ -145,7 +146,7 @@ const ULTIMO_DANO=`
  const c=Q('#lastroll');
  ok('con un daño tirado, aparece dentro del libro (bajo la cabecera de la página izquierda), no en la barra de arriba',vis(c)&&W.contains(c)&&!barra.contains(c)&&Q('#cbizq').contains(c)&&caja(c).top>=caja(Q('.cb-cab')).bottom-1);
  ok('con etiqueta clara: «Último daño tirado», la cifra, el tipo y quién lo tiró, y qué hacer con él',/Último daño tirado/.test(c.textContent)&&/\\b8\\b/.test(c.textContent)&&/perforante · Guerrero goblin/.test(c.textContent)&&/Pulsa − en una criatura/.test(c.textContent)&&!!c.title,c.textContent);
- ok('el botón de descartar mide 44 px y tiene nombre',vis(c.querySelector('[data-act="clearroll"]'))&&caja(c.querySelector('[data-act="clearroll"]')).height>=43.5&&caja(c.querySelector('[data-act="clearroll"]')).width>=43.5&&/Descartar/.test(c.querySelector('[data-act="clearroll"]').getAttribute('aria-label')));
+ ok('el botón de descartar mide 44 px (34 con ratón en el libro compacto) y tiene nombre',vis(c.querySelector('[data-act="clearroll"]'))&&caja(c.querySelector('[data-act="clearroll"]')).height>=MIN&&caja(c.querySelector('[data-act="clearroll"]')).width>=MIN&&/Descartar/.test(c.querySelector('[data-act="clearroll"]').getAttribute('aria-label')));
  ok('cabe en la página izquierda',caja(c).left>=caja(Q('#cbizq')).left-1&&caja(c).right<=caja(Q('#cbizq')).right+1);
  // aplicarlo: «−» con la casilla vacía en una criatura quita esos 8 PG
  const gid=state.creatures.find(x=>x.name==='Thorin Escudo de Roble').id,hp=()=>state.creatures.find(x=>x.id===gid).hp,pg0=hp();

@@ -36,7 +36,8 @@ const COMUN=`const R={c:[]},wait=ms=>new Promise(r=>setTimeout(r,ms)),ok=(n,v,x)
  reposo=async()=>{let y=-1;for(let i=0;i<40;i++){await frame();if(i>1&&scrollY===y)return;y=scrollY;}},   // un desplazamiento pendiente cierra el menú de mapas
  caja=e=>e.getBoundingClientRect(),
  dentro=(e,c)=>{const a=caja(e),b=caja(c);return a.top>=b.top-1&&a.bottom<=b.bottom+1&&a.left>=b.left-1&&a.right<=b.right+1;},
- asoma=(e,c)=>{const a=caja(e),b=caja(c);return a.top>=b.top-1&&a.top<b.bottom-8&&a.left>=b.left-1&&a.right<=b.right+1;};   // empieza a la vista (un registro largo sigue con el desplazamiento)`;
+ asoma=(e,c)=>{const a=caja(e),b=caja(c);return a.top>=b.top-1&&a.top<b.bottom-8&&a.left>=b.left-1&&a.right<=b.right+1;},
+ MIN=(matchMedia('(pointer:coarse)').matches||!matchMedia('screen and (min-width:900px) and (max-height:860px)').matches)?43.5:31.5;   // desde 900 px y hasta 860 px de alto el libro es compacto (css/libro-combate.css): con ratón, 34 px; con puntero grueso o fuera de ese tamaño, 44 (asoma: empieza a la vista; un registro largo sigue con el desplazamiento)`;
 const flujo=cuerpo=>`<script>(async()=>{${COMUN}
 try{${ACCESO_JS}await window.__acEsperar();
  await cuando('el combate se pinta',()=>document.documentElement.dataset.page==='combate'&&QA('#list .row').length===9);
@@ -65,7 +66,7 @@ const LIBRO=`
  ok('pasar turno no mueve la ventana más allá del libro',caja(W).top>-1||scrollY<=innerHeight);
  // «+ Criatura»: página «Añadir criatura» con el foco en el nombre
  const mas=Q('[data-act=addquick]');
- ok('«+ Criatura» de 44 px',caja(mas).height>=43.5&&caja(mas).width>=43.5);
+ ok('«+ Criatura» de 44 px (34 con ratón en el libro compacto)',caja(mas).height>=MIN&&caja(mas).width>=MIN);
  mas.click();
  await cuando('«+ Criatura» abre la página «Añadir criatura» y enfoca el nombre',()=>W.dataset.cbpag==='anadir'&&document.activeElement===Q('#a-name')&&dentro(Q('#a-name'),sc));
  ok('el formulario es el de siempre (mismo nodo, en la página izquierda)',sec.contains(Q('#addform'))&&Q('#addform').dataset.cbp==='anadir');
