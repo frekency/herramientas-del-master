@@ -8,6 +8,7 @@ import {armed,undo} from './combate-acciones.js';
 import {esJug} from './jugador.js';
 import {PRESETS} from '../servicios/conjuros-datos.js';
 import {loadEncounter} from './grupos-campana.js';
+import {partidasPendientes,partidaRetomar} from '../servicios/partida-encuentro.js';   // va después en la cadena (js/main.js), pero ya está en la pila al evaluar este: solo se usa al pulsar o pintar
 /* ---------- varios mapas tácticos (A2: sin interfaz todavía; la tira de pestañas de A3 usa estas funciones) ----------
    Enfocar no es un paso deshacible; crear, renombrar, mover y cerrar pasan por commit (un movimiento entre mapas tácticos se deshace entero). */
 const mtExiste=id=>state.mapasTacticos.some(m=>m.id===id);
@@ -181,22 +182,52 @@ function mtMenuAbre(an,titulo,items,opc={}){
   else{m.style.left=Math.max(12,(innerWidth-w)/2)+'px';m.style.top=Math.max(8,(innerHeight-h)/3)+'px';}
   const p=m.querySelector('button:not(:disabled)');if(p)p.focus({preventScroll:true});
 }
+/* ---------- retomar un combate sin terminar (tanda 2): portada y lista del mapa vacío (data-act="retomar") y menú de mtEncElegir ----------
+   Las partidas que ya tiene abiertas un mapa de aquí no cuentan: ya están en su pestaña. De la más reciente a la más antigua. Sin partida-encuentro.js
+   evaluado todavía (un render temprano), ninguna. */
+function mtPartidas(){
+  try{const aqui=new Set(state.mapasTacticos.map(m=>m.encId).filter(Boolean));
+    return partidasPendientes().filter(x=>x.resumen&&!aqui.has(x.preset.id)).sort((a,b)=>(b.resumen.ts||0)-(a.resumen.ts||0));}
+  catch{return [];}
+}
+const mtPartidaNom=x=>x.resumen.nombre||x.preset.n||'Combate';
+const mtPartidaTxt=x=>`«${mtPartidaNom(x)}» · ronda ${x.resumen.ronda} · ${mtPlural(x.resumen.criaturas)}`;
+/* retoma una partida y lo cuenta; fin(): tras un retomar que deja paso de deshacer (para juntarlo con el de crear o vaciar el combate) */
+function mtRetomar(x,fin){
+  const nom=mtPartidaNom(x),u0=undoStack.length,r=partidaRetomar(x.preset.id);
+  if(!r.ok){const m={sin_hueco:`Ya hay ${state.mapasTacticos.length} mapas tácticos, que es el máximo`,sin_criaturas:'Todas las criaturas de esa partida ya están en otro mapa',sin_partida:'Esa partida ya no existe',sin_encuentro:'Esa partida ya no existe'}[r.motivo];if(m)toast(m,5000);return r;}
+  const hecho=undoStack.length>u0,d=r.descartadas||0;if(hecho&&fin)fin();
+  mtFocoTab();mtAnuncia(`«${nom}» retomado en «${mtNombre(state.mapaFoco)}»`);
+  toast(`«${nom}» retomado`+(d?`. ${d===1?'1 criatura no se ha traído porque ya está':`${d} criaturas no se han traído porque ya están`} en otro mapa`:''),d?8000:6000,hecho);
+  return r;
+}
+/* «Retomar»: ninguna partida, un aviso; una, se retoma; varias, menú para elegir */
+function mtRetomarElegir(an){
+  if(esJug())return false;
+  if(an&&!an.getClientRects().length)an=null;
+  const pts=mtPartidas();
+  if(!pts.length){toast('No hay combates sin terminar');return false;}
+  if(pts.length===1){mtRetomar(pts[0]);return true;}
+  mtMenuAbre(an,'¿Qué combate retomas?',pts.map(x=>({t:mtPartidaTxt(x),fn:()=>mtRetomar(x)})),{cancelar:'Cancelar'});
+  return true;
+}
 /* Encuentros guardados al empezar un combate nuevo: solo si hay alguno. «nuevo» (combate recién creado o vaciado): el último botón es
    «Empezar vacío» y cargar uno deja un solo paso de deshacer (el de antes de crear el combate). Sin «nuevo» (botón del combate vacío o de la barra) es «Cancelar».
-   Sin encuentros guardados, «nuevo» (aparece solo al crear el combate) no pregunta nada; con el botón, el menú lo dice y ofrece ir a crearlos. */
+   Sin encuentros guardados, «nuevo» (aparece solo al crear el combate) no pregunta nada; con el botón, el menú lo dice y ofrece ir a crearlos.
+   Las partidas sin terminar van primero («▶ Retomar…»); los encuentros temporales (auto) con partida no se ofrecen para cargar, solo para retomar. */
 function mtEncElegir(an,{nuevo=false}={}){
   if(esJug())return false;
   if(an&&!an.getClientRects().length)an=null;   /* anclado a un botón que no se ve: sale centrado */
-  if(!PRESETS.length){
+  const pts=mtPartidas(),plant=PRESETS.filter(p=>p&&!(p.auto&&p.partida));
+  if(!pts.length&&!plant.length){
     if(nuevo)return false;
     mtMenuAbre(an,'Todavía no hay encuentros guardados. Puedes prepararlos en La Crónica (pestaña «Encuentros») o guardar este combate en la página «Encuentros» del libro.',[{t:'Ir a los encuentros de La Crónica',fn:()=>{location.hash='campana/encuentros';}}],{cancelar:'Cerrar'});
     return true;
   }
   const n0=undoStack.length;
-  const items=PRESETS.map(p=>({t:`${p.n} · ${mtPlural(p.items.length)}`,fn:()=>{
-    loadEncounter(p,{replace:false,fin:()=>{
-      if(nuevo&&n0>0&&undoStack.length===n0+1){undoStack.pop();undoLbls.pop();undoLbls[undoLbls.length-1]=`Cargar «${p.n}»`;}   /* crear/vaciar y cargar: un solo deshacer */
-    }});}}));
+  const uno=lbl=>{if(nuevo&&n0>0&&undoStack.length===n0+1){undoStack.pop();undoLbls.pop();undoLbls[undoLbls.length-1]=lbl;}};   /* crear/vaciar y cargar (o retomar): un solo deshacer */
+  const items=[...pts.map(x=>({t:`▶ Retomar ${mtPartidaTxt(x)}`,fn:()=>mtRetomar(x,()=>uno(`Retomar «${mtPartidaNom(x)}»`))})),
+    ...plant.map(p=>({t:`${p.n} · ${mtPlural(p.items.length)}`,fn:()=>{loadEncounter(p,{replace:false,fin:()=>uno(`Cargar «${p.n}»`)});}}))];
   mtMenuAbre(an,'¿Cargar un encuentro guardado?',items,nuevo?{cancelar:'Empezar vacío'}:{});
   return true;
 }
@@ -289,4 +320,4 @@ $('#view').addEventListener('change',e=>{const v=e.target.value;if(v)document.do
 $('#cfgbtn').addEventListener('click',e=>{if(cbOn){cbIr(cbPag==='opciones'?'iniciativa':'opciones');return;}   /* en el libro, «Ajustes» pasa a la página «Opciones» (y vuelve a la de Iniciativa); el aria-expanded lo pone cbPinta */
   const r=document.documentElement,on=r.dataset.cfg!=='1';if(on)r.dataset.cfg='1';else delete r.dataset.cfg;e.currentTarget.setAttribute('aria-expanded',on);if(on&&!document.documentElement.hasAttribute('data-mesa'))document.querySelector('.cfg').scrollIntoView({behavior:'smooth',block:'start'});});
 
-export {mtEncElegir,mtExiste,mtNombre,mtD,mtLog,mtEnfocar,mtCrear,mtRenombrar,mtMover,mtCerrar,MT_SIN_MESA,mesaFija,mesaFijaUlt,mtMesaOk,mtFijaDe,mtFijaId,mtVentanasFijas,mtFocoFijo,mesaFijaEnvia,mtMesaSuelta,mtMesaSync,mtMesaEstado,mtMesaAjusta,mtMesaHaz,mtMesaUI,mtMesaBtn,mtTiraH,mtEditando,mtMenuFn,mtMenuAn,mtMenuRef,mtEstado,mtTab,mtPlural,mtFocoTab,mtAnuncia,mtNombreLibre,mtTira,mtMenuCierra,mtMenuAbre,mtNuevoUI,mtRenombrarUI,mtCerrarHaz,mtCerrarUI,mtMoverHaz,mtMoverMenu};
+export {mtEncElegir,mtPartidas,mtPartidaNom,mtPartidaTxt,mtRetomar,mtRetomarElegir,mtExiste,mtNombre,mtD,mtLog,mtEnfocar,mtCrear,mtRenombrar,mtMover,mtCerrar,MT_SIN_MESA,mesaFija,mesaFijaUlt,mtMesaOk,mtFijaDe,mtFijaId,mtVentanasFijas,mtFocoFijo,mesaFijaEnvia,mtMesaSuelta,mtMesaSync,mtMesaEstado,mtMesaAjusta,mtMesaHaz,mtMesaUI,mtMesaBtn,mtTiraH,mtEditando,mtMenuFn,mtMenuAn,mtMenuRef,mtEstado,mtTab,mtPlural,mtFocoTab,mtAnuncia,mtNombreLibre,mtTira,mtMenuCierra,mtMenuAbre,mtNuevoUI,mtRenombrarUI,mtCerrarHaz,mtCerrarUI,mtMoverHaz,mtMoverMenu};

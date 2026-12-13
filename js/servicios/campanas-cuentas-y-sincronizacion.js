@@ -593,6 +593,7 @@ function scApply(r){
     if(nP||nF)grpSync();
     try{pjAvisos();}catch{}
     if(!$('#view-campana').hidden)renderCampana();if(!$('#view-encuentros').hidden)epRender();if(!$('#view-jugadores').hidden)renderParty();if(!$('#view-personajes').hidden)pjRender();renderEnc();
+    if(nE&&!nC)render();   // tanda 2: un combate sin terminar que llega de otro dispositivo pone «Retomar» en el mapa vacío
   }
   if(nCP||nF)fondoAviso();   // notas o fichas de otro dispositivo (el reloj avisa desde relRender)
 }

@@ -37,6 +37,7 @@ const TAIL=`<script>
   const nombres=()=>state.creatures.map(c=>c.name);
   const preset=(id,n,nombres)=>({id,n,items:nombres.map(x=>({tpl:null,name:x,fname:'Enemigos',fcolor:'#d0453c',maxHp:10,ac:15,initBonus:2,notes:''}))});
   const completo=/completo/.test(location.search);let libro=false;
+  const MIN=(matchMedia('(pointer:coarse)').matches||!matchMedia('screen and (min-width:900px) and (max-height:860px)').matches)?43.5:31.5;   /* desde 900 px y hasta 860 px de alto el libro es compacto (css/libro-combate.css): con ratón, 34 px; con puntero grueso o fuera de ese tamaño, 44 */
   try{
     ${ACCESO_JS}await window.__acEsperar();
     await cuando('el combate se pinta',()=>document.documentElement.dataset.page==='combate'&&!!Q('#list')&&!!Q('#mtnew')&&typeof PREFS!=='undefined',()=>document.documentElement.dataset.page);
@@ -46,14 +47,14 @@ const TAIL=`<script>
     await wait(300);
     libro=window.cbOn===true;   /* el libro de dos páginas o la columna única, según el ancho: cada uno tiene sus botones */
     /* ---- maqueta: una sola fila a este ancho */
-    const barra=et=>{
+    const barra=(et,extra=0)=>{   /* extra: botones que solo salen con criaturas en el mapa («Quitar varias criaturas») */
       const L=Q('.listhead'),T=Q('.listhead .tools'),bs=[...T.querySelectorAll('.btn')].filter(b=>b.checkVisibility()),cont=caja(Q(libro?'#cbscroll':'#cbizq')),t=caja(T),tops=bs.map(b=>Math.round(caja(b).top));
       const det=JSON.stringify({ancho:innerWidth,cont:[Math.round(cont.left),Math.round(cont.right)],tools:[Math.round(t.left),Math.round(t.right)],tops,textos:bs.map(b=>b.textContent.trim()),h2:Q('.listhead h2').checkVisibility({visibilityProperty:true})&&caja(Q('.listhead h2')).width>2});
       ok(et+': medida',true,det);
-      ok(et+': '+(libro?5:4)+' botones a la vista ('+(libro?'con «+ Criatura»':'sin «+ Criatura», que es del libro de dos páginas')+')',bs.length===(libro?5:4),det);
+      ok(et+': '+((libro?5:4)+extra)+' botones a la vista ('+(libro?'con «+ Criatura»':'sin «+ Criatura», que es del libro de dos páginas')+(extra?', y «Quitar varias criaturas»':'')+')',bs.length===(libro?5:4)+extra,det);
       ok(et+': todos en UNA sola fila',Math.max(...tops)-Math.min(...tops)<=2&&caja(L).height<=60,det+' alto '+caja(L).height);
       ok(et+': la barra cabe en la página, sin salirse',t.left>=cont.left-1&&t.right<=cont.right+1&&document.documentElement.scrollWidth<=innerWidth+1,det);
-      ok(et+': botones de 44 px',bs.every(b=>caja(b).width>=43.5&&caja(b).height>=43.5),det);
+      ok(et+': botones de 44 px (34 con ratón en el libro compacto)',bs.every(b=>caja(b).width>=MIN&&caja(b).height>=MIN),det);
       ok(et+': los textos visibles no se cortan',bs.every(b=>b.scrollWidth<=b.clientWidth+1),det);
     };
     ok('sin «Descanso largo» en la barra',!Q('.listhead [data-act=longrest]')&&!/Descanso largo/.test(Q('.listhead').textContent));
@@ -62,7 +63,7 @@ const TAIL=`<script>
     ok('«Cargar encuentro» en la barra, con title y a la vista',!!Q('.listhead [data-act=encpick]')&&Q('.listhead [data-act=encpick]').checkVisibility()&&/Cargar un encuentro guardado/.test(Q('.listhead [data-act=encpick]').title));
     barra('mapa vacío');
     ok('mapa vacío: el aviso de la lista ofrece cargar un encuentro (aunque no haya ninguno guardado)',!!Q('#list [data-act=encpick]')&&Q('#list [data-act=encpick]').checkVisibility()&&/Todavía no hay encuentros guardados/.test(Q('#list [data-act=encpick]').title));
-    if(libro)ok('mapa vacío: la portada del libro tiene «Cargar encuentro» visible de 44 px',!!Q('#cbpenc')&&!Q('#cbpenc').hidden&&Q('#cbpenc button').checkVisibility()&&caja(Q('#cbpenc button')).height>=43.5&&/Cargar encuentro/.test(Q('#cbpenc button').textContent)&&/carga un encuentro guardado/.test(Q('#cbptxt').textContent),Q('#cbptxt').textContent);
+    if(libro)ok('mapa vacío: la portada del libro tiene «Cargar encuentro» visible de 44 px',!!Q('#cbpenc')&&!Q('#cbpenc').hidden&&Q('#cbpenc [data-act=encpick]').checkVisibility()&&caja(Q('#cbpenc [data-act=encpick]')).height>=43.5&&/Cargar encuentro/.test(Q('#cbpenc [data-act=encpick]').textContent)&&/carga un encuentro guardado/.test(Q('#cbptxt').textContent),Q('#cbptxt').textContent);
     if(completo){
       /* ---- sin encuentros guardados el menú lo dice */
       ok('(no hay encuentros guardados)',PRESETS.length===0);
@@ -72,18 +73,18 @@ const TAIL=`<script>
         ok('el aviso queda dentro de la pantalla y no lo tapa nada (ni el libro)',r.left>=0&&r.top>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1&&!!m&&Q('#mtmenu').contains(m),JSON.stringify(r)+' '+(m&&m.outerHTML.slice(0,80)));}
       kd(Q('#mtmenu'),'Escape');
       await cuando('Esc lo cierra y devuelve el foco al botón de la barra',()=>!menuAbierto()&&document.activeElement===Q('.listhead [data-act=encpick]'),()=>document.activeElement.outerHTML.slice(0,100));
-      if(libro){await clic('#cbpenc button');await cuando('el de la portada abre el mismo aviso',()=>menuAbierto()&&/Todavía no hay encuentros guardados/.test(Q('#mtmenu .mtq').textContent));
-        kd(Q('#mtmenu'),'Escape');await cuando('y Esc devuelve el foco al de la portada',()=>!menuAbierto()&&document.activeElement===Q('#cbpenc button'),()=>document.activeElement.outerHTML.slice(0,100));}
+      if(libro){await clic('#cbpenc [data-act=encpick]');await cuando('el de la portada abre el mismo aviso',()=>menuAbierto()&&/Todavía no hay encuentros guardados/.test(Q('#mtmenu .mtq').textContent));
+        kd(Q('#mtmenu'),'Escape');await cuando('y Esc devuelve el foco al de la portada',()=>!menuAbierto()&&document.activeElement===Q('#cbpenc [data-act=encpick]'),()=>document.activeElement.outerHTML.slice(0,100));}
       /* ---- con encuentros guardados: cargar en el mapa vacío (el de la portada o el de la lista) */
       PRESETS.push(preset('e1','Emboscada orca',['Orco','Orco','Jefe orco']),preset('e2','Lobos',['Lobo','Lobo']));savePresets();render();
       await cuando('el aviso de la lista dice cuántos encuentros hay',()=>/2 encuentros guardados/.test(Q('#list [data-act=encpick]').title));
       const mapa0=state.mapaFoco;
-      await clic(libro?'#cbpenc button':'#list [data-act=encpick]');
+      await clic(libro?'#cbpenc [data-act=encpick]':'#list [data-act=encpick]');
       await cuando('el menú lista los dos encuentros con su nº de criaturas y «Cancelar»',()=>menuAbierto()&&opciones().length===2&&opciones()[0].textContent==='Emboscada orca · 3 criaturas'&&opciones()[1].textContent==='Lobos · 2 criaturas'&&Q('#mtmenu [data-tac=menucancel]').textContent==='Cancelar',()=>Q('#mtmenu').textContent);
       opciones()[0].click();
       await cuando('elegir uno lo carga en ESTE mapa táctico, y el repetido lleva número',()=>!menuAbierto()&&state.mapaFoco===mapa0&&nombres().join()==='Orco,Orco 2,Jefe orco',()=>nombres()+' '+state.mapaFoco);
       ok('con criaturas, la portada ya no ofrece cargar (la barra sí)',(!libro||Q('#cbpenc').hidden)&&Q('.listhead [data-act=encpick]').checkVisibility());
-      barra('con criaturas');
+      barra('con criaturas',1);
       /* ---- cargar otro desde la barra: se suma, no reemplaza, y sigue numerando */
       await clic('.listhead [data-act=encpick]');
       await cuando('el botón de la barra abre la lista con criaturas en el mapa',()=>menuAbierto()&&opciones().length===2&&Q('#mtmenu [data-tac=menucancel]').textContent==='Cancelar');

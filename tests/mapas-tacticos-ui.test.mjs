@@ -294,7 +294,7 @@ const EQUIV=`
  ok('claves guardadas = las de hoy + mapasTacticos, mapaFoco, mapasDormidos y summary (y nada más)',canon(Object.keys(a).sort())===canon([...Object.keys(SEED),...NUEVAS].sort()),Object.keys(a).sort().join());
  ok('todo lo de hoy queda tal cual (criaturas, orden, turno, ronda, registro, eventos…)',canon(sin(a))===canon(SEED),canon(sin(a)).slice(0,200));
  ok('un solo mapa, en foco, sin dormidos y summary:null',a.mapasTacticos.length===1&&a.mapaFoco===a.mapasTacticos[0].id&&canon(a.mapasDormidos)==='{}'&&a.summary===null);
- ok('los metadatos del mapa son solo id, nombre, tipo, mesa, ventana y capa',Object.keys(a.mapasTacticos[0]).sort().join()==='capa,id,mesa,nombre,tipo,ventana');
+ ok('los metadatos del mapa son solo id, nombre, tipo, mesa, ventana, capa y encId (el encuentro donde se guarda su partida; null si no la tiene)',Object.keys(a.mapasTacticos[0]).sort().join()==='capa,encId,id,mesa,nombre,tipo,ventana'&&a.mapasTacticos[0].encId===null);
  commit(()=>{get('a2').hp-=3;state.log.unshift({r:state.round,msg:'Goblin 1 recibe 3',round:false});},'daño');next();
  const b=g();ok('tras daño y pasar turno sigue siendo la misma forma',canon(Object.keys(b).sort())===canon(Object.keys(a).sort())&&b.turnIdx===2&&get('a2').hp===4);
  undo();undo();

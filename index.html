@@ -22,6 +22,7 @@
 <script src="js/core/store.js"></script>
 <script id="ev-core" src="js/core/ev-core.js"></script>
 <script id="mapas-tacticos-core" src="js/core/mapas-tacticos-core.js"></script>
+<script id="partida-core" src="js/core/partida-core.js"></script>
 <script id="persecucion-core" src="js/core/persecucion-core.js"></script>
 <script id="sync-core" src="js/core/sync-core.js"></script>
 <script id="enc-core" src="js/core/enc-core.js"></script>
@@ -548,6 +549,9 @@ try{if(document.documentElement.classList.contains('web-nube')){const d=FondoMap
   <div class="vhead"><h2>Historial de cambios</h2><span class="pcsub" id="cl-count"></span>
     <a class="btn" href="#inicio" style="margin-left:auto">← Inicio</a></div>
   <ol class="changelog" id="changelog-full">
+    <li><h3>v1.148 <span>13 dic 2026</span></h3><ul>
+      <li><b>v1.148.0 · Quitar varias criaturas y combate compacto.</b> Un botón de papelera en la lista del combate permite marcar varias criaturas (todas, ninguna, caídas o por bando) y quitarlas de una vez, con un solo Deshacer. En portátiles pequeños el combate usa letras más pequeñas y filas más bajas: caben el doble de criaturas a la vista.</li>
+    </ul></li>
     <li><h3>v1.147 <span>12 dic 2026</span></h3><ul>
       <li><b>v1.147.2 · Una sola carga al refrescar.</b> Con la sesión guardada, la segunda carga ya no vuelve a pedir los datos a la red: el dado gira sin cortes y la carta aparece desde el primer momento.</li>
       <li><b>v1.147.1 · Una sola carga al entrar.</b> En la web, el libro de acceso espera con «Cargando tus datos…» a que bajen los datos de la cuenta y la app se muestra una sola vez, ya con datos, sin la segunda carga con la app vacía.</li>
@@ -1310,20 +1314,22 @@ try{if(document.documentElement.classList.contains('web-nube')){const d=FondoMap
     <div class="mtbar" id="mtbar" hidden><div class="mtlist" id="mtlist" role="tablist" aria-label="Mapas tácticos"></div><button type="button" class="btn sm mtnew" id="mtnew" data-tac="nuevo">+ <span class="mtnw">Combate</span></button><span class="sr-only" id="mtlive" aria-live="polite"></span></div>
     <header class="cb-cab cb-solo"><span class="cb-emblema" aria-hidden="true"><svg class="ic"><use id="cbemb" href="#i-sword"/></svg></span><div class="cb-cabt"><p class="cb-rotulo noi18n" id="cbrot"></p><h2 class="cb-titulo noi18n" id="cbtit"></h2></div></header>
     <div class="cb-scroll" id="cbscroll">
-    <p class="quietnote localwarn" hidden><span>Sin cuenta, lo que creas se guarda solo en este navegador.</span> <button type="button" class="linkbtn" data-act="acopen">Entrar para guardarlo</button><button type="button" class="qclose" data-act="lwhide" title="Ocultar aviso" aria-label="Ocultar aviso">✕</button></p>
+    <p class="quietnote localwarn" hidden><span><span class="cb-lg">Sin cuenta, lo que creas se guarda solo en este navegador.</span><span class="cb-sh">Sin cuenta: se guarda solo aquí.</span></span> <button type="button" class="linkbtn" data-act="acopen">Entrar para guardarlo</button><button type="button" class="qclose" data-act="lwhide" title="Ocultar aviso" aria-label="Ocultar aviso">✕</button></p>
     <div class="evbar" id="evbar" hidden></div>
     <div id="endsum" hidden></div>
     <div class="cb-banda"><div class="cb-turnos cb-solo" id="cbturnos"><p class="cb-rotulo noi18n"><span>Turnos</span><span id="cbronda"></span><span class="cb-tot" id="cbtot"></span></p><p class="cb-quien noi18n" id="cbquien"></p><p class="cb-sig noi18n" id="cbsig"></p></div><div class="rail" id="rail" role="group" aria-label="Orden de iniciativa" hidden></div><div class="factions" id="fsum"></div></div>
     <div class="listhead">
       <h2>Orden de iniciativa</h2>
       <div class="tools">
-        <button type="button" class="btn primary cb-solo cb-mas" data-act="addquick" aria-label="Añadir criatura" title="Añadir criatura (página «Añadir criatura»)">+ Criatura</button>
+        <button type="button" class="btn primary cb-solo cb-mas" data-act="addquick" aria-label="Añadir criatura" title="Añadir criatura (página «Añadir criatura»)">+<span class="cb-mt"> Criatura</span></button>
         <button class="btn" data-act="rollnpc" title="Tira d20 + bonificador para las criaturas que no son jugadores y aún no tienen iniciativa (las que ya la tienen se respetan; el diálogo permite volver a tirarla para todas)"><svg class="ic" aria-hidden="true"><use href="#i-d20"/></svg> <span class="cb-bl"><span class="cb-lg">Tirar iniciativa PNJ</span><span class="cb-sh">Iniciativa PNJ</span></span></button>
         <button class="btn" data-act="partyadd" title="Mete en el combate a los personajes del grupo que aún no están"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg> <span class="cb-bl"><span class="cb-lg">Añadir el grupo</span><span class="cb-sh">Grupo</span></span></button>
         <button type="button" class="btn" data-act="encpick" aria-haspopup="dialog" title="Cargar un encuentro guardado en este mapa táctico"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg> <span class="cb-bl"><span class="cb-lg">Cargar encuentro</span><span class="cb-sh">Encuentro</span></span></button>
         <button class="btn" data-act="sort" aria-label="Ordenar por iniciativa" title="Ordenar por iniciativa"><svg class="ic" aria-hidden="true"><use href="#i-sort"/></svg></button>
+        <button type="button" class="btn" data-act="selmodo" aria-pressed="false" aria-label="Quitar varias criaturas" title="Quitar varias criaturas" hidden><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button>
       </div>
     </div>
+    <div class="selbar" id="selbar" role="group" aria-label="Quitar varias criaturas" hidden></div>
     <ol class="list" id="list"></ol>
     <div class="cb-finales cb-solo" id="cbfinales"></div>
     </div>
@@ -1331,7 +1337,7 @@ try{if(document.documentElement.classList.contains('web-nube')){const d=FondoMap
   </section>
 
   <aside class="side">
-    <div class="cb-portada cb-solo"><span class="cb-emblema" aria-hidden="true"><svg class="ic"><use href="#i-sword"/></svg></span><h3 class="noi18n" id="cbptit"></h3><p class="cb-lema" id="cbplema"></p><p id="cbptxt"></p><div id="cbpenc" hidden><button type="button" class="btn primary" data-act="encpick" aria-haspopup="dialog" title="Cargar un encuentro guardado en este mapa táctico"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg> Cargar encuentro</button></div><div class="inline"><button type="button" class="btn" data-act="rollnpc" title="Tira d20 + bonificador para las criaturas que no son jugadores y aún no tienen iniciativa (las que ya la tienen se respetan; el diálogo permite volver a tirarla para todas)"><svg class="ic" aria-hidden="true"><use href="#i-d20"/></svg> Tirar iniciativa PNJ</button></div></div>
+    <div class="cb-portada cb-solo"><span class="cb-emblema" aria-hidden="true"><svg class="ic"><use href="#i-sword"/></svg></span><h3 class="noi18n" id="cbptit"></h3><p class="cb-lema" id="cbplema"></p><p id="cbptxt"></p><div id="cbpenc" hidden><button type="button" class="btn" data-act="addquick" title="Empieza este mapa táctico vacío y añade sus criaturas en la página «Añadir criatura»"><svg class="ic" aria-hidden="true"><use href="#i-plusc"/></svg> Crear encuentro</button><button type="button" class="btn primary" data-act="encpick" aria-haspopup="dialog" title="Cargar un encuentro guardado en este mapa táctico"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg> Cargar encuentro</button><button type="button" class="btn" id="cbpret" data-act="retomar" hidden><svg class="ic" aria-hidden="true"><use href="#i-next"/></svg> <span class="noi18n" id="cbpretl">Retomar</span></button></div><div class="inline"><button type="button" class="btn" data-act="rollnpc" title="Tira d20 + bonificador para las criaturas que no son jugadores y aún no tienen iniciativa (las que ya la tienen se respetan; el diálogo permite volver a tirarla para todas)"><svg class="ic" aria-hidden="true"><use href="#i-d20"/></svg> Tirar iniciativa PNJ</button></div></div>
     <div class="panel" id="curpanel" hidden>
       <h2 id="curtitle" data-act="sheetfold">Ficha del turno</h2>
       <div id="cursb"></div>
@@ -1749,7 +1755,7 @@ try{if(document.documentElement.classList.contains('web-nube')){const d=FondoMap
       <div class="pf-izq">
       <div id="upd-box" style="display:grid;gap:8px">
         <h3>Actualizaciones de la app</h3>
-        <p class="pf-nov">Novedades · <a href="#cambios" class="navver" title="Historial de cambios">v1.147</a></p>
+        <p class="pf-nov">Novedades · <a href="#cambios" class="navver" title="Historial de cambios">v1.148</a></p>
         <p class="pcsub" id="upd-solo" hidden><b>Solo disponible en la app de escritorio.</b> Aquí se ve, pero está bloqueado.</p>
         <p class="pcsub" id="upd-msg"></p>
         <div class="inline"><button type="button" class="btn" data-act="updbuscar">Buscar actualizaciones</button><button type="button" class="btn primary" data-act="updinstalar" hidden>Reiniciar e instalar</button><button type="button" class="btn" data-act="updabrir" hidden>Ver la versión</button></div>
