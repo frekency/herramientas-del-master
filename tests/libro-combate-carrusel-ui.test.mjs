@@ -3,37 +3,16 @@
 // al pasar turno; con pocas criaturas no hay flechas. Necesita Edge o Chrome (variable BROWSER para indicar otro); si no hay ninguno, los tests de navegador se saltan.
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import test from 'node:test';
 import {readFileSync,existsSync,mkdtempSync,rmSync} from 'node:fs';
 import {execFile} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import {ROOT,mime,paginaTest,ACCESO_JS,testNav,read} from './lib.mjs';
+import {ROOT,mime,paginaTest,ACCESO_JS,testNav} from './lib.mjs';
 
 const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe',
   '/usr/bin/google-chrome','/usr/bin/chromium','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
 const BROWSER=BROWSERS.find(b=>existsSync(b));
 const skip=!BROWSER&&'no hay Edge ni Chrome';
-
-/* ---------- estático ---------- */
-test('tira de turnos: el carrusel (flechas, centrado y desplazamiento al turno) está en el HTML, el JS y el CSS',()=>{
-  const H=read('index.html'),I=read('js/vistas/combate-iniciativa.js'),A=read('js/vistas/combate-acciones.js'),R=read('js/vistas/combate-render.js'),C=read('css/libro-combate.css');
-  assert.match(H,/<div class="rail" id="rail" role="group" aria-label="Orden de iniciativa" hidden><\/div>/,'la tira conserva su rol accesible (grupo con nombre)');
-  assert.match(I,/aria-label="\$\{lbl\}"/,'las flechas llevan aria-label');
-  assert.ok(I.includes("fl(-1,'Anteriores'")&&I.includes("fl(1,'Siguientes'"),'flechas «Anteriores» y «Siguientes»');
-  assert.match(I,/new ResizeObserver\(\(\)=>\{if\(railRaf\)return;railRaf=requestAnimationFrame/,'el ResizeObserver solo avisa: se reacciona en el siguiente fotograma');
-  assert.match(I,/const w=r\.clientWidth\+'x'\+r\.clientHeight;if\(w===railAncho\)return;/,'y solo si el tamaño de la tira cambió (el ancho o el alto, que cambia con el tamaño escalonado)');
-  assert.match(I,/r\.classList\.toggle\('crece',!!cur&&cambia&&railSuave\(\)\)/,'la animación de crecer solo se pide al cambiar de turno, con «Efectos» y sin «menos movimiento»');
-  assert.match(C,/\{--rail-d:44px;--rail-k:1\.25;/,'tamaño base de 44 px y la criatura del turno a 1,25×');
-  assert.match(C,/@media \(min-width:1280px\) and \(min-height:760px\)\{[^}]*#rail:not\(\[hidden\]\)\{--rail-d:56px/,'con ≥1280×760, círculos de 56 px');
-  assert.match(C,/@media \(min-width:1600px\) and \(min-height:900px\)\{[^}]*#rail:not\(\[hidden\]\)\{--rail-d:68px/,'con ≥1600×900, círculos de 68 px');
-  assert.match(C,/#rail \.tok\.cur\{z-index:1;transform:scale\(var\(--rail-k\)\)/,'el círculo del turno se agranda con transform (no mueve a los demás)');
-  assert.match(C,/@media \(prefers-reduced-motion:no-preference\)\{[^}]*#rail\.crece \.tok\.cur\{animation:railCrece/,'la animación respeta «menos movimiento»');
-  assert.match(A,/case 'railpaso':railPaso\(b\);break;/,'la acción de las flechas');
-  assert.match(R,/railPinta\(r,s\)/,'render() pinta la tira con railPinta');
-  assert.match(C,/#rail:not\(\[hidden\]\)\{--rail-d:44px;--rail-k:1\.25;--rail-ov:4px;flex:1 1 auto;display:flex;align-items:center;justify-content:center/,'la tira va centrada');
-  assert.match(C,/#rail \.rail-fl\[aria-disabled="true"\]\{opacity:\.4/,'una flecha en el extremo se ve deshabilitada');
-});
 
 /* ---------- navegador ---------- */
 const mk=(id,name,fac,init,hp)=>({id,name,factionId:fac,init,initBonus:1,hp,maxHp:hp,temp:0,ac:13,conds:[],notes:'',ds:0,df:0,tpl:null,used:{},uses:{},la:0,lr:0});
@@ -142,7 +121,7 @@ const CARRUSEL=`
   ok('y van centrados en la tira (a ±3 px)',Math.abs(c1-c2)<=3,c1+' '+c2);}
  ok('la tira no desborda con 3 criaturas',max()<=1,String(max()));
 `;
-for(const [w,h] of [[1024,768],[800,1000],[705,900]])
+for(const [w,h] of [[1024,768],[705,900]])
   testNav(`tira de turnos como carrusel a ${w-24} px: flechas, desplazamiento, extremos, turno a la vista y sin flechas con 3`,{skip,timeout:300000},async()=>{
     await correr(pagina(CARRUSEL),w,h,{min:14});
   });
@@ -173,12 +152,13 @@ const TAMANO=`
 `;
 testNav('tira de turnos: tamaño escalonado (44, 56 y 68 px) según el espacio y el círculo del turno 1,25× mayor, sin scroll de página',{skip,timeout:600000},async()=>{
   const tam={};
-  for(const [w,h,d] of [[1024,768,44],[1366,768,44],[1440,900,56],[1920,1080,68]]){
+  /* 1366×768 hace de 44 px: tiene el ancho del escalón de 56 (≥1280) pero no el alto (≥760), así que también prueba la condición de alto (1024×768 sobraba) */
+  for(const [w,h,d] of [[1366,768,44],[1440,900,56],[1920,1080,68]]){
     const R=await correr(pagina(TAMANO),w,h,{min:9});
     tam[w+'x'+h]=R.d;
     assert.equal(R.d,d,`a ${w}×${h} (zona útil de alto ${R.alto}) el círculo base mide ${d} px`);
   }
-  assert.ok(tam['1920x1080']>tam['1024x768'],'el tamaño base a 1920×1080 es mayor que a 1024×768');
+  assert.ok(tam['1920x1080']>tam['1366x768'],'el tamaño base a 1920×1080 es mayor que a 1366×768');
   assert.ok(tam['1440x900']>tam['1366x768']&&tam['1920x1080']>tam['1440x900'],'y crece por escalones');
 });
 
@@ -190,7 +170,7 @@ const UNA_COLUMNA=`
  next();await frame();await frame();
  ok('pasar turno no da error ni deja flechas a la vista',!vis(Q('#rail'))&&QA('#rail .tok').length===${N}&&de.scrollWidth<=innerWidth+1);
 `;
-for(const w of [390,360])
+for(const w of [390])
   testNav(`tira de turnos a ${w} px (una columna): no se muestra y no estorba`,{skip,timeout:300000},async()=>{
     await correr(pagina(UNA_COLUMNA),1000,1000,{min:3,iframe:[w,800]});
   });

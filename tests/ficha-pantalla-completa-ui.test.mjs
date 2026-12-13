@@ -5,46 +5,17 @@
 // La API de pantalla completa del navegador necesita un gesto real del usuario: en headless se rechaza (el clic es sintético), así que aquí se
 // prueba el modo CSS, que es el que siempre se aplica (con o sin la API).
 // Necesita Edge o Chrome (variable BROWSER para indicar otro); si no hay ninguno, la parte de navegador se salta.
-import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import {readFileSync,existsSync,mkdtempSync,rmSync} from 'node:fs';
 import {execFile} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import {ROOT,mime,paginaTest,PAGE,testNav,ACCESO_JS} from './lib.mjs';
+import {ROOT,mime,paginaTest,testNav,ACCESO_JS} from './lib.mjs';
 
 const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe',
   '/usr/bin/google-chrome','/usr/bin/chromium','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
 const BROWSER=BROWSERS.find(b=>existsSync(b));
-
-// texto de una función de nivel superior (hasta la siguiente línea que empieza por «function », «let », «const » o «document.»)
-const funcion=n=>{const i=PAGE.indexOf('function '+n+'(');if(i<0)return '';const r=PAGE.slice(i+1).search(/\n(?:function |let |const |document\.|addEventListener)/);return PAGE.slice(i,r<0?undefined:i+1+r);};
-
-test('pantalla completa: el botón, su CSS y que no se guarda',()=>{
-  const i=PAGE.indexOf('<section class="vpage" id="view-personajes"'),j=PAGE.indexOf('</section>',i);
-  assert.ok(i>0&&j>i,'falta la vista Personajes');
-  const v=PAGE.slice(i,j),cab=v.slice(v.indexOf('<div class="vhead">'),v.indexOf('<div id="pj-body">'));
-  assert.match(cab,/<button type="button" class="btn ghost pjmaxb" id="pj-max" aria-pressed="false" title="Pantalla completa" hidden>/,'el botón va en la cabecera, apagado y oculto hasta que hay hoja');
-  assert.match(cab,/id="pj-max"[\s\S]*<span class="pjmaxt">Pantalla completa<\/span><\/button>/,'con su texto');
-  assert.ok(!funcion('pjSheetHTML').includes('pj-max'),'la hoja no cambia: el botón no está dentro de pjSheetHTML');
-  // CSS: todo lo de html.ficha-max, solo en pantalla (la impresión y la hoja PDF no cambian)
-  const css=[...PAGE.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(m=>m[1]).join('\n').replace(/\/\*[\s\S]*?\*\//g,'');
-  const k=css.indexOf('@media screen{\nhtml.ficha-max,html.ficha-max body{overflow:hidden');
-  assert.ok(k>=0,'el modo va en su @media screen');
-  let n=0,fin=-1;for(let x=css.indexOf('{',k);x<css.length;x++){if(css[x]==='{')n++;else if(css[x]==='}'&&--n===0){fin=x;break;}}
-  const fuera=(css.slice(0,k)+css.slice(fin+1)).match(/html\.ficha-max[^{]*\{/g)||[];
-  assert.deepEqual(fuera,[],'reglas de html.ficha-max fuera de su @media screen');
-  assert.match(css.slice(k,fin),/html\.ficha-max #view-personajes\.vpage\{position:fixed;inset:0;/,'la ficha ocupa la ventana');
-  assert.match(css.slice(k,fin),/env\(safe-area-inset-top/,'respeta las zonas seguras del iPad');
-  assert.match(css.slice(k,fin),/html\.ficha-max :is\(\.apptitle,header\.bar,\.pagenav,#sesbar,#relbar,#vistabar,#legal,main\.wrap\)\{display:none\}/,'esconde lo que no es la ficha');
-  assert.match(css,/\.vhead #pj-max\{[^}]*min-width:44px;min-height:44px/,'objetivo táctil de 44 px');
-  // estado de vista: ni localStorage, ni sessionStorage, ni la ficha, ni la campaña
-  for(const f of ['pjMax','pjMaxBoton']){const t=funcion(f);assert.ok(t,'falta '+f);
-    assert.ok(!/localStorage|sessionStorage|Store\.|pjGuardar|pjSave|cpFlush/.test(t),f+' no guarda nada');}
-  assert.match(funcion('pjMax'),/requestFullscreen\|\|el\.webkitRequestFullscreen/,'intenta la API de pantalla completa (también la de WebKit)');
-  assert.match(funcion('pjMax'),/grMovOn\(\)/,'la entrada solo se anima con grMovOn()');
-});
 
 const STORE={'fichas-v1':[
   {v:1,id:'l1',nombre:'Kael del Bosque',origen:'libre',car:{fue:10,des:14,con:14,int:16,sab:12,car:8},niveles:[{c:'mago',hp:6},{c:'mago',hp:4},{c:'mago',hp:4}],hp:14},

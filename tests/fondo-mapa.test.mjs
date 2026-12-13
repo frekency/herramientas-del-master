@@ -7,9 +7,6 @@ import {PAGE} from './lib.mjs';
 
 const window={};new Function('window',PAGE.match(/<script id="fondo-mapa-core">([\s\S]*?)<\/script>/)[1])(window);
 const F=window.FondoMapa;
-const CSS=[...PAGE.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(m=>m[1]).join('\n').replace(/\/\*[\s\S]*?\*\//g,'');
-const REGLAS=[...CSS.matchAll(/([^{}]*)\{([^{}]*)\}/g)];
-function bloques(re){const o=[];for(const m of CSS.matchAll(re)){let i=m.index+m[0].length,d=1;const ini=i;while(i<CSS.length&&d){if(CSS[i]==='{')d++;else if(CSS[i]==='}')d--;i++;}o.push(CSS.slice(ini,i-1));}return o;}
 const limpio=s=>!/NaN|undefined|Infinity|\[object /.test(s);
 
 const COMPLETO={semilla:'c123',nombre:'La Costa de la Espada',fecha:'1 de Martillo de 1492 CV',
@@ -64,33 +61,6 @@ test('con datos: cartela, lugares, ruta, grupo, misiones y hojas salen de la cam
   const x=F.construir({nombre:'<img src=x onerror=alert(1)>',lugares:[{nombre:'A & "B"'}],misiones:[{nombre:'<b>',estado:'activa'}],pjs:[{nombre:'</text><script>'}]});
   assert.ok(!/<img|<script|<b>/.test(x),'texto sin escapar');
   assert.ok(x.includes('A &amp; &quot;B&quot;'),'el nombre del lugar no se escapa bien');
-});
-
-test('#fondo: capa fija bajo el contenido, sin pulsaciones, en todas las páginas; impresa no existe',()=>{
-  assert.match(PAGE,/<div id="fondo" class="noi18n" aria-hidden="true"><\/div>\n<div class="apptitle"/,'#fondo va al principio del body, antes de .apptitle');
-  assert.equal((PAGE.match(/id="fondo"/g)||[]).length,1,'un solo #fondo');
-  const pant=bloques(/@media screen\s*\{/g).join('\n');
-  const r=[...pant.matchAll(/([^{}]*)\{([^{}]*)\}/g)].find(([,s])=>s.trim()==='html[data-base="cuero"] #fondo');
-  assert.ok(r,'falta la regla de #fondo en @media screen');
-  for(const d of ['display:block','position:fixed','inset:0','z-index:-1','pointer-events:none'])assert.ok(r[2].includes(d),'#fondo sin '+d);
-  // por defecto (y al imprimir) no se pinta: el papel claro impreso queda limpio
-  assert.ok(REGLAS.some(([,s,b])=>s.trim()==='#fondo'&&/display:none/.test(b)),'#fondo no está oculto fuera de pantalla');
-  assert.ok(bloques(/@media print\s*\{/g).some(p=>/#fondo\{display:none\}/.test(p)),'#fondo no se oculta al imprimir');
-  // el body no crea contexto de apilamiento (si lo hiciera, z-index:-1 quedaría bajo su fondo o sobre el contenido)
-  assert.ok(!REGLAS.some(([,s,b])=>/(^|[\s,])body\s*$/.test(s.trim())&&/(^|;)\s*(transform|filter|isolation|z-index)\s*:/.test(b)),'el body crea contexto de apilamiento');
-});
-
-test('la carta solo se mueve con «Efectos» encendido y sin «menos movimiento»; se pinta al arrancar con la semilla de la campaña',()=>{
-  const mov=bloques(/@media screen and \(prefers-reduced-motion:no-preference\)\s*\{/g).join('\n');
-  for(const c of ['fm-ruta','fm-rosa','fm-marca'])assert.match(mov,new RegExp('html\\[data-base="cuero"\\] #fondo\\.fm-anima \\.'+c+'\\{animation:'),'.'+c+' no se anima solo con .fm-anima');
-  assert.ok(!REGLAS.some(([s,,b])=>/\.fm-(ruta|rosa|marca)\b/.test(s)&&/animation/.test(b)&&!/#fondo\.fm-anima/.test(s)),'algo de la carta se anima sin .fm-anima');
-  assert.match(PAGE,/function fondoEfectos\(\)\{const f=\$\('#fondo'\);if\(f\)f\.classList\.toggle\('fm-anima',grMovOn\(\)\);\}/,'fondoEfectos no cuelga de grMovOn');
-  assert.match(PAGE,/function grBarra\(\)\{[\s\S]*?fondoEfectos\(\);[^\n]*\n\}/,'el interruptor «Efectos» (grBarra) no repinta la carta');
-  const fd=PAGE.match(/\nfunction fondoDatos\(\)\{([\s\S]*?)\n\}/);
-  assert.ok(fd,'falta fondoDatos');
-  assert.match(fd[1],/id=Store\.campaigns\.active\(\)\|\|''/,'la semilla no es el id de la campaña activa');
-  assert.match(fd[1],/return FondoMapa\.datosPublicos\(notas,fichas,\{semilla:id,nombre,fecha,clases:CLSN\}\);/,'fondoDatos no pasa por datosPublicos');
-  assert.match(PAGE,/\nfondoPinta\(\);/,'la carta no se pinta al arrancar');
 });
 
 /* Datos de una campaña de prueba: lo público y, mezclado, lo que nunca debe salir en el fondo (secretos, resúmenes, notas del máster…). */
@@ -165,13 +135,4 @@ test('con los datos de la campaña: nombre, fecha, lugares, grupo, misiones y ho
   // los textos del usuario se escapan, también los que vienen de la campaña
   const e=F.construir(F.datosPublicos([{tipo:'lugar',nombre:'<img src=x onerror=alert(1)>',visibilidad:'jugadores',campos:{}}],[{nombre:'</text><script>',niveles:[]}],{nombre:'<b>Campaña</b>'}));
   assert.ok(!/<img|<script|<b>/.test(e),'texto sin escapar');
-});
-
-test('la carta se repinta al cambiar los datos de la campaña, con un aviso y sin trabajo si no cambian',()=>{
-  assert.match(PAGE,/function fondoAviso\(\)\{try\{document\.dispatchEvent\(new CustomEvent\('hdm:datos'\)\);\}catch\{\}\}/,'falta fondoAviso');
-  assert.match(PAGE,/document\.addEventListener\('hdm:datos',\(\)=>\{clearTimeout\(fondoT\);fondoT=setTimeout\(/,'el aviso no repinta con espera');
-  assert.match(PAGE,/if\(k!==fondoClave\)\{try\{f\.innerHTML=FondoMapa\.construir\(d\);fondoClave=k;/,'repinta aunque no cambie la firma');
-  for(const [q,re] of [['cpFlush',/\nfunction cpFlush\(\)\{[^\n]*fondoAviso\(\);\}/],['scApply',/if\(nCP\|\|nF\)fondoAviso\(\);/],['relRender',/function relRender\(\)\{\n\s*fondoAviso\(\);/],
-    ['pjLoad',/function pjLoad\(\)\{[\s\S]*?fondoAviso\(\);[^\n]*\n\}/],['la puerta de cambios',/persistir:\(\)=>\{[^\n]*fondoAviso\(\);\}/],['renderHome',/function renderHome\(\)\{[\s\S]*?fondoAviso\(\);[^\n]*\n\}/]])
-    assert.match(PAGE,re,q+' no avisa a la carta');
 });

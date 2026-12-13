@@ -58,7 +58,9 @@ function serve(){
   return new Promise(ok=>srv.listen(0,'127.0.0.1',()=>ok(srv)));
 }
 
-testNav('herramienta de revisión de JSON: edición visual de tablas',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},async()=>{
+// Manual: tools/revision-json.html es una herramienta interna del autor (no va en la app ni en sw.js); no entra en la suite de cada push.
+// Para probarla: HDM_HERRAMIENTAS=1 node --test tests/revision-json-ui.test.mjs
+testNav('herramienta de revisión de JSON: edición visual de tablas',{skip:(!process.env.HDM_HERRAMIENTAS&&'manual: herramienta interna (HDM_HERRAMIENTAS=1 para probarla)')||(!BROWSER&&'no hay Edge ni Chrome'),timeout:120000},async()=>{
   const srv=await serve(),port=srv.address().port,prof=mkdtempSync(path.join(os.tmpdir(),'hdm-rec-'));
   try{
     const dom=await new Promise((ok,ko)=>execFile(BROWSER,['--headless','--disable-gpu','--no-first-run','--no-default-browser-check',

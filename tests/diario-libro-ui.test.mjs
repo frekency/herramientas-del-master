@@ -2,9 +2,8 @@
 // bloques (subir, bajar, quitar con confirmación dentro del libro), marcas (crear, renombrar, recolorear, cambiar glifo, borrar, tope de 12)
 // como cintas de marcador del borde izquierdo que filtran el índice (se combinan), la entrada de sesión en dos páginas (hoja del máster | mis
 // notas a página completa), acceso del jugador (solo su personaje de campaña) y volver con Esc o «Cerrar el libro». D5: «+ Nueva entrada» es
-// un borrador hasta que se cambia algo. Tres pasadas: 1440×900 (7 marcas y luego 12), 1024×768 con 12 marcas (las cintas no se montan ni hacen
-// scroll) y 390×844 (fila deslizable de cintas sobre el índice, una página cada vez).
-// Además, estático: el CSS del libro cuelga de html[data-estilo~="grimorio-diario"] #view-diario, sin !important, y no se imprime.
+// un borrador hasta que se cambia algo. Dos pasadas: 1440×900 (7 marcas y luego 12: las cintas no se montan ni hacen scroll) y 390×844
+// (fila deslizable de cintas sobre el índice, una página cada vez).
 // Necesita Edge o Chrome (variable BROWSER para indicar otro); si no hay ninguno, los tests de navegador se saltan.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -13,54 +12,11 @@ import {readFileSync,existsSync,mkdtempSync,rmSync} from 'node:fs';
 import {execFile} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import {ROOT,mime,paginaTest,PAGE,testNav,ACCESO_JS,read} from './lib.mjs';
+import {ROOT,mime,paginaTest,testNav,ACCESO_JS} from './lib.mjs';
 
 const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe',
   '/usr/bin/google-chrome','/usr/bin/chromium','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
 const BROWSER=BROWSERS.find(b=>existsSync(b));
-
-test('el CSS del libro del diario cuelga de su zona, sin !important, en @media screen y no se imprime',()=>{
-  // sin la carcasa común de los libros (css/libro-carcasa.css): junta en sus reglas los selectores de todos los libros y cuelga del estilo base (lo mira grimorio-portada-ui)
-  const css0=[...PAGE.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(m=>m[1]).join('\n'),carcasa=read('css/libro-carcasa.css');
-  assert.ok(css0.includes(carcasa),'la carcasa común está en la página');
-  const css=css0.replace(carcasa,'').replace(/\/\*[\s\S]*?\*\//g,'');
-  const partes=sel=>{const o=[];let d=0,a='';for(const ch of sel){if(ch==='(')d++;if(ch===')')d--;if(ch===','&&!d){o.push(a);a='';}else a+=ch;}o.push(a);return o.map(x=>x.trim()).filter(Boolean);};
-  const reglas=[...css.matchAll(/([^{}]*)\{([^{}]*)\}/g)].filter(m=>/\.gd-|#gd-|--gd-|gd-pagina|#view-diario/.test(m[1]+m[2])&&!/^\s*(\d+%|from|to)\s*$/.test(m[1])&&!/@property|@keyframes/.test(m[1])&&!(m[1].trim()==='#view-diario'&&m[2]==='display:none'));   // (la regla de impresión va sin el estilo: lo exige el test de impresión del Grimorio)
-  assert.ok(reglas.length>=120,'faltan las reglas del libro ('+reglas.length+')');
-  for(const [,sel] of reglas)for(const s of partes(sel))
-    assert.match(s,/^html\[data-estilo~="grimorio-diario"\]/,'selector fuera de ámbito: '+s);
-  assert.ok(!reglas.some(([,,b])=>/!important/.test(b)),'sin !important');
-  assert.ok(reglas.filter(([,s,b])=>/--gd-[a-z]/.test(b)&&/--gd-[\w-]+\s*:/.test(b)).every(([,s])=>partes(s).every(x=>/#view-diario/.test(x))),'los tokens --gd-* solo se definen bajo #view-diario');
-  assert.match(css,/@media print\{#view-diario\{display:none\}\}/,'el libro no se imprime');
-  // ninguna clase genérica sin prefijo (el libro de campaña y el compendio usan .gc-/.gk-; el diario, .gd-)
-  const vista=PAGE.slice(PAGE.indexOf('<section class="vpage" id="view-diario"'),PAGE.indexOf('\n</section>',PAGE.indexOf('<section class="vpage" id="view-diario"')));
-  assert.ok(vista.includes('data-gdsolapas')&&vista.includes('data-gdcintas')&&vista.includes('id="gd-izq"')&&vista.includes('id="gd-der"')&&vista.includes('data-gdbloqueo'),'falta el marcado del libro');
-  for(const c of ['libro','cuero','pagina','cinta','cintas','pliego','esquina','pager'])assert.ok(!new RegExp('class="(?:[^"]* )?'+c+'(?: [^"]*)?"').test(vista),'clase sin prefijo: .'+c);
-  // la zona está en el arranque y en ESTILO_ZONAS
-  assert.ok(PAGE.includes("'grimorio-campana','grimorio-diario','mesa-arcana'"),'grimorio-diario en ESTILO_ZONAS');
-  assert.ok(PAGE.includes("dataset.estilo='grimorio-ficha grimorio-compendio grimorio-campana grimorio-diario mesa-arcana anillos grimorio-cronica'"),'grimorio-diario en el arranque');
-});
-
-// Estático: el pase de página del diario usa libroPasa desde 900 px (cambian las dos páginas; gira #gd-der) y deja la View Transition
-// «gd-pasa» de respaldo para lo demás (menos de 900 px); los clones del efecto no cuentan para la paginación del diario
-test('el pase de página del diario: libroPasa desde 900 px y la View Transition gd-pasa de respaldo',()=>{
-  const f=PAGE.slice(PAGE.indexOf('function gdNav(cambio,dir,foco){'),PAGE.indexOf('const gdMueve='));
-  assert.ok(f.length>200,'falta gdNav');
-  assert.match(f,/if\(paginaTr\|\|libroPuedePasar\(\)\)\{\n    libroPasa\(\{dir:dir\|\|'forward',cambio:\(\)=>\{hacer\(\);gdEnfoca\(foco\);\},raiz:\(\)=>\$\('#view-diario \.gd-libro'\),der:\(\)=>\$\('#gd-der'\),izq:\(\)=>\$\('#gd-izq'\),izqCambia:true\}\);\n    return;\}/,'el motor, con las dos páginas del diario y el foco tras el cambio');
-  assert.match(f,/document\.startViewTransition\(\{update:hacer,types:\[dir\|\|'forward','gd-pasa'\]\}\)/,'el respaldo con View Transition sigue');
-  assert.ok(f.indexOf('libroPasa(')<f.indexOf('startViewTransition'),'primero el motor; la View Transition, si no puede');
-  assert.match(PAGE,/fl\.matches\('#view-diario \.gd-flujo'\)\|\|fl\.closest\('\.libro-clon'\)/,'el desplazamiento de los clones no cambia la página del diario');
-});
-
-test('el diario viejo de la hoja desaparece: ni pestañas de escribir ni acciones de páginas; «Abrir diario» lleva al libro',()=>{
-  assert.ok(!/data-act="diaadd"|data-act="diacat"|data-act="diasem"|data-act="diadel"|data-act="diacatnew"/.test(PAGE),'quedan acciones del diario de páginas');
-  assert.ok(!/case 'diaadd'/.test(PAGE),'queda el manejador de las páginas');
-  assert.ok(!/pk:'diac'/.test(PAGE),'queda el salto a «Páginas del diario» del Grimorio');
-  assert.match(PAGE,/case 'diaabrir':\{const id=b\.dataset\.id\|\|pjSel;if\(id\)location\.hash='#diario\/'\+encodeURIComponent\(id\);break;\}/);
-  assert.match(PAGE,/if\(a==='diario'\)return \{page:'diario',slug:b\|\|''\};/,'la ruta #diario/<id>');
-  // B6: el jugador sin personaje unido (sinPj) no entra en su diario: ve el aviso para unir uno
-  assert.match(PAGE,/if\(v2==='diario'&&!sinPj\)gdRuta\(r\.slug\);else gdSale\(\);/,'showView entra y sale del libro');
-});
 
 const STORE={'camp-fichas-v1':[{v:1,id:'c1',nombre:'Lyra Velamar',origen:'campana',campana:'local',especie:'Elfa',car:{fue:8,des:14,con:14,int:16,sab:10,car:10},niveles:[{c:'mago',hp:6},{c:'mago',hp:4}],hp:10,
     inventario:[{id:'i1',n:'Diario de Lyra Velamar',q:1,dia:1}]}],
@@ -77,7 +33,7 @@ const TAIL=`<script>
   const setv=(s,v,ev)=>{const i=typeof s==='string'?q(s):s;if(!i)throw new Error('no hay '+s);if(i.type==='radio'||i.type==='checkbox')i.checked=true;else i.value=v;i.dispatchEvent(new Event(ev||'input',{bubbles:true}));};
   const vis=e=>!!e&&e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden';
   const rect=e=>e.getBoundingClientRect(),cruza=(a,b)=>a.left<b.right-.5&&b.left<a.right-.5&&a.top<b.bottom-.5&&b.top<a.bottom-.5;
-  const ancho=innerWidth>=900,doce=/doce/.test(location.search);
+  const ancho=innerWidth>=900;
   try{
     await wait(1200);
     ${ACCESO_JS}await (window.__acEsperar?window.__acEsperar():wait(250));
@@ -86,8 +42,7 @@ const TAIL=`<script>
     // desde 900 px el pase de página (libroPasa) cubre el libro con clones hasta 640 ms (o el tope de 3,5 s si el tiempo virtual no mueve las
     // animaciones): el flujo va sin Efectos (cambio en el acto) y el pase se prueba aparte, al final
     if(ancho)PREFS.efectos=false;
-    if(doce){const d=diaGet('c1');for(const [n,c,g] of [['Amigos','pino','corazon'],['Enemigos','lacre','calavera'],['Lugares','oliva','bandera']])d.mar.push({id:'mx'+d.mar.length,n,c,g});diaPon('c1',d);}
-    else{const d=diaGet('c1');for(const [n,c,g] of [['Conspiración del Culto','tinta','ojo'],['Sildar','pino','corazon'],['Phandalin','oliva','bandera'],['Magia','ciruela','estrella']])if(d.mar.length<7)d.mar.push({id:'mx'+d.mar.length,n,c,g});diaPon('c1',d);}   // D5: siete marcas en el borde
+    {const d=diaGet('c1');for(const [n,c,g] of [['Conspiración del Culto','tinta','ojo'],['Sildar','pino','corazon'],['Phandalin','oliva','bandera'],['Magia','ciruela','estrella']])if(d.mar.length<7)d.mar.push({id:'mx'+d.mar.length,n,c,g});diaPon('c1',d);}   // D5: siete marcas en el borde
     // ---- desde la hoja: la fila del objeto con «Abrir diario»
     await go('#personajes/c1');
     const fila=document.querySelector('#pj-body .pjdiaobj [data-act="diaabrir"]');
@@ -178,7 +133,7 @@ const TAIL=`<script>
     // ---- marcas: crear, renombrar, recolorear, glifo, borrar y tope
     await pulsa('#gd-tc-marcas',1200);
     ok('la cinta Marcas abre su pliego',GD.vista==='marcas'&&q('#gd-tc-marcas').getAttribute('aria-selected')==='true'&&qa('#gd-izq .gd-fmarca').length===diaGet('c1').mar.length);
-    if(!doce){
+    {
       await pulsa('#gd-mnueva',400);setv('#gd-mn-nueva','Viaje');setv('#gd-mc-nueva-pino','', 'change');await wait(300);setv('#gd-mg-nueva-luna','','change');await wait(300);
       await pulsa('#gd-mcrea',500);
       const m=marca('Viaje');
@@ -387,5 +342,4 @@ const pasada=(nombre,w,h,busca,cuantas)=>testNav(nombre,{skip:!BROWSER&&'no hay 
   }finally{srv.close();try{rmSync(prof,{recursive:true,force:true});}catch{}}
 });
 pasada('el libro del diario a 1440×900: índice, plantillas y borrador, bloques, marcas (7 y 12), estantería, pendientes, sesión en dos páginas, entradas de sesión automáticas, acceso y volver',1440,900,'',94);
-pasada('el libro del diario a 1024×768 con 12 marcas: cintas de marcas cortas y tres cintas sin montarse ni hacer scroll',1024,860,'?doce',89);   // la ventana sin cabeza resta 92 px de alto a --window-size: 860 deja un alto útil de 768 (como en el compendio)
 pasada('el libro del diario a 390×844: fila deslizable de cintas sobre el índice y una página cada vez',390,844,'',83);

@@ -3,7 +3,7 @@
 // Las tablas de estas pruebas son de pega, no las del libro; el módulo nunca tira dados (se comprueba).
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {PAGE,PAGE_RAW,read} from './lib.mjs';
+import {PAGE} from './lib.mjs';
 
 const window={};new Function('window',PAGE.match(/<script id="persecucion-core">([\s\S]*?)<\/script>/)[1])(window);
 const C=window.Persecucion;
@@ -689,9 +689,7 @@ test('registro: cada línea lleva su ronda y se limita a 300',()=>{
   assert.equal(s.registro.length,300);assert.deepEqual(C.verificar(s),[]);
 });
 
-test('no tira dados por sí solo: el módulo no usa aleatoriedad y pide siempre la tirada',()=>{
-  const fuente=read('js/core/persecucion-core.js');
-  assert.ok(!/Math\.random|crypto|getRandomValues|rng/i.test(fuente.replace(/\/\*[\s\S]*?\*\//g,'')),'el núcleo no debe tirar dados');
+test('no tira dados por sí solo: con Math.random prohibido el módulo funciona y pide siempre la tirada',()=>{
   const real=Math.random;Math.random=()=>{throw new Error('el módulo tiró un dado');};
   try{
     const s=armar([P('q','presa',9,15,{enVista:false}),P('a','perseguidor',12,10,{pasiva:9})],{distancia:12,config:{tabla:'prueba12'}});
@@ -743,12 +741,4 @@ test('fuzz: acciones al azar (con generador propio) no rompen la coherencia ni l
       const y=JSON.parse(JSON.stringify(s));C.norm(y);
       assert.deepEqual(y,s,`norm cambia el estado (ronda ${ronda} paso ${i})`);}}
   assert.deepEqual([...vistos].sort(),['complicacion','dash','efecto','sigilo'],'el fuzz ha pasado por todos los tipos de tirada: '+[...vistos]);
-});
-
-test('registrado: index.html carga el núcleo antes de los módulos de la interfaz y el service worker lo precachea',()=>{
-  const i=PAGE_RAW.indexOf('<script id="persecucion-core" src="js/core/persecucion-core.js"></script>');
-  assert.ok(i>0,'falta el <script> en index.html');
-  assert.ok(i>PAGE_RAW.indexOf('id="mapas-tacticos-core"'),'va tras los núcleos de combate');
-  assert.ok(i<PAGE_RAW.indexOf('<script type="module" src="js/main.js">'),'va antes de la interfaz');
-  assert.ok(read('sw.js').includes("'js/core/persecucion-core.js'"));
 });

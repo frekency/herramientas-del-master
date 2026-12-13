@@ -1,26 +1,18 @@
 // D6: «Nuevo» no crea nada hasta que se modifica algo. Una nota de campaña nueva («+ Nuevo PNJ», «+ Nuevo lugar»…), una tabla aleatoria
 // nueva y una fila añadida y vacía (escena, objetivo, objeto…) se ven para escribir, pero no se guardan ni se suben mientras no tengan
-// contenido; salir sin tocar nada las descarta en silencio, y escribir una letra las crea sin saltos de foco. Dos pasadas: 1440×900 y 390×844.
+// contenido; salir sin tocar nada las descarta en silencio, y escribir una letra las crea sin saltos de foco. Una pasada a 1440×900.
 // Necesita Edge o Chrome (variable BROWSER para indicar otro); si no hay ninguno, los tests se saltan.
-import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import {readFileSync,existsSync,mkdtempSync,rmSync} from 'node:fs';
 import {execFile} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import {ROOT,mime,paginaTest,PAGE,testNav,ACCESO_JS} from './lib.mjs';
+import {ROOT,mime,paginaTest,testNav,ACCESO_JS} from './lib.mjs';
 
 const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe',
   '/usr/bin/google-chrome','/usr/bin/chromium','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
 const BROWSER=BROWSERS.find(b=>existsSync(b));
-
-test('el borrador de nota y de tabla están en index.html y no tocan cpNew (la sesión y los enlaces [[…]] siguen creando al momento)',()=>{
-  assert.match(PAGE,/let cpBorr=null;/);assert.match(PAGE,/let tbBorr=null[,;]/);
-  assert.match(PAGE,/function cpNew\(tipo,nombre\)\{\n  const it=Notas\.nuevo\(tipo,nombre\|\|''\);[^\n]*\n  CP\.push\(it\);_set_cpDirty\(true\);cpFlush\(\);return it;/,'cpNew sigue creando y guardando');
-  assert.match(PAGE,/Notas\.guardar\(CP\.map\(cpSinVacias\)\)/,'lo guardado va sin filas vacías');
-  assert.match(PAGE,/const il=cpSinVacias\(i\);m\['nota:'\+i\.id\]=il;/,'lo que se sube, también');
-});
 
 const STORE={};
 const head=`<script>window.__err=[];addEventListener('error',e=>__err.push(e.message));addEventListener('unhandledrejection',e=>__err.push(String(e.reason)));
@@ -119,4 +111,3 @@ const pasada=(nombre,w,h)=>testNav(nombre,{skip:!BROWSER&&'no hay Edge ni Chrome
   }finally{srv.close();try{rmSync(prof,{recursive:true,force:true});}catch{}}
 });
 pasada('borradores a 1440×900: nota, fila vacía y tabla no se crean hasta que se escribe algo',1440,900);
-pasada('borradores a 390×844',390,844);

@@ -16,7 +16,10 @@ const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Appli
   '/usr/bin/google-chrome','/usr/bin/chromium','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
 const BROWSER=BROWSERS.find(b=>existsSync(b));
 
-const head=`<script>window.__err=[];addEventListener('error',e=>__err.push(e.message));addEventListener('unhandledrejection',e=>__err.push(String(e.reason)));localStorage.clear();</script>`;
+// «menos movimiento» a voluntad en la misma página: con window.__rm=true, la consulta (prefers-reduced-motion: reduce) dice que sí (cronica.js la
+// guarda al cargar, así que se envuelve antes de que arranque la interfaz). Antes era un segundo navegador con --force-prefers-reduced-motion.
+const head=`<script>window.__err=[];addEventListener('error',e=>__err.push(e.message));addEventListener('unhandledrejection',e=>__err.push(String(e.reason)));localStorage.clear();
+{const mm=window.matchMedia.bind(window);window.matchMedia=q=>{const r=mm(q);if(!/prefers-reduced-motion/.test(q))return r;return new Proxy(r,{get(t,k){if(k==='matches')return !!window.__rm||t.matches;const v=t[k];return typeof v==='function'?v.bind(t):v;}});};}</script>`;
 const TAIL=`<script>
 (async()=>{
   const R={c:[]},wait=ms=>new Promise(r=>setTimeout(r,ms)),ok=(n,v)=>R.c.push([n,!!v]);
@@ -164,6 +167,15 @@ const TAIL=`<script>
     ok('tras Cerrar, #cronica vuelve a la portada',crEstado().V.tapa===true&&!q('#cr-portada').hidden);
     q('#cr-ptIndice').click();await wait(1000);
     ok('portada: «Índice» abre el libro en el índice',crEstado().V.tapa===false&&crEstado().V.cinta==='indice'&&!!q('#cr-fi-s1'));
+    // con «menos movimiento» (y con Efectos, que es cuando la tapa giraría): la portada sale igual y se abre en el acto, sin animar la tapa
+    q('#cr-btnCerrar').click();await wait(700);
+    window.__rm=true;delete PREFS.efectos;await go('#cronica');
+    ok('menos movimiento: también se ve la portada',matchMedia('(prefers-reduced-motion: reduce)').matches&&crEstado().V.tapa===true&&!q('#cr-portada').hidden);
+    {const giros=[],an=Element.prototype.animate;Element.prototype.animate=function(k,o){if(this.id==='cr-tapa')giros.push(o);return an.call(this,k,o);};
+     q('#cr-ptAbrir').click();
+     ok('menos movimiento: se abre en el acto y sin animar la tapa',crEstado().V.tapa===false&&q('#cr-portada').hidden&&!q('#cr-libro').hidden&&giros.length===0);
+     Element.prototype.animate=an;}
+    window.__rm=false;PREFS.efectos=false;crCinta('indice');await wait(400);
 
     // 4) estados vacíos
     CP.length=0;crAlLlegar();await wait(400);
@@ -174,33 +186,6 @@ const TAIL=`<script>
     crCinta('tiempo');await wait(300);ok('vacío: línea del tiempo',!!q('#cr-cIzq .cr-vacio'));
     crCinta('eventos');await wait(300);ok('vacío: eventos',!!q('#cr-cIzq .cr-vacio'));
     crCinta('indice');await wait(300);ok('vacío: índice',/Aún no hay capítulos publicados/.test(q('#cr-pliego').textContent));
-  }catch(e){(window.__err=window.__err||[]).push('flujo: '+e+' '+String(e.stack).slice(0,300));}
-  R.err=window.__err||[];
-  const pre=document.createElement('pre');pre.id='__res';pre.textContent=JSON.stringify(R);document.body.append(pre);
-})();
-</script>`;
-
-// con «menos movimiento» (el navegador lo fuerza): la portada se abre en el acto, sin girar la tapa
-const TAIL_RM=`<script>
-(async()=>{
-  const R={c:[]},wait=ms=>new Promise(r=>setTimeout(r,ms)),ok=(n,v)=>R.c.push([n,!!v]);
-  const go=async h=>{location.hash=h;await wait(700);};
-  const V=()=>document.getElementById('view-cronica'),q=s=>V().querySelector(s);
-  try{
-    await wait(1200);
-    ${ACCESO_JS}await (window.__acEsperar?window.__acEsperar():wait(250));
-    {const ac=document.getElementById('acctmodal');if(ac&&!ac.hidden){ac.hidden=true;syncModalOpen();}await wait(100);}
-    Store.campaigns.create('La Corona de Ceniza');
-    if(!cpLoaded){cpLoad();cpLoaded=true;}
-    CP.push(Notas.norm({id:'s1',tipo:'sesion',nombre:'La fragua',campos:{fecha:'2026-01-10',estado:'jugada',publico:'Llegasteis a la fragua.',escenas:[]}}));
-    cpDirty=true;cpFlush();
-    ok('menos movimiento: el navegador lo pide',matchMedia('(prefers-reduced-motion: reduce)').matches);
-    await go('#cronica');
-    ok('menos movimiento: también se ve la portada',crEstado().V.tapa===true&&!q('#cr-portada').hidden);
-    const giros=[],an=Element.prototype.animate;Element.prototype.animate=function(k,o){if(this.id==='cr-tapa')giros.push(o);return an.call(this,k,o);};
-    q('#cr-ptAbrir').click();
-    ok('menos movimiento: se abre en el acto y sin animar la tapa',crEstado().V.tapa===false&&q('#cr-portada').hidden&&!q('#cr-libro').hidden&&giros.length===0);
-    Element.prototype.animate=an;
   }catch(e){(window.__err=window.__err||[]).push('flujo: '+e+' '+String(e.stack).slice(0,300));}
   R.err=window.__err||[];
   const pre=document.createElement('pre');pre.id='__res';pre.textContent=JSON.stringify(R);document.body.append(pre);
@@ -229,8 +214,5 @@ async function recorre(tail,args,n){
   }finally{srv.close();try{rmSync(prof,{recursive:true,force:true});}catch{}}
 }
 
-testNav('La Crónica (jugador): portada cerrada, libro con capítulos, cintas, PNJ de 4 en 4, eventos, sin nada del máster, marcapáginas en la cuenta y vista previa del máster',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},
-  ()=>recorre(TAIL,[],58));
-
-testNav('La Crónica: con «menos movimiento», la portada se abre sin animación',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},
-  ()=>recorre(TAIL_RM,['--force-prefers-reduced-motion'],3));
+testNav('La Crónica (jugador): portada cerrada, libro con capítulos, cintas, PNJ de 4 en 4, eventos, sin nada del máster, marcapáginas en la cuenta, vista previa del máster y «menos movimiento»',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},
+  ()=>recorre(TAIL,[],60));

@@ -1,6 +1,6 @@
 // Vista previa de impresión con las hojas de estilo en archivos externos (css/): prtCssTxt() copia las reglas de document.styleSheets al iframe de la vista previa,
 // pero una hoja de otro origen (por file:// cada archivo lo es) no deja leer sus reglas (SecurityError). Esa hoja no se salta: se enlaza en el iframe, que para
-// cargarla necesita su origen (sandbox="allow-same-origin", sin scripts). Si las reglas se pueden leer (mismo origen: http o la app de escritorio) todo sigue igual.
+// cargarla necesita su origen (sandbox="allow-same-origin", sin scripts). Si las reglas se pueden leer (mismo origen: http o la app de escritorio) todo sigue igual: eso lo prueba imprimir-ui.
 // Aquí el «otro origen» es un segundo servidor local (otro puerto, sin cabeceras CORS) al que apunta un <base href>: los css/ y js/ relativos se piden allí, mismo efecto que file://.
 // Necesita Edge o Chrome (variable BROWSER para indicar otro); si no hay ninguno, el test se salta.
 import assert from 'node:assert/strict';
@@ -77,15 +77,4 @@ testNav('vista previa de impresión: una hoja externa cuyas reglas no se pueden 
   assert.ok(!/allow-scripts/.test(R.sandbox));
   assert.ok(R.html,'la hoja a imprimir debe ir en el marco');
   assert.ok(!R.links.some(l=>/fonts\.googleapis/.test(l)),'las hojas de fuera (Google Fonts) se siguen saltando');
-});
-
-testNav('vista previa de impresión: con las hojas de mismo origen se copian sus reglas, sin enlaces y con el marco sin permisos',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:150000},async()=>{
-  const {R}=await abre(false);
-  assert.equal(R.fallo,undefined,'fallo en la página: '+R.fallo);
-  assert.equal(R.ilegibles,0);assert.equal(R.legibles,CSS.length);
-  assert.deepEqual(R.links,[],'si las reglas se leen no hay que enlazar nada (y las hojas de fuera, como Google Fonts, se saltan)');
-  assert.equal(R.sandbox,'','el marco sigue sin permisos');
-  assert.ok(R.reglas>100000,'las reglas de las hojas externas deben ir copiadas en la vista previa (ahora '+R.reglas+' caracteres)');
-  assert.ok(R.html);
-  assert.deepEqual(R.err,[],'errores de página');
 });

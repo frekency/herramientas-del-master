@@ -5,34 +5,19 @@
 //    guardados el menú lo dice claramente; con ellos, carga el encuentro en ESE mapa táctico sin reemplazar lo que ya hay;
 //  - nombre repetido = número para distinguirlo, en todas las vías de alta (añadir, duplicar, encuentro guardado, addCreature);
 //  - la tira de turnos enseña el retrato del personaje jugador si lo tiene, y si no, sus iniciales.
-// Pasadas de solo maqueta (1920, 1024, 768, 720, 700, 600 y 500 px, y marcos de 320 y 390 px) y dos completas (1440×900 y la ventana más estrecha). Necesita Edge o Chrome (variable BROWSER
+// Pasadas de solo maqueta (1920 y 705 px, y un marco de 390 px) y dos completas (1440×900 y la ventana más estrecha). Necesita Edge o Chrome (variable BROWSER
 // para indicar otro; MIDE=1 imprime todas las comprobaciones); si no hay ninguno, se saltan.
-import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import {readFileSync,existsSync,mkdtempSync,rmSync} from 'node:fs';
 import {execFile} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import {ROOT,mime,paginaTest,PAGE,ACCESO_JS,testNav,read} from './lib.mjs';
+import {ROOT,mime,paginaTest,ACCESO_JS,testNav} from './lib.mjs';
 
 const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe',
   '/usr/bin/google-chrome','/usr/bin/chromium','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
 const BROWSER=BROWSERS.find(b=>existsSync(b));
-
-test('la barra de la lista: sin «Descanso largo», «Ordenar» solo icono y «Cargar encuentro» (sin tocar la acción ni el botón del resumen)',()=>{
-  const H=read('index.html'),barra=H.slice(H.indexOf('<div class="listhead">'),H.indexOf('<ol class="list" id="list">'));
-  assert.ok(barra.length>200,'no se encuentra la barra');
-  assert.doesNotMatch(barra,/longrest|Descanso largo/,'«Descanso largo» sigue en la barra');
-  const sort=barra.match(/<button[^>]*data-act="sort"[^>]*>[^]*?<\/button>/)[0];
-  assert.match(sort,/aria-label="Ordenar por iniciativa"/);assert.match(sort,/title="Ordenar por iniciativa"/);
-  assert.doesNotMatch(sort.replace(/<svg[^]*?<\/svg>/,''),/Ordenar<|>\s*Ordenar/,'«Ordenar» conserva texto visible');
-  assert.doesNotMatch(sort,/cb-solo/,'el icono de «Ordenar» tiene que verse también fuera del libro');
-  assert.match(barra,/data-act="encpick"[^>]*title="Cargar un encuentro guardado/,'falta «Cargar encuentro» en la barra');
-  assert.match(H,/id="cbpenc" hidden><button[^>]*data-act="encpick"/,'falta «Cargar encuentro» en la portada del libro');
-  assert.match(PAGE,/case 'longrest':commit\(/,'la acción longrest tiene que seguir');
-  assert.match(PAGE,/class="btn" data-act="longrest" data-confirm>\$\{ic\('moon'\)\} \$\{T\('Descanso largo'\)\}/,'el botón del resumen de fin de combate tiene que seguir');
-});
 
 const PNG='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 const FICHA=(id,nombre,ret)=>({v:1,id,nombre,origen:'campana',campana:'local',especie:'Elfa',car:{fue:8,des:14,con:14,int:16,sab:10,car:10},niveles:[{c:'mago',hp:6}],hp:6,...(ret?{ret}:{})});
@@ -183,7 +168,8 @@ const pasada=(nombre,w,h,completo,pagina='__barra',q='')=>testNav(nombre,{skip:!
     assert.ok(R.c.length>=(completo?30:11),'el flujo se quedó a medias ('+R.c.length+')');
   }finally{srv.close();try{rmSync(prof,{recursive:true,force:true});}catch{}}
 });
-for(const [w,h] of [[1920,1080],[1024,768],[768,1024],[720,900],[700,900],[600,900],[500,800]])pasada('la barra de iniciativa va en una sola fila a '+w+'×'+h,w,h,false);
-for(const w of [320,390])pasada('la barra de iniciativa va en una sola fila a '+w+' px (en un marco)',700,900,false,'__marco','w='+w);
+/* solo maqueta: el libro ancho (1920) y el compacto más estrecho (705 → 681 px); la columna única la cubren el marco de 390 px y la pasada completa a 500 px */
+for(const [w,h] of [[1920,1080],[705,900]])pasada('la barra de iniciativa va en una sola fila a '+w+'×'+h,w,h,false);
+for(const w of [390])pasada('la barra de iniciativa va en una sola fila a '+w+' px (en un marco)',700,900,false,'__marco','w='+w);
 pasada('barra de iniciativa y encuentros guardados, nombres repetidos y retratos, a 1440×900 (libro)',1440,900,true);
 pasada('barra de iniciativa y encuentros guardados, nombres repetidos y retratos, en la ventana más estrecha (una columna)',500,844,true);

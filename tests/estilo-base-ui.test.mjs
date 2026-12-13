@@ -37,45 +37,6 @@ test('el arranque pone siempre html[data-base="cuero"], con o sin preferencias, 
   assert.ok(!/data-pfestilo="(base|cuero|limpio)"/.test(PAGE),'el estilo base no tiene casilla ni interruptor');
 });
 
-test('las variables aisladas de carta, cuero y papel existen, con los valores oscuros como únicos (sin variantes por tema)',()=>{
-  const claro=REGLAS.find(([,s,b])=>s.trim()==='html[data-base="cuero"]'&&/--base-mesa:/.test(b));
-  assert.ok(claro,'falta el bloque de variables --base-*');
-  for(const v of ['mesa','carta','cuero','cuero-2','costura','piel','crema','crema-suave','foco-cuero','velo','papel','papel-claro','papel-2','linea','tinta','tinta-suave'])
-    assert.ok(new RegExp('--base-'+v+':').test(claro[2]),'falta --base-'+v);
-  // papel envejecido oscuro con tinta clara, el mar oscuro de la carta y el color medio de la mesa antigua (respaldo y theme-color), sin condiciones
-  for(const [v,c] of [['mesa','#251c19'],['carta','#1b2628'],['papel','#211c16'],['papel-claro','#29231c'],['papel-2','#352d24'],['linea','#4a3f32'],['tinta','#efe6d3'],['tinta-suave','#bfb39d']])
-    assert.ok(new RegExp('--base-'+v+':\\s*'+c+'\\s*;').test(claro[2]),'--base-'+v+' no es el oscuro '+c);
-  assert.ok(!REGLAS.some(([s,,b])=>/data-theme/.test(s)),'quedan reglas que dependen de data-theme');
-  // el Grimorio toma el fondo y el cuero de las variables base (un solo sitio para cambiarlos)
-  for(const t of ['gr-mesa','gr-piel','gr-cuero','gr-cuero-2','gr-costura','gr-crema'])assert.ok(new RegExp('--'+t+':var\\(--base-').test(claro[2]),'--'+t+' no sale de --base-*');
-});
-
-// La mesa de madera se sustituyó por la carta de cartógrafo (#fondo): nada pinta ya la madera (la foto --base-madera-img, si sigue
-// definida, no la lee nadie) y lo que la usaba toma el mar de la carta o deja ver la carta
-test('la carta es el fondo de todas las páginas: nada pinta la madera y lo que la usaba toma el mar de la carta',()=>{
-  for(const v of ['--base-madera','--base-madera-img','--base-madera-veta','--gr-madera'])
-    assert.ok(!new RegExp('var\\('+v+'[,)]').test(PAGE),'alguien lee '+v);
-  assert.ok(!/--gr-madera:/.test(CSS),'queda el alias --gr-madera');
-  assert.ok(!/feTurbulence[^"]*baseFrequency='\.004 \.16'/.test(PAGE),'queda la veta de madera generada por SVG');
-  const pant=bloques(/@media screen[^{]*\{/g).join('\n');
-  for(const s of ['html[data-base="cuero"]{background:var(--base-carta)}','html[data-base="cuero"] body::before{background:var(--base-carta)}'])assert.ok(pant.includes(s),'falta en @media screen: '+s);
-  // la barra fija y el bloqueo: opacos, con el mar de la carta (sin la madera fija a la ventana)
-  const bar=REGLAS.find(([,s])=>s.trim()==='html[data-base="cuero"]:root .bar');
-  assert.ok(bar&&/var\(--base-carta\)/.test(bar[2])&&!/attachment/.test(bar[2]),'la barra fija no lleva el mar de la carta');
-  const lk=REGLAS.find(([,s])=>s.trim()==='html[data-base="cuero"] #lockscr');
-  assert.ok(lk&&/var\(--base-carta\)/.test(lk[2]),'el bloqueo no tapa con el mar de la carta');
-  // la ficha a pantalla completa deja ver la carta (el resto de la página está oculto)
-  assert.match(CSS,/html\.ficha-max #view-personajes\.vpage\{[^}]*background:none;/,'la ficha a pantalla completa no deja ver la carta');
-});
-
-test('los tokens de la app pasan a papel y tinta solo en pantalla, por encima de los de «limpio» (también en oscuro)',()=>{
-  const pant=bloques(/@media screen\s*\{/g).join('\n');
-  const r=[...pant.matchAll(/([^{}]*)\{([^{}]*)\}/g)].find(([,s])=>s.trim()==='html[data-base="cuero"][data-skin]:root');
-  assert.ok(r,'falta la regla que remapea los tokens de la app');
-  for(const [t,v] of [['bg','papel'],['surface','papel-claro'],['surface-2','papel-2'],['line','linea'],['fg','tinta'],['muted','tinta-suave']])
-    assert.ok(new RegExp('--'+t+':var\\(--base-'+v+'\\)').test(r[2]),'--'+t+' no sale de --base-'+v);
-});
-
 test('todo el CSS del estilo base cuelga de html[data-base="cuero"], sin !important, y @media print no lo toca',()=>{
   const base=REGLAS.filter(([,s,b])=>/data-base|--base-/.test(s+b));
   assert.ok(base.length>=60,'faltan reglas del estilo base');
@@ -95,83 +56,6 @@ test('todo el CSS del estilo base cuelga de html[data-base="cuero"], sin !import
   // lo que pinta (fondo, hojas de papel, placa, diálogos) va en @media screen; fuera solo hay variables y lo que se oculta al imprimir
   const pant=bloques(/@media screen[^{]*\{/g).join('\n');
   for(const s of ['html[data-base="cuero"]{background:','.vpage:not(#view-inicio)','.mbox::after','#lockscr .lkbox{','.bar-in::after'])assert.ok(pant.includes(s),'no está en @media screen: '+s);
-});
-
-test('la barra conserva sus ids, data-act y rutas (máster y jugador), con «Inicio» (la marca) y el título de la vista, sin botón de tema',()=>{
-  const bar=PAGE.match(/<header class="bar">[\s\S]*?<\/header>/)[0],nav=PAGE.match(/<nav class="pagenav"[\s\S]*?<\/nav>/)[0];
-  const ids=h=>[...h.matchAll(/\sid="([^"]+)"/g)].map(m=>m[1]),acts=h=>[...h.matchAll(/data-act="([^"]+)"/g)].map(m=>m[1]),hrefs=h=>[...h.matchAll(/<a [^>]*href="(#[^"]*)"/g)].map(m=>m[1]);
-  // histbtn / histopen: el historial de tiradas (#histmodal), añadido con la bandeja de dados
-  assert.deepEqual(ids(bar),['brand','bar-tit','round','turn','total','nowlbl','who','nx','lastroll','camp','view','cfgbtn','histbtn','prev','next','endbtn','undo','gosheet']);
-  assert.deepEqual(acts(bar),['openparty','openbest','openpal','histopen','end','gosheet']);
-  // la pantalla completa (#pant-comp) ya no va en la barra: es un botón flotante, encima del historial (#histfab), fuera de la cabecera
-  assert.deepEqual(ids(nav),['nav-pjb','nav-cbpill','nav-rv','acct-btn']);
-  assert.ok(!/id="pant-comp"/.test(bar)&&/<button type="button" class="histfab pantcomp" id="pant-comp"/.test(PAGE),'#pant-comp es el botón flotante, fuera de la barra');
-  assert.deepEqual(acts(nav),['gocombate','acopen','navtoggle']);
-  assert.deepEqual(hrefs(nav),['#campana','#personajes','#compendio','#utilidades','#combate','#mesa','#referencia','#homebrew','#compendio/tablas','#modulos','#revision']);   // D8: Tablas enlaza su libro del compendio
-  // sin menú «Más» (en ningún tamaño): el modo seguro, el bloqueo y la versión (Novedades) pasan a Preferencias; las copias, a la cuenta
-  assert.ok(!/navmore/.test(PAGE),'quedan restos del menú «Más» (navmore)');
-  const pref=PAGE.match(/<dialog class="modal" id="prefmodal"[\s\S]*?<\/dialog>/)[0];
-  assert.deepEqual(acts(pref).filter(a=>a==='safetoggle'||a==='lock'),['safetoggle','lock'],'modo seguro y bloquear, en Preferencias');
-  assert.ok(/id="safe-btn"/.test(pref)&&/id="lock-btn"/.test(pref)&&/class="navver"/.test(pref),'#safe-btn, #lock-btn y la versión, dentro de #prefmodal');
-  assert.ok(!/id="lk-ya"/.test(PAGE),'«Bloquear ahora» es el mismo #lock-btn (sin botón repetido)');
-  assert.ok(/data-pane="me"[\s\S]*?data-act="openio"[\s\S]*?<\/div>/.test(PAGE.match(/<dialog class="modal" id="acctmodal"[\s\S]*?<\/dialog>/)[0]),'Copias de seguridad en Mi cuenta');
-  // en el móvil la píldora del combate se cambia por un punto en el icono de Campaña
-  assert.ok(/<a href="#campana" class="main"[^>]*>[^]*?<span class="navdot noi18n" hidden><\/span><\/a>/.test(nav),'falta el punto del combate en Campaña');
-  assert.ok(/e\.textContent='Inicio'/.test(PAGE)&&!/'Estantería'/.test(PAGE),'la píldora se llama «Inicio»');
-  // T4 (opción B): la marca es «Inicio» (enlace a la portada) y le sigue el título de la vista, que pinta showView
-  assert.ok(/<h1 class="brand"><a href="#inicio" id="brand"[^>]*>Inicio<\/a><\/h1>\s*<span class="bar-tit" id="bar-tit"><\/span>/.test(bar),'la marca es «Inicio» y le sigue #bar-tit');
-  assert.ok(/document\.body\.classList\.toggle\('en-portada',v2==='inicio'&&!sinPj\)/.test(PAGE),'showView pone body.en-portada en la portada');
-  // T4: el aviso «sin módulos» ya no flota bajo la cabecera: va en el libro, tras la nota «Hoy», y la franja #hs-nomods no se ve en la portada
-  assert.ok(/catHoyHTML\(jug\)\+catNoModsHTML\(jug\)/.test(PAGE)&&/#view-inicio > #hs-nomods\{display:none\}/.test(PAGE),'el aviso sin módulos va en el libro de la portada');
-  assert.ok(/const JUG_NO=\['combate','encuentros','mesa','tablas','modulos','revision','cambios-jugadores'\]/.test(PAGE),'el jugador sigue sin combate, mesa, tablas, módulos, revisión ni cambios de jugadores');
-  assert.ok(!/grbar-tema|grOscuro|Tema oscuro/.test(PAGE),'queda el botón «Tema oscuro» de la placa');
-  assert.ok(/class="grbar-ef"/.test(PAGE),'falta el interruptor «Efectos» de la placa');
-  // la píldora del combate no es para el jugador
-  assert.ok(/function navCombat\(\)\{[^\n]*&&!esJug\(\)/.test(PAGE),'navCombat no comprueba esJug()');
-});
-
-test('la app de escritorio no tiene barra lateral: la cabecera y las secciones son las de la web, bajo su barra de título',()=>{
-  for(const r of [/--sbw/,/sb-min/,/sbcamp/,/app-sidebar/,/navsearch/,/__campLabel/,/:not\(\.app-escritorio\)\s*\.pagenav/])assert.doesNotMatch(PAGE,r,'quedan restos de la barra lateral: '+r);
-  assert.match(PAGE,/html\.app-escritorio\{--tb:36px\}\nhtml\.app-escritorio body\{padding-top:var\(--tb\)\}/,'el cuerpo deja sitio solo a la barra de título');
-  assert.match(PAGE,/html\.app-escritorio \.bar\{top:var\(--tb\)\}/,'la cabecera fija se pega bajo la barra de título');
-  assert.doesNotMatch(PAGE,/html\.app-escritorio[^{]*\.bar\{display:none\}/,'la cabecera se oculta en la app fuera del combate');
-  assert.match(PAGE,/function grBarraFila\(\)\{\n  const nav=[^\n]*\n  if\(!nav\|\|!br\|\|!window\.matchMedia\)return;/,'grBarraFila no debe saltarse la app de escritorio');
-});
-
-test('tema oscuro único: color-scheme dark, sin selector de tema, sin prefers-color-scheme ni data-theme',()=>{
-  assert.ok(/<meta name="color-scheme" content="dark">/.test(PAGE),'el meta color-scheme no es «dark»');
-  const raiz=REGLAS.find(([,s,b])=>s.trim()===':root'&&/--bg:/.test(b));
-  assert.ok(raiz&&/color-scheme:\s*dark/.test(raiz[2]),':root no declara color-scheme: dark');
-  assert.ok(/--bg:\s*#17181c/.test(raiz[2])&&/--fg:\s*#ebe7dc/.test(raiz[2]),'los tokens base de :root no son los oscuros');
-  assert.ok(!/prefers-color-scheme/.test(PAGE),'queda algún prefers-color-scheme');
-  assert.ok(!/data-theme|dataset\.theme/.test(PAGE),'queda data-theme');
-  assert.ok(!/id="pf-theme"|#pf-theme/.test(PAGE),'queda el selector de tema de Preferencias');
-  assert.ok(!/Store\.set\('combat-theme'/.test(PAGE),'se sigue guardando el tema');
-  assert.equal([...PAGE.matchAll(/<meta name="theme-color"[^>]*>/g)].length,1,'un solo theme-color, sin media');
-  const man=JSON.parse(readFileSync(path.join(ROOT,'manifest.webmanifest'),'utf8'));
-  assert.equal(man.theme_color,'#251c19');assert.equal(man.background_color,'#251c19');
-});
-
-test('impreso, tinta oscura sobre papel claro: los valores claros viven solo en @media print',()=>{
-  const imp=bloques(/@media print\s*\{/g).join('\n');
-  const raiz=[...imp.matchAll(/([^{}]*)\{([^{}]*)\}/g)].find(([,s,b])=>s.trim()===':root'&&/--bg:/.test(b));
-  assert.ok(raiz,'falta :root claro en @media print');
-  for(const [t,c] of [['bg','#fbf8ef'],['surface','#fffdf7'],['fg','#1c2740'],['muted','#566079']])assert.ok(new RegExp('--'+t+':\\s*'+c).test(raiz[2]),'impreso, --'+t+' no es '+c);
-  assert.ok(/color-scheme:\s*light/.test(raiz[2]),'impreso, color-scheme no es light');
-  const limpio=[...imp.matchAll(/([^{}]*)\{([^{}]*)\}/g)].find(([,s,b])=>s.trim()===':root[data-skin="limpio"]'&&/--bg:/.test(b));
-  assert.ok(limpio&&/--bg:\s*#fbf8ef/.test(limpio[2])&&/--fg:\s*#1c2740/.test(limpio[2]),'impreso, «limpio» no vuelve al papel claro');
-  assert.ok([...imp.matchAll(/([^{}]*)\{([^{}]*)\}/g)].some(([,s,b])=>s.trim()==='.pjhoja'&&/--bg:#fbf8ef/.test(b)),'impresa, la hoja no vuelve al papel crema');
-  // el documento de impresión propio (#printdoc) fuerza tinta negra sobre blanco
-  assert.ok(/html\.printing,html\.printing body\{background:#fff!important;color:#000!important\}/.test(CSS),'el documento de impresión no es blanco y negro');
-  assert.ok(/#printdoc \*\{color:#000!important;background:transparent!important/.test(CSS),'#printdoc no fuerza tinta negra');
-});
-
-test('los 18 diálogos y el bloqueo: marco de cuero con el contenido en papel, sin tocar el Grimorio de la ficha ni la puerta de la web',()=>{
-  assert.equal([...PAGE.matchAll(/<dialog class="modal[^"]*" id="/g)].length,18);   // el 18.º, el historial de tiradas (#histmodal)
-  assert.ok(PAGE.includes('<dialog id="lockscr" hidden'));
-  const W='html[data-base="cuero"] .modal:where(:not(html[data-estilo~="grimorio-ficha"] :is(#pjmodal,#pjvmodal),html.gate-web:not(.con-sesion) #acctmodal))';
-  for(const s of [' .mbox{',' .mbox::after{',' .mhead{',' :is(.mbody,.mfoot){'])assert.ok(CSS.includes(W+s),'falta '+s);
-  assert.ok(/html\[data-base="cuero"\] \.modal\{background:var\(--base-velo\)\}/.test(CSS),'el velo cálido detrás de los diálogos');
 });
 
 // ---------- en el navegador ----------

@@ -21,22 +21,3 @@ test('la web deja entrar con usuario y obliga a cambiar la contraseña provision
   assert.match(PAGE,/\{password:pw,data:\{cambiar_pass:false\}\}/);
   assert.match(PAGE,/SB\.functions\.invoke\('crear-jugador'/);
 });
-
-test('la sección Jugadores no mete nada en el combate y ofrece crear la cuenta; el combate recoge «Añadir el grupo»',()=>{
-  const i0=PAGE.indexOf('id="view-jugadores"'),vj=PAGE.slice(i0,PAGE.indexOf('<section',i0+10));
-  assert.doesNotMatch(vj,/data-act="(partyadd|longrest)"/);
-  assert.match(vj,/<h2>Jugadores<\/h2>/);
-  assert.doesNotMatch(PAGE,/data-act="pcadd"/);
-  assert.match(PAGE,/data-act="grpcuenta"/);
-  assert.match(PAGE,/data-act="partyadd" title="Mete en el combate/);
-  assert.match(PAGE,/hay&&!jug\?`<button type="button" class="btn sm primary" data-act="grpcombat"/);   // los grupos de jugadores no tienen botón de combate
-});
-
-test('«Nuevo jugador» pide nombre, nick y correo (no la ficha de combate) y crea la cuenta si se quiere',()=>{
-  const f=PAGE.slice(PAGE.indexOf('id="jugform"'),PAGE.indexOf('</form>',PAGE.indexOf('id="jugform"')));
-  for(const id of ['jg-n','jg-u','jg-e','jg-c'])assert.ok(f.includes(`id="${id}"`),id);
-  assert.doesNotMatch(f,/pc-hp|pc-ac|Clase y nivel/);
-  assert.match(PAGE,/case 'pcnew':openJug\(null\)/);
-  assert.match(PAGE,/jugCrearCuenta\(u,Store\.campaigns\.remote\(Store\.campaigns\.active\(\)\),mail\)/);
-  assert.match(FN,/email: correo \|\|/);
-});

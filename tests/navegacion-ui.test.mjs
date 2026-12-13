@@ -1,4 +1,4 @@
-// Navegación en cuatro bloques: barra, portada, enlaces secundarios, punto de combate y vista de jugador.
+// Navegación en cuatro bloques: barra, enlaces secundarios, punto/píldora del combate y vista de jugador, a 390 y 1440 px.
 // Necesita Edge o Chrome (variable BROWSER para indicar otro); si no hay ninguno, el test se salta.
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -14,34 +14,18 @@ const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Appli
 const BROWSER=BROWSERS.find(b=>existsSync(b));
 
 const head=`<script>window.__err=[];addEventListener('error',e=>__err.push(e.message));addEventListener('unhandledrejection',e=>__err.push(String(e.reason)));localStorage.clear();</script>`;
-const TAIL=`<script>
-(async()=>{
-  const R={c:[]},wait=ms=>new Promise(r=>setTimeout(r,ms)),ok=(n,v)=>R.c.push([n,!!v]);
-  const go=async h=>{location.hash=h;await wait(500);};
-  try{
-    await wait(1200);
+/* Navegación en cuatro bloques (antes su propio arranque, a la ventana por omisión): la barra marca el bloque de cada vista y el jugador
+   no ve lo del máster. Va dentro de la pasada de cada ancho, tras lo de la barra. La portada (catálogo), las pestañas de Campaña y la
+   píldora/punto del combate ya los miran grimorio-portada-ui, grimorio-campana-ui, campana-jugador-ui, mapas-tacticos-ui y libro-combate-apertura-ui. */
+const BLOQUES=`{
     const nv=document.querySelector('.pagenav'),on=sel=>!!nv.querySelector(sel+'.on'),subs=()=>[...nv.querySelectorAll('a.sub.sv')].map(a=>a.getAttribute('href'));
     await go('#inicio');
-    ok('la portada tiene cuatro bloques',document.querySelectorAll('#view-inicio .bqs4 .bq').length===4&&document.querySelectorAll('#view-inicio .bq .bqc').length>=8);
     ok('la barra tiene los cuatro bloques y ninguno marcado en la portada',nv.querySelectorAll('a.main').length===4&&!nv.querySelector('a.main.on'));
     ok('en la portada no hay enlaces secundarios ni separador',subs().length===0&&nv.querySelector('.navsep').hidden);
-    catCambiaSec('camp');   // el catálogo solo pinta la cinta abierta
-    ok('la portada permite abrir Campañas (cambiar de campaña y ver conflictos) desde un renglón del catálogo, sin el encabezado ni el chip de antes',!!document.querySelector('#view-inicio #gr-estanteria #cat-izq button.cat-renglon[data-grlomo="campana"][data-act="campopen"]')&&!document.querySelector('#view-inicio .campchiprow,#hs-campname'));
     await go('#campana/sesion');
-    ok('dentro de Campaña hay un botón que abre Campañas (conflictos)',!!document.querySelector('#view-campana [data-cpcamp][data-act="campopen"]'));
     ok('Campaña marcada y con Combate y Ventana de mesa',on('a.main[href="#campana"]')&&subs().join()==='#combate,#mesa');
-    ok('las pestañas de Campaña van en cinco grupos (Opciones, desde A6; Resumen, la primera, desde A8)',[...document.querySelectorAll('#view-campana .cptabs')[0].querySelectorAll('.cpsg')].map(x=>x.textContent).join()==='Resumen,Jugar,Preparar,Grupo,Opciones'&&[...document.querySelectorAll('#view-campana .cptabs')[0].querySelectorAll('.cpt a')].map(a=>a.getAttribute('href')).join()==='#campana/sesion,#campana/diario,#campana/encuentros');
     await go('#combate');
     ok('el combate pertenece a Campaña y su enlace queda marcado',on('a.main[href="#campana"]')&&on('a.sub[href="#combate"]'));
-    ok('sin combate no hay pastilla en la barra',document.getElementById('nav-cbpill').hidden);
-    state.active=true;navCombat();
-    ok('en la pantalla del combate la pastilla sobra',document.getElementById('nav-cbpill').hidden);
-    await go('#campana/sesion');state.active=true;navCombat();
-    ok('con un combate en curso, fuera de él, la pastilla lo enlaza con la ronda',!document.getElementById('nav-cbpill').hidden&&document.getElementById('nav-cbpill').dataset.act==='gocombate'&&/R[0-9]/.test(document.getElementById('nav-cbpill').textContent));
-    {const d=document.querySelector('.pagenav a.main[href="#campana"] .navdot');
-     ok('con el combate en curso, el punto de Campaña (para el móvil) completa el nombre del enlace con la ronda',!!d&&!d.hidden&&/^Campaña, combate en curso en la ronda [0-9]+$/.test(d.closest('a').textContent.trim()));}
-    state.active=false;navCombat();
-    ok('sin combate, el punto de Campaña se apaga',document.querySelector('.pagenav .navdot').hidden&&document.querySelector('.pagenav a.main[href="#campana"]').textContent.trim()==='Campaña');
     ok('sin menú «Más»: el modo seguro, el bloqueo y la versión están en Preferencias',!document.getElementById('navmore')&&!document.querySelector('.pagenav details')&&['safe-btn','lock-btn'].every(id=>document.getElementById(id).closest('#prefmodal'))&&!!document.querySelector('#prefmodal a.navver[href="#cambios"]'));
     ok('la barra marca la página actual con aria-current',nv.querySelector('a.main.on').getAttribute('aria-current')==='page'&&!nv.querySelector('a.main:not(.on)[aria-current]'));
     await go('#jugadores');
@@ -66,21 +50,12 @@ const TAIL=`<script>
     ok('y le deja las criaturas (su ficha sale censurada)',(a=>!a||!a.hidden)(document.querySelector('#view-inicio .bql a[href="#compendio/criaturas"]')));
     await go('#utilidades');
     ok('el jugador conserva preferencias y cuenta',!!document.querySelector('#view-utilidades [data-act="pfopen"]'));
-    // B6: la campaña solo se abre al jugador con un personaje suyo unido (aquí, el de su diario); sin él vería el aviso para unir uno
-    {if(!pjCargado)pjLoad();const f=Ficha.norm({id:'cj1',nombre:'Tor',origen:'campana',campana:Store.campaigns.active(),car:{fue:14,des:12,con:14,int:8,sab:10,car:10},niveles:[{c:'guerrero',hp:10}],hp:12});
-     PJC.push(f);Store.set('camp-fichas-v1',JSON.stringify(PJC));diaPon(f.id,{cap:[{id:'d1',t:'Origen',x:'.',f:'2026-11-27',c:'Personaje'}],sem:1});}
-    await go('#campana/sesion');
-    ok('el jugador ve solo Resumen, Jugar y Grupo en Campaña, sin Encuentros ni Preparar',[...document.querySelectorAll('#view-campana .cptabs')[0].querySelectorAll('.cpsg')].map(x=>x.textContent).join()==='Resumen,Jugar,Grupo'&&![...document.querySelectorAll('#view-campana .cptabs')[0].querySelectorAll('.cpt a')].some(a=>/encuentros/.test(a.getAttribute('href'))));
     await go('#combate');
     ok('el jugador no entra en el combate',location.hash==='#inicio');
     Store.campaigns.setRol(Store.campaigns.active(),'master');
-  }catch(e){(window.__err=window.__err||[]).push('flujo: '+e+' '+String(e.stack).slice(0,200));}
-  R.err=window.__err||[];
-  const pre=document.createElement('pre');pre.id='__res';pre.textContent=JSON.stringify(R);document.body.append(pre);
-})();
-</script>`;
+  }`;
 
-function serve(tail=TAIL){
+function serve(tail){
   const srv=http.createServer((q,r)=>{
     const u=decodeURIComponent(new URL(q.url,'http://x').pathname);
     if(u==='/__navegacion.html'){r.writeHead(200,{'content-type':'text/html; charset=utf-8'});return r.end(paginaTest(head,tail));}
@@ -134,13 +109,14 @@ const TAIL_ANCHO=`<script>
     ok('el jugador no ve el punto ni la píldora',!vis(dot())&&!vis(pill)&&dot().hidden);
     Store.campaigns.setRol(Store.campaigns.active(),'master');jugNav();state.active=false;navCombat();
     ok('sin combate, ni punto ni píldora',!vis(dot())&&!vis(pill));
+    ${BLOQUES}
   }catch(e){(window.__err=window.__err||[]).push('flujo: '+e+' '+String(e.stack).slice(0,200));}
   R.err=window.__err||[];
   const pre=document.createElement('pre');pre.id='__res';pre.textContent=JSON.stringify(R);document.body.append(pre);
 })();
 </script>`;
 
-for(const ancho of [390,1280])testNav('barra a '+ancho+' px: '+(ancho<=680?'solo iconos y punto rojo del combate':'píldora del combate'),{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},async()=>{
+for(const ancho of [390,1440])testNav('barra a '+ancho+' px: '+(ancho<=680?'solo iconos y punto rojo del combate':'píldora del combate')+'; navegación en cuatro bloques',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},async()=>{
   const srv=await serve(TAIL_ANCHO),port=srv.address().port,prof=mkdtempSync(path.join(os.tmpdir(),'hdm-navw-'));
   try{
     const dom=await new Promise((ok,ko)=>execFile(BROWSER,['--headless','--disable-gpu','--no-first-run','--no-default-browser-check',
@@ -151,20 +127,6 @@ for(const ancho of [390,1280])testNav('barra a '+ancho+' px: '+(ancho<=680?'solo
     assert.equal(R.ancho<=680,ancho<=680,'el navegador no abrió en el tamaño pedido ('+R.ancho+' px)');   // sin cabeza la ventana tiene un mínimo (~500 px) y la barra de desplazamiento resta: basta con que caiga del lado pedido
     assert.deepEqual(R.err,[],'errores de JavaScript');
     assert.deepEqual(R.c.filter(c=>!c[1]).map(c=>c[0]),[],'comprobaciones que fallan');
-    assert.ok(R.c.length>=(ancho<=680?11:8),'el flujo se quedó a medias ('+R.c.length+')');
-  }finally{srv.close();try{rmSync(prof,{recursive:true,force:true});}catch{}}
-});
-
-testNav('navegación en cuatro bloques',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},async()=>{
-  const srv=await serve(),port=srv.address().port,prof=mkdtempSync(path.join(os.tmpdir(),'hdm-nav-'));
-  try{
-    const dom=await new Promise((ok,ko)=>execFile(BROWSER,['--headless','--disable-gpu','--no-first-run','--no-default-browser-check',
-      `--user-data-dir=${prof}`,'--virtual-time-budget=60000','--dump-dom',`http://127.0.0.1:${port}/__navegacion.html`],{maxBuffer:64<<20,timeout:110000},(e,out)=>e&&!out?ko(e):ok(out)));
-    const m=dom.match(/<pre id="__res">([\s\S]*?)<\/pre>/);
-    assert.ok(m,'la página no terminó el flujo: '+dom.slice(-300));
-    const R=JSON.parse(m[1].replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&'));
-    assert.deepEqual(R.err,[],'errores de JavaScript');
-    assert.deepEqual(R.c.filter(c=>!c[1]).map(c=>c[0]),[],'comprobaciones que fallan');
-    assert.ok(R.c.length>=22,'el flujo se quedó a medias ('+R.c.length+')');
+    assert.ok(R.c.length>=(ancho<=680?11:8)+17,'el flujo se quedó a medias ('+R.c.length+')');
   }finally{srv.close();try{rmSync(prof,{recursive:true,force:true});}catch{}}
 });

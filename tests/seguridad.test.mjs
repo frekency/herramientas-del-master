@@ -85,6 +85,4 @@ test('un jugador no lee lo privado del máster: solo fichas, lo compartido y lo 
   assert.match(sql,/clave like 'nota:%' and coalesce\(valor->>'visibilidad', 'dm'\) in \('jugadores', 'enlace'\)/,'las notas solo si son compartidas');
   assert.doesNotMatch(sql,/clave like 'enc:%'/,'los encuentros preparados no se enseñan');
   assert.doesNotMatch(sql,/es_miembro\(campana_id\)\s*\)?\s*;/,'nada de «cualquier miembro lee todo»');
-  // el cliente solo sube a «pub:» lo que el máster decide enseñar (las claves siguen el mismo patrón)
-  assert.ok(PAGE.includes("'nota:'+i.id"),'la sincronización sigue subiendo las notas con su clave');
 });

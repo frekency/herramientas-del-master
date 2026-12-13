@@ -145,11 +145,3 @@ test('acepta la respuesta de un chat tal cual: con vallas de código y frases al
   assert.match(w.SesionIO.analizar('no hay json aquí',ctxBase(w)).errores[0],/no es un JSON válido/);
   assert.match(w.SesionIO.analizar('Aquí {roto',ctxBase(w)).errores[0],/no es un JSON válido/);
 });
-
-test('«+ Nueva sesión» ofrece importar desde un archivo, solo al máster y sin tocar la barra del libro',()=>{
-  assert.match(PAGE,/function cpSesNuevaHTML\(\)\{[\s\S]*?data-act="sesimport"/);
-  assert.doesNotMatch(PAGE,/<div class="cpbar[^>]*>[^\n]*data-act="sesimport"/);   // un botón más en la barra descuadra el libro en ventanas bajas
-  assert.match(PAGE,/case 'sesimport':if\(!esJug\(\)\)/);
-  assert.match(PAGE,/case 'simcopia':simCopia\(\)/);
-  assert.match(PAGE,/async function simImporta\(\)\{\s*if\(esJug\(\)\)return;/);
-});

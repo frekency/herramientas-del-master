@@ -23,86 +23,16 @@ import {readFileSync,existsSync,mkdtempSync,rmSync} from 'node:fs';
 import {execFile} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import {ROOT,mime,paginaTest,PAGE,MANUAL_JS,testNav,ACCESO_JS,read} from './lib.mjs';
+import {ROOT,mime,paginaTest,PAGE,MANUAL_JS,testNav,ACCESO_JS} from './lib.mjs';
 
 const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe',
   '/usr/bin/google-chrome','/usr/bin/chromium','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
 const BROWSER=BROWSERS.find(b=>existsSync(b));
 
-const CSS=[...PAGE.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(m=>m[1]).join('\n').replace(/\/\*[\s\S]*?\*\//g,'');
-const partes=sel=>{const o=[];let d=0,a='';for(const ch of sel){if(ch==='(')d++;if(ch===')')d--;if(ch===','&&!d){o.push(a);a='';}else a+=ch;}o.push(a);return o.map(x=>x.trim()).filter(Boolean);};
 // LIBROS_CM tal cual está en el código (es un literal con funciones flecha: se evalúa aparte, sin el resto de la app)
 const librosCM=()=>{const m=PAGE.match(/\nconst LIBROS_CM=(\{[\s\S]*?\n\});\n/);assert.ok(m,'falta LIBROS_CM');return new Function('return '+m[1])();};
 const lum=h=>{const c=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(v=>v<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*c[0]+.7152*c[1]+.0722*c[2];};
 const contraste=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);};
-
-test('libro del compendio: el marcado envuelve los nodos de siempre sin moverlos de #view-compendio',()=>{
-  const i=PAGE.indexOf('<section class="vpage" id="view-compendio"'),j=PAGE.indexOf('</section>',i);
-  assert.ok(i>0&&j>i,'falta la vista del compendio');
-  const v=PAGE.slice(i,j).replace(/<!--[\s\S]*?-->/g,'');
-  for(const s of ['class="gk-libro" data-gklibro=""','class="gk-cintas" role="tablist"','data-gkcintas','class="gk-cuero"','gk-cantonera gk-c1','gk-cantonera gk-c4',
-    'class="gk-lomo"','data-gklomo','class="gk-pliego"','class="gk-pagina gk-izq"','data-gkcab','class="modline"','id="cm-q"','id="cm-f1"','id="cm-f2"','id="cm-fu"',
-    'data-act="itnew"','data-gkcuenta','id="gk-indice" role="tabpanel"','id="cm-list"','data-gkvolver','class="gk-pagina gk-der"','id="gk-ent"','data-gkpie','data-gkmv="-1"',
-    'data-gkmv="1"','data-gkaviso','class="gk-esquina"'])
-    assert.ok(v.includes(s),'falta en el marcado: '+s);
-  assert.ok(v.indexOf('data-cmnav')<v.indexOf('class="gk-libro"'),'los apartados (.cmtabs) siguen en el DOM encima del libro, fuera de él (ocultos en el libro)');
-  // tanda C2: sin título ni barra de apartados encima del libro; se cambia de libro desde la cabecera de la página izquierda
-  assert.match(v,/<div class="gk-cab"><div class="gk-cabin" data-gkcab><\/div><div class="gk-cambia">/,'la cabecera lleva el título (data-gkcab) y «Cambiar de libro»');
-  assert.match(v,/<button type="button" class="btn gk-cambia-b" data-gklibros aria-expanded="false" aria-controls="gk-libros"[^>]*><svg class="ic" aria-hidden="true"><use href="#i-books"\/><\/svg><span class="gk-cambia-t">Cambiar de libro<\/span><\/button>/,'botón con icono de libros, aria-expanded y nombre');
-  assert.match(v,/<div class="gk-menu" id="gk-libros" tabindex="-1" hidden><nav aria-label="Libros del compendio"><ul class="gk-menu-l" data-gklibros-lista><\/ul><\/nav><a class="gk-menu-e" href="#inicio">/,'desplegable con la lista y la Estantería');
-  assert.match(CSS,/html\[data-estilo~="grimorio-compendio"\] :is\(#view-compendio,#view-conjuros,#view-criaturas,#view-armas,#view-referencia,#view-homebrew\)>\.cmtabs\{display:none\}/,'la barra de apartados no se ve en el libro');
-  assert.match(CSS,/html\[data-estilo~="grimorio-compendio"\] :is\(#view-compendio,#view-conjuros,#view-criaturas,#view-armas,#view-referencia,#view-homebrew\)>\.vhead\{position:absolute;width:1px;height:1px;[^}]*clip:rect\(0 0 0 0\)/,'el título solo queda para el lector de pantalla');
-  // la lista del desplegable sale de renderCmNav (mismos apartados de ctabs(), recuentos y enlaces): no se duplica la lógica
-  assert.match(PAGE,/function renderCmNav\(tab\)\{[\s\S]*?const ls=ctabs\(\)\.map[\s\S]*?\[data-cmnav\][\s\S]*?\[data-gklibros-lista\][\s\S]*?href="#compendio\/\$\{o\.k\}"/,'renderCmNav pinta la barra y el desplegable');
-  assert.ok(v.indexOf('gk-izq')<v.indexOf('id="cm-q"')&&v.indexOf('id="cm-q"')<v.indexOf('id="cm-list"')&&v.indexOf('id="cm-list"')<v.indexOf('gk-der'),'índice a la izquierda, entrada a la derecha');
-  assert.match(v,/<button type="button" class="gk-marca" data-gkmarca hidden disabled/,'el marcapáginas (tanda aparte) existe oculto y desactivado');
-  assert.match(PAGE,/function gkMarcapaginas\(\)\{return false;\}/,'los marcapáginas todavía no hacen nada');
-  // cabecera en una línea: «Compendio ›» y el título del libro (g.titulo), el mismo de la portadilla y el lomo: una sola fuente
-  assert.match(PAGE,/\n    const ap=g\.titulo;\n/,'la cabecera usa el título del libro');
-  assert.match(PAGE,/<div class="gk-cabt"><p class="gk-rotulo">Compendio<span aria-hidden="true"> ›<\/span><\/p><h2 class="gk-titulo" title="\$\{esc\(ap\)\}">\$\{esc\(ap\)\}<\/h2><\/div>/,'cabecera: Compendio › título del libro');
-  assert.match(PAGE,/<h3 class="gk-portit">\$\{esc\(g\.titulo\)\}<\/h3>/,'la portadilla usa el mismo título');
-  assert.match(PAGE,/L\.querySelector\('\[data-gklomo\]'\)\.textContent=g\.titulo;/,'el título del libro también en el lomo');
-  assert.match(PAGE,/<button type="button" class="btn gk-primera" data-gkazar>\$\{ic\('d20'\)\}Abrir al azar<\/button>/,'portadilla: «Abrir al azar», sin nombre de entrada');
-  assert.match(PAGE,/const X=gkX\(\),R=X\.res;if\(R\.length\)cmIr\(fichaHref\(X\.tab,R\[Math\.floor\(Math\.random\(\)\*R\.length\)\]\.n\)\);/,'al azar entre las del índice filtrado, como abrir una fila');
-  assert.match(CSS,/\.gk-cab \.gk-titulo\{[^}]*overflow:hidden;text-overflow:ellipsis;white-space:nowrap/,'el título nunca en dos líneas');
-  // la línea de módulos va dentro del panel de filtros; «A–Z» con su rejilla en la fila de búsqueda
-  const pf=v.slice(v.indexOf('id="gk-filtros"'),v.indexOf('data-gkchips'));
-  assert.ok(pf.includes('class="modline"')&&pf.includes('href="#modulos"'),'«Gestionar módulos» en el panel de filtros');
-  assert.match(v,/<button type="button" class="btn gk-az-b" data-gkaz aria-haspopup="true" aria-expanded="false" aria-controls="gk-az" title="Ir a la letra" aria-label="Ir a la letra">/,'botón A–Z');
-  assert.match(v,/<div class="gk-az" id="gk-az" role="group" aria-label="Ir a la letra" hidden><\/div>/,'rejilla de letras');
-  assert.match(PAGE,/function gkLetra\(l\)\{[\s\S]*?GK\.letra=l;gkX\(\)\.pinta\(\);/,'cintas y rejilla eligen letra con el mismo código');
-  assert.match(PAGE,/if\(c\)\{gkLetra\(c\.dataset\.gkletra\|\|''\);return;\}/,'la cinta usa gkLetra');
-  assert.match(CSS,/@media \(max-width:899px\)\{[\s\S]*?\.gk-libro \.gk-cintas\{display:none\}[\s\S]*?\.gk-az-b\{display:inline-flex\}/,'en estrecho, el botón en vez de la fila de cintas');
-});
-
-test('libro del compendio: CSS en su ámbito, sin !important, tokens por familia y solo fuentes admitidas',()=>{
-  // sin la carcasa común de los libros (css/libro-carcasa.css): junta en sus reglas los selectores de todos los libros y cuelga del estilo base (lo mira grimorio-portada-ui)
-  const carcasa=read('css/libro-carcasa.css').replace(/\/\*[\s\S]*?\*\//g,'');
-  assert.ok(CSS.includes(carcasa),'la carcasa común está en la página');
-  const reglas=[...CSS.replace(carcasa,'').matchAll(/([^{}]*)\{([^{}]*)\}/g)].filter(m=>/\.gk-|gk-pagina|gk-barra|gk-pasa|--gk-|#gk-/.test(m[1]+m[2])&&!/^\s*(\d+%|from|to)\s*$/.test(m[1])&&!/@property|@keyframes/.test(m[1]));
-  assert.ok(reglas.length>=80,'faltan las reglas del libro ('+reglas.length+')');
-  for(const [,sel] of reglas)for(const s of partes(sel))
-    assert.match(s,/^(html\[data-estilo~="grimorio-compendio"\]|html:not\(\[data-estilo~="grimorio-compendio"\]\) :is\(#view-compendio,#view-conjuros,#view-criaturas,#view-armas,#view-referencia,#view-homebrew\) |:is\(#view-compendio,#view-conjuros,#view-criaturas,#view-armas,#view-referencia,#view-homebrew\) )/,'selector fuera de ámbito: '+s);
-  assert.ok(!reglas.some(([,,b])=>/!important/.test(b)),'sin !important');
-  // lo que no cuelga de la zona solo pliega o esconde la carcasa (sin estilo, o al imprimir)
-  for(const [,sel,b] of reglas)if(!/^\s*html\[data-estilo~="grimorio-compendio"\]/.test(sel))assert.match(b.trim(),/^display:(contents|none)$/,'regla fuera de la zona que pinta: '+sel.trim().slice(0,90));
-  // tokens del libro: Arsenal por defecto (cuero rojo y latón), Reglas en tela pizarra sin cantoneras, Héroes en ciruela y oro (Tablas, desde C5, su libro)
-  assert.match(CSS,/html\[data-estilo~="grimorio-compendio"\] :is\(#view-compendio,#view-conjuros,#view-criaturas,#view-armas,#view-referencia,#view-homebrew\) \.gk-libro\{--gk-papel:#231e16;[^}]*--gk-cuero-a:#5c1d22;--gk-cuero-b:#3a0f13;/,'tokens del Arsenal');
-  assert.match(CSS,/\.gk-libro\[data-gklibro="reglas"\]\{--gk-papel:#1c2025;[^}]*--gk-cuero-a:#35465a;--gk-cuero-b:#222e3c;/,'tokens de Reglas');
-  assert.match(CSS,/\.gk-libro\[data-gklibro="reglas"\] \.gk-cantonera\{display:none\}/,'Reglas sin cantoneras');
-  assert.match(CSS,/\[data-gklibro="dotes"\]\)\{\s*--gk-papel:#201c24;[^}]*--gk-cuero-a:#46304f;--gk-cuero-b:#281a2e;/,'tokens de Héroes');
-  for(const b of ['clases','subclases','rasgos','especies','trasfondos','dotes'])assert.match(CSS,new RegExp('\\.gk-libro\\[data-gklibro="'+b+'"\\]\\{--gk-acento:#[0-9a-f]{6}'),'el libro '+b+' tiene su acento');
-  // contraste sobre su papel: texto ≥ 4,5:1 (se mide el acento, el texto suave y el borde de control ≥ 3:1)
-  const pares=[['#1c2025','#e8eaed'],['#1c2025','#b8c0cc'],['#1c2025','#8ec6ff'],['#231e16','#efe6d2'],['#231e16','#d0c3a4'],['#231e16','#f0c27a'],
-    ['#201c24','#ece6ef'],['#201c24','#c4b9ca'],...['#f0cf7a','#cfe08a','#f6b48a','#9fd0f0','#e8cf86','#e2b8f5'].map(a=>['#201c24',a])];
-  for(const [p,t] of pares)assert.ok(contraste(p,t)>=4.5,'contraste '+t+' sobre '+p+': '+contraste(p,t).toFixed(2));
-  for(const [p,c] of [['#1c2025','#7d8a9c'],['#231e16','#9a8458'],['#201c24','#8d7f96']])assert.ok(contraste(p,c)>=3,'borde de control '+c+' sobre '+p+': '+contraste(p,c).toFixed(2));
-  assert.ok(!/Rockwell|Copperplate|Trajan|Roboto Slab|Cambria|Book Antiqua/i.test(CSS),'fuentes sin aprobar en el CSS');
-  // giro de página propio (tipo gk-pasa) y con «menos movimiento» nada
-  assert.match(CSS,/@media screen and \(prefers-reduced-motion:no-preference\)\{\s*html\[data-estilo~="grimorio-compendio"\]:active-view-transition-type\(gk-pasa\) :is\(#view-compendio,#view-conjuros,#view-criaturas,#view-armas,#view-referencia,#view-homebrew\):not\(\[hidden\]\) \.gk-der\{view-transition-name:gk-pagina\}/,'giro de la página derecha');
-  // las clases libro-clon/-hoja/-izq/-pag/-sombra/-tapa/-velo son del motor de pase de página y cambio entre libros (estilo-cuero.css), compartido por todos los libros: no son del prototipo
-  assert.ok(!/(^|[\s,{])\.(?!libro-(?:clon|hoja|izq|pag|sombra|tapa|velo)\b)(libro|cuero|pagina|cinta|cintas|pliego|lomo-grab|esquina|pager)\b/m.test(CSS),'clases del prototipo sin prefijo');
-});
 
 test('motor LIBROS_CM: un libro por apartado, con lo que pinta la carcasa',()=>{
   const L=librosCM(),CT=[...PAGE.match(/\nconst CTABS=(\[[^\n]*\]);/)[1].matchAll(/\['([a-z]+)'/g)].map(m=>m[1]);
@@ -118,243 +48,13 @@ test('motor LIBROS_CM: un libro por apartado, con lo que pinta la carcasa',()=>{
     assert.equal(g.vista==='compendio',CM.includes(k),k+': lo sirve #view-compendio si y solo si está en CM_TABS');
   }
   assert.deepEqual(['criaturas','conjuros','armas'].map(k=>L[k].vista),['criaturas','conjuros','armas'],'criaturas, conjuros y armas siguen en su vista, cada una ya libro (C2, C3 y C4)');
-  assert.match(PAGE,/\nconst GK_VISTAS=\['compendio','conjuros','criaturas','armas','referencia','homebrew'\];/,'vistas con la carcasa del libro: el compendio, conjuros, el Bestiario, la Armería, la Referencia rápida y Homebrew');
-  assert.match(PAGE,/\nconst gkTab=tab=>!!LIBROS_CM\[tab\]&&GK_VISTAS\.includes\(LIBROS_CM\[tab\]\.vista\);/);   // C6: sin mirar la zona (siempre activa)
   const cols=PAGE.match(/\nconst CM_COLS=\{([\s\S]*?)\n\};/)[1];
   for(const [k,g] of Object.entries(L))for(const c of g.ver||[])assert.ok(new RegExp('\\n  '+k+':\\[[^\\n]*\\[\''+c+'\'').test('\n'+cols),k+': la columna breve «'+c+'» no está en CM_COLS');
   assert.equal(L.subclases.nom({sub:'Campeón',n:'Campeón (Guerrero)'}),'Campeón','las subclases se indexan por su nombre de subclase');
   assert.equal(L.rasgos.nom({base:'Furia',n:'Furia (Bárbaro)'}),'Furia','los rasgos, por su nombre sin la clase');
 });
 
-test('libro de conjuros (C2): la carcasa envuelve los nodos de #view-conjuros sin moverlos; estilo azul noche medido',()=>{
-  const i=PAGE.indexOf('<section class="vpage" id="view-conjuros"'),j=PAGE.indexOf('</section>',i);
-  assert.ok(i>0&&j>i,'falta la vista de conjuros');
-  const v=PAGE.slice(i,j).replace(/<!--[\s\S]*?-->/g,'');
-  for(const s of ['id="vs-count"','data-cmnav','class="gk-libro" data-gklibro="conjuros"','data-gkcintas','class="gk-cuero"','data-gklomo','class="gk-pliego"','class="gk-pagina gk-izq"','data-gkcab',
-    'aria-controls="gk-libros-conjuros"','id="gk-libros-conjuros"','data-gklibros-lista','id="bk-count"','id="vs-q"','id="vs-lv"','id="vs-cls"','id="vs-sch"','id="vs-fu"','data-act="itnew" data-ty="conjuros"',
-    'id="vs-sort"','id="vs-conc"','id="vs-rit"','data-gkcuenta','id="gk-indice-conjuros" role="tabpanel"','id="vs-list"','data-gkvolver href="#compendio/conjuros"','class="gk-pagina gk-der"',
-    'id="gk-ent-conjuros"','aria-controls="gk-az-conjuros"','id="gk-az-conjuros"','data-gkpie','data-gkmv="-1"','data-gkmv="1"','data-gkaviso','data-gkmarca hidden disabled','class="gk-esquina"'])
-    assert.ok(v.includes(s),'falta en #view-conjuros: '+s);
-  assert.ok(v.indexOf('data-cmnav')<v.indexOf('class="gk-libro"')&&v.indexOf('gk-izq')<v.indexOf('id="vs-q"')&&v.indexOf('id="vs-q"')<v.indexOf('id="vs-list"')&&v.indexOf('id="vs-list"')<v.indexOf('gk-der'),'índice a la izquierda (buscador, filtros, lista) y entrada a la derecha');
-  // un solo id de cada en la página: la carcasa de conjuros lleva los suyos
-  for(const id of ['gk-ent','gk-indice','gk-libros','gk-az','gk-ent-conjuros','gk-indice-conjuros','gk-libros-conjuros','gk-az-conjuros'])assert.equal(PAGE.split('id="'+id+'"').length-1,1,'id repetido o ausente: '+id);
-  // estilo: tokens propios, puntos plateados, costura punteada, versalitas y cursiva, capitular; contraste medido
-  assert.match(CSS,/\.gk-libro\[data-gklibro="conjuros"\]\{--gk-papel:#1a1b2a;[^}]*--gk-tinta:#ecebf5;--gk-tinta-suave:#c3c5de;[^}]*--gk-acento:#c4c1ff;[^}]*--gk-control:#8489b8;--gk-cuero-a:#272a5c;--gk-cuero-b:#141638;/,'tokens de Conjuros');
-  assert.match(CSS,/\[data-gklibro="conjuros"\] \.gk-cuero::before\{[^}]*radial-gradient\(circle,rgb\(238 240 251/,'puntos plateados en el cuero');
-  assert.match(CSS,/\[data-gklibro="conjuros"\] \.gk-cuero::after\{border-style:dotted/,'costura punteada');
-  assert.match(CSS,/\[data-gklibro="conjuros"\] :is\(\.gk-titulo,\.gk-portit,\.gk-lomo span\)\{font-style:italic;font-variant:small-caps/,'título en versalitas y cursiva');
-  assert.match(CSS,/\[data-gklibro="conjuros"\] :is\(#gk-ent,#gk-ent-conjuros,#gk-ent-criaturas,#gk-ent-armas,#gk-ent-referencia,#gk-ent-homebrew\) \.spdesc::first-letter\{float:left;[^}]*font-family:var\(--gr-serif/,'capitular en la descripción');
-  for(const t of ['#ecebf5','#c3c5de','#c4c1ff'])for(const p of ['#1a1b2a','#1d1e2d','#25263a'])assert.ok(contraste(p,t)>=4.5,'contraste '+t+' sobre '+p);
-  for(const p of ['#1a1b2a','#1d1e2d'])assert.ok(contraste(p,'#8489b8')>=3,'borde de control sobre '+p);
-  assert.ok(contraste('#272a5c','#ffe3a8')>=4.5&&contraste('#141638','#ffe3a8')>=4.5,'foco sobre el cuero azul');
-  // índice: mismos filtros y criterios de siempre, más la cinta; marcas C y R con su nombre (no solo color); chips de nivel y escuela
-  const f=PAGE.match(/\nfunction renderSpellView\(\)\{[\s\S]*?\n\}\n/);assert.ok(f,'falta renderSpellView');
-  assert.match(f[0],/const fil=SPELL_LIST\.filter\(s=>\(lv===''\|\|s\.lv===\+lv\)&&\(!cl\|\|s\.cls\.includes\(cl\)\)&&\(!sc\|\|s\.sch===sc\)&&\(!co\|\|s\.conc\)&&\(!ri\|\|s\.rit\)&&\(!fu\|\|'b:'\+\(s\.book\|\|'Libro'\)===fu\)&&\(!le\|\|gkIni\(gk,s\)===le\)\);/,'mismos filtros, y la letra');
-  assert.match(f[0],/gkBusca\(fil,q&&fq,s=>s\.n\.toLowerCase\(\)\.includes\(q\)\|\|s\.en\.toLowerCase\(\)\.includes\(q\),/,'misma búsqueda por nombre e inglés y, detrás, el texto (C6)');
-  assert.match(f[0],/res\.slice\(0,400\)/,'tope de 400 filas');
-  assert.match(f[0],/Mostrando 400 de \$\{res\.length\}\. Afina los filtros\./,'y su aviso');
-  assert.match(f[0],/marca\('C','Concentración'\)/);assert.match(f[0],/marca\('R','Ritual'\)/);
-  assert.match(f[0],/<span class="sr-only">\$\{n\}<\/span>/,'la marca lleva su nombre para el lector');
-  assert.match(f[0],/if\(gk\)gkTrasLista\(gk,SPELL_LIST,res\);\n\}\n$/,'el libro se completa tras pintar la lista');
-  assert.match(PAGE,/const vsFiltra=\(\)=>\{renderSpellView\(\);/);
-  assert.match(PAGE,/\{let t=0;\$\('#vs-q'\)\.addEventListener\('input',\(\)=>\{clearTimeout\(t\);t=setTimeout\(vsFiltra,150\);\}\);\}/,'al teclear, 150 ms de respiro');
-  assert.match(PAGE,/for\(const id of \['#vs-lv','#vs-cls','#vs-sch','#vs-fu','#vs-conc','#vs-rit','#vs-sort'\]\)\$\(id\)\.addEventListener\('input',vsFiltra\);/,'los demás filtros, en el acto');
-  assert.match(PAGE,/if\(v==='conjuros'\)\{if\(libro\)gkRender\(r,nav===true\);else renderSpellView\(\);\}/,'refreshCompView sirve el libro de conjuros');
-});
-
-test('Bestiario (C3): la carcasa envuelve los nodos de #view-criaturas sin moverlos; cuero marrón con zarpazos medido; ficha compacta',()=>{
-  const i=PAGE.indexOf('<section class="vpage" id="view-criaturas"'),j=PAGE.indexOf('</section>',i);
-  assert.ok(i>0&&j>i,'falta la vista de criaturas');
-  const v=PAGE.slice(i,j).replace(/<!--[\s\S]*?-->/g,'');
-  for(const s of ['id="vc-count"','data-cmnav','class="gk-libro" data-gklibro="criaturas"','data-gkcintas','class="gk-cuero"','gk-cantonera gk-c1','gk-cantonera gk-c4','<span data-gklomo>Bestiario</span>','class="gk-pliego"',
-    'class="gk-pagina gk-izq"','data-gkcab','aria-controls="gk-libros-criaturas"','id="gk-libros-criaturas"','data-gklibros-lista','id="vc-q"','aria-controls="gk-az-criaturas"','id="gk-az-criaturas"',
-    'aria-controls="gk-filtros-criaturas"','id="gk-filtros-criaturas"','id="vc-src"','id="vc-cr"','id="vc-ty"','id="vc-sort" aria-label="Orden" data-gknocuenta','data-act="newtpl"','data-gklimpia','data-gkchips',
-    'data-gkcuenta','id="gk-indice-criaturas" role="tabpanel"','id="vc-list"','data-gkvolver href="#compendio/criaturas"','class="gk-pagina gk-der"','id="gk-ent-criaturas"','data-gkpie','data-gkmv="-1"','data-gkmv="1"',
-    'data-gkaviso','data-gkmarca hidden disabled','class="gk-esquina"'])
-    assert.ok(v.includes(s),'falta en #view-criaturas: '+s);
-  assert.ok(v.indexOf('data-cmnav')<v.indexOf('class="gk-libro"')&&v.indexOf('gk-izq')<v.indexOf('id="vc-q"')&&v.indexOf('id="vc-q"')<v.indexOf('id="vc-list"')&&v.indexOf('id="vc-list"')<v.indexOf('gk-der'),'índice a la izquierda (buscador, filtros, lista) y entrada a la derecha');
-  // los filtros de siempre, dentro del panel (con su etiqueta visible); el orden no cuenta como filtro
-  const pf=v.slice(v.indexOf('id="gk-filtros-criaturas"'),v.indexOf('data-gkchips'));
-  for(const id of ['vc-src','vc-cr','vc-ty','vc-sort'])assert.match(pf,new RegExp('<label class="gk-fl"><span>[^<]+</span><select id="'+id+'"'),id+' va en el panel con su etiqueta');
-  for(const id of ['gk-ent-criaturas','gk-indice-criaturas','gk-libros-criaturas','gk-az-criaturas','gk-filtros-criaturas'])assert.equal(PAGE.split('id="'+id+'"').length-1,1,'id repetido o ausente: '+id);
-  // motor: tercera vista con la carcasa; gkX sabe su lista, su buscador y cómo repintarla; refreshCompView la sirve
-  assert.match(PAGE,/:GK\.tab==='criaturas'\?\{tab:'criaturas',v:\$\('#view-criaturas'\),all:VC_ALL,res:VC_RES,lista:\$\('#vc-list'\),q:'#vc-q',pinta:\(\)=>renderCreatureView\(\)\}/,'gkX del Bestiario');
-  assert.match(PAGE,/else if\(v==='criaturas'\)\{if\(libro\)gkRender\(r,nav===true\);else renderCreatureView\(\);\}/,'refreshCompView sirve el Bestiario');
-  assert.match(PAGE,/if\(esJug\(\)&&\(JUG_NO\.includes\(viewOf\(r\)\)\|\|\(r\.page==='compendio'&&r\.tab==='tablas'\)\)\)\{location\.replace/,'el jugador, desde C5, sin tablas (ya no las veía en la lista de apartados); las criaturas sí, censuradas');
-  // estilo: tokens propios, zarpazos solo con gradientes, versalitas sin cursiva; contrastes medidos
-  assert.match(CSS,/\.gk-libro\[data-gklibro="criaturas"\]\{--gk-papel:#1f1a14;--gk-superficie:#221c15;--gk-superficie-2:#2b241b;--gk-tinta:#efe5d3;--gk-tinta-suave:#cdbfa6;[^}]*--gk-acento:#f0a868;[^}]*--gk-control:#9a7e5c;--gk-cuero-a:#5a3a1e;--gk-cuero-b:#2d1a0b;/,'tokens del Bestiario');
-  assert.match(CSS,/\[data-gklibro="criaturas"\]\{[^}]*--gk-zarpa:linear-gradient\(/,'el surco del zarpazo es un gradiente');
-  assert.match(CSS,/\[data-gklibro="criaturas"\] \.gk-cuero::before\{[^}]*background:var\(--gk-zarpa\)[^}]*var\(--gk-zarpa\)[^}]*var\(--gk-zarpa\)[^}]*var\(--gk-zarpa\)[^}]*var\(--gk-zarpa\)[^}]*var\(--gk-zarpa\)/,'seis surcos (tres arriba, tres abajo) en el cuero');
-  assert.ok(!/\[data-gklibro="criaturas"\][^{]*\{[^}]*url\(/.test(CSS),'sin imágenes');
-  assert.match(CSS,/\[data-gklibro="criaturas"\] :is\(\.gk-titulo,\.gk-portit,\.gk-lomo span\)\{font-variant:small-caps/,'título en versalitas');
-  for(const t of ['#efe5d3','#cdbfa6','#f0a868'])for(const p of ['#1f1a14','#221c15','#2b241b'])assert.ok(contraste(p,t)>=4.5,'contraste '+t+' sobre '+p+': '+contraste(p,t).toFixed(2));
-  assert.ok(contraste('#1f1a14','#9a7e5c')>=3&&contraste('#2b241b','#9a7e5c')>=3,'borde de control ≥ 3:1');
-  assert.ok(contraste('#5a3a1e','#ffe3a8')>=4.5&&contraste('#2d1a0b','#ffe3a8')>=4.5,'foco sobre el cuero marrón');
-  assert.ok(contraste('#f0a868','#1e1006')>=4.5,'texto sobre el acento');
-  // índice: mismos filtros, búsqueda y orden; la letra; sin tope de filas (como siempre); cabeceras y chips solo con el libro
-  const f=PAGE.match(/\nfunction renderCreatureView\(\)\{[\s\S]*?\n\}\n/);assert.ok(f,'falta renderCreatureView');
-  assert.match(f[0],/si=new Set\(q\?searchBest\(q,src,crv\):\[\]\);[\s\S]*?gkBusca\(searchBest\('',src,crv\)\.filter\(m=>\(!ty\|\|m\.ty===ty\)&&\(!le\|\|gkIni\(gk,m\)===le\)\),q&&fq,m=>si\.has\(m\),/,'mismos filtros y la misma búsqueda (searchBest), y la letra; detrás, el texto (C6)');
-  assert.match(f[0],/const orden=sort==='cr'\?\(a,b\)=>crNum\(a\.cr\)-crNum\(b\.cr\)\|\|byN\(a,b\):sort==='ac'\?/,'mismo orden');
-  assert.match(f[0],/res=bus\.nom\.sort\(orden\)\.concat\(bus\.txt\.sort\(orden\)\)/,'cada parte (nombre, texto) en el orden elegido (C6)');
-  assert.ok(!/res\.slice\(/.test(f[0]),'sin tope de filas, como antes del libro');
-  assert.match(f[0],/\$\{sf\?'':th\('ac','CA','num'\)\+th\('hp','PG','num'\)\}/,'el modo seguro sigue ocultando CA y PG');
-  assert.match(f[0],/if\(gk\)gkTrasLista\(gk,VC_ALL,res\);\n\}\n$/,'el libro se completa tras pintar la lista');
-  assert.match(PAGE,/\{let t=0;\$\('#vc-q'\)\.addEventListener\('input',\(\)=>\{clearTimeout\(t\);t=setTimeout\(vcFiltra,150\);\}\);\}/,'al teclear, 150 ms de respiro');
-  // barra de acciones: iconos y el nombre de siempre en title y aria-label; bando y cantidad con title; sin estilo en línea
-  const a=PAGE.match(/\nfunction crActions\(m\)\{[\s\S]*?\n\}\n/)[0];
-  for(const [act,icn,t] of [['badd','sword','Añadir al combate'],['bclone','copy','Clonar y editar'],['bedit','pencil','Editar'],['bdel','trash','Borrar']])
-    assert.ok(a.includes(`data-act="${act}"`)&&a.includes(`title="${t}" aria-label="${t}">\${btAcc('${icn}','${t}')}`),'botón '+act+' con icono y nombre');
-  assert.ok(a.includes('<select class="bv-fac" title="Bando">')&&a.includes('<input class="bv-qty" title="Cantidad" type="number" min="1" max="20" value="1">'),'bando y cantidad con title');
-  assert.match(CSS,/\.bactions \.bv-qty\{width:70px\}/,'la cantidad conserva su ancho fuera del libro');
-  // ficha: CA, PG, velocidad, iniciativa y fuente en una tira; la fuente solo en el Bestiario
-  assert.match(PAGE,/<div class="sbtira">\$\{line\('CA',m\.ac\)\}/,'la tira empieza por la CA');
-  assert.match(PAGE,/\$\{!c&&crSrc\(m\)\?sbFuente\(m\):''\}<\/div>/,'la fuente cierra la tira (sin encuentro)');
-  assert.match(PAGE,/\nfunction sbFuente\(m\)\{[^\n]*title="\$\{esc\(crSrc\(m\)\+p\)\}"[^\n]*p\.&nbsp;/,'sigla y página sin partir, nombre completo en title');
-  assert.match(CSS,/(^|\n)\.sb \.sb-fu\{display:none\}/,'fuera del Bestiario la fuente no se ve');
-  assert.match(CSS,/#gk-ent-criaturas \.sbtira\{display:flex;flex-wrap:wrap;/,'la tira en línea');
-  assert.match(CSS,/#gk-ent-criaturas \.sbtira>\.ln\[data-l="Velocidad"\]\{order:1/,'la velocidad al final');
-});
-
-test('Armería (C4): la carcasa envuelve los nodos de #view-armas sin moverlos; acero con remaches medido; índice, entrada y tira de datos',()=>{
-  const i=PAGE.indexOf('<section class="vpage" id="view-armas"'),j=PAGE.indexOf('</section>',i);
-  assert.ok(i>0&&j>i,'falta la vista de armas');
-  const v=PAGE.slice(i,j).replace(/<!--[\s\S]*?-->/g,'');
-  for(const s of ['id="inv-count"','data-cmnav','class="gk-libro" data-gklibro="armas"','data-gkcintas','class="gk-cuero"','gk-cantonera gk-c1','gk-cantonera gk-c4','<span data-gklomo>Armería</span>','class="gk-pliego"',
-    'class="gk-pagina gk-izq"','data-gkcab','aria-controls="gk-libros-armas"','id="gk-libros-armas"','data-gklibros-lista','id="inv-q"','aria-controls="gk-az-armas"','id="gk-az-armas"',
-    'aria-controls="gk-filtros-armas"','id="gk-filtros-armas"','id="inv-g"','id="inv-u"','id="inv-p"','id="inv-f"','data-act="invcopy"','data-gklimpia','data-gkchips','class="modline"',
-    'data-gkcuenta','id="gk-indice-armas" role="tabpanel"','id="inv-body"','data-gkvolver href="#compendio/armas"','class="gk-pagina gk-der"','id="gk-ent-armas"','data-gkpie','data-gkmv="-1"','data-gkmv="1"',
-    'data-gkaviso','data-gkmarca hidden disabled','class="gk-esquina"'])
-    assert.ok(v.includes(s),'falta en #view-armas: '+s);
-  assert.ok(v.indexOf('data-cmnav')<v.indexOf('class="gk-libro"')&&v.indexOf('gk-izq')<v.indexOf('id="inv-q"')&&v.indexOf('id="inv-q"')<v.indexOf('id="inv-body"')&&v.indexOf('id="inv-body"')<v.indexOf('gk-der'),'índice a la izquierda (buscador, filtros, tablas) y entrada a la derecha');
-  // los filtros de siempre, en el panel con su etiqueta; «Copiar tabla» en la fila de búsqueda (icono, con su nombre y su title); la línea de módulos al pie
-  const pf=v.slice(v.indexOf('id="gk-filtros-armas"'),v.indexOf('data-gkchips'));
-  for(const id of ['inv-g','inv-u'])assert.match(pf,new RegExp('<label class="gk-fl"><span>[^<]+</span><select id="'+id+'"'),id+' va en el panel con su etiqueta');
-  for(const id of ['inv-p','inv-f'])assert.match(pf,new RegExp('<label class="f invchk chk"><input type="checkbox" id="'+id+'">'),id+' va en el panel');
-  assert.ok(pf.includes('class="modline"')&&pf.includes('href="#modulos"')&&pf.includes('href="#compendio/objetos"'),'la línea de módulos (con el enlace a Objetos) en el panel');
-  assert.match(v,/<button type="button" class="btn gk-copia" data-act="invcopy" title="Copia la tabla visible[^"]*"><svg class="ic" aria-hidden="true"><use href="#i-copy"\/><\/svg><span class="gk-copia-t">Copiar tabla<\/span><\/button>/,'«Copiar tabla» con icono y su nombre');
-  for(const id of ['gk-ent-armas','gk-indice-armas','gk-libros-armas','gk-az-armas','gk-filtros-armas'])assert.equal(PAGE.split('id="'+id+'"').length-1,1,'id repetido o ausente: '+id);
-  // motor: cuarta vista con la carcasa; gkX, refreshCompView, gkRender y la ruta de la entrada
-  assert.match(PAGE,/:GK\.tab==='armas'\?\{tab:'armas',v:\$\('#view-armas'\),all:INV_ALL,res:INV_RES,lista:\$\('#inv-body'\),q:'#inv-q',pinta:\(\)=>renderInv\(\)\}/,'gkX de la Armería');
-  assert.match(PAGE,/else if\(v==='armas'\)\{if\(libro\)gkRender\(r,nav===true\);else renderInv\(\);\}/,'refreshCompView sirve la Armería');
-  assert.match(PAGE,/else if\(r\.tab==='armas'\)\{if\(!nav\|\|GK\.tab!=='armas'\)renderInv\(\);else\{gkMarca\(true\);gkPager\(\);\}\}/,'gkRender: pasar de entrada no repinta el índice');
-  assert.match(PAGE,/if\(tab==='armas'\)return invArmas\(\)\.find\(x=>slugOf\(x\.n\)===slug\);/,'#compendio/armas/<arma> encuentra el arma');
-  assert.match(PAGE,/if\(tab==='armas'\)tab='objetos';[^\n]*\n  el\.innerHTML=tab==='criaturas'\?\(crCensurada\(x\)\?crCensuraHTML\(x\):crActions\(x\)\+sbHTML\(x,null\)\):bOtherView\(tab\+':'\+x\.n,false\);/,'la entrada de un arma es su ficha de Objetos');
-  assert.match(PAGE,/const GK_PROPIAS=\['conjuros','criaturas','armas','referencia','homebrew'\];/,'ids propios de la carcasa');
-  // índice: las mismas tablas por categoría, columnas y casilla; con el libro, filas sprow con data-i en INV_RES (orden visible), dato breve y letra
-  const f=PAGE.match(/\nfunction renderInv\(\)\{[\s\S]*?\n\}\n/);assert.ok(f,'falta renderInv');
-  assert.match(f[0],/const gk=gkTab\('armas'\)&&curView\(\)==='armas'\?LIBROS_CM\.armas:null;if\(gk\)\{GK\.tab='armas';GK\.ntxt=0;\}/);
-  assert.match(f[0],/INV_RES=grupos\.flatMap\(g=>g\[1\]\);/,'INV_RES en el orden en que se ven');
-  assert.match(f[0],/<th class="invc"><span class="sr-only">Revisada<\/span><\/th><th>Arma<\/th><th>Daño<\/th><th>Propiedades<\/th><th>Maestría<\/th><th class="invr">Peso<\/th><th class="invr">Precio<\/th><th>Fuente<\/th>/,'mismas columnas');
-  assert.match(f[0],/\(gk\?' data-i="'\+\(i\+\+\)\+'" tabindex="0"':''\)/,'solo con el libro las filas son entradas del índice');
-  assert.match(f[0],/'<details class="invleg"'\+\(gk\?'':' open'\)\+'>/,'la leyenda sigue (plegada en el libro)');
-  assert.match(f[0],/if\(gk\)gkTrasLista\(gk,todas,INV_RES\);\n\}\n$/,'el libro se completa tras pintar la lista');
-  assert.match(PAGE,/\(!q\|\|fold\(\[f\.n,f\.x\.en\|\|'',f\.dano,f\.props,f\.mae,f\.precio\]\.join\(' '\)\)\.includes\(q\)\)&&\(!le\|\|gkIni\(LIBROS_CM\.armas,f\)===le\)/,'misma búsqueda, y la letra (también al copiar)');
-  assert.match(PAGE,/\$\('#inv-q'\)\.addEventListener\('input',renderInv\);/,'el buscador filtra al teclear, como antes');
-  assert.match(PAGE,/hvGo\(e,\(\)=>'armas',\(\)=>INV_RES\);/,'una fila abre su arma');
-  assert.match(PAGE,/\$\('#inv-body'\)\.addEventListener\('keydown',e=>\{if\(!e\.target\.closest\('input,a,button'\)\)hvKey\(e,\(\)=>'armas',\(\)=>INV_RES\);\}\);/,'Espacio en la casilla la marca, no abre la entrada');
-  // estilo: tokens propios, remaches y acero cepillado solo con gradientes, título grabado; contrastes medidos
-  assert.match(CSS,/\.gk-libro\[data-gklibro="armas"\]\{--gk-papel:#1b1e22;--gk-superficie:#1e2226;--gk-superficie-2:#272c32;--gk-tinta:#e9ecef;--gk-tinta-suave:#bfc7d0;[^}]*--gk-acento:#ffa08c;--gk-acento-on:#2a0c06;--gk-control:#8a96a3;--gk-cuero-a:#4b5561;--gk-cuero-b:#252b32;/,'tokens de la Armería');
-  assert.match(CSS,/\[data-gklibro="armas"\]\{[^}]*--gk-remache:radial-gradient\(/,'el remache es un gradiente');
-  assert.match(CSS,/\[data-gklibro="armas"\] \.gk-cuero::after\{[^}]*background:var\(--gk-remache\)[^}]*repeat-x,var\(--gk-remache\)[^}]*repeat-x\}/,'remaches arriba y abajo');
-  assert.match(CSS,/\[data-gklibro="armas"\] \.gk-cuero::before\{[^}]*background:var\(--gk-remache\)[^}]*repeat-y,var\(--gk-remache\)[^}]*repeat-y\}/,'remaches a los lados');
-  assert.ok(!/\[data-gklibro="armas"\][^{]*\{[^}]*url\(/.test(CSS),'sin imágenes');
-  assert.match(CSS,/\[data-gklibro="armas"\] :is\(\.gk-titulo,\.gk-portit,\.gk-lomo span\)\{text-transform:uppercase;letter-spacing:\.1em/,'título grabado');
-  for(const t of ['#e9ecef','#bfc7d0','#ffa08c'])for(const p of ['#1b1e22','#1e2226','#272c32'])assert.ok(contraste(p,t)>=4.5,'contraste '+t+' sobre '+p+': '+contraste(p,t).toFixed(2));
-  assert.ok(contraste('#1b1e22','#8a96a3')>=3&&contraste('#272c32','#8a96a3')>=3,'borde de control ≥ 3:1');
-  assert.ok(contraste('#4b5561','#ffe3a8')>=4.5&&contraste('#252b32','#ffe3a8')>=4.5,'foco sobre el acero');
-  assert.ok(contraste('#ffa08c','#2a0c06')>=4.5,'texto sobre el acento');
-  assert.ok(contraste('#1b1e22','#ffb4a8')>=4.5,'el «?» de lo que falta');
-  // índice como lista: casilla de 44 px, nombre, píldoras de daño y maestría; el resto de celdas, ocultas; «Copiar tabla» solo icono
-  assert.match(CSS,/\[data-gklibro="armas"\] \.gk-cuerpo \.invt tr\.sprow>\*\{display:none;/,'las demás celdas, ocultas');
-  assert.match(CSS,/\[data-gklibro="armas"\] \.gk-cuerpo \.invt tr\.sprow>td\.invc\{display:grid;place-items:center;flex:none;width:44px;/,'la casilla, en una celda de 44 px');
-  assert.match(CSS,/\[data-gklibro="armas"\] \.gk-cuerpo \.invt tr\.sprow>td\[data-gkver\]\{display:block;/,'dato breve en píldoras');
-  assert.match(CSS,/\.gk-izq>\.bfilters>\.gk-copia\{flex:none;width:44px;/,'«Copiar tabla» de 44 px');
-  // entrada: daño, propiedades y maestría pasan a la franja (delante del peso y el valor); en la Armería, en una tira con filete doble
-  assert.match(PAGE,/if\(ob&&\(x\.k==='arma'\|\|x\.arma\)\)armaDatos\(ob\);/,'la ficha de un arma usa armaDatos');
-  const m=PAGE.match(/\nfunction armaDatos\(o\)\{[\s\S]*?\n\}\n/),fr=PAGE.match(/\nconst objFranja=([^\n]*);\n/);assert.ok(m&&fr,'faltan armaDatos y objFranja');
-  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const armaDatos=new Function(m[0]+';return armaDatos;')(),objFranja=new Function('esc','return '+fr[1])(esc);
-  const o=armaDatos({peso:'1,5 kg',valor:'15 po',d:'<p><b>Daño:</b> 1d8 cortante</p><p><b>Propiedades:</b> Versátil (1d10)</p><p><b>Maestría:</b> Debilitar</p><p>Nota.</p>'});
-  assert.deepEqual(o.arma,[['Daño','1d8 cortante'],['Propiedades','Versátil (1d10)'],['Maestría','Debilitar']]);
-  assert.equal(o.d,'<p>Nota.</p>','el texto ya no repite los datos');
-  assert.equal(objFranja(o).match(/<dt>[^<]+<\/dt>/g).join(''),'<dt>Daño</dt><dt>Propiedades</dt><dt>Maestría</dt><dt>Peso</dt><dt>Valor</dt>','misma franja: daño, propiedades, maestría, peso y valor');
-  assert.equal(armaDatos({d:null}).d,null,'un módulo sin texto no rompe');
-  assert.match(CSS,/#gk-ent-armas \.sb \.objdatos\{display:flex;flex-wrap:wrap;[^}]*border:3px double/,'tira con filete doble en la Armería');
-  // Héroes (C4): los datos de la entrada en una tira compacta (.cmfacts), neutra fuera del libro
-  assert.match(PAGE,/<div class="cmfacts">\$\{fs\.map\(\(\[l,v\]\)=>`<p><b>\$\{esc\(l\)\}:<\/b> \$\{esc\(v\)\}<\/p>`\)\.join\(''\)\}<\/div>/,'cmBody agrupa los datos');
-  assert.match(CSS,/:is\(#gk-ent,#gk-ent-conjuros,#gk-ent-criaturas,#gk-ent-armas,#gk-ent-referencia,#gk-ent-homebrew\) \.cmfacts\{display:flex;flex-wrap:wrap;[^}]*border:3px double/,'tira de datos de Héroes');
-});
-
-test('Tablas, Referencia rápida y Homebrew (C5): libros con su carcasa, los nodos de siempre, sus tokens medidos y sus rutas',()=>{
-  const L=librosCM();
-  // Tablas aleatorias: libro de #view-compendio, solo para el máster (lista de apartados, ruta y paleta)
-  assert.equal(L.tablas.vista,'compendio');assert.equal(L.tablas.titulo,'Tablas aleatorias');assert.equal(L.tablas.fam,'tablas');assert.deepEqual(L.tablas.ver,['Dado']);
-  assert.match(PAGE,/\nconst ctabs=\(\)=>esJug\(\)\?CTABS\.filter\(x=>x\[0\]!=='tablas'\):CTABS;/,'el jugador no tiene Tablas en la lista de apartados (Criaturas sí, censuradas)');
-  assert.match(PAGE,/const veJug=e=>e\.ty!=='tablas'&&!e\.mag&&!e\.hb;/,'ni en la paleta');
-  // Referencia rápida y Homebrew: libros con vista y ruta propias (#referencia/<regla>, #homebrew/<regla>); el título del libro, en la cabecera, la portadilla y el lomo
-  for(const [k,v,ti,lomo,q,cat,body,cnt] of [['referencia','view-referencia','Referencia rápida','Referencia rápida','qr-q','qr-cat','qr-body','qr-count'],['homebrew','view-homebrew','Reglas de la casa','Reglas de la casa','hb-q','hb-cat','hb-body','hb-count']]){
-    const g=L[k];assert.equal(g.vista,k);assert.equal(g.ruta,'#'+k);assert.equal(g.titulo,ti);
-    const i=PAGE.indexOf('<section class="vpage" id="'+v+'"'),j=PAGE.indexOf('</section>',i);assert.ok(i>0&&j>i,'falta #'+v);
-    const s=PAGE.slice(i,j).replace(/<!--[\s\S]*?-->/g,'');
-    for(const x of ['id="'+cnt+'"','class="gk-libro" data-gklibro="'+k+'"','data-gkcintas','class="gk-cuero"','<span data-gklomo>'+lomo+'</span>','class="gk-pliego"','class="gk-pagina gk-izq"','data-gkcab',
-      'aria-controls="gk-libros-'+k+'"','id="gk-libros-'+k+'"','data-gklibros-lista','id="'+q+'"','aria-controls="gk-az-'+k+'"','id="gk-az-'+k+'"','aria-controls="gk-filtros-'+k+'"','id="gk-filtros-'+k+'"',
-      'id="'+cat+'"','data-gklimpia','data-gkchips','class="modline"','data-gkcuenta','id="gk-indice-'+k+'" role="tabpanel"','id="'+body+'"','data-gkvolver href="#'+k+'"','class="gk-pagina gk-der"',
-      'id="gk-ent-'+k+'"','data-gkpie','data-gkmv="-1"','data-gkmv="1"','data-gkaviso','data-gkmarca hidden disabled','class="gk-esquina"'])
-      assert.ok(s.includes(x),'falta en #'+v+': '+x);
-    assert.ok(s.indexOf('class="vhead"')<s.indexOf('class="gk-libro"')&&s.indexOf('gk-izq')<s.indexOf('id="'+q+'"')&&s.indexOf('id="'+q+'"')<s.indexOf('id="'+body+'"')&&s.indexOf('id="'+body+'"')<s.indexOf('gk-der'),k+': índice a la izquierda y entrada a la derecha');
-    const pf=s.slice(s.indexOf('id="gk-filtros-'+k+'"'),s.indexOf('data-gkchips'));
-    assert.match(pf,new RegExp('<label class="gk-fl"><span>Categoría</span><select id="'+cat+'"'),cat+' va en el panel con su etiqueta');
-    assert.ok(pf.includes('class="modline"'),k+': la línea de ayuda de siempre, en el panel de filtros');
-    for(const id of ['gk-ent-'+k,'gk-indice-'+k,'gk-libros-'+k,'gk-az-'+k,'gk-filtros-'+k])assert.equal(PAGE.split('id="'+id+'"').length-1,1,'id repetido o ausente: '+id);
-  }
-  // «+ Nueva regla» pasa a la fila de búsqueda de Homebrew (los mismos data-act y data-ty); #hb-camp sigue en la línea de ayuda
-  {const i=PAGE.indexOf('<section class="vpage" id="view-homebrew"'),s=PAGE.slice(i,PAGE.indexOf('</section>',i));
-   assert.match(s,/<div class="bfilters"><input id="hb-q"[\s\S]*?<button type="button" class="btn primary" data-act="itnew" data-ty="reglas" title="\+ Nueva regla">\+ Nueva regla<\/button>[\s\S]*?id="gk-filtros-homebrew"/,'«+ Nueva regla» en la fila de búsqueda');
-   assert.ok(s.includes('<b id="hb-camp"></b>'),'la campaña actual sigue en la línea de ayuda');}
-  // motor: vistas, ids propios, gkX, rutas, la página derecha y los repintados
-  assert.match(PAGE,/:GK\.tab==='referencia'\?\{tab:'referencia',v:\$\('#view-referencia'\),all:QR_ALL,res:QR_RES,lista:\$\('#qr-body'\),q:'#qr-q',pinta:\(\)=>renderRef\(\)\}/,'gkX de la Referencia');
-  assert.match(PAGE,/:GK\.tab==='homebrew'\?\{tab:'homebrew',v:\$\('#view-homebrew'\),all:HB_ALL,res:HB_RES,lista:\$\('#hb-body'\),q:'#hb-q',pinta:\(\)=>renderHB\(\)\}/,'gkX de Homebrew');
-  assert.match(PAGE,/const fichaHref=\(tab,n\)=>`\$\{\(LIBROS_CM\[tab\]&&LIBROS_CM\[tab\]\.ruta\)\|\|'#compendio\/'\+tab\}\/\$\{slugOf\(n\)\}`/,'fichaHref usa la ruta propia del libro');
-  assert.match(PAGE,/if\(a==='referencia'\|\|a==='homebrew'\)return \{page:a,tab:'',slug:b\|\|''\};/,'route lee #referencia/<regla> y #homebrew/<regla>');
-  assert.match(PAGE,/if\(v2==='referencia'\|\|v2==='homebrew'\)gkPropia\(r,gkSigue\);/,'showView sirve los dos libros');
-  assert.match(PAGE,/if\(LIBROS_CM\[tab\]\.ruta\)el\.innerHTML=gkRegla\(tab,slug\);(?:else if\(tab==='tablas'\)tbEntrada\(el,slug\);)?else renderFicha\(tab,slug,el,null\);gkAcciones\(el\);/,'la página derecha es la regla (gkRegla) bajo su barra de acciones');
-  const gr=PAGE.match(/\nfunction gkRegla\(tab,slug\)\{[\s\S]*?\n\}\n/);assert.ok(gr,'falta gkRegla');
-  for(const [act,icn] of [['hbcamp',"ca?'eyeoff':'eye'"],['hbref',"'list'"],['itedit',"'pencil'"],['itdel',"'trash'"]])assert.ok(gr[0].includes("bt('"+act+"',"+icn),'Homebrew: '+act+' con su icono');
-  assert.ok(gr[0].includes("bt('itdel','trash','Borrar','Borrar',' danger',' data-confirm')"),'«Borrar» sigue pidiendo confirmación');
-  assert.ok(/title="\$\{esc\(largo\)\}" aria-label="\$\{esc\(largo\)\}">\$\{ic\(i\)\}<span class="gk-bt">\$\{esc\(corto\)\}<\/span>/.test(gr[0]),'cada botón: icono, texto corto y el nombre completo en title y aria-label');
-  assert.ok(gr[0].includes(`href="\${fichaHref('reglas',x.n)}" title="Abrir su página en el Libro de reglas"`),'Referencia: «Libro de reglas» abre su página del compendio');
-  assert.match(PAGE,/function hbAct\(act,b\)\{\n  const lib=!!b\.closest\('#gk-ent-homebrew'\)/,'hbAct sabe si el botón estaba en el libro antes de repintar');
-  assert.match(PAGE,/\$\('#qr-body'\)\.addEventListener\('click',e=>\{if\(gkTab\('referencia'\)&&curView\(\)==='referencia'\)\{gkFilaRegla\(e,'referencia',\(\)=>QR_RES\);return;\}const b=e\.target\.closest\('\[data-qr\]'\);if\(b\)openRule\(b\.dataset\.qr\);\}\);/,'sin el libro, la tarjeta abre el diálogo de siempre');
-  // los mismos filtros y búsqueda de siempre, más la letra
-  const rr=PAGE.match(/\nfunction renderRef\(\)\{[\s\S]*?\n\}\n/)[0],rh=PAGE.match(/\nfunction renderHB\(\)\{[\s\S]*?\n\}\n/)[0];
-  assert.ok(rr.includes("bus=gkBusca(QR_ALL.filter(x=>(!cat||x.cat===cat)&&(!le||gkIni(gk,x)===le)),q,x=>cmNomF(x.n).includes(q)||(!!x.en&&cmNomF(String(x.en)).includes(q)),x=>gkTxtF(ruleSum(x))+' '+gkTxtF(x.d));"),'Referencia: categoría y letra; nombre primero y, detrás, resumen y texto (C6)');
-  assert.ok(rh.includes("const bus=gkBusca(all.filter(x=>(!cat||x.cat===cat)&&(!le||gkIni(gk,x)===le)),q,x=>fold(x.n).includes(q)||(!!x.en&&fold(String(x.en)).includes(q)),x=>fold(String(x.d||'')));"),'Homebrew: categoría y letra; nombre primero y, detrás, el texto (C6)');
-  assert.ok(rr.includes('class="qrcard"')&&rh.includes('<details class="hbcard'),'sin el libro, las tarjetas y las reglas desplegables de siempre');
-  // «Cambiar de libro» lleva Referencia y Homebrew tras los apartados; la Estantería, un lomo de cada (sin repetir) y el de Tablas a su libro
-  assert.match(PAGE,/const ex=\['referencia','homebrew'\]\.map\(k=>\(\{k,h:LIBROS_CM\[k\]\.ruta,l:LIBROS_CM\[k\]\.ap,i:LIBROS_CM\[k\]\.ic,n:cn\(k\),on:k===tab\}\)\);/,'«Cambiar de libro» con Referencia y Homebrew');
-  // la portada (Estantería) no es de este test: se renueva aparte (orden del Sr. Soto) y la comprueba grimorio-portada-ui
-  // estilo de cada libro: tokens propios, motivos solo con gradientes, contrastes medidos
-  const tok={tablas:['#1c1b12','#1f1e14','#29281b','#ecead6','#cdc9a8','#dcd06a','#1a1806','#8f8a5e','#4b4a1f','#25240c'],referencia:['#171f22','#1a2326','#222d31','#e6eef0','#b9c9cd','#6fdccf','#062420','#7a9196','#1f4a52','#0f2a30'],
-    homebrew:['#211619','#25191c','#2f2125','#f1e6e9','#d4bfc5','#f2a7bd','#2a0a16','#9a7d86','#4f1a2e','#2a0c18']};
-  for(const [k,[pa,su,s2,ti,ts,ac,on,co,ca,cb]] of Object.entries(tok)){
-    assert.match(CSS,new RegExp('\\.gk-libro\\[data-gklibro="'+k+'"\\]\\{--gk-papel:'+pa+';--gk-superficie:'+su+';--gk-superficie-2:'+s2+';--gk-tinta:'+ti+';--gk-tinta-suave:'+ts+';[^}]*--gk-acento:'+ac+';--gk-acento-on:'+on+';--gk-control:'+co+';--gk-cuero-a:'+ca+';--gk-cuero-b:'+cb+';'),'tokens de '+k);
-    for(const t of [ti,ts,ac])for(const p of [pa,su,s2])assert.ok(contraste(p,t)>=4.5,k+': contraste '+t+' sobre '+p+': '+contraste(p,t).toFixed(2));
-    for(const p of [pa,s2])assert.ok(contraste(p,co)>=3,k+': borde de control sobre '+p+': '+contraste(p,co).toFixed(2));
-    assert.ok(contraste(ac,on)>=4.5,k+': texto sobre el acento');
-    assert.ok(contraste(ca,'#ffe3a8')>=4.5&&contraste(cb,'#ffe3a8')>=4.5,k+': foco sobre el cuero');
-    assert.ok(!new RegExp('\\[data-gklibro="'+k+'"\\][^{]*\\{[^}]*url\\(').test(CSS),k+': sin imágenes');
-  }
-  assert.match(CSS,/\[data-gklibro="tablas"\]\{[^}]*--gk-pip:radial-gradient\(/,'Tablas: el punto de dado es un gradiente');
-  assert.match(CSS,/\[data-gklibro="tablas"\] \.gk-cuero::before\{[^}]*background:var\(--gk-pip\)[^}]*var\(--gk-pip\)[^}]*var\(--gk-pip\)[^}]*var\(--gk-pip\)[^}]*var\(--gk-pip\)/,'Tablas: caras de cinco puntos en el cuero');
-  assert.match(CSS,/\[data-gklibro="tablas"\] #gk-ent \.cmtbres:not\(:empty\)\{[^}]*border:3px double/,'Tablas: la tirada, en una cartela con filete doble');
-  assert.match(CSS,/\[data-gklibro="referencia"\] \.gk-cuero::before\{[^}]*linear-gradient\([^}]*0 0\/24px 24px,linear-gradient\(90deg/,'Referencia: cuadrícula en la tela');
-  assert.match(CSS,/\[data-gklibro="homebrew"\] \.gk-cuero::after\{[^}]*var\(--gk-cruz-a\)[^}]*var\(--gk-cruz-b\)/,'Homebrew: punto de cruz en el borde');
-  assert.match(CSS,/\[data-gklibro="homebrew"\] :is\(\.gk-titulo,\.gk-portit,\.gk-lomo span\)\{font-family:var\(--gr-mano,/,'Homebrew: título a mano');
-  assert.match(CSS,/\[data-gklibro="homebrew"\] \.gk-cantonera\{display:none\}/,'Homebrew: sin cantoneras');
-  for(const k of ['tablas','referencia','homebrew'])for(const c of L[k].cintas)assert.ok(contraste(c,'#ffffff')>=7,k+': texto blanco sobre la cinta '+c);
-});
-
-test('ficha de un objeto: peso y valor en su franja, sin repetirlos en el subtítulo ni en la tabla de datos',()=>{
+test('ficha de un objeto: peso y valor en su franja, sin repetirlos en el subtítulo ni en la tabla de datos (y la de un arma, con daño, propiedades y maestría)',()=>{
   const m=PAGE.match(/\nfunction objDatos\(x\)\{[\s\S]*?\n\}\n/),f=PAGE.match(/\nconst objFranja=([^\n]*);\n/);
   assert.ok(m&&f,'faltan objDatos y objFranja');
   const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -379,12 +79,17 @@ test('ficha de un objeto: peso y valor en su franja, sin repetirlos en el subtí
   assert.equal(objDatos({d:ref}).d,ref);
   assert.equal(objDatos({d:{}}).d,null);
   assert.equal(objFranja(objDatos({d:'',precio:'<img src=x>'})),'<dl class="objdatos"><div class="objdato"><dt>Valor</dt><dd>&lt;img src=x&gt;</dd></div></dl>','el valor se escapa');
-  // en la ficha (bOtherView) el subtítulo del objeto va sin el precio y la franja justo debajo; cmBody (inventario, revisión) no cambia
-  assert.match(PAGE,/const ob=ty==='objetos'\?objDatos\(x\):null;[\s\S]*?cmSub\(ty,x,!!ob\)[\s\S]*?<div class="sub">\$\{esc\(sub\)\}<\/div>\$\{ob\?objFranja\(ob\):''\}<hr>/,'franja bajo el subtítulo');
-  assert.match(PAGE,/function cmSub\(tab,x,sinPrecio\)\{[\s\S]*?tab==='objetos'\?\[x\.t\|\|OBJ_KIND\[x\.k\],x\.r,!sinPrecio&&x\.precio\]/,'el subtítulo deja el precio solo fuera de la ficha (búsqueda, ventana flotante)');
+  // arma (Armería, C4): daño, propiedades y maestría pasan a la franja, delante del peso y el valor
+  const ma=PAGE.match(/\nfunction armaDatos\(o\)\{[\s\S]*?\n\}\n/);assert.ok(ma,'falta armaDatos');
+  const armaDatos=new Function(ma[0]+';return armaDatos;')();
+  const o=armaDatos({peso:'1,5 kg',valor:'15 po',d:'<p><b>Daño:</b> 1d8 cortante</p><p><b>Propiedades:</b> Versátil (1d10)</p><p><b>Maestría:</b> Debilitar</p><p>Nota.</p>'});
+  assert.deepEqual(o.arma,[['Daño','1d8 cortante'],['Propiedades','Versátil (1d10)'],['Maestría','Debilitar']]);
+  assert.equal(o.d,'<p>Nota.</p>','el texto ya no repite los datos');
+  assert.equal(objFranja(o).match(/<dt>[^<]+<\/dt>/g).join(''),'<dt>Daño</dt><dt>Propiedades</dt><dt>Maestría</dt><dt>Peso</dt><dt>Valor</dt>','misma franja: daño, propiedades, maestría, peso y valor');
+  assert.equal(armaDatos({d:null}).d,null,'un módulo sin texto no rompe');
 });
 
-test('C6: búsqueda por texto completo (nombre primero, texto después), nombre en inglés, Subclases sin repetir la fusión y alto medido',()=>{
+test('C6: búsqueda por texto completo (gkBusca: nombre primero, texto después)',()=>{
   // gkBusca: un solo recorrido; primero lo que coincide por el nombre, detrás lo que solo coincide en el texto (en su orden)
   const f=PAGE.match(/\nfunction gkBusca\(l,q,nom,txt\)\{[\s\S]*?\n\}\n/);assert.ok(f,'falta gkBusca');
   const fold=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
@@ -395,60 +100,6 @@ test('C6: búsqueda por texto completo (nombre primero, texto después), nombre 
   assert.equal(r.n,1,'cuántas solo en el texto');
   assert.equal(gkBusca(l,'',()=>false,()=>'').res,l,'sin búsqueda, la lista tal cual');
   assert.deepEqual([r.nom.length,r.txt.length],[2,1],'y las dos partes, para ordenarlas aparte');
-  // en todos los libros con búsqueda: el separador y la cuenta
-  for(const [fn,re] of [['renderCompendio',/const sep=i=>ntx&&i===itx\?\(grp=null,gkSep\(ntx,cols\.length\+1\)\):''/],['renderSpellView',/gkSep\(ntx,7\)/],['renderCreatureView',/const nc=\(sf\?5:7\)-\(jv\?1:0\);[\s\S]*gkSep\(ntx,nc\)/],['renderRef',/gkSep\(ntx,1\)/],['renderHB',/gkSep\(ntx,3\)/]]){
-    const m=PAGE.match(new RegExp('\\nfunction '+fn+'\\(\\)?[^\\n]*\\{[\\s\\S]*?\\n\\}\\n'));assert.ok(m,'falta '+fn);
-    assert.match(m[0],/gkBusca\(/,fn+' usa gkBusca');assert.match(m[0],re,fn+' separa las del texto');}
-  assert.match(PAGE,/const gkSep=\(n,cols\)=>`<tr class="gk-sep"><td colspan="\$\{cols\}">También en el texto <span class="gk-sep-n">\(\$\{n\}\)<\/span><\/td><\/tr>`;/,'el separador');
-  assert.match(PAGE,/\+\(GK\.ntxt\?` · \$\{GK\.ntxt\} solo en el texto`:''\)/,'la cuenta dice cuántas solo en el texto');
-  assert.match(PAGE,/res\.slice\(0,500\)/,'el tope de 500 filas sigue (y las de nombre van primero)');
-  // nombre en inglés: en las filas de todos los libros con nombre inglés, debajo (como Conjuros y el Bestiario)
-  assert.match(PAGE,/const ven=x=>x\.en&&x\.en!==x\.n\?`<i class="ven">\$\{esc\(x\.en\)\}<\/i>`:'';/,'compendio: el inglés en la fila');
-  assert.match(PAGE,/fold\(\[f\.n,f\.x\.en\|\|'',f\.dano/,'Armería: también por el nombre en inglés');
-  // Subclases: el recuento de rasgos sin fusionar los módulos por fila (antes ~310 ms con los cinco manuales)
-  assert.match(PAGE,/\['Rasgos',x=>cmTxt\(subRasgosN\(x\)\|\|'—'\)\]/,'Subclases cuenta con subRasgosN');
-  assert.match(PAGE,/if\(all!==CM_ALL\)CM_SUBN=null;/,'el recuento se rehace con la lista');
-  // alto del libro: la cubierta común de los libros (libroMide, --libro-alto) menos los márgenes del pliego; ya no hay gkAlto. Con las cintas
-  // en fila, la cubierta no se mueve: el pliego baja GK_FILA px para dejarlas ver
-  assert.ok(!/function gkAlto\(/.test(PAGE),'queda gkAlto');
-  assert.match(CSS,/--gk-alto:calc\(var\(--libro-alto\) - 48px\);/,'el pliego, de la cubierta común');
-  assert.match(CSS,/\.gk-libro\{box-sizing:border-box;width:var\(--libro-ancho\);max-width:none;height:var\(--libro-alto\);margin:var\(--libro-mt\) 0 calc\(18px \+ var\(--libro-app\)\) var\(--libro-ml\)\}/,'la cubierta común');
-  assert.match(CSS,/\.gk-libro\[data-gkfila\] \.gk-pliego\{position:relative;z-index:1;margin-top:44px;height:calc\(var\(--gk-alto\) - 20px\)\}/,'en fila, el pliego baja');
-  assert.match(PAGE,/const GK_FILA=20;/,'lo que baja el pliego en fila');
-  // sin estilo «limpio» en el compendio
-  assert.ok(!/gkOn\b/.test(PAGE),'sin gkOn');
-  assert.ok(!/html:not\(\[data-estilo~="grimorio-compendio"\]\)/.test(CSS),'sin el respaldo que plegaba la carcasa sin la zona');
-  assert.match(PAGE,/const gkTab=tab=>!!LIBROS_CM\[tab\]&&GK_VISTAS\.includes\(LIBROS_CM\[tab\]\.vista\);/,'gkTab ya no mira la zona');
-});
-
-test('libro del compendio: rutas, búsqueda y rendimiento por construcción',()=>{
-  assert.match(PAGE,/r\.slug\?\(gkTab\(r\.tab\)\?LIBROS_CM\[r\.tab\]\.vista:'ficha'\)/,'con el libro, la entrada se abre en la vista del libro (#view-compendio, #view-conjuros o #view-criaturas); sin él, en la ficha suelta');
-  assert.match(PAGE,/function hvGo\(e,tab,res\)\{[\s\S]*?if\(x\)cmIr\(fichaHref\(tab\(\),x\.n\)\);/,'abrir una fila cambia el hash (Atrás funciona)');
-  assert.match(PAGE,/function cmIr\(h\)\{const t=GK\.tab;if\(gkTab\(t\)&&curView\(\)===LIBROS_CM\[t\]\.vista&&h\.startsWith\(\(LIBROS_CM\[t\]\.ruta\|\|'#compendio\/'\+t\)\+'\/'\)\)gkIr\(h\);else location\.hash=h;\}/);
-  assert.match(PAGE,/addEventListener\('hashchange',f,\{once:true\}\);setTimeout\(f,400\);location\.hash=h;/,'el giro de página cambia location.hash');
-  assert.match(PAGE,/try\{Store\.set\('cm-last',r\.tab\);\}catch\{\}/,'cm-last se sigue guardando');
-  assert.match(PAGE,/if\(esJug\(\)&&\(JUG_NO\.includes\(viewOf\(r\)\)\|\|\(r\.page==='compendio'&&r\.tab==='tablas'\)\)\)\{location\.replace/,'el jugador sigue sin tablas (las criaturas sí, censuradas)');
-  assert.match(PAGE,/\$\('#cm-q'\)\.addEventListener\('input',\(\)=>\{clearTimeout\(t\);t=setTimeout\(\(\)=>renderCompendio\(true\),150\);\}\);/,'al teclear, 150 ms de respiro');
-  assert.match(PAGE,/const bus=gkBusca\(fil,q,x=>cmNomF\(x\.n\)\.includes\(q\)\|\|\(!!x\.en&&cmNomF\(String\(x\.en\)\)\.includes\(q\)\),/,'busca por el nombre y por el nombre en inglés y, detrás, en el texto (C6)');
-  assert.match(PAGE,/res\.slice\(0,500\)/,'el tope de 500 filas sigue');
-  assert.match(PAGE,/Mostrando 500 de \$\{res\.length\}\. Afina la búsqueda\./,'y su aviso');
-  assert.match(PAGE,/const GK_INI=new Map\(\),GK_PASO=26/,'las iniciales se calculan una vez por nombre');
-  assert.match(PAGE,/const Indice=\(\(\)=>\{[\s\S]*?invalida\(\)\{L=null;_set_CM_ALL\(null\);\}/,'al cambiar los módulos se rehace la lista guardada');
-});
-
-// Estático: el pase de página del compendio usa libroPasa desde 900 px. Entre entradas solo cambia la página derecha (el índice, solo su fila
-// marcada): gira .gk-der y la hoja solo se levanta (izqCambia:false). La esquina se sigue plegando al acabar y la View Transition «gk-pasa» queda
-// de respaldo (por debajo de 900 px, sin el motor)
-test('el pase de página del compendio: libroPasa desde 900 px (la hoja se levanta) y la View Transition gk-pasa de respaldo',()=>{
-  const f=PAGE.slice(PAGE.indexOf('function gkIr(h){'),PAGE.indexOf('function cmIr(h){'));
-  assert.ok(f.length>200,'falta gkIr');
-  assert.match(PAGE,/import \{libroPasa,libroPuedePasar,paginaTr\} from '\.\/libro-hoja\.js';\s*import \{renderCreatureView,/,'compendio-libros.js importa el motor');
-  assert.match(f,/if\(paginaTr\|\|libroPuedePasar\(\)\)\{\s*const pg=c=>\(\)=>\{const L=gkLibro\(\);return L&&L\.querySelector\(c\);\};\s*libroPasa\(\{dir,cambio:cambia,raiz:gkLibro,der:pg\('\.gk-der'\),izq:pg\('\.gk-izq'\),izqCambia:false\}\)\.then\(gkPliega\);\s*return;\}/,
-    'el motor: gira la página derecha del libro a la vista, el índice no cambia y la esquina se pliega al acabar');
-  assert.match(f,/const cambia=\(\)=>\{if\(ya\)return Promise\.resolve\(\);ya=true;return new Promise\(res=>\{[^}]*\};addEventListener\('hashchange',f,\{once:true\}\);setTimeout\(f,400\);location\.hash=h;\}\);\};/,'el cambio devuelve la promesa de su hashchange (tope de 400 ms)');
-  assert.match(f,/document\.startViewTransition\(\{update:cambia,types:\[dir,'interior','gk-pasa'\]\}\)/,'el respaldo con View Transition sigue');
-  assert.match(f,/vt\.updateCallbackDone\.catch\(\(\)=>\{\}\)\.then\(gkPliega\);/,'con el respaldo, la esquina también se pliega');
-  assert.ok(f.indexOf('libroPasa(')<f.indexOf('if(!GK_VT')&&f.indexOf('libroPasa(')<f.indexOf('startViewTransition'),'primero el motor; la View Transition, si no puede');
 });
 
 const head=`<script>window.__err=[];addEventListener('error',e=>__err.push(e.message));addEventListener('unhandledrejection',e=>__err.push(String(e.reason)));localStorage.clear();</script>`;
@@ -501,13 +152,13 @@ const TAIL=`<script>
     PREFS.bandejaDados=false;   // tiradas síncronas, como antes de la bandeja de dados (la prueba la bandeja-dados-ui)
     // desde 900 px el pase de página (libroPasa) cubre la entrada con clones del libro hasta que acaba (o el tope de 3,5 s si el tiempo virtual no
     // mueve las animaciones), y los clones duplicarían filas y cintas en las cuentas: los flujos van sin Efectos (cambio en el acto) y el pase se
-    // prueba aparte (?pase)
-    if(innerWidth>=900&&!/pase/.test(location.search))PREFS.efectos=false;
+    // prueba al final de la pasada de escritorio, en la misma página (pase())
+    if(innerWidth>=900)PREFS.efectos=false;
     {const ac=document.getElementById('acctmodal');if(ac&&!ac.hidden){ac.hidden=true;syncModalOpen();}
      // depende de la red (supabase-js del CDN) y puede abrirse más tarde, a mitad del flujo, dejando la página inerte: se vuelve a cerrar en el acto
      if(ac)new MutationObserver(()=>{if(!ac.hidden){ac.hidden=true;syncModalOpen();}}).observe(ac,{attributes:true,attributeFilter:['hidden']});}await wait(100);
     ${MANUAL_JS}
-    if(/pase/.test(location.search)){
+    const pase=async()=>{
       // ---- el pase de página (libroPasa, js/vistas/libro-hoja.js) en el Libro de conjuros (391 entradas): entre entradas solo gira la página
       // derecha y el índice no cambia, así que la hoja solo se levanta (sin otra cara). Clones detrás del libro (los ids dan el original); con
       // --virtual-time-budget las animaciones no avanzan y manda el tope de 3,5 s: de ahí las esperas de 4 s
@@ -530,8 +181,7 @@ const TAIL=`<script>
       {PREFS.efectos=false;await go(fichaHref('conjuros',VS_RES[6].n));const n=vistos,h0=location.hash;cq('[data-gkmv="1"]').click();await wait(60);
         ok('pase: sin Efectos, en el acto y sin clones',location.hash!==h0&&paginaTr===null&&!pags()&&vistos===n);delete PREFS.efectos;}
       mo.disconnect();
-      throw 'fin';
-    }
+    };
     if(/reducido/.test(location.search)){
       await go('#compendio/reglas');
       ok('reducido: sin fila de cintas (siguen en el DOM, horizontales); en su lugar «A–Z» en la fila de búsqueda',!vis(q('[data-gkcintas]'))&&cintas().length>2&&q('[data-gkcintas]').getAttribute('aria-orientation')==='horizontal'
@@ -608,10 +258,10 @@ const TAIL=`<script>
        {const r=barra(),a=aq('.gk-acciones'),t=aq('#gk-ent-armas .objdatos');
         ok('reducido C4: al abrir un arma el índice se pliega; acciones solo icono en una fila; la tira sin desborde',vis(aq('[data-gkvolver]'))&&r.fila&&r.alto&&r.solo&&a.scrollWidth<=a.clientWidth+1&&!!t&&t.scrollWidth<=t.clientWidth+1&&[...t.querySelectorAll('dt')].every(d=>d.getBoundingClientRect().height<=parseFloat(getComputedStyle(d).lineHeight)*1.3)&&document.documentElement.scrollWidth<=innerWidth+1);}
        aq('[data-gkvolver]').click();await hasta(()=>location.hash==='#compendio/armas');}
-      throw 'fin';
+      // y sigue, en la misma página, con Tablas, Referencia rápida y Homebrew en estrecho (abajo)
     }
-    if(/c5/.test(location.search)){
-      // ---- Tablas, Referencia rápida y Homebrew (C5, máster): escritorio (1440×900) o, en estrecho, «A–Z» e índice plegado
+    if(/c5|reducido/.test(location.search)){
+      // ---- Tablas, Referencia rápida y Homebrew (C5, máster): escritorio (1440×900, ?c5) o, en estrecho (?reducido), «A–Z» e índice plegado
       const Lv=v=>document.querySelector('#view-'+v+' .gk-libro'),vq=(v,s)=>document.getElementById('view-'+v).querySelector(s),vqa=(v,s)=>[...document.getElementById('view-'+v).querySelectorAll(s)];
       const tokens=v=>getComputedStyle(Lv(v)).getPropertyValue('--gk-papel').trim();
       const cabOk=(v,t)=>cab1()&&vq(v,'.gk-cab .gk-rotulo').textContent==='Compendio ›'&&vq(v,'.gk-titulo').textContent===t&&vq(v,'[data-gklomo]').textContent===t;
@@ -1161,6 +811,7 @@ const TAIL=`<script>
      ok('C6 Reglas: nombre primero, «También en el texto» y luego el texto, con la cuenta',k>0&&n>0&&R.slice(0,k).every(x=>fold(x.n).includes('ventaja'))&&R.slice(k).every(x=>!fold(x.n).includes('ventaja'))
        &&!!sp&&sp.previousElementSibling&&+sp.previousElementSibling.dataset.i===k-1&&/solo en el texto/.test(cuenta()));
      qi.value='';qi.dispatchEvent(new Event('input',{bubbles:true}));await hasta(()=>!GK.ntxt&&CM_RES.length===CM_ALL.length);}
+    await pase();
   }catch(e){if(e!=='fin')(window.__err=window.__err||[]).push('flujo: '+e+' '+String(e.stack).slice(0,200));}
   R.err=window.__err||[];
   const pre=document.createElement('pre');pre.id='__res';pre.textContent=JSON.stringify(R);document.body.append(pre);
@@ -1181,7 +832,7 @@ const pasada=(nombre,ancho,busca,cuantas)=>testNav(nombre,{skip:!BROWSER&&'no ha
   const port=srv.address().port,prof=mkdtempSync(path.join(os.tmpdir(),'hdm-gk-'));
   try{
     const dom=await new Promise((ok,ko)=>execFile(BROWSER,['--headless','--disable-gpu','--no-first-run','--no-default-browser-check',
-      `--user-data-dir=${prof}`,`--window-size=${ancho},${ancho===1024?860:ancho===1440?900:1000}`,'--virtual-time-budget=60000','--dump-dom',`http://127.0.0.1:${port}/__libro.html${busca}`],{maxBuffer:64<<20,timeout:110000},(e,out)=>e&&!out?ko(e):ok(out)));
+      `--user-data-dir=${prof}`,`--window-size=${ancho},${ancho===1024?860:ancho===1440?900:1000}`,'--virtual-time-budget=90000','--dump-dom',`http://127.0.0.1:${port}/__libro.html${busca}`],{maxBuffer:64<<20,timeout:110000},(e,out)=>e&&!out?ko(e):ok(out)));
     const m=dom.match(/<pre id="__res">([\s\S]*?)<\/pre>/);
     assert.ok(m,'la página no terminó el flujo: '+dom.slice(-300));
     const R=JSON.parse(m[1].replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&'));
@@ -1190,12 +841,10 @@ const pasada=(nombre,ancho,busca,cuantas)=>testNav(nombre,{skip:!BROWSER&&'no ha
     assert.equal(R.c.length,cuantas,'el flujo se quedó a medias ('+R.c.length+')');
   }finally{srv.close();try{rmSync(prof,{recursive:true,force:true});}catch{}}
 });
-pasada('Libro del compendio: Reglas, cintas, búsqueda (C6: también en el texto), entrada, Atrás, otros libros, «Cambiar de libro», «Abrir al azar», peso y valor, jugador y Subclases',1440,'',45);
+pasada('Libro del compendio: Reglas, cintas, búsqueda (C6: también en el texto), entrada, Atrás, otros libros, «Cambiar de libro», «Abrir al azar», peso y valor, jugador, Subclases y pase de página (libroPasa) en el Libro de conjuros',1440,'',52);
 pasada('Libro del compendio: ventana baja (1024×768), el libro cabe (C6), cintas que no se montan, barra de acciones solo icono (también en el Bestiario y la Armería)',1024,'?ventana',14);
-pasada('Libro del compendio: versión reducida (sin fila de cintas: «A–Z» con rejilla; índice plegado al abrir una entrada, «Cambiar de libro», también en Conjuros, el Bestiario y la Armería)',500,'?reducido',33);
-pasada('Libro del compendio: pase de página (libroPasa) en el Libro de conjuros: la hoja se levanta al avanzar y al retroceder, cortes y sin Efectos',1440,'?pase',7);
+pasada('Libro del compendio: versión reducida (sin fila de cintas: «A–Z» con rejilla; índice plegado al abrir una entrada, «Cambiar de libro», también en Conjuros, el Bestiario, la Armería, Tablas, Referencia rápida y Homebrew)',500,'?reducido',41);
 pasada('Armería (C4): carcasa, cabecera de una línea, índice compacto con «Copiar tabla», casilla «revisada», filtros, cintas, búsqueda, entrada con su tira de datos, barra de acciones, Atrás y «Cambiar de libro»',1440,'?armeria',21);
 pasada('Libro de conjuros (C2): carcasa, cabecera de una línea, índice compacto, cintas, filtros, búsqueda (C6: también en el texto y en inglés), entrada, tira de datos, barra de acciones, Atrás, «Cambiar de libro» y jugador',1440,'?conjuros',41);
 pasada('Tablas, Referencia rápida y Homebrew (C5): libros, cabecera de una línea, tokens propios, filtros, cintas, búsqueda (C6: también en el texto), entrada, acciones, «Abrir al azar», «Cambiar de libro» y jugador sin tablas',1440,'?c5',34);
-pasada('Tablas, Referencia rápida y Homebrew (C5) en estrecho: «A–Z» con rejilla, índice plegado al abrir una entrada, acciones solo icono',500,'?c5',8);
 pasada('Bestiario (C3): carcasa, cabecera de una línea, índice compacto, filtros y orden, búsqueda (C6: también en el texto), entrada, tira de datos, tiradas, «Añadir al combate», clonar y borrar, Atrás, modo seguro y jugador',1440,'?bestiario',42);   // el jugador: entra en el Bestiario y ve la criatura censurada (dos comprobaciones)

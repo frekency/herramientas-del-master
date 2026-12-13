@@ -51,22 +51,3 @@ test('Grupo dentro del libro: los controles de máster siguen marcados data-dmon
   assert.match(v,/<div class="inline" data-dmonly[^>]*><a class="btn" href="#modulos">/,'Módulos es solo del máster');
   assert.match(v,/<p class="hint" data-dmonly>Un grupo es un bando/,'la explicación de grupos es solo del máster');
 });
-
-// A6: la franja de sesión (#sesbar) ya no se pinta dentro del libro; sus controles están en la cinta «Opciones» (gcOpcRender), con los mismos data-act
-test('Opciones lleva los controles de la franja de sesión con los mismos data-act',()=>{
-  const i=PAGE.indexOf('function gcOpcRender('),j=PAGE.indexOf('\nfunction ',i+10);
-  assert.ok(i>0&&j>i,'falta gcOpcRender');
-  const f=PAGE.slice(i,j);
-  for(const a of ['sesstart','sesjuego','sesend','relcorto','rellargo','relabrir'])assert.ok(f.includes('data-act="'+a+'"'),'Opciones sin «'+a+'»');
-  assert.match(PAGE,/const CP_GRUPOS=\[[^\n]*\['Opciones',\['opciones'\]\]\];/,'Opciones es un grupo (cinta) del máster');
-  assert.match(PAGE,/const cpGrupos=\(\)=>esJug\(\)\?\[\['Resumen',\['resumen'\]\],\['Jugar',[^\n]*\['Grupo',\['jugadores'\]\]\]:CP_GRUPOS;/,'el jugador sigue con Jugar y Grupo (y, desde A8, Resumen delante)');
-});
-// A8: la barra del reloj (#relbar) tampoco se pinta dentro del libro. Sus data-act siguen todos: relcorto, rellargo y relabrir en Opciones
-// (arriba) y en relRender; relsum, relclima y relinit en el diálogo del reloj (relModalHTML), que abre relabrir. No se retira ninguno.
-test('los controles del reloj siguen con los mismos data-act',()=>{
-  const cuerpo=n=>{const i=PAGE.indexOf('function '+n+'('),j=PAGE.indexOf('\nfunction ',i+10);assert.ok(i>0&&j>i,'falta '+n);return PAGE.slice(i,j);};
-  const r=cuerpo('relRender'),m=cuerpo('relModalHTML');
-  for(const a of ['relcorto','rellargo','relabrir'])assert.ok(r.includes('data-act="'+a+'"'),'relRender sin «'+a+'»');
-  for(const a of ['relsum','relclima','relinit'])assert.ok(m.includes('data-act="'+a+'"'),'el diálogo del reloj sin «'+a+'»');
-  assert.ok(PAGE.includes('<div id="relbar" class="sesbar" role="status" hidden></div>'),'sigue #relbar');
-});

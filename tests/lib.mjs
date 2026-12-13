@@ -80,13 +80,13 @@ export const ACCESO_JS="(()=>{const a=document.getElementById('acctmodal');if(!a
 export const UI_LANGS=[];   // la interfaz es solo en español
 
 /* Test de navegador: la página se carga en Edge/Chrome sin cabeza y el flujo se sondea en tiempo virtual, así que con la máquina cargada
-   (varios navegadores a la vez) una espera puede quedarse corta. Se reintenta hasta 3 veces; un fallo real falla las 3, y si pasa
+   (varios navegadores a la vez) una espera puede quedarse corta. Se reintenta hasta 2 veces; un fallo real falla las 2, y si pasa
    tras reintentar se avisa en la salida para que se vea cuánto se está tapando. */
 export function testNav(name,opts,fn){
   if(opts&&opts.manual&&!existsSync(path.join(ROOT,'datos/privado/libros/manual-del-jugador-2024.json')))opts={...opts,skip:'falta datos/privado/libros/manual-del-jugador-2024.json (no va en git)'};
   return test(name,opts,async t=>{
     let ultimo,primero;
-    for(let n=1;n<=((opts&&opts.intentos)||3);n++){
+    for(let n=1;n<=((opts&&opts.intentos)||2);n++){
       try{
         await fn(t);
         if(n>1){const m=String(primero&&primero.message).split(String.fromCharCode(10)).slice(0,6).join(' | ').slice(0,300);console.warn('⚠ INTERMITENTE: «'+name+'» pasó en el intento '+n+'. Fallo anterior: '+m);}

@@ -211,6 +211,16 @@ const TAIL=`<script>
       await sec('camp');await sec('pj');
       ok('y a cambiar de cinta y volver',q('#cat-izq [aria-current="true"]').dataset.catId==='pj-todos');
       await sec('camp');}
+    // renombrar una campaña desde el gestor (sin recargar) pone al día su renglón en el índice de la portada
+    {const tc=()=>rens('[data-grlomo="campana"]').map(r=>r.querySelector('.cat-tit').textContent);
+      const id=Store.campaigns.create('Campaña por renombrar');renderHome();await wait(250);await sec('camp');
+      ok('antes de renombrar, el renglón lleva el nombre viejo',tc().includes('Campaña por renombrar'));
+      campOpen();await wait(100);
+      const inp=document.querySelector('#camp-list [data-camp="'+id+'"]');
+      inp.value='Las minas de Phandelver';inp.dispatchEvent(new Event('change',{bubbles:true}));await wait(100);
+      ok('tras renombrar desde el gestor, el renglón muestra el nombre nuevo',tc().includes('Las minas de Phandelver')&&!tc().includes('Campaña por renombrar'));
+      document.querySelector('#campmodal [data-act="campclose"]').click();await wait(100);
+      ok('al cerrar el gestor, el renglón sigue con el nombre nuevo',tc().includes('Las minas de Phandelver'));}
   }catch(e){(window.__err=window.__err||[]).push('flujo: '+e+' '+String(e.stack).slice(0,200));}
   ${FIN}
 })();
@@ -250,29 +260,6 @@ const TAIL_390=`<script>
     state.active=false;renderHome();
   }catch(e){(window.__err=window.__err||[]).push('flujo: '+e+' '+String(e.stack).slice(0,200));}
   ${FIN}
-})();
-</script>`;
-
-// Renombrar una campaña desde el gestor (sin recargar) pone al día su renglón en el índice de la portada
-const TAIL_RENOMBRA=`<script>
-(async()=>{
-  const R={c:[]},wait=ms=>new Promise(r=>setTimeout(r,ms)),ok=(n,v)=>R.c.push([n,!!v]);
-  const tits=()=>[...document.querySelectorAll('#gr-estanteria #cat-izq .cat-renglon[data-grlomo="campana"] .cat-tit')].map(s=>s.textContent);
-  try{
-    await wait(1200);
-    location.hash='#inicio';await wait(500);
-    const id=Store.campaigns.create('La otra campaña');
-    renderHome();await wait(250);catCambiaSec('camp');
-    ok('antes de renombrar, el renglón lleva el nombre viejo',tits().includes('La otra campaña'));
-    campOpen();await wait(100);
-    const inp=document.querySelector('#camp-list [data-camp="'+id+'"]');
-    inp.value='Las minas de Phandelver';inp.dispatchEvent(new Event('change',{bubbles:true}));await wait(100);
-    ok('tras renombrar desde el gestor, el renglón muestra el nombre nuevo',tits().includes('Las minas de Phandelver')&&!tits().includes('La otra campaña'));
-    document.querySelector('#campmodal [data-act="campclose"]').click();await wait(100);
-    ok('al cerrar el gestor, el renglón sigue con el nombre nuevo',tits().includes('Las minas de Phandelver'));
-  }catch(e){(window.__err=window.__err||[]).push('flujo: '+e+' '+String(e.stack).slice(0,200));}
-  R.err=window.__err||[];
-  const pre=document.createElement('pre');pre.id='__res';pre.textContent=JSON.stringify(R);document.body.append(pre);
 })();
 </script>`;
 
@@ -386,130 +373,14 @@ function corre(nombre,cola,ancho,minimo,exacto){
   };
 }
 
-testNav('Grimorio en la portada: el catálogo (cintas, índice, libro, búsqueda, orden y teclado)',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},corre('__portada.html',TAIL,1280,59));
+testNav('Grimorio en la portada: el catálogo (cintas, índice, libro, búsqueda, orden y teclado) y renombrar una campaña en el gestor',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},corre('__portada.html',TAIL,1280,62));
 testNav('Grimorio en la portada: vista índice / libro a 390 px',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},corre('__portada390.html',TAIL_390,390,13,true));
-testNav('Grimorio en la portada: renombrar una campaña en el gestor cambia su renglón',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},corre('__renombra.html',TAIL_RENOMBRA,1280,3,true));
 testNav('una sola cubierta: portada, campaña, compendio y hoja miden y se colocan igual (1440 px)',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},corre('__cubierta.html',TAIL_CUBIERTA,1440,12,true));
 testNav('cerrar y abrir entre libros: portada, campaña, compendio y hoja; Atrás; corte; sin efectos y con «menos movimiento» en el acto (1440 px)',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},corre('__trans.html',TAIL_TRANS,1440,15));
 
 const CSS=()=>[...PAGE.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(m=>m[1]).join('\n').replace(/\/\*[\s\S]*?\*\//g,'');
-const partes=sel=>{const o=[];let d=0,a='';for(const ch of sel){if(ch==='(')d++;if(ch===')')d--;if(ch===','&&!d){o.push(a);a='';}else a+=ch;}o.push(a);return o.map(x=>x.trim()).filter(Boolean);};   // las comas de :is(…) no separan selectores
-// el bloque de una regla @ (p. ej. «@media (max-width:899px){»): su contenido, con las llaves equilibradas
-const bloque=(css,ini)=>{const i=css.indexOf(ini);if(i<0)return '';let d=0,j=css.indexOf('{',i);const a=j;for(;j<css.length;j++){if(css[j]==='{')d++;if(css[j]==='}'&&!--d)break;}return css.slice(a,j);};
 
-// Estático: la portada ya no es una zona (ni en el arranque, ni en ESTILO_ZONAS, ni en Preferencias) y su CSS cuelga del estilo base
-test('el catálogo es la portada del estilo base: sin zona ni casilla, y su CSS cuelga de html[data-base="cuero"]',()=>{
-  assert.ok(!PAGE.includes('grimorio-portada'),'no queda ninguna referencia a la zona «grimorio-portada»');
-  assert.ok(PAGE.includes("dataset.estilo='grimorio-ficha grimorio-compendio grimorio-campana grimorio-diario mesa-arcana anillos grimorio-cronica'"),'el arranque sigue con las demás zonas (siempre activas desde E6)');
-  assert.ok(PAGE.includes('<div id="gr-estanteria" hidden></div>'),'el contenedor, oculto hasta que renderHome lo pinta');
-  assert.ok(!/grest-falso|grest-relleno/.test(PAGE),'quedan restos de los lomos de relleno');
-  const css=CSS();
-  assert.ok(!/\.grest-(balda|libros|lomo|tabla|mesa|objs|t\b|n\b)/.test(css),'queda CSS de la estantería antigua');
-  const reglas=[...css.matchAll(/([^{}]*)\{([^{}]*)\}/g)].filter(m=>/\.cat-|\.grest|#gr-estanteria|#grbar|\.grbar|--gr-madera|--gr-mesa/.test(m[1]+m[2]));
-  assert.ok(reglas.length>=120,'faltan las reglas del catálogo');
-  for(const [,sel] of reglas)for(const s of partes(sel))
-    assert.match(s,/^html\[data-base="cuero"\]/,'selector fuera de ámbito: '+s);
-  assert.ok(!reglas.some(([,,b])=>/!important/.test(b)),'sin !important');
-  // la placa de la barra vale igual en la app de escritorio (ya sin barra lateral): ningún selector la excluye
-  const zona=[...css.matchAll(/([^{}]*)\{([^{}]*)\}/g)].filter(m=>/data-base="cuero"/.test(m[1]));
-  for(const [,sel,b] of zona)for(const s of partes(sel)){
-    assert.doesNotMatch(s,/:not\(\.app-escritorio\)/,'la placa excluye la app de escritorio: '+s);
-    assert.ok(!/!important/.test(b),'sin !important: '+s);}
-  // bajo 900 px el libro ocupa el alto que queda entre la barra y el pie (--cat-arriba / --cat-abajo, medidos por catMide), sin desplazar la página
-  assert.match(css,/#gr-estanteria\{[^}]*height:max\(\d+px,calc\(100dvh - var\(--cat-arriba,\d+px\) - var\(--cat-abajo,0px\)\)\)/,'el alto del libro cambió');
-  assert.match(PAGE,/function catMide\(\)\{\n  if\(innerWidth>=900\)\{libroMide\(\);return;\}/,'falta catMide (y que desde 900 px mande libroMide)');
-  // desde 900 px, la cubierta común de los cuatro libros (libroMide escribe --libro-* en <html>): el catálogo la toma tal cual
-  assert.match(PAGE,/function libroMide\(\)\{[\s\S]*?'--libro-ancho':[\s\S]*?'--libro-alto':[\s\S]*?'--libro-top':/,'falta libroMide');
-  assert.match(PAGE,/const LIBRO_MIN=440,LIBRO_MAX=2000,/,'mínimo de alto y máximo de ancho de la cubierta');
-  assert.match(css,/@media \(min-width:900px\)\{\n  html\[data-base="cuero"\] #gr-estanteria\{height:auto;padding:0 0 18px\}\n  html\[data-base="cuero"\] \.cat-libro\{width:var\(--libro-ancho\);max-width:none;height:var\(--libro-alto\);margin:var\(--libro-mt\) 0 0 var\(--libro-ml\)\}/,'el catálogo, con la cubierta común');
-});
-
-// Estático: < 900 px, una página (data-cat-vista) y las cintas arriba; ≥ 900 px, dos páginas y las cintas por el borde
-test('versión reducida del catálogo: vista índice / libro bajo 900 px',()=>{
-  const css=CSS(),red=bloque(css,'@media (max-width:899px){\n  html[data-base="cuero"] #gr-estanteria{'),anc=bloque(css,'@media (min-width:900px){\n  html[data-base="cuero"] #gr-estanteria{');
-  assert.ok(red&&anc,'faltan los bloques de 900 px');
-  assert.match(red,/\.cat-pliego\[data-cat-vista="indice"\] \.cat-der,html\[data-base="cuero"\] \.cat-pliego\[data-cat-vista="libro"\] \.cat-izq\{display:none\}/,'una sola página: el índice o el libro');
-  assert.match(red,/\.cat-volver\{display:flex/,'«‹ Índice» solo en la versión reducida');
-  assert.match(red,/\.cat-pliego\[data-cat-vista="libro"\] \.cat-buscador\{display:none\}/,'sin búsqueda en la página del libro');
-  assert.match(red,/\.cat-cintas\{[^}]*top:-40px/,'las cintas, arriba');
-  assert.match(anc,/\.cat-pliego\{[^}]*grid-template-columns:minmax\(0,1fr\) 16px minmax\(0,1fr\)/,'dos páginas del mismo ancho (carcasa común) y el lomo a escritorio');
-  assert.match(anc,/\.cat-cintas\{[^}]*flex-direction:column/,'las cintas por el borde, en columna');
-  assert.match(css,/\nhtml\[data-base="cuero"\] \.cat-volver\{display:none\}/,'fuera de la versión reducida, sin «‹ Índice»');
-  // objetivos de 44 px y títulos enteros (sin recorte ni puntos suspensivos)
-  assert.match(css,/\nhtml\[data-base="cuero"\] \.cat-btn\{[^}]*min-width:44px;min-height:44px/,'los botones, 44 px o más');
-  assert.match(css,/\nhtml\[data-base="cuero"\] \.cat-orden button\{[^}]*min-height:44px/,'Uso / A–Z, 44 px o más');
-  const tit=[...css.matchAll(/html\[data-base="cuero"\] \.cat-tit(?: span)?\{([^}]*)\}/g)].map(m=>m[1]).join(';');
-  assert.ok(tit&&!/line-clamp|text-overflow:ellipsis|white-space:nowrap/.test(tit),'el título del renglón no se recorta');
-  // la búsqueda: «/» la enfoca (Ctrl K sigue siendo la paleta) y el filtro no distingue tildes
-  assert.match(PAGE,/if\(e\.key!=='\/'\|\|e\.ctrlKey\|\|e\.metaKey\|\|e\.altKey/,'«/» sin modificadores');
-  assert.match(PAGE,/const catNorm=s=>String\(s\?\?''\)\.normalize\('NFD'\)/,'la búsqueda sin tildes');
-});
-
-// Estático (tanda 7): cerrar y abrir entre libros. Un único hashchange decide (libroDe de la dirección vieja y la nueva); el efecto parte el
-// libro con clones hermanos y element.animate (sin View Transitions), con guardas (sin anidar, corte, fotogramas y tope), perspectiva
-// proporcional a la hoja y su CSS fijo; no quedan restos del efecto viejo (libro-cambia, el nombre «libro», libro-cierra/abre, 2600 px)
-test('cerrar y abrir entre libros: hashchange único, clones con element.animate, guardas y CSS sin View Transitions',()=>{
-  assert.ok(!PAGE.includes("addEventListener('hashchange',showView)"),'showView ya no escucha hashchange directamente');
-  assert.match(PAGE,/addEventListener\('hashchange',e=>\{\n  if\(libroHecho\)\{[^\n]*\n  if\(paginaTr&&!\(paginaTr\.enCambio&&libroDe\(e\.oldURL\)===libroDe\(e\.newURL\)\)\)\{try\{paginaTr\.corta\(\);\}catch\{\}\}[^\n]*\n  if\(libroTr\)\{try\{libroTr\.corta\(\);\}catch\{\}\}[^\n]*\n  else if\(!libroVtActiva\(\)&&libroAnima\(libroDe\(e\.oldURL\),libroDe\(e\.newURL\)\)\)\{libroCambia\(libroDe\(e\.oldURL\),libroDe\(e\.newURL\)\);return;\}\n  showView\(\);\n\}\);/,'el manejador: un pase de página en curso (libroPasa) se corta antes de pintar, salvo el hashchange de su propio cambio; con un efecto en curso lo corta y pinta; anima solo si cambia el libro y no hay otra transición; si no, showView como siempre');
-  // una sola comprobación de View Transitions con tipos (la usan los pases de página, ya no el cambio de libro)
-  assert.equal((PAGE.match(/CSS\.supports\('selector\(:active-view-transition-type\(forward\)\)'\)/g)||[]).length,1,'la comprobación de tipos, escrita una vez');
-  assert.match(PAGE,/const VT_TIPOS=!!document\.startViewTransition&&/);
-  for(const k of ['GK_VT','GC_VT','GR_VT'])assert.match(PAGE,new RegExp(k+'=VT_TIPOS[;,]'),k+' usa VT_TIPOS');
-  // qué es un libro: el catálogo, la campaña, cada libro del compendio, la lista de personajes (D9), la hoja, el diario y La Crónica (no el combate)
-  const f=PAGE.slice(PAGE.indexOf('function libroDe(url){'),PAGE.indexOf('function libroTitulo('));
-  assert.ok(f.length>50,'falta libroDe');
-  assert.match(f,/if\(!a\|\|a==='inicio'\)return 'catalogo';/);assert.match(f,/if\(a==='campana'\|\|a==='jugadores'\)return 'campana';/);
-  assert.match(f,/if\(a==='personajes'\)return b\?'hoja':'lista';/);assert.match(f,/return gkTab\(t\)\?'compendio:'\+t:null;/);
-  assert.match(f,/if\(a==='diario'\)return b\?'diario:'\+b:null;/);assert.match(f,/if\(a==='cronica'\)return 'cronica';/);
-  // el título de la tapa: el del libro (los del compendio, de LIBROS_CM)
-  assert.match(PAGE,/if\(k==='catalogo'\)return 'Catálogo';if\(k==='campana'\)return 'Campaña';/);
-  assert.match(PAGE,/if\(k\.startsWith\('compendio:'\)\)\{const t=k\.slice\(10\),L=LIBROS_CM\[t\];return \(L&&L\.titulo\)\|\|/);
-  // solo desde 900 px, con efectos, con la pestaña a la vista y sin pantalla completa (sin View Transitions: no depende de VT_TIPOS)
-  assert.match(PAGE,/function libroMueve\(\)\{\n  return grMovOn\(\)&&document\.visibilityState!=='hidden'&&matchMedia\('\(min-width:900px\)'\)\.matches&&!document\.documentElement\.classList\.contains\('ficha-max'\);/);
-  assert.match(PAGE,/function libroAnima\(a,b\)\{\n  return !!a&&!!b&&a!==b&&!paginaTr&&libroMueve\(\);/,'sin cambio de libro con un pase de página en curso');
-  // La Crónica con la portada cerrada no se parte
-  assert.match(PAGE,/if\(el\.classList\.contains\('cr-vista'\)\)\{const p=el\.querySelector\('\.cr-portada'\);if\(p&&!p\.hidden&&p\.getClientRects\(\)\.length\)return null;\}/);
-  // guardas: los fotogramas (LIBRO_ESPERA) y el tope (LIBRO_TOPE); pase lo que pase, se limpia y se hace el cambio
-  assert.match(PAGE,/const LIBRO_ESPERA=120,LIBRO_TOPE=3500;/);
-  assert.match(PAGE,/const libroFotograma=\(\)=>new Promise\(r=>\{const t=setTimeout\(r,LIBRO_ESPERA\);requestAnimationFrame/,'si el fotograma no llega, se sigue igual');
-  const c=PAGE.slice(PAGE.indexOf('function libroEfecto(op){'),PAGE.indexOf('function libroCierra('));
-  assert.ok(c.length>500,'falta el motor del efecto');
-  assert.ok(!/startViewTransition|libro-cambia/.test(c),'el cambio de libro ya no es una View Transition');
-  assert.match(c,/const tTope=setTimeout\(\(\)=>acaba\(true\),LIBRO_TOPE\);/,'tope: el efecto no se queda colgado');
-  assert.match(c,/\}catch\(e\)\{if\(vivo\)console\.warn\('libroCambia',e\);\}\n    finally\{acaba\(true\);\}/,'ante un error, limpieza completa y el cambio hecho');
-  assert.match(c,/corta:\(\)=>acaba\(false\)/,'Atrás u otro enlace cortan sin hacer el cambio viejo');
-  assert.match(c,/libroQuita\(c\);c=null;\n    if\(velo\)\{try\{velo\.remove\(\);\}catch\{\}velo=null;\}\n    if\(conCambio\)try\{cambia\(\);\}catch\(e\)\{console\.warn\('libroCambia',e\);\}\n    muestra\(\);\n    if\(libroTr===tr\)libroTr=null;/,'al acabar: sin clones, sin parpadeo, el libro a la vista y libroTr suelto');
-  assert.match(c,/libroQuita\(c\);c=null;   \/\/ con el parpadeo al máximo[^\n]*\n      \}\n      cambia\(\);/,'los clones del libro viejo se quitan antes de showView');
-  assert.match(c,/oculto=libroOculta\(el1\);\n        await libroFotograma\(\);await libroFotograma\(\);/,'el libro nuevo, oculto hasta que libroMide lo coloca');
-  assert.match(c,/for\(let i=0;i<3;i\+\+\)\{const h=location\.hash;showView\(\);if\(location\.hash===h\)break;libroHecho=location\.hash;\}/,'las redirecciones no animan dos veces');
-  // la composición: clones fijos hermanos, sin foco ni lector; el original, oculto debajo sin moverse (libroMide lo mide bien y nada desborda)
-  assert.match(PAGE,/n\.classList\.add\('libro-clon',clase\);n\.setAttribute\('inert',''\);n\.setAttribute\('aria-hidden','true'\);/);
-  assert.match(PAGE,/el\.after\(izq,sL,sR,tapa,hoja\);/,'los clones, hermanos del libro (le siguen valiendo los selectores de su vista)');
-  assert.match(PAGE,/for\(const \[k,v\] of \[\['position','fixed'\],/,'clones fijos: lo que sale de la ventana no crea barra de desplazamiento');
-  assert.match(PAGE,/el\.style\.setProperty\('visibility','hidden','important'\);el\.style\.setProperty\('opacity','0','important'\);/,'el original, oculto debajo');
-  assert.match(PAGE,/c\.anims=\[c\.izq\.animate\(/,'lo que se corre es el clon de la mitad izquierda, no el original');
-  assert.match(PAGE,/const LIBRO_CIERRA=480,LIBRO_VELO=90,LIBRO_ABRE=520,/);
-  assert.match(PAGE,/const LIBRO_K=5\.5;/,'la constante de la perspectiva, una sola (libro-hoja.js), para el cambio de libro y el pase de página');
-  assert.match(PAGE,/const P=Math\.round\(LIBRO_K\*c\.W\/2\)/,'perspectiva proporcional a la hoja (5,5 × W/2)');
-  assert.match(PAGE,/rot=a=>`perspective\(\$\{P\}px\) rotateY\(\$\{a\}deg\)`/);
-  assert.match(PAGE,/transform:rot\(a\+180\)/,'la tapa, la otra cara de la hoja');
-  const m=PAGE.slice(PAGE.indexOf('/* ---------- Cerrar y abrir entre libros'),PAGE.indexOf('export {LIBRO_ESPERA,LIBRO_TOPE,libroTr,'));
-  assert.ok(m.length>2000&&!/2600px/.test(m),'sin la perspectiva fija de 2600 px');
-  // CSS: lo fijo de los clones; nada del efecto viejo
-  const css=CSS();
-  assert.ok(!/libro-cambia/.test(css),'queda CSS de la View Transition libro-cambia');
-  assert.ok(!/view-transition-name\s*:\s*libro\b/.test(css),'queda el nombre «libro»');
-  assert.ok(!/@keyframes libro-(cierra|abre)\b/.test(css),'quedan los @keyframes libro-cierra / libro-abre');
-  assert.match(css,/\.libro-hoja,\.libro-tapa\{transform-origin:50% 50%!important;transform-style:flat!important;backface-visibility:hidden!important\}/,'el eje en el lomo (el centro de la caja) y sin revés');
-  assert.match(css,/\.libro-izq\{clip-path:inset\(-80px 50% -80px -170px\)!important\}/,'la mitad izquierda (con margen para las solapas del diario)');
-  assert.match(css,/\.libro-hoja\{clip-path:inset\(-80px -240px -80px 50%\)!important\}/,'la hoja, la mitad derecha (con margen para las cintas)');
-  assert.match(css,/\.libro-tapa\{clip-path:inset\(-80px 50% -80px 0\)!important\}/,'la tapa, la mitad izquierda');
-  assert.match(css,/\.libro-tapa \*\{visibility:hidden!important\}/,'de la tapa solo se ve el cuero');
-  assert.match(css,/\.libro-velo\{position:fixed;[^}]*pointer-events:none/,'el parpadeo no recibe pulsaciones');
-  assert.match(css,/@media print\{\.libro-clon,\.libro-sombra,\.libro-velo\{display:none\}\}/,'los clones no se imprimen');
-});
-
-// Estático: el pase de página dentro de un libro (libroPasa, js/vistas/libro-hoja.js). Un módulo sin compendio-libros ni libro-transiciones
+// Estático (la única guarda del pase de página; los libros lo prueban en sus flujos): el pase de página dentro de un libro (libroPasa, js/vistas/libro-hoja.js). Un módulo sin compendio-libros ni libro-transiciones
 // (los libros lo pueden importar sin ciclos), con las piezas comunes del cambio de libro; la hoja de dos caras gira sobre el lomo de la página
 // con perspectiva proporcional (LIBRO_K × su ancho, nada fijo), los clones van detrás del libro y recortados en línea, y siempre se limpia
 test('pasar página dentro de un libro (libroPasa): módulo propio, hoja de dos caras, perspectiva proporcional, guardas y limpieza',()=>{

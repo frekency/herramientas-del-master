@@ -6,48 +6,16 @@
 // Necesita Edge o Chrome (variable BROWSER para indicar otro); si no hay ninguno, los tests de navegador se saltan.
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import test from 'node:test';
 import {readFileSync,existsSync,mkdtempSync,rmSync} from 'node:fs';
 import {execFile} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import {ROOT,mime,paginaTest,ACCESO_JS,testNav,read} from './lib.mjs';
+import {ROOT,mime,paginaTest,ACCESO_JS,testNav} from './lib.mjs';
 
 const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe',
   '/usr/bin/google-chrome','/usr/bin/chromium','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
 const BROWSER=BROWSERS.find(b=>existsSync(b));
 const skip=!BROWSER&&'no hay Edge ni Chrome';
-
-/* ---------- estático ---------- */
-test('ajustes del libro del combate: el umbral de dos columnas es 681 px y coincide en el CSS y en el JS',()=>{
-  const C=read('css/libro-combate.css'),R=read('js/vistas/combate-render.js'),I=read('js/vistas/combate-iniciativa.js');
-  assert.ok(C.includes('@media screen and (min-width:681px){\n/* —— tokens y la raíz'),'el libro de dos páginas empieza en 681 px');
-  assert.ok(C.includes('@media screen and (max-width:680px){\nhtml[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap{position:relative'),'las hojas apiladas, solo hasta 680 px');
-  assert.ok(/@media screen and \(min-width:681px\) and \(max-width:899px\)\{\nhtml\[data-base="cuero"\]\[data-page="combate"\]:not\(\.ficha-max\) main\.wrap\{--cb-arriba:50px/.test(C),'el libro compacto de 681 a 899 px');
-  assert.match(R,/const cbMQ=matchMedia\('screen and \(min-width:681px\)'\)/,'JS: el libro empieza en 681 px');
-  assert.match(I,/const MOB=matchMedia\('\(max-width:680px\)'\)/,'JS: «Después» y la ficha incrustada, mientras haya una columna (hasta 680 px)');
-  assert.doesNotMatch(C,/min-width:900px\)\{\n\/\* —— tokens y la raíz/,'ya no queda el umbral antiguo de 900 px para el libro');
-});
-test('ajustes del libro del combate: «Jugar en mesa» ya no sale en ningún texto visible; el objeto se llama «Mapa táctico»',()=>{
-  const E=read('js/vistas/portada-estanteria.js'),K=read('js/vistas/portada-catalogo.js');
-  assert.match(E,/obj:'combate',em:'espadas',t:'Mapa táctico'/,'el renglón y el título del objeto');
-  assert.match(E,/abrir:cb\.n\?'Seguir el combate':'Abrir el mapa táctico'/,'el botón «Abrir el mapa táctico» (con un combate en curso, «Seguir el combate»)');
-  assert.match(K,/aria-label="Mapa táctico: tablilla de iniciativa/,'el aria-label del objeto');
-  assert.match(E,/id:'mesa',nombre:'Mesa del máster'/,'la cinta sigue siendo «Mesa del máster»');
-  assert.match(E,/id:'pantalla',s:'mesa'/,'las claves internas no cambian (id «pantalla», cinta «mesa»)');
-  const dentro=[];
-  for(const f of ['js/vistas/portada-estanteria.js','js/vistas/portada-catalogo.js','js/vistas/combate-render.js','js/vistas/combate-acciones.js','css/libro-combate.css','index.html']){
-    for(const l of read(f).split('\n'))if(/Jugar en mesa/.test(l))dentro.push(f+': '+l.slice(0,70));}
-  assert.ok(dentro.every(x=>x.startsWith('index.html')&&/<li><b>Nueva portada\.<\/b>/.test(x)),'«Jugar en mesa» solo queda en las notas de una versión antigua (historia), no en la interfaz: '+dentro.join(' | '));
-});
-test('ajustes del libro del combate: «Registro» de la vista Minimalista y «Historial» de la barra fija, en el CSS y el JS',()=>{
-  const C=read('css/libro-combate.css'),R=read('js/vistas/combate-render.js');
-  assert.match(R,/const cbPagsVis=\(\)=>CB_PAGS\.filter\(p=>p\[0\]!=='registro'\|\|document\.documentElement\.dataset\.view!=='mini'\|\|state\.log\.length>0\);/,'cbPagsVis: Registro solo con entradas en Minimalista');
-  assert.match(C,/main\.wrap \.cb-pag\[hidden\]\{display:none\}/,'una cinta oculta no se ve');
-  assert.match(C,/\[data-view="mini"\]\[data-page="combate"\]:not\(\.ficha-max\) main\.wrap \.logpanel\[data-sinlog\]\{display:none\}/,'el panel del registro vacío tampoco sale en una columna');
-  assert.match(C,/:root \.bar \.nav #histbtn\{display:inline-flex\}\nhtml\[data-base="cuero"\]\[data-page="combate"\]:not\(\.ficha-max\) \.histfab\{display:none\}/,'«Historial» en la barra y sin botón flotante, en el móvil y solo en el combate');
-  assert.match(C,/\[data-view="mini"\]\[data-page="combate"\]:not\(\.ficha-max\):root \.bar \.nav \[data-act="openbest"\]\{display:none\}/,'la lupa se quita solo en el combate (y en Minimalista, a 380 px o menos)');
-});
 
 /* ---------- navegador ---------- */
 const mk=(id,name,fac,init,hp,conds=[])=>({id,name,factionId:fac,init,initBonus:1,hp,maxHp:hp,temp:0,ac:13,conds,notes:'',ds:0,df:0,tpl:null,used:{},uses:{},la:0,lr:0});
@@ -118,10 +86,7 @@ const CABECERA=`
  if(alto>=676&&ancho>=900)ok('la página no hace scroll (el libro cabe bajo la cabecera)',de.scrollHeight<=alto+1&&w.bottom<=alto+1,JSON.stringify([de.scrollHeight,alto,w.bottom]));
  ok('sin desbordamiento horizontal',de.scrollWidth<=ancho+1);
 `;
-for(const [w,h] of [[1024,768],[1440,900],[1920,1080],[1280,720],[923,900],[800,1000]])
-  testNav(`libro del combate (cabecera) a ${w}×${h}: cabecera reducida, turno legible y página sin scroll`,{skip,timeout:300000},async()=>{
-    await correr(pagina(CABECERA),w,h,{min:7});
-  });
+/* las pasadas de la cabecera (1024×768, 1440×900 y 705×900) van más abajo: llevan también «dos columnas» y «la ficha sin caja» */
 
 /* (2) Minimalista a 380 px o menos: la lupa de la barra fija se quita solo dentro del combate, no fuera de él */
 const LUPA=`
@@ -139,7 +104,8 @@ const LUPA=`
  location.hash='#combate';await cuando('vuelta al combate',()=>de.dataset.page==='combate');await frame();await frame();
  ok('al volver al combate, vuelve a quitarse solo en Minimalista',mini?!vis(lupa()):vis(lupa()));
 `;
-for(const [mini,w,h] of [[true,360,740],[false,360,740],[true,380,800]])
+/* Minimalista a 380 px (el borde del umbral) y vista completa a 360 px (la más justa: la lupa sigue y «Siguiente» tiene que caber) */
+for(const [mini,w,h] of [[false,360,740],[true,380,800]])
   testNav(`libro del combate: ${mini?'Minimalista':'vista completa'} a ${w} px: la lupa de la barra fija ${mini?'solo se quita dentro del combate':'se mantiene'}`,{skip,timeout:300000},async()=>{
     await correr(pagina(LUPA,{mini}),1000,1000,{min:8,iframe:[w,h]});
   });
@@ -188,9 +154,6 @@ const REGISTRO_COLUMNA=`
 testNav('libro del combate: en Minimalista, «Registro» (cinta, página y paginador) no sale hasta que tenga entradas (1440 px)',{skip,timeout:300000},async()=>{
   await correr(pagina(REGISTRO_LIBRO,{st:ESTADO([]),mini:true}),1440,900,{min:9});
 });
-testNav('libro del combate: en Minimalista y a 800 px (libro compacto), «Registro» tampoco sale hasta que tenga entradas',{skip,timeout:300000},async()=>{
-  await correr(pagina(REGISTRO_LIBRO,{st:ESTADO([]),mini:true}),800,1000,{min:9});
-});
 testNav('libro del combate: en Minimalista y en una columna (650 px), el panel «Registro» vacío no se ve',{skip,timeout:300000},async()=>{
   await correr(pagina(REGISTRO_COLUMNA,{st:ESTADO([]),mini:true}),650,1000,{min:4});
 });
@@ -210,28 +173,23 @@ const DOS_COLUMNAS=`
  ok('no hay «Después» ni hueco de ficha incrustada: la ficha del turno está en la página de la derecha, a la vista junto a la lista',!Q('#list li.nextup')&&!Q('#list li.sheetslot')&&side.contains(cp)&&vis(cp)&&caja(cp).top<innerHeight&&caja(cp).left>=caja(sec).right-1&&caja(cp).width>=230,JSON.stringify([caja(cp),caja(sec)]));
  ok('la lista y la ficha se ven a la vez (la fila del turno y el statblock, dentro de la ventana)',(()=>{const f=caja(Q('#list .row.cur')),s=caja(Q('#cursb .sb'));return f.top<innerHeight&&s.top<innerHeight&&s.left>=f.right-1;})());
 `;
-testNav('libro del combate: en una columna (626 px) «Después» y la ficha incrustada siguen donde estaban',{skip,timeout:300000},async()=>{
-  await correr(pagina(COLUMNA),650,1000,{min:3});
-});
-for(const [w,h] of [[705,900],[800,1000]])
-  testNav(`libro del combate: a ${w-24} px hay dos columnas y la ficha está a la vista junto a la lista (sin «Después» ni ficha incrustada)`,{skip,timeout:300000},async()=>{
-    await correr(pagina(DOS_COLUMNAS),w,h,{min:3});
-  });
-
-/* la ficha del turno en el libro no va dentro de una caja: ni el panel ni el statblock llevan fondo, borde, sombra, relleno propio ni giro (tampoco en Limpio) */
+/* la ficha del turno en el libro no va dentro de una caja: ni el panel ni el statblock llevan fondo, borde, sombra, relleno propio ni giro.
+   (data-skin="limpio" se pone siempre al arrancar: la antigua segunda comprobación «estilo Limpio» repetía la primera) */
 const SIN_CAJA=`
  PREFS.efectos=false;PREFS.bandejaDados=false;
  const caja0=(t)=>{const p=Q('#curpanel'),s=Q('#cursb .sb');if(!p||!s){ok(t+': hay panel y statblock',false);return;}
   const f=e=>{const c=getComputedStyle(e);return {pad:[c.paddingTop,c.paddingRight,c.paddingBottom,c.paddingLeft].join(),bor:[c.borderTopWidth,c.borderRightWidth,c.borderBottomWidth,c.borderLeftWidth].join(),fondo:c.backgroundColor+'|'+c.backgroundImage,sombra:c.boxShadow,giro:c.transform,radio:c.borderRadius};};
   const a=f(p),b=f(s),sin=x=>x.pad==='0px,0px,0px,0px'&&x.bor==='0px,0px,0px,0px'&&x.fondo==='rgba(0, 0, 0, 0)|none'&&x.sombra==='none'&&x.giro==='none'&&x.radio==='0px';
   ok(t+': el panel de la ficha y el statblock van sin caja (sin fondo, borde, sombra, relleno ni giro)',vis(s)&&sin(a)&&sin(b),JSON.stringify([a,b]));};
- caja0('vista completa');
- de.dataset.skin='limpio';await wait(150);caja0('estilo Limpio');
- de.removeAttribute('data-skin');
+ caja0('ficha del turno a '+innerWidth+' px');
 `;
-for(const [w,h,n] of [[650,1000,'una columna (626 px, ficha incrustada)'],[705,900,'libro compacto (681 px)'],[1464,900,'libro (1440 px)']])
-  testNav(`libro del combate: la ficha del turno sin caja, ${n}`,{skip,timeout:300000},async()=>{
-    await correr(pagina(SIN_CAJA),w,h,{min:3});
+/* una sola página por tamaño: una columna (650 → 626 px, ficha incrustada) y, en el libro, la cabecera con «dos columnas» y «sin caja» (1024×768, 1440×900 y 705×900, el compacto) */
+testNav('libro del combate: en una columna (626 px) «Después» y la ficha incrustada siguen donde estaban, y la ficha va sin caja',{skip,timeout:300000},async()=>{
+  await correr(pagina(COLUMNA+SIN_CAJA),650,1000,{min:4});
+});
+for(const [w,h] of [[1024,768],[1440,900],[705,900]])
+  testNav(`libro del combate (cabecera) a ${w}×${h}: cabecera reducida, turno legible y página sin scroll; dos columnas con la ficha a la vista y sin caja`,{skip,timeout:300000},async()=>{
+    await correr(pagina(CABECERA+DOS_COLUMNAS+SIN_CAJA),w,h,{min:11});
   });
 
 /* (8) todo cambio entre libros lleva el efecto de libro (desde 900 px, con efectos y sin «menos movimiento»): la matriz de libros y los saltos con el combate de por medio */

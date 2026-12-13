@@ -7,7 +7,7 @@ import {readFileSync,existsSync,mkdtempSync,rmSync} from 'node:fs';
 import {execFile} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import {ROOT,mime,paginaTest} from './lib.mjs';
+import {ROOT,mime,paginaTest,PAGE_RAW} from './lib.mjs';
 import {testNav} from './lib.mjs';
 
 const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe',
@@ -32,6 +32,10 @@ const TAIL=`<script>
     const m=document.getElementById('prtprev');
     ok('la ventana de impresión ofrece los apartados con su número y una vista previa',!m.hidden&&!!m.querySelector('iframe')&&/class="prts"/.test(m.querySelector('iframe').srcdoc)&&!!m.querySelector('[data-prts="plan"]')&&m.textContent.includes('PNJ (1)'));
     ok('lo que la sesión no menciona queda desactivado',m.querySelector('[data-prts="tienda"]').disabled&&m.querySelector('[data-prts="lugar"]').disabled);
+    // la página va con sus css/ externos de mismo origen (antes, 2.º test de imprimir-hojas-externas): sus reglas se leen y se copian en el marco, sin enlaces y sin permisos
+    {const f=m.querySelector('iframe'),d=f.srcdoc,hojas=[...document.querySelectorAll('link[rel="stylesheet"][href^="css/"]')];
+      const legibles=hojas.filter(l=>{try{return l.sheet.cssRules.length>0;}catch(e){return false;}}).length;
+      ok('vista previa con hojas de mismo origen: todas legibles, reglas copiadas, sin enlaces y el marco sin permisos',hojas.length>0&&legibles===hojas.length&&!/<link rel="stylesheet"/.test(d)&&f.getAttribute('sandbox')===''&&d.slice(d.indexOf('<style>'),d.indexOf('</style>')).length>100000);}
     await click('[data-act="sesprintgo"]');
     const d=document.getElementById('printdoc');
     ok('el cuaderno lleva el plan con casillas',!!d&&d.textContent.includes('La cripta')&&d.textContent.includes('☐ Abrir la puerta'));
@@ -57,7 +61,7 @@ const TAIL=`<script>
 function serve(){
   const srv=http.createServer((q,r)=>{
     const u=decodeURIComponent(new URL(q.url,'http://x').pathname);
-    if(u==='/__imprimir.html'){r.writeHead(200,{'content-type':'text/html; charset=utf-8'});return r.end(paginaTest(head,TAIL));}
+    if(u==='/__imprimir.html'){r.writeHead(200,{'content-type':'text/html; charset=utf-8'});return r.end(paginaTest(head,TAIL,PAGE_RAW));}   // index.html tal cual: con sus css/ como <link> externos
     const f=path.join(ROOT,path.normalize(u).replace(/^([/\\])+/,''));
     if(!f.startsWith(ROOT)||!existsSync(f)){r.writeHead(404);return r.end();}
     try{const b=readFileSync(f);r.writeHead(200,{'content-type':mime(f)});r.end(b);}catch{r.writeHead(404);r.end();}   // leer antes de la cabecera: una carpeta (el service worker pide «/») da 404
@@ -75,6 +79,6 @@ testNav('imprimir: cuaderno de la sesión y hojas de personaje',{skip:!BROWSER&&
     const R=JSON.parse(m[1].replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&'));
     assert.deepEqual(R.err,[],'errores de JavaScript');
     assert.deepEqual(R.c.filter(c=>!c[1]).map(c=>c[0]),[],'comprobaciones que fallan');
-    assert.ok(R.c.length>=8,'el flujo se quedó a medias ('+R.c.length+')');
+    assert.ok(R.c.length>=10,'el flujo se quedó a medias ('+R.c.length+')');
   }finally{srv.close();try{rmSync(prof,{recursive:true,force:true});}catch{}}
 });

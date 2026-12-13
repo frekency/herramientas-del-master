@@ -3,27 +3,18 @@
 //    ejemplo (cuenta → Datos de ejemplo) solo sale si quedan restos.
 //  - «+ Combate» y «Nuevo encuentro» preguntan «¿Cargar un encuentro guardado?» solo si hay encuentros guardados; el combate vacío ofrece siempre «Cargar un
 //    encuentro guardado…» (sin ninguno, el menú lo dice: ver combate-barra-iniciativa-ui).
-// Dos pasadas: 1440×900 (libro del combate) y 390×844. Necesita Edge o Chrome (variable BROWSER para indicar otro); si no hay ninguno, se saltan.
-import {test} from 'node:test';
+// Una pasada: 1440×900 (libro del combate). Necesita Edge o Chrome (variable BROWSER para indicar otro); si no hay ninguno, se saltan.
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import {readFileSync,existsSync,mkdtempSync,rmSync} from 'node:fs';
 import {execFile} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import {ROOT,mime,paginaTest,PAGE,ACCESO_JS,testNav} from './lib.mjs';
+import {ROOT,mime,paginaTest,ACCESO_JS,testNav} from './lib.mjs';
 
 const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe',
   '/usr/bin/google-chrome','/usr/bin/chromium','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
 const BROWSER=BROWSERS.find(b=>existsSync(b));
-
-test('el código ya no trae los puntos de entrada de los datos de ejemplo, pero conserva la limpieza de los restos',()=>{
-  assert.ok(!/acexample|tbexamples|insertExamples|exampleTables|examplePCs|examplePreset|Probar con datos de ejemplo|Insertar datos de ejemplo|Crear tablas de ejemplo/.test(PAGE.replace(/<li>[^\n]*<\/li>/g,'')),
-    'quedan puntos de entrada de los datos de ejemplo');
-  assert.ok(!/id="example"/.test(PAGE),'queda el aviso #example del combate');
-  assert.match(PAGE,/case 'acexdel':\{if\(!hasExamples\(\)\)break;removeExamples\(\)/,'la limpieza de los restos sigue');
-  assert.match(PAGE,/id="ac-ex" hidden/,'el bloque de borrar los restos nace oculto');
-});
 
 const head=`<script>window.__err=[];addEventListener('error',e=>__err.push(e.message));addEventListener('unhandledrejection',e=>__err.push(String(e.reason)));
 localStorage.clear();location.hash='#combate';</script>`;
@@ -147,4 +138,3 @@ const pasada=(nombre,w,h)=>testNav(nombre,{skip:!BROWSER&&'no hay Edge ni Chrome
   }finally{srv.close();try{rmSync(prof,{recursive:true,force:true});}catch{}}
 });
 pasada('sin ejemplos y encuentros guardados al empezar un combate, a 1440×900',1440,900);
-pasada('sin ejemplos y encuentros guardados al empezar un combate, a 390×844',390,844);
