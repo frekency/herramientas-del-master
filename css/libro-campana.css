@@ -205,6 +205,8 @@ html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-en
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .eplist a[aria-current="true"]{padding:8px 12px 8px 14px;border-color:var(--gc-acento);border-left:4px solid var(--gc-cinta-jugar);border-radius:4px 10px 10px 4px;background:color-mix(in srgb,var(--gc-acento) 12%,var(--gc-superficie));box-shadow:inset 0 0 0 1px var(--gc-acento)}
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .eplist small{color:var(--gc-tinta-suave)}
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-cuerpo>.eplist{flex:none}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .eplist .eplist-grupo{margin:10px 0 0;padding:0 2px;font-family:var(--gc-sans);font-size:12px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:var(--gc-tinta-suave)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .eplist .eplist-grupo:first-child{margin-top:0}
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-izq>.bfilters{flex:none;margin:0}
 /* página derecha: título a mano y pestañas de la sesión */
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .cphead{gap:10px;align-items:flex-end}

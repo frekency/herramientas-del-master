@@ -6,7 +6,8 @@ import {cbIr,cbOn,cbPag,cbPinta,render} from './combate-render.js';
 import {mesaEst,mesaIni,mesaIniData,mesaVent} from './mesa-estudio.js';
 import {armed,undo} from './combate-acciones.js';
 import {esJug} from './jugador.js';
-import {PRESETS} from '../servicios/conjuros-datos.js';
+import {PRESETS,presetsIndividuales} from '../servicios/conjuros-datos.js';
+import {cpRenderTabs,epRender} from './campana.js';   // va después en la cadena: solo se usa al retomar
 import {loadEncounter} from './grupos-campana.js';
 import {partidasPendientes,partidaRetomar} from '../servicios/partida-encuentro.js';   // va después en la cadena (js/main.js), pero ya está en la pila al evaluar este: solo se usa al pulsar o pintar
 /* ---------- varios mapas tácticos (A2: sin interfaz todavía; la tira de pestañas de A3 usa estas funciones) ----------
@@ -197,6 +198,7 @@ function mtRetomar(x,fin){
   const nom=mtPartidaNom(x),u0=undoStack.length,r=partidaRetomar(x.preset.id);
   if(!r.ok){const m={sin_hueco:`Ya hay ${state.mapasTacticos.length} mapas tácticos, que es el máximo`,sin_criaturas:'Todas las criaturas de esa partida ya están en otro mapa',sin_partida:'Esa partida ya no existe',sin_encuentro:'Esa partida ya no existe'}[r.motivo];if(m)toast(m,5000);return r;}
   const hecho=undoStack.length>u0,d=r.descartadas||0;if(hecho&&fin)fin();
+  if(r.adoptado){const v=$('#view-encuentros');if(v&&!v.hidden){epRender();cpRenderTabs('encuentros',false);}}   // un individual adoptado pasa a la campaña: la lista de Encuentros cambia
   mtFocoTab();mtAnuncia(`«${nom}» retomado en «${mtNombre(state.mapaFoco)}»`);
   toast(`«${nom}» retomado`+(d?`. ${d===1?'1 criatura no se ha traído porque ya está':`${d} criaturas no se han traído porque ya están`} en otro mapa`:''),d?8000:6000,hecho);
   return r;
@@ -214,12 +216,14 @@ function mtRetomarElegir(an){
 /* Encuentros guardados al empezar un combate nuevo: solo si hay alguno. «nuevo» (combate recién creado o vaciado): el último botón es
    «Empezar vacío» y cargar uno deja un solo paso de deshacer (el de antes de crear el combate). Sin «nuevo» (botón del combate vacío o de la barra) es «Cancelar».
    Sin encuentros guardados, «nuevo» (aparece solo al crear el combate) no pregunta nada; con el botón, el menú lo dice y ofrece ir a crearlos.
-   Las partidas sin terminar van primero («▶ Retomar…»); los encuentros temporales (auto) con partida no se ofrecen para cargar, solo para retomar. */
+   Las partidas sin terminar van primero («▶ Retomar…»); los encuentros temporales (auto) con partida no se ofrecen para cargar, solo para retomar.
+   Tras las plantillas de la campaña, las individuales (presetsIndividuales: las de «local» vistas desde otra campaña), con la misma regla. */
 function mtEncElegir(an,{nuevo=false}={}){
   if(esJug())return false;
   if(an&&!an.getClientRects().length)an=null;   /* anclado a un botón que no se ve: sale centrado */
   const pts=mtPartidas(),plant=PRESETS.filter(p=>p&&!(p.auto&&p.partida));
-  if(!pts.length&&!plant.length){
+  let ind=[];try{ind=presetsIndividuales().filter(p=>!(p.auto&&p.partida)&&!PRESETS.some(x=>x&&x.id===p.id));}catch{}
+  if(!pts.length&&!plant.length&&!ind.length){
     if(nuevo)return false;
     mtMenuAbre(an,'Todavía no hay encuentros guardados. Puedes prepararlos en La Crónica (pestaña «Encuentros») o guardar este combate en la página «Encuentros» del libro.',[{t:'Ir a los encuentros de La Crónica',fn:()=>{location.hash='campana/encuentros';}}],{cancelar:'Cerrar'});
     return true;
@@ -227,7 +231,8 @@ function mtEncElegir(an,{nuevo=false}={}){
   const n0=undoStack.length;
   const uno=lbl=>{if(nuevo&&n0>0&&undoStack.length===n0+1){undoStack.pop();undoLbls.pop();undoLbls[undoLbls.length-1]=lbl;}};   /* crear/vaciar y cargar (o retomar): un solo deshacer */
   const items=[...pts.map(x=>({t:`▶ Retomar ${mtPartidaTxt(x)}`,fn:()=>mtRetomar(x,()=>uno(`Retomar «${mtPartidaNom(x)}»`))})),
-    ...plant.map(p=>({t:`${p.n} · ${mtPlural(p.items.length)}`,fn:()=>{loadEncounter(p,{replace:false,fin:()=>uno(`Cargar «${p.n}»`)});}}))];
+    ...plant.map(p=>({t:`${p.n} · ${mtPlural(p.items.length)}`,fn:()=>{loadEncounter(p,{replace:false,fin:()=>uno(`Cargar «${p.n}»`)});}})),
+    ...ind.map(p=>({t:`«${p.n}» · ${mtPlural(p.items.length)} · individual`,fn:()=>{loadEncounter(p,{replace:false,fin:()=>uno(`Cargar «${p.n}»`)});}}))];
   mtMenuAbre(an,'¿Cargar un encuentro guardado?',items,nuevo?{cancelar:'Empezar vacío'}:{});
   return true;
 }

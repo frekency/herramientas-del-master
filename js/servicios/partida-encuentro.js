@@ -4,14 +4,19 @@ import {save,state} from './estado-combate.js';
 import {commit,isPC,mtDatos} from '../vistas/combate.js';
 import {mtEnfocar} from '../vistas/mapas-tacticos.js';
 import {esJug} from '../vistas/jugador.js';
-import {PARTY,PRESETS,savePresets} from './conjuros-datos.js';
+import {PARTY,PRESETS,presetsIndividuales,presetsIndividualesGuarda,savePresets} from './conjuros-datos.js';
 import {PJC,pjCargado,pjLoad} from '../vistas/personajes-motor.js';
 /* ---------- partida sin terminar guardada en un encuentro (tanda 1: datos y lógica) ----------
    Cada mapa táctico con un combate en curso (Partida.enCurso) guarda sola una foto (Partida.foto) en el campo `partida` de un encuentro guardado
    (PRESETS), que ya viaja a la nube con los demás encuentros: el meta del mapa apunta a él con encId. Si el mapa no tenía encuentro, se crea uno
    con auto:true (temporal: se borra al terminar el combate); uno hecho a mano solo pierde la `partida`. Un encuentro con partida cuyo encId no es de
    ningún mapa de aquí (otro dispositivo, o un mapa cerrado sin terminar) es una partida para retomar: no se toca.
-   save() llama a partidaProgramar: como mucho una pasada cada PARTIDA_MS, y en el acto al ocultar o dejar la página. Solo el máster. */
+   save() llama a partidaProgramar: como mucho una pasada cada PARTIDA_MS, y en el acto al ocultar o dejar la página. Solo el máster.
+   Encuentros individuales (los de la campaña «local», presetsIndividuales, vistos desde otra campaña): sus partidas también se listan para retomar
+   (origen:'individual'). Al retomar una, primero se ADOPTA en la campaña activa y solo si el retomar sale bien: la temporal (auto) se mueve con su
+   id (sale de «local» y entra en PRESETS); la hecha a mano se copia a PRESETS como temporal con id nuevo y la de «local» pierde solo su `partida`.
+   Así partidaSincroniza sigue trabajando solo con PRESETS y nunca escribe en «local» durante el juego. Si el mismo combate sigue abierto en el
+   otro dispositivo (en «local») y se retoma aquí, son dos copias que divergen (gana la última escritura): se acepta. */
 // var (no const/let): save() de estado-combate.js, que va antes en la cadena, puede llamar a partidaProgramar antes de que este módulo se evalúe
 var PARTIDA_MS=2000,pTimer=null,pSync=false;
 const fechaCorta=(t=Date.now())=>new Date(t).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
@@ -61,14 +66,39 @@ function partidaProgramar(){
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')partidaVuelca();});
 addEventListener('pagehide',partidaVuelca);
-// los encuentros con una partida válida, para la lista de «Retomar» (tanda 2)
-const partidasPendientes=()=>PRESETS.filter(p=>p&&Partida.norm(p.partida)).map(p=>({preset:p,resumen:Partida.resumen(p.partida)}));
+// los encuentros con una partida válida, para la lista de «Retomar» (tanda 2): los de la campaña y después los individuales (un individual con el
+// mismo id que uno de la campaña no cuenta: manda el de la campaña)
+const partidasPendientes=()=>{
+  const de=(p,origen)=>({preset:p,resumen:Partida.resumen(p.partida),origen});
+  return [...PRESETS.filter(p=>p&&Partida.norm(p.partida)).map(p=>de(p,'campana')),
+    ...presetsIndividuales().filter(p=>Partida.norm(p.partida)&&!PRESETS.some(x=>x&&x.id===p.id)).map(p=>de(p,'individual'))];
+};
 /* Retoma la partida de un encuentro. Si ya hay un mapa con ella, solo lo enfoca. Si no, la pone en el mapa en foco si está vacío o en un mapa nuevo
    (un solo paso de deshacer). Las criaturas (id) y personajes (fid) que ya están en otro mapa no se traen (descartadas). Los PG de los personajes
-   salen de su ficha o del grupo de ahora: una foto vieja no pisa lo que haya pasado después. */
+   salen de su ficha o del grupo de ahora: una foto vieja no pisa lo que haya pasado después. Un id que no está en PRESETS pero sí entre los
+   individuales se adopta primero (ver la cabecera); entonces devuelve también adoptado:true e id (el del encuentro ya en PRESETS). */
 function partidaRetomar(presetId){
   if(esJug())return {ok:false,motivo:'jugador',descartadas:0};
   clearTimeout(pTimer);pTimer=null;partidaSincroniza();   // al día antes de mirar qué mapa tiene qué encuentro (p. ej. el mapa en foco recién terminado suelta el suyo)
+  if(presetId&&!PRESETS.some(x=>x&&x.id===presetId)){const ind=presetsIndividuales().find(x=>x.id===presetId);if(ind)return partidaAdopta(ind);}
+  return partidaRetomarYa(presetId);
+}
+/* adoptar un individual: entra en PRESETS solo mientras se intenta; si el retomar no sale, se quita sin haberse guardado y «local» no cambia */
+function partidaAdopta(ind){
+  if(!Partida.norm(ind.partida))return {ok:false,motivo:'sin_partida',descartadas:0};
+  const p=ind.auto?ind:{id:uid(),n:ind.n,items:ind.items,eventos:Array.isArray(ind.eventos)?ind.eventos:[],auto:true,partida:ind.partida};
+  PRESETS.push(p);
+  let r=null;
+  try{r=partidaRetomarYa(p.id);}
+  finally{if(!r||!r.ok){const i=PRESETS.indexOf(p);if(i>=0)PRESETS.splice(i,1);}}
+  if(!r.ok)return r;
+  savePresets();   // la pasada final de partidaRetomarYa solo guarda si la foto cambió: el encuentro adoptado se guarda siempre
+  // «local» se relee ahora (otra pestaña puede haberlo cambiado); si ya no lo tiene, nada que hacer
+  const L=presetsIndividuales(),i=L.findIndex(x=>x.id===ind.id);
+  if(i>=0){if(ind.auto)L.splice(i,1);else delete L[i].partida;presetsIndividualesGuarda(L);}
+  return {...r,adoptado:true,id:p.id};
+}
+function partidaRetomarYa(presetId){
   const ya=presetId?state.mapasTacticos.find(m=>m.encId===presetId):null;
   if(ya){mtEnfocar(ya.id);return {ok:true,mapa:ya.id,descartadas:0};}
   const p=PRESETS.find(x=>x&&x.id===presetId);if(!p)return {ok:false,motivo:'sin_encuentro',descartadas:0};
