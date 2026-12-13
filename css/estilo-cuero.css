@@ -853,8 +853,10 @@ html[data-base="cuero"] #prefmodal :is(#upd-msg,#lk-estado):empty{display:none}
    campos (fondo de papel algo más claro y subrayado --base-control, 3,45:1) y se distinguen de los activos por el trazo discontinuo y la tinta
    suave (≥ 6:1) */
 html[data-base="cuero"] #pf-lock label.f :is(input,select):disabled{opacity:1;color:var(--base-tinta-suave);background-color:var(--base-papel-2);border-bottom:1.5px dashed var(--base-control);padding-inline:6px;cursor:not-allowed}
-/* la pantalla de bloqueo: tapa la página entera (opaca: no deja ver nada de debajo) con el mar de la carta en penumbra y una placa de cuero con costura; el PIN, en papel */
-html[data-base="cuero"] #lockscr{background:linear-gradient(rgb(10 6 2/.55),rgb(10 6 2/.55)),var(--base-carta);color:var(--base-crema)}
+/* la pantalla de bloqueo: tapa la página entera (la app se oculta, ver más abajo) dejando ver la carta viva en penumbra y una placa de cuero con costura; el PIN, en papel */
+html[data-base="cuero"] #lockscr{background:rgb(10 6 2/.3);color:var(--base-crema)}
+/* bloqueada, la app se oculta (visibility, como en la carga) y debajo queda solo la carta viva (#fondo, con sus marcas y su rosa en movimiento si «Efectos» está encendido); la placa del PIN flota encima */
+html[data-base="cuero"].bloqueado body>*:not(#fondo):not(#lockscr){visibility:hidden}
 html[data-base="cuero"] #lockscr .lkbox{position:relative;box-sizing:border-box;padding:28px 24px 22px;border-radius:14px;
   background:var(--base-piel) 0 0/220px 220px,linear-gradient(var(--base-cuero),var(--base-cuero-2));background-blend-mode:multiply,normal;box-shadow:0 26px 50px -14px rgb(0 0 0/.75),inset 0 0 0 1px rgb(0 0 0/.45),inset 0 1px 0 rgb(255 235 200/.14)}
 html[data-base="cuero"] #lockscr .lkbox::after{content:"";position:absolute;inset:5px;border:2px dashed var(--base-costura);border-radius:10px;pointer-events:none}
