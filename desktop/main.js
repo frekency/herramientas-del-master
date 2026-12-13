@@ -32,9 +32,8 @@ function crearVentana() {
     title: 'Herramientas del Máster',
     icon: path.join(__dirname, 'build', 'icon.png'),
     backgroundColor: '#141414',
-    // Barra de título propia: la página dibuja la suya y Electron pone solo los botones de la ventana
-    titleBarStyle: 'hidden',
-    titleBarOverlay: { color: '#1d1915', symbolColor: '#ece3d2', height: 36 },
+    // Siempre a pantalla completa y sin barra de título: todo el alto para el libro. F11 entra y sale; Ctrl+Q (o Cmd+Q) cierra
+    fullscreen: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -43,6 +42,11 @@ function crearVentana() {
     },
   });
   master = win;
+  win.webContents.on('before-input-event', (e, input) => {
+    if (input.type !== 'keyDown') return;
+    if (input.key === 'F11') { e.preventDefault(); win.setFullScreen(!win.isFullScreen()); }
+    else if (input.key.toLowerCase() === 'q' && input.control && !input.alt && !input.shift && !input.meta) { e.preventDefault(); app.quit(); }
+  });
   win.loadURL('app://local/index.html');
 
   // Enlaces externos al navegador del sistema

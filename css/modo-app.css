@@ -1,8 +1,8 @@
 /* ===== Modo app (escritorio): barra de título propia; lo demás (cabecera, secciones y pantallas), igual que en la web ===== */
 .apptitle{display:none}
-html.app-escritorio{--tb:36px}
+html.app-escritorio{--tb:0px}   /* la app va a pantalla completa y sin barra de título (desktop/main.js): el hueco de arriba es 0 y .apptitle no se dibuja */
 html.app-escritorio body{padding-top:var(--tb)}
-html.app-escritorio .apptitle{display:flex;align-items:center;position:fixed;top:0;left:0;right:0;height:var(--tb);z-index:30;background:var(--surface);border-bottom:1px solid var(--line);-webkit-app-region:drag;user-select:none;font-size:12px;color:var(--muted);padding-left:max(12px,env(titlebar-area-x,0px));padding-right:calc(100vw - env(titlebar-area-width,100vw) - env(titlebar-area-x,0px))}
+html.app-escritorio .apptitle{display:none;align-items:center;position:fixed;top:0;left:0;right:0;height:var(--tb);z-index:30;background:var(--surface);border-bottom:1px solid var(--line);-webkit-app-region:drag;user-select:none;font-size:12px;color:var(--muted);padding-left:max(12px,env(titlebar-area-x,0px));padding-right:calc(100vw - env(titlebar-area-width,100vw) - env(titlebar-area-x,0px))}
 html.app-escritorio .apptitle b{color:var(--fg);font-weight:600;margin-right:8px}
 html.app-escritorio .bar{top:var(--tb)}/* la cabecera fija se pega justo debajo de la barra de título, sin que esta la tape */
 html.app-escritorio:not([data-page="combate"]) .bar [data-act="mesaini"]{display:none}/* «Mesa» (orden de iniciativa en la ventana de mesa), solo en el combate, como los demás controles del combate */

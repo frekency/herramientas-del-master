@@ -103,15 +103,14 @@
 .pjpermg label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
 #lockscr{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;background:#0d0c0b;color:#ece3d2;padding:16px}
 #lockscr[hidden]{display:none}
-#lockscr .lkbox{text-align:center;max-width:420px;width:100%;display:grid;gap:12px;justify-items:center;animation:lkfloat 40s ease-in-out infinite alternate}
+#lockscr .lkbox{text-align:center;max-width:420px;width:100%;display:grid;gap:12px;justify-items:center;transition:opacity .3s ease}
+#lockscr.lk-dormido .lkbox{opacity:0;visibility:hidden;transition:opacity .3s ease,visibility 0s .3s}   /* bloqueada y en reposo: solo se ve el fondo; el formulario sale al pulsar una tecla */
 #lockscr .lkic{width:72px;height:72px;stroke:currentColor;fill:none;stroke-width:1.4;opacity:.8}
 #lockscr h2{margin:0;font-size:26px}
 #lockscr p{margin:0;opacity:.8}
 #lockscr form{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 #lockscr input{font-size:22px;text-align:center;letter-spacing:.3em;width:200px;padding:8px;border-radius:8px;border:1px solid #6b6254;background:#1b1916;color:inherit}
 #lk-err{min-height:1.4em;color:#e58b7a}
-@keyframes lkfloat{from{transform:translate(-8vw,-6vh)}to{transform:translate(8vw,6vh)}}
-@media (prefers-reduced-motion:reduce){#lockscr .lkbox{animation:none}}
 #pf-lock:not([hidden]){display:grid;gap:10px;border-top:1px solid var(--line,#8884);padding-top:10px}
 .pf-izq{display:grid;gap:12px;align-content:start;min-width:0}/* Preferencias: Actualizaciones (con Novedades) y Pantalla (modo seguro), en la columna de la izquierda */
 #pf-pantalla:not([hidden]){display:grid;gap:8px;border-top:1px solid var(--line,#8884);padding-top:10px}

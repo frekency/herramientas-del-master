@@ -110,21 +110,30 @@ function relActuar(act){
 }
 relRender();
 
-/* ---- bloqueo de pantalla: solo en la app de escritorio ---- */
-const LKESC=!!window.__AppShell;
+/* ---- bloqueo de pantalla: en la app de escritorio y en el navegador (a mano, con Ctrl+Mayús+L, o por inactividad) ----
+   En la web alojada los datos van a sessionStorage (se vacían al cerrar la pestaña): el PIN y el estado «bloqueada» van a localStorage, que no se vacía,
+   para que cerrar y reabrir la pestaña no deje la mesa abierta con la sesión de la cuenta guardada. En el navegador es un candado de cortesía: no protege
+   frente a quien abra las herramientas del navegador; la app de escritorio no es distinta en eso, pero allí no hay consola a mano. */
+const lkAlm=()=>WEB_NUBE?Store.native:Store.root;
 let lkUlt=Date.now(),lkFallos=0,lkHasta=0;
-const lkLeer=()=>{try{const o=JSON.parse(Store.root.get('bloqueo-v1')||'{}');return o&&typeof o==='object'?o:{};}catch{return {};}};
+const lkLeer=()=>{try{const o=JSON.parse(lkAlm().get('bloqueo-v1')||'{}');return o&&typeof o==='object'?o:{};}catch{return {};}};
 const lkCfg=()=>{const c=lkLeer();return {pin:c.pin&&typeof c.pin.hash==='string'?c.pin:null,auto:Bloqueo.MINUTOS.includes(c.auto)?c.auto:0,msg:typeof c.msg==='string'?c.msg.slice(0,140):'',on:!!c.on};};
-const lkGuardar=p=>{try{Store.root.set('bloqueo-v1',JSON.stringify({...lkLeer(),...p}));}catch{}};
+const lkGuardar=p=>{try{lkAlm().set('bloqueo-v1',JSON.stringify({...lkLeer(),...p}));}catch{}};
 const lkActivo=()=>!$('#lockscr').hidden;
 function lkPinta(si){
   const o=$('#lockscr');o.hidden=!si;
   document.documentElement.classList.toggle('bloqueado',!!si);   // con la base de cuero, oculta la app y deja ver la carta viva del fondo (ver estilo-cuero.css)
   document.querySelectorAll('body > *:not(#lockscr)').forEach(n=>{if(si){if(!n.inert){n.inert=true;n.dataset.lkInert='1';}}else if(n.dataset.lkInert){n.inert=false;delete n.dataset.lkInert;}});
-  if(si){$('#lk-msg').textContent=lkCfg().msg||T('Partida en pausa. Vuelvo enseguida.');$('#lk-pin').value='';$('#lk-err').textContent='';setTimeout(()=>{try{$('#lk-pin').focus();}catch{}},30);}
+  clearTimeout(lkTDuerme);
+  if(si){$('#lk-msg').textContent=lkCfg().msg||T('Partida en pausa. Vuelvo enseguida.');$('#lk-pin').value='';$('#lk-err').textContent='';o.classList.add('lk-dormido');}   // en reposo: solo el fondo; el formulario sale al pulsar una tecla (lkDespierta)
+  else o.classList.remove('lk-dormido');
 }
+let lkTDuerme=0;
+function lkDuerme(){clearTimeout(lkTDuerme);if(!lkActivo())return;$('#lk-pin').value='';$('#lk-err').textContent='';$('#lockscr').classList.add('lk-dormido');try{document.activeElement.blur();}catch{}}
+function lkProgramaDuerme(){clearTimeout(lkTDuerme);lkTDuerme=setTimeout(()=>{if(!lkActivo())return;if($('#lk-pin').value||Date.now()<lkHasta)lkProgramaDuerme();else lkDuerme();},20000);}   // sin tocar nada durante 20 s, el formulario vuelve a esconderse
+function lkDespierta(){const o=$('#lockscr');if(!lkActivo()||!o.classList.contains('lk-dormido'))return false;o.classList.remove('lk-dormido');try{$('#lk-pin').focus();}catch{}lkProgramaDuerme();return true;}
 function lkBloquear(){
-  if(!LKESC||lkActivo())return;
+  if(lkActivo())return;
   if(!lkCfg().pin){toast(T('Pon un PIN en Preferencias para poder bloquear'));$('#pf-view').value=$('#view').value;$('#prefmodal').hidden=false;syncModalOpen();lkPrefs();return;}
   lkGuardar({on:true});lkPinta(true);
 }
@@ -137,7 +146,6 @@ async function lkIntentar(){
 }
 function lkPrefs(){
   const sec=$('#pf-lock');if(!sec)return;
-  if(!LKESC){$('#lk-solo').hidden=false;sec.querySelectorAll('input,select,button').forEach(e=>{e.disabled=true;});$('#lk-quitar').hidden=true;$('#lk-estado').textContent='';return;}
   const c=lkCfg();
   $('#lk-estado').textContent=c.pin?T('El PIN está puesto.'):T('Todavía no hay PIN.');
   $('#lk-quitar').hidden=!c.pin;$('#lk-auto').value=String(c.auto);$('#lk-mm').value=c.msg;$('#lk-new').value='';$('#lk-new2').value='';
@@ -148,19 +156,24 @@ async function lkGuardarPin(){
   if(a!==b){toast(T('Los dos PIN no coinciden'));return;}
   lkGuardar({pin:await Bloqueo.crear(a)});lkPrefs();toast(T('PIN guardado'));
 }
-$('#lock-btn').title=LKESC?T('Bloquear la pantalla')+' (Ctrl+Mayús+L)':T('Bloquear la pantalla')+' · '+T('Solo disponible en la app de escritorio.');
-if(!LKESC)$('#lock-btn').disabled=true;   // en el navegador se ve, pero bloqueado
-if(LKESC){
+$('#lock-btn').title=T('Bloquear la pantalla')+' (Ctrl+Mayús+L)';
+{
   for(const ev of ['pointerdown','pointermove','keydown','wheel'])window.addEventListener(ev,()=>{if(!lkActivo())lkUlt=Date.now();},{capture:true,passive:true});
   window.addEventListener('keydown',e=>{
-    if(lkActivo()){if(!(e.target&&e.target.id==='lk-pin')){e.stopImmediatePropagation();e.preventDefault();}return;}
+    if(lkActivo()){
+      if(lkDespierta())return;   // la primera tecla muestra el formulario y, con el foco ya en el PIN, se escribe en él
+      lkProgramaDuerme();
+      if(!(e.target&&e.target.id==='lk-pin')){e.stopImmediatePropagation();e.preventDefault();}return;}
     if((e.ctrlKey||e.metaKey)&&e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='l'){e.preventDefault();e.stopImmediatePropagation();lkBloquear();}
   },true);
+  document.addEventListener('pointerdown',()=>{lkDespierta();},true);   // en una pantalla táctil no hay tecla: un toque también lo muestra
+  document.addEventListener('input',e=>{if(e.target.id==='lk-pin'&&lkActivo())lkProgramaDuerme();});
   document.addEventListener('submit',e=>{if(e.target.id==='lk-form'){e.preventDefault();lkIntentar();}});
   document.addEventListener('change',e=>{
     if(e.target.id==='lk-auto')lkGuardar({auto:+e.target.value});
     else if(e.target.id==='lk-mm')lkGuardar({msg:e.target.value.slice(0,140)});
   });
+  window.addEventListener('storage',e=>{if(e.key!=='bloqueo-v1')return;const c=lkCfg();if(c.on&&c.pin&&!lkActivo())lkPinta(true);else if(!c.on&&lkActivo())lkPinta(false);});   // otra pestaña bloquea o desbloquea: esta la sigue
   setInterval(()=>{const c=lkCfg();if(c.pin&&!lkActivo()&&Bloqueo.tocaBloquear(Date.now(),lkUlt,c.auto))lkBloquear();},5000);
   {const c=lkCfg();if(c.on&&c.pin)lkPinta(true);else if(c.on)lkGuardar({on:false});}   // si cerraste la app bloqueada, sigue bloqueada
 }
@@ -374,4 +387,4 @@ export function _set_aniImprime(v){return aniImprime=v;}
 export function _set_grImprime(v){return grImprime=v;}
 export function _set_grPagRO(v){return grPagRO=v;}
 export function _set_lkUlt(v){return lkUlt=v;}   // solo los tests de navegador (adelantan la inactividad)
-export {DESKEY,DES_ACT,DES,desLoad,desSave,desPJ,descGuia,descHTML,descAbre,desAnota,relActuar,LKESC,lkUlt,lkFallos,lkHasta,lkLeer,lkCfg,lkGuardar,lkActivo,lkPinta,lkBloquear,lkIntentar,lkPrefs,lkGuardarPin,PREFS,U_DEF,U_SRC,U_RE,U_RE1,U_SKIP,uNum,uFmt,uShow,uPaint,unitsIn,setPref,ESTILO_ZONAS,GR_EFECTO_MS,grEfectosOn,grEfecto,grEfectosPon,anillosOn,aniImprime,grFichaOn,grImprime,grVitHTML,grNom,GR_LEMA,grTituloHTML,grClase,grPieHTML,grPagPaso,grPag,grPagRO,grPagRaf,grPjVisto,grPagIni,grScrollLee,GR_VT,GR_PASA_ESPERA,GR_TINTA_MS,grEfectosPinta,fondoClave,fondoT,fondoDatos,fondoAviso,fondoPinta,fondoEfectos};
+export {DESKEY,DES_ACT,DES,desLoad,desSave,desPJ,descGuia,descHTML,descAbre,desAnota,relActuar,lkUlt,lkFallos,lkHasta,lkLeer,lkCfg,lkGuardar,lkActivo,lkPinta,lkBloquear,lkIntentar,lkPrefs,lkGuardarPin,PREFS,U_DEF,U_SRC,U_RE,U_RE1,U_SKIP,uNum,uFmt,uShow,uPaint,unitsIn,setPref,ESTILO_ZONAS,GR_EFECTO_MS,grEfectosOn,grEfecto,grEfectosPon,anillosOn,aniImprime,grFichaOn,grImprime,grVitHTML,grNom,GR_LEMA,grTituloHTML,grClase,grPieHTML,grPagPaso,grPag,grPagRO,grPagRaf,grPjVisto,grPagIni,grScrollLee,GR_VT,GR_PASA_ESPERA,GR_TINTA_MS,grEfectosPinta,fondoClave,fondoT,fondoDatos,fondoAviso,fondoPinta,fondoEfectos};

@@ -227,7 +227,11 @@ async function pjsRun(manual){
     PJS.msg='';
   }catch(err){
     PJS.msg=String(err&&err.message||err);pjsGuardar();
-    if(!PJS.avisoError&&(manual||err&&err.code)){PJS.avisoError=true;toast(T('No se han podido sincronizar los personajes con la cuenta. Falta ejecutar supabase/personajes.sql en Supabase o no hay conexión.'),9000);}
+    if(!PJS.avisoError&&(manual||err&&err.code)){PJS.avisoError=true;
+      /* solo si la tabla o la vista no existen se culpa a personajes.sql; en cualquier otro caso se dice el error real (sesión caducada, permisos, red...) */
+      const falta=err&&(err.code==='42P01'||err.code==='PGRST205'||err.code==='PGRST200');
+      const causa=falta?'Falta ejecutar supabase/personajes.sql en Supabase.':'Motivo: '+String(err&&err.message||err||'sin conexión').slice(0,160)+(err&&err.code?' ('+err.code+')':'')+'.';
+      toast(T('No se han podido sincronizar los personajes con la cuenta. ')+causa,9000);}
   }finally{PJS.busy=false;}
   return res;
 }
