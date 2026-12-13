@@ -195,10 +195,6 @@
   [data-skin="limpio"] .bqs4 .bq:hover{translate:0 -5px;rotate:.6deg;filter:drop-shadow(0 8px 10px rgb(0 0 0/.35))}
   [data-skin="limpio"] .bqs4 .bq:active{translate:0 -1px}
 }
-/* sin movimiento: las animaciones decorativas antiguas se quedan quietas */
-@media (prefers-reduced-motion:reduce){
-  #lockscr .lkbox{animation:none!important}
-}
 @media (max-width:700px){[data-skin="limpio"] .vhead h2{font-size:var(--t-xl,26px)}}
 
 [data-skin="limpio"] .chip .r{font-size:12px}

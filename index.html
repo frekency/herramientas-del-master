@@ -549,6 +549,9 @@ try{if(document.documentElement.classList.contains('web-nube')){const d=FondoMap
   <div class="vhead"><h2>Historial de cambios</h2><span class="pcsub" id="cl-count"></span>
     <a class="btn" href="#inicio" style="margin-left:auto">← Inicio</a></div>
   <ol class="changelog" id="changelog-full">
+    <li><h3>v1.153 <span>13 dic 2026</span></h3><ul>
+      <li><b>v1.153.0 · Pantalla completa y bloqueo con la carta viva.</b> La app de escritorio arranca a pantalla completa y sin barra de título (F11 entra y sale, Ctrl+Q cierra). El bloqueo de pantalla deja ver el mapa animado y también funciona en el navegador.</li>
+    </ul></li>
     <li><h3>v1.152 <span>13 dic 2026</span></h3><ul>
       <li><b>v1.152.0 · Tira de turnos como rueda.</b> En el combate, quien tiene el turno está siempre en el centro del libro, resaltado y algo más grande, y las demás criaturas giran a su alrededor, más tenues cuanto más lejos del turno.</li>
     </ul></li>
@@ -1767,14 +1770,14 @@ try{if(document.documentElement.classList.contains('web-nube')){const d=FondoMap
       <div class="pf-izq">
       <div id="upd-box" style="display:grid;gap:8px">
         <h3>Actualizaciones de la app</h3>
-        <p class="pf-nov">Novedades · <a href="#cambios" class="navver" title="Historial de cambios">v1.152</a></p>
+        <p class="pf-nov">Novedades · <a href="#cambios" class="navver" title="Historial de cambios">v1.153</a></p>
         <p class="pcsub" id="upd-solo" hidden><b>Solo disponible en la app de escritorio.</b> Aquí se ve, pero está bloqueado.</p>
         <p class="pcsub" id="upd-msg"></p>
         <div class="inline"><button type="button" class="btn" data-act="updbuscar">Buscar actualizaciones</button><button type="button" class="btn primary" data-act="updinstalar" hidden>Reiniciar e instalar</button><button type="button" class="btn" data-act="updabrir" hidden>Ver la versión</button></div>
       </div>
       <div id="hs-app" hidden><div style="display:grid;gap:8px">
         <h3>Aplicación de escritorio</h3>
-        <p class="hint" style="display:block;margin:0">También como aplicación de escritorio, con copia automática, bloqueo de pantalla y actualizaciones:</p>
+        <p class="hint" style="display:block;margin:0">También como aplicación de escritorio, con copia automática y actualizaciones:</p>
         <div class="inline"><a class="btn primary" id="hs-app-dl" href="#">Descargar</a><a id="hs-app-otros" href="#" target="_blank" rel="noopener">Otros sistemas y versiones</a></div>
       </div></div>
       <div id="pf-pantalla">
@@ -1787,7 +1790,6 @@ try{if(document.documentElement.classList.contains('web-nube')){const d=FondoMap
       </div>
       <div id="pf-lock">
         <h3>Bloqueo de pantalla</h3>
-        <p class="pcsub" id="lk-solo" hidden><b>Solo disponible en la app de escritorio.</b> Aquí se ve, pero está bloqueado.</p>
         <p class="hint" style="display:block;margin:0">Tapa toda la aplicación, como un salvapantallas, hasta que pongas el PIN. Sirve para dejar la mesa un momento. Se bloquea con «Bloquear ahora» o con Ctrl+Mayús+L. Si olvidas el PIN, entra en la aplicación y pon otro aquí.</p>
         <p class="pcsub" id="lk-estado"></p>
         <div class="pf-par">

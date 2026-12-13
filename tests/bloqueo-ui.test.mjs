@@ -47,6 +47,9 @@ const TAIL=`<script>
     ok('el atajo bloquea y tapa la app entera',!o.hidden&&getComputedStyle(o).position==='fixed'&&document.getElementById('view-personajes').closest('[inert]')!==null);
     ok('muestra el mensaje',document.getElementById('lk-msg').textContent==='Vuelvo en cinco minutos');
     ok('queda bloqueada aunque se cierre la app',JSON.parse(Store.root.get('bloqueo-v1')).on===true);
+    ok('en reposo el formulario está escondido (solo se ve el fondo)',o.classList.contains('lk-dormido')&&getComputedStyle(o.querySelector('.lkbox')).visibility==='hidden');
+    window.dispatchEvent(new KeyboardEvent('keydown',{key:'a',bubbles:true}));await wait(100);
+    ok('una tecla muestra el formulario con el foco en el PIN',!o.classList.contains('lk-dormido')&&getComputedStyle(o.querySelector('.lkbox')).visibility==='visible'&&document.activeElement.id==='lk-pin');
     // PIN erróneo y correcto
     const intenta=async v=>{document.getElementById('lk-err').textContent='';document.getElementById('lk-pin').value=v;document.getElementById('lk-form').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));await wait(100);await until(()=>document.getElementById('lk-err').textContent||document.getElementById('lockscr').hidden);};
     await intenta('0000');
@@ -60,12 +63,12 @@ const TAIL=`<script>
     // quitar el PIN
     document.getElementById('prefmodal').hidden=false;lkPrefs();await click('[data-act="lkclear"]');
     ok('quitar el PIN',!JSON.parse(Store.root.get('bloqueo-v1')).pin);
-    // en el navegador (sin el puente de escritorio) el candado se ve, pero bloqueado: la página web va en un marco de esta misma ventana
-    // (antes era bloqueo-web-ui.test.mjs, con su propio navegador). LKESC se fija al arrancar, por eso necesita su propia página.
+    // en el navegador (sin el puente de escritorio) el bloqueo funciona igual: la página web va en un marco de esta misma ventana
+    // (antes era bloqueo-web-ui.test.mjs, con su propio navegador). necesita su propia página, sin el puente de escritorio.
     {const fr=document.createElement('iframe');fr.src='/__bloqueoweb.html';fr.style.cssText='width:1280px;height:900px';document.body.append(fr);
      let W=null;for(let i=0;i<1200&&!W;i++){await wait(100);const p=fr.contentDocument&&fr.contentDocument.getElementById('__res');if(p)W=JSON.parse(p.textContent);}
      ok('web: el marco terminó su flujo',!!W);
-     if(W){for(const e of W.err)(window.__err=window.__err||[]).push('marco web: '+e);for(const [n,v] of W.c)ok('web: '+n,v);ok('web: hizo sus 3 comprobaciones',W.c.length===3);}}
+     if(W){for(const e of W.err)(window.__err=window.__err||[]).push('marco web: '+e);for(const [n,v] of W.c)ok('web: '+n,v);ok('web: hizo sus 4 comprobaciones',W.c.length===4);}}
   }catch(e){(window.__err=window.__err||[]).push('flujo: '+e+' '+(e.stack||'').split('\\n')[1]);}
   R.err=window.__err||[];
   const pre=document.createElement('pre');pre.id='__res';pre.textContent=JSON.stringify(R);document.body.append(pre);
@@ -81,12 +84,16 @@ const TAIL_WEB=`<script>
   try{
     await wait(1200);
     const b=document.getElementById('lock-btn');
-    ok('en el navegador el candado se ve, pero bloqueado',!b.hidden&&b.disabled&&b.title.includes('escritorio'));
+    ok('en el navegador el candado se ve y está activo',!b.hidden&&!b.disabled&&!b.title.includes('escritorio'));
     document.querySelector('[data-act="pfopen"]').click();await wait(200);
     const sec=document.getElementById('pf-lock');
-    ok('las preferencias muestran el bloqueo avisando de que es de escritorio',!sec.hidden&&!document.getElementById('lk-solo').hidden&&[...sec.querySelectorAll('input,select')].every(e=>e.disabled));
+    ok('las preferencias muestran el bloqueo con sus campos activos y sin aviso de escritorio',!sec.hidden&&!document.getElementById('lk-solo')&&[...sec.querySelectorAll('input,select')].every(e=>!e.disabled));
     window.dispatchEvent(new KeyboardEvent('keydown',{key:'L',ctrlKey:true,shiftKey:true,bubbles:true}));await wait(150);
-    ok('el atajo no bloquea nada en el navegador',document.getElementById('lockscr').hidden);
+    ok('sin PIN el atajo no bloquea',document.getElementById('lockscr').hidden);
+    Bloqueo.aj.iteraciones=2000;Store.root.set('bloqueo-v1',JSON.stringify({pin:await Bloqueo.crear('1234')}));
+    document.getElementById('prefmodal').hidden=true;await wait(100);
+    window.dispatchEvent(new KeyboardEvent('keydown',{key:'L',ctrlKey:true,shiftKey:true,bubbles:true}));await wait(150);
+    ok('con PIN, el atajo bloquea en el navegador y tapa la app',!document.getElementById('lockscr').hidden&&document.getElementById('view-personajes').closest('[inert]')!==null);
   }catch(e){(window.__err=window.__err||[]).push('flujo: '+e+' '+(e.stack||'').split('\\n')[1]);}
   R.err=window.__err||[];
   const pre=document.createElement('pre');pre.id='__res';pre.textContent=JSON.stringify(R);document.body.append(pre);
@@ -105,7 +112,7 @@ function serve(){
   return new Promise(ok=>srv.listen(0,'127.0.0.1',()=>ok(srv)));
 }
 
-testNav('el bloqueo de pantalla pide PIN, recuerda el estado y se bloquea solo; en el navegador se ve, pero bloqueado',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},async()=>{
+testNav('el bloqueo de pantalla pide PIN, recuerda el estado y se bloquea solo; y lo mismo en el navegador',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},async()=>{
   const srv=await serve(),port=srv.address().port,prof=mkdtempSync(path.join(os.tmpdir(),'hdm-lock-'));
   try{
     // El PIN se calcula en tiempo real y el navegador sin cabeza a veces vuelca la página antes de acabar el flujo (sobre todo con otros tests en paralelo): se reintenta

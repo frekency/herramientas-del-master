@@ -6,6 +6,13 @@ Artifact publicado: https://claude.ai/artifact/N4KWLLNZUVYXCYNriSYwtP
 
 ## [Sin publicar]
 
+## [1.153.0] - 2026-12-13
+### Cambiado
+- **App de escritorio a pantalla completa y sin barra de título:** arranca siempre a pantalla completa con todo el alto para el libro. F11 entra y sale; Ctrl+Q cierra.
+- **Bloqueo de pantalla con la carta de cartógrafo viva:** bloqueada y en reposo solo se ve el fondo animado; el formulario del PIN aparece al pulsar una tecla. Ahora también funciona en el navegador (a mano con Ctrl+Mayús+L o por inactividad).
+### Corregido
+- **Aviso de sincronización de personajes:** dejaba siempre la culpa en `supabase/personajes.sql`. Ahora solo la menciona si la tabla no existe y, en cualquier otro caso, dice el motivo real y su código (sesión caducada, permisos, red…).
+
 ## [1.152.0] - 2026-12-13
 ### Cambiado
 - **Tira de turnos como rueda:** en el libro del combate, la criatura con el turno ocupa siempre la zona fija del centro (sobre el lomo del libro), resaltada y algo más grande, y las demás giran a su alrededor en el orden de iniciativa, cada vez más tenues cuanto más lejos del turno. Al pasar turno la rueda gira con una animación (con «Efectos» encendido). Se quitan las flechas y el desplazamiento del carrusel; los círculos recuperan su tamaño de siempre (44, 56 y 68 px).
