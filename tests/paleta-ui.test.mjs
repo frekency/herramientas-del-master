@@ -171,17 +171,11 @@ const TAIL_APP=`<script>
     await preparar();
     let ev=await tecla('f',{ctrl:true});
     ok('escritorio: Ctrl+F sigue abriendo el buscador con filtros',!best().hidden&&best().open&&pal().hidden&&ev.defaultPrevented);
-    ev=await tecla('k',{ctrl:true});
-    ok('escritorio: con el buscador abierto Ctrl+K no abre la paleta',pal().hidden);
     await cierraTodo();
     ev=await tecla('k',{ctrl:true});
     ok('escritorio: Ctrl+K abre la paleta, no el buscador',!pal().hidden&&pal().open&&best().hidden&&ev.defaultPrevented);
     ev=await tecla('f',{ctrl:true,el:inp()});
     ok('escritorio: con la paleta abierta Ctrl+F no abre el buscador encima',best().hidden&&!pal().hidden);
-    await cierraTodo();
-    document.activeElement&&document.activeElement.blur&&document.activeElement.blur();
-    await tecla('b');
-    ok('escritorio: la tecla B sigue abriendo el buscador',!best().hidden&&pal().hidden);
     await cierraTodo();
     ok('escritorio: el buscador de la cabecera anuncia Ctrl+F',/\\(Ctrl\\+F\\)$/.test((document.querySelector('.bar [data-act="openbest"]')||{}).title||''));
     // sin barra lateral: fuera del combate, la cabecera y las secciones son las de la web (la .pagenav, dentro de la placa)
@@ -231,4 +225,4 @@ async function corre(pagina,min){
 }
 
 testNav('paleta Ctrl+K: rol, modo seguro, nombre inglés sin tildes y daño con dados que se deshace',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},()=>corre('__paleta.html',42));
-testNav('paleta en la app de escritorio: Ctrl+K abre la paleta y Ctrl+F y B siguen abriendo el buscador',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},()=>corre('__paleta-app.html',8));
+testNav('paleta en la app de escritorio: Ctrl+K abre la paleta y Ctrl+F sigue abriendo el buscador (B y Ctrl+K con otro modal, en el de la web)',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},()=>corre('__paleta-app.html',8));

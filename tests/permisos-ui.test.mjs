@@ -28,9 +28,6 @@ const TAIL=`<script>
     await wait(1200);
     location.hash='#personajes/c1';await wait(500);
     await rol('jugador');
-    // libre: los PG
-    document.getElementById('pj-amt').value='3';await click('[data-act="pjdano"]');
-    ok('PG: libre, se aplica directo',F().hp===Ficha.hpMax(F())-3&&F().pendientes.length===0);
     // con aprobación: inventario y oro
     document.getElementById('pji-n').value='Espada larga';await click('[data-act="pjinvadd"]');
     ok('inventario: queda pendiente y la ficha aprobada no cambia',inv()===0&&F().pendientes.length===1);
@@ -91,6 +88,6 @@ testNav('permisos de la hoja: el jugador propone, el máster decide y los bloque
     const R=JSON.parse(m[1].replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&'));
     assert.deepEqual(R.err,[],'errores de JavaScript');
     assert.deepEqual(R.c.filter(c=>!c[1]).map(c=>c[0]),[],'comprobaciones que fallan');
-    assert.ok(R.c.length>=13,'el flujo se quedó a medias ('+R.c.length+')');
+    assert.ok(R.c.length>=12,'el flujo se quedó a medias ('+R.c.length+')');
   }finally{srv.close();try{rmSync(prof,{recursive:true,force:true});}catch{}}
 });

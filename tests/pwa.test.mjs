@@ -23,7 +23,5 @@ test('el service worker lleva la versión de la app y solo guarda el propio siti
 });
 
 test('el registro se salta en la app de escritorio y sin http(s)',()=>{
-  assert.match(PAGE,/register\('sw\.js'\)/);
-  assert.match(PAGE,/!window\.__AppShell/);
-  assert.match(PAGE,/\^https\?:\$/);
+  assert.match(PAGE,/\^https\?:\$\/\.test\(location\.protocol\)&&!window\.__AppShell\)[^\n]*register\('sw\.js'\)/,'solo por http(s) y fuera de la app de escritorio');
 });

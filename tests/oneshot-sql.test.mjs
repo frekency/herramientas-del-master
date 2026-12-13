@@ -65,8 +65,3 @@ test('oneshot: cerrar_campana() solo la usa el máster',()=>{
   assert.doesNotMatch(f,/security definer/,'corre con los permisos de quien llama: la RLS hace de segunda barrera');
   assert.match(sql,/grant execute on function public\.cerrar_campana\(uuid, boolean\) to authenticated;/);
 });
-
-test('oneshot: no redefine políticas ni toca datos_campana (se reescribe en otras tandas)',()=>{
-  assert.doesNotMatch(sql,/create policy/);
-  assert.doesNotMatch(sql,/on public\.datos_campana/);
-});

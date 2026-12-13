@@ -33,10 +33,8 @@ const TAIL=`<script>
     const chk=async(s,v)=>{const e=document.querySelector(s);if(!e)throw new Error('no hay '+s);e.checked=v;e.dispatchEvent(new Event('change',{bubbles:true}));await wait(150);};
     ok('la hoja pinta los apartados nuevos',['hab','atq','ras','def','otr','per'].every(k=>!!body().querySelector('[data-pjdet="'+k+'"]')));
     // habilidades
+    // pericia, salvaciones y lo que recibe el combate (Ficha.comoCombatiente) los prueba ficha-completa.test.mjs; aquí solo la pantalla
     ok('habilidades y salvaciones no se editan a mano: no hay listas ni casillas y sí botones de tirada',!body().querySelector('[data-pjsk],[data-pjsv]')&&body().querySelectorAll('[data-roll="pjchk"]').length>=18);
-    {let r=Ficha.habilidadSet(F(),'arcanos',2).f;r=Ficha.salvacionSet(r,'con',true).f;PJC[PJC.findIndex(x=>x.id==='c1')]=r;pjSave();pjRender();await wait(200);}
-    ok('pericia en Arcanos: +2 competencia x2 + INT 3',F().habil.arcanos===2&&Ficha.habBonus(F(),'arcanos')===3+4);
-    ok('salvación de CON competente',F().salvac.includes('con'));
     // ataques
     document.getElementById('pja-n').value='Daga';document.getElementById('pja-b').value='5';document.getElementById('pja-d').value='1d4+2';document.getElementById('pja-t').value='perforante';
     await click('[data-act="pjatqadd"]');
@@ -78,9 +76,6 @@ const TAIL=`<script>
     // los apartados abiertos se recuerdan al repintar
     const d=body().querySelector('[data-pjdet="def"]');d.open=true;d.dispatchEvent(new Event('toggle'));await wait(100);await typeIn('[data-pjf="pers.edad"]','30');
     ok('el apartado abierto sigue abierto',!!body().querySelector('[data-pjdet="def"][open]'));
-    // la ficha del combate lleva lo nuevo
-    const c=Ficha.comoCombatiente(F());
-    ok('el combate recibe habilidades, ataque y defensas',c.sk.startsWith('Conocimiento arcano')&&c.a.length===1&&c.re==='Fuego'&&c.la==='Élfico');
     // jugador: el apartado bloqueado no se toca, el de aprobación queda pendiente
     await rol('jugador');
     ok('el jugador no ve el registro de cambios',!/Registro de cambios/.test(document.getElementById('pj-body').textContent));

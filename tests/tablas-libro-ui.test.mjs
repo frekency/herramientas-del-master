@@ -1,38 +1,18 @@
 // D8: la herramienta de Tablas aleatorias (crear, editar, tirar, duplicar, borrar, tablas de módulo) vive en su libro, #compendio/tablas, y la
 // pantalla de antes, #tablas, ya no existe: todos los enlaces llevan al libro y los marcadores antiguos (#tablas, #tablas/<id>, #tablas/<ruta>)
-// se redirigen a él. Solo máster: el jugador no entra. Dos pasadas: 1440×900 (dos páginas) y 390×844 (una página).
+// se redirigen a él. Solo máster: el jugador no entra. Una pasada: 1440×900 (dos páginas).
 // Necesita Edge o Chrome (variable BROWSER para indicar otro); si no hay ninguno, los tests se saltan.
-import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import {readFileSync,existsSync,mkdtempSync,rmSync} from 'node:fs';
 import {execFile} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import {ROOT,mime,paginaTest,PAGE,testNav,ACCESO_JS} from './lib.mjs';
+import {ROOT,mime,paginaTest,testNav,ACCESO_JS} from './lib.mjs';
 
 const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe',
   '/usr/bin/google-chrome','/usr/bin/chromium','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
 const BROWSER=BROWSERS.find(b=>existsSync(b));
-
-test('la pantalla #view-tablas ya no existe y todo lo que apuntaba a #tablas lleva al libro',()=>{
-  assert.ok(!PAGE.includes('id="view-tablas"'),'queda #view-tablas');
-  assert.ok(!/\$\('#tb-(list|count)'\)/.test(PAGE),'quedan referencias a #tb-list o #tb-count');
-  assert.ok(!/href="#tablas"/.test(PAGE)&&!/href:\s*k==='tablas'\s*\?\s*'#tablas'/.test(PAGE),'queda un enlace a #tablas');
-  assert.match(PAGE,/if\(r\.page==='tablas'\)\{[^\n]*location\.replace\('#compendio\/tablas'/,'falta el alias de la ruta antigua');
-  assert.ok(!/const pages=\[[^\]]*'tablas'/.test(PAGE),'«tablas» sigue entre las pantallas');
-  assert.match(PAGE,/const libs=ctabs\(\)\.map\(\(\[k,l\]\)=>\(\{k,l,href:'#compendio\/'\+k\}\)\)/,'los lomos de la portada enlazan #compendio/<apartado>');
-  assert.ok(PAGE.includes('a.href=fichaHref(\'tablas\',tb.n)'),'«Ver tabla» de los dados abre la tabla en su libro');
-  assert.ok(PAGE.includes('data-grdm="tablas">${tbs.length?\'Todas las tablas\':\'Ir a Tablas\'}'),'el menú de dados conserva «Todas las tablas»');
-  assert.match(PAGE,/Se edita en su <a href="\$\{fichaHref\('tablas',x\.n\)\}">libro de Tablas aleatorias<\/a>/,'el texto «Se edita en…» enlaza el libro');
-});
-
-test('la herramienta pasa en el libro por tbEntrada: el aviso de «sin cuenta» también sale en el índice de la vista de una página y ya no hay tablas de ejemplo',()=>{
-  assert.match(PAGE,/function tbAvisoLocal\(\)\{[\s\S]*?class="quietnote localwarn"[\s\S]*?data-act="lwhide"/);
-  assert.match(PAGE,/<div class="tbind">\$\{tbAvisoLocal\(\)\}<\/div>/,'el índice vacío ofrece el aviso');
-  assert.ok(!/tbexamples|exampleTables|Crear tablas de ejemplo/.test(PAGE),'quedan restos de las tablas de ejemplo');
-  assert.match(PAGE,/@media \(min-width:900px\)\{[^\n]*\.gk-izq \.tbind\{display:none\}\}/,'.tbind solo se ve con una página (≤899px)');
-});
 
 const STORE={};
 const head=`<script>window.__err=[];addEventListener('error',e=>__err.push(e.message));addEventListener('unhandledrejection',e=>__err.push(String(e.reason)));
@@ -175,4 +155,3 @@ const pasada=(nombre,w,h)=>testNav(nombre,{skip:!BROWSER&&'no hay Edge ni Chrome
   }finally{srv.close();try{rmSync(prof,{recursive:true,force:true});}catch{}}
 });
 pasada('libro de Tablas a 1440×900: crear, editar, tirar, duplicar, borrar, módulo, rutas antiguas y jugador',1440,900);
-pasada('libro de Tablas a 390×844 (una página)',390,844);

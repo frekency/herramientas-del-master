@@ -1,47 +1,20 @@
 // D9: la lista de Personajes (#personajes) es un libro (clases pl-, zona del estilo base: el cuero de la hoja), no la rejilla de tarjetas de antes.
 // Izquierda, «El grupo»: búsqueda, «+ Nuevo personaje» y las secciones (En esta campaña, Caídos y retirados, Mis personajes con su campaña), una
 // fila por personaje con la marca de color de su clase. Derecha, el panel de la cinta (Resumen y, solo máster, Máster). Una fila abre su hoja
-// (#personajes/<id>), «+ Nuevo personaje» el selector de método, y sin personajes el selector se abre solo. Pasadas: 1440×900 (dos páginas),
-// 390×844 (una columna) y vacío.
+// (#personajes/<id>), «+ Nuevo personaje» el selector de método, y sin personajes el selector se abre solo. Pasadas: 1440×900 (dos páginas)
+// y vacío a 390×844 (una columna; también lo que era personajes-vacio-ui).
 // Necesita Edge o Chrome (variable BROWSER para indicar otro); si no hay ninguno, los tests se saltan.
-import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import {readFileSync,existsSync,mkdtempSync,rmSync} from 'node:fs';
 import {execFile} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import {ROOT,mime,paginaTest,PAGE,testNav,ACCESO_JS} from './lib.mjs';
+import {ROOT,mime,paginaTest,testNav,ACCESO_JS} from './lib.mjs';
 
 const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe',
   '/usr/bin/google-chrome','/usr/bin/chromium','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
 const BROWSER=BROWSERS.find(b=>existsSync(b));
-
-test('la lista de personajes es un libro: pjListHTML devuelve .pl-libro, libroDe la cuenta como libro «lista» y el CSS va en su zona pl-',()=>{
-  const f=PAGE.slice(PAGE.indexOf('function pjListHTML(){'),PAGE.indexOf('function pjlFiltra(){'));
-  assert.ok(f.length>500,'falta pjListHTML');
-  for(const c of ['pl-libro','pl-izq','pl-der','pl-cintas','pl-cuero','pl-pliego','pl-lomo'])assert.ok(f.includes(c),'el libro no lleva '+c);
-  assert.ok(!/pjgrid|pjcard|pjsec/.test(f),'la lista no puede volver a la rejilla de tarjetas');
-  for(const c of ['En esta campaña','Caídos y retirados','Mis personajes','Aún no hay personajes en esta campaña.','Todavía no has creado ninguno.'])assert.ok(f.includes(c),'falta el texto «'+c+'»');
-  for(const c of ['Copias sin versión base','Ficha.arbol','pjGruposCamp','se crea una copia'])assert.ok(!f.includes(c),'vuelve el modelo de copias: «'+c+'»');   // tanda B3: un personaje se une sin copiarse
-  for(const a of ['data-act="pjnew"','data-act="pjimport"','data-act="pjprintblank"','data-pjcfg','data-pjrol','pjCambiosHTML()','pjPermisosHTML()'])assert.ok(f.includes(a),'se perdió '+a);
-  assert.match(PAGE,/function pjFila\(f\)\{/);assert.ok(!PAGE.includes('function pjCard('),'queda pjCard');
-  assert.match(PAGE,/if\(a==='personajes'\)return b\?'hoja':'lista';/,'libroDe: la lista y la hoja son libros distintos');
-  assert.ok(PAGE.includes("'#view-personajes:not([hidden]) #pj-body>.pl-libro'"),'libroActual no conoce el libro de la lista');
-  assert.match(PAGE,/function libroPartible\(\)\{\n  const el=libroActual\(\);/,'el cambio de libro no parte la lista (libroPartible no sale de libroActual)');
-  assert.match(PAGE,/Store\.root\.set\('pj-ultimo',/,'pjRoute no recuerda el último personaje abierto');
-  assert.match(PAGE,/if\(!s&&pjEdit!=='new'\)\{pjlFiltra\(\);try\{libroMide\(\);\}catch\{\}\}/,'pjRender no filtra ni mide el libro de la lista');
-  // CSS: todo bajo html[data-base="cuero"] #view-personajes, con la cubierta común y una columna hasta 899 px
-  const css=[...PAGE.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(m=>m[1]).join('\n');
-  const i=css.indexOf('La lista de Personajes como libro (D9');assert.ok(i>0,'falta el CSS del libro de la lista');
-  const bloque=css.slice(i,css.indexOf('Libros del compendio (C1)',i));
-  assert.ok(bloque.includes('width:var(--libro-ancho);height:var(--libro-alto)'),'sin la cubierta común (libroMide)');
-  assert.match(bloque,/@media \(min-width:900px\)\{/,'las dos páginas son de escritorio');
-  assert.match(bloque,/@media print\{[^}]*pl-libro/,'el libro no se oculta al imprimir');
-  for(const m of bloque.matchAll(/(^|\n)(html\[[^\n{]*)\{/g))assert.ok(/#view-personajes/.test(m[2]),'regla fuera de #view-personajes: '+m[2].slice(0,80));
-  assert.ok(!/!important/.test(bloque),'sin !important');
-  assert.ok(!/(^|[^-\w])(blur|backdrop-filter)\b/.test(bloque.replace(/drop-shadow/g,'')),'sin desenfoque');
-});
 
 const STORE=(car=>({
   'fichas-v1':[
@@ -101,9 +74,7 @@ const TAIL=`<script>
      ok('el libro cabe sin desborde horizontal',document.documentElement.scrollWidth<=innerWidth+1&&L.right<=innerWidth+1);
      if(ancho){ok('escritorio: las dos páginas, lado a lado y a la misma altura',b.left>=a.right-2&&Math.abs(a.top-b.top)<3&&Math.abs(a.height-b.height)<3);
        const C=getComputedStyle(q('.pl-libro'));ok('escritorio: mide la cubierta común (libroMide)',Math.abs(L.width-parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--libro-ancho')))<2&&C.height===getComputedStyle(document.documentElement).getPropertyValue('--libro-alto').trim());
-       const cs=qa('.pl-cinta').map(rect);ok('escritorio: las cintas asoman por el borde derecho del libro, sin tocarse',cs.length===2&&cs.every(c=>c.right>L.right+20)&&cs[1].top>=cs[0].bottom-2);}
-     else{ok('móvil: una columna, la página derecha bajo la izquierda',b.top>=a.bottom-2&&Math.abs(a.left-b.left)<3);
-       const cs=qa('.pl-cinta').map(rect);ok('móvil: las cintas en fila sobre el libro, con 44 px de alto',cs.length===2&&Math.abs(cs[0].top-cs[1].top)<3&&cs.every(c=>c.height>=44));}}
+       const cs=qa('.pl-cinta').map(rect);ok('escritorio: las cintas asoman por el borde derecho del libro, sin tocarse',cs.length===2&&cs.every(c=>c.right>L.right+20)&&cs[1].top>=cs[0].bottom-2);}}   // la geometría del móvil se mira en la pasada vacía, a 390 px
     // ---- las cintas
     ok('la cinta abierta es «Resumen»: cifras, el grupo, criterio de subida y atajos',q('.pl-cinta[aria-selected="true"]').dataset.plcinta==='resumen'&&!!q('.pl-cifras')&&!!q('.pl-grupo a[href="#personajes/c1"]')&&!!q('[data-pjcfg]')&&!!q('.pl-der [data-act="pjimport"]')&&!!q('.pl-der [data-act="pjprintblank"]'));
     ok('las cifras cuentan activos, caídos y retirados, y bases',qa('.pl-cifras dd').map(d=>d.textContent.trim()).slice(0,3).join()==='3,2,2');
@@ -179,6 +150,20 @@ const TAIL_VACIO=`<script>
     ok('buscar en el libro vacío avisa de que nada coincide',!q('#pl-sinres').hidden);
     await click('.pl-der [data-act="pjnew"]',500);
     ok('«+ Nuevo personaje» del panel abre otra vez el selector',pjEdit==='new'&&qa('#pj-body .pjmet-op').length===3);
+    // (antes en personajes-vacio-ui) volver desde otra vista lo reabre; con un personaje se ve la lista
+    await click('#pj-body [data-act="pjcancel"]',500);
+    await go('#inicio');await go('#personajes');
+    ok('al volver desde otra vista, sin personajes, se abre otra vez',pjEdit==='new'&&qa('#pj-body .pjmet-op').length===3);
+    await click('#pj-body [data-act="pjcancel"]',500);
+    PJC.push(Ficha.norm({v:1,id:'c1',nombre:'Lyra',origen:'campana',campana:'local',car:{fue:8,des:14,con:14,int:16,sab:10,car:10},niveles:[{c:'mago',hp:6}]}));
+    await go('#inicio');await go('#personajes');
+    ok('con un personaje, entrar en Personajes enseña la lista y no el selector',pjEdit===null&&qa('#pj-body .pjmet-op').length===0&&!!q('#pj-body .pl-libro .pl-fila')&&q('#pj-body').textContent.includes('Lyra'));
+    // ---- geometría del móvil (esta pasada va a 390×844): una columna, cintas en fila y objetivos de 44 px
+    {const L=rect('.pl-libro'),a=rect('.pl-izq'),b=rect('.pl-der'),cs=qa('.pl-cinta').map(rect);
+     ok('móvil: el libro cabe sin desborde horizontal',document.documentElement.scrollWidth<=innerWidth+1&&L.right<=innerWidth+1);
+     ok('móvil: una columna, la página derecha bajo la izquierda',b.top>=a.bottom-2&&Math.abs(a.left-b.left)<3);
+     ok('móvil: las cintas en fila sobre el libro, con 44 px de alto',cs.length===2&&Math.abs(cs[0].top-cs[1].top)<3&&cs.every(c=>c.height>=44));
+     ok('móvil: la fila del personaje mide al menos 44 px de alto',rect(q('#pj-body a.pl-fila')).height>=44);}
   }catch(e){(window.__err=window.__err||[]).push('flujo: '+e+' '+String(e.stack).slice(0,300));}
   ${FIN}`;
 
@@ -208,5 +193,4 @@ const pasada=(nombre,w,h,pagina,minimo)=>testNav(nombre,{skip:!BROWSER&&'no hay 
   }finally{srv.close();try{rmSync(prof,{recursive:true,force:true});}catch{}}
 });
 pasada('lista de Personajes como libro a 1440×900: secciones, búsqueda, cintas, abrir hoja, nuevo, vista previa y jugador',1440,900,'__plib.html',38);
-pasada('lista de Personajes como libro a 390×844 (una columna)',390,844,'__plib.html',38);
-pasada('lista de Personajes sin personajes: el selector se abre solo y, al cancelar, el libro sale vacío',1440,900,'__plibv.html',8);
+pasada('lista de Personajes sin personajes a 390×844: el selector se abre solo, al cancelar el libro sale vacío, y la geometría del móvil',390,844,'__plibv.html',14);

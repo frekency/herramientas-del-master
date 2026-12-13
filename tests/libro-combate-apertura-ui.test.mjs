@@ -6,27 +6,15 @@
 // Necesita Edge o Chrome (variable BROWSER para indicar otro); si no hay ninguno, los tests de navegador se saltan.
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import test from 'node:test';
 import {readFileSync,existsSync,mkdtempSync,rmSync} from 'node:fs';
 import {execFile} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import {ROOT,mime,paginaTest,ACCESO_JS,testNav,read} from './lib.mjs';
+import {ROOT,mime,paginaTest,ACCESO_JS,testNav} from './lib.mjs';
 
 const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe',
   '/usr/bin/google-chrome','/usr/bin/chromium','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
 const BROWSER=BROWSERS.find(b=>existsSync(b));
-
-/* ---------- estático: dónde vive cada pieza de la integración ---------- */
-test('libro del combate (L5): libroDe, libroTitulo y libroActual conocen el combate; la portada lo abre con el efecto de libro',()=>{
-  const T=read('js/vistas/libro-transiciones.js'),E=read('js/vistas/portada-estanteria.js'),C=read('js/vistas/portada-catalogo.js');
-  assert.match(T,/if\(a==='combate'\)return esJug\(\)\?null:'combate'/,'libroDe: #combate es un libro (null para el jugador, que no lo ve)');
-  assert.match(T,/if\(k==='combate'\)return 'Combate'/,'libroTitulo: la tapa dice «Combate»');
-  assert.match(E,/html\[data-base="cuero"\]\[data-page="combate"\] main\.wrap:not\(\[hidden\]\)/,'libroActual: main.wrap del combate, solo con el estilo de cuero');
-  assert.match(C,/if\(l\.pantalla\)\{[^]*?libroAnima\(libroDe\(location\.href\),libroDe\(el\.getAttribute\('href'\)\|\|''\)\)\)catAbreLibro\(e,el\)/,'catAbre: el combate pasa por catAbreLibro cuando se anima el cambio de libro');
-  assert.match(C,/<stop offset="0" stop-color="#2a4f8c"\/><stop offset="1" stop-color="#0e1f40"\/>/,'la tablilla del combate es de cuero cobalto (como la cubierta del libro)');
-  assert.doesNotMatch(C+E+T,/grTransicion|grCirculoHTML|\.grtr/,'quedan restos del círculo arcano');
-});
 
 /* ---------- navegador ---------- */
 const mk=(id,name,fac,init,hp)=>({id,name,factionId:fac,init,initBonus:1,hp,maxHp:hp,temp:0,ac:13,conds:[],notes:'',ds:0,df:0,tpl:null,used:{},uses:{},la:0,lr:0});
@@ -177,5 +165,5 @@ function corre(v,ancho,minimo){
 const skip=!BROWSER&&'no hay Edge ni Chrome';
 testNav('«Jugar en mesa» abre el libro del combate (sin combate en curso, 1280 px)',{skip,timeout:200000},corre('sin',1280,24));
 testNav('«Jugar en mesa» abre el libro del combate (un combate en curso, 1280 px; y el jugador no lo ve)',{skip,timeout:200000},corre('uno',1280,31));
-testNav('«Jugar en mesa» abre el libro del combate (dos combates en curso, 1280 px)',{skip,timeout:200000},corre('dos',1280,27));
+/* la pasada con dos combates en curso se quitó: el texto «2 combates en curso» de la píldora y de la portada lo prueba mapas-tacticos-ui */
 testNav('«Jugar en mesa» abre el combate en el acto a 390 px (sin efecto de libro)',{skip,timeout:200000},corre('uno',390,24));

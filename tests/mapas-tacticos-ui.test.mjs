@@ -394,14 +394,20 @@ const WEB=`
  ok('web: el ajuste se rechaza',!mtMesaAjusta('m1','fija',1).ok);
  render();ok('web: pintar sin AppShell no falla',true);
 `;
-testNav('mapas tácticos: ajuste de mesa «sigue» o «fija» con la ventana de mesa del escritorio',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:300000},async()=>{
-  await correr({'/__p.html':pagina(DOS,flujo(MESA),{shell:true})},'/__p.html',{min:25});
-});
-testNav('mapas tácticos: con un solo mapa la mesa recibe lo de siempre',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:300000},async()=>{
-  await correr({'/__p.html':pagina(BASE,flujo(MESA1),{shell:true})},'/__p.html',{min:4});
-});
-testNav('mapas tácticos: en la web el ajuste de mesa aparece desactivado con su aviso',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:300000},async()=>{
-  await correr({'/__p.html':pagina(DOS,flujo(WEB))},'/__p.html',{min:3});
+/* las tres páginas (dos mapas con la ventana de mesa, un solo mapa con ella y la web sin ella) van una tras otra en marcos dentro del MISMO navegador:
+   un solo arranque en vez de tres. Cada comprobación lleva delante el nombre de su página. Los marcos miden 800×600, la ventana por defecto del navegador
+   sin cabeza en que corrían por separado: por debajo de 900 px no hay efecto de libro al arrancar (a 1000 px, sus clones repetían las pestañas de #mtlist) */
+const SERIE=rutas=>`<script>(async()=>{const esperar=async id=>{for(let i=0;i<4000;i++){const f=document.getElementById(id),d=f&&f.contentDocument,x=d&&d.getElementById('__res');if(x)return JSON.parse(x.textContent);await new Promise(r=>setTimeout(r,25));}return null;};
+ const R={c:[],err:[]},rutas=${JSON.stringify(rutas)};
+ for(let i=0;i<rutas.length;i++){const [ruta,pre]=rutas[i],f=document.createElement('iframe');f.id='f'+i;f.src=ruta;f.style.cssText='width:800px;height:600px;border:0';document.body.append(f);
+  const a=await esperar(f.id);if(a){R.c.push(...a.c.map(c=>[pre+': '+c[0],c[1],c[2]]));R.err.push(...a.err.map(e=>pre+': '+e));}else R.c.push([pre+': la página no terminó',false]);
+  f.remove();}
+ const p=document.createElement('pre');p.id='__res';p.textContent=JSON.stringify(R);document.body.append(p);})();</script>`;
+testNav('mapas tácticos: ajuste de mesa «sigue» o «fija» con la ventana de mesa del escritorio, con un solo mapa la mesa recibe lo de siempre, y en la web aparece desactivado con su aviso',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:300000},async()=>{
+  const R=await correr({'/__s.html':'<body>'+SERIE([['/__mesa.html','dos mapas, escritorio'],['/__mesa1.html','un solo mapa, escritorio'],['/__web.html','web']]),
+    '/__mesa.html':pagina(DOS,flujo(MESA),{shell:true}),'/__mesa1.html':pagina(BASE,flujo(MESA1),{shell:true}),'/__web.html':pagina(DOS,flujo(WEB))},'/__s.html',{min:32});
+  for(const [pre,min] of [['dos mapas, escritorio',25],['un solo mapa, escritorio',4],['web',3]])
+    assert.ok(R.c.filter(c=>c[0].startsWith(pre+': ')).length>=min,'el flujo «'+pre+'» se quedó a medias');
 });
 
 /* ---------- 6. Rol jugador: ni tira, ni botones, ni claves del combate ---------- */

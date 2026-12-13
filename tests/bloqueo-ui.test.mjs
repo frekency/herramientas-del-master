@@ -1,4 +1,4 @@
-// Bloqueo de pantalla con PIN en la app de escritorio (se simula el puente de Electron).
+// Bloqueo de pantalla con PIN en la app de escritorio (se simula el puente de Electron) y, en un marco, la misma app en el navegador.
 // Necesita Edge o Chrome (variable BROWSER para indicar otro); si no hay ninguno, el test se salta.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -60,6 +60,33 @@ const TAIL=`<script>
     // quitar el PIN
     document.getElementById('prefmodal').hidden=false;lkPrefs();await click('[data-act="lkclear"]');
     ok('quitar el PIN',!JSON.parse(Store.root.get('bloqueo-v1')).pin);
+    // en el navegador (sin el puente de escritorio) el candado se ve, pero bloqueado: la página web va en un marco de esta misma ventana
+    // (antes era bloqueo-web-ui.test.mjs, con su propio navegador). LKESC se fija al arrancar, por eso necesita su propia página.
+    {const fr=document.createElement('iframe');fr.src='/__bloqueoweb.html';fr.style.cssText='width:1280px;height:900px';document.body.append(fr);
+     let W=null;for(let i=0;i<1200&&!W;i++){await wait(100);const p=fr.contentDocument&&fr.contentDocument.getElementById('__res');if(p)W=JSON.parse(p.textContent);}
+     ok('web: el marco terminó su flujo',!!W);
+     if(W){for(const e of W.err)(window.__err=window.__err||[]).push('marco web: '+e);for(const [n,v] of W.c)ok('web: '+n,v);ok('web: hizo sus 3 comprobaciones',W.c.length===3);}}
+  }catch(e){(window.__err=window.__err||[]).push('flujo: '+e+' '+(e.stack||'').split('\\n')[1]);}
+  R.err=window.__err||[];
+  const pre=document.createElement('pre');pre.id='__res';pre.textContent=JSON.stringify(R);document.body.append(pre);
+})();
+</script>`;
+
+// la misma app en el navegador (sin window.__AppShell): se abre en un marco al final del flujo de arriba
+const HEAD_WEB=`<script>window.__err=[];addEventListener('error',e=>__err.push(e.message));addEventListener('unhandledrejection',e=>__err.push(String(e.reason)));
+localStorage.clear();for(const[k,v]of Object.entries(${JSON.stringify(STORE)}))localStorage.setItem(k,JSON.stringify(v));</script>`;
+const TAIL_WEB=`<script>
+(async()=>{
+  const R={c:[]},wait=ms=>new Promise(r=>setTimeout(r,ms)),ok=(n,v)=>R.c.push([n,!!v]);
+  try{
+    await wait(1200);
+    const b=document.getElementById('lock-btn');
+    ok('en el navegador el candado se ve, pero bloqueado',!b.hidden&&b.disabled&&b.title.includes('escritorio'));
+    document.querySelector('[data-act="pfopen"]').click();await wait(200);
+    const sec=document.getElementById('pf-lock');
+    ok('las preferencias muestran el bloqueo avisando de que es de escritorio',!sec.hidden&&!document.getElementById('lk-solo').hidden&&[...sec.querySelectorAll('input,select')].every(e=>e.disabled));
+    window.dispatchEvent(new KeyboardEvent('keydown',{key:'L',ctrlKey:true,shiftKey:true,bubbles:true}));await wait(150);
+    ok('el atajo no bloquea nada en el navegador',document.getElementById('lockscr').hidden);
   }catch(e){(window.__err=window.__err||[]).push('flujo: '+e+' '+(e.stack||'').split('\\n')[1]);}
   R.err=window.__err||[];
   const pre=document.createElement('pre');pre.id='__res';pre.textContent=JSON.stringify(R);document.body.append(pre);
@@ -70,6 +97,7 @@ function serve(){
   const srv=http.createServer((q,r)=>{
     const u=decodeURIComponent(new URL(q.url,'http://x').pathname);
     if(u==='/__bloqueo.html'){r.writeHead(200,{'content-type':'text/html; charset=utf-8'});return r.end(paginaTest(head,TAIL));}
+    if(u==='/__bloqueoweb.html'){r.writeHead(200,{'content-type':'text/html; charset=utf-8'});return r.end(paginaTest(HEAD_WEB,TAIL_WEB));}
     const f=path.join(ROOT,path.normalize(u).replace(/^([/\\])+/,''));
     if(!f.startsWith(ROOT)||!existsSync(f)){r.writeHead(404);return r.end();}
     try{const b=readFileSync(f);r.writeHead(200,{'content-type':mime(f)});r.end(b);}catch{r.writeHead(404);r.end();}   // leer antes de la cabecera: una carpeta (el service worker pide «/») da 404
@@ -77,7 +105,7 @@ function serve(){
   return new Promise(ok=>srv.listen(0,'127.0.0.1',()=>ok(srv)));
 }
 
-testNav('el bloqueo de pantalla pide PIN, recuerda el estado y se bloquea solo',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},async()=>{
+testNav('el bloqueo de pantalla pide PIN, recuerda el estado y se bloquea solo; en el navegador se ve, pero bloqueado',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},async()=>{
   const srv=await serve(),port=srv.address().port,prof=mkdtempSync(path.join(os.tmpdir(),'hdm-lock-'));
   try{
     // El PIN se calcula en tiempo real y el navegador sin cabeza a veces vuelca la página antes de acabar el flujo (sobre todo con otros tests en paralelo): se reintenta
@@ -91,6 +119,6 @@ testNav('el bloqueo de pantalla pide PIN, recuerda el estado y se bloquea solo',
     const R=JSON.parse(m[1].replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&'));
     assert.deepEqual(R.err,[],'errores de JavaScript');
     assert.deepEqual(R.c.filter(c=>!c[1]).map(c=>c[0]),[],'comprobaciones que fallan');
-    assert.ok(R.c.length>=11,'el flujo se quedó a medias ('+R.c.length+')');
+    assert.ok(R.c.length>=16,'el flujo se quedó a medias ('+R.c.length+')');
   }finally{srv.close();try{rmSync(prof,{recursive:true,force:true});}catch{}}
 });

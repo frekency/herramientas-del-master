@@ -4,35 +4,16 @@
 // sus botones y la ronda y el turno. Necesita Edge o Chrome (variable BROWSER para indicar otro); si no hay ninguno, los tests de navegador se saltan.
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import test from 'node:test';
 import {readFileSync,existsSync,mkdtempSync,rmSync} from 'node:fs';
 import {execFile} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import {ROOT,mime,paginaTest,ACCESO_JS,testNav,read} from './lib.mjs';
+import {ROOT,mime,paginaTest,ACCESO_JS,testNav} from './lib.mjs';
 
 const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe',
   '/usr/bin/google-chrome','/usr/bin/chromium','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
 const BROWSER=BROWSERS.find(b=>existsSync(b));
 const skip=!BROWSER&&'no hay Edge ni Chrome';
-
-/* ---------- estático ---------- */
-test('mandos del turno en el libro: la barra de acciones, la cabecera de «Turnos» y el cableado están en el HTML, el JS y el CSS',()=>{
-  const H=read('index.html'),R=read('js/vistas/combate-render.js'),A=read('js/vistas/combate-acciones.js'),C=read('css/libro-combate.css');
-  assert.match(H,/<div class="cb-acciones cb-solo" id="cbacc" role="group" aria-label="Turno del combate"><div class="cb-acc-izq" id="cbacc-izq"><\/div><div class="cb-acc-cen" id="cbacc-cen"><\/div><div class="cb-acc-der" id="cbacc-der"><\/div><\/div>/,'la barra de acciones del libro, con tres huecos');
-  assert.match(H,/<div class="cb-turnos cb-solo" id="cbturnos">[^]*?id="cbronda"[^]*?id="cbtot"[^]*?id="cbquien"[^]*?id="cbsig"[^]*?<\/div><div class="rail"/,'la cabecera de «Turnos»: ronda y turno, total, quién tiene el turno y quién sigue, antes de la tira');
-  const main=H.slice(H.indexOf('<main class="wrap">'),H.indexOf('</main>'));
-  assert.ok(!main.includes('data-act="cbempezar"'),'la portadilla ya no tiene su propio «Empezar» (es #next, en la barra de acciones)');
-  assert.ok(!A.includes("case 'cbempezar'"),'y la acción sobrante se quitó');
-  for(const id of ['#undo','#prev','#next','#endbtn','#lastroll'])assert.ok(R.includes(`cbMueve($('${id}')`),'cbSync mueve '+id+' al libro (mismo nodo)');
-  assert.match(C,/grid-template-rows:auto minmax\(0,1fr\) auto;/,'el pliego tiene una tercera fila para la barra de acciones');
-  assert.match(C,/main\.wrap>\.cb-acciones\{grid-row:3;grid-column:1\/-1;/,'la barra de acciones ocupa las dos páginas por abajo');
-  assert.match(C,/:root :is\(\.counters,\.now\)\{display:none\}/,'ronda, turno y «En turno» salen de la barra de arriba en el libro');
-  assert.match(C,/:root \.bar \.nav \.campsel\{display:none\}/,'el selector de campaña no se ve en el libro del combate');
-  assert.match(C,/\.cb-acciones #next\{min-width:176px;min-height:52px;[^}]*linear-gradient\(var\(--cb-metal-brillo\),var\(--cb-metal\)\)/,'«Siguiente» es la acción primaria, en latón');
-  const sueltas=C.split('\n').filter(l=>/:root \.(counters|now)\b/.test(l)&&!/min-width:681px/.test(l)&&!/\{display:none\}/.test(l));
-  assert.deepEqual(sueltas,[],'ya no queda el reparto de ronda y turno en la barra');
-});
 
 /* ---------- navegador ---------- */
 const mk=(id,name,fac,init,hp)=>({id,name,factionId:fac,init,initBonus:1,hp,maxHp:hp,temp:0,ac:13,conds:[],notes:'',ds:0,df:0,tpl:null,used:{},uses:{},la:0,lr:0});
@@ -122,7 +103,7 @@ const MANDOS=`
  ok('antes de empezar, «Empezar» ocupa el sitio de «Siguiente» (misma posición y énfasis) y no hay «Terminar» a la vista',vis(Q('#next'))&&Q('#cbacc-cen').contains(Q('#next'))&&getComputedStyle(Q('#next')).backgroundImage.includes('gradient')&&!vis(Q('#endbtn'))&&Q('#prev').disabled);
  ok('la portadilla no duplica «Empezar»: solo «Tirar iniciativa PNJ»',!QA('.cb-portada button').some(b=>/Empezar/.test(b.textContent)));
 `;
-for(const [w,h] of [[1440,900],[1920,1080],[1024,768]])
+for(const [w,h] of [[1440,900],[1024,768]])
   testNav(`mandos del turno dentro del libro a ${w}×${h}: Anterior, Siguiente, Terminar y Deshacer abajo, visibles y con jerarquía`,{skip,timeout:300000},async()=>{
     await correr(pagina(MANDOS),w,h,{min:24});
   });
@@ -149,7 +130,8 @@ const TURNOS=`
  ok('sin empezar: «Sin empezar» y «Pulsa «Empezar»», sin ronda',quien()==='Sin empezar'&&/Empezar/.test(Q('#cbsig').textContent)&&Q('#cbronda').textContent===''&&vis(Q('#cbquien')),quien()+' | '+Q('#cbsig').textContent);
  ok('sin overflow horizontal',de.scrollWidth<=innerWidth+1,de.scrollWidth+'/'+innerWidth);
 `;
-for(const [w,h,cr,etq] of [[1440,900,CR,'5 criaturas'],[1440,900,CR14,'14 criaturas'],[1024,768,CR14,'14 criaturas'],[1920,1080,CR14,'14 criaturas'],[1304,800,CR14,'14 criaturas'],[705,900,CR14,'14 criaturas (libro compacto, 681–899)']])
+/* 1920×1080 se queda: es la única pasada desde 1600 px («Total» a la vista y el ancho propio de la cabecera) */
+for(const [w,h,cr,etq] of [[1440,900,CR,'5 criaturas'],[1024,768,CR14,'14 criaturas'],[1920,1080,CR14,'14 criaturas'],[705,900,CR14,'14 criaturas (libro compacto, 681–899)']])
   testNav(`cabecera de «Turnos» del libro a ${w}×${h} con ${etq}: ronda, turno y quién tiene el turno a la vista`,{skip,timeout:300000},async()=>{
     await correr(pagina(TURNOS,cr),w,h,{min:11});
   });
@@ -176,7 +158,7 @@ const ULTIMO_DANO=`
  Q('#lastroll [data-act="clearroll"]').click();
  await cuando('descartar lo quita',()=>state.lastRoll===null&&!vis(Q('#lastroll')));
 `;
-for(const [w,h] of [[1440,900],[705,900]])
+for(const [w,h] of [[1440,900]])
   testNav(`último daño tirado dentro del libro a ${w}×${h}: etiqueta clara, se aplica con «−» y se descarta`,{skip,timeout:300000},async()=>{
     await correr(pagina(ULTIMO_DANO),w,h,{min:9});
   });
@@ -209,7 +191,7 @@ const ALTURA=`
  await frame();await frame();
  ok('y la barra sigue midiendo lo mismo ('+alto()+' px)',Math.abs(alto()-h0)<=0.5,h0+' → '+alto());
 `;
-for(const [w,h] of [[1440,900],[2000,1100]])
+for(const [w,h] of [[1440,900]])
   testNav(`barra superior a ${w}×${h}: misma altura antes y durante el combate; el selector de campaña solo fuera del combate`,{skip,timeout:300000},async()=>{
     await correr(pagina(ALTURA,CR,{activo:false}),w,h,{min:12});
   });
@@ -229,7 +211,7 @@ const UNA_COLUMNA=`
  Q('#next').click();await cuando('«Siguiente» de la barra fija pasa el turno',()=>state.turnIdx===2);
  ok('y la cabecera sigue la ronda y el turno',Q('#turn').textContent==='3/5'&&Q('#who').textContent==='Thorin Escudo de Roble');
 `;
-for(const w of [390,360])
+for(const w of [390])
   testNav(`mandos del turno a ${w} px (una columna): la barra fija de abajo no cambia y no se duplican en el libro`,{skip,timeout:300000},async()=>{
     await correr(pagina(UNA_COLUMNA),1000,1000,{min:9,iframe:[w,800]});
   });

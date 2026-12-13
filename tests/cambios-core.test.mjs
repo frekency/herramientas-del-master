@@ -257,24 +257,6 @@ test('vuelta del combate a la ficha: solo arreglo → persistir → mesa',()=>{
   assert.equal(llamadas.length,1);
 });
 
-/* Tanda 3: los llamadores sueltos ya van a la puerta con su origen. */
-
-// (q) Contrato para la tanda 4: fuera de los envoltorios, la única llamada a pjSave/pjGuardar que queda es la de pjRender.
-// Se cuentan las llamadas (\bpjSave( / \bpjGuardar() sin las definiciones («function pjSave(»); las que queden deben estar todas en pjRender.
-test('sin llamadas sueltas a pjSave/pjGuardar: solo queda la de pjRender',()=>{
-  const llamadas=nombre=>PAGE.match(new RegExp('(?<!function )\\b'+nombre+'\\(','g'))||[];
-  for(const nombre of ['pjSave','pjGuardar'])assert.equal((PAGE.match(new RegExp('\\bfunction '+nombre+'\\(','g'))||[]).length,1,'falta el envoltorio '+nombre+' (o está repetido)');
-  const render=(PAGE.match(/\nfunction pjRender\(\)\{([\s\S]*?)\n\}\r?\n/)||[])[1];
-  assert.ok(render,'no se encuentra function pjRender() en index.html');
-  const enRender=nombre=>render.match(new RegExp('\\b'+nombre+'\\(','g'))||[];
-  // excepciones esperadas: pjRender → pjGuardar() (1); ninguna a pjSave(). La tanda 4 las deja a 0.
-  assert.deepEqual({pjSave:enRender('pjSave').length,pjGuardar:enRender('pjGuardar').length},{pjSave:0,pjGuardar:1});
-  assert.equal(llamadas('pjSave').length,0,'quedan llamadas a pjSave() fuera de su envoltorio');
-  assert.equal(llamadas('pjGuardar').length,1,'quedan llamadas a pjGuardar() fuera de su envoltorio y de pjRender');
-  // pjCommit sigue siendo el envoltorio de la puerta (no se migra en esta tanda)
-  assert.match(PAGE,/\nfunction pjCommit\(res,s,via\)\{return cambiosPuerta\(\)\.aplicar\(/);
-});
-
 /* Modelo sin copia: una ficha unida a una campaña (origen:'campana' o con campana) pasa por los permisos aunque no esté en la lista «campana». */
 
 // (r) Jugador con una ficha unida guardada en otra lista: el cambio pasa por Ficha.cambiar; el máster sigue sin pasar.

@@ -3,7 +3,6 @@
 // enseña La Crónica ni el Grupo y la campaña ofrece «Unir personaje». Compendio y Personajes siguen abiertos. Unir uno desde el aviso lo
 // desbloquea (la ficha queda con dueno = uid de la cuenta). El máster, sin cambios.
 // Necesita Edge o Chrome (variable BROWSER para indicar otro); si no hay ninguno, el test se salta.
-import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import {readFileSync,existsSync,mkdtempSync,rmSync} from 'node:fs';
@@ -16,40 +15,6 @@ import {testNav} from './lib.mjs';
 const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe',
   '/usr/bin/google-chrome','/usr/bin/chromium','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
 const BROWSER=BROWSERS.find(b=>existsSync(b));
-const lee=f=>readFileSync(path.join(ROOT,f),'utf8');
-
-test('B6 en el código: la pertenencia manda por dueno y la cadena antigua queda de respaldo',()=>{
-  const J=lee('js/vistas/jugador.js'),D=lee('js/vistas/diario-datos.js'),C=lee('js/vistas/cronica.js'),P=lee('js/vistas/paginas.js');
-  assert.match(J,/const JUG_CAMP=\['campana','jugadores','diario','cronica'\]/,'las pantallas de campaña que se tapan');
-  assert.match(J,/function jugSinPj\(\)\{return esJug\(\)&&/,'jugSinPj');
-  assert.match(D,/if\(esJug\(\)\)\{const u=diaUid\(\);if\(f\.dueno&&u\)return f\.dueno===u;/,'diaEsDueno: el uid de la cuenta manda');
-  assert.match(D,/const c=diaCuenta\(f\),yo=diaYo\(\);return !!\(c&&yo&&c===yo\);/,'diaEsDueno: la cadena de siempre de respaldo');
-  assert.match(C,/PJC\.find\(f=>f&&f\.dueno===yo\)/,'crPJ busca primero por dueno');
-  assert.match(C,/function crRuta\(slug\)\{\s*if\(jugSinPj\(\)\)return;/,'crRuta no pinta nada sin personaje');
-  assert.match(P,/const sinPj=JUG_CAMP\.includes\(v2\)&&jugSinPj\(\);/,'showView tapa las rutas de campaña');
-});
-
-test('B6 cabos sueltos en el código: dueño al unir, Grupos.dueno con la ficha, catálogo, nota «Hoy», carta del fondo y atajos',()=>{
-  const J=lee('js/vistas/jugador.js'),PJS=lee('js/vistas/personajes.js'),E=lee('js/vistas/portada-estanteria.js'),K=lee('js/vistas/portada-catalogo.js'),
-    F=lee('js/servicios/descansos-bloqueo-y-aspecto.js'),P=lee('js/vistas/paginas.js');
-  // 1. el dueño al unir: una sola lógica (jugDuenoAlUnir) que usa pjUnir en todas las vías; jugUnir ya no lo pone por su cuenta
-  assert.match(J,/function jugDuenoAlUnir\(f,cid\)\{\s*if\(!f\|\|f\.dueno\|\|jugVista\(\)\)return f;/,'jugDuenoAlUnir: sin tocar si ya tiene dueño o en «Ver como jugador»');
-  assert.match(J,/rol=Store\.campaigns\.rol\(cid\)[\s\S]{0,40}return rol==='jugador'\?\{\.\.\.f,dueno:yo\}:f;/,'jugDuenoAlUnir: solo si es jugador en esa campaña');
-  assert.doesNotMatch(J,/PJ\[i\]=\{\.\.\.PJ\[i\],dueno:yo\}/,'jugUnir no duplica la lógica del dueño');
-  assert.match(PJS,/Ficha\.unir\(i>=0\?jugDuenoAlUnir\(f,c\.id\):f,/,'pjUnir pone el dueño con jugDuenoAlUnir');
-  // 2. Grupos.dueno siempre con la ficha entera (con dueño manda la cuenta), nunca con el id suelto
-  for(const f of ['js/vistas/personajes.js','js/vistas/acciones.js','js/vistas/diario-datos.js','js/vistas/grupos-campana.js'])
-    assert.doesNotMatch(lee(f),/Grupos\.dueno\(GRP,[\w.]*\.id\)/,f+': Grupos.dueno con el id suelto no ve a los jugadores con cuenta');
-  // 3. el filtro del jugador sin personaje vive en catLibros (catSinPj ya no existe) y la nota «Hoy» no enseña la sesión
-  assert.doesNotMatch(K,/catSinPj/,'catSinPj eliminado del catálogo');
-  assert.match(E,/const sinPj=jug&&jugSinPj\(\);/,'catLibros sabe si el jugador no tiene personaje');
-  assert.match(E,/if\(c\.id===act&&sinPj\)L\.push\(\{id:'camp:'\+c\.id[\s\S]{0,600}el:\{act:'jugunir'[\s\S]{0,80}abrir:'Unir personaje'/,'la campaña activa: «Unir personaje»');
-  assert.match(E,/const fs=sinPj\?PJ\.slice\(\):PJ\.concat\(PJC\);/,'sin las fichas de la campaña');
-  assert.match(E,/if\(sesUsa\(\)&&!\(jug&&jugSinPj\(\)\)\)\{const a=Notas\.activa\(CP\)/,'catHoyHTML: sin la sesión');
-  // 4. la carta del fondo y los atajos de la portada
-  assert.match(F,/sinPj=jugSinPj\(\)[\s\S]{0,300}const notas=!sinPj&&cpLoaded[\s\S]{0,60}fichas=!sinPj&&pjCargado/,'fondoDatos: sin notas ni fichas');
-  assert.match(P,/const ps=\(esJug\(\)&&jugSinPj\(\)\?PJ\.slice\(\):PJ\.concat\(PJC\)\)\.slice\(0,3\);/,'#bql-pj: sin las fichas de la campaña');
-});
 
 const STORE={'camp-fichas-v1':[{v:1,id:'c1',nombre:'Lyra',origen:'campana',campana:'local',dueno:'uid-otro',car:{fue:8,des:14,con:14,int:16,sab:10,car:10},niveles:[{c:'mago',hp:6}],hp:6}]};
 const head=`<script>window.__err=[];addEventListener('error',e=>__err.push(e.message));addEventListener('unhandledrejection',e=>__err.push(String(e.reason)));

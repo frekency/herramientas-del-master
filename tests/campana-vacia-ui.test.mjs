@@ -1,7 +1,7 @@
 // Sin campaña por defecto: en una instalación nueva el espacio «local» no tiene nombre y no se presenta como campaña. La cinta Campañas
 // del catálogo de la portada lleva solo «Crear campaña», la barra dice «Sin campaña» y «Primeros pasos» propone crearla. La primera campaña creada adopta
 // el espacio local con lo que hubiera; con dos campañas salen «Crear campaña» y «Cambiar de campaña». El jugador no ve «Crear campaña».
-// Un índice antiguo con «Mi campaña» con datos se sigue viendo como campaña; vacío y con el nombre por defecto, no.
+// Un índice antiguo con «Mi campaña» con datos se sigue viendo como campaña; vacío y con el nombre por defecto, no (eso lo prueba campanas-store).
 // Necesita Edge o Chrome (variable BROWSER para indicar otro); si no hay ninguno, el test se salta.
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -65,23 +65,6 @@ const TAIL_NUEVA=`<script>
 })();
 </script>`;
 
-const viejo=n=>JSON.stringify({v:1,active:'local',list:[{id:'local',nombre:n,creado:1}]});
-const TAIL_VIEJO=espera=>`<script>
-(async()=>{
-  ${COMUN}
-  try{
-    await wait(1200);location.hash='#inicio';await wait(500);await pinta();
-    if(${JSON.stringify(espera)}==='nombre'){
-      ok('con datos, «Mi campaña» sigue siendo una campaña con su nombre',!Store.campaigns.sinNombre()&&Store.campaigns.activeName()==='Mi campaña'&&tits()[0]==='Mi campaña'&&!!activa()&&barra()==='Mi campaña');
-      ok('los datos siguen ahí',/Lyra/.test(Store.get('camp-fichas-v1')||''));
-    }else{
-      ok('vacía y con el nombre por defecto, pasa a «Crear campaña»',Store.campaigns.sinNombre()&&tits().join('|')==='Crear campaña'&&barra()==='Sin campaña');
-    }
-  }catch(e){(window.__err=window.__err||[]).push('flujo: '+e+' '+String(e.stack).slice(0,200));}
-  ${FIN}
-})();
-</script>`;
-
 async function abre(html,ancho){
   const srv=http.createServer((q,r)=>{
     const u=decodeURIComponent(new URL(q.url,'http://x').pathname);
@@ -107,13 +90,4 @@ async function abre(html,ancho){
 testNav('sin campaña por defecto: «Crear campaña» en la portada, adopción del espacio local y jugador',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},async()=>{
   const R=await abre(paginaTest(head({}),TAIL_NUEVA));
   assert.equal(R.c.length,14,'el flujo se quedó a medias ('+R.c.length+')');
-});
-testNav('sin campaña por defecto: un índice antiguo con «Mi campaña» con datos se ve con su nombre',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},async()=>{
-  const ficha=JSON.stringify([{v:1,id:'c1',nombre:'Lyra',origen:'campana',campana:'local',niveles:[{c:'mago',hp:6}]}]);
-  const R=await abre(paginaTest(head({'combat-campaigns-v1':viejo('Mi campaña'),'camp-fichas-v1':ficha}),TAIL_VIEJO('nombre')));
-  assert.equal(R.c.length,2);
-});
-testNav('sin campaña por defecto: un índice antiguo con «Mi campaña» vacía pasa a «Crear campaña»',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},async()=>{
-  const R=await abre(paginaTest(head({'combat-campaigns-v1':viejo('Mi campaña')}),TAIL_VIEJO('vacia')));
-  assert.equal(R.c.length,1);
 });

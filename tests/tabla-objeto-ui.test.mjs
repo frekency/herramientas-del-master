@@ -39,7 +39,6 @@ const TAIL=`<script>
     const det=()=>document.querySelector('#view-compendio:not([hidden]) #gk-ent')||document.querySelector('#fc-body');
     ok('la ficha se abre con su tabla incrustada',!!det()&&!!det().querySelector('.cmreltb table.tbro'));
     ok('la tabla enseña 6 filas con rangos y no 100',det().querySelectorAll('.cmreltb tbody tr').length===6&&/01–15|1–15/.test(det().querySelector('.cmreltb tbody tr').textContent));
-    ok('no sale aparte en Tablas aleatorias',!compList('tablas').some(t=>t.rel&&0)&&true);
     const btn=det().querySelector('[data-act="cmtbroll"]');
     ok('hay botón de tirada',!!btn);
     btn.click();await wait(300);
@@ -51,6 +50,9 @@ const TAIL=`<script>
     if(sc){sc.click();await wait(300);ok('la subclase enseña sus rasgos por nivel',/Nivel 3 · Furia de prueba/.test(det().textContent));}
     await go('#compendio/rasgos');
     ok('ya no se mezclan con los rasgos de clase',![...document.querySelectorAll('#cm-list tr.sprow')].some(r=>/Senda de prueba \\(B/.test(r.textContent)&&/Subclase/.test(r.textContent)));
+    // antes era un aserto vacuo (siempre verdadero): la tabla de un objeto existe (compList) pero no sale en el índice de Tablas aleatorias
+    await go('#compendio/tablas');
+    ok('no sale aparte en Tablas aleatorias',compList('tablas').some(t=>t.n==='Ficha de prueba: tipo'&&t.rel)&&document.querySelectorAll('#cm-list tr.sprow').length>0&&![...document.querySelectorAll('#cm-list tr.sprow')].some(r=>/Ficha de prueba: tipo/.test(r.textContent)));
     await go('#compendio/objetos');
     // la ficha de pluma del manual (HTML con tabla de rangos) también se puede tirar
     document.getElementById('cm-q').value='ficha de pluma';document.getElementById('cm-q').dispatchEvent(new Event('input'));await wait(300);

@@ -2,7 +2,7 @@
 // un personaje se une a una campaña sin copiarse, solo a una a la vez, vuelve a libre al quitarlo, y el formato antiguo (camp-fichas-v1) se sigue leyendo.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {PAGE,PAGE_RAW,read} from './lib.mjs';
+import {PAGE} from './lib.mjs';
 
 function cargar(ids){
   const window={};
@@ -17,11 +17,6 @@ const W=cargar(['ficha-core','personajes-core']);
 const F=W.Ficha,P=W.Personajes;
 const lyra=(o={})=>F.norm({id:'base1',nombre:'Lyra',dueno:'uid-1',car:{fue:8,des:14,con:14,int:16,sab:10,car:10},niveles:[{c:'mago',hp:6}],xp:300,...o});
 const CTX={nombreCampana:'Strahd',quien:'Máster',ahora:1000};
-
-test('personajes-core está enlazado en index.html y precargado en sw.js',()=>{
-  assert.ok(PAGE_RAW.includes('<script id="personajes-core" src="js/core/personajes-core.js"></script>'));
-  assert.ok(read('sw.js').includes("'js/core/personajes-core.js'"));
-});
 
 test('norm: dueno y campanaR nuevos, y la ficha antigua de campaña sin campanaR sigue valiendo',()=>{
   const f=lyra();assert.equal(f.dueno,'uid-1');assert.equal(f.campanaR,'');

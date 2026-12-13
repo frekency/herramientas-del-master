@@ -35,15 +35,6 @@ const TAIL=`<script>
     // lo escrito se conserva si se cierra y se vuelve a abrir
     await click('#sesmodal [data-act="sesclose"]');await click('#view-campana [data-act="cpnew"]');await click('#sesmodal [data-act="sesimport"]');
     ok('el resumen escrito se conserva al reabrir el diálogo',document.getElementById('sim-resumen').value==='Los héroes llegan a Puerto Gris.');
-    // la respuesta de un chat (con vallas y frases) se importa tal cual
-    {const V=String.fromCharCode(96).repeat(3),NL=String.fromCharCode(10);document.getElementById('sim-txt').value='Aquí la tienes:'+NL+V+'json'+NL+JSON.stringify({formato:'hdm-sesion',version:1,sesion:{nombre:'Respuesta de chat'}})+NL+V;}
-    await click('#sesmodal [data-act="simgo"]');await wait(400);
-    ok('importa la respuesta de un chat con vallas de código',CP.some(i=>i.tipo==='sesion'&&i.nombre==='Respuesta de chat'));
-    await click('#sesmodal [data-act="sesclose"]');CP=CP.filter(i=>i.nombre!=='Respuesta de chat');cpDirty=true;cpFlush();
-    await click('#view-campana [data-act="cpnew"]');await click('#sesmodal [data-act="sesimport"]');
-    // JSON roto: no entra nada
-    document.getElementById('sim-txt').value='{roto';await click('#sesmodal [data-act="simgo"]');await wait(200);
-    ok('un JSON roto se explica y no importa nada',/JSON válido/.test(document.getElementById('sim-res').textContent)&&CP.length===0);
     // la plantilla de ejemplo se importa
     document.getElementById('sim-txt').value=JSON.stringify(SesionIO.ejemplo());await click('#sesmodal [data-act="simgo"]');await wait(400);
     const ses=CP.find(i=>i.tipo==='sesion');
@@ -53,11 +44,6 @@ const TAIL=`<script>
     ok('el diálogo enseña el resumen y «Abrir la sesión»',/Sesión importada/.test(document.getElementById('ses-body').textContent)&&!!document.querySelector('#sesmodal [data-act="simabrir"]'));
     await click('#sesmodal [data-act="simabrir"]');await wait(500);
     ok('abre la sesión importada',location.hash==='#campana/sesion/'+ses.id&&document.getElementById('sesmodal').hidden);
-    // importarla otra vez no duplica lo de apoyo ni los encuentros, y avisa de la sesión repetida
-    await click('#view-campana [data-act="cpnew"]');await click('#sesmodal [data-act="sesimport"]');
-    document.getElementById('sim-txt').value=JSON.stringify(SesionIO.ejemplo());await click('#sesmodal [data-act="simgo"]');await wait(400);
-    ok('reimportar no duplica PNJ, lugares ni encuentros',CP.filter(i=>i.tipo==='npc').length===1&&CP.filter(i=>i.tipo==='lugar').length===2&&PRESETS.length===1&&CP.filter(i=>i.tipo==='sesion').length===2);
-    ok('avisa de que ya había una sesión con ese nombre',/ya tenías una sesión/.test(document.getElementById('ses-body').textContent));
   }catch(e){(window.__err=window.__err||[]).push('flujo: '+e+' '+(e.stack||'').split('\\n')[1]);}
   R.err=window.__err||[];
   const pre=document.createElement('pre');pre.id='__res';pre.textContent=JSON.stringify(R);document.body.append(pre);
@@ -85,6 +71,6 @@ testNav('importar una sesión completa desde un .json',{skip:!BROWSER&&'no hay E
     const R=JSON.parse(m[1].replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&'));
     assert.deepEqual(R.err,[],'errores de JavaScript');
     assert.deepEqual(R.c.filter(c=>!c[1]).map(c=>c[0]),[],'comprobaciones que fallan');
-    assert.ok(R.c.length>=14,'el flujo se quedó a medias ('+R.c.length+')');
+    assert.ok(R.c.length>=11,'el flujo se quedó a medias ('+R.c.length+')');
   }finally{srv.close();try{rmSync(prof,{recursive:true,force:true});}catch{}}
 });

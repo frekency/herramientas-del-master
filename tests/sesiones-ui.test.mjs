@@ -2,7 +2,8 @@
 // Desde la tanda A5 del libro de campaña: sin sesión en curso no hay franja (#sesbar oculta); se inicia desde el libro (apartado Sesiones:
 // «Iniciar sesión» junto a «+ Nueva sesión», o «Iniciar esta sesión» en la entrada de una planeada). Desde A7 no hay calendario: «+ Nueva
 // sesión» abre un diálogo que pide la fecha y la deja planeada. Desde A6 la franja tampoco se pinta dentro del libro con una sesión en curso: sus controles
-// están en la cinta «Opciones» (#campana/opciones); fuera del libro (combate, portada…) la franja en curso sigue igual.
+// están en la cinta «Opciones» (#campana/opciones); fuera del libro (combate…) la franja en curso sigue igual, y en la portada la sustituye
+// la nota «Hoy» del catálogo (esto último, antes en sesiones-libre-ui).
 // Necesita Edge o Chrome (variable BROWSER para indicar otro); si no hay ninguno, el test se salta.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -49,6 +50,11 @@ const TAIL=`<script>
     location.hash='#campana/opciones/sesion';await wait(400);
     {const d=document.getElementById('cp-det');ok('Opciones la enseña en curso con «Sesión en juego» y «Finalizar sesión»',d.textContent.includes('La mina')&&!!d.querySelector('[data-act="sesjuego"]')&&!!d.querySelector('[data-act="sesend"]')&&bar().hidden);}
     ok('queda guardada en curso',notas().find(n=>n.nombre==='La mina').campos.estado==='en curso');
+    // (antes en sesiones-libre-ui) en la portada tampoco hay franja: la nota «Hoy» dice desde cuándo y cuánto lleva y la campaña activa trae los descansos y «Finalizar sesión»
+    location.hash='#inicio';await wait(400);renderHome();await wait(100);
+    {const h=document.querySelector('#gr-estanteria .cat-hoy'),ab=h&&h.querySelector('a.cat-btn'),acc=(catLibros().find(l=>l.id==='camp:'+Store.campaigns.active())||{acc:[]}).acc.map(a=>a.act).filter(Boolean);
+     ok('en la portada, sin franja; la nota «Hoy» con el tiempo y «Abrir la sesión» (en juego)',bar().hidden&&/Sesión en curso: La mina · desde las \\d\\d:\\d\\d · /.test(h.textContent)&&ab.dataset.act==='sesjuego'&&/Abrir la sesión/.test(ab.textContent));
+     ok('la campaña activa del catálogo trae Descanso corto, Descanso largo y Finalizar sesión',['relcorto','rellargo','sesend'].every(a=>acc.includes(a)));}
     // fuera del libro la franja en curso sigue saliendo
     location.hash='#combate';await wait(300);
     ok('con la sesión en curso el combate se abre y enseña la franja',!bar().hidden&&bar().classList.contains('on')&&bar().textContent.includes('La mina')&&!main.inert);
@@ -116,6 +122,6 @@ testNav('sesiones: se activa la que toca y se finaliza con resumen para el diari
     const R=JSON.parse(m[1].replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&'));
     assert.deepEqual(R.err,[],'errores de JavaScript');
     assert.deepEqual(R.c.filter(c=>!c[1]).map(c=>c[0]),[],'comprobaciones que fallan');
-    assert.ok(R.c.length>=22,'el flujo se quedó a medias ('+R.c.length+')');
+    assert.ok(R.c.length>=24,'el flujo se quedó a medias ('+R.c.length+')');
   }finally{srv.close();try{rmSync(prof,{recursive:true,force:true});}catch{}}
 });

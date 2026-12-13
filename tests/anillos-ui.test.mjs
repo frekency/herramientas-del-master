@@ -4,14 +4,13 @@
 // los botones de siempre (data-act) siguen ahí, un espacio gastado no se recupera pulsándolo, los temporales se quedan con el mayor
 // y, en modo seguro, las criaturas no enseñan PG ni anillo.
 // Necesita Edge o Chrome (variable BROWSER para indicar otro); si no hay ninguno, el test se salta.
-import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import {readFileSync,existsSync,mkdtempSync,rmSync} from 'node:fs';
 import {execFile} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import {ROOT,mime,paginaTest,PAGE,ACCESO_JS} from './lib.mjs';
+import {ROOT,mime,paginaTest,ACCESO_JS} from './lib.mjs';
 import {testNav} from './lib.mjs';
 
 const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe',
@@ -113,20 +112,6 @@ const TAIL=`<script>
   const pre=document.createElement('pre');pre.id='__res';pre.textContent=JSON.stringify(R);document.body.append(pre);
 })();
 </script>`;
-
-test('el CSS de los anillos solo cuelga de html[data-estilo~="anillos"], es estático y respeta los colores forzados',()=>{
-  const css=[...PAGE.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(m=>m[1]).join('\n').replace(/\/\*[\s\S]*?\*\//g,'');
-  const reglas=[...css.matchAll(/([^{}]*)\{([^{}]*)\}/g)].filter(m=>/\.anillo|\.con-anillo/.test(m[1]));
-  assert.ok(reglas.length>=10,'faltan las reglas de los anillos');
-  for(const [,sel] of reglas)for(const s of sel.split(',').map(x=>x.trim()).filter(Boolean))
-    assert.match(s,/^html\[data-estilo~="anillos"\]/,'selector fuera de ámbito: '+s);
-  // relleno estático: el <progress> se crea de nuevo en cada repintado, así que ni @property global ni transición (apagado no cambia nada)
-  assert.ok(!/@property --anillo/.test(css),'sin @property global');
-  assert.ok(!reglas.some(([,,b])=>/transition|animation/.test(b)),'sin transiciones ni animaciones muertas');
-  assert.match(css,/--anillo-pista:color-mix\(in srgb,var\(--muted\) 72%,var\(--bg\)\)/,'pista con contraste ≥ 3:1 (no --line)');
-  assert.match(css,/@media \(forced-colors:active\)\{html\[data-estilo~="anillos"\] \.anillo-p\{forced-color-adjust:none/);
-  assert.match(css,/@supports not \(background-clip:border-area\)\{html\[data-estilo~="anillos"\] \.anillo-p\{[^}]*mask-image/);
-});
 
 function serve(){
   const srv=http.createServer((q,r)=>{

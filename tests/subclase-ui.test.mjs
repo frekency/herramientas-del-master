@@ -28,6 +28,7 @@ const TAIL=`<script>
     ok('una ficha anterior, sin rasgos guardados, los recibe al cargar el compendio (Bárbaro 2: Defensa sin armadura, Furia…)',PJ[0].rasgos.some(x=>/Furia/.test(x.n))&&PJ[0].rasgos.some(x=>/Defensa sin armadura/.test(x.n)));
     const nr=PJ[0].rasgos.length;PJ[0].rasgos=PJ[0].rasgos.filter(x=>!/Furia/.test(x.n));pjGuardar();
     ok('lo que se borra a mano no vuelve solo',!PJ[0].rasgos.some(x=>/^Furia$/.test(x.n))&&PJ[0].rasgos.length===nr-1);
+    ok('el buscador global encuentra los rasgos de clase («manos rapidas», sin tilde)',searchAll('todo','manos rapidas').some(x=>x.ty==='rasgos'));   // antes en rasgos-ui
     const box=document.createElement('div');box.id='__fx';document.body.append(box);
     box.innerHTML=pjSheetHTML(PJ[0],'libre');
     ok('no hay campo de texto de subclase',!box.querySelector('input[data-pjf="subclase"]'));
@@ -92,6 +93,6 @@ testNav('subclase: se elige de la lista de la clase y trae sus rasgos',{manual:t
     assert.equal(R.fail,undefined,R.fail);
     assert.deepEqual(R.err,[],'errores de JavaScript');
     assert.deepEqual(R.c.filter(c=>!c[1]).map(c=>c[0]),[],'comprobaciones que fallan');
-    assert.ok(R.c.length>=19,'el flujo se quedó a medias ('+R.c.length+')');
+    assert.ok(R.c.length>=20,'el flujo se quedó a medias ('+R.c.length+')');
   }finally{srv.close();try{rmSync(prof,{recursive:true,force:true});}catch{}}
 });

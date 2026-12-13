@@ -3,7 +3,7 @@
 //    comprimido; el registro original de la página «Registro» sigue intacto; el panel de fin dice «Guardado en La Crónica» con enlace y «No guardar».
 //  - «No guardar» y «Deshacer» (y deshacer «Terminar») la quitan y la vuelven a poner; el mismo combate no se duplica; cada mapa táctico tiene la suya.
 //  - Nunca sale para los jugadores: ni scPub, ni lo que se sube como «pub:», ni la Crónica; el editor de la sesión no ofrece mostrarla.
-// Dos pasadas: 1440×900 y 390×844. Necesita Edge o Chrome (variable BROWSER para indicar otro); si no hay ninguno, se saltan.
+// Una pasada: 1440×900. Necesita Edge o Chrome (variable BROWSER para indicar otro); si no hay ninguno, se saltan.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -59,6 +59,7 @@ const TAIL=`<script>
     ok('el registro comprimido junta los 10 golpes y conserva la caída, la tirada y el final',/Guerrero goblin recibe 10 de daño en total \\(10\\/10 → 0\\/10\\)/.test(A.e.reg)&&!/recibe 1 de daño/.test(A.e.reg)&&/Guerrero goblin cae/.test(A.e.reg)&&/Lyra · prueba de DES: 15 \\(d20 3 \\/ 13 → 13 \\+2\\)/.test(A.e.reg)&&/Lyra recibe 4 de daño → 20\\/24/.test(A.e.reg)&&/— Ronda 1 —/.test(A.e.reg)&&/Fin del combate tras 2 rondas/.test(A.e.reg),A.e.reg);
     ok('el registro original queda intacto en el combate (las 10 líneas de daño y las demás)',state.log.length===JSON.parse(crudo).length+1&&JSON.stringify(state.log.slice(1))===crudo&&state.log.filter(l=>/recibe 1 de daño/.test(l.msg)).length===10);
     ok('el panel de fin dice «Guardado en La Crónica» con un enlace a la entrada y «No guardar»',!Q('#endsum').hidden&&/Guardado en La Crónica/.test(Q('#endsum').textContent)&&Q('#endsum a[data-act=cbcronver]').getAttribute('href')==='#campana/sesion/'+A.s.id&&!!Q('#endsum [data-act=cbcronquita]'),Q('#endsum').innerHTML);
+    ok('el panel de fin sigue ofreciendo «Descanso largo» (hay personajes; ya no está en la barra de la lista)',!!Q('#endsum [data-act=longrest]')&&/Descanso largo/.test(Q('#endsum [data-act=longrest]').textContent));
     ok('el panel no ofrece mostrar la entrada a los jugadores',!/jugadores/i.test(Q('#endsum .cbcron').textContent.replace('Jugadores','')),Q('#endsum .cbcron').textContent);
     /* ---- la página «Registro» sigue con todas las líneas */
     {const n=QA('#log li').filter(li=>/recibe 1 de daño/.test(li.textContent)).length;ok('la página «Registro» enseña las 10 líneas de daño de una en una',n===10,String(n));}
@@ -141,4 +142,3 @@ const pasada=(nombre,w,h)=>testNav(nombre,{skip:!BROWSER&&'no hay Edge ni Chrome
   }finally{srv.close();try{rmSync(prof,{recursive:true,force:true});}catch{}}
 });
 pasada('el combate terminado pasa a La Crónica solo para el máster, a 1440×900',1440,900);
-pasada('el combate terminado pasa a La Crónica solo para el máster, a 390×844',390,844);

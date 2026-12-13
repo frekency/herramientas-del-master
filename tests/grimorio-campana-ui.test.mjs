@@ -17,79 +17,11 @@ import {readFileSync,existsSync,mkdtempSync,rmSync} from 'node:fs';
 import {execFile} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import {ROOT,mime,paginaTest,PAGE,testNav,ACCESO_JS,read} from './lib.mjs';
+import {ROOT,mime,paginaTest,testNav,ACCESO_JS} from './lib.mjs';
 
 const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe',
   '/usr/bin/google-chrome','/usr/bin/chromium','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
 const BROWSER=BROWSERS.find(b=>existsSync(b));
-
-// Estático: el marcado del libro envuelve los nodos de siempre y su CSS está en su ámbito, con prefijo gc- y sin !important
-test('libro de campaña: estructura y CSS en su ámbito',()=>{
-  const i=PAGE.indexOf('<section class="vpage" id="view-campana"'),j=PAGE.indexOf('</section>\n\n',i);
-  assert.ok(i>0&&j>i,'falta la vista de campaña');
-  const v=PAGE.slice(i,j).replace(/<!--[\s\S]*?-->/g,'');   // sin los comentarios del marcado (nombran [data-cptabs] antes de la página)
-  for(const s of ['class="gc-libro"','class="gc-cuero"','gc-cantonera gc-c1','gc-cantonera gc-c4','class="gc-lomo"','data-gclomo','class="cpgrid gc-pliego"',
-    'class="cplist gc-pagina gc-izq"','data-cptabs','id="cp-q"','data-act="cpnew"','class="gc-cuerpo"','id="cp-items"','data-gcpie','data-gcresumen','data-gcbusca',
-    'class="gc-pagina gc-der"','class="cpdet gc-scroll" id="cp-det"','class="gc-esquina"','data-cpcamp'])
-    assert.ok(v.includes(s),'falta en el marcado: '+s);
-  assert.ok(v.indexOf('data-cptabs')<v.indexOf('id="cp-items"')&&v.indexOf('gc-izq')<v.indexOf('data-cptabs'),'las cintas y los apartados van en la página izquierda');
-  // A2: Encuentros y Grupo, cada uno con su propio libro y los ids de siempre
-  const vista=id=>{const a=PAGE.indexOf('<section class="vpage" id="'+id+'"'),b=PAGE.indexOf('</section>\n\n',a);assert.ok(a>0&&b>a,'falta la vista '+id);return PAGE.slice(a,b);};
-  const ve=vista('view-encuentros'),vj=vista('view-jugadores');
-  for(const s of ['class="gc-libro"','class="gc-cuero"','data-gclomo','class="epgrid gc-pliego"','class="epside gc-pagina gc-izq"','data-cptabs','data-act="encnew"','id="ep-list"','id="ep-det"','class="gc-esquina"'])
-    assert.ok(ve.includes(s),'falta en Encuentros: '+s);
-  for(const s of ['class="gc-libro"','class="gc-cuero"','data-gclomo','class="gc-pliego"','gc-izq gc-grpizq','data-cptabs','<h2>Jugadores</h2>','id="vp-count"','data-act="pcnew"','data-act="grpnew"','data-act="openio"','id="grp-new"','id="grp-body"','gc-grpder'])
-    assert.ok(vj.includes(s),'falta en Grupo: '+s);
-  // sin la carcasa común de los libros (css/libro-carcasa.css): junta en sus reglas los selectores de todos los libros y cuelga del estilo base (lo mira grimorio-portada-ui)
-  const css0=[...PAGE.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(m=>m[1]).join('\n'),carcasa=read('css/libro-carcasa.css');
-  assert.ok(css0.includes(carcasa),'la carcasa común está en la página');
-  const css=css0.replace(carcasa,'').replace(/\/\*[\s\S]*?\*\//g,'');
-  const partes=sel=>{const o=[];let d=0,a='';for(const ch of sel){if(ch==='(')d++;if(ch===')')d--;if(ch===','&&!d){o.push(a);a='';}else a+=ch;}o.push(a);return o.map(x=>x.trim()).filter(Boolean);};
-  const reglas=[...css.matchAll(/([^{}]*)\{([^{}]*)\}/g)].filter(m=>/\.gc-|gc-pagina|gc-barra|--gc-/.test(m[1]+m[2])&&!/^\s*(\d+%|from|to)\s*$/.test(m[1])&&!/@property|@keyframes/.test(m[1]));
-  assert.ok(reglas.length>=40,'faltan las reglas del libro ('+reglas.length+')');
-  for(const [,sel] of reglas)for(const s of partes(sel))
-    assert.match(s,/^html\[data-estilo~="grimorio-campana"\]/,'selector fuera de ámbito: '+s);
-  assert.ok(!reglas.some(([,,b])=>/!important/.test(b)),'sin !important');
-  assert.match(css,/html\[data-estilo~="grimorio-campana"\] :is\(#view-campana,#view-jugadores,#view-encuentros,[^)]*\)\{--gc-papel:#15191a;[^}]*--gc-cuero-a:#2b5240;--gc-cuero-b:#172e23;/,'la paleta verde del libro, en su ámbito');
-  // A7: el libro ya no tiene calendario: ni su caja, ni sus acciones, ni su CSS, ni la función que lo pintaba
-  assert.ok(!/id="cp-cal"|cpcaldia|cpcalmes|cpcalplan|cpCalSel|function cpRenderCal/.test(PAGE),'quedan restos del calendario del libro');
-  assert.ok(!/\.cpcal\b|\.cpcd\b|\.cpcalsel\b|#cp-cal\b/.test(css),'queda CSS del calendario');
-  assert.ok(/function cpSesNuevaHTML\(\)[\s\S]*?type="date" id="ses-nf"[\s\S]*?data-act="cpsesnueva"/.test(PAGE),'el diálogo de sesión nueva pide la fecha');
-  // A8: la barra del reloj no se pinta en las páginas del libro (antes, A3, era allí la cartela de latón, ya retirada)
-  assert.match(css,/html\[data-estilo~="grimorio-campana"\]:is\(\[data-page="campana"\],\[data-page="jugadores"\],\[data-page="encuentros"\]\) #relbar\{display:none\}/,'la barra del reloj no se pinta dentro del libro');
-  assert.ok(!/#relbar(\.on)?(::after|>\*| \.sesinfo| \.btn)/.test(css),'quedan reglas de la cartela de latón');
-  // A8: la quinta cinta «Resumen» con su propio color
-  assert.match(css,/--gc-cinta-resumen:#[0-9a-f]{6};/,'token de la cinta Resumen');
-  assert.match(css,/\.gc-cinta\[data-gccinta="resumen"\]\{--gc-tela:var\(--gc-cinta-resumen\)\}/,'la cinta Resumen usa su token');
-  assert.match(PAGE,/const CP_GRUPOS=\[\['Resumen',\['resumen'\]\],\['Jugar',/,'Resumen es la primera cinta');
-  // A6: la cuarta cinta «Opciones» con su propio color y la franja de sesión fuera del libro
-  assert.match(css,/--gc-cinta-opciones:#[0-9a-f]{6};/,'token de la cinta Opciones');
-  assert.match(css,/\.gc-cinta\[data-gccinta="opciones"\]\{--gc-tela:var\(--gc-cinta-opciones\)\}/,'la cinta Opciones usa su token');
-  assert.match(css,/html\[data-estilo~="grimorio-campana"\]:is\(\[data-page="campana"\],\[data-page="jugadores"\],\[data-page="encuentros"\]\) #sesbar\{display:none\}/,'la franja de sesión no se pinta dentro del libro');
-  // A6: la cabecera de la página respira (más relleno arriba en escritorio que en reducido)
-  assert.match(css,/@media \(min-width:900px\)\{[^@]*\.gc-pagina\{padding-top:52px\}/,'relleno superior de las páginas en escritorio');
-  // las clases libro-clon/-hoja/-izq/-pag/-sombra/-tapa/-velo son del motor de pase de página y cambio entre libros (estilo-cuero.css), compartido por todos los libros: no son del prototipo
-  assert.ok(!/(^|[\s,{])\.(?!libro-(?:clon|hoja|izq|pag|sombra|tapa|velo)\b)(libro|cuero|pagina|cinta|cintas|pliego|lomo-grab|esquina|pager)\b/m.test(css),'clases del prototipo sin prefijo gc-');
-});
-
-// Estático: el pase de página de la campaña usa libroPasa desde 900 px sobre la página derecha (.gc-der) de la vista visible. Una fila de la
-// lista (o de encuentros) solo cambia la marca y la derecha: la hoja se levanta (izqCambia:false); un apartado o una cinta cambian las dos: giro
-// completo. Si el destino es otra vista (Campaña, Grupo, Encuentros), la View Transition «gc-pasa» de siempre (los clones se esconderían con la
-// vista vieja). El cambio conserva repon (el desplazamiento) y enfoca (el foco); los repintados globales no tocan los clones
-test('el pase de página de la campaña: libroPasa desde 900 px en la misma vista y la View Transition gc-pasa de respaldo',()=>{
-  const i=PAGE.indexOf('function gcIr(a){'),f=i<0?'':PAGE.slice(i,PAGE.indexOf("document.addEventListener('click'",i));
-  assert.ok(f.length>500,'falta gcIr');
-  assert.match(PAGE,/import \{libroPasa,libroPuedePasar,paginaTr\} from '\.\/libro-hoja\.js';\s*import \{route\}/,'campana.js importa el motor');
-  assert.match(f,/const t1=h\.split\('\/'\)\[1\]\|\|'',v1='view-'\+\(t1==='jugadores'\|\|t1==='encuentros'\?t1:'campana'\),v0=a\.closest\('\.vpage'\);/,'la vista de destino, por la ruta');
-  assert.match(f,/if\(paginaTr\|\|\(libroPuedePasar\(\)&&!!v0&&v0\.id===v1\)\)\{\s*const pg=c=>\(\)=>document\.querySelector\('\.vpage:not\(\[hidden\]\) \.gc-libro'\+c\);\s*libroPasa\(\{dir,cambio:\(\)=>cambia\(\)\.then\(enfoca\),raiz:pg\(''\),der:pg\(' \.gc-der'\),izq:pg\(' \.gc-izq'\),izqCambia:!lista\}\)\.then\(gcPliega\);\s*return;\}/,
-    'el motor solo en la misma vista: fila, la hoja se levanta; apartado o cinta, giro completo; foco tras el cambio y esquina al acabar');
-  assert.match(f,/const f=\(\)=>\{if\(fin\)return;fin=true;repon\(\);res\(\);\};addEventListener\('hashchange',f,\{once:true\}\);setTimeout\(f,400\);location\.hash=h;/,'el cambio repone el desplazamiento y se cumple con su hashchange (tope de 400 ms)');
-  assert.match(f,/document\.startViewTransition\(\{update:cambia,types:lista\?\[dir,'interior','gc-pasa'\]:\[dir,'gc-pasa'\]\}\)/,'el respaldo con View Transition sigue');
-  assert.match(f,/vt\.updateCallbackDone\.catch\(\(\)=>\{\}\)\.then\(\(\)=>\{enfoca\(\);gcPliega\(\);\}\);/,'con el respaldo, foco y esquina como siempre');
-  assert.ok(f.indexOf('libroPasa(')<f.indexOf('if(!GC_VT')&&f.indexOf('libroPasa(')<f.indexOf('startViewTransition'),'primero el motor; la View Transition, si no puede');
-  assert.match(PAGE,/document\.querySelectorAll\('\[data-cptabs\]'\)\.forEach\(n=>\{if\(n\.closest\('\.libro-clon'\)\)return;/,'las cintas y los apartados no se repintan en los clones');
-  assert.match(PAGE,/document\.querySelectorAll\('\[data-gcresumen\]'\)\.forEach\(p=>\{if\(p\.closest\('\.libro-clon'\)\)return;/,'el resumen de la cabecera no se repinta en los clones');
-});
 
 const head=`<script>window.__err=[];addEventListener('error',e=>__err.push(e.message));addEventListener('unhandledrejection',e=>__err.push(String(e.reason)));localStorage.clear();</script>`;
 const TAIL=`<script>
@@ -121,9 +53,9 @@ const TAIL=`<script>
     relPon(Harptos.nuevo(1491,3,21,14));
     // desde 900 px el pase de página (libroPasa) cubre el libro con clones hasta que acaba (o el tope de 3,5 s si el tiempo virtual no mueve las
     // animaciones), y los clones duplicarían cintas y filas en las cuentas: los flujos van sin Efectos (cambio en el acto) y el pase se prueba
-    // aparte (?pase)
-    if(innerWidth>=900&&!/pase/.test(location.search))PREFS.efectos=false;
-    if(/pase/.test(location.search)){
+    // al final de la pasada de escritorio, en la misma página (pase())
+    if(innerWidth>=900)PREFS.efectos=false;
+    const pase=async()=>{
       // ---- el pase de página (libroPasa, js/vistas/libro-hoja.js): una fila solo levanta la hoja (la página derecha); un apartado o una cinta
       // giran la hoja entera (con la izquierda nueva por detrás); a otra vista (Grupo, Encuentros), la View Transition de siempre, sin clones.
       // Con --virtual-time-budget las animaciones no avanzan y manda el tope de 3,5 s: de ahí las esperas de 4 s
@@ -154,8 +86,7 @@ const TAIL=`<script>
       {PREFS.efectos=false;const n=vistos,h0=location.hash;pulsa('.cpt a[href="#campana/diario"]');await wait(600);
         ok('pase: sin Efectos, en el acto y sin clones',location.hash!==h0&&location.hash==='#campana/diario'&&paginaTr===null&&!pags()&&vistos===n);delete PREFS.efectos;}
       mo.disconnect();
-      throw 'fin';
-    }
+    };
     if(/reducido/.test(location.search)){
       // versión reducida (ventana estrecha, ≤ 680 px): sin calendario, la lista sola y nada se sale por los lados
       await go('#campana/sesion');
@@ -176,7 +107,7 @@ const TAIL=`<script>
       throw 'fin';
     }
     if(/ventana/.test(location.search)){
-      // ventanas bajas (1024×768 y 900×700): cintas separadas (al menos 10 px) y el libro quieto
+      // ventana baja (1024×768): cintas separadas (al menos 10 px) y el libro quieto
       const tam=innerWidth+'×'+innerHeight,hueco=()=>{const r=[...document.querySelectorAll('.vpage:not([hidden]) .gc-cintas .gc-cinta')].map(e=>e.getBoundingClientRect()).sort((a,b)=>a.top-b.top);return r.slice(1).every((b,i)=>b.top-r[i].bottom>=10);};
       await go('#campana/sesion');
       ok(tam+': las cinco cintas no se solapan y van separadas',cintasSueltas()&&hueco()&&document.querySelectorAll('.vpage:not([hidden]) .gc-cintas .gc-cinta').length===5&&getComputedStyle(q('.gc-cintas')).flexDirection==='column');
@@ -314,13 +245,14 @@ const TAIL=`<script>
     await go('#campana/jugadores');
     ok('el jugador ve Grupo dentro del libro',vis(W('view-jugadores').querySelector('.gc-libro'))&&cintasDe('view-jugadores')==='Resumen,Jugar,Grupo*');
     Store.campaigns.setRol(Store.campaigns.active(),'master');
+    await pase();
   }catch(e){if(e!=='fin')(window.__err=window.__err||[]).push('flujo: '+e+' '+String(e.stack).slice(0,200));}
   R.err=window.__err||[];
   const pre=document.createElement('pre');pre.id='__res';pre.textContent=JSON.stringify(R);document.body.append(pre);
 })();
 </script>`;
 
-// Pasadas: escritorio (1440×900), ventanas bajas (1024×768 y una de 924×792, que deja 900×700 de página) y reducido (500 px: el mínimo fiable de una ventana headless, ya por debajo de 680 px)
+// Pasadas: escritorio (1440×900, con el pase de página al final), ventana baja (1024×768) y reducido (500 px: el mínimo fiable de una ventana headless, ya por debajo de 680 px)
 const pasada=(nombre,ancho,busca,cuantas)=>testNav(nombre,{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},async()=>{
   const srv=http.createServer((q,r)=>{
     const u=decodeURIComponent(new URL(q.url,'http://x').pathname);
@@ -333,7 +265,7 @@ const pasada=(nombre,ancho,busca,cuantas)=>testNav(nombre,{skip:!BROWSER&&'no ha
   const port=srv.address().port,prof=mkdtempSync(path.join(os.tmpdir(),'hdm-libro-'));
   try{
     const dom=await new Promise((ok,ko)=>execFile(BROWSER,['--headless','--disable-gpu','--no-first-run','--no-default-browser-check',
-      `--user-data-dir=${prof}`,`--window-size=${ancho===900?924:ancho},${ancho===1024?768:ancho===900?792:ancho===1440?900:1000}`,'--virtual-time-budget=60000','--dump-dom',`http://127.0.0.1:${port}/__libro.html${busca}`],{maxBuffer:64<<20,timeout:110000},(e,out)=>e&&!out?ko(e):ok(out)));
+      `--user-data-dir=${prof}`,`--window-size=${ancho},${ancho===1024?768:ancho===1440?900:1000}`,'--virtual-time-budget=90000','--dump-dom',`http://127.0.0.1:${port}/__libro.html${busca}`],{maxBuffer:64<<20,timeout:110000},(e,out)=>e&&!out?ko(e):ok(out)));
     const m=dom.match(/<pre id="__res">([\s\S]*?)<\/pre>/);
     assert.ok(m,'la página no terminó el flujo: '+dom.slice(-300));
     const R=JSON.parse(m[1].replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&'));
@@ -342,8 +274,6 @@ const pasada=(nombre,ancho,busca,cuantas)=>testNav(nombre,{skip:!BROWSER&&'no ha
     assert.equal(R.c.length,cuantas,'el flujo se quedó a medias ('+R.c.length+')');
   }finally{srv.close();try{rmSync(prof,{recursive:true,force:true});}catch{}}
 });
-pasada('Libro de campaña: cintas, páginas, Grupo, Encuentros, Resumen, sin barra del reloj y vista previa',1440,'',63);
+pasada('Libro de campaña: cintas, páginas, Grupo, Encuentros, Resumen, sin barra del reloj, vista previa y pase de página (libroPasa: fila, apartado, cinta, otra vista, cortes y sin Efectos)',1440,'',71);
 pasada('Libro de campaña: ventana baja (1024×768), cinco cintas y libro quieto',1024,'?ventana',6);
-pasada('Libro de campaña: ventana baja (900×700), cinco cintas y libro quieto',900,'?ventana',6);
 pasada('Libro de campaña: versión reducida sin calendario',500,'?reducido',10);
-pasada('Libro de campaña: pase de página (libroPasa): fila (la hoja se levanta), apartado y cinta (giro completo), otra vista, cortes y sin Efectos',1440,'?pase',8);

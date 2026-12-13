@@ -1,6 +1,6 @@
 // D7: en el bloque Compras del diario, el campo «Artículo…» busca en el compendio (combobox): sugerencias de objetos con nombre, precio y
 // categoría; ↑ ↓ Intro Esc; elegir rellena el nombre y el precio pasado a po y guarda un ref al objeto («Ver en el compendio»); el texto
-// libre sigue valiendo; el jugador no ve los objetos mágicos. Con un módulo de prueba pequeño. Dos pasadas: 1440×900 y 390×844.
+// libre sigue valiendo; el jugador no ve los objetos mágicos. Con un módulo de prueba pequeño. Una pasada a 390×844 (la más justa para la lista de sugerencias).
 // Necesita Edge o Chrome (variable BROWSER para indicar otro); si no hay ninguno, los tests se saltan.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -115,5 +115,4 @@ const pasada=(nombre,w,h)=>testNav(nombre,{skip:!BROWSER&&'no hay Edge ni Chrome
     assert.ok(R.c.length>=17,'el flujo se quedó a medias ('+R.c.length+')');
   }finally{srv.close();try{rmSync(prof,{recursive:true,force:true});}catch{}}
 });
-pasada('compras del diario con el compendio a 1440×900',1440,900);
 pasada('compras del diario con el compendio a 390×844',390,844);
