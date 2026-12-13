@@ -12,9 +12,9 @@ import {msInsp} from './mesa-estudio-inspector.js';
 import {compFind,objPeso} from './bestiario.js';
 import {addFromTpl,gvAct,syncModalOpen} from './compendio-dar.js';
 import {undo} from './combate-acciones.js';
-import {mesaFijaEnvia,mtFijaDe} from './mapas-tacticos.js';
+import {mesaFijaEnvia,mtFijaDe,mtRetomar} from './mapas-tacticos.js';
 import {mods,modTable} from '../servicios/modulos.js';
-import {_set_PARTY,fold,PARTY,PRESETS,saveParty,savePresets,SPELLS} from '../servicios/conjuros-datos.js';
+import {_set_PARTY,fold,PARTY,PRESETS,presetsIndividuales,saveParty,savePresets,SPELLS} from '../servicios/conjuros-datos.js';
 import {_set_GRP,addPC,addPcInv,addPcSpell,GRP,grpAct,grpSave,loadEncounter,openJug,pcInv,pcSpells,renderEnc,renderParty,renderPcInv,renderPcSpells,saveEncounter} from './grupos-campana.js';
 import {_set_tbSel,saveTables,TABLES,tbAct,tbRoll} from './tablas.js';
 import {mdAct,renderRev,rvAct} from './modulos-pantalla.js';
@@ -49,6 +49,7 @@ import {acAct,scInvCarga,scInvCrear,scTraer} from '../servicios/invitaciones-y-a
 import {catAct} from '../servicios/catalogo-comunidad.js';
 import {grEstanteria} from './portada-estanteria.js';
 import {PJS,pjsCargar} from '../servicios/personajes-sync.js';
+import {partidasPendientes} from '../servicios/partida-encuentro.js';   // va después en la cadena (js/main.js), pero ya está en la pila al evaluar este: solo se usa al pulsar
 /* Borrar una campaña: el personaje de un jugador que en la cuenta vuelve a él (ni es mío ni lo creé yo) sale de este dispositivo en vez de quedarse
    aquí como libre (el máster deja de poder leerlo). Misma regla que la sincronización de personajes para no borrar de la cuenta lo ajeno. */
 function campPjAjeno(f){
@@ -165,6 +166,13 @@ function extraAct(act,b,c,e){
       const it=Notas.nuevo(cpTipo,'');if(!it)break;if(cpTipo==='diario')it.campos.fecha=cpToday();if(cpTipo==='evento')it.campos.fecha=sesMundo();_set_cpBorr({it,ini:cpFirma(it)});   // el evento nuevo empieza en la fecha del reloj (si lo hay)   // D6: borrador hasta que se escriba algo
       _set_cpFocus(true);_set_cpEdit(true);location.hash=Notas.href(it);break;}
     case 'cpencload':{const p=PRESETS.find(x=>x.id===b.dataset.id);if(p)loadEncounter(p);break;}
+    case 'cpencloadind':{if(esJug())break;const p=presetsIndividuales().find(x=>x.id===b.dataset.id);if(p)loadEncounter(p);break;}   // un encuentro individual (de «local») desde Encuentros
+    // retomar el combate sin terminar de un encuentro (de la campaña o individual): los mismos avisos que «Retomar» del combate; si sale, al combate
+    case 'retomarid':{if(esJug())break;const x=partidasPendientes().find(y=>y.preset.id===b.dataset.id);
+      if(!x){toast('Esa partida ya no existe',5000);break;}
+      const r=mtRetomar(x);if(r.ok&&curView()!=='combate')location.hash='combate';break;}
+    case 'epplantilla':{if(esJug())break;const p=PRESETS.find(x=>x.id===b.dataset.id);if(!p||!p.auto)break;   // el temporal se queda como encuentro a mano (con su partida, si la tiene)
+      delete p.auto;savePresets();epRender();toast('«'+p.n+'» guardado como plantilla');break;}
     case 'mesaini':{if(!window.__AppShell)break;
       {const f=state.mapasTacticos.find(x=>x.id===state.mapaFoco);
         if(f&&f.mesa==='fija'){mesaFijaEnvia(f.id,true);toast(`Orden de «${f.nombre}» en la ventana ${f.ventana}`);break;}   /* mapa de mesa fija: abre y muestra solo su ventana */

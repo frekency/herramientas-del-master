@@ -17,6 +17,22 @@ for(const p of PARTY)p.tyl=pcSub(p);
 function pcSub(p){return [p.cls,p.esp,p.tf,p.jug].filter(Boolean).join(' · ')||'Personaje';}
 function saveParty(){lsSet(PKEY,PARTY);}
 function savePresets(){lsSet(EKEY,PRESETS);}
+/* Encuentros «individuales»: los de la campaña «local» (BASE), que la cuenta sincroniza como 'encuentros', vistos desde otra campaña (en la web
+   «local» se oculta y se abre otra; lo bajado de la cuenta queda en la clave de BASE). Con «local» activa no hay individuales: son PRESETS.
+   presetsIndividuales: solo lectura, una copia nueva en cada llamada (sin efectos). Solo los que tienen id (texto) e items (lista).
+   presetsIndividualesGuarda: escribe la lista en BASE (el vigilante de datos-personales.js la sube a la cuenta solo); lo que presetsIndividuales
+   no enseña (sin id, sin items…) se conserva tal cual al final. Solo lo usa el «adoptar» de partida-encuentro.js. */
+const presetValido=x=>!!x&&typeof x==='object'&&!Array.isArray(x)&&typeof x.id==='string'&&!!x.id&&Array.isArray(x.items);
+function presetsIndividualesCrudos(){const C=Store.campaigns;try{const a=JSON.parse(C.readIn(C.BASE,EKEY)||'null');return Array.isArray(a)?a:[];}catch{return [];}}
+function presetsIndividuales(){
+  const C=Store.campaigns;if(C.active()===C.BASE)return [];
+  return cleanList(presetsIndividualesCrudos(),false).filter(presetValido);
+}
+function presetsIndividualesGuarda(lista){
+  const C=Store.campaigns;if(C.active()===C.BASE||!Array.isArray(lista))return false;   // con «local» activa, su clave es la de PRESETS: no se toca por aquí
+  const resto=presetsIndividualesCrudos().filter(x=>x&&typeof x==='object'&&!Array.isArray(x)&&!presetValido(x));
+  try{return C.writeIn(C.BASE,EKEY,JSON.stringify([...lista,...resto]));}catch{return false;}
+}
 function backupData(){if(!cpLoaded){cpLoad();_set_cpLoaded(true);}grpSync();return {bestiario:MY,grupo:PARTY,grupos:GRP,encuentros:PRESETS,tablas:TABLES,modulos:mods(),campana:{items:CP}};}
 
 /* conjuros: CSV propio (en este navegador) o el archivo del tracker */
@@ -148,4 +164,4 @@ function spellsHTML(p,c){
 
 export function _set_PARTY(v){return PARTY=v;}
 export function _set_PRESETS(v){return PRESETS=v;}
-export {PARTY,PRESETS,SPELLS,SPELL_LIST,pcSub,saveParty,savePresets,backupData,parseCSV,spellsFromCSV,fold,KNOWN_BOOKS,bookAbbr,ABBR_BOOK,pgNum,spellSrcLabel,spellSrcFull,getBooks,saveBooks,setSpells,mergeSpells,SCH_KEY,yesNo,normSpell,parseBook,spLevel,spellBody,spellsHTML};
+export {PARTY,PRESETS,SPELLS,SPELL_LIST,pcSub,saveParty,savePresets,presetsIndividuales,presetsIndividualesGuarda,backupData,parseCSV,spellsFromCSV,fold,KNOWN_BOOKS,bookAbbr,ABBR_BOOK,pgNum,spellSrcLabel,spellSrcFull,getBooks,saveBooks,setSpells,mergeSpells,SCH_KEY,yesNo,normSpell,parseBook,spLevel,spellBody,spellsHTML};

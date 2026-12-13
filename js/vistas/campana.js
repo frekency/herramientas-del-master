@@ -5,7 +5,7 @@ import {commit,toast,todasCriaturas} from './combate.js';
 import {sbHTML} from './ficha-criatura.js';
 import {syncModalOpen} from './compendio-dar.js';
 import {lsGet} from '../servicios/modulos.js';
-import {PARTY,PRESETS,savePresets,SPELLS} from '../servicios/conjuros-datos.js';
+import {PARTY,PRESETS,presetsIndividuales,savePresets,SPELLS} from '../servicios/conjuros-datos.js';
 import {addPC,GRP,loadEncounter} from './grupos-campana.js';
 import {compList} from './compendio.js';
 import {VT_TIPOS} from './compendio-libros.js';
@@ -24,6 +24,11 @@ import {gcAnillo,gcFechaCorta,gcResumen,relLoad,sesAhora,sesDur} from '../servic
 import {campSoloLectura,nombreCampVisible,scPub,scPubCtx} from '../servicios/campanas-cuentas-y-sincronizacion.js';
 /* ---------- planificador de encuentros (dentro de la Campaña; el combate solo los usa) ---------- */
 var epSel=null,epDraft=null,epHits=[],epGen={dif:'moderado',max:6,variedad:3,tipo:''};
+/* epInd: id del encuentro individual abierto (los de «local» vistos desde otra campaña: presetsIndividuales). Solo lectura: sin borrador (epDraft null).
+   Vale mientras epSel sea ese mismo id (encnew, epdel… sueltan epSel y con él el modo individual) */
+var epInd=null;
+const epEsInd=()=>!!epInd&&epInd===epSel;
+const epPlural=n=>n+' '+(n===1?'criatura':'criaturas');
 const epXp=m=>m?(Number(m.xp)>0?Number(m.xp):Encuentros.xpDeVD(m.cr)):0;
 function epGrupoCfg(){let g={usar:true,n:4,nivel:3};try{Object.assign(g,lsGet('enc-grupo-v1')||{});}catch{}return g;}
 function epNiveles(){
@@ -39,26 +44,63 @@ function epFromPreset(p){const m=new Map();
   return [...m.values()];}
 function epToItems(rows){const o=[];for(const r of rows)for(let i=1;i<=r.cant;i++)o.push({tpl:r.tpl,name:r.cant>1?r.name+' '+i:r.name,fname:r.fname,fcolor:r.fcolor,maxHp:r.hp,ac:r.ac,initBonus:r.ib,notes:r.notes});return o;}
 function epRowFromMon(m,cant=1){return {tpl:tkey(m),name:m.n,cant,hp:Math.max(1,Number(m.hp)||1),ac:m.ac??null,ib:m.in??0,xp:epXp(m),fname:T('Enemigos'),fcolor:'#d0453c',notes:'',lock:false};}
+// los individuales que se enseñan: un id que ya está en la campaña no se repite (manda el de la campaña)
+const epIndividuales=()=>presetsIndividuales().filter(p=>!PRESETS.some(x=>x.id===p.id));
+function epAbre(p){epSel=p.id;epInd=null;epDraft={id:p.id,n:p.n,rows:epFromPreset(p),eventos:Eventos.normLista(p.eventos)};}
 function epRoute(slug){
-  if(slug&&slug!==epSel){const p=PRESETS.find(x=>x.id===slug);if(p){epSel=p.id;epDraft={id:p.id,n:p.n,rows:epFromPreset(p),eventos:Eventos.normLista(p.eventos)};}}
-  else if(!slug&&epSel&&!epDraft?.id){/* borrador nuevo */}
-  else if(!slug){epSel=null;}
-  if(!epDraft)epDraft={id:null,n:'',rows:[],eventos:[]};
+  if(slug){
+    const p=PRESETS.find(x=>x.id===slug);
+    if(p){if(slug!==epSel||epEsInd()||!epDraft)epAbre(p);}
+    else if(epIndividuales().some(x=>x.id===slug)){epSel=epInd=slug;epDraft=null;}   // individual: solo lectura, sin borrador
+    else{epSel=null;epInd=null;if(epDraft&&epDraft.id)epDraft=null;}   // no existe (borrado, o de otra campaña): sin selección; un borrador nuevo sin guardar se conserva
+  }
+  else if(epSel&&!epDraft?.id&&!epEsInd()){/* borrador nuevo */}
+  else{epSel=null;epInd=null;}
+  if(!epDraft&&!epEsInd())epDraft={id:null,n:'',rows:[],eventos:[]};
   epRender();
 }
 function epRender(){
   if(PRESETS.some(p=>!p.id)){PRESETS.forEach(p=>{p.id=p.id||uid();});savePresets();}
-  const niv=epNiveles().niveles,pres=Encuentros.presupuesto(niv);
-  $('#ep-list').innerHTML=PRESETS.length?PRESETS.map(p=>{const rows=epFromPreset(p),ev=Encuentros.evaluar(niv,rows),n=rows.reduce((s,r)=>s+r.cant,0);
-    return '<li><a href="#campana/encuentros/'+esc(p.id)+'"'+(p.id===epSel?' aria-current="true"':'')+'><b>'+esc(p.n)+'</b><small>'+n+' '+esc(T('criaturas'))+' · '+ev.xp+' XP · '+esc(T(EPV[ev.veredicto]))+'</small></a></li>';}).join('')
-    :'<li><small>'+esc(T('Aún no hay encuentros. Crea uno o genéralo.'))+'</small></li>';
+  const niv=epNiveles().niveles,pres=Encuentros.presupuesto(niv),ind=epIndividuales();
+  // el individual abierto ya no lo es (adoptado al retomarlo, o borrado): pasa a ser el de la campaña con ese id o se suelta
+  if(epEsInd()&&!ind.some(x=>x.id===epInd)){const p=PRESETS.find(x=>x.id===epInd);if(p)epAbre(p);else{epSel=epInd=null;epDraft={id:null,n:'',rows:[],eventos:[]};}}
+  const enInd=epEsInd();
+  // «en curso · ronda N»: el encuentro tiene una partida sin terminar guardada (partida-encuentro.js)
+  const fila=(p,deInd)=>{const rows=epFromPreset(p),ev=Encuentros.evaluar(niv,rows),n=rows.reduce((s,r)=>s+r.cant,0),rs=Partida.resumen(p.partida);
+    return '<li><a href="#campana/encuentros/'+esc(p.id)+'"'+(p.id===epSel&&deInd===enInd?' aria-current="true"':'')+'><b>'+esc(p.n)+'</b><small>'+n+' '+esc(T('criaturas'))+' · '+ev.xp+' XP · '+esc(T(EPV[ev.veredicto]))+(rs?' · en curso · ronda '+rs.ronda:'')+'</small></a></li>';};
+  const camp=PRESETS.length?PRESETS.map(p=>fila(p,false)).join(''):'<li><small>'+esc(T('Aún no hay encuentros. Crea uno o genéralo.'))+'</small></li>';
+  // con individuales (solo desde otra campaña que «local»), dos grupos con su cabecera (sin enlace: no cuenta como fila para gcIr); si no, la lista de siempre
+  $('#ep-list').innerHTML=ind.length?'<li class="eplist-grupo">De la campaña</li>'+camp+'<li class="eplist-grupo">Individuales</li>'+ind.map(p=>fila(p,true)).join(''):camp;
   epRenderDet();
+}
+/* detalle de un encuentro individual: solo lectura (nada de data-epf/epr/epg/eve), con «Cargar al combate» y, si tiene partida, «Retomar» */
+function epRenderInd(){
+  const p=epIndividuales().find(x=>x.id===epInd);
+  if(!p){$('#ep-det').innerHTML='<div class="epbox"><p class="epbud">Ese encuentro individual ya no existe.</p></div>';return;}
+  const N=epNiveles(),rows=epFromPreset(p),ev=Encuentros.evaluar(N.niveles,rows),rs=Partida.resumen(p.partida);
+  $('#ep-det').innerHTML=
+   '<div class="epbox" data-epind><h3 class="noi18n">'+esc(p.n)+'</h3><p class="epbud">Encuentro individual: es tuyo y vale en todas tus campañas.</p>'
+   +(rs?'<p class="epbud" data-epcurso><b>En curso · ronda '+rs.ronda+' · '+epPlural(rs.criaturas)+'</b></p>':'')+'</div>'
+  +'<div class="epbox"><h3>'+esc(T('Criaturas'))+'</h3>'
+   +(rows.length?'<table class="eptab"><thead><tr><th>'+esc(T('Nombre'))+'</th><th>Bando</th><th>'+esc(T('Cant.'))+'</th><th>'+esc(T('PG'))+'</th><th>'+esc(T('CA'))+'</th><th>XP</th></tr></thead><tbody>'
+     +rows.map(r=>'<tr><td>'+esc(r.name)+'</td><td>'+esc(r.fname||'')+'</td><td>'+r.cant+'</td><td>'+esc(r.hp??'')+'</td><td>'+esc(r.ac??'')+'</td><td>'+r.xp+'</td></tr>').join('')+'</tbody></table>'
+    :'<p class="epbud">'+esc(T('Sin criaturas'))+'</p>')+'</div>'
+  +'<div class="epbox"><div class="eprow"><span>'+esc(T('Total'))+': <b>'+ev.xp+' XP</b></span><span>'+ev.pct+'% '+esc(T('del moderado'))+'</span><span class="epv epv-'+ev.veredicto+'">'+esc(T(EPV[ev.veredicto]))+'</span></div>'
+   +'<div class="epfoot"><button type="button" class="btn primary" data-act="cpencloadind" data-id="'+esc(p.id)+'">Cargar al combate</button>'
+   +(rs?'<button type="button" class="btn" data-act="retomarid" data-id="'+esc(p.id)+'">Retomar</button>':'')+'</div></div>';
 }
 const EPV={trivial:'Trivial',bajo:'Bajo',moderado:'Moderado',alto:'Alto',mortal:'Mortal',sin_grupo:'Sin grupo',vacio:'Vacío'};
 function epRenderDet(){
+  if(epEsInd()){epRenderInd();return;}
   const d=epDraft;if(!d)return;
   const G=epGrupoCfg(),N=epNiveles(),tipos=[...new Set(allBest().map(m=>m.ty).filter(Boolean))].sort();
-  $('#ep-det').innerHTML=
+  // un encuentro guardado con un combate sin terminar (o temporal, creado al empezar el combate): aviso y «Retomar» / «Guardar como plantilla»
+  const pp=d.id?PRESETS.find(x=>x.id===d.id):null,rs=pp&&Partida.resumen(pp.partida);
+  const curso=pp&&(rs||pp.auto)?'<div class="epbox" data-epcurso>'+(rs?'<p class="eprow"><b>En curso · ronda '+rs.ronda+' · '+epPlural(rs.criaturas)+'</b></p>':'')
+    +(pp.auto?'<p class="epbud">Encuentro temporal creado al empezar el combate: se borra al terminarlo.</p>':'')
+    +'<div class="epfoot">'+(rs?'<button type="button" class="btn primary" data-act="retomarid" data-id="'+esc(pp.id)+'">Retomar</button>':'')
+    +(pp.auto?'<button type="button" class="btn" data-act="epplantilla" data-id="'+esc(pp.id)+'">Guardar como plantilla</button>':'')+'</div></div>':'';
+  $('#ep-det').innerHTML=curso+
    '<div class="epbox"><div class="eprow"><label style="flex:1 1 220px">'+esc(T('Nombre del encuentro'))+'<input data-epf="n" value="'+esc(d.n)+'" maxlength="80"></label></div></div>'
   +'<div class="epbox"><h3>'+esc(T('Grupo'))+'</h3><div class="eprow">'
    +(N.hayCampana?'<label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" data-epg="usar"'+(G.usar?' checked':'')+'> '+esc(T('Usar los jugadores de la campaña'))+'</label>':'')
@@ -509,4 +551,4 @@ export function _set_epDraft(v){return epDraft=v;}
 export function _set_epEvHits(v){return epEvHits=v;}
 export function _set_epHits(v){return epHits=v;}
 export function _set_epSel(v){return epSel=v;}
-export {epSel,epDraft,epHits,epGen,epXp,epGrupoCfg,epNiveles,epEvNuevo,epEvHits,epFromPreset,epToItems,epRowFromMon,epRoute,epRender,EPV,epRenderDet,epEventosHTML,epTotals,epAddMon,epGenerar,epGuardar,lanzGuardar,epLanzar,epLanzarYa,CPTABS,CP_GRUPOS,cpGrupos,cpMisPJ,cpRenderTabs,cpRenderDiarioJug,cpRefrescaDet,renderCampana,cpLoaded,gcSubFila,gcEstFila,cpRenderList,GC_OPC,gcOpcRender,gcOpcVivo,GC_RES,GC_RES_PREP,gcResRender,GC_POR_PAG,GC_VT,gcPag,gcPagina,gcBusca,gcPliega,gcIr,cpField,cpDescActivo,cpDescEstado,cpChecks,cpInv,encSum,cpEncs,pjRefFicha,cpRefM,cpRefSb,cpRef,cpCreature,cpStatsVacio,cpStats,cpNpcFila,CP_TABS,cpTabsInit,cpTabsBar};
+export {epSel,epDraft,epInd,epEsInd,epHits,epGen,epXp,epGrupoCfg,epNiveles,epEvNuevo,epEvHits,epFromPreset,epToItems,epRowFromMon,epIndividuales,epAbre,epRoute,epRender,epRenderInd,EPV,epRenderDet,epEventosHTML,epTotals,epAddMon,epGenerar,epGuardar,lanzGuardar,epLanzar,epLanzarYa,CPTABS,CP_GRUPOS,cpGrupos,cpMisPJ,cpRenderTabs,cpRenderDiarioJug,cpRefrescaDet,renderCampana,cpLoaded,gcSubFila,gcEstFila,cpRenderList,GC_OPC,gcOpcRender,gcOpcVivo,GC_RES,GC_RES_PREP,gcResRender,GC_POR_PAG,GC_VT,gcPag,gcPagina,gcBusca,gcPliega,gcIr,cpField,cpDescActivo,cpDescEstado,cpChecks,cpInv,encSum,cpEncs,pjRefFicha,cpRefM,cpRefSb,cpRef,cpCreature,cpStatsVacio,cpStats,cpNpcFila,CP_TABS,cpTabsInit,cpTabsBar};

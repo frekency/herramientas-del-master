@@ -386,6 +386,9 @@
 .eplist a[aria-current="true"]{background:var(--surface,var(--bg));border:1px solid var(--line);border-radius:6px;box-shadow:inset 0 -3px 0 var(--accent);padding:9px 10px 12px}
 .eplist small{font-family:var(--f-body,inherit);font-weight:400}
 .eplist small{color:var(--muted)}
+/* cabecera de grupo de la lista de encuentros («De la campaña» / «Individuales»): sin enlace, solo rótulo */
+.eplist .eplist-grupo{margin:14px 0 2px;padding:0 6px;font-family:var(--f-body,inherit);font-size:12px;font-weight:700;line-height:1.2;letter-spacing:.13em;text-transform:uppercase;color:var(--muted)}
+.eplist .eplist-grupo:first-child{margin-top:0}
 .epdet{flex:3 1 460px;min-width:0;display:flex;flex-direction:column;gap:16px;background:var(--surface,var(--bg));border:1px solid var(--line);border-radius:4px 4px 8px 8px;padding:22px 26px 24px;box-shadow:0 1px 0 var(--line),0 5px 0 -2px var(--surface,var(--bg)),0 6px 0 -2px var(--line),0 10px 0 -4px var(--surface,var(--bg)),0 11px 0 -4px var(--line)}
 .epdet:empty{display:none}
 .epbox{border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;padding:14px 0 0;display:flex;flex-direction:column;gap:10px}
