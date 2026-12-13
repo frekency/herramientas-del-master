@@ -17,66 +17,39 @@ function origenInfo(s,c){
   const n=MapasTacticos.nombreOrigen(s,o)||(o.tipo==='persecucion'?'otra persecución':'otro combate');
   return {n,t:o.tipo==='persecucion'?`Viene de la persecución «${n}»`:`Viene de «${n}»`};
 }
-/* raíl de fichas de la «Pantalla del máster»: una ficha por criatura, la del turno levantada */
-function railHTML(s,desb=false){
+/* tira de turnos del libro, como una rueda: la criatura con el turno ocupa SIEMPRE la zona fija del centro (la resaltada) y las demás giran a su alrededor
+   en el orden de iniciativa (a la derecha, las que van después; a la izquierda, las que fueron antes, que son las últimas de la ronda), cada vez más tenues
+   cuanto más lejos del turno (--k = su distancia). Lo que no cabe en un lado se corta con un degradado y entra al girar. Sin combate en marcha no hay centro:
+   todas van juntas y centradas */
+function railHTML(s){
   const cur=s.active?s.order[s.turnIdx]:null;
-  const toks=s.order.map(id=>{const c=s.creatures.find(x=>x.id===id);if(!c)return '';
+  const ids=s.order.filter(id=>s.creatures.some(x=>x.id===id));
+  const tok=(id,k)=>{const c=s.creatures.find(x=>x.id===id);
     const f=fac(c.factionId),pc=c.maxHp?c.hp/c.maxHp:0,col=c.hp<=0||pc<=.25?'var(--crit)':pc<=.5?'var(--warn)':'var(--ok)';
     const ini=c.name.split(/\s+/).filter(w=>/^[\p{Lu}\d]/u.test(w)).map(w=>w[0]).join('').slice(0,2)||c.name.slice(0,1);
     const m=cTpl(c),tk=m&&typeof m.tok==='string'?m.tok:'',og=origenInfo(s,c);   /* el retrato del statblock (m.tok), el mismo que el token de la ventana de mesa; sin él (o si no carga), las iniciales */
-    return `<button type="button" class="tok${id===cur?' cur':''}${c.hp<=0&&!esAliada(c)||muerta(c)?' down':''}${muerta(c)?' muerta':''}" style="--fc:${f.color}" data-act="railgo" data-id="${id}" title="${esc(c.name)}${muerta(c)?' · '+esc(T('muerta')):''}"><span class="disc${tk?' conimg':''}">${tk?`<img class="dimg" src="${esc(tk)}" alt="" draggable="false">`:''}<span class="ini">${esc(ini)}</span><em>${c.init??'–'}</em></span>${og?`<span class="orig" role="img" title="${esc(og.t)}" aria-label="${esc(og.t)}">${ic('move')}</span>`:''}<span class="hpl"><i style="width:${Math.max(0,Math.min(100,pc*100))}%;background:${col}"></i></span><span class="tn">${esc(c.name)}</span></button>`;}).join('');
-  const fl=(d,lbl,p)=>`<button type="button" class="rail-fl" data-act="railpaso" data-d="${d}" aria-label="${lbl}" aria-disabled="false"${desb?'':' hidden'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg></button>`;
-  return `<div class="dial"><b>${s.active?s.round:'–'}</b><small>${T('Ronda')}</small></div>${fl(-1,'Anteriores','M15 5l-7 7 7 7')}<div class="track">${toks}</div>${fl(1,'Siguientes','M9 5l7 7-7 7')}`;
+    return `<button type="button" class="tok${id===cur?' cur':''}${c.hp<=0&&!esAliada(c)||muerta(c)?' down':''}${muerta(c)?' muerta':''}" style="--fc:${f.color};--k:${k}" data-act="railgo" data-id="${id}" title="${esc(c.name)}${muerta(c)?' · '+esc(T('muerta')):''}"><span class="disc${tk?' conimg':''}">${tk?`<img class="dimg" src="${esc(tk)}" alt="" draggable="false">`:''}<span class="ini">${esc(ini)}</span><em>${c.init??'–'}</em></span>${og?`<span class="orig" role="img" title="${esc(og.t)}" aria-label="${esc(og.t)}">${ic('move')}</span>`:''}<span class="hpl"><i style="width:${Math.max(0,Math.min(100,pc*100))}%;background:${col}"></i></span><span class="tn">${esc(c.name)}</span></button>`;};
+  const dial=`<div class="dial"><b>${s.active?s.round:'–'}</b><small>${T('Ronda')}</small></div>`;
+  if(!cur||!ids.includes(cur))return `${dial}<div class="track quieto"><div class="lado izq"></div><div class="centro">${ids.map(id=>tok(id,1)).join('')}</div><div class="lado der"></div></div>`;
+  const n=ids.length,i0=ids.indexOf(cur),otros=[];for(let q=1;q<n;q++)otros.push(ids[(i0+q)%n]);
+  const kd=Math.ceil(otros.length/2),der=otros.slice(0,kd),izq=otros.slice(kd);
+  return `${dial}<div class="track"><div class="lado izq">${izq.map((id,q)=>tok(id,izq.length-q)).join('')}</div><div class="centro">${tok(cur,0)}</div><div class="lado der">${der.map((id,q)=>tok(id,q+1)).join('')}</div></div>`;
 }
-/* Carrusel de la tira de turnos: los círculos van centrados; si no caben, salen las flechas (Anteriores/Siguientes) y la tira se desplaza. Al cambiar de turno,
-   la criatura del turno se centra con desplazamiento suave (instantáneo con «Efectos» apagado o con menos movimiento). El desborde se mide contra el ancho de #rail
-   (que no depende de lo que lleva dentro), no contra el de la tira, para que las flechas no hagan parpadear el cálculo; ResizeObserver solo avisa y se reacciona en
-   el siguiente fotograma, y solo si el ancho cambió (así no hay «ResizeObserver loop») */
-let railCur,railAncho=-1,railPend='',railRO=null,railRaf=0;
+let railCur;
 const railSuave=()=>!(PREFS&&PREFS.efectos===false)&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
-function railFl(r){
-  const tr=r.querySelector('.track');if(!tr)return;
-  const max=tr.scrollWidth-tr.clientWidth,a=r.querySelector('.rail-fl[data-d="-1"]'),b=r.querySelector('.rail-fl[data-d="1"]');
-  if(a)a.setAttribute('aria-disabled',tr.scrollLeft<=1);
-  if(b)b.setAttribute('aria-disabled',tr.scrollLeft>=max-1);
-}
-/* modo: 'turno' centra la criatura del turno con desplazamiento suave; 'centra' lo hace en el acto; 'ver' solo la trae a la vista si no se ve entera; '' no la mueve. Devuelve false si #rail no se ve aún (sin ancho) */
-function railAjusta(r,modo){
-  const tr=r.querySelector('.track'),ult=tr&&tr.lastElementChild;if(!ult||!r.clientWidth||!tr.clientWidth)return false;
-  const des=ult.offsetLeft+ult.offsetWidth+(parseFloat(getComputedStyle(ult).marginRight)||0)+(parseFloat(getComputedStyle(tr).paddingRight)||0)>r.clientWidth+1;
-  r.classList.toggle('desb',des);r.querySelectorAll('.rail-fl').forEach(b=>{b.hidden=!des;});
-  const t=tr.querySelector('.tok.cur');
-  if(t&&modo){
-    const vis=t.offsetLeft>=tr.scrollLeft&&t.offsetLeft+t.offsetWidth<=tr.scrollLeft+tr.clientWidth;
-    if(modo!=='ver'||!vis){
-      const x=Math.min(Math.max(0,tr.scrollWidth-tr.clientWidth),Math.max(0,t.offsetLeft+t.offsetWidth/2-tr.clientWidth/2));
-      if(modo==='turno'&&railSuave())tr.scrollTo({left:x,behavior:'smooth'});else tr.scrollLeft=x;
-    }
-  }
-  railFl(r);return true;
-}
+/* al cambiar de turno, cada círculo se desliza desde donde estaba hasta su sitio nuevo (la rueda gira) y el del turno crece al entrar en el centro; los que cruzarían la rueda
+   entera aparecen con un fundido. Solo con «Efectos» encendido y sin «menos movimiento»; las propiedades individuales translate/scale se suman al transform de la ficha del turno */
 function railPinta(r,s){
-  const ant=r.querySelector('.track'),x=ant?ant.scrollLeft:0,cur=s.active?s.order[s.turnIdx]:null,cambia=cur!==railCur;railCur=cur;
-  r.classList.toggle('crece',!!cur&&cambia&&railSuave());
-  r.innerHTML=railHTML(s,r.classList.contains('desb'));railImgs(r);
-  const tr=r.querySelector('.track');if(!tr)return;
-  tr.scrollLeft=x;
-  let af=0;tr.addEventListener('scroll',()=>{if(af)return;af=requestAnimationFrame(()=>{af=0;railFl(r);});},{passive:true});
-  const modo=cambia&&cur?(ant?'turno':'centra'):'';
-  if(!railAjusta(r,modo)&&modo)railPend='centra';
-  if(!railRO&&typeof ResizeObserver==='function'){
-    railRO=new ResizeObserver(()=>{if(railRaf)return;railRaf=requestAnimationFrame(()=>{railRaf=0;
-      const w=r.clientWidth+'x'+r.clientHeight;if(w===railAncho)return;railAncho=w;
-      if(railAjusta(r,railPend||'ver'))railPend='';});});
-    railRO.observe(r);
-  }
-}
-/* las flechas: avanzan casi una pantalla de círculos (el paso es lo que mide un círculo con su hueco, que depende del tamaño escalonado de la tira), sin pasarse de los extremos */
-function railPaso(b){
-  if(b.getAttribute('aria-disabled')==='true')return;
-  const tr=b.closest('#rail')?.querySelector('.track');if(!tr)return;
-  const k=tr.children,paso=k.length>1?Math.max(1,k[1].offsetLeft-k[0].offsetLeft):47;
-  tr.scrollBy({left:(+b.dataset.d)*Math.max(1,Math.floor(tr.clientWidth/paso)-1)*paso,behavior:railSuave()?'smooth':'auto'});
+  const cur=s.active?s.order[s.turnIdx]:null,cambia=cur!==railCur,ant=new Map();railCur=cur;
+  if(cambia&&cur&&railSuave())r.querySelectorAll('.tok').forEach(t=>{const q=t.getBoundingClientRect();ant.set(t.dataset.id,{x:q.left+q.width/2,y:q.top+q.height/2,w:q.width||1,o:+getComputedStyle(t).opacity});});
+  r.innerHTML=railHTML(s);railImgs(r);
+  if(!ant.size)return;
+  const W=r.clientWidth||1;
+  r.querySelectorAll('.tok').forEach(t=>{const p=ant.get(t.dataset.id);if(!p||!t.animate)return;
+    const q=t.getBoundingClientRect(),dx=p.x-(q.left+q.width/2),dy=p.y-(q.top+q.height/2),o=+getComputedStyle(t).opacity;
+    if(!q.width)return;
+    if(Math.abs(dx)>W*.55)t.animate([{opacity:0},{opacity:o}],{duration:260,easing:'ease-out'});
+    else t.animate([{translate:`${dx}px ${dy}px`,scale:p.w/q.width,opacity:p.o},{translate:'0 0',scale:1,opacity:o}],{duration:340,easing:'cubic-bezier(.2,.8,.2,1)'});});
 }
 /* una imagen de token que no carga se quita y el disco vuelve a las iniciales (sin dejar un icono roto); se mira tras pintar el raíl */
 function railImgs(r){
@@ -238,4 +211,4 @@ function detHTML(c,m){
   </div>`;
 }
 
-export {selActivo,selIds,selModoSet,selSync,selMarca,selAtajo,selPinta,condAbierto,railHTML,railImgs,railPinta,railPaso,mkSummary,sumHTML,MOB,rowHTML,detHTML};
+export {selActivo,selIds,selModoSet,selSync,selMarca,selAtajo,selPinta,condAbierto,railHTML,railImgs,railPinta,mkSummary,sumHTML,MOB,rowHTML,detHTML};

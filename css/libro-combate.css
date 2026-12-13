@@ -128,17 +128,18 @@ html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>.cb-banda
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>.cb-banda:has(>#rail[hidden]){display:none}
 /* cabecera de «Turnos» (a la izquierda de la tira): rótulo con ronda y turno, quién tiene el turno (grande) y su bando y quién sigue (discreto). Sustituye a lo que
    antes iba en la barra de arriba (decisión del Sr. Soto, 2026-12-11: la barra superior es siempre una fila, sin crecer) */
-html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>.cb-banda>.cb-turnos{flex:none;width:clamp(228px,23%,320px);min-width:0;display:grid;gap:1px;align-content:center}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>.cb-banda{container-type:inline-size;--turnos-w:clamp(228px,23cqw,320px)}   /* cqw y no %: el margen en % de un elemento de la rueda (cuadrícula) se mediría contra su columna */
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>.cb-banda>.cb-turnos{flex:none;width:var(--turnos-w);min-width:0;display:grid;gap:1px;align-content:center}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-turnos .cb-rotulo{font-size:calc(12px*var(--cb-z,1));color:var(--cb-tinta)}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-turnos .cb-rotulo>span:first-child{color:var(--cb-tinta-suave)}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-turnos .cb-rotulo>span+span:not(:empty)::before{content:" · "}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-turnos .cb-quien{margin:0;font:700 22px/1.15 var(--gr-serif);color:var(--cb-acento);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-turnos .cb-sig{margin:0;font-size:calc(12.5px*var(--cb-z,1));line-height:1.3;color:var(--cb-tinta-suave);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:1599px){html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-turnos .cb-tot{display:none}}
-@media (min-width:1600px){html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>.cb-banda>.cb-turnos{width:clamp(170px,27%,360px)}
+@media (min-width:1600px){html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>.cb-banda{--turnos-w:clamp(170px,27cqw,360px)}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-turnos .cb-quien{font-size:calc(25px*var(--cb-z,1))}}
 /* con menos de 1280 px de ventana, la cabecera de «Turnos» pierde la palabra «Turnos» (la banda ya lo dice) y su nombre baja a 19 px */
-@media (max-width:1279px){html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>.cb-banda>.cb-turnos{width:clamp(180px,26%,230px)}
+@media (max-width:1279px){html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>.cb-banda{--turnos-w:clamp(180px,26cqw,230px)}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-turnos .cb-rotulo>span:first-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-turnos .cb-rotulo>span+span:not(:empty)::before{content:none}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-turnos .cb-quien{font-size:max(18px,calc(19px*var(--cb-z,1)))}   /* el nombre de quien tiene el turno no baja de 18 px aunque la escala sea .84 */
@@ -171,18 +172,26 @@ html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #lastroll
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #lastroll .more{min-width:44px;min-height:44px;margin-left:auto;padding:0;border:1px solid var(--cb-control);border-radius:8px;background:none;color:var(--cb-tinta);font-size:calc(15px*var(--cb-z,1))}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #lastroll .more:hover{border-color:var(--cb-acento);color:var(--cb-acento)}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #lastroll .more:focus-visible{outline:3px solid var(--cb-foco);outline-offset:2px}
-html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail:not([hidden]){--rail-d:44px;--rail-k:1.25;--rail-ov:4px;flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;margin:0}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail:not([hidden]){--rail-d:44px;--rail-k:1.4;--rail-ov:4px;flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;margin:0}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .dial{display:none}
-html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .track{position:relative;flex:1 1 auto;min-width:0;display:flex;align-items:center;justify-content:space-evenly;gap:0;padding:calc(var(--rail-d)*.125 + 3px) 5px calc(var(--rail-d)*.125 + var(--rail-ov)*1.25 + 1px);overflow-x:auto;scrollbar-width:none}
-html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .track::-webkit-scrollbar{display:none}
-html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .rail-fl{flex:none;display:grid;place-items:center;box-sizing:border-box;width:max(36px,calc(var(--rail-d)*.82));height:var(--rail-d);margin:0;padding:0;border:1px solid var(--cb-control);border-radius:10px;background:none;color:var(--cb-tinta);cursor:pointer}
-html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .rail-fl[hidden]{display:none}
-html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .rail-fl svg{width:calc(var(--rail-d)*.41);height:calc(var(--rail-d)*.41);fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
-html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .rail-fl:hover{border-color:var(--cb-acento);color:var(--cb-acento)}
-html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .rail-fl[aria-disabled="true"]{opacity:.4;cursor:default}
-html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .rail-fl[aria-disabled="true"]:hover{border-color:var(--cb-control);color:var(--cb-tinta)}
-html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .rail-fl:focus-visible{outline:3px solid var(--cb-foco);outline-offset:2px}
-@media (pointer:coarse){html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .rail-fl{width:max(44px,calc(var(--rail-d)*.82))}}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .track{position:relative;flex:1 1 auto;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;padding:calc(var(--rail-d)*.2 + 3px) 0 calc(var(--rail-d)*.2 + var(--rail-ov)*1.25 + 1px)}
+/* desde 1280 px la rueda se centra en el LIBRO (el lomo), no en el hueco que deja la cabecera: #rail se extiende por debajo de la cabecera con un margen negativo (su ancho y el hueco entre
+   ambos) y cada lado se aparta de ella otro tanto, así que el centro cae en el medio de la banda y los lados son simétricos. #rail no recoge clics (los círculos, sí) para no tapar la cabecera */
+@media (min-width:1280px){html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail:not([hidden]){position:relative;z-index:1;margin-left:calc(var(--turnos-w) * -1 - 16px);pointer-events:none}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .tok{pointer-events:auto}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .lado.izq{margin-left:calc(var(--turnos-w) + 16px)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .lado.der{margin-right:calc(var(--turnos-w) + 16px)}}
+/* la rueda: a los lados, las demás criaturas (lo que no cabe se corta con un degradado); en el centro, la zona fija de quien tiene el turno, con un halo detrás. Los lados llevan relleno vertical (y margen negativo igual)
+   para que el degradado no recorte la insignia de iniciativa, que sobresale por abajo */
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .lado{display:flex;align-items:center;min-width:0;overflow-x:clip;padding-block:calc(var(--rail-ov)*1.5 + 2px);margin-block:calc((var(--rail-ov)*1.5 + 2px)*-1)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .lado.izq{justify-content:flex-end;-webkit-mask-image:linear-gradient(to right,transparent,#000 calc(var(--rail-d)*.9));mask-image:linear-gradient(to right,transparent,#000 calc(var(--rail-d)*.9))}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .lado.der{justify-content:flex-start;-webkit-mask-image:linear-gradient(to left,transparent,#000 calc(var(--rail-d)*.9));mask-image:linear-gradient(to left,transparent,#000 calc(var(--rail-d)*.9))}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .centro{position:relative;display:flex;align-items:center;justify-content:center;max-width:100%;padding:0 calc(var(--rail-d)*.2 + 10px)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .centro::before{content:"";position:absolute;z-index:0;inset:calc(var(--rail-d)*-.2) calc(var(--rail-d)*-.1);border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--cb-acento) 26%,transparent),transparent);pointer-events:none}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .track.quieto{display:flex;justify-content:center;overflow:hidden;-webkit-mask-image:linear-gradient(to right,transparent,#000 calc(var(--rail-d)*.5),#000 calc(100% - var(--rail-d)*.5),transparent);mask-image:linear-gradient(to right,transparent,#000 calc(var(--rail-d)*.5),#000 calc(100% - var(--rail-d)*.5),transparent)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .quieto .lado{display:none}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .quieto .centro{flex:none;max-width:none;padding:0}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .quieto .centro::before{display:none}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .tok{position:relative;flex:none;display:grid;place-items:center;box-sizing:border-box;width:var(--rail-d);height:var(--rail-d);margin:0 calc(var(--rail-d)*.0625 + 1.5px);padding:0;border:2px solid var(--fc);border-radius:50%;
   background:color-mix(in srgb,var(--fc) 14%,var(--cb-superficie-2));color:var(--cb-tinta);font:800 max(13px,calc(var(--rail-d)*.3)) var(--f-body);cursor:pointer}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .tok em{position:absolute;right:calc(var(--rail-ov)*-1);bottom:calc(var(--rail-ov)*-1);min-width:max(20px,calc(var(--rail-d)*.4));height:max(18px,calc(var(--rail-d)*.36));box-sizing:border-box;padding:0 3px;border:1px solid var(--cb-linea);border-radius:999px;background:var(--cb-papel);
@@ -195,14 +204,14 @@ html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .to
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .tok .orig{position:absolute;z-index:2;top:calc(var(--rail-ov)*-.5);right:calc(var(--rail-ov)*-.5);display:grid;place-items:center;box-sizing:border-box;width:max(15px,calc(var(--rail-d)*.3));height:max(15px,calc(var(--rail-d)*.3));border:1.5px solid var(--cb-metal);border-radius:50%;background:var(--cb-tela-mapa);color:var(--cb-metal-brillo)}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .tok .orig .ic{width:70%;height:70%;vertical-align:0;stroke-width:2}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .tok.cur{z-index:1;transform:scale(var(--rail-k));border-color:var(--cb-acento);background:var(--cb-acento);color:var(--cb-acento-on);box-shadow:0 0 0 3px color-mix(in srgb,var(--cb-acento) 35%,transparent)}
-/* tamaño escalonado según el espacio (ancho y alto de la ventana): 44 px a 1024×768 y 1366×768, 64 px y 84 px con más pantalla; la tira se reparte por todo el lado derecho de la banda; la insignia, el anillo y las flechas van en proporción.
-   La criatura del turno se ve 1,25× (transform: no mueve a las demás; los márgenes de cada círculo y el relleno de la tira le reservan el sitio). Al cambiar de turno crece con una animación
-   corta (la clase .crece la pone railPinta solo en ese repintado y solo con «Efectos» y sin «menos movimiento») */
-@media (min-width:1280px) and (min-height:760px){html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail:not([hidden]){--rail-d:64px;--rail-ov:5px}}
-@media (min-width:1600px) and (min-height:900px){html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail:not([hidden]){--rail-d:84px;--rail-ov:7px}}
-@keyframes railCrece{from{transform:scale(1)}}
-@media (prefers-reduced-motion:no-preference){html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail.crece .tok.cur{animation:railCrece .22s ease-out}}
-html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .tok.down{opacity:.45;text-decoration:line-through}
+/* tamaño escalonado según el espacio (ancho y alto de la ventana): 44 px a 1024×768 y 1366×768, 56 px y 68 px con más pantalla; la insignia y el anillo van en proporción.
+   La criatura del turno está siempre en el centro y se ve 1,25× (transform: no mueve a las demás; el relleno de la zona central le reserva el sitio). Al cambiar de turno la rueda gira:
+   railPinta anima el deslizamiento de cada círculo (solo con «Efectos» y sin «menos movimiento») */
+@media (min-width:1280px) and (min-height:760px){html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail:not([hidden]){--rail-d:56px;--rail-ov:5px}}
+@media (min-width:1600px) and (min-height:900px){html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail:not([hidden]){--rail-d:68px;--rail-ov:6px}}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .tok.down{opacity:calc(var(--fade)*.45);text-decoration:line-through}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .tok{--fade:max(.32,calc(1 - (var(--k,1) - 1)*.15));opacity:var(--fade)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .tok.cur{--fade:1}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .tok:hover{filter:brightness(1.15)}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .tok:focus-visible{outline:3px solid var(--cb-foco);outline-offset:2px}
 /* salvaciones contra muerte (casillas de éxito en latón y de fallo en rojo, con ✓ y ✕ para no depender solo del color) y panel de estados plegable, con los colores del libro */
