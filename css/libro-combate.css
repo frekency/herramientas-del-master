@@ -12,7 +12,7 @@
    Medidas: desde 900 px, la cubierta común de los libros (libroMide, --libro-*: mismo tamaño que los demás, proporción --libro-ratio, centrada;
    las cintas de páginas asoman por el borde derecho en su reserva); de 681 a 899 px, las de la maqueta (L2): ancho de la página menos 56 px,
    alto fijo (lo que queda bajo la cabecera fija, --barh, con 480 px como mínimo). Cada página con su desplazamiento; páginas .95fr/1.05fr (1.12fr/.88fr de 900 a 1199, como la maqueta a 1024). Fila 1 del pliego: la banda de turnos
-   (#rail y #fsum); fila 2: las páginas. combate-render.js (cbSync) mueve nodos, no los copia: la banda a main.wrap, #endsum a la derecha y
+   (#rail); fila 2: las páginas. combate-render.js (cbSync) mueve nodos, no los copia: la banda a main.wrap, #endsum a la derecha y
    los paneles de Registro, Opciones, Bandos, Añadir criatura y Encuentros a las páginas finales de la izquierda (.cb-finales); al salir del
    libro vuelven a su sitio. Las filas de iniciativa se adaptan al ancho de la página con container queries (contenedor .cb-scroll, no la
    section: un contenedor captaría las cintas, que se colocan respecto a main.wrap). Dentro del libro, los tokens de la app pasan a la
@@ -122,7 +122,7 @@ html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-pie p
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-pie .btn{min-width:44px;min-height:44px;padding:0 12px;justify-content:center;border:1px solid var(--cb-control);border-radius:10px;background:none;color:var(--cb-tinta)}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-pie .btn:hover{border-color:var(--cb-acento)}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-pie .btn[aria-disabled="true"]{opacity:.45;cursor:default}
-/* banda de turnos: cubre las dos páginas (cbSync la saca de la lista y la pone en main.wrap); fichas de turno (#rail) y contadores por bando (#fsum) */
+/* banda de turnos: cubre las dos páginas (cbSync la saca de la lista y la pone en main.wrap); fichas de turno (#rail), que ocupan toda la parte derecha */
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>.cb-banda{grid-row:1;grid-column:1/-1;display:flex;align-items:center;gap:8px 16px;min-width:0;margin:0 0 8px;padding:5px 14px;border-radius:8px;background:var(--cb-papel-fondo);
   box-shadow:0 1px 0 var(--cb-canto-1),0 2px 0 var(--cb-canto-2),0 4px 8px rgb(0 0 0/.35);outline:1.5px solid color-mix(in srgb,var(--cb-metal-pag) 55%,transparent);outline-offset:-5px}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>.cb-banda:has(>#rail[hidden]){display:none}
@@ -137,14 +137,12 @@ html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-turno
 @media (max-width:1599px){html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-turnos .cb-tot{display:none}}
 @media (min-width:1600px){html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>.cb-banda>.cb-turnos{width:clamp(170px,27%,360px)}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-turnos .cb-quien{font-size:calc(25px*var(--cb-z,1))}}
-/* con menos de 1280 px de ventana, los contadores por bando se quedan en punto y cifra (el nombre, en el title y para el lector) para dejar sitio a la tira de turnos;
-   la cabecera de «Turnos» pierde la palabra «Turnos» (la banda ya lo dice) y su nombre baja a 19 px */
+/* con menos de 1280 px de ventana, la cabecera de «Turnos» pierde la palabra «Turnos» (la banda ya lo dice) y su nombre baja a 19 px */
 @media (max-width:1279px){html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>.cb-banda>.cb-turnos{width:clamp(180px,26%,230px)}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-turnos .cb-rotulo>span:first-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-turnos .cb-rotulo>span+span:not(:empty)::before{content:none}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-turnos .cb-quien{font-size:max(18px,calc(19px*var(--cb-z,1)))}   /* el nombre de quien tiene el turno no baja de 18 px aunque la escala sea .84 */
-html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #fsum .fsum{gap:5px;padding:0 9px}
-html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #fsum .fsum b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
+}
 /* barra de acciones del libro (fila 3 del pliego, bajo las dos páginas): deshacer a la izquierda, anterior y siguiente en el centro (siguiente = la acción primaria, en latón, grande) y terminar a la derecha.
    Son los mismos botones de siempre (#undo, #prev, #next, #endbtn), que cbSync trae de la barra de arriba; «Empezar» es #next antes de que empiece el combate */
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>.cb-acciones{grid-row:3;grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px 14px;min-width:0;margin:8px 0 0;padding:6px 14px;border-radius:8px;background:var(--cb-papel-fondo);
@@ -175,7 +173,7 @@ html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #lastroll
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #lastroll .more:focus-visible{outline:3px solid var(--cb-foco);outline-offset:2px}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail:not([hidden]){--rail-d:44px;--rail-k:1.25;--rail-ov:4px;flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;margin:0}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .dial{display:none}
-html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .track{position:relative;flex:0 1 auto;min-width:0;display:flex;align-items:center;gap:0;padding:calc(var(--rail-d)*.125 + 3px) 5px calc(var(--rail-d)*.125 + var(--rail-ov)*1.25 + 1px);overflow-x:auto;scrollbar-width:none}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .track{position:relative;flex:1 1 auto;min-width:0;display:flex;align-items:center;justify-content:space-evenly;gap:0;padding:calc(var(--rail-d)*.125 + 3px) 5px calc(var(--rail-d)*.125 + var(--rail-ov)*1.25 + 1px);overflow-x:auto;scrollbar-width:none}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .track::-webkit-scrollbar{display:none}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .rail-fl{flex:none;display:grid;place-items:center;box-sizing:border-box;width:max(36px,calc(var(--rail-d)*.82));height:var(--rail-d);margin:0;padding:0;border:1px solid var(--cb-control);border-radius:10px;background:none;color:var(--cb-tinta);cursor:pointer}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .rail-fl[hidden]{display:none}
@@ -197,20 +195,16 @@ html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .to
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .tok .orig{position:absolute;z-index:2;top:calc(var(--rail-ov)*-.5);right:calc(var(--rail-ov)*-.5);display:grid;place-items:center;box-sizing:border-box;width:max(15px,calc(var(--rail-d)*.3));height:max(15px,calc(var(--rail-d)*.3));border:1.5px solid var(--cb-metal);border-radius:50%;background:var(--cb-tela-mapa);color:var(--cb-metal-brillo)}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .tok .orig .ic{width:70%;height:70%;vertical-align:0;stroke-width:2}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .tok.cur{z-index:1;transform:scale(var(--rail-k));border-color:var(--cb-acento);background:var(--cb-acento);color:var(--cb-acento-on);box-shadow:0 0 0 3px color-mix(in srgb,var(--cb-acento) 35%,transparent)}
-/* tamaño escalonado según el espacio (ancho y alto de la ventana): 44 px a 1024×768 y 1366×768, 56 px y 68 px con más pantalla; la insignia, el anillo y las flechas van en proporción.
+/* tamaño escalonado según el espacio (ancho y alto de la ventana): 44 px a 1024×768 y 1366×768, 64 px y 84 px con más pantalla; la tira se reparte por todo el lado derecho de la banda; la insignia, el anillo y las flechas van en proporción.
    La criatura del turno se ve 1,25× (transform: no mueve a las demás; los márgenes de cada círculo y el relleno de la tira le reservan el sitio). Al cambiar de turno crece con una animación
    corta (la clase .crece la pone railPinta solo en ese repintado y solo con «Efectos» y sin «menos movimiento») */
-@media (min-width:1280px) and (min-height:760px){html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail:not([hidden]){--rail-d:56px;--rail-ov:5px}}
-@media (min-width:1600px) and (min-height:900px){html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail:not([hidden]){--rail-d:68px;--rail-ov:6px}}
+@media (min-width:1280px) and (min-height:760px){html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail:not([hidden]){--rail-d:64px;--rail-ov:5px}}
+@media (min-width:1600px) and (min-height:900px){html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail:not([hidden]){--rail-d:84px;--rail-ov:7px}}
 @keyframes railCrece{from{transform:scale(1)}}
 @media (prefers-reduced-motion:no-preference){html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail.crece .tok.cur{animation:railCrece .22s ease-out}}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .tok.down{opacity:.45;text-decoration:line-through}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .tok:hover{filter:brightness(1.15)}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail .tok:focus-visible{outline:3px solid var(--cb-foco);outline-offset:2px}
-html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #fsum{flex:none;flex-wrap:nowrap;gap:6px;margin:0}
-html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #fsum .fsum{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:0 10px;border:1px solid color-mix(in srgb,var(--fc) 60%,transparent);border-radius:999px;background:none;font-size:calc(12.5px*var(--cb-z,1));font-weight:600;white-space:nowrap}
-html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #fsum .num{font-variant-numeric:tabular-nums}
-html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #fsum .mini{display:none}
 /* salvaciones contra muerte (casillas de éxito en latón y de fallo en rojo, con ✓ y ✕ para no depender solo del color) y panel de estados plegable, con los colores del libro */
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .saves{gap:8px 16px;padding:8px 10px;border:1px solid var(--cb-linea);border-radius:8px;background:color-mix(in srgb,var(--cb-metal) 7%,transparent);color:var(--cb-tinta)}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .saves-tirar{min-height:36px;border:1px solid var(--cb-metal-pag);border-radius:8px;background:none;color:var(--cb-acento);font-family:var(--f-body)}
@@ -464,7 +458,6 @@ html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .listhead
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .row{border:1px solid var(--cb-linea);border-left:4px solid var(--fc);border-radius:4px 8px 8px 4px;background:color-mix(in srgb,var(--cb-superficie-2) 55%,transparent);box-shadow:none}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .row.cur{border-color:var(--cb-acento);border-left-color:var(--fc);background:color-mix(in srgb,var(--cb-acento) 15%,var(--cb-superficie));box-shadow:inset 0 0 0 1px var(--cb-acento)}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .row .name{font-family:var(--gr-serif);font-weight:600;color:var(--cb-tinta)}
-html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .fsum{border-color:color-mix(in srgb,var(--fc) 60%,transparent);background:none}
 /* los paneles de la derecha dejan de ser tarjetas: son las secciones de la hoja, separadas por un filete */
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>.side>.panel{padding:0;border:0;border-radius:0;background:none;box-shadow:none}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>.side>.panel::before{display:none}

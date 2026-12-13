@@ -57,7 +57,7 @@ const LIBRO=`
  const banda=Q('main.wrap>.cb-banda');
  ok('la banda de turnos es hija de main.wrap y cubre las dos páginas',!!banda&&caja(banda).left<=caja(sec).left+1&&caja(banda).right>=caja(side).right-1&&caja(banda).bottom<=caja(sec).top+1);
  ok('fichas de turno de 44 px o más (56 y 68 con más pantalla)',QA('#rail .tok').length===9&&QA('#rail .tok').every(t=>caja(t).width>=43.5&&caja(t).height>=43.5));
- ok('contadores por bando en la banda',banda.contains(Q('#fsum'))&&QA('#fsum .fsum').length===3);
+ ok('la banda ya no lleva contadores por bando: la tira de turnos ocupa toda la derecha',!Q('#fsum')&&!banda.querySelector('.fsum'));
  // filas: sin desbordar a lo ancho de la página
  ok('las filas no se salen de la página',QA('#list .rmain').every(r=>r.scrollWidth<=r.clientWidth+1&&[...r.children].every(x=>caja(x).right<=caja(r).right+1)));
  // el turno se busca dentro de la página al pasar turno (sin rotar, baja por la lista)
@@ -208,7 +208,7 @@ const TAMANO=`
    // hasta 680 px el combate sigue como antes (antes, pasada aparte a 650 px)
    ok('una columna: sin «+ Criatura» (es del libro)',!vis(Q('[data-act=addquick]')));
    ok('una columna: los paneles siguen en la columna de la derecha, en su orden',['#addform','#encpanel','[data-cbp=bandos]','[data-cbp=opciones]','.logpanel'].every(s=>side.contains(Q(s)))&&Q('#addform').compareDocumentPosition(Q('.logpanel'))&Node.DOCUMENT_POSITION_FOLLOWING);
-   ok('una columna: la banda no cuenta (display:contents) y #fsum sigue sobre la lista',getComputedStyle(Q('.cb-banda')).display==='contents'&&Q('#fsum').compareDocumentPosition(Q('#list'))&Node.DOCUMENT_POSITION_FOLLOWING);
+   ok('una columna: la banda no cuenta (display:contents) y #rail sigue sobre la lista',getComputedStyle(Q('.cb-banda')).display==='contents'&&Q('#rail').compareDocumentPosition(Q('#list'))&Node.DOCUMENT_POSITION_FOLLOWING);
    ok('una columna: #endsum sigue en la lista',sec.contains(Q('#endsum')));
  }
  if(movil){

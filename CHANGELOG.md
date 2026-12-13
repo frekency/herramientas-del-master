@@ -6,6 +6,10 @@ Artifact publicado: https://claude.ai/artifact/N4KWLLNZUVYXCYNriSYwtP
 
 ## [Sin publicar]
 
+## [1.151.0] - 2026-12-13
+### Cambiado
+- **Combate sin contadores por bando:** la banda de «Turnos» ya no muestra las píldoras de Enemigos, Jugadores y Aliados; los círculos de iniciativa son más grandes (64 y 84 px con pantalla amplia) y se reparten por todo el lado derecho de la banda.
+
 ## [1.150.0] - 2026-12-13
 ### Cambiado
 - **Bloqueo de pantalla con el mapa vivo:** al bloquear, la aplicación se oculta y se ve la carta de cartógrafo del fondo (con ruta, rosa y marcas en movimiento si «Efectos» está encendido) bajo la placa del PIN, en vez de un color plano. Solo con la base de cuero.

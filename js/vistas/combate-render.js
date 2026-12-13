@@ -17,7 +17,7 @@ import {pjRender} from './personajes.js';
 import {evCheck,evRender} from './eventos.js';
 import {cpRenderTabs,epRender} from './campana.js';
 /* ---------- libro del combate (css/libro-combate.css): desde 681 px, con el estilo de cuero, en #combate y fuera de la ficha a pantalla completa.
-   Los nodos no se copian: cambian de contenedor (con una marca para volver a su sitio al salir del libro). La banda de turnos (#rail y #fsum)
+   Los nodos no se copian: cambian de contenedor (con una marca para volver a su sitio al salir del libro). La banda de turnos (#rail)
    cubre las dos páginas; el resumen del final (#endsum) pasa a la página derecha; Registro, Opciones, Bandos, Añadir criatura y Encuentros son
    páginas finales de la izquierda (cintas por el borde derecho y paginador «página N de M»); la ficha de la derecha no cambia ---------- */
 const CB_PAGS=[['iniciativa','Iniciativa','sword'],['registro','Registro','hourglass'],['opciones','Opciones','d20'],['bandos','Bandos','people'],['anadir','Añadir criatura','plusc'],['encuentros','Encuentros','book']];
@@ -133,12 +133,6 @@ function render(){
     $('#curtitle').textContent=`${esT?T('En turno'):T('Ficha')} · ${fc.name}`;
     $('#cursb').innerHTML=`<div class="nostat">${safe()&&!isPC(fc)?'':`<div><span>${T('CA')}</span><b>${fc.ac??'–'}</b></div><div><span>${T('PG')}</span><b>${fc.hp}/${fc.maxHp}${fc.temp?` +${fc.temp}`:''}</b></div>`}<div><span>${T('Condiciones')}</span><b>${fc.conds.length?fc.conds.map(x=>esc(x.key==='agotamiento'?`${T('Agotamiento')} ${x.lvl||1}`:(CLABEL[x.key]||x.label))).join(', '):T('Sin condiciones')}</b></div>${esT?`<div><span>${T('Siguiente')}</span><b>${nx?esc(nx.name):'–'}</b></div>`:`<div><span>${T('Iniciativa')}</span><b>${fc.init??'–'}</b></div>`}</div>`;}
   {const k=fc?fc.id:null;if(cbOn&&k!==cbFichaId){const sd=$('.side');if(sd)sd.scrollTop=0;}cbFichaId=k;}   /* otra criatura en la página derecha: se vuelve a su principio */
-
-  $('#fsum').innerHTML=s.factions.map(f=>{
-    const cs=s.creatures.filter(c=>c.factionId===f.id);if(!cs.length)return'';
-    const alive=cs.filter(c=>c.hp>0).length,hp=cs.reduce((a,c)=>a+c.hp,0),max=cs.reduce((a,c)=>a+c.maxHp,0)||1;
-    return `<div class="fsum" title="${esc(f.name)}" style="--fc:${f.color}"><span class="dot"></span><b>${esc(f.name)}</b><span class="num">${alive}/${cs.length}</span><span class="mini" title="${hp}/${max} PG"><i style="width:${Math.round(hp/max*100)}%"></i></span></div>`;
-  }).join('');
 
   selSync();   /* modo «Quitar varias»: sale si cambió el mapa táctico o se vació la lista, y poda lo marcado que ya no exista */
   const L=$('#list');

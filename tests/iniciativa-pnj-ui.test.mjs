@@ -216,7 +216,7 @@ const TAIL=`<script>
       ok('1 natural = dos fallos: con 3 fallos y menos de 3 éxitos está muerta',muertaOk()&&skipped(get(ly.id)));
       state.turnIdx=state.order.indexOf(or.id);next();await wait(100);
       ok('muerta: no recibe turno (el siguiente salta a quien toque) y se marca en su fila y en la tira de turnos',state.order[state.turnIdx]!==ly.id&&!!fila(ly.id).classList.contains('muerta')&&!!fila(ly.id).querySelector('.chip-muerta')&&!!document.querySelector('#rail .tok.muerta'));
-      ok('muerta: sin anillo de PG vivo ni turno; el contador del bando la da por caída',!fila(ly.id).querySelector('.anillo')&&/0\\/1/.test(document.querySelector('#fsum').textContent));
+      ok('muerta: sin anillo de PG vivo ni turno',!fila(ly.id).querySelector('.anillo'));
       state.expanded=ly.id;render();await wait(60);
       const u2=undoStack.length;fila(ly.id).querySelector('[data-act="nomuerte"]').click();await wait(80);
       ok('«Cancelar la muerte» deja 2 fallos, sigue a 0 PG y es un paso de deshacer',get(ly.id).df===2&&get(ly.id).hp===0&&!muerta(get(ly.id))&&undoStack.length===u2+1);
