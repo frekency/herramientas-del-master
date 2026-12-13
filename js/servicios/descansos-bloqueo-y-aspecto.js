@@ -352,15 +352,23 @@ function fondoDatos(){
 }
 function fondoAviso(){try{document.dispatchEvent(new CustomEvent('hdm:datos'));}catch{}}
 document.addEventListener('hdm:datos',()=>{clearTimeout(fondoT);fondoT=setTimeout(()=>{if(window.requestAnimationFrame)requestAnimationFrame(fondoPinta);else fondoPinta();},300);});
+/* Web con sesión guardada: mientras dura la pantalla de carga (html.cargando), la carta es la de arranque, la de una pestaña sin datos (la que
+   pinta ya el script tras #fondo en index.html); la de la campaña llega al quitarse la carga. Así, si el arranque recarga la página tras bajar
+   la cuenta, la carta no salta de una carga a otra. La sesión guardada la dice SB_STORED (puente); al evaluarse este módulo el de la cuenta aún no
+   existe: entonces se da por guardada (sin sesión, la carta de arranque es la misma que la de la pestaña vacía) */
+const fondoEnCarga=()=>{if(!WEB_NUBE||!document.documentElement.classList.contains('cargando'))return false;let ses=true;try{ses=!!window.SB_STORED();}catch{}return ses;};
 function fondoPinta(){
   const f=$('#fondo');if(!f||!window.FondoMapa)return;
-  let d={};try{d=fondoDatos()||{};}catch(err){console.warn('fondoDatos',err);}
+  if(fondoClave===null&&f.dataset.clave)fondoClave=f.dataset.clave;   // la carta que ya pintó index.html: si es la misma, no se rehace
+  let d={};try{d=fondoEnCarga()?FondoMapa.datosPublicos([],[],{semilla:Store.campaigns.BASE}):fondoDatos()||{};}catch(err){console.warn('fondoDatos',err);}
   const k=JSON.stringify(d);
   if(k!==fondoClave){try{f.innerHTML=FondoMapa.construir(d);fondoClave=k;}catch(err){console.warn('FondoMapa',err);}}
   fondoEfectos();
 }
 function fondoEfectos(){const f=$('#fondo');if(f)f.classList.toggle('fm-anima',grMovOn());}
 fondoPinta();
+if(WEB_NUBE){let enCarga=document.documentElement.classList.contains('cargando');   // al quitarse la carga, la carta pasa a la de la campaña (ver fondoEnCarga)
+  new MutationObserver(()=>{const c=document.documentElement.classList.contains('cargando');if(enCarga&&!c)fondoPinta();enCarga=c;}).observe(document.documentElement,{attributes:true,attributeFilter:['class']});}
 export function _set_aniImprime(v){return aniImprime=v;}
 export function _set_grImprime(v){return grImprime=v;}
 export function _set_grPagRO(v){return grPagRO=v;}

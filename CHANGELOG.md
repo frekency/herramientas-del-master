@@ -6,6 +6,10 @@ Artifact publicado: https://claude.ai/artifact/N4KWLLNZUVYXCYNriSYwtP
 
 ## [Sin publicar]
 
+## [1.147.2] - 2026-12-13
+### Corregido
+- **Una sola carga al refrescar con sesión guardada:** si los datos de la cuenta se acaban de bajar, la segunda carga no vuelve a pedirlos a la red; el dado de carga gira sin parar, la carta aparece desde el primer fotograma y la animación del trazo se reanuda donde iba.
+
 ## [1.147.1] - 2026-12-12
 ### Corregido
 - **Doble carga al iniciar sesión en la web:** el libro de acceso se queda abierto con «Cargando tus datos…» hasta que bajan los datos de la cuenta y la app se muestra una sola vez, ya con datos; si hay que recargar, se recarga sin haber enseñado la app vacía. Si la cuenta tarda más de 15 s, se abre igual y avisa.

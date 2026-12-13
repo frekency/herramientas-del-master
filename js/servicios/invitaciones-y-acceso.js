@@ -6,7 +6,7 @@ import {renderMods} from '../vistas/modulos-pantalla.js';
 import {showView} from '../vistas/paginas.js';
 import {cpDirty} from '../vistas/campana-datos.js';
 import {_set_AC_LOCAL,_set_SB_NAME,_set_SB_USER,acApiGuardar,acClose,acCorreo,acDebeCambiar,acErr,acMsg,acOpen,acPane,acPrevio,LA,laEntra,laLocal,laOn,renderAcct,renderCamps,SB,SB_NAME,SB_USER,SC,scRemotas,scRun} from './campanas-cuentas-y-sincronizacion.js';
-import {syncPull,syncPush} from './datos-personales.js';
+import {SP,spFresca,syncPull,syncPush} from './datos-personales.js';
 /* ---- invitaciones: el máster da un código (caduca a los 7 días, 10 usos) y el jugador lo canjea en «Unirme con un código» ---- */
 const SC_INV={l:[]};
 const scEsMaster=()=>{const C=Store.campaigns,c=C.list().find(x=>x.id===C.active());return !!(c&&C.remote(c.id)&&c.rol!=='jugador');};
@@ -69,11 +69,33 @@ async function acSignedIn(){
   if(listo)listo.fin(ARR.recarga);   // con o sin error: el libro deja de esperar (si va a recargar, no enseña la app)
   if(ARR.recarga){ARR.recarga=false;
     if(listo)for(let i=0;i<50&&!LA.fin&&LA.ocupado;i++)await new Promise(r=>setTimeout(r,100));   // la cuenta respondió antes de que el libro empezara a abrirse (laAbre): se le deja abrirse
-    if(LA.fin)await LA.fin;recarga();return;}   // la pantalla de carga sigue puesta hasta que la página se reinicia (tras abrirse el libro del acceso, si se está abriendo)
+    if(LA.fin)await LA.fin;
+    if(!fallo&&WEB_NUBE&&SB_USER&&SB_NAME&&SP.v2===true)try{sessionStorage.setItem('sync-fresca',JSON.stringify({t:Date.now(),u:SB_USER.id,n:SB_NAME}));}catch{}   // la cuenta ya está bajada: tras recargar no se vuelve a pedir (acFresca)
+    recarga();return;}   // la pantalla de carga sigue puesta hasta que la página se reinicia (tras abrirse el libro del acceso, si se está abriendo)
   loadDone();
   if(fallo)throw fallo;
 }
+/* Web: la recarga del arranque (ARR.recarga) llega justo después de bajar la cuenta (perfil, datos y campañas), y lo bajado sigue en la pestaña
+   (sessionStorage). acSignedIn deja la marca sync-fresca antes de recargar; en la carga siguiente, si es de hace menos de un minuto y del mismo
+   usuario, no se repiten esas consultas: se monta el estado con lo guardado y la app se enseña ya (una sola carga continua). La marca se gasta al
+   leerla: cualquier otra carga baja la cuenta como siempre. Devuelve el nombre de usuario guardado, o '' si hay que hacer la bajada normal. */
+function acFresca(){
+  let m=null;try{m=JSON.parse(sessionStorage.getItem('sync-fresca')||'null');sessionStorage.removeItem('sync-fresca');}catch{}
+  if(!WEB_NUBE||!m||!SB_USER||m.u!==SB_USER.id||typeof m.n!=='string'||!m.n)return '';
+  const edad=Date.now()-(+m.t||0);if(!(edad>=0&&edad<60000))return '';
+  if(location.search.includes('code='))return '';
+  const C=Store.campaigns;if(C.active()===C.BASE&&!C.remote(C.BASE)&&C.list().some(c=>c.remoto))return '';   // la primera campaña de la cuenta aún no se abrió: bajada normal
+  return m.n;
+}
 async function acSignedIn0(){
+  const fresca=acFresca();
+  if(fresca){
+    _set_SB_NAME(fresca);renderAcct();if(location.hash==='#modulos')renderMods();
+    if(!spFresca())await syncPull();   // lo de la cuenta no sobrevivió a la recarga (p. ej. no cupo en la pestaña): se baja como siempre
+    if(ARR.recarga)return;
+    setTimeout(async()=>{try{await scRemotas(true);}catch{}scRun(false);},0);   // la lista de campañas (rol, invitaciones) y la campaña abierta, ya con la app a la vista
+    return;
+  }
   const {data}=await SB.from('perfiles').select('usuario').eq('user_id',SB_USER.id).maybeSingle();
   _set_SB_NAME(data?.usuario||'');
   if(location.search.includes('code=')){let h='';try{h=sessionStorage.getItem('oauth-hash')||'';sessionStorage.removeItem('oauth-hash');}catch{}history.replaceState(null,'',location.pathname+(h||location.hash));showView();}
