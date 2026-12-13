@@ -6,6 +6,14 @@ Artifact publicado: https://claude.ai/artifact/N4KWLLNZUVYXCYNriSYwtP
 
 ## [Sin publicar]
 
+## [1.149.0] - 2026-12-13
+### Añadido
+- **Retomar combates sin terminar en cualquier dispositivo:** un combate empezado se guarda solo (con un breve retardo) como una «partida» dentro de un encuentro, que viaja a la cuenta como el resto de encuentros. Un combate iniciado en el Mac se puede retomar desde la web.
+- **Entrada al mapa táctico:** con el mapa vacío, «Crear encuentro», «Cargar encuentro» y «Retomar» (solo si hay combates sin terminar). «Retomar» también aparece al principio del menú de cargar encuentros.
+- **Encuentros individuales y de campaña:** en Campaña → Encuentros, desde una campaña con nombre se ven los grupos «De la campaña» e «Individuales» (los de la campaña local), con la marca «en curso · ronda N», «Cargar al combate» y «Retomar». Retomar un individual lo adopta la campaña activa (un temporal se mueve; uno hecho a mano se copia).
+### Cambiado
+- Los encuentros temporales que crea la app al empezar un combate se borran al terminarlo; uno hecho a mano conserva el encuentro y solo pierde la partida.
+
 ## [1.148.0] - 2026-12-13
 ### Añadido
 - **Quitar varias criaturas del combate a la vez:** un botón de papelera en la barra de la lista activa casillas en cada fila y una barra con «Todas», «Ninguna», «Caídas» y un atajo por bando; «Quitar N» pide una sola confirmación, deja una sola línea en el registro, reajusta el turno y se deshace entero con un solo Deshacer.
