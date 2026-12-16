@@ -10,7 +10,6 @@ import {_set_CP,_set_cpDirty,_set_cpTab,CP,cpFlush,cpLoad,cpName,cpQ,cpTipo,cpTo
 import {_set_cpLoaded,cpLoaded,cpRenderList,cpRenderTabs,gcOpcRender,gcOpcVivo,gcResRender} from '../vistas/campana.js';
 import {cpRenderDet} from '../vistas/sesion-en-juego.js';
 import {prtVistaCierra} from './impresion.js';
-import {bkAuto} from './copias.js';
 import {fondoAviso} from './descansos-bloqueo-y-aspecto.js';
 /* ---- sesiones de la campaña: activar la que toca, jugar y finalizar con resumen opcional para el diario ---- */
 const sesAhora=()=>Date.now();
@@ -160,7 +159,7 @@ function sesActuar(act,id0){
     const r=Notas.finalizarSesion(CP,a.id,{resumen:$('#ses-res').value,compartir:$('#ses-pub').checked,proxima:$('#ses-next').value,ahora:sesAhora(),mundo:sesMundo(rf)});
     if(!r.ok){toast(T('No se ha podido finalizar la sesión'));return;}
     if(dj&&rl)relPon(rf);
-    sesGuarda(r.items);sesCierra();toast(T($('#ses-res').value.trim()?'Sesión finalizada. El resumen está en la sesión':'Sesión finalizada')+(r.proxima?' · '+T('Próxima sesión planeada'):''));bkAuto();
+    sesGuarda(r.items);sesCierra();toast(T($('#ses-res').value.trim()?'Sesión finalizada. El resumen está en la sesión':'Sesión finalizada')+(r.proxima?' · '+T('Próxima sesión planeada'):''));
   }
 }
 document.addEventListener('change',e=>{if(e.target.id==='ses-sel'){const w=$('#ses-nomw');if(w)w.hidden=!!e.target.value;}});

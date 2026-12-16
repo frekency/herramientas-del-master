@@ -1,24 +1,26 @@
 
 /* Almacenamiento de datos de la app. Es la única puerta de entrada a los datos persistentes.
-   Por defecto usa localStorage (web). Otro entorno (p. ej. la app de escritorio con SQLite) puede
-   definir window.__StoreBackend = {get(k)->string|null, set(k,v), remove(k), keys()->string[]} antes de cargar la página.
+   Usa window.__StoreBackend = {get(k)->string|null, set(k,v), remove(k), keys()->string[]} si existe (lo instala WEB_NUBE más abajo;
+   los tests de lógica lo simulan) y, si no, localStorage.
    La interfaz es síncrona a propósito: así el resto del código no cambia.
    CAMPAÑAS: los datos de la mesa (SCOPED) se guardan por campaña. La campaña «local» usa las claves de siempre (así los
    datos anteriores siguen donde estaban); las demás usan «camp:<id>:<clave>». Todo lo demás (bestiario propio, tablas,
    módulos, preferencias) es de la persona usuaria y vale para todas las campañas.
    Store.root salta el reparto por campañas (la sincronización de la cuenta trabaja siempre sobre la campaña «local»);
    Store.native es el localStorage del navegador, para las claves de librerías ajenas como supabase-js. */
-/* Web alojada (https, sin app de escritorio): los datos viven en la cuenta (Supabase), no en el navegador. Aquí solo se guardan en
-   sessionStorage, que se vacía al cerrar la pestaña, para sobrevivir a una recarga mientras se trabaja. La sesión de la cuenta
-   (supabase-js) sí queda en localStorage para no tener que entrar cada vez. */
-const WEB_NUBE=typeof location!=='undefined'&&location.protocol==='https:'&&!window.__AppShell&&!window.claude&&!window.__StoreBackend;
+/* Web alojada (https) y app de escritorio (app://local/index.html): los datos viven solo en la cuenta (Supabase), no en el dispositivo.
+   Aquí solo se guardan en sessionStorage, que se vacía al cerrar la pestaña o la app, para sobrevivir a una recarga mientras se trabaja.
+   La sesión de la cuenta (supabase-js) sí queda en localStorage para no tener que entrar cada vez.
+   http:// (localhost, tools/servir.mjs) y file:// siguen con localStorage SOLO como arnés de desarrollo y de los tests de navegador,
+   que siembran ahí sus datos. No es un modo de uso: no hay copia local. */
+const WEB_NUBE=typeof location!=='undefined'&&(location.protocol==='https:'||location.protocol==='app:');
 /* En la web el navegador solo guarda lo esencial (sessionStorage: sesión y ajustes pequeños). Lo grande (los módulos, varios MB) vive en la
    cuenta (tabla modulos_usuario) y aquí solo en memoria mientras la pestaña está abierta; se vuelve a bajar al entrar. */
 if(WEB_NUBE){
   /* sessionStorage solo guarda datos mientras la propia app recarga la página (cambiar de campaña, bajar la cuenta...): lo marca recarga().
-     Al abrir la pestaña o refrescarla a mano se vacía, salvo el bloqueo de pantalla y el aviso de acceso previo, y todo se baja de la cuenta. */
+     Al abrir la pestaña o refrescarla a mano se vacía, salvo el bloqueo de pantalla y el retorno del inicio de sesión, y todo se baja de la cuenta. */
   try{const interna=sessionStorage.getItem('recarga-interna');sessionStorage.removeItem('recarga-interna');
-    if(!interna){const guarda=['bloqueo-v1','acceso-previo','oauth-hash'].map(k=>[k,sessionStorage.getItem(k)]);sessionStorage.clear();for(const [k,v] of guarda)if(v!=null)sessionStorage.setItem(k,v);}}catch{}
+    if(!interna){const guarda=['bloqueo-v1','oauth-hash'].map(k=>[k,sessionStorage.getItem(k)]);sessionStorage.clear();for(const [k,v] of guarda)if(v!=null)sessionStorage.setItem(k,v);}}catch{}
   const BIG=new Map();
   window.__StoreBackend={
     get:k=>BIG.has(k)?BIG.get(k):sessionStorage.getItem(k),
@@ -37,15 +39,24 @@ window.Store=(()=>{
   const B=window.__StoreBackend||{get:k=>localStorage.getItem(k),set:(k,v)=>localStorage.setItem(k,v),remove:k=>localStorage.removeItem(k),
     keys:()=>{const o=[];for(let i=0;i<localStorage.length;i++)o.push(localStorage.key(i));return o;}};
   const IDX='combat-campaigns-v1',BASE='local',MAX=50;
-  const SCOPED=new Set(['combat-tracker-v1','combat-party-v1','combat-presets-v1','camp-notes-v1','camp-sync-v1','camp-fichas-v1','camp-config-v1','camp-grupos-v1','camp-homebrew-v1','camp-tiradas-v1']);   // camp-tiradas-v1: historial de tiradas de este dispositivo (solo local: no está en ninguna lista de sincronización)
+  const SCOPED=new Set(['combat-tracker-v1','combat-party-v1','combat-presets-v1','camp-notes-v1','camp-sync-v1','camp-fichas-v1','camp-config-v1','camp-grupos-v1','camp-homebrew-v1','camp-tiradas-pub-v1']);   // camp-tiradas-pub-v1: las tiradas públicas que el máster de esta campaña enseña a sus jugadores (copia de solo lectura de «pub:tiradas»; el historial propio va en la clave personal combat-tiradas-v1)
   let idx=null;
+  /* Avisos de cambio (Store.alCambiar(fn)): cada escritura por set/remove (también Store.root, writeIn y restore) llama a fn(clave, fisica, camp):
+     clave = la clave sin el prefijo de campaña, fisica = la clave real del almacén, camp = id de la campaña de la clave ('' si no es de campaña;
+     las de mesa sin prefijo son de «local»). La sincronización sube lo editado con estos avisos, sin vigilar por intervalo.
+     Store.sinAviso(fn): lo que escribe fn (síncrono) no avisa; lo usa la propia sincronización al poner lo bajado, para no volver a subirlo. */
+  const avisos=[];let mudo=0;
+  const avisa=f=>{if(mudo||!avisos.length)return;const m=/^camp:([^:]+):(.*)$/.exec(f),k=m?m[2]:f,camp=m?m[1]:SCOPED.has(f)?BASE:'';
+    for(const fn of avisos.slice())try{fn(k,f,camp);}catch(e){console.warn('Store.alCambiar',e);}};
+  const alCambiar=fn=>{if(typeof fn==='function')avisos.push(fn);return ()=>{const i=avisos.indexOf(fn);if(i>=0)avisos.splice(i,1);};};
+  const sinAviso=fn=>{mudo++;try{return fn();}finally{mudo--;}};
   // La campaña «local» es el espacio de siempre. Mientras nadie le ponga nombre (sinNombre:true) no se presenta como campaña: la app funciona
   // igual sobre ella y la primera campaña que se crea la adopta. DEF es el nombre que llevaba por defecto antes de existir el indicador.
   const DEF='Mi campaña';
   const lleno=v=>v==null?false:typeof v==='string'?v.trim()!=='':typeof v==='number'?v!==0:typeof v==='boolean'?v:Array.isArray(v)?v.some(lleno):typeof v==='object'?Object.entries(v).some(([k,x])=>k!=='v'&&lleno(x)):false;   // «v» es la versión del formato, no un dato
   // ¿Hay algo guardado en las claves de mesa de «local»? (get: clave sin prefijo → texto). El combate cuenta si tiene criaturas o está en curso.
-  // (el historial de tiradas no hace de «local» una campaña). Con varios mapas tácticos, también cuentan los que no están en foco (mapasDormidos).
-  const conDatos=get=>{for(const k of SCOPED){if(k==='camp-sync-v1'||k==='camp-tiradas-v1')continue;const s=get(k);if(s==null||s==='')continue;let v;try{v=JSON.parse(s);}catch(e){return true;}
+  // (las tiradas públicas del máster no hacen de «local» una campaña). Con varios mapas tácticos, también cuentan los que no están en foco (mapasDormidos).
+  const conDatos=get=>{for(const k of SCOPED){if(k==='camp-sync-v1'||k==='camp-tiradas-pub-v1')continue;const s=get(k);if(s==null||s==='')continue;let v;try{v=JSON.parse(s);}catch(e){return true;}
     const mtCon=d=>!!d&&typeof d==='object'&&Array.isArray(d.creatures)&&(d.creatures.length>0||!!d.active);
     if(k==='combat-tracker-v1'&&v&&typeof v==='object'&&Array.isArray(v.creatures)?(mtCon(v)||(!!v.mapasDormidos&&typeof v.mapasDormidos==='object'&&Object.values(v.mapasDormidos).some(mtCon))):lleno(v))return true;}return false;};
   const load=()=>{if(idx)return idx;let v=null;try{v=JSON.parse(B.get(IDX)||'null');}catch(e){}
@@ -90,7 +101,7 @@ window.Store=(()=>{
     // Lee una clave de otra campaña (solo lectura): el listado global de personajes enseña las copias de todas.
     readIn:(id,k)=>{if(!load().list.some(c=>c.id===id)||!SCOPED.has(k))return null;return B.get(id===BASE?k:'camp:'+id+':'+k);},
     // Escribe una clave de otra campaña sin cambiar de campaña: unir un personaje a otra campaña (o quitarlo de ella) toca su lista de fichas.
-    writeIn:(id,k,v)=>{if(!load().list.some(c=>c.id===id)||!SCOPED.has(k))return false;B.set(id===BASE?k:'camp:'+id+':'+k,v);return true;},
+    writeIn:(id,k,v)=>{if(!load().list.some(c=>c.id===id)||!SCOPED.has(k))return false;const f=id===BASE?k:'camp:'+id+':'+k;B.set(f,v);avisa(f);return true;},
     // El rol es de cada campaña, no de la cuenta: quien la crea es su máster y quien entra por invitación es jugador. Cualquiera puede ser máster en una y jugador en otra.
     // «Ver como jugador» (solo el máster, solo esta pestaña): la campaña activa se comporta como la vería ese jugador. No toca datos ni sincroniza.
     vista:()=>{try{const o=JSON.parse(sessionStorage.getItem('ver-como-jugador')||'null');return o&&typeof o==='object'?o:null;}catch{return null;}},
@@ -124,9 +135,10 @@ window.Store=(()=>{
        if(cb.sinNombre===false||(n&&n!==DEF)||conDatos(k=>datos&&typeof datos[k]==='string'?datos[k]:null)){b.nombre=n||DEF;b.sinNombre=false;
          if(cb.tipo==='oneshot')b.tipo='oneshot';if(cb.estado==='cerrada')b.estado='cerrada';}}}
     save();const ids=new Set(idx.list.map(c=>c.id));let n=0;
-    for(const [k,v] of Object.entries(datos||{})){if(typeof v!=='string'||/^(sb-|__)/.test(k)||k===IDX)continue;if(k.startsWith('camp:')&&!ids.has(k.split(':')[1]))continue;B.set(k,v);n++;}
+    for(const [k,v] of Object.entries(datos||{})){if(typeof v!=='string'||/^(sb-|__)/.test(k)||k===IDX)continue;if(k.startsWith('camp:')&&!ids.has(k.split(':')[1]))continue;B.set(k,v);avisa(k);n++;}
     return n;};
-  return{dump,restore,get:k=>B.get(map(k)),set:(k,v)=>B.set(map(k),v),remove:k=>B.remove(map(k)),
-    root:{get:k=>B.get(k),set:(k,v)=>B.set(k,v),remove:k=>B.remove(k)},
+  return{dump,restore,get:k=>B.get(map(k)),set:(k,v)=>{const f=map(k);B.set(f,v);avisa(f);},remove:k=>{const f=map(k);B.remove(f);avisa(f);},
+    root:{get:k=>B.get(k),set:(k,v)=>{B.set(k,v);avisa(k);},remove:k=>{B.remove(k);avisa(k);}},
+    alCambiar,sinAviso,
     native:{get:k=>localStorage.getItem(k),set:(k,v)=>localStorage.setItem(k,v)},
     campaigns};})();

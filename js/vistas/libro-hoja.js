@@ -248,5 +248,6 @@ new MutationObserver(ms=>{if(ms.some(m=>m.type==='attributes'?!libroEsFlecha(m.t
 addEventListener('scroll',libroDeslizaPide,{capture:true,passive:true});
 addEventListener('resize',libroDeslizaPide);
 addEventListener('load',libroDeslizaPide);
+if(document.readyState==='complete')libroDeslizaPide();   // js/entrada.js puede cargar este módulo cuando «load» ya pasó
 
 export {LIBRO_ESPERA,LIBRO_TOPE,LIBRO_K,libroMueve,libroVtActiva,libroFotograma,libroCopia,libroSitua,libroCopiaEstado,libroOculta,libroQuita,libroBrilloCara,libroBrilloDorso,libroGira,libroOcupadoPon,PAGINA_GIRO,PAGINA_LEVANTA,paginaTr,libroPuedePasar,libroPasa,LIBRO_DESLIZA,libroDesliza};

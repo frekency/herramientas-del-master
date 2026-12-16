@@ -550,11 +550,10 @@ html[data-base="cuero"][data-page="combate"]:not(.ficha-max):root .grbar-eft{pos
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max):root .bar .nav select{max-width:150px}
 }
 
-/* —— versión compacta para ventanas bajas (un portátil de 13": 1440×780, 1280×720): en la página izquierda solo cabían 1,5–2 criaturas (cabecera, aviso de «sin cuenta»,
+/* —— versión compacta para ventanas bajas (un portátil de 13": 1440×780, 1280×720): en la página izquierda solo cabían 1,5–2 criaturas (cabecera,
    herramientas, filas de ~98 px y paginador de ~53 px se llevaban el alto). Solo desde 900 px de ancho y hasta 860 px de alto; a partir de 861 px de alto y en el móvil no cambia nada.
    Con puntero fino (ratón) los blancos táctiles de 44 px bajan a 30–36 px; con puntero grueso (táctil) se quedan en 44 px (sus reglas no se tocan: van dentro de pointer:fine).
-   Las fuentes siguen la escala --cb-z de arriba. Orden: pie de página, cabecera, aviso, herramientas, barra de selección, filas y último daño —— */
-.localwarn .cb-sh{display:none}   /* el aviso de «sin cuenta» tiene una versión corta (solo en ventanas bajas, abajo) */
+   Las fuentes siguen la escala --cb-z de arriba. Orden: pie de página, cabecera, herramientas, barra de selección, filas y último daño —— */
 /* la barra de «Quitar varias» no se va al desplazar la lista (el desplazamiento es el de .cb-scroll): pegajosa arriba, con fondo opaco, sobre las filas */
 @media screen and (min-width:681px){
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .selbar{position:sticky;top:-2px;z-index:3;box-shadow:0 6px 8px -5px rgb(0 0 0/.6)}
@@ -574,12 +573,6 @@ html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-cabt 
 /* último daño tirado: la cinta, más baja */
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-cab+#lastroll:not([hidden]){padding-block:2px}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #lastroll b{font-size:calc(19px*var(--cb-z,1))}
-/* aviso de «sin cuenta»: una línea (texto corto + enlace + ✕); si la página es muy estrecha, el enlace pasa a una segunda línea */
-html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-scroll>.localwarn{flex-wrap:wrap;gap:0 8px;min-height:28px;margin:0 0 4px;padding:0 0 0 10px;font-size:calc(12.5px*var(--cb-z,1));line-height:1.3}
-html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-scroll>.localwarn .cb-lg{display:none}
-html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-scroll>.localwarn .cb-sh{display:inline}
-html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-scroll>.localwarn .linkbtn{padding:2px}
-html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-scroll>.localwarn .qclose{padding:5px 8px}
 /* herramientas, paginador y listas más apretados */
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .listhead{margin:0 0 4px}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .list{gap:3px}

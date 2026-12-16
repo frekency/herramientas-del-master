@@ -22,8 +22,7 @@ function audAnadir(){
   a.push({n:n||host||u,u});audGuarda(a);$('#aud-nom').value='';$('#aud-url').value='';audRender();
 }
 
-/* ---- copias de seguridad completas ---- */
-const BKESC=!!(window.__AppShell&&window.__AppShell.copias);
+/* ---- copias de seguridad completas (solo manuales: descargar y restaurar un archivo) ---- */
 const UPD=!!(window.__AppShell&&window.__AppShell.actualizar);
 const UPD_TXT={inactivo:'Aún no se ha buscado.',buscando:'Buscando actualizaciones…','al-dia':'La app está al día.',descargando:'Hay una versión nueva; se está descargando.',lista:'Versión nueva descargada: se instalará al cerrar la app.',
   aviso:'Hay una versión nueva. En este sistema se instala a mano desde la página de la versión.',error:'No se ha podido comprobar (¿sin conexión?).','sin-configurar':'Las actualizaciones automáticas aún no están configuradas.'};
@@ -61,18 +60,6 @@ let bkPend=null;
 const bkVersion=()=>((document.querySelector('.navver')||{}).textContent||'').trim();
 function bkTexto(){try{cpFlush();}catch{}const d=Store.dump();return Copia.empaquetar(d.datos,d.campanas,Date.now(),bkVersion());}
 function bkBajar(texto,nombre){const u=URL.createObjectURL(new Blob([texto],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=nombre;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3000);}
-async function bkPrefs(){
-  try{imPrefs();}catch{}
-  const solo=$('#bk-solo');if(!solo)return;solo.hidden=BKESC;
-  $('#bk-auto').querySelectorAll('button,input').forEach(e=>{e.disabled=!BKESC;});
-  $('#bk-autochk').checked=BKESC&&Store.root.get('copias-auto')==='1';
-  let c='';if(BKESC){try{c=await window.__AppShell.copias.carpeta();}catch{}}
-  $('#bk-carpeta').textContent=BKESC?(c?T('Carpeta')+': '+c:T('Todavía no has elegido carpeta.')):'';
-}
-async function bkAuto(){   // al finalizar una sesión
-  if(!BKESC||Store.root.get('copias-auto')!=='1')return;
-  try{const r=await window.__AppShell.copias.guardar(bkTexto());if(r&&r.ok)toast(T('Copia guardada')+': '+r.archivo,4500);else if(r&&r.error==='sin_carpeta')toast(T('Elige una carpeta para las copias automáticas'));}catch{}
-}
 function bkResumen(r){
   $('#bk-res').innerHTML='<div class="pjbox"><p><b>'+esc(T('Copia del'))+'</b> <span class="noi18n">'+esc(r.creada?new Date(r.creada).toLocaleString():'?')+(r.app?' · '+esc(r.app):'')+'</span></p>'
    +'<p class="pcsub">'+r.claves+' '+esc(T('datos'))+' · '+esc(T('Campañas'))+': <span class="noi18n">'+esc(r.campanas.filter(c=>!c.sinNombre).map(c=>c.nombre).join(', ')||'—')+'</span></p>'
@@ -83,9 +70,9 @@ document.addEventListener('change',e=>{
   if(e.target.id==='bk-file'&&e.target.files&&e.target.files[0]){
     const f=e.target.files[0];if(f.size>6e7){toast(T('El archivo no es una copia válida'));e.target.value='';return;}
     const rd=new FileReader();rd.onload=()=>{const r=Copia.leer(String(rd.result||''));if(!r.ok||!r.claves){bkPend=null;$('#bk-res').innerHTML='';toast(T('El archivo no es una copia válida'));return;}bkPend=r;bkResumen(r);};rd.readAsText(f);e.target.value='';
-  }else if(e.target.id==='bk-autochk'&&BKESC){try{Store.root.set('copias-auto',e.target.checked?'1':'0');}catch{}}
+  }
 });
 
 export function _set_bkPend(v){return bkPend=v;}
 export function _set_updManual(v){return updManual=v;}
-export {AUD_K,audCarga,audGuarda,audUrl,audRender,audAnadir,BKESC,UPD,UPD_TXT,updPinta,updRefresca,updManual,IMES,IMGIDX,imSlug,imApply,imCarga,imPrefs,bkPend,bkVersion,bkTexto,bkBajar,bkPrefs,bkAuto,bkResumen};
+export {AUD_K,audCarga,audGuarda,audUrl,audRender,audAnadir,UPD,UPD_TXT,updPinta,updRefresca,updManual,IMES,IMGIDX,imSlug,imApply,imCarga,imPrefs,bkPend,bkVersion,bkTexto,bkBajar,bkResumen};

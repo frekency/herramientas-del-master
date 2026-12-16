@@ -7,7 +7,7 @@ import {renderBest} from './bestiario.js';
 import {fillCompDL,htmlTxt} from './compendio-dar.js';
 import {activeMods,imgKey,mods,modTable,TOKC} from '../servicios/modulos.js';
 import {fold,pgNum} from '../servicios/conjuros-datos.js';
-import {TABLES,tbAvisoLocal,tbMake} from './tablas.js';
+import {TABLES,tbMake} from './tablas.js';
 import {pendBar,revBar} from './modulos-pantalla.js';
 import {GK,gkBusca,gkCintas,gkGrupo,gkIni,gkRepinta,gkSep,gkTab,gkTrasLista,gkTxtF,gkTxtO} from './compendio-libros.js';
 import {renderHome} from './paginas.js';
@@ -157,7 +157,7 @@ function renderCompendio(reusa){
   CM_RES=res;const tb=CM_TABS.find(x=>x[0]===cmTab);
   $('#cm-count').textContent=`${res.length} ${res.length===1?tb[2]:tb[3]}`;
   const cols=CM_COLS[cmTab];$('#cm-new').hidden=!nuevo;$('#cm-new').textContent=nuevo||'';$('#cm-new').dataset.ty=cmTab;
-  if(!all.length){$('#cm-list').innerHTML=cmTab==='tablas'?`<div class="empty">Aún no tienes tablas ni las hay en tus módulos activos. Crea una con «+ Nueva tabla» o activa un módulo en <a href="#modulos"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg> Módulos</a>.<div class="tbind">${tbAvisoLocal()}</div></div>`   /* D8: con una sola página (≤899px) la portadilla no se ve: el aviso de «sin cuenta» sale aquí */
+  if(!all.length){$('#cm-list').innerHTML=cmTab==='tablas'?`<div class="empty">Aún no tienes tablas ni las hay en tus módulos activos. Crea una con «+ Nueva tabla» o activa un módulo en <a href="#modulos"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg> Módulos</a>.</div>`
     :`<div class="empty">No hay ${tb[3]} en tus módulos activos. Activa un módulo en <a href="#modulos"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg> Módulos</a>.</div>`;if(gk)gkTrasLista(gk,all,res);return;}
   if(cmTab==='clases'&&res.length){
     const dv=x=>(x.info?.['Dado de puntos de golpe']||x.dado||'').replace(/ (por nivel|per ).*/i,'');

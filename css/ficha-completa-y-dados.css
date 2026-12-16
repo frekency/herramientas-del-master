@@ -155,3 +155,14 @@ html[data-base="cuero"] #histmodal .hist-dia>h3{margin:0 0 4px;font-family:var(-
 :where(html[data-base="cuero"]) #histmodal .hist-f.nat20 .hist-t{color:var(--base-laton,#d4b06a)}
 :where(html[data-base="cuero"]) #histmodal .hist-f.nat1 .hist-t{color:var(--base-peligro,#f2836f)}
 #histmodal .hist-vacio{margin:8px 0}
+/* visibilidad de las tiradas (solo el máster): interruptor «Privadas / Públicas» arriba y una etiqueta en cada tirada; el jugador ve «Del máster» en las públicas que le llegan */
+#histmodal .hist-vis-fila{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+#histmodal .hist-vis-fila[hidden]{display:none}
+#histmodal .hist-vis-t{font-weight:600}
+#histmodal .hist-vis-fila .advsel button{min-height:36px;padding:0 14px;font-size:13px}
+#histmodal .hist-vis-n{font-size:13px}
+#histmodal .hist-vis{display:inline-block;margin-top:3px;padding:0 9px;border:1px solid var(--line);border-radius:999px;background:none;color:var(--muted);font:inherit;font-size:11px;line-height:1.7;letter-spacing:.02em}
+#histmodal button.hist-vis{min-height:28px;padding:0 10px;cursor:pointer}
+#histmodal button.hist-vis:hover{background:rgb(0 0 0/.06)}
+#histmodal .hist-vis.pub{color:var(--accent);border-color:currentColor}
+#histmodal .hist-vis.dm{font-style:italic}

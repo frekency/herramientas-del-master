@@ -7,7 +7,7 @@ import {readFileSync,existsSync,mkdtempSync,rmSync} from 'node:fs';
 import {execFile} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import {ROOT,mime,paginaTest} from './lib.mjs';
+import {ROOT,mime,paginaTest,ACCESO_JS} from './lib.mjs';
 import {testNav} from './lib.mjs';
 
 const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe',
@@ -16,7 +16,7 @@ const BROWSER=BROWSERS.find(b=>existsSync(b));
 
 const STORE={'camp-notes-v1':{v:1,items:[{id:'s1',tipo:'sesion',nombre:'La cripta',campos:{estado:'planeada'}}]},'camp-fichas-v1':[{v:1,id:'c1',nombre:'Lyra',origen:'campana',campana:'local',car:{fue:8,des:14,con:14,int:16,sab:10,car:10},niveles:[{c:'mago',hp:6}]}]};
 const head=`<script>window.__err=[];addEventListener('error',e=>__err.push(e.message));addEventListener('unhandledrejection',e=>__err.push(String(e.reason)));
-window.claude={};localStorage.clear();for(const[k,v]of Object.entries(${JSON.stringify(STORE)}))localStorage.setItem(k,JSON.stringify(v));</script>`;
+localStorage.clear();for(const[k,v]of Object.entries(${JSON.stringify(STORE)}))localStorage.setItem(k,JSON.stringify(v));</script>`;
 const TAIL=`<script>
 (async()=>{
   const R={c:[]},wait=ms=>new Promise(r=>setTimeout(r,ms)),ok=(n,v)=>R.c.push([n,!!v]);
@@ -26,9 +26,11 @@ const TAIL=`<script>
   const typeIn=async(sel,v)=>{const i=document.querySelector(sel);if(!i)throw new Error('no hay '+sel);i.value=v;i.dispatchEvent(new Event('change',{bubbles:true}));await wait(150);};
   try{
     await wait(1200);
+    ${ACCESO_JS}await (window.__acEsperar?window.__acEsperar():wait(250));   // el acceso obligatorio se abre al arrancar la cuenta: se espera y se cierra
+    {const ac=document.getElementById('acctmodal');if(ac&&!ac.hidden){ac.hidden=true;syncModalOpen();}const it=document.getElementById('intro');if(it)it.hidden=true;await wait(100);}
     const calls=[];let sesion=null,respuesta={};
     SB={auth:{
-      signInWithPassword:async a=>{calls.push(['in',a.email,a.password]);return respuesta.in||{data:{},error:null};},
+      signInWithPassword:async a=>{calls.push(['in',a.email,a.password]);if(!respuesta.in)SB_USER={id:'u0',email:a.email};return respuesta.in||{data:{},error:null};},
       signUp:async a=>{calls.push(['up',a.email,a.options.data.usuario]);return respuesta.up||{data:{session:null,user:{identities:[{}]}},error:null};},
       resetPasswordForEmail:async e=>{calls.push(['rs',e]);return {error:null};},
       updateUser:async a=>{calls.push(['np',a.password]);return {error:null};}},
@@ -40,13 +42,13 @@ const TAIL=`<script>
     document.getElementById('acct-btn').hidden=false;
     document.querySelector('[data-act="acopen"]').click();await wait(150);
     ok('al abrir la cuenta se ve el formulario de correo y contraseña',visible()==='in'&&!!document.getElementById('ac-in-mail'));
-    // entrar
-    rellena('ac-in-mail','ana@ejemplo.com');rellena('ac-in-pass','secreta123');await envia('in');
+    // entrar: el acceso obligatorio es el libro con llave (sbInit pone gate-web); la llave envía el panel «in» (laEntra). Primero una contraseña mala
+    respuesta.in={data:{},error:{message:'Invalid login credentials'}};rellena('ac-in-mail','ana@ejemplo.com');rellena('ac-in-pass','mala');await envia('in');await wait(3500);
+    ok('credenciales incorrectas muestran un aviso claro',calls.some(c=>c[0]==='in'&&c[1]==='ana@ejemplo.com'&&c[2]==='mala')&&msg()==='Correo o contraseña incorrectos'&&visible()==='in');
+    // y luego la buena: el libro se abre y se cierra el acceso (el simulador deja la sesión puesta, como hace la cuenta)
+    respuesta.in=null;rellena('ac-in-pass','secreta123');await envia('in');await wait(9000);
     ok('entrar llama a signInWithPassword con lo escrito',calls.some(c=>c[0]==='in'&&c[1]==='ana@ejemplo.com'&&c[2]==='secreta123')&&document.getElementById('acctmodal').hidden);
-    // credenciales malas
-    document.querySelector('[data-act="acopen"]').click();await wait(100);
-    respuesta.in={data:{},error:{message:'Invalid login credentials'}};rellena('ac-in-mail','ana@ejemplo.com');rellena('ac-in-pass','mala');await envia('in');
-    ok('credenciales incorrectas muestran un aviso claro',msg()==='Correo o contraseña incorrectos'&&visible()==='in');
+    SB_USER=null;document.querySelector('[data-act="acopen"]').click();await wait(150);
     // crear cuenta
     document.querySelector('[data-act="acgo"][data-to="signup"]').click();await wait(100);
     ok('se puede pasar a crear una cuenta',visible()==='signup');

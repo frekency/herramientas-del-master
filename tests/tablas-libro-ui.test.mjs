@@ -35,11 +35,11 @@ const TAIL=`<script>
     ${ACCESO_JS}await (window.__acEsperar?window.__acEsperar():wait(250));
     {const ac=document.getElementById('acctmodal');if(ac&&!ac.hidden){ac.hidden=true;syncModalOpen();}const it=document.getElementById('intro');if(it)it.hidden=true;await wait(100);}
     PREFS.efectos=false;   // desde 900 px el cambio de libro lleva su efecto (cierre y apertura, o el tope de 3,5 s con el tiempo virtual): el flujo va sin Efectos, con el cambio en el acto
-    // ---- el libro vacío: portadilla (dos páginas) o índice (una), con el aviso de «sin cuenta» y sin ejemplos
+    // ---- el libro vacío: portadilla (dos páginas) o índice (una), sin ejemplos
     await go('#compendio/tablas');
     ok('#compendio/tablas es el libro de Tablas, sin la pantalla de antes',!!q('#view-compendio .gk-libro[data-gklibro="tablas"]')&&!q('#view-tablas'));
     ok('sin tablas: «+ Nueva tabla» (el + del índice) a la vista y ningún botón de tablas de ejemplo',vis(q('#cm-new[data-act="tbnew"]'))&&!q('[data-act="tbexamples"]')&&!/ejemplo/i.test(q('#view-compendio').textContent));
-    ok('y el aviso de «sin cuenta» con «Entrar para guardarlo» y su cierre',qa('#view-compendio .localwarn').some(vis)&&qa('#view-compendio .localwarn [data-act="acopen"]').some(vis));
+    ok('y sin el aviso de «sin cuenta» (los datos viven en la cuenta)',!q('#view-compendio .localwarn'));
     /* tres tablas propias, sembradas (antes salían de «Crear tablas de ejemplo») */
     {const ns='Nombre',ap='Apellido',ob='Objeto',qn='Quién',qh='Qué hace';
      TABLES.push(tbMake('Nombres de aventureros',10,[ns,ap],{[ns]:['Aldric','Bram','Corwin','Darian','Edric','Faelan','Garrick','Halvar','Ivo','Jareth'],[ap]:['Draven','Mornak','Velkar','Ostrel','Brannoc','Kesterly','Vael','Duskar','Harrow','Ilvane']},'{'+ns+'} {'+ap+'}'),

@@ -1,4 +1,5 @@
-// Motor de sincronización por elemento (index.html, bloque sync-core): subidas, bajadas, borrados y convergencia (si cambian los dos lados manda la cuenta).
+// Motor de sincronización por elemento (index.html, bloque sync-core): subidas, bajadas, borrados y convergencia (si cambian los dos lados gana el último que guarda,
+// salvo un borrado local frente a una edición ajena, que no gana; los casos de conflicto con detalle, en tests/sincro-conflicto.test.mjs).
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {PAGE} from './lib.mjs';
@@ -63,20 +64,22 @@ test('editar elementos distintos en dos dispositivos NO pisa nada (el motivo de 
   assert.deepEqual(a.datos(),{n1:{t:'a editada en el PC'},n2:{t:'b editada en el móvil'}});
 });
 
-test('cambio en el mismo elemento: manda lo que hay en la cuenta y los dos dispositivos convergen',()=>{
+test('cambio en el mismo elemento: gana el último que guarda y los dos dispositivos convergen',()=>{
   const srv=servidor(),a=dispositivo(srv,'a'),b=dispositivo(srv,'b');
   a.editar('n',{t:'base'},1);a.sync(2);b.sync(3);
   a.editar('n',{t:'del PC'},10);b.editar('n',{t:'del móvil'},50);
   a.sync(60);b.sync(70);a.sync(80);
   assert.deepEqual(a.datos(),b.datos());
-  assert.equal(a.datos().n.t,'del PC');   // el PC llegó primero a la cuenta; el móvil, que iba sobre la versión vieja, se queda con lo de la cuenta
+  assert.equal(a.datos().n.t,'del móvil');   // el PC llegó primero a la cuenta; el móvil, que iba sobre la versión vieja, guarda después y se queda
+  assert.equal(srv.filas.n.version,3);
 });
 
-test('si cambian los dos lados nunca se sube lo local sobre lo de la cuenta, aunque sea más reciente',()=>{
+test('si cambian los dos lados se sube lo local sobre la versión de la cuenta, sea o no más reciente',()=>{
   const a=S.editar(S.vacio(),'n',{t:'local'},100).l;
   for(const actualizado of [50,500]){
     const r=S.fusionar({items:{n:{...a.items.n,bv:1}}},{n:{valor:{t:'remoto'},version:2,actualizado,borrado:false}},200);
-    assert.equal(r.subir.length,0);assert.equal(r.l.items.n.valor.t,'remoto');assert.equal(r.l.items.n.dirty,false);
+    assert.deepEqual(r.subir,[{clave:'n',valor:{t:'local'},borrado:false,base:2}]);
+    assert.equal(r.l.items.n.valor.t,'local');assert.equal(r.l.items.n.dirty,true);assert.equal(r.l.items.n.bv,2);assert.equal(r.bajados.length,0);
   }
 });
 
@@ -96,14 +99,28 @@ test('borrar algo que nunca se subió no deja rastro; borrar sin conexión se en
   a.editar('m',{t:'y'},4);a.sync(5);a.borrar('m',6);assert.equal(S.pendientes(a.l),1);a.sync(7);assert.equal(srv.filas.m.borrado,true);
 });
 
-test('editar vs. borrado remoto: manda la cuenta',()=>{
+test('editar vs. borrado remoto: gana la edición (el último que guarda) y se restaura',()=>{
   const srv=servidor(),a=dispositivo(srv,'a'),b=dispositivo(srv,'b');
   a.editar('n',{t:'v1'},1);a.sync(2);b.sync(3);
   a.borrar('n',10);a.sync(11);               // el servidor registra el borrado con su reloj
   b.editar('n',{t:'editada tarde'},99999);    // b edita después, sin saber del borrado
   b.sync(100000);a.sync(100001);
   assert.deepEqual(a.datos(),b.datos());
-  assert.deepEqual(b.datos(),{});             // aunque la edición sea más reciente, manda lo que hay en la cuenta: el borrado
+  assert.deepEqual(b.datos(),{n:{t:'editada tarde'}});   // b guarda al final: la fila vuelve a existir con su edición
+  assert.equal(srv.filas.n.borrado,false);
+});
+
+test('borrar vs. editar en otro dispositivo: la edición sobrevive y los dos convergen (el borrado local no gana)',()=>{
+  const srv=servidor(),a=dispositivo(srv,'a'),b=dispositivo(srv,'b');
+  a.editar('n',{t:'v1'},1);a.sync(2);b.sync(3);
+  a.borrar('n',10);                           // a: ya no está en memoria (todavía sin subir)
+  b.editar('n',{t:'editada en b'},11);b.sync(12);
+  a.sync(13);b.sync(14);
+  assert.deepEqual(a.datos(),{n:{t:'editada en b'}});assert.deepEqual(b.datos(),a.datos());
+  assert.equal(srv.filas.n.borrado,false);assert.equal(S.pendientes(a.l)+S.pendientes(b.l),0);
+  // si b no hubiera tocado nada, el borrado de a sí se sube
+  a.borrar('n',20);a.sync(21);b.sync(22);
+  assert.equal(srv.filas.n.borrado,true);assert.deepEqual(b.datos(),{});
 });
 
 test('una escritura rechazada por versión se reintenta tras volver a leer',()=>{
@@ -209,14 +226,15 @@ function conConflicto(){
   const remoto={'nota:a':{valor:{t:'nube'},version:2,actualizado:4000,borrado:false}};
   return {l,remoto};
 }
-test('si cambian los dos lados manda la cuenta, sin copias ni conflictos abiertos',()=>{
+test('si cambian los dos lados gana el último que guarda: se sube lo local, sin copias ni conflictos abiertos',()=>{
   const {l,remoto}=conConflicto(),r=S.fusionar(l,remoto,9000);
-  assert.deepEqual(r.subir,[]);assert.deepEqual(r.l.items['nota:a'].valor,{t:'nube'});assert.equal(r.l.items['nota:a'].dirty,false);
+  assert.deepEqual(r.subir.map(u=>[u.clave,u.base,u.valor.t,u.borrado]),[['nota:a',2,'mía',false]]);
+  assert.deepEqual(r.l.items['nota:a'].valor,{t:'mía'});assert.equal(r.l.items['nota:a'].dirty,true);
   assert.equal(r.l.conflictos,undefined);assert.equal(r.l.abiertos,undefined);assert.equal(r.conflictos,undefined);
 });
-test('borrado en la cuenta frente a edición local: manda la cuenta',()=>{
+test('borrado en la cuenta frente a edición local: se restaura con lo local',()=>{
   const {l}=conConflicto(),r=S.fusionar(l,{'nota:a':{valor:null,version:2,actualizado:4000,borrado:true}},9000);
-  assert.deepEqual(r.subir,[]);assert.deepEqual(r.borrados,['nota:a']);assert.ok(!r.l.items['nota:a']);
+  assert.deepEqual(r.subir.map(u=>[u.clave,u.base,u.valor.t,u.borrado]),[['nota:a',2,'mía',false]]);assert.deepEqual(r.borrados,[]);assert.ok(r.l.items['nota:a']);
 });
 test('lo editado sin conexión se sube en cuanto vuelve internet si la cuenta no se movió',()=>{
   const {l}=conConflicto(),r=S.fusionar(l,{'nota:a':{valor:{t:'base'},version:1,actualizado:4000,borrado:false}},9000);

@@ -62,8 +62,6 @@ button{cursor:pointer}
 h2{font-family:var(--f-display);font-weight:700;font-size:17px;letter-spacing:.03em;margin:0;text-wrap:balance}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
 .side{display:flex;flex-direction:column;gap:16px;min-width:0}
-.acex{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
-.acex h3{margin:0;font-size:15px}
 .factions{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .fsum{display:flex;align-items:center;gap:8px;padding:5px 10px;border-radius:999px;background:color-mix(in srgb,var(--fc) 14%,var(--surface));border:1px solid color-mix(in srgb,var(--fc) 40%,var(--line));font-size:13px}
 .dot{width:9px;height:9px;border-radius:50%;background:var(--fc);flex:none}
@@ -255,7 +253,7 @@ html.gate-web #acctmodal.la-on .la-escena{--w:max(300px,min(92vw,520px,calc((100
 html.gate-web #acctmodal.la-on .la-escena{container:la-escena/inline-size}
 /* libro pequeño (móvil estrecho, ventana baja): los campos miden lo mismo, así que la tapa prescinde del emblema y la pista (y sin conexión, del título) */
 @container la-escena (max-width:340px){html.gate-web #acctmodal.la-on .la-escena :is(.la-medallon,.la-pista){display:none}
-html.gate-web #acctmodal.la-on .la-contenido:has(#ac-red-box:not([hidden])) :is(.la-titulo,.la-filete){display:none}}
+html.gate-web #acctmodal.la-on .la-contenido:has(#ac-sinred:not([hidden])) :is(.la-titulo,.la-filete){display:none}}
 html.gate-web #acctmodal.la-on.la-tras-intro .la-escena{animation-delay:3.2s}/* llega cuando se va el d20 de la intro */
 html.gate-web #acctmodal.la-on .la-raiz[data-vista="app"] .la-escena{transform:scale(2.3);opacity:0;pointer-events:none}
 @keyframes la-llega{from{opacity:0;transform:translateY(18px) scale(.98)}}
@@ -314,12 +312,12 @@ html.gate-web #acctmodal.la-on .mbox{--r:max(7px,calc(var(--u)*1.6));position:st
   box-shadow:0 calc(var(--u)*.6) calc(var(--u)*1.8) rgb(0 0 0/.55),inset 0 0 0 1px rgb(255 235 200/.06)}
 html.gate-web #acctmodal.la-on .mbox::after{content:none}
 html.gate-web #acctmodal.la-on .acbody{position:static;display:flex;flex-direction:column;gap:calc(var(--u)*1.8);padding:max(16px,calc(var(--u)*3.4)) max(14px,calc(var(--u)*4)) max(14px,calc(var(--u)*2.4));overflow:visible;background:none;border-radius:0;color:var(--la-tinta)}
-html.gate-web #acctmodal.la-on :is(.mhead,.acex,[data-pane="in"]>p,[data-pane="in"]>.btn.primary){display:none}
-html.gate-web #acctmodal.la-on [data-pane="in"]:not([hidden]){display:contents}/* sus hijos se ordenan con #ac-msg: campos, aviso, copia local y «Olvidé» */
+html.gate-web #acctmodal.la-on :is(.mhead,[data-pane="in"]>p,[data-pane="in"]>.btn.primary){display:none}
+html.gate-web #acctmodal.la-on [data-pane="in"]:not([hidden]){display:contents}/* sus hijos se ordenan con #ac-msg: campos, aviso, sin conexión y «Olvidé» */
 html.gate-web #acctmodal.la-on [data-pane="in"]>:is(label,.acojo){order:1}
 html.gate-web #acctmodal.la-on #ac-msg{order:2}
-html.gate-web #acctmodal.la-on #ac-red-box{order:3;text-align:center}
-html.gate-web #acctmodal.la-on .la-contenido:has(#ac-red-box:not([hidden])) :is(.la-medallon,.la-enc,.la-pista,[data-pane="in"]>.inline){display:none}/* sin conexión el aviso es largo: en el móvil no cabría con el emblema; y sin red no se puede pedir otra contraseña */
+html.gate-web #acctmodal.la-on #ac-sinred{order:3;text-align:center}
+html.gate-web #acctmodal.la-on .la-contenido:has(#ac-sinred:not([hidden])) :is(.la-medallon,.la-enc,.la-pista,[data-pane="in"]>:is(.inline,label,.acojo),.la-llave){display:none}/* sin conexión no se puede entrar: solo el aviso y «Reintentar» (ni campos, ni llave, ni otra contraseña) */
 html.gate-web #acctmodal.la-on [data-pane="in"]>.inline{order:4;display:flex;justify-content:center}
 html.gate-web #acctmodal.la-on .la-enc{display:block;text-align:center;font:600 max(13px,calc(var(--u)*3))/1.2 var(--la-serif);font-variant:small-caps;letter-spacing:.24em;color:var(--la-crema-suave)}
 html.gate-web #acctmodal.la-on .la-pista{display:block;margin-top:calc(var(--u)*-.6);text-align:center;font:max(13px,calc(var(--u)*2.7))/1.35 var(--la-sans);color:var(--la-tinta-suave)}
@@ -336,11 +334,11 @@ html.gate-web #acctmodal.la-on .la-ver .la-tachon{display:none}
 html.gate-web #acctmodal.la-on .la-ver[aria-pressed="true"] .la-tachon{display:inline}
 html.gate-web #acctmodal.la-on .acmsg{margin:0;min-height:1.4em;text-align:center;font:600 13.5px/1.35 var(--la-sans);color:var(--la-peligro)}
 html.gate-web #acctmodal.la-on .acmsg.ok{color:var(--la-ok)}
-html.gate-web #acctmodal.la-on #ac-red-txt{font:13px/1.35 var(--la-sans);color:var(--la-tinta-suave)}
+html.gate-web #acctmodal.la-on #ac-sinred p{font:13px/1.35 var(--la-sans);color:var(--la-tinta-suave)}
 html.gate-web #acctmodal.la-on [data-pane="reset"]>p{text-align:center;font:max(13px,calc(var(--u)*2.7))/1.35 var(--la-sans);color:var(--la-tinta-suave)}
 html.gate-web #acctmodal.la-on .acpane .btn{justify-self:center;justify-content:center;box-shadow:none}
-html.gate-web #acctmodal.la-on :is(#ac-local-btn,[data-pane="reset"] .btn.primary){min-height:44px;padding:0 16px;border-radius:999px;font:600 13.5px/1 var(--la-sans);color:var(--la-crema);background:rgb(0 0 0/.3);border:1px solid rgb(226 200 156/.5)}
-html.gate-web #acctmodal.la-on :is(#ac-local-btn,[data-pane="reset"] .btn.primary):hover{border-color:var(--la-laton)}
+html.gate-web #acctmodal.la-on :is(#ac-sinred .btn,[data-pane="reset"] .btn.primary){min-height:44px;padding:0 16px;border-radius:999px;font:600 13.5px/1 var(--la-sans);color:var(--la-crema);background:rgb(0 0 0/.3);border:1px solid rgb(226 200 156/.5)}
+html.gate-web #acctmodal.la-on :is(#ac-sinred .btn,[data-pane="reset"] .btn.primary):hover{border-color:var(--la-laton)}
 html.gate-web #acctmodal.la-on .acpane .btn.ghost{min-height:44px;padding:0 8px;background:none;border:0;font:500 13px/1 var(--la-sans);color:var(--la-tinta-suave);text-decoration:underline;text-underline-offset:3px}
 html.gate-web #acctmodal.la-on .acpane .btn.ghost:hover{color:var(--la-laton-brillo)}
 html.gate-web #acctmodal.la-on :is(button,input):focus-visible{outline:3px solid var(--la-foco);outline-offset:3px}
@@ -470,3 +468,7 @@ dialog::backdrop{background:transparent;overflow:hidden;overscroll-behavior:cont
 .mfoot{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;padding:12px 14px;border-top:1px solid var(--line)}
 .toast{inset:auto;margin:0;border:0;position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);opacity:0;background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:10px;box-shadow:var(--shadow);font-weight:500;transition:.2s;pointer-events:none;max-width:calc(100% - 32px);z-index:40}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+/* «No guardado» (js/servicios/marcas.js): indicador único y discreto, abajo a la izquierda (el historial de tiradas va a la derecha); solo se ve con cambios sin subir a la cuenta */
+.sinc-aviso{inset:auto;margin:0;border:0;display:flex;align-items:center;gap:7px;position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:4px 10px;border-radius:8px;box-shadow:var(--shadow);font-size:12px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;max-width:calc(100% - 24px);z-index:40}
+.sinc-aviso::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--warn);flex:none}
+.sinc-aviso.show{opacity:1}

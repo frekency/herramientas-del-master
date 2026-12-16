@@ -111,10 +111,10 @@ function relActuar(act){
 relRender();
 
 /* ---- bloqueo de pantalla: en la app de escritorio y en el navegador (a mano, con Ctrl+Mayús+L, o por inactividad) ----
-   En la web alojada los datos van a sessionStorage (se vacían al cerrar la pestaña): el PIN y el estado «bloqueada» van a localStorage, que no se vacía,
-   para que cerrar y reabrir la pestaña no deje la mesa abierta con la sesión de la cuenta guardada. En el navegador es un candado de cortesía: no protege
-   frente a quien abra las herramientas del navegador; la app de escritorio no es distinta en eso, pero allí no hay consola a mano. */
-const lkAlm=()=>WEB_NUBE?Store.native:Store.root;
+   En la web y en el escritorio los datos van a sessionStorage (se vacían al cerrar la pestaña o la app): el PIN y el estado «bloqueada» van siempre a
+   localStorage, que no se vacía, para que cerrar y reabrir no deje la mesa abierta con la sesión de la cuenta guardada. En el navegador es un candado de
+   cortesía: no protege frente a quien abra las herramientas del navegador; la app de escritorio no es distinta en eso, pero allí no hay consola a mano. */
+const lkAlm=()=>Store.native;
 let lkUlt=Date.now(),lkFallos=0,lkHasta=0;
 const lkLeer=()=>{try{const o=JSON.parse(lkAlm().get('bloqueo-v1')||'{}');return o&&typeof o==='object'?o:{};}catch{return {};}};
 const lkCfg=()=>{const c=lkLeer();return {pin:c.pin&&typeof c.pin.hash==='string'?c.pin:null,auto:Bloqueo.MINUTOS.includes(c.auto)?c.auto:0,msg:typeof c.msg==='string'?c.msg.slice(0,140):'',on:!!c.on};};
@@ -387,4 +387,5 @@ export function _set_aniImprime(v){return aniImprime=v;}
 export function _set_grImprime(v){return grImprime=v;}
 export function _set_grPagRO(v){return grPagRO=v;}
 export function _set_lkUlt(v){return lkUlt=v;}   // solo los tests de navegador (adelantan la inactividad)
+export function _set_PREFS(v){return PREFS=v;}   // las preferencias que llegan de la cuenta sin recargar (spRehidratar)
 export {DESKEY,DES_ACT,DES,desLoad,desSave,desPJ,descGuia,descHTML,descAbre,desAnota,relActuar,lkUlt,lkFallos,lkHasta,lkLeer,lkCfg,lkGuardar,lkActivo,lkPinta,lkBloquear,lkIntentar,lkPrefs,lkGuardarPin,PREFS,U_DEF,U_SRC,U_RE,U_RE1,U_SKIP,uNum,uFmt,uShow,uPaint,unitsIn,setPref,ESTILO_ZONAS,GR_EFECTO_MS,grEfectosOn,grEfecto,grEfectosPon,anillosOn,aniImprime,grFichaOn,grImprime,grVitHTML,grNom,GR_LEMA,grTituloHTML,grClase,grPieHTML,grPagPaso,grPag,grPagRO,grPagRaf,grPjVisto,grPagIni,grScrollLee,GR_VT,GR_PASA_ESPERA,GR_TINTA_MS,grEfectosPinta,fondoClave,fondoT,fondoDatos,fondoAviso,fondoPinta,fondoEfectos};

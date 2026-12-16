@@ -11,7 +11,7 @@
 // INV_GRUPOS, INV_PROP, INV_EFECTO y los oyentes de #inv-…). Tanda C5: y los de Tablas (la herramienta #view-tablas), la Referencia rápida
 // y Homebrew de antes de sus libros (`git show ae743fe:index.html`: #view-referencia, #view-homebrew, #view-tablas, #qrmodal, renderRef,
 // renderHB, hbAct, openRule, ruleSum, ruleLinks, renderTables, tbAct, hbOn, hbSet, hbcLoad, QR_SECS, QR_ICON, HBKEY y los oyentes de #qr-…,
-// #hb-… y #tb-…). No se retiró ninguno.
+// #hb-… y #tb-…). Retirados a propósito (ver la descripción de la foto): el aviso de «sin cuenta» (lwhide, localwarn, linkbtn).
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';

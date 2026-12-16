@@ -23,7 +23,7 @@ import {curView,route} from './compendio-rutas.js';
 import {Paleta} from './paleta-comandos.js';
 import {_set_cpDirty,CP,cpFlush,cpLoad} from './campana-datos.js';
 import {_set_cpLoaded,cpLoaded,renderCampana} from './campana.js';
-import {_set_bkPend,_set_updManual,bkBajar,BKESC,bkPend,bkPrefs,bkTexto,imCarga,IMES,imPrefs,UPD} from '../servicios/copias.js';
+import {_set_bkPend,_set_updManual,bkBajar,bkPend,bkTexto,imCarga,IMES,imPrefs,UPD} from '../servicios/copias.js';
 /* ---------- acciones ---------- */
 function armed(btn){
   if(!btn.hasAttribute('data-confirm'))return true;
@@ -175,7 +175,7 @@ document.addEventListener('click',e=>{
     case 'bdel':{const m=tpl(b.closest('.bactions')?.dataset.k||bSel);_set_MY(MY.filter(x=>x!==m));saveBest();_set_bSel(null);renderBest();if(curView()==='ficha')location.hash='#compendio/criaturas';else if(curView()==='criaturas'&&gkTab('criaturas')){renderCreatureView();if(route().slug)location.hash='#compendio/criaturas';}toast(`«${m.n}» borrada del bestiario`);break;}
     case 'newtpl':openEditor(null,{asNew:true});break;
     case 'closeedit':$('#editmodal').hidden=true;if($('#bestmodal').hidden)document.body.classList.remove('modal-open');break;
-    case 'openio':$('#io-text').value=JSON.stringify(backupData(),null,1);$('#iomodal').hidden=false;bkPrefs();syncModalOpen();break;
+    case 'openio':$('#io-text').value=JSON.stringify(backupData(),null,1);$('#iomodal').hidden=false;imPrefs();syncModalOpen();break;
     case 'bkdl':{bkBajar(bkTexto(),Copia.nombre(Date.now()));toast(T('Copia descargada'));break;}
     case 'bkcancel':_set_bkPend(null);$('#bk-res').innerHTML='';break;
     case 'bkrestore':{if(!bkPend)break;bkBajar(bkTexto(),Copia.nombre(Date.now(),'antes-de-restaurar'));const n=Store.restore(bkPend.datos,bkPend.campanas);_set_bkPend(null);toast(T('Copia restaurada')+' ('+n+')');setTimeout(()=>recarga(),700);break;}
@@ -183,8 +183,6 @@ document.addEventListener('click',e=>{
     case 'updinstalar':{if(UPD)window.__AppShell.actualizar.instalar();break;}
     case 'updabrir':{if(UPD)window.__AppShell.actualizar.abrir();break;}
     case 'imcarpeta':{if(!IMES)break;window.__AppShell.imagenes.elegir().then(c=>{if(c)imCarga().then(imPrefs);}).catch(()=>{});break;}
-    case 'bkcarpeta':{if(!BKESC)break;window.__AppShell.copias.elegir().then(c=>{if(c)bkPrefs();}).catch(()=>{});break;}
-    case 'bkya':{if(!BKESC)break;window.__AppShell.copias.guardar(bkTexto()).then(r=>{if(r&&r.ok)toast(T('Copia guardada')+': '+r.archivo,4500);else toast(T('Elige una carpeta para las copias automáticas'));}).catch(()=>{});break;}
     case 'closeio':$('#iomodal').hidden=true;syncModalOpen();break;
     case 'histopen':histAbre();break;
     case 'histclose':histCierra();break;

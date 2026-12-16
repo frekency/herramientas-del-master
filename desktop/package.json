@@ -1,6 +1,6 @@
 {
   "name": "herramientas-del-master-desktop",
-  "version": "1.153.0",
+  "version": "1.154.0",
   "description": "Herramientas del Máster: app de escritorio para dirigir partidas de D&D 2024",
   "actualizaciones": {
     "provider": "github",
@@ -16,7 +16,7 @@
     "dist:win": "node prepare.mjs && electron-builder --win",
     "dist:mac": "node prepare.mjs && electron-builder --mac",
     "dist": "node prepare.mjs && electron-builder --win --mac",
-    "test": "node --test store.test.mjs mesa.test.mjs copias.test.mjs auth.test.mjs updater.test.mjs"
+    "test": "node --test mesa.test.mjs auth.test.mjs updater.test.mjs"
   },
   "devDependencies": {
     "electron": "^45.4.1",
@@ -31,10 +31,8 @@
     "files": [
       "main.js",
       "preload.js",
-      "store.js",
       "mesa-preload.js",
       "mesa.js",
-      "copias.js",
       "auth.js",
       "updater.js",
       "imagenes.js",

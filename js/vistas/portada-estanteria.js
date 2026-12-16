@@ -15,7 +15,7 @@ import {CLSC,CLSN,PJ,PJC,pjCargado,pjLoad} from './personajes-motor.js';
 import {sesAhora,sesCarga,sesDur,sesHoy,sesUsa} from '../servicios/sesiones-y-reloj.js';
 import {campDistintivos,campNoCrea,campVacia,campVisibles,mcCompartidos} from '../servicios/campanas-cuentas-y-sincronizacion.js';
 import {crNovedades} from './cronica.js';
-import {tiradaLee} from '../servicios/historial-tiradas.js';
+import {tiradaTodas} from '../servicios/historial-tiradas.js';
 import {PREFS} from '../servicios/descansos-bloqueo-y-aspecto.js';
 let grEstUlt=null;
 let catSec='camp',catPorId={},catVis={};const catSel={};
@@ -299,9 +299,9 @@ function catLibros(){
   if(ve('tablas'))L.push({id:'dados',s:'mesa',obj:'dados',em:'dado',t:'Dados rápidos',d:'d2 a d100',dl:'cualquier dado de d2 a d100 o una tabla al azar',rot,dados:true,
     desc:'Una tirada sin abrir nada: de 1 a 20 dados de 2 a 100 caras, con modificador, o una tabla al azar.',el:null});
   // el historial de tiradas (el botón del d20 de la cabecera, data-act="histopen"): también el jugador
-  {let k=0;try{k=tiradaLee().length;}catch{}const kt=k+(k===1?' tirada guardada':' tiradas guardadas');
+  {let k=0;try{k=tiradaTodas().length;}catch{}const kt=k+(k===1?' tirada guardada':' tiradas guardadas');
     L.push({id:'historial',s:'mesa',obj:'perg',em:'dado',t:'Historial de tiradas',d:k?String(k):'sin tiradas',dl:k?kt:'aún no hay tiradas',rot,n:k?kt:'',
-      desc:'Las tiradas hechas en este dispositivo en la campaña activa: quién tiró, qué y cuánto sacó, con filtros.',el:{act:'histopen',attrs:' data-grobj="historial"'},abrir:'Ver el historial'});}
+      desc:'Las tiradas de la campaña activa, guardadas en tu cuenta: quién tiró, qué y cuánto sacó, con filtros. El máster elige si las suyas son públicas o privadas.',el:{act:'histopen',attrs:' data-grobj="historial"'},abrir:'Ver el historial'});}
   if(ve('cambios-jugadores')&&!jug){let c={pend:0,nuevos:0};try{c=pjCambios();}catch{}   // lo que antes era la franja de la portada; la chapita solo con propuestas
     const r=[c.pend+' por aprobar',c.nuevos?c.nuevos+(c.nuevos===1?' nuevo':' nuevos'):''].filter(Boolean).join(' · ');
     L.push({id:'cambios',s:'mesa',obj:'cartas',em:'pergamino',t:'Cambios de jugadores',d:c.pend?String(c.pend):c.nuevos?c.nuevos+(c.nuevos===1?' nuevo':' nuevos'):'nada pendiente',

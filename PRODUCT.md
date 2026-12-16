@@ -17,21 +17,21 @@ La versión pública es el producto principal. La personal es la misma página c
 
 ## Product Purpose
 
-Reúne en una sola página web las herramientas que un máster necesita para dirigir: tracker de combate, jugadores, tablas aleatorias, referencia rápida de reglas y compendio de los manuales (criaturas, conjuros, objetos, dotes, clases, especies y trasfondos). Funciona en cuanto se abre, sin instalar nada ni registrarse. Tiene éxito cuando el máster puede llevar un combate entero, y encontrar cualquier regla o criatura, sin salir de la página ni frenar la mesa.
+Reúne en una sola página web las herramientas que un máster necesita para dirigir: tracker de combate, jugadores, tablas aleatorias, referencia rápida de reglas y compendio de los manuales (criaturas, conjuros, objetos, dotes, clases, especies y trasfondos). Funciona en cuanto se abre, sin instalar nada, con la cuenta del máster o del jugador. Tiene éxito cuando el máster puede llevar un combate entero, y encontrar cualquier regla o criatura, sin salir de la página ni frenar la mesa.
 
 ## Positioning
 
 - **Todo en una página**: combate, jugadores, tablas, referencia y compendio juntos, sin instalar nada.
 - **Español primero**: reglas 2024 y el Manual del Jugador oficial en español.
-- **Gratis y sin cuenta**: todo funciona sin registrarse. La cuenta solo sirve para guardar lo tuyo (personajes, encuentros, tablas, criaturas y módulos) en la nube.
+- **Gratis y con tu cuenta**: el acceso es por invitación y lo tuyo (personajes, encuentros, tablas, criaturas y módulos) se guarda en la cuenta y te sigue a cualquier dispositivo.
 - **Tus propios contenidos**: módulos homebrew, criaturas y tablas propias, y la copia personal de los manuales del usuario.
 
 ## Operating Context
 
 - Se usa en directo, con los jugadores delante. Las acciones frecuentes (siguiente turno, daño o curación, aplicar estados, tirar dados) tienen que ser rápidas e inequívocas.
 - Mismo uso en portátil, tablet y móvil.
-- Sin cuenta, los datos viven en localStorage. Con cuenta (Supabase: Discord o correo), se sincronizan.
-- Se publica en GitHub Pages (`index.html`) y como artifacts de claude.ai. En los artifacts no hay cuentas.
+- Los datos viven en la cuenta (Supabase, correo y contraseña): una sola fuente en web y escritorio. Hace falta conexión para entrar.
+- Se publica en GitHub Pages (`index.html`) y como app de escritorio.
 
 ## Capabilities and Constraints
 
@@ -61,7 +61,7 @@ Reúne en una sola página web las herramientas que un máster necesita para dir
 ## Product Principles
 
 1. **La mesa manda**: nada debe frenar la partida. Lo frecuente va a un toque y lo destructivo se confirma.
-2. **Abre y funciona**: sin instalación, sin cuenta y sin esperas. La cuenta es un extra para guardar.
+2. **Abre y funciona**: sin instalación y sin esperas. Entras con tu cuenta y lo tuyo está ahí.
 3. **Las reglas a mano**: cualquier regla, criatura o conjuro, a dos toques desde donde estés.
 4. **Lo tuyo es tuyo**: el contenido propio convive con el oficial sin mezclarse y se puede sacar o eliminar.
 5. **Multilingüe de verdad**: cada texto existe en todos los idiomas. El español nunca es una traducción. (En pausa: ver «Capabilities and Constraints».)

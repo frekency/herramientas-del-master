@@ -115,6 +115,7 @@ function pjMax(on){
   on=!!on;if(on===pjMaxOn)return;pjMaxOn=on;
   const d=document,el=d.documentElement,fe=()=>d.fullscreenElement||d.webkitFullscreenElement;
   el.classList.toggle('ficha-max',on);
+  if(!on&&window.pantComp&&pantComp.cancela)pantComp.cancela();
   if(on){const rq=el.requestFullscreen||el.webkitRequestFullscreen;
     if(rq&&!fe()){pjMaxApi=true;try{const p=rq.call(el,{navigationUI:'hide'});if(p&&p.then)p.then(null,()=>{pjMaxApi=false;});}catch{pjMaxApi=false;}}   // rechazada: sigue el modo CSS
     const v=$('#view-personajes');if(v&&v.animate&&grMovOn())try{v.animate([{opacity:.4},{opacity:1}],{duration:180,easing:'ease-out'});}catch{}
@@ -123,7 +124,9 @@ function pjMax(on){
 }
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#pj-max');if(b)pjMax(!pjMaxOn);});
 addEventListener('hashchange',()=>{if(pjMaxOn)pjMax(false);});
-for(const ev of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(ev,()=>{if(pjMaxOn&&pjMaxApi&&!(document.fullscreenElement||document.webkitFullscreenElement))pjMax(false);});
+for(const ev of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(ev,()=>{if(pjMaxOn&&pjMaxApi&&!(document.fullscreenElement||document.webkitFullscreenElement)){
+  if(window.pantComp&&pantComp.cerradaPorTeclado&&pantComp.cerradaPorTeclado())return;   // lo cerró el teclado del iPad: sigue maximizada (modo CSS) y se vuelve a entrar al tocar fuera del campo
+  pjMax(false);}});
 for(const ev of ['fullscreenerror','webkitfullscreenerror'])document.addEventListener(ev,()=>{pjMaxApi=false;});
 document.addEventListener('keydown',e=>{   // Esc en el modo CSS (con la API, Esc lo atiende el navegador y llega por fullscreenchange)
   if(!pjMaxOn||e.key!=='Escape'||e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey)return;

@@ -26,10 +26,8 @@ function buildExport(){
   if(!criaturas.length&&!tablas.length){toast('Elige al menos una criatura o una tabla');return null;}
   return {modulo:n,abrev:$('#mx-ab').value.trim()||modAbbr(n),autor:$('#mx-autor').value.trim()||SB_NAME,version:$('#mx-ver').value.trim()||'1.0',licencia:$('#mx-lic').value,descripcion:$('#mx-desc').value.trim(),criaturas,tablas};
 }
-// Dentro de claude.ai las descargas pasan por el visor (capacidad downloads); fuera, un enlace normal.
-let DL=null;window.claude?.use?.('downloads').then(d=>{DL=d;}).catch(()=>{});
+// La descarga, con un enlace normal.
 async function saveFile(name,text){
-  if(DL){try{await DL.save({filename:name,data:text});return true;}catch(e){if(e?.code!=='declined')toast('No se ha podido guardar el archivo');return false;}}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);return true;
 }
 function mdCard(o,md,kind){
@@ -174,4 +172,4 @@ function mdAct(act,b){
       saveFile(modSlug(n).slice(3)+'.json',JSON.stringify(out,null,2)).then(ok=>{if(ok)toast(`Módulo «${n}» descargado: ${criaturas.length} criaturas y ${tablas.length} tablas`);});break;}
   }
 }
-export {buildExport,DL,saveFile,mdCard,renderMdCamp,renderMods,PEND_TYPES,PEND_TIT,enOtroManual,pendAll,pendKey,revMark,revBar,pendBar,RVSEL,revRefresh,revCard,renderRev,rvAct,mdAct};
+export {buildExport,saveFile,mdCard,renderMdCamp,renderMods,PEND_TYPES,PEND_TIT,enOtroManual,pendAll,pendKey,revMark,revBar,pendBar,RVSEL,revRefresh,revCard,renderRev,rvAct,mdAct};

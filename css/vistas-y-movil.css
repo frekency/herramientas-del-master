@@ -149,7 +149,7 @@ main.wrap .listhead{scroll-margin-top:100px}/* notas discretas: avisan sin quita
 :root[data-page="combate"] .lastroll{position:absolute;bottom:calc(100% + 8px);right:12px;background:var(--surface);box-shadow:var(--shadow)}
 :root[data-page="combate"] .wrap{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
 :root[data-page="combate"] #curpanel{scroll-margin-top:80px}
-:root[data-page="combate"] .toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+:root[data-page="combate"] :is(.toast,.sinc-aviso){bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 .c-quick input{flex:1;min-width:0}}/* dedos, no ratón: objetivos de al menos 44 px en lo que más se toca durante el combate */
 @media (pointer:coarse){.qb,:root[data-view="mini"] .qb{min-width:44px;min-height:44px}
 .more{min-width:44px;min-height:44px}

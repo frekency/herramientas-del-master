@@ -55,7 +55,7 @@ function pjAvisos(){
 }
 function vistaBar(){
   const v=Store.campaigns.vista(),b=$('#vistabar');if(!b)return;
-  b.hidden=!v;if(v)b.firstElementChild.textContent=T('Estás viendo la app como')+' '+(v.n||T('un jugador'))+'. '+T('Sin sincronizar; lo que toques aquí queda en este dispositivo.');
+  b.hidden=!v;if(v)b.firstElementChild.textContent=T('Estás viendo la app como')+' '+(v.n||T('un jugador'))+'. '+T('Sin sincronizar; lo que toques aquí no se guarda en la cuenta.');
 }
 function navRev(){try{vistaBar();}catch{}const a=$('#nav-rv');if(a)a.hidden=esJug()||!pendAll().length;try{jugNav();}catch{}try{pjAvisos();}catch{}}
 function refreshCompView(nav){   // nav (solo desde showView): se sigue en el mismo libro del compendio y solo cambia la entrada abierta

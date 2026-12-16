@@ -1,5 +1,5 @@
 // El almacenamiento de datos pasa siempre por Store (ver index.html), para poder cambiar de backend
-// (localStorage en la web, SQLite en escritorio, Supabase, vault de Obsidian...).
+// (memoria y sessionStorage en la web y el escritorio, con los datos en la cuenta; localStorage solo en desarrollo y tests).
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {PAGE} from './lib.mjs';

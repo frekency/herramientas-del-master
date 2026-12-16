@@ -43,7 +43,7 @@ import {audAnadir,audCarga,audGuarda,audRender,bkBajar,updRefresca} from '../ser
 import {cpSesNuevaHTML,pjRelojPregunta,sesMundo,sesAbre,sesActuar,sesCierra,simCopia,simHTML,simImporta} from '../servicios/sesiones-y-reloj.js';
 import {grEfecto,grEfectosPon,grFichaOn,lkBloquear,lkGuardar,lkGuardarPin,lkPrefs,PREFS,relActuar} from '../servicios/descansos-bloqueo-y-aspecto.js';
 import {_set_grPgVa,grIrClave,grPasaTab,grReparte,grVista,grVistaAbre,grVistaCierra,grVistaPuede,grVistaSale} from './grimorio-ficha.js';
-import {acOpen,campCerrar,campOpen,pzHash,pzNorm,renderAcct,renderCamps,SB,SB_USER,scRun,scSoltar,scVincular} from '../servicios/campanas-cuentas-y-sincronizacion.js';
+import {acOpen,campCerrar,campOpen,pzHash,pzNorm,renderCamps,SB,SB_USER,scRun,scSoltar,scVincular} from '../servicios/campanas-cuentas-y-sincronizacion.js';
 import {scForzar} from '../servicios/control-versiones.js';
 import {acAct,scInvCarga,scInvCrear,scTraer} from '../servicios/invitaciones-y-acceso.js';
 import {catAct} from '../servicios/catalogo-comunidad.js';
@@ -118,7 +118,6 @@ function extraAct(act,b,c,e){
     case 'gocombate':location.hash='#combate';break;
     case 'campopen':campOpen();break;
     case 'cfgtoggle':$('#cfgbtn').click();break;
-    case 'lwhide':try{Store.set('combat-localwarn-off','1');}catch(e){}renderAcct();break;
     case 'sumclose':state.summary=null;save();render();break;
     case 'toastundo':$('#toast').classList.remove('show','act');undo();break;
     case 'navtoggle':{const n=$('.pagenav'),o=n.classList.toggle('open');b.setAttribute('aria-expanded',o);break;}

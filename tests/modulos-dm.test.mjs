@@ -116,7 +116,7 @@ test('cliente: el jugador baja lo público de sus DM a IndexedDB (moddm|<dm>) y 
   assert.match(SYNC,/from\('modulos_dm'\)\.select\('id,datos,actualizado'\)\.eq\('dm_id',dm\)\.eq\('nivel','publico'\)\.in\('id'/);
   assert.match(SYNC,/const k='moddm\|'\+dm/);
   assert.match(SYNC,/await Promise\.race\(\[tokGuardar\(poner\)/);
-  assert.match(SYNC,/MDM\.vig=setInterval\(\(\)=>\{if\(!document\.hidden\)mdmBajar\(\);\},60000\);/,'se refresca cada minuto');
+  assert.match(SYNC,/MDM\.vig=setInterval\(\(\)=>\{if\(MARCAS\.ok\)return;if\(!document\.hidden\)mdmBajar\(\);\},60000\);/,'sin las marcas (supabase/marcas.sql), se refresca cada minuto');
   assert.match(SYNC,/if\(SB_DM\)mdmSubirPronto\(\);\n\s*if\(!\(await mdmBajar\(\)\)/,'al iniciar sesión (dmCarga)');
   const f=SYNC.match(/function mcCompartidos\(\)\{[\s\S]*?\n\}/);assert.ok(f);
   assert.match(f[0],/if\(Store\.campaigns\.vista\(\)\|\|!\(esJug\(\)\|\|SB_DM===false\)\)return \[\];/);

@@ -29,7 +29,7 @@ const TAIL=`<script>
     document.querySelector('[data-act="openio"]').click();await wait(200);
     const m=document.getElementById('iomodal');
     ok('la ventana de copias ofrece descargar y restaurar',!m.hidden&&!!m.querySelector('[data-act="bkdl"]')&&!!document.getElementById('bk-file'));
-    ok('en el navegador la copia automática se ve, pero bloqueada',!document.getElementById('bk-solo').hidden&&[...document.getElementById('bk-auto').querySelectorAll('button,input')].every(e=>e.disabled));
+    ok('ya no hay copia automática a carpeta',!document.getElementById('bk-auto'));
     // el texto de la copia lleva lo de la persona y no sus secretos
     localStorage.setItem('sb-abc-auth-token','secreto');
     const t=bkTexto(),r=Copia.leer(t);

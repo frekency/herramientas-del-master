@@ -1,5 +1,5 @@
 {
-  "descripcion": "Inventario de controles de la campaña ANTES del libro de campaña (fase 4a, tandas A1-A3). Lo comprueba tests/campana-controles.test.mjs: cada elemento tiene que seguir en index.html (se admiten controles nuevos). Generado una vez; no se regenera a mano. Retirados a propósito en la tanda A7 (decisión del Sr. Soto: el libro ya no tiene calendario; la fecha se pide al crear la sesión): data-act cpcaldia y cpcalmes, e id cp-cal.",
+  "descripcion": "Inventario de controles de la campaña ANTES del libro de campaña (fase 4a, tandas A1-A3). Lo comprueba tests/campana-controles.test.mjs: cada elemento tiene que seguir en index.html (se admiten controles nuevos). Generado una vez; no se regenera a mano. Retirados a propósito en la tanda A7 (decisión del Sr. Soto: el libro ya no tiene calendario; la fecha se pide al crear la sesión): data-act cpcaldia y cpcalmes, e id cp-cal. Retirado a propósito en la tanda 1 de la cuenta como única fuente (decisión del Sr. Soto: sin modo sin cuenta ni aviso de «se guarda solo en este navegador»): data-act lwhide.",
   "commit": "b1093cd",
   "categorias": {
     "data-act": {
@@ -49,7 +49,6 @@
         "jgo",
         "jnext",
         "jprev",
-        "lwhide",
         "openbest",
         "openio",
         "openpal",

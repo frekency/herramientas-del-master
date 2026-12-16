@@ -1,7 +1,7 @@
 import '../vistas/grimorio-ficha.js';
-import {$,BKEY,esc,ic,KEY} from './utilidades-iniciales.js';
+import {$,esc,ic} from './utilidades-iniciales.js';
 import {IMG_TYPES} from './bestiario-datos.js';
-import {boot,hasExamples,state} from './estado-combate.js';
+import {boot} from './estado-combate.js';
 import {toast} from '../vistas/combate.js';
 import {render} from '../vistas/combate-render.js';
 import {_set_mesaIni,cuentasMesa,mesaEst,mesaPanelRender,mesaVent,MS,msVentTabs} from '../vistas/mesa-estudio.js';
@@ -9,10 +9,9 @@ import {MS_WEB_N,MS_WEB_PEDIR,msWebEstado} from '../vistas/mesa-estudio-inspecto
 import {mesaResultado} from '../vistas/mesa-estudio-acciones.js';
 import {openBest,syncModalOpen} from '../vistas/compendio-dar.js';
 import {mtMesaEstado} from '../vistas/mapas-tacticos.js';
-import {_set_MODS,activeMods,activeModsG,cleanMods,EKEY,imgKey,MKEY,mods,OFFICIAL_BYO,PKEY,refreshMods,TOKC,tokDB,tokExtraer,tokGuardar,tokKey} from './modulos.js';
+import {_set_MODS,activeMods,activeModsG,cleanMods,imgKey,MKEY,mods,OFFICIAL_BYO,refreshMods,TOKC,tokDB,tokExtraer,tokGuardar,tokKey} from './modulos.js';
 import {mergeSpells,PARTY,PRESETS,saveParty,savePresets} from './conjuros-datos.js';
 import {_set_GRP,GRP,grpSave,grpSync,renderEnc,renderParty} from '../vistas/grupos-campana.js';
-import {TKEY} from '../vistas/tablas.js';
 import {renderMods} from '../vistas/modulos-pantalla.js';
 import {hbcLoad,hbcSave,hbOn,hbSlug} from '../vistas/compendio.js';
 import {gkRepinta} from '../vistas/compendio-libros.js';
@@ -22,27 +21,31 @@ import {grMovOn} from '../vistas/portada-barra-y-vida.js';
 import {curView} from '../vistas/compendio-rutas.js';
 import {esJug,modVeJug,pjAvisos,refreshCompView} from '../vistas/jugador.js';
 import {_set_cpDirty,campDelPend,CP,cpFlush,CPKEY,cpLoad,cpSinVacias,cpToday} from '../vistas/campana-datos.js';
-import {cambiosPuerta,PJC,pjCargado,PJCFG,PJKEY,pjLoad} from '../vistas/personajes-motor.js';
+import {cambiosPuerta,PJC,pjCargado,PJCFG,pjLoad} from '../vistas/personajes-motor.js';
 import {DIA,diaEsDueno,diaFundeNube,diaLoad,diaNorm,diaSave} from '../vistas/diario-datos.js';
 import {diaSesAlLlegar,GD,gdPinta,gdT} from '../vistas/diario-libro.js';
 import {crAlLlegar} from '../vistas/cronica.js';
 import {pjRender} from '../vistas/personajes.js';
 import {_set_cpLoaded,cpDescActivo,cpLoaded,epRender,renderCampana} from '../vistas/campana.js';
 import {myMod} from '../vistas/crear-contenido.js';
-import {PREFKEY} from './impresion.js';
 import {_set_REL,REL,RELKEY,relLoad,relRender} from './sesiones-y-reloj.js';
 import {fondoAviso,PREFS,unitsIn} from './descansos-bloqueo-y-aspecto.js';
 import {scVcPinta} from './control-versiones.js';
-import {acEscritorio,acSignedIn,recargaArr,scInvCarga,scTraer,scUnirse} from './invitaciones-y-acceso.js';
-import {modPeso} from './datos-personales.js';
+import {acEntradaNueva,acEscritorio,acSignedIn,recargaArr,scInvCarga,scTraer,scUnirse} from './invitaciones-y-acceso.js';
+import {modPeso,SP} from './datos-personales.js';
 import {loadCatalog} from './catalogo-comunidad.js';
 import {pjsRun} from './personajes-sync.js';
-window.claude?.hot?.snapshot?.(()=>state);
+import {tiradaPubPon} from './historial-tiradas.js';
+import {SB_KEY,SB_URL,SYNC_KEYS} from './claves-cuenta.js';   // hoja de literales: también la usa js/entrada.js (se reexportan)
 // Estado de la cuenta: declarado antes de boot() porque las vistas lo consultan al pintar
 let SB_DM=null;   // true/false una vez comprobado en la cuenta; null = no se sabe (sin sesión): no se esconde nada, la base de datos ya decide
-let SB=null,SB_USER=null,SB_NAME='',syncT=null,syncBusy=false,lastRaw={},CAT=null;
+let SB=null,SB_USER=null,SB_NAME='',CAT=null;
+/* Avisos de cambio de la cuenta (js/servicios/marcas.js, supabase/marcas.sql). ok: el canal Realtime de las marcas está suscrito y su última lectura
+   respondió; mientras sea false (sin la tabla, sin conexión o con el canal caído) siguen los vigilantes por intervalo de siempre. Se declara aquí
+   (y marcas.js lo reexporta) porque esos vigilantes viven en este archivo y en otros anteriores de la cadena. */
+var MARCAS={ok:false};
 mergeSpells();   // estaba en js/servicios/conjuros-datos.js: usa esJug y mcCompartidos, que se declaran en archivos posteriores (entre archivos no se elevan las funciones); boot() también lo llama vía refreshMods
-window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
+boot();
 unitsIn(document.body);
 
 /* ---------- campañas ---------- */
@@ -176,19 +179,14 @@ $('#camp-join').addEventListener('submit',e=>{e.preventDefault();scUnirse($('#ca
 renderCamps();
 
 /* ---------- cuentas y sincronización (Supabase) ---------- */
-// Solo en la web: dentro del visor de claude.ai no hay conexión con Supabase. La clave publicable puede ir en la página:
+// La clave publicable puede ir en la página:
 // lo que protege los datos son las reglas de la base de datos (cada uno solo lee y escribe lo suyo).
-// Proyecto de Supabase. Para usar otro, define window.APP_CONFIG={supabaseUrl,supabaseKey} antes de cargar la página
-// (así no hace falta tocar el código al cambiar de cuenta). La clave es la «publishable», pensada para ir en el navegador.
+// Proyecto de Supabase (SB_URL y SB_KEY): en js/servicios/claves-cuenta.js. Para usar otro, define window.APP_CONFIG={supabaseUrl,supabaseKey} antes de cargar la página.
 const APP_CONFIG=window.APP_CONFIG||{};
-const SB_URL=APP_CONFIG.supabaseUrl||'https://mjzolxysvxoauvaxuqcq.supabase.co',SB_KEY=APP_CONFIG.supabaseKey||'sb_publishable_CwYkw5WqYN5mkgW1zjuGsQ_qE0RyJXD';
 const SB_REF=(()=>{try{return new URL(SB_URL).hostname.split('.')[0];}catch(e){return '';}})();
-const SYNC_KEYS={tracker:KEY,bestiario:BKEY,grupo:PKEY,encuentros:EKEY,tablas:TKEY,modulos:MKEY,preferencias:PREFKEY,fichas:PJKEY},SYNC_META='combat-sync-v1';
-delete SYNC_KEYS.modulos;   // los módulos van por su cuenta (modulos_usuario), troceados, igual en la web que en el escritorio
-delete SYNC_KEYS.fichas;    // los personajes también: tabla personajes (js/servicios/personajes-sync.js). La clave sigue admitida en datos_usuario (schema.sql)
+// SYNC_KEYS (bloque de datos_usuario → clave del almacén): en js/servicios/claves-cuenta.js, con literales; aquí se importa y se reexporta
 const LICS=['CC-BY-4.0','CC-BY-SA-4.0','CC0','Todos los derechos reservados'];
 const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(q=>[q,x[q]])):x);
-const hsh=s=>{let x=5381;for(let i=0;i<s.length;i++)x=(Math.imul(x,33)^s.charCodeAt(i))>>>0;return x.toString(36)+'.'+s.length;};
 const lsRaw=k=>{try{return Store.root.get(k);}catch{return null;}};   // la cuenta sincroniza la campaña «local»
 const AC_ERR=[[/invalid login credentials/i,'Correo o contraseña incorrectos'],[/email not confirmed/i,'Aún no has confirmado el correo: abre el mensaje que te enviamos'],[/password.*(least|short|weak)|should be at least/i,'La contraseña es demasiado corta o débil'],[/already registered|already been registered/i,'Ese correo ya tiene una cuenta'],[/invalid.*email|email.*invalid|unable to validate email/i,'Ese correo no es válido'],[/same password|different from the old/i,'La contraseña nueva tiene que ser distinta de la anterior'],[/signups? not allowed|signup.*disabled/i,'El registro con correo no está activado todavía'],[/rate limit|too many/i,'Demasiados intentos seguidos; espera un minuto y vuelve a probar'],[/duplicate|unique/i,'Ese nombre de usuario ya está cogido'],[/fetch|network/i,'No hay conexión con el servidor']];
 const acErr=e=>{const m=(AC_ERR.find(([r])=>r.test(e?.message||''))||[])[1];return m?T(m):'Error: '+(e?.message||e);};
@@ -228,15 +226,11 @@ async function acApiGuardar(p,valor){
 }
 function acOpen(p){if(LA.abre){LA.pend=p||'me';return;}   // el libro se está abriendo: se abre al terminar
   if(laToca())laMonta();else laDesmonta();
-  $('#acctmodal').hidden=false;syncModalOpen();acPane(p||(SB_USER?'me':'in'));acLocalVis();
+  $('#acctmodal').hidden=false;syncModalOpen();acPane(p||(SB_USER?'me':'in'));
   {const b=$('#ac-apis-btn');if(b)b.hidden=!(window.__AppShell&&window.__AppShell.sonidosWeb);}
-  {const hay=hasExamples(),x=$('#ac-ex');if(x)x.hidden=!hay;$('#ac-exdel').disabled=!hay;}   /* solo hay botón si quedan restos de ejemplo */
 }
-/* El acceso se pide la primera vez en cada equipo (después la sesión queda guardada). Sin conexión solo se ofrece la copia local
-   si en este equipo ya se entró alguna vez; si no, hace falta internet y una cuenta para empezar. */
-let AC_LOCAL=false,AC_RED=false;
-const acPrevio=()=>{try{return Store.get('acceso-previo')==='1'||SB_STORED();}catch{return false;}};
-const acBloqueado=()=>acDebeCambiar()||(document.documentElement.classList.contains('gate-web')&&!SB_USER&&!AC_LOCAL);
+/* El acceso se pide la primera vez en cada equipo (después la sesión queda guardada). Los datos viven en la cuenta: sin conexión no se entra. */
+const acBloqueado=()=>acDebeCambiar()||(document.documentElement.classList.contains('gate-web')&&!SB_USER);
 /* Las cuentas que crea el DM para un jugador entran con «usuario» y una contraseña provisional: el correo es inventado y nunca se usa. */
 const JUG_DOMINIO='jugadores.herramientas.local';
 const acCorreo=t=>{t=String(t||'').trim();return t.includes('@')?t:t.toLowerCase()+'@'+JUG_DOMINIO;};
@@ -248,7 +242,7 @@ async function jugCrearCuenta(usuario,campanaRid,email){
   if(campanaRid){   // la campaña vinculada tiene que existir en la cuenta y ser de quien está conectado; si no, se explica o se revincula en vez de fallar con «no es suya»
     const {data:cm}=await SB.from('campanas').select('id,master_id').eq('id',campanaRid).maybeSingle();
     if(!cm){   // el id guardado ya no existe en la cuenta (se borró o se recreó): se vuelve a vincular esta campaña a la cuenta actual
-      const C=Store.campaigns,lid=C.active(),nom=C.activeName();C.setRemote(lid,null);SC.l=Sincro.vacio();SC.since=null;
+      const C=Store.campaigns,lid=C.active(),nom=C.activeName();C.setRemote(lid,null);SC.l=Sincro.vacio();SC.since=null;SC.rech={};
       const {data:mias}=await SB.from('campanas').select('id,nombre').eq('master_id',SB_USER.id);
       const igual=(mias||[]).find(x=>String(x.nombre).replace(/·+$/,'')===String(nom).trim());   // si ya hay una campaña suya con ese nombre, se enlaza a ella en vez de crear otra
       if(igual){C.setRemote(lid,igual.id);scSave();}else await scVincular(lid);
@@ -271,16 +265,15 @@ function introPlay(){
   const t=setTimeout(fin,4400);   // por si el navegador no avisa del fin de la animación
   el.addEventListener('animationend',fin2);
 }
-function acLocalVis(){const b=$('#ac-red-box');if(!b)return;const off=AC_RED||navigator.onLine===false;b.hidden=!off;if(!off)return;
-  const p=acPrevio();$('#ac-red-txt').textContent=T(p?'Parece que no hay conexión. Puedes seguir con la copia local de este equipo y entrar cuando vuelva internet.':'Parece que no hay conexión. La primera vez hace falta internet para entrar con tu cuenta.');$('#ac-local-btn').hidden=!p;}
-addEventListener('online',()=>{if(AC_RED&&!SB){location.reload();return;}AC_RED=false;acLocalVis();});addEventListener('offline',acLocalVis);   // web privada sin sesión: el acceso no se puede cerrar
+/* supabase-js no ha llegado a cargar (sin red al abrir): el libro de acceso solo enseña el aviso y «Reintentar», que recarga la página */
+function acSinRed(){const b=$('#ac-sinred');if(b)b.hidden=false;acMsg('');}
 function acClose(){if(LA.abre||acBloqueado())return;laDesmonta();$('#acctmodal').hidden=true;syncModalOpen();}   // a media apertura del libro, lo cierra laAbre al terminar
 /* ---- Acceso obligatorio: el libro cerrado con llave (prototipos/acceso-libro-con-llave.html) ----
    Con html.gate-web y sin sesión, laMonta() mete la .mbox (paneles, campos y #ac-msg) en la hoja de la tapa y laDesmonta() la devuelve.
    La llave (#la-llave) envía el panel «in»: entra en la cerradura mientras se comprueba la contraseña; si vale, gira, la tapa se abre,
    saluda y el libro se acerca y se desvanece sobre la app, que ya carga debajo. Si no, tintinea y vuelve a su sitio. */
 const laOn=()=>$('#acctmodal').classList.contains('la-on');
-const laToca=()=>document.documentElement.classList.contains('gate-web')&&!SB_USER&&!AC_LOCAL;
+const laToca=()=>document.documentElement.classList.contains('gate-web')&&!SB_USER;
 const laRaiz=()=>$('#libro-acceso');
 /* quieto: el sistema pide menos movimiento o «Efectos» está apagado (grMovOn); entonces ni giros ni zoom (.la-quieto) y pausas cortas */
 const laReduce=()=>typeof grMovOn==='function'?!grMovOn():!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -347,8 +340,8 @@ async function laEntra(){
   if(LA.ocupado)return;
   const mail=$('#ac-in-mail'),pass=$('#ac-in-pass'),correo=mail.value.trim();
   if(!correo||!pass.value){acMsg('Escribe tu correo y tu contraseña');(correo?pass:mail).focus();return;}
-  if(!SB){AC_RED=true;acLocalVis();acMsg(T('No hay conexión con el servidor'));return;}   // supabase-js no llegó a cargar: solo queda la copia local
-  acMsg('');$('#ac-red-box').hidden=true;
+  if(!SB){acSinRed();return;}   // supabase-js no llegó a cargar: sin conexión no se entra
+  acMsg('');
   try{
     laGira();LA.listo=WEB_NUBE?laListo():null;   // en la web, la app no se enseña hasta que acSignedIn baja los datos (ver laEsperaDatos)
     const pausa=laT(850);let error=null,tm=0;
@@ -368,8 +361,6 @@ async function laFallo(err){
   r.dataset.traba='1';LA_SON.traba();await laT(650);delete r.dataset.traba;
   const enIn=!$('#acctmodal [data-pane="in"]').hidden;   // si mientras tanto se fue a «Olvidé mi contraseña», el aviso no va ahí
   if(enIn)acMsg(acErr(err));
-  if(/fetch|network/i.test(err&&err.message||''))AC_RED=true;
-  acLocalVis();   // sin conexión: la copia local, si ya se entró en este equipo
   r.dataset.llave='reposo';await laT(750);
   $('#la-llave').disabled=false;$('#acctmodal [data-pane="in"]').removeAttribute('aria-busy');LA.ocupado=false;
   const p=$('#ac-in-pass');p.value='';if(enIn)p.focus();
@@ -385,7 +376,7 @@ const LA_TOPE=15000;   // si la cuenta no responde, la mesa se abre igual a los 
    y 'tope' si la cuenta no ha respondido a tiempo (laEntra lo avisa) */
 async function laEsperaDatos(r){
   const l=LA.listo;LA.listo=null;
-  if(!l||!SB_USER||!(l.empezado||l.hecho))return false;   // sin acSignedIn en marcha (copia local, contraseña provisional…) no hay nada que esperar
+  if(!l||!SB_USER||!(l.empezado||l.hecho))return false;   // sin acSignedIn en marcha (contraseña provisional…) no hay nada que esperar
   if(!l.hecho){
     r.dataset.espera='1';$('#la-pie').textContent='Cargando tus datos…';$('#la-estado').textContent='Cargando tus datos.';
     let tm=0;const tope=new Promise(ok=>{tm=setTimeout(()=>ok('tope'),LA_TOPE);});
@@ -424,46 +415,80 @@ async function laAbre0(nombre){
   }
   return tarde;   // true: se abrió por el tope, sin los datos de la cuenta
 }
-async function laLocal(){
-  if(LA.ocupado)return;
-  acMsg('');$('#ac-red-box').hidden=true;
-  try{laGira();await laT(850);AC_LOCAL=true;await laAbre(()=>'viajero');toast(T('Trabajando con la copia local'));}
-  catch(e){laRescate(e);}
-}
 const SB_STORED=()=>{try{return !!Store.native.get('sb-'+SB_REF+'-auth-token');}catch(e){return false;}};   // supabase-js guarda la sesión en el localStorage del navegador
 function renderAcct(){
-  const lwOff=(()=>{try{return Store.get('combat-localwarn-off')==='1';}catch(e){return false;}})();
-  document.querySelectorAll('.localwarn').forEach(el=>el.hidden=lwOff||!(SB&&!SB_USER&&!SB_STORED()));
   const b=$('#acct-btn');b.hidden=!SB;b.innerHTML=ic('user')+' '+(SB_USER?esc(SB_NAME||T('Mi cuenta')):T('Entrar'));
   $('#ac-user').textContent=SB_NAME||'—';
   {const pr=SB_USER&&SB_USER.app_metadata&&SB_USER.app_metadata.provider;$('#ac-via').textContent=!SB_USER?'':(SB_USER.email||'');}
 }
 const acStatus=t=>{$('#ac-sync').textContent=t;};
 async function sbInit(){
-  if(window.claude)return;
   document.documentElement.classList.add('gate-web');   // acceso obligatorio (web y escritorio): solo entra quien tiene cuenta
-  try{await new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js';s.integrity='sha384-2zrRDgDHSYB/GN3nFW3fsZXoxEhKIr3N2h63Tc6DEOB9JJdFIu8xMJT2Cph/gBil';s.crossOrigin='anonymous';s.onload=ok;s.onerror=ko;document.head.append(s);});}catch{loadDone(!acPrevio());if(acPrevio())AC_LOCAL=true;else{AC_RED=true;setTimeout(()=>acOpen('in'),0);}return;}   // sin internet: con acceso previo sigue la copia local; si no, hace falta conexión
-  const INVITADO=/type=(invite|recovery)/.test(location.hash)||new URLSearchParams(location.search).get('tipo')==='recovery';   // el enlace del correo de invitación: hay que elegir contraseña
-  SB=window.supabase.createClient(SB_URL,SB_KEY,{auth:{flowType:'pkce',detectSessionInUrl:true}});
+  /* En la web (y el escritorio), js/entrada.js ya cargó supabase-js y creó EL cliente (window.__SB) antes de cargar la interfaz: aquí se reutiliza.
+     Nunca dos clientes: dos GoTrueClient compiten al refrescar el token. Sin entrada (http de desarrollo y tests) o si no llegó a crearlo, se hace aquí. */
+  const ENT=window.__ENTRADA||null;
+  if(!window.supabase)try{await new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js';s.integrity='sha384-2zrRDgDHSYB/GN3nFW3fsZXoxEhKIr3N2h63Tc6DEOB9JJdFIu8xMJT2Cph/gBil';s.crossOrigin='anonymous';s.onload=ok;s.onerror=ko;document.head.append(s);});}catch{loadDone(true);setTimeout(()=>{acOpen('in');acSinRed();},0);return;}   // sin internet no se entra: aviso y «Reintentar», sin abrir la app
+  const INVITADO=/type=(invite|recovery)/.test(ENT&&typeof ENT.hash==='string'?ENT.hash:location.hash)||new URLSearchParams(location.search).get('tipo')==='recovery';   // el enlace del correo de invitación: hay que elegir contraseña
+  window.__ORIGEN=window.__ORIGEN||('t'+Date.now().toString(36)+Math.random().toString(36).slice(2,10));   // id de esta pestaña (cabecera x-hdm-origen, ver js/entrada.js y marcas.js)
+  SB=window.__SB||window.supabase.createClient(SB_URL,SB_KEY,{auth:{flowType:'pkce',detectSessionInUrl:true},global:{headers:{'x-hdm-origen':window.__ORIGEN}}});
+  const yaArranco=!!window.__SB&&SB===window.__SB;   // el cliente arrancó en la entrada: el SIGNED_IN o PASSWORD_RECOVERY del enlace se emitió antes de suscribirse aquí (solo llega INITIAL_SESSION)
   if(new URLSearchParams(location.search).has('error_description')){const m=new URLSearchParams(location.search).get('error_description');history.replaceState(null,'',location.pathname+location.hash);toast('No se ha podido entrar: '+m);}
   renderAcct();if(location.hash==='#modulos'){renderMods();loadCatalog();}
   SB.auth.onAuthStateChange((ev,session)=>{
-    const u=session?.user||null,was=SB_USER?.id;SB_USER=u;document.documentElement.classList.toggle('con-sesion',!!u);if(u){try{Store.set('acceso-previo','1');}catch{}}
+    const u=session?.user||null,was=SB_USER?.id;SB_USER=u;document.documentElement.classList.toggle('con-sesion',!!u);
     if(ev==='PASSWORD_RECOVERY'||(INVITADO&&u&&ev==='SIGNED_IN')||acDebeCambiar()){setTimeout(()=>acOpen('newpass'),0);return;}
-    if(!u){loadDone(acBloqueado());SB_NAME='';clearInterval(syncT);renderAcct();if(acBloqueado()){setTimeout(()=>{acOpen('in');introPlay();},0);}if(location.hash==='#modulos')renderMods();return;}
+    if(!u){loadDone(acBloqueado());SB_NAME='';renderAcct();if(acBloqueado()){setTimeout(()=>{acOpen('in');introPlay();},0);}if(location.hash==='#modulos')renderMods();return;}
+    if(INVITADO&&yaArranco&&ev==='INITIAL_SESSION'){setTimeout(()=>acOpen('newpass'),0);return;}   // el enlace de invitación o de nueva contraseña, con la sesión ya abierta por la entrada: como el SIGNED_IN de antes, sin bajar nada con el diálogo abierto
     if(laOn()&&!LA.abre)setTimeout(()=>{if(laOn()&&!LA.abre){laDesmonta();acClose();}},0);   // la sesión entró por otro lado (otra pestaña) con el libro quieto: se quita
+    if(u.id!==was&&acEntradaNueva()){setTimeout(acSignedIn,0);return;}   // web: se entra ahora (se abrió sin sesión): acSignedIn solo recarga y la entrada baja la cuenta en la carga siguiente
     if(u.id!==was){SB_DM=null;dmCarga();setTimeout(acSignedIn,0);MDB.listo=false;setTimeout(mdbBajar,0);}   // fuera del callback, como pide supabase-js
   });
   acEscritorio();
 }
 /* ---------- sincronización de la campaña activa (por elemento: notas, encuentros y jugadores) ----------
-   La copia local manda mientras no hay conexión; con conexión se funde con la de la cuenta (ver Sincro). */
+   Se funde con la cuenta (ver Sincro): lo no tocado aquí sigue a la cuenta y, si se tocó el mismo elemento en dos sitios, gana el último que guarda. */
 const SCKEY='camp-sync-v1';
-var SC={l:Sincro.vacio(),since:null,busy:false,msg:'',cargada:false,veto:new Set(),diaMezcla:new Set(),avisoVeto:false};   // veto: claves que la base de datos no deja escribir (D4)
-function scAvisoVeto(k){
-  if(SC.avisoVeto)return;SC.avisoVeto=true;
-  toast(k.startsWith('dia:')?'Tu diario no se ha podido subir a la cuenta: el máster tiene que asignarte este personaje en Grupo. Se queda guardado en este dispositivo.':'Hay un cambio que la cuenta no te deja guardar; se queda en este dispositivo.',7000);
+var SC={l:Sincro.vacio(),since:null,busy:false,msg:'',cargada:false,veto:new Set(),rech:{},grandes:new Set(),diaMezcla:new Set(),avisoVeto:{},fallo:false};   // veto: claves que la base de datos no deja escribir (D4: 42501, disparador o fila que no se ve); rech: clave → pasadas seguidas con rechazo por versión (solo para avisar, no veta); grandes: claves que no caben en la cuenta (no cuentan como pendientes); fallo: la última pasada no pudo subirlo todo (aviso «No guardado», js/servicios/marcas.js)
+/* Un solo aviso por sesión Y POR MOTIVO (SC.avisoVeto[clase]: repetido, diario, ficha, permiso genérico): un aviso «repetido» no silencia un veto de permisos posterior.
+   motivo 'repetido': no fue un permiso (esos se distinguen al escribir: scEscribir, spEscribir y pjsEscribir releen la fila tras 0 filas),
+   sino la carrera por versión con otro dispositivo pasada tras pasada; no se veta, se sigue intentando */
+function scAvisoVeto(k,motivo){
+  const clase=motivo==='repetido'?'repetido':k.startsWith('dia:')?'diario':k.startsWith('p:')?'ficha':'permiso';
+  const A=SC.avisoVeto&&typeof SC.avisoVeto==='object'?SC.avisoVeto:(SC.avisoVeto={});
+  if(A[clase])return;A[clase]=true;
+  toast(motivo==='repetido'?'Un cambio se ha rechazado varias veces seguidas porque la cuenta cambia a la vez en otro dispositivo; se sigue intentando y, mientras, se queda en este dispositivo.'
+    :k.startsWith('dia:')?'Tu diario no se ha podido subir a la cuenta: el máster tiene que asignarte este personaje en Grupo. Se queda guardado en este dispositivo.'
+    :k.startsWith('p:')?'La cuenta no deja guardar los cambios de esta ficha (permisos); se quedan en este dispositivo.'
+    :'Hay un cambio que la cuenta no te deja guardar (permisos); se queda en este dispositivo.',7000);
 }
+/* Rechazos por versión (otro dispositivo se adelantó): no son un permiso y nunca vetan. Una clave de cualquier tipo que se rechaza dos veces en una pasada
+   (aparte) se deja para la pasada siguiente, ya releída; tras RECH_MAX pasadas seguidas así se avisa una vez (scAvisoVeto 'repetido') y se sigue intentando
+   en cada pasada, sin abandonar lo de aquí (gana el último que guarda, y un veto dejaría mandar a la cuenta y perder el cambio). Lo que no es carrera (la
+   política no deja escribir, la fila no existe o no se ve) lo separa el propio escribir y sí veta o repone la fila. E = SC o PJS (rech) */
+const RECH_MAX=3;
+function scRechazos(E,aparte){
+  const n={};
+  for(const k of aparte){n[k]=(E.rech[k]||0)+1;if(n[k]>=RECH_MAX)scAvisoVeto(k,'repetido');}
+  E.rech=n;
+}
+/* Algo no cabe en la cuenta (Sincro.MAX_VALOR): no se sube, no cuenta como pendiente (marcas.js) y se avisa una vez por clave y sesión */
+const GRANDES_AVISADAS=new Set();
+function scAvisoGrande(k,nombre){
+  if(GRANDES_AVISADAS.has(k))return;GRANDES_AVISADAS.add(k);
+  toast('Algo es demasiado grande o supera un límite para guardarse en la cuenta: '+(nombre||k)+'. Se queda solo en este dispositivo hasta que lo reduzcas.',9000);
+}
+/* «Gana el último que guarda»: lo que se acaba de subir pisó una versión distinta hecha desde otro dispositivo (Sincro.fusionar → pisadas, ya confirmadas por
+   la cuenta). Un solo aviso por pasada (nombres agrupados, sin repetir) y, como mucho, uno cada 60 s para no saturar en ráfagas. Quien llama excluye el
+   modo 'login' (la primera bajada al entrar no es un conflicto del usuario) y los diarios dia: (se funden) */
+const PISADAS_ESPERA=60000;let pisadasT=0;
+function scAvisoPisadas(nombres){
+  const n=[...new Set((nombres||[]).filter(Boolean))];if(!n.length)return;
+  const t=Date.now();if(t-pisadasT<PISADAS_ESPERA)return;pisadasT=t;
+  toast('Has guardado sobre un cambio hecho desde otro dispositivo: '+(n.length>4?n.slice(0,4).join(', ')+' y '+(n.length-4)+' más':n.join(', '))+'.',9000);
+}
+/* Nombre legible de una clave de la campaña para ese aviso (sin jerga: nunca la clave tal cual) */
+const SC_PIS_NOM=[['nota:','notas de la campaña'],['pub:','lo publicado para los jugadores'],['enc:','encuentros de la campaña'],['pj:','jugadores de la campaña'],['grp:','grupos de la campaña'],['dmn:','notas del máster'],['cfg:permisos','permisos de los jugadores'],['cfg:reloj','reloj de la campaña'],['hb:','reglas de la casa'],['dia:','diario de un personaje']];
+const scNomPisada=k=>{const x=SC_PIS_NOM.find(([p])=>k.startsWith(p));return x?x[1]:'datos de la campaña';};
 /* Una vez por campaña y pestaña: el jugador está en una campaña cerrada (solo lectura). Lo suyo no se sube (ver scRun) */
 function scAvisoSoloLectura(){
   const C=Store.campaigns,a=C.active();if(SC.avisoSolo===a)return;SC.avisoSolo=a;
@@ -474,7 +499,8 @@ async function scInfoRemota(id,rid){
   try{const {data,error}=await SB.from('campanas').select('tipo,estado').eq('id',rid).maybeSingle();if(error||!data)return null;
     if(Store.campaigns.setInfo(id,{tipo:data.tipo,estado:data.estado}))campInfoCambio(id);return data;}catch{return null;}
 }
-function scLoad(){SC.cargada=true;try{const o=JSON.parse(Store.get(SCKEY)||'null');if(o){SC.l=Sincro.norm(o.l);SC.since=null;}}catch{}   // la cuenta manda: se relee todo una vez
+/* SC.rech a cero al cargar: los rechazos seguidos contados eran de otra campaña o de otra cuenta (como PJS.rech en pjsCargar) */
+function scLoad(){SC.cargada=true;SC.rech={};try{const o=JSON.parse(Store.get(SCKEY)||'null');if(o){SC.l=Sincro.norm(o.l);SC.since=null;}}catch{}   // la cuenta manda: se relee todo una vez
   for(const k of Object.keys(SC.l.items))if(k.startsWith('fch:'))delete SC.l.items[k];}   // las fichas ya no van por la campaña (tabla personajes): lo que quedara se olvida sin borrarlo de la cuenta
 function scSave(){try{Store.set(SCKEY,JSON.stringify({l:SC.l,since:SC.since}));}catch{}}
 const scClone=v=>JSON.parse(JSON.stringify(v));
@@ -543,17 +569,23 @@ function scSnapshot(){
   for(const g of GRP)if(g&&g.id)m['grp:'+g.id]=g;                 // grupos (jugadores, aliados, rivales…)
   try{const c=Store.get(PJCFG);if(c){const o=JSON.parse(c);if(o&&typeof o==='object')m['cfg:permisos']=o;}}catch{}
   if(Store.campaigns.rol()!=='jugador'&&relLoad())m['cfg:reloj']=relLoad();   // el reloj lo mueve el máster; los jugadores lo leen   // qué puede tocar cada jugador
-  if(Store.campaigns.rol()==='jugador'){for(const [k,it] of Object.entries((SC.l&&SC.l.items)||{}))if(k.startsWith('hb:')&&!it.del&&it.valor)m[k]=it.valor;}   // copia de solo lectura de las reglas homebrew del máster
+  if(Store.campaigns.rol()==='jugador'){for(const [k,it] of Object.entries((SC.l&&SC.l.items)||{}))if((k.startsWith('hb:')||k==='pub:tiradas')&&!it.del&&it.valor)m[k]=it.valor;}   // copia de solo lectura de las reglas homebrew del máster y de sus tiradas públicas
   else for(const x of ((myMod(false)||{}).reglas||[]))if(x&&x.n&&hbOn(x.n))m[hbSlug(x.n)]={n:x.n,cat:x.cat||'Homebrew',tag:x.tag||'',d:String(x.d||''),ref:x.ref!==false};   // las activas en esta campaña
+  /* tiradas públicas del máster: salen de su historial personal (las que marcó como públicas, las últimas 100). No se emite nada mientras este dispositivo no haya bajado
+     y fundido el historial de la cuenta en esta sesión (SP.bajada): un bloque local desfasado publicaría una lista vieja. Tampoco con nada de esta campaña en el historial.
+     Sin emitir, scDetect no toca «pub:tiradas» (no la borra por ausencia): se conserva lo ya publicado. El jugador la recibe de solo lectura (arriba) */
+  if(soyDM&&SP.bajada)try{const p=Tiradas.publicas(JSON.parse(Store.root.get(SYNC_KEYS.tiradas)||'null'),Store.campaigns.remote(Store.campaigns.active()));if(p)m['pub:tiradas']=p;}catch{}
   for(const k of Object.keys(m))if(!Sincro.CLAVE.test(k))delete m[k];
   return m;
 }
+/* Marca como editado lo que difiere de la referencia (canon: mismo contenido, da igual el orden de las claves) y como borrado lo que ya no está en memoria.
+   Devuelve las claves que no caben en la cuenta (editar las rechaza: siguen con su valor anterior, sin marcar) */
 function scDetect(){
-  const snap=scSnapshot(),now=Date.now();let l=SC.l;
+  const snap=scSnapshot(),now=Date.now(),grandes=new Set();let l=SC.l;
   for(const [k,v] of Object.entries(snap)){const it=l.items[k],val=scClone(v);
-    if(!it||it.del||canon(it.valor)!==canon(val)){const r=Sincro.editar(l,k,val,now);if(r.ok)l=r.l;}}
-  for(const k of Object.keys(l.items))if(!(k in snap)&&!l.items[k].del&&!(k.startsWith('dia:')&&l.items[k].bv>0))l=Sincro.borrar(l,k,now).l;   // D4: un diario que ya está en la cuenta no se borra porque aquí no haya copia
-  SC.l=l;
+    if(!it||it.del||canon(it.valor)!==canon(val)){const r=Sincro.editar(l,k,val,now);if(r.ok)l=r.l;else if(r.error==='demasiado_grande')grandes.add(k);}}
+  for(const k of Object.keys(l.items))if(!(k in snap)&&!l.items[k].del&&k!=='pub:tiradas'&&!(k.startsWith('dia:')&&l.items[k].bv>0))l=Sincro.borrar(l,k,now).l;   // D4: un diario que ya está en la cuenta no se borra porque aquí no haya copia. Un borrado así no pisa lo que otro dispositivo editó (Sincro.fusionar)
+  SC.l=l;return grandes;
 }
 function scApply(r){
   SC.diaMezcla=new Set();   // D4: diarios fundidos con cambios de aquí aún sin subir
@@ -562,8 +594,10 @@ function scApply(r){
   const put=(arr,x)=>{const i=arr.findIndex(y=>y.id===x.id);if(i>=0)arr[i]=x;else arr.push(x);};
   const quita=(arr,id)=>{const i=arr.findIndex(y=>y.id===id);if(i>=0){arr.splice(i,1);return true;}return false;};
   const parte=k=>[k.slice(0,k.indexOf(':')),k.slice(k.indexOf(':')+1)];
+  Store.sinAviso(()=>{   // poner lo bajado no es una edición: sin avisos de cambio (no se vuelve a programar la subida). El diario que crea diaSesAlLlegar, más abajo, sí avisa
   for(const k of r.bajados){const it=SC.l.items[k];if(!it)continue;const [tp,id]=parte(k);
     if(tp==='nota'){const n=Notas.norm(it.valor);if(n){put(CP,n);nCP=true;}}
+    else if(tp==='pub'&&id==='tiradas'&&it.valor&&typeof it.valor==='object'){if(Store.campaigns.rol()==='jugador')tiradaPubPon(it.valor);}   // las tiradas públicas del máster no son una nota: van al historial del jugador
     else if(tp==='pub'&&it.valor&&typeof it.valor==='object'){if(Store.campaigns.rol()==='jugador'){const n=scPubNota(id,it.valor);if(n){put(CP,n);nCP=true;}}}
     else if(tp==='enc'&&it.valor&&Array.isArray(it.valor.items)){put(PRESETS,{...scClone(it.valor),id});nE=true;}
     else if(tp==='pj'&&it.valor&&typeof it.valor==='object'){put(PARTY,{...scClone(it.valor),id});nP=true;}
@@ -577,6 +611,7 @@ function scApply(r){
     else if(tp==='cfg'&&id==='permisos'&&it.valor&&typeof it.valor==='object'){try{Store.set(PJCFG,JSON.stringify(it.valor));nC=true;}catch{}}}
   for(const k of r.borrados){const [tp,id]=parte(k);
     if(tp==='hb'&&Store.campaigns.rol()==='jugador'){const l=hbcLoad().filter(y=>y.id!==k);if(l.length!==hbcLoad().length){hbcSave(l);nH=true;}}
+    else if(tp==='pub'&&id==='tiradas'){if(Store.campaigns.rol()==='jugador')tiradaPubPon(null);}
     else if(tp==='nota')nCP=quita(CP,id)||nCP;else if(tp==='pub')nCP=quita(CP,'pub_'+id)||nCP;else if(tp==='enc')nE=quita(PRESETS,id)||nE;else if(tp==='pj')nP=quita(PARTY,id)||nP;
     else if(tp==='grp'){const l=GRP.slice();if(quita(l,id)){_set_GRP(l);nG=true;}}
     else if(tp==='dmn'&&Store.campaigns.rol()!=='jugador'){const f=PJC.find(y=>y.id===id);if(f&&f.dm&&f.dm.length){f.dm=[];nF=true;}}}   // otro dispositivo vació las notas
@@ -584,6 +619,7 @@ function scApply(r){
   if(nCP){_set_cpDirty(false);try{Store.set(CPKEY,Notas.guardar(CP));}catch{}}
   if(nP||nF)SC.veto.clear();   // D4: llegaron fichas o jugadores: puede que ahora sí deje escribir
   if(nE)savePresets();if(nP)saveParty();if(nF)cambiosPuerta().aplicar({yaPuesto:true,origen:'campana',efectos:['arreglo','persistir','mesa']});if(nG)grpSave();
+  });
   const snap=scSnapshot();for(const k of r.bajados)if(snap[k]&&SC.l.items[k]&&!SC.diaMezcla.has(k))SC.l.items[k].valor=scClone(snap[k]);   // lo que quedó en local es la referencia: no cuenta como edición
   if(nCP){try{crAlLlegar();}catch{}}   // La Crónica abierta se rehace con lo que llega, en la misma página
   if(nCP)try{diaSesAlLlegar();}catch{}   // D3: después de fijar la referencia, para que lo que cree el diario sí cuente como edición del jugador
@@ -601,13 +637,29 @@ async function scEscribir(cid,u){
   const fila={valor:u.borrado?null:u.valor,borrado:!!u.borrado};
   if(u.base===0){
     const {data,error}=await SB.from('datos_campana').insert({campana_id:cid,clave:u.clave,...fila}).select('version').single();
-    if(error){if(error.code==='23505')return {ok:false};if(error.code==='42501')return {ok:false,rls:true};throw error;}   // 42501: la política no lo deja (D4)
+    if(error){const x=scErr(error);if(x)return x;if(error.code==='23505')return {ok:false};throw error;}
     return {ok:true,version:data.version};
   }
   const {data,error}=await SB.from('datos_campana').update(fila).eq('campana_id',cid).eq('clave',u.clave).eq('version',u.base).select('version');
-  if(error){if(error.code==='42501')return {ok:false,rls:true};throw error;}
-  return data&&data.length?{ok:true,version:data[0].version}:{ok:false};   // 0 filas = otro dispositivo se adelantó
+  if(error){const x=scErr(error);if(x)return x;throw error;}
+  if(data&&data.length)return {ok:true,version:data[0].version};
+  /* 0 filas sin error: puede ser que otro dispositivo se adelantara (la versión cambió) o que la política (RLS) filtrara el UPDATE (no deja verla o escribirla), o que la
+     fila ya no exista. Se relee la fila: sin ella → falta (se repone: baja a base 0 y se inserta); con la misma versión que se conocía → no fue una carrera, es un permiso
+     (rls); con otra → carrera (el rechazo de siempre). Si la relectura falla, también carrera: se reintenta. */
+  try{const {data:f,error:e2}=await SB.from('datos_campana').select('version').eq('campana_id',cid).eq('clave',u.clave).maybeSingle();
+    if(!e2){if(!f)return {ok:false,falta:true};if(f.version===u.base)return {ok:false,rls:true};}}catch{}
+  return {ok:false};
 }
+/* P0001 = un «raise exception» de un disparador de supabase/*.sql. Un único criterio para las tres capas (campaña, personajes y datos personales), mirando lo que
+   lanzan de verdad: (a) un LÍMITE de cantidad («Has llegado al límite de 300 datos por campaña» en campanas.sql, «…3000 elementos…» en sincro.sql, «…200 personajes
+   por jugador» en personajes.sql) → no cabe en la cuenta: grande (aparte, sin vetar, sin contar como pendiente y con el aviso de scAvisoGrande); (b) una regla de
+   permisos o de estado (personajes.sql: «Solo el dueño o el máster…», «La campaña está cerrada…», «El personaje ya está en otra campaña…») → trig: se veta y se
+   avisa con el texto de permisos (scAvisoVeto). datos_usuario no tiene disparadores que lancen P0001 (solo el check 23514): ahí no ocurre, y si ocurriera
+   (b) iría también a «aparte» (spRun). Un límite se reconoce por la palabra «límite» del mensaje: todos los límites de los .sql la llevan */
+const scDisparador=e=>/l[ií]mite/i.test(String(e&&e.message||''))?{ok:false,grande:true}:{ok:false,trig:true};
+/* Errores de la base que no son una carrera: 42501 (la política no deja escribir) → rls; P0001 (un disparador, ver scDisparador) → grande o trig; 23514 (check:
+   tamaño de la fila, que la base mide en bytes del jsonb) → grande. Ninguno debe cortar la pasada entera */
+const scErr=e=>e&&e.code==='42501'?{ok:false,rls:true}:e&&e.code==='P0001'?scDisparador(e):e&&e.code==='23514'?{ok:false,grande:true}:null;
 /* ---------- módulos de la casa por DM (tabla modulos_dm, supabase/modulos-dm.sql) ----------
    Lo que un DM tiene activado en su cuenta lo ven todos sus jugadores sin hacer nada: los que creó él (jugadores_dm) y los de sus
    campañas. El DM lo sube troceado (menos de 1,4 MB por trozo) y separado por nivel:
@@ -763,8 +815,9 @@ async function mdmBajar(){
     return false;
   }finally{MDM.bajando=false;}
 }
-MDM.vig=setInterval(()=>{if(!document.hidden)mdmBajar();},60000);
-addEventListener('visibilitychange',()=>{if(!document.hidden)mdmBajar();});
+/* Con las marcas en marcha (MARCAS.ok) no se pregunta por intervalo: avisa la marca d:<DM> (js/servicios/marcas.js). Sin ellas, como siempre */
+MDM.vig=setInterval(()=>{if(MARCAS.ok)return;if(!document.hidden)mdmBajar();},60000);
+addEventListener('visibilitychange',()=>{if(MARCAS.ok)return;if(!document.hidden)mdmBajar();});
 /* ---------- módulos de la cuenta (modulos_usuario) ----------
    Los módulos viven en Supabase y son los mismos en la web y en la app de escritorio: lo que subes o cambias en un sitio llega al otro tal cual
    (fichas, páginas e ilustraciones) y lo que quitas se quita en los dos. Una fila por módulo y por tipo (troceado a ~2 MB), más «cfg» con lo
@@ -836,7 +889,7 @@ async function mdbBajar(){
     }
     const pend=tokExtraer(list);   // las ilustraciones vienen dentro de las fichas: se guardan en este dispositivo y la ficha queda ligera
     await Promise.race([tokGuardar(pend),new Promise(r=>setTimeout(r,8000))]);   // si el almacén de imágenes se atasca, la sincronización no se queda parada
-    Store.root.set(MKEY,JSON.stringify({on,list}));_set_MODS(null);
+    Store.sinAviso(()=>Store.root.set(MKEY,JSON.stringify({on,list})));_set_MODS(null);   // lo bajado: sin aviso de cambio
     MDB.hash=hash;MDB.v=(cfg&&cfg.valor&&cfg.valor.v)||0;MDB.listo=true;
     try{const h=mdbFilas();for(const k of Object.keys(h))if(k in hash||k==='cfg')MDB.hash[k]=mcHash(JSON.stringify(h[k]));}catch{}   // lo que se sube se compara con lo que se vería aquí, no con el orden de las claves de la nube
     if(subir){delete MDB.hash.cfg;mdbSubirPronto();}else mdmSubirPronto();   // el DM, con la cuenta ya bajada, pone al día lo que ven sus jugadores
@@ -851,22 +904,30 @@ async function mdbVigila(){
   try{const {data}=await SB.from('modulos_usuario').select('valor').eq('clave','cfg').maybeSingle();
     const v=data&&data.valor&&data.valor.v;if(v&&v!==MDB.v)await mdbBajar();}catch{}
 }
-MDB.vig=setInterval(()=>{if(!document.hidden)mdbVigila();},20000);
-addEventListener('visibilitychange',()=>{if(!document.hidden)mdbVigila();});
+/* Con las marcas en marcha (MARCAS.ok) avisa la marca u:<usuario> (js/servicios/marcas.js); sin ellas, se vigila como siempre */
+MDB.vig=setInterval(()=>{if(MARCAS.ok)return;if(!document.hidden)mdbVigila();},20000);
+addEventListener('visibilitychange',()=>{if(MARCAS.ok)return;if(!document.hidden)mdbVigila();});
 function scEstado(m){SC.msg=m;const e=$('#camp-sc');if(e)e.textContent=m;scVcPinta();}
 async function scRun(manual){
   if(SC.busy||!SB||!SB_USER||Store.campaigns.vista())return;   // en «ver como jugador» no se sube ni se baja nada
   const cid=Store.campaigns.remote(Store.campaigns.active());if(!cid){await pjsRun(manual);return;}   // sin campaña de la cuenta, solo los personajes
   if(typeof navigator!=='undefined'&&navigator.onLine===false){scEstado(T('Sin conexión: los cambios se guardan aquí y se subirán al volver'));return;}
   SC.busy=true;if(!SC.cargada)scLoad();
-  const res={bajados:0,subidas:0,rechazadas:0},intentos={},act=Store.campaigns.active();
+  const res={bajados:0,subidas:0,rechazadas:0},intentos={},aparte=new Set(),act=Store.campaigns.active();   // aparte: claves rechazadas por versión dos veces en esta pasada (se dejan para la siguiente)
+  const pis=new Set();   // nombres de lo que esta pasada subió sobre un cambio de otro dispositivo (aviso único al final: scAvisoPisadas)
   try{
     /* Primero los personajes (tabla personajes): unir uno a la campaña es lo que deja al jugador leerla y escribir su diario (tiene_pj_en) */
-    {const p=await pjsRun(manual);res.bajados+=p.bajados;res.subidas+=p.subidas;}
+    {const p=await pjsRun(manual,true);res.bajados+=p.bajados;res.subidas+=p.subidas;for(const n of p.pisadas||[])pis.add(n);}   // true: el aviso de pisadas lo da esta pasada, agrupado con el de la campaña
     /* Jugador en una campaña cerrada: solo baja (la base de datos no le deja escribir). Mientras tanto se mira si el máster la reabrió */
     let solo=campSoloLectura(act);
     if(solo){await scInfoRemota(act,cid);solo=campSoloLectura(act);if(solo)scAvisoSoloLectura();}
-    if(!solo)scDetect();
+    const grandes=solo?new Set():scDetect();   // grandes: lo que no cabe en la cuenta (de la detección y de la fusión): se avisa aparte y no cuenta como pendiente
+    /* Si se movieron los dos lados, gana lo de aquí (el último que guarda) salvo donde esta cuenta no puede escribir: claves vetadas, campaña cerrada
+       (solo se vuelve true más abajo si un rechazo revela el cierre) y, siendo jugador, todo lo que no sea su diario (dia:), que es lo único que la RLS le deja subir.
+       Lo mismo vale sin conflicto para lo que un jugador nunca puede escribir (noEscribe): no se intenta subir, así no hay 42501 ni veto engañoso.
+       (La RLS también deja al jugador editar las claves con editable_jugador, pero el cliente no las conoce ni las marca nunca: no se tienen en cuenta) */
+    const jug=Store.campaigns.rol(act)==='jugador';
+    let sinSubir=false;                                   // la última vuelta aún tenía una escritura rechazada: queda pendiente para la pasada siguiente
     let completa=false;                                   // tras un rechazo se vuelve a leer todo: la fila en disputa puede no estar en la lectura incremental
     for(let vuelta=0;vuelta<5;vuelta++){
       let q=SB.from('datos_campana').select('clave,valor,version,actualizado,borrado').eq('campana_id',cid).not('clave','like','modc.%');
@@ -877,31 +938,46 @@ async function scRun(manual){
       for(const r of data){const ms=Date.parse(r.actualizado)||0;if(ms>=maxMs){maxMs=ms;max=r.actualizado;}if(String(r.clave).startsWith('fch:'))continue;   // fichas antiguas de la campaña: ya no se usan (tabla personajes)
         remoto[r.clave]={valor:r.valor,version:r.version,actualizado:ms,borrado:!!r.borrado};}
       const f=Sincro.fusionar(SC.l,remoto,Date.now(),{incremental:(!!SC.since&&!completa)||Store.campaigns.rol(Store.campaigns.active())==='jugador',manual:false,
-        fundir:(k,a,b)=>k.startsWith('dia:')?diaFundeNube(k.slice(4),a,b):undefined});   // D4: los diarios se funden por entrada; lo demás, manda la cuenta
+        fundir:(k,a,b)=>k.startsWith('dia:')?diaFundeNube(k.slice(4),a,b):undefined,   // D4: los diarios se funden por entrada; lo demás, gana el último que guarda
+        localGana:k=>!solo&&!SC.veto.has(k)&&(!jug||k.startsWith('dia:')),
+        noEscribe:k=>jug&&!k.startsWith('dia:')});
       completa=false;
-      SC.l=f.l;SC.since=max;res.bajados+=f.bajados.length+f.borrados.length;res.rechazadas+=f.rechazadas.length;
+      SC.l=f.l;SC.since=max;res.bajados+=f.bajados.length+f.borrados.length;res.rechazadas+=f.rechazadas.length;for(const x of f.rechazadas)grandes.add(x.clave);
       scApply(f);
       if(f.bajados.length){   // lo bajado se guarda tal como queda en este dispositivo (ya normalizado): así no se confunde con una edición propia
         try{const snap=scSnapshot();for(const k of f.bajados){const it=SC.l.items[k];if(it&&!it.dirty&&snap[k]!==undefined&&!(SC.diaMezcla&&SC.diaMezcla.has(k)))it.valor=scClone(snap[k]);}}catch{}}
-      let rechazo=false;
+      let rechazo=false,diferida=false;   // diferida: queda una clave que se dejó para la pasada siguiente (también cuenta como «sin subir»)
       for(const u of f.subir){if(solo)break;if(SC.veto.has(u.clave))continue;
-        const w=await scEscribir(cid,u);if(w.ok){SC.l=Sincro.confirmar(SC.l,{clave:u.clave,version:w.version});res.subidas++;continue;}
+        if(aparte.has(u.clave)){diferida=true;continue;}
+        const w=await scEscribir(cid,u);if(w.ok){SC.l=Sincro.confirmar(SC.l,{clave:u.clave,version:w.version});res.subidas++;
+          if(f.pisadas.includes(u.clave)&&!u.clave.startsWith('dia:'))pis.add(scNomPisada(u.clave));continue;}
         /* un jugador rechazado: puede que el máster haya cerrado la campaña. Si es así, se deja de subir y se avisa de la solo lectura (no del veto) */
         if(w.rls&&Store.campaigns.rol(act)==='jugador'){await scInfoRemota(act,cid);if(campSoloLectura(act)){solo=true;scAvisoSoloLectura();break;}}
-        /* D4: la base de datos no deja escribir esta clave (42501), o un diario se rechaza dos veces en la misma pasada (una actualización que
-           la política no deja ver devuelve 0 filas): se deja de intentar en esta sesión, sin cortar lo demás, y se avisa una vez */
-        if(w.rls||(u.clave.startsWith('dia:')&&(intentos[u.clave]=(intentos[u.clave]||0)+1)>=2)){SC.veto.add(u.clave);scAvisoVeto(u.clave);continue;}
+        /* D4: la base de datos no deja escribir esta clave (42501 o un disparador: un permiso; también el UPDATE filtrado por la política, que scEscribir distingue
+           de una carrera): se deja de intentar en esta sesión, sin cortar lo demás, y se avisa una vez */
+        if(w.rls||w.trig){SC.veto.add(u.clave);scAvisoVeto(u.clave);continue;}
+        if(w.grande){grandes.add(u.clave);continue;}   // el check de tamaño de la base (en bytes del jsonb): como lo que no cabe, aparte y sin contar como pendiente
+        /* la fila ya no existe en la cuenta: se repone (base 0 → insertar) en la vuelta siguiente; un borrado mío ya no tiene nada que borrar */
+        if(w.falta){const it=SC.l.items[u.clave];if(it){if(it.del)delete SC.l.items[u.clave];else it.bv=0;}rechazo=true;continue;}
+        /* rechazo por versión de cualquier clave (carrera con otro dispositivo): dos veces en la misma pasada y se deja para la siguiente, ya releída; tras varias
+           seguidas (scRechazos) solo se avisa, no se veta (como pjsRun) */
+        if((intentos[u.clave]=(intentos[u.clave]||0)+1)>=2){aparte.add(u.clave);diferida=true;continue;}
         rechazo=true;}
       scSave();
+      sinSubir=rechazo||diferida;
       if(rechazo)completa=true;
       if(!rechazo&&data.length<1000)break;
     }
+    scRechazos(SC,aparte);
+    scAvisoPisadas([...pis]);
+    SC.grandes=grandes;for(const k of grandes)scAvisoGrande('sc:'+k,scNomPisada(k));   // nombre legible (nunca la clave cruda)
     scSave();
+    SC.fallo=sinSubir;
     const hora=new Date().toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'});
-    scEstado(T(campSoloLectura(act)?'Solo lectura (campaña cerrada) · al día':'Sincronizada')+' '+hora);
+    scEstado(sinSubir?T('No se ha podido guardar todo; se reintentará solo'):T(campSoloLectura(act)?'Solo lectura (campaña cerrada) · al día':'Sincronizada')+' '+hora);
     if(manual)toast(T('Sincronizada')+': '+res.subidas+' ↑ · '+res.bajados+' ↓');
     // los módulos de la casa del máster ya no van por la campaña: ver mdmSubir y mdmBajar (modulos_dm)
-  }catch(err){scEstado(T('No se ha podido sincronizar')+': '+(err&&err.message||err));scSave();}
+  }catch(err){SC.fallo=true;scEstado(T('No se ha podido sincronizar')+': '+(err&&err.message||err));scSave();}
   finally{SC.busy=false;}
   return res;
 }
@@ -912,7 +988,7 @@ async function scVincular(localId){
   const {data,error}=await SB.from('campanas').insert({nombre:c.nombre.padEnd(2,'·'),...(one?{tipo:'oneshot'}:{})}).select('id').single();
   if(error){toast(T('No se ha podido sincronizar')+': '+(one&&/tipo/.test(error.message||'')?T('falta ejecutar supabase/oneshot.sql en Supabase'):error.message));return;}
   C.setRemote(localId,data.id);renderCamps();
-  if(localId===C.active()){SC.l=Sincro.vacio();SC.since=null;scSave();scRun(true);}else toast(T('Se sincronizará al abrirla'));
+  if(localId===C.active()){SC.l=Sincro.vacio();SC.since=null;SC.rech={};scSave();scRun(true);}else toast(T('Se sincronizará al abrirla'));
 }
 /* Campañas de la cuenta que esta persona quitó a propósito de este dispositivo: no se vuelven a traer solas. */
 const scSoltadas=()=>{try{const a=JSON.parse(Store.root.get('camp-soltadas-v1')||'[]');return Array.isArray(a)?a.filter(x=>typeof x==='string').slice(-200):[];}catch{return [];}};
@@ -938,19 +1014,16 @@ async function scRemotas(auto){
   const ya=new Set(Store.campaigns.list().map(c=>c.remoto).filter(Boolean));let libres=data.filter(c=>!ya.has(c.id));
   if(auto){   // al iniciar sesión, las campañas de la cuenta que faltan aquí se añaden solas; su contenido baja al abrirlas
     const sol=new Set(scSoltadas()),nuevas=libres.filter(c=>!sol.has(c.id));
-    if(nuevas.length){for(const c of nuevas)scTraer(c.id,c.nombre,true,c.rol);scInfo();toast(T(nuevas.length===1?'Se ha añadido una campaña de tu cuenta: ábrela para ver su contenido':'Se han añadido campañas de tu cuenta: ábrelas para ver su contenido'),5000);renderCamps();return;}
+    if(nuevas.length){for(const c of nuevas)scTraer(c.id,c.nombre,true,c.rol);scInfo();renderCamps();return;}
   }
   box.innerHTML=libres.length?'<span class="scrow">'+esc(T('Campañas de tu cuenta que aún no están aquí'))+'</span>'+libres.map(c=>'<div class="scrow"><b class="noi18n">'+esc(c.nombre)+'</b><button type="button" class="btn sm" data-act="sctraer" data-id="'+esc(c.id)+'" data-n="'+esc(c.nombre)+'" data-rol="'+esc(c.rol)+'">'+esc(T('Traer'))+'</button></div>').join(''):'';
   const hay=Store.campaigns.remote(Store.campaigns.active());
   $('#camp-sc').innerHTML=hay?esc(SC.msg||'')+' <button type="button" class="btn sm ghost" data-act="scahora">'+esc(T('Sincronizar ahora'))+'</button>':'';
   if(!SC.cargada)scLoad();scVcPinta();scInvCarga();
 }
-export function _set_AC_LOCAL(v){return AC_LOCAL=v;}
 export function _set_SB(v){return SB=v;}   // solo los tests de navegador (sustituyen el cliente de Supabase)
 export function _set_SB_DM(v){return SB_DM=v;}   // solo los tests de navegador
 export function _set_CAT(v){return CAT=v;}
 export function _set_SB_NAME(v){return SB_NAME=v;}
 export function _set_SB_USER(v){return SB_USER=v;}
-export function _set_syncBusy(v){return syncBusy=v;}
-export function _set_syncT(v){return syncT=v;}
-export {SB_DM,SB,SB_USER,SB_NAME,syncT,syncBusy,lastRaw,CAT,dmCarga,renderCamps,campNoCrea,campVisibles,nombreCampVisible,campDistintivos,campSoloLectura,campInfoCambio,campCerrar,campPinta,scAvisoSoloLectura,scInfoRemota,campVacia,campPrimeraVista,campPrimera,campOpen,APP_CONFIG,SB_URL,SB_KEY,SB_REF,SYNC_KEYS,SYNC_META,LICS,canon,hsh,lsRaw,AC_ERR,acErr,LA,acMsg,acPane,acApisHTML,acApisPintar,acApiGuardar,acOpen,AC_LOCAL,AC_RED,acPrevio,acBloqueado,JUG_DOMINIO,acCorreo,acDebeCambiar,jugCrearCuenta,introPlay,acLocalVis,acClose,laOn,laToca,laRaiz,laReduce,laT,laPausa,laMonta,laReinicia,laDesmonta,laFoco,laIntroFin,LA_SON,laGira,laRescate,laEntra,laFallo,laAbre,laAbre0,laLocal,SB_STORED,renderAcct,acStatus,sbInit,SCKEY,SC,scAvisoVeto,scLoad,scSave,scClone,scPubCtx,scPub,pzNorm,pzHash,scPubNota,scCronica,scSnapshot,scDetect,scApply,scEscribir,MC_TIPOS,mcSlug,mcHash,mcCompartidos,MDM_PUB,mdmReducida,mdmOficial,MDM,mdmLista,mdmFilas,mdmPuedeSubir,mdmSubirPronto,mdmSubir,mdmBajar,MDB,mdbOn,mdbSlug,mdbCfg,mdbConImg,mdbFilas,mdbSubirPronto,mdbSubir,mdbBajar,mdbVigila,scEstado,scRun,scVincular,scSoltadas,scSoltar,scRemotas};
+export {SB_DM,SB,SB_USER,SB_NAME,MARCAS,CAT,dmCarga,renderCamps,campNoCrea,campVisibles,nombreCampVisible,campDistintivos,campSoloLectura,campInfoCambio,campCerrar,campPinta,scAvisoSoloLectura,scInfoRemota,campVacia,campPrimeraVista,campPrimera,campOpen,APP_CONFIG,SB_URL,SB_KEY,SB_REF,SYNC_KEYS,LICS,canon,lsRaw,AC_ERR,acErr,LA,acMsg,acPane,acApisHTML,acApisPintar,acApiGuardar,acOpen,acBloqueado,JUG_DOMINIO,acCorreo,acDebeCambiar,jugCrearCuenta,introPlay,acSinRed,acClose,laOn,laToca,laRaiz,laReduce,laT,laPausa,laMonta,laReinicia,laDesmonta,laFoco,laIntroFin,LA_SON,laGira,laRescate,laEntra,laFallo,laAbre,laAbre0,LA_TOPE,SB_STORED,renderAcct,acStatus,sbInit,SCKEY,SC,scAvisoVeto,scAvisoGrande,scDisparador,scAvisoPisadas,scRechazos,scLoad,scSave,scClone,scPubCtx,scPub,pzNorm,pzHash,scPubNota,scCronica,scSnapshot,scDetect,scApply,scEscribir,MC_TIPOS,mcSlug,mcHash,mcCompartidos,MDM_PUB,mdmReducida,mdmOficial,MDM,mdmLista,mdmFilas,mdmPuedeSubir,mdmSubirPronto,mdmSubir,mdmBajar,MDB,mdbOn,mdbSlug,mdbCfg,mdbConImg,mdbFilas,mdbSubirPronto,mdbSubir,mdbBajar,mdbVigila,scEstado,scRun,scVincular,scSoltadas,scSoltar,scRemotas};

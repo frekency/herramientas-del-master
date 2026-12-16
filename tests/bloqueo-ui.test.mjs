@@ -35,9 +35,9 @@ const TAIL=`<script>
     ok('sin PIN no se bloquea y abre las preferencias',document.getElementById('lockscr').hidden&&!document.getElementById('prefmodal').hidden&&!document.getElementById('pf-lock').hidden);
     // poner el PIN
     set('#lk-new','1234');set('#lk-new2','9999');await click('[data-act="lkset"]');
-    ok('PIN distinto en la repetición: no se guarda',!JSON.parse(Store.root.get('bloqueo-v1')||'{}').pin);
-    set('#lk-new2','1234');document.getElementById('lk-new').value='1234';await click('[data-act="lkset"]');await until(()=>JSON.parse(Store.root.get('bloqueo-v1')||'{}').pin);
-    const cfg=JSON.parse(Store.root.get('bloqueo-v1')||'{}');
+    ok('PIN distinto en la repetición: no se guarda',!JSON.parse(Store.native.get('bloqueo-v1')||'{}').pin);
+    set('#lk-new2','1234');document.getElementById('lk-new').value='1234';await click('[data-act="lkset"]');await until(()=>JSON.parse(Store.native.get('bloqueo-v1')||'{}').pin);
+    const cfg=JSON.parse(Store.native.get('bloqueo-v1')||'{}');
     ok('PIN guardado como huella con sal, nunca en claro',!!cfg.pin&&!!cfg.pin.hash&&!JSON.stringify(cfg).includes('1234'));
     set('#lk-mm','Vuelvo en cinco minutos');
     document.getElementById('prefmodal').hidden=true;
@@ -46,7 +46,7 @@ const TAIL=`<script>
     const o=document.getElementById('lockscr');
     ok('el atajo bloquea y tapa la app entera',!o.hidden&&getComputedStyle(o).position==='fixed'&&document.getElementById('view-personajes').closest('[inert]')!==null);
     ok('muestra el mensaje',document.getElementById('lk-msg').textContent==='Vuelvo en cinco minutos');
-    ok('queda bloqueada aunque se cierre la app',JSON.parse(Store.root.get('bloqueo-v1')).on===true);
+    ok('queda bloqueada aunque se cierre la app',JSON.parse(Store.native.get('bloqueo-v1')).on===true);
     o.querySelector('.lkbox').getAnimations().forEach(a=>a.finish());   // la transición de 0,3 s (opacidad y visibilidad) se da por terminada: el iframe de la prueba no siempre pinta fotogramas
     ok('en reposo el formulario está escondido (solo se ve el fondo)',o.classList.contains('lk-dormido')&&getComputedStyle(o.querySelector('.lkbox')).visibility==='hidden');
     window.dispatchEvent(new KeyboardEvent('keydown',{key:'a',bubbles:true}));await wait(100);
@@ -56,14 +56,14 @@ const TAIL=`<script>
     await intenta('0000');
     ok('PIN erróneo: sigue bloqueada y avisa',!o.hidden&&document.getElementById('lk-err').textContent.length>0);
     await intenta('1234');
-    ok('PIN correcto: desbloquea y devuelve la app',o.hidden&&!document.querySelector('[inert]')&&JSON.parse(Store.root.get('bloqueo-v1')).on===false);
+    ok('PIN correcto: desbloquea y devuelve la app',o.hidden&&!document.querySelector('[inert]')&&JSON.parse(Store.native.get('bloqueo-v1')).on===false);
     // autobloqueo
     set('#lk-auto','1');lkUlt=Date.now()-61000;await wait(6000);
     ok('autobloqueo tras un minuto sin usarla',!o.hidden);
     await intenta('1234');
     // quitar el PIN
     document.getElementById('prefmodal').hidden=false;lkPrefs();await click('[data-act="lkclear"]');
-    ok('quitar el PIN',!JSON.parse(Store.root.get('bloqueo-v1')).pin);
+    ok('quitar el PIN',!JSON.parse(Store.native.get('bloqueo-v1')).pin);
     // en el navegador (sin el puente de escritorio) el bloqueo funciona igual: la página web va en un marco de esta misma ventana
     // (antes era bloqueo-web-ui.test.mjs, con su propio navegador). necesita su propia página, sin el puente de escritorio.
     {const fr=document.createElement('iframe');fr.src='/__bloqueoweb.html';fr.style.cssText='width:1280px;height:900px';document.body.append(fr);
@@ -91,7 +91,7 @@ const TAIL_WEB=`<script>
     ok('las preferencias muestran el bloqueo con sus campos activos y sin aviso de escritorio',!sec.hidden&&!document.getElementById('lk-solo')&&[...sec.querySelectorAll('input,select')].every(e=>!e.disabled));
     window.dispatchEvent(new KeyboardEvent('keydown',{key:'L',ctrlKey:true,shiftKey:true,bubbles:true}));await wait(150);
     ok('sin PIN el atajo no bloquea',document.getElementById('lockscr').hidden);
-    Bloqueo.aj.iteraciones=2000;Store.root.set('bloqueo-v1',JSON.stringify({pin:await Bloqueo.crear('1234')}));
+    Bloqueo.aj.iteraciones=2000;Store.native.set('bloqueo-v1',JSON.stringify({pin:await Bloqueo.crear('1234')}));
     document.getElementById('prefmodal').hidden=true;await wait(100);
     window.dispatchEvent(new KeyboardEvent('keydown',{key:'L',ctrlKey:true,shiftKey:true,bubbles:true}));await wait(150);
     ok('con PIN, el atajo bloquea en el navegador y tapa la app',!document.getElementById('lockscr').hidden&&document.getElementById('view-personajes').closest('[inert]')!==null);
