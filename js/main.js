@@ -1,4 +1,5 @@
-/* Punto de entrada de la interfaz (módulos ES). Importa los 68 archivos de js/vistas y js/servicios en el orden de siempre.
+/* Interfaz (módulos ES): la carga js/entrada.js (el único <script type="module"> de index.html) cuando ya ha bajado la cuenta y ha cargado idioma.js.
+   Importa los 70 archivos de js/vistas y js/servicios en el orden de siempre.
    Orden de evaluación: un módulo se evalúa DESPUÉS de los que importa, así que con importaciones cruzadas el orden cambiaría (y habría
    constantes usadas antes de existir). Por eso cada archivo importa primero al anterior («cadena») y aquí se empieza por el ÚLTIMO:
    el recorrido baja por la cadena hasta el primero y se evalúan exactamente en el orden de antes (utilidades-iniciales … arranque).
@@ -63,11 +64,13 @@ import './servicios/copias.js';
 import './servicios/sesiones-y-reloj.js';
 import './servicios/descansos-bloqueo-y-aspecto.js';
 import './vistas/grimorio-ficha.js';
+import './servicios/claves-cuenta.js';   // hoja de literales, fuera de la cadena (sin dependencias): la importa antes js/entrada.js
 import './servicios/campanas-cuentas-y-sincronizacion.js';
 import './servicios/personajes-sync.js';
 import './servicios/control-versiones.js';
 import './servicios/invitaciones-y-acceso.js';
 import './servicios/datos-personales.js';
+import './servicios/marcas.js';
 import './servicios/catalogo-comunidad.js';
 import './vistas/cronica.js';
 import './vistas/combate-cronica.js';

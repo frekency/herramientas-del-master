@@ -255,7 +255,6 @@ function cargarMain() {
   Module._load = function (peticion, padre, ...resto) {
     if (peticion === 'electron') return electron;
     if (padre && /main\.js$/.test(padre.filename || '')) {
-      if (peticion === './store') return { abrir: () => ({ copiaDeSeguridad() {}, cerrar() {}, get() {}, set() {}, keys: () => [], remove() {} }) };
       if (peticion === './updater') return { registrar() {} };
     }
     if (peticion === 'electron-updater') return { autoUpdater: {} };

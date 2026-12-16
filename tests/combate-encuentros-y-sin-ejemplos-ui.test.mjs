@@ -1,6 +1,6 @@
 // Sin datos de ejemplo y encuentros guardados al empezar un combate nuevo, en el navegador.
-//  - Ninguna pantalla ofrece ya «Insertar datos de ejemplo», «Probar con datos de ejemplo» ni «Crear tablas de ejemplo»; el botón de borrar los restos de
-//    ejemplo (cuenta → Datos de ejemplo) solo sale si quedan restos.
+//  - Ninguna pantalla ofrece ya «Insertar datos de ejemplo», «Probar con datos de ejemplo» ni «Crear tablas de ejemplo»; la cuenta ya no tiene el bloque
+//    «Datos de ejemplo» (se quitó el botón de borrar los restos).
 //  - «+ Combate» y «Nuevo encuentro» preguntan «¿Cargar un encuentro guardado?» solo si hay encuentros guardados; el combate vacío ofrece siempre «Cargar un
 //    encuentro guardado…» (sin ninguno, el menú lo dice: ver combate-barra-iniciativa-ui).
 // Una pasada: 1440×900 (libro del combate). Necesita Edge o Chrome (variable BROWSER para indicar otro); si no hay ninguno, se saltan.
@@ -42,7 +42,7 @@ const TAIL=`<script>
     ok('el combate vacío no ofrece datos de ejemplo ni el aviso de «combate de ejemplo»',!Q('[data-act=acexample]')&&!Q('[data-act=tbexamples]')&&!Q('#example')&&!/ejemplo/i.test(Q('#list').textContent));
     ok('el combate vacío sigue diciendo algo útil',/El campo de batalla está en calma/.test(Q('#list').textContent)&&/Añadir criatura/.test(Q('#list').textContent));
     ok('sin encuentros guardados, el combate vacío sigue ofreciendo cargar uno (el menú dice que no hay; se prueba en combate-barra-iniciativa-ui)',PRESETS.length===0&&!!Q('#list [data-act=encpick]')&&!!Q('.listhead [data-act=encpick]'));
-    ok('sin restos de ejemplo no hay nada de ejemplos en la cuenta',!hasExamples()&&(()=>{acOpen('me');return Q('#ac-ex').hidden&&!Q('[data-act=acexample]');})());
+    ok('la cuenta no tiene nada de ejemplos',(()=>{acOpen('me');return !Q('#ac-ex')&&!Q('[data-act=acexample]')&&!Q('[data-act=acexdel]');})());
     cierraAc();await wait(100);
     for(const h of ['#inicio','#compendio/tablas','#personajes','#campana']){location.hash=h;await wait(500);ok('sin botones de ejemplo en '+h,!Q('[data-act=acexample]')&&!Q('[data-act=tbexamples]'));}
     location.hash='#combate';await wait(400);
@@ -94,18 +94,6 @@ const TAIL=`<script>
     await cuando('un solo deshacer quita la carga y el «Nuevo encuentro»: vuelven los lobos',()=>noPJ().join()==='Lobo 1,Lobo 2',()=>noPJ()+'');
     /* ---- el jugador nunca recibe la pregunta */
     ok('el jugador no ve el botón de cargar ni la lista (esJug lo corta)',(()=>{Store.campaigns.setRol(Store.campaigns.active(),'jugador');const v=esJug();const r=mtEncElegir(null,{nuevo:true});Store.campaigns.setRol(Store.campaigns.active(),'master');return v===true&&r===false&&!menuAbierto();})());
-    /* ---- restos de ejemplo guardados: el botón de borrarlos aparece y funciona */
-    PARTY.push({id:'xp1',ex:true,n:'Lyra (maga)',cls:'Maga 5',ac:12,hp:26,cur:18,temp:0,in:3,sp:'9 m',pp:11,ab:[8,16,14,18,12,10],sv:[0,0,0,0,0,0],sk:'',a:[],t:[]});saveParty();
-    PRESETS.push({id:'xe1',ex:true,n:'Emboscada de ejemplo',items:[]});savePresets();
-    TABLES.push({...tbMake('Tabla de ejemplo',6,['Cosa'],{Cosa:['a','b','c','d','e','f']},'{Cosa}'),ex:true});saveTables();
-    ok('con restos, hasExamples es verdadero',hasExamples()===true);
-    acOpen('me');await wait(200);
-    ok('con restos, la cuenta enseña «Datos de ejemplo» con solo el botón de eliminar (nada que insertar)',!Q('#ac-ex').hidden&&!Q('#ac-exdel').disabled&&!Q('#ac-exbtn')&&!Q('[data-act=acexample]')&&/Eliminar datos de ejemplo/.test(Q('#ac-exdel').textContent));
-    armado('#ac-exdel');await wait(400);
-    ok('eliminarlos quita los restos (personaje, encuentro y tabla) y deja lo demás',!PARTY.some(p=>p.ex)&&!PRESETS.some(p=>p.ex)&&!TABLES.some(t=>t.ex)&&PRESETS.length===2&&!hasExamples());
-    ok('y el bloque vuelve a esconderse',Q('#ac-ex').hidden);
-    cierraAc();await wait(100);acOpen('me');await wait(100);
-    ok('al reabrir la cuenta, sin restos, no se ve nada de ejemplos',Q('#ac-ex').hidden&&!Q('[data-act=acexample]'));
     cierraAc();
   }catch(e){(window.__err=window.__err||[]).push('flujo: '+e+' '+String(e.stack).slice(0,400));}
   R.err=window.__err||[];

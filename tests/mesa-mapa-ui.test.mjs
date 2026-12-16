@@ -163,7 +163,7 @@ const TAIL=`<script>
     const sw=q('[data-msf="fuente"]');sw.value='url';sw.dispatchEvent(new Event('change',{bubbles:true}));await wait(250);
     ok('con enlace aparece el buscador con sus dos servicios',!!q('[data-ms="webprov"][data-p="freesound"]')&&!!q('[data-ms="webprov"][data-p="jamendo"]'));
     ok('sin clave de Freesound el buscador remite a Cuenta → APIs',!!q('[data-act="msapis"]')&&!q('[data-web="q"]')&&!q('[data-web="clave"]'));
-    AC_LOCAL=true;   // en la prueba no hay sesión; la app real exige entrar antes
+    const sbU0=SB_USER;SB_USER=sbU0||{id:'u-mesa'};   // en la prueba no hay sesión; la app real exige entrar antes (con sesión, la cuenta no es el libro del acceso y se cierra)
     await click('[data-act="msapis"]');await wait(200);
     ok('se abre Cuenta en la pestaña de claves de APIs',!document.getElementById('acctmodal').hidden&&q('[data-pane="apis"]').hidden===false&&!!q('[data-apik="freesound"]')&&!!q('[data-apik="jamendo"]'));
     ok('Jamendo aparece con clave y Freesound sin ella',q('#ac-apis-body').textContent.includes('Sin clave')&&!!q('[data-act="acapidel"][data-p="jamendo"]'));
@@ -171,7 +171,7 @@ const TAIL=`<script>
     ok('una clave no válida se rechaza',!window.__cl.freesound&&document.getElementById('ac-msg').textContent.length>0);
     q('[data-apik="freesound"]').value='ABCDEF123456';await click('[data-act="acapisave"][data-p="freesound"]');await wait(200);
     ok('la clave válida queda guardada',window.__cl.freesound===true&&!!q('[data-act="acapidel"][data-p="freesound"]'));
-    acClose();await wait(150);
+    acClose();SB_USER=sbU0;await wait(150);
     ok('con la clave guardada sale el buscador (la clave solo viaja al guardarla)',!!q('[data-web="q"]')&&window.__claves.includes('freesound:ABCDEF123456')&&!JSON.stringify(MS.capas).includes('ABCDEF'));
     ok('Freesound ofrece solo CC0, activado',!!q('[data-web="solo0"]')&&q('[data-web="solo0"]').checked);
     await typeIn('[data-web="q"]','lluvia');await click('[data-ms="websearch"]');await wait(250);

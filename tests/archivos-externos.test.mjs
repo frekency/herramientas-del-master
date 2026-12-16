@@ -16,10 +16,11 @@ import {ROOT,MIME,mime,PAGE_RAW,read,testNav,grafoModulos} from './lib.mjs';
 // Archivos que index.html enlaza, en orden: href de <link rel="stylesheet"> y src de <script>, solo los de css/ y js/
 const CSS=[...PAGE_RAW.matchAll(/<link\b[^>]*>/g)].map(m=>m[0]).filter(t=>/\brel="stylesheet"/.test(t)).map(t=>/\bhref="(css\/[^"]+)"/.exec(t)).filter(Boolean).map(m=>m[1]);
 const JS=[...PAGE_RAW.matchAll(/<script\b[^>]*>/g)].map(m=>/\bsrc="(js\/[^"]+)"/.exec(m[0])).filter(Boolean).map(m=>m[1]);
-// módulos ES: las etiquetas type="module" (solo js/main.js) y todo lo que importan, recursivamente
+// módulos ES: las etiquetas type="module" (solo js/entrada.js) y todo lo que importan, recursivamente. La entrada carga después, sin etiqueta,
+// idioma.js (clásico) y js/main.js (import() dinámico) con todo lo que este importa
 const MODULOS=[...PAGE_RAW.matchAll(/<script\b[^>]*\btype="module"[^>]*>/g)].map(m=>/\bsrc="(js\/[^"]+)"/.exec(m[0])).filter(Boolean).map(m=>m[1]);
-const GRAFO=MODULOS.flatMap(grafoModulos).filter((f,i,a)=>a.indexOf(f)===i&&!JS.includes(f));
-const TODOS=[...CSS,...JS,...GRAFO];
+const GRAFO=[...MODULOS.flatMap(grafoModulos),'js/main.js',...grafoModulos('js/main.js')].filter((f,i,a)=>a.indexOf(f)===i&&!JS.includes(f));
+const TODOS=[...CSS,...JS,'js/idioma.js',...GRAFO];
 
 test('cada archivo de css/ y js/ que enlaza index.html existe y no se enlaza dos veces',()=>{
   assert.ok(CSS.length>0,'index.html no enlaza ningún css/…');
@@ -29,9 +30,11 @@ test('cada archivo de css/ y js/ que enlaza index.html existe y no se enlaza dos
   assert.deepEqual(faltan,[],'index.html enlaza archivos que no existen');
   const vacios=TODOS.filter(f=>!read(f).trim());
   assert.deepEqual(vacios,[],'archivos enlazados vacíos');
-  // un solo módulo de entrada (js/main.js) que importa los 68 de la interfaz; js/core, idioma.js y pwa.js siguen clásicos (los tests de js/core los ejecutan con new Function)
-  assert.deepEqual(MODULOS,['js/main.js'],'la interfaz entra por un solo <script type="module" src="js/main.js">');
-  assert.equal(GRAFO.filter(f=>/^js\/(vistas|servicios)\//.test(f)).length,68,'main.js no llega a los 68 módulos de js/vistas y js/servicios');
+  // un solo módulo de entrada (js/entrada.js) que carga idioma.js y js/main.js, que importa los 70 de la interfaz; js/core, idioma.js y pwa.js siguen clásicos (los tests de js/core los ejecutan con new Function)
+  assert.deepEqual(MODULOS,['js/entrada.js'],'la app entra por un solo <script type="module" src="js/entrada.js">');
+  assert.ok(!JS.includes('js/idioma.js')&&!JS.includes('js/main.js'),'idioma.js y js/main.js los carga js/entrada.js, no index.html');
+  {const e=read('js/entrada.js');assert.match(e,/new URL\('\.\/idioma\.js',import\.meta\.url\)/,'la entrada no carga idioma.js');assert.match(e,/await import\('\.\/main\.js'\)/,'la entrada no carga js/main.js');}
+  assert.equal(GRAFO.filter(f=>/^js\/(vistas|servicios)\//.test(f)).length,70,'la entrada y main.js no llegan a los 70 módulos de js/vistas y js/servicios');
   assert.deepEqual(GRAFO.filter(f=>/^js\/core\/|^js\/(idioma|pwa)\.js$/.test(f)),[],'un script clásico se importa como módulo');
 });
 
@@ -57,6 +60,7 @@ const TAIL=`<script>
 (async()=>{
   const R={hojas:[],scripts:[]};
   await new Promise(r=>document.readyState==='complete'?r():addEventListener('load',r));
+  if(window.__ENTRADA)await window.__ENTRADA.lista;   // js/entrada.js carga la interfaz con import() dinámico: puede acabar después de «load»
   await new Promise(r=>setTimeout(r,2000));
   for(const l of document.querySelectorAll('link[rel="stylesheet"][href^="css/"]')){
     let reglas=-1;try{reglas=l.sheet?l.sheet.cssRules.length:-1;}catch(e){reglas=-2;}

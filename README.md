@@ -41,7 +41,7 @@ Versionado semántico. Cada cambio actualiza `VERSION`, `CHANGELOG.md`, el histo
 Los manuales son contenido con copyright de Wizards of the Coast: se usan solo de forma personal y nunca se suben al repositorio ni se empaquetan en el instalador.
 ## Cuentas y catálogo (Supabase)
 
-El acceso es **solo por invitación**, con correo y contraseña (sin Discord). La app (web y escritorio) pide la cuenta la primera vez en cada equipo; sin conexión, la copia local solo se ofrece en un equipo donde ya se haya entrado.
+El acceso es **solo por invitación**, con correo y contraseña (sin Discord). La app (web y escritorio) pide la cuenta la primera vez en cada equipo y trabaja siempre con ella: los datos viven en la cuenta y hace falta conexión a internet para entrar.
 
 1. En Supabase → **SQL Editor**, ejecuta `supabase/schema.sql` (se puede repetir sin problema).
 2. En **Authentication → Sign In / Providers**, deja activo Email y **desactiva «Allow new users to sign up»**. Invita a cada persona desde **Authentication → Users → Invite user**.

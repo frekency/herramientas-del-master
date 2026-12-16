@@ -1,11 +1,11 @@
 import './control-versiones.js';
 import {$,esc} from './utilidades-iniciales.js';
-import {hasExamples,removeExamples} from './estado-combate.js';
+import './estado-combate.js';
 import {toast} from '../vistas/combate.js';
 import {renderMods} from '../vistas/modulos-pantalla.js';
 import {showView} from '../vistas/paginas.js';
 import {cpDirty} from '../vistas/campana-datos.js';
-import {_set_AC_LOCAL,_set_SB_NAME,_set_SB_USER,acApiGuardar,acClose,acCorreo,acDebeCambiar,acErr,acMsg,acOpen,acPane,acPrevio,LA,laEntra,laLocal,laOn,renderAcct,renderCamps,SB,SB_NAME,SB_USER,SC,scRemotas,scRun} from './campanas-cuentas-y-sincronizacion.js';
+import {_set_SB_NAME,_set_SB_USER,acApiGuardar,acClose,acCorreo,acDebeCambiar,acErr,acMsg,acOpen,acPane,LA,LA_TOPE,laEntra,laOn,MARCAS,renderAcct,renderCamps,SB,SB_NAME,SB_USER,SC,scRemotas,scRun} from './campanas-cuentas-y-sincronizacion.js';
 import {SP,spFresca,syncPull,syncPush} from './datos-personales.js';
 /* ---- invitaciones: el máster da un código (caduca a los 7 días, 10 usos) y el jugador lo canjea en «Unirme con un código» ---- */
 const SC_INV={l:[]};
@@ -43,7 +43,8 @@ async function scUnirse(codigo){
 function scTraer(rid,nombre,callado,rol){
   try{const id=Store.campaigns.create(nombre,{aparte:true});Store.campaigns.setRemote(id,rid);/* la que llega de la cuenta no adopta la «local» sin nombre */if(rol==='jugador')Store.campaigns.setRol(id,'jugador');if(!callado){toast(T('Campaña traída: ábrela para bajar su contenido'));renderCamps();}}catch(err){if(!callado)toast(err.message);}
 }
-setInterval(()=>{if(!document.hidden&&SB_USER&&Store.campaigns.remote(Store.campaigns.active()))scRun(false);},10000);
+/* Respaldo de las marcas (js/servicios/marcas.js): con ellas en marcha (MARCAS.ok) la campaña no se pregunta por intervalo */
+setInterval(()=>{if(MARCAS.ok)return;if(!document.hidden&&SB_USER&&Store.campaigns.remote(Store.campaigns.active()))scRun(false);},10000);
 addEventListener('online',()=>scRun(false));
 addEventListener('visibilitychange',()=>{if(document.hidden&&SB_USER)scRun(false);});
 
@@ -55,16 +56,37 @@ async function acRetorno(r){
   acClose();
 }
 function acEscritorio(){const a=window.__AppShell&&window.__AppShell.auth;if(!a)return;a.onRetorno(acRetorno);a.pendiente().then(r=>{if(r)acRetorno(r);}).catch(()=>{});}
-/* web sin datos en el navegador: si se cierra la pestaña con cambios sin subir, el navegador avisa */
-if(WEB_NUBE)addEventListener('beforeunload',e=>{if(typeof cpDirty!=='undefined'&&cpDirty||SC.busy){e.preventDefault();e.returnValue='';}});
+/* web sin datos en el navegador: si se cierra la pestaña con cambios sin subir, el navegador avisa. «Sin subir» = notas aún sin volcar (cpDirty) o algo
+   pendiente en cualquiera de las tres capas (datos personales, personajes, campaña): lo calcula js/servicios/marcas.js (window.__sinGuardar; una pasada en
+   marcha no basta para avisar: lo que sube sigue siendo «dirty» hasta que la cuenta lo confirma) y no se importa aquí para no cambiar el orden de
+   evaluación de los módulos. Aparte, al ocultar la pestaña ya se lanza un último envío de las tres capas (syncPush de datos-personales.js, scRun de aquí
+   abajo —que incluye los personajes— y pjsRun de marcas.js) */
+if(WEB_NUBE)addEventListener('beforeunload',e=>{
+  let pend=false;try{pend=typeof window.__sinGuardar==='function'&&window.__sinGuardar();}catch{}
+  if(typeof cpDirty!=='undefined'&&cpDirty||pend){e.preventDefault();e.returnValue='';}
+});
 /* Durante el arranque tras entrar, las recargas que piden la bajada de datos y la campaña abierta se juntan en una sola (ARR.recarga) al final de acSignedIn. */
 var ARR={on:false,recarga:false};
 function recargaArr(){if(ARR.on)ARR.recarga=true;else recarga();}
+/* js/entrada.js (web y escritorio) baja la cuenta ANTES de cargar la interfaz y lo cuenta en window.__ENTRADA: acEntradaHecha = ya dejó en el almacén
+   los datos personales y las campañas de esta cuenta, con la campaña activa elegida (no hace falta recargar para que la interfaz los lea);
+   acEntradaNueva = la página se abrió sin sesión y se acaba de entrar (libro del acceso, otra pestaña, retorno del escritorio): basta recargar,
+   la entrada de la carga siguiente baja la cuenta. Sin entrada (http de desarrollo y tests) las dos son false y todo va como siempre. */
+const acEntradaHecha=()=>{const E=window.__ENTRADA;return !!(WEB_NUBE&&E&&E.nube&&E.hecho&&SB_USER&&E.u===SB_USER.id);};
+const acEntradaNueva=()=>{const E=window.__ENTRADA;return !!(WEB_NUBE&&E&&E.nube&&E.sesion===false);};
+/* Con la entrada hecha, la campaña activa de la cuenta la baja el primer scRun (el de aquí o el que ya lanzó acSignedIn0): la pantalla de carga
+   espera a que acabe (como mucho LA_TOPE), para no destapar la campaña vacía. Se queda en memoria, sin recargar. */
+async function acPrimeraCampana(){
+  const C=Store.campaigns;if(!C.remote(C.active()))return;
+  const fin=Date.now()+LA_TOPE;
+  if(!SC.busy){let tm=0;try{await Promise.race([scRun(false),new Promise(ok=>{tm=setTimeout(ok,LA_TOPE);})]);}catch{}clearTimeout(tm);}
+  while(SC.busy&&Date.now()<fin)await new Promise(ok=>setTimeout(ok,100));
+}
 async function acSignedIn(){
   ARR.on=true;ARR.recarga=false;
   const listo=LA.listo;if(listo)listo.empezado=true;   // entrada con la llave en la web: el libro abierto espera a que esto acabe (laEsperaDatos)
   let fallo=null;
-  try{await acSignedIn0();}catch(e){fallo=e;}
+  try{await acSignedIn0();if(!ARR.recarga&&acEntradaHecha())await acPrimeraCampana();}catch(e){fallo=e;}
   finally{ARR.on=false;}
   if(listo)listo.fin(ARR.recarga);   // con o sin error: el libro deja de esperar (si va a recargar, no enseña la app)
   if(ARR.recarga){ARR.recarga=false;
@@ -88,6 +110,9 @@ function acFresca(){
   return m.n;
 }
 async function acSignedIn0(){
+  if(acEntradaNueva()){   // A2: se entra ahora en la web. Solo el nombre (el saludo del libro); los datos los baja la entrada tras recargar
+    try{const {data}=await SB.from('perfiles').select('usuario').eq('user_id',SB_USER.id).maybeSingle();_set_SB_NAME(data?.usuario||'');}catch{}
+    ARR.recarga=true;return;}
   const fresca=acFresca();
   if(fresca){
     _set_SB_NAME(fresca);renderAcct();if(location.hash==='#modulos')renderMods();
@@ -105,7 +130,7 @@ async function acSignedIn0(){
   renderAcct();if(location.hash==='#modulos')renderMods();
   await syncPull();
   await scRemotas(true);
-  if(WEB_NUBE){   // en la web la campaña local está vacía: se abre sola la primera campaña de la cuenta (tras recargar, ya queda activa y no se repite)
+  if(WEB_NUBE&&!acEntradaHecha()){   // en la web la campaña local está vacía: se abre sola la primera campaña de la cuenta (tras recargar, ya queda activa y no se repite). Con la entrada hecha ya la eligió ella
     const C=Store.campaigns;if(C.active()===C.BASE&&!C.remote(C.BASE)){let ult='';try{ult=Store.native.get('hdm-ult-camp')||'';}catch{}const r=C.list().find(c=>c.remoto&&c.remoto===ult)||C.list().find(c=>c.remoto);if(r&&C.select(r.id)){ARR.recarga=true;return;}}
   }
   if(ARR.recarga)return;   // ya se va a recargar: no se arranca la sincronización de la campaña con datos a medio bajar
@@ -141,7 +166,6 @@ $('#acctmodal').addEventListener('submit',async e=>{
 async function acAct(act,b){
   switch(act){
     case 'acopen':acOpen();break;
-    case 'aclocal':if(acPrevio()){if(laOn()){laLocal();break;}_set_AC_LOCAL(true);acClose();toast(T('Trabajando con la copia local'));}break;
     case 'acver':{const i=$('#ac-in-pass'),ver=i.type==='password';i.type=ver?'text':'password';b.setAttribute('aria-pressed',String(ver));break;}   // «Mostrar contraseña» pulsado o no
     case 'acclose':acClose();break;
     case 'acgo':acPane(b.dataset.to);break;
@@ -149,9 +173,10 @@ async function acAct(act,b){
     case 'acapisback':acPane(SB_USER?'me':'in');break;
     case 'acapisave':{const i=document.querySelector('[data-apik="'+b.dataset.p+'"]');acApiGuardar(b.dataset.p,i?i.value:'');break;}
     case 'acapidel':acApiGuardar(b.dataset.p,'');break;
-    case 'acexdel':{if(!hasExamples())break;removeExamples();$('#ac-exdel').disabled=true;{const x=$('#ac-ex');if(x)x.hidden=true;}toast(T('Datos de ejemplo eliminados. Lo tuyo se queda como estaba.'));break;}
+    case 'acreintentar':location.reload();break;   // sin conexión al abrir: se vuelve a intentar cargar la cuenta
     case 'acsync':await syncPush(true);break;
-    case 'acout':await syncPush();await SB.auth.signOut();if(WEB_NUBE){try{sessionStorage.clear();}catch{}try{indexedDB.deleteDatabase('hdm-tokens');}catch{}location.reload();break;}acClose();toast('Sesión cerrada. Tus datos siguen en este navegador');break;
+    case 'acout':{let tm=0;try{await Promise.race([Promise.allSettled([syncPush(),scRun(false)]),new Promise(ok=>{tm=setTimeout(ok,LA_TOPE);})]);}catch{}clearTimeout(tm);}   // antes de cerrar, lo pendiente de datos personales, campaña y personajes (scRun sube también los personajes); sin bloquear si falla o tarda
+      await SB.auth.signOut();if(WEB_NUBE){try{sessionStorage.clear();}catch{}try{indexedDB.deleteDatabase('hdm-tokens');}catch{}location.reload();break;}acClose();toast('Sesión cerrada');break;
   }
 }
-export {SC_INV,scEsMaster,scInvPinta,scInvCarga,scInvCrear,scUnirse,scTraer,acRetorno,acEscritorio,ARR,recargaArr,acSignedIn,acSignedIn0,acAct};
+export {SC_INV,scEsMaster,scInvPinta,scInvCarga,scInvCrear,scUnirse,scTraer,acRetorno,acEscritorio,ARR,recargaArr,acEntradaHecha,acEntradaNueva,acPrimeraCampana,acSignedIn,acSignedIn0,acAct};

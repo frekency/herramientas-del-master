@@ -7,7 +7,7 @@ import {readFileSync,existsSync,mkdtempSync,rmSync} from 'node:fs';
 import {execFile} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import {ROOT,mime,paginaTest} from './lib.mjs';
+import {ROOT,mime,paginaTest,ACCESO_JS} from './lib.mjs';
 import {testNav} from './lib.mjs';
 
 const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe',
@@ -15,7 +15,7 @@ const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Appli
 const BROWSER=BROWSERS.find(b=>existsSync(b));
 
 const STORE={'camp-config-v1':{permisos:{pg:'libre'}},'camp-grupos-v1':[{id:'ga1',n:'Jugadores',tipo:'jugadores',miembros:[]}],'camp-notes-v1':{v:1,items:[{id:'s1',tipo:'sesion',nombre:'La cripta',campos:{estado:'planeada'}}]},'camp-fichas-v1':[{v:1,id:'c1',nombre:'Lyra',origen:'campana',campana:'local',car:{fue:8,des:14,con:14,int:16,sab:10,car:10},niveles:[{c:'mago',hp:6}]}]};
-const head=`<script>window.claude={};window.__err=[];addEventListener('error',e=>__err.push(e.message));addEventListener('unhandledrejection',e=>__err.push(String(e.reason)));
+const head=`<script>window.__err=[];addEventListener('error',e=>__err.push(e.message));addEventListener('unhandledrejection',e=>__err.push(String(e.reason)));
 localStorage.clear();for(const[k,v]of Object.entries(${JSON.stringify(STORE)}))localStorage.setItem(k,JSON.stringify(v));</script>`;
 const TAIL=`<script>
 (async()=>{
@@ -26,6 +26,8 @@ const TAIL=`<script>
   const typeIn=async(sel,v)=>{const i=document.querySelector(sel);if(!i)throw new Error('no hay '+sel);i.value=v;i.dispatchEvent(new Event('change',{bubbles:true}));await wait(150);};
   try{
     await wait(1200);
+    ${ACCESO_JS}await (window.__acEsperar?window.__acEsperar():wait(250));   // el acceso obligatorio se abre al arrancar la cuenta: se espera y se cierra
+    {const ac=document.getElementById('acctmodal');if(ac&&!ac.hidden){ac.hidden=true;syncModalOpen();}const it=document.getElementById('intro');if(it)it.hidden=true;await wait(100);}
     scLoad();
     const snap=scSnapshot();
     ok('la campaña sube sus notas, el grupo y los permisos; las fichas ya no (van en la tabla personajes)',!!snap['nota:s1']&&!Object.keys(snap).some(k=>k.startsWith('fch:'))&&Object.keys(snap).some(k=>k.startsWith('grp:'))&&!!snap['cfg:permisos']);
@@ -54,10 +56,12 @@ const TAIL=`<script>
      SB={from:qb,rpc:async()=>({error:null})};SB_USER={id:'u1'};
      const C=Store.campaigns;C.setRemote('local',RID);C.setRol('local','jugador');C.setInfo('local',{tipo:'oneshot',estado:'cerrada'});
      SC.veto.clear();SC.avisoVeto=false;SC.busy=false;
+     /* un jugador solo sube su diario (dia:): lo demás ya no se intenta (noEscribe). Para que haya algo que subir al reabrirse, su ficha tiene una entrada */
+     PJC[0].dueno='u1';diaPon('c1',{cap:[{id:'e1',t:'Entrada',f:'2026-11-01',tp:'nota',b:[{id:'be1',tipo:'texto',x:'Hoy hemos bajado a la cripta'}]}]});
      await scRun(false);
      ok('jugador en un one-shot terminado: no se escribe nada en la cuenta',campSoloLectura()&&!esc.length&&!SC.veto.size&&!SC.avisoVeto&&/Solo lectura/.test(SC.msg));
      est.estado='abierta';await scRun(false);
-     ok('si el máster lo reabre, se entera en la siguiente pasada y vuelve a subir',!C.cerrada()&&!campSoloLectura()&&esc.some(x=>x.startsWith('datos_campana:')));
+     ok('si el máster lo reabre, se entera en la siguiente pasada y vuelve a subir',!C.cerrada()&&!campSoloLectura()&&esc.includes('datos_campana:insert:dia:c1')&&!esc.some(x=>/^datos_campana:insert:(nota|grp|cfg|pub|enc|pj):/.test(x)));
      C.setRol('local','master');SB=null;SB_USER=null;}
   }catch(e){(window.__err=window.__err||[]).push('flujo: '+e+' '+(e.stack||'').split('\\n')[1]);}
   R.err=window.__err||[];

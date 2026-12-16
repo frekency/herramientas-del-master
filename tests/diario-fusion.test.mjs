@@ -150,9 +150,9 @@ test('sincronización: máster y jugador escriben a la vez y los dos acaban con 
   const a=jug.dia('dia:c1'),b=dm.dia('dia:c1'),nube=srv.filas['dia:c1'].valor;
   assert.deepEqual(ids(a),['a','j','m']);assert.deepEqual(ids(b),['a','j','m']);assert.deepEqual(ids(nube),['a','j','m']);
   assert.equal(texto(nube,'a'),'A del máster');
-  // sin el gancho, como antes de D4, la edición del jugador se habría perdido
+  // sin el gancho (y ya sin que mande la cuenta) gana el último que guarda: lo local se sube entero sobre la versión de la cuenta, sin fundir las entradas
   const r=S.fusionar({items:{'dia:x':{valor:{v:1},bv:1,mod:1,dirty:true,del:false}}},{'dia:x':{valor:{v:2},version:2,actualizado:9,borrado:false}},10);
-  assert.deepEqual(r.l.items['dia:x'].valor,{v:2},'sin fundir, manda la cuenta');
+  assert.deepEqual(r.subir.map(u=>[u.clave,u.base,u.valor]),[['dia:x',2,{v:1}]],'sin fundir, gana lo local');
   // lo fundido igual a la nube no se sube
   const igual=S.fusionar({items:{'dia:y':{valor:D([E('a',5,'A')]),bv:1,mod:1,dirty:true,del:false}}},{'dia:y':{valor:D([E('a',9,'A nueva')]),version:2,actualizado:9,borrado:false}},10,{fundir});
   assert.equal(igual.subir.length,0);assert.equal(igual.l.items['dia:y'].dirty,false);

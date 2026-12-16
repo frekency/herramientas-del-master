@@ -1,34 +1,18 @@
 import './bestiario-datos.js';
 import {KEY} from './utilidades-iniciales.js';
 import {cleanList,cTpl,laMax,lrMax} from './bestiario-datos.js';
-import {fixOrder,mtDatos,sortInto,todasCriaturas,undoLbls} from '../vistas/combate.js';
+import {fixOrder,mtDatos,todasCriaturas} from '../vistas/combate.js';
 import {render} from '../vistas/combate-render.js';
 import {refreshMods} from './modulos.js';
-import {_set_PARTY,_set_PRESETS,PARTY,PRESETS,saveParty,savePresets} from './conjuros-datos.js';
-import {_set_TABLES,_set_tbHist,_set_tbSel,saveTables,TABLES,tbSel} from '../vistas/tablas.js';
+import {PARTY,saveParty} from './conjuros-datos.js';
+import '../vistas/tablas.js';
 import {cambiosPuerta,PJC,pjCargado,pjLoad} from '../vistas/personajes-motor.js';
 import {partidaProgramar} from './partida-encuentro.js';
-/* ---------- estado inicial ----------
-   La app ya no ofrece crear datos de ejemplo. Lo que quede de versiones anteriores (marcado con ex / state.example) se puede borrar
-   desde la ventana de la cuenta con removeExamples, que solo se ofrece si hasExamples() es verdadero. */
+/* ---------- estado inicial ---------- */
 const baseFactions=()=>[{id:'pj',name:T('Jugadores'),color:'#3d7bd9',pc:true},{id:'al',name:T('Aliados'),color:'#3fa266',pc:false},{id:'en',name:T('Enemigos'),color:'#d0453c',pc:false}];
 function emptyState(){   // con un solo mapa táctico ('m1'); norm añade mapasTacticos, mapaFoco, mapasDormidos y summary:null
   return MapasTacticos.norm({example:false,factions:baseFactions(),creatures:[],order:[],active:false,turnIdx:0,round:1,total:0,skipDead:true,tickDur:true,hpRoll:false,hpMode:'media',iniMode:'tirada',autoRecharge:true,adv:0,lastRoll:null,log:[],expanded:null,ev:Eventos.crear([])});
 }
-// Quita solo lo marcado como ejemplo (ex); lo que hayas creado tú no se toca. Mira las criaturas de todos los mapas tácticos.
-const hasExamples=()=>PARTY.some(p=>p.ex)||PRESETS.some(x=>x.ex)||TABLES.some(x=>x.ex)||todasCriaturas().some(c=>c.ex);
-function removeExamples(){
-  const gone=new Set(PARTY.filter(p=>p.ex).map(p=>p.id));
-  _set_PARTY(PARTY.filter(p=>!p.ex));saveParty();_set_PRESETS(PRESETS.filter(x=>!x.ex));savePresets();
-  _set_TABLES(TABLES.filter(x=>!x.ex));if(!TABLES.some(x=>x.id===tbSel))_set_tbSel(TABLES[0]?.id||null);_set_tbHist([]);saveTables();
-  undoStack.push(JSON.stringify(state));undoLbls.push(T('Eliminar datos de ejemplo'));
-  for(const d of mtDatos())d.creatures=d.creatures.filter(c=>!c.ex&&!gone.has(c.pcId));
-  MapasTacticos.norm(state);   // rehace el orden de los mapas tácticos dormidos
-  if(!todasCriaturas().length){const {mapasTacticos,mapaFoco,mapasDormidos}=state;state=Object.assign(emptyState(),{mapasTacticos,mapaFoco,mapasDormidos});}
-  else{state.example=false;state.factions=state.factions.filter(f=>f.id!=='cu'||todasCriaturas().some(c=>c.factionId==='cu'));}
-  sortInto(state);save();render();
-}
-
 let state, undoStack=[];
 function load(){
   try{const raw=Store.get(KEY); if(raw){const s=JSON.parse(raw); if(s&&typeof s==='object'&&!Array.isArray(s)&&s.example!==true){
@@ -69,4 +53,4 @@ function initCriaturas(){
 }
 
 export function _set_state(v){return state=v;}
-export {baseFactions,emptyState,hasExamples,removeExamples,state,undoStack,load,save,migrate,boot,initCriaturas};
+export {baseFactions,emptyState,state,undoStack,load,save,migrate,boot,initCriaturas};

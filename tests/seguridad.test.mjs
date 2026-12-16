@@ -64,6 +64,8 @@ test('Supabase: todas las tablas con RLS y las funciones security definer con se
   // Las claves que acepta la base de datos son las que sincroniza la página
   const keys=PAGE.match(/const SYNC_KEYS=\{([^}]*)\}/)[1].match(/\w+(?=:)/g).sort();
   assert.deepEqual(sql.match(/clave in \(([^)]*)\)/)[1].match(/\w+/g).sort(),keys,'SYNC_KEYS y la restricción de clave no coinciden');
+  // y también la migración de tiradas (la que se ejecuta en las bases ya creadas)
+  assert.deepEqual(read('supabase/tiradas.sql').match(/clave in \(([^)]*)\)/)[1].match(/\w+/g).sort(),keys,'SYNC_KEYS y la restricción de clave de supabase/tiradas.sql no coinciden');
 });
 
 test('los datos de terceros (módulos) pasan siempre por el saneador de HTML',()=>{

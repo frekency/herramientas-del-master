@@ -14,7 +14,13 @@ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&!window.__
   const puede=!!rq&&d.fullscreenEnabled!==false&&d.webkitFullscreenEnabled!==false;
   // el renglón «Pantalla completa» del catálogo de la portada (data-act="pantcomp") pregunta aquí si se ofrece y si está puesta
   const ve=()=>tactil()&&!instalada()&&(puede||ios);
-  window.pantComp={ve,on:()=>!!fe()};
+  /* Safari del iPad cierra la pantalla completa en cuanto sale el teclado (es del navegador, no se puede evitar). Si se cerró con un campo
+     de texto enfocado, lo damos por «lo cerró el teclado» y volvemos a entrar en el siguiente toque fuera de un campo (hace falta un gesto). */
+  const CAMPO='input,textarea,select,[contenteditable]';
+  const enCampo=n=>n instanceof Element&&!!n.closest(CAMPO);
+  let estaba=false,pendiente=false;
+  window.pantComp={ve,on:()=>!!fe(),cancela:()=>{pendiente=false;},
+    cerradaPorTeclado:()=>pendiente};
   function pinta(){
     const b=d.getElementById('pant-comp');if(!b)return;
     const on=!!fe();
@@ -30,7 +36,17 @@ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&!window.__
       if(p&&p.catch)p.catch(()=>{if(typeof toast==='function')toast('El navegador no permite la pantalla completa aquí.');});
     }catch{}
   });
-  for(const ev of ['fullscreenchange','webkitfullscreenchange'])d.addEventListener(ev,pinta);
+  for(const ev of ['fullscreenchange','webkitfullscreenchange'])d.addEventListener(ev,()=>{
+    const on=!!fe();
+    if(on)pendiente=false;
+    else if(estaba&&ios&&enCampo(d.activeElement))pendiente=true;   // salió con un campo enfocado: fue el teclado
+    estaba=on;pinta();
+  });
+  d.addEventListener('click',e=>{   // gesto del usuario: vuelve a la pantalla completa si la cerró el teclado
+    if(!pendiente||fe()||enCampo(e.target)||e.target.closest&&e.target.closest('#pant-comp,[data-act="pantcomp"]'))return;
+    pendiente=false;
+    try{const p=rq&&rq.call(el,{navigationUI:'hide'});if(p&&p.catch)p.catch(()=>{});}catch{}
+  },true);
   for(const q of ['(pointer:coarse)','(display-mode:standalone)'])try{matchMedia(q).addEventListener('change',pinta);}catch{}
   addEventListener('DOMContentLoaded',pinta);addEventListener('load',pinta);addEventListener('orientationchange',pinta);
   pinta();

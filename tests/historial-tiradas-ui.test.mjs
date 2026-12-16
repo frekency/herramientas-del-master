@@ -1,5 +1,5 @@
-// Historial de tiradas: cada tirada que el usuario hace en este dispositivo queda apuntada (quién, qué, desglose, total, tipo y marcas) en la
-// clave por campaña camp-tiradas-v1, con un tope de 300. Lo apunta la bandeja de dados solo cuando la tirada se resuelve (una cancelada no),
+// Historial de tiradas: cada tirada que el usuario hace queda apuntada (quién, qué, desglose, total, tipo, marcas y visibilidad) en su clave personal de la
+// cuenta combat-tiradas-v1 ({<campaña>: [tiradas]}, bloque «tiradas» de datos_usuario), con un tope de 200 por campaña. Lo apunta la bandeja de dados solo cuando la tirada se resuelve (una cancelada no),
 // el camino antiguo con la preferencia apagada (aviso síncrono) y el retorno de la ventana de mesa. El botón del dado de la barra abre el
 // diálogo #histmodal: lista por días, filtros por personaje y tipo, contador, «Borrar historial» (con confirmación) y estado vacío.
 // También lo abren el botón flotante #histfab (en todas las páginas, también en la hoja; insignia con las tiradas de la campaña, oculto con
@@ -41,7 +41,7 @@ const TAIL=`<script>
     const ac=document.getElementById('acctmodal');if(ac&&!ac.hidden){ac.hidden=true;syncModalOpen();}await wait(100);
     if(ac)new MutationObserver(()=>{if(!ac.hidden){ac.hidden=true;syncModalOpen();}}).observe(ac,{attributes:true,attributeFilter:['hidden']});
     location.hash='#personajes/c1';await wait(500);await rol('dm');
-    window.__dadosMotor=M;Store.remove('camp-tiradas-v1');
+    window.__dadosMotor=M;Store.root.remove('combat-tiradas-v1');
     ok('al empezar no hay historial',H().length===0);
     const md=+ib().dataset.mod;
     // ---- con la bandeja: se apunta al parar los dados, una sola vez, con quién, qué, desglose y total
@@ -139,7 +139,8 @@ const TAIL=`<script>
       f.click();await wait(150);
       ok('el botón flotante abre el historial',D().open&&!D().hidden);
       ok('con un diálogo abierto el botón flotante no se ve',getComputedStyle(f).display==='none');
-      ok('el diálogo dice dónde se guarda',document.getElementById('hist-h').textContent==='Historial de tiradas'&&/Se guarda en este dispositivo, por campaña \\(últimas 300\\)\\./.test(document.getElementById('hist-nota').textContent));
+      ok('el diálogo dice dónde se guarda',document.getElementById('hist-h').textContent==='Historial de tiradas'&&/Se guarda en tu cuenta, por campaña \\(últimas 200\\)\\./.test(document.getElementById('hist-nota').textContent)&&!/dispositivo/.test(document.getElementById('hist-nota').textContent));
+      ok('sin campaña de la cuenta no hay interruptor de visibilidad (nadie más las puede ver)',document.getElementById('hist-vis').hidden);
       D().querySelector('.mhead [data-act="histclose"]').click();await wait(100);
       ok('al cerrar el diálogo el botón flotante vuelve',getComputedStyle(f).display!=='none');
       // ---- «Ver historial» desde el cartel de la bandeja
@@ -154,21 +155,21 @@ const TAIL=`<script>
       ok('el cierre automático del cartel queda cancelado: el diálogo sigue abierto con el foco',D().open&&!D().hidden&&D().contains(document.activeElement));
       D().querySelector('.mhead [data-act="histclose"]').click();await wait(100);
       delete window.__dadosResMs;
-      Store.remove('camp-tiradas-v1');histFabPinta();}
-    // ---- tope de 300: se descartan las más antiguas
-    for(let i=0;i<310;i++)tiradaRegistra({etq:'n'+i,det:'d6 1',total:1,tipo:'otra'});
-    ok('tope de 300 entradas, se van las más antiguas',H().length===300&&H()[0].etq==='n10'&&ult().etq==='n309');
-    Store.remove('camp-tiradas-v1');
+      Store.root.remove('combat-tiradas-v1');histFabPinta();}
+    // ---- tope de 200 por campaña: se descartan las más antiguas (y se conserva el orden aunque coincida la hora)
+    for(let i=0;i<210;i++)tiradaRegistra({etq:'n'+i,det:'d6 1',total:1,tipo:'otra'});
+    ok('tope de 200 entradas, se van las más antiguas',H().length===200&&H()[0].etq==='n10'&&ult().etq==='n209');
+    Store.root.remove('combat-tiradas-v1');
     // ---- por campaña: cambiar de campaña no mezcla
     {tiradaRegistra({quien:'Lyra',etq:'local',det:'d20 3',total:3,tipo:'d20'});
       const id=Store.campaigns.create('Otra',{aparte:true});Store.campaigns.select(id);
       ok('otra campaña empieza sin historial',H().length===0);
       tiradaRegistra({quien:'Kael',etq:'otra',det:'d20 8',total:8,tipo:'d20'});
-      ok('se guarda en la clave de esa campaña',JSON.parse(Store.campaigns.readIn(id,'camp-tiradas-v1')||'[]').length===1);
+      ok('se guarda en el bloque personal, bajo el id de esa campaña',(()=>{const b=JSON.parse(Store.root.get('combat-tiradas-v1')||'{}');return Object.keys(b).sort().join()===['local',id].sort().join()&&b[id].length===1&&b.local.length===1;})());
       Store.campaigns.select('local');
       ok('de vuelta en la primera, solo sus tiradas',H().length===1&&H()[0].etq==='local');
       Store.campaigns.remove(id);}
-    ok('el historial no está en la sincronización con la cuenta',!Object.values(SYNC_KEYS).includes('camp-tiradas-v1'));
+    ok('el historial va en la sincronización con la cuenta (bloque tiradas) y ya no hay clave local por campaña',SYNC_KEYS.tiradas==='combat-tiradas-v1'&&!Object.values(SYNC_KEYS).includes('camp-tiradas-v1'));
   }catch(e){(window.__err=window.__err||[]).push('flujo: '+e+' '+(e.stack||'').split('\\n')[1]);}
   R.err=window.__err||[];
   const pre=document.createElement('pre');pre.id='__res';pre.textContent=JSON.stringify(R);document.body.append(pre);

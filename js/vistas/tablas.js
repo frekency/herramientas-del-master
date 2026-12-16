@@ -12,7 +12,7 @@ import {_set_grDadosUlt} from './portada-barra-y-vida.js';
 import {fichaHref,route,slugOf} from './compendio-rutas.js';
 import {fichaFind} from './jugador.js';
 import {Indice} from './paleta-comandos.js';
-import {SB,SB_STORED,SB_USER} from '../servicios/campanas-cuentas-y-sincronizacion.js';
+import '../servicios/campanas-cuentas-y-sincronizacion.js';
 /* ---------- tablas aleatorias ---------- */
 // Tabla: {id,n,rows,mode:'col'|'row',fmt,cols:[{id,n}],cells:{colId:[texto por fila]}}. Las filas que sobran al reducir se conservan.
 const TKEY='combat-tables-v1';
@@ -23,7 +23,7 @@ let tbBorr=null,tbVer=null,tbFoco=false;   // D8: tbVer, la tabla que enseña la
 /* D8: en el libro las tablas se abren por el slug de su nombre; un nombre libre (también frente a las de módulo, para que ninguna se tape en el índice) */
 const tbNomLibre=(n,yo)=>{const usa=k=>!slugOf(k)||[...TABLES,...MODTB].some(t=>t!==yo&&slugOf(t.n)===slugOf(k));if(!usa(n))return n;let i=2;while(usa(n+' '+i))i++;return n+' '+i;};
 function tbBorrPersiste(){const b=tbBorr;if(!b||JSON.stringify(b.t)===b.ini)return;tbBorr=null;if(!TABLES.includes(b.t))TABLES.push(b.t);try{tbPintaLista();}catch{}}
-const saveTables=()=>{clearTimeout(tbT);tbBorrPersiste();try{Indice.invalida();}catch{}if(!lsSet(TKEY,TABLES))toast('No se han podido guardar las tablas en este navegador');};
+const saveTables=()=>{clearTimeout(tbT);tbBorrPersiste();try{Indice.invalida();}catch{}if(!lsSet(TKEY,TABLES))toast('No se han podido guardar las tablas');};
 const saveTablesSoon=()=>{tbBorrPersiste();clearTimeout(tbT);tbT=setTimeout(saveTables,300);};
 const curTable=()=>TABLES.find(x=>x.id===tbSel)||MODTB.find(x=>x.id===tbSel)||(tbBorr&&tbBorr.t.id===tbSel?tbBorr.t:undefined)||(tbVer&&tbVer.id===tbSel?tbVer:undefined);
 function tbMake(n,rows,cols,data={},fmt='',mode='col'){
@@ -81,13 +81,9 @@ function tbEntrada(el,slug){
   tbPintaMain(tb);
   if(tbFoco&&!mod){tbFoco=false;const n=$('#tb-n');if(n){n.focus({preventScroll:true});n.select();}}
 }
-// D8: lo que la portadilla del libro añade en Tablas: crear una y el aviso de «sin cuenta» de la pantalla de antes
-function tbAvisoLocal(){   // el aviso de «sin cuenta» de la pantalla de antes (se oculta con lwhide y no vuelve)
-  const lw=(()=>{try{return Store.get('combat-localwarn-off')!=='1'&&!!SB&&!SB_USER&&!SB_STORED();}catch{return false;}})();
-  return lw?'<p class="quietnote localwarn"><span>Sin cuenta, lo que creas se guarda solo en este navegador.</span> <button type="button" class="linkbtn" data-act="acopen">Entrar para guardarlo</button><button type="button" class="qclose" data-act="lwhide" title="Ocultar aviso" aria-label="Ocultar aviso">✕</button></p>':'';
-}
+// D8: lo que la portadilla del libro añade en Tablas: crear una
 function tbPortadilla(){
-  return `<p class="tbporta"><button type="button" class="btn gk-primera" data-act="tbnew">+ Nueva tabla</button></p>`+tbAvisoLocal();
+  return `<p class="tbporta"><button type="button" class="btn gk-primera" data-act="tbnew">+ Nueva tabla</button></p>`;
 }
 // filas de una tabla de solo lectura: las seguidas iguales (rangos del libro) se juntan en una, 01–02
 function tbFilasRO(tb){
@@ -180,4 +176,4 @@ export function _set_TABLES(v){return TABLES=v;}
 export function _set_tbBorr(v){return tbBorr=v;}
 export function _set_tbHist(v){return tbHist=v;}
 export function _set_tbSel(v){return tbSel=v;}
-export {TKEY,TABLES,tbSel,tbHist,tbT,tbBorr,tbVer,tbFoco,tbNomLibre,tbBorrPersiste,saveTables,saveTablesSoon,curTable,tbMake,tbResolve,tbRoll,tbHistHTML,renderTables,tbPintaLista,tbEntrada,tbAvisoLocal,tbPortadilla,tbFilasRO,tbPintaMain,tbSetRows,tbAct,tbDentro,mdRef};
+export {TKEY,TABLES,tbSel,tbHist,tbT,tbBorr,tbVer,tbFoco,tbNomLibre,tbBorrPersiste,saveTables,saveTablesSoon,curTable,tbMake,tbResolve,tbRoll,tbHistHTML,renderTables,tbPintaLista,tbEntrada,tbPortadilla,tbFilasRO,tbPintaMain,tbSetRows,tbAct,tbDentro,mdRef};

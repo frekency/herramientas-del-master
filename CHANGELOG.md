@@ -6,6 +6,19 @@ Artifact publicado: https://claude.ai/artifact/N4KWLLNZUVYXCYNriSYwtP
 
 ## [Sin publicar]
 
+## [1.154.0] - 2026-12-16
+### Cambiado
+- **La cuenta es la única fuente de datos:** la web y el escritorio trabajan siempre en línea contra la cuenta. Se acabaron la copia local, el modo «copia local», los datos de ejemplo, `window.claude`, el almacén SQLite del escritorio y las copias automáticas. Sin conexión, la app dice «Hace falta conexión a internet» y ofrece reintentar. Se conserva descargar y restaurar la copia completa en JSON a mano.
+- **Arranque sin doble carga:** la sesión y los datos de la cuenta se bajan antes de pintar la app (`js/entrada.js`); ya no hay recarga al entrar ni el aviso repetido de «se ha añadido una campaña a tu cuenta».
+- **Sincronización por avisos en tiempo real:** una tabla `marcas` y Realtime avisan de los cambios; sustituye a los vigilantes por intervalo (si no está disponible vuelven los intervalos antiguos). Las subidas salen solas poco después de editar.
+- **Gana el último que guarda:** ante una edición en dos dispositivos se queda la última; se avisa («Has guardado sobre un cambio hecho desde otro dispositivo»). Los diarios se siguen fundiendo por entrada y la cuenta sigue mandando donde no se puede escribir (permisos, campaña cerrada).
+- **Aviso «No guardado»:** si no hay red o la cuenta no deja guardar, un indicador abajo a la izquierda lo dice y se reintenta solo (5 s, 15 s, 60 s). Cerrar la pestaña con cambios sin subir pide confirmación.
+- **Historial de tiradas en la cuenta:** el máster elige si sus tiradas son públicas o privadas (por defecto privadas, interruptor en el historial y botón por tirada). Las públicas las ven también sus jugadores como «Del máster». Hasta 200 tiradas por campaña.
+### Base de datos
+- Ejecutar en Supabase `supabase/versiones.sql`, `supabase/marcas.sql` (tabla de avisos y Realtime) y `supabase/tiradas.sql` (nueva clave `tiradas` en `datos_usuario`).
+### Quitado
+- Avisos y botones de «copia local», los datos de ejemplo, las copias automáticas del escritorio y su SQLite. En el escritorio el PIN del bloqueo hay que ponerlo otra vez.
+
 ## [1.153.0] - 2026-12-13
 ### Cambiado
 - **App de escritorio a pantalla completa y sin barra de título:** arranca siempre a pantalla completa con todo el alto para el libro. F11 entra y sale; Ctrl+Q cierra.

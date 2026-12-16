@@ -1,5 +1,6 @@
 // Web: la pestaña no guarda datos entre refrescos. sessionStorage solo conserva lo que hace falta para las recargas que provoca la propia app
 // (cambiar de campaña, bajar la cuenta...) y, aparte, el bloqueo de pantalla; al abrir o refrescar a mano se vacía y todo se baja de la cuenta.
+// Vale igual para la app de escritorio (app://), que se comporta como la web.
 // Necesita Edge o Chrome (variable BROWSER para indicar otro); si no hay ninguno, el test se salta.
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -59,11 +60,11 @@ async function abre(interna){
   }finally{srv.close();try{rmSync(prof,{recursive:true,force:true});}catch{}}
 }
 
-testNav('web: al abrir o refrescar la pestaña se vacían los datos y solo queda el bloqueo y el aviso de acceso previo',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},async()=>{
+testNav('web: al abrir o refrescar la pestaña se vacían los datos y solo queda el bloqueo (el antiguo aviso de acceso previo también se va)',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},async()=>{
   const e=(await abre(false)).estado;
   assert.equal(e.fichas,null);assert.equal(e.libres,null);assert.equal(e.sync,null);
   assert.ok(!e.reg||!/"cx"/.test(e.reg),'el registro de campañas de la sesión anterior no debe sobrevivir');
-  assert.equal(e.bloqueo,'{"on":true}');assert.equal(e.previo,'1');
+  assert.equal(e.bloqueo,'{"on":true}');assert.equal(e.previo,null,'«acceso-previo» ya no se conserva');
 });
 
 testNav('web: en una recarga provocada por la propia app se conservan los datos de la pestaña y se consume la marca',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},async()=>{

@@ -3,9 +3,7 @@ const path = require('node:path');
 const fs = require('node:fs');
 const { Readable } = require('node:stream');
 const { pathToFileURL } = require('node:url');
-const { abrir } = require('./store');
 const { validar } = require('./mesa');
-const copias = require('./copias');
 const auth = require('./auth');
 const actualizador = require('./updater');
 
@@ -13,14 +11,13 @@ const APP_DIR = path.join(__dirname, 'app');
 const imagenes = require('./imagenes');
 const audios = require('./audios');
 const sonidosWeb = require('./sonidos-web');
-let almacen = null;
 
 // Protocolo propio: permite fetch() de los JSON y un origen estable
 protocol.registerSchemesAsPrivileged([
   { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } },
 ]);
 
-// Solo un proceso a la vez: dos ventanas sobre la misma base de datos se pisarían
+// Solo un proceso a la vez: el retorno del inicio de sesión y la mesa van a una única ventana del máster
 if (!app.requestSingleInstanceLock()) app.quit();
 
 function crearVentana() {
@@ -48,6 +45,14 @@ function crearVentana() {
     else if (input.key.toLowerCase() === 'q' && input.control && !input.alt && !input.shift && !input.meta) { e.preventDefault(); app.quit(); }
   });
   win.loadURL('app://local/index.html');
+
+  // Con cambios aún sin subir a la cuenta, la página pide confirmar antes de cerrar o recargar (en la web lo pregunta el navegador;
+  // Electron, sin este aviso, cancelaría el cierre sin decir nada)
+  win.webContents.on('will-prevent-unload', e => {
+    const r = dialog.showMessageBoxSync(win, { type: 'question', buttons: ['Salir igualmente', 'Quedarme'], defaultId: 1, cancelId: 1,
+      title: 'Cambios sin guardar', message: 'Hay cambios que aún no se han subido a tu cuenta.', detail: 'Si sales ahora, pueden perderse.' });
+    if (r === 0) e.preventDefault();
+  });
 
   // Enlaces externos al navegador del sistema
   win.webContents.setWindowOpenHandler(({ url }) => {
@@ -207,40 +212,6 @@ function registrarMesa() {
   });
 }
 
-// IPC síncrono del almacén: solo acepta peticiones de nuestra propia página
-function registrarAlmacen() {
-  const propio = e => e.senderFrame && e.senderFrame.url.startsWith('app://local/');
-  ipcMain.on('store:get', (e, k) => {
-    try { e.returnValue = propio(e) ? almacen.get(k) : null; } catch { e.returnValue = null; }
-  });
-  ipcMain.on('store:set', (e, k, v) => {
-    try { if (!propio(e)) throw new Error('origen no permitido'); almacen.set(k, v); e.returnValue = true; }
-    catch (err) { e.returnValue = String(err.message || err); }
-  });
-  ipcMain.on('store:keys', e => {
-    try { e.returnValue = propio(e) ? almacen.keys() : []; } catch { e.returnValue = []; }
-  });
-  ipcMain.on('store:remove', (e, k) => {
-    try { if (propio(e)) almacen.remove(k); } catch { /* clave no válida */ }
-    e.returnValue = true;
-  });
-}
-
-// Copias de seguridad automáticas: la carpeta solo se elige con el diálogo del sistema y la página únicamente entrega el texto de la copia
-function registrarCopias() {
-  const propio = e => e.senderFrame && e.senderFrame.url.startsWith('app://local/');
-  const cfg = () => path.join(app.getPath('userData'), 'copias.json');
-  ipcMain.handle('copias:carpeta', e => (propio(e) ? copias.leerConfig(cfg()).carpeta || '' : ''));
-  ipcMain.handle('copias:elegir', async e => {
-    if (!propio(e)) return '';
-    const r = await dialog.showOpenDialog(BrowserWindow.fromWebContents(e.sender), { properties: ['openDirectory', 'createDirectory'] });
-    if (r.canceled || !r.filePaths[0]) return '';
-    copias.guardarConfig(cfg(), { carpeta: r.filePaths[0] });
-    return r.filePaths[0];
-  });
-  ipcMain.handle('copias:guardar', (e, texto) => (propio(e) ? copias.escribir(copias.leerConfig(cfg()).carpeta, texto, Date.now()) : { ok: false, error: 'origen' }));
-}
-
 // Carpeta de imágenes de criaturas: solo se elige con el diálogo del sistema; la página recibe únicamente tok/, img/ e index.json
 function registrarImagenes() {
   const propio = e => e.senderFrame && e.senderFrame.url.startsWith('app://local/');
@@ -305,11 +276,8 @@ function servirAudio(req, f) {
 }
 
 app.whenReady().then(() => {
-  almacen = abrir(path.join(app.getPath('userData'), 'campanas.db'));
-  try { almacen.copiaDeSeguridad(path.join(app.getPath('userData'), 'copias')); } catch (e) { console.error('copia de seguridad:', e.message); }
-  registrarAlmacen();
+  // Los datos viven en la cuenta, como en la web: ya no hay almacén local. campanas.db y las copias antiguas de userData se quedan en disco, sin tocar
   registrarMesa();
-  registrarCopias();
   registrarImagenes();
   registrarAudios();
   registrarSonidosWeb();
@@ -366,5 +334,4 @@ app.on('second-instance', (_e, argv) => {
   if (w) { if (w.isMinimized()) w.restore(); w.focus(); }
 });
 
-app.on('before-quit', () => { try { almacen && almacen.cerrar(); } catch { /* ya cerrado */ } almacen = null; });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });

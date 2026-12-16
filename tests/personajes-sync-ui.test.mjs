@@ -10,7 +10,7 @@ import {readFileSync,existsSync,mkdtempSync,rmSync} from 'node:fs';
 import {execFile} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import {ROOT,mime,paginaTest,testNav} from './lib.mjs';
+import {ROOT,mime,paginaTest,testNav,ACCESO_JS} from './lib.mjs';
 
 const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe',
   '/usr/bin/google-chrome','/usr/bin/chromium','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
@@ -32,7 +32,7 @@ const STORE={
   'camp:cjug:combat-party-v1':[{id:'p1',n:'Otro',hp:10,cur:10},{id:'p2',n:'Yo',hp:10,cur:10}],
   'camp:cjug:camp-grupos-v1':[{id:'gj',n:'Jugadores',tipo:'jugadores',miembros:[{id:'mo',k:'jugador',ref:'p1',n:'Otro',uid:OTRO},{id:'my',k:'jugador',ref:'p2',n:'Yo',uid:YO}]}],
 };
-const head=`<script>window.claude={};window.__err=[];addEventListener('error',e=>__err.push(e.message));addEventListener('unhandledrejection',e=>__err.push(String(e.reason)));
+const head=`<script>window.__err=[];addEventListener('error',e=>__err.push(e.message));addEventListener('unhandledrejection',e=>__err.push(String(e.reason)));
 localStorage.clear();for(const[k,v]of Object.entries(${JSON.stringify(STORE)}))localStorage.setItem(k,JSON.stringify(v));</script>`;
 // Dentro del guion no hay barras invertidas ni plantillas: se lanza igual desde un guion suelto.
 const TAIL=`<script>
@@ -42,6 +42,8 @@ const TAIL=`<script>
   const YO='${YO}',OTRO='${OTRO}',RID='${RID}',RID2='${RID2}',RID3='${RID3}',RID9='${RID9}',car=${JSON.stringify(car)},Z1=${JSON.stringify(Z1)};
   try{
     await wait(1200);
+    ${ACCESO_JS}await (window.__acEsperar?window.__acEsperar():wait(250));   // el acceso obligatorio se abre al arrancar la cuenta: se espera y se cierra
+    {const ac=document.getElementById('acctmodal');if(ac&&!ac.hidden){ac.hidden=true;syncModalOpen();}const it=document.getElementById('intro');if(it)it.hidden=true;await wait(100);}
     if(!pjCargado)pjLoad();
     // ---- la cuenta simulada: la tabla personajes con sus versiones, la vista de compañeros y lo demás vacío
     const S={rows:{},comp:[],log:[],rechazo:null,reloj:Date.parse('2026-12-01T10:00:00Z')};
@@ -116,20 +118,25 @@ const TAIL=`<script>
      ok('lo bajado no cuenta como cambio propio: la pasada siguiente no escribe nada',S.log.length===n0);}
 
     // ---- 4. la cuenta rechaza un cambio (42501): se avisa una vez y no se insiste
-    SC.avisoVeto=false;S.rechazo='42501';
+    const avisado=()=>!!SC.avisoVeto&&Object.keys(SC.avisoVeto).length>0;   // el aviso de veto es por motivo (SC.avisoVeto[clase])
+    SC.avisoVeto={};S.rechazo='42501';
     {const x=pjsBuscar('b1');x.arr[x.i]={...x.f,nombre:'Thorin III'};}
     const n42=de('b1').length;await pasada();
-    ok('rechazo de permisos: un intento, queda vetado y se avisa',de('b1').length===n42+1&&PJS.veto.has('p:b1')&&SC.avisoVeto===true);
+    ok('rechazo de permisos: un intento, queda vetado y se avisa',de('b1').length===n42+1&&PJS.veto.has('p:b1')&&SC.avisoVeto.ficha===true);
     await pasada();await pasada();
     ok('rechazo de permisos: sin bucle (no se vuelve a intentar en la sesión)',de('b1').length===n42+1&&S.rows.b1.valor.nombre==='Thorin II');
     S.rechazo=null;
-    // un alta que choca con una fila que no puedo ver (23505 y no baja nada): dos intentos y se deja
+    // un alta que choca con una fila que no puedo ver (23505 y no baja nada): es un rechazo por versión, no de permisos. Dos intentos en la pasada y se deja
+    // para la siguiente (puede ser una carrera: no se veta); tras tres pasadas seguidas así solo se avisa («repetido», scRechazos) y se sigue intentando
     fila('b2',{dueno_id:OTRO,creado_por:OTRO,oculto:true,valor:{v:1,id:'b2',nombre:'Ajena',car,niveles:[]}});
     PJ.push(Ficha.norm({v:1,id:'b2',nombre:'Duplicada',origen:'libre',car,niveles:[{c:'mago',hp:6}]}));
+    SC.avisoVeto={};
     await pasada();
-    ok('alta que choca: dos intentos en la misma pasada y se veta',de('b2').length===2&&de('b2').every(x=>x.op==='insert')&&PJS.veto.has('p:b2'));
+    ok('alta que choca: dos intentos en la misma pasada, sin vetar (podría ser una carrera) y queda pendiente',de('b2').length===2&&de('b2').every(x=>x.op==='insert')&&!PJS.veto.has('p:b2')&&PJS.fallo===true&&!avisado());
+    await pasada();await pasada();
+    ok('alta que choca: tras tres pasadas seguidas se avisa una vez (motivo «repetido») y sigue sin vetarse (seis intentos en total)',de('b2').length===6&&!PJS.veto.has('p:b2')&&SC.avisoVeto.repetido===true&&!SC.avisoVeto.ficha);
     await pasada();
-    ok('alta que choca: sin bucle',de('b2').length===2);
+    ok('alta que choca: sigue intentando solo dos veces por pasada (sin bucle) y sin repetir el aviso',de('b2').length===8&&!PJS.veto.has('p:b2'));
 
     // ---- 5. jugador en una campaña cerrada: solo baja
     ok('el personaje del one-shot cerrado bajó a su sitio (otra campaña, dueño yo)',!!loc('z1')&&PJX.some(f=>f.id==='z1')&&loc('z1').campana==='ccerr'&&loc('z1').dueno===YO);

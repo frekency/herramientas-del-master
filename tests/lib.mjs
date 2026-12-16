@@ -8,8 +8,14 @@ export const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'
 export const read=f=>readFileSync(path.join(ROOT,f),'utf8');
 export const json=f=>JSON.parse(read(f));
 export const exists=f=>existsSync(path.join(ROOT,f));
-// index.html tal cual está en disco: con sus <link rel="stylesheet" href="css/…">, sus <script src="js/…"> clásicos y el módulo js/main.js.
+// index.html tal cual está en disco: con sus <link rel="stylesheet" href="css/…">, sus <script src="js/…"> clásicos y el módulo js/entrada.js.
 export const PAGE_RAW=read('index.html');
+/* index.html entra por js/entrada.js (único <script type="module">), que en la web baja la cuenta y después carga idioma.js (clásico) y js/main.js con
+   import() dinámico. Por http (los tests, sin cuenta) la entrada solo hace eso. incrustar() la sustituye por lo mismo en etiquetas: así PAGE y PAGE_NAV
+   quedan como antes y el tail de paginaTest (otro módulo) corre DESPUÉS de la interfaz, cosa que un import() dinámico no garantiza. Quien cargue
+   PAGE_RAW tal cual puede esperar a la interfaz con «await window.__ENTRADA.lista». */
+export const ENTRADA_TAG='<script type="module" src="js/entrada.js"></script>';
+export const ENTRADA_EQUIV='<script src="js/idioma.js"></script>\n<script type="module" src="js/main.js"></script>';
 /* Grafo estático de un módulo ES de js/ (ruta desde la raíz): sus «import … from '…'» e «import '…'» (relativos), recursivo, sin el propio módulo.
    Orden: el de los import de cada archivo, sin repetir y cada uno en su ÚLTIMA aparición (js/main.js empieza por el último de la «cadena» de
    evaluación y luego los lista todos en el orden de siempre; ver su cabecera); lo que importa un módulo va detrás de los que ya estaban. */
@@ -19,7 +25,7 @@ export function grafoModulos(f){
   for(let cola=[f];cola.length;){const g=cola.shift();for(const x of imps(g))if(x!==f&&!out.includes(x)){out.push(x);cola.push(x);}}
   return out;
 }
-// Código de la interfaz (los 63 módulos de js/vistas/ y js/servicios/) concatenado tal cual, en el orden de js/main.js: para los tests de texto
+// Código de la interfaz (los 70 módulos de js/vistas/ y js/servicios/) concatenado tal cual, en el orden de js/main.js: para los tests de texto
 export const UI_MODULOS=grafoModulos('js/main.js').filter(f=>/^js\/(vistas|servicios)\//.test(f));
 export const UI_TEXTO=UI_MODULOS.map(read).join('');
 /* La página «re-incrustada»: cada <link rel="stylesheet" href="css/…"> pasa a <style>CONTENIDO</style> y cada <script … src="js/…"></script> clásico
@@ -28,6 +34,7 @@ export const UI_TEXTO=UI_MODULOS.map(read).join('');
    Los módulos (<script type="module" src="js/main.js">) NO se incrustan: llevan import/export y en línea no valen. Con conModulos (solo para
    buscar texto, PAGE) la etiqueta se cambia por UN <script> con UI_TEXTO, como era antes la interfaz; sin él (PAGE_NAV) se deja tal cual. */
 export function incrustar(html,{conModulos=true}={}){
+  html=html.replace(ENTRADA_TAG,()=>ENTRADA_EQUIV);   // la entrada, como lo que hace por http (ver ENTRADA_TAG)
   // el contenido se pasa por función: así un «$&» o «$1» del código no se interpreta como patrón de reemplazo
   html=html.replace(/<link\b[^>]*>/g,tag=>{
     const h=/\bhref="(css\/[^"]+)"/.exec(tag);

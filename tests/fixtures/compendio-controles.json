@@ -1,5 +1,5 @@
 {
-  "descripcion": "Inventario de controles del compendio ANTES del libro del compendio (fase 3, tanda C1) y de Conjuros ANTES de su libro (tanda C2, commit 5da0ff4) y del Bestiario ANTES de su libro (tanda C3, commit 1c53be9) y de Armas ANTES de la Armería (tanda C4, commit ae743fe) y de Tablas, Referencia y Homebrew ANTES de sus libros (tanda C5, git show HEAD:index.html con HEAD = ae743fe). Lo comprueba tests/compendio-controles.test.mjs: cada elemento tiene que seguir en index.html (se admiten controles nuevos). Generado una vez; no se regenera a mano.",
+  "descripcion": "Inventario de controles del compendio ANTES del libro del compendio (fase 3, tanda C1) y de Conjuros ANTES de su libro (tanda C2, commit 5da0ff4) y del Bestiario ANTES de su libro (tanda C3, commit 1c53be9) y de Armas ANTES de la Armería (tanda C4, commit ae743fe) y de Tablas, Referencia y Homebrew ANTES de sus libros (tanda C5, git show HEAD:index.html con HEAD = ae743fe). Lo comprueba tests/compendio-controles.test.mjs: cada elemento tiene que seguir en index.html (se admiten controles nuevos). Generado una vez; no se regenera a mano. Retirados a propósito en la tanda 1 de la cuenta como única fuente (decisión del Sr. Soto: sin modo sin cuenta ni aviso de «se guarda solo en este navegador»): data-act lwhide y clases localwarn, linkbtn y quietnote (solo las usaba ese aviso).",
   "commit": "b1093cd",
   "reubicados": {
     "nota": "D8: la pantalla de Tablas (#view-tablas) pasó al libro #compendio/tablas. La foto no cambia; estos controles siguen en su sustituto del libro: [categoría, valor] que tiene que estar en index.html.",
@@ -39,7 +39,6 @@
         "itnew",
         "la",
         "lr",
-        "lwhide",
         "newtpl",
         "qrclose",
         "recharge",
@@ -200,9 +199,7 @@
         "invsc",
         "invsrc",
         "invt",
-        "linkbtn",
         "ln",
-        "localwarn",
         "mbody",
         "mbox",
         "mhead",
@@ -220,7 +217,6 @@
         "qrsec",
         "qs",
         "qt",
-        "quietnote",
         "rl",
         "sb",
         "sbnote",

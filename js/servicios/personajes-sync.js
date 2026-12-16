@@ -8,7 +8,7 @@ import {renderCampana} from '../vistas/campana.js';
 import {esJug,jugSinPj,pjAvisos} from '../vistas/jugador.js';
 import {showView} from '../vistas/paginas.js';
 import {fondoAviso} from './descansos-bloqueo-y-aspecto.js';
-import {campSoloLectura,SB,SB_DM,SB_USER,SC,scAvisoVeto} from './campanas-cuentas-y-sincronizacion.js';
+import {campSoloLectura,MARCAS,SB,SB_DM,SB_USER,SC,scAvisoGrande,scAvisoPisadas,scAvisoVeto,scDisparador,scRechazos} from './campanas-cuentas-y-sincronizacion.js';
 /* ---------- personajes en la cuenta (tabla «personajes», supabase/personajes.sql) ----------
    Cada personaje es una fila con su dueño (dueno_id), quien lo creó (creado_por), la campaña a la que está unido (campana_id; null = libre),
    su estado en la campaña (activo/retirado, lo cambia solo el máster) y la ficha (valor). La biblioteca local (fichas-v1, repartida en PJ, PJC y
@@ -18,19 +18,23 @@ import {campSoloLectura,SB,SB_DM,SB_USER,SC,scAvisoVeto} from './campanas-cuenta
      Si la campaña no está en este dispositivo queda en PJX con campanaR y sin id local («unida a una campaña que no está aquí»).
    · SUBE lo tocado aquí: altas, cambios, unir y quitar (campana_id) y borrados (lógicos: borrado=true). Las notas del máster (dm) nunca suben
      dentro de la ficha (viajan en «dmn:» de la campaña) y el estado de la columna solo lo manda el máster de esa campaña.
-   · Un jugador en una campaña cerrada solo baja (B7): sus fichas unidas a ella no se suben. Si la cuenta rechaza un cambio (42501, el disparador,
-     o dos veces seguidas en la misma pasada) se deja de intentar en esta sesión y se avisa una vez, como en la campaña.
+   · Un jugador en una campaña cerrada solo baja (B7): sus fichas unidas a ella no se suben. Si la cuenta rechaza un cambio por permisos (42501 o el
+     disparador) se veta esa ficha en esta sesión y se avisa una vez, como en la campaña (P0001 de un límite, p. ej. 200 personajes por jugador, no es un permiso: va a «grande», ver scDisparador). Un rechazo por versión (otro dispositivo se adelantó) NO
+     veta: dos en una pasada la dejan para la siguiente y tras RECH_MAX pasadas seguidas (scRechazos) solo se avisa. Si tras 0 filas la relectura ve la fila
+     con la misma versión, o no la ve y no es mía, no fue una carrera sino un permiso (rls: se veta); si no la ve y es mía (dueño o creador) ya no existe y se
+     repone (falta). Una ficha demasiado
+     grande no se sube, no cuenta como pendiente y se avisa aparte (scAvisoGrande).
    Compañeros: de la vista personajes_companeros solo el resumen (nombre, retrato, clases, nivel y PG), aparte (pj-companeros-v1) y nunca en la
    biblioteca: son de solo lectura y no son fichas. pjsCompaneros() los da para el Grupo del jugador. */
 const PJSKEY='pj-sync-v1',PJS_COMP_KEY='pj-companeros-v1';
 const PJ_ID=/^[a-z0-9][a-z0-9_-]{0,39}$/,UUID=/^[0-9a-f-]{36}$/;
 /* l: Sincro local; since: hora de la última fila bajada; m: lo último que dijo la cuenta de cada personaje {d: dueño, c: campaña, cp: quién lo creó} */
-var PJS={l:Sincro.vacio(),since:null,m:{},uid:'',cargada:false,busy:false,veto:new Set(),vueltas:0,msg:'',avisoError:false};
+var PJS={l:Sincro.vacio(),since:null,m:{},uid:'',cargada:false,busy:false,veto:new Set(),rech:{},grandes:new Set(),falta:new Set(),vueltas:0,msg:'',avisoError:false,fallo:false};   // veto: fichas que la cuenta no deja escribir (permisos) o rechazadas por versión pasada tras pasada; rech: clave → pasadas seguidas con rechazo por versión; falta: fichas mías que se vio que ya no existían en la cuenta (se reponen; si no se puede, veto sin aviso de permisos); grandes: fichas que no caben en la cuenta; fallo: la última pasada no pudo subirlo todo (aviso «No guardado», js/servicios/marcas.js)
 var PJS_COMP={uid:'',l:[],cargada:false};
 function pjsCargar(){
   const yo=(SB_USER&&SB_USER.id)||'';
   if(PJS.cargada&&PJS.uid===yo)return;
-  PJS.cargada=true;PJS.uid=yo;PJS.l=Sincro.vacio();PJS.since=null;PJS.m={};PJS.veto=new Set();
+  PJS.cargada=true;PJS.uid=yo;PJS.l=Sincro.vacio();PJS.since=null;PJS.m={};PJS.veto=new Set();PJS.rech={};PJS.grandes=new Set();PJS.falta=new Set();
   try{const o=JSON.parse(Store.root.get(PJSKEY)||'null');
     if(o&&o.uid===yo){PJS.l=Sincro.norm(o.l);if(o.m&&typeof o.m==='object')PJS.m=o.m;}}catch{}   // otra cuenta en este dispositivo: se empieza de cero
 }
@@ -57,6 +61,17 @@ function pjsCampR(f){
 }
 const pjsSolo=f=>{const c=pjsCampLocal(f);return !!c&&campSoloLectura(c.id);};   // B7: jugador en una campaña cerrada
 const pjsMaster=cid=>{if(!cid)return false;const c=Store.campaigns.list().find(x=>x.remoto===cid);return !!c&&Store.campaigns.rol(c.id)!=='jugador';};
+/* Si se movieron los dos lados (Sincro.fusionar), ¿gana lo de aquí, el último que guarda? No cuando la cuenta no lo deja escribir (clave vetada, jugador en
+   campaña cerrada), ni cuando cambió de dueño o de campaña (eso lo deciden el dueño o el máster y una edición de la ficha no debe deshacerlo): ahí sigue
+   mandando la cuenta. Frente a un borrado de la cuenta (restaurar con mi edición), solo si la ficha es mía o la creé yo. (Un borrado mío frente a una
+   cuenta que se movió ya no llega aquí: Sincro.fusionar deja ganar lo ajeno.) Solo se usa en conflicto: sin él (la cuenta no se movió) se sube lo mío,
+   también un cambio de campaña o de dueño; las fichas vetadas o de solo lectura se saltan al subir. */
+function pjsLocalGana(k,L,X,yo){
+  if(PJS.veto.has(k))return false;
+  const id=k.slice(2),x=pjsBuscar(id);if(x&&pjsSolo(x.f))return false;
+  if(X.borrado){const M=PJS.m[id]||{};return !M.d||M.d===yo||M.cp===yo;}
+  return !!L.valor&&!!X.valor&&L.valor.c===X.valor.c&&L.valor.d===X.valor.d;
+}
 /* La ficha tal como va a la cuenta: sin notas del máster, sin el id local de la campaña ni el dueño de este dispositivo (van en sus columnas) */
 function pjsValor(f){const v=JSON.parse(JSON.stringify(f));v.campana='';v.dueno='';if(Array.isArray(v.dm))v.dm=[];return v;}
 /* Lo que se compara y se sube de cada personaje: {f: ficha, c: campana_id, d: dueno_id, e: estado (solo si soy su máster)} */
@@ -81,12 +96,14 @@ function pjsSnapshot(){
     m[k]=pjsPaquete(pjsOrigen(f));if(pjsSolo(f))solo.add(k);}
   return {m,solo};
 }
+/* Marca como editada la ficha cuyo paquete difiere de la referencia (Sincro.igual: mismo contenido, da igual el orden) y como borrada la que ya no está en
+   la biblioteca (un borrado así no pisa lo que otro dispositivo editó: Sincro.fusionar). Devuelve las claves que no caben en la cuenta (editar las rechaza) */
 function pjsDetectar(){
-  const s=pjsSnapshot(),now=Date.now();let l=PJS.l;
+  const s=pjsSnapshot(),now=Date.now(),grandes=new Set();let l=PJS.l;
   for(const [k,v] of Object.entries(s.m)){if(s.solo.has(k))continue;const it=l.items[k];
-    if(!it||it.del||!Sincro.igual(it.valor,v)){const r=Sincro.editar(l,k,v,now);if(r.ok)l=r.l;}}
+    if(!it||it.del||!Sincro.igual(it.valor,v)){const r=Sincro.editar(l,k,v,now);if(r.ok)l=r.l;else if(r.error==='demasiado_grande')grandes.add(k);}}
   for(const k of Object.keys(l.items))if(!(k in s.m)&&!l.items[k].del)l=Sincro.borrar(l,k,now).l;
-  PJS.l=l;
+  PJS.l=l;return grandes;
 }
 /* Dueño en la ficha local a partir de dueno_id. «Mío» se deja vacío donde la app lo entiende así (el máster: sin asignar a un jugador) y es mi
    uid donde la app lo necesita (un jugador en su campaña o una cuenta de jugador) */
@@ -144,11 +161,12 @@ function pjsAplicar(f,filas,fuera,yo){
   if(!n)return 0;
   try{cambiosPuerta().aplicar({yaPuesto:true,origen:'campana',efectos:['arreglo','persistir','mesa']});}catch{}
   for(const k of f.bajados){const it=PJS.l.items[k],x=pjsBuscar(k.slice(2));if(it&&!it.dirty&&x)it.valor=pjsPaquete(pjsOrigen(x.f));}   // lo que quedó aquí es la referencia: no cuenta como edición
-  try{SC.veto.clear();}catch{}   // llegaron fichas: puede que ahora la campaña sí deje escribir el diario
+  try{SC.veto.clear();}catch{}   // llegaron fichas: puede que ahora la campaña sí deje escribir el diario (veto de la campaña, no el de las fichas)
+  for(const k of [...f.bajados,...f.borrados]){PJS.veto.delete(k);delete PJS.rech[k];}   // lo que acaba de bajar o borrarse ya no tiene un cambio mío que vetar
   pjsRepinta(antesSinPj);
   return n;
 }
-const pjsErr=e=>e&&e.code==='42501'?{ok:false,rls:true}:e&&e.code==='P0001'?{ok:false,trig:true,msg:e.message}:null;   // 42501: la RLS; P0001: el disparador
+const pjsErr=e=>e&&e.code==='42501'?{ok:false,rls:true}:e&&e.code==='P0001'?{...scDisparador(e),msg:e.message}:e&&e.code==='23514'?{ok:false,grande:true}:null;   // 42501: la RLS; P0001: el disparador (scDisparador: un límite → grande; una regla de permisos o de estado → trig); 23514: el check de tamaño (octet_length del jsonb, en bytes)
 /* Escribe un cambio en la cuenta. u = {clave, valor (paquete), borrado, base}. Devuelve {ok, version} o {ok:false[, rls|trig]}.
    oculto: tras escribir ya no puedo leer la fila (el máster quita de su campaña el personaje de un jugador): sin devolverla y con el recuento */
 async function pjsEscribir(u,yo){
@@ -158,8 +176,19 @@ async function pjsEscribir(u,yo){
     if(!oculto)q=q.select('version');
     const {data,error,count}=await q;
     if(error){const x=pjsErr(error);if(x)return x;throw error;}
-    if(oculto){const n=typeof count==='number'?count:(data&&data.length)||0;return n?{ok:true,version:base+1,oculto:true}:{ok:false};}   // el disparador sube la versión de uno en uno
-    return data&&data.length?{ok:true,version:data[0].version}:{ok:false};   // 0 filas = otro dispositivo se adelantó (o la política no deja verla)
+    if(oculto){const n=typeof count==='number'?count:(data&&data.length)||0;return n?{ok:true,version:base+1,oculto:true}:rele(base);}   // el disparador sube la versión de uno en uno; con 0 filas (tampoco se escribió nada) se relee como abajo
+    if(data&&data.length)return {ok:true,version:data[0].version};
+    return rele(base);
+  };
+  /* 0 filas sin error (también en el caso «oculto»): otro dispositivo se adelantó (la versión cambió) o la política filtró el UPDATE (no deja verla ni escribirla) o la
+     fila no existe. Se relee la fila (como scEscribir): con la misma versión que yo conocía, no es una carrera sino un permiso (rls: se veta y se avisa); con otra
+     versión, carrera (el rechazo de siempre). Sin fila: si es mía (dueño o quien la creó: la política de lectura me la enseñaría siempre) es que ya no existe →
+     falta (pjsRun la repone con base 0, si la cuenta lo deja; si no, queda aparte sin culpar a los permisos); si no es mía, la cuenta ya no me la deja ver → rls.
+     Si la relectura falla, también carrera: se reintenta */
+  const rele=async base=>{
+    try{const {data:f,error:e2}=await SB.from('personajes').select('version').eq('id',id).maybeSingle();
+      if(!e2){if(!f)return M.d===yo||M.cp===yo?{ok:false,falta:true}:{ok:false,rls:true};if(f.version===base)return {ok:false,rls:true};}}catch{}
+    return {ok:false};
   };
   if(u.borrado)return upd({borrado:true,valor:null},u.base,false);
   const p=u.valor,fila={valor:p.f,campana_id:p.c||null,dueno_id:p.d,...(p.e?{estado:p.e}:{})};
@@ -173,19 +202,19 @@ async function pjsEscribir(u,yo){
     const q=await upd({campana_id:null},base,fila.dueno_id!==yo&&M.cp!==yo);if(!q.ok)return q;
     base=q.version;PJS.m[id]={...M,c:null};const it=PJS.l.items[u.clave];if(it)it.bv=base;   // si lo siguiente falla, se reintenta sobre esta versión
   }
-  return upd(fila,base,!fila.campana_id&&fila.dueno_id!==yo&&M.cp!==yo);
+  return upd({...fila,borrado:false},base,!fila.campana_id&&fila.dueno_id!==yo&&M.cp!==yo);   // borrado:false: si la cuenta la tenía borrada y aquí se editó (gana lo último), se restaura
 }
 /* Una pasada: detectar, bajar, fundir, subir. No lanza: los errores quedan en PJS.msg (y un aviso por sesión). */
-async function pjsRun(manual){
-  const res={bajados:0,subidas:0};
+async function pjsRun(manual,agrupa){
+  const res={bajados:0,subidas:0,pisadas:[]};   // pisadas: fichas subidas sobre un cambio de otro dispositivo (agrupa: las devuelve y no avisa, para que scRun las una al aviso de su pasada)
   if(PJS.busy||!SB||!SB_USER||Store.campaigns.vista())return res;   // en «ver como jugador» no se sube ni se baja nada
   if(typeof navigator!=='undefined'&&navigator.onLine===false)return res;
   PJS.busy=true;
   try{
     pjsCargar();const yo=SB_USER.id;
-    pjsDetectar();
-    if(++PJS.vueltas%6===0)PJS.since=null;   // de vez en cuando, lectura completa: así se nota lo que ya no se puede leer (un jugador quitó su personaje de mi campaña)
-    let completa=!PJS.since,cambio=false;const intentos={};
+    const grandes=pjsDetectar();   // fichas que no caben en la cuenta (detección y fusión): se avisan aparte y no cuentan como pendientes
+    if(++PJS.vueltas%6===0)PJS.since=null;   // de vez en cuando, lectura completa: así se nota lo que ya no se puede leer (un jugador quitó su personaje de mi campaña). Las marcas no lo cubren: la lectura incremental no ve las filas que dejan de ser legibles
+    let completa=!PJS.since,cambio=false,sinSubir=false;const intentos={},aparte=new Set();   // sinSubir: la última vuelta aún tenía una escritura rechazada (queda pendiente para la pasada siguiente); aparte: fichas rechazadas por versión dos veces en esta pasada
     for(let vuelta=0;vuelta<5;vuelta++){
       let q=SB.from('personajes').select('id,dueno_id,creado_por,campana_id,estado,valor,borrado,version,actualizado');
       if(!completa)q=q.gt('actualizado',PJS.since);
@@ -195,38 +224,51 @@ async function pjsRun(manual){
       for(const r of lista){if(!r||!PJ_ID.test(r.id||''))continue;filas[r.id]=r;remoto['p:'+r.id]=pjsRemoto(r);const ms=Date.parse(r.actualizado)||0;if(ms>=maxMs){maxMs=ms;max=r.actualizado;}}
       const inc=!completa||lista.length>=1000;   // una lectura completa cortada no dice qué ya no existe
       const antes=Object.entries(PJS.l.items).filter(([,it])=>it.bv>0&&!it.dirty).map(([k])=>k);
-      const f=Sincro.fusionar(PJS.l,remoto,Date.now(),{incremental:inc});
-      PJS.l=f.l;PJS.since=max;
+      const f=Sincro.fusionar(PJS.l,remoto,Date.now(),{incremental:inc,localGana:(k,L,X)=>pjsLocalGana(k,L,X,yo)});   // en un conflicto gana el último que guarda (salvo lo que excluye pjsLocalGana)
+      PJS.l=f.l;PJS.since=max;for(const x of f.rechazadas)grandes.add(x.clave);
       /* lo que la cuenta ya me enseñó y ahora no viene en una lectura completa: ya no lo puedo leer. Si no es mío ni lo creé yo, sale de aquí */
       const fuera=inc?[]:antes.filter(k=>!(k in remoto)&&!PJS.l.items[k]).map(k=>k.slice(2)).filter(id=>{const M=PJS.m[id];return !!M&&M.s===1&&!!M.d&&M.d!==yo&&M.cp!==yo;});
-      res.bajados+=pjsAplicar(f,filas,fuera,yo);
-      let rechazo=false;
+      res.bajados+=Store.sinAviso(()=>pjsAplicar(f,filas,fuera,yo));   // lo bajado no es una edición: sin avisos de cambio
+      let rechazo=false,diferida=false;   // diferida: queda una ficha que se dejó para la pasada siguiente (también cuenta como «sin subir»)
       for(const u of f.subir){const k=u.clave,id=k.slice(2);
         if(PJS.veto.has(k))continue;
+        if(aparte.has(k)){diferida=true;continue;}
         const x=pjsBuscar(id);if(x&&pjsSolo(x.f))continue;   // B7: jugador en una campaña cerrada, solo baja
         const M=PJS.m[id]||{};
         if(u.borrado&&M.d&&M.d!==yo&&M.cp!==yo){delete PJS.l.items[k];continue;}   // el personaje de otro no se borra de la cuenta: solo de aquí
         if(!u.borrado&&u.base===0&&u.valor.d!==yo&&SB_DM!==true)continue;          // solo un DM da de alta personajes de otros (para sus jugadores)
         const w=await pjsEscribir(u,yo);
         if(w.ok){res.subidas++;
+          if(f.pisadas.includes(k)&&!u.borrado){const nom=u.valor&&u.valor.f&&u.valor.f.nombre;res.pisadas.push(nom?'la ficha «'+nom+'»':'una ficha');}
           if(w.oculto){delete PJS.l.items[k];delete PJS.m[id];if(pjsSacar(id))cambio=true;continue;}   // ya no es cosa de este dispositivo
-          PJS.l=Sincro.confirmar(PJS.l,{clave:k,version:w.version});
+          PJS.l=Sincro.confirmar(PJS.l,{clave:k,version:w.version});PJS.falta.delete(k);
           if(u.borrado)delete PJS.m[id];else PJS.m[id]={...M,d:u.valor.d,c:u.valor.c||null,cp:M.cp||w.cp||''};
           continue;}
-        /* la cuenta no deja escribirlo (42501 o el disparador) o lo rechaza dos veces en la misma pasada: se deja de intentar en esta sesión y se avisa una vez */
-        if(w.rls||w.trig||(intentos[k]=(intentos[k]||0)+1)>=2){PJS.veto.add(k);scAvisoVeto(k);continue;}
+        /* la cuenta no deja escribirlo (42501 o el disparador con una regla de permisos o de estado: un permiso): se deja de intentar en esta sesión y se avisa una vez.
+           Si antes se vio que la fila ya no existía (falta) y reponerla tampoco se deja, no es un permiso sobre una ficha que existe: «ya no existe», se veta sin el aviso de permisos */
+        if(w.rls||w.trig){PJS.veto.add(k);if(!PJS.falta.has(k))scAvisoVeto(k);continue;}
+        if(w.grande){grandes.add(k);continue;}   // el check de tamaño de la base o un límite de cantidad (scDisparador): como lo que no cabe, aparte y sin contar como pendiente
+        /* la fila mía ya no existe en la cuenta: se repone (base 0 → insertar) en la vuelta siguiente; un borrado mío ya no tiene nada que borrar (como scRun) */
+        if(w.falta){PJS.falta.add(k);const it=PJS.l.items[k];if(it){if(it.del)delete PJS.l.items[k];else it.bv=0;}rechazo=true;continue;}
+        /* rechazo por versión (otro dispositivo se adelantó; la fila que no puedo ver ya salió arriba como rls): no se veta. Dos veces en la misma pasada y se deja
+           para la siguiente (ya releída); tras varias pasadas seguidas así (scRechazos) solo se avisa */
+        if((intentos[k]=(intentos[k]||0)+1)>=2){aparte.add(k);diferida=true;continue;}
         rechazo=true;}
       pjsGuardar();
+      sinSubir=rechazo||diferida;
       if(rechazo){completa=true;continue;}
       if(lista.length<1000)break;
       completa=false;
     }
-    if(cambio){try{cambiosPuerta().aplicar({yaPuesto:true,origen:'campana',efectos:['arreglo','persistir','mesa']});}catch{}pjsRepinta(null);}
+    scRechazos(PJS,aparte);
+    if(!agrupa)scAvisoPisadas(res.pisadas);
+    PJS.grandes=grandes;for(const k of grandes){const x=pjsBuscar(k.slice(2));scAvisoGrande('pj:'+k,x&&x.f&&x.f.nombre?'la ficha «'+x.f.nombre+'»':k);}
+    if(cambio){try{Store.sinAviso(()=>cambiosPuerta().aplicar({yaPuesto:true,origen:'campana',efectos:['arreglo','persistir','mesa']}));}catch{}pjsRepinta(null);}
     pjsGuardar();
     await pjsBajarCompaneros();
-    PJS.msg='';
+    PJS.msg='';PJS.fallo=sinSubir;
   }catch(err){
-    PJS.msg=String(err&&err.message||err);pjsGuardar();
+    PJS.fallo=true;PJS.msg=String(err&&err.message||err);pjsGuardar();
     if(!PJS.avisoError&&(manual||err&&err.code)){PJS.avisoError=true;
       /* solo si la tabla o la vista no existen se culpa a personajes.sql; en cualquier otro caso se dice el error real (sesión caducada, permisos, red...) */
       const falta=err&&(err.code==='42P01'||err.code==='PGRST205'||err.code==='PGRST200');
@@ -274,6 +316,7 @@ function pjsCompaneros(rid){
   const yo=(SB_USER&&SB_USER.id)||'',mios=new Set([...PJ,...PJC,...PJX].map(f=>f&&f.id));
   return PJS_COMP.l.filter(x=>x.campana_id===r&&x.estado!=='retirado'&&x.dueno_id!==yo&&!mios.has(x.id)).map(x=>JSON.parse(JSON.stringify(x)));
 }
-/* Sin campaña de la cuenta abierta no hay pasada de la campaña (scRun): los personajes se sincronizan solos */
-setInterval(()=>{if(!document.hidden&&SB_USER&&!Store.campaigns.remote(Store.campaigns.active()))pjsRun(false);},10000);
+/* Sin campaña de la cuenta abierta no hay pasada de la campaña (scRun): los personajes se sincronizan solos. Con las marcas en marcha (MARCAS.ok)
+   no hace falta: lo editado aquí lo programa js/servicios/marcas.js y lo de otros dispositivos llega con las marcas c: y u: */
+setInterval(()=>{if(MARCAS.ok)return;if(!document.hidden&&SB_USER&&!Store.campaigns.remote(Store.campaigns.active()))pjsRun(false);},10000);
 export {PJSKEY,PJS_COMP_KEY,PJS,PJS_COMP,pjsCargar,pjsGuardar,pjsBuscar,pjsCampLocal,pjsCampR,pjsSolo,pjsValor,pjsPaquete,pjsRemoto,pjsSnapshot,pjsDetectar,pjsDuenoLocal,pjsColocar,pjsSacar,pjsAplicar,pjsEscribir,pjsRun,pjsResumen,pjsBajarCompaneros,pjsCompaneros};

@@ -25,6 +25,7 @@ const TAIL=`<script>
   const click=async sel=>{const b=document.querySelector(sel);if(!b)throw new Error('no hay '+sel);b.click();await wait(150);};
   const typeIn=async(sel,v)=>{const i=document.querySelector(sel);if(!i)throw new Error('no hay '+sel);i.value=v;i.dispatchEvent(new Event('change',{bubbles:true}));await wait(150);};
   try{
+    if(window.__ENTRADA)await window.__ENTRADA.lista;   // index.html tal cual: js/entrada.js carga la interfaz con import() dinámico, después de este script
     await wait(1200);
     window.__sinImprimir=true;
     location.hash='#campana/sesion/s1';await wait(500);

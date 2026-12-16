@@ -1,5 +1,5 @@
 // Libro del combate en ventanas bajas (un portátil de 13": 1440×780, 1280×720), en el navegador: el bloque «versión compacta» del final de css/libro-combate.css
-// (desde 900 px de ancho y hasta 860 px de alto). Comprueba que con el aviso de «sin cuenta» a la vista caben al menos tres filas completas de iniciativa en la página izquierda,
+// (desde 900 px de ancho y hasta 860 px de alto). Comprueba que caben al menos tres filas completas de iniciativa en la página izquierda,
 // que la barra de «Quitar varias» sigue a la vista al desplazar la lista (pegajosa), que no hay desbordamiento horizontal y que los blancos táctiles bajan a ~34 px solo con
 // ratón y en esa condición (con puntero grueso o en ventanas más altas siguen en 44 px). Dos pasadas: la ventana baja (el navegador sin cabeza resta ~24×92 px a la de
 // --window-size: 1304×812 son ~1280×720 de zona útil) y una alta, donde no cambia nada. Necesita Edge o Chrome (variable BROWSER para indicar otro); si no hay ninguno, se saltan.
@@ -36,17 +36,14 @@ const COMUN=`const R={c:[]},wait=ms=>new Promise(r=>setTimeout(r,ms)),ok=(n,v,x)
 const CUERPO=baja=>`
  PREFS.efectos=false;PREFS.bandejaDados=false;
  const W=Q('main.wrap'),sc=Q('#cbscroll'),COMPACTO=matchMedia('screen and (min-width:900px) and (max-height:860px)').matches,GRUESO=matchMedia('(pointer:coarse)').matches,
-  aviso=Q('#cbscroll .localwarn'),filas=()=>QA('#list .row'),completas=()=>filas().filter(r=>dentro(r,sc)).length;
+  filas=()=>QA('#list .row'),completas=()=>filas().filter(r=>dentro(r,sc)).length;
  ok('es el libro y la ventana ${baja?'cumple':'no cumple'} la condición de ventana baja ('+innerWidth+'×'+innerHeight+')',window.cbOn===true&&COMPACTO===${baja},COMPACTO+' '+innerWidth+'×'+innerHeight);
- aviso.hidden=false;await frame();await frame();
- ok('el aviso de «sin cuenta» está a la vista, con su enlace y su cierre',vis(aviso)&&vis(aviso.querySelector('[data-act=acopen]'))&&vis(aviso.querySelector('[data-act=lwhide]'))&&dentro(aviso,sc));
+ await frame();await frame();
  ${baja?`
- ok('el aviso se lee en su versión corta, en una línea o dos',vis(aviso.querySelector('.cb-sh'))&&!vis(aviso.querySelector('.cb-lg'))&&caja(aviso).height<=44,String(caja(aviso).height));
- ok('con el aviso a la vista caben al menos 3 filas completas de iniciativa',completas()>=3,completas()+' de '+filas().length+' · alto de la lista '+Math.round(caja(sc).height)+' · fila '+Math.round(caja(filas()[0]).height));
+ ok('caben al menos 3 filas completas de iniciativa',completas()>=3,completas()+' de '+filas().length+' · alto de la lista '+Math.round(caja(sc).height)+' · fila '+Math.round(caja(filas()[0]).height));
  ok('las filas bajan de ~98 a menos de 90 px',filas().every(f=>caja(f).height<90),filas().map(f=>Math.round(caja(f).height)).join(' '));
  ok('la cabecera de la página es de una línea (rótulo y nombre del mapa)',caja(Q('.cb-cab')).height<=36&&Math.abs(caja(Q('#cbrot')).top-caja(Q('#cbtit')).top)<20,JSON.stringify([caja(Q('.cb-cab')),caja(Q('#cbrot')),caja(Q('#cbtit'))]));
  `:`
- ok('con la ventana alta el aviso sigue en su versión larga',vis(aviso.querySelector('.cb-lg'))&&!vis(aviso.querySelector('.cb-sh')));
  ok('con la ventana alta la cabecera y las filas son las de siempre (más de 90 px de fila)',filas().every(f=>caja(f).height>=90)&&caja(Q('.cb-cab')).height>=40,filas().map(f=>Math.round(caja(f).height)).join(' '));
  `}
  ok('sin desbordamiento horizontal (ventana, lista y filas)',de.scrollWidth<=innerWidth+1&&sc.scrollWidth<=sc.clientWidth+1&&QA('#list .rmain').every(r=>r.scrollWidth<=r.clientWidth+1&&[...r.children].every(x=>caja(x).right<=caja(r).right+1)),de.scrollWidth+'/'+innerWidth+' '+sc.scrollWidth+'/'+sc.clientWidth);
@@ -103,5 +100,5 @@ async function correr(html,ancho,alto,{min=10}={}){
 /* ventana baja: 1304×812 de --window-size son ~1280×720 de zona útil (1280×720 es el tamaño del encargo); ventana alta: 1464×1000 son ~1440×908, fuera de la condición compacta */
 for(const [w,h,baja,nom] of [[1304,812,true,'ventana baja (~1280×720)'],[1464,1000,false,'ventana alta (~1440×908): sin cambios']])
   testNav(`libro del combate compacto, ${nom}: filas, aviso, blancos táctiles y barra de selección pegajosa`,{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:300000},async()=>{
-    await correr(paginaTest(head,flujo(CUERPO(baja))),w,h,{min:baja?18:15});
+    await correr(paginaTest(head,flujo(CUERPO(baja))),w,h,{min:baja?16:13});
   });

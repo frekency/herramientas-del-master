@@ -39,6 +39,7 @@
 <script id="cronica-datos-core" src="js/core/cronica-datos-core.js"></script>
 <script id="registro-combate-core" src="js/core/registro-combate-core.js"></script>
 <script id="personajes-core" src="js/core/personajes-core.js"></script>
+<script id="tiradas-core" src="js/core/tiradas-core.js"></script>
 <script>/* modo app: solo existe en la app de escritorio (la expone preload.js) */
 (()=>{const S=window.__AppShell;if(!S)return;const R=document.documentElement;R.classList.add('app-escritorio','app-'+S.platform);})();
 </script>
@@ -455,7 +456,7 @@ try{if(document.documentElement.classList.contains('web-nube')){const d=FondoMap
 
 <section class="vpage" id="view-modulos" hidden>
   <div class="vhead"><h2>Módulos</h2><span class="pcsub" id="md-count"></span></div>
-  <p class="hint" style="display:block">Los módulos añaden contenido a la herramienta: criaturas, conjuros, tablas, objetos, dotes, clases, especies y trasfondos. Los eliges tú. Se guardan en este navegador y, si entras con tu cuenta, también en ella.</p>
+  <p class="hint" style="display:block">Los módulos añaden contenido a la herramienta: criaturas, conjuros, tablas, objetos, dotes, clases, especies y trasfondos. Los eliges tú. Se guardan en tu cuenta.</p>
   <div class="mdcamp" id="md-camp"></div>
   <h3 class="mdh">Oficiales · trae tu copia</h3>
   <p class="hint" style="display:block">Estos manuales no se pueden alojar aquí. Si tienes el tuyo, añade tu copia (un JSON con el formato de módulo o el CSV de tu hoja de conjuros): se guarda solo para ti y sustituye a las entradas equivalentes.</p>
@@ -549,6 +550,9 @@ try{if(document.documentElement.classList.contains('web-nube')){const d=FondoMap
   <div class="vhead"><h2>Historial de cambios</h2><span class="pcsub" id="cl-count"></span>
     <a class="btn" href="#inicio" style="margin-left:auto">← Inicio</a></div>
   <ol class="changelog" id="changelog-full">
+    <li><h3>v1.154 <span>16 dic 2026</span></h3><ul>
+      <li><b>v1.154.0 · La cuenta como única fuente.</b> La web y el escritorio trabajan siempre contra tu cuenta, sin copia local. Arranque sin doble carga, cambios que llegan a tus otros dispositivos al momento, aviso «No guardado» si no hay red y, ante una edición en dos sitios, se queda la última. El historial de tiradas va a la cuenta: el máster elige si cada tirada es pública (la ven sus jugadores) o privada.</li>
+    </ul></li>
     <li><h3>v1.153 <span>13 dic 2026</span></h3><ul>
       <li><b>v1.153.0 · Pantalla completa y bloqueo con la carta viva.</b> La app de escritorio arranca a pantalla completa y sin barra de título (F11 entra y sale, Ctrl+Q cierra). El bloqueo de pantalla deja ver el mapa animado y también funciona en el navegador.</li>
     </ul></li>
@@ -1195,9 +1199,8 @@ try{if(document.documentElement.classList.contains('web-nube')){const d=FondoMap
             <button class="btn" data-act="openio">Copias de seguridad</button>
           </div>
         </div>
-        <p class="quietnote localwarn" hidden><span>Sin cuenta, lo que creas se guarda solo en este navegador.</span> <button type="button" class="linkbtn" data-act="acopen">Entrar para guardarlo</button><button type="button" class="qclose" data-act="lwhide" title="Ocultar aviso" aria-label="Ocultar aviso">✕</button></p>
         <div class="inline" data-dmonly style="justify-content:flex-end"><a class="btn" href="#modulos"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg> Módulos</a><span class="spcount" id="spcount"></span></div>
-        <p class="hint" data-dmonly>Un grupo es un bando: el de los jugadores (lo normal, uno solo), aliados, rivales… y luego se usa como facción en los encuentros. Los PG actuales de cada jugador se guardan solos: lo que pase en un combate se mantiene en el siguiente hasta que hagáis un descanso largo. Personajes, conjuros y encuentros se guardan solo en este navegador.</p>
+        <p class="hint" data-dmonly>Un grupo es un bando: el de los jugadores (lo normal, uno solo), aliados, rivales… y luego se usa como facción en los encuentros. Los PG actuales de cada jugador se guardan solos: lo que pase en un combate se mantiene en el siguiente hasta que hagáis un descanso largo. Personajes y encuentros se guardan en tu cuenta.</p>
       </div>
       <div class="gc-pagina gc-der">
         <div class="gc-scroll gc-grpder" style="display:grid;gap:14px;align-content:start">
@@ -1329,7 +1332,6 @@ try{if(document.documentElement.classList.contains('web-nube')){const d=FondoMap
     <div class="mtbar" id="mtbar" hidden><div class="mtlist" id="mtlist" role="tablist" aria-label="Mapas tácticos"></div><button type="button" class="btn sm mtnew" id="mtnew" data-tac="nuevo">+ <span class="mtnw">Combate</span></button><span class="sr-only" id="mtlive" aria-live="polite"></span></div>
     <header class="cb-cab cb-solo"><span class="cb-emblema" aria-hidden="true"><svg class="ic"><use id="cbemb" href="#i-sword"/></svg></span><div class="cb-cabt"><p class="cb-rotulo noi18n" id="cbrot"></p><h2 class="cb-titulo noi18n" id="cbtit"></h2></div></header>
     <div class="cb-scroll" id="cbscroll">
-    <p class="quietnote localwarn" hidden><span><span class="cb-lg">Sin cuenta, lo que creas se guarda solo en este navegador.</span><span class="cb-sh">Sin cuenta: se guarda solo aquí.</span></span> <button type="button" class="linkbtn" data-act="acopen">Entrar para guardarlo</button><button type="button" class="qclose" data-act="lwhide" title="Ocultar aviso" aria-label="Ocultar aviso">✕</button></p>
     <div class="evbar" id="evbar" hidden></div>
     <div id="endsum" hidden></div>
     <div class="cb-banda"><div class="cb-turnos cb-solo" id="cbturnos"><p class="cb-rotulo noi18n"><span>Turnos</span><span id="cbronda"></span><span class="cb-tot" id="cbtot"></span></p><p class="cb-quien noi18n" id="cbquien"></p><p class="cb-sig noi18n" id="cbsig"></p></div><div class="rail" id="rail" role="group" aria-label="Orden de iniciativa" hidden></div></div>
@@ -1666,7 +1668,7 @@ try{if(document.documentElement.classList.contains('web-nube')){const d=FondoMap
         <label class="f">Correo o usuario<input id="ac-in-mail" type="text" autocomplete="username" required maxlength="120" autocapitalize="none" spellcheck="false"></label>
         <div class="acojo"><label class="f">Contraseña<input id="ac-in-pass" type="password" autocomplete="current-password" required maxlength="72"></label><button type="button" class="la-solo la-ver" data-act="acver" aria-controls="ac-in-pass" aria-pressed="false" aria-label="Mostrar contraseña"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="la-tachon" d="M4 4l16 16"/></svg></button></div>
         <button class="btn primary">Entrar</button>
-        <div id="ac-red-box" hidden><p class="hint" id="ac-red-txt" style="display:block;margin:0 0 6px"></p><button type="button" class="btn" id="ac-local-btn" data-act="aclocal" hidden>Usar la copia local (sin conexión)</button></div>
+        <div id="ac-sinred" hidden><p class="hint" style="display:block;margin:0 0 6px">Hace falta conexión a internet para entrar.</p><button type="button" class="btn" data-act="acreintentar">Reintentar</button></div>
         <div class="inline"><button type="button" class="btn ghost sm" data-act="acgo" data-to="signup">Crear una cuenta</button><button type="button" class="btn ghost sm" data-act="acgo" data-to="reset">Olvidé mi contraseña</button></div>
         <!-- la llave del libro: envía este formulario (solo se ve con el libro montado) -->
         <button type="submit" class="la-solo la-llave" id="la-llave" aria-label="Girar la llave para entrar">
@@ -1720,11 +1722,6 @@ try{if(document.documentElement.classList.contains('web-nube')){const d=FondoMap
         <p class="hint" style="display:block;margin:0">Tus personajes, criaturas, encuentros, tablas, módulos y el combate en curso se guardan en tu cuenta y te siguen a cualquier dispositivo donde entres.</p>
         <div class="inline"><button type="button" class="btn" data-act="acapis" id="ac-apis-btn" hidden>Claves de APIs</button><button type="button" class="btn" data-act="pfopen"><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg> Preferencias</button><button type="button" class="btn" data-act="acsync">Sincronizar ahora</button><button type="button" class="btn" data-act="openio">Copias de seguridad</button><button type="button" class="btn" data-act="acgo" data-to="newpass">Cambiar contraseña</button><button type="button" class="btn danger" data-act="acout">Cerrar sesión</button></div>
       </div>
-      <div class="acex" id="ac-ex" hidden>
-        <h3>Datos de ejemplo</h3>
-        <p class="hint" style="display:block;margin:0">Quedan datos de ejemplo de una versión anterior (personajes, combate, encuentro o tablas). Se pueden eliminar sin tocar lo tuyo.</p>
-        <div class="inline"><button type="button" class="btn danger" data-act="acexdel" id="ac-exdel" data-confirm>Eliminar datos de ejemplo</button></div>
-      </div>
       <p class="acmsg" id="ac-msg" aria-live="polite"></p>
     </div>
   </div>
@@ -1770,7 +1767,7 @@ try{if(document.documentElement.classList.contains('web-nube')){const d=FondoMap
       <div class="pf-izq">
       <div id="upd-box" style="display:grid;gap:8px">
         <h3>Actualizaciones de la app</h3>
-        <p class="pf-nov">Novedades · <a href="#cambios" class="navver" title="Historial de cambios">v1.153</a></p>
+        <p class="pf-nov">Novedades · <a href="#cambios" class="navver" title="Historial de cambios">v1.154</a></p>
         <p class="pcsub" id="upd-solo" hidden><b>Solo disponible en la app de escritorio.</b> Aquí se ve, pero está bloqueado.</p>
         <p class="pcsub" id="upd-msg"></p>
         <div class="inline"><button type="button" class="btn" data-act="updbuscar">Buscar actualizaciones</button><button type="button" class="btn primary" data-act="updinstalar" hidden>Reiniciar e instalar</button><button type="button" class="btn" data-act="updabrir" hidden>Ver la versión</button></div>
@@ -1876,14 +1873,6 @@ try{if(document.documentElement.classList.contains('web-nube')){const d=FondoMap
       <p class="hint">Todo lo tuyo en un archivo: campañas con sus sesiones, diario, personajes, grupos, encuentros, tablas, módulos y preferencias. Guárdalo donde quieras y restáuralo en este u otro dispositivo. No incluye tu sesión de cuenta ni el PIN del bloqueo.</p>
       <div class="inline"><button type="button" class="btn primary" data-act="bkdl">Descargar copia completa</button><label class="btn">Restaurar desde un archivo…<input type="file" id="bk-file" accept=".json,application/json" hidden></label></div>
       <div id="bk-res"></div>
-      <div id="bk-auto" style="display:grid;gap:8px">
-        <h3>Copia automática</h3>
-        <p class="pcsub" id="bk-solo" hidden><b>Solo disponible en la app de escritorio.</b> Aquí se ve, pero está bloqueado.</p>
-        <p class="hint" style="display:block;margin:0">Guarda la copia sola en una carpeta que elijas (por ejemplo, la de un servicio de nube) cada vez que finalizas una sesión. Se conservan las últimas 30.</p>
-        <p class="pcsub noi18n" id="bk-carpeta"></p>
-        <div class="inline"><button type="button" class="btn" data-act="bkcarpeta">Elegir carpeta…</button><button type="button" class="btn" data-act="bkya">Guardar una copia ahora</button></div>
-        <label class="chk"><input type="checkbox" id="bk-autochk"> Guardar una copia al finalizar cada sesión</label>
-      </div>
       <div id="im-box" style="display:grid;gap:8px">
         <h3>Carpeta de imágenes</h3>
         <p class="pcsub" id="im-solo" hidden><b>Solo disponible en la app de escritorio.</b> Aquí se ve, pero está bloqueado.</p>
@@ -1892,7 +1881,7 @@ try{if(document.documentElement.classList.contains('web-nube')){const d=FondoMap
         <div class="inline"><button type="button" class="btn" data-act="imcarpeta">Elegir carpeta…</button></div>
       </div>
       <h3>Solo criaturas, grupo, encuentros y tablas</h3>
-      <p class="hint">Tus criaturas solo se guardan en este navegador. Copia el texto y guárdalo en un archivo para no perderlas, o pégalo aquí en otro dispositivo para importarlas.</p>
+      <p class="hint">Tus criaturas se guardan en tu cuenta. Copia el texto y guárdalo en un archivo como copia aparte, o pega aquí uno copiado antes para importarlas.</p>
       <label class="f">Datos<textarea id="io-text" rows="10"></textarea></label>
       <div class="inline">
         <button class="btn" data-act="iocopy">Copiar mis criaturas</button>
@@ -1905,7 +1894,12 @@ try{if(document.documentElement.classList.contains('web-nube')){const d=FondoMap
   <div class="mbox" style="width:min(560px,100%)">
     <div class="mhead"><h2 id="hist-h">Historial de tiradas</h2><button class="btn ghost" data-act="histclose" aria-label="Cerrar">✕</button></div>
     <div class="mbody hist">
-      <p class="hint hist-nota" id="hist-nota">Se guarda en este dispositivo, por campaña (últimas 300).</p>
+      <p class="hint hist-nota" id="hist-nota">Se guarda en tu cuenta, por campaña (últimas 200). Las tiradas públicas del máster las ven también sus jugadores.</p>
+      <div class="hist-vis-fila" id="hist-vis" hidden>
+        <span class="hist-vis-t" id="hist-vis-t">Tiradas</span>
+        <span class="advsel" role="group" aria-labelledby="hist-vis-t"><button type="button" data-hist="modo" data-v="0" aria-pressed="true" class="on">Privadas</button><button type="button" data-hist="modo" data-v="1" aria-pressed="false">Públicas</button></span>
+        <span class="hint hist-vis-n" id="hist-vis-n" aria-live="polite"></span>
+      </div>
       <div class="hist-fil">
         <label class="f">Personaje<select id="hist-quien" class="noi18n"></select></label>
         <label class="f">Tipo<select id="hist-tipo"><option value="">Todas</option><option value="d20">d20</option><option value="daño">Daño</option></select></label>
@@ -1923,6 +1917,5 @@ try{if(document.documentElement.classList.contains('web-nube')){const d=FondoMap
 <div class="mtmenu" id="mtmenu" role="dialog" aria-label="Elegir mapa táctico" hidden></div>
 <div class="cpop" id="cpop" popover="manual" role="alertdialog" aria-labelledby="cpop-q" hidden><p class="cq" id="cpop-q"><b>¿Seguro?</b> <span></span></p><div class="inline"><button type="button" class="btn" data-cp="no">Cancelar</button><button type="button" class="btn danger" data-cp="yes">Sí</button></div></div>
 
-<script src="js/idioma.js"></script>
-<script type="module" src="js/main.js"></script>
+<script type="module" src="js/entrada.js"></script>
 <script src="js/pwa.js"></script>
