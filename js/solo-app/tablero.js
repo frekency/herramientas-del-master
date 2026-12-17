@@ -3,9 +3,9 @@
    del compendio, listas y notas propias y el panel de la ventana de mesa. Como en Obsidian, todo es una «nota» y las notas se enlazan entre sí (en los dos sentidos).
    · Dónde: en las pantallas de sesión (Combate, Campaña y su Grupo y Encuentros, y la Ventana de mesa); en el resto (compendio, crónica, ficha) solo hay las
      ventanas de consulta de la paleta. Desde 900 px de ancho; con menos no hay tablero.
-   · Cómo se reparte el sitio: con alguna nota a la vista, el libro (o la página) va SIEMPRE pegado a la izquierda y la pizarra queda a su derecha (libroTableroPon, en
+   · Cómo se reparte el sitio: con el tablero a la vista (aunque no haya notas), el libro (o la página) va SIEMPRE pegado a la izquierda y la pizarra queda a su derecha, vacía y con su letrero (libroTableroPon, en
      portada-estanteria.js). Modo «Auto»: si a la derecha del libro sobra una columna entera (MIN_COL) la pizarra se ACOPLA ahí; si no, las notas se SUPERPONEN al libro.
-     «Acoplado» obliga a hacerle sitio (el libro encoge); «Superpuesto», a flotar siempre. Sin notas, o con el tablero oculto (tecla T), el libro vuelve al centro.
+     «Acoplado» obliga a hacerle sitio (el libro encoge); «Superpuesto», a flotar siempre. Con el tablero oculto (tecla T) el libro vuelve al centro.
    · Qué se guarda: dentro de las preferencias de la cuenta (PREFS.tablero), así que viaja con ella: las notas a la vista (con su sitio), las listas y notas propias,
      los vínculos, las disposiciones guardadas y los ajustes. Las fichas del compendio y de los personajes no se copian: se pintan al momento (siempre al día).
    · Cómo se llega: Mayús+Intro en la paleta (Ctrl+K), «Fijar» en una ventana flotante, o «＋» en la bandeja del propio tablero.
@@ -90,7 +90,7 @@ function mide(){
   const vale=esApp()&&PAGS.includes(pag)&&innerWidth>=ANCHO_MIN&&!bloqueada();
   root.hidden=!vale;
   if(!vale){G=null;cierraPop();libroTableroPon({izq:false,reserva:0,pag});R.classList.remove('tab-on','tab-aco');R.style.removeProperty('--tab-ancho');return;}
-  const hay=D.notas.length>0&&!D.oculta,L=libroActual();
+  const hay=!D.oculta,L=libroActual();   // aunque no haya notas, el libro se aparta y la pizarra queda reservada (con su letrero); solo la tecla T la oculta
   let aco=false,zx=0,zw=0;
   if(!hay)libroTableroPon({izq:false,reserva:0,pag});
   else if(L){
@@ -106,7 +106,7 @@ function mide(){
   aco=aco&&hay;
   R.classList.toggle('tab-on',hay);R.classList.toggle('tab-aco',aco);
   R.style.setProperty('--tab-ancho',aco&&!L?(zw+GAP*2)+'px':'0px');
-  root.classList.toggle('tab-off',D.oculta);root.classList.toggle('tab-aten',D.aten);root.classList.toggle('tab-acop',aco);
+  root.classList.toggle('tab-off',D.oculta);root.classList.toggle('tab-vacia',!D.notas.length);root.classList.toggle('tab-aten',D.aten);root.classList.toggle('tab-acop',aco);
   const top=arriba();G={W:innerWidth,H:innerHeight,top,aco,zx,zw,L:!!L};
   Object.assign(bandeja.style,aco?{left:zx+'px',right:'auto',width:Math.max(180,zw-120)+'px',maxWidth:'none',justifyContent:'flex-start'}:{left:'',right:'',width:'',maxWidth:'',justifyContent:''});
   Object.assign(zona.style,{left:zx+'px',top:top+'px',width:Math.max(0,zw)+'px',height:Math.max(0,innerHeight-top-bajo()-4)+'px',display:aco?'':'none'});
@@ -384,10 +384,10 @@ function pintaBandeja(){
   const l=D.notas;
   bandeja.innerHTML=(l.length?l.map(n=>{const e=etiqueta(n);return `<button type="button" class="tn-ch" style="--kc:${e.c}" data-id="${n.id}" title="${esc(e.t)}">${esc(e.t)}</button>`;}).join('')+'<span class="tn-sep"></span>':'')
     +'<button type="button" data-b="fijar" title="Fijar una ficha o una nota (Mayús+Intro en la paleta)">＋ Fijar</button><button type="button" data-b="lista">Lista</button><button type="button" data-b="nota">Nota</button>'
-    +`<button type="button" data-b="menu" title="Opciones, disposiciones y mis notas" aria-haspopup="dialog">⋯</button>${l.length?`<button type="button" data-b="ocultar" aria-pressed="${D.oculta}" title="Ocultar o mostrar el tablero (T)">${D.oculta?'Mostrar (T)':'Ocultar (T)'}</button>`:''}`;
+    +`<button type="button" data-b="menu" title="Opciones, disposiciones y mis notas" aria-haspopup="dialog">⋯</button><button type="button" data-b="ocultar" aria-pressed="${D.oculta}" title="Ocultar o mostrar el tablero (T)">${D.oculta?'Mostrar (T)':'Ocultar (T)'}</button>`;
   if(root&&!root.hidden)luego();
 }
-function alternaOculta(){if(!G||!D.notas.length)return;D.oculta=!D.oculta;if(D.oculta)cierraPop();mide();pintaBandeja();guarda();}
+function alternaOculta(){if(!G)return;D.oculta=!D.oculta;if(D.oculta)cierraPop();mide();pintaBandeja();guarda();}
 
 /* ---------- arranque ---------- */
 function monta(){
