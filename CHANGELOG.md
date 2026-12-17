@@ -6,6 +6,10 @@ Artifact publicado: https://claude.ai/artifact/N4KWLLNZUVYXCYNriSYwtP
 
 ## [Sin publicar]
 
+## [1.157.1] - 2026-12-17
+### Corregido
+- **App de escritorio (Mac):** la prueba de `mesa.test.mjs` simulaba Electron sin `Menu.buildFromTemplate`, que en macOS usa `main.js` para la barra de menús; fallaba solo allí y cancelaba la compilación del instalador de Mac desde la 1.155. Sin cambios en el programa.
+
 ## [1.157.0] - 2026-12-17
 ### Añadido
 - **Barra baja (solo app):** la placa de la cuenta se baja al borde inferior, al 100 % del ancho, ocultable y con accesos rápidos; el libro sube y el tablero la respeta.
