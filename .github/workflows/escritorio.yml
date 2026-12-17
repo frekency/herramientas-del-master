@@ -1,14 +1,19 @@
 # Compila la app de escritorio (Windows y Mac) en GitHub.
 # Como datos/privado/ (conjuros.json y libros/) no está en el repositorio, estos instaladores
 # no llevan ningún dato: cada usuario importa sus módulos desde la app.
-# Se lanza a mano (Actions → Escritorio → Run workflow) o al subir una etiqueta v*.
+# Se lanza a mano (Actions → Escritorio → Run workflow), al subir una etiqueta v* (compila y publica la release) y todos los días de madrugada
+# (solo compila, sin publicar): así un fallo de Windows o de Mac sale el mismo día y no en la siguiente versión. Si algo falla o se cancela
+# (p. ej. GitHub no consigue un equipo de Mac), el último trabajo abre una incidencia «Compilación de escritorio fallida» (o comenta en la que ya esté abierta).
 name: Escritorio
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '17 4 * * *'
   push:
     tags: ['v*']
 permissions:
   contents: write   # para publicar la release con los instaladores y latest.yml
+  issues: write     # para avisar con una incidencia cuando una compilación falla
 jobs:
   compilar:
     strategy:
@@ -46,3 +51,32 @@ jobs:
             desktop/dist/*.dmg
             desktop/dist/*.zip
           if-no-files-found: error
+  avisar:
+    # si Windows o Mac no compilan (fallo o cancelación), se abre una incidencia con el motivo y el enlace; GitHub la envía por correo
+    needs: compilar
+    if: ${{ always() && needs.compilar.result != 'success' && needs.compilar.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        env:
+          RESULTADO: ${{ needs.compilar.result }}
+        with:
+          script: |
+            const titulo = 'Compilación de escritorio fallida';
+            const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRun, {owner: context.repo.owner, repo: context.repo.repo, run_id: context.runId, per_page: 100});
+            const malos = jobs.filter(j => j.name.startsWith('compilar') && j.conclusion && j.conclusion !== 'success');
+            const lista = malos.map(j => {
+              const paso = (j.steps || []).find(s => s.conclusion && !['success', 'skipped'].includes(s.conclusion));
+              const motivo = j.conclusion === 'cancelled' && !paso ? 'cancelado sin llegar a empezar (GitHub no consiguió un equipo; basta «Re-run failed jobs»)' : `${j.conclusion}${paso ? ' en «' + paso.name + '»' : ''}`;
+              return `- ${j.name.includes('macos') ? 'Mac' : 'Windows'}: ${motivo}`;
+            }).join('\n') || '- (sin detalle: ' + process.env.RESULTADO + ')';
+            const ref = context.ref.startsWith('refs/tags/') ? 'etiqueta ' + context.ref.slice(10) : (context.eventName === 'schedule' ? 'compilación diaria' : context.ref);
+            const cuerpo = `${ref}\n\n${lista}\n\n${run}`;
+            const abiertas = await github.rest.issues.listForRepo({owner: context.repo.owner, repo: context.repo.repo, state: 'open', labels: 'compilacion-escritorio'});
+            const ya = abiertas.data.find(i => i.title === titulo);
+            if (ya) { await github.rest.issues.createComment({owner: context.repo.owner, repo: context.repo.repo, issue_number: ya.number, body: cuerpo}); }
+            else {
+              try { await github.rest.issues.createLabel({owner: context.repo.owner, repo: context.repo.repo, name: 'compilacion-escritorio', color: 'b60205'}); } catch (e) { /* ya existe */ }
+              await github.rest.issues.create({owner: context.repo.owner, repo: context.repo.repo, title: titulo, body: cuerpo, labels: ['compilacion-escritorio']});
+            }
