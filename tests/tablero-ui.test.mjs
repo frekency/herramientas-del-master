@@ -60,11 +60,12 @@ const TAIL_APP=`<script>
     const T=window.__Tablero,Xs=()=>css('--libro-x');
     ok('app: el tablero se carga',!!T&&!!document.getElementById('tablero'));
     // sin notas el tablero ya está a la vista: el libro pegado a la izquierda y la pizarra vacía, con su letrero, reservada a la derecha
+    T.mide();
     ok('app: sin notas el libro se aparta igual y la pizarra queda reservada, vacía (sin notas)',document.documentElement.classList.contains('tab-on')&&Xs()<=60&&T.estado().notas===0&&document.getElementById('tablero').classList.contains('tab-vacia'));
-    await tecla('t');await wait(300);
+    await tecla('t');await wait(300);T.mide();
     const x0=Xs();
     ok('app: la tecla T oculta el tablero aunque esté vacío y el libro va centrado',!document.documentElement.classList.contains('tab-on')&&x0>60);
-    await tecla('t');await wait(300);
+    await tecla('t');await wait(300);T.mide();
     ok('app: la tecla T lo vuelve a mostrar vacío y el libro se aparta',document.documentElement.classList.contains('tab-on')&&Xs()<x0);
     // fijar desde la bandeja de la propia API
     ok('app: fijar una criatura del compendio crea la nota',T.fija('criaturas','Trasgo saqueador')===true&&document.querySelectorAll('.tn').length===1);
@@ -105,9 +106,9 @@ const TAIL_APP=`<script>
     await tecla('t');await wait(300);
     ok('app: la tecla T lo vuelve a mostrar',!document.getElementById('tablero').classList.contains('tab-off')&&Xs()<x0);
     // fuera de las pantallas de sesión no hay tablero
-    location.hash='#compendio/criaturas';await cuando(()=>document.documentElement.dataset.page!=='combate'&&document.getElementById('tablero').hidden&&Math.abs(Xs()-x0)<2);await wait(200);
+    location.hash='#compendio/criaturas';await cuando(()=>{T.mide();return document.documentElement.dataset.page!=='combate'&&document.getElementById('tablero').hidden&&Math.abs(Xs()-x0)<2;});await wait(200);
     ok('app: en el compendio el tablero no se ve y el libro va centrado',document.getElementById('tablero').hidden&&!document.documentElement.classList.contains('tab-on'));
-    location.hash='#combate';await cuando(()=>document.documentElement.dataset.page==='combate'&&!document.getElementById('tablero').hidden&&Xs()<x0);await wait(200);
+    location.hash='#combate';await cuando(()=>{T.mide();return document.documentElement.dataset.page==='combate'&&!document.getElementById('tablero').hidden&&Xs()<x0;});await wait(200);
     ok('app: al volver al combate las notas siguen en su sitio',!document.getElementById('tablero').hidden&&document.querySelectorAll('.tn').length===3&&Xs()<x0);
     // la nota de la pantalla de mesa
     const mk=T.mesa();await wait(300);

@@ -419,7 +419,8 @@ function monta(){
 let iniciado=false;
 function inicia(){
   if(iniciado||!esApp())return;iniciado=true;
-  window.__Tablero={fija,disponible,
+  window.__Tablero={fija,disponible,mide,   // mide: para que las pruebas no dependan del fotograma (requestAnimationFrame) bajo carga
+    
     nueva:(tipo,t)=>{const n=abre({k:'libre',ref:nuevaLibre(tipo,t)});return n?llave(n):null;},mesa:()=>{const n=abre({k:'mesa'});return n?llave(n):null;},
     enlaza:(a,b)=>{enlaza(a,b);refrescaRel();},abre:(tab,slug)=>fija(tab,slug),oculta:alternaOculta,estado:()=>({notas:D.notas.length,oculta:D.oculta,modo:D.modo,aco:!!(G&&G.aco),visible:!!G,zona:G?{x:G.zx,w:G.zw,top:G.top}:null,notasEn:D.notas.map(n=>({k:llave(n),x:n.x,y:n.y,w:n.w,h:n.h,fold:n.fold}))})};
   monta();
