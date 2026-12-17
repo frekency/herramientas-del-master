@@ -207,7 +207,7 @@ function acPane(p){
 /* ---- claves de APIs de sonido (Cuenta → APIs): las guarda la app de escritorio, nunca la página ---- */
 function acApisHTML(){
   const S=window.__AppShell&&window.__AppShell.sonidosWeb;
-  if(!S)return '<p class="hint" style="display:block">'+esc(T('Las claves solo se guardan en la app de escritorio.'))+'</p>';
+  if(!S)return '';   // la web no tiene claves de APIs de sonido (son de la app): ni sección ni aviso
   return Object.keys(MS_WEB_N).map(p=>{
     const hay=!!MS.web.claves[p];
     return '<div class="acapi"><h4>'+esc(MS_WEB_N[p])+' <span class="pcsub">'+esc(p==='freesound'?T('sonidos sueltos (lluvia, taberna…)'):T('música con licencia CC'))+'</span></h4>'

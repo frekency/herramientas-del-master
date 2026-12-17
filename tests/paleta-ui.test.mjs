@@ -137,6 +137,47 @@ const TAIL_WEB=`<script>
     await tecla('Enter',{el:inp()});
     ok('modo seguro: el aviso no enseña los PG que quedan',!/\\d+\\/20/.test(document.getElementById('toast').textContent));
     Store.set('modo-seguro','');
+    // ficha flotante: en la pantalla de combate, abrir algo de la paleta no navega; sale una ventana que se mueve y se cierra
+    location.hash='#combate';await wait(500);
+    ok('estamos en la pantalla de combate',document.documentElement.dataset.page==='combate');
+    Paleta.abre();await wait(150);await escribe('dragon rojo');await tecla('Enter',{el:inp()});await wait(400);
+    {const w=document.querySelector('.hvflot');
+     ok('en el combate, Intro abre la ficha en una ventana flotante y no sale del combate',!!w&&location.hash==='#combate'&&pal().hidden&&document.documentElement.dataset.page==='combate');
+     ok('la criatura se abre con su statblock (formato propio: etiqueta Criatura y "Añadir al combate")',!!w&&w.querySelector('.hvflot-t').textContent==='Dragón rojo joven'&&w.querySelector('.hvflot-k').textContent==='Criatura'&&w.dataset.modo==='full'&&!!w.querySelector('.hvflot-body [data-act="badd"]'));
+     const bar=w.querySelector('.hvflot-bar'),r0=w.getBoundingClientRect();
+     const pe=(t,x,y)=>bar.dispatchEvent(new PointerEvent(t,{clientX:x,clientY:y,pointerId:7,button:0,bubbles:true,cancelable:true}));
+     pe('pointerdown',r0.left+20,r0.top+10);pe('pointermove',r0.left-100,r0.top+70);pe('pointerup',r0.left-100,r0.top+70);
+     const r1=w.getBoundingClientRect();
+     ok('arrastrando la barra, la ventana se mueve',Math.abs(r1.left-(r0.left-120))<2&&Math.abs(r1.top-(r0.top+60))<2);
+     let fuga=false;const h=()=>{fuga=true;};document.addEventListener('keydown',h);await tecla(' ',{el:bar});document.removeEventListener('keydown',h);
+     ok('las teclas de dentro de la ventana no llegan a los atajos del combate',!fuga);
+     w.querySelector('[data-fl="full"]').click();await wait(200);
+     ok('«Resumen» enseña solo el resumen de la ficha reducida',w.dataset.modo==='res'&&!w.querySelector('.hvflot-body [data-act="badd"]')&&w.querySelector('.hvflot-body').textContent.includes('Dragón rojo joven'));
+     w.querySelector('[data-fl="full"]').click();await wait(200);
+     ok('«Completa» vuelve al statblock',w.dataset.modo==='full'&&!!w.querySelector('.hvflot-body [data-act="badd"]'));
+     Paleta.abre();await wait(150);await escribe('dragon rojo');await tecla('Enter',{el:inp()});await wait(300);
+     ok('abrir la misma ficha otra vez no la duplica',document.querySelectorAll('.hvflot').length===1);
+     Paleta.abre();await wait(150);await escribe('cuerda');await tecla('Enter',{el:inp()});await wait(300);
+     ok('otra ficha abre otra ventana, y el combate sigue en pantalla',document.querySelectorAll('.hvflot').length===2&&location.hash==='#combate');
+     await tecla('Escape',{el:bar});
+     ok('Esc cierra la ventana en la que se está',document.querySelectorAll('.hvflot').length===1&&!document.querySelector('.hvflot[data-slug="dragon-rojo-joven"]'));
+     document.querySelector('.hvflot [data-fl="x"]').click();await wait(100);
+     ok('✕ la cierra',!document.querySelector('.hvflot'));}
+    // personajes: se buscan en la paleta y su statblock sale en una ventana con el color de su clase
+    try{pjLoad();}catch{}
+    PJ.push(Ficha.norm({id:'pal-pj1',nombre:'Aria Vientoalto',niveles:[{c:'mago',hp:6},{c:'mago',hp:4}],origen:'libre'}));
+    location.hash='#combate';await wait(500);
+    Paleta.abre();await wait(150);await escribe('aria vientoalto');
+    ok('la paleta encuentra personajes, con su etiqueta, su clase y su nivel',filas().some(t=>t.includes('Aria Vientoalto')&&t.includes('Personaje')&&t.includes('Nivel 2')));
+    await tecla('Enter',{el:inp()});await wait(400);
+    {const w=document.querySelector('.hvflot[data-tab="personajes"]');
+     ok('Intro abre el statblock del personaje en una ventana, sin salir del combate',!!w&&location.hash==='#combate'&&w.querySelector('.hvflot-k').textContent==='Personaje'&&!!w.querySelector('.hvflot-body .sb')&&w.querySelector('.hvflot-body').textContent.includes('Aria Vientoalto'));
+     ok('el personaje no tiene «Completa» y su borde lleva el color de su clase',w.querySelector('[data-fl="full"]').hidden&&!!w.style.getPropertyValue('--hvf'));
+     w.querySelector('[data-fl="x"]').click();await wait(100);}
+    // fuera del combate la paleta sigue navegando como siempre
+    location.hash='#inicio';await wait(400);
+    Paleta.abre();await wait(150);await escribe('dragon rojo');await tecla('Enter',{el:inp()});await wait(300);
+    ok('fuera del combate, Intro navega a la ficha y no abre ventana',location.hash==='#compendio/criaturas/dragon-rojo-joven'&&!document.querySelector('.hvflot'));
     // jugador («Ver como jugador»): sin tablas, objetos mágicos ni nada de combate; las criaturas, solo por su nombre (la ficha, censurada)
     Store.campaigns.verComo({n:'Ana'});location.hash='#inicio';await wait(400);   // en la app, «Ver como jugador» recarga la página (grpvercomo): no queda pintada la ficha del máster
     Paleta.abre();await wait(150);

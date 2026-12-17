@@ -68,6 +68,14 @@ const LIBRO_RATIO=1.414,LIBRO_RATIO_MIN=1.1,LIBRO_ANCHO_MIN=700;
    más de la mitad (LIBRO_PLACA_ARRIBA) por encima de la cubierta. Siempre en el mismo sitio de la ventana (--placa-top: el hueco de arriba) */
 const LIBRO_PLACA_ALTO=50,LIBRO_PLACA_ARRIBA=28,   // 50 - 28 = 22 px dentro de la cubierta: lo que dejan sobre el papel los pliegos (el del catálogo, 22)
   LIBRO_PLACA_HUECO=8;   // con la placa, el alto entero de la ventana (decisión del Sr. Soto): 8 px sobre la placa (16 con el margen del body); abajo, solo el margen del libro (LIBRO_PIE, el «18px» del CSS)
+/* El tablero del máster (solo en la app: js/solo-app/tablero.js): con notas en la pizarra, el libro va pegado a la izquierda (izq) y, si se acopla, deja a la
+   derecha una reserva de ancho (reserva) para ella. Solo vale en la página (pag) para la que se calculó: en cualquier otra, el libro va centrado como siempre. */
+const LIBRO_TAB={izq:false,reserva:0,pag:''};
+function libroTableroPon(o){
+  const n={izq:!!(o&&o.izq),reserva:Math.max(0,Math.round((o&&o.reserva)||0)),pag:(o&&o.pag)||document.documentElement.dataset.page||''};
+  if(n.izq===LIBRO_TAB.izq&&n.reserva===LIBRO_TAB.reserva&&n.pag===LIBRO_TAB.pag)return false;
+  Object.assign(LIBRO_TAB,n);try{libroMide();}catch(e){console.warn('libroMide',e);}return true;
+}
 let libroCabRef={k:'',h:0};
 // html.libro-placa: desde 900 px y con un libro abierto; el CSS (libro-placa.css) restila la cabecera como la placa
 // al quitarla, --barh se vuelve a medir en el acto: la que había era la de la placa (showView mide antes de libroMide) y el ResizeObserver
@@ -106,7 +114,8 @@ function libroMide(){
   const bs=getComputedStyle(B),pl=parseFloat(bs.paddingLeft)||0,br=B.getBoundingClientRect();
   const bl=parseFloat(bs.borderLeftWidth)||0,x0=br.left+scrollX+pl+bl,W=br.width-pl-bl-(parseFloat(bs.paddingRight)||0)-(parseFloat(bs.borderRightWidth)||0);
   // reservas laterales: a la izquierda, las marcas del diario (--gd-solapa + --gd-sal: 110+20 desde 1280, 76+10 de 900 a 1279) o el margen de siempre
-  const grande=innerWidth>=1200,ri=Math.max(grande?28:14,innerWidth>=1280?130:86),rd=grande?172:136,Wd=Math.max(0,W-ri-rd);
+  const grande=innerWidth>=1200,rd=grande?172:136;
+  const tab=LIBRO_TAB.izq&&LIBRO_TAB.pag===R.dataset.page,ri=tab?(grande?28:14):Math.max(grande?28:14,innerWidth>=1280?130:86),Wd=Math.max(0,W-ri-rd-(tab?LIBRO_TAB.reserva:0));   // con el tablero: pegado a la izquierda y, acoplado, sin su reserva
   const cab=libroCabecera(),cabRef=libroCabeceraRef(cab,placa);
   // arriba, el hueco y, con la placa, lo que asoma de ella por encima de la cubierta (igual en todos los libros, también en el combate)
   const sobre=placa?LIBRO_PLACA_ARRIBA:0,hueco=placa?LIBRO_PLACA_HUECO:LIBRO_HUECO;
@@ -120,7 +129,7 @@ function libroMide(){
   const Hd=Math.max(LIBRO_MIN,Math.round(innerHeight-topRef-pie-LIBRO_PIE-app));
   const w=Math.round(Math.max(Math.min(LIBRO_MAX,Wd,Hd*LIBRO_RATIO),Math.min(Wd,LIBRO_ANCHO_MIN)));
   let alto=Math.min(Hd,Math.round(w/LIBRO_RATIO_MIN));
-  const x=Math.round(x0+ri+Math.max(0,(Wd-w)/2));
+  const x=Math.round(x0+ri+(tab?0:Math.max(0,(Wd-w)/2)));
   let ml=x-x0,mt=hueco+sobre;
   if(L){const cs=getComputedStyle(L),r=L.getBoundingClientRect(),sl=r.left+scrollX-(parseFloat(cs.marginLeft)||0),st=r.top+scrollY-(parseFloat(cs.marginTop)||0);
     ml=x-sl;mt=top-st;if(mt<0){alto=Math.max(LIBRO_MIN,alto+Math.round(mt));top-=Math.round(mt);mt=0;}}
@@ -405,4 +414,4 @@ export function _set_catQ(v){return catQ=v;}
 export function _set_catSec(v){return catSec=v;}
 export function _set_catVista(v){return catVista=v;}
 export function _set_grEstUlt(v){return grEstUlt=v;}
-export {grEstUlt,catSec,catPorId,catVis,catSel,catQ,catOrden,catVista,catDado,catL,grEstanteria,catClaveFoco,LIBRO_MIN,LIBRO_MAX,LIBRO_HUECO,LIBRO_PIE,LIBRO_APP,LIBRO_BLOQUES,LIBRO_RATIO,LIBRO_RATIO_MIN,LIBRO_ANCHO_MIN,LIBRO_PLACA_ALTO,LIBRO_PLACA_ARRIBA,LIBRO_PLACA_HUECO,libroPlacaPon,placaCatalogo,libroActual,libroCabecera,libroMide,catMide,catAppH,catAjusta,CAT_SECC,CAT_GRUPOS,CAT_ROMANOS,CAT_IC,CAT_EM,catEm,CAT_COMP,CAT_ORDEN,CAT_CAMP,catLum,catMezcla,catMetal,catLibros,catNombreSec,catElegido,catAtrs,catMini,catRenglon,catHoyHTML,catNoModsHTML,catPortada};
+export {grEstUlt,catSec,catPorId,catVis,catSel,catQ,catOrden,catVista,catDado,catL,grEstanteria,catClaveFoco,LIBRO_MIN,LIBRO_MAX,LIBRO_HUECO,LIBRO_PIE,LIBRO_APP,LIBRO_BLOQUES,LIBRO_RATIO,LIBRO_RATIO_MIN,LIBRO_ANCHO_MIN,LIBRO_PLACA_ALTO,LIBRO_PLACA_ARRIBA,LIBRO_PLACA_HUECO,libroPlacaPon,placaCatalogo,libroActual,libroCabecera,libroMide,libroTableroPon,LIBRO_TAB,catMide,catAppH,catAjusta,CAT_SECC,CAT_GRUPOS,CAT_ROMANOS,CAT_IC,CAT_EM,catEm,CAT_COMP,CAT_ORDEN,CAT_CAMP,catLum,catMezcla,catMetal,catLibros,catNombreSec,catElegido,catAtrs,catMini,catRenglon,catHoyHTML,catNoModsHTML,catPortada};

@@ -1,0 +1,81 @@
+/* ===== El tablero del máster (SOLO la app; lo pide js/solo-app/tablero.js con cargaSoloApp) =====
+   Una pizarra a la derecha del libro con notas (fichas del compendio, listas, notas propias, el panel de la mesa). Con los colores de la app (--surface, --fg, --line,
+   --accent): sin tema propio. El cuerpo de las fichas reutiliza lo de las ventanas flotantes (.hvflot-body). */
+.tab-root{position:fixed;inset:0;z-index:25;pointer-events:none;font-size:13.5px;line-height:1.45}
+.tab-root[hidden]{display:none}
+.tab-zona{position:fixed;border:1px dashed var(--line);border-radius:14px;background:color-mix(in srgb,var(--fg) 4%,transparent);pointer-events:none}
+.tab-zona::before{content:"Tablero";position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.tab-off .tab-zona,.tab-off .tab-notas,.tab-off .tab-lazos{display:none}
+.tab-lazos{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:99990}
+.tab-lazos path{fill:none;stroke:var(--accent);stroke-width:2;stroke-dasharray:2 6;stroke-linecap:round;opacity:.7}
+/* una nota */
+.tn{position:fixed;pointer-events:auto;display:flex;flex-direction:column;width:360px;min-width:250px;min-height:40px;max-width:calc(100vw - 8px);resize:both;overflow:hidden;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-top:3px solid var(--kc,var(--accent));border-radius:9px;box-shadow:0 10px 28px rgb(0 0 0/.45),0 0 0 1px var(--kc,var(--accent));transition:opacity .15s}
+.tn.fold{resize:none;height:auto!important;min-height:0}
+.tn.fold .tn-cuerpo,.tn.fold .tn-rel{display:none}
+.tn.mueve{box-shadow:0 16px 44px rgb(0 0 0/.55),0 0 0 2px var(--kc,var(--accent))}
+.tab-aten .tn:not(:hover):not(:focus-within):not(.top):not(.mueve){opacity:.5}
+.tn-bar{display:flex;align-items:center;gap:4px;padding:4px 6px 4px 12px;border-bottom:1px solid var(--line);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.tn.fold .tn-bar{border-bottom:0}
+.tn.mueve .tn-bar{cursor:grabbing}
+.tn-bar:focus-visible{outline:2px solid var(--kc,var(--accent));outline-offset:-2px}
+.tn-k{flex:none;padding:2px 10px;border:1px solid var(--kc,var(--accent));border-radius:99px;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--kc,var(--accent))}
+.tn-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:var(--kc,var(--accent))}
+.tn-ren{flex:1;min-width:0;font:inherit;font-weight:600;padding:2px 8px;border:1px solid var(--kc,var(--accent));border-radius:6px;background:var(--surface);color:var(--fg)}
+.tn-bar .btn{flex:none;min-height:0;padding:3px 9px;font-size:12px;line-height:1.2;cursor:pointer}
+.tn-cuerpo{flex:1;min-height:0;overflow:auto;padding:8px 14px 12px}
+.tn-rel{flex:none;display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:6px 12px 8px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.tn-pill{display:inline-flex;align-items:stretch;border:1px solid var(--rc,var(--line));border-radius:99px;overflow:hidden;max-width:190px}
+.tn-pill>button{border:0;background:transparent;color:var(--rc,var(--fg));font:inherit;font-size:12px;padding:3px 10px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tn-pill>button:hover{background:color-mix(in srgb,var(--rc,var(--fg)) 16%,transparent)}
+.tn-pill.on{background:color-mix(in srgb,var(--rc,var(--fg)) 14%,transparent)}
+.tn-pill .tn-pill-x{flex:none;padding:3px 8px 3px 4px;opacity:0;color:var(--muted)}
+.tn-pill:hover .tn-pill-x,.tn-pill:focus-within .tn-pill-x{opacity:1}
+.tn-enl{border:1px dashed var(--line);border-radius:99px;background:transparent;color:var(--muted);font:inherit;font-size:12px;padding:3px 10px;cursor:pointer}
+.tn-enl:hover{border-color:var(--accent);color:var(--fg)}
+/* listas y notas propias */
+.tn-lis{display:flex;flex-direction:column;gap:2px}
+.tn-lis label{display:flex;gap:8px;align-items:flex-start;padding:3px 0;cursor:pointer}
+.tn-lis label.ok span{text-decoration:line-through;color:var(--muted)}
+.tn-lis label span{flex:1}
+.tn-lis .tn-del{border:0;background:transparent;color:var(--muted);cursor:pointer;opacity:0;padding:0 4px}
+.tn-lis label:hover .tn-del,.tn-lis label:focus-within .tn-del{opacity:1}
+.tn-lis input[type=text],.tn-txt textarea{width:100%;box-sizing:border-box;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:5px 9px;font:inherit}
+.tn-lis input[type=text]{margin-top:6px}
+.tn-txt{height:100%}
+.tn-txt textarea{height:calc(100% - 4px);min-height:110px;resize:none}
+.tn-mesa{display:flex;flex-direction:column;gap:10px}
+.tn-mesa h3{margin:0;font-size:15px}
+/* bandeja */
+.tab-bandeja{position:fixed;right:150px;bottom:10px;z-index:99995;pointer-events:auto;display:flex;gap:5px;align-items:center;flex-wrap:wrap;justify-content:flex-end;max-width:min(70vw,900px);padding:5px 8px;border-radius:10px;background:var(--surface);border:1px solid var(--line);box-shadow:0 4px 14px rgb(0 0 0/.4)}
+.tab-bandeja button{border:1px solid var(--line);background:transparent;color:var(--fg);border-radius:99px;font:inherit;font-size:12px;padding:3px 12px;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.tab-bandeja button:hover{border-color:var(--accent)}
+.tab-bandeja button[aria-pressed="true"]{background:var(--accent);color:var(--bg,#111);border-color:var(--accent)}
+.tab-bandeja .tn-ch::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--kc,var(--accent));margin-right:6px}
+.tab-off .tab-bandeja .tn-ch{display:none}
+.tn-sep{width:1px;height:16px;background:var(--line)}
+.tn-vacio{color:var(--muted);font-size:12px}
+/* buscador y menú */
+.tn-pop{position:fixed;z-index:99999;pointer-events:auto;background:var(--surface);color:var(--fg);border:1px solid var(--accent);border-radius:10px;box-shadow:0 12px 36px rgb(0 0 0/.5)}
+.tn-buscar{width:360px;max-width:calc(100vw - 16px);padding:8px}
+.tn-buscar input{width:100%;box-sizing:border-box;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--fg);font:inherit}
+.tn-buscar ul,.tn-mis{list-style:none;margin:6px 0 0;padding:0;max-height:min(320px,50vh);overflow:auto}
+.tn-buscar li,.tn-mis li{display:flex;gap:8px;align-items:baseline;padding:5px 8px;border-radius:6px;cursor:pointer}
+.tn-buscar li[aria-selected="true"],.tn-buscar li:hover{background:color-mix(in srgb,var(--accent) 16%,transparent)}
+.tn-buscar li.tn-vacio{cursor:default;color:var(--muted);font-size:12px}
+.tn-rn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tn-rt{flex:none;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.tn-rs{flex:none;font-size:11.5px;color:var(--muted);max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tn-menu{width:380px;max-width:calc(100vw - 16px);max-height:calc(100vh - 24px);overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.tn-menu h3{margin:0;font-size:15px}
+.tn-menu h4{margin:6px 0 0;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.tn-fila{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.tn-fila>span{color:var(--muted);font-size:12px}
+.tn-fila select,.tn-fila input[type=text]{flex:1;min-width:0;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--fg);font:inherit}
+.tn-grp{display:flex;gap:4px;flex-wrap:wrap}
+.tn-chk{display:flex;gap:8px;align-items:center;font-size:13px;cursor:pointer}
+.tn-mis{margin:0}
+.tn-mis li{cursor:default;align-items:center}
+.tn-nada{margin:0;font-size:12px;color:var(--muted)}
+/* con el tablero acoplado, las páginas sin libro (la ventana de mesa) le dejan su sitio a la derecha */
+html.tab-aco[data-page="mesa"] #view-mesa{margin-right:var(--tab-ancho,0px)}
+@media (prefers-reduced-motion:reduce){.tn{transition:none}}

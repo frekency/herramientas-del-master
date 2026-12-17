@@ -2,3 +2,5 @@ datos/privado/
 *.csv
 __pycache__/
 dist-build.log
+
+dist-web/
