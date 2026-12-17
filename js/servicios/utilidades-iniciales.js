@@ -30,4 +30,7 @@ function cargaSoloApp(nombre,{css=false}={}){   // importa js/solo-app/<nombre>.
   return SOLO_APP[nombre]||(SOLO_APP[nombre]=import('../solo-app/'+nombre+'.js').catch(e=>{console.warn('solo-app/'+nombre+': no se pudo cargar',e);return null;}));
 }
 
-export {COND,CLABEL,SIZE,TYPE,DMG,AB,SECS,KEY,BKEY,$,uid,ic,esc,sgn,mod,crNum,tr,esApp,cargaSoloApp};
+/* los módulos de solo-app pedidos hasta ahora (y su inicia(), que corre en el .then de quien los pidió, antes que cualquier espera registrada después): el arranque tras entrar espera a que estén listos (acTodoCargado) */
+const soloAppListo=()=>Promise.allSettled(Object.values(SOLO_APP));
+
+export {COND,CLABEL,SIZE,TYPE,DMG,AB,SECS,KEY,BKEY,$,uid,ic,esc,sgn,mod,crNum,tr,esApp,cargaSoloApp,soloAppListo};

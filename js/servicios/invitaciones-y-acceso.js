@@ -3,9 +3,10 @@ import {$,esc} from './utilidades-iniciales.js';
 import './estado-combate.js';
 import {toast} from '../vistas/combate.js';
 import {renderMods} from '../vistas/modulos-pantalla.js';
+import {soloAppListo} from './utilidades-iniciales.js';
 import {showView} from '../vistas/paginas.js';
 import {cpDirty} from '../vistas/campana-datos.js';
-import {_set_SB_NAME,_set_SB_USER,acApiGuardar,acClose,acCorreo,acDebeCambiar,acErr,acMsg,acOpen,acPane,LA,LA_TOPE,laEntra,laOn,MARCAS,renderAcct,renderCamps,SB,SB_NAME,SB_USER,SC,scRemotas,scRun} from './campanas-cuentas-y-sincronizacion.js';
+import {_set_SB_NAME,_set_SB_USER,acApiGuardar,AR_TAREAS,acClose,acCorreo,acDebeCambiar,acErr,acMsg,acOpen,acPane,LA,LA_TOPE,laEntra,laOn,MARCAS,renderAcct,renderCamps,SB,SB_NAME,SB_USER,SC,scRemotas,scRun} from './campanas-cuentas-y-sincronizacion.js';
 import {SP,spFresca,syncPull,syncPush} from './datos-personales.js';
 /* ---- invitaciones: el máster da un código (caduca a los 7 días, 10 usos) y el jugador lo canjea en «Unirme con un código» ---- */
 const SC_INV={l:[]};
@@ -77,16 +78,26 @@ const acEntradaNueva=()=>{const E=window.__ENTRADA;return !!(WEB_NUBE&&E&&E.nube
 /* Con la entrada hecha, la campaña activa de la cuenta la baja el primer scRun (el de aquí o el que ya lanzó acSignedIn0): la pantalla de carga
    espera a que acabe (como mucho LA_TOPE), para no destapar la campaña vacía. Se queda en memoria, sin recargar. */
 async function acPrimeraCampana(){
-  const C=Store.campaigns;if(!C.remote(C.active()))return;
-  const fin=Date.now()+LA_TOPE;
+  const fin=Date.now()+LA_TOPE;   // sin campaña de la cuenta, scRun baja solo los personajes
   if(!SC.busy){let tm=0;try{await Promise.race([scRun(false),new Promise(ok=>{tm=setTimeout(ok,LA_TOPE);})]);}catch{}clearTimeout(tm);}
   while(SC.busy&&Date.now()<fin)await new Promise(ok=>setTimeout(ok,100));
+}
+/* Lo primero que se ve tras entrar (o al abrir la app con la sesión guardada) ya está todo cargado: además de la campaña abierta y los personajes
+   (acPrimeraCampana), se espera a lo demás que baja la sesión (si es DM y los módulos de la casa, los módulos de la cuenta) y a los módulos de la
+   app de escritorio (tablero, barra baja), que cambian el hueco del libro. Todo a la vez y con el mismo tope (LA_TOPE): si la cuenta no responde, la
+   app se abre igual y lo que falte se va cargando, como siempre. */
+async function acTodoCargado(){
+  let tm=0;const tope=new Promise(ok=>{tm=setTimeout(ok,LA_TOPE);});
+  const tareas=[AR_TAREAS.dm,AR_TAREAS.mdb].filter(Boolean).map(p=>Promise.resolve(p).catch(()=>{}));
+  try{await Promise.race([Promise.allSettled([acPrimeraCampana(),soloAppListo(),...tareas]),tope]);}catch{}
+  clearTimeout(tm);
+  await new Promise(ok=>{requestAnimationFrame(()=>ok());setTimeout(ok,120);});   // un fotograma (o 120 ms si la pestaña está oculta): lo que acaba de pintarse (barra baja, libro) ya está en su sitio al quitar la carga
 }
 async function acSignedIn(){
   ARR.on=true;ARR.recarga=false;
   const listo=LA.listo;if(listo)listo.empezado=true;   // entrada con la llave en la web: el libro abierto espera a que esto acabe (laEsperaDatos)
   let fallo=null;
-  try{await acSignedIn0();if(!ARR.recarga&&acEntradaHecha())await acPrimeraCampana();}catch(e){fallo=e;}
+  try{await acSignedIn0();if(!ARR.recarga)await acTodoCargado();}catch(e){fallo=e;}
   finally{ARR.on=false;}
   if(listo)listo.fin(ARR.recarga);   // con o sin error: el libro deja de esperar (si va a recargar, no enseña la app)
   if(ARR.recarga){ARR.recarga=false;
@@ -118,7 +129,7 @@ async function acSignedIn0(){
     _set_SB_NAME(fresca);renderAcct();if(location.hash==='#modulos')renderMods();
     if(!spFresca())await syncPull();   // lo de la cuenta no sobrevivió a la recarga (p. ej. no cupo en la pestaña): se baja como siempre
     if(ARR.recarga)return;
-    setTimeout(async()=>{try{await scRemotas(true);}catch{}scRun(false);},0);   // la lista de campañas (rol, invitaciones) y la campaña abierta, ya con la app a la vista
+    let tm=0;try{await Promise.race([scRemotas(true),new Promise(ok=>{tm=setTimeout(ok,LA_TOPE);})]);}catch{}clearTimeout(tm);   // la lista de campañas (rol, invitaciones) ANTES de enseñar la app: si cambia el rol de la activa recarga ahora (ARR) y no con la app a la vista. La campaña abierta y los personajes los baja acTodoCargado
     return;
   }
   const {data}=await SB.from('perfiles').select('usuario').eq('user_id',SB_USER.id).maybeSingle();
