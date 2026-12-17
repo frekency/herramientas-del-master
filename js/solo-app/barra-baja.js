@@ -5,14 +5,23 @@
    quedar libre el borde de arriba y le deja a la barra su sitio (--bb-alto, 0 con la barra oculta).
    Accesos rápidos: las cuatro secciones (resaltada la actual), Combate (con la ronda cuando hay uno en curso), dados sueltos (d20 y los demás, a la bandeja de
    dados de siempre), historial de tiradas, paleta de comandos (Ctrl K) y tablero del máster (tecla T). No toma ninguna tecla nueva.
+   Los dados: el d20 siempre a mano y una flecha que despliega hacia arriba el resto (d4 a d100, y los botones − y + del número de dados). En la misma
+   barra: el interruptor de visibilidad de las tiradas (solo el máster de una campaña de la cuenta: «Privadas» o «Públicas», el mismo modo que el historial),
+   el selector Desv. · Normal · Vent. (solo vale para un d20 suelto: tira 2d20 y se queda con el menor o el mayor) y el indicador del número de dados
+   (rueda del ratón, ↑ ↓ o los botones del desplegable; cuenta para el d20 y para el resto).
    Solo se ve donde ya se veía la placa (≥ 900 px y con un libro abierto); fuera de eso la cabecera sigue como estaba. */
 import {$,esApp} from '../servicios/utilidades-iniciales.js';
 import {dadosBandeja} from '../servicios/dados-bandeja.js';
+import {histEsDM,histPublicasOn,histModo} from '../servicios/historial-tiradas.js';
 
 const KEY='hdm-barra-baja-oculta';
 const SECCIONES=[['campana','#i-bq-camp','Campaña'],['personajes','#i-bq-pj','Personajes'],['compendio','#i-bq-comp','Compendio'],['utilidades','#i-bq-util','Utilidades']];
-const DADOS=[4,6,8,10,12,100,20];   // el d20 el último: el más a mano, junto a lo demás de la derecha; con poco ancho, los otros dados salen en una bandeja sobre la barra (botón «más»)
-const dado=d=>`<button type="button" class="bb-b bb-d${d===20?' bb-d20':''}" data-bb-dado="${d}" title="Tirar un d${d} (sale en la bandeja de dados)">${d===20?svg('#i-d20'):''}<span>d${d}</span></button>`;
+const DADOS=[4,6,8,10,12,100];   // los del desplegable; el d20, aparte y siempre a la vista
+const MAXD=20;   // el tope de dados de una tirada desde la barra
+let cant=1,adv=0;   // número de dados y ventaja (-1 desventaja, 0 normal, 1 ventaja): solo de la barra (la hoja y el combate llevan los suyos)
+const etqD=n=>(cant>1?cant:'')+'d'+n;
+const titD=n=>'Tirar '+(cant>1?cant+' ':'un ')+'d'+n+(n===20&&cant===1&&adv?' con '+(adv>0?'ventaja':'desventaja'):'')+' (sale en la bandeja de dados)';
+const dado=d=>`<button type="button" class="bb-b bb-d${d===20?' bb-d20':''}" data-bb-dado="${d}" title="${titD(d)}">${d===20?svg('#i-d20'):''}<span>${etqD(d)}</span></button>`;
 const cierraDados=()=>{const g=$('#bb-dados');if(!g||!g.classList.contains('abierto'))return false;g.classList.remove('abierto');const m=g.querySelector('.bb-mas');if(m)m.setAttribute('aria-expanded','false');return true;};
 const R=document.documentElement;
 const svg=(id,cl)=>`<svg class="ic${cl?' '+cl:''}" aria-hidden="true"><use href="${id}"/></svg>`;
@@ -37,9 +46,17 @@ function monta(){
   rap.innerHTML=
     `<a class="bb-b bb-cb" id="bb-cb" href="#combate" title="Ir al combate (C)">${svg('#i-sword')}<span>Combate</span></a>`
     +`<div class="bb-dados" id="bb-dados" role="group" aria-label="Dados">`
-      +`<span class="bb-otros" id="bb-otros">`+DADOS.filter(d=>d!==20).map(d=>dado(d)).join('')+`</span>`
+      +`<button type="button" class="bb-b bb-d bb-vis" id="bb-vis" data-bb="vis" aria-pressed="false" hidden>${svg('#i-lock')}<span>Privadas</span></button>`
+      +`<span class="bb-adv" id="bb-adv" role="group" aria-label="Ventaja del d20">`
+        +[['-1','Desv.','D','Desventaja: tira dos d20 y te quedas con el menor'],['0','Normal','N','Normal: un d20'],['1','Vent.','V','Ventaja: tira dos d20 y te quedas con el mayor']]
+          .map(([v,l,c,t])=>`<button type="button" data-bb-adv="${v}" aria-pressed="${+v===adv}" title="${t}"><span class="l">${l}</span><span class="c" aria-hidden="true">${c}</span></button>`).join('')+`</span>`
+      +`<span class="bb-cant" id="bb-cant" role="spinbutton" tabindex="0" aria-label="Número de dados" aria-valuemin="1" aria-valuemax="${MAXD}" aria-valuenow="${cant}" title="Número de dados: rueda del ratón o ↑ ↓ (también en el desplegable)"><span id="bb-cant-n">×${cant}</span></span>`
       +`<button type="button" class="bb-b bb-mas" data-bb="mas" aria-expanded="false" aria-controls="bb-otros" aria-label="Más dados" title="Más dados">${svg('#i-up')}</button>`
-      +dado(20)+`</div>`
+      +dado(20)
+      +`<div class="bb-otros" id="bb-otros" role="group" aria-label="Más dados">`
+        +`<span class="bb-fila">`+DADOS.map(d=>dado(d)).join('')+`</span>`
+        +`<span class="bb-paso" role="group" aria-label="Número de dados"><span class="bb-paso-t">Dados</span><button type="button" data-bb="menos" aria-label="Un dado menos">−</button><output id="bb-paso-n" aria-live="polite">${cant}</output><button type="button" data-bb="masuno" aria-label="Un dado más">+</button></span>`
+      +`</div></div>`
     +`<button type="button" class="bb-b" data-act="histopen" title="Historial de tiradas">${svg('#i-list')}<span>Historial</span></button>`
     +`<button type="button" class="bb-b" id="bb-tab" data-bb="tablero" title="Mostrar u ocultar el tablero del máster (T)" hidden>${svg('#i-scroll')}<span>Tablero</span></button>`
     +`<button type="button" class="bb-b" data-act="openpal" title="Paleta de comandos: ir a una página, abrir una ficha o aplicar daño (Ctrl+K)" aria-keyshortcuts="Control+K Meta+K">${svg('#i-bolt')}<span>Ctrl K</span></button>`;
@@ -52,8 +69,35 @@ function monta(){
   return true;
 }
 
+/* los dados: lo que dice cada botón (nº de dados), el indicador, el selector de ventaja y la visibilidad de las tiradas */
+function tira(n,boton){
+  cierraDados();
+  const q=cant,conAdv=n===20&&q===1&&adv!==0;   // la ventaja solo vale para un d20 suelto
+  dadosBandeja(conAdv?{grupos:[{qty:2,sides:20}],elige:adv>0?'max':'min',etq:'d20 con '+(adv>0?'ventaja':'desventaja'),tipo:'otra',boton}
+    :{grupos:[{qty:q,sides:n}],etq:etqD(n),tipo:'otra',boton});
+}
+function cambia(n){cant=Math.max(1,Math.min(MAXD,Math.trunc(+n)||1));pintaDados();}
+function pintaDados(){
+  if(!barra)return;
+  barra.querySelectorAll('[data-bb-dado]').forEach(b=>{const n=+b.dataset.bbDado,s=b.querySelector('span');if(s.textContent!==etqD(n))s.textContent=etqD(n);b.title=titD(n);});
+  const i=$('#bb-cant'),t=$('#bb-cant-n'),p=$('#bb-paso-n');
+  if(t)t.textContent='×'+cant;if(p)p.textContent=String(cant);
+  if(i){i.setAttribute('aria-valuenow',String(cant));i.classList.toggle('multi',cant>1);}
+  const a=$('#bb-adv');
+  if(a){a.classList.toggle('inerte',cant>1);a.querySelectorAll('[data-bb-adv]').forEach(b=>{const on=+b.dataset.bbAdv===adv;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});}
+}
+function visPinta(){
+  const v=$('#bb-vis');if(!v)return;
+  let dm=false,pub=false;try{dm=histEsDM();pub=dm&&histPublicasOn();}catch{}
+  v.hidden=!dm;if(!dm)return;   // solo el máster de una campaña de la cuenta elige la visibilidad de sus tiradas
+  v.classList.toggle('pub',pub);v.setAttribute('aria-pressed',String(pub));
+  const s=v.querySelector('span'),n=pub?'Públicas':'Privadas';if(s.textContent!==n)s.textContent=n;
+  v.querySelector('use').setAttribute('href',pub?'#i-eye':'#i-lock');
+  v.title=pub?'Tiradas públicas: tus jugadores ven las nuevas. Pulsa para hacerlas privadas.':'Tiradas privadas: solo las ves tú. Pulsa para hacerlas públicas.';
+}
 function refresca(){
   if(!barra)return;
+  visPinta();
   // la sección actual (la marca paginas.js en la .pagenav, aunque no se vea)
   const on=document.querySelector('.pagenav a.main.on'),b=on?on.dataset.blk:'';
   barra.querySelectorAll('.bb-sec .bb-b').forEach(a=>{const es=a.dataset.bbBlk===b;a.classList.toggle('on',es);if(es)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
@@ -74,20 +118,29 @@ function inicia(){
   pestana.setAttribute('aria-expanded',String(!R.classList.contains('bb-oculta')));
   barra.addEventListener('click',e=>{
     const d=e.target.closest('[data-bb-dado]');
-    if(d){const n=+d.dataset.bbDado;cierraDados();dadosBandeja({grupos:[{qty:1,sides:n}],etq:'d'+n,tipo:'otra',boton:d});return;}
+    if(d){tira(+d.dataset.bbDado,d);return;}
+    const av=e.target.closest('[data-bb-adv]');if(av){adv=+av.dataset.bbAdv;pintaDados();return;}
+    const vs=e.target.closest('[data-bb="vis"]');if(vs){if(histEsDM())histModo(!histPublicasOn());visPinta();return;}
+    const mn=e.target.closest('[data-bb="menos"],[data-bb="masuno"]');if(mn){cambia(cant+(mn.dataset.bb==='menos'?-1:1));return;}
     const ms=e.target.closest('[data-bb="mas"]');
     if(ms){const g=$('#bb-dados'),ab=!g.classList.contains('abierto');g.classList.toggle('abierto',ab);ms.setAttribute('aria-expanded',String(ab));return;}
     const t=e.target.closest('[data-bb="tablero"]');
     if(t){try{window.__Tablero&&window.__Tablero.oculta();}catch{}luego();return;}
     if(e.target.closest('#bb-ocultar'))oculta(true);
   });
+  const ind=$('#bb-cant');
+  ind.addEventListener('wheel',e=>{e.preventDefault();cambia(cant+(e.deltaY<0?1:-1));},{passive:false});
+  ind.addEventListener('keydown',e=>{
+    const k=e.key,n=k==='ArrowUp'||k==='ArrowRight'||k==='+'?cant+1:k==='ArrowDown'||k==='ArrowLeft'||k==='-'?cant-1:k==='Home'?1:k==='End'?MAXD:/^[1-9]$/.test(k)?+k:0;
+    if(!n||e.ctrlKey||e.metaKey||e.altKey)return;e.preventDefault();e.stopPropagation();cambia(n);});   // sus teclas no llegan a los atajos del combate (flechas, 1-4…)
+  barra.addEventListener('pointerenter',visPinta);barra.addEventListener('focusin',visPinta);   // la campaña activa o el rol pueden haber cambiado desde la última vez
   document.addEventListener('pointerdown',e=>{if(!e.target.closest('#bb-dados'))cierraDados();},true);
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cierraDados()){e.preventDefault();const m=$('#bb-dados .bb-mas');if(m)m.focus();}},true);   // Esc cierra la bandeja de dados sueltos (y no abre el menú de la app)
   pestana.addEventListener('click',()=>{oculta(false);const b=$('#bb-ocultar');if(b)b.focus({preventScroll:true});});
   new MutationObserver(luego).observe(R,{attributes:true,attributeFilter:['data-page','class']});
   const pill=$('#nav-cbpill');if(pill)new MutationObserver(luego).observe(pill,{attributes:true,attributeFilter:['hidden'],childList:true,characterData:true,subtree:true});
   addEventListener('hashchange',luego);document.addEventListener('hdm-prefs',luego);
-  refresca();
+  refresca();pintaDados();
   dispatchEvent(new Event('resize'));   // libroMide: ahora con la clase puesta, el libro sube y deja sitio abajo
 }
 window.__BarraBaja={oculta,estado:()=>({activa:iniciado&&R.classList.contains('barra-baja'),oculta:R.classList.contains('bb-oculta')}),refresca};
