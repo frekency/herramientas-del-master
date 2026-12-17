@@ -123,6 +123,15 @@ const TAIL_APP=`<script>
       const vn=[...document.querySelectorAll('.tn')].find(e=>/Ventaja/.test(e.querySelector('.tn-t').textContent));
       ok('app: un clic en el término saca su nota relacionada, enlazada con la de origen',!!vn&&!!vn.querySelector('[data-rel]')&&!!ag.querySelector('[data-rel]'));
     }
+    // notas de la campaña en el tablero: «Nota» crea una nota de la campaña, sus [[enlaces]] y menciones salen como relacionadas y se puede pasar una nota propia a la campaña
+    const nk=window.__Tablero.nota?window.__Tablero.nota('Euterpe'):null;await wait(400);
+    const cn=CP.find(x=>x.nombre==='Euterpe');
+    ok('app: una nota nueva del tablero es una nota de la campaña',!!nk&&!!cn&&cn.tipo==='nota'&&!!document.querySelector('.tn[data-k="nota"]'));
+    const nt=document.querySelector('.tn[data-k="nota"] textarea');
+    if(nt){nt.value='Habla con [[Trasgo saqueador]] a menudo';nt.dispatchEvent(new Event('input',{bubbles:true}));await wait(1300);}
+    ok('app: lo escrito se guarda en la campaña',!!cn&&/Trasgo/.test(cn.texto));
+    const ne=document.querySelector('.tn[data-k="nota"]');
+    ok('app: las menciones del texto salen como relacionadas (con borde discontinuo)',!!ne&&!!ne.querySelector('.tn-pill.der'));
   }catch(e){(window.__err=window.__err||[]).push('flujo: '+e+' '+String(e.stack).slice(0,200));}
   fin();
 })();

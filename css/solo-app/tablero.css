@@ -81,3 +81,8 @@
 /* con el tablero acoplado, las páginas sin libro (la ventana de mesa) le dejan su sitio a la derecha */
 html.tab-aco[data-page="mesa"] #view-mesa{margin-right:var(--tab-ancho,0px)}
 @media (prefers-reduced-motion:reduce){.tn{transition:none}}
+/* nota de la campaña en el tablero (se lee con sus [[enlaces]] y se edita con «Editar») y relaciones que salen solas del texto */
+.tn-md{padding:6px 10px;overflow:auto;box-sizing:border-box}
+.tn-md p{margin:.4em 0}
+.tn-md a.wl{cursor:pointer}
+.tn-pill.der{border-style:dashed}

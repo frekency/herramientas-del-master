@@ -175,7 +175,7 @@ function cpPubVista(it){
 }
 const CPIMG=['npc','lugar','tienda','mision','puzzle'];
 let cpZ=null;
-function cpLoad(){try{CP=Notas.cargar(Store.get(CPKEY));}catch{CP=[];}cpDirty=false;}
+function cpLoad(){try{CP=Notas.cargar(Store.get(CPKEY));}catch{CP=[];}cpDirty=false;try{document.dispatchEvent(new CustomEvent('hdm-campana'));}catch{}}   // la campaña (sus notas) se acaba de cargar o cambiar: el tablero repinta sus notas de campaña
 /* D6: «+ Nuevo» abre un borrador (cpBorr): la nota no está en CP (ni en la lista, los contadores, lo guardado ni lo que se sube) hasta que
    cambia algo con contenido respecto a como nació (cpFirma: la nota normalizada, sin fechas de edición; las filas vacías no cuentan). Al
    pasar a CP se guarda con su id, sin repintar el detalle. Salir de ella sin cambios (otra nota, otro apartado, otra vista) la descarta. */
