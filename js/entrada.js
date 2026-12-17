@@ -15,6 +15,7 @@
 import {SB_KEY,SB_URL,SPKEY,SYNC_KEYS} from './servicios/claves-cuenta.js';
 
 const TOPE=15000;
+const marca=n=>{try{performance.mark(n);}catch{}};   // tiempos del arranque (performance.mark «hdm-…», desde que empezó la carga): los resume acTiempos en js/servicios/invitaciones-y-acceso.js
 /* Id aleatorio de esta pestaña: el cliente lo manda en la cabecera x-hdm-origen y los disparadores de supabase/marcas.sql lo guardan en la marca.
    Así js/servicios/marcas.js no reacciona a sus propios cambios. sbInit genera el mismo si no hay entrada (http de desarrollo y tests). */
 window.__ORIGEN=window.__ORIGEN||('t'+Date.now().toString(36)+Math.random().toString(36).slice(2,10));
@@ -88,8 +89,8 @@ if(E.nube&&!conAuth())E.sesion=false;
 else if(E.nube){
   let tm=0;
   try{await Promise.race([cuenta(),new Promise(ok=>{tm=setTimeout(ok,TOPE);})]);}catch(e){console.warn('entrada: la cuenta no ha respondido',e);}
-  clearTimeout(tm);cancelada=true;
+  clearTimeout(tm);cancelada=true;marca('hdm-cuenta');   // cuenta bajada (o tope)
 }
 try{await clasico(new URL('./idioma.js',import.meta.url).href);}catch(e){console.warn('entrada: idioma.js',e);}   // ya con las preferencias de la cuenta en el almacén
 try{if(typeof LANG==='string')document.documentElement.lang=LANG;}catch{}   // el script en línea de index.html lo leyó antes de bajar las preferencias
-try{await import('./main.js');}finally{lista();}
+try{await import('./main.js');marca('hdm-interfaz');}finally{lista();}   // interfaz evaluada

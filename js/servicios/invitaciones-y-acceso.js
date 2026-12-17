@@ -87,11 +87,26 @@ async function acPrimeraCampana(){
    app de escritorio (tablero, barra baja), que cambian el hueco del libro. Todo a la vez y con el mismo tope (LA_TOPE): si la cuenta no responde, la
    app se abre igual y lo que falte se va cargando, como siempre. */
 async function acTodoCargado(){
-  let tm=0;const tope=new Promise(ok=>{tm=setTimeout(ok,LA_TOPE);});
-  const tareas=[AR_TAREAS.dm,AR_TAREAS.mdb].filter(Boolean).map(p=>Promise.resolve(p).catch(()=>{}));
-  try{await Promise.race([Promise.allSettled([acPrimeraCampana(),soloAppListo(),...tareas]),tope]);}catch{}
+  let tm=0,agotado=false;const tope=new Promise(ok=>{tm=setTimeout(()=>{agotado=true;ok();},LA_TOPE);});
+  const m=n=>{try{performance.mark(n);}catch{}},con=(p,n)=>Promise.resolve(p).catch(()=>{}).then(()=>m(n));   // cada parte deja su marca de tiempo (acTiempos)
+  const tareas=[con(AR_TAREAS.dm,'hdm-dm'),con(AR_TAREAS.mdb,'hdm-modulos')];
+  try{await Promise.race([Promise.allSettled([con(acPrimeraCampana(),'hdm-campana'),con(soloAppListo(),'hdm-app'),...tareas]),tope]);}catch{}
   clearTimeout(tm);
   await new Promise(ok=>{requestAnimationFrame(()=>ok());setTimeout(ok,120);});   // un fotograma (o 120 ms si la pestaña está oculta): lo que acaba de pintarse (barra baja, libro) ya está en su sitio al quitar la carga
+  m('hdm-todo');acTiempos(agotado);
+}
+/* Lo que tardó el arranque, para saber si la espera de acTodoCargado molesta y qué parte pesa: las marcas hdm-* (entrada.js: cuenta e interfaz; aquí: campaña,
+   módulos de la cuenta, DM y módulos de la casa, módulos de la app, todo) en segundos desde que empezó la carga. Se guardan en window.__TIEMPOS_ARRANQUE y se
+   enseñan en Preferencias («Último arranque»). agotado: se llegó al tope de LA_TOPE y la app se abrió sin esperar a lo que faltaba. */
+function acTiempos(agotado){
+  try{
+    const t={};for(const e of performance.getEntriesByType('mark'))if(e.name.startsWith('hdm-'))t[e.name.slice(4)]=Math.round(e.startTime);
+    t.tope=!!agotado;window.__TIEMPOS_ARRANQUE=t;
+    const s=ms=>(ms/1000).toFixed(1).replace('.',',');
+    const ord=[['cuenta','cuenta'],['interfaz','interfaz'],['campana','campaña'],['dm','DM'],['modulos','módulos'],['app','app']].filter(([k])=>typeof t[k]==='number').map(([k,n])=>n+' '+s(t[k]));
+    const el=document.getElementById('pf-arranque');
+    if(el&&typeof t.todo==='number'){el.textContent='Último arranque: '+s(t.todo)+' s ('+ord.join(' · ')+')'+(agotado?' · se abrió sin esperar a todo (la cuenta tardó más de 15 s)':'');el.hidden=false;}
+  }catch{}
 }
 async function acSignedIn(){
   ARR.on=true;ARR.recarga=false;
