@@ -27,7 +27,7 @@ import {esJug,PJ_VISTO,pjAvisos,refreshCompView} from './jugador.js';
 import {_set_campDelPend,_set_CP,_set_cpBorr,_set_cpDirty,_set_cpEdit,_set_cpFocus,_set_cpPinArm,_set_cpTab,campDelPend,CP,cpCartaImg,cpEdit,cpEscAb,cpFirma,cpFlush,cpGet,cpPinArm,cpSel,cpSoon,cpTipo,cpToday,cpZoom} from './campana-datos.js';
 import {_set_pjEdit,_set_pjModo,_set_pjRest,cambiosPuerta,PJ,PJC,pjCargado,pjDatosClase,pjLoad,pjLvl,pjRasgosNivel,pjRest,PJROL,pjSel,pjStatM} from './personajes-motor.js';
 import {pjInvCont,pjInvCqAct} from './diario-datos.js';
-import {cjRender,pjAbrirNuevo,pjCommit,pjCriterio,pjCtx,pjGet,pjLiberarDeCampana,pjPoliticas,pjQuitar,pjRender,pjUnir} from './personajes.js';
+import {cjRender,pjAbrirNuevo,pjCambiarEstado,pjCommit,pjCriterio,pjCtx,pjGet,pjLiberarDeCampana,pjPoliticas,pjQuitar,pjRender,pjUnir} from './personajes.js';
 import {_set_PJW,pjwNuevo} from './creador-personaje.js';
 import {_set_pjMetodo,pjMetodo,pjRecBloq,PJV,pjVista,pjVistaCierra,pjwAct,pjwPrefab,pjwRapido} from './creador-metodo.js';
 import {_set_grTabElegida,_set_pjTab,PJ_ABIERTO,pjEspecieDe,pjFormasCupo,pjMaesCupo,pjPrepSoloNivel,pjTab,pjTabs} from './ficha-completa.js';
@@ -346,9 +346,7 @@ function extraAct(act,b,c,e){
     case 'cjaceptartodo':case 'cjrechazartodo':{const s=pjGet(b.dataset.f);if(s&&!esJug())pjCommit(Ficha.resolverTodos(s.f,act==='cjaceptartodo',pjCtx()),s);cjRender();pjAvisos();break;}
     case 'pjaceptartodo':case 'pjrechazartodo':{const s=pjGet(pjSel);if(s)pjCommit(Ficha.resolverTodos(s.f,act==='pjaceptartodo',pjCtx()),s);break;}
     case 'pjretirar':{const s=pjGet(pjSel);if(s)pjCommit(Ficha.retirar(s.real,b.dataset.id,pjCtx()),s);break;}
-    case 'pjestado':{const s=pjGet(pjSel);if(!s||s.lista!=='campana')break;const r=Ficha.cambiarEstado(s.f,b.dataset.e,pjCtx());   // el estado (activo, caído, retirado) es de la ficha unida a esta campaña
-      if(r.ok&&b.dataset.e!=='activo'){const d=Grupos.dueno(GRP,s.real);if(d){_set_GRP(Grupos.asignarPj(GRP,d.m.id,'').lista);grpSave();}}   // el jugador queda libre para elegir otro
-      pjCommit(r,s);break;}
+    case 'pjestado':pjCambiarEstado(pjSel,b.dataset.e);break;   // el estado (activo, caído, retirado) es de la ficha unida a esta campaña (la lógica, en personajes.js: también la usa el clic derecho)
     case 'pjircamp':{if(Store.campaigns.select(b.dataset.camp)){try{location.hash='personajes/'+b.dataset.id;}catch{}recarga();}break;}
     case 'pjdel':{const s=pjGet(pjSel);if(!s)break;const arr=s.lista==='campana'?PJC:PJ,i=arr.findIndex(x=>x.id===s.f.id);if(i>=0)arr.splice(i,1);cambiosPuerta().aplicar({yaPuesto:true,origen:'hoja',efectos:['arreglo','persistir','combate','mesa']});location.hash='personajes';toast(T('Personaje borrado'));break;}
     case 'epevnew':epDraft.eventos.push(epEvNuevo());epRenderDet();break;

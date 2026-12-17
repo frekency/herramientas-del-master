@@ -1,4 +1,4 @@
-const { app, BrowserWindow, protocol, net, shell, Menu, ipcMain, dialog } = require('electron');
+const { app, BrowserWindow, protocol, net, shell, Menu, ipcMain, dialog, clipboard, session, powerSaveBlocker, screen } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const { Readable } = require('node:stream');
@@ -6,6 +6,8 @@ const { pathToFileURL } = require('node:url');
 const { validar } = require('./mesa');
 const auth = require('./auth');
 const actualizador = require('./updater');
+const ajustes = require('./ajustes');
+const menus = require('./menus');
 
 const APP_DIR = path.join(__dirname, 'app');
 const imagenes = require('./imagenes');
@@ -43,6 +45,18 @@ function crearVentana() {
     if (input.type !== 'keyDown') return;
     if (input.key === 'F11') { e.preventDefault(); win.setFullScreen(!win.isFullScreen()); }
     else if (input.key.toLowerCase() === 'q' && input.control && !input.alt && !input.shift && !input.meta) { e.preventDefault(); app.quit(); }
+    else { const z = menus.teclaZoom(input); if (z !== null) { e.preventDefault(); cambiarZoom(z); } }   // Ctrl/Cmd + «+», «-», «0»: tamaño de la interfaz
+  });
+  win.webContents.on('did-finish-load', aplicarZoom);   // el zoom guardado se vuelve a poner en cada carga
+  // Clic derecho: corrector y portapapeles en los campos de texto, copiar lo seleccionado y enlaces. Sobre el resto de la página no sale nada (lo usan los menús de la propia página)
+  win.webContents.on('context-menu', (_e, p) => {
+    const t = menus.plantillaContextual(p, {
+      reemplazar: s => win.webContents.replaceMisspelling(s),
+      diccionario: w => win.webContents.session.addWordToSpellCheckerDictionary(w),
+      abrir: u => shell.openExternal(u),
+      copiar: u => clipboard.writeText(u),
+    });
+    if (t.length) Menu.buildFromTemplate(t).popup({ window: win });
   });
   win.loadURL('app://local/index.html');
 
@@ -73,6 +87,49 @@ ipcMain.on('shell:titlebar', (e, bg, fg) => {
   }
 });
 
+// Menú de la app (Esc en la página): cerrar la aplicación y alternar pantalla completa. Solo lo pide la ventana del máster
+ipcMain.on('app:salir', e => { if (delMaster(e)) app.quit(); });   // con cambios sin subir, will-prevent-unload pregunta antes de cerrar
+ipcMain.handle('shell:pantalla', (e, alternar) => {
+  const w = BrowserWindow.fromWebContents(e.sender);
+  if (!delMaster(e) || !w) return false;
+  const antes = w.isFullScreen();
+  if (alternar) w.setFullScreen(!antes);
+  return alternar ? !antes : antes;
+});
+
+// Ajustes propios de la app (no de la cuenta): tamaño de la interfaz y pantalla siempre encendida durante la partida
+const cfgAjustes = () => path.join(app.getPath('userData'), 'ajustes.json');
+let ajustesApp = { ...ajustes.DEFECTO }, bloqueoSuspension = null;   // se leen del disco al arrancar (whenReady)
+function aplicarZoom() { if (master && !master.isDestroyed()) master.webContents.setZoomFactor(ajustesApp.zoom); }
+function cambiarZoom(dir) {
+  ajustesApp.zoom = ajustes.pasoZoom(ajustesApp.zoom, dir);
+  ajustes.guardar(cfgAjustes(), ajustesApp);
+  aplicarZoom();
+  if (master && !master.isDestroyed()) master.webContents.send('shell:zoom-cambiado', ajustesApp.zoom);
+  return ajustesApp.zoom;
+}
+function aplicarDespierto() {
+  if (ajustesApp.despierto && bloqueoSuspension === null) bloqueoSuspension = powerSaveBlocker.start('prevent-display-sleep');
+  else if (!ajustesApp.despierto && bloqueoSuspension !== null) { powerSaveBlocker.stop(bloqueoSuspension); bloqueoSuspension = null; }
+}
+ipcMain.handle('shell:ajustes', e => (delMaster(e) ? { ...ajustesApp } : null));
+ipcMain.handle('shell:zoom', (e, dir) => (delMaster(e) && [1, -1, 0].includes(dir) ? cambiarZoom(dir) : ajustesApp.zoom));
+// Uso de la app (para la línea «Uso» del menú de Esc): memoria y CPU sumadas de todos los procesos de Electron. La CPU es la media desde la consulta anterior.
+ipcMain.handle('shell:rendimiento', e => {
+  if (!delMaster(e)) return null;
+  try {
+    const m = app.getAppMetrics();
+    return { memMB: Math.round(m.reduce((a, p) => a + (p.memory.workingSetSize || 0), 0) / 1024), cpu: Math.round(m.reduce((a, p) => a + (p.cpu.percentCPUUsage || 0), 0)), procesos: m.length };
+  } catch { return null; }
+});
+ipcMain.handle('shell:despierto', (e, v) => {
+  if (!delMaster(e)) return ajustesApp.despierto;
+  ajustesApp.despierto = v === true;
+  ajustes.guardar(cfgAjustes(), ajustesApp);
+  aplicarDespierto();
+  return ajustesApp.despierto;
+});
+
 // Ventanas de la mesa: las que ven los jugadores (hasta 8, cada una con su escena y su telón). Las abre el máster.
 const MAX_VENTANAS = 8;
 const mesas = new Map();   // id → { win, lista, ultimoMesa, ultimoTelon, ultimoIni }
@@ -89,6 +146,15 @@ const avisarMesa = () => {
 const delMaster = e => e.senderFrame && e.senderFrame.url.startsWith('app://local/index.html');
 const mandar = (m, v) => { if (viva(m) && m.lista) m.win.webContents.send('mesa:mostrar', v); };
 const dePagina = sender => [...mesas.entries()].find(([, m]) => viva(m) && m.win.webContents === sender) || null;
+// Otro monitor distinto del que tiene la ventana del máster, o null si solo hay uno
+function pantallaDeMesa() {
+  try {
+    const todas = screen.getAllDisplays();
+    if (todas.length < 2 || !master || master.isDestroyed()) return null;
+    const mia = screen.getDisplayMatching(master.getBounds());
+    return todas.find(d => d.id !== mia.id) || null;
+  } catch { return null; }
+}
 function abrirMesa(id) {
   let m = mesas.get(id);
   if (viva(m)) { if (m.win.isMinimized()) m.win.restore(); m.win.show(); m.win.focus(); return; }
@@ -100,7 +166,9 @@ function abrirMesa(id) {
     icon: path.join(__dirname, 'build', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'mesa-preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, autoplayPolicy: 'no-user-gesture-required' },   // el sonido de ambiente arranca solo con la escena
   });
-  if (desp) { const [x, y] = m.win.getPosition(); m.win.setPosition(x + desp, y + desp); }
+  const otra = pantallaDeMesa();
+  if (otra) m.win.setPosition(otra.workArea.x + 40 + desp, otra.workArea.y + 40 + desp);   // con dos monitores, la mesa se abre en el otro (el de los jugadores o el proyector)
+  else if (desp) { const [x, y] = m.win.getPosition(); m.win.setPosition(x + desp, y + desp); }
   m.win.setMenu(null);
   m.win.loadURL('app://local/mesa.html');
   m.win.on('closed', () => { m.win = null; m.lista = false; m.ultimoTelon = TELON_OFF; avisarMesa(); });
@@ -301,7 +369,13 @@ app.whenReady().then(() => {
     return tipo ? new Response(resp.body, { status: resp.status, headers: { 'content-type': tipo } }) : resp;
   });
 
-  if (process.platform !== 'darwin') Menu.setApplicationMenu(null);
+  ajustesApp = ajustes.leer(cfgAjustes());
+  aplicarDespierto();
+  // Corrector en español donde el sistema lo ofrezca (en macOS lo decide el sistema)
+  try { const s = session.defaultSession; if (s.availableSpellCheckerLanguages.includes('es-ES')) s.setSpellCheckerLanguages(['es-ES']); } catch { /* sin corrector */ }
+  // En Windows y Linux la app va sin barra de menús; en macOS la barra del sistema es obligatoria: Edición (Cmd+C, Cmd+V…), Ver (tamaño, pantalla completa) y Ventana
+  if (process.platform === 'darwin') Menu.setApplicationMenu(Menu.buildFromTemplate(menus.plantillaMac({ zoom: cambiarZoom, pantalla: () => { if (master && !master.isDestroyed()) master.setFullScreen(!master.isFullScreen()); } })));
+  else Menu.setApplicationMenu(null);
   crearVentana();
   try {
     actualizador.registrar({ app, ipcMain, shell, ventana: () => master, pkg: require('./package.json'), autoUpdater: require('electron-updater').autoUpdater });

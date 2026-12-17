@@ -25,7 +25,7 @@ export function grafoModulos(f){
   for(let cola=[f];cola.length;){const g=cola.shift();for(const x of imps(g))if(x!==f&&!out.includes(x)){out.push(x);cola.push(x);}}
   return out;
 }
-// Código de la interfaz (los 70 módulos de js/vistas/ y js/servicios/) concatenado tal cual, en el orden de js/main.js: para los tests de texto
+// Código de la interfaz (los 72 módulos de js/vistas/ y js/servicios/) concatenado tal cual, en el orden de js/main.js: para los tests de texto
 export const UI_MODULOS=grafoModulos('js/main.js').filter(f=>/^js\/(vistas|servicios)\//.test(f));
 export const UI_TEXTO=UI_MODULOS.map(read).join('');
 /* La página «re-incrustada»: cada <link rel="stylesheet" href="css/…"> pasa a <style>CONTENIDO</style> y cada <script … src="js/…"></script> clásico

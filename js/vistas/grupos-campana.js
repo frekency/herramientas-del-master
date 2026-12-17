@@ -50,6 +50,18 @@ function addPC(p0){
   if(c.hp<=0)c.conds.push({key:'inconsciente',rounds:null});   // initBonus de una ficha lleva el cansancio: es la tirada del combate (como pjAlCombate)
   state.example=false;addCreature(c);log(`Entra ${p.n} (${c.hp}/${c.maxHp} PG)`);return true;
 }
+/* Un personaje de la campaña (ficha) entra al combate con su ficha: sus PG, CA e iniciativa, y enlazado (fid) para que siga sus cambios. Falso si ya está en algún mapa táctico. */
+function addPJ(fid){
+  if(!pjCargado)pjLoad();
+  if(todasCriaturas().some(c=>c.fid===fid))return false;
+  const pf=PJC.find(x=>x.id===fid),p=pf&&pjProy(fid);if(!p)return false;
+  let f=state.factions.find(x=>x.pc);
+  if(!f){f={id:uid(),name:'Jugadores',color:'#3d7bd9',pc:true};state.factions.unshift(f);}
+  const c={id:uid(),name:p.n,factionId:f.id,init:null,initBonus:(p.in||0)+(Ficha.penTir(pf)||0),hp:Math.min(p.hp,p.cur??p.hp),maxHp:p.hp,temp:p.temp||0,ac:p.ac??null,
+    conds:[],notes:'',ds:0,df:0,tpl:'pj:'+fid,fid,used:{},uses:{},la:0,lr:0};
+  if(c.hp<=0)c.conds.push({key:'inconsciente',rounds:null});
+  state.example=false;addCreature(c);log(`Entra ${p.n} (${c.hp}/${c.maxHp} PG)`);return true;
+}
 /* ---------- grupos de la campaña (bandos: jugadores, aliados, rivales…) ---------- */
 const GKEY='camp-grupos-v1',GTIPO={jugadores:'Jugadores',aliados:'Aliados',rivales:'Rivales',neutral:'Neutrales'};
 let GRP=[],grpForm=null;   // grpForm: id del grupo que tiene abierto el formulario de «añadir»
@@ -438,4 +450,4 @@ function loadEncounter(p,opc={}){
 }
 
 export function _set_GRP(v){return GRP=v;}
-export {pjDeMiembro,pjLibrePara,jugadoresConCuenta,grpEsMio,pjDeJugador,addPC,GKEY,GTIPO,GRP,grpForm,grpSync,grpSave,grpGet,grpKind,cuentaHTML,cuentaBase,pcCardHTML,grpMiembroNombre,grpAddFormHTML,grpHTML,renderGrupoJug,renderParty,grpAlCombate,grpAct,pcEditId,pcSpells,pcInv,renderPcInv,addPcInv,renderPcSpells,jugEditId,openJug,openPC,addPcSpell,renderEnc,saveEncounter,loadEncounter};
+export {addPJ,pjDeMiembro,pjLibrePara,jugadoresConCuenta,grpEsMio,pjDeJugador,addPC,GKEY,GTIPO,GRP,grpForm,grpSync,grpSave,grpGet,grpKind,cuentaHTML,cuentaBase,pcCardHTML,grpMiembroNombre,grpAddFormHTML,grpHTML,renderGrupoJug,renderParty,grpAlCombate,grpAct,pcEditId,pcSpells,pcInv,renderPcInv,addPcInv,renderPcSpells,jugEditId,openJug,openPC,addPcSpell,renderEnc,saveEncounter,loadEncounter};

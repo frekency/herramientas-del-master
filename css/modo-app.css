@@ -109,3 +109,25 @@ html:root .pagenav>a{padding:5px 9px}
 .pagenav #pant-comp[aria-pressed="true"] .pcm-sal{display:inline}
 .pagenav #acct-btn[hidden]+.pantcomp{margin-left:auto}
 @media(max-width:680px){html:root .pagenav .pantcomp{order:1;flex:none}}
+/* menú de la app de escritorio (Esc, js/servicios/menu-escritorio.js): la misma caja que las preguntas sencillas, con las opciones apiladas */
+dialog.menu-esc{width:min(380px,calc(100% - 24px))}
+.menu-esc .me-t{margin:0 0 14px;font-family:var(--f-display);font-size:18px;font-weight:700;letter-spacing:.02em}
+.menu-esc .me-lista{display:grid;gap:8px}
+.menu-esc .me-lista .btn{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;min-height:48px;padding-inline:16px;text-align:left}
+.menu-esc .me-tecla{font-family:var(--f-num);font-size:12px;font-weight:400;color:var(--muted)}
+.menu-esc .me-fila{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;align-items:center;gap:8px;padding-left:2px}
+.menu-esc .me-etq{color:var(--fg);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.menu-esc .me-fila .btn{width:auto;min-width:48px;justify-content:center;padding-inline:12px}
+.menu-esc .me-fila .me-zoom{min-width:72px;font-family:var(--f-num)}
+.menu-esc .btn[aria-pressed="true"] .me-tecla{color:var(--accent);font-weight:700}
+/* menú de clic derecho del juego (js/servicios/menu-contextual.js): una lista flotante en la capa superior, con las mismas tintas que los diálogos */
+.mc-menu{position:fixed;inset:auto;margin:0;min-width:220px;max-width:min(320px,calc(100vw - 8px));max-height:calc(100vh - 8px);overflow:auto;padding:6px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--fg);box-shadow:var(--shadow)}
+.mc-menu:popover-open{display:grid;gap:1px}
+.mc-menu .mc-op{display:block;width:100%;padding:9px 12px;border:0;border-radius:6px;background:none;color:inherit;font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.mc-menu .mc-op:hover,.mc-menu .mc-op:focus-visible{background:var(--surface-2);outline:0}
+.mc-menu .mc-op:focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}
+.mc-menu .mc-op:disabled{opacity:.45;cursor:default}
+.mc-menu .mc-op.danger{color:var(--crit)}
+.mc-menu .mc-sep{height:1px;margin:4px 6px;background:var(--line)}
+.menu-esc .me-uso{margin:-8px 0 12px;font-family:var(--f-num);font-size:12px;color:var(--muted)}
+.menu-esc .me-uso:empty{display:none}
