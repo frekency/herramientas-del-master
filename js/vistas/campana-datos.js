@@ -184,8 +184,8 @@ const cpFirma=i=>JSON.stringify(Notas.norm({...i,creado:0,editado:0}));
 function cpBorrPersiste(){const b=cpBorr;if(!b||cpFirma(b.it)===b.ini)return false;cpBorr=null;if(!CP.includes(b.it))CP.push(b.it);try{if(curView()==='campana')cpRenderList();}catch{}return true;}
 /* D6: una fila añadida y aún vacía (escena, objetivo, pista, evento, objeto) se ve para escribir en ella, pero no se guarda ni se sube */
 const cpSinVacias=i=>{const c=i&&i.campos;if(!c)return i;let o=null;const s=v=>String(v==null?'':v).trim();
-  for(const k of ['escenas','objetivos','pistas','eventos','inventario']){const a=c[k];if(!Array.isArray(a))continue;
-    const f=a.filter(k==='inventario'?e=>e&&s(e.n):k==='escenas'?e=>e&&(s(e.t)||e.ok||s(e.d)||s(e.r)||s(e.l)):e=>e&&(s(e.t)||e.ok));
+  for(const k of ['escenas','objetivos','pistas','eventos','inventario','relaciones']){const a=c[k];if(!Array.isArray(a))continue;
+    const f=a.filter(k==='inventario'?e=>e&&s(e.n):k==='relaciones'?e=>e&&s(e.con):k==='escenas'?e=>e&&(s(e.t)||e.ok||s(e.d)||s(e.r)||s(e.l)):e=>e&&(s(e.t)||e.ok));
     if(f.length!==a.length){o=o||{...c};o[k]=f;}}
   return o?{...i,campos:o}:i;};
 function cpFlush(){clearTimeout(cpTimer);cpBorrPersiste();if(!cpDirty)return;cpDirty=false;try{Store.set(CPKEY,Notas.guardar(CP.map(cpSinVacias)));}catch(e){toast('No se pudo guardar la campaña');}try{sesRender();}catch{}fondoAviso();}   // las sesiones pueden aparecer o desaparecer al editar; la carta del fondo enseña lugares, ruta y misiones

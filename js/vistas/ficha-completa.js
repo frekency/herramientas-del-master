@@ -14,6 +14,7 @@ import {pjPips,pjRecBloq} from './creador-metodo.js';
 import {pjInventarioHTML,pjMonturasHTML,pjRestHTML} from './ficha-inventario.js';
 import {pjDecPend,pjIncHTML,pjInconscPagina,pjIncRes,pjIncSaltaAviso} from './ficha-ventanas.js';
 import {imgComprimir,imgReduce} from './sesion-en-juego.js';
+import {relBox} from './relaciones.js';
 import {anillosOn,grClase,grFichaOn,grNom,grPieHTML,grVitHTML} from '../servicios/descansos-bloqueo-y-aspecto.js';
 import {anillo,grPaneles,grVista,grVistaHTML} from './grimorio-ficha.js';
 /* ---- ficha completa: apartados plegables, todo opcional ---- */
@@ -423,7 +424,7 @@ function pjSheetHTML(f,lista){
   const pDupEsp=(esp.nivelCaster||esp.pact?'<div class="pjbox pjdupesp"><h3>'+esc(T('Espacios de conjuro'))+'</h3><ul class="pjlist">'
      +esp.slots.map((n,i)=>n?'<li><span>'+esc(T('Nivel'))+' '+(i+1)+'</span>'+pjPips(n,f.slotsUsados[i],'pjslot',' data-lv="'+(i+1)+'"',true,T('Espacios de nivel')+' '+(i+1))+'</li>':'').join('')
      +(esp.pact?'<li><span>'+esc(T('Magia de pacto'))+' ('+esc(T('nivel'))+' '+esp.pact.nivel+')</span>'+pjPips(esp.pact.n,f.pactUsados,'pjpact','',true,T('Espacios de pacto'))+'</li>':'')+'</ul></div>':'');
-  const pNotasCaja='<div class="pjbox"><h3>'+esc(T('Notas'))+'</h3><textarea data-pjf="notas" maxlength="5000" aria-label="'+esc(T('Notas'))+'">'+esc(f.notas)+'</textarea></div>';
+  const pNotasCaja='<div class="pjbox"><h3>'+esc(T('Notas'))+'</h3><textarea data-pjf="notas" maxlength="5000" aria-label="'+esc(T('Notas'))+'">'+esc(f.notas)+'</textarea></div>'+(f.id!=null?relBox('pj:'+f.id):'');   // «Relacionadas»: qué notas de la campaña lo nombran (vacío y oculto si ninguna)
   const pDmSolo=camp&&PJROL==='dm'?(()=>{const tp={evento:['Evento','⚡'],nota:['Nota','✎'],secreto:['Secreto','🗝']};
     return '<div class="pjbox pjdm"><h3>🔒 '+esc(T('Solo para el máster'))+' <span class="pjtag">'+esc(T('Los jugadores no lo ven'))+'</span></h3>'
      +'<p class="pcsub">'+esc(T('Eventos, secretos y cosas que le ocurren a este personaje. No se exporta ni se comparte.'))+'</p>'
