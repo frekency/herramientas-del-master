@@ -127,8 +127,9 @@ function mtMesaUI(an){
   mtMenuAbre(an,`Mesa de «${m.nombre}»: «sigue» enseña el combate en foco; «fija» ata este mapa a una ventana`,items);
 }
 function mtMesaBtn(m){
-  const ok=mtMesaOk(),est=m.mesa==='fija'?`fija en la ventana ${m.ventana}`:'sigue al foco';
-  return `<button type="button" class="mtx${ok?'':' off'}" data-tac="mesa" aria-label="${esc(`Ajuste de mesa de «${m.nombre}»: ${ok?est:MT_SIN_MESA}`)}" title="${esc(ok?`Mesa: ${est} (cambiar)`:MT_SIN_MESA)}"${ok?'':' aria-disabled="true"'}>${ic('eye')}</button>`;
+  if(!mtMesaOk())return '';   // la ventana de mesa es de la app: en la web no hay botón (ni aviso de que no lo hay)
+  const est=m.mesa==='fija'?`fija en la ventana ${m.ventana}`:'sigue al foco';
+  return `<button type="button" class="mtx" data-tac="mesa" aria-label="${esc(`Ajuste de mesa de «${m.nombre}»: ${est}`)}" title="${esc(`Mesa: ${est} (cambiar)`)}">${ic('eye')}</button>`;
 }
 /* ---------- tira de mapas tácticos (A3, provisional: L la sustituye por las cintas del libro del combate) ----------
    Pestañas (role=tablist), «+ Combate», renombrar, cerrar y mover criaturas. Solo para el máster. Usa mtEnfocar, mtCrear, mtRenombrar, mtMover y mtCerrar. */

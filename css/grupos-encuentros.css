@@ -72,6 +72,27 @@
 .hvcard p{margin:6px 0 0}
 .hvcard .hvf{margin-top:8px;padding-top:6px;border-top:1px solid var(--line);font-size:11.5px;color:var(--muted)}
 @media (hover:none),(pointer:coarse){.hvcard{display:none!important}}
+/* Ficha flotante (paleta, en el combate): como la ficha del ratón pero fija, con barra para moverla, cierre y esquina para cambiar el tamaño. También en táctil. */
+.hvflot{position:fixed;z-index:70;display:flex;flex-direction:column;width:min(380px,calc(100vw - 16px));min-width:240px;max-width:calc(100vw - 8px);min-height:96px;max-height:min(72vh,calc(100vh - 16px));resize:both;overflow:hidden;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-top:3px solid var(--hvf,var(--accent));border-radius:8px;box-shadow:0 10px 32px rgb(0 0 0/.45),0 0 0 1px var(--hvf,var(--accent));font-size:13.5px;line-height:1.45}
+.hvflot-bar{display:flex;align-items:center;gap:4px;padding:3px 4px 3px 12px;border-bottom:1px solid var(--line);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.hvflot.mueve .hvflot-bar{cursor:grabbing}
+.hvflot-bar:focus-visible{outline:2px solid var(--hvf,var(--accent));outline-offset:-2px}
+.hvflot-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:var(--hvf,var(--accent))}
+.hvflot-k{flex:none;padding:0 7px;border:1px solid var(--hvf,var(--accent));border-radius:99px;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--hvf,var(--accent))}
+/* el color de cada tipo (el del personaje lo pone el código: el de su clase) */
+.hvflot[data-tab="criaturas"]{--hvf:var(--crit)}
+.hvflot[data-tab="conjuros"]{--hvf:#8f73d6}
+.hvflot[data-tab="objetos"],.hvflot[data-tab="armas"]{--hvf:#c9a14a}
+.hvflot[data-tab="especies"],.hvflot[data-tab="trasfondos"]{--hvf:var(--ok)}
+.hvflot[data-tab="reglas"],.hvflot[data-tab="tablas"]{--hvf:var(--muted)}
+.hvflot-bar .btn{flex:none;min-height:0;padding:3px 9px;font-size:12px;line-height:1.2;cursor:pointer}
+.hvflot-body{flex:1;min-height:0;overflow:auto;padding:8px 14px 12px}
+.hvflot-body>h4{margin:0;font-size:17px;font-weight:600;color:var(--hvf,var(--accent))}
+.hvflot-pg{margin:0 0 6px;font-style:normal;font-weight:600}
+.hvflot-body .hvs{color:var(--muted);font-style:italic;margin:1px 0 6px}
+.hvflot-body .hvr{margin:1px 0}
+.hvflot-body>p{margin:6px 0 0}
+.hvflot.mueve{box-shadow:0 16px 44px rgb(0 0 0/.55),0 0 0 2px var(--hvf,var(--accent))}
 .pjefs{flex-wrap:wrap;gap:6px}
 .pjef{display:inline-block;padding:3px 10px;border:1px solid var(--line);border-radius:99px;font-size:13px;line-height:1.35;background:var(--surface)}
 .pjef{border-color:color-mix(in srgb,var(--ok,#3f8f4f) 70%,var(--line));background:color-mix(in srgb,var(--ok,#3f8f4f) 10%,var(--surface));color:color-mix(in srgb,var(--ok,#3f8f4f) 80%,var(--fg))}
