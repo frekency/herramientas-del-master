@@ -552,6 +552,9 @@ try{if(document.documentElement.classList.contains('web-nube')){const d=FondoMap
   <div class="vhead"><h2>Historial de cambios</h2><span class="pcsub" id="cl-count"></span>
     <a class="btn" href="#inicio" style="margin-left:auto">← Inicio</a></div>
   <ol class="changelog" id="changelog-full">
+    <li><h3>v1.156 <span>17 dic 2026</span></h3><ul>
+      <li><b>v1.156.0 · Grafo de relaciones.</b> Un grafo con las notas, los personajes y el compendio que se relacionan, con filtros, búsqueda y ficha lateral. Los PNJ, lugares, misiones y demás notas llevan propiedades de relación («miembro de», «enemigo de»…) que se leen al revés desde el otro lado; los muertos salen atenuados y el anillo marca la actitud. El panel «Relacionadas» propone los nombres propios que aún no son nota, y al renombrar una nota se actualizan sus enlaces.</li>
+    </ul></li>
     <li><h3>v1.155 <span>17 dic 2026</span></h3><ul>
       <li><b>v1.155.0 · Tablero del máster y menús de la app.</b> En la app de escritorio, una pizarra a la derecha del libro para dejar a mano fichas, listas y notas enlazadas; siempre a la vista, con su sitio reservado. Menú de Esc con zoom y pantalla completa, clic derecho propio en criaturas, personajes, conjuros y notas, y un fondo animado que ya no gasta procesador. La web queda como versión de consulta y preparación.</li>
     </ul></li>
@@ -1772,7 +1775,7 @@ try{if(document.documentElement.classList.contains('web-nube')){const d=FondoMap
       <div class="pf-izq">
       <div id="upd-box" style="display:grid;gap:8px">
         <h3>Actualizaciones de la app</h3>
-        <p class="pf-nov">Novedades · <a href="#cambios" class="navver" title="Historial de cambios">v1.155</a></p>
+        <p class="pf-nov">Novedades · <a href="#cambios" class="navver" title="Historial de cambios">v1.156</a></p>
         <p class="pcsub" id="upd-solo" hidden><b>Solo disponible en la app de escritorio.</b> Aquí se ve, pero está bloqueado.</p>
         <p class="pcsub" id="upd-msg"></p>
         <div class="inline"><button type="button" class="btn" data-act="updbuscar">Buscar actualizaciones</button><button type="button" class="btn primary" data-act="updinstalar" hidden>Reiniciar e instalar</button><button type="button" class="btn" data-act="updabrir" hidden>Ver la versión</button></div>
