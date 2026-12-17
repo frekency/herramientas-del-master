@@ -15,5 +15,6 @@ sbInit().then(marcasArranca);   // con el cliente creado, los avisos de cambio d
 let grEntra=false;try{grEntra=grIrCampana();}catch(e){console.warn('grIrCampana',e);}   // tras cambiar de campaña desde su lomo, se entra en ella
 showView();
 cargaSoloApp('tablero',{css:true}).then(m=>m&&m.inicia());   // el tablero del máster: solo la app (js/solo-app/); en la web no hace nada
+cargaSoloApp('barra-baja',{css:true}).then(m=>m&&m.inicia());   // la placa de latón abajo del todo, al 100 % y ocultable, con accesos rápidos: solo la app (js/solo-app/barra-baja.js)
 if(grEntra)requestAnimationFrame(()=>{try{libroAbre();}catch(e){console.warn('libroAbre',e);}});   // y su tapa se abre (la del libro de antes se cerró al recargar)
 export {grEntra};

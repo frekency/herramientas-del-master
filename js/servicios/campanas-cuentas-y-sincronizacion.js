@@ -194,6 +194,7 @@ const acErr=e=>{const m=(AC_ERR.find(([r])=>r.test(e?.message||''))||[])[1];retu
    esperan); ocupado = la llave está en marcha; pend/msg = lo que se pidió mientras tanto; foco = enfocar el correo al acabar la intro;
    fin = la promesa de la apertura en curso (laAbre); listo = el aviso de que acSignedIn ha bajado los datos de la cuenta (laListo, solo web). */
 var LA={abre:false,ocupado:false,pend:null,msg:null,foco:false,fin:null,listo:null};
+var LA_TECLADO={listo:false,on:false};   // teclado en pantalla del acceso (laTecladoMide)
 function acMsg(t,ok){if(LA.abre){LA.msg=[t,ok];return;}const m=$('#ac-msg');m.textContent=t||'';m.classList.toggle('ok',!!ok);}
 function acPane(p){
   if(LA.abre)return;   // a media apertura del libro no se cambia de panel (acOpen lo deja para el final)
@@ -284,11 +285,12 @@ function laMonta(){
   if(laOn())return;
   d.classList.remove('la-tras-intro');$('#la-hueco').append(d.querySelector('.mbox'));d.classList.add('la-on');
   d.querySelector('[data-pane="in"]').noValidate=true;   // los campos vacíos los avisa la hoja, sin el globo del navegador
+  laTecladoInicia();
 }
 function laReinicia(){
   const r=laRaiz();r.dataset.tapa='cerrada';r.dataset.llave='reposo';delete r.dataset.vista;delete r.dataset.traba;delete r.dataset.espera;$('#la-pie').textContent='Abriendo el libro…';r.style.removeProperty('--dx');r.style.removeProperty('--dy');
   $('#la-frente').inert=false;$('#la-llave').disabled=false;$('#acctmodal [data-pane="in"]').removeAttribute('aria-busy');$('#la-estado').textContent='';
-  $('#ac-in-pass').type='password';$('#acctmodal .la-ver').setAttribute('aria-pressed','false');
+  $('#ac-in-pass').type='password';$('#acctmodal .la-ver').setAttribute('aria-pressed','false');laTecladoLimpia();
 }
 function laDesmonta(){
   if(!laOn())return;const d=$('#acctmodal');
@@ -301,6 +303,34 @@ function laFoco(){setTimeout(()=>{
   const it=$('#intro');if(it&&!it.hidden){LA.foco=true;return;}
   $('#ac-in-mail').focus({preventScroll:true});},30);}
 function laIntroFin(){if(LA.foco){LA.foco=false;laFoco();}}
+/* Teclado en pantalla (móvil): sale encima de la página y se come media pantalla. Mientras está abierto, el libro mide solo lo que queda a la vista
+   (visualViewport: --la-vv-top, --la-vv-h y --la-alto, que el CSS usa para el tamaño del libro) y se desplaza hasta el campo con foco y la llave. Sin
+   teclado (o con el viewport que ya se encoge, interactive-widget=resizes-content) no hace nada. Solo el acceso: el resto de la app no se toca. */
+function laTecladoMide(){
+  const r=laRaiz(),v=window.visualViewport;if(!r||!v)return;
+  const abre=laOn()&&v.scale<=1.01&&innerHeight-v.height>120;   // más de 120 px menos de alto = teclado (un pellizco de zoom no cuenta)
+  if(abre){
+    r.dataset.teclado='';r.style.setProperty('--la-vv-top',Math.round(v.offsetTop)+'px');r.style.setProperty('--la-vv-h',Math.round(v.height)+'px');r.style.setProperty('--la-alto',Math.round(v.height)+'px');
+  }else laTecladoLimpia();
+  if(abre&&!LA_TECLADO.on)laTecladoVe();   // acaba de salir: el campo con foco no puede quedar debajo
+  LA_TECLADO.on=abre;
+}
+function laTecladoLimpia(){
+  const r=laRaiz();if(!r)return;
+  delete r.dataset.teclado;for(const p of ['--la-vv-top','--la-vv-h','--la-alto'])r.style.removeProperty(p);LA_TECLADO.on=false;
+}
+function laTecladoVe(){   // tras repintar con el libro ya a la medida: el campo con foco y, debajo, la llave a la vista
+  requestAnimationFrame(()=>{
+    const r=laRaiz(),f=document.activeElement;if(!r||!laOn()||!LA_TECLADO.on)return;
+    if(f&&f!==document.body&&r.contains(f)&&f.matches('input'))f.scrollIntoView({block:'nearest'});
+    const k=$('#la-llave');if(k&&k.offsetParent)k.scrollIntoView({block:'nearest'});
+  });
+}
+function laTecladoInicia(){
+  const v=window.visualViewport;if(!v||LA_TECLADO.listo)return;LA_TECLADO.listo=true;
+  v.addEventListener('resize',laTecladoMide);v.addEventListener('scroll',()=>{if(LA_TECLADO.on)laTecladoMide();});
+  document.addEventListener('focusin',e=>{if(laOn()&&e.target.closest&&e.target.closest('#libro-acceso'))setTimeout(()=>{laTecladoMide();laTecladoVe();},300);});   // el teclado tarda un poco en salir
+}
 /* sonido sintético (sin archivos): la llave entra, el cerrojo gira, tintinea si no abre y la tapa cruje. Calla con «Efectos» apagado (PREFS.efectos). */
 const LA_SON=(()=>{
   let ctx=null;
@@ -448,7 +478,7 @@ async function sbInit(){
 /* ---------- sincronización de la campaña activa (por elemento: notas, encuentros y jugadores) ----------
    Se funde con la cuenta (ver Sincro): lo no tocado aquí sigue a la cuenta y, si se tocó el mismo elemento en dos sitios, gana el último que guarda. */
 const SCKEY='camp-sync-v1';
-var SC={l:Sincro.vacio(),since:null,busy:false,msg:'',cargada:false,veto:new Set(),rech:{},grandes:new Set(),diaMezcla:new Set(),avisoVeto:{},fallo:false};   // veto: claves que la base de datos no deja escribir (D4: 42501, disparador o fila que no se ve); rech: clave → pasadas seguidas con rechazo por versión (solo para avisar, no veta); grandes: claves que no caben en la cuenta (no cuentan como pendientes); fallo: la última pasada no pudo subirlo todo (aviso «No guardado», js/servicios/marcas.js)
+var SC={l:Sincro.vacio(),since:null,base:false,busy:false,msg:'',cargada:false,veto:new Set(),rech:{},grandes:new Set(),diaMezcla:new Set(),avisoVeto:{},fallo:false};   // veto: claves que la base de datos no deja escribir (D4: 42501, disparador o fila que no se ve); rech: clave → pasadas seguidas con rechazo por versión (solo para avisar, no veta); grandes: claves que no caben en la cuenta (no cuentan como pendientes); fallo: la última pasada no pudo subirlo todo (aviso «No guardado», js/servicios/marcas.js)
 /* Un solo aviso por sesión Y POR MOTIVO (SC.avisoVeto[clase]: repetido, diario, ficha, permiso genérico): un aviso «repetido» no silencia un veto de permisos posterior.
    motivo 'repetido': no fue un permiso (esos se distinguen al escribir: scEscribir, spEscribir y pjsEscribir releen la fila tras 0 filas),
    sino la carrera por versión con otro dispositivo pasada tras pasada; no se veta, se sigue intentando */
@@ -500,7 +530,7 @@ async function scInfoRemota(id,rid){
     if(Store.campaigns.setInfo(id,{tipo:data.tipo,estado:data.estado}))campInfoCambio(id);return data;}catch{return null;}
 }
 /* SC.rech a cero al cargar: los rechazos seguidos contados eran de otra campaña o de otra cuenta (como PJS.rech en pjsCargar) */
-function scLoad(){SC.cargada=true;SC.rech={};try{const o=JSON.parse(Store.get(SCKEY)||'null');if(o){SC.l=Sincro.norm(o.l);SC.since=null;}}catch{}   // la cuenta manda: se relee todo una vez
+function scLoad(){SC.cargada=true;SC.rech={};try{const o=JSON.parse(Store.get(SCKEY)||'null');if(o){SC.l=Sincro.norm(o.l);SC.since=null;SC.base=true;}}catch{}   // la cuenta manda: se relee todo una vez
   for(const k of Object.keys(SC.l.items))if(k.startsWith('fch:'))delete SC.l.items[k];}   // las fichas ya no van por la campaña (tabla personajes): lo que quedara se olvida sin borrarlo de la cuenta
 function scSave(){try{Store.set(SCKEY,JSON.stringify({l:SC.l,since:SC.since}));}catch{}}
 const scClone=v=>JSON.parse(JSON.stringify(v));
@@ -915,6 +945,7 @@ async function scRun(manual){
   if(typeof navigator!=='undefined'&&navigator.onLine===false){scEstado(T('Sin conexión: los cambios se guardan aquí y se subirán al volver'));return;}
   SC.busy=true;if(!SC.cargada)scLoad();
   const res={bajados:0,subidas:0,rechazadas:0},intentos={},aparte=new Set(),act=Store.campaigns.active();   // aparte: claves rechazadas por versión dos veces en esta pasada (se dejan para la siguiente)
+  const primera=!SC.base;   // primera pasada de la sesión (ver más abajo)
   const pis=new Set();   // nombres de lo que esta pasada subió sobre un cambio de otro dispositivo (aviso único al final: scAvisoPisadas)
   try{
     /* Primero los personajes (tabla personajes): unir uno a la campaña es lo que deja al jugador leerla y escribir su diario (tiene_pj_en) */
@@ -922,7 +953,10 @@ async function scRun(manual){
     /* Jugador en una campaña cerrada: solo baja (la base de datos no le deja escribir). Mientras tanto se mira si el máster la reabrió */
     let solo=campSoloLectura(act);
     if(solo){await scInfoRemota(act,cid);solo=campSoloLectura(act);if(solo)scAvisoSoloLectura();}
-    const grandes=solo?new Set():scDetect();   // grandes: lo que no cabe en la cuenta (de la detección y de la fusión): se avisa aparte y no cuenta como pendiente
+    /* Primera pasada de la sesión: sin copia local, SC.l está vacío y aún no se ha leído la cuenta. Comparar lo que hay en memoria (p. ej. el grupo «Jugadores» que grpSync
+       crea por defecto) con una referencia vacía lo marcaría como edición propia sobre algo que la cuenta ya tiene: aviso falso de «has guardado sobre un cambio de otro
+       dispositivo» en cada entrada y, peor, el grupo de la cuenta pisado con uno vacío. Por eso la primera vez solo se baja; las ediciones se detectan en la pasada siguiente */
+    const grandes=solo||primera?new Set():scDetect();   // grandes: lo que no cabe en la cuenta (de la detección y de la fusión): se avisa aparte y no cuenta como pendiente
     /* Si se movieron los dos lados, gana lo de aquí (el último que guarda) salvo donde esta cuenta no puede escribir: claves vetadas, campaña cerrada
        (solo se vuelve true más abajo si un rechazo revela el cierre) y, siendo jugador, todo lo que no sea su diario (dia:), que es lo único que la RLS le deja subir.
        Lo mismo vale sin conflicto para lo que un jugador nunca puede escribir (noEscribe): no se intenta subir, así no hay 42501 ni veto engañoso.
@@ -969,6 +1003,7 @@ async function scRun(manual){
       if(rechazo)completa=true;
       if(!rechazo&&data.length<1000)break;
     }
+    SC.base=true;   // ya se ha leído la cuenta: desde aquí lo que difiera de la referencia sí es una edición de esta sesión
     scRechazos(SC,aparte);
     scAvisoPisadas([...pis]);
     SC.grandes=grandes;for(const k of grandes)scAvisoGrande('sc:'+k,scNomPisada(k));   // nombre legible (nunca la clave cruda)
@@ -980,6 +1015,7 @@ async function scRun(manual){
     // los módulos de la casa del máster ya no van por la campaña: ver mdmSubir y mdmBajar (modulos_dm)
   }catch(err){SC.fallo=true;scEstado(T('No se ha podido sincronizar')+': '+(err&&err.message||err));scSave();}
   finally{SC.busy=false;}
+  if(primera&&SC.base)setTimeout(()=>scRun(false),0);   // lo que se editó mientras tanto (o lo que el arranque añadió) se sube ahora, ya contra lo que dice la cuenta
   return res;
 }
 async function scVincular(localId){
@@ -989,7 +1025,7 @@ async function scVincular(localId){
   const {data,error}=await SB.from('campanas').insert({nombre:c.nombre.padEnd(2,'·'),...(one?{tipo:'oneshot'}:{})}).select('id').single();
   if(error){toast(T('No se ha podido sincronizar')+': '+(one&&/tipo/.test(error.message||'')?T('falta ejecutar supabase/oneshot.sql en Supabase'):error.message));return;}
   C.setRemote(localId,data.id);renderCamps();
-  if(localId===C.active()){SC.l=Sincro.vacio();SC.since=null;SC.rech={};scSave();scRun(true);}else toast(T('Se sincronizará al abrirla'));
+  if(localId===C.active()){SC.l=Sincro.vacio();SC.since=null;SC.rech={};SC.base=true;scSave();scRun(true);}else toast(T('Se sincronizará al abrirla'));   // campaña recién creada: la cuenta está vacía, no hay nada que bajar antes de subir
 }
 /* Campañas de la cuenta que esta persona quitó a propósito de este dispositivo: no se vuelven a traer solas. */
 const scSoltadas=()=>{try{const a=JSON.parse(Store.root.get('camp-soltadas-v1')||'[]');return Array.isArray(a)?a.filter(x=>typeof x==='string').slice(-200):[];}catch{return [];}};

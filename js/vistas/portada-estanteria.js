@@ -66,7 +66,8 @@ const LIBRO_RATIO=1.414,LIBRO_RATIO_MIN=1.1,LIBRO_ANCHO_MIN=700;
 /* La placa de latón (tanda B1 de «el libro es la app»): desde 900 px, en las pantallas que son un libro (libroActual), la cabecera (header.bar)
    deja de ocupar sitio arriba y se pinta como una placa clavada en el borde superior de la cubierta, centrada: LIBRO_PLACA_ALTO de alto, algo
    más de la mitad (LIBRO_PLACA_ARRIBA) por encima de la cubierta. Siempre en el mismo sitio de la ventana (--placa-top: el hueco de arriba) */
-const LIBRO_PLACA_ALTO=50,LIBRO_PLACA_ARRIBA=28,   // 50 - 28 = 22 px dentro de la cubierta: lo que dejan sobre el papel los pliegos (el del catálogo, 22)
+const LIBRO_BB_HUECO=2,LIBRO_BB_SEPARA=8,   // barra baja: hueco de arriba (más los 8 px del margen del body) y separación entre el libro y la barra
+  LIBRO_PLACA_ALTO=50,LIBRO_PLACA_ARRIBA=28,   // 50 - 28 = 22 px dentro de la cubierta: lo que dejan sobre el papel los pliegos (el del catálogo, 22)
   LIBRO_PLACA_HUECO=8;   // con la placa, el alto entero de la ventana (decisión del Sr. Soto): 8 px sobre la placa (16 con el margen del body); abajo, solo el margen del libro (LIBRO_PIE, el «18px» del CSS)
 /* El tablero del máster (solo en la app: js/solo-app/tablero.js): con notas en la pizarra, el libro va pegado a la izquierda (izq) y, si se acopla, deja a la
    derecha una reserva de ancho (reserva) para ella. Solo vale en la página (pag) para la que se calculó: en cualquier otra, el libro va centrado como siempre. */
@@ -118,7 +119,9 @@ function libroMide(){
   const tab=LIBRO_TAB.izq&&LIBRO_TAB.pag===R.dataset.page,ri=tab?(grande?28:14):Math.max(grande?28:14,innerWidth>=1280?130:86),Wd=Math.max(0,W-ri-rd-(tab?LIBRO_TAB.reserva:0));   // con el tablero: pegado a la izquierda y, acoplado, sin su reserva
   const cab=libroCabecera(),cabRef=libroCabeceraRef(cab,placa);
   // arriba, el hueco y, con la placa, lo que asoma de ella por encima de la cubierta (igual en todos los libros, también en el combate)
-  const sobre=placa?LIBRO_PLACA_ARRIBA:0,hueco=placa?LIBRO_PLACA_HUECO:LIBRO_HUECO;
+  // con la barra baja (solo app: js/solo-app/barra-baja.js) la placa ya no asoma por arriba: el libro sube hasta casi el borde y, abajo, deja sitio a la barra (--bb-alto, 0 si está oculta)
+  const bb=placa&&R.classList.contains('barra-baja'),bbAlto=bb?(parseFloat(getComputedStyle(R).getPropertyValue('--bb-alto'))||0):0;
+  const sobre=placa&&!bb?LIBRO_PLACA_ARRIBA:0,hueco=bb?LIBRO_BB_HUECO:placa?LIBRO_PLACA_HUECO:LIBRO_HUECO;
   let top=Math.round(cab+hueco+sobre);const topRef=Math.round(cabRef+hueco+sobre);
   let pie=(parseFloat(bs.paddingBottom)||0)+(parseFloat(bs.borderBottomWidth)||0)+(parseFloat(bs.marginBottom)||0);
   {const lg=$('#legal');if(lg){const cs=getComputedStyle(lg);if(cs.display!=='none')pie+=lg.offsetHeight+(parseFloat(cs.marginTop)||0)+(parseFloat(cs.marginBottom)||0);}}
@@ -126,6 +129,7 @@ function libroMide(){
   // reserva fila; --libro-app queda en 0 (lo siguen leyendo los márgenes de abajo de cada libro) y LIBRO_APP, solo exportada
   const app=0;
   // la caja: el alto entero disponible, con la proporción entre LIBRO_RATIO_MIN y LIBRO_RATIO (ver el comentario de arriba)
+  if(bbAlto>0)pie=bbAlto+LIBRO_BB_SEPARA-LIBRO_PIE;   // la barra baja sustituye al margen de abajo: el libro acaba LIBRO_BB_SEPARA px sobre ella
   const Hd=Math.max(LIBRO_MIN,Math.round(innerHeight-topRef-pie-LIBRO_PIE-app));
   const w=Math.round(Math.max(Math.min(LIBRO_MAX,Wd,Hd*LIBRO_RATIO),Math.min(Wd,LIBRO_ANCHO_MIN)));
   let alto=Math.min(Hd,Math.round(w/LIBRO_RATIO_MIN));
@@ -146,7 +150,7 @@ let placaRO=null;
 function placaCatalogo(){
   const g=$('#gr-estanteria'),cb=g&&g.querySelector('.cat-buscador');if(!cb)return;
   const hueco=document.querySelector('header.bar .placa-q');
-  const on=document.documentElement.classList.contains('libro-placa')&&!g.hidden&&!!g.closest('.vpage:not([hidden])')&&!!hueco;
+  const on=document.documentElement.classList.contains('libro-placa')&&!document.documentElement.classList.contains('bb-oculta')&&!g.hidden&&!!g.closest('.vpage:not([hidden])')&&!!hueco;
   const f=document.activeElement,foco=f&&cb.contains(f)?f:null,sel=foco&&foco.id==='cat-q'?[foco.selectionStart,foco.selectionEnd]:null;
   const vuelve=()=>{if(foco&&document.activeElement!==foco)try{foco.focus({preventScroll:true});if(sel)foco.setSelectionRange(sel[0],sel[1]);}catch{}};
   if(!on){
