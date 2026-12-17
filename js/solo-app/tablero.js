@@ -16,7 +16,7 @@ import {PREFKEY} from '../servicios/impresion.js';
 import {fold} from '../servicios/conjuros-datos.js';
 import {libroActual,libroMide,libroTableroPon} from '../vistas/portada-estanteria.js';
 import {Flota,Paleta} from '../vistas/paleta-comandos.js';
-import {slugOf} from '../vistas/compendio-rutas.js';
+import {hvDef,hvHide,slugOf} from '../vistas/compendio-rutas.js';
 import {toast} from '../vistas/combate.js';
 import {_set_mesaIni,mesaEst,mesaPanelAct,mesaPanelHTML,mesaSendIni} from '../vistas/mesa-estudio.js';
 
@@ -249,6 +249,8 @@ function enlazaEl(n,el){
 }
 function aEnlace(a){   // un enlace del cuerpo de una ficha que lleva a otra ficha del compendio
   const m=/^#(criaturas|conjuros|compendio)\/(?:(\w+)\/)?([^/?#]+)/.exec(a.getAttribute('href')||'');if(!m)return null;
+    const tv=e.target.closest('.hvt');   // término subrayado (Ventaja, Derribado, CA…): un clic saca su nota relacionada, enlazada con esta
+    if(tv&&n.k==='ficha'){const d=hvDef(tv.dataset.hvt);if(d&&d.tab&&d.ref){e.preventDefault();e.stopPropagation();hvHide();const m=abre({k:'ficha',tab:d.tab,slug:slugOf(d.ref)},n);if(m){enlaza(llave(n),llave(m));refrescaRel();}return;}}
   const tab=m[1]==='compendio'?m[2]:m[1];if(!tab)return null;return meta(tab+':'+m[3])?{k:'ficha',tab,slug:m[3]}:null;
 }
 function renombra(n,el){
