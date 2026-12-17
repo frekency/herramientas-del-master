@@ -166,10 +166,10 @@ document.addEventListener('change',e=>{if(e.target.id==='ses-sel'){const w=$('#s
 sesRender();setInterval(()=>{if(!document.hidden)sesRender();},30000);
 
 /* Al descansar un personaje de campaña, el máster decide si el reloj avanza (un descanso de grupo se suma una sola vez). */
-function pjRelojPregunta(f,tipo){
+async function pjRelojPregunta(f,tipo){
   if(!f||f.origen!=='campana'||!relMaster()||!relLoad())return;
-  if(tipo==='largo'){if(confirm(T('¿Sumar 8 horas (descanso largo) al reloj de la campaña? Si ya lo has sumado para el grupo, cancela.')))relPon(Harptos.largo(relLoad()));}
-  else if(confirm(T('¿Sumar 1 hora (descanso corto) al reloj de la campaña? Si ya lo has sumado para el grupo, cancela.')))relPon(Harptos.corto(relLoad()));
+  if(tipo==='largo'){if(await Dlg.si(T('¿Sumar 8 horas (descanso largo) al reloj de la campaña? Si ya lo has sumado para el grupo, cancela.'),{aceptar:T('Sumar 8 horas')}))relPon(Harptos.largo(relLoad()));}
+  else if(await Dlg.si(T('¿Sumar 1 hora (descanso corto) al reloj de la campaña? Si ya lo has sumado para el grupo, cancela.'),{aceptar:T('Sumar 1 hora')}))relPon(Harptos.corto(relLoad()));
 }
 /* ---- reloj de campaña (calendario de Harptos): fecha y hora de la partida, descansos, viajes y clima ---- */
 const RELKEY='camp-reloj-v1';

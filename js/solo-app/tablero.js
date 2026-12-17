@@ -39,7 +39,8 @@ const llaveDe=d=>llave({k:d.k,tab:d.tab,slug:d.slug,ref:d.ref});
 const defDe=k=>k==='mesa'?{k:'mesa'}:k.startsWith('l:')?{k:'libre',ref:k.slice(2)}:k.startsWith('nota:')?{k:'nota',ref:k.slice(5)}:{k:'ficha',tab:k.slice(0,k.indexOf(':')),slug:k.slice(k.indexOf(':')+1)};
 let cuenta=0;
 const nid=()=>'n'+Date.now().toString(36)+(++cuenta).toString(36)+Math.random().toString(36).slice(2,6);
-const bajo=()=>(bandeja?bandeja.offsetHeight:0)+22;   // lo que ocupa abajo la bandeja (las notas no la tapan)
+const barraBaja=()=>{const R=document.documentElement;return R.classList.contains('libro-placa')&&R.classList.contains('barra-baja')?(parseFloat(getComputedStyle(R).getPropertyValue('--bb-alto'))||0):0;};   // lo que ocupa la barra baja (js/solo-app/barra-baja.js)
+const bajo=()=>(bandeja?bandeja.offsetHeight:0)+22+barraBaja();   // lo que ocupa abajo la bandeja (las notas no la tapan)
 const num=(v,d)=>Number.isFinite(+v)?+v:d;
 function valida(n){return n&&typeof n==='object'&&['ficha','libre','mesa','nota'].includes(n.k)&&(n.k!=='ficha'||(typeof n.tab==='string'&&typeof n.slug==='string'))&&(n.k!=='libre'&&n.k!=='nota'||typeof n.ref==='string');}
 function carga(){
@@ -81,7 +82,7 @@ const montaRaiz=()=>{
 /* ---------- geometría ---------- */
 function arriba(){   // dónde empieza la pizarra: bajo la placa (en los libros) o bajo la cabecera
   const R=document.documentElement,p=parseFloat(getComputedStyle(R).getPropertyValue('--placa-top'));
-  if(R.classList.contains('libro-placa')&&Number.isFinite(p))return Math.round(p+50+8);
+  if(R.classList.contains('libro-placa')&&Number.isFinite(p))return Math.round(R.classList.contains('barra-baja')?p:p+50+8);   // con la barra baja no hay placa arriba
   const b=document.querySelector('header.bar'),r=b&&getComputedStyle(b).display!=='none'?b.getBoundingClientRect():null;
   return Math.round((r&&r.height?r.bottom:0)+8);
 }
@@ -402,16 +403,16 @@ function menu(ancla){
   pintaMenu();abrePop(p,ancla);
   p.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();cierraPop();ancla.focus();}});
   p.addEventListener('change',e=>{const o=e.target.dataset.o;if(o==='aten'){D.aten=e.target.checked;root.classList.toggle('tab-aten',D.aten);guarda();}else if(o==='lazos'){D.lazos=e.target.checked;pintaLazos();guarda();}});
-  p.addEventListener('click',e=>{
+  p.addEventListener('click',async e=>{
     const b=e.target.closest('button');if(!b)return;
     if(b.dataset.m){D.modo=b.dataset.m;guarda();mide();pintaMenu();colocaPop(p,ancla);return;}
     if(b.dataset.abre){abre({k:'libre',ref:b.dataset.abre});pintaMenu();return;}
-    if(b.dataset.borra){const L=D.libres[b.dataset.borra];if(!L||!confirm(`¿Borrar «${L.t}» para siempre?`))return;
+    if(b.dataset.borra){const L=D.libres[b.dataset.borra];if(!L||!await Dlg.si(`¿Borrar «${L.t}» para siempre?`,{peligro:true,aceptar:'Borrar'}))return;
       const k='l:'+L.id,n=D.notas.find(x=>llave(x)===k);if(n)quita(n,true);delete D.libres[L.id];D.enl=D.enl.filter(q=>q[0]!==k&&q[1]!==k);refrescaRel();pintaBandeja();mide();guarda();pintaMenu();return;}
     const o=b.dataset.o;
     if(o==='ordenar'){ordena();cierraPop();}
     else if(o==='mesa'){abre({k:'mesa'});cierraPop();}
-    else if(o==='vaciar'){if(!confirm('¿Quitar todas las notas del tablero? Las notas propias se conservan en «Mis notas».'))return;[...D.notas].forEach(n=>quita(n,true));refrescaRel();pintaBandeja();mide();guarda();cierraPop();}
+    else if(o==='vaciar'){if(!await Dlg.si('¿Quitar todas las notas del tablero? Las notas propias se conservan en «Mis notas».',{peligro:true,aceptar:'Quitar todas'}))return;[...D.notas].forEach(n=>quita(n,true));refrescaRel();pintaBandeja();mide();guarda();cierraPop();}
     else if(o==='guarda'){const nom=p.querySelector('[data-i=disp]').value.trim();if(!nom)return;D.disp[nom]=D.notas.map(llave);guarda();toast(`Disposición «${nom}» guardada`);pintaMenu();}
     else if(o==='borra'){const s=p.querySelector('select');if(s&&D.disp[s.value]){delete D.disp[s.value];guarda();pintaMenu();}}
     else if(o==='carga'){const s=p.querySelector('select'),ks=D.disp[s&&s.value];if(!ks)return;

@@ -6,6 +6,15 @@ Artifact publicado: https://claude.ai/artifact/N4KWLLNZUVYXCYNriSYwtP
 
 ## [Sin publicar]
 
+## [1.157.0] - 2026-12-17
+### Añadido
+- **Barra baja (solo app):** la placa de la cuenta se baja al borde inferior, al 100 % del ancho, ocultable y con accesos rápidos; el libro sube y el tablero la respeta.
+### Corregido
+- **Acceso en el móvil:** el teclado en pantalla ya no tapa los campos ni la llave; el libro mide lo que queda a la vista (`visualViewport`) y se desplaza hasta el campo con foco.
+- **Primera sincronización de la sesión:** solo baja lo de la cuenta y no marca como edición propia el grupo creado por defecto, así que ya no sale el aviso falso de «has guardado sobre un cambio de otro dispositivo» ni se pisa el grupo de la cuenta con uno vacío.
+### Cambiado
+- Los avisos de confirmación del reloj de la campaña y del tablero usan el diálogo de la casa en vez del del navegador.
+
 ## [1.156.0] - 2026-12-17
 ### Añadido
 - **Grafo de relaciones (app y web):** Alt+Mayús+G, la paleta, un botón en la barra de la campaña y «Ver en el grafo» en cada nota. Filtros por tipo, estado y actitud, búsqueda, ficha lateral y leyenda.

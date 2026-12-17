@@ -85,12 +85,12 @@ function desAnota(el){
 }
 document.addEventListener('change',e=>{if(e.target.matches&&e.target.matches('[data-desact]'))desAnota(e.target);});
 document.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('[data-desnota],[data-deshoras]'))desAnota(e.target);});
-function relActuar(act){
+async function relActuar(act){
   if(!relMaster())return;   // el reloj solo lo mueve el máster
   const r=relLoad();
   if(act==='relcorto'||act==='rellargo'){   // suma el tiempo (si hay reloj) y enseña qué hace cada personaje en ese descanso
     const largo=act==='rellargo';
-    if(r){if(largo&&!Harptos.puedeLargo(r)&&!confirm(T('Aún no han pasado 24 horas desde el último descanso largo. ¿Hacerlo igualmente?')))return;
+    if(r){if(largo&&!Harptos.puedeLargo(r)&&!await Dlg.si(T('Aún no han pasado 24 horas desde el último descanso largo. ¿Hacerlo igualmente?'),{aceptar:T('Hacerlo igualmente')}))return;
       relPon(largo?Harptos.largo(r):Harptos.corto(r));toast(T(largo?'+8 horas (descanso largo)':'+1 hora (descanso corto)'));}
     descAbre(largo?'largo':'corto');return;
   }

@@ -277,8 +277,8 @@ function extraAct(act,b,c,e){
     case 'pjshort':_set_pjRest({dados:[]});if(grVistaPuede())grVistaAbre('corto',T('Descanso corto'),T('Gasta dados de golpe para recuperar puntos de golpe'),'[data-act="pjshort"]');else pjRender();break;   // Grimorio (encargo G): página del libro
     case 'pjshortcancel':_set_pjRest(null);if(grVista&&grVista.modo==='corto')grVistaCierra();else pjRender();break;
     case 'pjdado':{const c=b.dataset.c,v=Math.trunc(+($('#pjd-'+c)||{}).value);if(pjRest&&v>=1){pjRest.dados.push({c,v});pjRender();}break;}
-    case 'pjshortdone':{const s=pjGet(pjSel);if(!s||!pjRest)break;const d=pjRest.dados;if(pjCommit(Ficha.descansoCorto(s.f,d,pjCtx()),s)){_set_pjRest(null);if(grVista&&grVista.modo==='corto')grVistaCierra();else pjRender();toast(T('Descanso corto terminado'));pjRelojPregunta(s.f,'corto');pjDecAbrir('corto');}break;}
-    case 'pjlong':{const s=pjGet(pjSel);if(s&&pjCommit(Ficha.descansoLargo(s.f,pjCtx()),s)){toast(T('Descanso largo terminado'));grEfecto('lacre');pjRelojPregunta(s.f,'largo');pjDecAbrir('largo');}break;}
+    case 'pjshortdone':{const s=pjGet(pjSel);if(!s||!pjRest)break;const d=pjRest.dados;if(pjCommit(Ficha.descansoCorto(s.f,d,pjCtx()),s)){_set_pjRest(null);if(grVista&&grVista.modo==='corto')grVistaCierra();else pjRender();toast(T('Descanso corto terminado'));pjRelojPregunta(s.f,'corto').then(()=>pjDecAbrir('corto'));}break;}
+    case 'pjlong':{const s=pjGet(pjSel);if(s&&pjCommit(Ficha.descansoLargo(s.f,pjCtx()),s)){toast(T('Descanso largo terminado'));grEfecto('lacre');pjRelojPregunta(s.f,'largo').then(()=>pjDecAbrir('largo'));}break;}
     case 'pjdecopen':pjDecAbrir();break;
     case 'pjdcsus':case 'pjdcadd':{const s=pjGet(pjSel);if(!s)break;const k=b.dataset.k,p=b.dataset.p,o=$('#pjdc-'+k+'-o')?.value,v=($('#pjdc-'+k+'-n')?.value||'').trim(),sus=act==='pjdcsus';
       if((sus&&!o)||!v){toast(T(sus?'Elige el conjuro que sustituyes y el nuevo':'Escribe el conjuro'));break;}
