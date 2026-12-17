@@ -1,4 +1,6 @@
 /* ===== Modo app (escritorio): barra de título propia; lo demás (cabecera, secciones y pantallas), igual que en la web ===== */
+/* contenido solo de la app: la web no lo pinta (data-solo-app en el HTML; ver esApp en utilidades-iniciales.js) */
+html:not(.app-escritorio) [data-solo-app]{display:none!important}
 .apptitle{display:none}
 html.app-escritorio{--tb:0px}   /* la app va a pantalla completa y sin barra de título (desktop/main.js): el hueco de arriba es 0 y .apptitle no se dibuja */
 html.app-escritorio body{padding-top:var(--tb)}

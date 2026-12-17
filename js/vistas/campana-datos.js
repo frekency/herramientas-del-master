@@ -100,7 +100,7 @@ function cpHandout(it){
     :`<p class="hint">${T('Sube una imagen del documento (una carta, un mapa del tesoro, un cartel de «se busca», una ilustración) o escribe su texto abajo y muéstralo como carta.')}</p>`}
     <div class="cpimgbox"><label class="btn sm">${it.img?T('Cambiar imagen'):T('Añadir imagen')}<input type="file" accept="image/*" id="cp-img" hidden></label>${it.img?`<button type="button" class="btn sm ghost" data-act="cpimgrm">${T('Quitar imagen')}</button><button type="button" class="btn sm" data-act="cpzoom">${T('Ver a pantalla completa')}</button>`:''}
     ${S&&hay?`<button type="button" class="btn sm primary" data-act="cpmesa">${T('Mostrar en la mesa')}</button><button type="button" class="btn sm ghost" data-act="cpmesaclear">${T('Limpiar la mesa')}</button>`:''}</div>
-    ${!S&&hay?`<p class="hint">${T('En la app de escritorio, «Mostrar en la mesa» lo envía a la ventana de los jugadores.')}</p>`:''}</div>`;
+  </div>`;
 }
 /* Un documento sin imagen se puede enseñar como carta: el texto sobre pergamino. */
 function cpCartaImg(it){

@@ -99,6 +99,7 @@ function spRehidratar(claves){
     else if(cl==='tracker')boot();   // vuelve a leer el combate guardado y lo pinta
   }catch(e){console.warn('spRehidratar',cl,e);}}
   });
+  if(claves.includes('preferencias'))document.dispatchEvent(new CustomEvent('hdm-prefs'));   // las preferencias nuevas ya están en memoria (el tablero de la app rehace sus notas)
   if(claves.includes('tiradas'))try{histRepinta();}catch(e){console.warn('spRehidratar','tiradas',e);}   // el historial abierto y su insignia, aunque haya un campo en uso
   /* Repintado mínimo de la vista abierta. Con un campo en uso (editor de tabla, nombre, notas…) no se repinta nada: lo nuevo ya está en memoria
      y sale en el siguiente pintado. Tablas: solo el índice del libro (tbPintaLista no toca la página derecha, donde está el editor) */

@@ -62,12 +62,16 @@ function mesaPanelEl(){let p=$('#mesapanel');if(!p){p=document.createElement('di
   document.addEventListener('mousedown',e=>{if(!p.hidden&&!e.target.closest('#mesapanel,.sbmesa,[data-ms="popover"]'))p.hidden=true;});}
   return p;}
 function mesaPanelToggle(){const p=mesaPanelEl();p.hidden=!p.hidden;if(!p.hidden)mesaPanelRender();}
+/* el contenido del panel de la mesa: lo pinta el panel flotante (#mesapanel) y la nota «Pantalla de mesa» del tablero (js/solo-app/tablero.js) */
 function mesaPanelRender(){
   msEstado();
-  const p=$('#mesapanel');if(!p||p.hidden)return;
+  const p=$('#mesapanel');if(p&&!p.hidden)p.innerHTML=mesaPanelHTML();
+  document.dispatchEvent(new CustomEvent('hdm-mesa'));   // el tablero repinta su nota, si la tiene a la vista
+}
+function mesaPanelHTML(){
   const E=mesaEst;
   const que=!E.abierta?T('La ventana de mesa está cerrada'):E.que==='iniciativa'?T('Orden de iniciativa')+(E.congelado?' ('+T('congelado')+')':''):E.que==='escena'?T('Escena')+(E.titulo?': '+E.titulo:''):E.que==='imagen'?T('Imagen')+(E.titulo?': '+E.titulo:''):E.que==='aviso'?T('Aviso')+(E.titulo?': '+E.titulo:''):T('Nada (pantalla en negro)');
-  p.innerHTML='<h3>'+esc(T('Ventana de mesa'))+'</h3><p class="mpstate"><span>'+esc(T('En la mesa'))+'</span><b>'+esc(que)+'</b></p>'
+  return '<h3>'+esc(T('Ventana de mesa'))+'</h3><p class="mpstate"><span>'+esc(T('En la mesa'))+'</span><b>'+esc(que)+'</b></p>'
    +'<div class="mpbtns">'
    +'<button type="button" class="btn sm" data-mp="limpiar"'+(E.abierta?'':' disabled')+'>'+esc(T('Limpiar la mesa'))+'</button>'
    +(E.abierta&&E.que==='iniciativa'?'<button type="button" class="btn sm" data-mp="congelar">'+esc(E.congelado?T('Reanudar'):T('Dejar de actualizar'))+'</button>':'')
@@ -133,7 +137,7 @@ function mesaTelon(n){
   /* «todas»: si alguna ventana abierta no tiene el telón bajado, se bajan todas; si no, se suben todas */
   const ab=mesaEst.abiertas||[],todas=n==='todas',on=todas?ab.some(k=>!mesaVent(k).telon):!mesaVent(n).telon;
   if(todas){if(!ab.length)return;ab.forEach(k=>{mesaVent(k).telon=on;});}else mesaVent(n).telon=on;
-  const i=$('#mp-tt');let t=i?i.value:'';if(!i){try{t=Store.get('mesa-telon-t')||'';}catch{}}
+  const i=document.querySelector('#mesapanel:not([hidden]) #mp-tt')||document.querySelector('.tn-mesa #mp-tt');let t=i?i.value:'';if(!i){try{t=Store.get('mesa-telon-t')||'';}catch{}}
   try{Store.set('mesa-telon-t',t);}catch{}
   S.mesa.enviar({tipo:'telon',activo:on,texto:t||T('Empezamos enseguida'),ventana:n});
   document.querySelectorAll('[data-ms="telon"]').forEach(b=>{const x=msEstV().telon;b.setAttribute('aria-pressed',x);b.textContent=x?T('Subir el telón'):T('Bajar el telón');});
@@ -324,4 +328,4 @@ function msPlSel(){
 export function _set_CUL(v){return CUL=v;}
 export function _set_mesaIni(v){return mesaIni=v;}
 export function _set_mesaWasActive(v){return mesaWasActive=v;}
-export {mesaWasActive,CUL,cuSave,mesaCuentasHTML,cuentaAct,cuVis,cuParaMesa,cuentasMesa,msCuenta,msCuentaSync,cuUlt,mesaPanelEl,mesaPanelToggle,mesaPanelRender,mesaVentanasHTML,mesaPanelAct,mesaIni,mesaIniData,mesaGrupoData,msGrupoResumen,msGrupoOn,mesaGrupoSend,mesaEst,mesaVent,msEstV,mesaTelon,mesaSendIni,MS,MS_DEF,msId,msNum,msCol,msNorm,msNormTok,msNormEsc,msLoad,msSnap,msSave,msPlSave,msApp,msVivo,msCapa,msSelC,msEj,msNom,msCartas,msCombate,msSrc,msEscena,msTokRes,msMiniC,msMini,msMapaCombate,msPT,msPrev,msVivasPrev,msEnviar,msLimpiar,msLT,msLive,msCambio,msVentana,msVentLista,msVentTabs,msQuitarVent,msEstado,msPlSel};
+export {mesaWasActive,CUL,cuSave,mesaCuentasHTML,cuentaAct,cuVis,cuParaMesa,cuentasMesa,msCuenta,msCuentaSync,cuUlt,mesaPanelEl,mesaPanelToggle,mesaPanelRender,mesaPanelHTML,mesaVentanasHTML,mesaPanelAct,mesaIni,mesaIniData,mesaGrupoData,msGrupoResumen,msGrupoOn,mesaGrupoSend,mesaEst,mesaVent,msEstV,mesaTelon,mesaSendIni,MS,MS_DEF,msId,msNum,msCol,msNorm,msNormTok,msNormEsc,msLoad,msSnap,msSave,msPlSave,msApp,msVivo,msCapa,msSelC,msEj,msNom,msCartas,msCombate,msSrc,msEscena,msTokRes,msMiniC,msMini,msMapaCombate,msPT,msPrev,msVivasPrev,msEnviar,msLimpiar,msLT,msLive,msCambio,msVentana,msVentLista,msVentTabs,msQuitarVent,msEstado,msPlSel};
