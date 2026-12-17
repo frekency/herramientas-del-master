@@ -388,7 +388,7 @@ const MESA1=`${MESA_COMUN}
  await cuando('un solo mapa: terminar el combate limpia sin ventana, como antes',()=>lim().length===1&&!('ventana' in lim()[0])&&Object.keys(lim()[0]).join()==='tipo',()=>JSON.stringify(env()).slice(0,200));
 `;
 const WEB=`
- ok('web: no hay botón de mesa (ni aviso de que falta)',!Q('.mtt.on [data-tac=mesa]')&&!/solo existe en la app/.test(document.body.textContent));
+ ok('web: no hay botón de mesa (ni aviso de que falta)',!Q('.mtt.on [data-tac=mesa]')&&!/solo existe en la app/.test(document.body.innerText));
  const j=JSON.stringify(state.mapasTacticos);
  ok('web: el ajuste se rechaza',!mtMesaAjusta('m1','fija',1).ok);
  render();ok('web: pintar sin AppShell no falla',true);
