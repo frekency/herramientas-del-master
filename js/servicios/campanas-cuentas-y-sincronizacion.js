@@ -195,6 +195,7 @@ const acErr=e=>{const m=(AC_ERR.find(([r])=>r.test(e?.message||''))||[])[1];retu
    fin = la promesa de la apertura en curso (laAbre); listo = el aviso de que acSignedIn ha bajado los datos de la cuenta (laListo, solo web). */
 var LA={abre:false,ocupado:false,pend:null,msg:null,foco:false,fin:null,listo:null};
 var LA_TECLADO={listo:false,on:false};   // teclado en pantalla del acceso (laTecladoMide)
+var AR_TAREAS={dm:null,mdb:null};   // lo que baja la sesión al entrar (¿es DM? + módulos de la casa, y módulos de la cuenta): acSignedIn espera a que acaben antes de quitar la pantalla de carga (acTodoCargado)
 function acMsg(t,ok){if(LA.abre){LA.msg=[t,ok];return;}const m=$('#ac-msg');m.textContent=t||'';m.classList.toggle('ok',!!ok);}
 function acPane(p){
   if(LA.abre)return;   // a media apertura del libro no se cambia de panel (acOpen lo deja para el final)
@@ -319,12 +320,12 @@ function laTecladoLimpia(){
   const r=laRaiz();if(!r)return;
   delete r.dataset.teclado;for(const p of ['--la-vv-top','--la-vv-h','--la-alto'])r.style.removeProperty(p);LA_TECLADO.on=false;
 }
-function laTecladoVe(){   // tras repintar con el libro ya a la medida: el campo con foco y, debajo, la llave a la vista
-  requestAnimationFrame(()=>{
+function laTecladoVe(){   // con el libro ya a la medida (un instante después: el diseño se asienta): el campo con foco y, debajo, la llave a la vista
+  setTimeout(()=>{
     const r=laRaiz(),f=document.activeElement;if(!r||!laOn()||!LA_TECLADO.on)return;
     if(f&&f!==document.body&&r.contains(f)&&f.matches('input'))f.scrollIntoView({block:'nearest'});
     const k=$('#la-llave');if(k&&k.offsetParent)k.scrollIntoView({block:'nearest'});
-  });
+  },60);
 }
 function laTecladoInicia(){
   const v=window.visualViewport;if(!v||LA_TECLADO.listo)return;LA_TECLADO.listo=true;
@@ -471,7 +472,7 @@ async function sbInit(){
     if(INVITADO&&yaArranco&&ev==='INITIAL_SESSION'){setTimeout(()=>acOpen('newpass'),0);return;}   // el enlace de invitación o de nueva contraseña, con la sesión ya abierta por la entrada: como el SIGNED_IN de antes, sin bajar nada con el diálogo abierto
     if(laOn()&&!LA.abre)setTimeout(()=>{if(laOn()&&!LA.abre){laDesmonta();acClose();}},0);   // la sesión entró por otro lado (otra pestaña) con el libro quieto: se quita
     if(u.id!==was&&acEntradaNueva()){setTimeout(acSignedIn,0);return;}   // web: se entra ahora (se abrió sin sesión): acSignedIn solo recarga y la entrada baja la cuenta en la carga siguiente
-    if(u.id!==was){SB_DM=null;dmCarga();setTimeout(acSignedIn,0);MDB.listo=false;setTimeout(mdbBajar,0);}   // fuera del callback, como pide supabase-js
+    if(u.id!==was){SB_DM=null;AR_TAREAS.dm=dmCarga();setTimeout(acSignedIn,0);MDB.listo=false;AR_TAREAS.mdb=new Promise(ok=>setTimeout(()=>{mdbBajar().then(ok,ok);},0));}   // fuera del callback, como pide supabase-js; las promesas, para que el arranque las espere
   });
   acEscritorio();
 }
@@ -1063,4 +1064,4 @@ export function _set_SB_DM(v){return SB_DM=v;}   // solo los tests de navegador
 export function _set_CAT(v){return CAT=v;}
 export function _set_SB_NAME(v){return SB_NAME=v;}
 export function _set_SB_USER(v){return SB_USER=v;}
-export {SB_DM,SB,SB_USER,SB_NAME,MARCAS,CAT,dmCarga,renderCamps,campNoCrea,campVisibles,nombreCampVisible,campDistintivos,campSoloLectura,campInfoCambio,campCerrar,campPinta,scAvisoSoloLectura,scInfoRemota,campVacia,campPrimeraVista,campPrimera,campOpen,APP_CONFIG,SB_URL,SB_KEY,SB_REF,SYNC_KEYS,LICS,canon,lsRaw,AC_ERR,acErr,LA,acMsg,acPane,acApisHTML,acApisPintar,acApiGuardar,acOpen,acBloqueado,JUG_DOMINIO,acCorreo,acDebeCambiar,jugCrearCuenta,introPlay,acSinRed,acClose,laOn,laToca,laRaiz,laReduce,laT,laPausa,laMonta,laReinicia,laDesmonta,laFoco,laIntroFin,LA_SON,laGira,laRescate,laEntra,laFallo,laAbre,laAbre0,LA_TOPE,SB_STORED,renderAcct,acStatus,sbInit,SCKEY,SC,scAvisoVeto,scAvisoGrande,scDisparador,scAvisoPisadas,scRechazos,scLoad,scSave,scClone,scPubCtx,scPub,pzNorm,pzHash,scPubNota,scCronica,scSnapshot,scDetect,scApply,scEscribir,MC_TIPOS,mcSlug,mcHash,mcCompartidos,MDM_PUB,mdmReducida,mdmOficial,MDM,mdmLista,mdmFilas,mdmPuedeSubir,mdmSubirPronto,mdmSubir,mdmBajar,MDB,mdbOn,mdbSlug,mdbCfg,mdbConImg,mdbFilas,mdbSubirPronto,mdbSubir,mdbBajar,mdbVigila,scEstado,scRun,scVincular,scSoltadas,scSoltar,scRemotas};
+export {AR_TAREAS,SB_DM,SB,SB_USER,SB_NAME,MARCAS,CAT,dmCarga,renderCamps,campNoCrea,campVisibles,nombreCampVisible,campDistintivos,campSoloLectura,campInfoCambio,campCerrar,campPinta,scAvisoSoloLectura,scInfoRemota,campVacia,campPrimeraVista,campPrimera,campOpen,APP_CONFIG,SB_URL,SB_KEY,SB_REF,SYNC_KEYS,LICS,canon,lsRaw,AC_ERR,acErr,LA,acMsg,acPane,acApisHTML,acApisPintar,acApiGuardar,acOpen,acBloqueado,JUG_DOMINIO,acCorreo,acDebeCambiar,jugCrearCuenta,introPlay,acSinRed,acClose,laOn,laToca,laRaiz,laReduce,laT,laPausa,laMonta,laReinicia,laDesmonta,laFoco,laIntroFin,LA_SON,laGira,laRescate,laEntra,laFallo,laAbre,laAbre0,LA_TOPE,SB_STORED,renderAcct,acStatus,sbInit,SCKEY,SC,scAvisoVeto,scAvisoGrande,scDisparador,scAvisoPisadas,scRechazos,scLoad,scSave,scClone,scPubCtx,scPub,pzNorm,pzHash,scPubNota,scCronica,scSnapshot,scDetect,scApply,scEscribir,MC_TIPOS,mcSlug,mcHash,mcCompartidos,MDM_PUB,mdmReducida,mdmOficial,MDM,mdmLista,mdmFilas,mdmPuedeSubir,mdmSubirPronto,mdmSubir,mdmBajar,MDB,mdbOn,mdbSlug,mdbCfg,mdbConImg,mdbFilas,mdbSubirPronto,mdbSubir,mdbBajar,mdbVigila,scEstado,scRun,scVincular,scSoltadas,scSoltar,scRemotas};
