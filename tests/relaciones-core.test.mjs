@@ -112,7 +112,7 @@ test('grafo: solo nodos con relaciones (o todos), con su ámbito y tipo',()=>{
   const G=R.construir([nota('a','npc','Ana',{textos:['Vive en Bosque']}),nota('b','lugar','Bosque'),nota('c','lugar','Aislado')]);
   const g=G.grafo();
   assert.deepEqual(g.nodos.map(n=>n.key).sort(),['nota:a','nota:b']);
-  assert.deepEqual(g.aristas,[{de:'nota:a',a:'nota:b',vias:['nombre']}]);
+  assert.deepEqual(g.aristas,[{de:'nota:a',a:'nota:b',vias:['nombre'],tipos:[]}]);
   assert.equal(G.grafo({todos:true}).nodos.length,3);
 });
 
@@ -121,4 +121,11 @@ test('mencionesEn: lo que un texto nombra, con la vía; entradas raras no rompen
   assert.deepEqual(G.mencionesEn('Rhiavel y [[Euterpe]] y [[Nadie]]'),[{key:'nota:e',nombre:'Euterpe',via:'corchete'},{key:'pj:1',nombre:'Rhiavel',via:'nombre'}]);
   const V=R.construir(null);assert.deepEqual(V.relacionadas('nada'),[]);
   const W=R.construir([null,{},{key:'nota:z',nombre:'Zeta',textos:[1,null,'[[']}]);assert.equal(W.nodo('nota:z').nombre,'Zeta');
+});
+
+test('candidatos: nombres propios del texto que aún no son nota, sin abrir frase ni [[enlaces]]',()=>{
+  const t='Llegaron a Puerto de la Luna. Euterpe habló con Faro Viejo y la Torre de Marfil; luego Mara se fue. Mara volvió. Hoy es Lunes. Mira [[Dama Gris]] y a Aldric.';
+  const nombres=R.candidatos([t],n=>n==='Aldric').map(c=>c.nombre);
+  assert.deepEqual(nombres,['Mara','Faro Viejo','Puerto de la Luna','Torre de Marfil']);
+  assert.ok(!R.candidatos([t],()=>false,{ignorar:['Mara']}).some(c=>c.nombre==='Mara'),'lo ignorado no se propone');
 });

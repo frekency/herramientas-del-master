@@ -12,7 +12,7 @@ test('norm: rechaza tipos desconocidos y limpia campos que no son del tipo',()=>
   assert.equal(N.norm({tipo:'hack',nombre:'x'}),null);
   assert.equal(N.norm(null),null);
   const n=N.norm({tipo:'npc',nombre:'Elda',campos:{rol:'Posadera',estado:'activa',__proto__:{x:1},criatura:'my:Commoner'}});
-  assert.deepEqual(Object.keys(n.campos).sort(),['acompana','actitud','aspecto','criatura','equipo','estado','eventos','inventario','lugar','publico','quiere','ref','rol','secreto','stats','vercron']);
+  assert.deepEqual(Object.keys(n.campos).sort(),['acompana','actitud','aspecto','criatura','equipo','estado','eventos','inventario','lugar','publico','quiere','ref','relaciones','rol','secreto','stats','vercron']);
   assert.equal(n.campos.rol,'Posadera');
   assert.equal(n.campos.estado,'',"un estado que no es de PNJ ('activa') se queda vacío");
 });
