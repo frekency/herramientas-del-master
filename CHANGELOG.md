@@ -6,6 +6,16 @@ Artifact publicado: https://claude.ai/artifact/N4KWLLNZUVYXCYNriSYwtP
 
 ## [Sin publicar]
 
+## [1.156.0] - 2026-12-17
+### Añadido
+- **Grafo de relaciones (app y web):** Alt+Mayús+G, la paleta, un botón en la barra de la campaña y «Ver en el grafo» en cada nota. Filtros por tipo, estado y actitud, búsqueda, ficha lateral y leyenda.
+- **Propiedades de relación** en PNJ, lugares, tiendas, misiones, puzzles y notas («miembro de», «padre o madre de», «enemigo de»…): se leen al revés desde el otro lado y se dibujan con flecha, etiqueta y color por familia. Los jugadores solo ven las marcadas «Jugadores».
+- **Estado y actitud del PNJ en el grafo:** los muertos y desaparecidos salen atenuados y el anillo marca la actitud.
+- **Posibles notas:** el panel «Relacionadas» propone los nombres propios del texto que aún no son nota, para crearlos o descartarlos.
+- **Relacionadas** también en la hoja del personaje y en la portadilla del diario; las pastillas del tablero muestran el tipo de relación.
+### Cambiado
+- Al renombrar una nota se actualizan las relaciones, los campos de nombre y los `[[enlaces]]` que la nombraban.
+
 ## [1.155.0] - 2026-12-17
 ### Añadido
 - **Tablero del máster (solo app):** una pizarra a la derecha del libro, en Combate, Campaña y la ventana de mesa, para dejar a mano fichas del compendio, listas y notas propias, y enlazarlas entre sí. Se fija con Mayús+Intro en la paleta, «Fijar» en una ventana flotante o la bandeja del tablero. Está siempre a la vista: el libro se aparta a la izquierda y la pizarra queda reservada aunque esté vacía (la tecla T la oculta). Se guarda en las preferencias de la cuenta.
