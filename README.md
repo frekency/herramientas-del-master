@@ -13,6 +13,14 @@ Herramientas para dirigir partidas de D&D 2024: tracker de combate, gestión de 
 | `datos/privado/conjuros.json` | Conjuros generados a partir del CSV personal (manuales). **Uso personal**: no se publica en abierto ni se sube al repositorio (la carpeta `datos/privado/` está en `.gitignore`). |
 | `tools/build_spells.py` | Convierte el CSV de conjuros a `datos/privado/conjuros.json`. |
 
+## Web y app
+Una sola base de código y dos versiones: la **app de escritorio** es la completa y la **web** es la de consulta y preparación de la campaña, sin lo que solo tiene sentido en la app (en la web ese contenido no se pinta ni se avisa de que falta).
+- **En ejecución:** `esApp()` (en `js/servicios/utilidades-iniciales.js`; la app expone `window.__AppShell`). En el HTML, el atributo `data-solo-app` lo oculta la web (`css/modo-app.css`).
+- **En la compilación:** lo que va en `js/solo-app/` y `css/solo-app/` lo lleva la app (`desktop/prepare.mjs` copia `js/` y `css/` enteros) y no la web. Se pide con `cargaSoloApp('nombre')`, nunca con un `import` estático. Ver `js/solo-app/LEEME.md`.
+- **Compilar la web:** `node tools/compilar-web.mjs` genera `dist-web/` (sin solo-app, sin `desktop/`, `tests/`, `tools/`…) y avisa si algo de la web depende de la app. Para publicarla en Cloudflare: comando de compilación `node tools/compilar-web.mjs` y directorio de salida `dist-web`.
+
+- **Primer contenido solo de la app: el tablero del máster** (`js/solo-app/tablero.js` y `css/solo-app/tablero.css`). En Combate, Campaña (con su Grupo y Encuentros) y la Ventana de mesa, el margen derecho del libro es una pizarra de notas (fichas del compendio y de personajes, listas, notas propias, el panel de la ventana de mesa) enlazables entre sí. Con notas, el libro va siempre pegado a la izquierda (`libroTableroPon` en `js/vistas/portada-estanteria.js`) y la pizarra se acopla a su derecha o, si no cabe, se superpone. Se guarda en las preferencias de la cuenta (`PREFS.tablero`). Se fija con Mayús+Intro en la paleta, con «Fijar» en una ficha flotante o desde su bandeja; la tecla T lo oculta.
+
 ## Contenido y libros
 - La página no trae reglas ni criaturas de serie: todo el contenido son módulos que se activan en 📚 Módulos.
 - Los manuales (Manual del Jugador, etc.) se añaden por usuario desde 📚 Módulos, con un archivo JSON/CSV propio o un enlace. Se guardan solo en ese navegador, y un conjuro de un manual sustituye al de otro con el mismo nombre.

@@ -98,6 +98,16 @@
         ],
         "createdAt": "2026-12-12T09:32:49.313Z",
         "reason": "marca de color de clase en las fichas prefabricadas: replica la marca de .pl-fila de la lista de Personajes (libro-personajes.css, D9 del prototipo aprobado); codifica información (clase), no es adorno; no confirmado expresamente por el Sr. Soto"
+      },
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "css/grupos-encuentros.css",
+          "css/solo-app/tablero.css"
+        ],
+        "createdAt": "2026-12-16T20:55:37.017Z",
+        "reason": "Claude: .hvflot y las notas del tablero (.tn) repiten a propósito el marco de .hvcard (borde superior de acento con esquinas redondeadas), que el Sr. Soto pidió imitar ('como los tooltips del hover pero fijos')"
       }
     ]
   }

@@ -16,4 +16,18 @@ const mod=s=>Math.floor((s-10)/2);
 const crNum=c=>{c=String(c??'');if(c.includes('/')){const[a,b]=c.split('/');return a/b;}return parseFloat(c)||0;};
 const tr=(m,k)=>LANG==='es'?(m[k]||k):(m[k]&&I18N[m[k]])||k;
 
-export {COND,CLABEL,SIZE,TYPE,DMG,AB,SECS,KEY,BKEY,$,uid,ic,esc,sgn,mod,crNum,tr};
+/* ---------- app de escritorio y web ----------
+   La app (desktop/, que expone window.__AppShell) es la versión completa; la web es la de consulta y preparación de la campaña, sin lo que solo tiene
+   sentido en la app: en la web ese contenido no se pinta ni se avisa de que falta. Dos formas de hacerlo (ver README, «Web y app»):
+   · en ejecución: esApp() (o, en el HTML, el atributo data-solo-app, que la web oculta: css/modo-app.css);
+   · en la compilación: lo que va en js/solo-app/ y css/solo-app/ lo lleva la app (desktop/prepare.mjs copia js/ y css/ enteros) y NO la web
+     (tools/compilar-web.mjs). Esos archivos nunca se importan en estático desde fuera: se piden con cargaSoloApp(nombre), que en la web no hace nada. */
+const esApp=()=>!!window.__AppShell;
+const SOLO_APP={};
+function cargaSoloApp(nombre,{css=false}={}){   // importa js/solo-app/<nombre>.js (y, con css:true, css/solo-app/<nombre>.css); en la web resuelve null sin pedir nada
+  if(!esApp())return Promise.resolve(null);
+  if(css&&!document.querySelector('link[data-solo-app="'+nombre+'"]')){const l=document.createElement('link');l.rel='stylesheet';l.href='css/solo-app/'+nombre+'.css';l.dataset.soloApp=nombre;document.head.append(l);}
+  return SOLO_APP[nombre]||(SOLO_APP[nombre]=import('../solo-app/'+nombre+'.js').catch(e=>{console.warn('solo-app/'+nombre+': no se pudo cargar',e);return null;}));
+}
+
+export {COND,CLABEL,SIZE,TYPE,DMG,AB,SECS,KEY,BKEY,$,uid,ic,esc,sgn,mod,crNum,tr,esApp,cargaSoloApp};
