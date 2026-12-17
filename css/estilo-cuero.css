@@ -110,7 +110,6 @@ html[data-base="cuero"] #fondo>.fm-svg{position:absolute;inset:0;display:block;w
 html[data-base="cuero"] #fondo>.fm-base{will-change:transform}
 html[data-base="cuero"] #fondo>.fm-velo{position:absolute;inset:0;background:linear-gradient(rgb(12 9 6/.55),transparent 150px),
   linear-gradient(to top,rgb(12 9 6/.6),rgb(12 9 6/.4) 120px,transparent 230px),radial-gradient(ellipse at 50% 45%,transparent 55%,rgb(10 6 2/.38) 100%)}
-html[data-base="cuero"] #fondo .fm-rosa{transform-box:fill-box;transform-origin:center}
 /* —— el papel: cada página (menos la portada, que es la estantería apoyada en la mesa) y el combate son una hoja opaca sobre la madera,
    del mismo ancho que la placa de la barra; las franjas de sesión y de descanso, su tira de papel —— */
 html[data-base="cuero"] .vpage:not(#view-inicio),html[data-base="cuero"] main.wrap{box-sizing:border-box;width:calc(100% - 32px);max-width:1288px;margin-inline:auto;margin-bottom:24px;
@@ -331,15 +330,11 @@ html[data-base="cuero"] .libro-tapa-tit::before{content:"";position:absolute;ins
    eje, la posición y el recorte los pone el script; aquí, solo que no enseñen su revés. No se imprimen (.libro-clon y .libro-sombra, arriba) —— */
 .libro-pag{transform-style:flat!important;backface-visibility:hidden!important}
 /* —— la carta del fondo, viva: solo con #fondo.fm-anima (fondoEfectos: el interruptor «Efectos» encendido, grMovOn) y sin «menos movimiento».
-   Solo keyframes de CSS sobre la capa .fm-anim (sin filtros): la ruta avanza muy despacio, la rosa oscila y las marcas laten. Apagado, quieta —— */
-@media screen and (prefers-reduced-motion:no-preference){
-html[data-base="cuero"] #fondo.fm-anima .fm-ruta{animation:fm-ruta 48s linear infinite}
-html[data-base="cuero"] #fondo.fm-anima .fm-rosa{animation:fm-rosa 16s ease-in-out infinite alternate}
-html[data-base="cuero"] #fondo.fm-anima .fm-marca{animation:fm-late 3.6s ease-in-out infinite}
-}
-@keyframes fm-ruta{to{stroke-dashoffset:-240}}
-@keyframes fm-rosa{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
-@keyframes fm-late{0%,100%{opacity:.5}50%{opacity:1}}
+   NO se anima con keyframes de CSS: animar un SVG despierta a la página en cada refresco de la pantalla (60-240 Hz) y repinta la carta entera; medido
+   en un PC con 240 Hz, ese fondo gastaba entre el 75 y el 120 % de un núcleo de la CPU, y en el Mac antiguo sería peor. Lo mueve un reloj propio
+   a unos 4 fotogramas por segundo (fmMarcha, en descansos-bloqueo-y-aspecto.js): la ruta avanza, la rosa oscila y las marcas laten con los
+   mismos tiempos de antes (48 s, 16 s y 3,6 s). Solo se mueve con la pantalla bloqueada, cargando o en reposo (30 s sin tocar nada); sin foco, tapada o con «menos movimiento» queda quieta —— */
+html[data-base="cuero"] #fondo .fm-rosa{transform-box:fill-box;transform-origin:center}
 html[data-base="cuero"] #view-inicio{max-width:none;padding:0}
 html[data-base="cuero"] #view-inicio > :is(.mdbanner,#hs-cambios){box-sizing:border-box;width:calc(100% - 32px);max-width:1288px;margin:6px auto 0}
 html[data-base="cuero"] #view-inicio > #hs-hoy{display:none}   /* la nota «Hoy» va en el libro */

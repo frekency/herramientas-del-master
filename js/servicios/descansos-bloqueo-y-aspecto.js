@@ -379,7 +379,29 @@ function fondoPinta(){
   if(k!==fondoClave){try{f.innerHTML=FondoMapa.construir(d);fondoClave=k;}catch(err){console.warn('FondoMapa',err);}}
   fondoEfectos();
 }
-function fondoEfectos(){const f=$('#fondo');if(f)f.classList.toggle('fm-anima',grMovOn());}
+function fondoEfectos(){const f=$('#fondo');if(f)f.classList.toggle('fm-anima',grMovOn());fmMarcha();}
+/* El fondo animado, a unos 4 fotogramas por segundo con un reloj propio (el motivo, en css/estilo-cuero.css). Solo se mueve cuando no se está trabajando:
+   con la pantalla bloqueada, durante la carga o en reposo (30 s sin tocar nada), y además con la ventana a la vista y con foco,
+   los efectos encendidos y sin «menos movimiento»; en el uso normal la carta se queda quieta, sin gastar nada; al pararse deja la carta quieta. Mismos tiempos que tenía en CSS: ruta 48 s, rosa 16 s de ida y 16 de vuelta, marcas 3,6 s */
+let fmReloj=0,fmUlt=performance.now();const FM_REPOSO=30000;
+function fmPinta(){
+  const t=performance.now()/1000,f=document.getElementById('fondo');if(!f)return;
+  const ruta=-Math.round((t/48%1)*240),rosa=(Math.sin(t/16*Math.PI)*5).toFixed(2),late=(0.75-0.25*Math.cos(t/3.6*2*Math.PI)).toFixed(2);
+  for(const e of f.querySelectorAll('.fm-ruta'))e.style.strokeDashoffset=ruta+'px';
+  for(const e of f.querySelectorAll('.fm-rosa'))e.style.transform='rotate('+rosa+'deg)';
+  for(const e of f.querySelectorAll('.fm-marca'))e.style.opacity=late;
+}
+function fmMarcha(){
+  const f=document.getElementById('fondo');
+  const quieto=lkActivo()||document.documentElement.classList.contains('cargando')||performance.now()-fmUlt>FM_REPOSO;   // bloqueada, cargando o en reposo
+  const on=!!f&&f.classList.contains('fm-anima')&&quieto&&!document.hidden&&document.hasFocus()&&!matchMedia('(prefers-reduced-motion:reduce)').matches;
+  if(on&&!fmReloj){fmReloj=setInterval(fmPinta,250);fmPinta();}
+  else if(!on&&fmReloj){clearInterval(fmReloj);fmReloj=0;if(f)for(const e of f.querySelectorAll('.fm-ruta,.fm-rosa,.fm-marca'))e.removeAttribute('style');}
+}
+for(const ev of ['focus','blur'])addEventListener(ev,fmMarcha);
+document.addEventListener('visibilitychange',fmMarcha);
+for(const ev of ['pointermove','pointerdown','keydown','wheel','touchstart'])addEventListener(ev,()=>{fmUlt=performance.now();if(fmReloj)fmMarcha();},{passive:true,capture:true});   // tocar algo: el fondo se para
+setInterval(fmMarcha,3000);   // y pasados 30 s sin tocar nada, se pone en marcha
 fondoPinta();
 if(WEB_NUBE){let enCarga=document.documentElement.classList.contains('cargando');   // al quitarse la carga, la carta pasa a la de la campaña (ver fondoEnCarga)
   new MutationObserver(()=>{const c=document.documentElement.classList.contains('cargando');if(enCarga&&!c)fondoPinta();enCarga=c;}).observe(document.documentElement,{attributes:true,attributeFilter:['class']});}

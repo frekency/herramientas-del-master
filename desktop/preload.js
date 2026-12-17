@@ -6,6 +6,20 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('__AppShell', {
   platform: process.platform,
   titlebar: (bg, fg) => ipcRenderer.send('shell:titlebar', String(bg), String(fg)),
+  // Menú de la app (Esc): cerrar la aplicación y pasar de pantalla completa a ventana
+  salir: () => ipcRenderer.send('app:salir'),
+  pantalla: {
+    estado: () => ipcRenderer.invoke('shell:pantalla', false),
+    alternar: () => ipcRenderer.invoke('shell:pantalla', true),
+  },
+  // Ajustes propios de la app: tamaño de la interfaz (zoom) y mantener la pantalla encendida durante la partida
+  ajustes: {
+    leer: () => ipcRenderer.invoke('shell:ajustes'),
+    zoom: dir => ipcRenderer.invoke('shell:zoom', dir === 0 ? 0 : dir > 0 ? 1 : -1),
+    despierto: v => ipcRenderer.invoke('shell:despierto', v === true),
+    rendimiento: () => ipcRenderer.invoke('shell:rendimiento'),
+    onZoom: cb => ipcRenderer.on('shell:zoom-cambiado', (_e, z) => cb(Number(z))),
+  },
   // Carpeta de imágenes de criaturas (tokens y ambientaciones)
   imagenes: {
     carpeta: () => ipcRenderer.invoke('imagenes:carpeta'),

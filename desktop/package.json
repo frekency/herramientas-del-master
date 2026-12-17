@@ -16,10 +16,10 @@
     "dist:win": "node prepare.mjs && electron-builder --win",
     "dist:mac": "node prepare.mjs && electron-builder --mac",
     "dist": "node prepare.mjs && electron-builder --win --mac",
-    "test": "node --test mesa.test.mjs auth.test.mjs updater.test.mjs"
+    "test": "node --test mesa.test.mjs auth.test.mjs updater.test.mjs ajustes.test.mjs menus.test.mjs"
   },
   "devDependencies": {
-    "electron": "^45.4.1",
+    "electron": "45.4.1",
     "electron-builder": "^25.1.8"
   },
   "build": {
@@ -38,6 +38,8 @@
       "imagenes.js",
       "audios.js",
       "sonidos-web.js",
+      "ajustes.js",
+      "menus.js",
       "package.json",
       "app/**/*",
       "build/icon.png"

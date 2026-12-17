@@ -5,7 +5,7 @@ import {todasCriaturas,toast} from './combate.js';
 import {render} from './combate-render.js';
 import {fillCompDL} from './compendio-dar.js';
 import {fold} from '../servicios/conjuros-datos.js';
-import {GRP,grpSync} from './grupos-campana.js';
+import {_set_GRP,GRP,grpSave,grpSync} from './grupos-campana.js';
 import {libroMide} from './portada-estanteria.js';
 import {grMovOn} from './portada-barra-y-vida.js';
 import {curView} from './compendio-rutas.js';
@@ -43,6 +43,13 @@ const pjCriterio=()=>{try{return JSON.parse(Store.get(PJCFG)||'{}').criterio==='
 function pjGet(id){let f=PJC.find(x=>x.id===id);if(f)return {f:PJROL==='dm'?f:Ficha.vista(f),real:f,lista:'campana'};f=PJ.find(x=>x.id===id);return f?{f,real:f,lista:'libre'}:null;}
 /* Envoltorio temporal: permisos, guardado, combate, mesa y repintado los hace la puerta (cambios-core). */
 function pjCommit(res,s,via){return cambiosPuerta().aplicar({res,lista:s&&s.lista,id:s&&s.real&&s.real.id,via,origen:'hoja'}).ok;}
+/* Cambia el estado (activo, caído, retirado) de un personaje de la campaña. Lo usan el botón de la hoja (pjestado) y el clic derecho de la lista */
+function pjCambiarEstado(id,e){
+  const s=pjGet(id);if(!s||s.lista!=='campana')return false;
+  const r=Ficha.cambiarEstado(s.f,e,pjCtx());
+  if(r.ok&&e!=='activo'){const d=Grupos.dueno(GRP,s.real);if(d){_set_GRP(Grupos.asignarPj(GRP,d.m.id,'').lista);grpSave();}}   // el jugador queda libre para elegir otro
+  return pjCommit(r,s);
+}
 const pjHpCls=p=>p>50?'ok':p>25?'warn':'crit';
 const pjEstado=(hp,mx,muerto)=>{const p=mx?hp/mx:0;return muerto?'Muerto':hp<=0?'Inconsciente':p>=1?'Intacto':p>=.75?'Rasguñado':p>=.5?'Magullado':p>=.25?'Tocado':'Al borde';};
 const pjCls=f=>Object.entries(Ficha.clases(f)).map(([c,n])=>T(CLSN[c])+' '+n).join(' / ')||T('Sin clase');
@@ -434,4 +441,4 @@ function pjRelHTML(f){
 }
 export function _set_pjAutoNuevo(v){return pjAutoNuevo=v;}
 export function _set_pjReint(v){return pjReint=v;}   // solo los tests de navegador (cortan la espera de los datos de clase)
-export {pjDiaAccesoHTML,pjSave,pjAlCombate,pjProy,pjCtx,pjCfg,pjCfgSet,pjPoliticas,PJGRUPO,PJPOL,pjCriterio,pjGet,pjCommit,pjHpCls,pjEstado,pjCls,pjCol,pjClsIco,pjSgn,pjRoute,pjAutoNuevo,pjAbrirNuevo,pjReint,pjRender,pjMaxOn,pjMaxApi,pjMaxBoton,pjMax,PJEST,pjCampNom,pjCampDe,pjCampNombre,pjCampsUnibles,pjActUnible,pjUnir,pjQuitar,pjLiberarDeCampana,pjUnirHTML,pjlTxt,pjFila,pjChip,pjCambiosHTML,pjlCinta,pjlQ,pjlBaja,PJL_CINTAS,pjListHTML,pjlFiltra,pjPermisosHTML,pjResumen,pjPendientesHTML,CJ_CAMPO,cjFecha,cjValor,cjNombre,cjFila,cjPasa,cjLista,cjParteHTML,cjRender,pjPend,pjRelHTML};
+export {pjCambiarEstado,pjDiaAccesoHTML,pjSave,pjAlCombate,pjProy,pjCtx,pjCfg,pjCfgSet,pjPoliticas,PJGRUPO,PJPOL,pjCriterio,pjGet,pjCommit,pjHpCls,pjEstado,pjCls,pjCol,pjClsIco,pjSgn,pjRoute,pjAutoNuevo,pjAbrirNuevo,pjReint,pjRender,pjMaxOn,pjMaxApi,pjMaxBoton,pjMax,PJEST,pjCampNom,pjCampDe,pjCampNombre,pjCampsUnibles,pjActUnible,pjUnir,pjQuitar,pjLiberarDeCampana,pjUnirHTML,pjlTxt,pjFila,pjChip,pjCambiosHTML,pjlCinta,pjlQ,pjlBaja,PJL_CINTAS,pjListHTML,pjlFiltra,pjPermisosHTML,pjResumen,pjPendientesHTML,CJ_CAMPO,cjFecha,cjValor,cjNombre,cjFila,cjPasa,cjLista,cjParteHTML,cjRender,pjPend,pjRelHTML};
