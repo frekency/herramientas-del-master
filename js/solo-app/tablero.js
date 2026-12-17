@@ -159,14 +159,14 @@ function cuerpo(n,el){
 /* llave del tablero ↔ llave del grafo de relaciones (js/vistas/relaciones.js): los personajes son «personajes:<id>» aquí y «pj:<id>» allí; las listas y la mesa no están en el grafo */
 const gkDe=k=>k.startsWith('personajes:')?'pj:'+k.slice(11):(k.startsWith('l:')||k==='mesa')?null:k;
 const tkDe=gk=>gk.startsWith('pj:')?'personajes:'+gk.slice(3):gk;
-const VIA={corchete:'con [[ ]]',nombre:'por su nombre',campo:'en un campo',manual:'a mano'};
+const VIA={corchete:'con [[ ]]',nombre:'por su nombre',campo:'en un campo',manual:'a mano',relacion:'en sus relaciones'};
 function pintaRel(n,el){
   const k=llave(n),v=vinculos(k).filter(x=>meta(x)),abiertas=new Set(D.notas.map(llave)),r=el.querySelector('.tn-rel');
   let der=[];   // las que salen solas de los textos (lo que esta nota menciona y quien la menciona), sin repetir las enlazadas a mano
-  try{const gk=gkDe(k);if(gk)der=relGrafo().relacionadas(gk).map(x=>({k:tkDe(x.key),vias:x.vias,sentido:x.sentido})).filter(x=>!v.includes(x.k)&&meta(x.k));}catch(e){console.warn('tablero: relaciones',e);}
-  const pill=(x,m,tit,borra)=>`<span class="tn-pill${abiertas.has(x)?' on':''}${borra?'':' der'}" style="--rc:${m.color}"><button type="button" data-rel="${esc(x)}" title="${esc(abiertas.has(x)?'Ya está en el tablero: traerla':tit)}">${esc(m.titulo)}</button>${borra?`<button type="button" class="tn-pill-x" data-desenlaza="${esc(x)}" title="Quitar el vínculo" aria-label="Quitar el vínculo con «${esc(m.titulo)}»">✕</button>`:''}</span>`;
+  try{const gk=gkDe(k);if(gk)der=relGrafo().relacionadas(gk).map(x=>({k:tkDe(x.key),vias:x.vias,sentido:x.sentido,tipos:x.tipos||[]})).filter(x=>!v.includes(x.k)&&meta(x.k));}catch(e){console.warn('tablero: relaciones',e);}
+  const pill=(x,m,tit,borra,et)=>`<span class="tn-pill${abiertas.has(x)?' on':''}${borra?'':' der'}" style="--rc:${m.color}"><button type="button" data-rel="${esc(x)}" title="${esc(abiertas.has(x)?'Ya está en el tablero: traerla':tit)}">${esc(m.titulo)}${et?` <small>${esc(et)}</small>`:''}</button>${borra?`<button type="button" class="tn-pill-x" data-desenlaza="${esc(x)}" title="Quitar el vínculo" aria-label="Quitar el vínculo con «${esc(m.titulo)}»">✕</button>`:''}</span>`;
   r.innerHTML=(v.length||der.length?'<span>Relacionadas</span>'+v.map(x=>pill(x,meta(x),'Abrir junto a esta nota',true)).join('')
-      +der.slice(0,24).map(x=>pill(x.k,meta(x.k),(x.sentido==='entra'?'La menciona':x.sentido==='ambos'?'Se mencionan':'Mencionada')+' · '+x.vias.map(q=>VIA[q]||q).join(', ')+' — abrir junto a esta nota',false)).join('')+(der.length>24?`<span>+${der.length-24}</span>`:''):'<span>Sin notas relacionadas</span>')
+      +der.slice(0,24).map(x=>pill(x.k,meta(x.k),(x.tipos.length?x.tipos.join(', ')+' · ':'')+(x.sentido==='entra'?'La menciona':x.sentido==='ambos'?'Se mencionan':'Mencionada')+' · '+x.vias.map(q=>VIA[q]||q).join(', ')+' — abrir junto a esta nota',false,x.tipos.join(', '))).join('')+(der.length>24?`<span>+${der.length-24}</span>`:''):'<span>Sin notas relacionadas</span>')
     +'<button type="button" class="tn-enl" data-enlazar title="Enlazar esta nota con otra">＋ Enlazar</button>';
 }
 function mk(n){

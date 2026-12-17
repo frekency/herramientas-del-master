@@ -17,3 +17,71 @@ dialog.crn .crn-tipo input:focus-visible+span{outline:2px solid var(--accent);ou
 dialog.crn .crn-chk{display:flex;gap:8px;align-items:center;margin:4px 0 10px;font-size:13px}
 dialog.crn .crn-ya{margin:0 0 8px}
 @media (hover:none),(pointer:coarse){.crn-btn{min-height:44px;padding:0 16px}}
+/* Grafo de relaciones (js/vistas/grafo-relaciones.js) */
+.cprelbox h4 .relgrafo{margin-left:8px;font-size:12px;font-weight:400}
+dialog.grf{border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--fg);box-shadow:var(--shadow);padding:0;width:min(1200px,calc(100% - 24px));height:min(820px,calc(100% - 24px));margin:auto;overflow:hidden}
+dialog.grf[open]{display:flex;flex-direction:column}
+dialog.grf::backdrop{background:rgb(10 12 16/.6)}
+.grf-cab{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.grf-cab h3{margin:0;font-size:16px;margin-right:auto}
+.grf-cab .grf-q{min-width:180px;flex:0 1 240px}
+.grf-chk{display:inline-flex;gap:6px;align-items:center;font-size:12.5px;color:var(--muted);cursor:pointer}
+.grf-filtros{display:flex;flex-wrap:wrap;gap:6px 8px;padding:8px 14px;border-bottom:1px solid var(--line)}
+.grf-f{display:inline-flex;cursor:pointer}
+.grf-f input{position:absolute;opacity:0;pointer-events:none}
+.grf-f span{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:99px;padding:3px 10px;font-size:12.5px}
+.grf-f i,.grf-pto,.grf-vec i{display:inline-block;width:9px;height:9px;border-radius:50%;flex:none}
+.grf-f b{font-weight:400;color:var(--muted)}
+.grf-f input:not(:checked)+span{opacity:.45;text-decoration:line-through}
+.grf-f input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+.grf-cuerpo{flex:1;min-height:0;display:flex}
+.grf-svg{flex:1;min-width:0;height:100%;touch-action:none;cursor:grab;background:radial-gradient(circle at 50% 40%,rgb(255 255 255/.03),transparent 70%)}
+.grf-svg:active{cursor:grabbing}
+.grf-svg:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.grf-det{width:260px;flex:none;border-left:1px solid var(--line);padding:12px 14px;overflow:auto;font-size:13px}
+.grf-det h4{margin:0 0 2px;display:flex;align-items:center;gap:8px}
+.grf-vecs{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:5px}
+.grf-vec{display:inline-flex;align-items:center;gap:7px;background:none;border:0;color:var(--fg);padding:2px 0;font:inherit;cursor:pointer;text-align:left}
+.grf-vec:hover{text-decoration:underline}
+.grf-vecs small{color:var(--muted)}
+.grf-ari{stroke:var(--muted);stroke-opacity:.45;stroke-width:1.2}
+.grf-ari.res{stroke:var(--accent);stroke-opacity:.95;stroke-width:2}
+.grf-ari.dim{stroke-opacity:.08}
+.grf-nodo{cursor:pointer}
+.grf-nodo.pend circle{stroke-dasharray:3 2;fill-opacity:.35}
+.grf-nodo.dim{opacity:.18}
+.grf-nodo.on circle{stroke:var(--accent);stroke-width:3}
+.grf-nodo.coincide circle{stroke:#fff;stroke-width:2.5}
+.grf-et{fill:var(--fg);paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round;pointer-events:none;user-select:none}
+@media (max-width:760px){
+  dialog.grf{width:100%;height:100%;border-radius:0}
+  .grf-cuerpo{flex-direction:column}
+  .grf-det{width:auto;max-height:34%;border-left:0;border-top:1px solid var(--line)}
+}
+.grf-gt{margin:12px 0 2px;font-size:12px;font-weight:400;color:var(--muted)}
+.grf-sep{width:1px;align-self:stretch;background:var(--line);margin:0 2px}
+.grf-ari.rel{stroke-opacity:.85;stroke-width:2}
+.grf-lab{display:none;fill:var(--fg);paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round;text-anchor:middle;pointer-events:none;font-style:italic}
+.grf-lab.v{display:block}
+.grf-nodo.muerto,.grf-nodo.desap{opacity:.5}
+.grf-nodo.desap .grf-et{font-style:italic}
+.grf-nodo.dim.muerto,.grf-nodo.dim.desap{opacity:.12}
+.grf-prop{margin:2px 0 8px}
+.grf-ley{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+.grf-ley li{display:flex;align-items:center;gap:7px}
+.grf-lin{display:inline-block;width:18px;height:3px;border-radius:2px;flex:none}
+.grf-anillo{background:transparent;border:2px solid var(--muted);box-sizing:border-box}
+.cprelp .cprel input[data-cprel$=":t"]{flex:0 1 11em}
+.cprelp .cprel input[data-cprel$=":con"]{flex:1 1 12em}
+.grf-ari.rel.res{stroke-width:3;stroke-opacity:1}
+.cpbar .gc-grafo{display:inline-flex;align-items:center;justify-content:center}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-grafo{min-width:44px;min-height:44px;justify-content:center;padding:0}
+.cprelp .cprelpub{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--muted);white-space:nowrap;cursor:pointer}
+.cprelp .cprelpub input{margin:0}
+.tn-pill>button small{margin-left:2px;font-size:10px;opacity:.75}
+.gd-portadilla .cprelbox{max-height:9em;overflow:auto;margin:10px 0;text-align:left}
+.pjbox+.cprelbox,.pjpan .cprelbox{margin-top:10px}
+.cprelbox .relsug{display:inline-flex;align-items:center;gap:2px}
+.cprelbox .relsug>button.wl{background:none;border:0;padding:0;font:inherit;color:var(--muted);cursor:pointer;text-decoration:underline dashed}
+.cprelbox .relsug-x{background:none;border:0;padding:0 2px;color:var(--muted);cursor:pointer;font-size:11px;opacity:.6}
+.cprelbox .relsug-x:hover{opacity:1}

@@ -30,6 +30,8 @@ window.Notas=(()=>{
   const PNJ_EST=['vivo','herido','cautivo','desaparecido','muerto'];
   const pines=v=>(Array.isArray(v)?v:[]).slice(0,80).map(e=>({x:Math.min(100,Math.max(0,+(e&&e.x)||0)),y:Math.min(100,Math.max(0,+(e&&e.y)||0)),l:str(e&&e.l,120)})).filter(e=>e.l);
   const ids=v=>(Array.isArray(v)?v:[]).filter(idOk).filter((x,i,a)=>a.indexOf(x)===i).slice(0,50);
+  /* propiedades de relación de una nota: [{t:«miembro de», con:nombre de otra nota o de un personaje}]; solo las ve el máster (nunca salen en lo que se publica) */
+  const rels=v=>(Array.isArray(v)?v:[]).slice(0,60).map(e=>({t:str(e&&e.t,40),con:str(e&&e.con,120),...(e&&e.p===true?{p:true}:{})})).filter(e=>e.con.trim());
   const inv=v=>(Array.isArray(v)?v:[]).slice(0,MAX.filas).map(e=>({n:str(e&&e.n,120),p:str(e&&e.p,40),c:str(e&&e.c,20)})).filter(e=>e.n);
   /* bloque de estadísticas básico de un PNJ: CA, PG, bono de iniciativa, velocidad, seis características, ataques y notas */
   const stat=v=>{v=v&&typeof v==='object'?v:{};const n=(x,a,b)=>{if(x===''||x==null)return null;const y=Math.round(+x);return Number.isFinite(y)?Math.min(b,Math.max(a,y)):null;};
@@ -42,13 +44,13 @@ window.Notas=(()=>{
   const CAMPOS={
     sesion:{fecha:'s',estado:'e',escenas:'x',encuentros:'d',inicio:'s',fin:'s',publico:'r',resumen:'r',paso:'s',extras:'d',lectura:'r',fm:'f',fmFin:'f',auto:'s'},   // fm/fmFin: fecha del mundo al empezar y al terminar; auto: «combates» = sesión creada sola para guardar combates sin sesión en curso
     diario:{fecha:'s',sesion:'s'},
-    npc:{rol:'s',lugar:'s',actitud:'s',aspecto:'s',quiere:'s',secreto:'s',criatura:'s',equipo:'s',eventos:'c',publico:'p',stats:'t',ref:'k',inventario:'i',acompana:'b',estado:'w',vercron:'b'},   // estado: el actual (PNJ_EST o ''); vercron: «Mostrar en La Crónica»
-    lugar:{clase:'s',padre:'s',pines:'m',publico:'p',vermapa:'b',combate:'b'},
-    tienda:{dueno:'s',lugar:'s',oro:'s',descuento:'s',mision:'s',inventario:'i',publico:'p',verinv:'b'},
-    mision:{estado:'e',encargo:'s',recompensa:'s',objetivos:'c',publico:'p',verobj:'b'},
-    puzzle:{estado:'e',clase:'s',lugar:'s',reglas:'r',solucion:'r',fallo:'r',recompensa:'s',pistas:'c',respuesta:'s',hash:'s',jugable:'b',publico:'p'},
+    npc:{rol:'s',lugar:'s',actitud:'s',aspecto:'s',quiere:'s',secreto:'s',criatura:'s',equipo:'s',eventos:'c',publico:'p',stats:'t',ref:'k',inventario:'i',acompana:'b',estado:'w',vercron:'b',relaciones:'y'},   // estado: el actual (PNJ_EST o ''); vercron: «Mostrar en La Crónica»
+    lugar:{clase:'s',padre:'s',pines:'m',publico:'p',vermapa:'b',combate:'b',relaciones:'y'},
+    tienda:{dueno:'s',lugar:'s',oro:'s',descuento:'s',mision:'s',inventario:'i',publico:'p',verinv:'b',relaciones:'y'},
+    mision:{estado:'e',encargo:'s',recompensa:'s',objetivos:'c',publico:'p',verobj:'b',relaciones:'y'},
+    puzzle:{estado:'e',clase:'s',lugar:'s',reglas:'r',solucion:'r',fallo:'r',recompensa:'s',pistas:'c',respuesta:'s',hash:'s',jugable:'b',publico:'p',relaciones:'y'},
     handout:{doc:'s'},
-    nota:{},
+    nota:{relaciones:'y'},
     /* evento de la Crónica: tipo, fecha del mundo y fin opcional (rangos), texto breve para los jugadores, publicar, anunciar antes de que
        llegue, sesión (id) y escena (título) vinculadas, y notas privadas del máster (nunca salen de «nota:<id>») */
     evento:{tipo:'v',fecha:'f',fin:'f',publico:'q',pub:'b',anuncia:'b',sesion:'j',escena:'s',notas:'r'}
@@ -58,7 +60,7 @@ window.Notas=(()=>{
     const t=x.tipo,c={},src=x.campos&&typeof x.campos==='object'?x.campos:{};
     for(const [k,k2] of Object.entries(CAMPOS[t])){
       const v=src[k];
-      c[k]=k2==='f'?fm(v):k2==='v'?(EV_TIPOS.includes(v)?v:''):k2==='w'?(PNJ_EST.includes(v)?v:''):k2==='q'?str(v,400):k2==='j'?(idOk(v)?v:''):k2==='k'?refc(v):k2==='t'?stat(v):k2==='b'?!!v:k2==='m'?pines(v):k2==='x'?escs(v):k2==='p'?str(v,5000):k2==='r'?str(v,MAX.texto):k2==='c'?checks(v):k2==='d'?ids(v):k2==='i'?inv(v):k2==='e'?(ESTADOS[t].includes(v)?v:ESTADOS[t][0]):str(v,MAX.campo);
+      c[k]=k2==='f'?fm(v):k2==='v'?(EV_TIPOS.includes(v)?v:''):k2==='w'?(PNJ_EST.includes(v)?v:''):k2==='q'?str(v,400):k2==='j'?(idOk(v)?v:''):k2==='y'?rels(v):k2==='k'?refc(v):k2==='t'?stat(v):k2==='b'?!!v:k2==='m'?pines(v):k2==='x'?escs(v):k2==='p'?str(v,5000):k2==='r'?str(v,MAX.texto):k2==='c'?checks(v):k2==='d'?ids(v):k2==='i'?inv(v):k2==='e'?(ESTADOS[t].includes(v)?v:ESTADOS[t][0]):str(v,MAX.campo);
     }
     if(t==='evento'&&!c.fecha)c.fin=null;   // sin inicio no hay rango
     const img=typeof x.img==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(x.img)&&x.img.length<=(t==='handout'?MAX.mapa:MAX.img)?x.img:null;

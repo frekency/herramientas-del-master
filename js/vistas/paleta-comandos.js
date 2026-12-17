@@ -189,6 +189,7 @@ const Paleta=(()=>{
   const enCombate=()=>!esJug()&&combateEnCurso().n>0&&state.creatures.length>0;   // «daño …» actúa sobre las criaturas del mapa táctico en foco
   function comandos(){
     const c=[{tag:'Comando',n:'Abrir el buscador con filtros',sub:'Tecla B',run:()=>openBest()}];
+    c.push({tag:'Comando',n:'Grafo de relaciones',sub:'Alt+Mayús+G',run:()=>{if(window.__Grafo)window.__Grafo.abre();}});
     if(esJug())return c;   // nada de combate para el jugador
     if(undoStack.length){const l=undoLbls[undoLbls.length-1]||'';c.push({tag:'Comando',n:'Deshacer',sub:safe()?sinPG(l):l,run:()=>undo()});}
     if(state.active)c.push({tag:'Combate',n:'Siguiente turno',sub:'→ o espacio',run:()=>next()},{tag:'Combate',n:'Turno anterior',sub:'←',run:()=>prev()});

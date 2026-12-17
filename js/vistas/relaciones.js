@@ -4,6 +4,7 @@ import {Indice} from './paleta-comandos.js';
 import {PJ,PJC,pjCargado,pjLoad} from './personajes-motor.js';
 import {esJug,pjEsMio} from './jugador.js';
 import {TY_ONE} from './bestiario.js';
+import {crearNotaDialogo} from './crear-nota.js';
 /* ---------- relaciones entre notas, personajes y compendio (vale en la app y en la web) ----------
    Une las fuentes de datos con el núcleo puro (js/core/relaciones-core.js): las notas de la campaña (CP), los personajes y el índice del compendio.
    El grafo se rehace solo cuando cambia algo (firma barata) y respeta el rol: el jugador solo ve lo público (las copias «pub_») y sus personajes.
@@ -29,14 +30,24 @@ function relGrafo(){
   G=Relaciones.construir(nodos,{rol:d.jug?'jugador':'dm'});firma=f;return G;
 }
 const etq=n=>n.ambito==='nota'?T(Notas.SING[n.tipo]||'Nota'):n.ambito==='pj'?T('Personaje'):T(TY_ONE[n.tipo]||n.tipo);
-const VIA={corchete:'con [[ ]]',nombre:'por su nombre',campo:'en un campo',manual:'a mano'};
-const chip=x=>`<span class="relchip"><a class="wl rel rel-${esc(x.nodo.ambito)}" href="${esc(HREF.get(x.key)||'#')}" title="${esc(x.vias.map(v=>VIA[v]||v).join(', '))}">${esc(x.nodo.nombre)}</a> <small>${esc(etq(x.nodo))}</small></span>`;
+const relHref=key=>(relGrafo(),HREF.get(key)||'');
+const relEtq=etq;
+const VIA={corchete:'con [[ ]]',nombre:'por su nombre',campo:'en un campo',manual:'a mano',relacion:'en sus relaciones'};
+const chip=x=>`<span class="relchip"><a class="wl rel rel-${esc(x.nodo.ambito)}" href="${esc(HREF.get(x.key)||'#')}" title="${esc(x.vias.map(v=>VIA[v]||v).join(', '))}">${esc(x.nodo.nombre)}</a> <small>${esc(etq(x.nodo))}${x.tipos&&x.tipos.length?' · '+esc(x.tipos.join(', ')):''}</small></span>`;
+/* nombres propios del texto que aún no son nota (solo el máster; los que se descartan se olvidan al recargar) */
+const IGN=new Set();
+function candidatos(g,key){
+  if(esJug()||!key.startsWith('nota:'))return [];
+  const n=g.nodo(key);if(!n)return [];
+  try{return Relaciones.candidatos(n.textos,nom=>!!g.resuelve(nom),{ignorar:[...IGN]});}catch{return [];}
+}
 function relInner(key){
-  const g=relGrafo(),sal=g.salientes(key),ent=g.entrantes(key),pend=g.pendientes(key);
-  if(!sal.length&&!ent.length&&!pend.length)return '';
+  const g=relGrafo(),sal=g.salientes(key),ent=g.entrantes(key),pend=g.pendientes(key),sug=candidatos(g,key);
+  if(!sal.length&&!ent.length&&!pend.length&&!sug.length)return '';
   const grupo=(t,l)=>l.length?`<div class="relgrp"><span class="relt">${esc(T(t))}</span>${l.join(' ')}</div>`:'';
-  return `<h4>${esc(T('Relacionadas'))}</h4>`
+  return `<h4>${esc(T('Relacionadas'))} <button type="button" class="btn sm ghost relgrafo" data-grafo="${esc(key)}" title="${esc(T('Ver en el grafo de relaciones'))}">${esc(T('Ver en el grafo'))}</button></h4>`
     +grupo('Menciona',sal.map(chip))+grupo('Mencionada en',ent.map(chip))
+    +grupo('Posibles notas',sug.map(c=>`<span class="relchip relsug"><button type="button" class="wl nuevo" data-sugnuevo="${esc(c.nombre)}" title="${esc(T('Aparece en el texto y no es ninguna nota: pulsa para crearla'))}">+ ${esc(c.nombre)}</button><button type="button" class="relsug-x" data-sugign="${esc(c.nombre)}" title="${esc(T('No es una nota'))}" aria-label="${esc(T('Ignorar'))} ${esc(c.nombre)}">✕</button></span>`))
     +grupo('Por crear',pend.map(p=>`<span class="relchip"><a class="wl nuevo" href="#campana" data-nuevo="${esc(p.nombre)}" title="${esc(T('No existe todavía: pulsa para crearla'))}">${esc(p.nombre)}</a></span>`));
 }
 /* el contenedor del panel; vacío (y oculto) si nada se relaciona todavía */
@@ -57,5 +68,11 @@ document.addEventListener('input',e=>{
   if(!(e.target instanceof Element)||!e.target.closest('#cp-det,.tn-txt'))return;
   clearTimeout(tr);tr=setTimeout(()=>{try{relRefresca();}catch(err){console.warn('relaciones',err);}},700);
 });
+document.addEventListener('click',e=>{
+  const b=e.target instanceof Element&&e.target.closest('.cprelbox [data-sugnuevo],.cprelbox [data-sugign]');if(!b)return;
+  e.preventDefault();
+  if(b.dataset.sugign){IGN.add(b.dataset.sugign);relRefresca();return;}
+  crearNotaDialogo(b.dataset.sugnuevo).then(it=>{if(it){firma='';relRefresca();}});
+});
 window.__Relaciones={grafo:relGrafo,refresca:relRefresca};
-export {relGrafo,relBox,relInner,relRefresca,relEnlaza};
+export {relGrafo,relBox,relInner,relRefresca,relEnlaza,relHref,relEtq};

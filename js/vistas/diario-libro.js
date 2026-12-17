@@ -9,6 +9,7 @@ import {DIA_COLORES,DIA_GLIFOS,DIA_MAXB,DIA_MAXCAP,DIA_MAXX,DIA_TIPOS,diaCP,diaE
 import {gdEstanteMide,gdMarcaDerHTML,gdMarcasHTML} from './diario-acciones.js';
 import {pjGet} from './personajes.js';
 import {relLoad} from '../servicios/sesiones-y-reloj.js';
+import {relBox} from './relaciones.js';
 import {nombreCampVisible,scPub} from '../servicios/campanas-cuentas-y-sincronizacion.js';
 const GD={id:'',vista:'diario',modo:'indice',sel:'',q:'',filtros:[],lado:'izq',menu:'',confE:'',confB:'',confM:'',editM:'',borrador:null,errM:'',pg:{},nueva:'',vuelta:''};
 const GD_GAP=40,GD_CINTAS=[['diario','Diario'],['pendientes','Pendientes'],['marcas','Marcas']],GD_NOTAS='Mis notas de la sesión';
@@ -255,7 +256,7 @@ function gdPortadillaHTML(f){
     +'<h2 class="gd-portit">'+esc(gdNombreLibro(f))+'</h2><p class="gd-porsub">'+esc([sub,camp?'Campaña: '+camp:'Personaje libre'].filter(Boolean).join(' · '))+'</p>'+gdSesAvisoHTML(f,'p')
     +'<dl class="gd-cifras"><div><dt>Entradas</dt><dd>'+n+'</dd></div><div><dt>Sesiones</dt><dd>'+ses+'</dd></div><div data-gdpend><dt>Pendientes</dt><dd>'+gdPend().n+'</dd></div></dl>'   // tareas sin marcar y compras sin hacer de todas las entradas
     +(ult?'<p class="gd-porult">Última entrada: <b>'+esc(ult.t||'Sin título')+'</b><br><span>'+esc(gdFechaLarga(ult.f))+'</span></p><button type="button" class="gd-btn gd-vino" data-gd="abre" data-id="'+esc(ult.id)+'" id="gd-ultima">Abrir la última entrada</button>':'<p class="gd-porult">Aún no hay entradas.</p>')
-    +'<p class="gd-meta">'+n+' de '+DIA_MAXCAP+' entradas posibles.</p></div></div>'+gdPagerHTML('der');
+    +(f.id!=null?relBox('pj:'+f.id):'')+'<p class="gd-meta">'+n+' de '+DIA_MAXCAP+' entradas posibles.</p></div></div>'+gdPagerHTML('der');   // «Relacionadas»: las notas de la campaña que lo nombran
 }
 /* una entrada: su pliego */
 function gdMovNav(l,ses){return '<nav class="gd-movnav" aria-label="Páginas de la entrada">'+(l==='izq'?(ses?'<button type="button" class="gd-btn gd-fino gd-mini" data-gd="indice" id="gd-volver3">‹ Índice</button>':'<span></span>')+'<button type="button" class="gd-btn gd-fino gd-mini" data-gd="lado" data-l="der" id="gd-sig">Siguiente ›</button>'
