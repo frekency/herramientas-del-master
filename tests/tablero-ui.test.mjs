@@ -59,8 +59,13 @@ const TAIL_APP=`<script>
     location.hash='#combate';await cuando(()=>document.documentElement.dataset.page==='combate');await wait(400);
     const T=window.__Tablero,Xs=()=>css('--libro-x');
     ok('app: el tablero se carga',!!T&&!!document.getElementById('tablero'));
+    // sin notas el tablero ya está a la vista: el libro pegado a la izquierda y la pizarra vacía, con su letrero, reservada a la derecha
+    ok('app: sin notas el libro se aparta igual y la pizarra queda reservada, vacía (sin notas)',document.documentElement.classList.contains('tab-on')&&Xs()<=60&&T.estado().notas===0&&document.getElementById('tablero').classList.contains('tab-vacia'));
+    await tecla('t');await wait(300);
     const x0=Xs();
-    ok('app: sin notas el libro va centrado y no hay reserva',!document.documentElement.classList.contains('tab-on')&&x0>60);
+    ok('app: la tecla T oculta el tablero aunque esté vacío y el libro va centrado',!document.documentElement.classList.contains('tab-on')&&x0>60);
+    await tecla('t');await wait(300);
+    ok('app: la tecla T lo vuelve a mostrar vacío y el libro se aparta',document.documentElement.classList.contains('tab-on')&&Xs()<x0);
     // fijar desde la bandeja de la propia API
     ok('app: fijar una criatura del compendio crea la nota',T.fija('criaturas','Trasgo saqueador')===true&&document.querySelectorAll('.tn').length===1);
     await wait(300);
@@ -70,7 +75,7 @@ const TAIL_APP=`<script>
     ok('app: la bandeja tiene su pastilla',!!document.querySelector('.tab-bandeja .tn-ch'));
     // Esc cierra la nota y el libro vuelve al centro
     await tecla('Escape',{el:n.querySelector('.tn-bar')});await wait(300);
-    ok('app: Esc quita la nota y el libro vuelve al centro',document.querySelectorAll('.tn').length===0&&Math.abs(Xs()-x0)<2&&!document.documentElement.classList.contains('tab-on'));
+    ok('app: Esc quita la nota y la pizarra queda vacía, con su sitio reservado',document.querySelectorAll('.tn').length===0&&Xs()<x0&&document.documentElement.classList.contains('tab-on')&&document.getElementById('tablero').classList.contains('tab-vacia'));
     // paleta: Mayús+Intro fija; Intro a secas abre la ventana flotante y «Fijar» la pasa al tablero
     await tecla('k',{ctrl:true});await escribe('agarrar');
     await tecla('Enter',{shift:true,el:inp()});await wait(400);
