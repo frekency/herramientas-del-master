@@ -32,7 +32,8 @@ function hvKey(e,tab,res){
   const r=e.target.closest?.('tr.sprow');if(!r||(e.key!=='Enter'&&e.key!==' '))return;
   e.preventDefault();const x=res()[+r.dataset.i];if(x)cmIr(fichaHref(tab(),x.n));
 }
-const HV={el:null,cur:null,t:0,x:0,y:0,ok:matchMedia('(hover:hover) and (pointer:fine)')};
+/* cont: las notas salen de un término subrayado de una ficha que está dentro de una ventanita o del tablero (no de la ficha del ratón); origen: «tn» o «fl» */
+const HV={el:null,cur:null,t:0,x:0,y:0,cont:false,origen:'',ok:matchMedia('(hover:hover) and (pointer:fine)')};
 const hvText=h=>{const d=new DOMParser().parseFromString(String(h||'').replace(/<table[\s\S]*?<\/table>/g,' ').replace(/<\/(p|li|h\d|div)>|<br\s*\/?>/g,' '),'text/html');return (d.body.textContent||'').replace(/\s+/g,' ').trim();};
 const hvCut=(t,n)=>t.length>n?t.slice(0,n).replace(/\s+\S*$/,'')+'…':t;
 function hvOf(el){
@@ -89,8 +90,26 @@ function hvDef(k,etq){   // qué dice la nota de un término; null si no hay def
   const i=k.indexOf(':'),tp=k.slice(0,i),id=k.slice(i+1);
   if(tp==='prop'){const t=INV_EFECTO[id];return t?{tit:INV_PROP[id]||id.replace(/_/g,' '),txt:t}:null;}
   if(tp==='mae'){const t=MAE_EF[id];return t?{tit:'Maestría: '+(etq||id),txt:t}:null;}
-  if(tp==='regla'){const r=compFind('reglas',id);return r?{tit:r.n,txt:hvCut(hvText(r.d),520),href:fichaHref('reglas',r.n)}:null;}
+  if(tp==='regla'){const r=compFind('reglas',id);return r?{tit:r.n,txt:hvCut(hvText(r.d),520),href:fichaHref('reglas',r.n),tab:'reglas',ref:r.n}:null;}
   return null;
+}
+/* Subraya, en una ficha ya pintada (la de una ventanita o la de una nota del tablero), los mismos términos que subraya la ficha del ratón (HV_ENL):
+   cada uno una vez por ficha, solo en texto corrido (no en enlaces, botones, campos ni títulos). «self» es el término de la propia ficha (una regla no se subraya a sí misma). */
+function hvSubraya(cont,self=''){
+  if(!cont)return;
+  const seen=new Set(),ns=[],w=document.createTreeWalker(cont,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.nodeValue.trim()&&n.parentElement&&!n.parentElement.closest('a,button,input,select,textarea,script,style,.hvt,h1,h2,h3,h4,th,[data-hv]')?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT});
+  while(w.nextNode())ns.push(w.currentNode);
+  for(const n of ns){
+    const t=n.nodeValue;let i=0,frag=null;
+    for(const m of t.matchAll(HV_ENL_RE)){
+      const k=HV_ENL[m.findIndex((v,j)=>j>0&&v!==undefined)-1][1];
+      if(k===self||seen.has(k)||!hvDef(k))continue;
+      seen.add(k);frag=frag||document.createDocumentFragment();
+      const s=document.createElement('span');s.className='hvt';s.dataset.hvt=k;s.tabIndex=-1;s.textContent=m[0];
+      frag.append(t.slice(i,m.index),s);i=m.index+m[0].length;
+    }
+    if(frag){frag.append(t.slice(i));n.replaceWith(frag);}
+  }
 }
 /* Texto plano → HTML con los términos conocidos subrayados (cada uno una vez por ficha; «self» es el término de la propia nota) */
 function hvLink(txt,seen=new Set(),self=''){
@@ -109,8 +128,8 @@ function hvNotaEl(i){
   return HV.nodes[i];
 }
 function hvNotaHide(desde=0){clearTimeout(HV.tn);(HV.nodes||[]).forEach((n,i)=>{if(i>=desde){n.hidden=true;n.dataset.k='';}});}
-function hvHide(){clearTimeout(HV.t);clearTimeout(HV.tp);clearTimeout(HV.tv);hvNotaHide();HV.cur=null;HV.fija=false;HV.dentro=false;HV.href='';if(HV.el){HV.el.hidden=true;HV.el.classList.remove('cargando','fija','ir');}}
-function hvVida(ms=HV_VIDA){clearTimeout(HV.tv);HV.tv=setTimeout(()=>{if(HV.fija&&!HV.dentro)hvHide();},ms);}
+function hvHide(){clearTimeout(HV.t);clearTimeout(HV.tp);clearTimeout(HV.tv);hvNotaHide();HV.cur=null;HV.fija=false;HV.cont=false;HV.dentro=false;HV.href='';if(HV.el){HV.el.hidden=true;HV.el.classList.remove('cargando','fija','ir');}}
+function hvVida(ms=HV_VIDA){clearTimeout(HV.tv);HV.tv=setTimeout(()=>{if((HV.fija||HV.cont)&&!HV.dentro)hvHide();},ms);}
 function hvFija(){
   if(!HV.el||HV.el.hidden)return;
   HV.fija=true;HV.el.classList.remove('cargando');HV.el.classList.add('fija');HV.el.classList.toggle('ir',!!HV.href);
@@ -139,10 +158,11 @@ function hvNota(t,i){   // nota i de la cadena, junto al término t
   const n=hvNotaEl(i);
   if(n.hidden||n.dataset.k!==k){
     hvNotaHide(i+1);
-    n.dataset.k=k;n.dataset.href=d.href||'';n.classList.toggle('ir',!!d.href);
-    n.innerHTML=`<h4>${esc(d.tit)}</h4><p>${hvLink(d.txt,new Set(),k)}</p>${d.href?'<div class="hvf">Clic para abrir su página</div>':''}`;
+    n.dataset.k=k;n.dataset.href=d.href||'';n.dataset.tab=d.tab||'';n.dataset.ref=d.ref||'';n.classList.toggle('ir',!!d.href);
+    n.innerHTML=`<h4>${esc(d.tit)}</h4><p>${hvLink(d.txt,new Set(),k)}</p>${d.href?`<div class="hvf">${HV.cont?'Clic para abrir su ficha':'Clic para abrir su página'}</div>`:''}`;
     n.hidden=false;
   }
+  n.style.zIndex=(HV.cont?99900:61)+i;   // las de una ventanita o del tablero van sobre ellos
   const r=t.getBoundingClientRect(),w=n.offsetWidth,h=n.offsetHeight,vw=innerWidth,vh=innerHeight;
   let l=Math.min(Math.max(8,r.left),vw-w-8),y=r.bottom+6;if(y+h>vh-8)y=Math.max(8,r.top-h-6);
   n.style.left=l+'px';n.style.top=y+'px';
@@ -152,14 +172,25 @@ document.addEventListener('mouseover',e=>{
   if(!HV.ok.matches||!(e.target instanceof Element))return;
   if(hvDentro(e.target)){   // el ratón está en la ficha fijada o en una de sus notas: no es otro elemento
     HV.dentro=true;clearTimeout(HV.tv);clearTimeout(HV.t);
-    if(!HV.fija)return;
+    if(!HV.fija&&!HV.cont)return;
     const cont=e.target.closest('.hvcard'),nivel=cont===HV.el?0:(HV.nodes||[]).indexOf(cont)+1,t=e.target.closest('.hvt');
     clearTimeout(HV.tn);
     if(t)HV.tn=setTimeout(()=>hvNota(t,nivel),60);   // la nota que sale de un término es la siguiente a la de su ficha
     else HV.tn=setTimeout(()=>hvNotaHide(nivel),320);   // fuera de un término se cierran las notas de ese nivel y las de después (con un respiro para llegar a ellas)
     return;
   }
+  const tc=e.target.closest('.hvt');
+  if(tc&&tc.closest('.tn-cuerpo,.hvflot-body')){   // un término subrayado de una ventanita o de una nota del tablero: su nota sale al pasar por él, como en la ficha del ratón
+    clearTimeout(HV.t);clearTimeout(HV.tn);clearTimeout(HV.tv);
+    if(!HV.cont){hvHide();HV.cont=true;}
+    HV.cur=null;HV.origen=tc.closest('.tn-cuerpo')?'tn':'fl';
+    HV.tn=setTimeout(()=>{if(HV.cont&&tc.isConnected)hvNota(tc,0);},90);return;
+  }
   const el=e.target.closest('tr.sprow,a[href^="#"],[data-hv]');
+  if(HV.cont){   // las notas de un término se cierran con un respiro, por si el ratón va hacia ellas
+    clearTimeout(HV.tv);HV.tv=setTimeout(()=>{if(HV.cont&&!HV.dentro)hvHide();},350);
+    if(!el)return;
+  }
   const abre=()=>{HV.cur=el;HV.t=setTimeout(()=>{if(HV.cur===el&&el.isConnected)hvShow(el);},220);};
   if(el===HV.cur){if(HV.fija)clearTimeout(HV.t);return;}
   if(HV.fija){   // fijada: de camino a la ficha el ratón pasa por otras filas; solo se cambia si se queda en ellas
@@ -169,12 +200,24 @@ document.addEventListener('mouseover',e=>{
   hvHide();if(!el)return;abre();
 });
 document.addEventListener('mouseout',e=>{
+  if(HV.cont){
+    if(hvDentro(e.target)&&!hvDentro(e.relatedTarget))HV.dentro=false;
+    const rt=e.relatedTarget;
+    if(!hvDentro(rt)&&!(rt instanceof Element&&rt.closest('.hvt'))){clearTimeout(HV.tv);HV.tv=setTimeout(()=>{if(HV.cont&&!HV.dentro)hvHide();},450);}
+    return;
+  }
   if(HV.fija&&hvDentro(e.target)&&!hvDentro(e.relatedTarget)){HV.dentro=false;hvVida(2500);return;}   // al salir de la cadena aún queda un momento por si se vuelve a entrar
   if(HV.cur&&!HV.fija&&!HV.cur.contains(e.relatedTarget))hvHide();   // fijada, solo la cierra el tiempo, Esc o ir a otro elemento
 });
 document.addEventListener('click',e=>{   // clic en la ficha o en una nota (fuera de un término): abre su página
-  if(!HV.fija||!(e.target instanceof Element)||!hvDentro(e.target)||e.target.closest('.hvt'))return;
-  const c=e.target.closest('.hvcard'),h=c===HV.el?HV.href:c.dataset.href;
+  if(!(HV.fija||HV.cont)||!(e.target instanceof Element)||!hvDentro(e.target)||e.target.closest('.hvt'))return;
+  const c=e.target.closest('.hvcard');
+  if(HV.cont){   // la nota de un término de una ventanita o del tablero: su ficha se abre aquí mismo (otra ventanita o nota), sin salir de la pantalla
+    const o={tab:c.dataset.tab,ref:c.dataset.ref,tablero:HV.origen==='tn'};
+    if(o.tab&&o.ref){hvHide();document.dispatchEvent(new CustomEvent('hdm-hv-abre',{detail:o}));}
+    return;
+  }
+  const h=c===HV.el?HV.href:c.dataset.href;
   if(h){hvHide();location.hash=h;}
 });
 for(const ev of ['scroll','click','keydown','hashchange'])addEventListener(ev,e=>{if(hvDentro(e.target)&&ev!=='keydown')return;if(ev==='keydown'&&HV.fija&&e.key!=='Escape')return;hvHide();},true);
@@ -208,4 +251,4 @@ function safeApply(){
   if(b){b.setAttribute('aria-pressed',String(on));b.classList.toggle('on',on&&Store.campaigns.rol()!=='jugador');(b.closest('#pf-pantalla')||b).hidden=Store.campaigns.rol()==='jugador';}   // en Preferencias: el jugador no ve la sección «Pantalla»
   try{render();}catch(e){}try{refreshCompView();}catch(e){}try{if(!$('#bestmodal').hidden)renderBest();}catch(e){}
 }
-export {CTABS,slugOf,fichaHref,goA,goP,hvGo,hvKey,HV,hvText,hvCut,hvOf,hvHTML,HV_FIJA,HV_VIDA,HV_NOTAS,HV_ENL,HV_ENL_RE,hvDef,hvLink,hvDentro,hvNotaEl,hvNotaHide,hvHide,hvVida,hvFija,hvPon,hvShow,hvNota,route,viewOf,curView,renderCmNav,safeApply};
+export {CTABS,slugOf,fichaHref,goA,goP,hvGo,hvKey,HV,hvText,hvCut,hvOf,hvHTML,HV_FIJA,HV_VIDA,HV_NOTAS,HV_ENL,HV_ENL_RE,hvDef,hvLink,hvSubraya,hvDentro,hvNotaEl,hvNotaHide,hvHide,hvVida,hvFija,hvPon,hvShow,hvNota,route,viewOf,curView,renderCmNav,safeApply};

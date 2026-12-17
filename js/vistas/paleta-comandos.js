@@ -10,7 +10,7 @@ import {undo} from './combate-acciones.js';
 import {SCHOOLS} from '../servicios/modulos.js';
 import {fold,SPELL_LIST,spLevel} from '../servicios/conjuros-datos.js';
 import {_set_CM_ALL,CM_TABS,compList} from './compendio.js';
-import {CTABS,fichaHref,hvHTML,hvOf,slugOf} from './compendio-rutas.js';
+import {CTABS,fichaHref,hvDef,hvHTML,hvOf,hvSubraya,slugOf} from './compendio-rutas.js';
 import {esJug,fichaFind,JUG_NO,pjEsMio} from './jugador.js';
 import {CLSC,CLSN,PJ,PJC,PJROL,pjCargado,pjLoad,pjStatM} from './personajes-motor.js';
 import {pjGet} from './personajes.js';
@@ -91,12 +91,12 @@ const Flota=(()=>{
     return `<p class="hvs hvflot-pg">${T('PG')} ${f.hp}/${mx}${f.temp?` +${f.temp}`:''}</p>`+sbHTML(pjStatM(f),null,{compact:true});
   }
   /* el cuerpo de una ficha en cualquier contenedor (la ventana flotante y las notas del tablero): modo «full» la ficha entera, «res» el resumen */
-  function rellena(cuerpo,tab,slug,modo){
+  function rellena(cuerpo,tab,slug,modo,sinRel){
     const x=dato(tab,slug);
     if(!x)cuerpo.innerHTML=`<div class="empty">${tab==='personajes'?'Este personaje ya no está.':'Esta entrada ya no está en tus módulos activos.'}</div>`;
     else if(tab==='personajes'){try{cuerpo.innerHTML=pjHTML(x);}catch(e){cuerpo.innerHTML='<div class="empty">No se pudo preparar el statblock de este personaje.</div>';}}
-    else if(modo==='full')renderFicha(tab,slug,cuerpo,null);
-    else cuerpo.innerHTML=hvHTML(tab,x,true).replace(/<span class="hvt"[^>]*>([\s\S]*?)<\/span>/g,'$1');   // sin los términos subrayados: su nota solo sale con la ficha del ratón
+    else if(modo==='full'){renderFicha(tab,slug,cuerpo,null,!sinRel);hvSubraya(cuerpo,tab==='reglas'?'regla:'+x.n:'');}   // los términos subrayados (Ventaja, Derribado, CA…) enseñan su nota al pasar el ratón, como en la ficha del compendio
+    else cuerpo.innerHTML=hvHTML(tab,x,true);   // el resumen es la misma ficha del ratón, con sus términos subrayados
     cuerpo.scrollTop=0;
     return !!x;
   }
@@ -149,6 +149,8 @@ const Flota=(()=>{
         return;
       }
       const a=e.target.closest('a[href]'),o=a&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey?hvOf(a):null;   // enlace a otra ficha del compendio: otra ventana, sin salir de aquí
+      const tv=e.target.closest('.hvt'),dv=tv&&hvDef(tv.dataset.hvt);   // término subrayado: un clic abre su nota como otra ventanita
+      if(dv&&dv.tab&&dv.ref){e.preventDefault();e.stopPropagation();abre(dv.tab,dv.ref);return;}
       if(o){e.preventDefault();e.stopPropagation();abre(o.tab,o.x.n);}
     });
     w.addEventListener('keydown',e=>{
@@ -163,6 +165,8 @@ const Flota=(()=>{
     return true;
   }
   addEventListener('resize',()=>lista().forEach(w=>pon(w,w.offsetLeft,w.offsetTop)));
+  // la nota de un término subrayado (p. ej. una regla) se abre como ventanita, o fijada en el tablero si el término estaba en una de sus notas
+  document.addEventListener('hdm-hv-abre',e=>{const d=e.detail||{};if(!d.tab||!d.ref)return;const T=window.__Tablero;if(d.tablero&&T&&T.fija(d.tab,d.ref))return;abre(d.tab,d.ref);});
   try{new MutationObserver(()=>{if(lkActivo())quitaTodas();}).observe($('#lockscr'),{attributes:true,attributeFilter:['hidden']});}catch{}   // con la pantalla bloqueada no queda ninguna ficha a la vista
   return {abre,quitaTodas,lista,rellena,meta,dato,enSesion};
 })();

@@ -17,7 +17,7 @@ const BROWSER=BROWSERS.find(b=>existsSync(b));
 const ERR=`window.__err=[];addEventListener('error',e=>__err.push(e.message));addEventListener('unhandledrejection',e=>__err.push(String(e.reason)));`;
 const headWeb=`<script>${ERR}localStorage.clear();</script>`;
 const headApp=`<script>${ERR}window.__AppShell={platform:'win32',titlebar(){},mesa:{abrir(){},cerrar(){},enviar(){},onEstado(){}}};localStorage.clear();</script>`;
-const MOD={modulo:'Manual del Jugador 2024',reglas:[{n:'Agarrar',en:'Grapple',cat:'Combate',d:'<p>Ataque sin armas.</p>'}]};
+const MOD={modulo:'Manual del Jugador 2024',reglas:[{n:'Agarrar',en:'Grapple',cat:'Combate',d:'<p>Ataque sin armas, con ventaja.</p>'},{n:'Ventaja',en:'Advantage',cat:'Combate',d:'<p>Tira dos d20 y usa el mayor.</p>'}]};
 
 const COMUN=`
   const R={c:[]},wait=ms=>new Promise(r=>setTimeout(r,ms)),ok=(n,v)=>R.c.push([n,!!v]);
@@ -113,6 +113,16 @@ const TAIL_APP=`<script>
     // la nota de la pantalla de mesa
     const mk=T.mesa();await wait(300);
     ok('app: la nota «Pantalla de mesa» trae el panel de la ventana de mesa',!!mk&&!!document.querySelector('.tn-mesa [data-mp="vabrir"]'));
+    // términos subrayados de una ficha del tablero: al pasar el ratón sale su nota (como en el compendio) y un clic saca la nota relacionada, enlazada con la de origen
+    const ag=[...document.querySelectorAll('.tn')].find(e=>/Agarrar/.test(e.querySelector('.tn-t').textContent)),tv=ag&&ag.querySelector('.hvt[data-hvt="regla:Ventaja"]');
+    ok('app: la ficha de una regla en el tablero subraya sus términos (Ventaja)',!!tv);
+    if(tv){
+      tv.dispatchEvent(new MouseEvent('mouseover',{bubbles:true}));await wait(400);
+      ok('app: pasar el ratón por el término enseña su nota',!!document.querySelector('.hvnota:not([hidden])'));
+      tv.click();await wait(500);
+      const vn=[...document.querySelectorAll('.tn')].find(e=>/Ventaja/.test(e.querySelector('.tn-t').textContent));
+      ok('app: un clic en el término saca su nota relacionada, enlazada con la de origen',!!vn&&!!vn.querySelector('[data-rel]')&&!!ag.querySelector('[data-rel]'));
+    }
   }catch(e){(window.__err=window.__err||[]).push('flujo: '+e+' '+String(e.stack).slice(0,200));}
   fin();
 })();
