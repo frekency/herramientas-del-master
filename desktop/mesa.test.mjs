@@ -248,7 +248,7 @@ function cargarMain() {
   }
   const electron = {
     app: { requestSingleInstanceLock: () => true, quit() {}, whenReady: () => ({ then: f => { arranque = f; } }), on() {}, setAsDefaultProtocolClient() {}, getPath: () => '.' },
-    BrowserWindow: Ventana, protocol: { registerSchemesAsPrivileged() {}, handle() {} }, net: {}, shell: {}, Menu: { setApplicationMenu() {} }, dialog: {},
+    BrowserWindow: Ventana, protocol: { registerSchemesAsPrivileged() {}, handle() {} }, net: {}, shell: {}, Menu: { setApplicationMenu() {}, buildFromTemplate: t => ({ t, popup() {} }) }, dialog: {},   // buildFromTemplate: en macOS main.js monta la barra de menús del sistema
     ipcMain: { on: (c, f) => { canales[c] = f; }, handle() {} },
   };
   const original = Module._load;
