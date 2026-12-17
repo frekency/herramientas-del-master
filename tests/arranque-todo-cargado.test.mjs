@@ -37,3 +37,12 @@ test('los módulos de solo-app (tablero, barra baja) se registran y se pueden es
   assert.match(UTIL,/export \{[^}]*soloAppListo/);
   assert.match(ARR,/cargaSoloApp\('tablero'/);assert.match(ARR,/cargaSoloApp\('barra-baja'/);
 });
+
+test('el arranque se mide: marcas hdm-* en la entrada y en cada parte, y el resumen sale en Preferencias',()=>{
+  const ENT=read('js/entrada.js'),PAGE=read('index.html');
+  for(const x of ["marca('hdm-cuenta')","marca('hdm-interfaz')"])assert.ok(ENT.includes(x),'entrada.js: falta '+x);
+  const f=cuerpo(ACC,'acTodoCargado');
+  for(const x of ["'hdm-dm'","'hdm-modulos'","'hdm-campana'","'hdm-app'","m('hdm-todo')","acTiempos(agotado)"])assert.ok(f.includes(x),'acTodoCargado: falta '+x);
+  assert.ok(/window\.__TIEMPOS_ARRANQUE=t/.test(ACC)&&/getElementById\('pf-arranque'\)/.test(ACC),'acTiempos guarda y enseña los tiempos');
+  assert.ok(/id="pf-arranque"[^>]*hidden/.test(PAGE),'Preferencias tiene su línea «Último arranque» (oculta hasta que haya datos)');
+});
