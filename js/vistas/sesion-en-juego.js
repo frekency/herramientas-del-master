@@ -1,4 +1,6 @@
 import './campana.js';
+import {relBox,relEnlaza} from './relaciones.js';
+import {crearNotaDialogo} from './crear-nota.js';
 import {$,esc,ic} from '../servicios/utilidades-iniciales.js';
 import {allBest} from '../servicios/bestiario-datos.js';
 import {toast} from './combate.js';
@@ -131,7 +133,6 @@ function cpRenderDet(){
   if(it.tipo==='evento'){el.innerHTML=cpEvento(it);cpFmRevisa(it);if(cpFocus){_set_cpFocus(false);const t=el.querySelector('.cptitle');if(t)t.focus();}return;}
   const lists=(CPLISTS[it.tipo]||[]).map(l=>cpChecks(it,l)).join('')+(it.tipo==='sesion'?cpEscenas(it):'');
   const dl=['sesion','npc','lugar','mision','puzzle'].map(t=>`<datalist id="cp-dl-${t}">${CP.filter(x=>x.tipo===t).map(x=>`<option value="${esc(x.nombre)}">`).join('')}</datalist>`).join('');
-  const back=Notas.retroenlaces(CP,it);
   const head=`<div class="cphead bfilters"><input class="cptitle" data-cpf="nombre" value="${esc(it.nombre)}" placeholder="${esc(T('Nombre'))}" aria-label="${esc(T('Nombre'))}">
     <select data-cpf="tipo" aria-label="${esc(T('Tipo'))}">${Notas.TIPOS.map(([k])=>`<option value="${k}"${k===it.tipo?' selected':''}>${esc(T(Notas.SING[k]))}</option>`).join('')}</select></div>`;
   if(it.tipo==='sesion')cpTabsInit();
@@ -151,10 +152,11 @@ function cpRenderDet(){
     ${cpPubBloque(it)}
     <div class="cptoolbar"><h4>${it.tipo==='sesion'?T('Plan de la sesión'):it.tipo==='diario'?T('Resumen'):it.tipo==='handout'?T('Texto del documento'):T('Notas')}</h4>${it.tipo==='sesion'?`<button type="button" class="btn sm" data-act="sesprint">${T('Imprimir la sesión')}</button>`:''}<button type="button" class="btn sm" data-act="cpmode">${cpEdit?T('Vista'):T('Editar')}</button></div>
     ${cpEdit?`<div class="cpwrap"><textarea class="cptext" rows="14" data-cpf="texto" placeholder="${esc(T('Escribe en Markdown. Enlaza con [[Nombre]].'))}">${esc(it.texto)}</textarea><ul class="cpac" id="cp-ac" role="listbox" hidden></ul></div>`:`<div class="cpmd">${it.texto?Notas.md(it.texto,CP,{auto:true,self:it.id}):`<p class="hint">${T('Sin texto todavía.')}</p>`}</div>`}
-    ${back.length?`<div class="cpback"><h4>${T('Mencionado en')}</h4>${back.map(b=>`<a class="wl" href="${esc(Notas.href(b))}">${esc(cpName(b))}</a> <small>${esc(T(Notas.SING[b.tipo]))}</small>`).join(' · ')}</div>`:''}
+    ${relBox('nota:'+it.id)}
     <div class="cpfoot">${it.tipo==='sesion'||it.tipo==='puzzle'?'<span></span>':`<label class="f cpvis">${T('Quién puede verlo')}<select data-cpf="visibilidad">${[['dm','Solo yo (máster)'],['jugadores','Jugadores de la campaña'],['enlace','Cualquiera con el enlace']].map(([k,l])=>`<option value="${k}"${k===it.visibilidad?' selected':''}>${esc(T(l))}</option>`).join('')}</select><small class="hint">${T('Todavía no se comparte nada: se aplicará al publicar la campaña.')}</small></label>`}
       <button type="button" class="btn danger sm" data-act="cpdel" data-confirm>${T('Borrar')}</button></div>
     <datalist id="cp-dl-cr">${cpCrOptions()}</datalist>`;
+  relEnlaza(el);   // los [[enlaces]] a un personaje o a algo del compendio dejan de salir «por crear»
   if(it.tipo==='sesion')cpFmRevisa(it);
   if(cpFocus){_set_cpFocus(false);const t=el.querySelector('.cptitle');if(t)t.focus();}
 }
@@ -362,7 +364,7 @@ function cpImage(file,it,hecho){
       (it.campos.pines=it.campos.pines||[]).push({x:Math.round((e.clientX-r.left)/r.width*1000)/10,y:Math.round((e.clientY-r.top)/r.height*1000)/10,l:cpPinArm});
       _set_cpPinArm('');it.editado=Date.now();_set_cpDirty(true);cpFlush();cpRenderDet();return;}
     const a=e.target.closest('a.wl.nuevo');
-    if(a){e.preventDefault();const it=cpNew('nota',a.dataset.nuevo);_set_cpFocus(true);location.hash=Notas.href(it);return;}
+    if(a){e.preventDefault();crearNotaDialogo(a.dataset.nuevo).then(it=>{if(it){_set_cpFocus(true);location.hash=Notas.href(it);}});return;}   // un [[enlace]] sin destino: se pregunta el tipo y se crea
   });
 }
 /* autocompletado de [[enlaces]]: al escribir «[[» se ofrecen los nombres existentes */

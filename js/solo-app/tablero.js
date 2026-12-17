@@ -18,30 +18,35 @@ import {libroActual,libroMide,libroTableroPon} from '../vistas/portada-estanteri
 import {Flota,Paleta} from '../vistas/paleta-comandos.js';
 import {hvDef,hvHide,slugOf} from '../vistas/compendio-rutas.js';
 import {toast} from '../vistas/combate.js';
+import {CP,cpGet} from '../vistas/campana-datos.js';
+import {cpNew,cpSet} from '../vistas/sesion-en-juego.js';
+import {esJug} from '../vistas/jugador.js';
+import {relEnlaza,relGrafo} from '../vistas/relaciones.js';
+import {crearNotaDialogo} from '../vistas/crear-nota.js';
 import {_set_mesaIni,mesaEst,mesaPanelAct,mesaPanelHTML,mesaSendIni} from '../vistas/mesa-estudio.js';
 
 const PAGS=['combate','campana','jugadores','encuentros','mesa'];   // las pantallas de sesión (data-page)
 const MIN_COL=300,SE_ENCOGE=.1,GAP=16,BAR=34,MAXN=12,ANCHO_MIN=900;
 const ALTO={ficha:440,lista:260,nota:210,mesa:330};
-const COL={criaturas:'var(--crit)',conjuros:'#8f73d6',objetos:'#c9a14a',armas:'#c9a14a',especies:'var(--ok)',trasfondos:'var(--ok)',reglas:'var(--muted)',tablas:'var(--muted)',libre:'var(--accent)',mesa:'var(--ok)'};
+const COL={nota:'var(--accent)',criaturas:'var(--crit)',conjuros:'#8f73d6',objetos:'#c9a14a',armas:'#c9a14a',especies:'var(--ok)',trasfondos:'var(--ok)',reglas:'var(--muted)',tablas:'var(--muted)',libre:'var(--accent)',mesa:'var(--ok)'};
 const KN={lista:'Lista',nota:'Nota',mesa:'Mesa'};
 
 /* ---------- datos ---------- */
 const vacio=()=>({v:1,notas:[],libres:{},enl:[],disp:{},modo:'auto',oculta:false,aten:false,lazos:true,z:10});
 let D=vacio();
-const llave=n=>n.k==='ficha'?n.tab+':'+n.slug:n.k==='libre'?'l:'+n.ref:'mesa';
+const llave=n=>n.k==='ficha'?n.tab+':'+n.slug:n.k==='libre'?'l:'+n.ref:n.k==='nota'?'nota:'+n.ref:'mesa';
 const llaveDe=d=>llave({k:d.k,tab:d.tab,slug:d.slug,ref:d.ref});
-const defDe=k=>k==='mesa'?{k:'mesa'}:k.startsWith('l:')?{k:'libre',ref:k.slice(2)}:{k:'ficha',tab:k.slice(0,k.indexOf(':')),slug:k.slice(k.indexOf(':')+1)};
+const defDe=k=>k==='mesa'?{k:'mesa'}:k.startsWith('l:')?{k:'libre',ref:k.slice(2)}:k.startsWith('nota:')?{k:'nota',ref:k.slice(5)}:{k:'ficha',tab:k.slice(0,k.indexOf(':')),slug:k.slice(k.indexOf(':')+1)};
 let cuenta=0;
 const nid=()=>'n'+Date.now().toString(36)+(++cuenta).toString(36)+Math.random().toString(36).slice(2,6);
 const bajo=()=>(bandeja?bandeja.offsetHeight:0)+22;   // lo que ocupa abajo la bandeja (las notas no la tapan)
 const num=(v,d)=>Number.isFinite(+v)?+v:d;
-function valida(n){return n&&typeof n==='object'&&['ficha','libre','mesa'].includes(n.k)&&(n.k!=='ficha'||(typeof n.tab==='string'&&typeof n.slug==='string'))&&(n.k!=='libre'||typeof n.ref==='string');}
+function valida(n){return n&&typeof n==='object'&&['ficha','libre','mesa','nota'].includes(n.k)&&(n.k!=='ficha'||(typeof n.tab==='string'&&typeof n.slug==='string'))&&(n.k!=='libre'&&n.k!=='nota'||typeof n.ref==='string');}
 function carga(){
   const t=PREFS&&PREFS.tablero,b=vacio();
   if(!t||typeof t!=='object'){D=b;return;}
   D={...b,...t};
-  D.notas=(Array.isArray(t.notas)?t.notas:[]).filter(valida).map(n=>({id:n.id||nid(),k:n.k,tab:n.tab,slug:n.slug,ref:n.ref,x:num(n.x,0),y:num(n.y,0),w:num(n.w,360),h:num(n.h,300),z:num(n.z,10),fold:!!n.fold,modo:n.modo==='res'?'res':'full'}));
+  D.notas=(Array.isArray(t.notas)?t.notas:[]).filter(valida).map(n=>({id:n.id||nid(),k:n.k,tab:n.tab,slug:n.slug,ref:n.ref,x:num(n.x,0),y:num(n.y,0),w:num(n.w,360),h:num(n.h,300),z:num(n.z,10),fold:!!n.fold,modo:n.modo==='res'?'res':'full',edit:!!n.edit}));
   D.libres=t.libres&&typeof t.libres==='object'?t.libres:{};
   D.notas=D.notas.filter(n=>n.k!=='libre'||D.libres[n.ref]);
   D.enl=(Array.isArray(t.enl)?t.enl:[]).filter(p=>Array.isArray(p)&&p.length===2&&typeof p[0]==='string'&&typeof p[1]==='string'&&p[0]!==p[1]);
@@ -60,6 +65,7 @@ function desenlaza(a,b){D.enl=D.enl.filter(p=>!((p[0]===a&&p[1]===b)||(p[0]===b&
 function meta(k){   // título, etiqueta, color de una llave (null si ya no existe)
   if(k==='mesa')return {titulo:'Pantalla de mesa',etq:'Mesa',color:COL.mesa};
   if(k.startsWith('l:')){const L=D.libres[k.slice(2)];return L?{titulo:L.t,etq:KN[L.tipo]||'Nota',color:COL.libre}:null;}
+  if(k.startsWith('nota:')){const it=cpGet(k.slice(5));return it?{titulo:it.nombre||'Sin título',etq:Notas.SING[it.tipo]||'Nota',color:COL.nota}:null;}
   const d=defDe(k),m=Flota.meta(d.tab,d.slug);return m?{titulo:m.titulo,etq:m.etq,color:m.color||COL[d.tab]||'var(--accent)',modo:m.modo}:null;
 }
 
@@ -120,6 +126,7 @@ const bloqueada=()=>{try{return lkActivo();}catch{return false;}};
 
 /* ---------- notas ---------- */
 function etiqueta(n){
+  if(n.k==='nota'){const it=cpGet(n.ref);return {k:it?(Notas.SING[it.tipo]||'Nota'):'Nota',t:it?(it.nombre||'Sin título'):'Nota',c:COL.nota};}
   if(n.k==='libre'){const L=D.libres[n.ref];return {k:KN[L&&L.tipo]||'Nota',t:L?L.t:'Nota',c:COL.libre};}
   const m=meta(llave(n));return m?{k:m.etq,t:m.titulo,c:m.color}:{k:'Ficha',t:n.slug,c:'var(--muted)'};
 }
@@ -130,27 +137,43 @@ function cuerpoLibre(n,c){
       +'<input type="text" data-nuevo placeholder="Añadir… (Intro)" aria-label="Añadir un elemento a la lista" autocomplete="off"></div>';
   }else c.innerHTML=`<div class="tn-txt"><textarea aria-label="${esc(L.t)}" placeholder="Escribe aquí…">${esc(L.tx||'')}</textarea></div>`;
 }
+function cuerpoNota(n,c){   // una nota de la campaña: se lee con sus [[enlaces]] vivos; «Editar» la abre para escribir (se guarda en la campaña, no en el tablero)
+  const it=cpGet(n.ref);if(!it){c.innerHTML='<div class="empty">Esta nota ya no existe (¿es de otra campaña?).</div>';return;}
+  if(n.edit)c.innerHTML=`<div class="tn-txt"><textarea aria-label="${esc(it.nombre||'Nota')}" placeholder="Escribe aquí… Enlaza con [[Nombre]]">${esc(it.texto||'')}</textarea></div>`;
+  else c.innerHTML=`<div class="tn-txt tn-md cpmd">${it.texto?Notas.md(it.texto,CP,{auto:true,self:it.id}):'<p class="tn-nada">Sin texto todavía: pulsa «Editar».</p>'}</div>`;
+  if(!n.edit)relEnlaza(c);
+}
 function cuerpoMesa(n,c){
   c.innerHTML='<div class="tn-mesa">'+mesaPanelHTML()+'<div class="mpbtns"><button type="button" class="btn sm" data-mp="__ini">Mostrar la iniciativa</button></div></div>';
 }
 function cuerpo(n,el){
   const c=el.querySelector('.tn-cuerpo');
-  if(n.k==='ficha'){if(!Flota.rellena(c,n.tab,n.slug,n.modo||'full'))c.innerHTML='<div class="empty">Esta ficha ya no está (¿se quitó el módulo o el personaje?).</div>';}
+  if(n.k==='ficha'){if(!Flota.rellena(c,n.tab,n.slug,n.modo||'full',true))c.innerHTML='<div class="empty">Esta ficha ya no está (¿se quitó el módulo o el personaje?).</div>';}
   else if(n.k==='libre')cuerpoLibre(n,c);
+  else if(n.k==='nota')cuerpoNota(n,c);
   else cuerpoMesa(n,c);
+  const ed=el.querySelector('[data-a="edit"]');if(ed){ed.hidden=n.k!=='nota';ed.textContent=n.edit?'Leer':'Editar';ed.setAttribute('aria-pressed',String(!!n.edit));}
   const b=el.querySelector('[data-a="modo"]');
   if(b){b.hidden=n.k!=='ficha'||n.tab==='personajes';const full=n.modo!=='res';b.textContent=full?'Resumen':'Completa';b.setAttribute('aria-pressed',String(full));}
 }
+/* llave del tablero ↔ llave del grafo de relaciones (js/vistas/relaciones.js): los personajes son «personajes:<id>» aquí y «pj:<id>» allí; las listas y la mesa no están en el grafo */
+const gkDe=k=>k.startsWith('personajes:')?'pj:'+k.slice(11):(k.startsWith('l:')||k==='mesa')?null:k;
+const tkDe=gk=>gk.startsWith('pj:')?'personajes:'+gk.slice(3):gk;
+const VIA={corchete:'con [[ ]]',nombre:'por su nombre',campo:'en un campo',manual:'a mano'};
 function pintaRel(n,el){
   const k=llave(n),v=vinculos(k).filter(x=>meta(x)),abiertas=new Set(D.notas.map(llave)),r=el.querySelector('.tn-rel');
-  r.innerHTML=(v.length?'<span>Relacionadas</span>'+v.map(x=>{const m=meta(x);return `<span class="tn-pill${abiertas.has(x)?' on':''}" style="--rc:${m.color}"><button type="button" data-rel="${esc(x)}" title="${abiertas.has(x)?'Ya está en el tablero: traerla':'Abrir junto a esta nota'}">${esc(m.titulo)}</button><button type="button" class="tn-pill-x" data-desenlaza="${esc(x)}" title="Quitar el vínculo" aria-label="Quitar el vínculo con «${esc(m.titulo)}»">✕</button></span>`;}).join(''):'<span>Sin notas relacionadas</span>')
+  let der=[];   // las que salen solas de los textos (lo que esta nota menciona y quien la menciona), sin repetir las enlazadas a mano
+  try{const gk=gkDe(k);if(gk)der=relGrafo().relacionadas(gk).map(x=>({k:tkDe(x.key),vias:x.vias,sentido:x.sentido})).filter(x=>!v.includes(x.k)&&meta(x.k));}catch(e){console.warn('tablero: relaciones',e);}
+  const pill=(x,m,tit,borra)=>`<span class="tn-pill${abiertas.has(x)?' on':''}${borra?'':' der'}" style="--rc:${m.color}"><button type="button" data-rel="${esc(x)}" title="${esc(abiertas.has(x)?'Ya está en el tablero: traerla':tit)}">${esc(m.titulo)}</button>${borra?`<button type="button" class="tn-pill-x" data-desenlaza="${esc(x)}" title="Quitar el vínculo" aria-label="Quitar el vínculo con «${esc(m.titulo)}»">✕</button>`:''}</span>`;
+  r.innerHTML=(v.length||der.length?'<span>Relacionadas</span>'+v.map(x=>pill(x,meta(x),'Abrir junto a esta nota',true)).join('')
+      +der.slice(0,24).map(x=>pill(x.k,meta(x.k),(x.sentido==='entra'?'La menciona':x.sentido==='ambos'?'Se mencionan':'Mencionada')+' · '+x.vias.map(q=>VIA[q]||q).join(', ')+' — abrir junto a esta nota',false)).join('')+(der.length>24?`<span>+${der.length-24}</span>`:''):'<span>Sin notas relacionadas</span>')
     +'<button type="button" class="tn-enl" data-enlazar title="Enlazar esta nota con otra">＋ Enlazar</button>';
 }
 function mk(n){
   const e=etiqueta(n),el=document.createElement('div');
   el.className='tn';el.dataset.id=n.id;el.dataset.k=n.k;el.setAttribute('role','group');el.setAttribute('aria-label',`${e.k}: ${e.t}`);el.style.setProperty('--kc',e.c);
   el.innerHTML=`<div class="tn-bar" tabindex="0" title="Arrastra para mover"><span class="tn-k">${esc(e.k)}</span><span class="tn-t">${esc(e.t)}</span>`
-    +`<button type="button" class="btn ghost" data-a="modo" aria-pressed="false"></button>`
+    +`<button type="button" class="btn ghost" data-a="edit" aria-pressed="false" hidden></button><button type="button" class="btn ghost" data-a="modo" aria-pressed="false"></button>`
     +`<button type="button" class="btn ghost" data-a="fold" title="Plegar a su barra" aria-label="Plegar">⌄</button>`
     +`<button type="button" class="btn ghost" data-a="x" title="Quitar del tablero (Esc)" aria-label="Quitar del tablero">✕</button></div><div class="tn-cuerpo hvflot-body"></div><div class="tn-rel"></div>`;
   capa.append(el);els.set(n.id,el);cuerpo(n,el);pintaRel(n,el);enlazaEl(n,el);
@@ -184,9 +207,10 @@ function abre(def,desde){
   if(ya){ya.fold=false;aplica(ya);sube(ya);const el=els.get(ya.id);if(el)el.querySelector('.tn-bar').focus();guarda();pintaBandeja();return ya;}
   if(def.k==='ficha'&&!Flota.meta(def.tab,def.slug))return null;
   if(def.k==='libre'&&!D.libres[def.ref])return null;
+  if(def.k==='nota'&&!cpGet(def.ref))return null;
   while(D.notas.length>=MAXN)quita(D.notas[0],true);
   const m=def.k==='ficha'?Flota.meta(def.tab,def.slug):null;
-  const n={id:nid(),k:def.k,tab:def.tab,slug:def.slug,ref:def.ref,x:0,y:0,w:360,h:ALTO[def.k==='libre'?D.libres[def.ref].tipo:def.k]||300,z:++D.z,fold:false,modo:m&&m.modo==='res'?'res':'full'};
+  const n={id:nid(),k:def.k,tab:def.tab,slug:def.slug,ref:def.ref,x:0,y:0,w:360,h:ALTO[def.k==='libre'?D.libres[def.ref].tipo:def.k]||300,z:++D.z,fold:false,modo:m&&m.modo==='res'?'res':'full',edit:!!def.edit};
   if(def.k==='ficha'&&def.modo)n.modo=def.modo==='res'?'res':'full';
   D.notas.push(n);mide();   // la primera nota cambia el reparto del libro: el sitio se calcula ya con él
   const s=sitio();n.x=s.x;n.y=s.y;n.w=s.w;const llena=!!s.llena;n.h=Math.min(n.h,G.H-G.top-bajo()-16);
@@ -215,15 +239,24 @@ function enlazaEl(n,el){
   const bar=el.querySelector('.tn-bar'),cu=el.querySelector('.tn-cuerpo');
   el.addEventListener('pointerdown',()=>sube(n),true);
   bar.addEventListener('pointerdown',e=>{if(e.button||e.target.closest('button'))return;e.preventDefault();arrastra(n,el,bar,e);});
-  bar.addEventListener('dblclick',e=>{if(!e.target.closest('.tn-t')||n.k!=='libre')return;renombra(n,el);});
+  bar.addEventListener('dblclick',e=>{if(!e.target.closest('.tn-t')||(n.k!=='libre'&&n.k!=='nota'))return;renombra(n,el);});
   el.addEventListener('click',e=>{
     const b=e.target.closest('[data-a]');
     if(b){if(b.dataset.a==='x')quita(n);else if(b.dataset.a==='fold'){n.fold=!n.fold;aplica(n);pintaLazos();guarda();}
+      else if(b.dataset.a==='edit'){n.edit=!n.edit;cuerpo(n,el);const ta=el.querySelector('.tn-cuerpo textarea');if(ta)ta.focus();guarda();}
       else if(b.dataset.a==='modo'){n.modo=n.modo==='res'?'full':'res';if(n.modo==='full'&&el.offsetWidth<440)n.w=Math.min(480,innerWidth-16);cuerpo(n,el);aplica(n);guarda();}return;}
     const r=e.target.closest('[data-rel]');if(r){abre(defDe(r.dataset.rel),n);return;}
     const q=e.target.closest('[data-desenlaza]');if(q){desenlaza(llave(n),q.dataset.desenlaza);refrescaRel();return;}
     if(e.target.closest('[data-enlazar]')){buscador(e.target.closest('[data-enlazar]'),d=>{const m=abre(d,n);if(m){enlaza(llave(n),llave(m));refrescaRel();}});return;}
+    const tv=e.target.closest('.hvt');   // término subrayado (Ventaja, Derribado, CA…): un clic saca su nota relacionada, enlazada con esta
+    if(tv&&n.k==='ficha'){const d=hvDef(tv.dataset.hvt);if(d&&d.tab&&d.ref){e.preventDefault();e.stopPropagation();hvHide();const m=abre({k:'ficha',tab:d.tab,slug:slugOf(d.ref)},n);if(m){enlaza(llave(n),llave(m));refrescaRel();}return;}}
     const a=e.target.closest('a[href]');   // enlace a otra ficha desde dentro: otra nota, sin salir de la pantalla
+    if(a&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&n.k==='nota'){   // en una nota de la campaña: sus [[enlaces]] abren la nota enlazada aquí, y uno sin destino pregunta el tipo y la crea
+      if(a.classList.contains('nuevo')){e.preventDefault();e.stopPropagation();crearNotaDialogo(a.dataset.nuevo).then(it=>{if(it){const m=abre({k:'nota',ref:it.id},n);if(m){enlaza(llave(n),llave(m));refrescaRel();}repinta(n);}});return;}
+      const mm=/^#campana\/[a-z]+\/([^/?#]+)$/.exec(a.getAttribute('href')||'');
+      if(mm){e.preventDefault();e.stopPropagation();const m=abre({k:'nota',ref:decodeURIComponent(mm[1])},n);if(m){enlaza(llave(n),llave(m));refrescaRel();}return;}
+      const o=aEnlace(a);if(o){e.preventDefault();e.stopPropagation();abre(o,n);return;}
+    }
     if(a&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&n.k==='ficha'){const o=aEnlace(a);if(o){e.preventDefault();e.stopPropagation();abre(o,n);}}
   });
   cu.addEventListener('click',e=>{
@@ -240,7 +273,10 @@ function enlazaEl(n,el){
   cu.addEventListener('keydown',e=>{
     const i=e.target.closest('[data-nuevo]');if(i&&e.key==='Enter'&&i.value.trim()&&n.k==='libre'){const L=D.libres[n.ref];(L.items=L.items||[]).push({t:i.value.trim(),ok:false});cuerpoLibre(n,cu);cu.querySelector('[data-nuevo]').focus();guarda();}
   });
-  cu.addEventListener('input',e=>{if(n.k==='libre'&&e.target.matches('textarea')){D.libres[n.ref].tx=e.target.value;guarda();}});
+  cu.addEventListener('input',e=>{
+    if(n.k==='libre'&&e.target.matches('textarea')){D.libres[n.ref].tx=e.target.value;guarda();}
+    else if(n.k==='nota'&&e.target.matches('textarea')){const it=cpGet(n.ref);if(it)cpSet(it,'texto',e.target.value);}   // se guarda en la campaña
+  });
   el.addEventListener('keydown',e=>{
     if(e.key==='Escape'){e.preventDefault();e.stopPropagation();quita(n);return;}
     if(e.target.classList.contains('tn-bar')&&e.key.startsWith('Arrow')){e.preventDefault();const p=e.shiftKey?64:16;n.x+=e.key==='ArrowLeft'?-p:e.key==='ArrowRight'?p:0;n.y+=e.key==='ArrowUp'?-p:e.key==='ArrowDown'?p:0;clampea(n);pintaLazos();guarda();}
@@ -248,16 +284,15 @@ function enlazaEl(n,el){
   });
 }
 function aEnlace(a){   // un enlace del cuerpo de una ficha que lleva a otra ficha del compendio
-  const m=/^#(criaturas|conjuros|compendio)\/(?:(\w+)\/)?([^/?#]+)/.exec(a.getAttribute('href')||'');if(!m)return null;
-    const tv=e.target.closest('.hvt');   // término subrayado (Ventaja, Derribado, CA…): un clic saca su nota relacionada, enlazada con esta
-    if(tv&&n.k==='ficha'){const d=hvDef(tv.dataset.hvt);if(d&&d.tab&&d.ref){e.preventDefault();e.stopPropagation();hvHide();const m=abre({k:'ficha',tab:d.tab,slug:slugOf(d.ref)},n);if(m){enlaza(llave(n),llave(m));refrescaRel();}return;}}
+  const m=/^#(criaturas|conjuros|compendio|personajes)\/(?:(\w+)\/)?([^/?#]+)/.exec(a.getAttribute('href')||'');if(!m)return null;
   const tab=m[1]==='compendio'?m[2]:m[1];if(!tab)return null;return meta(tab+':'+m[3])?{k:'ficha',tab,slug:m[3]}:null;
 }
 function renombra(n,el){
-  const L=D.libres[n.ref];if(!L)return;const t=el.querySelector('.tn-t'),i=document.createElement('input');i.type='text';i.className='tn-ren';i.value=L.t;i.maxLength=60;i.setAttribute('aria-label','Nombre de la nota');
+  const L=n.k==='libre'?D.libres[n.ref]:null,it=n.k==='nota'?cpGet(n.ref):null;if(!L&&!it)return;
+  const actual=()=>L?L.t:it.nombre||'Sin título',t=el.querySelector('.tn-t'),i=document.createElement('input');i.type='text';i.className='tn-ren';i.value=actual();i.maxLength=it?120:60;i.setAttribute('aria-label','Nombre de la nota');
   t.replaceWith(i);i.focus();i.select();
   let hecho=false;
-  const fin=ok=>{if(hecho||!i.isConnected)return;hecho=true;if(ok&&i.value.trim())L.t=i.value.trim();const s=document.createElement('span');s.className='tn-t';s.textContent=L.t;i.replaceWith(s);repinta(n);refrescaRel();pintaBandeja();guarda();};
+  const fin=ok=>{if(hecho||!i.isConnected)return;hecho=true;if(ok&&i.value.trim()){if(L)L.t=i.value.trim();else cpSet(it,'nombre',i.value.trim());}const s=document.createElement('span');s.className='tn-t';s.textContent=actual();i.replaceWith(s);repinta(n);refrescaRel();pintaBandeja();guarda();};
   i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();fin(true);}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();fin(false);}});
   i.addEventListener('blur',()=>fin(true));
 }
@@ -321,7 +356,8 @@ function buscador(ancla,alElegir){
   const lista=()=>{
     const q=inp.value.trim(),fq=fold(q);rs=[];
     for(const L of Object.values(D.libres))if(!fq||fold(L.t).includes(fq))rs.push({def:{k:'libre',ref:L.id},n:L.t,tag:KN[L.tipo]||'Nota'});
-    if(q){for(const r of Paleta.fijables(q,12))rs.push({def:{k:'ficha',tab:r.ty,slug:r.ty==='personajes'?String(r.ref):slugOf(r.ref)},n:r.n,tag:r.tag,sub:r.sub});
+    if(q){let nn=0;for(const i of CP){if(nn>=6)break;if(i.nombre&&fold(i.nombre).includes(fq)){nn++;rs.push({def:{k:'nota',ref:i.id},n:i.nombre,tag:Notas.SING[i.tipo]||'Nota'});}}   // las notas de la campaña
+      for(const r of Paleta.fijables(q,12))rs.push({def:{k:'ficha',tab:r.ty,slug:r.ty==='personajes'?String(r.ref):slugOf(r.ref)},n:r.n,tag:r.tag,sub:r.sub});
       rs.push({def:{k:'nueva',tipo:'nota',t:q},n:`Nota nueva «${q}»`,tag:'Crear'},{def:{k:'nueva',tipo:'lista',t:q},n:`Lista nueva «${q}»`,tag:'Crear'});}
     rs=rs.slice(0,16);ix=0;
     ul.innerHTML=rs.length?rs.map((r,i)=>`<li role="option" data-i="${i}" aria-selected="${i===ix}"><span class="tn-rn">${esc(r.n)}</span><span class="tn-rt">${esc(r.tag)}</span>${r.sub?`<span class="tn-rs">${esc(r.sub)}</span>`:''}</li>`).join(''):'<li class="tn-vacio">Escribe para buscar en el compendio, entre tus personajes o tus notas</li>';
@@ -329,7 +365,7 @@ function buscador(ancla,alElegir){
   };
   const elige=i=>{
     const r=rs[i];if(!r)return;let d=r.def;cierraPop();
-    if(d.k==='nueva')d={k:'libre',ref:nuevaLibre(d.tipo,d.t)};
+    if(d.k==='nueva')d=d.tipo==='nota'&&!esJug()?{k:'nota',ref:cpNew('nota',d.t).id,edit:true}:{k:'libre',ref:nuevaLibre(d.tipo,d.t)};   // una nota nueva es una nota de la campaña (con [[enlaces]] y relaciones); la lista sigue siendo del tablero
     alElegir(d);
   };
   inp.addEventListener('input',lista);
@@ -341,6 +377,10 @@ function buscador(ancla,alElegir){
   });
   ul.addEventListener('click',e=>{const li=e.target.closest('li[data-i]');if(li)elige(+li.dataset.i);});
   lista();inp.focus();
+}
+async function notaNueva(){
+  const v=await Dlg.texto('Nombre de la nota');if(!v||!v.trim())return;
+  const it=cpNew('nota',v.trim().slice(0,120));abre({k:'nota',ref:it.id,edit:true});
 }
 function nuevaLibre(tipo,t){
   const id=nid();D.libres[id]={id,tipo,t:(t||'').trim()||(tipo==='lista'?'Lista nueva':'Nota nueva'),tx:'',items:[]};guarda();return id;
@@ -400,6 +440,7 @@ function monta(){
     if(ch){const n=D.notas.find(x=>x.id===ch.dataset.id);if(!n)return;if(D.oculta){D.oculta=false;mide();pintaBandeja();}n.fold=false;aplica(n);sube(n);pintaLazos();const el=els.get(n.id);if(el)el.querySelector('.tn-bar').focus();guarda();return;}
     const b=e.target.closest('[data-b]');if(!b)return;
     if(b.dataset.b==='fijar')buscador(b,d=>{abre(d);});
+    else if(b.dataset.b==='nota'&&!esJug())notaNueva();
     else if(b.dataset.b==='lista'||b.dataset.b==='nota')abre({k:'libre',ref:nuevaLibre(b.dataset.b)});
     else if(b.dataset.b==='menu')menu(b);
     else if(b.dataset.b==='ocultar')alternaOculta();
@@ -410,11 +451,13 @@ function monta(){
     if(!G||document.body.classList.contains('modal-open')||e.target.closest('input,textarea,select,[contenteditable]'))return;
     e.preventDefault();alternaOculta();
   },true);   // en captura: también con el foco dentro de una nota (que no deja pasar las teclas a los atajos del combate)
+  let tr=0;document.addEventListener('input',e=>{if(!(e.target instanceof Element)||!e.target.closest('.tn'))return;clearTimeout(tr);tr=setTimeout(refrescaRel,900);});   // las relaciones salen del texto: se ponen al día al escribir
   addEventListener('resize',luego);
   new MutationObserver(luego).observe(document.documentElement,{attributes:true,attributeFilter:['data-page','class','data-base']});
   try{new MutationObserver(luego).observe($('#lockscr'),{attributes:true,attributeFilter:['hidden']});}catch{}
   document.addEventListener('hdm-mesa',()=>{D.notas.filter(n=>n.k==='mesa').forEach(n=>{const el=els.get(n.id);if(el&&!(el.contains(document.activeElement)&&document.activeElement.matches('input,textarea')))cuerpo(n,el);});});
   // las preferencias que llegan de la cuenta (otro equipo) sin recargar: el tablero se rehace con lo nuevo
+  document.addEventListener('hdm-campana',()=>{if(D.notas.some(n=>n.k==='nota')){repintaTodo();mide();}});
   document.addEventListener('hdm-prefs',()=>{if(PREFS.tablero&&PREFS.tablero!==D){carga();repintaTodo();mide();}});
   mide();
 }
@@ -423,10 +466,18 @@ function inicia(){
   if(iniciado||!esApp())return;iniciado=true;
   window.__Tablero={fija,disponible,mide,   // mide: para que las pruebas no dependan del fotograma (requestAnimationFrame) bajo carga
     
-    nueva:(tipo,t)=>{const n=abre({k:'libre',ref:nuevaLibre(tipo,t)});return n?llave(n):null;},mesa:()=>{const n=abre({k:'mesa'});return n?llave(n):null;},
+    nueva:(tipo,t)=>{const n=abre({k:'libre',ref:nuevaLibre(tipo,t)});return n?llave(n):null;},nota:t=>{if(esJug())return null;const n=abre({k:'nota',ref:cpNew('nota',t).id,edit:true});return n?llave(n):null;},mesa:()=>{const n=abre({k:'mesa'});return n?llave(n):null;},
     enlaza:(a,b)=>{enlaza(a,b);refrescaRel();},abre:(tab,slug)=>fija(tab,slug),oculta:alternaOculta,estado:()=>({notas:D.notas.length,oculta:D.oculta,modo:D.modo,aco:!!(G&&G.aco),visible:!!G,zona:G?{x:G.zx,w:G.zw,top:G.top}:null,notasEn:D.notas.map(n=>({k:llave(n),x:n.x,y:n.y,w:n.w,h:n.h,fold:n.fold}))})};
   monta();
   menuNota();
+}
+/* una nota propia del tablero pasa a ser una nota de la campaña (con [[enlaces]] y relaciones); conserva su sitio y sus vínculos */
+function convierte(n){
+  const L=D.libres[n.ref];if(!L||L.tipo!=='nota'||esJug())return;
+  const it=cpNew('nota',(L.t||'Nota').slice(0,120));if(L.tx)cpSet(it,'texto',L.tx);
+  const viejo=llave(n);n.k='nota';n.ref=it.id;delete n.tab;delete n.slug;n.modo='full';n.edit=false;
+  D.enl=D.enl.map(p=>p.map(x=>x===viejo?'nota:'+it.id:x));delete D.libres[L.id];
+  repinta(n);refrescaRel();pintaBandeja();guarda();toast('Ahora es una nota de la campaña');
 }
 /* clic derecho sobre una nota (solo app; el menú lo pone js/servicios/menu-contextual.js, que expone window.__MenuContextual): las mismas acciones que los botones de su barra, sin repetir su lógica */
 function menuNota(){
@@ -438,7 +489,8 @@ function menuNota(){
     return [
       {txt:n.fold?'Desplegar la nota':'Plegar la nota',run:pulsa('[data-a="fold"]')},
       ...(modo&&!modo.hidden?[{txt:modo.textContent==='Resumen'?'Ver el resumen':'Ver la ficha completa',run:pulsa('[data-a="modo"]')}]:[]),
-      ...(n.k==='libre'?[{txt:'Cambiar el nombre',run:()=>{const t=el.querySelector('.tn-t');if(t)t.dispatchEvent(new MouseEvent('dblclick',{bubbles:true}));}}]:[]),
+      ...(n.k==='libre'&&D.libres[n.ref]&&D.libres[n.ref].tipo==='nota'&&!esJug()?[{txt:'Pasar a nota de la campaña',run:()=>convierte(n)}]:[]),
+      ...(n.k==='libre'||n.k==='nota'?[{txt:'Cambiar el nombre',run:()=>{const t=el.querySelector('.tn-t');if(t)t.dispatchEvent(new MouseEvent('dblclick',{bubbles:true}));}}]:[]),
       {txt:'Enlazar con otra nota…',run:pulsa('[data-enlazar]')},
       {txt:'Copiar el título',run:()=>{try{navigator.clipboard.writeText(e.t);}catch{}}},
       'sep',

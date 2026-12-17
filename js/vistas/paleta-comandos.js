@@ -14,6 +14,7 @@ import {CTABS,fichaHref,hvDef,hvHTML,hvOf,hvSubraya,slugOf} from './compendio-ru
 import {esJug,fichaFind,JUG_NO,pjEsMio} from './jugador.js';
 import {CLSC,CLSN,PJ,PJC,PJROL,pjCargado,pjLoad,pjStatM} from './personajes-motor.js';
 import {pjGet} from './personajes.js';
+import {relBox} from './relaciones.js';
 import {lkActivo} from '../servicios/descansos-bloqueo-y-aspecto.js';
 /* ---------- índice común del compendio y la campaña ----------
    Lista plana {ty,k,n,en,sub,nf,ef,ruta,href} de criaturas, conjuros y lo de cada pestaña del compendio, con los nombres ya normalizados
@@ -148,9 +149,9 @@ const Flota=(()=>{
         else{const full=w.dataset.modo!=='full';pinta(w,full?'full':'res');if(full&&w.offsetWidth<480)w.style.width=Math.min(520,innerWidth-16)+'px';pon(w,w.offsetLeft,w.offsetTop);}
         return;
       }
-      const a=e.target.closest('a[href]'),o=a&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey?hvOf(a):null;   // enlace a otra ficha del compendio: otra ventana, sin salir de aquí
       const tv=e.target.closest('.hvt'),dv=tv&&hvDef(tv.dataset.hvt);   // término subrayado: un clic abre su nota como otra ventanita
       if(dv&&dv.tab&&dv.ref){e.preventDefault();e.stopPropagation();abre(dv.tab,dv.ref);return;}
+      const a=e.target.closest('a[href]'),o=a&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey?hvOf(a):null;   // enlace a otra ficha del compendio: otra ventana, sin salir de aquí
       if(o){e.preventDefault();e.stopPropagation();abre(o.tab,o.x.n);}
     });
     w.addEventListener('keydown',e=>{
@@ -164,9 +165,9 @@ const Flota=(()=>{
     setTimeout(()=>w.isConnected&&w.querySelector('.hvflot-bar').focus(),0);   // tras cerrarse la paleta, que al cerrar devuelve el foco a donde estaba
     return true;
   }
-  addEventListener('resize',()=>lista().forEach(w=>pon(w,w.offsetLeft,w.offsetTop)));
   // la nota de un término subrayado (p. ej. una regla) se abre como ventanita, o fijada en el tablero si el término estaba en una de sus notas
   document.addEventListener('hdm-hv-abre',e=>{const d=e.detail||{};if(!d.tab||!d.ref)return;const T=window.__Tablero;if(d.tablero&&T&&T.fija(d.tab,d.ref))return;abre(d.tab,d.ref);});
+  addEventListener('resize',()=>lista().forEach(w=>pon(w,w.offsetLeft,w.offsetTop)));
   try{new MutationObserver(()=>{if(lkActivo())quitaTodas();}).observe($('#lockscr'),{attributes:true,attributeFilter:['hidden']});}catch{}   // con la pantalla bloqueada no queda ninguna ficha a la vista
   return {abre,quitaTodas,lista,rellena,meta,dato,enSesion};
 })();
@@ -288,7 +289,7 @@ function crActions(m){
       ${m.id?`<button class="btn" data-act="bedit" title="Editar" aria-label="Editar">${btAcc('pencil','Editar')}</button><button class="btn danger" data-act="bdel" data-confirm title="Borrar" aria-label="Borrar">${btAcc('trash','Borrar')}</button>`:''}
     </div>`;
 }
-function renderFicha(tab,slug,el=$('#fc-body'),migas=$('#fc-crumbs')){   // el libro del compendio la pinta en su página derecha (#gk-ent), sin migas
+function renderFicha(tab,slug,el=$('#fc-body'),migas=$('#fc-crumbs'),rel=true){   // el libro del compendio la pinta en su página derecha (#gk-ent), sin migas
   const t=CTABS.find(x=>x[0]===tab),x=fichaFind(tab,slug);
   if(migas)migas.innerHTML=`<a href="#compendio/${t[0]}">← ${ic(t[2])} ${t[1]}</a>`;
   if(!x){
@@ -296,6 +297,7 @@ function renderFicha(tab,slug,el=$('#fc-body'),migas=$('#fc-crumbs')){   // el l
   }
   if(tab==='armas')tab='objetos';   // Armería (C4): la entrada de un arma es su ficha de Objetos (franja de datos, «Dar a…», clonar, editar)
   el.innerHTML=tab==='criaturas'?(crCensurada(x)?crCensuraHTML(x):crActions(x)+sbHTML(x,null)):bOtherView(tab+':'+x.n,false);   // el jugador: la criatura censurada, sin acciones
+  if(rel&&!esJug())el.insertAdjacentHTML('beforeend',relBox(tab+':'+slugOf(x.n)));   // el máster: en qué notas de la campaña se menciona (la misma llave que el índice del compendio)
 }
 
 export {Indice,Paleta,Flota,crActions,renderFicha};

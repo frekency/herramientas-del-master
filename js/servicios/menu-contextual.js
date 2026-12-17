@@ -141,7 +141,12 @@ if(S){
     if(e.defaultPrevented||lkActivo()||document.querySelector('dialog[open]'))return;
     const t=e.target;if(!(t instanceof Element))return;
     if(t.closest('input,textarea,select,[contenteditable=""],[contenteditable="true"],.mc-menu'))return;   // campos y el propio menú: el nativo
-    const sel=window.getSelection&&window.getSelection();if(sel&&!sel.isCollapsed&&String(sel).trim())return;   // con texto seleccionado: «Copiar» nativo
+    const sel=window.getSelection&&window.getSelection();
+    if(sel&&!sel.isCollapsed&&String(sel).trim()){   // con texto seleccionado: «Copiar» nativo, salvo en una nota (máster): «Crear nota…» y «Copiar» (js/vistas/crear-nota.js)
+      const cn=window.__CrearNota;
+      if(cn&&!esJug()&&cn.vale()){e.preventDefault();const txt=cn.texto(),previo=document.activeElement;abre(e.clientX,e.clientY,[{txt:'Crear nota con «'+(txt.length>28?txt.slice(0,27)+'…':txt)+'»…',run:()=>cn.abre()},{txt:'Copiar',run:()=>copia(String(sel).trim())}],()=>{try{if(previo&&previo.isConnected&&previo!==document.body)previo.focus({preventScroll:true});}catch{}});}
+      return;
+    }
     const jug=esJug();
     for(const [css,f,o] of PROVEEDORES){
       const fila=t.closest(css);if(!fila||(jug&&!(o&&o.jug)))continue;
