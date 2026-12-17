@@ -423,5 +423,24 @@ function inicia(){
     nueva:(tipo,t)=>{const n=abre({k:'libre',ref:nuevaLibre(tipo,t)});return n?llave(n):null;},mesa:()=>{const n=abre({k:'mesa'});return n?llave(n):null;},
     enlaza:(a,b)=>{enlaza(a,b);refrescaRel();},abre:(tab,slug)=>fija(tab,slug),oculta:alternaOculta,estado:()=>({notas:D.notas.length,oculta:D.oculta,modo:D.modo,aco:!!(G&&G.aco),visible:!!G,zona:G?{x:G.zx,w:G.zw,top:G.top}:null,notasEn:D.notas.map(n=>({k:llave(n),x:n.x,y:n.y,w:n.w,h:n.h,fold:n.fold}))})};
   monta();
+  menuNota();
+}
+/* clic derecho sobre una nota (solo app; el menú lo pone js/servicios/menu-contextual.js, que expone window.__MenuContextual): las mismas acciones que los botones de su barra, sin repetir su lógica */
+function menuNota(){
+  const reg=window.__MenuContextual&&window.__MenuContextual.registra;if(!reg)return;
+  reg('.tn[data-id]',el=>{
+    const n=D.notas.find(x=>x.id===el.dataset.id);if(!n)return [];
+    const pulsa=sel=>()=>{const b=el.querySelector(sel);if(b&&!b.disabled)b.click();};
+    const modo=el.querySelector('[data-a="modo"]'),e=etiqueta(n);
+    return [
+      {txt:n.fold?'Desplegar la nota':'Plegar la nota',run:pulsa('[data-a="fold"]')},
+      ...(modo&&!modo.hidden?[{txt:modo.textContent==='Resumen'?'Ver el resumen':'Ver la ficha completa',run:pulsa('[data-a="modo"]')}]:[]),
+      ...(n.k==='libre'?[{txt:'Cambiar el nombre',run:()=>{const t=el.querySelector('.tn-t');if(t)t.dispatchEvent(new MouseEvent('dblclick',{bubbles:true}));}}]:[]),
+      {txt:'Enlazar con otra nota…',run:pulsa('[data-enlazar]')},
+      {txt:'Copiar el título',run:()=>{try{navigator.clipboard.writeText(e.t);}catch{}}},
+      'sep',
+      {txt:'Quitar del tablero',peligro:true,run:pulsa('[data-a="x"]')},   // cerrar una nota no la borra: las propias se recuperan en «Mis notas»
+    ];
+  });
 }
 export {inicia};
