@@ -6,6 +6,17 @@ Artifact publicado: https://claude.ai/artifact/N4KWLLNZUVYXCYNriSYwtP
 
 ## [Sin publicar]
 
+## [1.155.0] - 2026-12-17
+### Añadido
+- **Tablero del máster (solo app):** una pizarra a la derecha del libro, en Combate, Campaña y la ventana de mesa, para dejar a mano fichas del compendio, listas y notas propias, y enlazarlas entre sí. Se fija con Mayús+Intro en la paleta, «Fijar» en una ventana flotante o la bandeja del tablero. Está siempre a la vista: el libro se aparta a la izquierda y la pizarra queda reservada aunque esté vacía (la tecla T la oculta). Se guarda en las preferencias de la cuenta.
+- **Fichas flotantes desde la paleta** en el combate, en la campaña y en la ventana de mesa.
+- **Menú de Esc en la app de escritorio:** volver, bloquear, pantalla completa, zoom, mantener la pantalla encendida, uso de memoria y CPU y cerrar la aplicación. Soltar un `.json` de sesión sobre la ventana la importa.
+- **Clic derecho propio en la app:** criaturas del combate (daño, curar, estados, duplicar, ocultar a jugadores…), Bestiario, personajes (abrir, añadir al combate, retirar, quitar de la campaña…), conjuros y objetos del compendio (darlos a cada jugador) y notas del tablero.
+- **Escritorio:** zoom con teclado, menú nativo en macOS, mesa en un segundo monitor y Electron fijado en la 45.4.1.
+### Cambiado
+- **La web es solo de consulta y preparación:** lo que solo tiene sentido en la app (tablero, ventana de mesa) no se pinta ni avisa de que falta. Nuevo `tools/compilar-web.mjs` (`dist-web`) que deja fuera `js/solo-app/` y `css/solo-app/`.
+- **Menos CPU:** el fondo animado ya no gasta de forma continua; solo se anima con la pantalla bloqueada, al cargar o tras 30 s de reposo (y con «Efectos» activado).
+
 ## [1.154.0] - 2026-12-16
 ### Cambiado
 - **La cuenta es la única fuente de datos:** la web y el escritorio trabajan siempre en línea contra la cuenta. Se acabaron la copia local, el modo «copia local», los datos de ejemplo, `window.claude`, el almacén SQLite del escritorio y las copias automáticas. Sin conexión, la app dice «Hace falta conexión a internet» y ofrece reintentar. Se conserva descargar y restaurar la copia completa en JSON a mano.
