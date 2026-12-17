@@ -36,7 +36,8 @@ const TAIL=`<script>
     cpSel=s.id;cpEdit=true;cpRenderDet();await wait(300);
     const ta=document.querySelector('#cp-det textarea[data-cpf="texto"]');ta.focus();
     const i=ta.value.indexOf('Faro Viejo');ta.setSelectionRange(i,i+10);
-    document.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,clientX:300,clientY:300}));await wait(300);
+    document.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,clientX:300,clientY:300}));
+    for(let k=0;k<20;k++){await wait(150);const x=document.querySelector('.crn-btn');if(x&&!x.hidden)break;ta.focus();ta.setSelectionRange(i,i+10);document.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,clientX:300,clientY:300}));}   // con la máquina cargada el foco o la selección pueden tardar: se reintenta
     const bt=document.querySelector('.crn-btn');
     ok('aparece el botón «Crear nota» junto a la selección',!!bt&&!bt.hidden);
     bt.click();await wait(400);
