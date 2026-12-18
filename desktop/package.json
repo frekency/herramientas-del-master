@@ -13,9 +13,9 @@
   "scripts": {
     "prepare-app": "node prepare.mjs",
     "start": "node prepare.mjs && electron .",
-    "dist:win": "node prepare.mjs && electron-builder --win",
-    "dist:mac": "node prepare.mjs && electron-builder --mac",
-    "dist": "node prepare.mjs && electron-builder --win --mac",
+    "dist:win": "node prepare.mjs --minificar && electron-builder --win",
+    "dist:mac": "node prepare.mjs --minificar && electron-builder --mac",
+    "dist": "node prepare.mjs --minificar && electron-builder --win --mac",
     "test": "node --test mesa.test.mjs auth.test.mjs updater.test.mjs ajustes.test.mjs menus.test.mjs",
     "test:mac": "node --require ./simular-darwin.cjs --test mesa.test.mjs auth.test.mjs updater.test.mjs ajustes.test.mjs menus.test.mjs"
   },

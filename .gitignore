@@ -8,3 +8,5 @@ dist-web/
 # salidas y temporales locales
 resultado-tests.txt
 supabase/.temp/
+
+node_modules/
