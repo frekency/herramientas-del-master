@@ -86,18 +86,19 @@ const TAIL=`<script>
     // 4) la estantería: «N nuevos» con capítulos sin leer; al leerlos, nada (queda la próxima sesión, sin su nombre)
     Store.set('cronica-lector-v1','{}');{const p=lsGet(PREFKEY)||{};delete p.cronica;lsSet(PREFKEY,p);}PREFS.cronica={};
     await go('#inicio');
-    const ren=()=>document.querySelector('#gr-estanteria [data-cat-id="cronica"]'),dato=()=>(ren().querySelector('.cat-dato')||{}).textContent||'';
-    ok('portada: la Crónica avisa de 2 capítulos nuevos',!!ren()&&!!ren().querySelector('.cat-dato.cat-chapita')&&dato().trim()==='2 nuevos');
-    ok('portada: el aviso no revela contenido',!/fragua|juicio|huida|SECRETO/i.test(ren().outerHTML)&&!secreto(document.getElementById('gr-estanteria')));
+    // La Crónica ya no es un renglón aparte: el aviso va en el renglón de la campaña activa y en su acceso «Leer la Crónica» (página de la derecha)
+    const ren=()=>document.querySelector('#gr-estanteria [data-cat-id="camp:'+Store.campaigns.active()+'"]'),dato=()=>(ren().querySelector('.cat-dato')||{}).textContent||'',enl=()=>(document.querySelector('#gr-estanteria .cat-acc a[href="#cronica"]')||{}).textContent||'';
+    ok('portada: la campaña avisa de 2 capítulos nuevos en su Crónica',!!ren()&&/Crónica: 2 nuevos/.test(dato())&&/Leer la Crónica · 2 nuevos/.test(enl())&&!document.querySelector('#gr-estanteria [data-cat-id="cronica"]'));
+    ok('portada: el aviso no revela contenido',!/fragua|juicio|huida|SECRETO/i.test(ren().outerHTML+enl())&&!secreto(document.getElementById('gr-estanteria')));
     await go('#cronica/indice');
     q('#cr-ajTodo').click();await wait(400);
     await go('#inicio');
-    ok('portada: leídos, desaparece el aviso',!!ren()&&!ren().querySelector('.cat-chapita')&&!/nuevo/.test(dato()));
-    ok('portada: queda la próxima sesión, solo con su fecha',/^próxima: /.test(dato().trim())&&!/huida/i.test(ren().outerHTML));
+    ok('portada: leídos, desaparece el aviso',!!ren()&&!/nuevo/.test(dato())&&!/nuevo/.test(enl()));
+    ok('portada: queda la próxima sesión, solo con su fecha',/Leer la Crónica · próxima: /.test(enl())&&!/huida/i.test(ren().outerHTML+enl()));
     // 5) la memoria de crNovedades no deja datos viejos: llega por sincronización una copia nueva (sesión jugada) y vuelve el aviso
     CP.push(scPubNota('s4',{nombre:'El regreso',fecha:'2026-02-01',estado:'jugada',publico:'Volvisteis.',escenas:[]}));
     await go('#campana/sesion');await go('#inicio');
-    ok('portada: tras sincronizar un capítulo nuevo, «1 nuevo»',!!ren()&&dato().trim()==='1 nuevo');
+    ok('portada: tras sincronizar un capítulo nuevo, «1 nuevo»',!!ren()&&/Crónica: 1 nuevo(?!s)/.test(dato()));
   }catch(e){(window.__err=window.__err||[]).push('flujo: '+e+' '+String(e.stack).slice(0,300));}
   R.err=window.__err||[];
   const pre=document.createElement('pre');pre.id='__res';pre.textContent=JSON.stringify(R);document.body.append(pre);

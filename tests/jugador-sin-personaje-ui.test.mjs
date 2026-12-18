@@ -53,7 +53,7 @@ const TAIL=`<script>
     await go('#campana/sesion');
     ok('máster: abre la campaña',vis('view-campana')&&!vis('view-unir'));
     await go('#inicio');
-    ok('máster: el catálogo tiene La Crónica',catL.some(l=>l.id==='cronica'));
+    ok('máster: la ficha de la campaña activa lleva el acceso a La Crónica (y ya no es un libro aparte)',!catL.some(l=>l.id==='cronica')&&catL.find(l=>l.id==='camp:'+Store.campaigns.active()).acc.some(a=>a.href==='#cronica'));
     // ---- el jugador, con cuenta (uid-jug), sin ningún personaje suyo en la campaña (c1 es de otra cuenta) y uno libre en «Mis personajes»
     SB_USER={id:'uid-jug',user_metadata:{usuario:'ana'}};
     PJ.push(Ficha.norm({id:'p9',nombre:'Bran',car:{fue:14,des:12,con:14,int:8,sab:10,car:10},niveles:[{c:'guerrero',hp:10}],hp:12}));
@@ -73,7 +73,7 @@ const TAIL=`<script>
     ok('sus personajes siguen abiertos',vis('view-personajes')&&!vis('view-unir'));
     await go('#inicio');
     const camp=catPorId['camp:'+Store.campaigns.active()];
-    ok('catálogo: sin La Crónica ni el Grupo',!catL.some(l=>l.id==='cronica'||l.id==='grupo'));
+    ok('catálogo: sin acceso a La Crónica ni el Grupo',!catL.some(l=>l.id==='grupo'||(l.acc||[]).some(a=>a.href==='#cronica')));
     ok('catálogo: la campaña ofrece «Unir personaje»',!!camp&&camp.el.act==='jugunir'&&camp.abrir==='Unir personaje'&&!camp.acc.some(a=>a.href));
     ok('catálogo: sin las fichas de la campaña en Personajes',!catL.some(l=>l.id==='pj:c1')&&catL.some(l=>l.id==='pj:p9'));
     ok('catálogo: nada de la campaña a la vista',!/SECRETA-|Mirna/.test(document.getElementById('gr-estanteria').textContent));
@@ -92,7 +92,7 @@ const TAIL=`<script>
     await go('#campana/sesion');
     ok('con personaje: entra en Campaña › Jugar',vis('view-campana')&&!vis('view-unir'));
     await go('#inicio');
-    ok('con personaje: el catálogo vuelve a tener La Crónica',catL.some(l=>l.id==='cronica'));
+    ok('con personaje: la ficha de la campaña vuelve a tener el acceso a La Crónica',catL.some(l=>(l.acc||[]).some(a=>a.href==='#cronica')));
     // el botón «Unir a esta campaña» de la hoja (data-act="pjunir"): el jugador con cuenta también se queda de dueño
     PJ.push(Ficha.norm({id:'p7',nombre:'Ivo',car:{fue:10,des:14,con:12,int:10,sab:14,car:10},niveles:[{c:'explorador',hp:10}],hp:11}));
     await go('#personajes/p7');

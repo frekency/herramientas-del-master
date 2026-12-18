@@ -77,7 +77,7 @@ const TAIL=`<script>
     crCinta('eventos');await wait(400);
     ok('máster: «Editar en Preparar» en la ficha de un evento sin pasaje',(q('#cr-ev-e4').click(),await wait(400),!!q('#cr-evEditEv')&&q('#cr-evEditEv').getAttribute('href')==='#campana/evento/e4'));
     await go('#inicio');
-    ok('máster: la estantería tiene el lomo de La Crónica (vista previa)',!!document.querySelector('[data-grlomo="cronica"]')&&document.querySelector('[data-grlomo="cronica"]').getAttribute('href')==='#cronica');
+    ok('máster: la ficha de la campaña activa tiene «La Crónica (vista previa)» y no un renglón aparte',!!document.querySelector('.cat-acc a[href="#cronica"]')&&/vista previa/.test(document.querySelector('.cat-acc a[href="#cronica"]').textContent)&&!document.querySelector('[data-grlomo="cronica"]'));
 
     // 2) el jugador: copias «pub_<id>» (lo que le llega de la sincronización) y nada más
     const copias=CP.filter(i=>!i.id.startsWith('pub_')).map(i=>{const p=scPub(i);return p?scPubNota(i.id,p):null;}).filter(Boolean);
@@ -140,7 +140,7 @@ const TAIL=`<script>
     ok('marcapáginas: en el capítulo 2',/^\\{"bid":"s2:/.test(pos)&&!!q('#cr-cap-s2'));
     ok('marcapáginas: en la cuenta (PREFS.cronica, que viaja con «preferencias») y en la caché',JSON.stringify((lsGet(PREFKEY).cronica||{})[camp].pos)===pos&&JSON.stringify(JSON.parse(Store.get('cronica-lector-v1'))[camp].pos)===pos);
     await go('#inicio');
-    ok('jugador: el lomo de la estantería dice «Leer»',!!document.querySelector('[data-grlomo="cronica"]'));
+    ok('jugador: la ficha de la campaña dice «Leer la Crónica»',/Leer la Crónica/.test((document.querySelector('.cat-acc a[href="#cronica"]')||{}).textContent||''));
     await go('#cronica');
     ok('portada: con marcapáginas ofrece «Continuar donde lo dejé» y «Desde el principio»',crEstado().V.tapa===true&&/Continuar donde lo dejé/.test(q('#cr-ptAbrir').textContent)&&!!q('#cr-ptInicio'));
     q('#cr-ptAbrir').click();await wait(1000);
