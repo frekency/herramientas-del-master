@@ -6,6 +6,15 @@ Artifact publicado: https://claude.ai/artifact/N4KWLLNZUVYXCYNriSYwtP
 
 ## [Sin publicar]
 
+## [1.158.0] - 2026-12-18
+### Añadido
+- **Barra baja de dados rediseñada:** solo el d20 y una flecha que despliega hacia arriba el resto de dados; indicador del número de dados (rueda, flechas y teclado), selector desventaja · normal · ventaja (2d20 y se queda con el menor o el mayor) y botón para que las tiradas sean privadas o públicas (solo el máster). Corregido el botón ↑ que no hacía nada y tapaba el d100 a partir de 1600 px.
+- **Arranque medible:** Preferencias muestra «Último arranque» con el tiempo de cada fase (cuenta, interfaz, campaña, DM, módulos, app).
+- **Compilación de escritorio vigilada:** se lanza cada día sin publicar y abre una incidencia si Windows o Mac fallan; la suite prueba también `desktop/` simulando macOS; `tools/estado-compilacion.mjs` y `tools/pasar-tests.mjs` (repite en solitario solo lo que falla con carga).
+### Cambiado
+- **Primera carga completa:** tras iniciar sesión, la pantalla de carga espera a campaña, personajes, DM, módulos y funciones de la app, de modo que lo primero que se ve ya está todo cargado (con tope de 15 s).
+- **Acceso con teclado en el móvil:** el libro mide el teclado con `visualViewport` y deja a la vista correo, contraseña y llave, sin depender de `requestAnimationFrame`.
+
 ## [1.157.1] - 2026-12-17
 ### Corregido
 - **App de escritorio (Mac):** la prueba de `mesa.test.mjs` simulaba Electron sin `Menu.buildFromTemplate`, que en macOS usa `main.js` para la barra de menús; fallaba solo allí y cancelaba la compilación del instalador de Mac desde la 1.155. Sin cambios en el programa.
