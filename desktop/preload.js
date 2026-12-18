@@ -1,5 +1,5 @@
 // Puente seguro entre la página y el proceso principal (mesa, carpetas, actualizaciones, inicio de sesión).
-// Los datos no se guardan aquí: viven en la cuenta, como en la web (ver js/core/store.js).
+// Los datos no se guardan aquí: viven en la cuenta, como en la web (ver js/nucleo/store.js).
 const { contextBridge, ipcRenderer } = require('electron');
 
 // Marca a la página como app de escritorio (activa el modo app) y le deja pintar los botones de la ventana
