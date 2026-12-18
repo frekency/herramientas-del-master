@@ -1,7 +1,7 @@
-import './partida-encuentro.js';   // cadena de evaluación (js/main.js): va tras partida-encuentro
+import '../combate/partida-encuentro.js';   // cadena de evaluación (js/main.js): va tras partida-encuentro
 import {lkActivo,lkBloquear} from './descansos-bloqueo-y-aspecto.js';
 import {acBloqueado} from './campanas-cuentas-y-sincronizacion.js';
-import {toast} from '../vistas/combate.js';
+import {toast} from '../combate/combate.js';
 import {esJug} from '../vistas/jugador.js';
 import {sesAbre,simHTML,simImporta} from './sesiones-y-reloj.js';
 /* ---------- menú de la app de escritorio (Esc) ----------

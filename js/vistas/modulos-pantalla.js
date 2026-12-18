@@ -1,9 +1,9 @@
 import './tablas.js';
 import {$,esc} from '../servicios/utilidades-iniciales.js';
 import {MY} from '../servicios/bestiario-datos.js';
-import {toast} from './combate.js';
+import {toast} from '../combate/combate.js';
 import {sbHTML} from './ficha-criatura.js';
-import {render} from './combate-render.js';
+import {render} from '../combate/combate-render.js';
 import {renderBest} from './bestiario.js';
 import {openEditor} from './editor-criatura.js';
 import {activeModsG,campMan,manDisponibles,manSet,MOD_TYPES,modAbbr,modCounts,MODCR,modOnG,mods,modSlug,OFFICIAL_BYO,refreshMods,saveMods,tableToMod} from '../servicios/modulos.js';

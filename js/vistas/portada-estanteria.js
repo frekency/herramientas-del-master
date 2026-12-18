@@ -1,7 +1,7 @@
 import './paginas.js';
 import {$,esc,ic} from '../servicios/utilidades-iniciales.js';
 import {allBest} from '../servicios/bestiario-datos.js';
-import {combateEnCurso,combateEnCursoTxt} from './combate.js';
+import {combateEnCurso,combateEnCursoTxt} from '../combate/combate.js';
 import {activeMods} from '../servicios/modulos.js';
 import {SPELL_LIST} from '../servicios/conjuros-datos.js';
 import {pendAll} from './modulos-pantalla.js';

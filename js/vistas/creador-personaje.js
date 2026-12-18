@@ -6,7 +6,7 @@ import {_set_pjEdit,ABK,cambiosPuerta,CLSC,CLSN,PJ,PJC,pjDatosClase,pjRasgosNive
 import {diaSemilla} from './diario-datos.js';
 import {espChips,espOps} from './ficha-completa.js';
 import {pjCtx} from './personajes.js';
-import {toast} from './combate.js';
+import {toast} from '../combate/combate.js';
 import {esJug} from './jugador.js';
 import {GKEY,jugadoresConCuenta} from './grupos-campana.js';
 import {SB_DM,SB_USER} from '../servicios/campanas-cuentas-y-sincronizacion.js';

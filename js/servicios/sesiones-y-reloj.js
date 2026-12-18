@@ -1,7 +1,7 @@
 import './copias.js';
 import {$,esc,uid} from './utilidades-iniciales.js';
 import {allBest,tkey} from './bestiario-datos.js';
-import {toast} from '../vistas/combate.js';
+import {toast} from '../combate/combate.js';
 import {syncModalOpen} from '../vistas/compendio-dar.js';
 import {PRESETS,savePresets} from './conjuros-datos.js';
 import {route} from '../vistas/compendio-rutas.js';

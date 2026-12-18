@@ -1,11 +1,11 @@
 import './menu-escritorio.js';   // cadena de evaluación (js/main.js): va tras menu-escritorio
 import {lkActivo} from './descansos-bloqueo-y-aspecto.js';
-import {state} from './estado-combate.js';
+import {state} from '../combate/estado-combate.js';
 import {cTpl} from './bestiario-datos.js';
-import {applyHP,commit,get,isPC,toast,todasCriaturas} from '../vistas/combate.js';
+import {applyHP,commit,get,isPC,toast,todasCriaturas} from '../combate/combate.js';
 import {addPJ} from '../vistas/grupos-campana.js';
 import {esJug} from '../vistas/jugador.js';
-import {condAbierto} from '../vistas/combate-iniciativa.js';
+import {condAbierto} from '../combate/combate-iniciativa.js';
 import {VC_RES} from '../vistas/compendio-criaturas.js';
 import {VS_RES} from '../vistas/compendio-conjuros.js';
 import {CM_RES,cmTab} from '../vistas/compendio.js';

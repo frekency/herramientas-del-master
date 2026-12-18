@@ -1,6 +1,6 @@
 import './ficha-inventario.js';
 import {$,esc} from '../servicios/utilidades-iniciales.js';
-import {toast} from './combate.js';
+import {toast} from '../combate/combate.js';
 import {compFind,objPeso} from './bestiario.js';
 import {syncModalOpen} from './compendio-dar.js';
 import {fold,SPELL_LIST,SPELLS} from '../servicios/conjuros-datos.js';

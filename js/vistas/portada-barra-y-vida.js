@@ -1,6 +1,6 @@
 import './portada-catalogo.js';
 import {$,esc} from '../servicios/utilidades-iniciales.js';
-import {roll,toast} from './combate.js';
+import {roll,toast} from '../combate/combate.js';
 import {dadosBandeja,dadosBandejaOn,dadosCuenta} from '../servicios/dados-bandeja.js';
 import {tiradaDeDados} from '../servicios/historial-tiradas.js';
 import {MODTB} from '../servicios/modulos.js';

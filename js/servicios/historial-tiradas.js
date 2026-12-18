@@ -1,7 +1,7 @@
 import './dados-bandeja.js';
 import {$,DMG,esc,sgn,tr} from './utilidades-iniciales.js';
-import {state} from './estado-combate.js';
-import {commit,d20,get,log,roll,sortInto,toast} from '../vistas/combate.js';
+import {state} from '../combate/estado-combate.js';
+import {commit,d20,get,log,roll,sortInto,toast} from '../combate/combate.js';
 import {pjVentaja} from '../vistas/ficha-criatura.js';
 import {dadosBandeja,dadosBandejaOn,dadosCuenta,dadosExpr,dadosTxt} from './dados-bandeja.js';
 import {MS,msVivo} from '../vistas/mesa-estudio.js';

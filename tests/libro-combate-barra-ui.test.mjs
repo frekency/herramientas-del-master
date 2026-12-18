@@ -32,7 +32,7 @@ const COMUN=`const R={c:[]},wait=ms=>new Promise(r=>setTimeout(r,ms)),ok=(n,v,x)
  cuando=async(n,fn,dx)=>{const v=await hasta(fn);ok(n,v,v?'':(()=>{try{return dx?dx():'';}catch(e){return 'dx: '+e;}})());return v;},
  frame=async()=>{let f=false;requestAnimationFrame(()=>requestAnimationFrame(()=>{f=true;}));for(let i=0;i<3000&&!f;i++)await fetch('/__acwait').catch(()=>{});},
  caja=e=>e.getBoundingClientRect(),vis=e=>!!e&&e.checkVisibility(),de=document.documentElement,
- MIN=(matchMedia('(pointer:coarse)').matches||!matchMedia('screen and (min-width:900px) and (max-height:860px)').matches)?43.5:31.5;   // desde 900 px y hasta 860 px de alto el libro es compacto (css/libro-combate.css): con ratón, 34 px; con puntero grueso o fuera de ese tamaño, 44`;
+ MIN=(matchMedia('(pointer:coarse)').matches||!matchMedia('screen and (min-width:900px) and (max-height:860px)').matches)?43.5:31.5;   // desde 900 px y hasta 860 px de alto el libro es compacto (css/combate/libro-combate.css): con ratón, 34 px; con puntero grueso o fuera de ese tamaño, 44`;
 const flujo=(cuerpo,n)=>`<script>(async()=>{${COMUN}
 try{${ACCESO_JS}await window.__acEsperar();
  await cuando('el combate se pinta',()=>document.documentElement.dataset.page==='combate'&&QA('#list .row').length===${n});

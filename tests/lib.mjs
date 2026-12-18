@@ -26,7 +26,7 @@ export function grafoModulos(f){
   return out;
 }
 // Código de la interfaz (los 72 módulos de js/vistas/ y js/servicios/) concatenado tal cual, en el orden de js/main.js: para los tests de texto
-export const UI_MODULOS=grafoModulos('js/main.js').filter(f=>/^js\/(vistas|servicios)\//.test(f));
+export const UI_MODULOS=grafoModulos('js/main.js').filter(f=>/^js\/(vistas|servicios)\/|^js\/combate\/(?!plantilla\.js)/.test(f));
 export const UI_TEXTO=UI_MODULOS.map(read).join('');
 /* La página «re-incrustada»: cada <link rel="stylesheet" href="css/…"> pasa a <style>CONTENIDO</style> y cada <script … src="js/…"></script> clásico
    a <script …>CONTENIDO</script> (sin el src, conservando el resto de atributos, p. ej. el id). Así los tests que buscan en el CSS o en
@@ -34,7 +34,9 @@ export const UI_TEXTO=UI_MODULOS.map(read).join('');
    Los módulos (<script type="module" src="js/main.js">) NO se incrustan: llevan import/export y en línea no valen. Con conModulos (solo para
    buscar texto, PAGE) la etiqueta se cambia por UN <script> con UI_TEXTO, como era antes la interfaz; sin él (PAGE_NAV) se deja tal cual. */
 /* Plantillas de js/plantillas/ (el HTML de las vistas, el combate y las ventanas, que index.html ya no lleva): el texto de cada una. */
-export const plantilla=n=>{const t=read('js/plantillas/'+n+'.js'),i=t.indexOf('export default String.raw`'),j=t.lastIndexOf('`;');if(i<0||j<i)throw new Error('plantilla mal formada: '+n);return t.slice(i+'export default String.raw`'.length,j);};
+/* ruta de una plantilla: la que importa js/plantillas/inyectar.js (la del combate vive en js/combate/, con su zona) */
+export const rutaPlantilla=n=>{const inj=read('js/plantillas/inyectar.js'),v=new RegExp("'"+n+"':(\\w+)").exec(inj);if(!v)throw new Error('plantilla sin registrar en inyectar.js: '+n);const i=new RegExp('import '+v[1]+" from '([^']+)'").exec(inj);return path.posix.normalize(path.posix.join('js/plantillas',i[1]));};
+export const plantilla=n=>{const t=read(rutaPlantilla(n)),i=t.indexOf('export default String.raw`'),j=t.lastIndexOf('`;');if(i<0||j<i)throw new Error('plantilla mal formada: '+n);return t.slice(i+'export default String.raw`'.length,j);};
 /* El HTML de index.html con las plantillas puestas en su sitio (como queda en la página ya arrancada). */
 export const conPlantillas=html=>html.replace(/(<(section|main|dialog)\b[^>]*\bdata-plantilla="([^"]+)"[^>]*>)(<\/\2>)/g,(m,abre,tag,n,cierra)=>abre+plantilla(n)+cierra);
 export const INDEX_COMPLETO=conPlantillas(PAGE_RAW);

@@ -1,7 +1,7 @@
 import './impresion.js';
 import {$,esc} from './utilidades-iniciales.js';
-import {toast} from '../vistas/combate.js';
-import {render} from '../vistas/combate-render.js';
+import {toast} from '../combate/combate.js';
+import {render} from '../combate/combate-render.js';
 import {MODCR} from './modulos.js';
 import {refreshCompView} from '../vistas/jugador.js';
 import {cpFlush} from '../vistas/campana-datos.js';

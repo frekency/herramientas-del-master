@@ -1,18 +1,18 @@
 import './inventario.js';
 import {$,esc,uid} from '../servicios/utilidades-iniciales.js';
 import {allBest,safe,tkey,tpl} from '../servicios/bestiario-datos.js';
-import {save,state} from '../servicios/estado-combate.js';
-import {commit,d20,log,toast,todasCriaturas} from './combate.js';
+import {save,state} from '../combate/estado-combate.js';
+import {commit,d20,log,toast,todasCriaturas} from '../combate/combate.js';
 import {PJ_ADV,pjVentaja,sbHTML} from './ficha-criatura.js';
 import {dadosBandeja,dadosBandejaOn,dadosCuenta} from '../servicios/dados-bandeja.js';
 import {tiradaDeDados} from '../servicios/historial-tiradas.js';
-import {render} from './combate-render.js';
+import {render} from '../combate/combate-render.js';
 import {_set_mesaIni,mesaEst,mesaSendIni} from './mesa-estudio.js';
 import {msInsp} from './mesa-estudio-inspector.js';
 import {compFind,objPeso} from './bestiario.js';
 import {addFromTpl,gvAct,syncModalOpen} from './compendio-dar.js';
-import {undo} from './combate-acciones.js';
-import {mesaFijaEnvia,mtFijaDe,mtRetomar} from './mapas-tacticos.js';
+import {undo} from '../combate/combate-acciones.js';
+import {mesaFijaEnvia,mtFijaDe,mtRetomar} from '../combate/mapas-tacticos.js';
 import {mods,modTable} from '../servicios/modulos.js';
 import {_set_PARTY,fold,PARTY,PRESETS,presetsIndividuales,saveParty,savePresets,SPELLS} from '../servicios/conjuros-datos.js';
 import {_set_GRP,addPC,addPcInv,addPcSpell,GRP,grpAct,grpSave,loadEncounter,openJug,pcInv,pcSpells,renderEnc,renderParty,renderPcInv,renderPcSpells,saveEncounter} from './grupos-campana.js';
@@ -49,7 +49,7 @@ import {acAct,scInvCarga,scInvCrear,scTraer} from '../servicios/invitaciones-y-a
 import {catAct} from '../servicios/catalogo-comunidad.js';
 import {grEstanteria} from './portada-estanteria.js';
 import {PJS,pjsCargar} from '../servicios/personajes-sync.js';
-import {partidasPendientes} from '../servicios/partida-encuentro.js';   // va después en la cadena (js/main.js), pero ya está en la pila al evaluar este: solo se usa al pulsar
+import {partidasPendientes} from '../combate/partida-encuentro.js';   // va después en la cadena (js/main.js), pero ya está en la pila al evaluar este: solo se usa al pulsar
 /* Borrar una campaña: el personaje de un jugador que en la cuenta vuelve a él (ni es mío ni lo creé yo) sale de este dispositivo en vez de quedarse
    aquí como libre (el máster deja de poder leerlo). Misma regla que la sincronización de personajes para no borrar de la cuenta lo ajeno. */
 function campPjAjeno(f){

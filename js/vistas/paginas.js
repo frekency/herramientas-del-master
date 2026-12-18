@@ -1,8 +1,8 @@
 import './acciones.js';
 import {$,esc} from '../servicios/utilidades-iniciales.js';
 import {allBest} from '../servicios/bestiario-datos.js';
-import {state} from '../servicios/estado-combate.js';
-import {combateEnCurso,combateEnCursoTxt} from './combate.js';
+import {state} from '../combate/estado-combate.js';
+import {combateEnCurso,combateEnCursoTxt} from '../combate/combate.js';
 import './mesa-estudio-inspector.js';   // (el orden de siempre; msRender lo llama ahora la página Pantalla del máster de mesa-master.js)
 import {activeMods,MODTB} from '../servicios/modulos.js';
 import {PARTY,SPELL_LIST} from '../servicios/conjuros-datos.js';

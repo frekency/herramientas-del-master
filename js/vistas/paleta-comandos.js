@@ -1,12 +1,12 @@
 import './jugador.js';
 import {$,esc,esApp,ic,SIZE,tr,TYPE} from '../servicios/utilidades-iniciales.js';
 import {allBest,crCensurada,safe,tkey} from '../servicios/bestiario-datos.js';
-import {state,undoStack} from '../servicios/estado-combate.js';
-import {applyHP,combateEnCurso,get,next,prev,toast,undoLbls} from './combate.js';
+import {state,undoStack} from '../combate/estado-combate.js';
+import {applyHP,combateEnCurso,get,next,prev,toast,undoLbls} from '../combate/combate.js';
 import {crCensuraHTML,sbHTML} from './ficha-criatura.js';
 import {bOtherView,cmSub,TY_ONE} from './bestiario.js';
 import {btAcc,openBest,syncModalOpen} from './compendio-dar.js';
-import {undo} from './combate-acciones.js';
+import {undo} from '../combate/combate-acciones.js';
 import {SCHOOLS} from '../servicios/modulos.js';
 import {fold,SPELL_LIST,spLevel} from '../servicios/conjuros-datos.js';
 import {_set_CM_ALL,CM_TABS,compList} from './compendio.js';

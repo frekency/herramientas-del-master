@@ -1,5 +1,5 @@
 import {CP,cpGet,cpSel,cpSoon,cpFlush,_set_cpDirty} from './campana-datos.js';
-import {toast} from './combate.js';
+import {toast} from '../combate/combate.js';
 import {cpRenderDet} from './sesion-en-juego.js';
 import {relGrafo} from './relaciones.js';
 import {esJug} from './jugador.js';

@@ -1,10 +1,10 @@
-import '../vistas/combate-cronica.js';   // cadena de evaluación (js/main.js): va tras combate-cronica y antes de arranque
-import {uid} from './utilidades-iniciales.js';
+import './combate-cronica.js';   // cadena de evaluación (js/main.js): va tras combate-cronica y antes de arranque
+import {uid} from '../servicios/utilidades-iniciales.js';
 import {save,state} from './estado-combate.js';
-import {commit,isPC,mtDatos} from '../vistas/combate.js';
-import {mtEnfocar} from '../vistas/mapas-tacticos.js';
+import {commit,isPC,mtDatos} from './combate.js';
+import {mtEnfocar} from './mapas-tacticos.js';
 import {esJug} from '../vistas/jugador.js';
-import {PARTY,PRESETS,presetsIndividuales,presetsIndividualesGuarda,savePresets} from './conjuros-datos.js';
+import {PARTY,PRESETS,presetsIndividuales,presetsIndividualesGuarda,savePresets} from '../servicios/conjuros-datos.js';
 import {PJC,pjCargado,pjLoad} from '../vistas/personajes-motor.js';
 /* ---------- partida sin terminar guardada en un encuentro (tanda 1: datos y lógica) ----------
    Cada mapa táctico con un combate en curso (Partida.enCurso) guarda sola una foto (Partida.foto) en el campo `partida` de un encuentro guardado

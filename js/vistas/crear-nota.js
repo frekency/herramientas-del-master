@@ -1,7 +1,7 @@
 import {CP} from './campana-datos.js';
 import {cpNew} from './sesion-en-juego.js';
 import {esJug} from './jugador.js';
-import {toast} from './combate.js';
+import {toast} from '../combate/combate.js';
 import {relRefresca} from './relaciones.js';
 import {esc} from '../servicios/utilidades-iniciales.js';
 /* ---------- crear una nota desde un texto seleccionado (vale en la app y en la web; solo el máster) ----------

@@ -1,7 +1,7 @@
 import './control-versiones.js';
 import {$,esc} from './utilidades-iniciales.js';
-import './estado-combate.js';
-import {toast} from '../vistas/combate.js';
+import '../combate/estado-combate.js';
+import {toast} from '../combate/combate.js';
 import {renderMods} from '../vistas/modulos-pantalla.js';
 import {soloAppListo} from './utilidades-iniciales.js';
 import {showView} from '../vistas/paginas.js';

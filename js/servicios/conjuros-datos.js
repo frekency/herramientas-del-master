@@ -1,7 +1,7 @@
 import './modulos.js';
 import {$,esc,sgn} from './utilidades-iniciales.js';
 import {cleanList,MY} from './bestiario-datos.js';
-import {toast} from '../vistas/combate.js';
+import {toast} from '../combate/combate.js';
 import {rich} from '../vistas/ficha-criatura.js';
 import {activeMods,EKEY,importModule,LBKEY,lsGet,lsSet,mods,offFold,PKEY,SCHOOLS,SKEY} from './modulos.js';
 import {GRP,grpSync} from '../vistas/grupos-campana.js';

@@ -1,6 +1,6 @@
 import './diario-datos.js';
 import {$,esc} from '../servicios/utilidades-iniciales.js';
-import {toast} from './combate.js';
+import {toast} from '../combate/combate.js';
 import {fold} from '../servicios/conjuros-datos.js';
 import {curView,fichaHref} from './compendio-rutas.js';
 import {esJug} from './jugador.js';

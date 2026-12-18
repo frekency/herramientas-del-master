@@ -1,4 +1,4 @@
-// Libro del combate (fase L, tandas L1–L3: css/libro-combate.css y el bloque «libro del combate» de js/vistas/combate-render.js), en el navegador:
+// Libro del combate (fase L, tandas L1–L3: css/combate/libro-combate.css y el bloque «libro del combate» de js/combate/combate-render.js), en el navegador:
 // desde 681 px (compacto de 681 a 899, completo desde 900), con el estilo de cuero, el combate es un libro de alto fijo con la banda de turnos sobre las dos páginas, la lista con su propio
 // desplazamiento (el turno se busca dentro de ella), «+ Criatura», las cintas de páginas por el borde derecho (teclado en captura) con su
 // paginador y las páginas finales (Registro, Opciones, Bandos, Añadir criatura, Encuentros), que son los MISMOS nodos de siempre en otro sitio.
@@ -37,7 +37,7 @@ const COMUN=`const R={c:[]},wait=ms=>new Promise(r=>setTimeout(r,ms)),ok=(n,v,x)
  caja=e=>e.getBoundingClientRect(),
  dentro=(e,c)=>{const a=caja(e),b=caja(c);return a.top>=b.top-1&&a.bottom<=b.bottom+1&&a.left>=b.left-1&&a.right<=b.right+1;},
  asoma=(e,c)=>{const a=caja(e),b=caja(c);return a.top>=b.top-1&&a.top<b.bottom-8&&a.left>=b.left-1&&a.right<=b.right+1;},
- MIN=(matchMedia('(pointer:coarse)').matches||!matchMedia('screen and (min-width:900px) and (max-height:860px)').matches)?43.5:31.5;   // desde 900 px y hasta 860 px de alto el libro es compacto (css/libro-combate.css): con ratón, 34 px; con puntero grueso o fuera de ese tamaño, 44 (asoma: empieza a la vista; un registro largo sigue con el desplazamiento)`;
+ MIN=(matchMedia('(pointer:coarse)').matches||!matchMedia('screen and (min-width:900px) and (max-height:860px)').matches)?43.5:31.5;   // desde 900 px y hasta 860 px de alto el libro es compacto (css/combate/libro-combate.css): con ratón, 34 px; con puntero grueso o fuera de ese tamaño, 44 (asoma: empieza a la vista; un registro largo sigue con el desplazamiento)`;
 const flujo=cuerpo=>`<script>(async()=>{${COMUN}
 try{${ACCESO_JS}await window.__acEsperar();
  await cuando('el combate se pinta',()=>document.documentElement.dataset.page==='combate'&&QA('#list .row').length===9);

@@ -1,6 +1,6 @@
 import './portada-estanteria.js';
 import {$,esc,ic,sgn} from '../servicios/utilidades-iniciales.js';
-import {combateEnCurso,roll} from './combate.js';
+import {combateEnCurso,roll} from '../combate/combate.js';
 import {tbRoll} from './tablas.js';
 import {_set_catDado,_set_catL,_set_catOrden,_set_catPorId,_set_catQ,_set_catSec,_set_catVista,_set_grEstUlt,CAT_GRUPOS,CAT_MESA_GRUPOS,CAT_ROMANOS,CAT_SECC,catAjusta,catAtrs,catDado,catElegido,catEm,catHoyHTML,catL,catNoModsHTML,catLibros,catNombreSec,catOrden,catPorId,catPortada,catQ,catRenglon,catSec,catSel,catVis,catVista,grEstanteria} from './portada-estanteria.js';
 import {_set_grAbriendo,_set_grDadosUlt,GR_MOV_TOPE,grAbriendo,grDadosTablas,grMovOn,grMovSalta} from './portada-barra-y-vida.js';

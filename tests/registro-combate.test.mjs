@@ -1,4 +1,4 @@
-// Registro del combate para La Crónica (js/core/registro-combate-core.js): compresión de las líneas repetidas de una misma criatura, lo que se conserva,
+// Registro del combate para La Crónica (js/combate/registro-combate-core.js): compresión de las líneas repetidas de una misma criatura, lo que se conserva,
 // texto, huella del combate y resumen. Puro: sin DOM. Más: la escena de combate de la Crónica (campos cb, cbr y reg de Notas) y que nunca se publica.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';

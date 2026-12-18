@@ -5,7 +5,7 @@ import './grafo-relaciones.js';
 import {relEditor} from './relaciones-editor.js';
 import {$,esc,ic} from '../servicios/utilidades-iniciales.js';
 import {allBest} from '../servicios/bestiario-datos.js';
-import {toast} from './combate.js';
+import {toast} from '../combate/combate.js';
 import {rich} from './ficha-criatura.js';
 import {PRESETS} from '../servicios/conjuros-datos.js';
 import {esJug} from './jugador.js';

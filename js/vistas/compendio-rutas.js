@@ -1,7 +1,7 @@
 import './libro-transiciones.js';
 import {$,esc,ic,SIZE,tr,TYPE} from '../servicios/utilidades-iniciales.js';
 import {allBest,crCensurada,safe} from '../servicios/bestiario-datos.js';
-import {render} from './combate-render.js';
+import {render} from '../combate/combate-render.js';
 import {cmSub,compFind,renderBest} from './bestiario.js';
 import {SCHOOLS} from '../servicios/modulos.js';
 import {fold,SPELL_LIST,spLevel} from '../servicios/conjuros-datos.js';

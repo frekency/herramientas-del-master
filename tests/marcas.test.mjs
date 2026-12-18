@@ -44,7 +44,7 @@ test('los vigilantes por intervalo antiguos solo actúan sin las marcas (MARCAS.
   assert.match(cc,/MDB\.vig=setInterval\(\(\)=>\{if\(MARCAS\.ok\)return;if\(!document\.hidden\)mdbVigila\(\);\},20000\);/);
   assert.match(cc,/MDM\.vig=setInterval\(\(\)=>\{if\(MARCAS\.ok\)return;if\(!document\.hidden\)mdmBajar\(\);\},60000\);/);
   // ningún otro setInterval de la interfaz llama a una pasada de sincronización sin la guarda
-  for(const f of grafoModulos('js/main.js').filter(f=>/^js\/(vistas|servicios)\//.test(f))){
+  for(const f of grafoModulos('js/main.js').filter(f=>/^js\/(vistas|servicios)\/|^js\/combate\/(?!plantilla\.js)/.test(f))){
     if(f===MARCAS_JS)continue;
     for(const m of sinComentarios(read(f)).matchAll(/setInterval\(\(\)=>\{([^\n]*?)\},\d+\)/g))
       if(/\b(scRun|pjsRun|spRun|syncPush|mdbVigila|mdmBajar)\(/.test(m[1]))assert.match(m[1],/^if\(MARCAS\.ok\)return;/,f+': intervalo de sincronización sin la guarda MARCAS.ok');

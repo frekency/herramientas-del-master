@@ -1,11 +1,11 @@
 import './bestiario.js';
 import {$,esc,ic,uid} from '../servicios/utilidades-iniciales.js';
 import {laMax,lrMax,tkey} from '../servicios/bestiario-datos.js';
-import {state} from '../servicios/estado-combate.js';
-import {commit,d20,fac,hpDados,hpFrom,log,tiraCriaturas,toast} from './combate.js';
-import {render} from './combate-render.js';
+import {state} from '../combate/estado-combate.js';
+import {commit,d20,fac,hpDados,hpFrom,log,tiraCriaturas,toast} from '../combate/combate.js';
+import {render} from '../combate/combate-render.js';
 import {compFind,renderBest} from './bestiario.js';
-import {addCreature,nextName} from './combate-acciones.js';
+import {addCreature,nextName} from '../combate/combate-acciones.js';
 import {fold,PARTY,pcSub,saveParty,SPELLS} from '../servicios/conjuros-datos.js';
 import {openPC,renderParty} from './grupos-campana.js';
 import {cmBody,compList,OBJ_KIND} from './compendio.js';

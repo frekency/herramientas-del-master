@@ -109,7 +109,7 @@ const TAIL=`<script>
         // con los libros del compendio (#compendio abre el último libro: al empezar, el Bestiario, tanda C3), la página izquierda del libro (.gk-izq)
         if(h!=='#inicio'){const p=document.querySelector('.vpage:not([hidden])'),gc=h==='#campana'&&/(^| )grimorio-campana( |$)/.test(H.dataset.estilo||'')&&p.querySelector('.gc-pagina');
           const gk=h==='#compendio'&&/(^| )grimorio-compendio( |$)/.test(H.dataset.estilo||'')&&p.querySelector('.gk-libro .gk-izq');
-          // el combate desde 900 px es el libro del combate (css/libro-combate.css, L1): main.wrap es la cubierta y el papel, su página izquierda (la section)
+          // el combate desde 900 px es el libro del combate (css/combate/libro-combate.css, L1): main.wrap es la cubierta y el papel, su página izquierda (la section)
           // Personajes es un libro desde 900 px (la lista o el creador): el papel es su página izquierda
           const pj=h==='#personajes'&&innerWidth>=900&&p.querySelector('.pl-libro .pl-izq,.cl-libro .cl-izq');
           const v=h==='#combate'?document.querySelector(innerWidth>=900?'main.wrap > section':'main.wrap'):gc||gk||pj||p;const cs=getComputedStyle(v),b=rgb(cs.backgroundColor),f=rgb(cs.color);

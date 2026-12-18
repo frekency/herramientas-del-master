@@ -1,6 +1,6 @@
 import './creador-personaje.js';
 import {$,esc,ic} from '../servicios/utilidades-iniciales.js';
-import {toast} from './combate.js';
+import {toast} from '../combate/combate.js';
 import {syncModalOpen} from './compendio-dar.js';
 import {fold,SPELL_LIST} from '../servicios/conjuros-datos.js';
 import {compList} from './compendio.js';

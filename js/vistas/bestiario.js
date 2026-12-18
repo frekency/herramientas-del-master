@@ -1,4 +1,4 @@
-import './combate-iniciativa.js';
+import '../combate/combate-iniciativa.js';
 import {$,esc,ic,SIZE,tr,TYPE} from '../servicios/utilidades-iniciales.js';
 import {allBest,crCensurada,safe,searchBest,tkey,tpl} from '../servicios/bestiario-datos.js';
 import {crCensuraHTML,sbHTML} from './ficha-criatura.js';

@@ -1,11 +1,11 @@
 import './ficha-ventanas.js';
 import {$,esc,uid} from '../servicios/utilidades-iniciales.js';
 import {laMax,lrMax,tpl} from '../servicios/bestiario-datos.js';
-import {save,state} from '../servicios/estado-combate.js';
-import {commit,d20,log,tiraIniciativas,toast} from './combate.js';
+import {save,state} from '../combate/estado-combate.js';
+import {commit,d20,log,tiraIniciativas,toast} from '../combate/combate.js';
 import {_set_mesaIni,mesaEst,mesaIni,mesaSendIni} from './mesa-estudio.js';
-import {addCreature} from './combate-acciones.js';
-import {mtFocoFijo} from './mapas-tacticos.js';
+import {addCreature} from '../combate/combate-acciones.js';
+import {mtFocoFijo} from '../combate/mapas-tacticos.js';
 import {CP} from './campana-datos.js';
 import {epToItems} from './campana.js';
 /* ---------- eventos del combate (tarjetas, reloj y efectos; el máster decide siempre) ---------- */

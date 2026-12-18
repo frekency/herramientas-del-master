@@ -1,6 +1,6 @@
 import './personajes-sync.js';
 import {$,esc} from './utilidades-iniciales.js';
-import {toast} from '../vistas/combate.js';
+import {toast} from '../combate/combate.js';
 import {_set_PARTY,_set_PRESETS,PARTY,PRESETS,saveParty,savePresets} from './conjuros-datos.js';
 import {_set_GRP,grpSave} from '../vistas/grupos-campana.js';
 import {HBKEY} from '../vistas/compendio.js';

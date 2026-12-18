@@ -1,6 +1,6 @@
 import './mesa-estudio.js';
 import {$,esc,ic} from '../servicios/utilidades-iniciales.js';
-import {getAny,toast} from './combate.js';
+import {getAny,toast} from '../combate/combate.js';
 import {MS,MS_DEF,msApp,msCambio,msCombate,msCuenta,msEstado,msEstV,msGrupoResumen,msId,msLoad,msNom,msNorm,msNormTok,msNum,msPlSel,msPrev,msSelC,msSrc,msVentTabs} from './mesa-estudio.js';
 import {MODCR} from '../servicios/modulos.js';
 import {_set_cpDirty,CP,cpFlush,cpGet,cpName} from './campana-datos.js';
