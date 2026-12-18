@@ -81,7 +81,7 @@ const MANDOS=`
  ok('los textos: «Anterior», «Siguiente» y «Terminar»',/Anterior/.test(Q('#prev').textContent)&&/^\\s*Siguiente/.test(Q('#next').textContent)&&/Terminar/.test(Q('#endbtn').textContent),[...ids].map(i=>Q(i).textContent.trim()).join('|'));
  ok('están abajo, bajo las dos páginas (en el pie del libro)',ids.every(i=>caja(Q(i)).top>=caja(side).bottom-1&&Q('#cbacc').contains(Q(i))),JSON.stringify([caja(Q('#next')),caja(side)]));
  ok('jerarquía: «Siguiente» es la acción primaria (latón, el más grande) y «Anterior» y «Terminar» van con contorno',Q('#next').className.includes('primary')&&getComputedStyle(Q('#next')).backgroundImage.includes('gradient')&&caja(Q('#next')).width>caja(Q('#prev')).width&&caja(Q('#next')).height>=caja(Q('#prev')).height+3&&getComputedStyle(Q('#prev')).backgroundImage==='none'&&getComputedStyle(Q('#endbtn')).backgroundImage==='none',JSON.stringify([caja(Q('#next')),caja(Q('#prev'))]));
- ok('la barra de arriba ya no lleva los mandos del turno, ni ronda, turno, «En turno», último daño ni selector de campaña',barra.querySelectorAll('#prev,#next,#endbtn,#undo,#lastroll').length===0&&!vis(Q('#round'))&&!vis(Q('#turn'))&&!vis(Q('#who'))&&!vis(Q('#nx'))&&!vis(Q('#camp'))&&!vis(Q('.campsel')));
+ ok('la barra de arriba ya no lleva los mandos del turno, ni ronda, turno, «En turno», último daño ni selector de campaña',barra.querySelectorAll('#prev,#next,#endbtn,#undo,#lastroll').length===0&&!vis(Q('#round'))&&!vis(Q('#turn'))&&!vis(Q('#who'))&&!vis(Q('#nx'))&&!Q('#camp')&&!Q('.campsel'));
  ok('en la placa de arriba siguen el campo de búsqueda y la cuenta',vis(Q('header.bar .placa-q input[type=search]'))&&vis(Q('#acct-btn')),'');
  ok('sin desbordamiento horizontal y sin scroll de página',de.scrollWidth<=innerWidth+1&&(innerHeight<676||de.scrollHeight<=innerHeight+1),de.scrollWidth+'/'+innerWidth+' '+de.scrollHeight+'/'+innerHeight);
  // funcionan: siguiente, deshacer, anterior, atajos de teclado
@@ -182,13 +182,13 @@ const ALTURA=`
  ok('tras pasar turno, igual ('+alto()+' px)',Math.abs(alto()-h0)<=0.5,h0+' → '+alto());
  ok('la barra es de una sola fila: ningún botón ni sección empieza por debajo de la primera fila',[...barra.querySelectorAll('.pagenav a,.pagenav button,.nav .btn')].filter(vis).every(b=>caja(b).top<caja(barra).top+caja(barra).height*0.7),JSON.stringify(caja(barra)));
  ok('empezar el combate no cambia la campaña activa',camp()===c0,c0+' → '+camp());
- ok('el selector de campaña (oculto aquí) sigue marcando la campaña activa y no «Sin campaña»',Q('#camp').options[Q('#camp').selectedIndex].textContent==='La Mina perdida de Phandelver'&&!vis(Q('#camp')),Q('#camp').options[Q('#camp').selectedIndex].textContent);
+ ok('la campaña activa es la del encuentro, no «Sin campaña»; el selector antiguo ya no existe',Store.campaigns.activeName()==='La Mina perdida de Phandelver'&&!Q('#camp'),Store.campaigns.activeName());
  // fuera de los libros, la barra es la de siempre: el selector de campaña se ve y no están los mandos del combate (en los libros, como Campaña, va la placa sin selector)
  location.hash='#modulos';
- await cuando('en Módulos (no es un libro), el selector de campaña se ve y nombra la campaña activa',()=>de.dataset.page!=='combate'&&vis(Q('#camp'))&&Q('#camp').options[Q('#camp').selectedIndex].textContent==='La Mina perdida de Phandelver',()=>de.dataset.page+' '+vis(Q('#camp')));
+ await cuando('en Módulos (no es un libro) tampoco aparece el selector de campaña antiguo',()=>de.dataset.page!=='combate'&&!Q('#camp')&&!Q('.campsel'),()=>de.dataset.page);
  ok('y fuera del combate los mandos del turno vuelven a la barra (ocultos, como siempre) y no quedan en el libro',barra.contains(Q('#next'))&&barra.contains(Q('#undo'))&&barra.contains(Q('#prev'))&&barra.contains(Q('#endbtn'))&&barra.contains(Q('#lastroll'))&&Q('#cbacc-cen').children.length===0);
  location.hash='#combate';
- await cuando('al volver al combate el selector se esconde y los mandos vuelven al libro',()=>de.dataset.page==='combate'&&!vis(Q('#camp'))&&Q('#cbacc-cen').contains(Q('#next'))&&vis(Q('#next')),()=>de.dataset.page);
+ await cuando('al volver al combate los mandos vuelven al libro',()=>de.dataset.page==='combate'&&Q('#cbacc-cen').contains(Q('#next'))&&vis(Q('#next')),()=>de.dataset.page);
  await frame();await frame();
  ok('y la barra sigue midiendo lo mismo ('+alto()+' px)',Math.abs(alto()-h0)<=0.5,h0+' → '+alto());
 `;
@@ -206,7 +206,7 @@ const UNA_COLUMNA=`
  ok('«Anterior», «Siguiente» y «Terminar» no se duplican en el libro: la barra de acciones y la cabecera de «Turnos» no se ven',!vis(Q('#cbacc'))&&!vis(Q('#cbturnos'))&&Q('#cbacc').querySelectorAll('button').length===0);
  ok('la ronda y el turno siguen a la vista en la cabecera',vis(Q('#round'))&&vis(Q('#turn'))&&Q('#round').textContent==='2'&&Q('#turn').textContent==='2/5',Q('#round').textContent+' '+Q('#turn').textContent);
  ok('«En turno» y quién tiene el turno siguen en la cabecera',vis(Q('#who'))&&Q('#who').textContent==='Goblin jefe'&&vis(Q('#nowlbl')));
- ok('el selector de campaña no se toca en el móvil (sigue en la barra fija de abajo, oculto por su CSS de siempre)',nav.contains(Q('#camp')));
+ ok('en el móvil tampoco hay selector de campaña en la barra',!nav.querySelector('#camp,.campsel'));
  state.lastRoll={v:8,lbl:'perforante · Guerrero goblin'};render();await frame();
  ok('el último daño tirado sigue en la barra fija (como siempre, flotando sobre ella)',nav.contains(Q('#lastroll'))&&vis(Q('#lastroll')));
  Q('#next').click();await cuando('«Siguiente» de la barra fija pasa el turno',()=>state.turnIdx===2);

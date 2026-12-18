@@ -65,8 +65,7 @@ const TAIL=`<script>
     C.remove(ant);
     // ---- distintivos en el selector, el gestor y la portada
     cuenta();renderCamps();await wait(400);
-    {const op=v=>{const o=[...q('#camp').options].find(o=>o.value===v);return o?o.textContent:'';};
-     ok('selector: «One-shot» y «Terminado» junto al nombre; una campaña abierta, solo su nombre',op('local')==='Noche en la posada · One-shot'&&op('ccerr')==='Cripta olvidada · One-shot · Terminado'&&op('cotra')==='La maldición de Strahd');
+    {ok('ya no hay selector de campaña en la cabecera',!q('#camp'));
      const fila=id=>q('#camp-list [data-camp="'+id+'"]').closest('li').textContent;
      ok('gestor de campañas: los mismos distintivos como chips',/One-shot/.test(fila('ccerr'))&&/Terminado/.test(fila('ccerr'))&&!/One-shot|Terminad/.test(fila('cotra')));
      const L=catLibros(),l=id=>L.find(x=>x.id==='camp:'+id)||{};
@@ -77,7 +76,7 @@ const TAIL=`<script>
     cuenta();q('#cp-det [data-act="campcerrar"]').click();await wait(600);
     {const r=llam.filter(x=>x.op==='rpc').at(-1);
      ok('cerrar llama a cerrar_campana con la campaña de la cuenta y la deja cerrada aquí',!!r&&r.n==='cerrar_campana'&&r.a.cid===RID&&r.a.cerrar===true&&C.cerrada('local'));}
-    ok('la página pasa a «Terminado» con «Reabrir»; el selector lo dice',!!q('#cp-det [data-act="campreabrir"]')&&/Terminado/.test(q('#cp-det').textContent)&&/Terminado/.test([...q('#camp').options].find(o=>o.value==='local').textContent));
+    ok('la página pasa a «Terminado» con «Reabrir»; el selector lo dice',!!q('#cp-det [data-act="campreabrir"]')&&/Terminado/.test(q('#cp-det').textContent)&&/Terminado/.test(q('#camp-list [data-camp="local"]').closest('li').textContent));
     cuenta();q('#cp-det [data-act="campreabrir"]').click();await wait(600);
     {const r=llam.filter(x=>x.op==='rpc').at(-1);
      ok('reabrir: cerrar_campana con cerrar=false y vuelve a estar abierto',r.a.cerrar===false&&!C.cerrada('local')&&!!q('#cp-det [data-act="campcerrar"]'));}
