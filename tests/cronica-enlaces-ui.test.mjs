@@ -46,7 +46,7 @@ const TAIL=`<script>
 
     // 1) sin personaje suyo unido (B6): La Crónica no se abre; en su lugar, el aviso para unir uno
     await go('#cronica/s1');
-    ok('sin personaje: no ve La Crónica sino el aviso para unir uno',V().hidden&&!q('#cr-cap-s1')&&!!document.querySelector('#view-unir:not([hidden]) .ju-aviso')&&/une uno de tus personajes/.test(document.getElementById('view-unir').textContent));
+    ok('sin personaje: no ve La Crónica; va al catálogo, donde su libro le pide unir uno',V().hidden&&!q('#cr-cap-s1')&&location.hash==='#inicio');
     await go('#inicio');
 
     // 2) con su diario: copiar, sin duplicar, y ver en el diario

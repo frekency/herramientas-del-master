@@ -4,6 +4,7 @@ import {toast} from './combate.js';
 import {VT_TIPOS} from './compendio-libros.js';
 import {libroMide} from './portada-estanteria.js';
 import {grMovOn} from './portada-barra-y-vida.js';
+import {libroPasa,libroPuedePasar,paginaTr} from './libro-hoja.js';
 import {curView} from './compendio-rutas.js';
 import {esJug,jugSinPj,pjEsMio} from './jugador.js';
 import {CP,cpToday} from './campana-datos.js';
@@ -877,10 +878,18 @@ function pintaMisiones(){
   const d=q('#cr-misCerradas');if(d)d.addEventListener('toggle',()=>{V.misAb=d.open;});
 }
 
-/* ---------- pase de página (View Transitions con tipos; sin ellas, sin efectos o con «menos movimiento», en el acto) ---------- */
+/* ---------- pase de página: desde 900 px, libroPasa (libro-hoja.js, común a todos los libros); por debajo, View Transitions con tipos
+   (cr-pasa); sin ellas, sin efectos o con «menos movimiento», en el acto ---------- */
 const CR_ESPERA=200;   // ms que se espera la foto del pase de página antes de cambiar sin animación
 const vtActiva=()=>{try{return document.documentElement.matches(':active-view-transition');}catch{return false;}};
-function transicion(aplicar,dir){
+function transicion(aplicar,dir,sel){
+  /* desde 900 px (libroPuedePasar): la hoja de dos caras de libroPasa, como en el diario, el Compendio, la Campaña y la hoja del personaje.
+     Gira la página derecha sobre el lomo; si la izquierda no cambia ('auto'), solo se levanta. Las cintas y el cuero no giran. El cambio y el
+     foco se hacen en el acto (dentro de libroPasa), no al acabar el giro */
+  if(V.abierto&&dos()&&(paginaTr||libroPuedePasar())){
+    libroPasa({dir:dir||'forward',cambio:()=>{aplicar();enfoca(sel);},raiz:()=>q('#cr-libro'),der:()=>q('#cr-pagDer'),izq:()=>q('#cr-pagIzq'),izqCambia:'auto'});
+    return Promise.resolve();
+  }
   if(animar()&&VT_TIPOS&&V.abierto&&!vtActiva()&&document.visibilityState!=='hidden'){
     const pl=q('#cr-pliego');
     if(dir==='backward'&&dos())pl.classList.add('cr-gira-izq');
@@ -897,7 +906,7 @@ function transicion(aplicar,dir){
 function enfoca(sel){if(!sel)return;let n=null;try{n=q(sel);}catch{return;}if(n)try{n.focus({preventScroll:true});}catch{}}
 function nav(cambio,dir='forward',foco=null){
   const act=document.activeElement,sel=foco||(act&&act.id&&act.closest&&act.closest('#view-cronica')?'#'+CSS.escape(act.id):'');
-  return transicion(()=>{if(cambio)cambio();render();},dir).then(()=>enfoca(sel));
+  return transicion(()=>{if(cambio)cambio();render();},dir,sel).then(()=>enfoca(sel));
 }
 function irPag(p,foco,ancla=null){
   p=alinea(Math.max(0,Math.min(p,PG.pages.length-1)));

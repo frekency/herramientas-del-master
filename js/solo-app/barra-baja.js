@@ -103,7 +103,8 @@ function refresca(){
   barra.querySelectorAll('.bb-sec .bb-b').forEach(a=>{const es=a.dataset.bbBlk===b;a.classList.toggle('on',es);if(es)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
   // el combate: con uno en curso, la píldora de la cabecera (#nav-cbpill, jugador.js) lleva su texto; sin él, el acceso va igual a la pantalla de combate
   const pill=$('#nav-cbpill'),cb=$('#bb-cb'),vivo=!!pill&&!pill.hidden&&!!pill.textContent.trim();
-  if(cb){cb.classList.toggle('vivo',vivo);const t=cb.querySelector('span'),n=vivo?pill.textContent.trim():'Combate';if(t.textContent!==n)t.textContent=n;cb.classList.toggle('on',document.documentElement.dataset.page==='combate');}
+  if(cb){cb.hidden=Store.campaigns.rol()==='jugador';   // el jugador (también el máster en «ver como jugador») no entra al combate
+    cb.classList.toggle('vivo',vivo);const t=cb.querySelector('span'),n=vivo?pill.textContent.trim():'Combate';if(t.textContent!==n)t.textContent=n;cb.classList.toggle('on',document.documentElement.dataset.page==='combate');}
   // el tablero: solo donde existe (Combate, Campaña y Pantalla del máster); resaltado si está a la vista
   const T=window.__Tablero,tb=$('#bb-tab');
   if(tb){let hay=false;try{hay=!!(T&&T.disponible());}catch{}tb.hidden=!hay;tb.classList.toggle('on',hay&&R.classList.contains('tab-on'));}

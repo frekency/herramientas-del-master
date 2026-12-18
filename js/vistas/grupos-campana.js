@@ -8,7 +8,7 @@ import {fillCompDL,syncModalOpen} from './compendio-dar.js';
 import {secToText,textToSec} from './editor-criatura.js';
 import {addCreature,nextName} from './combate-acciones.js';
 import {fold,PARTY,pcSub,PRESETS,saveParty,savePresets,SPELL_LIST,SPELLS} from '../servicios/conjuros-datos.js';
-import {esJug} from './jugador.js';
+import {esJug,jugVerComoLista} from './jugador.js';
 import {CP,cpGet,cpName} from './campana-datos.js';
 import {_set_PJC,cambiosPuerta,CLSN,PJC,pjCargado,PJCKEY,PJERR,pjLoad} from './personajes-motor.js';
 import {pjCls,pjClsIco,pjCol,pjCtx,pjProy} from './personajes.js';
@@ -231,6 +231,30 @@ function grpAlCombate(g){
   else toast(r.fallan.length?`${g.n}: ${n} · ${T('sin criatura vinculada')}: ${r.fallan.map(grpMiembroNombre).join(', ')}`:`${g.n}: ${n}`);
   });
 }
+/* «Ver como jugador»: la app se recarga con la vista de ese jugador (su personaje, sin criaturas ni combate, sin sincronizar). Solo el máster; quien ya está
+   mirando como un jugador (y por tanto es el máster) puede pasar a otro desde la barra de arriba. */
+function grpEntraComo(mid){
+  grpSync();const m=GRP.flatMap(x=>x.miembros).find(x=>x.id===mid&&x.k==='jugador');if(!m)return;
+  const vp=pjDeMiembro(m),pj=vp?vp.id:'',p=PARTY.find(x=>x.id===m.ref);
+  Store.campaigns.verComo({m:m.id,n:(p&&p.n)||m.n||m.usuario||'',pj});
+  location.hash=pj?'#personajes/'+pj:'#inicio';recarga();
+}
+/* Botón «Ver como…» de la cabecera: elegir a qué jugador de la campaña activa mirar. */
+function grpVerComoElige(){
+  if(esJug()||Store.campaigns.vista())return;
+  grpSync();const l=jugVerComoLista();if(!l.length){toast(T('Esta campaña aún no tiene jugadores'));return;}
+  const d=document.createElement('dialog');d.className='ask';d.setAttribute('aria-labelledby','vc-t');
+  const fila=x=>{const m=GRP.flatMap(g=>g.miembros).find(y=>y.id===x.id),pf=m&&pjDeMiembro(m);
+    return `<button type="button" class="btn" data-vc="${esc(x.id)}"><b class="noi18n">${esc(x.n)}</b>${pf?` <span class="pcsub noi18n">· ${esc(pf.nombre)}</span>`:` <span class="pcsub">· ${esc(T('sin personaje'))}</span>`}</button>`;};
+  d.innerHTML=`<form method="dialog"><p id="vc-t" class="askt">${esc(T('Ver y usar la app como…'))}</p><div class="vclist">${l.map(fila).join('')}</div><p class="pcsub">${esc(T('Se recarga la app como la vería esa persona. Sin sincronizar: lo que toques no se guarda en la cuenta. Arriba tendrás «Volver a mi cuenta de DM».'))}</p><div class="inline askrow"><button type="submit" class="btn ghost">${esc(T('Cancelar'))}</button></div></form>`;
+  d.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-vc]');if(b){d.close();grpEntraComo(b.dataset.vc);}});
+  d.addEventListener('close',()=>d.remove());
+  document.body.append(d);try{d.showModal();}catch{d.remove();}
+}
+document.addEventListener('change',e=>{   // barra de «ver como jugador»: pasar a otro jugador sin volver al máster
+  const el=e.target;if(!el||el.id!=='vistabar-sel'||!el.value||!Store.campaigns.vista())return;
+  grpEntraComo(el.value);
+});
 function grpAct(act,b){
   const g=grpGet(b.dataset.id);
   switch(act){
@@ -242,11 +266,8 @@ function grpAct(act,b){
     case 'grprm':{const r=Grupos.quitar(GRP,b.dataset.id);if(r.ok){GRP=r.lista;grpSave();renderParty();}break;}
     case 'grpcombat':if(g)grpAlCombate(g);break;
     case 'grpvistasalir':{Store.campaigns.verComo(null);location.hash='#jugadores';recarga();break;}
-    case 'grpvercomo':{
-      const m=GRP.flatMap(x=>x.miembros).find(x=>x.id===b.dataset.id);if(!m||Store.campaigns.rol()==='jugador')break;
-      const vp=pjDeMiembro(m),pj=vp?vp.id:'';
-      Store.campaigns.verComo({m:m.id,n:m.n||'',pj});
-      location.hash=pj?'#personajes/'+pj:'#inicio';recarga();break;}
+    case 'grpvercomo':{if(Store.campaigns.rol()==='jugador')break;grpEntraComo(b.dataset.id);break;}
+    case 'grpvercomoelige':grpVerComoElige();break;
     case 'grpcuenta':{
       const m=GRP.flatMap(x=>x.miembros).find(x=>x.id===b.dataset.id);if(!m||m.usuario)break;
       const base=String(m.n||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9_.-]+/g,'').slice(0,24);

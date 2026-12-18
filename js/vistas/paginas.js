@@ -15,7 +15,7 @@ import {_set_catSec,_set_catVista,grEstanteria,libroMide} from './portada-estant
 import {grBarra} from './portada-barra-y-vida.js';
 import {fillSpellFilters} from './compendio-conjuros.js';
 import {CTABS,route,slugOf,viewOf} from './compendio-rutas.js';
-import {BLOQUE,esJug,JUG_CAMP,JUG_NO,jugSinPj,jugUnirPinta,navCombat,navRev,refreshCompView} from './jugador.js';
+import {BLOQUE,esJug,JUG_CAMP,JUG_NO,jugSinPj,navCombat,navRev,refreshCompView} from './jugador.js';
 import {_set_cpBorr,CP,cpName} from './campana-datos.js';
 import {PJ,PJC,pjCargado,pjLoad} from './personajes-motor.js';
 import {gdRuta,gdSale} from './diario-libro.js';
@@ -59,34 +59,33 @@ function showView(){
     if(gkTab(r.tab)&&GK.tab!==r.tab){GK.letra='';if(GK_PROPIAS.includes(r.tab)){const gi=$('#gk-indice-'+r.tab);if(gi)gi.scrollTop=0;}}   // otro libro (p. ej. de Reglas a Conjuros): la cinta vuelve a «Todo»
   }
   const v2=viewOf(r);
-  // B6: el jugador sin personaje unido a la campaña activa no ve Campaña, Jugar, Grupo, su diario ni La Crónica: en su lugar, el aviso para unir uno
-  const sinPj=JUG_CAMP.includes(v2)&&jugSinPj();
-  if(sinPj)jugUnirPinta();
+  // B6: el jugador sin personaje unido a la campaña activa no ve Campaña, Jugar, Grupo, su diario ni La Crónica: va a Campañas del catálogo, donde su libro
+  // lleva el aviso «une uno de tus personajes» (sin página aparte)
+  if(JUG_CAMP.includes(v2)&&jugSinPj()){_set_catSec('camp');_set_catVista('indice');location.replace('#inicio');return;}
   const pages=['inicio','campana','jugadores','encuentros','personajes','criaturas','conjuros','compendio','ficha','referencia','homebrew','armas','mesa-master','diario','cronica'],isPage=pages.includes(v2);   // D8: sin 'tablas' (su pantalla es el libro de #view-compendio); sin 'cambios', 'modulos', 'revision', 'cambios-jugadores' ni 'mesa' (páginas de #view-mesa-master)
-  for(const id of pages)$('#view-'+id).hidden=sinPj||v2!==id;
-  {const u=$('#view-unir');if(u)u.hidden=!sinPj;}
-  if(r.page==='campana'&&!sinPj)renderCampana();
+  for(const id of pages)$('#view-'+id).hidden=v2!==id;
+  if(r.page==='campana')renderCampana();
   $('main.wrap').hidden=isPage;
   // tanda 5: sin la barra de secciones (nav.pagenav). La sección de la pantalla (Campaña, Personajes, Compendio o «utilidades», la Mesa del máster)
   // queda en <html data-blk> para la barra baja de la app (js/solo-app/barra-baja.js), que marcaba su botón con la .pagenav
-  document.documentElement.dataset.blk=sinPj?'campana':!isPage?'campana':(BLOQUE[v2]||'');
+  document.documentElement.dataset.blk=!isPage?'campana':(BLOQUE[v2]||'');
   try{navCombat();}catch{}
   const paginaAntes=document.documentElement.dataset.page;   // con otra página, la barra puede cambiar de alto (la portada no lleva; el combate es más baja)
-  document.documentElement.dataset.page=sinPj?'unir':isPage?v2:'combate';
+  document.documentElement.dataset.page=isPage?v2:'combate';
   // T4 (opción B): la portada no lleva cabecera (el libro es el menú); antes de medir el libro (libroMide, al final), que ocupa su sitio
-  document.body.classList.toggle('en-portada',v2==='inicio'&&!sinPj);
+  document.body.classList.toggle('en-portada',v2==='inicio');
   try{sesRender();}catch{}   // la franja de sesión no se pinta dentro del libro de campaña (A6) y vuelve al salir
-  {const t=$('#bar-tit');if(t){const n=barTitulo(r,v2,sinPj,isPage);if(t.textContent!==n)t.textContent=n;}}   // la barra de una fila: «Inicio» (#brand) y el título de la vista
+  {const t=$('#bar-tit');if(t){const n=barTitulo(r,v2,isPage);if(t.textContent!==n)t.textContent=n;}}   // la barra de una fila: «Inicio» (#brand) y el título de la vista
   try{grBarra();}catch(e){console.warn('grBarra',e);}   // la píldora «Inicio», el tema y los efectos de la placa, en todas las páginas
   // T4: al cambiar de página la barra puede aparecer, desaparecer (portada) o cambiar de alto (combate); --barh se escribe ya (el ResizeObserver
   // lo hace un fotograma después), para que esta vista se pinte con la barra que se ve y la tapa no salte al cambiar de libro. Dentro de la
   // misma página (pestañas, entradas) no se mide: no fuerza el cálculo de la maqueta en cada paso
   if(paginaAntes!==document.documentElement.dataset.page){const b=document.querySelector('header.bar');if(b){const h=b.offsetHeight+'px',st=document.documentElement.style;if(st.getPropertyValue('--barh')!==h)st.setProperty('--barh',h);}}
   if(v2==='inicio')renderHome();
-  if(v2==='jugadores'&&!sinPj)renderParty();
+  if(v2==='jugadores')renderParty();
   if(v2==='personajes')pjRoute(r.slug);else _set_pjAutoNuevo(false);
-  if(v2==='diario'&&!sinPj)gdRuta(r.slug);else gdSale();
-  if(v2==='cronica'&&!sinPj)crRuta(r.slug);else crSale();   // La Crónica (tanda 4): el libro del jugador
+  if(v2==='diario')gdRuta(r.slug);else gdSale();
+  if(v2==='cronica')crRuta(r.slug);else crSale();   // La Crónica (tanda 4): el libro del jugador
   if(r.page!=='campana')_set_cpBorr(null);if(!(r.page==='compendio'&&r.tab==='tablas'&&r.slug))_set_tbBorr(null);   // D6: los borradores de nota y de tabla no sobreviven a otra vista (D8: la de Tablas es su libro)
   if(r.page==='compendio'){if(v2==='conjuros')fillSpellFilters();refreshCompView(gkSigue);}
   if(v2==='referencia'||v2==='homebrew')gkPropia(r,gkSigue);   // libros de Referencia y Homebrew (C5); sin la zona, renderRef y renderHB
@@ -99,8 +98,7 @@ function showView(){
 const BAR_TIT={inicio:'Inicio',campana:'Campaña',jugadores:'Grupo',encuentros:'Encuentros',personajes:'Personajes',compendio:'Compendio',
   ficha:'Compendio',referencia:'Referencia',homebrew:'Homebrew',
   diario:'Diario',cronica:'La Crónica'};
-function barTitulo(r,v2,sinPj,isPage){
-  if(sinPj)return 'Campaña';
+function barTitulo(r,v2,isPage){
   if(!isPage)return 'Combate';
   if(v2==='mesa-master')return mmNombre();   // «Mesa del máster» o, para el jugador, «Mi mesa»
   if(r.page==='compendio'){const t=CTABS.find(x=>x[0]===r.tab);return t?t[1]:'Compendio';}

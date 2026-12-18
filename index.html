@@ -126,6 +126,7 @@ try{if(document.documentElement.classList.contains('web-nube')){const d=FondoMap
       <button class="btn ghost" id="undo" title="Deshacer (Ctrl+Z)" aria-label="Deshacer"><svg class="ic" aria-hidden="true"><use href="#i-undo"/></svg></button>
       <button class="btn mob-only" data-act="gosheet" id="gosheet" title="Ir a la ficha del turno" aria-label="Ficha del turno" hidden><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg></button>
       <button type="button" class="btn sm navpill noi18n" id="nav-cbpill" data-act="gocombate" hidden></button>
+      <button type="button" class="btn sm placa-aviso" id="nav-vc" data-act="grpvercomoelige" title="Ver y usar la app como uno de tus jugadores" aria-label="Ver como un jugador" hidden><svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg><span class="placa-vc-t">Ver como…</span></button>
       <a class="btn sm placa-aviso" id="nav-rv" href="#mesa-master/revision" hidden><svg class="ic" aria-hidden="true"><use href="#i-target"/></svg><span class="placa-aviso-n noi18n" data-n></span></a>
       <a class="btn sm placa-aviso" id="nav-pjb" href="#mesa-master/cambios-jugadores" hidden><svg class="ic" aria-hidden="true"><use href="#i-people"/></svg><span class="placa-aviso-n noi18n" data-n></span></a>
       <button type="button" class="btn sm acct" id="acct-btn" data-act="acopen" hidden><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg> Entrar</button>
@@ -137,7 +138,7 @@ try{if(document.documentElement.classList.contains('web-nube')){const d=FondoMap
      de revisión y de cambios de jugadores van en la cabecera (la placa de latón desde 900 px), en .bar .nav -->
 <div id="sesbar" class="sesbar" role="status" hidden></div>
 <div id="relbar" class="sesbar" role="status" hidden></div>
-<div id="vistabar" class="vistabar" role="status" hidden><span></span><button type="button" class="btn sm" data-act="grpvistasalir">Salir de esta vista</button></div>
+<div id="vistabar" class="vistabar" role="status" hidden><span></span><select id="vistabar-sel" class="btn sm" aria-label="Cambiar a otro jugador" hidden></select><button type="button" class="btn sm primary" data-act="grpvistasalir">Volver a mi cuenta de DM</button></div>
 
 <!-- tanda 4: la portada es solo el catálogo (#gr-estanteria). Fuera la portada antigua de bloques (.hero, #hs-nomods, #hs-hoy, #hs-cambios y
      .bqs4: el catálogo pinta su nota «Hoy» y su aviso de módulos) y la pantalla #view-utilidades (#utilidades lleva al catálogo, cinta Mesa del máster) -->
@@ -974,7 +975,7 @@ try{if(document.documentElement.classList.contains('web-nube')){const d=FondoMap
       <li><b>Nuevo jugador</b> ya no es la ficha de combate: pide el nombre del jugador, un nick y, si quieres, su correo, y puede crearle la cuenta en el momento (con contraseña provisional). Los personajes se le asignan después.</li>
     </ul></li>
     <li><h3>v1.87 <span>22 nov 2026</span></h3><ul>
-      <li><b>Ver como jugador</b> (solo el DM): en Jugadores, cada jugador tiene su botón; la app se recarga como la vería esa persona, con su personaje, sin criaturas ni combate, y sin sincronizar mientras tanto. Un aviso arriba permite salir.</li>
+      <li><b>Ver como jugador</b> (solo el DM): el botón «Ver como…» de la cabecera (o el de cada jugador en Jugadores) recarga la app como la vería esa persona, con su personaje, sin criaturas ni combate, y sin sincronizar mientras tanto. Una barra arriba permite pasar a otro jugador o «Volver a mi cuenta de DM».</li>
       <li><b>Los módulos ya no se pierden</b> (1.87.2): las imágenes de los manuales van a un almacén aparte (el del navegador se llenaba), volver a importar un manual no pisa lo que ya revisaste ni lo que añadiste, la cuenta no sustituye un módulo por otro con menos contenido, y si no queda espacio ahora avisa con un mensaje que no se pasa por alto.</li>
       <li><b>Página del manual</b> (1.87.1): cada elemento pendiente de revisar enseña su página, aunque no esté verificada, y se puede corregir ahí mismo.</li>
       <li><b>Revisión</b>: eliges la categoría del compendio que quieres revisar (se actualiza al momento), el orden (al azar, por nombre o por página del manual) y hasta 50 elementos. Nuevo botón para <b>descargar el manual corregido</b> en JSON.</li>
