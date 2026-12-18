@@ -1,4 +1,4 @@
-// Relaciones en la interfaz (js/vistas/relaciones.js y crear-nota.js; vale en la app y en la web): el panel «Relacionadas» de una nota (menciona, mencionada en,
+// Relaciones en la interfaz (js/notas/relaciones.js y crear-nota.js; vale en la app y en la web): el panel «Relacionadas» de una nota (menciona, mencionada en,
 // [[enlaces]] por crear), «Crear nota» desde un texto seleccionado (el texto pasa a [[enlace]]) y un [[enlace]] sin destino que pregunta el tipo y crea la nota.
 // Necesita Edge o Chrome (variable BROWSER para indicar otro); si no hay ninguno, el test se salta.
 import assert from 'node:assert/strict';

@@ -270,7 +270,7 @@ const TAIL=`<script>
     await abreLibro();
     ok('D3: el máster no crea entradas en el diario de un personaje con jugador vinculado',!deSes('s5').length&&!q('.gd-avisoses')&&!diaEsDueno(pjGet('c1').f));
     GRP=[];grpSave();
-    // ---- el pase de página (libroPasa, js/vistas/libro-hoja.js). Desde 900 px: la hoja de dos caras con clones detrás del libro, que se
+    // ---- el pase de página (libroPasa, js/libro/libro-hoja.js). Desde 900 px: la hoja de dos caras con clones detrás del libro, que se
     // quitan solos (o con el tope de 3,5 s: con el tiempo virtual las animaciones pueden no avanzar). En estrecho, la View Transition de siempre
     {const pags=()=>document.querySelectorAll('.libro-pag,.libro-sombra').length,inert0=document.querySelectorAll('[inert]').length,L=q('.gd-libro');
       let vistos=0;const mo=new MutationObserver(ms=>{for(const m of ms)for(const x of m.addedNodes)if(x.nodeType===1&&x.matches('.libro-pag'))vistos++;});mo.observe(V(),{childList:true});

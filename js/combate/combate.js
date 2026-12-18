@@ -1,12 +1,12 @@
 import './estado-combate.js';
-import {$,CLABEL,esc,sgn,uid} from '../servicios/utilidades-iniciales.js';
-import {cTpl,laMax,lrMax,tpl} from '../servicios/bestiario-datos.js';
+import {$,CLABEL,esc,sgn,uid} from '../nucleo/utilidades-iniciales.js';
+import {cTpl,laMax,lrMax,tpl} from '../compendio/bestiario-datos.js';
 import {_set_state,save,state,undoStack} from './estado-combate.js';
-import {dadosBandeja,dadosBandejaOn,dadosExpr,dadosTxt} from '../servicios/dados-bandeja.js';
+import {dadosBandeja,dadosBandejaOn,dadosExpr,dadosTxt} from '../dados/dados-bandeja.js';
 import {render} from './combate-render.js';
 import {addCreature,nextName} from './combate-acciones.js';
-import {CP,cpLoad,cpName} from '../vistas/campana-datos.js';
-import {_set_cpLoaded,cpLoaded,cpNpcFila} from '../vistas/campana.js';
+import {CP,cpLoad,cpName} from '../campana/campana-datos.js';
+import {_set_cpLoaded,cpLoaded,cpNpcFila} from '../campana/campana.js';
 /* ---------- helpers ---------- */
 // varios mapas tácticos: `state` es el que está en foco; los demás viven en state.mapasDormidos con la misma forma
 const mtDatos=(s=state)=>[s,...Object.values(s.mapasDormidos&&typeof s.mapasDormidos==='object'?s.mapasDormidos:{})];   // los datos de cada mapa táctico (el que está en foco primero)

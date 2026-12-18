@@ -1,29 +1,29 @@
-// Avisos de cambio (js/servicios/marcas.js y supabase/marcas.sql), por texto y con el bloque real de Store:
+// Avisos de cambio (js/cuenta/marcas.js y supabase/marcas.sql), por texto y con el bloque real de Store:
 // sin vigilantes por intervalo cuando las marcas funcionan; el almacén avisa de cada escritura (Store.alCambiar) salvo lo que escribe la propia
 // sincronización (Store.sinAviso); el cliente de Supabase manda el origen de la pestaña; y si las marcas fallan, vuelven los intervalos de siempre.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
 import path from 'node:path';
-import {ROOT,PAGE,read,grafoModulos} from './lib.mjs';
+import {ROOT,PAGE,read,grafoModulos,esModuloUI} from './lib.mjs';
 
-const MARCAS_JS='js/servicios/marcas.js';
+const MARCAS_JS='js/cuenta/marcas.js';
 const sinComentarios=t=>t.replace(/\/\*[\s\S]*?\*\//g,'').replace(/(^|[\s;{}])\/\/[^\n]*/g,'$1');
 
 test('marcas.js existe, está en la cadena de main.js y en la precarga de sw.js',()=>{
   assert.ok(existsSync(path.join(ROOT,MARCAS_JS)),'falta '+MARCAS_JS);
-  assert.match(read('js/main.js'),/^import '\.\/servicios\/marcas\.js';$/m,'main.js no importa marcas.js');
+  assert.match(read('js/main.js'),/^import '\.\/cuenta\/marcas\.js';$/m,'main.js no importa marcas.js');
   assert.ok(grafoModulos('js/main.js').includes(MARCAS_JS),'marcas.js no está en el grafo de main.js');
   assert.match(read(MARCAS_JS),/^import '\.\/datos-personales\.js';/,'marcas.js sigue la cadena tras datos-personales');
-  assert.match(read('js/servicios/catalogo-comunidad.js'),/^import '\.\/marcas\.js';/,'catalogo-comunidad sigue la cadena tras marcas');
+  assert.match(read('js/cuenta/catalogo-comunidad.js'),/^import '\.\/marcas\.js';/,'catalogo-comunidad sigue la cadena tras marcas');
   const sw=read('sw.js'),m=/const JS_PRECARGA=\[([^\]]*)\]/.exec(sw);assert.ok(m,'falta JS_PRECARGA en sw.js');
   assert.ok(m[1].includes("'"+MARCAS_JS+"'"),'marcas.js no está en JS_PRECARGA de sw.js');
-  assert.match(read('js/servicios/arranque.js'),/import \{marcasArranca\} from '\.\/marcas\.js';/);
-  assert.match(read('js/servicios/arranque.js'),/sbInit\(\)\.then\(marcasArranca\);/,'las marcas arrancan cuando sbInit ya creó el cliente');
+  assert.match(read('js/nucleo/arranque.js'),/import \{marcasArranca\} from '\.\.\/cuenta\/marcas\.js';/);
+  assert.match(read('js/nucleo/arranque.js'),/sbInit\(\)\.then\(marcasArranca\);/,'las marcas arrancan cuando sbInit ya creó el cliente');
 });
 
 test('los dos createClient mandan el origen de la pestaña (x-hdm-origen) y no hay un segundo cliente',()=>{
-  const en=read('js/entrada.js'),cc=read('js/servicios/campanas-cuentas-y-sincronizacion.js');
+  const en=read('js/entrada.js'),cc=read('js/cuenta/campanas-cuentas-y-sincronizacion.js');
   assert.match(en,/window\.__SB=window\.supabase\.createClient\(SB_URL,SB_KEY,\{[^;]*global:\{headers:\{'x-hdm-origen':window\.__ORIGEN\}\}\}\);/);
   assert.match(cc,/SB=window\.__SB\|\|window\.supabase\.createClient\(SB_URL,SB_KEY,\{[^;]*global:\{headers:\{'x-hdm-origen':window\.__ORIGEN\}\}\}\);/);
   // el origen existe antes de crear el cliente, en la entrada y en sbInit (sin entrada: http de desarrollo y tests)
@@ -38,13 +38,13 @@ test('los dos createClient mandan el origen de la pestaña (x-hdm-origen) y no h
 });
 
 test('los vigilantes por intervalo antiguos solo actúan sin las marcas (MARCAS.ok)',()=>{
-  const cc=read('js/servicios/campanas-cuentas-y-sincronizacion.js'),inv=read('js/servicios/invitaciones-y-acceso.js'),pjs=read('js/servicios/personajes-sync.js');
+  const cc=read('js/cuenta/campanas-cuentas-y-sincronizacion.js'),inv=read('js/cuenta/invitaciones-y-acceso.js'),pjs=read('js/personajes/personajes-sync.js');
   assert.match(inv,/setInterval\(\(\)=>\{if\(MARCAS\.ok\)return;if\(!document\.hidden&&SB_USER&&Store\.campaigns\.remote\(Store\.campaigns\.active\(\)\)\)scRun\(false\);\},10000\);/);
   assert.match(pjs,/setInterval\(\(\)=>\{if\(MARCAS\.ok\)return;if\(!document\.hidden&&SB_USER&&!Store\.campaigns\.remote\(Store\.campaigns\.active\(\)\)\)pjsRun\(false\);\},10000\);/);
   assert.match(cc,/MDB\.vig=setInterval\(\(\)=>\{if\(MARCAS\.ok\)return;if\(!document\.hidden\)mdbVigila\(\);\},20000\);/);
   assert.match(cc,/MDM\.vig=setInterval\(\(\)=>\{if\(MARCAS\.ok\)return;if\(!document\.hidden\)mdmBajar\(\);\},60000\);/);
   // ningún otro setInterval de la interfaz llama a una pasada de sincronización sin la guarda
-  for(const f of grafoModulos('js/main.js').filter(f=>/^js\/(vistas|servicios)\/|^js\/combate\/(?!plantilla\.js)/.test(f))){
+  for(const f of grafoModulos('js/main.js').filter(esModuloUI)){
     if(f===MARCAS_JS)continue;
     for(const m of sinComentarios(read(f)).matchAll(/setInterval\(\(\)=>\{([^\n]*?)\},\d+\)/g))
       if(/\b(scRun|pjsRun|spRun|syncPush|mdbVigila|mdmBajar)\(/.test(m[1]))assert.match(m[1],/^if\(MARCAS\.ok\)return;/,f+': intervalo de sincronización sin la guarda MARCAS.ok');
@@ -64,18 +64,18 @@ test('los vigilantes por intervalo antiguos solo actúan sin las marcas (MARCAS.
 });
 
 test('el vigilante de 4 s de los datos personales ya no existe: lo sustituye Store.alCambiar',()=>{
-  const dp=read('js/servicios/datos-personales.js');
+  const dp=read('js/cuenta/datos-personales.js');
   assert.doesNotMatch(dp,/function startSync\b/);
   assert.doesNotMatch(dp,/\b4000\)/);
   assert.doesNotMatch(dp,/lastRaw/);
-  const cc=read('js/servicios/campanas-cuentas-y-sincronizacion.js');
+  const cc=read('js/cuenta/campanas-cuentas-y-sincronizacion.js');
   assert.doesNotMatch(cc,/\b(syncT|syncBusy|lastRaw)\b/);
   // marcas.js programa la subida al avisar el almacén
   assert.match(read(MARCAS_JS),/Store\.alCambiar\(\(k,f,camp\)=>\{/);
   // la propia sincronización escribe sin avisar
   assert.match(cc,/Store\.sinAviso\(\(\)=>\{   \/\/ poner lo bajado no es una edición/,'scApply');
   assert.match(cc,/Store\.sinAviso\(\(\)=>Store\.root\.set\(MKEY,/,'mdbBajar');
-  assert.match(read('js/servicios/personajes-sync.js'),/res\.bajados\+=Store\.sinAviso\(\(\)=>pjsAplicar\(f,filas,fuera,yo\)\);/,'pjsRun');
+  assert.match(read('js/personajes/personajes-sync.js'),/res\.bajados\+=Store\.sinAviso\(\(\)=>pjsAplicar\(f,filas,fuera,yo\)\);/,'pjsRun');
   assert.equal((dp.match(/Store\.sinAviso\(\(\)=>Store\.root\.set\(SYNC_KEYS\[/g)||[]).length,3,'spRun');
   assert.match(dp,/function spRehidratar\(claves\)\{[\s\S]*?Store\.sinAviso\(\(\)=>\{/,'spRehidratar');
   assert.match(read('js/entrada.js'),/if\(nuevo\)Store\.sinAviso\(\(\)=>\{/,'entrada');
@@ -125,7 +125,7 @@ test('Store.alCambiar avisa de set y remove (también Store.root y writeIn) con 
 
 // ---- correcciones de la revisión de A4+A5 (comprobaciones por texto)
 test('datos personales: lo que baja la fusión en bg y volver también va al almacén y a memoria (no se vuelve a subir encima de la cuenta)',()=>{
-  const dp=read('js/servicios/datos-personales.js');
+  const dp=read('js/cuenta/datos-personales.js');
   assert.match(dp,/\n      for\(const k of f\.bajados\)\{try\{Store\.sinAviso\(\(\)=>Store\.root\.set\(SYNC_KEYS\[k\],JSON\.stringify\(spValorSeguro\(k,SP\.l\.items\[k\]\.valor\)\)\)\);if\(!cambiadas\.includes\(k\)\)cambiadas\.push\(k\);\}catch\{\}\}/,'f.bajados se escribe en todos los modos');
   assert.doesNotMatch(dp,/if\(modo==='login'\)for\(const k of f\.bajados\)/);
   // fuera de 'login' no se recarga nunca: lo bajado se pone en memoria
@@ -166,7 +166,7 @@ test('marcas.js: reintento de pendientes sin marcas, pasadas que se reprograman,
 });
 
 test('cerrar sesión sube también lo pendiente de campaña y personajes, sin bloquear',()=>{
-  const inv=read('js/servicios/invitaciones-y-acceso.js');
+  const inv=read('js/cuenta/invitaciones-y-acceso.js');
   assert.match(inv,/case 'acout':\{let tm=0;try\{await Promise\.race\(\[Promise\.allSettled\(\[syncPush\(\),scRun\(false\)\]\),new Promise\(ok=>\{tm=setTimeout\(ok,LA_TOPE\);\}\)\]\);\}catch\{\}clearTimeout\(tm\);\}/);
   assert.match(inv,/\n      await SB\.auth\.signOut\(\);/);
 });

@@ -1,13 +1,13 @@
-import '../vistas/mesa-estudio-acciones.js';
-import {CLABEL,COND,esc,ic,sgn} from '../servicios/utilidades-iniciales.js';
-import {cTpl,safe,tpl} from '../servicios/bestiario-datos.js';
+import '../mesa/mesa-estudio-acciones.js';
+import {CLABEL,COND,esc,ic,sgn} from '../nucleo/utilidades-iniciales.js';
+import {cTpl,safe,tpl} from '../compendio/bestiario-datos.js';
 import {state} from './estado-combate.js';
 import {esAliada,fac,isPC,muerta} from './combate.js';
-import {sbHTML} from '../vistas/ficha-criatura.js';
+import {sbHTML} from '../compendio/ficha-criatura.js';
 import {cbOn,render} from './combate-render.js';
-import {esJug} from '../vistas/jugador.js';
-import {anillosOn,PREFS} from '../servicios/descansos-bloqueo-y-aspecto.js';
-import {anillo} from '../vistas/grimorio-ficha.js';
+import {esJug} from '../nucleo/jugador.js';
+import {anillosOn,PREFS} from '../nucleo/descansos-bloqueo-y-aspecto.js';
+import {anillo} from '../personajes/grimorio-ficha.js';
 import {cbCronicaHTML} from './combate-cronica.js';
 /* En el libro del combate (cbOn) el statblock de la criatura desplegada sale en la página derecha (render() de combate-render.js), no dentro de la fila:
    aquí queda solo lo que se maneja (estados, salvaciones, campos, notas y botones). Con una columna (móvil, menos de 900 px, fuera del libro) sigue dentro de la fila. */

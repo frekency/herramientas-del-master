@@ -44,7 +44,7 @@ const TAIL=`<script>
     // borrados en el otro dispositivo
     scApply({bajados:[],borrados:['grp:gx1']});
     ok('lo borrado en otro dispositivo desaparece aquí',!GRP.some(g=>g.id==='gx1'));
-    // la biblioteca de fichas ya no va en datos_usuario: tabla personajes (js/servicios/personajes-sync.js)
+    // la biblioteca de fichas ya no va en datos_usuario: tabla personajes (js/personajes/personajes-sync.js)
     ok('los personajes ya no viajan con los datos de la cuenta (datos_usuario)',!('fichas' in SYNC_KEYS));
     ok('el estado de sincronización no viaja en la copia de seguridad',!Copia.claveOk('combat-sync-v2')&&!Copia.claveOk('combat-sync-v1')&&!Copia.claveOk('pj-sync-v1'));
     // B7: un jugador en una campaña cerrada (one-shot terminado) solo baja: no intenta escribir (ni 42501 ni «Hay un cambio que la cuenta no te deja guardar»)

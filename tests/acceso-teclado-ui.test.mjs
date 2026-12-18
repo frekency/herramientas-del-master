@@ -1,5 +1,5 @@
 // El acceso (el libro cerrado con llave) con el teclado en pantalla del móvil: el teclado se pone encima de la página y se come media pantalla, así que el libro mide
-// lo que queda a la vista (visualViewport) y se desplaza hasta el campo con foco y la llave (laTecladoMide en js/servicios/campanas-cuentas-y-sincronizacion.js).
+// lo que queda a la vista (visualViewport) y se desplaza hasta el campo con foco y la llave (laTecladoMide en js/cuenta/campanas-cuentas-y-sincronizacion.js).
 // El navegador sin cabeza no tiene teclado: se simula un visualViewport que se encoge por abajo, como en Chrome y Safari de móvil. La ventana no baja de ~492 px de
 // ancho, pero el alto es el que cuenta. Necesita Edge o Chrome (variable BROWSER); si no hay ninguno, el test se salta.
 import assert from 'node:assert/strict';

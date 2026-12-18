@@ -1,12 +1,12 @@
-import '../vistas/cronica.js';   // cadena de evaluación (js/main.js): va tras cronica y antes de arranque
-import {esc} from '../servicios/utilidades-iniciales.js';
+import '../cronica/cronica.js';   // cadena de evaluación (js/main.js): va tras cronica y antes de arranque
+import {esc} from '../nucleo/utilidades-iniciales.js';
 import {save,state} from './estado-combate.js';
 import {commit,esAliada,muerta,toast} from './combate.js';
 import {render} from './combate-render.js';
 import {mtNombre} from './mapas-tacticos.js';
-import {_set_cpDirty,_set_cpPlanP,_set_cpTab,CP,cpEscAb,cpEscIdNuevo,cpEscIds,cpEscKey,cpFlush,cpToday} from '../vistas/campana-datos.js';
-import {sesCarga,sesGuarda} from '../servicios/sesiones-y-reloj.js';
-import {esJug} from '../vistas/jugador.js';
+import {_set_cpDirty,_set_cpPlanP,_set_cpTab,CP,cpEscAb,cpEscIdNuevo,cpEscIds,cpEscKey,cpFlush,cpToday} from '../campana/campana-datos.js';
+import {sesCarga,sesGuarda} from '../campana/sesiones-y-reloj.js';
+import {esJug} from '../nucleo/jugador.js';
 /* ---------- El combate terminado pasa a La Crónica (solo para el máster) ----------
    Al terminar un combate se guarda una ESCENA de tipo combate en la sesión en curso (si no la hay, en una sesión «Combates del <fecha>» que se crea sola,
    ya jugada y sin publicar). La escena lleva su resumen (cbr) y el registro comprimido del combate (reg, de js/combate/registro-combate-core.js); el registro

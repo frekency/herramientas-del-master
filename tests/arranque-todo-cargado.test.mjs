@@ -6,7 +6,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {read,INDEX_COMPLETO} from './lib.mjs';
 
-const ACC=read('js/servicios/invitaciones-y-acceso.js'),CAMP=read('js/servicios/campanas-cuentas-y-sincronizacion.js'),UTIL=read('js/servicios/utilidades-iniciales.js'),ARR=read('js/servicios/arranque.js');
+const ACC=read('js/cuenta/invitaciones-y-acceso.js'),CAMP=read('js/cuenta/campanas-cuentas-y-sincronizacion.js'),UTIL=read('js/nucleo/utilidades-iniciales.js'),ARR=read('js/nucleo/arranque.js');
 const cuerpo=(src,nombre)=>{const i=src.indexOf('function '+nombre+'(');assert.ok(i>=0,'no está '+nombre);const j=src.indexOf('\n}\n',i);return src.slice(i,j>0?j:i+4000);};
 
 test('acSignedIn espera a acTodoCargado antes de quitar la pantalla de carga (loadDone)',()=>{

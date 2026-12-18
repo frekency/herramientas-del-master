@@ -159,7 +159,7 @@ const TAIL=`<script>
      if(ac)new MutationObserver(()=>{if(!ac.hidden){ac.hidden=true;syncModalOpen();}}).observe(ac,{attributes:true,attributeFilter:['hidden']});}await wait(100);
     ${MANUAL_JS}
     const pase=async()=>{
-      // ---- el pase de página (libroPasa, js/vistas/libro-hoja.js) en el Libro de conjuros (391 entradas): entre entradas solo gira la página
+      // ---- el pase de página (libroPasa, js/libro/libro-hoja.js) en el Libro de conjuros (391 entradas): entre entradas solo gira la página
       // derecha y el índice no cambia, así que la hoja solo se levanta (sin otra cara). Clones detrás del libro (los ids dan el original); con
       // --virtual-time-budget las animaciones no avanzan y manda el tope de 3,5 s: de ahí las esperas de 4 s
       PREFS.efectos=false;await go('#compendio/conjuros');await go(fichaHref('conjuros',VS_RES[6].n));delete PREFS.efectos;   // entrar sin el cambio de libro

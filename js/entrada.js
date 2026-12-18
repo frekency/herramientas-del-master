@@ -10,14 +10,14 @@
    campanas-cuentas-y-sincronizacion.js) o algo falla, se carga la interfaz igual y vale el camino de siempre (acSignedIn0 baja la cuenta).
    Sin sesión se anota (window.__ENTRADA.sesion=false): al entrar después por el libro del acceso, acSignedIn solo recarga y esta entrada baja la cuenta.
    http:// (desarrollo y tests) y file://: sin cuenta previa, solo idioma.js y la interfaz, como antes.
-   NO importa nada de la cadena de módulos de la interfaz (evaluaría su estado al importarse): solo window.Store (js/core/store.js, clásico, ya
-   cargado) y la hoja de literales js/servicios/claves-cuenta.js. */
-import {SB_KEY,SB_URL,SPKEY,SYNC_KEYS} from './servicios/claves-cuenta.js';
+   NO importa nada de la cadena de módulos de la interfaz (evaluaría su estado al importarse): solo window.Store (js/nucleo/store.js, clásico, ya
+   cargado) y la hoja de literales js/cuenta/claves-cuenta.js. */
+import {SB_KEY,SB_URL,SPKEY,SYNC_KEYS} from './cuenta/claves-cuenta.js';
 
 const TOPE=15000;
-const marca=n=>{try{performance.mark(n);}catch{}};   // tiempos del arranque (performance.mark «hdm-…», desde que empezó la carga): los resume acTiempos en js/servicios/invitaciones-y-acceso.js
+const marca=n=>{try{performance.mark(n);}catch{}};   // tiempos del arranque (performance.mark «hdm-…», desde que empezó la carga): los resume acTiempos en js/cuenta/invitaciones-y-acceso.js
 /* Id aleatorio de esta pestaña: el cliente lo manda en la cabecera x-hdm-origen y los disparadores de supabase/marcas.sql lo guardan en la marca.
-   Así js/servicios/marcas.js no reacciona a sus propios cambios. sbInit genera el mismo si no hay entrada (http de desarrollo y tests). */
+   Así js/cuenta/marcas.js no reacciona a sus propios cambios. sbInit genera el mismo si no hay entrada (http de desarrollo y tests). */
 window.__ORIGEN=window.__ORIGEN||('t'+Date.now().toString(36)+Math.random().toString(36).slice(2,10));
 const E=window.__ENTRADA={nube:typeof WEB_NUBE!=='undefined'&&WEB_NUBE===true,sesion:null,hecho:false,u:'',hash:location.hash,lista:null};   // hash: tal como llegó (el cliente puede limpiarlo; sbInit lo mira para el enlace de invitación)
 let lista;E.lista=new Promise(ok=>{lista=ok;});   // se cumple con la interfaz ya evaluada (los tests de navegador que cargan index.html tal cual la esperan)
@@ -50,7 +50,7 @@ async function cuenta(){
   if(cancelada)return;
   if(du.error||!Array.isArray(du.data)||mc.error||!Array.isArray(mc.data))return;   // sin datos personales con versiones o sin campañas: el camino de siempre
   /* lo pendiente de la cuenta anterior se descarta (subirlo a esta sería escribir en otra cuenta), pero con aviso: aquí aún no hay toast (la interfaz no está
-     cargada), así que se deja la marca «sync-descartado» en sessionStorage y js/servicios/datos-personales.js (spAvisoDescarte) la muestra al arrancar */
+     cargada), así que se deja la marca «sync-descartado» en sessionStorage y js/cuenta/datos-personales.js (spAvisoDescarte) la muestra al arrancar */
   if(ajeno)try{if(Object.values((prev.l&&prev.l.items)||{}).some(v=>v&&v.dirty))sessionStorage.setItem('sync-descartado','1');}catch{}
   if(nuevo)Store.sinAviso(()=>{const items={},disp={};   // lo bajado no es una edición: sin avisos de cambio (aún no escucha nadie, pero así queda claro)
     if(ajeno)for(const k of Object.values(SYNC_KEYS))Store.root.remove(k);

@@ -1,0 +1,101 @@
+/* ===== Libro «Mesa del máster» («Mi mesa» para el jugador), tanda 1 — #view-mesa-master (js/mesa/mesa-master.js).
+   La carcasa es la de los libros del compendio (libro-compendio.css, que ya incluye #view-mesa-master en sus selectores); aquí solo va lo
+   propio: la tela (cuero ocre #7a4f0c, el color de la cinta «Mesa del máster» del catálogo, con latón), el índice por grupos de la página
+   izquierda, las páginas de la derecha (Cuenta y preferencias, Historial de tiradas, Novedades) y las cintas con texto por el borde derecho.
+   Contrastes sobre el papel #221c14: tinta ≥ 13:1, tinta suave ≥ 9:1, acento ≥ 10:1, borde de control ≥ 4,5:1; texto blanco de las cintas
+   sobre #7a4f0c, #5b2f1d y #2e4a5c (grupo Revisar, tanda 2) ≥ 6,5:1. Tanda 2: Cambios de jugadores, Módulos y Revisión son páginas del máster. */
+@media screen{
+html[data-estilo~="grimorio-compendio"] #view-mesa-master .gk-libro[data-gklibro="mesa"]{--gk-papel:#221c14;--gk-superficie:#272016;--gk-superficie-2:#30281c;--gk-tinta:#efe6d2;--gk-tinta-suave:#d2c4a4;--gk-linea:rgb(239 230 210/.24);
+  --gk-acento:#f2c46e;--gk-acento-on:#1e1404;--gk-control:#9c8456;--gk-foco-cuero:#ffe3a8;
+  --gk-cuero-a:#7a4f0c;--gk-cuero-b:#3f2805;--gk-costura:rgb(240 210 150/.46);
+  --gk-metal:#c9a54e;--gk-metal-os:#6b5420;--gk-metal-brillo:#f3dfa0;--gk-metal-pag:#b9a060;
+  --gk-forma:polygon(0 0,100% 0,calc(100% - 9px) 50%,100% 100%,0 100%);
+  --gk-papel-fondo:radial-gradient(ellipse at 0 0,rgb(170 120 40/.07),transparent 45%),radial-gradient(ellipse at 100% 100%,rgb(120 80 20/.07),transparent 50%),var(--gk-grano) 0 0/240px 240px,var(--gk-superficie)}
+/* —— índice por grupos (página izquierda) —— */
+#view-mesa-master .mm-indice{display:flex;flex-direction:column;gap:18px}
+#view-mesa-master .mm-grupo-t{margin:0 0 6px;padding-bottom:4px;border-bottom:1px solid var(--gk-linea,rgb(239 230 210/.24));font-family:var(--gr-serif,Georgia,serif);font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--gk-tinta-suave,#d2c4a4)}
+#view-mesa-master .mm-lista{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+#view-mesa-master .mm-ent{display:flex;align-items:center;gap:12px;min-height:44px;padding:8px 10px;box-sizing:border-box;border-radius:6px;border:1px solid transparent;color:var(--gk-tinta,#efe6d2);text-decoration:none}
+#view-mesa-master .mm-ent .ic{flex:none;width:22px;height:22px;color:var(--gk-acento,#f2c46e)}
+#view-mesa-master .mm-ent-tx{display:flex;flex-direction:column;gap:2px;min-width:0}
+#view-mesa-master .mm-ent-t{font-family:var(--gr-serif,Georgia,serif);font-size:17px;font-weight:700;line-height:1.2}
+#view-mesa-master .mm-ent-d{font-size:13px;line-height:1.3;color:var(--gk-tinta-suave,#d2c4a4)}
+#view-mesa-master .mm-ent:hover{background:var(--gk-superficie-2,#30281c);border-color:var(--gk-linea,rgb(239 230 210/.24))}
+#view-mesa-master .mm-ent:focus-visible{outline:3px solid var(--gk-acento,#f2c46e);outline-offset:1px}
+#view-mesa-master .mm-ent[aria-current="page"]{background:var(--gk-superficie-2,#30281c);border-color:var(--gk-acento,#f2c46e);box-shadow:inset 4px 0 0 var(--gk-acento,#f2c46e)}
+/* —— páginas (derecha) —— */
+#view-mesa-master .mm-pag[hidden],#view-mesa-master [data-mmporta][hidden]{display:none}
+#view-mesa-master .mm-pag{display:flex;flex-direction:column;gap:12px;padding-bottom:16px}
+#view-mesa-master .mm-pag>h3.mm-h{margin:0;font-family:var(--gr-serif,Georgia,serif);font-size:24px;font-weight:700;line-height:1.2;color:var(--gk-acento,#f2c46e)}
+#view-mesa-master .mm-sub{margin:0}
+#view-mesa-master .mm-pag .btn:not(.sm){min-height:44px}   /* los .btn.sm de las tarjetas de Módulos y Revisión, como estaban */
+#view-mesa-master .mm-cabfila{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}   /* Revisión: la cuenta y «Otra muestra» */
+#view-mesa-master .mm-pie{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+#view-mesa-master .mm-acme,#view-mesa-master .mm-acsin{display:flex;flex-direction:column;gap:10px}
+#view-mesa-master .mm-acme[hidden],#view-mesa-master .mm-acsin[hidden]{display:none}
+html.web-nube #mm-cuenta [data-act="acsync"]{display:none}   /* como en #acctmodal: en la web con la nube no hay «Sincronizar» manual */
+/* tanda 4: el gestor de campañas (lo que era el diálogo #campmodal) como página: los renglones de campaña, en el papel del libro */
+#view-mesa-master #mm-campanas .camprow{background:var(--gk-superficie-2,#30281c);border-color:var(--gk-linea,rgb(239 230 210/.24))}
+#view-mesa-master #mm-campanas .camprow.on{border-color:var(--gk-acento,#f2c46e);box-shadow:inset 3px 0 0 var(--gk-acento,#f2c46e)}
+#view-mesa-master #mm-campanas>h3.mm-h:focus{outline:none}
+#view-mesa-master #mm-campanas>h3.mm-h:focus-visible{outline:3px solid var(--gk-acento,#f2c46e);outline-offset:2px}
+#view-mesa-master #mm-campanas :is(#camp-sc,#camp-remote,#camp-vc,#camp-inv):empty{display:none}
+/* tanda 3b: las Preferencias (lo que era el diálogo #prefmodal), desplegadas bajo la cuenta. Una sola columna en media página; desde ~560 px de
+   página (la hoja estrecha a todo lo ancho o el móvil apaisado), Distancias en su fila y Vista y Peso debajo, y los dos PIN en la misma fila.
+   Encabezado por sección: «Preferencias» como título de la página; Actualizaciones, Aplicación, Pantalla y Bloqueo con su h4 */
+#view-mesa-master #mm-prefs{display:grid;gap:12px;margin-top:8px;padding-top:14px;border-top:1px solid var(--gk-linea,rgb(239 230 210/.24));scroll-margin-top:8px}
+#view-mesa-master #mm-prefs>h3.mm-h{margin:0;font-family:var(--gr-serif,Georgia,serif);font-size:22px;font-weight:700;line-height:1.2;color:var(--gk-acento,#f2c46e)}
+#view-mesa-master #mm-prefs>h3.mm-h:focus{outline:none}
+#view-mesa-master #mm-prefs>h3.mm-h:focus-visible{outline:3px solid var(--gk-acento,#f2c46e);outline-offset:2px}
+#view-mesa-master #mm-prefs :is(.pf-sel,.pf-cols,.pf-izq,.pf-par){display:grid;gap:10px 18px;min-width:0}
+#view-mesa-master #mm-prefs .pf-cols{gap:14px}
+#view-mesa-master #mm-prefs h4{margin:0;font-family:var(--gr-serif,Georgia,serif);font-size:17px;font-weight:700;line-height:1.25;color:var(--gk-tinta,#efe6d2)}
+#view-mesa-master #mm-prefs :is(#upd-box,#pf-pantalla,#pf-lock) p{margin:0}
+#view-mesa-master #mm-prefs :is(#upd-msg,#lk-estado):empty{display:none}
+#view-mesa-master #mm-prefs .pf-izq>:is(#hs-app,#pf-pantalla):not([hidden]){border-top:1px solid var(--gk-linea,rgb(239 230 210/.24));padding-top:10px}
+@container gk-der (min-width:560px){
+#view-mesa-master #mm-prefs .pf-sel{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#view-mesa-master #mm-prefs .pf-sel>label:first-child{grid-column:1/-1}
+#view-mesa-master #mm-prefs .pf-par{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:end}
+}
+/* —— cintas con texto (desde 900 px, en vertical por el borde derecho): más anchas que las letras del compendio para que se lea el nombre;
+   son enlaces (aria-current marca la abierta), no pestañas —— */
+html[data-estilo~="grimorio-compendio"] #view-mesa-master a.gk-cinta{text-decoration:none}
+html[data-estilo~="grimorio-compendio"] #view-mesa-master .gk-cinta[aria-current="page"] .gk-tela{font-weight:800;box-shadow:inset 0 0 0 2px rgb(255 255 255/.5)}
+}
+/* —— página ancha (tanda 3, la Pantalla del máster en la app: [data-mmancha]): el estudio de la ventana de mesa son tres columnas y no cabe en
+   media página. La hoja entera, sin pliegue (ni canal ni índice; quedan las cintas y «← Índice»); la página no es contenedor (sin contención:
+   nada del estudio queda atrapado) y se desplaza también a lo ancho si el estudio no cabe. El estudio por dentro, como siempre —— */
+#view-mesa-master .mm-alindice{display:none}
+@media screen and (min-width:900px){
+html[data-estilo~="grimorio-compendio"] #view-mesa-master .gk-libro[data-mmancha] .gk-izq{display:none}
+html[data-estilo~="grimorio-compendio"] #view-mesa-master .gk-libro[data-mmancha] .gk-pliego{grid-template-columns:minmax(0,1fr)}
+html[data-base="cuero"][data-estilo~="grimorio-compendio"] #view-mesa-master .gk-libro[data-mmancha] .gk-pliego::before{display:none}
+html[data-estilo~="grimorio-compendio"] #view-mesa-master .gk-libro[data-mmancha] .gk-der{grid-column:1/-1;border-radius:8px;padding-left:24px;container-type:normal}
+html[data-estilo~="grimorio-compendio"] #view-mesa-master .gk-libro[data-mmancha] .gk-der>.gk-scroll{overflow-x:auto}
+html[data-estilo~="grimorio-compendio"] #view-mesa-master .gk-libro[data-mmancha] .mm-alindice{display:inline-flex}
+html[data-estilo~="grimorio-compendio"] #view-mesa-master .gk-libro[data-mmancha] #mm-pantalla{container:mm-pantalla/inline-size}
+}
+/* el estudio ya se reparte en dos columnas cuando la ventana mide menos de 1100 px (estudio-mesa.css); dentro del libro manda el ancho de la
+   página, no el de la ventana: la misma regla, medida en la página (así la vista previa no se queda en un sello entre la biblioteca y el inspector) */
+@container mm-pantalla (max-width:1100px){
+#mm-pantalla .ms-main{grid-template-columns:minmax(0,1fr) 240px}
+#mm-pantalla .ms-lib{grid-column:1/-1;max-height:none;order:3}
+}
+@container mm-pantalla (max-width:760px){
+#mm-pantalla .ms-main{grid-template-columns:minmax(0,1fr)}
+#mm-pantalla .ms-insp{max-height:none}
+}
+@media screen and (min-width:900px){
+html[data-estilo~="grimorio-compendio"] #view-mesa-master .gk-libro[data-gklibro="mesa"]:not([data-gkfila]) .gk-cintas{right:-92px;width:132px}
+html[data-estilo~="grimorio-compendio"] #view-mesa-master .gk-libro[data-gklibro="mesa"]:not([data-gkfila]) .gk-cinta{width:132px;height:30px}
+html[data-estilo~="grimorio-compendio"] #view-mesa-master .gk-libro[data-gklibro="mesa"]:not([data-gkfila]) .gk-tela{font-size:13px}
+html[data-estilo~="grimorio-compendio"] #view-mesa-master .gk-libro[data-gklibro="mesa"]:not([data-gkfila]) .gk-tela::after{inset:3px 12px 3px 44px}
+html[data-estilo~="grimorio-compendio"] #view-mesa-master .gk-libro[data-gklibro="mesa"]:not([data-gkfila]) .gk-cinta[aria-current="page"]{translate:10px 0}
+}
+/* el botón flotante del historial sobra en la propia página del historial */
+html[data-page="mesa-master"] body:has(#mm-historial:not([hidden])) #histfab{display:none}
+@media print{
+#view-mesa-master .mm-indice,#view-mesa-master [data-mmporta]{display:none}
+#view-mesa-master .mm-pag[hidden]{display:none}
+}

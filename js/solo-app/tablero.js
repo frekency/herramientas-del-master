@@ -9,21 +9,21 @@
    · Qué se guarda: dentro de las preferencias de la cuenta (PREFS.tablero), así que viaja con ella: las notas a la vista (con su sitio), las listas y notas propias,
      los vínculos, las disposiciones guardadas y los ajustes. Las fichas del compendio y de los personajes no se copian: se pintan al momento (siempre al día).
    · Cómo se llega: Mayús+Intro en la paleta (Ctrl+K), «Fijar» en una ventana flotante, o «＋» en la bandeja del propio tablero.
-   Este módulo no se importa desde fuera: lo pide js/servicios/arranque.js con cargaSoloApp('tablero'); la web no lo lleva (ver js/solo-app/LEEME.md). */
-import {$,esc,esApp} from '../servicios/utilidades-iniciales.js';
-import {PREFS,lkActivo} from '../servicios/descansos-bloqueo-y-aspecto.js';
-import {PREFKEY} from '../servicios/impresion.js';
-import {fold} from '../servicios/conjuros-datos.js';
-import {libroActual,libroMide,libroTableroPon} from '../vistas/portada-estanteria.js';
-import {Flota,Paleta} from '../vistas/paleta-comandos.js';
-import {hvDef,hvHide,slugOf} from '../vistas/compendio-rutas.js';
+   Este módulo no se importa desde fuera: lo pide js/nucleo/arranque.js con cargaSoloApp('tablero'); la web no lo lleva (ver js/solo-app/LEEME.md). */
+import {$,esc,esApp} from '../nucleo/utilidades-iniciales.js';
+import {PREFS,lkActivo} from '../nucleo/descansos-bloqueo-y-aspecto.js';
+import {PREFKEY} from '../nucleo/impresion.js';
+import {fold} from '../compendio/conjuros-datos.js';
+import {libroActual,libroMide,libroTableroPon} from '../portada/portada-estanteria.js';
+import {Flota,Paleta} from '../nucleo/paleta-comandos.js';
+import {hvDef,hvHide,slugOf} from '../compendio/compendio-rutas.js';
 import {toast} from '../combate/combate.js';
-import {CP,cpGet} from '../vistas/campana-datos.js';
-import {cpNew,cpSet} from '../vistas/sesion-en-juego.js';
-import {esJug} from '../vistas/jugador.js';
-import {relEnlaza,relGrafo} from '../vistas/relaciones.js';
-import {crearNotaDialogo} from '../vistas/crear-nota.js';
-import {_set_mesaIni,mesaEst,mesaPanelAct,mesaPanelHTML,mesaSendIni} from '../vistas/mesa-estudio.js';
+import {CP,cpGet} from '../campana/campana-datos.js';
+import {cpNew,cpSet} from '../campana/sesion-en-juego.js';
+import {esJug} from '../nucleo/jugador.js';
+import {relEnlaza,relGrafo} from '../notas/relaciones.js';
+import {crearNotaDialogo} from '../notas/crear-nota.js';
+import {_set_mesaIni,mesaEst,mesaPanelAct,mesaPanelHTML,mesaSendIni} from '../mesa/mesa-estudio.js';
 
 const PAGS=['combate','campana','jugadores','encuentros','mesa'];   // las pantallas de sesión (data-page)
 const MIN_COL=300,SE_ENCOGE=.1,GAP=16,BAR=34,MAXN=12,ANCHO_MIN=900;
@@ -157,7 +157,7 @@ function cuerpo(n,el){
   const b=el.querySelector('[data-a="modo"]');
   if(b){b.hidden=n.k!=='ficha'||n.tab==='personajes';const full=n.modo!=='res';b.textContent=full?'Resumen':'Completa';b.setAttribute('aria-pressed',String(full));}
 }
-/* llave del tablero ↔ llave del grafo de relaciones (js/vistas/relaciones.js): los personajes son «personajes:<id>» aquí y «pj:<id>» allí; las listas y la mesa no están en el grafo */
+/* llave del tablero ↔ llave del grafo de relaciones (js/notas/relaciones.js): los personajes son «personajes:<id>» aquí y «pj:<id>» allí; las listas y la mesa no están en el grafo */
 const gkDe=k=>k.startsWith('personajes:')?'pj:'+k.slice(11):(k.startsWith('l:')||k==='mesa')?null:k;
 const tkDe=gk=>gk.startsWith('pj:')?'personajes:'+gk.slice(3):gk;
 const VIA={corchete:'con [[ ]]',nombre:'por su nombre',campo:'en un campo',manual:'a mano',relacion:'en sus relaciones'};
@@ -480,7 +480,7 @@ function convierte(n){
   D.enl=D.enl.map(p=>p.map(x=>x===viejo?'nota:'+it.id:x));delete D.libres[L.id];
   repinta(n);refrescaRel();pintaBandeja();guarda();toast('Ahora es una nota de la campaña');
 }
-/* clic derecho sobre una nota (solo app; el menú lo pone js/servicios/menu-contextual.js, que expone window.__MenuContextual): las mismas acciones que los botones de su barra, sin repetir su lógica */
+/* clic derecho sobre una nota (solo app; el menú lo pone js/nucleo/menu-contextual.js, que expone window.__MenuContextual): las mismas acciones que los botones de su barra, sin repetir su lógica */
 function menuNota(){
   const reg=window.__MenuContextual&&window.__MenuContextual.registra;if(!reg)return;
   reg('.tn[data-id]',el=>{

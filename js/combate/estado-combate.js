@@ -1,12 +1,12 @@
-import '../servicios/bestiario-datos.js';
-import {KEY} from '../servicios/utilidades-iniciales.js';
-import {cleanList,cTpl,laMax,lrMax} from '../servicios/bestiario-datos.js';
+import '../compendio/bestiario-datos.js';
+import {KEY} from '../nucleo/utilidades-iniciales.js';
+import {cleanList,cTpl,laMax,lrMax} from '../compendio/bestiario-datos.js';
 import {fixOrder,mtDatos,todasCriaturas} from './combate.js';
 import {render} from './combate-render.js';
-import {refreshMods} from '../servicios/modulos.js';
-import {PARTY,saveParty} from '../servicios/conjuros-datos.js';
-import '../vistas/tablas.js';
-import {cambiosPuerta,PJC,pjCargado,pjLoad} from '../vistas/personajes-motor.js';
+import {refreshMods} from '../compendio/modulos.js';
+import {PARTY,saveParty} from '../compendio/conjuros-datos.js';
+import '../compendio/tablas.js';
+import {cambiosPuerta,PJC,pjCargado,pjLoad} from '../personajes/personajes-motor.js';
 import {partidaProgramar} from './partida-encuentro.js';
 /* ---------- estado inicial ---------- */
 const baseFactions=()=>[{id:'pj',name:T('Jugadores'),color:'#3d7bd9',pc:true},{id:'al',name:T('Aliados'),color:'#3fa266',pc:false},{id:'en',name:T('Enemigos'),color:'#d0453c',pc:false}];

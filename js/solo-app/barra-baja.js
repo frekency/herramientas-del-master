@@ -1,4 +1,4 @@
-/* ===== La barra baja (SOLO la app de escritorio; la pide js/servicios/arranque.js con cargaSoloApp('barra-baja',{css:true}) =====
+/* ===== La barra baja (SOLO la app de escritorio; la pide js/nucleo/arranque.js con cargaSoloApp('barra-baja',{css:true}) =====
    La placa de latón (libro-placa.css), que en la web va clavada sobre el borde superior del libro, en la app baja al borde de abajo de la ventana, al 100 % del
    ancho, y se puede ocultar: queda una pestaña de latón en el borde para volver a sacarla. Es la misma header.bar (sus ids y su JS intactos); aquí solo se
    le añaden los accesos rápidos y el botón de ocultar. El CSS (css/solo-app/barra-baja.css) la coloca; libroMide (portada-estanteria.js) sube el libro al
@@ -10,9 +10,9 @@
    el selector Desv. · Normal · Vent. (solo vale para un d20 suelto: tira 2d20 y se queda con el menor o el mayor) y el indicador del número de dados
    (rueda del ratón, ↑ ↓ o los botones del desplegable; cuenta para el d20 y para el resto).
    Solo se ve donde ya se veía la placa (≥ 900 px y con un libro abierto); fuera de eso la cabecera sigue como estaba. */
-import {$,esApp} from '../servicios/utilidades-iniciales.js';
-import {dadosBandeja} from '../servicios/dados-bandeja.js';
-import {histEsDM,histPublicasOn,histModo} from '../servicios/historial-tiradas.js';
+import {$,esApp} from '../nucleo/utilidades-iniciales.js';
+import {dadosBandeja} from '../dados/dados-bandeja.js';
+import {histEsDM,histPublicasOn,histModo} from '../dados/historial-tiradas.js';
 
 const KEY='hdm-barra-baja-oculta';
 const SECCIONES=[['campana','#i-bq-camp','Campaña'],['personajes','#i-bq-pj','Personajes'],['compendio','#i-bq-comp','Compendio'],['utilidades','#i-bq-util','Mesa']];   // tanda 4: #utilidades lleva al catálogo con la cinta Mesa del máster

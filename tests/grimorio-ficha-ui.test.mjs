@@ -331,7 +331,7 @@ const TAIL_LIBRO=`<script>
       ok('gastar un hueco desde el libro',pjGet(pjSel).f.slotsUsados[0]===2&&q('.pjres .grcuenta').textContent==='2/4');
       document.getElementById('pj-amt').value=3;q('[data-act="pjdano"]').click();await wait(250);
       ok('el daño baja el anillo',q('.grpg-p').value===pjGet(pjSel).f.hp&&pjGet(pjSel).f.hp===7);}
-    // encargo F2: efectos de página (la casilla de efectos viene marcada). A 1280 px el pase es el de libroPasa (js/vistas/libro-hoja.js): el
+    // encargo F2: efectos de página (la casilla de efectos viene marcada). A 1280 px el pase es el de libroPasa (js/libro/libro-hoja.js): el
     // cambio se hace en el acto debajo de clones de #pj-body (hermanos tras él, inert y aria-hidden) y la mitad derecha del papel gira sobre el
     // lomo. Sin fotogramas (--dump-dom con tiempo virtual) el giro no avanza y los clones se quitan con el tope (LIBRO_TOPE, 3,5 s): se espera 4 s.
     // Por debajo de 900 px sigue la View Transition (gr-pasa), que se prueba fingiendo una ventana estrecha para el script (matchMedia)

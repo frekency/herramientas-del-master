@@ -1,11 +1,11 @@
 import './combate-cronica.js';   // cadena de evaluación (js/main.js): va tras combate-cronica y antes de arranque
-import {uid} from '../servicios/utilidades-iniciales.js';
+import {uid} from '../nucleo/utilidades-iniciales.js';
 import {save,state} from './estado-combate.js';
 import {commit,isPC,mtDatos} from './combate.js';
 import {mtEnfocar} from './mapas-tacticos.js';
-import {esJug} from '../vistas/jugador.js';
-import {PARTY,PRESETS,presetsIndividuales,presetsIndividualesGuarda,savePresets} from '../servicios/conjuros-datos.js';
-import {PJC,pjCargado,pjLoad} from '../vistas/personajes-motor.js';
+import {esJug} from '../nucleo/jugador.js';
+import {PARTY,PRESETS,presetsIndividuales,presetsIndividualesGuarda,savePresets} from '../compendio/conjuros-datos.js';
+import {PJC,pjCargado,pjLoad} from '../personajes/personajes-motor.js';
 /* ---------- partida sin terminar guardada en un encuentro (tanda 1: datos y lógica) ----------
    Cada mapa táctico con un combate en curso (Partida.enCurso) guarda sola una foto (Partida.foto) en el campo `partida` de un encuentro guardado
    (PRESETS), que ya viaja a la nube con los demás encuentros: el meta del mapa apunta a él con encId. Si el mapa no tenía encuentro, se crea uno

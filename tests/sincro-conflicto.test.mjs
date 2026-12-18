@@ -1,4 +1,4 @@
-// Motor de sincronización (js/core/sync-core.js), conflictos: si se movieron los dos lados gana el último que guarda (lo local se sube sobre la versión
+// Motor de sincronización (js/cuenta/sync-core.js), conflictos: si se movieron los dos lados gana el último que guarda (lo local se sube sobre la versión
 // de la cuenta), salvo donde opts.localGana lo excluye (ahí sigue mandando la cuenta) y salvo un borrado local frente a una cuenta que se movió y sigue
 // viva (sobrevive lo ajeno). opts.noEscribe: claves que el usuario nunca puede escribir. Funciones puras: sin red ni almacén.
 import {test} from 'node:test';
@@ -218,7 +218,7 @@ test('pisadas: vacío si se funde (dia:), si solo restaura un borrado de la cuen
 });
 
 test('el aviso de pisadas: un toast agrupado por pasada, tras confirmar la subida, sin avisar en login ni para dia:, con espera de 60 s',()=>{
-  const cc=read('js/servicios/campanas-cuentas-y-sincronizacion.js'),dp=read('js/servicios/datos-personales.js'),pj=read('js/servicios/personajes-sync.js');
+  const cc=read('js/cuenta/campanas-cuentas-y-sincronizacion.js'),dp=read('js/cuenta/datos-personales.js'),pj=read('js/personajes/personajes-sync.js');
   assert.match(cc,/function scAvisoPisadas\(/);
   assert.match(cc,/Has guardado sobre un cambio hecho desde otro dispositivo: /,'texto del aviso en español, sin jerga');
   assert.match(cc,/PISADAS_ESPERA=60000/,'como mucho uno cada 60 s');

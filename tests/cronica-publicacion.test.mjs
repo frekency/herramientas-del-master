@@ -111,7 +111,7 @@ test('la copia del jugador (pub_<id>): con Notas.norm no tiene notas y lo anunci
 });
 
 test('scPub y scPubNota (interfaz): rama de eventos por CronicaDatos, tipos ocultos sin degradar, fm/fmFin de lo jugado y un solo contexto por instantánea',()=>{
-  const src=read('js/servicios/campanas-cuentas-y-sincronizacion.js');
+  const src=read('js/cuenta/campanas-cuentas-y-sincronizacion.js');
   assert.match(src,/if\(i\.tipo==='evento'\)return CronicaDatos\.pubEvento\(i,/,'scPub no publica los eventos por CronicaDatos.pubEvento');
   assert.match(src,/Notas\.OCULTOS\.includes\(v\.tipo\)\?v\.tipo:'sesion'/,'scPubNota degrada los tipos ocultos a sesión');
   assert.match(src,/if\(tp==='evento'\)return Notas\.norm\(CronicaDatos\.copiaEvento\(id,v\)\)/);
@@ -124,7 +124,7 @@ test('scPub y scPubNota (interfaz): rama de eventos por CronicaDatos, tipos ocul
 
 /* scPub y scPubNota de verdad (sacados del módulo de la interfaz) con lo mínimo alrededor: así se prueba lo que viaja de un PNJ */
 function scReal(){
-  const src=read('js/servicios/campanas-cuentas-y-sincronizacion.js');
+  const src=read('js/cuenta/campanas-cuentas-y-sincronizacion.js');
   const fn=n=>{const i=src.indexOf('function '+n+'(');assert.ok(i>=0,'falta '+n);const j=src.indexOf('\n}\n',i);return src.slice(i,j+2);};
   return new Function('Notas','CronicaDatos',`const CP=[],cpToday=()=>'2026-12-09',cpDescActivo=()=>false,pzNorm=t=>String(t||''),pzHash=()=>'h',scPubCtx=()=>({limite:null,ses:new Set(),esc:new Set()});
     ${fn('scPub')}\n${fn('scPubNota')}\nreturn {scPub,scPubNota};`)(N,C);

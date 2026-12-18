@@ -1,4 +1,4 @@
-// Relaciones entre notas (js/core/relaciones-core.js): qué menciona a qué, con [[corchetes]], por nombre a secas, por campos y a mano; los [[enlaces]]
+// Relaciones entre notas (js/notas/relaciones-core.js): qué menciona a qué, con [[corchetes]], por nombre a secas, por campos y a mano; los [[enlaces]]
 // sin destino quedan pendientes de crear; el jugador no ve lo del máster; los datos salen del grafo para dibujarlo. Puro: sin DOM.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
