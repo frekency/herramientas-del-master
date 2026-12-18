@@ -1,7 +1,7 @@
 // Compila la WEB: copia a dist-web/ lo que lleva la web y deja fuera lo que es solo de la app de escritorio.
 //
 // Una sola base de código, dos versiones: la app (desktop/prepare.mjs copia css/ y js/ enteros, con js/solo-app/ y css/solo-app/) es la completa; la web
-// es la de consulta y preparación de la campaña, sin esos archivos. En ejecución, esApp() (js/servicios/utilidades-iniciales.js) decide si se pide algo
+// es la de consulta y preparación de la campaña, sin esos archivos. En ejecución, esApp() (js/nucleo/utilidades-iniciales.js) decide si se pide algo
 // de solo-app con cargaSoloApp(); en la web no se pide nada, así que no faltan archivos ni salen errores.
 //
 // Qué hace:
