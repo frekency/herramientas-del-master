@@ -198,8 +198,6 @@ html[data-base="cuero"]:root .grbar-ef:has(input:focus-visible){outline:3px soli
   html[data-base="cuero"]:root .bar-in>.pagenav{display:flex;width:auto;flex:none;flex-wrap:nowrap;align-items:center;gap:6px 4px;min-width:0;padding:0;margin:0;background:none;box-shadow:none}
   html[data-base="cuero"]:root .bar-in>.pagenav::after{content:none}
   html[data-base="cuero"]:root .bar .nav{flex:0 1 auto;flex-wrap:nowrap;gap:8px;min-width:0;margin-left:auto}
-  html[data-base="cuero"]:root .bar .nav .campsel{flex:0 1 auto;min-width:0}
-  html[data-base="cuero"]:root .bar .nav .campsel select{width:100%;min-width:96px}
   html[data-base="cuero"]:root .bar .nav #histbtn{display:none}   /* el historial: #histfab y el renglón del catálogo (también en el combate de escritorio) */
   /* la vista Minimalista esconde la marca en el combate (con !important, vistas-y-movil.css): allí «Inicio» es la píldora #grbar-est, para no dejar callejón */
   html[data-base="cuero"][data-view="mini"][data-page="combate"]:root .bar-in>.pagenav #grbar-est{display:inline-flex}

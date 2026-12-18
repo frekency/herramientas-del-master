@@ -63,14 +63,12 @@ function renderCamps(){
   scRemotas();
   if(!$('#view-inicio').hidden)try{grEstanteria();}catch(e){console.warn('grEstanteria',e);}   // renombrar, borrar, traer o cerrar el gestor: los lomos de campaña de la portada, al día
 }
-/* El selector de la cabecera (#camp) y el gestor de campañas, sin ir a la cuenta */
+/* El gestor de campañas (#campmodal), sin ir a la cuenta. El selector de la cabecera (#camp) ya no existe: se cambia desde el índice del libro o desde el botón de Campaña */
 function campPinta(){
   const C=Store.campaigns,act=C.active();
   {const f=$('#camp-first');if(f)f.hidden=C.visibles().length>0||SB_DM===false;}
   const lista=campVisibles();
   // sin campaña con nombre activa: «Sin campaña» (el espacio local) y el gestor, que con ninguna campaña se llama «Crear campaña…»
-  $('#camp').innerHTML=(lista.some(c=>c.id===act)?'':`<option value="${esc(C.BASE)}" selected>${esc(T('Sin campaña'))}</option>`)
-    +lista.map(c=>`<option value="${esc(c.id)}"${c.id===act?' selected':''}>${esc([c.nombre,...campDistintivos(c.id)].join(' · '))}</option>`).join('')+`<option value="__mgr">${esc(T(!lista.length&&SB_DM!==false?'Crear campaña…':'Gestionar campañas…'))}</option>`;
   $('#camp-list').innerHTML=lista.map(c=>`<li class="camprow${c.id===act?' on':''}"><input class="txt noi18n" data-camp="${esc(c.id)}" value="${esc(c.nombre)}" maxlength="60" aria-label="${esc(T('Nombre de la campaña'))}"><span class="inline">${campDistintivos(c.id).map(d=>`<span class="chip">${esc(d)}</span>`).join('')}${c.id===act?`<span class="chip">${esc(T('activa'))}</span>`:`<button class="btn sm" data-act="campgo" data-id="${esc(c.id)}">${esc(T('Abrir'))}</button>`}${SB_USER?(C.remote(c.id)?`<span class="chip" title="${esc(T('Sincronizada con tu cuenta'))}">${esc(T('Sincronizada'))}</span>`:`<button class="btn sm" data-act="scvinc" data-id="${esc(c.id)}">${esc(T('Sincronizar'))}</button>`):''}<button class="btn sm danger" data-act="campdel" data-id="${esc(c.id)}">${esc(T('Borrar'))}</button></span></li>`).join('');
   $('#camp-new').placeholder=T('Nombre de la nueva campaña');
   {const cf=$('#camp-form');if(cf)cf.hidden=SB_DM===false;}   // quien no es DM no crea campañas: se une con un código
@@ -152,7 +150,6 @@ if(window.__AppShell){/* modo app: título con la campaña y color de los botone
   const tb=()=>{try{const c=getComputedStyle(R);S.titlebar(c.getPropertyValue('--surface').trim(),c.getPropertyValue('--fg').trim());}catch(e){}};
   tb();new MutationObserver(tb).observe(R,{attributes:true,attributeFilter:['data-skin']});   // el tema es oscuro y único: la barra toma el papel y la tinta oscuros
 }
-$('#camp').addEventListener('change',e=>{const v=e.target.value;if(v==='__mgr'){renderCamps();campOpen();return;}if(Store.campaigns.select(v))recarga();});
 $('#camp-list').addEventListener('change',e=>{const i=e.target.closest('[data-camp]');if(!i)return;if(!Store.campaigns.rename(i.dataset.camp,i.value))toast('Pon un nombre a la campaña');renderCamps();});
 /* Descarga de la app de escritorio: solo en la web; elige el archivo según el sistema desde la última versión publicada en GitHub */
 (()=>{
