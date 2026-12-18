@@ -1,6 +1,6 @@
 // El tablero del máster (solo la app de escritorio), en el navegador: el libro va pegado a la izquierda cuando hay notas y vuelve al centro sin ellas, las notas se
 // fijan desde la paleta (Mayús+Intro), desde la ventana flotante («Fijar») y desde la bandeja, se enlazan entre sí, se guardan en las preferencias de la cuenta,
-// y la web no lleva nada de esto. El módulo es js/solo-app/tablero.js (lo carga js/servicios/arranque.js con cargaSoloApp).
+// y la web no lleva nada de esto. El módulo es js/solo-app/tablero.js (lo carga js/nucleo/arranque.js con cargaSoloApp).
 // Necesita Edge o Chrome (variable BROWSER para indicar otro); si no hay ninguno, el test se salta.
 import assert from 'node:assert/strict';
 import http from 'node:http';

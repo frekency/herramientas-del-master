@@ -1,4 +1,4 @@
-// Personajes y campañas sin copia (js/core/personajes-core.js y Ficha.unir/quitar/enCampana de js/core/ficha-core.js):
+// Personajes y campañas sin copia (js/personajes/personajes-core.js y Ficha.unir/quitar/enCampana de js/personajes/ficha-core.js):
 // un personaje se une a una campaña sin copiarse, solo a una a la vez, vuelve a libre al quitarlo, y el formato antiguo (camp-fichas-v1) se sigue leyendo.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';

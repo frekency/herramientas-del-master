@@ -94,7 +94,7 @@
         "rule": "side-tab",
         "value": "*",
         "files": [
-          "css/libro-creador.css"
+          "css/personajes/libro-creador.css"
         ],
         "createdAt": "2026-12-12T09:32:49.313Z",
         "reason": "marca de color de clase en las fichas prefabricadas: replica la marca de .pl-fila de la lista de Personajes (libro-personajes.css, D9 del prototipo aprobado); codifica información (clase), no es adorno; no confirmado expresamente por el Sr. Soto"
@@ -103,7 +103,7 @@
         "rule": "border-accent-on-rounded",
         "value": "*",
         "files": [
-          "css/grupos-encuentros.css",
+          "css/campana/grupos-encuentros.css",
           "css/solo-app/tablero.css"
         ],
         "createdAt": "2026-12-16T20:55:37.017Z",

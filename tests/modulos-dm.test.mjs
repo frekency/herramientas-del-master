@@ -6,7 +6,7 @@ import {read} from './lib.mjs';
 
 const SQL=read('supabase/modulos-dm.sql');
 const FN=read('supabase/functions/crear-jugador/index.ts');
-const SYNC=read('js/servicios/campanas-cuentas-y-sincronizacion.js');
+const SYNC=read('js/cuenta/campanas-cuentas-y-sincronizacion.js');
 const pol=n=>{const m=SQL.match(new RegExp(`create policy "${n}" on public\\.(\\w+)([\\s\\S]*?);\\n`));assert.ok(m,'falta la política «'+n+'»');return {tabla:m[1],txt:m[2]};};
 
 test('modulos-dm.sql: las dos tablas, con RLS, claves y límites',()=>{
@@ -127,6 +127,6 @@ test('cliente: el jugador baja lo público de sus DM a IndexedDB (moddm|<dm>) y 
   assert.match(SYNC,/TOKC\.set\(k,\{\.\.\.v,lista:mdmLista\(v\.filas\)\}\);\n\s*MDM\.ver\+\+;/,'al bajar se invalida la caché');
   assert.match(f[0],/v\.u!==yo\|\|v\.dm===yo/,'lo bajado con otra cuenta no vale');
   // las criaturas compartidas entran en el bestiario (MODCR) y salen censuradas
-  assert.match(read('js/servicios/modulos.js'),/MODCR=\[\.\.\.activeMods\(\),\.\.\.\(\(\)=>\{try\{return mcCompartidos\(\);\}catch\{return \[\];\}\}\)\(\)\]/);
-  assert.match(read('js/servicios/bestiario-datos.js'),/const crCensurada=m=>\{try\{if\(Store\.campaigns\.rol\(\)==='jugador'\)return true;\}catch\{\}return !!\(m&&m\._cen\);\};/);
+  assert.match(read('js/compendio/modulos.js'),/MODCR=\[\.\.\.activeMods\(\),\.\.\.\(\(\)=>\{try\{return mcCompartidos\(\);\}catch\{return \[\];\}\}\)\(\)\]/);
+  assert.match(read('js/compendio/bestiario-datos.js'),/const crCensurada=m=>\{try\{if\(Store\.campaigns\.rol\(\)==='jugador'\)return true;\}catch\{\}return !!\(m&&m\._cen\);\};/);
 });

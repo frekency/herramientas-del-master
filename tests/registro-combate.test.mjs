@@ -82,9 +82,9 @@ test('Notas conserva cb, cbr y reg en una escena de combate (con tope) y no aña
   assert.equal(N.norm({tipo:'sesion',campos:{}}).campos.auto,'');
 });
 test('la escena de un combate no sale nunca para los jugadores, aunque tenga la casilla «pub»',()=>{
-  const f=read('js/servicios/campanas-cuentas-y-sincronizacion.js');
+  const f=read('js/cuenta/campanas-cuentas-y-sincronizacion.js');
   assert.match(f,/\(c\.escenas\|\|\[\]\)\.filter\(e=>e\.pub&&e\.t&&!e\.cb\)\.map\(/,'scPub deja fuera las escenas con cb');
-  const e=read('js/vistas/campana-datos.js');
+  const e=read('js/campana/campana-datos.js');
   assert.match(e,/if\(e\.cb\)return cpEscCombate\(e,n,it,rows\.length\)/,'el editor da a esas escenas su propio bloque, sin «Mostrar el resumen a los jugadores»');
   const bloque=/function cpEscCombate[\s\S]*?\n}\n/.exec(e)[0];
   assert.ok(!/'pub'|Mostrar el resumen/.test(bloque),'el bloque del combate no ofrece publicar');

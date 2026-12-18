@@ -12,10 +12,10 @@ import {ROOT} from './lib.mjs';
 function repo(extra = {}) {
   const d = mkdtempSync(path.join(os.tmpdir(), 'hdm-web-'));
   const w = (f, t) => { mkdirSync(path.dirname(path.join(d, f)), {recursive: true}); writeFileSync(path.join(d, f), t); };
-  w('index.html', '<link rel="stylesheet" href="css/base.css"><p>web</p><!--solo-app--><div id="solo">solo app</div><!--/solo-app--><script type="module" src="js/main.js"></script>');
-  w('sw.js', "const CSS_PRECARGA=['css/base.css'];const JS_PRECARGA=['js/main.js'];");
+  w('index.html', '<link rel="stylesheet" href="css/nucleo/base.css"><p>web</p><!--solo-app--><div id="solo">solo app</div><!--/solo-app--><script type="module" src="js/main.js"></script>');
+  w('sw.js', "const CSS_PRECARGA=['css/nucleo/base.css'];const JS_PRECARGA=['js/main.js'];");
   w('manifest.webmanifest', '{}'); w('_headers', ''); w('icons/i.png', 'x'); w('vendor/v.js', 'x');
-  w('css/base.css', 'a{}'); w('css/solo-app/mesa.css', 'b{}');
+  w('css/nucleo/base.css', 'a{}'); w('css/solo-app/mesa.css', 'b{}');
   w('js/main.js', "import {cargaSoloApp} from './servicios/u.js';cargaSoloApp('mesa');");
   w('js/servicios/u.js', "export const cargaSoloApp=n=>import('../solo-app/'+n+'.js');");
   w('js/solo-app/mesa.js', "import {cargaSoloApp} from '../servicios/u.js';export default cargaSoloApp;");
@@ -29,14 +29,14 @@ test('la compilación de la web deja fuera solo-app, quita las marcas de index.h
     const r = compilaWeb(o, d);
     assert.deepEqual(r.problemas, []);
     assert.ok(!existsSync(path.join(o, 'js/solo-app')) && !existsSync(path.join(o, 'css/solo-app')), 'solo-app no va en la web');
-    assert.ok(existsSync(path.join(o, 'js/main.js')) && existsSync(path.join(o, 'css/base.css')) && existsSync(path.join(o, 'vendor/v.js')) && existsSync(path.join(o, 'sw.js')));
+    assert.ok(existsSync(path.join(o, 'js/main.js')) && existsSync(path.join(o, 'css/nucleo/base.css')) && existsSync(path.join(o, 'vendor/v.js')) && existsSync(path.join(o, 'sw.js')));
     const h = readFileSync(path.join(o, 'index.html'), 'utf8');
     assert.ok(!h.includes('solo app') && !h.includes('solo-app') && h.includes('<p>web</p>'), 'index.html sin el bloque solo-app y con el resto');
   } finally { rmSync(d, {recursive: true, force: true}); }
 });
 
 test('si la web importa en estático un archivo de solo-app, o falta algo que pide el service worker, la compilación lo avisa', () => {
-  const d = repo({'js/malo.js': "import x from './solo-app/mesa.js';export default x;", 'sw.js': "const CSS_PRECARGA=['css/base.css','css/solo-app/mesa.css'];const JS_PRECARGA=['js/main.js'];"}), o = path.join(d, '_out');
+  const d = repo({'js/malo.js': "import x from './solo-app/mesa.js';export default x;", 'sw.js': "const CSS_PRECARGA=['css/nucleo/base.css','css/solo-app/mesa.css'];const JS_PRECARGA=['js/main.js'];"}), o = path.join(d, '_out');
   try {
     const p = compilaWeb(o, d).problemas.join('\n');
     assert.match(p, /malo\.js: importa en estático/);

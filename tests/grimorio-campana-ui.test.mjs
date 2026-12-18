@@ -56,7 +56,7 @@ const TAIL=`<script>
     // al final de la pasada de escritorio, en la misma página (pase())
     if(innerWidth>=900)PREFS.efectos=false;
     const pase=async()=>{
-      // ---- el pase de página (libroPasa, js/vistas/libro-hoja.js): una fila solo levanta la hoja (la página derecha); un apartado o una cinta
+      // ---- el pase de página (libroPasa, js/libro/libro-hoja.js): una fila solo levanta la hoja (la página derecha); un apartado o una cinta
       // giran la hoja entera (con la izquierda nueva por detrás); a otra vista (Grupo, Encuentros), la View Transition de siempre, sin clones.
       // Con --virtual-time-budget las animaciones no avanzan y manda el tope de 3,5 s: de ahí las esperas de 4 s
       PREFS.efectos=false;await go('#campana/sesion/s0');delete PREFS.efectos;   // entrar sin el cambio de libro

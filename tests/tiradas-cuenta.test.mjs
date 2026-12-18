@@ -1,4 +1,4 @@
-// Historial de tiradas en la cuenta, con visibilidad (js/core/tiradas-core.js y su uso en js/servicios/*, supabase/tiradas.sql):
+// Historial de tiradas en la cuenta, con visibilidad (js/dados/tiradas-core.js y su uso en js/<zona>/*, supabase/tiradas.sql):
 //  - lógica pura: recorte a 200 por campaña (y a 10 campañas y a un tope de bytes), tiradas públicas y privadas, lista pública de las últimas 100,
 //    unión por id al fundir dos dispositivos (solo-añadir) y lo que ve un jugador (las suyas y las públicas del máster, marcadas dm)
 //  - por texto: la clave nueva (SYNC_KEYS, SQL, marcas, nombres), «pub:tiradas» solo la escribe el máster, no queda rastro de camp-tiradas-v1
@@ -178,33 +178,33 @@ const SQL_CLAVES=f=>{const m=/clave in \(([^)]*)\)/.exec(read(f));assert.ok(m,'s
 const CLAVES9=['bestiario','encuentros','fichas','grupo','modulos','preferencias','tablas','tiradas','tracker'];
 
 test('clave nueva: SYNC_KEYS, restricción de datos_usuario (schema.sql y supabase/tiradas.sql, idempotente) y nombre legible',()=>{
-  const hoja=read('js/servicios/claves-cuenta.js');
+  const hoja=read('js/cuenta/claves-cuenta.js');
   assert.match(hoja,/tiradas:'combat-tiradas-v1'/);
-  assert.match(read('js/servicios/historial-tiradas.js'),/const HISTKEY='combat-tiradas-v1'/);
+  assert.match(read('js/dados/historial-tiradas.js'),/const HISTKEY='combat-tiradas-v1'/);
   assert.deepEqual(SQL_CLAVES('supabase/schema.sql'),CLAVES9);
   assert.deepEqual(SQL_CLAVES('supabase/tiradas.sql'),CLAVES9);
   const sql=read('supabase/tiradas.sql');
   assert.match(sql,/alter table public\.datos_usuario drop constraint if exists datos_usuario_clave;/);
   assert.match(sql,/alter table public\.datos_usuario add constraint datos_usuario_clave\s+check \(clave in \([^)]*'tiradas'\)\) not valid;/);
   assert.doesNotMatch(sql.replace(/--[^\n]*/g,''),/create (or replace )?(function|policy|trigger)|drop (policy|trigger)|datos_campana/i,'solo toca la restricción de claves: la lista pública usa las políticas de datos_campana tal cual');
-  assert.match(read('js/servicios/datos-personales.js'),/SP_NOM=\{[^}]*tiradas:'Historial de tiradas'/);
+  assert.match(read('js/cuenta/datos-personales.js'),/SP_NOM=\{[^}]*tiradas:'Historial de tiradas'/);
 });
 
 test('marcas y sincronización: el bloque tiradas se sube con los datos personales y se funden las que coinciden (solo-añadir)',()=>{
-  const m=read('js/servicios/marcas.js'),dp=read('js/servicios/datos-personales.js');
+  const m=read('js/cuenta/marcas.js'),dp=read('js/cuenta/datos-personales.js');
   assert.match(m,/const PERSONALES=new Set\(Object\.values\(SYNC_KEYS\)\)/,'PERSONALES sale de SYNC_KEYS, que ya lleva la clave nueva');
-  assert.match(m,/import \{HISTKEY\} from '\.\/historial-tiradas\.js';/);
+  assert.match(m,/import \{HISTKEY\} from '\.\.\/dados\/historial-tiradas\.js';/);
   assert.match(m,/const DE_CAMPANA=new Set\(\[[^\]]*\bHISTKEY\b[^\]]*\]\)/,'de las tiradas del máster sale «pub:tiradas»: se sube la campaña');
   assert.match(m,/DE_CAMPANA\.has\(k\)&&\(k!==HISTKEY\|\|\(C\.rol\(\)!=='jugador'&&tiradasCambia\(\)\)\)/,'las tiradas de un jugador, o las privadas del máster, no despiertan la subida de la campaña');
   assert.match(m,/Tiradas\.publicas\(JSON\.parse\(Store\.root\.get\(HISTKEY\)\|\|'null'\),C\.remote\(C\.active\(\)\)\)/,'solo cuenta lo que cambia en la lista pública');
   assert.match(dp,/Sincro\.fusionar\(SP\.l,remoto,Date\.now\(\),\{incremental:modo!=='login',fundir:\(k,a,b\)=>k==='tiradas'\?Tiradas\.fundir\(a,b\):undefined\}\)/);
   assert.match(dp,/if\(claves\.includes\('tiradas'\)\)try\{histRepinta\(\);\}/,'lo bajado de la cuenta repinta el historial');
   // el motor de sincronización admite fundir por clave (las tiradas lo usan igual que los diarios de la campaña)
-  assert.match(read('js/core/sync-core.js'),/opts\.fundir\(k,L\.valor,X\.valor\)/);
+  assert.match(read('js/cuenta/sync-core.js'),/opts\.fundir\(k,L\.valor,X\.valor\)/);
 });
 
 test('«pub:tiradas»: la publica solo el máster (sale de su historial) y el jugador la recibe de solo lectura, sin tocar las notas',()=>{
-  const cc=read('js/servicios/campanas-cuentas-y-sincronizacion.js');
+  const cc=read('js/cuenta/campanas-cuentas-y-sincronizacion.js');
   // snapshot: el máster la calcula; el jugador solo copia lo que bajó (no la fabrica ni la cambia: nunca queda como edición suya)
   assert.match(cc,/if\(soyDM&&SP\.bajada\)try\{const p=Tiradas\.publicas\(JSON\.parse\(Store\.root\.get\(SYNC_KEYS\.tiradas\)\|\|'null'\),Store\.campaigns\.remote\(Store\.campaigns\.active\(\)\)\);if\(p\)m\['pub:tiradas'\]=p;\}catch\{\}/);
   assert.match(cc,/if\(Store\.campaigns\.rol\(\)==='jugador'\)\{for\(const \[k,it\] of Object\.entries\(\(SC\.l&&SC\.l\.items\)\|\|\{\}\)\)if\(\(k\.startsWith\('hb:'\)\|\|k==='pub:tiradas'\)&&!it\.del&&it\.valor\)m\[k\]=it\.valor;\}/);
@@ -227,7 +227,7 @@ test('«pub:tiradas»: la publica solo el máster (sale de su historial) y el ju
 });
 
 test('historial: modo de visibilidad por campaña en el bloque de tiradas (privadas por defecto), solo el máster de una campaña de la cuenta la elige y no queda rastro de la clave local',()=>{
-  const h=read('js/servicios/historial-tiradas.js');
+  const h=read('js/dados/historial-tiradas.js');
   assert.match(h,/const histEsDM=\(\)=>\{const C=Store\.campaigns;return C\.rol\(\)!=='jugador'&&!!C\.remote\(C\.active\(\)\);\};/);
   assert.match(h,/const histPublicasOn=\(\)=>histEsDM\(\)&&Tiradas\.modo\(histBloque\(\),histCamp\(\)\);/,'el modo sale del bloque de tiradas; sin elegir nada, privadas');
   assert.match(h,/histGuarda\(Tiradas\.ponModo\(histBloque\(\),histCamp\(\),p\)\);/,'cambiar el modo se guarda en el bloque de tiradas, no en las preferencias');
@@ -242,15 +242,15 @@ test('historial: modo de visibilidad por campaña en el bloque de tiradas (priva
   assert.match(idx,/data-hist="modo" data-v="0" aria-pressed="true" class="on">Privadas<\/button><button type="button" data-hist="modo" data-v="1" aria-pressed="false">Públicas/);
   assert.match(idx,/id="hist-nota">Se guarda en tu cuenta, por campaña \(últimas 200\)\./);
   // la clave antigua (local, por campaña) no figura en ningún sitio, ni en el texto de ayuda
-  for(const f of ['js/core/store.js','js/servicios/historial-tiradas.js','js/servicios/claves-cuenta.js','js/vistas/portada-estanteria.js','index.html'])
+  for(const f of ['js/nucleo/store.js','js/dados/historial-tiradas.js','js/cuenta/claves-cuenta.js','js/portada/portada-estanteria.js','index.html'])
     assert.doesNotMatch(read(f),/camp-tiradas-v1/,f);
   assert.doesNotMatch(INDEX_COMPLETO.match(/<section class="mm-pag" id="mm-historial"[\s\S]*?<\/section>/)[0],/en este dispositivo/);
-  assert.doesNotMatch(read('js/vistas/portada-estanteria.js'),/tiradas hechas en este dispositivo/);
-  assert.match(read('js/core/store.js'),/'camp-homebrew-v1','camp-tiradas-pub-v1'\]\)/,'solo la copia de solo lectura de las públicas del máster es de campaña');
+  assert.doesNotMatch(read('js/portada/portada-estanteria.js'),/tiradas hechas en este dispositivo/);
+  assert.match(read('js/nucleo/store.js'),/'camp-homebrew-v1','camp-tiradas-pub-v1'\]\)/,'solo la copia de solo lectura de las públicas del máster es de campaña');
 });
 
 test('«pub:tiradas» no se emite antes de bajar la cuenta en esta sesión (SP.bajada) y mientras tanto se conserva lo publicado',()=>{
-  const cc=read('js/servicios/campanas-cuentas-y-sincronizacion.js'),dp=read('js/servicios/datos-personales.js');
+  const cc=read('js/cuenta/campanas-cuentas-y-sincronizacion.js'),dp=read('js/cuenta/datos-personales.js');
   assert.match(cc,/import \{modPeso,SP\} from '\.\/datos-personales\.js';/);
   assert.match(cc,/if\(soyDM&&SP\.bajada\)try\{const p=Tiradas\.publicas\(/,'sin bajada, el snapshot no lleva «pub:tiradas»');
   assert.match(cc,/!l\.items\[k\]\.del&&k!=='pub:tiradas'&&/,'y scDetect no la borra por ausencia: queda lo ya publicado');

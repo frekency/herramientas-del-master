@@ -1,40 +1,40 @@
 /* Rellena el HTML que index.html ya no lleva: cada <section class="vpage">, el <main class="wrap"> del combate y cada <dialog> llevan
    data-plantilla="nombre" y vacío; su contenido está en js/plantillas/<nombre>.js (un archivo por vista o ventana: se toca una sin tocar las demás) o, si la zona ya tiene carpeta propia,
-   en ella (el combate: js/combate/plantilla.js).
+   en ella (el combate: js/combate/plantilla-combate.js).
    Es lo PRIMERO que evalúa js/main.js (su primer import), antes que cualquier módulo de la interfaz: unos cuantos leen el DOM al importarse.
    Solo rellena lo que está vacío (si una página ya lo trae, no se pisa). Si añades una plantilla: archivo nuevo aquí, su import y su entrada en
    PLANTILLAS, la etiqueta con data-plantilla en index.html y la ruta en JS_PRECARGA de sw.js. */
-import combate from '../combate/plantilla.js';
-import modalAcct from './modal-acct.js';
-import modalAud from './modal-aud.js';
-import modalBest from './modal-best.js';
-import modalDel from './modal-del.js';
-import modalEdit from './modal-edit.js';
-import modalIo from './modal-io.js';
-import modalIt from './modal-it.js';
-import modalJug from './modal-jug.js';
-import modalLanz from './modal-lanz.js';
-import modalLockscr from './modal-lockscr.js';
-import modalPal from './modal-pal.js';
-import modalPc from './modal-pc.js';
-import modalPj from './modal-pj.js';
-import modalPjv from './modal-pjv.js';
-import modalQr from './modal-qr.js';
-import modalSes from './modal-ses.js';
-import vistaArmas from './vista-armas.js';
-import vistaCampana from './vista-campana.js';
-import vistaCompendio from './vista-compendio.js';
-import vistaConjuros from './vista-conjuros.js';
-import vistaCriaturas from './vista-criaturas.js';
-import vistaDiario from './vista-diario.js';
-import vistaEncuentros from './vista-encuentros.js';
-import vistaFicha from './vista-ficha.js';
-import vistaHomebrew from './vista-homebrew.js';
-import vistaInicio from './vista-inicio.js';
-import vistaJugadores from './vista-jugadores.js';
-import vistaMesaMaster from './vista-mesa-master.js';
-import vistaPersonajes from './vista-personajes.js';
-import vistaReferencia from './vista-referencia.js';
+import combate from '../combate/plantilla-combate.js';
+import modalAcct from '../cuenta/plantilla-modal-acct.js';
+import modalAud from '../nucleo/plantilla-modal-aud.js';
+import modalBest from '../compendio/plantilla-modal-best.js';
+import modalDel from '../campana/plantilla-modal-del.js';
+import modalEdit from '../compendio/plantilla-modal-edit.js';
+import modalIo from '../nucleo/plantilla-modal-io.js';
+import modalIt from '../compendio/plantilla-modal-it.js';
+import modalJug from '../campana/plantilla-modal-jug.js';
+import modalLanz from '../campana/plantilla-modal-lanz.js';
+import modalLockscr from '../cuenta/plantilla-modal-lockscr.js';
+import modalPal from '../nucleo/plantilla-modal-pal.js';
+import modalPc from '../campana/plantilla-modal-pc.js';
+import modalPj from '../personajes/plantilla-modal-pj.js';
+import modalPjv from '../personajes/plantilla-modal-pjv.js';
+import modalQr from '../compendio/plantilla-modal-qr.js';
+import modalSes from '../campana/plantilla-modal-ses.js';
+import vistaArmas from '../compendio/plantilla-vista-armas.js';
+import vistaCampana from '../campana/plantilla-vista-campana.js';
+import vistaCompendio from '../compendio/plantilla-vista-compendio.js';
+import vistaConjuros from '../compendio/plantilla-vista-conjuros.js';
+import vistaCriaturas from '../compendio/plantilla-vista-criaturas.js';
+import vistaDiario from '../diario/plantilla-vista-diario.js';
+import vistaEncuentros from '../campana/plantilla-vista-encuentros.js';
+import vistaFicha from '../compendio/plantilla-vista-ficha.js';
+import vistaHomebrew from '../compendio/plantilla-vista-homebrew.js';
+import vistaInicio from '../portada/plantilla-vista-inicio.js';
+import vistaJugadores from '../campana/plantilla-vista-jugadores.js';
+import vistaMesaMaster from '../mesa/plantilla-vista-mesa-master.js';
+import vistaPersonajes from '../personajes/plantilla-vista-personajes.js';
+import vistaReferencia from '../compendio/plantilla-vista-referencia.js';
 
 const PLANTILLAS={
   'combate':combate,

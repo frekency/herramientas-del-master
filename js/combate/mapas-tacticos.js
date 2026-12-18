@@ -1,14 +1,14 @@
 import './combate-acciones.js';
-import {$,esc,ic,uid} from '../servicios/utilidades-iniciales.js';
+import {$,esc,ic,uid} from '../nucleo/utilidades-iniciales.js';
 import {save,state,undoStack} from './estado-combate.js';
 import {commit,fac,fixOrder,get,log,next,prev,toast,undoLbls} from './combate.js';
 import {cbIr,cbOn,cbPag,cbPinta,render} from './combate-render.js';
-import {mesaEst,mesaIni,mesaIniData,mesaVent} from '../vistas/mesa-estudio.js';
+import {mesaEst,mesaIni,mesaIniData,mesaVent} from '../mesa/mesa-estudio.js';
 import {armed,undo} from './combate-acciones.js';
-import {esJug} from '../vistas/jugador.js';
-import {PRESETS,presetsIndividuales} from '../servicios/conjuros-datos.js';
-import {cpRenderTabs,epRender} from '../vistas/campana.js';   // va después en la cadena: solo se usa al retomar
-import {loadEncounter} from '../vistas/grupos-campana.js';
+import {esJug} from '../nucleo/jugador.js';
+import {PRESETS,presetsIndividuales} from '../compendio/conjuros-datos.js';
+import {cpRenderTabs,epRender} from '../campana/campana.js';   // va después en la cadena: solo se usa al retomar
+import {loadEncounter} from '../campana/grupos-campana.js';
 import {partidasPendientes,partidaRetomar} from './partida-encuentro.js';   // va después en la cadena (js/main.js), pero ya está en la pila al evaluar este: solo se usa al pulsar o pintar
 /* ---------- varios mapas tácticos (A2: sin interfaz todavía; la tira de pestañas de A3 usa estas funciones) ----------
    Enfocar no es un paso deshacible; crear, renombrar, mover y cerrar pasan por commit (un movimiento entre mapas tácticos se deshace entero). */

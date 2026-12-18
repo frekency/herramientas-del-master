@@ -1,5 +1,5 @@
 /* ===== La barra baja (SOLO la app; la pide js/solo-app/barra-baja.js con cargaSoloApp) =====
-   La placa de latón de css/libro-placa.css (la propia header.bar) pasa al borde de abajo de la ventana, al 100 % del ancho, con accesos rápidos y un botón
+   La placa de latón de css/libro/libro-placa.css (la propia header.bar) pasa al borde de abajo de la ventana, al 100 % del ancho, con accesos rápidos y un botón
    para ocultarla (queda una pestaña de latón en el borde). Todo va bajo html.libro-placa.barra-baja: solo donde ya había placa (≥ 900 px y con un libro
    abierto); en lo demás la cabecera sigue como estaba. --bb-alto es lo que ocupa abajo (0 con la barra oculta): lo lee libroMide (el libro sube y acaba
    sobre ella), el tablero y los avisos que flotan abajo. */

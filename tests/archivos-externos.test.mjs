@@ -1,5 +1,5 @@
 // Archivos externos de index.html (css/ y js/): la página se separa en archivos por funcionalidad, con <link rel="stylesheet">, <script src> clásicos
-// (js/core, idioma.js, pwa.js) y la interfaz como módulos ES desde UNA etiqueta <script type="module" src="js/main.js"> (la app solo se abre por http(s)
+// (los núcleos js/<zona>/*-core.js, idioma.js, pwa.js) y la interfaz como módulos ES desde UNA etiqueta <script type="module" src="js/main.js"> (la app solo se abre por http(s)
 // o app://, no por file://). Aquí se comprueba que cada archivo enlazado o importado existe, que no hay duplicados, que el service worker los guarda
 // para abrir sin conexión y que, cargando index.html TAL CUAL (sin re-incrustar), el navegador los encuentra (sin 404), las hojas de estilo se
 // aplican, la app arranca y no hay errores de consola ni de página.
@@ -11,7 +11,7 @@ import {readFileSync,existsSync,mkdtempSync,rmSync} from 'node:fs';
 import {execFile} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import {ROOT,MIME,mime,PAGE_RAW,read,testNav,grafoModulos} from './lib.mjs';
+import {ROOT,MIME,mime,PAGE_RAW,read,testNav,grafoModulos,esModuloUI} from './lib.mjs';
 
 // Archivos que index.html enlaza, en orden: href de <link rel="stylesheet"> y src de <script>, solo los de css/ y js/
 const CSS=[...PAGE_RAW.matchAll(/<link\b[^>]*>/g)].map(m=>m[0]).filter(t=>/\brel="stylesheet"/.test(t)).map(t=>/\bhref="(css\/[^"]+)"/.exec(t)).filter(Boolean).map(m=>m[1]);
@@ -30,12 +30,12 @@ test('cada archivo de css/ y js/ que enlaza index.html existe y no se enlaza dos
   assert.deepEqual(faltan,[],'index.html enlaza archivos que no existen');
   const vacios=TODOS.filter(f=>!read(f).trim());
   assert.deepEqual(vacios,[],'archivos enlazados vacíos');
-  // un solo módulo de entrada (js/entrada.js) que carga idioma.js y js/main.js, que importa los 70 de la interfaz; js/core, idioma.js y pwa.js siguen clásicos (los tests de js/core los ejecutan con new Function)
+  // un solo módulo de entrada (js/entrada.js) que carga idioma.js y js/main.js, que importa los 70 de la interfaz; los núcleos *-core.js, idioma.js y pwa.js siguen clásicos (los tests de los núcleos los ejecutan con new Function)
   assert.deepEqual(MODULOS,['js/entrada.js'],'la app entra por un solo <script type="module" src="js/entrada.js">');
   assert.ok(!JS.includes('js/idioma.js')&&!JS.includes('js/main.js'),'idioma.js y js/main.js los carga js/entrada.js, no index.html');
   {const e=read('js/entrada.js');assert.match(e,/new URL\('\.\/idioma\.js',import\.meta\.url\)/,'la entrada no carga idioma.js');assert.match(e,/await import\('\.\/main\.js'\)/,'la entrada no carga js/main.js');}
-  assert.equal(GRAFO.filter(f=>/^js\/(vistas|servicios)\/|^js\/combate\/(?!plantilla\.js)/.test(f)).length,77,'la entrada y main.js no llegan a los 77 módulos de js/vistas y js/servicios');
-  assert.deepEqual(GRAFO.filter(f=>/^js\/core\/|^js\/(idioma|pwa)\.js$/.test(f)),[],'un script clásico se importa como módulo');
+  assert.equal(GRAFO.filter(esModuloUI).length,77,'la entrada y main.js no llegan a los 77 módulos de la interfaz (js/<zona>/)');
+  assert.deepEqual([...MODULOS.flatMap(grafoModulos),...grafoModulos('js/main.js')].filter(f=>JS.includes(f)||/^js\/(idioma|pwa)\.js$/.test(f)),[],'un script clásico se importa como módulo');
 });
 
 test('el service worker guarda para abrir sin conexión todos los archivos de css/ y js/',()=>{

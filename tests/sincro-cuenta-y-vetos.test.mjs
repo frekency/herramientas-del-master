@@ -7,8 +7,8 @@ import {PAGE,read} from './lib.mjs';
 
 const window={};new Function('window',PAGE.match(/<script id="sync-core">([\s\S]*?)<\/script>/)[1])(window);
 const S=window.Sincro;
-const dp=read('js/servicios/datos-personales.js'),cc=read('js/servicios/campanas-cuentas-y-sincronizacion.js'),pj=read('js/servicios/personajes-sync.js');
-const mj=read('js/servicios/marcas.js'),en=read('js/entrada.js'),inv=read('js/servicios/invitaciones-y-acceso.js');
+const dp=read('js/cuenta/datos-personales.js'),cc=read('js/cuenta/campanas-cuentas-y-sincronizacion.js'),pj=read('js/personajes/personajes-sync.js');
+const mj=read('js/cuenta/marcas.js'),en=read('js/entrada.js'),inv=read('js/cuenta/invitaciones-y-acceso.js');
 const trozo=(t,re,n)=>{const m=re.exec(t);assert.ok(m,'no se encuentra '+n);return m[0];};
 
 // ---- cambio de cuenta: el registro de datos personales lleva su uid
@@ -192,7 +192,7 @@ test('Sincro: el tope se mide en bytes UTF-8 (un texto con acentos que pasa en c
   assert.deepEqual(r.rechazadas.map(x=>x.clave),['g']);assert.deepEqual(r.subir,[]);
   assert.equal(S.editar(S.vacio(),'dia:x',{t:'x'.repeat(S.MAX_VALOR-100)},1).ok,true,'ASCII justo por debajo sigue cabiendo');
   assert.equal(S.editar(S.vacio(),'dia:x',{t:'😀'.repeat(500000)},1).error,'demasiado_grande','los emojis (4 bytes) también cuentan por bytes');
-  assert.match(read('js/core/sync-core.js'),/UTF8\.encode\(s\)\.length/);
+  assert.match(read('js/cuenta/sync-core.js'),/UTF8\.encode\(s\)\.length/);
 });
 test('Sincro: el tamaño aproxima el texto de un jsonb de Postgres (un espacio tras cada «,» y cada «:» fuera de las cadenas), no el JSON compacto',()=>{
   // lo que daría octet_length(valor::text) en la base: {"a": 1, "b": [1, 2], "c": "x, y: z"}

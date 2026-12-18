@@ -382,13 +382,13 @@ testNav('cerrar y abrir entre libros: portada, campaña, compendio y hoja; Atrá
 
 const CSS=()=>[...PAGE.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(m=>m[1]).join('\n').replace(/\/\*[\s\S]*?\*\//g,'');
 
-// Estático (la única guarda del pase de página; los libros lo prueban en sus flujos): el pase de página dentro de un libro (libroPasa, js/vistas/libro-hoja.js). Un módulo sin compendio-libros ni libro-transiciones
+// Estático (la única guarda del pase de página; los libros lo prueban en sus flujos): el pase de página dentro de un libro (libroPasa, js/libro/libro-hoja.js). Un módulo sin compendio-libros ni libro-transiciones
 // (los libros lo pueden importar sin ciclos), con las piezas comunes del cambio de libro; la hoja de dos caras gira sobre el lomo de la página
 // con perspectiva proporcional (LIBRO_K × su ancho, nada fijo), los clones van detrás del libro y recortados en línea, y siempre se limpia
 test('pasar página dentro de un libro (libroPasa): módulo propio, hoja de dos caras, perspectiva proporcional, guardas y limpieza',()=>{
-  const src=readFileSync(path.join(ROOT,'js/vistas/libro-hoja.js'),'utf8');
+  const src=readFileSync(path.join(ROOT,'js/libro/libro-hoja.js'),'utf8');
   assert.ok(!/from '\.\/(compendio-libros|libro-transiciones)\.js'/.test(src),'libro-hoja.js no importa compendio-libros ni libro-transiciones');
-  assert.match(readFileSync(path.join(ROOT,'js/vistas/libro-transiciones.js'),'utf8'),/^import '\.\/libro-hoja\.js';\n/,'libro-transiciones sigue la cadena de main.js tras libro-hoja');
+  assert.match(readFileSync(path.join(ROOT,'js/libro/libro-transiciones.js'),'utf8'),/^import '\.\/libro-hoja\.js';\n/,'libro-transiciones sigue la cadena de main.js tras libro-hoja');
   assert.ok(PAGE.includes('libroOcupadoPon(()=>!!libroTr);'),'el cambio de libro le dice al pase si está en curso');
   // las piezas comunes, una sola vez (en libro-hoja.js)
   for(const f of ['function libroMueve()','function libroCopia(','function libroSitua(','function libroCopiaEstado(','function libroOculta(','function libroQuita(','function libroGira(','const libroFotograma='])

@@ -1,0 +1,75 @@
+/* ===== Modo app (escritorio): barra de título propia; lo demás (cabecera, secciones y pantallas), igual que en la web ===== */
+/* contenido solo de la app: la web no lo pinta (data-solo-app en el HTML; ver esApp en utilidades-iniciales.js) */
+html:not(.app-escritorio) [data-solo-app]{display:none!important}
+.apptitle{display:none}
+html.app-escritorio{--tb:0px}   /* la app va a pantalla completa y sin barra de título (desktop/main.js): el hueco de arriba es 0 y .apptitle no se dibuja */
+html.app-escritorio body{padding-top:var(--tb)}
+html.app-escritorio .apptitle{display:none;align-items:center;position:fixed;top:0;left:0;right:0;height:var(--tb);z-index:30;background:var(--surface);border-bottom:1px solid var(--line);-webkit-app-region:drag;user-select:none;font-size:12px;color:var(--muted);padding-left:max(12px,env(titlebar-area-x,0px));padding-right:calc(100vw - env(titlebar-area-width,100vw) - env(titlebar-area-x,0px))}
+html.app-escritorio .apptitle b{color:var(--fg);font-weight:600;margin-right:8px}
+html.app-escritorio .bar{top:var(--tb)}/* la cabecera fija se pega justo debajo de la barra de título, sin que esta la tape */
+html.app-escritorio:not([data-page="combate"]) .bar [data-act="mesaini"]{display:none}/* «Mesa» (orden de iniciativa en la ventana de mesa), solo en el combate, como los demás controles del combate */
+/* navegación en cuatro bloques: Campaña, Personajes, Compendio y Utilidades; los enlaces «sub» solo se ven en su bloque */
+/* el punto del combate, solo en el móvil (≤ 680 px) */
+/* en pantallas táctiles los campos llevan 16 px: con menos, iOS hace zoom al escribir y no lo quita */
+@media (hover:none) and (pointer:coarse){input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),select,textarea{font-size:16px!important}}
+/* inventario del compendio: tabla de armas para cotejar con el manual */
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.invh{display:flex;align-items:baseline;gap:8px;margin:22px 0 8px;font-size:15px}
+.invsc{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.invt{width:100%;border-collapse:collapse;font-size:13.5px;min-width:760px}
+.invt th,.invt td{padding:7px 10px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+.invt tbody tr:last-child>*{border-bottom:0}
+.invt thead th{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);background:var(--surface-2);white-space:nowrap}
+.invt tbody th{font-weight:700;white-space:nowrap}
+.invt .invr{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.invt .invc{width:34px;padding-right:0}
+.invt .invc input{width:18px;height:18px;margin:0;accent-color:var(--accent);cursor:pointer}
+.invt .invsrc{color:var(--muted);font-size:12px}
+.invt .invnada{color:var(--muted)}
+.invt tbody tr:hover{background:color-mix(in srgb,var(--accent) 6%,transparent)}
+.invt tr.invhecha>*{color:var(--muted)}
+.invt tr.invhecha>th{text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--muted) 60%,transparent)}
+.invp{cursor:help;text-decoration:underline dotted color-mix(in srgb,var(--muted) 70%,transparent);text-underline-offset:3px}
+.invleg{margin-top:22px;border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:10px 16px}
+.invleg>summary{cursor:pointer;font-weight:700}
+.invleg dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 18px;margin:12px 0 4px;font-size:13.5px}
+.invleg dt{font-weight:700}
+.invleg dd{margin:0;color:var(--muted)}
+@media(max-width:640px){.invleg dl{grid-template-columns:1fr;gap:0}.invleg dd{margin:0 0 8px}}
+.invfalta{color:var(--crit);font-weight:700}
+.invt td.invfalta{background:color-mix(in srgb,var(--crit) 10%,transparent)}
+label.f.invchk{flex-direction:row;align-items:center;gap:6px;font-size:13px;color:var(--fg);padding:0 4px}
+label.f.invchk input{width:auto}
+#view-armas .bfilters input[type=search]{flex:1 1 220px;min-width:0}
+.un{font-family:var(--f-display);font-weight:700;font-size:19px}
+.us{color:var(--accent);font-size:13px;font-weight:600;text-align:right}
+.ud{grid-column:1/-1;color:var(--muted);font-size:14px}
+@media (max-width:680px){/* «html:root» conserva la especificidad que tenía «html:not(.app-escritorio)» (gana a «.pagenav:not(.open) a:not(.on)» del menú plegable) */
+/* la barra del móvil, solo con iconos: las cuatro secciones repartidas y la cuenta en una fila (el nombre de cada sección sigue ahí para el
+   lector de pantalla); la píldora del combate no cabe: un punto rojo en el icono de Campaña (navCombat) */
+.cptabs a{min-height:44px}
+}
+
+/* Botón de pantalla completa de la barra de secciones (solo móvil y tablet; lo muestra/oculta js/pwa.js) */
+/* menú de la app de escritorio (Esc, js/nucleo/menu-escritorio.js): la misma caja que las preguntas sencillas, con las opciones apiladas */
+dialog.menu-esc{width:min(380px,calc(100% - 24px))}
+.menu-esc .me-t{margin:0 0 14px;font-family:var(--f-display);font-size:18px;font-weight:700;letter-spacing:.02em}
+.menu-esc .me-lista{display:grid;gap:8px}
+.menu-esc .me-lista .btn{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;min-height:48px;padding-inline:16px;text-align:left}
+.menu-esc .me-tecla{font-family:var(--f-num);font-size:12px;font-weight:400;color:var(--muted)}
+.menu-esc .me-fila{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;align-items:center;gap:8px;padding-left:2px}
+.menu-esc .me-etq{color:var(--fg);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.menu-esc .me-fila .btn{width:auto;min-width:48px;justify-content:center;padding-inline:12px}
+.menu-esc .me-fila .me-zoom{min-width:72px;font-family:var(--f-num)}
+.menu-esc .btn[aria-pressed="true"] .me-tecla{color:var(--accent);font-weight:700}
+/* menú de clic derecho del juego (js/nucleo/menu-contextual.js): una lista flotante en la capa superior, con las mismas tintas que los diálogos */
+.mc-menu{position:fixed;inset:auto;margin:0;min-width:220px;max-width:min(320px,calc(100vw - 8px));max-height:calc(100vh - 8px);overflow:auto;padding:6px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--fg);box-shadow:var(--shadow)}
+.mc-menu:popover-open{display:grid;gap:1px}
+.mc-menu .mc-op{display:block;width:100%;padding:9px 12px;border:0;border-radius:6px;background:none;color:inherit;font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.mc-menu .mc-op:hover,.mc-menu .mc-op:focus-visible{background:var(--surface-2);outline:0}
+.mc-menu .mc-op:focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}
+.mc-menu .mc-op:disabled{opacity:.45;cursor:default}
+.mc-menu .mc-op.danger{color:var(--crit)}
+.mc-menu .mc-sep{height:1px;margin:4px 6px;background:var(--line)}
+.menu-esc .me-uso{margin:-8px 0 12px;font-family:var(--f-num);font-size:12px;color:var(--muted)}
+.menu-esc .me-uso:empty{display:none}

@@ -25,8 +25,10 @@ export function grafoModulos(f){
   for(let cola=[f];cola.length;){const g=cola.shift();for(const x of imps(g))if(x!==f&&!out.includes(x)){out.push(x);cola.push(x);}}
   return out;
 }
-// Código de la interfaz (los 72 módulos de js/vistas/ y js/servicios/) concatenado tal cual, en el orden de js/main.js: para los tests de texto
-export const UI_MODULOS=grafoModulos('js/main.js').filter(f=>/^js\/(vistas|servicios)\/|^js\/combate\/(?!plantilla\.js)/.test(f));
+/* ¿Es un módulo de la interfaz (los de las zonas js/<zona>/)? No lo son las plantillas de HTML (js/plantillas/ y js/<zona>/plantilla-*.js) ni solo-app. */
+export const esModuloUI=f=>/^js\/[a-z-]+\//.test(f)&&!/^js\/(plantillas|solo-app)\//.test(f)&&!/\/plantilla[-.][^/]*$/.test(f);
+// Código de la interfaz (los 77 módulos de las zonas js/<zona>/) concatenado tal cual, en el orden de js/main.js: para los tests de texto
+export const UI_MODULOS=grafoModulos('js/main.js').filter(esModuloUI);
 export const UI_TEXTO=UI_MODULOS.map(read).join('');
 /* La página «re-incrustada»: cada <link rel="stylesheet" href="css/…"> pasa a <style>CONTENIDO</style> y cada <script … src="js/…"></script> clásico
    a <script …>CONTENIDO</script> (sin el src, conservando el resto de atributos, p. ej. el id). Así los tests que buscan en el CSS o en
