@@ -25,7 +25,8 @@ const TAIL=`<script>
     ${MANUAL_JS}
     const MID=mods().list.find(m=>m.ab==='XPHB').id;
     ok('por defecto el manual se aplica a la campaña',modOn(MID)&&compList('objetos').length>300);
-    await go('#modulos');
+    await go('#modulos');await wait(700);   // #modulos lleva a la página Módulos del libro Mesa del máster (#mesa-master/modulos)
+    ok('#modulos abre la página Módulos del libro Mesa del máster',location.hash==='#mesa-master/modulos'&&!document.getElementById('mm-modulos').hidden);
     ok('el panel de manuales de la campaña lista el manual marcado',!!document.querySelector('#md-camp input[data-man="'+MID+'"]:checked'));
     const ck=document.querySelector('#md-camp input[data-man="'+MID+'"]');ck.checked=false;ck.dispatchEvent(new Event('change',{bubbles:true}));await wait(300);
     ok('al quitarlo, la campaña deja de usar el manual',!modOn(MID)&&modOnG(MID)&&compList('objetos').length===0&&compList('reglas').length===0&&allBest().length===0);

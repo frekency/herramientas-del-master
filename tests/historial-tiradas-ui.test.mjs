@@ -1,9 +1,10 @@
 // Historial de tiradas: cada tirada que el usuario hace queda apuntada (quién, qué, desglose, total, tipo, marcas y visibilidad) en su clave personal de la
 // cuenta combat-tiradas-v1 ({<campaña>: [tiradas]}, bloque «tiradas» de datos_usuario), con un tope de 200 por campaña. Lo apunta la bandeja de dados solo cuando la tirada se resuelve (una cancelada no),
-// el camino antiguo con la preferencia apagada (aviso síncrono) y el retorno de la ventana de mesa. El botón del dado de la barra abre el
-// diálogo #histmodal: lista por días, filtros por personaje y tipo, contador, «Borrar historial» (con confirmación) y estado vacío.
-// También lo abren el botón flotante #histfab (en todas las páginas, también en la hoja; insignia con las tiradas de la campaña, oculto con
-// un diálogo abierto) y «Ver historial» del cartel de la bandeja, que cierra cartel y bandeja sin esperar al cierre automático.
+// el camino antiguo con la preferencia apagada (aviso síncrono) y el retorno de la ventana de mesa. El botón del dado de la barra lleva a la
+// página «Historial de tiradas» del libro Mesa del máster (#mesa-master/historial, sección #mm-historial; antes el diálogo #histmodal): lista
+// por días, filtros por personaje y tipo, contador, «Borrar historial» (con confirmación) y estado vacío.
+// También llevan a ella el botón flotante #histfab (en todas las páginas, también en la hoja; insignia con las tiradas de la campaña, oculto en
+// la propia página del historial) y «Ver historial» del cartel de la bandeja, que cierra cartel y bandeja sin esperar al cierre automático.
 // Mismo arranque que bandeja-dados-ui: motor 3D falso (window.__dadosMotor) que suelta los valores cuando el test quiere.
 // Necesita Edge o Chrome (variable BROWSER para indicar otro); si no hay ninguno, el test se salta.
 import assert from 'node:assert/strict';
@@ -33,7 +34,11 @@ const TAIL=`<script>
   const esc=async()=>{document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));await wait(600);};
   const sb=(who,html)=>{const d=document.createElement('div');d.className='sb';d.dataset.who=who;d.innerHTML=html;document.body.append(d);return d;};
   const H=()=>tiradaLee(),ult=()=>H()[H().length-1];
-  const D=()=>document.getElementById('histmodal'),filas=()=>[...D().querySelectorAll('#hist-lista ol.hist-ol > li.hist-f')];
+  const D=()=>document.getElementById('mm-historial'),filas=()=>[...D().querySelectorAll('#hist-lista ol.hist-ol > li.hist-f')];
+  // la página del historial se ve: estamos en #mesa-master/historial y ni ella ni su libro están ocultos
+  const abierta=()=>location.hash==='#mesa-master/historial'&&!!D()&&!D().closest('[hidden]')&&D().getClientRects().length>0;
+  const enLibro=()=>{const v=document.getElementById('view-mesa-master');return !!v&&v.contains(document.activeElement);};
+  const aLaHoja=async()=>{location.hash='#personajes/c1';await wait(600);};   // «cerrar» el historial: volver a la hoja
   const elige=async(id,v)=>{const s=document.getElementById(id);s.value=v;s.dispatchEvent(new Event('change',{bubbles:true}));await wait(60);};
   try{
     await wait(1200);
@@ -88,12 +93,13 @@ const TAIL=`<script>
     ok('mesa: la tirada de la ficha vuelve y se apunta con quién y etiqueta',H().length===8&&ult().quien==='Lyra'&&ult().etq==='Atletismo'&&ult().total===17&&ult().tipo==='d20'&&!MS.tq);
     mesaResultado({total:9,notacion:'2d4+1',dados:[3,5],mod:1});
     ok('mesa: la escrita en el panel, con la notación como etiqueta',H().length===9&&ult().etq==='2d4+1'&&ult().total===9&&ult().tipo==='otra');
-    // ---- el botón de la barra abre el diálogo
+    // ---- el botón de la barra lleva a la página del historial (libro Mesa del máster)
+    PREFS.efectos=false;   // el cambio de libro va sin el efecto de cierre y apertura, en el acto
     {const b=document.getElementById('histbtn');
       ok('el botón de la barra tiene nombre accesible',!!b&&b.getAttribute('aria-label')==='Historial de tiradas'&&b.closest('.bar .nav'));
-      b.click();await wait(150);
-      ok('abre #histmodal como diálogo modal',D().open&&!D().hidden&&document.body.classList.contains('modal-open'));
-      ok('el foco entra en el diálogo',D().contains(document.activeElement));
+      b.click();await wait(600);
+      ok('lleva a la página del historial (#mesa-master/historial), sin diálogo modal',abierta()&&!document.body.classList.contains('modal-open'));
+      ok('el foco entra en la página abierta del libro',enLibro());
       ok('una fila por tirada, en una lista <ol>, de la más reciente a la más antigua',filas().length===9&&/2d4\\+1/.test(filas()[0].textContent)&&/Iniciativa/.test(filas()[8].textContent));
       ok('cabecera del día: «Hoy»',D().querySelector('.hist-dia > h3').textContent==='Hoy');
       ok('contador',document.getElementById('hist-n').textContent==='9 tiradas');
@@ -112,9 +118,9 @@ const TAIL=`<script>
       await elige('hist-tipo','d20');
       ok('filtro d20',filas().length===6);
       await elige('hist-tipo','');
-      // ---- con el diálogo abierto, una tirada nueva aparece sola
+      // ---- con la página abierta, una tirada nueva aparece sola
       tiradaRegistra({quien:'Borin',etq:'Sigilo',det:'d20 1 + 4',total:5,nat1:true,tipo:'d20'});await wait(60);
-      ok('con el diálogo abierto la lista se actualiza sola',filas().length===10&&filas()[0].classList.contains('nat1')&&[...document.querySelectorAll('#hist-quien option')].some(o=>o.value==='Borin'));
+      ok('con la página abierta la lista se actualiza sola',filas().length===10&&filas()[0].classList.contains('nat1')&&[...document.querySelectorAll('#hist-quien option')].some(o=>o.value==='Borin'));
       // ---- borrar (con confirmación)
       document.getElementById('hist-borrar').click();await wait(150);
       const ask=document.querySelector('dialog.ask');
@@ -125,8 +131,8 @@ const TAIL=`<script>
       document.querySelector('dialog.ask button[type="submit"]').click();await wait(150);
       ok('confirmar lo vacía y enseña el estado vacío',H().length===0&&filas().length===0&&/Aún no hay tiradas/.test(document.getElementById('hist-lista').textContent)&&document.getElementById('hist-n').textContent==='0 tiradas');
       ok('sin historial, «Borrar historial» queda desactivado',document.getElementById('hist-borrar').disabled);
-      D().querySelector('.mhead [data-act="histclose"]').click();await wait(100);
-      ok('✕ cierra el diálogo',D().hidden&&!D().open);}
+      await aLaHoja();
+      ok('al volver a la hoja la página del historial deja de verse',!abierta()&&!D().getClientRects().length);}
     // ---- botón flotante: en la hoja del personaje (sin la barra del combate), con la insignia de las tiradas de la campaña
     {const f=document.getElementById('histfab'),n=()=>f.querySelector('.histfab-n'),r=f&&f.getBoundingClientRect();
       ok('el botón flotante se ve en la hoja, fijo abajo a la derecha (v1.147.0), con nombre accesible',!!f&&getComputedStyle(f).position==='fixed'&&getComputedStyle(f).display!=='none'
@@ -136,24 +142,24 @@ const TAIL=`<script>
       ok('la insignia cuenta las tiradas de la campaña',!n().hidden&&n().textContent==='2'&&/\\(2 tiradas\\)/.test(f.getAttribute('aria-label')));
       for(let i=0;i<120;i++)tiradaRegistra({etq:'x'+i,det:'d6 1',total:1,tipo:'otra'});
       ok('la insignia se queda en «99+»',n().textContent==='99+');
-      f.click();await wait(150);
-      ok('el botón flotante abre el historial',D().open&&!D().hidden);
-      ok('con un diálogo abierto el botón flotante no se ve',getComputedStyle(f).display==='none');
-      ok('el diálogo dice dónde se guarda',document.getElementById('hist-h').textContent==='Historial de tiradas'&&/Se guarda en tu cuenta, por campaña \\(últimas 200\\)\\./.test(document.getElementById('hist-nota').textContent)&&!/dispositivo/.test(document.getElementById('hist-nota').textContent));
+      f.click();await wait(600);
+      ok('el botón flotante lleva a la página del historial',abierta());
+      ok('en la propia página del historial el botón flotante no se ve',getComputedStyle(f).display==='none');
+      ok('la página dice dónde se guarda',document.getElementById('hist-h').textContent==='Historial de tiradas'&&/Se guarda en tu cuenta, por campaña \\(últimas 200\\)\\./.test(document.getElementById('hist-nota').textContent)&&!/dispositivo/.test(document.getElementById('hist-nota').textContent));
       ok('sin campaña de la cuenta no hay interruptor de visibilidad (nadie más las puede ver)',document.getElementById('hist-vis').hidden);
-      D().querySelector('.mhead [data-act="histclose"]').click();await wait(100);
-      ok('al cerrar el diálogo el botón flotante vuelve',getComputedStyle(f).display!=='none');
+      await aLaHoja();
+      ok('de vuelta en la hoja el botón flotante vuelve',getComputedStyle(f).display!=='none');
       // ---- «Ver historial» desde el cartel de la bandeja
       window.__dadosResMs=1200;
       ib().click();await wait(60);await suelta([[11]]);
       const hb=document.querySelector('#dresul .dresul-hist');
       ok('el cartel lleva «Ver historial» (un botón)',!!hb&&hb.tagName==='BUTTON'&&/Ver historial/.test(hb.textContent));
-      hb.click();await wait(400);
-      ok('«Ver historial» abre el historial y se van cartel y bandeja',D().open&&!document.getElementById('dresul').classList.contains('ve')&&!document.getElementById('dbandeja').classList.contains('abierta'));
+      hb.click();await wait(600);
+      ok('«Ver historial» lleva a la página del historial y se van cartel y bandeja',abierta()&&!document.getElementById('dresul').classList.contains('ve')&&!document.getElementById('dbandeja').classList.contains('abierta'));
       ok('… con la tirada recién hecha arriba',/Lyra · Iniciativa/.test(filas()[0].textContent));
       await wait(1200);
-      ok('el cierre automático del cartel queda cancelado: el diálogo sigue abierto con el foco',D().open&&!D().hidden&&D().contains(document.activeElement));
-      D().querySelector('.mhead [data-act="histclose"]').click();await wait(100);
+      ok('el cierre automático del cartel queda cancelado: la página sigue abierta con el foco',abierta()&&enLibro());
+      await aLaHoja();
       delete window.__dadosResMs;
       Store.root.remove('combat-tiradas-v1');histFabPinta();}
     // ---- tope de 200 por campaña: se descartan las más antiguas (y se conserva el orden aunque coincida la hora)
@@ -187,7 +193,7 @@ function serve(){
   return new Promise(ok=>srv.listen(0,'127.0.0.1',()=>ok(srv)));
 }
 
-testNav('historial de tiradas: se apunta cada tirada resuelta (con y sin bandeja, y la de la mesa), por campaña y con tope; el diálogo lista, filtra y borra',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},async()=>{
+testNav('historial de tiradas: se apunta cada tirada resuelta (con y sin bandeja, y la de la mesa), por campaña y con tope; la página del historial lista, filtra y borra',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},async()=>{
   const srv=await serve(),port=srv.address().port,prof=mkdtempSync(path.join(os.tmpdir(),'hdm-historial-'));
   try{
     const dom=await new Promise((ok,ko)=>execFile(BROWSER,['--headless','--disable-gpu','--no-first-run','--no-default-browser-check',

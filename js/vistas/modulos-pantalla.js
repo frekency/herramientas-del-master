@@ -140,7 +140,6 @@ function renderRev(){
   {const ms=$('#rv-mod');if(ms){const cur=ms.value,l=mods().list.filter(m=>!m.mine&&PEND_TYPES.some(k=>(m[k]||[]).length));ms.innerHTML=l.map(m=>'<option value="'+esc(m.id)+'"'+(m.id===cur?' selected':'')+'>'+esc(m.n)+'</option>').join('');ms.closest('.rvexp').hidden=!l.length;}}
   $('#rv-count').textContent=todo.length?todo.length+' pendientes':'';
   $('#rv-list').innerHTML=RVSEL.length?RVSEL.map(k=>revCard(byK.get(k))).join(''):'<div class="empty">'+(todo.length?'Nada con ese filtro.':'No hay nada pendiente de revisar. Lo que importes de un manual y venga marcado aparecerá aquí.')+'</div>';
-  const hs=$('#hs-rv');if(hs)hs.textContent=todo.length?todo.length+' pendientes':'Nada pendiente';
 }
 function rvAct(act,b){
   if(act==='rvbajar'){
@@ -152,7 +151,7 @@ function rvAct(act,b){
   if(act==='rvmore'){RVSEL=[];renderRev();return;}
   if(act==='rvok'){
     if(revMark(b.dataset.ty,b.dataset.mid,b.dataset.n)){toast('«'+b.dataset.n+'» marcado como revisado');
-      if(curView()==='revision')renderRev();else{render();try{refreshCompView();}catch{}try{renderBest();}catch{}}
+      if(location.hash==='#mesa-master/revision')renderRev();else{render();try{refreshCompView();}catch{}try{renderBest();}catch{}}
       const bar=b.closest('.pendbar');if(bar)bar.remove();}
     return;}
   if(act==='rvfix'){

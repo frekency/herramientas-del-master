@@ -7,7 +7,7 @@ import {readFileSync,existsSync,mkdtempSync,rmSync} from 'node:fs';
 import {execFile} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import {ROOT,mime,paginaTest} from './lib.mjs';
+import {ROOT,mime,paginaTest,ACCESO_JS} from './lib.mjs';
 import {testNav} from './lib.mjs';
 
 const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe',
@@ -26,6 +26,10 @@ const TAIL=`<script>
   const vivo=()=>(document.getElementById('cp-vivo')||{textContent:''}).textContent;
   try{
     await wait(1200);
+    // el acceso obligatorio (sin cuenta en el test) se abre al terminar de arrancar el SDK, en tiempo real: con la máquina cargada llegaba tarde y
+    // se llevaba el foco a su correo (#ac-in-mail) en mitad del flujo. Se espera a que se abra y, si se abre después, se vuelve a apartar
+    ${ACCESO_JS}await (window.__acEsperar?window.__acEsperar():wait(250));
+    {const ac=document.getElementById('acctmodal');if(ac)new MutationObserver(()=>{if(ac.open&&!ac.hidden){ac.hidden=true;syncModalOpen();}}).observe(ac,{attributes:true,attributeFilter:['open','hidden']});}
     {const ac=document.getElementById('acctmodal');if(ac&&!ac.hidden){ac.hidden=true;syncModalOpen();}const it=document.getElementById('intro');if(it)it.hidden=true;document.documentElement.classList.remove('cargando');await wait(100);}   // sin cuenta la app queda oculta tras el acceso (html.cargando): nada se podría enfocar
     // ---- una sesión antigua: escenas sin id (Notas.norm no los inventa)
     const pnj=Notas.norm({tipo:'npc',nombre:'Sildar Hallwinter',campos:{rol:'Caballero'}}),lug=Notas.norm({tipo:'lugar',nombre:'Phandalin',campos:{clase:'Pueblo'}});

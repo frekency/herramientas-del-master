@@ -60,6 +60,9 @@ const TAIL_WEB=`<script>
     await tecla('ArrowDown',{el:inp()});
     ok('↓ mueve la opción activa',inp().getAttribute('aria-activedescendant')==='pal-o1'&&document.getElementById('pal-o1').getAttribute('aria-selected')==='true'&&document.getElementById('pal-o0').getAttribute('aria-selected')==='false');
     ok('sin escribir ofrece las páginas, también Combate para el máster',filas().some(t=>t.includes('Combate')&&t.includes('Ir a')));
+    ok('… y el libro Mesa del máster',filas().some(t=>t.includes('Mesa del máster')&&t.includes('Ir a')&&t.includes('#mesa-master')));
+    await escribe('modulos');
+    ok('buscando, las páginas del libro: «modulos» lleva a #mesa-master/modulos',filas().some(t=>t.includes('Módulos')&&t.includes('Ir a')&&t.includes('#mesa-master/modulos')));
     // búsqueda por nombre español sin tildes, en mayúsculas y por nombre inglés
     await escribe('dragon rojo');
     ok('sin tildes: «dragon rojo» encuentra «Dragón rojo joven»',(filas()[0]||'').includes('Dragón rojo joven'));
@@ -219,13 +222,13 @@ const TAIL_APP=`<script>
     ok('escritorio: con la paleta abierta Ctrl+F no abre el buscador encima',best().hidden&&!pal().hidden);
     await cierraTodo();
     ok('escritorio: el buscador de la cabecera anuncia Ctrl+F',/\\(Ctrl\\+F\\)$/.test((document.querySelector('.bar [data-act="openbest"]')||{}).title||''));
-    // sin barra lateral: fuera del combate, la cabecera y las secciones son las de la web (la .pagenav, dentro de la placa)
+    // sin barra lateral: fuera del combate, la cabecera es la de la web (tanda 5: sin la barra de secciones, .pagenav)
     location.hash='#compendio';await wait(400);
-    {const bar=document.querySelector('header.bar'),nav=document.querySelector('.pagenav');
+    {const bar=document.querySelector('header.bar');
      ok('escritorio: sin barra lateral (ni buscador ni campaña propios, ni hueco a la izquierda)',!document.querySelector('.navsearch,.sbcamp')&&!document.documentElement.classList.contains('sb-min')&&parseFloat(getComputedStyle(document.body).paddingLeft)===0);
-     // T4 (opción B): una fila con «Inicio» y el título; la .pagenav sigue dentro de la placa, pero sus secciones viven en el libro de la portada
-     ok('escritorio: la cabecera se ve fuera del combate, con la .pagenav dentro de la placa y sin las secciones a la vista',document.documentElement.dataset.page!=='combate'&&getComputedStyle(bar).display!=='none'&&bar.offsetHeight>0&&nav.parentElement===document.querySelector('.bar-in')&&getComputedStyle(nav).position!=='fixed'
-       &&[...nav.querySelectorAll('a.main')].every(a=>!a.checkVisibility())&&document.getElementById('brand').checkVisibility()&&!!document.getElementById('bar-tit').textContent);}
+     // las secciones viven en las cintas del catálogo; la cabecera lleva «Inicio» (la marca)
+     ok('escritorio: la cabecera se ve fuera del combate, con «Inicio» y sin barra de secciones',document.documentElement.dataset.page!=='combate'&&getComputedStyle(bar).display!=='none'&&bar.offsetHeight>0&&!document.querySelector('.pagenav')
+       &&document.getElementById('brand').checkVisibility()&&!!document.getElementById('bar-tit').textContent);}
     // pantalla de bloqueo: Ctrl+K no abre nada encima del PIN, y bloquear con la paleta abierta la cierra
     lkPinta(true);await wait(100);
     await tecla('k',{ctrl:true,el:document.getElementById('lk-pin')});

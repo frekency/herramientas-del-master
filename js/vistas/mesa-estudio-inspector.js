@@ -199,7 +199,7 @@ function msMarco(){
 }
 /* prueba del sonido en la vista previa (nunca en la ventana de los jugadores) */
 function ambPrueba(on){MS.ambOn=!!on;const f=$('#ms-prev');if(f&&f.contentWindow&&MS.listo)f.contentWindow.postMessage({tipo:'ambprueba',on:MS.ambOn},location.origin);}
-window.addEventListener('hashchange',()=>{if(MS.ambOn&&location.hash!=='#mesa'){ambPrueba(false);}if(location.hash!=='#mesa')msWebParar();});
+window.addEventListener('hashchange',()=>{const en=location.hash==='#mesa-master/pantalla'||location.hash==='#mesa';if(MS.ambOn&&!en){ambPrueba(false);}if(!en)msWebParar();});   // la Pantalla del máster es una página del libro Mesa del máster (#mesa lleva a ella)
 /* buscar sonidos en Freesound y Jamendo (con la clave del propio usuario, que guarda la app y no la página) */
 const MS_WEB_N={freesound:'Freesound',jamendo:'Jamendo'},MS_WEB_PEDIR={freesound:'https://freesound.org/apiv2/apply/',jamendo:'https://devportal.jamendo.com/'};
 async function msWebEstado(){

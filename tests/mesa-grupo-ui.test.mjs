@@ -31,7 +31,7 @@ const TAIL=`<script>
     ok('la furia como recurso',JSON.stringify(d.lista[0].rec)===JSON.stringify([{n:'Furia',max:3,uso:1}]));
     ok('sin secretos del máster',!('notas' in d.lista[0])&&!('dm' in d.lista[0])&&!('registro' in d.lista[0]));
     ok('un retirado no sale',(()=>{PJC.push(Ficha.norm({id:'p2',nombre:'Fuera',origen:'campana',estado:'retirado',niveles:[{c:'mago',hp:6}],car:{fue:8,des:10,con:10,int:16,sab:10,car:10}}));return mesaGrupoData().lista.length===1;})());
-    location.hash='#mesa';await wait(600);
+    location.hash='#mesa';await wait(900);
     const b=document.querySelector('[data-ms="add"][data-t="grupo"]');
     ok('hay botón para añadir la capa',!!b);
     b.click();await wait(150);

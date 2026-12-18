@@ -63,7 +63,7 @@ function renderCamps(){
   scRemotas();
   if(!$('#view-inicio').hidden)try{grEstanteria();}catch(e){console.warn('grEstanteria',e);}   // renombrar, borrar, traer o cerrar el gestor: los lomos de campaña de la portada, al día
 }
-/* El gestor de campañas (#campmodal), sin ir a la cuenta. El selector de la cabecera (#camp) ya no existe: se cambia desde el índice del libro o desde el botón de Campaña */
+/* El gestor de campañas (la página «Campañas» del libro Mesa del máster, antes el diálogo #campmodal), sin ir a la cuenta. El selector de la cabecera (#camp) ya no existe: se cambia desde el índice del libro o desde el botón de Campaña */
 function campPinta(){
   const C=Store.campaigns,act=C.active();
   {const f=$('#camp-first');if(f)f.hidden=C.visibles().length>0||SB_DM===false;}
@@ -73,7 +73,6 @@ function campPinta(){
   $('#camp-new').placeholder=T('Nombre de la nueva campaña');
   {const cf=$('#camp-form');if(cf)cf.hidden=SB_DM===false;}   // quien no es DM no crea campañas: se une con un código
 }
-(function(){const K={campana:1,personajes:2,compendio:3,utilidades:4};document.querySelectorAll('.pagenav a.main[data-blk]').forEach(a=>{const k=K[a.dataset.blk];if(k&&!a.title)a.title='Atajo: tecla '+k;});})();
 /* ¿Quien está conectado no puede crear campañas (cuenta de jugador)? Se puede llamar antes de declarar SB_DM (arranque) */
 function campNoCrea(){try{return SB_DM===false;}catch{return false;}}
 /* Las campañas que se enseñan como tales: sin «local» mientras no tenga nombre y, en la web con campañas de la cuenta, sin la local que no esté en ella */
@@ -119,7 +118,11 @@ function campVacia(){const C=Store.campaigns;if(C.visibles().length||C.remote(C.
   return !(typeof PARTY!=='undefined'&&PARTY.length)&&!(typeof PRESETS!=='undefined'&&PRESETS.length);}
 let campPrimeraVista=false;
 function campPrimera(){/* ya no se abre sola: la portada propone los primeros pasos */}
-function campOpen(){renderCamps();$('#campmodal').hidden=false;syncModalOpen();setTimeout(()=>$('#camp-new').focus(),30);}
+/* tanda 4: el gestor de campañas ya no es un diálogo, sino la página «Campañas» del libro Mesa del máster (#mm-campanas): campOpen lleva a ella
+   (mmLleva, js/vistas/mesa-master.js, por el evento hdm-mmir). que='crear' (o sin decir, con el formulario a la vista): el foco en el nombre de
+   la nueva; si no, en el título de la página */
+function campOpen(que){renderCamps();const f=$('#camp-form'),crea=que!=='cambiar'&&f&&!f.hidden;
+  document.dispatchEvent(new CustomEvent('hdm-mmir',{detail:{pag:'campanas',foco:crea?'#camp-new':'#camp-h'}}));}
 if(window.__AppShell){/* modo app: título con la campaña y color de los botones de la ventana; la cabecera y las secciones son las de la web */
   const R=document.documentElement,S=window.__AppShell;
   /* ventana de mesa (lo que ven los jugadores): botón de orden en el combate */
@@ -193,9 +196,19 @@ const acErr=e=>{const m=(AC_ERR.find(([r])=>r.test(e?.message||''))||[])[1];retu
 var LA={abre:false,ocupado:false,pend:null,msg:null,foco:false,fin:null,listo:null};
 var LA_TECLADO={listo:false,on:false};   // teclado en pantalla del acceso (laTecladoMide)
 var AR_TAREAS={dm:null,mdb:null};   // lo que baja la sesión al entrar (¿es DM? + módulos de la casa, y módulos de la cuenta): acSignedIn espera a que acaben antes de quitar la pantalla de carga (acTodoCargado)
-function acMsg(t,ok){if(LA.abre){LA.msg=[t,ok];return;}const m=$('#ac-msg');m.textContent=t||'';m.classList.toggle('ok',!!ok);}
+// con el diálogo cerrado (la cuenta iniciada es la página «Cuenta y copias» del libro Mesa del máster), el aviso va a esa página (#ac-msg-cuenta)
+function acMsg(t,ok){if(LA.abre){LA.msg=[t,ok];return;}const m=($('#acctmodal').hidden&&$('#ac-msg-cuenta'))||$('#ac-msg');m.textContent=t||'';m.classList.toggle('ok',!!ok);}
+/* La cuenta ya iniciada (el panel «me» de antes) es una página del libro «Mesa del máster» (js/vistas/mesa-master.js): acOpen() y acPane('me')
+   con sesión cierran el diálogo (si estaba abierto) y llevan a #mesa-master/cuenta. El acceso con llave y los demás paneles siguen en #acctmodal */
+const AC_PAGINA='#mesa-master/cuenta';
+function acMeIr(){
+  if(!$('#acctmodal').hidden)acClose();
+  renderAcct();
+  if(location.hash!==AC_PAGINA)location.hash=AC_PAGINA;
+}
 function acPane(p){
   if(LA.abre)return;   // a media apertura del libro no se cambia de panel (acOpen lo deja para el final)
+  if(p==='me'){if(!acBloqueado()){acMeIr();return;}p=acDebeCambiar()?'newpass':'in';}   // sin poder salir del diálogo (acceso obligatorio o contraseña provisional), su panel
   acMsg('');for(const el of document.querySelectorAll('#acctmodal [data-pane]'))el.hidden=el.dataset.pane!==p;
   {const v=$('#ac-np-volver');if(v)v.hidden=acDebeCambiar();}   // con contraseña provisional no hay vuelta atrás: hay que cambiarla
   $('#ac-h').textContent=T({in:'Entrar',signup:'Crear una cuenta',reset:'Contraseña olvidada',newpass:'Contraseña nueva',name:'Tu nombre de usuario',me:'Tu cuenta',apis:'Claves de APIs'}[p]);
@@ -224,6 +237,7 @@ async function acApiGuardar(p,valor){
   await acApisPintar();
 }
 function acOpen(p){if(LA.abre){LA.pend=p||'me';return;}   // el libro se está abriendo: se abre al terminar
+  if((p||(SB_USER?'me':'in'))==='me'&&!acBloqueado()){acMeIr();return;}   // la cuenta iniciada: su página del libro Mesa del máster
   if(laToca())laMonta();else laDesmonta();
   $('#acctmodal').hidden=false;syncModalOpen();acPane(p||(SB_USER?'me':'in'));
   {const b=$('#ac-apis-btn');if(b)b.hidden=!(window.__AppShell&&window.__AppShell.sonidosWeb);}
@@ -461,11 +475,11 @@ async function sbInit(){
   SB=window.__SB||window.supabase.createClient(SB_URL,SB_KEY,{auth:{flowType:'pkce',detectSessionInUrl:true},global:{headers:{'x-hdm-origen':window.__ORIGEN}}});
   const yaArranco=!!window.__SB&&SB===window.__SB;   // el cliente arrancó en la entrada: el SIGNED_IN o PASSWORD_RECOVERY del enlace se emitió antes de suscribirse aquí (solo llega INITIAL_SESSION)
   if(new URLSearchParams(location.search).has('error_description')){const m=new URLSearchParams(location.search).get('error_description');history.replaceState(null,'',location.pathname+location.hash);toast('No se ha podido entrar: '+m);}
-  renderAcct();if(location.hash==='#modulos'){renderMods();loadCatalog();}
+  renderAcct();if(location.hash==='#mesa-master/modulos'){renderMods();loadCatalog();}
   SB.auth.onAuthStateChange((ev,session)=>{
     const u=session?.user||null,was=SB_USER?.id;SB_USER=u;document.documentElement.classList.toggle('con-sesion',!!u);
     if(ev==='PASSWORD_RECOVERY'||(INVITADO&&u&&ev==='SIGNED_IN')||acDebeCambiar()){setTimeout(()=>acOpen('newpass'),0);return;}
-    if(!u){loadDone(acBloqueado());SB_NAME='';renderAcct();if(acBloqueado()){setTimeout(()=>{acOpen('in');introPlay();},0);}if(location.hash==='#modulos')renderMods();return;}
+    if(!u){loadDone(acBloqueado());SB_NAME='';renderAcct();if(acBloqueado()){setTimeout(()=>{acOpen('in');introPlay();},0);}if(location.hash==='#mesa-master/modulos')renderMods();return;}
     if(INVITADO&&yaArranco&&ev==='INITIAL_SESSION'){setTimeout(()=>acOpen('newpass'),0);return;}   // el enlace de invitación o de nueva contraseña, con la sesión ya abierta por la entrada: como el SIGNED_IN de antes, sin bajar nada con el diálogo abierto
     if(laOn()&&!LA.abre)setTimeout(()=>{if(laOn()&&!LA.abre){laDesmonta();acClose();}},0);   // la sesión entró por otro lado (otra pestaña) con el libro quieto: se quita
     if(u.id!==was&&acEntradaNueva()){setTimeout(acSignedIn,0);return;}   // web: se entra ahora (se abrió sin sesión): acSignedIn solo recarga y la entrada baja la cuenta en la carga siguiente
@@ -652,7 +666,7 @@ function scApply(r){
   const snap=scSnapshot();for(const k of r.bajados)if(snap[k]&&SC.l.items[k]&&!SC.diaMezcla.has(k))SC.l.items[k].valor=scClone(snap[k]);   // lo que quedó en local es la referencia: no cuenta como edición
   if(nCP){try{crAlLlegar();}catch{}}   // La Crónica abierta se rehace con lo que llega, en la misma página
   if(nCP)try{diaSesAlLlegar();}catch{}   // D3: después de fijar la referencia, para que lo que cree el diario sí cuente como edición del jugador
-  if(nC){refreshMods();render();renderHome();if(!$('#view-modulos').hidden)renderMods();}
+  if(nC){refreshMods();render();renderHome();if(location.hash==='#mesa-master/modulos')renderMods();}   // la página Módulos del libro Mesa del máster (antes #view-modulos)
   if(nH){if(!$('#view-referencia').hidden)gkRepinta('referencia');if(!$('#view-homebrew').hidden)gkRepinta('homebrew');renderHome();}
   if(nCP||nE||nP||nF||nG||nC){
     if(nP||nF)grpSync();
@@ -922,7 +936,7 @@ async function mdbBajar(){
     MDB.hash=hash;MDB.v=(cfg&&cfg.valor&&cfg.valor.v)||0;MDB.listo=true;
     try{const h=mdbFilas();for(const k of Object.keys(h))if(k in hash||k==='cfg')MDB.hash[k]=mcHash(JSON.stringify(h[k]));}catch{}   // lo que se sube se compara con lo que se vería aquí, no con el orden de las claves de la nube
     if(subir){delete MDB.hash.cfg;mdbSubirPronto();}else mdmSubirPronto();   // el DM, con la cuenta ya bajada, pone al día lo que ven sus jugadores
-    try{refreshMods();render();refreshCompView();if(location.hash==='#modulos')renderMods();}catch{}
+    try{refreshMods();render();refreshCompView();if(location.hash==='#mesa-master/modulos')renderMods();}catch{}
   }catch(e){
     if(!MDB.avisado){MDB.avisado=true;toast(T('No se han podido bajar tus módulos de la cuenta. Falta ejecutar supabase/modulos_usuario.sql en Supabase o no hay conexión.')+' '+(e&&e.message||''),9000);}
   }finally{MDB.ocupado=false;}
@@ -1061,4 +1075,4 @@ export function _set_SB_DM(v){return SB_DM=v;}   // solo los tests de navegador
 export function _set_CAT(v){return CAT=v;}
 export function _set_SB_NAME(v){return SB_NAME=v;}
 export function _set_SB_USER(v){return SB_USER=v;}
-export {AR_TAREAS,SB_DM,SB,SB_USER,SB_NAME,MARCAS,CAT,dmCarga,renderCamps,campNoCrea,campVisibles,nombreCampVisible,campDistintivos,campSoloLectura,campInfoCambio,campCerrar,campPinta,scAvisoSoloLectura,scInfoRemota,campVacia,campPrimeraVista,campPrimera,campOpen,APP_CONFIG,SB_URL,SB_KEY,SB_REF,SYNC_KEYS,LICS,canon,lsRaw,AC_ERR,acErr,LA,acMsg,acPane,acApisHTML,acApisPintar,acApiGuardar,acOpen,acBloqueado,JUG_DOMINIO,acCorreo,acDebeCambiar,jugCrearCuenta,introPlay,acSinRed,acClose,laOn,laToca,laRaiz,laReduce,laT,laPausa,laMonta,laReinicia,laDesmonta,laFoco,laIntroFin,LA_SON,laGira,laRescate,laEntra,laFallo,laAbre,laAbre0,LA_TOPE,SB_STORED,renderAcct,acStatus,sbInit,SCKEY,SC,scAvisoVeto,scAvisoGrande,scDisparador,scAvisoPisadas,scRechazos,scLoad,scSave,scClone,scPubCtx,scPub,pzNorm,pzHash,scPubNota,scCronica,scSnapshot,scDetect,scApply,scEscribir,MC_TIPOS,mcSlug,mcHash,mcCompartidos,MDM_PUB,mdmReducida,mdmOficial,MDM,mdmLista,mdmFilas,mdmPuedeSubir,mdmSubirPronto,mdmSubir,mdmBajar,MDB,mdbOn,mdbSlug,mdbCfg,mdbConImg,mdbFilas,mdbSubirPronto,mdbSubir,mdbBajar,mdbVigila,scEstado,scRun,scVincular,scSoltadas,scSoltar,scRemotas};
+export {AR_TAREAS,SB_DM,SB,SB_USER,SB_NAME,MARCAS,CAT,dmCarga,renderCamps,campNoCrea,campVisibles,nombreCampVisible,campDistintivos,campSoloLectura,campInfoCambio,campCerrar,campPinta,scAvisoSoloLectura,scInfoRemota,campVacia,campPrimeraVista,campPrimera,campOpen,APP_CONFIG,SB_URL,SB_KEY,SB_REF,SYNC_KEYS,LICS,canon,lsRaw,AC_ERR,acErr,LA,acMsg,acPane,acApisHTML,acApisPintar,acApiGuardar,acOpen,acMeIr,AC_PAGINA,acBloqueado,JUG_DOMINIO,acCorreo,acDebeCambiar,jugCrearCuenta,introPlay,acSinRed,acClose,laOn,laToca,laRaiz,laReduce,laT,laPausa,laMonta,laReinicia,laDesmonta,laFoco,laIntroFin,LA_SON,laGira,laRescate,laEntra,laFallo,laAbre,laAbre0,LA_TOPE,SB_STORED,renderAcct,acStatus,sbInit,SCKEY,SC,scAvisoVeto,scAvisoGrande,scDisparador,scAvisoPisadas,scRechazos,scLoad,scSave,scClone,scPubCtx,scPub,pzNorm,pzHash,scPubNota,scCronica,scSnapshot,scDetect,scApply,scEscribir,MC_TIPOS,mcSlug,mcHash,mcCompartidos,MDM_PUB,mdmReducida,mdmOficial,MDM,mdmLista,mdmFilas,mdmPuedeSubir,mdmSubirPronto,mdmSubir,mdmBajar,MDB,mdbOn,mdbSlug,mdbCfg,mdbConImg,mdbFilas,mdbSubirPronto,mdbSubir,mdbBajar,mdbVigila,scEstado,scRun,scVincular,scSoltadas,scSoltar,scRemotas};

@@ -78,8 +78,7 @@
 .tn-mis{margin:0}
 .tn-mis li{cursor:default;align-items:center}
 .tn-nada{margin:0;font-size:12px;color:var(--muted)}
-/* con el tablero acoplado, las páginas sin libro (la ventana de mesa) le dejan su sitio a la derecha */
-html.tab-aco[data-page="mesa"] #view-mesa{margin-right:var(--tab-ancho,0px)}
+/* (la ventana de mesa ya es una página del libro Mesa del máster: el libro le deja su sitio al tablero como cualquier otro libro) */
 @media (prefers-reduced-motion:reduce){.tn{transition:none}}
 /* nota de la campaña en el tablero (se lee con sus [[enlaces]] y se edita con «Editar») y relaciones que salen solas del texto */
 .tn-md{padding:6px 10px;overflow:auto;box-sizing:border-box}

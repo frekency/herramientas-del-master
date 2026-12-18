@@ -197,7 +197,8 @@ const LIBROS=[['catalogo','#inicio'],['campana','#campana'],['lista','#personaje
 const MATRIZ=`
  const LIBROS=${JSON.stringify(LIBROS)};
  for(const [k,h] of LIBROS)ok('libroDe(«'+h+'») es «'+k+'»',libroDe('http://x/'+h)===k,String(libroDe('http://x/'+h)));
- ok('los libros que no son libros no animan (la mesa, módulos, utilidades, la revisión)',['#mesa','#modulos','#utilidades','#revision','#cambios-jugadores'].every(h=>libroDe('http://x/'+h)===null));
+ ok('las pantallas que no son libros no animan (utilidades)',['#utilidades'].every(h=>libroDe('http://x/'+h)===null));
+ ok('Módulos, Revisión, Cambios de jugadores y la Pantalla del máster son páginas del libro Mesa del máster (también por sus rutas viejas)',['#modulos','#revision','#cambios-jugadores','#mesa','#mesa-master/modulos','#mesa-master/revision','#mesa-master/cambios-jugadores','#mesa-master/pantalla'].every(h=>libroDe('http://x/'+h)==='mesa-master'));
  let n=0,mal=[];
  for(const [a] of LIBROS)for(const [b] of LIBROS){n++;const v=libroAnima(a,b);if(v!==(a!==b))mal.push(a+'→'+b+':'+v);}
  ok('con efectos y a 1440 px, TODA pareja de libros distintos se anima ('+n+' parejas; ninguna de ida y vuelta al mismo libro)',mal.length===0,mal.join(' '));

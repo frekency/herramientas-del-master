@@ -17,7 +17,10 @@ function libroVtActiva(){try{return document.documentElement.matches(':active-vi
 const libroFotograma=()=>new Promise(r=>{const t=setTimeout(r,LIBRO_ESPERA);requestAnimationFrame(()=>{clearTimeout(t);r();});});
 // un clon del libro: hermano suyo, sin foco ni lector (inert, aria-hidden); conserva los ids (el original va antes y es el que se encuentra)
 function libroCopia(el,clase){
-  const n=el.cloneNode(true);n.classList.add('libro-clon',clase);n.setAttribute('inert','');n.setAttribute('aria-hidden','true');return n;
+  const n=el.cloneNode(true);n.classList.add('libro-clon',clase);n.setAttribute('inert','');n.setAttribute('aria-hidden','true');
+  // la copia no carga marcos: la vista previa de la Pantalla del máster (#ms-prev, mesa.html) no se abre otra vez ni duplica sus mensajes
+  for(const f of n.querySelectorAll('iframe')){f.removeAttribute('src');f.removeAttribute('id');}
+  return n;
 }
 /* coloca n (ya en el DOM) encima de la caja r del libro, desplazado dx y con w×h: primero en 0,0 y luego corregido por lo que mide. Fijo
    (position:fixed): lo que gira o se corre fuera de la ventana no crea barra de desplazamiento ni mueve la página */

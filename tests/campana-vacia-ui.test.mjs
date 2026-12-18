@@ -9,7 +9,7 @@ import {readFileSync,existsSync,mkdtempSync,rmSync} from 'node:fs';
 import {execFile} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import {ROOT,mime,paginaTest,testNav} from './lib.mjs';
+import {ROOT,mime,paginaTest,testNav,ACCESO_JS} from './lib.mjs';
 
 const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe',
   '/usr/bin/google-chrome','/usr/bin/chromium','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
@@ -36,15 +36,22 @@ const TAIL_NUEVA=`<script>
     ok('la cinta Campañas solo lleva «Crear campaña»',camp().length===1&&tits()[0]==='Crear campaña'&&camp()[0].matches('button[data-act="campopen"][data-grcamp="crear"].cat-accion'));
     ok('sin «Mi campaña» ni renglón activo',!/Mi campaña/.test(G().textContent)&&!activa()&&!camp().some(r=>/activa/.test(r.querySelector('.cat-dato')?.textContent||'')));
     ok('sin campaña activa y sin el selector antiguo en la cabecera',barra()==='Sin campaña'&&!document.getElementById('camp')&&!document.querySelector('.campsel'));
-    {const h=document.getElementById('hs-hoy');
-     ok('«Primeros pasos» propone crear la campaña y un personaje, sin datos de ejemplo',!h.hidden&&h.querySelector('[data-act="campopen"]')?.textContent==='Crear campaña'&&!!h.querySelector('a[href="#personajes"]')&&!h.querySelector('[data-act="acexample"]')&&!q('[data-act="acexample"]')&&!/Ponerle nombre|está vacía/.test(h.textContent)&&!!q('.cat-hoy [data-act="campopen"]'));}   // y la nota «Hoy» del catálogo también
-    ok('el renglón «Crear campaña» abre el gestor con el nombre enfocado',(()=>{camp()[0].click();return true;})()&&(await wait(150),!document.getElementById('campmodal').hidden&&document.activeElement===document.getElementById('camp-new')&&!document.getElementById('camp-first').hidden&&!document.querySelector('#camp-list [data-camp]')));
+    // tanda 4: sin la portada de bloques (#hs-hoy): «Primeros pasos» es la nota «Hoy» del catálogo
+    ok('«Primeros pasos» propone crear la campaña, sin datos de ejemplo',/Crear campaña/.test(q('.cat-hoy [data-act="campopen"]')?.textContent||'')&&!q('[data-act="acexample"]')&&!/Ponerle nombre|está vacía/.test(q('.cat-hoy')?.textContent||''));
+    // tanda 4: el gestor es la página «Campañas» del libro Mesa del máster (antes el diálogo #campmodal)
+    // el acceso obligatorio (sin cuenta en el test) es un <dialog> modal: con él abierto el foco no sale de él, así que aquí se aparta, ahora y si
+    // se abre más tarde (antes el gestor era otro diálogo, #campmodal, que se abría encima). Con efectos, abrir el libro desde el catálogo tarda
+    ${ACCESO_JS}await (window.__acEsperar?window.__acEsperar():wait(250));   // espera (en tiempo real) a que el acceso se abra al terminar de arrancar
+    {const ac=document.getElementById('acctmodal'),fuera=()=>{if(ac.open||!ac.hidden){try{ac.close();}catch{}ac.hidden=true;syncModalOpen();}};fuera();
+     new MutationObserver(fuera).observe(ac,{attributes:true,attributeFilter:['open','hidden']});}
+    camp()[0].click();for(let i=0;i<400&&!(location.hash==='#mesa-master/campanas'&&!document.getElementById('mm-campanas').hidden&&document.activeElement===document.getElementById('camp-new'));i++)await wait(25);
+    ok('el renglón «Crear campaña» abre la página Campañas con el nombre enfocado',location.hash==='#mesa-master/campanas'&&!document.getElementById('mm-campanas').hidden&&document.activeElement===document.getElementById('camp-new')&&!document.getElementById('camp-first').hidden&&!document.querySelector('#camp-list [data-camp]'));
     {const t=document.getElementById('camp-tipo'),b=document.getElementById('camp-crear');   // B7: el gestor deja elegir «Campaña» (por defecto) o «One-shot»
      const ini=!!t&&t.value==='campana'&&[...t.options].map(o=>o.value).join()==='campana,oneshot'&&b.textContent==='Crear campaña';
      t.value='oneshot';t.dispatchEvent(new Event('change',{bubbles:true}));const one=b.textContent==='Crear one-shot';
      t.value='campana';t.dispatchEvent(new Event('change',{bubbles:true}));
      ok('el gestor elige entre campaña (por defecto) y one-shot, y el botón dice qué crea',ini&&one&&b.textContent==='Crear campaña');}
-    document.querySelector('#campmodal [data-act="campclose"]').click();await wait(100);
+    location.hash='#inicio';await wait(500);
     // algo preparado sin campaña: la primera campaña lo adopta (no se crea otra)
     Store.set('combat-presets-v1',JSON.stringify([{id:'e1',n:'Emboscada',items:[]}]));
     const id=Store.campaigns.create('La cripta');await pinta();

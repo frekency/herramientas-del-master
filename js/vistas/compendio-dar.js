@@ -105,8 +105,8 @@ function fillCompDL(){
     $(id).innerHTML=compList(tab).map(x=>`<option value="${esc(x.n)}">${esc(tab==='objetos'?x.t||OBJ_KIND[x.k]||'':x._src)}</option>`).join('');
 }
 function openBest(){ $('#bestmodal').hidden=false;document.body.classList.add('modal-open');renderBest();setTimeout(()=>$('#b-q').focus(),0);}
-function closeModals(){for(const id of ['#delmodal','#bestmodal','#editmodal','#iomodal','#pcmodal','#jugmodal',...(acBloqueado()?[]:['#acctmodal']),'#prefmodal','#qrmodal','#itmodal','#campmodal','#pjvmodal','#palmodal','#histmodal'])$(id).hidden=true;document.body.classList.remove('modal-open');}
-function syncModalOpen(){document.body.classList.toggle('modal-open',['#delmodal','#lanzmodal','#audmodal','#sesmodal','#bestmodal','#editmodal','#iomodal','#pcmodal','#jugmodal','#acctmodal','#prefmodal','#qrmodal','#itmodal','#campmodal','#pjvmodal','#palmodal','#histmodal'].some(id=>!$(id).hidden));}
+function closeModals(){for(const id of ['#delmodal','#bestmodal','#editmodal','#iomodal','#pcmodal','#jugmodal',...(acBloqueado()?[]:['#acctmodal']),'#qrmodal','#itmodal','#pjvmodal','#palmodal'])$(id).hidden=true;document.body.classList.remove('modal-open');}
+function syncModalOpen(){document.body.classList.toggle('modal-open',['#delmodal','#lanzmodal','#audmodal','#sesmodal','#bestmodal','#editmodal','#iomodal','#pcmodal','#jugmodal','#acctmodal','#qrmodal','#itmodal','#pjvmodal','#palmodal'].some(id=>!$(id).hidden));}   // el historial de tiradas ya no es un diálogo (#histmodal): es una página del libro Mesa del máster
 
 function addFromTpl(m,fid,qty){
   const rueda=state.active||!fac(fid).pc,xh=hpDados(m);   /* los d20 de todas las criaturas y su vida por dados, juntos en una sola tirada de la bandeja */

@@ -2,7 +2,7 @@ import './portada-estanteria.js';
 import {$,esc,ic,sgn} from '../servicios/utilidades-iniciales.js';
 import {combateEnCurso,roll} from './combate.js';
 import {tbRoll} from './tablas.js';
-import {_set_catDado,_set_catL,_set_catOrden,_set_catPorId,_set_catQ,_set_catSec,_set_catVista,_set_grEstUlt,CAT_GRUPOS,CAT_ROMANOS,CAT_SECC,catAjusta,catAtrs,catDado,catElegido,catEm,catHoyHTML,catL,catNoModsHTML,catLibros,catNombreSec,catOrden,catPorId,catPortada,catQ,catRenglon,catSec,catSel,catVis,catVista,grEstanteria} from './portada-estanteria.js';
+import {_set_catDado,_set_catL,_set_catOrden,_set_catPorId,_set_catQ,_set_catSec,_set_catVista,_set_grEstUlt,CAT_GRUPOS,CAT_MESA_GRUPOS,CAT_ROMANOS,CAT_SECC,catAjusta,catAtrs,catDado,catElegido,catEm,catHoyHTML,catL,catNoModsHTML,catLibros,catNombreSec,catOrden,catPorId,catPortada,catQ,catRenglon,catSec,catSel,catVis,catVista,grEstanteria} from './portada-estanteria.js';
 import {_set_grAbriendo,_set_grDadosUlt,GR_MOV_TOPE,grAbriendo,grDadosTablas,grMovOn,grMovSalta} from './portada-barra-y-vida.js';
 import {libroAnima,libroDe,libroTr} from './libro-transiciones.js';
 import {curView} from './compendio-rutas.js';
@@ -188,6 +188,8 @@ function catIzqHTML(L,jug,sel){
   const resumen=q?`${F.length} de ${ls.length} con «${q}»`:catSec==='mesa'?`${libros} ${libros===1?'objeto':'objetos'} sobre la mesa`:`${libros} ${libros===1?'libro':'libros'}${catSec==='comp'?' · por capítulos':''}`;
   let cuerpo='';
   if(catSec==='comp')CAT_GRUPOS.forEach(([g,nom],i)=>{const G=F.filter(l=>l.g===g);if(G.length)cuerpo+=`<h3 class="cat-capitulo">Cap. ${CAT_ROMANOS[i]}<span>${esc(nom)}</span></h3><ul class="cat-indice">${G.map(l=>catRenglon(l,sel,false,jug)).join('')}</ul>`;});
+  // tanda 4: la mesa, por los grupos del libro Mesa del máster con su rótulo (sin búsqueda; buscando, la lista seguida)
+  else if(catSec==='mesa'&&!q)CAT_MESA_GRUPOS.forEach(([g,nom])=>{const G=F.filter(l=>l.mg===g);if(G.length)cuerpo+=`<h3 class="cat-capitulo">${esc(nom)}</h3><ul class="cat-indice">${G.map(l=>catRenglon(l,sel,false,jug)).join('')}</ul>`;});
   else if(F.length)cuerpo=`<ul class="cat-indice">${F.map(l=>catRenglon(l,sel,false,jug)).join('')}</ul>`;
   if(!F.length&&q)cuerpo='<p class="cat-vacio">Ningún libro de esta sección se llama así.</p>';
   if(!q&&catSec==='camp'&&!ls.some(l=>!l.hueco))cuerpo+=`<p class="cat-vacio">${jug?'Cuando entres en una campaña, su libro aparecerá aquí.':'El catálogo está en blanco. Cuando crees tu primera campaña, su libro aparecerá aquí.'}</p>`;

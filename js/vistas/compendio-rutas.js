@@ -231,6 +231,7 @@ function route(){
   if(a==='diario')return {page:'diario',slug:b||''};   // el libro del diario de un personaje (D1)
   if(a==='cronica')return {page:'cronica',slug:b||''};   // La Crónica (tanda 4): #cronica[/<cinta o id de sesión>]
   if(a==='referencia'||a==='homebrew')return {page:a,tab:'',slug:b||''};   // libros de Referencia y Homebrew (C5): la regla abierta
+  if(a==='mesa-master')return {page:'mesa-master',slug:b||''};   // el libro Mesa del máster (tanda 1): #mesa-master[/<página>]
   return {page:a||'inicio'};
 }
 const viewOf=r=>r.page==='campana'&&(r.tab==='jugadores'||r.tab==='encuentros')?r.tab:r.page!=='compendio'?r.page:r.slug?(gkTab(r.tab)?LIBROS_CM[r.tab].vista:'ficha'):r.tab==='criaturas'||r.tab==='conjuros'||r.tab==='armas'?r.tab:'compendio';   // con el libro (C1), la entrada de un apartado de #view-compendio se abre en su página derecha

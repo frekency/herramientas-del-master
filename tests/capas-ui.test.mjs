@@ -27,7 +27,7 @@ const TAIL=`<script>
     const vis=el=>{const r=el.getBoundingClientRect(),cs=getComputedStyle(el);return cs.display!=='none'&&r.width>0&&r.height>0;};
     for(let i=0;i<40&&!(document.getElementById('acctmodal')||{}).open;i++)await wait(250);   // el acceso se abre cuando la página termina de arrancar; con la máquina cargada tarda más de 1,2 s
     const todos=[...document.querySelectorAll('dialog.modal')];
-    ok('los 18 modales son <dialog> nativos; sin sesión solo está abierto el acceso obligatorio',todos.length===18&&todos.every(d=>d.id==='acctmodal'?(d.open?vis(d):(d.hidden&&!vis(d))):(!d.open&&d.hidden&&!vis(d))));   // el acceso se abre cuando termina de arrancar: según la red puede tardar, y esto solo comprueba que los demás están cerrados
+    ok('los 15 modales son <dialog> nativos; sin sesión solo está abierto el acceso obligatorio',todos.length===15&&todos.every(d=>d.id==='acctmodal'?(d.open?vis(d):(d.hidden&&!vis(d))):(!d.open&&d.hidden&&!vis(d))));   // el acceso se abre cuando termina de arrancar: según la red puede tardar, y esto solo comprueba que los demás están cerrados (15: Historial, Preferencias y Campañas son ya páginas del libro Mesa del máster, sin #histmodal, #prefmodal ni #campmodal)
     ok('ningún modal conserva role=dialog ni aria-modal a mano',!document.querySelector('.mbox[role="dialog"],.mbox[aria-modal]')&&todos.every(d=>d.getAttribute('aria-labelledby')));
     // abrir con la propiedad hidden, como hace el resto del código
     openBest();await wait(100);

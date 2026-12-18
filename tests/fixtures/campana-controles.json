@@ -1,5 +1,5 @@
 {
-  "descripcion": "Inventario de controles de la campaña ANTES del libro de campaña (fase 4a, tandas A1-A3). Lo comprueba tests/campana-controles.test.mjs: cada elemento tiene que seguir en index.html (se admiten controles nuevos). Generado una vez; no se regenera a mano. Retirados a propósito en la tanda A7 (decisión del Sr. Soto: el libro ya no tiene calendario; la fecha se pide al crear la sesión): data-act cpcaldia y cpcalmes, e id cp-cal. Retirado a propósito en la tanda 1 de la cuenta como única fuente (decisión del Sr. Soto: sin modo sin cuenta ni aviso de «se guarda solo en este navegador»): data-act lwhide.",
+  "descripcion": "Inventario de controles de la campaña ANTES del libro de campaña (fase 4a, tandas A1-A3). Lo comprueba tests/campana-controles.test.mjs: cada elemento tiene que seguir en index.html (se admiten controles nuevos). Generado una vez; no se regenera a mano. Retirados a propósito en la tanda A7 (decisión del Sr. Soto: el libro ya no tiene calendario; la fecha se pide al crear la sesión): data-act cpcaldia y cpcalmes, e id cp-cal. Retirado a propósito en la tanda 1 de la cuenta como única fuente (decisión del Sr. Soto: sin modo sin cuenta ni aviso de «se guarda solo en este navegador»): data-act lwhide. Retirado a propósito en la tanda 4 de la Mesa del máster (decisión del Sr. Soto: el gestor de campañas ya no es un diálogo, sino la página «Campañas» del libro Mesa del máster, con los mismos ids camp-list, camp-new y demás): id campmodal.",
   "commit": "b1093cd",
   "categorias": {
     "data-act": {
@@ -74,7 +74,6 @@
     "atributos": {
       "origen": "git show b1093cd:index.html — vistas #view-campana, #view-encuentros, #view-jugadores y las funciones cpClose, campMan, grpSync, grpSave, grpMiembroNombre, grpAddFormHTML, grpHTML, renderGrupoJug, renderParty, grpAlCombate, grpAct, renderEnc, relTablas, cpEscEncs, cpEscenas, cpHandout, cpCartaImg, cpZoomCierra, cpZoom, cpMapa, cpMapImage, cpMigas, cpPubBloque, cpPubVista, cpLoad, cpFlush, cpSoon, cpMeta, cpSorted, epGrupoCfg, epNiveles, epFromPreset, epToItems, epRowFromMon, epRoute, epRender, epRenderDet, epEventosHTML, epTotals, epAddMon, epGenerar, epGuardar, epLanzar, epLanzarYa, cpRenderTabs, cpRenderDiarioJug, cpRefrescaDet, renderCampana, cpRenderList, cpField, cpDescActivo, cpDescEstado, cpChecks, cpInv, encSum, cpEncs, cpRefM, cpRefSb, cpRef, cpCreature, cpStatsVacio, cpStats, cpNpcFila, cpTabsInit, cpTabsBar, cpJuego, cpTabCuerpo, cpRenderDet, cpCrOptions, cpNew, cpSet, cpImage, cpAcHide, cpAcShow, cpAcPick, sesCarga, sesGuarda, sesHoy, cpRenderCal, sesRender, sesAbre, sesCierra, sesInicioHTML, sesFinHTML, sesActuar, relLoad, relPon, relRender, relModalHTML, relActuar, campNoCrea, campVisibles, campVacia, campPrimera, campOpen — nombres de los atributos data-cp*, data-pj*, data-grp*, data-ep* y data-field",
       "valores": [
-        "data-cpcamp",
         "data-cpck",
         "data-cpesc",
         "data-cpescenc",
@@ -147,7 +146,6 @@
         "camp",
         "camp-list",
         "camp-new",
-        "campmodal",
         "cp-ac",
         "cp-cr",
         "cp-det",

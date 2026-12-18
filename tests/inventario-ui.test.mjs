@@ -22,9 +22,9 @@ const TAIL=`<script>
   try{
     await wait(1200);
     location.hash="#compendio/armas";await wait(500);${MANUAL_JS}renderInv();await wait(200);
-    ok("la sección se muestra dentro del Compendio, con su pestaña marcada",!document.getElementById("view-armas").hidden&&document.querySelector(".pagenav").dataset.blk==="compendio"&&!!document.querySelector("#view-armas [data-cmnav] a[href='#compendio/armas'][aria-selected=true]"));
+    ok("la sección se muestra dentro del Compendio, con su pestaña marcada",!document.getElementById("view-armas").hidden&&document.documentElement.dataset.blk==="compendio"&&!!document.querySelector("#view-armas [data-cmnav] a[href='#compendio/armas'][aria-selected=true]"));
     ok("la barra de apartados cuenta las armas",document.querySelector("#view-armas [data-cmnav] a[href='#compendio/armas'] .pcsub").textContent==="38");
-    ok("no queda en Utilidades",!document.querySelector("#view-utilidades a[href='#inventario']")&&!document.querySelector(".pagenav a[href='#inventario']"));
+    ok("no queda en Utilidades",!document.querySelector("#view-utilidades")&&!document.querySelector("a[href='#inventario']"));
     ok("salen las 38 armas del manual en 4 categorías",filas().length===38&&document.querySelectorAll("#inv-body .invh").length===4);
     ok("las categorías van como en el manual",[...document.querySelectorAll("#inv-body .invh")].map(h=>h.textContent.replace(/\\s*\\d+$/,"").trim()).join("|")==="Armas cuerpo a cuerpo sencillas|Armas a distancia sencillas|Armas cuerpo a cuerpo marciales|Armas a distancia marciales");
     {const c=celdas("Espada larga");

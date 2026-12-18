@@ -7,7 +7,7 @@ import {readFileSync,existsSync,mkdtempSync,rmSync} from 'node:fs';
 import {execFile} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import {ROOT,mime,paginaTest} from './lib.mjs';
+import {ROOT,mime,paginaTest,ACCESO_JS} from './lib.mjs';
 import {testNav} from './lib.mjs';
 
 const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe',
@@ -26,13 +26,19 @@ const TAIL=`<script>
   const typeIn=async(sel,v)=>{const i=document.querySelector(sel);if(!i)throw new Error('no hay '+sel);i.value=v;i.dispatchEvent(new Event('change',{bubbles:true}));await wait(150);};
   try{
     await wait(1200);
+    // el acceso obligatorio (sin cuenta en el test) es un <dialog> modal: con él abierto el foco no sale de él. Se aparta, ahora y si se abre más
+    // tarde (antes las preferencias eran otro diálogo, #prefmodal, que se abría encima; desde la tanda 3b son una página del libro)
+    ${ACCESO_JS}await (window.__acEsperar?window.__acEsperar():wait(250));   // espera (en tiempo real) a que el acceso se abra al terminar de arrancar
+    {const ac=document.getElementById('acctmodal'),fuera=()=>{if(ac.open||!ac.hidden){try{ac.close();}catch{}ac.hidden=true;syncModalOpen();}};fuera();
+     new MutationObserver(fuera).observe(ac,{attributes:true,attributeFilter:['open','hidden']});}
     Bloqueo.aj.iteraciones=2000;
     const until=async f=>{for(let i=0;i<1000&&!f();i++){await Bloqueo.crear('0000');await wait(10);}};   // el cálculo del PIN es real y el tiempo virtual no lo espera: se gasta tiempo real calculando
     const set=(s,v)=>{const e=document.querySelector(s);e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}));};
     ok('el botón del candado aparece en la app de escritorio',!document.getElementById('lock-btn').hidden);
-    // sin PIN no bloquea: lleva a preferencias
-    await click('#lock-btn');
-    ok('sin PIN no se bloquea y abre las preferencias',document.getElementById('lockscr').hidden&&!document.getElementById('prefmodal').hidden&&!document.getElementById('pf-lock').hidden);
+    // sin PIN no bloquea: lleva a las preferencias (tanda 3b: una sección de la página Cuenta del libro Mesa del máster), con el foco en «Nuevo PIN»
+    await click('#lock-btn');for(let i=0;i<400&&document.activeElement!==document.getElementById('lk-new');i++)await wait(25);   // con efectos, abrir el libro tarda
+    ok('sin PIN no se bloquea y abre las preferencias',document.getElementById('lockscr').hidden&&location.hash==='#mesa-master/cuenta'&&!document.getElementById('pf-lock').closest('[hidden]'));
+    ok('el foco va a «Nuevo PIN»',document.activeElement===document.getElementById('lk-new'));
     // poner el PIN
     set('#lk-new','1234');set('#lk-new2','9999');await click('[data-act="lkset"]');
     ok('PIN distinto en la repetición: no se guarda',!JSON.parse(Store.native.get('bloqueo-v1')||'{}').pin);
@@ -40,7 +46,7 @@ const TAIL=`<script>
     const cfg=JSON.parse(Store.native.get('bloqueo-v1')||'{}');
     ok('PIN guardado como huella con sal, nunca en claro',!!cfg.pin&&!!cfg.pin.hash&&!JSON.stringify(cfg).includes('1234'));
     set('#lk-mm','Vuelvo en cinco minutos');
-    document.getElementById('prefmodal').hidden=true;
+    location.hash='#inicio';await wait(300);
     // bloquear con el atajo
     window.dispatchEvent(new KeyboardEvent('keydown',{key:'L',ctrlKey:true,shiftKey:true,bubbles:true}));await wait(150);
     const o=document.getElementById('lockscr');
@@ -62,7 +68,7 @@ const TAIL=`<script>
     ok('autobloqueo tras un minuto sin usarla',!o.hidden);
     await intenta('1234');
     // quitar el PIN
-    document.getElementById('prefmodal').hidden=false;lkPrefs();await click('[data-act="lkclear"]');
+    location.hash='#mesa-master/cuenta';await wait(600);lkPrefs();await click('[data-act="lkclear"]');
     ok('quitar el PIN',!JSON.parse(Store.native.get('bloqueo-v1')).pin);
     // en el navegador (sin el puente de escritorio) el bloqueo funciona igual: la página web va en un marco de esta misma ventana
     // (antes era bloqueo-web-ui.test.mjs, con su propio navegador). necesita su propia página, sin el puente de escritorio.
@@ -84,15 +90,21 @@ const TAIL_WEB=`<script>
   const R={c:[]},wait=ms=>new Promise(r=>setTimeout(r,ms)),ok=(n,v)=>R.c.push([n,!!v]);
   try{
     await wait(1200);
+    // el acceso obligatorio (sin cuenta en el test) es un <dialog> modal: con él abierto el foco no sale de él. Se aparta, ahora y si se abre más
+    // tarde (antes las preferencias eran otro diálogo, #prefmodal, que se abría encima; desde la tanda 3b son una página del libro)
+    ${ACCESO_JS}await (window.__acEsperar?window.__acEsperar():wait(250));   // espera (en tiempo real) a que el acceso se abra al terminar de arrancar
+    {const ac=document.getElementById('acctmodal'),fuera=()=>{if(ac.open||!ac.hidden){try{ac.close();}catch{}ac.hidden=true;syncModalOpen();}};fuera();
+     new MutationObserver(fuera).observe(ac,{attributes:true,attributeFilter:['open','hidden']});}
     const b=document.getElementById('lock-btn');
     ok('en el navegador el candado se ve y está activo',!b.hidden&&!b.disabled&&!b.title.includes('escritorio'));
-    document.querySelector('[data-act="pfopen"]').click();await wait(200);
+    location.hash='#mesa-master/cuenta';   // tanda 5: ya no queda ningún botón data-act="pfopen" (estaba en la barra de secciones); las Preferencias son la página Cuenta
+    for(let i=0;i<400&&document.getElementById('pf-lock').closest('[hidden]');i++)await wait(25);   // con efectos, abrir el libro desde el catálogo tarda
     const sec=document.getElementById('pf-lock');
-    ok('las preferencias muestran el bloqueo con sus campos activos y sin aviso de escritorio',!sec.hidden&&!document.getElementById('lk-solo')&&[...sec.querySelectorAll('input,select')].every(e=>!e.disabled));
+    ok('las preferencias muestran el bloqueo con sus campos activos y sin aviso de escritorio',location.hash==='#mesa-master/cuenta'&&!sec.closest('[hidden]')&&!document.getElementById('lk-solo')&&[...sec.querySelectorAll('input,select')].every(e=>!e.disabled));
     window.dispatchEvent(new KeyboardEvent('keydown',{key:'L',ctrlKey:true,shiftKey:true,bubbles:true}));await wait(150);
     ok('sin PIN el atajo no bloquea',document.getElementById('lockscr').hidden);
     Bloqueo.aj.iteraciones=2000;Store.native.set('bloqueo-v1',JSON.stringify({pin:await Bloqueo.crear('1234')}));
-    document.getElementById('prefmodal').hidden=true;await wait(100);
+    location.hash='#inicio';await wait(300);
     window.dispatchEvent(new KeyboardEvent('keydown',{key:'L',ctrlKey:true,shiftKey:true,bubbles:true}));await wait(150);
     ok('con PIN, el atajo bloquea en el navegador y tapa la app',!document.getElementById('lockscr').hidden&&document.getElementById('view-personajes').closest('[inert]')!==null);
   }catch(e){(window.__err=window.__err||[]).push('flujo: '+e+' '+(e.stack||'').split('\\n')[1]);}

@@ -44,7 +44,7 @@ const TAIL=`<script>
     const ac=document.getElementById('acctmodal');if(ac&&!ac.hidden){ac.hidden=true;syncModalOpen();}await wait(100);
     if(ac)new MutationObserver(()=>{if(!ac.hidden){ac.hidden=true;syncModalOpen();}}).observe(ac,{attributes:true,attributeFilter:['hidden']});
     location.hash='#personajes/c1';await wait(500);await rol('dm');
-    ok('la preferencia viene encendida de serie y está en Preferencias',PREFS.bandejaDados!==false&&!!document.querySelector('#prefmodal #pf-dados[role="switch"]'));
+    ok('la preferencia viene encendida de serie y está en Preferencias',PREFS.bandejaDados!==false&&!!document.querySelector('#mm-prefs #pf-dados[role="switch"]'));
     ok('dice-box no se carga al arrancar (ni la bandeja existe)',!B()&&!DB.motorP);
     window.__dadosMotor=M;
     const md=+ib().dataset.mod;

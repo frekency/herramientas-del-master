@@ -29,21 +29,21 @@ const TAIL=`<script>
     location.hash='#inicio';await wait(400);renderHome();
     const c=pjCambios();
     ok('el DM cuenta 1 cambio por aprobar y 1 de un jugador',c.pend===1&&c.ev.length===1&&c.nuevos===1);
-    ok('insignia en el menú de Personajes',!document.getElementById('nav-pjb').hidden&&document.getElementById('nav-pjb').textContent==='1');
-    ok('la franja de la portada ya no sale',document.getElementById('hs-cambios').hidden);
+    ok('aviso en la cabecera: 1 cambio por aprobar, a la página Cambios de jugadores',!document.getElementById('nav-pjb').hidden&&document.getElementById('nav-pjb').textContent.trim()==='1'&&document.getElementById('nav-pjb').getAttribute('href')==='#mesa-master/cambios-jugadores');   // tanda 5: en la cabecera (la placa)
+    ok('la franja de la portada ya no sale',!document.getElementById('hs-cambios'));   // tanda 4: ya no existe
     document.getElementById('cat-cinta-mesa')?.click();await wait(60);   // el índice solo pinta la cinta elegida
     {const r=document.querySelector('#gr-estanteria [data-cat-id="cambios"]');
-     ok('aviso en la Mesa del máster: «Cambios de jugadores» con chapita y Revisar',!!r&&r.getAttribute('href')==='#cambios-jugadores'&&r.querySelector('.cat-dato.cat-chapita')?.textContent.trim()==='1'&&r.getAttribute('aria-label').includes('1 por aprobar · 1 nuevo'));}
-    location.hash='#cambios-jugadores';await wait(500);
-    {const v=document.getElementById('view-cambios-jugadores'),t=v.textContent;
-     ok('página Cambios de jugadores: personaje, quién, cuándo y antes → después',!v.hidden&&t.includes('Lyra')&&t.includes('Propone')&&!!v.querySelector('time[datetime]')&&t.includes('+ Espada larga')&&!!v.querySelector('.cj-campo ins'));
+     ok('aviso en la Mesa del máster: «Cambios de jugadores» con chapita y Revisar',!!r&&r.getAttribute('href')==='#mesa-master/cambios-jugadores'&&r.querySelector('.cat-dato.cat-chapita')?.textContent.trim()==='1'&&r.getAttribute('aria-label').includes('1 por aprobar · 1 nuevo'));}
+    PREFS.efectos=false;location.hash='#cambios-jugadores';await wait(900);   // la ruta vieja lleva a la página del libro Mesa del máster
+    {const v=document.getElementById('mm-cambios-jugadores'),t=v.textContent;
+     ok('página Cambios de jugadores (libro Mesa del máster): personaje, quién, cuándo y antes → después',location.hash==='#mesa-master/cambios-jugadores'&&!v.hidden&&t.includes('Lyra')&&t.includes('Propone')&&!!v.querySelector('time[datetime]')&&t.includes('+ Espada larga')&&!!v.querySelector('.cj-campo ins'));
      ok('aceptar y rechazar por cambio, sin «Retirar»',!!v.querySelector('[data-act="cjaceptar"][data-f="c1"][data-id="p1"]')&&!!v.querySelector('[data-act="cjrechazar"][data-f="c1"]')&&!v.querySelector('[data-act="pjretirar"]'));}
     location.hash='#personajes';await wait(500);
     document.querySelector('[data-plcinta="master"]').click();await wait(200);   // D9: los cambios están en la cinta «Máster» del libro
     ok('la lista de personajes enseña los cambios de los jugadores',!!document.querySelector('.pjcambios')&&document.querySelector('.pjcambios').textContent.includes('Lyra'));
     document.querySelector('[data-act="pjvisto"]').click();await wait(200);
     ok('marcar como vistos apaga lo nuevo',pjCambios().nuevos===0);
-    ok('el DM ve el combate y las criaturas',!document.querySelector('.pagenav a[href="#combate"]').hidden&&CTABS.length===ctabs().length);
+    ok('el DM ve las criaturas',CTABS.length===ctabs().length);   // (tanda 5: sin la barra de secciones con su enlace al combate)
     // ---- jugador
     Store.campaigns.setRol(Store.campaigns.active(),'jugador');navRev();
     location.hash='#combate';await wait(500);
@@ -64,8 +64,8 @@ const TAIL=`<script>
      ok('la criatura abierta sale censurada: nombre y tipo, sin estadísticas ni acciones',!m||(!!v&&!!v.querySelector('.sbcensura h3')&&v.querySelector('.sbcensura').textContent.includes('Solo el máster puede ver las estadísticas')&&!v.querySelector('.abil')&&!v.querySelector('.bactions')));}
     location.hash='#mesa';await wait(400);
     ok('ni en la ventana de mesa',location.hash==='#inicio');
-    ok('el menú esconde combate, mesa, tablas y módulos',['#combate','#mesa','#compendio/tablas','#modulos'].every(h=>document.querySelector('.pagenav a[href="'+h+'"]').hidden));
-    ok('el jugador conserva compendio y personajes',!document.querySelector('.pagenav a[href="#compendio"]').hidden&&!document.querySelector('.pagenav a[href="#personajes"]').hidden);
+    // (tanda 5: sin la barra de secciones; el jugador llega a Compendio y Personajes por las cintas del catálogo)
+    ok('el jugador no ve la píldora del combate ni los avisos de la cabecera',document.getElementById('nav-cbpill').hidden&&document.getElementById('nav-rv').hidden&&document.getElementById('nav-pjb').hidden);
     ok('la pestaña de criaturas sigue y la de tablas desaparece',ctabs().some(x=>x[0]==='criaturas')&&!ctabs().some(x=>x[0]==='tablas'));
     ok('una criatura reducida de los módulos del máster siempre sale censurada',crCensurada({n:'X',_cen:1})&&crCensuraHTML({n:'Lobo',ty:'Beast',sz:'Medium',ac:13,hp:11}).includes('Contenido censurado')&&!/13|11/.test(crCensuraHTML({n:'Lobo',ty:'Beast',sz:'Medium',ac:13,hp:11})));
     ok('solo módulos del Manual del Jugador',modVeJug({ref:'mdj'})&&modVeJug({n:'Manual del Jugador 2024'})&&!modVeJug({ref:'gdm',n:'Guía del Máster 2024'})&&!modVeJug({n:'Mi módulo',mine:true}));
@@ -83,7 +83,7 @@ const TAIL=`<script>
     renderCreatureView();
     ok('con el máster vuelven el filtro de VD y el orden por VD, CA y PG',!document.getElementById('vc-cr').hidden&&[...document.getElementById('vc-sort').options].every(o=>!o.hidden&&!o.disabled));
     Store.campaigns.setRol(Store.campaigns.active(),'jugador');
-    ok('el jugador no ve avisos de cambios',document.getElementById('nav-pjb').hidden&&document.getElementById('hs-cambios').hidden);
+    ok('el jugador no ve avisos de cambios',document.getElementById('nav-pjb').hidden&&!document.getElementById('hs-cambios'));
   }catch(e){(window.__err=window.__err||[]).push('flujo: '+e+' '+(e.stack||'').split(String.fromCharCode(10))[1]);}
   R.err=window.__err||[];
   const pre=document.createElement('pre');pre.id='__res';pre.textContent=JSON.stringify(R);document.body.append(pre);

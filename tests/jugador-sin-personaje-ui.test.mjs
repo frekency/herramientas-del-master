@@ -47,7 +47,7 @@ const TAIL=`<script>
     pjQuitar('p8');{const k=PJ.findIndex(f=>f.id==='p8');if(k>=0)PJ.splice(k,1);}
     SB_USER=null;
     await go('#inicio');
-    ok('máster: los atajos de la portada tienen las fichas de la campaña',/Lyra/.test((document.getElementById('bql-pj')||{}).textContent||''));
+    ok('máster: el catálogo tiene las fichas de la campaña',Object.values(catPorId).some(l=>l.s==='pj'&&/Lyra/.test(l.t)));   // tanda 4: sin los atajos de la portada de bloques (#bql-pj)
     await go('#cronica');
     ok('máster: abre La Crónica (vista previa)',vis('view-cronica')&&!vis('view-unir'));
     await go('#campana/sesion');
@@ -80,7 +80,7 @@ const TAIL=`<script>
     ok('catálogo: la campaña sin acciones de sesión ni «Ver el diario»',!!camp&&!camp.acc.some(a=>/sesi|diario|Descanso/i.test(a.t)||['seshoy','relcorto','rellargo','sesend'].includes(a.act)));
     ok('nota «Hoy»: sin la sesión de hoy',!/SECRETA-HOY/.test(catHoyHTML(true)));
     ok('carta del fondo: sin lugares ni fichas de la campaña',fondo()!==''&&!/SECRETA-|Lyra/.test(fondo()));
-    ok('atajos de la portada: sin fichas de otros jugadores',!/Lyra/.test((document.getElementById('bql-pj')||{}).textContent||''));
+    ok('catálogo: sin fichas de otros jugadores',!Object.values(catPorId).some(l=>l.s==='pj'&&/Lyra/.test(l.t)));   // tanda 4: antes, los atajos de la portada de bloques (#bql-pj)
     ok('sin novedades de La Crónica',crNovedades().nuevos===0);
     // ---- unir desde el aviso desbloquea
     await go('#cronica');

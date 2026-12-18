@@ -5,7 +5,6 @@ import {commit,d20,get,log,roll,sortInto,toast} from '../vistas/combate.js';
 import {pjVentaja} from '../vistas/ficha-criatura.js';
 import {dadosBandeja,dadosBandejaOn,dadosCuenta,dadosExpr,dadosTxt} from './dados-bandeja.js';
 import {MS,msVivo} from '../vistas/mesa-estudio.js';
-import {syncModalOpen} from '../vistas/compendio-dar.js';
 import {pjSel} from '../vistas/personajes-motor.js';
 import {pjGet} from '../vistas/personajes.js';
 import {grEfecto} from './descansos-bloqueo-y-aspecto.js';
@@ -44,7 +43,7 @@ function tiradaRegistra(e){
     const x=Tiradas.norm({id:histId(),t:Date.now(),quien:e.quien,etq:e.etq,det:e.det,total:+e.total,nat20:e.nat20,nat1:e.nat1,tipo:e.tipo,marcas:e.marcas,pub:histPublicasOn()});
     if(!x)return null;
     histGuarda(Tiradas.anade(histBloque(),histCamp(),x));
-    histRepinta();   // con el diálogo abierto, la tirada aparece sola
+    histRepinta();   // con su página a la vista, la tirada aparece sola
     return x;
   }catch{return null;}
 }
@@ -113,17 +112,21 @@ function histPinta(){
     return '<li class="hist-f'+(x.nat20?' nat20':x.nat1?' nat1':'')+'"><time class="hist-h" datetime="'+new Date(x.t).toISOString()+'">'+histHora(x.t)+'</time>'
       +'<div class="hist-q"><b class="noi18n">'+esc(tit)+'</b>'+(x.det?'<small class="noi18n">'+esc(x.det)+'</small>':'')+vis+'</div><b class="hist-t">'+esc(String(x.total))+nota+'</b></li>';}).join('')+'</ol></section>').join('');
 }
-function histAbre(){histPinta();$('#histmodal').hidden=false;syncModalOpen();setTimeout(()=>{const s=$('#hist-quien');if(s)s.focus();},0);}
-function histCierra(){$('#histmodal').hidden=true;syncModalOpen();}
+/* el historial es la página «Historial de tiradas» del libro Mesa del máster (#mesa-master/historial, js/vistas/mesa-master.js; antes, el
+   diálogo #histmodal): abrirlo (data-act="histopen": #histfab, #histbtn, la barra baja, «Ver historial» de la bandeja) lleva a esa página;
+   «cerrarlo» (histclose, ya sin botón propio) vuelve al índice del libro */
+const HIST_PAGINA='#mesa-master/historial';
+function histAbre(){if(location.hash!==HIST_PAGINA)location.hash=HIST_PAGINA;else histPinta();}
+function histCierra(){if(location.hash===HIST_PAGINA)location.hash='#mesa-master';}
 function histBorra(){
   if(!tiradaLee().length)return;
   const dm=histEsDM();
   Dlg.si(T('¿Borrar todo el historial de tiradas de esta campaña?')+(dm?' '+T('Tus jugadores dejarán de ver las públicas.'):''),{peligro:true,aceptar:T('Borrar')}).then(ok=>{if(!ok)return;
     histGuarda(Tiradas.borra(histBloque(),histCamp()));histRepinta();toast(T('Historial de tiradas borrado'));});   // vacío, no quitado: así el máster también vacía su lista pública
 }
-/* se repinta lo que enseña el historial (diálogo abierto e insignia): al apuntar una tirada, al borrar, al cambiar su visibilidad y al llegar datos de la cuenta */
+/* se repinta lo que enseña el historial (su página a la vista e insignia): al apuntar una tirada, al borrar, al cambiar su visibilidad y al llegar datos de la cuenta */
 function histRepinta(){
-  try{const d=$('#histmodal');if(d&&!d.hidden)histPinta();}catch{}
+  try{const d=$('#mm-historial');if(d&&!d.closest('[hidden]'))histPinta();}catch{}
   histFabPinta();
 }
 /* insignia del botón flotante (#histfab): las tiradas de la campaña actual (con las públicas del máster), solo si hay, como mucho «99+». Se repinta al apuntar una tirada,
@@ -137,7 +140,7 @@ function histFabPinta(){
 }
 histFabPinta();
 for(const id of ['#hist-quien','#hist-tipo']){const s=$(id);if(s)s.addEventListener('change',histPinta);}
-{const d=$('#histmodal');if(d)d.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-hist]');if(!b)return;   // interruptor de visibilidad y botón de cada tirada (solo el máster los ve)
+{const d=$('#mm-historial');if(d)d.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-hist]');if(!b)return;   // interruptor de visibilidad y botón de cada tirada (solo el máster los ve)
   if(b.dataset.hist==='modo')histModo(b.dataset.v==='1');else if(b.dataset.hist==='vis')histVisAlterna(b.dataset.id);});}
 
 /* tiradas */

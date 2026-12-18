@@ -49,7 +49,7 @@ const TAIL=`<script>
     location.hash='#personajes/c1';await wait(500);
     await rol('dm');
     // ---- activo por defecto y sin casilla en Preferencias
-    ok('por defecto la zona está activa y no hay casilla en Preferencias',(document.documentElement.dataset.estilo||'').split(' ').includes('anillos')&&!document.querySelector('#prefmodal [data-pfestilo],#pf-estilo')&&!!body().querySelector('.pjvida progress.anillo-p'));
+    ok('por defecto la zona está activa y no hay casilla en Preferencias',(document.documentElement.dataset.estilo||'').split(' ').includes('anillos')&&!document.querySelector('#mm-prefs [data-pfestilo],#pf-estilo')&&!!body().querySelector('.pjvida progress.anillo-p'));
     // ---- sin la zona (quitada por el test): ni un anillo, y la barra de PG de siempre
     await interruptor(false);
     ok('apagado: la hoja no tiene anillos (el anillo de PG del Grimorio, progress.grpg-p, es de su zona)',!body().querySelector('.anillo,.anillo-grupo,progress:not(.grpg-p)'));

@@ -134,7 +134,7 @@ function lkProgramaDuerme(){clearTimeout(lkTDuerme);lkTDuerme=setTimeout(()=>{if
 function lkDespierta(){const o=$('#lockscr');if(!lkActivo()||!o.classList.contains('lk-dormido'))return false;o.classList.remove('lk-dormido');try{$('#lk-pin').focus();}catch{}lkProgramaDuerme();return true;}
 function lkBloquear(){
   if(lkActivo())return;
-  if(!lkCfg().pin){toast(T('Pon un PIN en Preferencias para poder bloquear'));$('#pf-view').value=$('#view').value;$('#prefmodal').hidden=false;syncModalOpen();lkPrefs();return;}
+  if(!lkCfg().pin){toast(T('Pon un PIN en Preferencias para poder bloquear'));document.dispatchEvent(new CustomEvent('hdm-pfir',{detail:{foco:'pin'}}));return;}   // tanda 3b: a las Preferencias de la página Cuenta, con el foco en «Nuevo PIN» (pfIr, js/vistas/mesa-master.js)
   lkGuardar({on:true});lkPinta(true);
 }
 async function lkIntentar(){

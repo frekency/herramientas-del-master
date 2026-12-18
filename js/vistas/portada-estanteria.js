@@ -89,13 +89,11 @@ function libroActual(){
     const e=document.querySelector(s);if(e&&e.getClientRects().length)return e;}
   return null;
 }
-// dónde acaba en la página lo de arriba (la barra y las franjas de sesión y de vista), con la fila de subsecciones más alta de la barra
+// dónde acaba en la página lo de arriba (la barra y las franjas de sesión y de vista; tanda 5: sin la barra de secciones debajo)
 function libroCabecera(){
-  const piezas=[...document.querySelectorAll('body>header.bar,body>.pagenav,#sesbar,#relbar,#vistabar')];
+  const piezas=[...document.querySelectorAll('body>header.bar,#sesbar,#relbar,#vistabar')];
   const alto=()=>{let h=0;for(const e of piezas){const cs=getComputedStyle(e);if(cs.display==='none'||cs.position==='fixed'||cs.position==='absolute')continue;h+=e.offsetHeight+(parseFloat(cs.marginTop)||0)+(parseFloat(cs.marginBottom)||0);}return h;};
-  let h=alto();
-  const subs=[...document.querySelectorAll('.pagenav a.sub')],antes=subs.map(a=>a.classList.contains('sv'));
-  if(subs.length){for(const b of LIBRO_BLOQUES){subs.forEach(a=>a.classList.toggle('sv',a.dataset.blk===b));h=Math.max(h,alto());}subs.forEach((a,i)=>a.classList.toggle('sv',antes[i]));}
+  const h=alto();
   const bs=getComputedStyle(document.body);
   return document.body.getBoundingClientRect().top+scrollY+(parseFloat(bs.paddingTop)||0)+(parseFloat(bs.borderTopWidth)||0)+h;
 }
@@ -230,6 +228,11 @@ const catMezcla=(a,b,p)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.substr(i,2),16
 function catMetal(k){return ['guerrero','paladin','barbaro','picaro','monje','explorador'].includes(k)?['#8f9cab','#dfe7ef']:k==='druida'?['#a8834a','#ecd3a0']:k==='brujo'||k==='hechicero'?['#b08ac0','#f0dcf6']:['#c6a04a','#f6e3a4'];}
 /* todos los libros de las cuatro cintas, con los datos reales (permisos como en las tarjetas). el: el renglón (href o data-act + atributos);
    abrir: el texto del botón principal de la página derecha (mismo destino que el renglón); acc: botones secundarios; n: recuento real */
+/* tanda 4: la cinta de la mesa, por los grupos del índice del libro Mesa del máster, con su rótulo (como los capítulos del compendio); la paleta y la
+   pantalla completa, con los ajustes */
+const CAT_MESA_GRUPOS=[['sesion','Sesión'],['revisar','Revisar'],['registro','Registro'],['ajustes','Cuenta y ajustes']];
+const CAT_MESA_G={pantalla:'sesion',ventana:'sesion',dados:'sesion',cambios:'revisar',modulos:'revisar',revision:'revisar',historial:'registro',novedades:'registro',cuenta:'ajustes',efectos:'ajustes',paleta:'ajustes',pantcomp:'ajustes'};
+const CAT_MESA_ORDEN=['pantalla','ventana','dados','cambios','modulos','revision','historial','novedades','cuenta','efectos','paleta','pantcomp'];   // la cinta de la mesa (catLibros, al final)
 function catLibros(){
   const jug=esJug(),C=Store.campaigns,act=C.active(),ve=h=>!(jug&&JUG_NO.includes(h)),L=[];
   const sinPj=jug&&jugSinPj();   // B6: el jugador sin personaje unido a la campaña activa: de ella solo el nombre y «Unir personaje»
@@ -268,9 +271,9 @@ function catLibros(){
   // «Crear campaña» quien puede crearlas; «Cambiar de campaña» si hay otra o si no puede crearlas (el jugador: unirse con un código)
   const crea=!jug&&!campNoCrea();
   if(crea)L.push({id:'camp-crear',s:'camp',hueco:true,t:'Crear campaña',d:'nueva',dl:lista.length?'crear otra campaña o gestionar las campañas':'crear tu primera campaña',em:'mas',sub:'Libro en blanco',rot:'Acción',
-    desc:'Empieza un libro de campaña nuevo en el gestor de campañas.',el:{act:'campopen',attrs:' data-grlomo="campana" data-grcamp="crear"'},abrir:'Crear campaña'});
+    desc:'Empieza un libro de campaña nuevo en la página Campañas de la Mesa del máster.',el:{act:'campopen',attrs:' data-grlomo="campana" data-grcamp="crear"'},abrir:'Crear campaña'});
   if(!crea||lista.some(c=>c.id!==act))L.push({id:'camp-cambiar',s:'camp',hueco:true,t:'Cambiar de campaña',d:'elegir',dl:'cambiar de campaña, crear otra o gestionar las campañas',em:'cambio',sub:'Campaña activa',rot:'Acción',
-    desc:jug||!crea?'Elige qué campaña es la activa o únete a otra con el código que te dé tu máster.':'Elige qué campaña es la activa: la cabecera, la nota de hoy y el combate siguen a la que elijas.',
+    desc:(jug||!crea?'Elige qué campaña es la activa o únete a otra con el código que te dé tu máster.':'Elige qué campaña es la activa: la cabecera, la nota de hoy y el combate siguen a la que elijas.')+' Se gestionan en la página Campañas de la Mesa del máster.',
     el:{act:'campopen',attrs:' data-grlomo="campana" data-grcamp="cambiar"'},abrir:'Elegir campaña'});
   // Personajes: los de la persona y los de la campaña, con el color y el emblema de su clase
   if(!pjCargado)try{pjLoad();}catch{}
@@ -297,7 +300,7 @@ function catLibros(){
   {const que=jug?'conjuros, objetos, dotes, clases, especies y trasfondos':'criaturas, conjuros, objetos, dotes, clases, especies y trasfondos';
     L.push({id:'buscar',s:'comp',g:'ref',hueco:true,t:'Buscar en el compendio',d:'con filtros',dl:que,em:'lupa',sub:'Buscador con filtros',rot:'Acción',
       desc:'Busca '+que+' con filtros, sin salir de donde estás.',el:{act:'openbest'},abrir:'Buscar'});}
-  // Mesa: objetos, no libros (el jugador, «Mi mesa»: preferencias, cuenta y novedades)
+  // Mesa: objetos, no libros (el jugador, «Mi mesa»: cuenta y preferencias, historial y novedades)
   const rot=jug?'Sobre tu mesa':'Sobre la mesa del máster';
   // el combate (id «pantalla», data-grobj y clase cat-pantalla de B2: entra sin animación) y la pantalla del máster, que es la ventana de mesa
   const cb=combateEnCurso();   // en cualquier mapa táctico; con dos o más, «N combates en curso»
@@ -305,31 +308,27 @@ function catLibros(){
     desc:'Iniciativa, puntos de golpe, estados y turnos de todos, a la vista solo de ti.',n:cb.n?combateEnCursoTxt(' · '):'',
     el:{href:'#combate',attrs:' data-grobj="pantalla"'},abrir:cb.n?'Seguir el combate':'Abrir el mapa táctico',pantalla:true});
   if(ve('mesa'))L.push({id:'ventana',s:'mesa',obj:'pantalla',em:'pantalla',t:'Pantalla del máster',d:'ventana de mesa',dl:'ventana de mesa para la tele o el proyector',rot,
-    desc:'La ventana de mesa: lo que ven los jugadores en la tele o el proyector, en otra ventana.',el:{href:'#mesa',attrs:' data-grobj="ventana"'},abrir:'Abrir la pantalla'});
+    desc:'La ventana de mesa: lo que ven los jugadores en la tele o el proyector, en otra ventana.',el:{href:'#mesa-master/pantalla',attrs:' data-grobj="ventana"'},abrir:'Abrir la pantalla'});   // la página «Pantalla del máster» del libro Mesa del máster (tanda 3)
   if(ve('tablas'))L.push({id:'dados',s:'mesa',obj:'dados',em:'dado',t:'Dados rápidos',d:'d2 a d100',dl:'cualquier dado de d2 a d100 o una tabla al azar',rot,dados:true,
     desc:'Una tirada sin abrir nada: de 1 a 20 dados de 2 a 100 caras, con modificador, o una tabla al azar.',el:null});
-  // el historial de tiradas (el botón del d20 de la cabecera, data-act="histopen"): también el jugador
-  {let k=0;try{k=tiradaTodas().length;}catch{}const kt=k+(k===1?' tirada guardada':' tiradas guardadas');
-    L.push({id:'historial',s:'mesa',obj:'perg',em:'dado',t:'Historial de tiradas',d:k?String(k):'sin tiradas',dl:k?kt:'aún no hay tiradas',rot,n:k?kt:'',
-      desc:'Las tiradas de la campaña activa, guardadas en tu cuenta: quién tiró, qué y cuánto sacó, con filtros. El máster elige si las suyas son públicas o privadas.',el:{act:'histopen',attrs:' data-grobj="historial"'},abrir:'Ver el historial'});}
   if(ve('cambios-jugadores')&&!jug){let c={pend:0,nuevos:0};try{c=pjCambios();}catch{}   // lo que antes era la franja de la portada; la chapita solo con propuestas
     const r=[c.pend+' por aprobar',c.nuevos?c.nuevos+(c.nuevos===1?' nuevo':' nuevos'):''].filter(Boolean).join(' · ');
     L.push({id:'cambios',s:'mesa',obj:'cartas',em:'pergamino',t:'Cambios de jugadores',d:c.pend?String(c.pend):c.nuevos?c.nuevos+(c.nuevos===1?' nuevo':' nuevos'):'nada pendiente',
       dl:c.pend?r:c.nuevos?r:'nada pendiente',cls:c.pend?'cat-chapita':'',rot,num:c.pend,n:c.pend||c.nuevos?r:'',
-      desc:'Lo que los jugadores han cambiado en sus fichas: acepta o rechaza cada propuesta viendo qué valía antes y qué quedaría.',el:{href:'#cambios-jugadores',attrs:' data-grobj="cambios"'},abrir:'Revisar'});}
+      desc:'Lo que los jugadores han cambiado en sus fichas: acepta o rechaza cada propuesta viendo qué valía antes y qué quedaría.',el:{href:'#mesa-master/cambios-jugadores',attrs:' data-grobj="cambios"'},abrir:'Revisar'});}
   if(ve('modulos')){let k=0;try{k=activeMods().length;}catch{}
     L.push({id:'modulos',s:'mesa',obj:'modulos',em:'modulos',t:'Módulos',d:k+(k===1?' activo':' activos'),dl:k+(k===1?' módulo activo':' módulos activos'),rot,
-      desc:'Tus manuales y módulos: actívalos para que su contenido aparezca en el compendio.',n:k+(k===1?' activo':' activos'),el:{href:'#modulos',attrs:' data-grobj="modulos"'},abrir:'Abrir módulos'});}
+      desc:'Tus manuales y módulos: actívalos para que su contenido aparezca en el compendio.',n:k+(k===1?' activo':' activos'),el:{href:'#mesa-master/modulos',attrs:' data-grobj="modulos"'},abrir:'Abrir módulos'});}
   {let p=0;try{p=pendAll().length;}catch{}
     if(ve('revision')&&p)L.push({id:'revision',s:'mesa',obj:'revision',em:'sello',t:'Revisión',d:String(p),dl:p+' pendientes',cls:'cat-chapita',rot,num:p,
-      desc:'Contenido importado que espera a que lo compruebes.',n:p+' pendientes',el:{href:'#revision',attrs:' data-grobj="revision"'},abrir:'Revisar ahora'});}
+      desc:'Contenido importado que espera a que lo compruebes.',n:p+' pendientes',el:{href:'#mesa-master/revision',attrs:' data-grobj="revision"'},abrir:'Revisar ahora'});}
   // la paleta de comandos (el «Ctrl K» de la cabecera, data-act="openpal"), con el atajo que enseñe la cabecera (⌘ K en el Mac de escritorio)
   {const kb=(document.querySelector('.bar [data-act="openpal"] .pal-kbd')?.textContent||'').trim()||'Ctrl K';
     L.push({id:'paleta',s:'mesa',hueco:true,em:'rayo',t:'Paleta de comandos',d:kb,dl:(jug?'ir a una página o abrir una ficha':'ir a una página, abrir una ficha o aplicar daño')+' ('+kb+')',rot,
       desc:jug?'Escribe y salta: ir a una página o abrir una ficha sin pasar por los menús.':'Escribe y salta: ir a una página, abrir una ficha o aplicar daño sin pasar por los menús.',
       el:{act:'openpal',attrs:' aria-keyshortcuts="Control+K Meta+K"'},abrir:'Abrir la paleta'});}
-  L.push({id:'prefs',s:'mesa',obj:'prefs',em:'engranaje',t:'Preferencias',d:'vista y unidades',dl:'vista, unidades, modo seguro y PIN',rot,
-    desc:'Vista, unidades, modo seguro y PIN.',el:{act:'pfopen',attrs:' data-grobj="preferencias"'},abrir:'Abrir preferencias'});
+  // (tanda 3b: sin renglón «Preferencias»: son una sección de la página «Cuenta y preferencias», el renglón «cuenta» de abajo. Los efectos y la
+  // pantalla completa siguen como renglones propios: son interruptores de un toque, no ajustes de la página)
   // los efectos (el interruptor «Efectos» de la cabecera, #grbar): el mismo PREFS.efectos, que cambia grEfectosPon (data-act="grefectos")
   {const on=PREFS.efectos!==false,est=on?'activados':'desactivados';
     L.push({id:'efectos',s:'mesa',obj:'prefs',em:'chispa',t:'Efectos',d:est,dl:est+': borrón de tinta, lacre y animaciones de los libros',rot,
@@ -340,12 +339,23 @@ function catLibros(){
     L.push({id:'pantcomp',s:'mesa',hueco:true,em:'pantcomp',t:'Pantalla completa',d:on?'activada':'como una app',dl:on?'salir de la pantalla completa':'ver la app a pantalla completa, como una aplicación',rot,
       desc:'Quita las barras del navegador para verla como una aplicación. En el iPhone explica cómo añadirla a la pantalla de inicio.',
       el:{act:'pantcomp'},abrir:on?'Salir de pantalla completa':'Pantalla completa'});}}
-  L.push({id:'cuenta',s:'mesa',obj:'cofre',em:'cofre',t:'Cuenta y copias',d:'sincronización',dl:'sincronización y copias de seguridad',rot,
-    desc:'Tu cuenta, la sincronización entre dispositivos y las copias de seguridad.',el:{act:'acopen',attrs:' data-grobj="cuenta"'},abrir:'Abrir la cuenta'});
+  /* páginas del libro «Mesa del máster» («Mi mesa»; js/vistas/mesa-master.js): Cuenta y preferencias, Historial de tiradas y Novedades (tanda 1;
+     antes el diálogo de la cuenta, el del historial y #cambios; también el jugador) y, del máster, Cambios de jugadores, Módulos y Revisión
+     (tanda 2, arriba). Cada renglón lleva a su página; el orden de la cinta, al final (CAT_MESA_ORDEN) */
+  L.push({id:'cuenta',s:'mesa',obj:'cofre',em:'cofre',t:'Cuenta y preferencias',d:'cuenta y ajustes',dl:'sincronización, copias, vista, unidades, modo seguro y PIN',rot,
+    desc:'Tu cuenta, la sincronización entre dispositivos y las copias de seguridad; debajo, las preferencias: vista, unidades, modo seguro, bandeja de dados y bloqueo con PIN.',el:{href:'#mesa-master/cuenta',attrs:' data-grobj="cuenta"'},abrir:'Abrir la cuenta'});
+  {let k=0;try{k=tiradaTodas().length;}catch{}const kt=k+(k===1?' tirada guardada':' tiradas guardadas');
+    L.push({id:'historial',s:'mesa',obj:'perg',em:'dado',t:'Historial de tiradas',d:k?String(k):'sin tiradas',dl:k?kt:'aún no hay tiradas',rot,n:k?kt:'',
+      desc:'Las tiradas de la campaña activa, guardadas en tu cuenta: quién tiró, qué y cuánto sacó, con filtros. El máster elige si las suyas son públicas o privadas.',el:{href:'#mesa-master/historial',attrs:' data-grobj="historial"'},abrir:'Ver el historial'});}
   {const v=(document.querySelector('.navver')?.textContent||'').trim();
     L.push({id:'novedades',s:'mesa',obj:'perg',em:'pergamino',t:'Novedades',d:v,dl:v?'versión '+v:'lo que ha cambiado',ver:v,rot,
-      desc:'Lo que ha cambiado en cada versión.',el:{href:'#cambios',attrs:' data-grobj="novedades"'},abrir:'Leer novedades'});}
-  return L;
+      desc:'Lo que ha cambiado en cada versión.',el:{href:'#mesa-master/novedades',attrs:' data-grobj="novedades"'},abrir:'Leer novedades'});}
+  // la cinta de la mesa, ordenada como el índice del libro Mesa del máster (tandas 2 y 3): Sesión (mapa táctico, Pantalla del máster y dados),
+  // Revisar (cambios, módulos, revisión), Registro (historial, novedades) y Cuenta y ajustes (cuenta y preferencias, efectos), y al final la paleta
+  // y la pantalla completa. Las cintas de mesa van siempre al final de L
+  const mesa=L.filter(l=>l.s==='mesa').sort((a,b)=>CAT_MESA_ORDEN.indexOf(a.id)-CAT_MESA_ORDEN.indexOf(b.id));
+  for(const l of mesa)l.mg=CAT_MESA_G[l.id]||'ajustes';   // su grupo (rótulo del índice de la cinta)
+  return L.filter(l=>l.s!=='mesa').concat(mesa);
 }
 const catNombreSec=(s,jug)=>(jug&&s.nombreJ)||s.nombre;
 // el elegido de una cinta: el guardado si sigue ahí; si no, el de por defecto (la campaña activa, Criaturas o Conjuros, la pantalla) o el primero
@@ -394,7 +404,7 @@ function catNoModsHTML(jug){
   let n=1;try{n=activeMods().length+mcCompartidos().length;}catch{}
   if(n)return '';
   return jug?'<div class="cat-hoy cat-nomods" role="note" aria-label="Sin módulos"><p>Tu máster aún no ha compartido ningún módulo contigo, así que no hay conjuros ni reglas de los manuales.</p></div>'
-    :`<div class="cat-hoy cat-nomods" role="note" aria-label="Sin módulos"><p>No tienes ningún módulo activado, así que no hay criaturas ni conjuros. Añade tu copia del Manual del Jugador 2024 en Módulos.</p><a class="cat-btn cat-fino" href="#modulos">${catEm('modulos')}Ir a Módulos</a></div>`;
+    :`<div class="cat-hoy cat-nomods" role="note" aria-label="Sin módulos"><p>No tienes ningún módulo activado, así que no hay criaturas ni conjuros. Añade tu copia del Manual del Jugador 2024 en Módulos.</p><a class="cat-btn cat-fino" href="#mesa-master/modulos">${catEm('modulos')}Ir a Módulos</a></div>`;
 }
 function catPortada(l){
   const n=l.t.length,fs=n>38?'9.4cqi':n>26?'10.4cqi':n>16?'12cqi':n>9?'14cqi':'16cqi',nc=l.hueco||l.s==='comp'?'':' noi18n';
@@ -415,4 +425,4 @@ export function _set_catQ(v){return catQ=v;}
 export function _set_catSec(v){return catSec=v;}
 export function _set_catVista(v){return catVista=v;}
 export function _set_grEstUlt(v){return grEstUlt=v;}
-export {grEstUlt,catSec,catPorId,catVis,catSel,catQ,catOrden,catVista,catDado,catL,grEstanteria,catClaveFoco,LIBRO_MIN,LIBRO_MAX,LIBRO_HUECO,LIBRO_PIE,LIBRO_APP,LIBRO_BLOQUES,LIBRO_RATIO,LIBRO_RATIO_MIN,LIBRO_ANCHO_MIN,LIBRO_PLACA_ALTO,LIBRO_PLACA_ARRIBA,LIBRO_PLACA_HUECO,libroPlacaPon,placaCatalogo,libroActual,libroCabecera,libroMide,libroTableroPon,LIBRO_TAB,catMide,catAppH,catAjusta,CAT_SECC,CAT_GRUPOS,CAT_ROMANOS,CAT_IC,CAT_EM,catEm,CAT_COMP,CAT_ORDEN,CAT_CAMP,catLum,catMezcla,catMetal,catLibros,catNombreSec,catElegido,catAtrs,catMini,catRenglon,catHoyHTML,catNoModsHTML,catPortada};
+export {CAT_MESA_GRUPOS,grEstUlt,catSec,catPorId,catVis,catSel,catQ,catOrden,catVista,catDado,catL,grEstanteria,catClaveFoco,LIBRO_MIN,LIBRO_MAX,LIBRO_HUECO,LIBRO_PIE,LIBRO_APP,LIBRO_BLOQUES,LIBRO_RATIO,LIBRO_RATIO_MIN,LIBRO_ANCHO_MIN,LIBRO_PLACA_ALTO,LIBRO_PLACA_ARRIBA,LIBRO_PLACA_HUECO,libroPlacaPon,placaCatalogo,libroActual,libroCabecera,libroMide,libroTableroPon,LIBRO_TAB,catMide,catAppH,catAjusta,CAT_SECC,CAT_GRUPOS,CAT_ROMANOS,CAT_IC,CAT_EM,catEm,CAT_COMP,CAT_ORDEN,CAT_CAMP,catLum,catMezcla,catMetal,catLibros,catNombreSec,catElegido,catAtrs,catMini,catRenglon,catHoyHTML,catNoModsHTML,catPortada};

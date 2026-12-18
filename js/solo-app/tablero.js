@@ -94,7 +94,7 @@ let ultAco=null;
 function mide(){
   if(!root)return;
   const R=document.documentElement,pag=R.dataset.page;
-  const vale=esApp()&&PAGS.includes(pag)&&innerWidth>=ANCHO_MIN&&!bloqueada();
+  const vale=esApp()&&(PAGS.includes(pag)||(pag==='mesa-master'&&R.classList.contains('mm-pantalla')))&&innerWidth>=ANCHO_MIN&&!bloqueada();   // la ventana de mesa es la página «Pantalla del máster» del libro Mesa del máster (clase mm-pantalla en <html>)
   root.hidden=!vale;
   if(!vale){G=null;cierraPop();libroTableroPon({izq:false,reserva:0,pag});R.classList.remove('tab-on','tab-aco');R.style.removeProperty('--tab-ancho');return;}
   const hay=!D.oculta,L=libroActual();   // aunque no haya notas, el libro se aparta y la pizarra queda reservada (con su letrero); solo la tecla T la oculta

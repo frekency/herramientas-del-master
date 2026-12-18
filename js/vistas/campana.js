@@ -216,7 +216,6 @@ function cpRenderTabs(sel,q){
   const solo=campSoloLectura()?'<p class="cp-sololect" role="status" data-cpsolo>'+ic('warn')+' '+esc(T(Store.campaigns.tipo()==='oneshot'?'Este one-shot ha terminado: puedes leerlo todo, pero ya no se guarda nada nuevo.':'Esta campaña está cerrada: puedes leerla, pero ya no se guarda nada nuevo.'))+'</p>':'';
   document.querySelectorAll('[data-cptabs]').forEach(n=>{if(n.closest('.libro-clon'))return;n.innerHTML=(n.closest('.gc-libro')?gcSeg+rot+(n.closest('#view-jugadores')?'':'<h2 class="gc-titulo">'+esc(T(tl))+'</h2>')+gcTabs:seg+tabs)+solo+crAcc;});
   try{gcResumen(sel);}catch{}
-  document.querySelectorAll('[data-cpcamp]').forEach(n=>{n.textContent=(Store.campaigns.activeName()||T('Sin campaña'))+' ▾';});
   {const c=nombreCampVisible();document.querySelectorAll('[data-gclomo]').forEach(n=>{n.textContent=c?c+' · Libro de campaña':'Libro de campaña';});}
 }
 /* El diario personal del jugador (el de su personaje) es la pestaña Diario de Jugar: sus personajes con «Abrir diario» (el libro, #diario/<id>). */

@@ -9,36 +9,9 @@ html.app-escritorio .apptitle b{color:var(--fg);font-weight:600;margin-right:8px
 html.app-escritorio .bar{top:var(--tb)}/* la cabecera fija se pega justo debajo de la barra de título, sin que esta la tape */
 html.app-escritorio:not([data-page="combate"]) .bar [data-act="mesaini"]{display:none}/* «Mesa» (orden de iniciativa en la ventana de mesa), solo en el combate, como los demás controles del combate */
 /* navegación en cuatro bloques: Campaña, Personajes, Compendio y Utilidades; los enlaces «sub» solo se ven en su bloque */
-.pagenav a.main{font-weight:600;position:relative}
-.pagenav a.sub:not(.sv),.pagenav .navsep[hidden]{display:none}
-.pagenav .navpill{background:var(--bad,#c0392b);border-color:transparent;color:#fff;font-weight:600;white-space:nowrap}
-.pagenav .navpill:hover{background:var(--bad,#c0392b);color:#fff;filter:brightness(1.1)}
-.pagenav .navpill[hidden]{display:none}
-.pagenav .navdot{display:none}/* el punto del combate, solo en el móvil (≤ 680 px) */
-#view-inicio .hero{display:none}
-.bqs4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:16px;margin:6px 0 14px;min-height:0}
-.bq{display:flex;flex-direction:column;gap:10px;min-height:150px;padding:clamp(12px,1.8vw,22px);border:1px solid var(--line);border-radius:var(--r,12px);background:var(--surface);color:var(--fg);position:relative}
-.bq:hover,.bq:focus-within{border-color:var(--accent)}
-.bqh{display:grid;grid-template-columns:1fr;row-gap:2px;align-items:start;color:inherit;text-decoration:none}
-.bqh:focus-visible{outline:3px solid var(--accent);outline-offset:4px;border-radius:6px}
-.bqh .ic{width:clamp(32px,3.6vw,48px);height:clamp(32px,3.6vw,48px);color:var(--accent);margin-bottom:clamp(2px,1vh,10px)}
-.bqn{font-family:var(--f-display);font-weight:700;font-size:clamp(18px,2.2vw,28px);text-transform:uppercase;letter-spacing:.02em}
-.bqs,.bqd{grid-column:1/-1}
-.bqs{color:var(--accent);font-size:clamp(13px,1.2vw,15px);font-weight:600;margin-top:8px}
-.bqd{color:var(--muted);font-size:clamp(13px,1.1vw,14px)}
-.bql{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:8px}
-.bqc{display:inline-flex;align-items:center;flex:0 0 auto;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--fg) 4%,var(--surface));color:var(--fg);text-decoration:none;font:inherit;font-weight:600;text-align:left;cursor:pointer}
-.bqc:hover,.bqc:focus-visible{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
-.bqc:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.campbtn{min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--muted);font:inherit;font-size:14px;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.campbtn:hover,.campbtn:focus-visible{border-color:var(--accent);color:var(--fg)}
+/* el punto del combate, solo en el móvil (≤ 680 px) */
 /* en pantallas táctiles los campos llevan 16 px: con menos, iOS hace zoom al escribir y no lo quita */
 @media (hover:none) and (pointer:coarse){input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),select,textarea{font-size:16px!important}}
-.ugrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:10px;margin:0 0 14px}
-.ucard{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:2px 12px;min-height:72px;padding:14px 18px;border:1px solid var(--line);border-radius:var(--r,12px);background:var(--surface);color:var(--fg);text-decoration:none;text-align:left;font:inherit;cursor:pointer}
-.ucard:hover,.ucard:focus-visible{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--surface))}
-.ucard:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.ucard[hidden]{display:none}
 /* inventario del compendio: tabla de armas para cotejar con el manual */
 .sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .invh{display:flex;align-items:baseline;gap:8px;margin:22px 0 8px;font-size:15px}
@@ -72,45 +45,12 @@ label.f.invchk input{width:auto}
 .us{color:var(--accent);font-size:13px;font-weight:600;text-align:right}
 .ud{grid-column:1/-1;color:var(--muted);font-size:14px}
 @media (max-width:680px){/* «html:root» conserva la especificidad que tenía «html:not(.app-escritorio)» (gana a «.pagenav:not(.open) a:not(.on)» del menú plegable) */
-html:root .pagenav .navtoggle{display:none}
 /* la barra del móvil, solo con iconos: las cuatro secciones repartidas y la cuenta en una fila (el nombre de cada sección sigue ahí para el
    lector de pantalla); la píldora del combate no cabe: un punto rojo en el icono de Campaña (navCombat) */
-html:root .pagenav a.main{display:flex;flex:1 1 0;min-width:44px;order:0;align-items:center;justify-content:center;min-height:44px;padding:0 4px;text-align:center;border-radius:10px;background:var(--surface);border-color:var(--line)}
-html:root .pagenav a.main .ic{width:24px;height:24px}
-html:root .pagenav a.main>span:not(.navbadge):not(.navdot){position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
-html:root .pagenav a.main.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--surface))}
-html:root .pagenav a.main .navbadge{position:absolute;top:2px;left:calc(50% + 4px)}
-html:root .pagenav .navdot:not([hidden]){display:block;position:absolute;top:calc(50% - 16px);left:calc(50% + 6px);width:11px;height:11px;border-radius:50%;background:#ff5a47;box-shadow:0 0 0 2px var(--surface-2)}
-html:root .pagenav #nav-cbpill{display:none}
-html:root .pagenav .acct{order:1;flex:none}
-html:root .pagenav :is(.navsep,a.sub){order:2}
-html:root .pagenav .navsep{display:block;flex-basis:100%;width:100%!important;height:0!important;margin:0!important;background:none!important;font-size:0!important}
-html:root .pagenav .navsep[hidden]{display:none}
-html:root .pagenav a.sub.sv{display:inline-flex;align-items:center;gap:6px;order:2;min-height:44px}
 .cptabs a{min-height:44px}
-html:root .pagenav .acct{font-size:0;min-width:44px;min-height:44px;justify-content:center;padding:0 10px}
-html:root .pagenav .acct .ic{width:20px;height:20px;font-size:16px}
-html:root .pagenav a.sub.sv{padding-inline:10px}
-.bqc{min-height:44px}
-.bqs4{grid-template-columns:1fr;grid-auto-rows:auto;min-height:0;gap:10px}
-.bq{min-height:0;gap:8px}
-.bq .bqd{display:none}
-.bqh{grid-template-columns:auto 1fr;column-gap:12px;align-items:center}
-.bqh .ic{grid-row:1;margin:0}
-.bql{margin-top:0}
-.bql{display:grid;grid-template-columns:1fr 1fr;flex:none}
-.bqc{max-height:none;min-height:48px;padding:0 12px;font-size:15px}
-.bqc:last-child:nth-child(odd){grid-column:1/-1}}
-html:root .pagenav>a{padding:5px 9px}
+}
 
 /* Botón de pantalla completa de la barra de secciones (solo móvil y tablet; lo muestra/oculta js/pwa.js) */
-.pagenav .pantcomp{min-width:44px;min-height:44px;justify-content:center;padding:0 10px}
-.pagenav .pantcomp .ic{width:20px;height:20px}
-.pagenav .pantcomp[hidden]{display:none}
-.pagenav #pant-comp .pcm-sal,.pagenav #pant-comp[aria-pressed="true"] .pcm-ent{display:none}
-.pagenav #pant-comp[aria-pressed="true"] .pcm-sal{display:inline}
-.pagenav #acct-btn[hidden]+.pantcomp{margin-left:auto}
-@media(max-width:680px){html:root .pagenav .pantcomp{order:1;flex:none}}
 /* menú de la app de escritorio (Esc, js/servicios/menu-escritorio.js): la misma caja que las preguntas sencillas, con las opciones apiladas */
 dialog.menu-esc{width:min(380px,calc(100% - 24px))}
 .menu-esc .me-t{margin:0 0 14px;font-family:var(--f-display);font-size:18px;font-weight:700;letter-spacing:.02em}

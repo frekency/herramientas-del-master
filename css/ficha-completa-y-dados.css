@@ -7,7 +7,7 @@
 #pj-max[aria-pressed="true"] .pjmaxi-sal{display:inline}
 @media screen{
 html.ficha-max,html.ficha-max body{overflow:hidden;overscroll-behavior:none}
-html.ficha-max :is(.apptitle,header.bar,.pagenav,#sesbar,#relbar,#vistabar,#legal,main.wrap){display:none}
+html.ficha-max :is(.apptitle,header.bar,#sesbar,#relbar,#vistabar,#legal,main.wrap){display:none}
 html.ficha-max .mtbar{display:none!important}   /* la tira de mapas tácticos (campana.css) tampoco: su regla del combate pesa más */
 html.ficha-max #view-personajes.vpage{position:fixed;inset:0;z-index:25;box-sizing:border-box;width:auto;max-width:none;margin:0;border-radius:0;box-shadow:none;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
   padding:max(6px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));
@@ -135,34 +135,34 @@ html[data-base="cuero"]:root #pant-comp.histfab,html[data-base="cuero"]:root #pa
 @media (max-width:899px){:root[data-page="personajes"] body:has(#pj-body>.cl-libro .pjw-pie) .histfab{bottom:calc(84px + env(safe-area-inset-bottom,0px))}}   /* el libro del asistente: su pie solo va fijo abajo en el móvil */
 body.modal-open .histfab,body:has(dialog[open]) .histfab{display:none}
 @media print{.histfab{display:none!important}}
-#histmodal .hist-nota{margin:-4px 0 0;font-size:13px}
-/* historial de tiradas (#histmodal): filtros arriba, días con su cabecera y una fila por tirada con el total grande a la derecha.
+#mm-historial .hist-nota{margin:-4px 0 0;font-size:13px}
+/* historial de tiradas (#mm-historial, su página del libro Mesa del máster; antes el diálogo #histmodal): filtros arriba, días con su cabecera y una fila por tirada con el total grande a la derecha.
    En el combate, por debajo de 1366 px, el botón de la barra no sale (como Ctrl K): la barra del combate no cabría en una fila */
 @media (max-width:1365px){:root[data-page="combate"] .bar .nav #histbtn{display:none}}
-#histmodal .hist{display:grid;gap:12px;align-content:start}
-#histmodal .hist-fil{display:flex;flex-wrap:wrap;align-items:end;gap:8px 14px}
-#histmodal .hist-fil .f{margin:0;min-width:140px}
-#histmodal .hist-n{margin-left:auto;align-self:center}
-#histmodal .hist-dia+.hist-dia{margin-top:10px}
-html[data-base="cuero"] #histmodal .hist-dia>h3{margin:0 0 4px;font-family:var(--gr-serif,Georgia,serif);font-size:15px;font-weight:600;color:var(--muted);text-transform:none;letter-spacing:.02em}
-#histmodal .hist-ol{list-style:none;margin:0;padding:0}
-#histmodal .hist-f{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px 12px;padding:7px 2px;border-top:1px solid var(--line)}
-#histmodal .hist-h{font-variant-numeric:tabular-nums;font-size:13px;color:var(--muted)}
-#histmodal .hist-q{min-width:0}
-#histmodal .hist-q b{display:block;font-weight:600;overflow-wrap:anywhere}
-#histmodal .hist-q small{display:block;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
-#histmodal .hist-t{min-width:2ch;text-align:right;font-family:"Palatino Linotype",Palatino,Georgia,serif;font-size:26px;font-weight:700;line-height:1;font-variant-numeric:lining-nums tabular-nums}
-:where(html[data-base="cuero"]) #histmodal .hist-f.nat20 .hist-t{color:var(--base-laton,#d4b06a)}
-:where(html[data-base="cuero"]) #histmodal .hist-f.nat1 .hist-t{color:var(--base-peligro,#f2836f)}
-#histmodal .hist-vacio{margin:8px 0}
+#mm-historial .hist{display:grid;gap:12px;align-content:start}
+#mm-historial .hist-fil{display:flex;flex-wrap:wrap;align-items:end;gap:8px 14px}
+#mm-historial .hist-fil .f{margin:0;min-width:140px}
+#mm-historial .hist-n{margin-left:auto;align-self:center}
+#mm-historial .hist-dia+.hist-dia{margin-top:10px}
+html[data-base="cuero"] #mm-historial .hist-dia>h3{margin:0 0 4px;font-family:var(--gr-serif,Georgia,serif);font-size:15px;font-weight:600;color:var(--muted);text-transform:none;letter-spacing:.02em}
+#mm-historial .hist-ol{list-style:none;margin:0;padding:0}
+#mm-historial .hist-f{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px 12px;padding:7px 2px;border-top:1px solid var(--line)}
+#mm-historial .hist-h{font-variant-numeric:tabular-nums;font-size:13px;color:var(--muted)}
+#mm-historial .hist-q{min-width:0}
+#mm-historial .hist-q b{display:block;font-weight:600;overflow-wrap:anywhere}
+#mm-historial .hist-q small{display:block;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+#mm-historial .hist-t{min-width:2ch;text-align:right;font-family:"Palatino Linotype",Palatino,Georgia,serif;font-size:26px;font-weight:700;line-height:1;font-variant-numeric:lining-nums tabular-nums}
+:where(html[data-base="cuero"]) #mm-historial .hist-f.nat20 .hist-t{color:var(--base-laton,#d4b06a)}
+:where(html[data-base="cuero"]) #mm-historial .hist-f.nat1 .hist-t{color:var(--base-peligro,#f2836f)}
+#mm-historial .hist-vacio{margin:8px 0}
 /* visibilidad de las tiradas (solo el máster): interruptor «Privadas / Públicas» arriba y una etiqueta en cada tirada; el jugador ve «Del máster» en las públicas que le llegan */
-#histmodal .hist-vis-fila{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
-#histmodal .hist-vis-fila[hidden]{display:none}
-#histmodal .hist-vis-t{font-weight:600}
-#histmodal .hist-vis-fila .advsel button{min-height:36px;padding:0 14px;font-size:13px}
-#histmodal .hist-vis-n{font-size:13px}
-#histmodal .hist-vis{display:inline-block;margin-top:3px;padding:0 9px;border:1px solid var(--line);border-radius:999px;background:none;color:var(--muted);font:inherit;font-size:11px;line-height:1.7;letter-spacing:.02em}
-#histmodal button.hist-vis{min-height:28px;padding:0 10px;cursor:pointer}
-#histmodal button.hist-vis:hover{background:rgb(0 0 0/.06)}
-#histmodal .hist-vis.pub{color:var(--accent);border-color:currentColor}
-#histmodal .hist-vis.dm{font-style:italic}
+#mm-historial .hist-vis-fila{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+#mm-historial .hist-vis-fila[hidden]{display:none}
+#mm-historial .hist-vis-t{font-weight:600}
+#mm-historial .hist-vis-fila .advsel button{min-height:36px;padding:0 14px;font-size:13px}
+#mm-historial .hist-vis-n{font-size:13px}
+#mm-historial .hist-vis{display:inline-block;margin-top:3px;padding:0 9px;border:1px solid var(--line);border-radius:999px;background:none;color:var(--muted);font:inherit;font-size:11px;line-height:1.7;letter-spacing:.02em}
+#mm-historial button.hist-vis{min-height:28px;padding:0 10px;cursor:pointer}
+#mm-historial button.hist-vis:hover{background:rgb(0 0 0/.06)}
+#mm-historial .hist-vis.pub{color:var(--accent);border-color:currentColor}
+#mm-historial .hist-vis.dm{font-style:italic}

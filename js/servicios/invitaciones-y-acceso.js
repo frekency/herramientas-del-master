@@ -141,7 +141,7 @@ async function acSignedIn0(){
     ARR.recarga=true;return;}
   const fresca=acFresca();
   if(fresca){
-    _set_SB_NAME(fresca);renderAcct();if(location.hash==='#modulos')renderMods();
+    _set_SB_NAME(fresca);renderAcct();if(location.hash==='#mesa-master/modulos')renderMods();
     if(!spFresca())await syncPull();   // lo de la cuenta no sobrevivió a la recarga (p. ej. no cupo en la pestaña): se baja como siempre
     if(ARR.recarga)return;
     let tm=0;try{await Promise.race([scRemotas(true),new Promise(ok=>{tm=setTimeout(ok,LA_TOPE);})]);}catch{}clearTimeout(tm);   // la lista de campañas (rol, invitaciones) ANTES de enseñar la app: si cambia el rol de la activa recarga ahora (ARR) y no con la app a la vista. La campaña abierta y los personajes los baja acTodoCargado
@@ -153,7 +153,7 @@ async function acSignedIn0(){
   if(!data){const meta=SB_USER.user_metadata||{},sug=String(meta.usuario||meta.custom_claims?.global_name||meta.full_name||meta.name||'').normalize('NFD').replace(/[^A-Za-z0-9_.-]/g,'').slice(0,24);
     if(meta.usuario){const {error}=await SB.from('perfiles').insert({user_id:SB_USER.id,usuario:meta.usuario});if(!error)_set_SB_NAME(meta.usuario);}
     if(!SB_NAME){acOpen('name');$('#ac-nm-user').value=sug;acMsg('Bienvenido. Antes de seguir, elige tu nombre de usuario',true);}}
-  renderAcct();if(location.hash==='#modulos')renderMods();
+  renderAcct();if(location.hash==='#mesa-master/modulos')renderMods();
   await syncPull();
   await scRemotas(true);
   if(WEB_NUBE&&!acEntradaHecha()){   // en la web la campaña local está vacía: se abre sola la primera campaña de la cuenta (tras recargar, ya queda activa y no se repite). Con la entrada hecha ya la eligió ella
@@ -194,9 +194,9 @@ async function acAct(act,b){
     case 'acopen':acOpen();break;
     case 'acver':{const i=$('#ac-in-pass'),ver=i.type==='password';i.type=ver?'text':'password';b.setAttribute('aria-pressed',String(ver));break;}   // «Mostrar contraseña» pulsado o no
     case 'acclose':acClose();break;
-    case 'acgo':acPane(b.dataset.to);break;
-    case 'acapis':acPane('apis');break;
-    case 'acapisback':acPane(SB_USER?'me':'in');break;
+    case 'acgo':if($('#acctmodal').hidden)acOpen(b.dataset.to);else acPane(b.dataset.to);break;   // desde la página «Cuenta y copias» (Mesa del máster), el diálogo con ese panel
+    case 'acapis':if($('#acctmodal').hidden)acOpen('apis');else acPane('apis');break;
+    case 'acapisback':if(SB_USER&&!acDebeCambiar())acClose();else acPane(SB_USER?'me':'in');break;   // con sesión, «Volver» cierra el diálogo y deja donde se estaba (la página de la cuenta o la ventana de mesa)
     case 'acapisave':{const i=document.querySelector('[data-apik="'+b.dataset.p+'"]');acApiGuardar(b.dataset.p,i?i.value:'');break;}
     case 'acapidel':acApiGuardar(b.dataset.p,'');break;
     case 'acreintentar':location.reload();break;   // sin conexión al abrir: se vuelve a intentar cargar la cuenta

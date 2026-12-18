@@ -28,7 +28,7 @@ const TAIL=`<script>
     const mk=(n,f,t,sb)=>({id:uid(),name:n,factionId:f.id,init:null,initBonus:2,hp:10,maxHp:10,temp:0,ac:12,conds:[],notes:'',ds:0,df:0,tpl:t,used:{},uses:{},la:0,lr:0,ex:false,sb});
     state.creatures=[mk('Goblin',enF,null,{n:'Goblin',tok:PNG,sz:'Small'}),mk('Ogro',enF,null,{n:'Ogro',sz:'Large'}),mk('Lyra',pjF,null)];
     sortInto(state);render();await wait(200);
-    location.hash='#mesa';await wait(600);
+    location.hash='#mesa';await wait(900);
     // capa de mapa
     await click('[data-ms="add"][data-t="mapa"]');
     const m=MS.capas[0];

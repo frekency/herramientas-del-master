@@ -21,6 +21,8 @@ html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bar-i
 /* el campo de búsqueda: ancho propio, no se estira de lado a lado */
 html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .placa-q{flex:1 1 220px;max-width:460px;min-width:130px}
 /* en el catálogo el campo es el #cat-q, colocado encima del hueco de la placa (placaCatalogo): sigue sirviendo en la barra baja */
+/* la píldora del combate (#nav-cbpill) no se repite: el acceso «Combate» de la barra ya lleva su texto («Combate · R3 …») y lleva al combate */
+html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bar-in .nav>#nav-cbpill:not([hidden]){display:none}
 /* —— los accesos —— */
 html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-sec,
 html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-rap{display:flex;align-items:center;gap:6px;flex:none;min-width:0}

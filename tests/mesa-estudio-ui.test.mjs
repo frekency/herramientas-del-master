@@ -27,9 +27,9 @@ const TAIL=`<script>
     const h=Notas.nuevo('handout','Carta del barón');h.img=PNG;CP.push(h);
     const t=Notas.nuevo('handout','Aviso en texto');t.texto='Se busca al bardo.';CP.push(t);
     cpDirty=true;cpFlush();
-    location.hash='#mesa';await wait(600);
-    ok('la página del estudio se abre',!q('#view-mesa').hidden&&q('#ms-web').hidden&&!q('#ms-app').hidden);
-    ok('el enlace de la barra lateral queda marcado',q('.pagenav a.sbmesa.on'));
+    location.hash='#mesa';await wait(900);
+    ok('la página del estudio se abre',location.hash==='#mesa-master/pantalla'&&!q('#view-mesa-master').hidden&&!q('#mm-pantalla').hidden&&q('#ms-web').hidden&&!q('#ms-app').hidden);
+    ok('la vista cuenta en el bloque de la Mesa del máster',document.documentElement.dataset.blk==='utilidades');   // tanda 5: sin la barra de secciones
     ok('la biblioteca lista los documentos con imagen y los de solo texto',q('#ms-docs').querySelectorAll('[data-ms="img"]').length===2);
     // capas
     await click('[data-ms="add"][data-t="imagen"]');
@@ -156,7 +156,7 @@ const TAIL=`<script>
     msLoad();
     ok('un borrador corrupto se sanea',MS.fondo==='#0b0a09'&&MS.capas.length===1&&MS.capas[0].w===1&&typeof MS.capas[0].t==='string');
     location.hash='#inicio';await wait(200);
-    ok('al salir del estudio la página se oculta',q('#view-mesa').hidden);
+    ok('al salir del estudio la página se oculta',q('#view-mesa-master').hidden);
   }catch(e){(window.__err=window.__err||[]).push('flujo: '+e+' '+String(e.stack).slice(0,300));}
   R.err=window.__err||[];
   const pre=document.createElement('pre');pre.id='__res';pre.textContent=JSON.stringify(R);document.body.append(pre);
