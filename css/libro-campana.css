@@ -253,6 +253,18 @@ html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-en
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .escpub,html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .esctipo{border:1px solid currentColor;border-radius:99px;padding:3px 8px;font-family:var(--gc-sans);font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;background:none}
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .escpub{color:var(--gc-aviso)}
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .esctipo{color:var(--gc-tinta-suave)}
+/* planificador de la sesión: partes del plan como las pestañas de la sesión, asa de las escenas y marca de dónde caerá al arrastrar */
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .cpplantab{border-color:var(--base-control,#8c7f69);background:color-mix(in srgb,var(--gc-superficie) 70%,transparent);color:var(--gc-tinta);font-family:var(--gc-sans);font-size:14px;font-weight:700}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .cpplantab:hover{border-color:var(--gc-acento)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .cpplantab.on{border-color:var(--gc-acento);background:var(--gc-acento);color:var(--gc-acento-on)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der :is(.cpplantab,.escasa):focus-visible{outline:3px solid var(--base-laton,#d4b06a);outline-offset:2px}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .cpcuenta{font-family:var(--gc-sans);color:var(--gc-tinta-suave)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .esclista{gap:0}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .escasa{color:var(--gc-tinta-suave)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .escasa:hover:not(:disabled){color:var(--gc-tinta);background:color-mix(in srgb,var(--gc-tinta) 10%,transparent)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der details.esc.escalzada{background:var(--gc-superficie-2)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der details.esc.escantes{box-shadow:0 -6px 0 -2px var(--gc-acento)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der details.esc.escdespues{box-shadow:0 6px 0 -2px var(--gc-acento)}
 /* mapa con chinchetas de lacre y documentos como carta de pergamino */
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .cpmap{padding:6px;border:1px solid var(--gc-linea);border-radius:8px;background:#cfd8c0;box-shadow:0 2px 8px rgb(0 0 0/.35)}
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .cpmap .pin{min-width:44px;min-height:44px;justify-content:flex-end}

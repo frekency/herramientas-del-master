@@ -29,6 +29,28 @@ const CPLISTS={puzzle:[['pistas','Pistas (marca las que ya has dado: los jugador
 const CP_ACT=['Aliado','Amistoso','Neutral','Receloso','Hostil'];
 const ESC_TIPOS=[['','Sin tipo'],['exploracion','Exploración'],['social','Social'],['combate','Combate'],['misterio','Misterio'],['descanso','Descanso'],['otra','Otra']];
 const cpEscAb=new Set();
+/* Planificador de la sesión (fase 4b). Cada escena tiene un id estable: nace con ella (cpEscIdNuevo) y las antiguas lo reciben la primera vez que
+   el editor pinta la sesión (cpEscIds; se guarda enseguida para que no cambie en cada repintado). Notas.norm conserva el id, pero no lo inventa.
+   cpEscAb guarda las escenas abiertas como «<id de la sesión>:<id de la escena>»: no se pierden al reordenar ni al quitar otra */
+const ESC_ID=/^[A-Za-z0-9_-]{1,40}$/;
+function cpEscIdNuevo(rows){let id;do id='e'+Notas.uid().slice(1);while((rows||[]).some(e=>e&&e.id===id));return id;}
+function cpEscIds(it){
+  const rows=it&&it.campos&&it.campos.escenas,vistos=new Set();let n=false;
+  if(Array.isArray(rows))for(const e of rows){if(!e||typeof e!=='object')continue;
+    if(typeof e.id!=='string'||!ESC_ID.test(e.id)||vistos.has(e.id)){e.id=cpEscIdNuevo(rows);n=true;}vistos.add(e.id);}
+  return n;
+}
+const cpEscKey=(it,e)=>it.id+':'+(e&&e.id);
+/* partes del plan de una sesión (pestañas dentro de «Planificación»); la elegida se recuerda mientras dure la página */
+const CP_PLAN=[['guion','Guion'],['escenas','Escenas'],['implicados','Implicados'],['pendientes','Pendientes']];
+let cpPlanP='guion';
+function cpPlanVe(k){
+  if(!CP_PLAN.some(x=>x[0]===k))return false;cpPlanP=k;
+  const det=$('#cp-det');if(!det)return true;
+  det.querySelectorAll('[data-act="cpplan"]').forEach(b=>{const on=b.dataset.p===k;b.classList.toggle('on',on);b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;});
+  det.querySelectorAll('[data-cpplanp]').forEach(p=>{p.hidden=p.dataset.cpplanp!==k;});
+  return true;
+}
 const escTipoL=t=>T((ESC_TIPOS.find(x=>x[0]===t)||ESC_TIPOS[0])[1]);
 /* La Crónica (tanda 3, lado del máster): tipos de evento (Notas.EV_TIPOS) con su nombre */
 const EV_NOMBRES={revelacion:'Revelación',descubrimiento:'Descubrimiento',alianza:'Alianza',traicion:'Traición',muerte:'Muerte',victoria:'Victoria',perdida:'Pérdida',giro:'Giro'};
@@ -61,26 +83,33 @@ function cpFmLee(fs){
 function cpEscEncs(it,e,n){
   const ids=e.enc||[],libres=PRESETS.filter(p=>!ids.includes(p.id));
   return `<div class="escenc"><h5>${T('Encuentros')}</h5>${ids.map((id,j)=>{const p=PRESETS.find(x=>x.id===id);
-    return `<div class="cprow cpenc"><span class="cpencn">${p?`<b>${esc(p.n)}</b><small>${esc(encSum(p))}</small>`:`<i>${T('Encuentro borrado')}</i>`}</span>${p?`<button type="button" class="btn sm primary" data-act="cpencload" data-id="${esc(id)}">${T('Cargar en el combate')}</button>`:''}<button type="button" class="btn sm ghost" data-act="cpescencrm" data-i="${n}" data-j="${j}" aria-label="${esc(T('Quitar'))}">✕</button></div>`;}).join('')}
+    return `<div class="cprow cpenc"><span class="cpencn">${p?`<b>${esc(p.n)}</b><small>${esc(encSum(p))}</small>`:`<i>${T('Encuentro borrado')}</i>`}</span>${p?`<button type="button" class="btn sm primary" data-act="cpencload" data-id="${esc(id)}">${T('Cargar en el combate')}</button>`:''}<button type="button" class="btn sm ghost" data-act="cpescencrm" data-i="${n}" data-id="${esc(e.id||'')}" data-j="${j}" aria-label="${esc(T('Quitar'))}">✕</button></div>`;}).join('')}
     ${libres.length?`<select data-cpescenc="${n}" aria-label="${esc(T('Añadir encuentro…'))}"><option value="">${T('Añadir encuentro…')}</option>${libres.map(p=>`<option value="${esc(p.id)}">${esc(p.n)}</option>`).join('')}</select>`:(ids.length?'':`<p class="hint">${T('Aún no hay encuentros guardados. Guárdalos desde Combate.')}</p>`)}</div>`;
 }
 /* Escena de un combate terminado (js/vistas/combate-cronica.js): solo para el máster. Lleva su resumen y el registro del combate para editarlos; no tiene nada para los jugadores */
 function cpEscCombate(e,n,it,total){
-  const k=f=>`data-cpesc="${n}:${f}"`,ab=cpEscAb.has(it.id+':'+n);
-  return `<details class="esc esc-cb${e.ok?' hecha':''}" data-n="${n}" data-t="combate"${ab?' open':''}><summary><span class="escn" aria-hidden="true">${n+1}</span><input type="checkbox" ${k('ok')}${e.ok?' checked':''} aria-label="${esc(T('Hecho'))}"><input type="text" class="esct" ${k('t')} value="${esc(e.t)}" placeholder="${esc(T('Título de la escena'))}" aria-label="${esc(T('Título de la escena'))}"><span class="esctipo">${esc(T('Combate'))}</span><span class="esctipo escpriv">${esc(T('Solo máster'))}</span><span class="escpub" hidden></span></summary>
+  const k=f=>`data-cpesc="${n}:${f}"`,ab=cpEscAb.has(cpEscKey(it,e));
+  return `<details class="esc esc-cb${e.ok?' hecha':''}" data-n="${n}" data-id="${esc(e.id||'')}" data-t="combate"${ab?' open':''}><summary>${cpEscAsa(e,n,total)}<span class="escn" aria-hidden="true">${n+1}</span><input type="checkbox" ${k('ok')}${e.ok?' checked':''} aria-label="${esc(T('Hecho'))}"><input type="text" class="esct" ${k('t')} value="${esc(e.t)}" placeholder="${esc(T('Título de la escena'))}" aria-label="${esc(T('Título de la escena'))}"><span class="esctipo">${esc(T('Combate'))}</span><span class="esctipo escpriv">${esc(T('Solo máster'))}</span><span class="escpub" hidden></span></summary>
     <div class="escbody"><p class="hint">${T('Guardado al terminar el combate. Solo lo ves tú: los jugadores no lo ven ni se publica.')}</p>
       <label class="f">${T('Resumen del combate')}<textarea rows="7" ${k('cbr')}>${esc(e.cbr||'')}</textarea></label>
       <label class="f">${T('Registro del combate')} <small>${T('(comprimido: puedes editarlo y usarlo para escribir la crónica; el registro original sigue en la página «Registro» del combate)')}</small><textarea class="escreg" rows="14" ${k('reg')} spellcheck="false">${esc(e.reg||'')}</textarea></label>
-      <div class="escact"><button type="button" class="btn sm ghost" data-act="cpescmv" data-i="${n}" data-d="-1" aria-label="${esc(T('Subir'))}"${n?'':' disabled'}>↑</button><button type="button" class="btn sm ghost" data-act="cpescmv" data-i="${n}" data-d="1" aria-label="${esc(T('Bajar'))}"${n<total-1?'':' disabled'}>↓</button>
+      <div class="escact">${cpEscMv(e,n,total)}
         <button type="button" class="btn sm ghost" data-act="cprm" data-f="escenas" data-i="${n}" aria-label="${esc(T('Quitar'))}">✕</button></div></div></details>`;
 }
+/* asa para arrastrar la escena (ratón y dedo, con Pointer Events) y para moverla con Alt + flechas; y los botones ↑/↓ de siempre */
+const cpEscTit=e=>String(e&&e.t||'').trim()||'sin título';
+const cpEscAsa=(e,n,total)=>`<button type="button" class="escasa" data-escasa data-id="${esc(e.id||'')}" aria-label="${esc('Mover la escena «'+cpEscTit(e)+'», '+(n+1)+' de '+total)}" aria-describedby="cp-esc-ayuda" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Alt+Home Alt+End" title="${esc(T('Arrastra para cambiar el orden (o Alt + flechas)'))}"${total>1?'':' disabled'}><span aria-hidden="true">⠿</span></button>`;
+const cpEscMv=(e,n,total)=>`<button type="button" class="btn sm ghost" data-act="cpescmv" data-i="${n}" data-id="${esc(e.id||'')}" data-d="-1" aria-label="${esc(T('Subir'))}" aria-keyshortcuts="Alt+ArrowUp"${n?'':' disabled'}>↑</button><button type="button" class="btn sm ghost" data-act="cpescmv" data-i="${n}" data-id="${esc(e.id||'')}" data-d="1" aria-label="${esc(T('Bajar'))}" aria-keyshortcuts="Alt+ArrowDown"${n<total-1?'':' disabled'}>↓</button>`;
+/* migración perezosa: las escenas sin id lo reciben al pintarlas en el editor y se guarda en seguida (sin tocar «editado»: no es un cambio del máster) */
+function cpEscMigra(){cpDirty=true;clearTimeout(cpTimer);cpTimer=setTimeout(cpFlush,400);}
 function cpEscenas(it){
   if(PRESETS.some(p=>!p.id)){PRESETS.forEach(p=>{p.id=p.id||uid();});savePresets();}
+  if(cpEscIds(it))cpEscMigra();
   const rows=it.campos.escenas||[];
-  return `<div class="cpck cpesc" data-f="escenas"><h4>${T('Escenas')}</h4><p class="hint">${T('Cada escena es un capítulo de la sesión: su plan es solo tuyo y su resumen puede verlo el jugador.')}</p>${rows.map((e,n)=>{
+  return `<div class="cpck cpesc" data-f="escenas"><h4>${T('Escenas')}</h4><p class="hint">${T('Cada escena es un capítulo de la sesión: su plan es solo tuyo y su resumen puede verlo el jugador.')}</p>${rows.length>1?`<p class="hint" id="cp-esc-ayuda">${T('Ordénalas con ↑ y ↓, con Alt + flechas (Alt + Inicio o Fin para llevarlas al principio o al final) o arrastrando el asa ⠿.')}</p>`:''}<div class="esclista">${rows.map((e,n)=>{
     if(e.cb)return cpEscCombate(e,n,it,rows.length);
-    const k=f=>`data-cpesc="${n}:${f}"`,ab=cpEscAb.has(it.id+':'+n)||(!e.t&&!e.d&&!e.r);
-    return `<details class="esc${e.ok?' hecha':''}" data-n="${n}" data-t="${esc(e.tipo||'')}"${ab?' open':''}><summary><span class="escn" aria-hidden="true">${n+1}</span><input type="checkbox" ${k('ok')}${e.ok?' checked':''} aria-label="${esc(T('Hecho'))}"><input type="text" class="esct" ${k('t')} value="${esc(e.t)}" placeholder="${esc(T('Título de la escena'))}" aria-label="${esc(T('Título de la escena'))}"><span class="esctipo"${e.tipo?'':' hidden'}>${esc(escTipoL(e.tipo))}</span><span class="escpub"${e.pub?'':' hidden'}>${T('Visible')}</span></summary>
+    const k=f=>`data-cpesc="${n}:${f}"`,ab=cpEscAb.has(cpEscKey(it,e))||(!e.t&&!e.d&&!e.r);
+    return `<details class="esc${e.ok?' hecha':''}" data-n="${n}" data-id="${esc(e.id||'')}" data-t="${esc(e.tipo||'')}"${ab?' open':''}><summary>${cpEscAsa(e,n,rows.length)}<span class="escn" aria-hidden="true">${n+1}</span><input type="checkbox" ${k('ok')}${e.ok?' checked':''} aria-label="${esc(T('Hecho'))}"><input type="text" class="esct" ${k('t')} value="${esc(e.t)}" placeholder="${esc(T('Título de la escena'))}" aria-label="${esc(T('Título de la escena'))}"><span class="esctipo"${e.tipo?'':' hidden'}>${esc(escTipoL(e.tipo))}</span><span class="escpub"${e.pub?'':' hidden'}>${T('Visible')}</span></summary>
       <div class="escbody"><div class="escgrid">
         <label class="f">${T('Tipo')}<select ${k('tipo')}>${ESC_TIPOS.map(([v,l])=>`<option value="${v}"${v===(e.tipo||'')?' selected':''}>${esc(T(l))}</option>`).join('')}</select></label>
         <label class="f">${T('Lugar')}<input type="text" list="cp-dl-lugar" ${k('lugar')} value="${esc(e.lugar||'')}"></label>
@@ -91,9 +120,120 @@ function cpEscenas(it){
         ${cpEscEncs(it,e,n)}
         <div class="escact"><label class="chk"><input type="checkbox" ${k('pub')}${e.pub?' checked':''}> ${T('Mostrar el resumen a los jugadores')}</label>
           <button type="button" class="btn sm" data-act="cpescev" data-i="${n}" title="${esc(T('Un hito de la Crónica con la fecha del mundo de la sesión, enlazado a esta escena. Nace privado.'))}">${e.t&&CP.some(x=>x.tipo==='evento'&&x.campos.sesion===it.id&&x.campos.escena===e.t)?T('Editar evento'):T('Marcar como evento')}</button>
-          <button type="button" class="btn sm ghost" data-act="cpescmv" data-i="${n}" data-d="-1" aria-label="${esc(T('Subir'))}"${n?'':' disabled'}>↑</button><button type="button" class="btn sm ghost" data-act="cpescmv" data-i="${n}" data-d="1" aria-label="${esc(T('Bajar'))}"${n<rows.length-1?'':' disabled'}>↓</button>
-          <button type="button" class="btn sm ghost" data-act="cprm" data-f="escenas" data-i="${n}" aria-label="${esc(T('Quitar'))}">✕</button></div></div></details>`;}).join('')}<button type="button" class="btn sm" data-act="cpadd" data-f="escenas">+ ${T('Añadir escena')}</button></div>`;
+          ${cpEscMv(e,n,rows.length)}
+          <button type="button" class="btn sm ghost" data-act="cprm" data-f="escenas" data-i="${n}" aria-label="${esc(T('Quitar'))}">✕</button></div></div></details>`;}).join('')}</div><button type="button" class="btn sm" data-act="cpadd" data-f="escenas">+ ${T('Añadir escena')}</button></div>`;
 }
+/* ---- reordenar escenas: botones ↑/↓, Alt + flechas (Inicio/Fin) y arrastre. Todo pasa por cpEscMueve: guarda, repinta, devuelve el foco
+   al mismo control de la escena movida y lo anuncia en una región aria-live propia (fuera de #cp-det, que se repinta entero) ---- */
+function cpAnuncia(t){
+  let v=document.getElementById('cp-vivo');
+  if(!v){v=document.createElement('p');v.id='cp-vivo';v.className='sr-only';v.setAttribute('aria-live','polite');v.setAttribute('role','status');document.body.append(v);}
+  clearTimeout(cpAnuncia.t);v.textContent='';cpAnuncia.t=setTimeout(()=>{v.textContent=t;},120);   // vaciar y volver a escribir: el lector lo repite aunque el texto sea igual
+}
+/* qué control de la escena tenía el foco, para dárselo al mismo tras repintar */
+function cpEscFocoSel(el){
+  if(!el||!el.closest||!el.closest('details.esc'))return '[data-escasa]';
+  if(el.matches('[data-escasa]'))return '[data-escasa]';
+  if(el.matches('[data-act="cpescmv"]'))return '[data-act="cpescmv"][data-d="'+(el.dataset.d==='-1'?'-1':'1')+'"]';
+  if(el.dataset&&el.dataset.cpesc)return '[data-cpesc$=":'+el.dataset.cpesc.split(':')[1]+'"]';
+  if(el.matches('summary'))return 'summary';
+  return '[data-escasa]';
+}
+function cpEscMueve(id,j,origen){
+  const it=cpSel&&cpGet(cpSel),l=it&&it.campos.escenas;if(!Array.isArray(l)||!id)return false;
+  const i=l.findIndex(e=>e&&e.id===id);if(i<0)return false;
+  j=Math.max(0,Math.min(l.length-1,j|0));if(i===j)return false;
+  const sel=cpEscFocoSel(origen);
+  const [x]=l.splice(i,1);l.splice(j,0,x);
+  it.editado=Date.now();cpDirty=true;cpFlush();cpRenderDet();
+  const d=document.querySelector('#cp-det details.esc[data-id="'+id+'"]');
+  if(d){let f=d.querySelector(sel);
+    if(f&&f.disabled&&f.matches('[data-act="cpescmv"]'))f=d.querySelector('[data-act="cpescmv"]:not([disabled])');   // en un extremo, el otro botón
+    if(!f||f.disabled)f=d.querySelector('[data-escasa]:not([disabled])')||d.querySelector('summary');
+    try{f.focus({preventScroll:true});}catch{}try{(f.closest('summary')||f).scrollIntoView({block:'nearest'});}catch{}}
+  cpAnuncia('Escena «'+cpEscTit(x)+'» movida a la posición '+(j+1)+' de '+l.length+'.');
+  return true;
+}
+/* Alt + ↑/↓ mueve una posición; Alt + Inicio/Fin, al principio o al final. No desde los campos de texto ni las listas (ahí las teclas son suyas) */
+document.addEventListener('keydown',e=>{
+  const t=e.target;if(!(t instanceof Element)||!t.closest('#cp-det'))return;
+  /* pestañas del plan: flechas, Inicio y Fin (patrón de pestañas) */
+  if(!e.altKey&&!e.ctrlKey&&!e.metaKey&&t.matches('[data-act="cpplan"]')){
+    const tabs=[...t.parentElement.querySelectorAll('[data-act="cpplan"]')],i=tabs.indexOf(t),k=e.key;
+    const j=k==='ArrowRight'||k==='ArrowDown'?(i+1)%tabs.length:k==='ArrowLeft'||k==='ArrowUp'?(i-1+tabs.length)%tabs.length:k==='Home'?0:k==='End'?tabs.length-1:null;
+    if(j===null||i<0)return;e.preventDefault();e.stopPropagation();tabs[j].focus();cpPlanVe(tabs[j].dataset.p);return;}
+  if(!e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||!['ArrowUp','ArrowDown','Home','End'].includes(e.key))return;
+  const d=t.closest('details.esc');if(!d||!d.closest('.esclista')||t.matches('textarea,select,input:not([type=checkbox])'))return;
+  const it=cpSel&&cpGet(cpSel),l=it&&it.campos.escenas,id=d.dataset.id;if(!l||!id)return;
+  const i=l.findIndex(x=>x&&x.id===id);if(i<0)return;
+  e.preventDefault();e.stopPropagation();
+  const j=e.key==='ArrowUp'?i-1:e.key==='ArrowDown'?i+1:e.key==='Home'?0:l.length-1;
+  if(j<0||j>=l.length||j===i){cpAnuncia('La escena «'+cpEscTit(l[i])+'» ya está '+(j<0||e.key==='Home'?'la primera':'la última')+'.');return;}
+  cpEscMueve(id,j,t);
+},true);
+/* arrastre con el asa: Pointer Events (ratón, dedo y lápiz), con captura del puntero, marca de dónde caerá, desplazamiento solo cerca de los
+   bordes y Escape para cancelar. Mientras se arrastra no se repinta nada: solo al soltar (cpEscMueve) */
+let cpArr=null;
+function cpScrollDe(el){
+  for(let p=el.parentElement;p&&p!==document.body;p=p.parentElement){const o=getComputedStyle(p).overflowY;if((o==='auto'||o==='scroll')&&p.scrollHeight>p.clientHeight+1)return p;}
+  return document.scrollingElement||document.documentElement;
+}
+function cpArrSitua(){
+  const a=cpArr;if(!a)return;
+  const r=a.ol.getBoundingClientRect(),y=Math.min(Math.max(a.y,r.top),r.bottom),hijos=[...a.ol.children];
+  let ref=null;for(const n of hijos){if(n===a.li)continue;const b=n.getBoundingClientRect();if(b.top+b.height/2>y){ref=n;break;}}
+  a.ref=ref;a.noop=ref===a.li.nextElementSibling||(!ref&&a.li===a.ol.lastElementChild);
+  const otros=hijos.filter(n=>n!==a.li),marca=a.noop?null:(ref||otros[otros.length-1]);
+  for(const n of hijos){n.classList.toggle('escantes',n===marca&&!!ref);n.classList.toggle('escdespues',n===marca&&!ref);}
+  a.li.style.translate='0 '+Math.round(a.y-a.y0+(a.sc.scrollTop-a.st0))+'px';
+}
+function cpArrBucle(t){
+  const a=cpArr;if(!a)return;
+  const dt=a.t?Math.min(48,t-a.t):16,sc=a.sc;a.t=t;
+  if(sc.scrollHeight>sc.clientHeight+1){
+    const doc=sc===document.scrollingElement||sc===document.documentElement,r=doc?{top:0,bottom:innerHeight,height:innerHeight}:sc.getBoundingClientRect();
+    const zona=Math.max(24,Math.min(a.li.offsetHeight,r.height/3));let v=0;
+    if(a.y<r.top+zona)v=-Math.min(2,(r.top+zona-a.y)/zona);else if(a.y>r.bottom-zona)v=Math.min(2,(a.y-(r.bottom-zona))/zona);
+    if(v){const antes=sc.scrollTop;sc.scrollTop=antes+v*.5*dt;if(sc.scrollTop!==antes)cpArrSitua();}
+  }
+  a.raf=requestAnimationFrame(cpArrBucle);
+}
+function cpArrLimpia(){
+  const a=cpArr;if(!a)return null;cpArr=null;
+  cancelAnimationFrame(a.raf);document.removeEventListener('keydown',cpArrTecla,true);
+  a.li.classList.remove('escalzada');a.ol.classList.remove('escarrastre');
+  for(const n of a.ol.children)n.classList.remove('escantes','escdespues');
+  try{if(a.asa.hasPointerCapture(a.pid))a.asa.releasePointerCapture(a.pid);}catch{}
+  return a;
+}
+function cpArrCancela(){const a=cpArrLimpia();if(a)a.li.style.translate='';}
+function cpArrTecla(e){if(e.key!=='Escape'||!cpArr)return;e.preventDefault();e.stopPropagation();cpArrCancela();cpAnuncia('Movimiento cancelado.');}
+document.addEventListener('pointerdown',e=>{
+  const asa=e.target instanceof Element&&e.target.closest('#cp-det [data-escasa]');
+  if(!asa||asa.disabled||cpArr||e.button!==0||e.isPrimary===false)return;
+  const li=asa.closest('details.esc'),ol=li&&li.parentElement;if(!li||!ol||!ol.classList.contains('esclista')||ol.children.length<2)return;
+  e.preventDefault();
+  try{asa.setPointerCapture(e.pointerId);}catch{}
+  const sc=cpScrollDe(ol);
+  cpArr={li,ol,asa,sc,pid:e.pointerId,y0:e.clientY,y:e.clientY,st0:sc.scrollTop,ref:undefined,noop:true,t:0,raf:0};
+  li.classList.add('escalzada');ol.classList.add('escarrastre');
+  document.addEventListener('keydown',cpArrTecla,true);
+  cpArr.raf=requestAnimationFrame(cpArrBucle);
+});
+document.addEventListener('pointermove',e=>{if(!cpArr||e.pointerId!==cpArr.pid)return;cpArr.y=e.clientY;cpArrSitua();});
+document.addEventListener('pointercancel',e=>{if(cpArr&&e.pointerId===cpArr.pid)cpArrCancela();});
+document.addEventListener('pointerup',e=>{
+  if(!cpArr||e.pointerId!==cpArr.pid)return;
+  const a=cpArrLimpia();a.li.style.translate='';
+  if(a.noop||a.ref===undefined)return;
+  const it=cpSel&&cpGet(cpSel),l=it&&it.campos.escenas,id=a.li.dataset.id;if(!l)return;
+  const i=l.findIndex(x=>x&&x.id===id);if(i<0)return;
+  let j=a.ref?l.findIndex(x=>x&&x.id===a.ref.dataset.id):l.length;if(j<0)return;
+  if(j>i)j--;   // al sacarla de su sitio, las de detrás suben una
+  cpEscMueve(id,j,a.asa);
+});
+/* el asa no abre ni cierra la escena al pulsarla (está dentro del summary) */
+document.addEventListener('click',e=>{if(e.target instanceof Element&&e.target.closest('#cp-det [data-escasa]'))e.preventDefault();});
 function cpHandout(it){
   const S=!!window.__AppShell,hay=it.img||it.texto;
   return `<div class="cpck cpho" data-f="handout"><h4>${T('Documento')}</h4>${it.img?`<button type="button" class="hoimg" data-act="cpzoom" aria-label="${esc(T('Ver a pantalla completa'))}"><img src="${it.img}" alt="${esc(cpName(it))}"></button>`
@@ -184,7 +324,7 @@ const cpFirma=i=>JSON.stringify(Notas.norm({...i,creado:0,editado:0}));
 function cpBorrPersiste(){const b=cpBorr;if(!b||cpFirma(b.it)===b.ini)return false;cpBorr=null;if(!CP.includes(b.it))CP.push(b.it);try{if(curView()==='campana')cpRenderList();}catch{}return true;}
 /* D6: una fila añadida y aún vacía (escena, objetivo, pista, evento, objeto) se ve para escribir en ella, pero no se guarda ni se sube */
 const cpSinVacias=i=>{const c=i&&i.campos;if(!c)return i;let o=null;const s=v=>String(v==null?'':v).trim();
-  for(const k of ['escenas','objetivos','pistas','eventos','inventario','relaciones']){const a=c[k];if(!Array.isArray(a))continue;
+  for(const k of ['escenas','objetivos','pendientes','pistas','eventos','inventario','relaciones']){const a=c[k];if(!Array.isArray(a))continue;
     const f=a.filter(k==='inventario'?e=>e&&s(e.n):k==='relaciones'?e=>e&&s(e.con):k==='escenas'?e=>e&&(s(e.t)||e.ok||s(e.d)||s(e.r)||s(e.l)):e=>e&&(s(e.t)||e.ok));
     if(f.length!==a.length){o=o||{...c};o[k]=f;}}
   return o?{...i,campos:o}:i;};
@@ -245,4 +385,5 @@ export function _set_cpQ(v){return cpQ=v;}
 export function _set_cpSel(v){return cpSel=v;}
 export function _set_cpTab(v){return cpTab=v;}
 export function _set_cpTipo(v){return cpTipo=v;}
-export {campDelPend,cpTab,CP,cpTipo,cpSel,cpEdit,cpQ,cpLastSel,cpTimer,cpDirty,cpFocus,CPKEY,CPF,CPLISTS,CP_ACT,ESC_TIPOS,cpEscAb,escTipoL,EV_NOMBRES,evTipoL,CPFM,cpFmCampo,cpFmLee,cpEscEncs,cpEscenas,cpHandout,cpCartaImg,cpZoomCierra,cpZoom,cpMapa,cpPinArm,cpMapImage,cpMigas,PUBF,cpPubBloque,cpPubVista,CPIMG,cpZ,cpLoad,cpBorr,cpFirma,cpBorrPersiste,cpSinVacias,cpFlush,cpSoon,cpGet,cpName,cpToday,cpCap,cpMeta,cpSorted};
+export function _set_cpPlanP(v){return cpPlanP=v;}
+export {campDelPend,cpTab,CP,cpTipo,cpSel,cpEdit,cpQ,cpLastSel,cpTimer,cpDirty,cpFocus,CPKEY,CPF,CPLISTS,CP_ACT,ESC_TIPOS,cpEscAb,cpEscIdNuevo,cpEscIds,cpEscKey,CP_PLAN,cpPlanP,cpPlanVe,cpAnuncia,cpEscMueve,escTipoL,EV_NOMBRES,evTipoL,CPFM,cpFmCampo,cpFmLee,cpEscEncs,cpEscenas,cpHandout,cpCartaImg,cpZoomCierra,cpZoom,cpMapa,cpPinArm,cpMapImage,cpMigas,PUBF,cpPubBloque,cpPubVista,CPIMG,cpZ,cpLoad,cpBorr,cpFirma,cpBorrPersiste,cpSinVacias,cpFlush,cpSoon,cpGet,cpName,cpToday,cpCap,cpMeta,cpSorted};

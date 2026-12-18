@@ -24,7 +24,7 @@ import {grIrCampanaMarca} from './portada-barra-y-vida.js';
 import {libroCierra} from './libro-transiciones.js';
 import {curView,safeApply} from './compendio-rutas.js';
 import {esJug,PJ_VISTO,pjAvisos,refreshCompView} from './jugador.js';
-import {_set_campDelPend,_set_CP,_set_cpBorr,_set_cpDirty,_set_cpEdit,_set_cpFocus,_set_cpPinArm,_set_cpTab,campDelPend,CP,cpCartaImg,cpEdit,cpEscAb,cpFirma,cpFlush,cpGet,cpPinArm,cpSel,cpSoon,cpTipo,cpToday,cpZoom} from './campana-datos.js';
+import {_set_campDelPend,_set_CP,_set_cpBorr,_set_cpDirty,_set_cpEdit,_set_cpFocus,_set_cpPinArm,_set_cpTab,campDelPend,CP,cpCartaImg,cpEdit,cpEscAb,cpEscIdNuevo,cpEscKey,cpEscMueve,cpPlanVe,cpFirma,cpFlush,cpGet,cpPinArm,cpSel,cpSoon,cpTipo,cpToday,cpZoom} from './campana-datos.js';
 import {_set_pjEdit,_set_pjModo,_set_pjRest,cambiosPuerta,PJ,PJC,pjCargado,pjDatosClase,pjLoad,pjLvl,pjRasgosNivel,pjRest,PJROL,pjSel,pjStatM} from './personajes-motor.js';
 import {pjInvCont,pjInvCqAct} from './diario-datos.js';
 import {cjRender,pjAbrirNuevo,pjCambiarEstado,pjCommit,pjCriterio,pjCtx,pjGet,pjLiberarDeCampana,pjPoliticas,pjQuitar,pjRender,pjUnir} from './personajes.js';
@@ -138,6 +138,7 @@ function extraAct(act,b,c,e){
     case 'jprev':case 'jnext':case 'jgo':case 'jadd':juegoAct(act,b);break;
     case 'jnpj':case 'jnadd':case 'jndel':case 'jnficha':juegoNotaPJ(act,b);break;
     case 'cptab':{cpFlush();_set_cpTab(b.dataset.t);cpRenderDet();break;}
+    case 'cpplan':cpPlanVe(b.dataset.p);break;   // partes del plan de la sesión (Guion, Escenas, Implicados, Pendientes): solo se muestra otro panel, sin repintar
     case 'sesprint':{const it=cpSel&&cpGet(cpSel);if(it&&it.tipo==='sesion'){cpFlush();
       prtVista('Imprimir la sesión',prtOpciones(it),()=>{const sel={};document.querySelectorAll('[data-prts]').forEach(c=>{sel[c.dataset.prts]=c.checked&&!c.disabled;});return prtSesion(it,sel,+($('#prts-n')||{}).value);});}break;}
     case 'sesprintgo':{const it=cpGet(b.dataset.id);if(!it)break;const sel={};document.querySelectorAll('[data-prts]').forEach(c=>{sel[c.dataset.prts]=c.checked&&!c.disabled;});
@@ -363,10 +364,10 @@ function extraAct(act,b,c,e){
     case 'lanzgo':{const ids=[...document.querySelectorAll('#lanz-list input:checked')].map(i=>i.dataset.pid);$('#lanzmodal').hidden=true;syncModalOpen();epLanzarYa(lanzGuardar,ids);break;}
     case 'epdel':{const i=PRESETS.findIndex(x=>x.id===epSel);if(i>=0){const n=PRESETS[i].n;PRESETS.splice(i,1);savePresets();_set_epSel(null);_set_epDraft(null);location.hash='campana/encuentros';epRender();toast(T('Encuentro borrado')+': '+n);}break;}
     case 'cpmode':_set_cpEdit(!cpEdit);cpRenderDet();break;
-    case 'cpadd':{const it=cpGet(cpSel);if(!it)break;const f=b.dataset.f;(it.campos[f]=it.campos[f]||[]).push(f==='inventario'?{n:'',p:'',c:''}:f==='escenas'?{t:'',ok:false,tipo:'',d:'',r:'',enc:[],lugar:'',pnj:'',pub:false}:{t:'',ok:false});it.editado=Date.now();cpRenderDet();const ins=document.querySelectorAll('#cp-det [data-f="'+f+'"] '+(f==='escenas'?'.esct':'input[type="text"]'));if(ins.length)ins[f==='inventario'?ins.length-3:ins.length-1].focus();cpSoon();break;}
-    case 'cpescencrm':{const it=cpGet(cpSel),e=it&&it.campos.escenas[+b.dataset.i];if(!e)break;e.enc.splice(+b.dataset.j,1);cpEscAb.add(cpSel+':'+b.dataset.i);it.editado=Date.now();_set_cpDirty(true);cpFlush();cpRenderDet();break;}
-    case 'cpescmv':{const it=cpGet(cpSel);if(!it)break;const l=it.campos.escenas,i=+b.dataset.i,j=i+ +b.dataset.d;if(!l||j<0||j>=l.length)break;[l[i],l[j]]=[l[j],l[i]];cpEscAb.clear();it.editado=Date.now();_set_cpDirty(true);cpFlush();cpRenderDet();break;}
-    case 'cprm':{const it=cpGet(cpSel);if(!it)break;it.campos[b.dataset.f].splice(+b.dataset.i,1);cpEscAb.clear();it.editado=Date.now();_set_cpDirty(true);cpFlush();cpRenderDet();break;}
+    case 'cpadd':{const it=cpGet(cpSel);if(!it)break;const f=b.dataset.f;(it.campos[f]=it.campos[f]||[]).push(f==='inventario'?{n:'',p:'',c:''}:f==='escenas'?{id:cpEscIdNuevo(it.campos[f]),t:'',ok:false,tipo:'',d:'',r:'',enc:[],lugar:'',pnj:'',pub:false}:{t:'',ok:false});it.editado=Date.now();cpRenderDet();const ins=document.querySelectorAll('#cp-det [data-f="'+f+'"] '+(f==='escenas'?'.esct':'input[type="text"]'));if(ins.length)ins[f==='inventario'?ins.length-3:ins.length-1].focus();cpSoon();break;}
+    case 'cpescencrm':{const it=cpGet(cpSel),l=it&&it.campos.escenas,e=l&&(l.find(x=>b.dataset.id&&x.id===b.dataset.id)||l[+b.dataset.i]);if(!e)break;e.enc.splice(+b.dataset.j,1);cpEscAb.add(cpEscKey(it,e));it.editado=Date.now();_set_cpDirty(true);cpFlush();cpRenderDet();break;}
+    case 'cpescmv':{const it=cpGet(cpSel),l=it&&it.campos.escenas;if(!l)break;const i=b.dataset.id?l.findIndex(x=>x.id===b.dataset.id):+b.dataset.i;if(i<0||!l[i]||!l[i].id)break;cpEscMueve(l[i].id,i+ +b.dataset.d,b);break;}   // por id: guarda, repinta, devuelve el foco y lo anuncia (campana-datos.js)
+    case 'cprm':{const it=cpGet(cpSel);if(!it)break;it.campos[b.dataset.f].splice(+b.dataset.i,1);it.editado=Date.now();_set_cpDirty(true);cpFlush();cpRenderDet();break;}   // las escenas abiertas van por id (cpEscAb): quitar una fila no cambia cuáles siguen abiertas
     case 'cpescev':cpEvDesdeEscena(+b.dataset.i);break;   // La Crónica: «Marcar como evento» / «Editar evento» en una escena
     case 'cpfmreloj':cpFmReloj(b.dataset.campo);break;   // selector de fecha del mundo: «Usar reloj» y «Quitar»
     case 'cpfmquita':cpFmQuita(b.dataset.campo);break;
