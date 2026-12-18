@@ -112,7 +112,7 @@ function msAct(a,b){
   }
 }
 (function msInit(){
-  const v=$('#view-mesa');if(!v)return;
+  const v=$('#mm-pantalla');if(!v)return;   // la página «Pantalla del máster» del libro Mesa del máster (antes #view-mesa)
   v.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();msEnviar(false);}});
   v.addEventListener('keydown',e=>{if(e.target.id==='ms-dn'&&e.key==='Enter'){e.preventDefault();msTirar(!msVivo());}
     if(e.target.dataset&&e.target.dataset.web==='q'&&e.key==='Enter'){e.preventDefault();MS.web.q=e.target.value.slice(0,60);msWebBuscar();}});

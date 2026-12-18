@@ -32,6 +32,8 @@ function libroDe(url){
   if(a==='personajes')return b?'hoja':'lista';   // D9: la lista de personajes también es un libro
   if(a==='diario')return b?'diario:'+b:null;   // el libro del diario de un personaje
   if(a==='cronica')return 'cronica';   // La Crónica (tanda 4), con su cinta o capítulo dentro
+  if(a==='mesa-master'||a==='cambios')return 'mesa-master';   // el libro Mesa del máster (tanda 1), con su página dentro; #cambios lleva a sus Novedades
+  if((a==='modulos'||a==='revision'||a==='cambios-jugadores'||a==='mesa')&&!esJug())return 'mesa-master';   // tandas 2 y 3: las rutas viejas llevan a sus páginas (al jugador, a la portada)
   if(a==='criaturas'||a==='conjuros'||a==='referencia'||a==='homebrew')return 'compendio:'+a;
   if(a==='compendio'){let t=b||'';if(!t)try{t=Store.get('cm-last')||'';}catch{}return gkTab(t)?'compendio:'+t:null;}   // sin apartado, showView lleva al último
   return null;
@@ -41,6 +43,7 @@ function libroTitulo(k){
   k=String(k||'');
   if(k==='catalogo')return 'Catálogo';if(k==='campana')return 'Campaña';if(k==='hoja')return 'Hoja de personaje';if(k==='lista')return 'Personajes';
   if(k==='cronica')return 'La Crónica';if(k.startsWith('diario:'))return 'Diario';if(k==='combate')return 'Combate';
+  if(k==='mesa-master')return esJug()?'Mi mesa':'Mesa del máster';
   if(k.startsWith('compendio:')){const t=k.slice(10),L=LIBROS_CM[t];return (L&&L.titulo)||t.charAt(0).toUpperCase()+t.slice(1);}
   return '';
 }

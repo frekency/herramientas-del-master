@@ -16,6 +16,7 @@ import {CLSC,CLSN,PJ,PJC,PJROL,pjCargado,pjLoad,pjStatM} from './personajes-moto
 import {pjGet} from './personajes.js';
 import {relBox} from './relaciones.js';
 import {lkActivo} from '../servicios/descansos-bloqueo-y-aspecto.js';
+import {mmPaleta} from './mesa-master.js';
 /* ---------- índice común del compendio y la campaña ----------
    Lista plana {ty,k,n,en,sub,nf,ef,ruta,href} de criaturas, conjuros y lo de cada pestaña del compendio, con los nombres ya normalizados
    (sin tildes ni mayúsculas) y una clave estable «pestaña:slug». Se hace la primera vez que se consulta y se tira cuando cambian los módulos
@@ -112,7 +113,7 @@ const Flota=(()=>{
   const meta=(tab,slug)=>{const x=dato(tab,slug);if(!x)return null;let color='';if(tab==='personajes'){try{color=x.niveles[0]&&CLSC[x.niveles[0].c]||'#c9a14a';}catch{}}
     return {titulo:nomDe(tab,x),etq:ETQ[tab]||'Ficha',modo:(TIPOS[tab]||{m:'res'}).m,color};};
   /* ¿la paleta abre la ficha en una ventana? En el combate siempre; en el resto de pantallas de sesión (campaña, ventana de mesa), solo en la app, donde además se puede fijar en el tablero */
-  const enSesion=()=>{const p=document.documentElement.dataset.page;return p==='combate'||(esApp()&&['campana','jugadores','encuentros','mesa'].includes(p));};
+  const enSesion=()=>{const R=document.documentElement,p=R.dataset.page;return p==='combate'||(esApp()&&(['campana','jugadores','encuentros','mesa'].includes(p)||(p==='mesa-master'&&R.classList.contains('mm-pantalla'))));};   // la ventana de mesa: la página «Pantalla del máster» (clase mm-pantalla)
   function arrastra(w,e){
     const r=w.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top,bar=e.currentTarget;
     try{bar.setPointerCapture(e.pointerId);}catch{}   // el puntero sigue a la barra aunque salga de ella
@@ -182,7 +183,7 @@ function muestra(tab,ref){
   return Flota.enSesion()&&Flota.abre(tab,ref);
 }
 const Paleta=(()=>{
-  const MAX=50,VISTAS=[['combate','Combate'],['campana','Campaña'],['personajes','Personajes'],['compendio','Compendio'],['utilidades','Utilidades']];
+  const MAX=50,VISTAS=[['combate','Combate'],['campana','Campaña'],['personajes','Personajes'],['compendio','Compendio']];   // tanda 4: sin «Utilidades» (ya no es una pantalla; la Mesa del máster y sus páginas salen con mmPaleta)
   const VERBO={dano:'dmg',danar:'dmg',curar:'heal',cura:'heal',temporales:'temp',temp:'temp'},ETQ={dmg:'Daño',heal:'Curar',temp:'PG temporales'};
   const sinPG=s=>String(s||'').replace(/\s*\(\d+ a PG temporales\)/g,'').replace(/\s*→\s*\d+\/\d+/g,'');   // modo seguro: sin los PG que deja el registro
   let items=[],act=-1,tmr=0;
@@ -196,6 +197,8 @@ const Paleta=(()=>{
     return c;
   }
   const vistas=()=>VISTAS.filter(([h])=>!(esJug()&&JUG_NO.includes(h))).map(([h,l])=>({tag:'Ir a',n:l,sub:'#'+h,h,run:()=>{location.hash='#'+h;}}));
+  // el libro Mesa del máster («Mi mesa» para el jugador) y sus páginas, las que este rol ve (mmPaleta). Sin escribir, solo el libro; al buscar, también sus páginas
+  const mesa=todas=>{const l=mmPaleta();return (todas?l:l.slice(0,1)).map(x=>({tag:'Ir a',n:x.n,sub:(x.sub?x.sub+' · ':'')+'#'+x.h,h:x.h,run:()=>{location.hash='#'+x.h;}}));};
   // «daño <criatura> <cantidad>»: la criatura que mejor coincida del combate actual (hasta tres opciones)
   function dano(q){
     const m=fold(q).match(/^(\S+)\s+(.+?)\s+(\d*[dw]\d+(?:\s*[+-]\s*\d+)?|\d+)$/);
@@ -229,11 +232,11 @@ const Paleta=(()=>{
     return {tag:T(TY_ONE[e.ty]||e.ty),n:e.n,en:e.en,sub:cr&&safe()?'':[cr&&e.cr!=null?'VD '+e.cr:'',e.sub].filter(Boolean).join(' · '),ty:e.ty,ref:e.n,run:()=>{if(muestra(e.ty,e.n))return;location.hash=e.href;}};};   // en el combate (y en la app, en campaña y ventana de mesa), la ficha sale en una ventana flotante (Flota) para no salir de la pantalla
   function calcula(q){
     const t=q.trim();
-    if(!t){const r=[...vistas(),...comandos()];return {r,total:r.length,aviso:'Escribe para buscar en el compendio o entre tus personajes, o elige una página o un comando'};}
+    if(!t){const r=[...vistas(),...mesa(false),...comandos()];return {r,total:r.length,aviso:'Escribe para buscar en el compendio o entre tus personajes, o elige una página o un comando'};}
     const fq=fold(t),hit=s=>fold(s).includes(fq),d=dano(t);
     if(d&&d.length)return {r:d,total:d.length,aviso:''};
     // sin combate (o para el jugador) «cura heridas 2» sigue siendo una búsqueda normal
-    const fijos=[...vistas().filter(v=>hit(v.n)||hit(v.h)),...comandos().filter(c=>hit(c.n)),...buscaPJ(t)],b=Indice.busca(t,MAX),total=fijos.length+b.total;
+    const fijos=[...vistas().filter(v=>hit(v.n)||hit(v.h)),...mesa(true).filter(v=>hit(v.n)||hit(v.h)),...comandos().filter(c=>hit(c.n)),...buscaPJ(t)],b=Indice.busca(t,MAX),total=fijos.length+b.total;
     return {r:[...fijos,...b.res.map(fila)].slice(0,MAX),total,aviso:d&&!total&&!esJug()?(enCombate()?'Ninguna criatura del combate se llama así':'No hay un combate en marcha'):''};
   }
   function marca(){

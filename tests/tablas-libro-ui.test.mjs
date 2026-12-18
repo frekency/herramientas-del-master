@@ -104,11 +104,11 @@ const TAIL=`<script>
     // ---- los viejos marcadores
     for(const [de,a] of [['#tablas','#compendio/tablas'],['#tablas/'+TABLES[0].id,'#compendio/tablas/'+slugOf(TABLES[0].n)],['#tablas/rumores-del-puerto','#compendio/tablas/rumores-del-puerto'],['#tablas/inexistente','#compendio/tablas/inexistente']]){
       await go(de);ok('la ruta antigua '+de.slice(0,22)+' lleva a '+a.slice(0,40),location.hash===a);}
-    ok('Tablas cuenta en el bloque Compendio de la barra (la pantalla ya no es de Utilidades)',!!q('.pagenav a.main.on[href="#compendio"]'));
+    ok('Tablas cuenta en el bloque Compendio (la pantalla ya no es de Utilidades)',document.documentElement.dataset.blk==='compendio');   // tanda 5: el bloque va en <html data-blk>, sin la barra de secciones
     // ---- los enlaces que apuntaban a #tablas
-    await go('#utilidades');
-    ok('Utilidades: la tarjeta y la subsección de la barra enlazan el libro',!!q('#view-utilidades a.ucard[href="#compendio/tablas"]')&&!!q('.pagenav a.sub[href="#compendio/tablas"]')&&!q('a[href="#tablas"]'));
-    await go('#inicio');
+    // (tanda 4: sin la pantalla Utilidades ni su tarjeta)
+    ok('nada enlaza la ruta antigua #tablas',!q('a[href="#tablas"]'));   // (tanda 5: sin la barra de secciones)
+    await go('#inicio');catCambiaSec('comp');await wait(100);   // el renglón de Tablas, en la cinta Compendio del catálogo
     ok('portada: el chip de Tablas enlaza el libro',qa('#view-inicio a[href="#compendio/tablas"]').length>=1&&!q('#view-inicio a[href="#tablas"]'));
     // ---- sin desbordar
     await go('#compendio/tablas/botin-editado');
@@ -121,8 +121,8 @@ const TAIL=`<script>
     ok('ni por la ruta antigua #tablas: vuelve a Inicio',location.hash==='#inicio');
     await go('#tablas/rumores-del-puerto');
     ok('ni por #tablas/<ruta>',location.hash==='#inicio'||location.hash==='#compendio/conjuros');
-    await go('#utilidades');
-    ok('Utilidades no le enseña la tarjeta de Tablas ni la barra su enlace',qa('#view-utilidades a.ucard[href="#compendio/tablas"]').every(a=>a.hidden)&&qa('.pagenav a[href="#compendio/tablas"]').every(a=>a.hidden));
+    await go('#inicio');catCambiaSec('comp');await wait(100);
+    ok('el catálogo no le enseña el libro de Tablas',!qa('#view-inicio a[href="#compendio/tablas"]').length);   // (tanda 5: antes, la barra de secciones)
     Store.campaigns.setRol(Store.campaigns.active(),'master');navRev();jugNav();
   }catch(e){(window.__err=window.__err||[]).push('flujo: '+e+' '+String(e.stack).slice(0,300));}
   R.err=window.__err||[];

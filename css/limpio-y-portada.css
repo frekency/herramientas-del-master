@@ -28,8 +28,7 @@
 [data-skin="limpio"] b,[data-skin="limpio"] strong{font-weight:500}
 [data-skin="limpio"] .num,[data-skin="limpio"] .counter b{font-variant-numeric:tabular-nums}
 [data-skin="limpio"] p,[data-skin="limpio"] li,[data-skin="limpio"] .hint{text-wrap:pretty}/* títulos: una sola familia, rectos, equilibrados; cuanto más grandes, más juntas las letras y menos interlínea */
-[data-skin="limpio"] h1,[data-skin="limpio"] h2,[data-skin="limpio"] h3,[data-skin="limpio"] h4,[data-skin="limpio"] h5,[data-skin="limpio"] .htitle,[data-skin="limpio"] .brand,[data-skin="limpio"] .tool .tn,[data-skin="limpio"] .pcard .pn,[data-skin="limpio"] .now .who,[data-skin="limpio"] .sb h3,[data-skin="limpio"] .sb h4,[data-skin="limpio"] .lvl{font-family:var(--f-display);font-style:normal;font-variant:normal;text-transform:none;text-wrap:balance}
-[data-skin="limpio"] .htitle{font-size:var(--t-xxl);font-weight:500;letter-spacing:-.03em;line-height:1.08}
+[data-skin="limpio"] h1,[data-skin="limpio"] h2,[data-skin="limpio"] h3,[data-skin="limpio"] h4,[data-skin="limpio"] h5,[data-skin="limpio"] .brand,[data-skin="limpio"] .tool .tn,[data-skin="limpio"] .pcard .pn,[data-skin="limpio"] .now .who,[data-skin="limpio"] .sb h3,[data-skin="limpio"] .sb h4,[data-skin="limpio"] .lvl{font-family:var(--f-display);font-style:normal;font-variant:normal;text-transform:none;text-wrap:balance}
 [data-skin="limpio"] h2,[data-skin="limpio"] .vhead h2,[data-skin="limpio"] .panel>h2,[data-skin="limpio"] .listhead h2{font-size:var(--t-xl);font-weight:500;letter-spacing:-.018em;line-height:1.2}
 [data-skin="limpio"] .brand{font-size:var(--t-l);font-weight:500;letter-spacing:-.01em}/* títulos de tarjeta: más pequeños que los de sección */
 [data-skin="limpio"] .tool .tn,[data-skin="limpio"] .pcard .pn,[data-skin="limpio"] .pcard.sinpj .pn,[data-skin="limpio"] .panel h3,[data-skin="limpio"] .now .who{font-size:var(--t-l);font-weight:500;letter-spacing:-.008em;line-height:1.3}
@@ -46,9 +45,8 @@
 [data-skin="limpio"] .btn.big{font-size:var(--t-base)}
 [data-skin="limpio"] .btn.sm{font-size:var(--t-s);padding:4px 10px}
 [data-skin="limpio"] .panel .btn,[data-skin="limpio"] .pcard .btn,[data-skin="limpio"] .tool .btn,[data-skin="limpio"] .sb .btn,[data-skin="limpio"] .sesbar .btn{font-size:var(--t-s)}
-[data-skin="limpio"] .pagenav a{font-size:var(--t-m);font-weight:500;letter-spacing:0}/* sin adornos: etiquetas en mayúsculas, separadores con texto y píldoras decorativas */
+/* sin adornos: etiquetas en mayúsculas, separadores con texto y píldoras decorativas */
 [data-skin="limpio"] .counter small,[data-skin="limpio"] .now small,[data-skin="limpio"] .sec-label,[data-skin="limpio"] .blist .bk,[data-skin="limpio"] .mine,[data-skin="limpio"] .sptable th,[data-skin="limpio"] .c-ac small{text-transform:none;letter-spacing:0;font-size:var(--t-s);font-weight:400;color:var(--muted)}
-[data-skin="limpio"] .pagenav .navsep{display:none}
 [data-skin="limpio"] .badge{background:none;border:0;padding:0;margin:0 8px 0 0;border-radius:0;font-size:var(--t-s);font-weight:400;letter-spacing:0;text-transform:none;color:var(--muted)}
 [data-skin="limpio"] .turnflag{background:none;color:var(--accent);padding:0;font-size:var(--t-s);font-weight:500;letter-spacing:0;text-transform:none}
 [data-skin="limpio"] .tool .ti{display:none}/* aire entre secciones */
@@ -57,16 +55,14 @@
 [data-skin="limpio"] .tool{padding:20px;gap:8px;border-radius:12px;box-shadow:none}
 [data-skin="limpio"] .vhead{margin-bottom:24px}
 [data-skin="limpio"] .vpage>section,[data-skin="limpio"] .vpage>.panel{margin-top:32px}/* tarjetas del inicio y de utilidades */
-[data-skin="limpio"] .bqn,[data-skin="limpio"] .un{font-family:var(--f-display);font-style:normal;text-transform:none;font-size:var(--t-l);font-weight:500;letter-spacing:-.008em;line-height:1.3;text-wrap:balance}
-[data-skin="limpio"] .bq{gap:12px;padding:clamp(16px,2vw,24px);box-shadow:none}
-[data-skin="limpio"] .bqs,[data-skin="limpio"] .us{font-size:var(--t-s);font-weight:400;color:var(--muted)}
-[data-skin="limpio"] .bqd,[data-skin="limpio"] .ud{font-size:var(--t-m);line-height:1.5}
-[data-skin="limpio"] .bqc{font-size:var(--t-s);font-weight:500;min-height:40px}
-[data-skin="limpio"] .ucard{padding:16px 20px;box-shadow:none}/* ===== adornos de Cuaderno dentro de «Limpio»: botones de papel, resaltados de post-it, fichas de cartulina ===== */
+[data-skin="limpio"] .un{font-family:var(--f-display);font-style:normal;text-transform:none;font-size:var(--t-l);font-weight:500;letter-spacing:-.008em;line-height:1.3;text-wrap:balance}
+[data-skin="limpio"] .us{font-size:var(--t-s);font-weight:400;color:var(--muted)}
+[data-skin="limpio"] .ud{font-size:var(--t-m);line-height:1.5}
+/* ===== adornos de Cuaderno dentro de «Limpio»: botones de papel, resaltados de post-it, fichas de cartulina ===== */
 [data-skin="limpio"] body{background-color:var(--bg);background-image:linear-gradient(90deg,transparent 40px,var(--cu-marg) 40px 41.5px,transparent 41.5px);background-attachment:fixed}
 [data-skin="limpio"] body::before{background:var(--bg)}
 [data-skin="limpio"] ::selection{background:var(--hl);color:var(--fg)}
-[data-skin="limpio"] .brand::first-letter,[data-skin="limpio"] .htitle::first-letter{color:inherit}
+[data-skin="limpio"] .brand::first-letter{color:inherit}
 [data-skin="limpio"] .bar{background:var(--bg);border-bottom:1.5px solid var(--cu-marg);box-shadow:var(--shadow)}
 [data-skin="limpio"] .brand{color:var(--accent)}
 [data-skin="limpio"] .counter small,[data-skin="limpio"] .now small{}
@@ -82,9 +78,7 @@
 [data-skin="limpio"] .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
 [data-skin="limpio"] .btn.ghost{border-color:transparent;background:transparent}
 [data-skin="limpio"] .btn.danger{color:var(--crit)}
-[data-skin="limpio"] .pagenav a{border-radius:3px}
-[data-skin="limpio"] .pagenav a.on{border-color:transparent;color:var(--fg);background:var(--hl)}
-[data-skin="limpio"] .pagenav .navsep{}/* lista de iniciativa: renglones, no tarjetas */
+/* lista de iniciativa: renglones, no tarjetas */
 [data-skin="limpio"] .list{gap:0}
 [data-skin="limpio"] .row{background:transparent;border:0;border-bottom:1px solid var(--cu-rule);border-radius:0;box-shadow:none}
 [data-skin="limpio"] .row.cur{box-shadow:none;background:linear-gradient(90deg,var(--cu-hlrow),transparent 60%)}
@@ -125,7 +119,6 @@
 [data-skin="limpio"] .tag{background:var(--cu-tape);border:0;border-radius:1px;color:var(--fg);}
 [data-skin="limpio"] button.tag.used{background:none;color:var(--muted);text-decoration-color:var(--crit)}
 [data-skin="limpio"] .advsel button.on{background:var(--hl);color:var(--fg)}/* inicio: fichas de cartulina */
-[data-skin="limpio"] .htitle{color:var(--accent)}
 [data-skin="limpio"] .tool::before{display:none}
 [data-skin="limpio"] .tool{background:var(--sb);border:1px solid var(--cu-edge);border-radius:2px;box-shadow:var(--shadow)}
 [data-skin="limpio"] .tool:nth-child(odd){transform:rotate(-.5deg)}
@@ -144,26 +137,8 @@
 /* ===== Portada «pantalla del máster»: cuatro paneles con una nota adhesiva cada uno ===== */
 :root[data-skin="limpio"]{--pi-campana:#f7ebaa;--pi-personajes:#f5d5cd;--pi-compendio:#d3e3ef;--pi-utilidades:#d8e8cd;--pi-tinta:#1c2740}
 /* títulos con tinta, no con rojo: el color queda para avisos */
-[data-skin="limpio"] h2,[data-skin="limpio"] .vhead h2,[data-skin="limpio"] .htitle{color:var(--fg)}
-[data-skin="limpio"] .bqs4{gap:22px;margin:18px 0 28px}
-[data-skin="limpio"] .bq{border:0;border-radius:2px;color:var(--pi-tinta);padding:clamp(18px,2vw,26px) clamp(16px,1.8vw,22px) 20px;gap:12px;min-height:0;
-  background-image:linear-gradient(to bottom,rgb(0 0 0/.045) 0 14px,transparent 14px);
-  box-shadow:0 1px 1px rgb(30 30 50/.10),0 14px 16px -10px rgb(30 30 50/.30);transition:transform .15s ease,box-shadow .15s ease}
-[data-skin="limpio"] .bq[data-blk="campana"]{background-color:var(--pi-campana);transform:rotate(-.6deg)}
-[data-skin="limpio"] .bq[data-blk="personajes"]{background-color:var(--pi-personajes);transform:rotate(.5deg)}
-[data-skin="limpio"] .bq[data-blk="compendio"]{background-color:var(--pi-compendio);transform:rotate(.4deg)}
-[data-skin="limpio"] .bq[data-blk="utilidades"]{background-color:var(--pi-utilidades);transform:rotate(-.5deg)}
-[data-skin="limpio"] .bq:hover,[data-skin="limpio"] .bq:focus-within{transform:rotate(0) translateY(-3px);border-color:transparent;box-shadow:0 1px 1px rgb(30 30 50/.10),0 18px 20px -10px rgb(30 30 50/.34)}
-[data-skin="limpio"] .bqh .ic{color:var(--pi-tinta);width:34px;height:34px;opacity:.85}
-[data-skin="limpio"] .bqn{font-size:var(--t-xl);font-weight:500;letter-spacing:-.012em;text-transform:none}
-[data-skin="limpio"] .bqs{color:var(--pi-tinta);opacity:.7;font-weight:400;font-size:var(--t-s);margin-top:4px}
-[data-skin="limpio"] .bqd{color:var(--pi-tinta);opacity:.78;font-size:var(--t-m)}
+[data-skin="limpio"] h2,[data-skin="limpio"] .vhead h2{color:var(--fg)}
 /* accesos: renglones de nota, no botones */
-[data-skin="limpio"] .bql{flex-direction:column;flex-wrap:nowrap;gap:0;margin-top:auto;padding-top:10px}
-[data-skin="limpio"] .bqc{border:0;border-bottom:1px dashed color-mix(in srgb,var(--pi-tinta) 32%,transparent);border-radius:0;background:none;color:var(--pi-tinta);min-height:40px;padding:0 2px;font-size:var(--t-s);font-weight:500;justify-content:flex-start}
-[data-skin="limpio"] .bqc:last-child{border-bottom-color:transparent}
-[data-skin="limpio"] .bqc:hover,[data-skin="limpio"] .bqc:focus-visible{background:color-mix(in srgb,var(--pi-tinta) 8%,transparent);border-color:color-mix(in srgb,var(--pi-tinta) 32%,transparent)}
-@media (min-width:1100px){[data-skin="limpio"] .bqs4{grid-template-columns:repeat(4,minmax(0,1fr))}}
 /* el aviso de la app de escritorio: una línea discreta, no una caja de borde discontinuo */
 [data-skin="limpio"] .mdbanner{border:0;background:none;padding:0;color:var(--muted);font-size:var(--t-s);gap:8px 14px}
 [data-skin="limpio"] #hs-app .btn.primary{background:none;border:0;padding:0;color:var(--accent);font-size:var(--t-s);font-weight:500;text-decoration:underline;text-underline-offset:3px;border-radius:0}

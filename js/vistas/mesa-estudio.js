@@ -262,7 +262,7 @@ function msVivasPrev(){
   try{w.postMessage(mesaIniData(mtFijaId(MS.vent)),o);w.postMessage({tipo:'cuentas',lista:cuParaMesa()},o);if(msGrupoOn())w.postMessage(mesaGrupoData(),o);}catch{}
 }
 window.addEventListener('message',e=>{const f=$('#ms-prev');if(f&&e.source===f.contentWindow&&e.origin===location.origin&&e.data&&e.data.mesaListo){MS.listo=true;msPrev();}});
-setInterval(()=>{const v=$('#view-mesa');if(v&&!v.hidden&&MS.capas.some(c=>c.visible&&(c.tipo==='iniciativa'||c.tipo==='cuentas'||c.tipo==='grupo')))msVivasPrev();},1000);
+setInterval(()=>{const v=$('#mm-pantalla');if(v&&!v.closest('[hidden]')&&MS.capas.some(c=>c.visible&&(c.tipo==='iniciativa'||c.tipo==='cuentas'||c.tipo==='grupo')))msVivasPrev();},1000);
 /* una ficha arrastrada en la vista previa vuelve aquí con su nueva casilla */
 window.addEventListener('message',e=>{const f=$('#ms-prev'),d=e.data&&e.data.mesaToken;if(!f||e.source!==f.contentWindow||e.origin!==location.origin||!d)return;
   const c=msCapa(d.capa),t=c&&c.tipo==='mapa'&&c.tokens.find(x=>x.id===d.id);if(!t||!Number.isFinite(d.x)||!Number.isFinite(d.y))return;

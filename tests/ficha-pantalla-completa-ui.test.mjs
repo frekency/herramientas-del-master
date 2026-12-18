@@ -46,7 +46,7 @@ const TAIL=`<script>
     B().click();await wait(400);
     ok('al pulsarlo, html.ficha-max',H.classList.contains('ficha-max'));
     ok('el botón dice «Salir de pantalla completa» y está pulsado',B().getAttribute('aria-pressed')==='true'&&B().textContent.trim()==='Salir de pantalla completa'&&vis(B()));
-    ok('la cabecera de la app y su barra de secciones no se ven',!vis(document.querySelector('header.bar'))&&!vis(document.querySelector('.pagenav')));
+    ok('la cabecera de la app no se ve',!vis(document.querySelector('header.bar')));   // (tanda 5: ya no hay barra de secciones)
     ok('tampoco las barras de sesión, reloj y vista ni el pie',['sesbar','relbar','vistabar','legal'].every(id=>!vis(document.getElementById(id))));
     ok('la ficha ocupa toda la ventana',llena());
     ok('sin scroll en la página de fondo',getComputedStyle(document.body).overflow==='hidden'&&getComputedStyle(H).overflow==='hidden');

@@ -15,7 +15,7 @@ import {dadosBandeja} from '../servicios/dados-bandeja.js';
 import {histEsDM,histPublicasOn,histModo} from '../servicios/historial-tiradas.js';
 
 const KEY='hdm-barra-baja-oculta';
-const SECCIONES=[['campana','#i-bq-camp','Campaña'],['personajes','#i-bq-pj','Personajes'],['compendio','#i-bq-comp','Compendio'],['utilidades','#i-bq-util','Utilidades']];
+const SECCIONES=[['campana','#i-bq-camp','Campaña'],['personajes','#i-bq-pj','Personajes'],['compendio','#i-bq-comp','Compendio'],['utilidades','#i-bq-util','Mesa']];   // tanda 4: #utilidades lleva al catálogo con la cinta Mesa del máster
 const DADOS=[4,6,8,10,12,100];   // los del desplegable; el d20, aparte y siempre a la vista
 const MAXD=20;   // el tope de dados de una tirada desde la barra
 let cant=1,adv=0;   // número de dados y ventaja (-1 desventaja, 0 normal, 1 ventaja): solo de la barra (la hoja y el combate llevan los suyos)
@@ -98,8 +98,8 @@ function visPinta(){
 function refresca(){
   if(!barra)return;
   visPinta();
-  // la sección actual (la marca paginas.js en la .pagenav, aunque no se vea)
-  const on=document.querySelector('.pagenav a.main.on'),b=on?on.dataset.blk:'';
+  // la sección actual: <html data-blk> (la pone showView en paginas.js; antes, la marca de la barra de secciones, que ya no existe)
+  const b=R.dataset.blk||'';
   barra.querySelectorAll('.bb-sec .bb-b').forEach(a=>{const es=a.dataset.bbBlk===b;a.classList.toggle('on',es);if(es)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
   // el combate: con uno en curso, la píldora de la cabecera (#nav-cbpill, jugador.js) lleva su texto; sin él, el acceso va igual a la pantalla de combate
   const pill=$('#nav-cbpill'),cb=$('#bb-cb'),vivo=!!pill&&!pill.hidden&&!!pill.textContent.trim();
@@ -137,7 +137,7 @@ function inicia(){
   document.addEventListener('pointerdown',e=>{if(!e.target.closest('#bb-dados'))cierraDados();},true);
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cierraDados()){e.preventDefault();const m=$('#bb-dados .bb-mas');if(m)m.focus();}},true);   // Esc cierra la bandeja de dados sueltos (y no abre el menú de la app)
   pestana.addEventListener('click',()=>{oculta(false);const b=$('#bb-ocultar');if(b)b.focus({preventScroll:true});});
-  new MutationObserver(luego).observe(R,{attributes:true,attributeFilter:['data-page','class']});
+  new MutationObserver(luego).observe(R,{attributes:true,attributeFilter:['data-page','data-blk','class']});
   const pill=$('#nav-cbpill');if(pill)new MutationObserver(luego).observe(pill,{attributes:true,attributeFilter:['hidden'],childList:true,characterData:true,subtree:true});
   addEventListener('hashchange',luego);document.addEventListener('hdm-prefs',luego);
   refresca();pintaDados();

@@ -24,7 +24,7 @@ const PREP=`
   const R={c:[]},wait=ms=>new Promise(r=>setTimeout(r,ms)),ok=(n,v,x)=>R.c.push([n+(v||x===undefined?'':' '+JSON.stringify(x)),!!v]);
   const G=()=>document.getElementById('gr-estanteria'),q=s=>G().querySelector(s);
   const capas=()=>document.querySelectorAll('.cat-clon').length;
-  const inicio=async()=>{location.hash='#inicio';await wait(400);};
+  const inicio=async()=>{location.hash='#inicio';await wait(400);for(let i=0;i<400&&(document.documentElement.dataset.page!=='inicio'||grAbriendo||libroTr);i++)await wait(20);};   // con efectos, cerrar un libro (p. ej. Mesa del máster, tanda 3) tarda más de 400 ms
   const ver=el=>{el.scrollIntoView({block:'center'});return el;};
   const ancho=()=>innerWidth>=900;
   const ren=s=>[...G().querySelectorAll('#cat-izq .cat-renglon')].find(r=>r.matches(s));
@@ -92,11 +92,14 @@ const TAIL_LIBRO=`<script>
       for(let i=0;i<20;i++){await inicio();const a=blanco(...L[i%4]);
         a.click();await wait(2200);if(location.hash!==a.getAttribute('href')||capas()||grAbriendo)mal++;}   // con el tiempo virtual las animaciones no avanzan y la capa la retira el tope de 2 s
       ok('20 entradas y salidas sin capas colgadas',!mal,mal);}
-    // los renglones que abren diálogos o recargan (data-act) no llevan la animación
+    // los renglones con data-act no sacan el libro del catálogo (sin la portada que crece); «Crear campaña» o «Cambiar de campaña» llevan a la
+    // página Campañas del libro Mesa del máster (tanda 4: antes, el diálogo #campmodal)
     await inicio();
     {const b=blanco('camp','button[data-grlomo="campana"][data-act="campopen"]');b.click();
       ok('«Crear campaña» o «Cambiar de campaña» no sacan el libro',!capas()&&!grAbriendo);
-      document.querySelector('#campmodal [data-act="campclose"]')?.click();}
+      for(let i=0;i<150&&location.hash!=='#mesa-master/campanas';i++)await wait(20);
+      ok('y llevan a la página Campañas',location.hash==='#mesa-master/campanas');
+      for(let i=0;i<150&&(grAbriendo||libroTr);i++)await wait(20);await inicio();}
     ok('sin desplazamiento horizontal',document.documentElement.scrollWidth<=innerWidth+1);   // a 390 px, en lugar de la antigua pasada «dados a 390 px»
   }catch(e){(window.__err=window.__err||[]).push('flujo: '+e+' '+String(e.stack).slice(0,200));}
   ${fin}
@@ -118,13 +121,17 @@ const TAIL_MESA=`<script>
     await quieto();
     ok('al acabar el efecto no queda nada colgado y se ve el combate',!grAbriendo&&!libroTr&&!document.querySelector('.libro-clon,.libro-sombra,.libro-velo,.cat-clon')&&document.documentElement.dataset.page==='combate'&&!document.querySelector('main.wrap').hidden&&!document.querySelector('main.wrap').style.visibility);
     PREFS.efectos=false;
-    // con un combate en curso («Seguir el combate») igual; la ventana de mesa no cambia: ni con efectos hay animación
+    // con un combate en curso («Seguir el combate») igual; la ventana de mesa (tanda 3) ya es una página del libro Mesa del máster
     await inicio();state.active=true;state.round=2;renderHome();
     {const b=elige('pantalla');b.click();
       ok('con combate en curso también entra en #combate',b.textContent==='Seguir el combate'&&location.hash==='#combate'&&!capas());}
     state.active=false;delete PREFS.efectos;
     await inicio();elige('ventana').click();
-    ok('«Pantalla del máster» (la ventana de mesa) sin animación, ni con efectos',location.hash==='#mesa'&&!capas()&&!grAbriendo&&!libroTr&&!document.querySelector('.libro-clon'));
+    // tanda 3: la ventana de mesa es la página «Pantalla del máster» del libro Mesa del máster: entra como los demás libros y no deja capas
+    for(let i=0;i<400&&location.hash!=='#mesa-master/pantalla';i++)await wait(15);
+    ok('«Pantalla del máster» (la ventana de mesa) lleva a su página del libro',location.hash==='#mesa-master/pantalla');
+    for(let i=0;i<400&&(grAbriendo||libroTr||document.documentElement.dataset.page!=='mesa-master');i++)await wait(20);
+    ok('y al acabar no queda nada colgado',!grAbriendo&&!libroTr&&!capas()&&!document.querySelector('.libro-clon,.libro-sombra,.libro-velo')&&!document.getElementById('mm-pantalla').hidden);
     // (e) dados: el menú de siempre («Más tiradas») en la página derecha
     await inicio();sinAcceso();elige('dados');
     const b=ver(q('#cat-der button[data-grobj="dados"]'));

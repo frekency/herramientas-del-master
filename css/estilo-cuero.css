@@ -35,7 +35,7 @@ html[data-base="cuero"]{
   --gr-interior:#4a3523; --gr-tabla-canto:#a3835b}
 /* lo añadido por el estilo base (la estantería, la píldora «Inicio» y los efectos) solo existe en pantalla y fuera de la app de
    escritorio (la estantería, también en ella): impreso, la portada sigue con sus cuatro tarjetas y la barra queda como estaba */
-html[data-base="cuero"] :is(#gr-estanteria,#grbar,#grbar-est){display:none}
+html[data-base="cuero"] :is(#gr-estanteria,#grbar){display:none}
 /* la carta del fondo solo se pinta en pantalla (abajo, en @media screen); impresa no existe: el papel claro (#fbf8ef) queda limpio */
 #fondo{display:none}
 @media print{#fondo{display:none}}
@@ -52,7 +52,6 @@ html[data-base="cuero"][data-skin]:root{--bg:var(--base-papel); --surface:var(--
   --cu-rule:rgb(226 200 156/.2); --cu-hlrow:rgb(212 176 106/.1); --cu-marg:rgb(224 144 106/.3); --cu-edge:var(--base-linea);
   --cu-ring:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 46' fill='none' stroke='%23d4b06a' stroke-width='1.7' stroke-linecap='round'%3E%3Cpath d='M12 15C22 3 44 5 48 21S36 44 25 43 4 34 5 22 18 4 36 6'/%3E%3C/svg%3E");
   --cu-ring-cur:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 46' fill='none' stroke='%23e0906a' stroke-width='2.3' stroke-linecap='round'%3E%3Cpath d='M12 15C22 3 44 5 48 21S36 44 25 43 4 34 5 22 18 4 36 6'/%3E%3C/svg%3E")}
-html[data-base="cuero"] #view-inicio .bqs4{display:none}
 html[data-base="cuero"] #gr-estanteria{display:block}
 /* —— controles sobre el papel: borde --base-control (≥ 3:1 sobre los tres papeles: 4,31 · 3,96 · 3,45) en reposo; --line (1,3-1,65:1) queda
    para separadores, paneles y filas. Los estados (:hover, :focus, seleccionado, primario, fantasma, armado) se excluyen con :where(:not(…)),
@@ -137,12 +136,12 @@ html[data-base="cuero"]:root .bar{z-index:5;padding:10px 4px 8px;border:0;box-sh
   background:linear-gradient(rgb(12 9 6/.45),rgb(12 9 6/.45)),var(--base-carta)}
 html[data-base="cuero"][data-page="inicio"]:root .bar{position:relative;z-index:auto;background:none}
 html[data-base="cuero"][data-page="inicio"].app-escritorio .bar{top:auto}   /* en la portada no es fija: el «top» de la barra de título (36 px) la bajaría */
-html[data-base="cuero"]:root :is(.bar-in,.pagenav){--fg:var(--base-crema);--muted:var(--base-crema-suave);--accent:var(--gr-metal-brillo);--accent-fg:var(--base-tinta-cuero);
+html[data-base="cuero"]:root :is(.bar-in){--fg:var(--base-crema);--muted:var(--base-crema-suave);--accent:var(--gr-metal-brillo);--accent-fg:var(--base-tinta-cuero);
   --line:rgb(226 200 156/.5);--surface:var(--base-cuero-2);--surface-2:color-mix(in srgb,var(--base-cuero-2) 78%,#000)}
-html[data-base="cuero"]:root .bar-in,html[data-base="cuero"]:root .pagenav{position:relative;box-sizing:border-box;width:100%;max-width:none;margin-inline:0;color:var(--gr-crema);background-blend-mode:multiply,normal}
+html[data-base="cuero"]:root .bar-in{position:relative;box-sizing:border-box;width:100%;max-width:none;margin-inline:0;color:var(--gr-crema);background-blend-mode:multiply,normal}
 html[data-base="cuero"]:root .bar-in{gap:8px 14px;padding:9px 14px;border-radius:12px;
   background-image:var(--gr-piel),linear-gradient(var(--gr-cuero),var(--gr-cuero-2));background-size:220px 220px,auto;box-shadow:0 6px 18px rgb(0 0 0/.5),inset 0 1px 0 rgb(255 235 200/.12)}
-html[data-base="cuero"]:root .bar-in::after,html[data-base="cuero"]:root .pagenav::after{content:"";position:absolute;pointer-events:none;border:1.5px dashed var(--gr-costura)}
+html[data-base="cuero"]:root .bar-in::after{content:"";position:absolute;pointer-events:none;border:1.5px dashed var(--gr-costura)}
 html[data-base="cuero"]:root .bar-in::after{inset:4px;border-radius:9px}
 html[data-base="cuero"]:root .brand{position:relative;z-index:1;min-width:0;font-family:Georgia,Palatino,"Palatino Linotype",serif;font-size:19px;font-weight:600;line-height:1.1;letter-spacing:.06em;font-variant-caps:small-caps;color:var(--gr-metal-brillo);text-shadow:0 1px 0 rgb(0 0 0/.5)}
 html[data-base="cuero"]:root .brand a{display:inline-flex;align-items:center;gap:10px;min-height:44px;color:inherit}
@@ -152,26 +151,18 @@ html[data-base="cuero"]:root .brand a::before{content:"";flex:none;width:28px;he
 html[data-base="cuero"]:root .bar .nav{gap:8px}
 html[data-base="cuero"]:root .bar .nav .pal-kbd{color:inherit}
 /* píldoras: fondo de cuero más oscuro, borde de costura y crema; la de la página en la que estás, crema con tinta */
-html[data-base="cuero"]:root .bar .nav .btn,html[data-base="cuero"]:root .bar .nav select,
-html[data-base="cuero"]:root .pagenav a.main,
-html[data-base="cuero"]:root #acct-btn,html[data-base="cuero"]:root #pant-comp,html[data-base="cuero"]:root .pagenav .navtoggle,
-html[data-base="cuero"]:root .pagenav a.sub,html[data-base="cuero"]:root #grbar-est{position:relative;z-index:1;border:1px solid rgb(226 200 156/.5);background:rgb(0 0 0/.22);color:var(--gr-crema);font-family:var(--f-body);font-weight:600;box-shadow:none}
-html[data-base="cuero"]:root .bar .nav .btn:hover,html[data-base="cuero"]:root .bar .nav select:hover,
-html[data-base="cuero"]:root .pagenav a.main:hover,
-html[data-base="cuero"]:root #acct-btn:hover,html[data-base="cuero"]:root #pant-comp:hover,html[data-base="cuero"]:root .pagenav .navtoggle:hover,html[data-base="cuero"]:root .pagenav a.sub:hover,html[data-base="cuero"]:root #grbar-est:hover{border-color:var(--gr-crema);background:rgb(0 0 0/.36);color:var(--gr-crema)}
+html[data-base="cuero"]:root .bar .nav .btn,html[data-base="cuero"]:root .bar .nav select,html[data-base="cuero"]:root #acct-btn,html[data-base="cuero"]:root #pant-comp{position:relative;z-index:1;border:1px solid rgb(226 200 156/.5);background:rgb(0 0 0/.22);color:var(--gr-crema);font-family:var(--f-body);font-weight:600;box-shadow:none}
+html[data-base="cuero"]:root .bar .nav .btn:hover,html[data-base="cuero"]:root .bar .nav select:hover,html[data-base="cuero"]:root #acct-btn:hover,html[data-base="cuero"]:root #pant-comp:hover{border-color:var(--gr-crema);background:rgb(0 0 0/.36);color:var(--gr-crema)}
 html[data-base="cuero"]:root .bar .nav select{min-height:44px;padding:0 12px;border-radius:999px;color-scheme:dark;font-size:14px}
 /* lo que está encendido (la página en la que estás) y la acción principal (Empezar / Siguiente del combate): crema con tinta */
-html[data-base="cuero"]:root #grbar-est[aria-current],html[data-base="cuero"]:root .pagenav a.on:is(.main,.sub),html[data-base="cuero"]:root .bar .nav .btn.primary{border-color:var(--gr-crema);background:var(--gr-crema);color:var(--base-tinta-cuero)}
-html[data-base="cuero"]:root .pagenav a.on:is(.main,.sub) .ic{color:inherit}
-html[data-base="cuero"]:root .bar .nav .btn.primary:hover,html[data-base="cuero"]:root .pagenav a.on:is(.main,.sub):hover,html[data-base="cuero"]:root #grbar-est[aria-current]:hover{border-color:#fff4dc;background:#fff4dc;color:var(--base-tinta-cuero)}
-html[data-base="cuero"]:root .pagenav #nav-cbpill{position:relative;z-index:1;border:1px solid var(--gr-metal-brillo);background:var(--gr-lacre);color:#fff}
-html[data-base="cuero"]:root :is(.bar,.pagenav) :focus-visible{outline:3px solid var(--gr-foco-cuero);outline-offset:3px}
+html[data-base="cuero"]:root .bar .nav .btn.primary{border-color:var(--gr-crema);background:var(--gr-crema);color:var(--base-tinta-cuero)}
+html[data-base="cuero"]:root .bar .nav .btn.primary:hover{border-color:#fff4dc;background:#fff4dc;color:var(--base-tinta-cuero)}
+html[data-base="cuero"]:root :is(.bar) :focus-visible{outline:3px solid var(--gr-foco-cuero);outline-offset:3px}
 /* T4 (opción B): «Efectos» (#grbar) y la píldora «Inicio» (#grbar-est) siguen en el DOM pero no se ven en la barra: los efectos tienen su
    renglón en el catálogo de la portada (data-act="grefectos") e «Inicio» es la marca (#brand), con el libro y su nombre */
 html[data-base="cuero"]:root #grbar{display:none;align-items:center;gap:8px 12px;flex-wrap:wrap}
-html[data-base="cuero"]:root #grbar-est{display:none;align-items:center;text-decoration:none}
 /* la portada no lleva cabecera: el libro es el menú y ocupa su sitio (libroMide y catMide miden 0 de barra; --barh vale 0) */
-html[data-base="cuero"]:root body.en-portada>:is(header.bar,.pagenav){display:none}
+html[data-base="cuero"]:root body.en-portada>:is(header.bar){display:none}
 /* «Inicio» (la marca: el libro y su nombre, un enlace a #inicio) y el título de la vista, en la misma fila */
 html[data-base="cuero"]:root .brand{flex:none}
 html[data-base="cuero"]:root .brand a{padding:0 14px 0 10px;border:1px solid rgb(226 200 156/.35);border-radius:999px;background:rgb(0 0 0/.2);text-decoration:none}
@@ -195,23 +186,12 @@ html[data-base="cuero"]:root .grbar-ef:has(input:focus-visible){outline:3px soli
   /* una sola fila (T4, opción B): «Inicio» · el título de la vista · la .pagenav (solo la píldora del combate y la pantalla completa) · las
      herramientas a la derecha · «Entrar» al final. No envuelve: el título se corta con puntos suspensivos y el selector de campaña encoge */
   html[data-base="cuero"]:root .bar-in{flex-wrap:nowrap}
-  html[data-base="cuero"]:root .bar-in>.pagenav{display:flex;width:auto;flex:none;flex-wrap:nowrap;align-items:center;gap:6px 4px;min-width:0;padding:0;margin:0;background:none;box-shadow:none}
-  html[data-base="cuero"]:root .bar-in>.pagenav::after{content:none}
   html[data-base="cuero"]:root .bar .nav{flex:0 1 auto;flex-wrap:nowrap;gap:8px;min-width:0;margin-left:auto}
   html[data-base="cuero"]:root .bar .nav #histbtn{display:none}   /* el historial: #histfab y el renglón del catálogo (también en el combate de escritorio) */
-  /* la vista Minimalista esconde la marca en el combate (con !important, vistas-y-movil.css): allí «Inicio» es la píldora #grbar-est, para no dejar callejón */
-  html[data-base="cuero"][data-view="mini"][data-page="combate"]:root .bar-in>.pagenav #grbar-est{display:inline-flex}
+  /* tanda 5: la vista Minimalista ya no esconde la marca en el combate (vistas-y-movil.css): «Inicio» es la salida, sin la píldora #grbar-est */
   /* las píldoras de las secciones, como las del prototipo: sin icono, Inter 600 14px, borde de costura tenue */
-  html[data-base="cuero"]:root .pagenav a.main,
-  html[data-base="cuero"]:root .pagenav #nav-cbpill,html[data-base="cuero"]:root .pagenav a.sub,html[data-base="cuero"]:root #grbar-est{min-height:44px;padding:0 14px;border-radius:999px;font-size:14px;line-height:1;border-color:rgb(226 200 156/.35);background:rgb(0 0 0/.2)}
-  html[data-base="cuero"]:root .pagenav :is(a.main,a.sub){align-items:center;gap:6px;white-space:nowrap}
-  html[data-base="cuero"]:root .bar-in>.pagenav :is(a.main,a.sub,.navsep){display:none}   /* T4: las secciones viven en las cintas del libro de la portada (siguen en el DOM con su .on y su aria-current) */
-  html[data-base="cuero"]:root .pagenav :is(a.main,a.sub) .ic{display:none}
-  html[data-base="cuero"]:root .pagenav :is(a.main,a.sub):not(.on):hover,html[data-base="cuero"]:root #grbar-est:not([aria-current]):hover{border-color:rgb(226 200 156/.7);background:rgb(0 0 0/.32)}
-  html[data-base="cuero"]:root .pagenav a.on:is(.main,.sub),html[data-base="cuero"]:root #grbar-est[aria-current]{border-color:var(--gr-crema);background:var(--gr-crema)}
+   /* T4: las secciones viven en las cintas del libro de la portada (siguen en el DOM con su .on y su aria-current) */
   /* la píldora del combate: lacre con un punto claro */
-  html[data-base="cuero"]:root .pagenav #nav-cbpill:not([hidden]){display:inline-flex;align-items:center;gap:6px;margin-left:4px;border-color:#5e0f0f;background:linear-gradient(#c03434,#a82626);color:#fff;box-shadow:0 0 0 2px rgb(168 38 38/.35)}
-  html[data-base="cuero"]:root .pagenav #nav-cbpill::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:#ffd2c8}
   /* herramientas: Inter 600 14px, borde de costura */
   html[data-base="cuero"]:root .bar .nav .btn{min-height:44px;min-width:44px;justify-content:center;padding:0 12px;border-radius:999px;font-size:14px;border-color:rgb(226 200 156/.55)}
   html[data-base="cuero"]:root .bar .nav select{max-width:440px;padding:0 10px;background:rgb(0 0 0/.3);border-color:rgb(226 200 156/.55)}
@@ -231,7 +211,6 @@ html[data-base="cuero"]:root .grbar-ef:has(input:focus-visible){outline:3px soli
 /* de 1280 a 1599 px, para que quepa en una fila: «Buscar» se queda en la lupa (con su nombre accesible) y las píldoras, algo más juntas */
 @media (min-width:1280px) and (max-width:1599px){
   html[data-base="cuero"]:root .bar .nav [data-act="openbest"] .bl{display:none}
-  html[data-base="cuero"]:root .pagenav :is(a.main,a.sub,#nav-cbpill),html[data-base="cuero"]:root #grbar-est{padding:0 11px}
   html[data-base="cuero"]:root .bar-in{column-gap:10px}
   html[data-base="cuero"]:root .brand{font-size:18px;letter-spacing:.05em}
   html[data-base="cuero"]:root .bar .nav select{max-width:200px}   /* con un nombre de campaña largo y la píldora del combate, todo sigue en una fila */
@@ -240,8 +219,6 @@ html[data-base="cuero"]:root .grbar-ef:has(input:focus-visible){outline:3px soli
 /* hasta 1279 px, más compactas (como el prototipo de 900 a 1279 px) */
 @media (min-width:681px) and (max-width:1279px){
   html[data-base="cuero"]:root .brand{font-size:17px}
-  html[data-base="cuero"]:root .pagenav :is(a.main,a.sub,#nav-cbpill),html[data-base="cuero"]:root #grbar-est{padding:0 11px;font-size:13px}
-  html[data-base="cuero"]:root .bar-in>.pagenav{column-gap:3px}
   html[data-base="cuero"]:root .bar .nav [data-act="openbest"] .bl{display:none}
   html[data-base="cuero"]:root .bar .nav select{max-width:340px}
 }
@@ -251,9 +228,6 @@ html[data-base="cuero"]:root .grbar-ef:has(input:focus-visible){outline:3px soli
   html[data-base="cuero"]:root .bar-in{padding:10px 12px 4px;border-radius:12px 12px 0 0;
     background-image:var(--gr-piel),linear-gradient(var(--gr-cuero),color-mix(in srgb,var(--gr-cuero) 50%,var(--gr-cuero-2)));box-shadow:0 -2px 14px -4px rgb(0 0 0/.4),inset 0 1px 0 rgb(255 235 200/.12)}
   html[data-base="cuero"]:root .bar-in::after{inset:4px 4px 0;border-bottom:0;border-radius:9px 9px 0 0}
-  html[data-base="cuero"]:root .pagenav{margin-bottom:8px;padding:4px 12px 14px;border-radius:0 0 12px 12px;
-    background-image:var(--gr-piel),linear-gradient(color-mix(in srgb,var(--gr-cuero) 50%,var(--gr-cuero-2)),var(--gr-cuero-2));background-size:220px 220px,auto;background-position:0 -60px,0 0;box-shadow:0 6px 18px rgb(0 0 0/.45)}
-  html[data-base="cuero"]:root .pagenav::after{inset:0 4px 4px;border-top:0;border-radius:0 0 9px 9px}
   html[data-base="cuero"]:root .bar-in{flex-wrap:wrap;gap:4px 8px}
   html[data-base="cuero"]:root .brand{flex:none;min-width:0;font-size:17px;line-height:1.1;letter-spacing:.05em}   /* «Inicio» a la izquierda, el título de la vista en medio y la lupa a la derecha: una fila */
   html[data-base="cuero"]:root .bar-tit{flex:1 1 0;font-size:17px}   /* base 0: el título encoge en vez de bajar a otra fila */
@@ -261,10 +235,6 @@ html[data-base="cuero"]:root .grbar-ef:has(input:focus-visible){outline:3px soli
   html[data-base="cuero"]:root .bar .nav,html[data-base="cuero"]:root #grbar{flex:none;flex-wrap:nowrap;gap:6px}
   html[data-base="cuero"]:root .grbar-eft{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}   /* «Efectos» se sigue leyendo, solo se ve la pista */
   html[data-base="cuero"]:root .bar .nav .btn{min-width:44px;min-height:44px;border-radius:999px}
-  html[data-base="cuero"]:root .pagenav a.main{border-radius:10px}
-  html[data-base="cuero"]:root .pagenav :is(.acct,.pantcomp){min-width:44px;min-height:44px;border-radius:999px}
-  html[data-base="cuero"]:root #grbar-est{display:none}
-  html[data-base="cuero"]:root .pagenav a.sub{border-radius:10px}
   /* combate en el móvil: las acciones bajan a una tira de cuero fija al pie, al alcance del pulgar (el tema y los efectos siguen en Preferencias) */
   html[data-base="cuero"]:root[data-page="combate"] #grbar{display:none}
   html[data-base="cuero"]:root[data-page="combate"] .bar .nav{border-top:2px dashed var(--gr-costura);box-shadow:0 -6px 18px rgb(0 0 0/.45);
@@ -334,9 +304,9 @@ html[data-base="cuero"] .libro-tapa-tit::before{content:"";position:absolute;ins
    mismos tiempos de antes (48 s, 16 s y 3,6 s). Solo se mueve con la pantalla bloqueada, cargando o en reposo (30 s sin tocar nada); sin foco, tapada o con «menos movimiento» queda quieta —— */
 html[data-base="cuero"] #fondo .fm-rosa{transform-box:fill-box;transform-origin:center}
 html[data-base="cuero"] #view-inicio{max-width:none;padding:0}
-html[data-base="cuero"] #view-inicio > :is(.mdbanner,#hs-cambios){box-sizing:border-box;width:calc(100% - 32px);max-width:1288px;margin:6px auto 0}
-html[data-base="cuero"] #view-inicio > #hs-hoy{display:none}   /* la nota «Hoy» va en el libro */
-html[data-base="cuero"] #view-inicio > #hs-nomods{display:none}   /* T4: el aviso «sin módulos» también va en el libro (catNoModsHTML), no bajo la barra */
+html[data-base="cuero"] #view-inicio > :is(.mdbanner){box-sizing:border-box;width:calc(100% - 32px);max-width:1288px;margin:6px auto 0}
+   /* la nota «Hoy» va en el libro */
+   /* T4: el aviso «sin módulos» también va en el libro (catNoModsHTML), no bajo la barra */
 /* la descarga de la app de escritorio: una línea discreta bajo el libro (el libro le deja sitio con --cat-abajo); en < 900 px no cabe sin desplazar y se oculta */
 html[data-base="cuero"] #view-inicio > #hs-app:not([hidden]){display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 14px;box-sizing:border-box;width:calc(100% - 32px);max-width:1288px;margin:0 auto;padding:0 8px;
   border:0;border-radius:0;background:none;box-shadow:none;color:#bfb39d;font-size:13px;line-height:1.3}
@@ -823,25 +793,8 @@ html[data-base="cuero"] .modal:where(:not(html[data-estilo~="grimorio-ficha"] :i
 html[data-base="cuero"] .modal:where(:not(html[data-estilo~="grimorio-ficha"] :is(#pjmodal,#pjvmodal),html.gate-web:not(.con-sesion) #acctmodal)) .mbody{border-radius:8px 8px 0 0}
 html[data-base="cuero"] .modal:where(:not(html[data-estilo~="grimorio-ficha"] :is(#pjmodal,#pjvmodal),html.gate-web:not(.con-sesion) #acctmodal)) .mbody:last-child{border-radius:8px}
 html[data-base="cuero"] .modal:where(:not(html[data-estilo~="grimorio-ficha"] :is(#pjmodal,#pjvmodal),html.gate-web:not(.con-sesion) #acctmodal)) .mfoot{border-radius:0 0 8px 8px}
-/* Preferencias (encargo E6): más ancha y más baja. Antes, 440px fijos en el style y todo en una columna; ahora, en pantallas anchas, las unidades
-   en una fila, Actualizaciones y Bloqueo lado a lado y los dos PIN (y el autobloqueo con el mensaje) en la misma fila. Hasta 723px de ventana
-   (la caja, por debajo de ~680px), una sola columna y casi todo el ancho, como los demás diálogos. Sin aire de sobra: títulos sin margen y
-   los avisos vacíos (#upd-msg, #lk-estado) no ocupan hueco */
-html[data-base="cuero"] #prefmodal>.mbox{width:min(840px,94vw);max-width:100%}
-html[data-base="cuero"] #prefmodal :is(.pf-sel,.pf-cols,.pf-par){display:grid;gap:10px 18px;min-width:0}
-html[data-base="cuero"] #prefmodal :is(#upd-box,#pf-pantalla,#pf-lock) h3{margin:0}
-html[data-base="cuero"] #prefmodal :is(#upd-box,#pf-pantalla,#pf-lock) p{margin:0}
-html[data-base="cuero"] #prefmodal :is(#upd-msg,#lk-estado):empty{display:none}
-@media (min-width:724px){
-  html[data-base="cuero"] #prefmodal .pf-sel{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) minmax(0,1fr)}
-  html[data-base="cuero"] #prefmodal .pf-cols{grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);align-items:start;border-top:1px solid var(--line);padding-top:12px}
-  html[data-base="cuero"] #prefmodal .pf-cols>#pf-lock{border-top:0;padding-top:0;border-left:1px solid var(--line);padding-left:18px}
-  html[data-base="cuero"] #prefmodal .pf-par{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:end}
-}
-@media (min-width:724px) and (max-width:800px){   /* hasta 800px, «Todas a la vez (metros · pies · casillas)» no cabe en un tercio: Distancias ocupa la fila y Vista y Peso van debajo */
-  html[data-base="cuero"] #prefmodal .pf-sel{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-  html[data-base="cuero"] #prefmodal .pf-sel>label:first-child{grid-column:1/-1}
-}
+/* Preferencias (encargo E6, el diálogo #prefmodal): desde la tanda 3b son una sección de la página «Cuenta y preferencias» del libro Mesa del
+   máster (#mm-prefs); su maqueta va en css/libro-mesa-master.css, medida por el ancho de la página y no por el de la ventana */
 /* los campos del PIN, desactivados en la web: sin la opacidad .55 de «limpio» (dejaba el subrayado en 2,15:1 y el texto borroso). Se leen como
    campos (fondo de papel algo más claro y subrayado --base-control, 3,45:1) y se distinguen de los activos por el trazo discontinuo y la tinta
    suave (≥ 6:1) */

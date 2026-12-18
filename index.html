@@ -67,6 +67,7 @@
 <link rel="stylesheet" href="css/libro-personajes.css">
 <link rel="stylesheet" href="css/libro-creador.css">
 <link rel="stylesheet" href="css/libro-compendio.css">
+<link rel="stylesheet" href="css/libro-mesa-master.css">
 <link rel="stylesheet" href="css/libro-combate.css">
 <link rel="stylesheet" href="css/ficha-completa-y-dados.css">
 <link rel="stylesheet" href="css/cronica.css">
@@ -124,45 +125,24 @@ try{if(document.documentElement.classList.contains('web-nube')){const d=FondoMap
       <button class="btn" id="endbtn" data-act="end" data-confirm title="Terminar combate" aria-label="Terminar combate"><svg class="ic" aria-hidden="true"><use href="#i-stop"/></svg> <span class="bl">Terminar</span></button>
       <button class="btn ghost" id="undo" title="Deshacer (Ctrl+Z)" aria-label="Deshacer"><svg class="ic" aria-hidden="true"><use href="#i-undo"/></svg></button>
       <button class="btn mob-only" data-act="gosheet" id="gosheet" title="Ir a la ficha del turno" aria-label="Ficha del turno" hidden><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg></button>
+      <button type="button" class="btn sm navpill noi18n" id="nav-cbpill" data-act="gocombate" hidden></button>
+      <a class="btn sm placa-aviso" id="nav-rv" href="#mesa-master/revision" hidden><svg class="ic" aria-hidden="true"><use href="#i-target"/></svg><span class="placa-aviso-n noi18n" data-n></span></a>
+      <a class="btn sm placa-aviso" id="nav-pjb" href="#mesa-master/cambios-jugadores" hidden><svg class="ic" aria-hidden="true"><use href="#i-people"/></svg><span class="placa-aviso-n noi18n" data-n></span></a>
+      <button type="button" class="btn sm acct" id="acct-btn" data-act="acopen" hidden><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg> Entrar</button>
     </div>
   </div>
 </header>
 
-<nav class="pagenav" aria-label="Secciones" data-blk=""><a href="#campana" class="main" data-blk="campana"><svg class="ic" aria-hidden="true"><use href="#i-bq-camp"/></svg> <span>Campaña</span><span class="navdot noi18n" hidden></span></a><a href="#personajes" class="main" data-blk="personajes"><svg class="ic" aria-hidden="true"><use href="#i-bq-pj"/></svg> <span>Personajes</span> <span class="navbadge" id="nav-pjb" hidden></span></a><a href="#compendio" class="main" data-blk="compendio"><svg class="ic" aria-hidden="true"><use href="#i-bq-comp"/></svg> <span>Compendio</span></a><a href="#utilidades" class="main" data-blk="utilidades"><svg class="ic" aria-hidden="true"><use href="#i-bq-util"/></svg> <span>Utilidades</span></a><button type="button" class="btn sm navpill noi18n" id="nav-cbpill" data-act="gocombate" hidden></button><span class="navsep"></span><a href="#combate" class="sub" data-blk="campana"><svg class="ic" aria-hidden="true"><use href="#i-sword"/></svg> Combate</a><a href="#mesa" class="sbmesa sub" data-blk="campana"><svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg> Ventana de mesa</a><a href="#referencia" class="sub" data-blk="compendio"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg> Referencia</a><a href="#homebrew" class="sub" data-blk="compendio"><svg class="ic" aria-hidden="true"><use href="#i-tool"/></svg> Homebrew</a><a href="#compendio/tablas" class="sub" data-blk="utilidades"><svg class="ic" aria-hidden="true"><use href="#i-d20"/></svg> Tablas</a><a href="#modulos" class="sub" data-blk="utilidades"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg> Módulos</a><a href="#revision" id="nav-rv" class="sub" data-blk="utilidades" hidden><svg class="ic" aria-hidden="true"><use href="#i-target"/></svg> Revisión</a><button type="button" class="btn sm acct" id="acct-btn" data-act="acopen" hidden><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg> Entrar</button><button type="button" class="btn sm navtoggle" data-act="navtoggle" aria-expanded="false" aria-label="Secciones"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg> <span>Menú</span></button></nav>
+<!-- tanda 5: sin la barra de secciones (nav.pagenav): las secciones son las cintas del catálogo; la cuenta, la píldora del combate y los avisos
+     de revisión y de cambios de jugadores van en la cabecera (la placa de latón desde 900 px), en .bar .nav -->
 <div id="sesbar" class="sesbar" role="status" hidden></div>
 <div id="relbar" class="sesbar" role="status" hidden></div>
 <div id="vistabar" class="vistabar" role="status" hidden><span></span><button type="button" class="btn sm" data-act="grpvistasalir">Salir de esta vista</button></div>
 
+<!-- tanda 4: la portada es solo el catálogo (#gr-estanteria). Fuera la portada antigua de bloques (.hero, #hs-nomods, #hs-hoy, #hs-cambios y
+     .bqs4: el catálogo pinta su nota «Hoy» y su aviso de módulos) y la pantalla #view-utilidades (#utilidades lleva al catálogo, cinta Mesa del máster) -->
 <section class="vpage" id="view-inicio" hidden>
-  <div class="hero">
-    <h1 class="htitle">Herramientas útiles para el Máster</h1>
-    <p class="hsub">Lleva el combate, el grupo y las consultas de reglas desde una sola página, sin perder la cuenta de nada.</p>
-  </div>
-  <div class="mdbanner" id="hs-nomods" hidden><span>No tienes ningún módulo activado, así que no hay criaturas ni conjuros. Añade tu copia del Manual del Jugador 2024 en Módulos:</span><a href="#modulos">Ir a Módulos</a></div>
-  <div class="hoy" id="hs-hoy" hidden></div>
-  <div class="hoy" id="hs-cambios" hidden></div>
   <div id="gr-estanteria" hidden></div>
-  <nav class="bqs4" aria-label="Secciones principales">
-    <div class="bq" data-blk="campana"><a class="bqh" href="#campana"><svg class="ic" aria-hidden="true"><use href="#i-bq-camp"/></svg><span class="bqn">Campaña</span><span class="bqs" id="hs-t-camp"></span><span class="bqd">Notas, encuentros, combate y ventana de mesa.</span></a><div class="bql" id="bql-camp"><a class="bqc" href="#combate">Combate</a><a class="bqc" href="#mesa">Ventana de mesa</a><a class="bqc" href="#campana/sesion">Sesiones</a><a class="bqc" href="#campana/encuentros">Encuentros</a></div></div>
-    <div class="bq" data-blk="personajes"><a class="bqh" href="#personajes"><svg class="ic" aria-hidden="true"><use href="#i-bq-pj"/></svg><span class="bqn">Personajes</span><span class="bqs" id="hs-t-pj"></span><span class="bqd">Fichas, creador de personajes y jugadores.</span></a><div class="bql" id="bql-pj"></div></div>
-    <div class="bq" data-blk="compendio"><a class="bqh" href="#compendio"><svg class="ic" aria-hidden="true"><use href="#i-bq-comp"/></svg><span class="bqn">Compendio</span><span class="bqs" id="hs-t-comp"></span><span class="bqd">Criaturas, conjuros, objetos, dotes, clases y reglas.</span></a><div class="bql" id="bql-comp"><a class="bqc" href="#compendio/criaturas">Criaturas</a><a class="bqc" href="#compendio/conjuros">Conjuros</a><a class="bqc" href="#compendio/objetos">Objetos</a><a class="bqc" href="#referencia">Referencia rápida</a></div></div>
-    <div class="bq" data-blk="utilidades"><a class="bqh" href="#utilidades"><svg class="ic" aria-hidden="true"><use href="#i-bq-util"/></svg><span class="bqn">Utilidades</span><span class="bqs" id="hs-t-util"></span><span class="bqd">Tablas aleatorias, módulos, copias y preferencias.</span></a><div class="bql" id="bql-util"><a class="bqc" href="#compendio/tablas">Tablas aleatorias</a><a class="bqc" href="#modulos">Módulos</a><button type="button" class="bqc" data-act="pfopen">Preferencias</button></div></div>
-  </nav>
-</section>
-
-<section class="vpage" id="view-utilidades" hidden>
-  <div class="vhead"><h2>Utilidades</h2><span class="pcsub">Herramientas y ajustes</span></div>
-  <div class="ugrid" aria-label="Herramientas">
-    <a class="ucard" href="#compendio/tablas"><span class="un">Tablas aleatorias</span><span class="us" id="hs-tables"></span><span class="ud">Las tuyas y las de los manuales.</span></a>
-    <a class="ucard" href="#modulos"><span class="un">Módulos</span><span class="us" id="hs-mods"></span><span class="ud">Manuales y contenido homebrew.</span></a>
-    <a class="ucard" id="hs-rvli" href="#revision"><span class="un">Revisión</span><span class="us" id="hs-rv"></span><span class="ud">Importado pendiente de comprobar.</span></a>
-  </div>
-  <div class="ugrid" aria-label="Ajustes">
-    <button class="ucard" type="button" data-act="campopen"><span class="un">Campañas</span><span class="us" id="hs-camps"></span><span class="ud">Cambiar de campaña y crear otras.</span></button>
-    <button class="ucard" type="button" data-act="pfopen"><span class="un">Preferencias</span><span class="ud">Vista, unidades, modo seguro y PIN.</span></button>
-    <button class="ucard" type="button" data-act="acopen"><span class="un">Cuenta y copias</span><span class="ud">Sincronización y copia de seguridad.</span></button>
-    <a class="ucard" href="#cambios"><span class="un">Novedades</span><span class="us" id="hs-ver"></span><span class="ud">Historial de versiones.</span></a>
-  </div>
 </section>
 
 <section class="vpage" id="view-compendio" hidden>
@@ -226,7 +206,7 @@ try{if(document.documentElement.classList.contains('web-nube')){const d=FondoMap
 </section>
 
 <section class="vpage" id="view-campana" hidden>
-  <div class="vhead"><h2>Campaña</h2><button type="button" class="campbtn noi18n" data-cpcamp data-act="campopen" title="Campañas: cambiar y crear"></button></div>
+  <div class="vhead"><h2>Campaña</h2></div>
   <!-- Libro de campaña (A1): solo presentación. Cubierta de cuero con cantoneras y lomo; las secciones son cintas (las pinta cpRenderTabs
        dentro de [data-cptabs]); la página izquierda es la lista (.cplist) y la derecha, la entrada abierta (#cp-det). Mismos ids y data-* -->
   <div class="gc-libro">
@@ -315,19 +295,7 @@ try{if(document.documentElement.classList.contains('web-nube')){const d=FondoMap
   <div class="gd-bloqueo" data-gdbloqueo hidden></div>
 </section>
 
-<section class="vpage" id="view-cambios-jugadores" hidden>
-  <div class="vhead"><h2>Cambios de jugadores</h2><span class="pcsub" id="cj-count"></span></div>
-  <p class="hint" style="display:block">Lo que los jugadores han cambiado en sus fichas y necesita tu visto bueno (según los permisos de cada campaña, en Personajes). Cada cambio dice qué valía antes y qué quedaría al aceptarlo; aceptar lo aplica a la ficha y rechazarlo lo descarta.</p>
-  <div id="cj-lista"></div>
-</section>
-
-<section class="vpage" id="view-revision" hidden>
-  <div class="vhead"><h2>Revisión</h2><span class="pcsub" id="rv-count"></span><button type="button" class="btn primary" data-act="rvmore" style="margin-left:auto">Otra muestra</button></div>
-  <p class="hint" style="display:block">Lo que se importa de un manual (por ejemplo, leído de un PDF) llega con la etiqueta «Pendiente de revisar». Aquí salen al azar unos cuantos, de cualquier tipo, para que los compares con tu manual y los marques como revisados. También puedes revisarlos donde los uses: en un encuentro, en el bestiario o en el compendio.</p>
-  <div class="bfilters"><label class="f">Cuántos<select id="rv-n" aria-label="Cuántos elementos"><option>3</option><option selected>5</option><option>10</option><option>20</option><option>50</option></select></label><label class="f">Categoría a revisar<select id="rv-ty" aria-label="Categoría a revisar"></select></label><label class="f">Orden<select id="rv-o" aria-label="Orden"><option value="azar">Al azar</option><option value="az">Por nombre (A–Z)</option><option value="pg">Por página del manual</option></select></label></div>
-  <div class="bfilters rvexp"><label class="f">Manual corregido<select id="rv-mod" aria-label="Manual"></select></label><button type="button" class="btn" data-act="rvbajar" title="Descarga el manual con tus correcciones y lo ya revisado, en el mismo formato que se importa">Descargar manual corregido (JSON)</button></div>
-  <div id="rv-list"></div>
-</section>
+<!-- #view-cambios-jugadores y #view-revision son páginas del libro Mesa del máster (#mm-cambios-jugadores, #mm-revision; tanda 2) -->
 <section class="vpage" id="view-armas" hidden>
   <div class="vhead"><h2>Compendio</h2><span class="pcsub" id="inv-count"></span></div>
   <div class="cmtabs" role="tablist" aria-label="Apartados del compendio" data-cmnav></div>
@@ -439,24 +407,64 @@ try{if(document.documentElement.classList.contains('web-nube')){const d=FondoMap
   <div class="ficha" id="fc-body"></div>
 </section>
 
-<section class="vpage" id="view-mesa" hidden>
-  <div class="vhead"><h2>Ventana de mesa</h2><span class="pcsub">Prepara la escena y envíala a los jugadores</span></div>
-  <p class="empty" id="ms-web" hidden>La ventana de mesa es una pantalla aparte para los jugadores (un monitor o una tele) y solo existe en la app de escritorio. Aquí podrás preparar escenas con imágenes, textos, el orden de iniciativa y cuentas atrás, y enviarlas con un botón.</p>
-  <div class="ms" id="ms-app">
-    <div class="ms-bar" id="ms-bar"></div>
-    <div class="ms-main">
-      <aside class="ms-lib" id="ms-lib" aria-label="Biblioteca"></aside>
-      <div class="ms-center">
-        <div class="ms-stage"><iframe id="ms-prev" title="Vista previa de la mesa" tabindex="-1"></iframe><div class="ms-ov" id="ms-ov"></div></div>
-        <div class="ms-under" id="ms-under"></div>
-      </div>
-      <aside class="ms-insp" id="ms-insp" aria-label="Capas y propiedades"></aside>
-    </div>
-  </div>
-</section>
+<!-- #view-mesa (la ventana de mesa) es la página «Pantalla del máster» del libro Mesa del máster (#mm-pantalla; tanda 3) -->
 
-<section class="vpage" id="view-modulos" hidden>
-  <div class="vhead"><h2>Módulos</h2><span class="pcsub" id="md-count"></span></div>
+<section class="vpage" id="view-mesa-master" hidden>
+  <div class="vhead"><h2 data-mmh>Mesa del máster</h2></div>
+  <!-- Libro «Mesa del máster» («Mi mesa» para el jugador; tandas 1 y 2): la carcasa común de los libros del compendio (clases gk-) con su tela
+       ([data-gklibro="mesa"], css/libro-mesa-master.css). Ruta #mesa-master[/<página>] (js/vistas/mesa-master.js). Página izquierda = índice
+       por grupos ([data-mmindice]); derecha = la página elegida, con los nodos e ids de siempre:
+       Sesión (solo máster; tanda 3): Pantalla del máster (lo que era #view-mesa, el estudio de la ventana de mesa: #ms-web, #ms-app…), en
+       página ancha sin pliegue ([data-mmancha] en el libro: sin índice, la hoja entera);
+       Revisar (solo máster): Cambios de jugadores (lo que era #view-cambios-jugadores), Módulos (#view-modulos) y Revisión (#view-revision);
+       Registro: Historial de tiradas (lo que era #histmodal) y Novedades (#view-cambios, con #changelog-full);
+       Cuenta y ajustes: Cuenta y preferencias (el panel «me» que vivía en #acctmodal y, debajo, lo que era el diálogo #prefmodal). Las cintas ([data-mmcintas]) son una por página, por el
+       borde derecho. El acceso con llave sigue en #acctmodal -->
+  <div class="gk-libro mm-libro" data-gklibro="mesa">
+    <nav class="gk-cintas mm-cintas" aria-label="Páginas del libro" data-mmcintas></nav>
+    <div class="gk-cuero" aria-hidden="true"><i class="gk-cantonera gk-c1"></i><i class="gk-cantonera gk-c2"></i><i class="gk-cantonera gk-c3"></i><i class="gk-cantonera gk-c4"></i></div>
+    <div class="gk-lomo" aria-hidden="true"><span data-mmlomo>Mesa del máster</span></div>
+    <div class="gk-pliego">
+      <div class="gk-pagina gk-izq" role="region" aria-label="Índice del libro">
+        <div class="gk-cab"><div class="gk-cabin"><span class="gk-emblema"><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg></span><div class="gk-cabt"><p class="gk-rotulo">Índice</p><h2 class="gk-titulo" data-mmtit>Mesa del máster</h2></div></div></div>
+        <nav class="gk-cuerpo mm-indice" aria-label="Páginas del libro" data-mmindice></nav>
+        <a class="btn gk-volver" href="#mesa-master">← Volver al índice</a>
+      </div>
+      <div class="gk-pagina gk-der" role="region" aria-label="Página abierta" data-mmder>
+        <div class="gk-scroll" id="mm-pag" tabindex="-1">
+          <div class="gk-portadilla" data-mmporta><span class="gk-emblema gk-emblema-g"><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg></span><p class="gk-rotulo">Sobre la mesa</p><h3 class="gk-portit" data-mmportit>Mesa del máster</h3><p class="gk-lema" data-mmlema>Tu cuenta, tus tiradas y lo nuevo de la app</p><p class="gk-ayuda">Elige una página en el índice o en las cintas.</p></div>
+          <section class="mm-pag mm-ancha" id="mm-pantalla" data-mm="pantalla" aria-labelledby="mm-pt-h" hidden>
+            <div class="mm-cabfila"><h3 class="mm-h" id="mm-pt-h">Pantalla del máster</h3><a class="btn sm mm-alindice" href="#mesa-master">← Índice</a></div>
+            <p class="pcsub mm-sub">Prepara la escena y envíala a los jugadores (la ventana de mesa)</p>
+            <p class="empty" id="ms-web" hidden>La ventana de mesa es una pantalla aparte para los jugadores (un monitor o una tele) y solo existe en la app de escritorio. Aquí podrás preparar escenas con imágenes, textos, el orden de iniciativa y cuentas atrás, y enviarlas con un botón.</p>
+            <div class="ms" id="ms-app">
+              <div class="ms-bar" id="ms-bar"></div>
+              <div class="ms-main">
+                <aside class="ms-lib" id="ms-lib" aria-label="Biblioteca"></aside>
+                <div class="ms-center">
+                  <div class="ms-stage"><iframe id="ms-prev" title="Vista previa de la mesa" tabindex="-1"></iframe><div class="ms-ov" id="ms-ov"></div></div>
+                  <div class="ms-under" id="ms-under"></div>
+                </div>
+                <aside class="ms-insp" id="ms-insp" aria-label="Capas y propiedades"></aside>
+              </div>
+            </div>
+          </section>
+          <section class="mm-pag" id="mm-cambios-jugadores" data-mm="cambios-jugadores" aria-labelledby="mm-cj-h" hidden>
+            <h3 class="mm-h" id="mm-cj-h">Cambios de jugadores</h3>
+            <p class="pcsub mm-sub" id="cj-count"></p>
+            <p class="hint" style="display:block">Lo que los jugadores han cambiado en sus fichas y necesita tu visto bueno (según los permisos de cada campaña, en Personajes). Cada cambio dice qué valía antes y qué quedaría al aceptarlo; aceptar lo aplica a la ficha y rechazarlo lo descarta.</p>
+            <div id="cj-lista"></div>
+          </section>
+          <section class="mm-pag" id="mm-revision" data-mm="revision" aria-labelledby="mm-rv-h" hidden>
+            <h3 class="mm-h" id="mm-rv-h">Revisión</h3>
+            <div class="inline mm-cabfila"><span class="pcsub mm-sub" id="rv-count"></span><button type="button" class="btn primary" data-act="rvmore">Otra muestra</button></div>
+            <p class="hint" style="display:block">Lo que se importa de un manual (por ejemplo, leído de un PDF) llega con la etiqueta «Pendiente de revisar». Aquí salen al azar unos cuantos, de cualquier tipo, para que los compares con tu manual y los marques como revisados. También puedes revisarlos donde los uses: en un encuentro, en el bestiario o en el compendio.</p>
+            <div class="bfilters"><label class="f">Cuántos<select id="rv-n" aria-label="Cuántos elementos"><option>3</option><option selected>5</option><option>10</option><option>20</option><option>50</option></select></label><label class="f">Categoría a revisar<select id="rv-ty" aria-label="Categoría a revisar"></select></label><label class="f">Orden<select id="rv-o" aria-label="Orden"><option value="azar">Al azar</option><option value="az">Por nombre (A–Z)</option><option value="pg">Por página del manual</option></select></label></div>
+            <div class="bfilters rvexp"><label class="f">Manual corregido<select id="rv-mod" aria-label="Manual"></select></label><button type="button" class="btn" data-act="rvbajar" title="Descarga el manual con tus correcciones y lo ya revisado, en el mismo formato que se importa">Descargar manual corregido (JSON)</button></div>
+            <div id="rv-list"></div>
+          </section>
+          <section class="mm-pag" id="mm-modulos" data-mm="modulos" aria-labelledby="mm-md-h" hidden>
+  <h3 class="mm-h" id="mm-md-h">Módulos</h3><p class="pcsub mm-sub" id="md-count"></p>
   <p class="hint" style="display:block">Los módulos añaden contenido a la herramienta: criaturas, conjuros, tablas, objetos, dotes, clases, especies y trasfondos. Los eliges tú. Se guardan en tu cuenta.</p>
   <div class="mdcamp" id="md-camp"></div>
   <h3 class="mdh">Oficiales · trae tu copia</h3>
@@ -545,12 +553,112 @@ try{if(document.documentElement.classList.contains('web-nube')){const d=FondoMap
 }</pre>
         <div class="inline"><button type="button" class="btn sm" data-act="bkexample">Copiar ejemplo</button></div>
       </details>
-</section>
-
-<section class="vpage" id="view-cambios" hidden>
-  <div class="vhead"><h2>Historial de cambios</h2><span class="pcsub" id="cl-count"></span>
-    <a class="btn" href="#inicio" style="margin-left:auto">← Inicio</a></div>
+          </section>
+          <!-- tanda 4: lo que era el diálogo #campmodal (el gestor de campañas), como página del libro; mismos ids y oyentes (renderCamps:
+               campPinta, scRemotas, scVcPinta, scInvPinta). El catálogo («Crear campaña», «Cambiar de campaña») trae aquí con campOpen -->
+          <section class="mm-pag" id="mm-campanas" data-mm="campanas" aria-labelledby="camp-h" hidden>
+            <h3 class="mm-h" id="camp-h" tabindex="-1">Campañas</h3>
+            <p class="hint" style="display:block;margin:0">Cada campaña tiene su propio combate, grupo y encuentros. El bestiario, las tablas y los módulos son tuyos y valen para todas.</p>
+            <ul class="camplist noi18n" id="camp-list"></ul>
+            <div class="scrow" id="camp-sc"></div>
+            <div class="scremote" id="camp-remote"></div>
+            <div class="scconf" id="camp-vc"></div>
+            <div class="scremote" id="camp-inv"></div>
+            <form class="inline" id="camp-join" hidden><input class="txt noi18n" id="camp-code" maxlength="20" autocomplete="off" aria-label="Código de invitación" placeholder="Código de invitación" style="flex:1 1 200px"><button class="btn" type="submit">Unirme con un código</button></form>
+            <p class="hint" id="camp-first" style="display:block;margin:0" hidden><b>Aún no tienes ninguna campaña.</b> Ponle nombre y pulsa «Crear campaña»; lo que ya tengas preparado pasa a ella.</p>
+            <form class="inline" id="camp-form"><input class="txt noi18n" id="camp-new" maxlength="60" aria-label="Nueva campaña" style="flex:1 1 200px"><select id="camp-tipo" aria-label="Tipo" title="Un one-shot es una campaña de una sola sesión: al terminarla la cierras y queda de solo lectura para los jugadores"><option value="campana" selected>Campaña</option><option value="oneshot">One-shot</option></select><button class="btn primary" type="submit" id="camp-crear">Crear campaña</button></form>
+          </section>
+          <section class="mm-pag" id="mm-cuenta" data-mm="cuenta" aria-labelledby="mm-cuenta-h" hidden>
+            <h3 class="mm-h" id="mm-cuenta-h">Cuenta y preferencias</h3>
+            <div class="acpane mm-acme" id="mm-cuenta-me">
+              <p style="margin:0">Has entrado como <b id="ac-user"></b> <span class="pcsub" id="ac-via"></span></p>
+              <p class="pcsub" id="ac-sync" style="margin:0"></p>
+              <p class="hint" style="display:block;margin:0">Tus personajes, criaturas, encuentros, tablas, módulos y el combate en curso se guardan en tu cuenta y te siguen a cualquier dispositivo donde entres.</p>
+              <div class="inline"><button type="button" class="btn" data-act="acapis" id="ac-apis-btn" hidden>Claves de APIs</button><button type="button" class="btn" data-act="acsync">Sincronizar ahora</button><button type="button" class="btn" data-act="openio">Copias de seguridad</button><button type="button" class="btn" data-act="acgo" data-to="newpass">Cambiar contraseña</button><button type="button" class="btn danger" data-act="acout">Cerrar sesión</button></div>
+            </div>
+            <div class="acpane mm-acsin" id="mm-cuenta-sin" hidden>
+              <p style="margin:0">No has entrado en tu cuenta.</p>
+              <div class="inline"><button type="button" class="btn primary" data-act="acopen">Entrar</button></div>
+            </div>
+            <p class="acmsg" id="ac-msg-cuenta" aria-live="polite"></p>
+            <!-- tanda 3b: lo que era el diálogo #prefmodal (Preferencias), desplegado en la página Cuenta; mismos ids y oyentes. Al abrir la página,
+                 mmPinta rellena #pf-view, #pf-dist, #pf-peso y #pf-dados, refresca las actualizaciones (updRefresca) y el bloqueo (lkPrefs) -->
+            <section class="mm-prefs" id="mm-prefs" aria-labelledby="pf-h">
+              <h3 class="mm-h mm-prefs-h" id="pf-h" tabindex="-1">Preferencias</h3>
+              <div class="pf-sel">
+              <label class="f">Distancias<select id="pf-dist"><option value="all">Todas a la vez (metros · pies · casillas)</option><option value="m">Metros (5 pies = 1,5 m)</option><option value="ft">Pies</option><option value="sq">Casillas (1 casilla = 1,5 m = 5 pies)</option></select></label>
+              <label class="f">Vista del combate<select id="pf-view"><option value="">Completa</option><option value="mini">Minimalista</option></select></label>
+              <label class="f">Peso<select id="pf-peso"><option value="kg">Kilos (1 lb = 0,5 kg)</option><option value="lb">Libras</option></select></label>
+              </div>
+              <p class="hint" style="display:block;margin:0">Se aplica a todo lo que muestra la web: fichas, conjuros, objetos, tablas y tus módulos, escritos en la unidad que sea. Las distancias largas van en kilómetros o en millas (<span class="nou">1 milla = 1,5 km</span>). Al pasar el ratón por una medida convertida ves la original. Si entras con tu cuenta, tus preferencias se guardan en ella.</p>
+              <div class="pf-cols">
+              <div class="pf-izq">
+              <div id="upd-box" style="display:grid;gap:8px">
+                <h4>Actualizaciones de la app</h4>
+                <p class="pf-nov">Novedades · <a href="#cambios" class="navver" title="Historial de cambios">v1.160</a></p>
+                <p class="pcsub" id="pf-arranque" hidden></p>
+                <p class="pcsub" id="upd-solo" hidden><b>Solo disponible en la app de escritorio.</b> Aquí se ve, pero está bloqueado.</p>
+                <p class="pcsub" id="upd-msg"></p>
+                <div class="inline"><button type="button" class="btn" data-act="updbuscar">Buscar actualizaciones</button><button type="button" class="btn primary" data-act="updinstalar" hidden>Reiniciar e instalar</button><button type="button" class="btn" data-act="updabrir" hidden>Ver la versión</button></div>
+              </div>
+              <div id="hs-app" hidden><div style="display:grid;gap:8px">
+                <h4>Aplicación de escritorio</h4>
+                <p class="hint" style="display:block;margin:0">También como aplicación de escritorio, con copia automática y actualizaciones:</p>
+                <div class="inline"><a class="btn primary" id="hs-app-dl" href="#">Descargar</a><a id="hs-app-otros" href="#" target="_blank" rel="noopener">Otros sistemas y versiones</a></div>
+              </div></div>
+              <div id="pf-pantalla">
+                <h4>Pantalla</h4>
+                <p class="hint" style="display:block;margin:0">El modo seguro oculta los PG, la CA, las estadísticas y los ataques de las criaturas, para que puedas enseñar la pantalla a los jugadores. Se quita pulsando otra vez.</p>
+                <div class="inline"><button type="button" class="btn" id="safe-btn" data-act="safetoggle" title="Modo seguro: oculta PG, CA, estadísticas y ataques de las criaturas (para enseñar la pantalla a los jugadores)" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-eyeoff"/></svg> Modo seguro</button></div>
+                <label class="chk"><input type="checkbox" role="switch" id="pf-dados"> Bandeja de dados 3D</label>
+                <p class="hint" style="display:block;margin:0">Cada tirada entra en una bandeja con dados de verdad y el total sale en grande en el centro. Apagada, el resultado sale en el aviso de abajo.</p>
+              </div>
+              </div>
+              <div id="pf-lock">
+                <h4>Bloqueo de pantalla</h4>
+                <p class="hint" style="display:block;margin:0">Tapa toda la aplicación, como un salvapantallas, hasta que pongas el PIN. Sirve para dejar la mesa un momento. Se bloquea con «Bloquear ahora» o con Ctrl+Mayús+L. Si olvidas el PIN, entra en la aplicación y pon otro aquí.</p>
+                <p class="pcsub" id="lk-estado"></p>
+                <div class="pf-par">
+                <label class="f">Nuevo PIN<input id="lk-new" type="password" inputmode="numeric" maxlength="16" autocomplete="new-password"></label>
+                <label class="f">Repite el PIN<input id="lk-new2" type="password" inputmode="numeric" maxlength="16" autocomplete="new-password"></label>
+                </div>
+                <div class="inline"><button type="button" class="btn primary" data-act="lkset">Guardar PIN</button><button type="button" class="btn danger" id="lk-quitar" data-act="lkclear" hidden>Quitar PIN</button><button type="button" class="btn" id="lock-btn" data-act="lock"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg> Bloquear ahora</button></div>
+                <div class="pf-par">
+                <label class="f">Bloquear solo cuando pasa un rato sin usarla<select id="lk-auto"><option value="0">Nunca</option><option value="1">Tras 1 minuto</option><option value="2">Tras 2 minutos</option><option value="5">Tras 5 minutos</option><option value="10">Tras 10 minutos</option><option value="15">Tras 15 minutos</option><option value="30">Tras 30 minutos</option><option value="60">Tras 1 hora</option></select></label>
+                <label class="f">Mensaje de la pantalla bloqueada<input id="lk-mm" maxlength="140" placeholder="Partida en pausa. Vuelvo enseguida."></label>
+                </div>
+              </div>
+              </div>
+            </section>
+          </section>
+          <section class="mm-pag" id="mm-historial" data-mm="historial" aria-labelledby="hist-h" aria-describedby="hist-nota" hidden>
+            <h3 class="mm-h" id="hist-h">Historial de tiradas</h3>
+            <div class="hist">
+              <p class="hint hist-nota" id="hist-nota">Se guarda en tu cuenta, por campaña (últimas 200). Las tiradas públicas del máster las ven también sus jugadores.</p>
+              <div class="hist-vis-fila" id="hist-vis" hidden>
+                <span class="hist-vis-t" id="hist-vis-t">Tiradas</span>
+                <span class="advsel" role="group" aria-labelledby="hist-vis-t"><button type="button" data-hist="modo" data-v="0" aria-pressed="true" class="on">Privadas</button><button type="button" data-hist="modo" data-v="1" aria-pressed="false">Públicas</button></span>
+                <span class="hint hist-vis-n" id="hist-vis-n" aria-live="polite"></span>
+              </div>
+              <div class="hist-fil">
+                <label class="f">Personaje<select id="hist-quien" class="noi18n"></select></label>
+                <label class="f">Tipo<select id="hist-tipo"><option value="">Todas</option><option value="d20">d20</option><option value="daño">Daño</option></select></label>
+                <span class="pcsub hist-n" id="hist-n" aria-live="polite"></span>
+              </div>
+              <div id="hist-lista"></div>
+              <div class="inline mm-pie"><button type="button" class="btn danger" id="hist-borrar" data-act="histborrar">Borrar historial</button></div>
+            </div>
+          </section>
+          <section class="mm-pag" id="mm-novedades" data-mm="novedades" aria-labelledby="mm-novedades-h" hidden>
+            <h3 class="mm-h" id="mm-novedades-h">Novedades</h3>
+            <p class="pcsub mm-sub" id="cl-count"></p>
   <ol class="changelog" id="changelog-full">
+    <li><h3>v1.160 <span>18 dic 2026</span></h3><ul>
+      <li><b>v1.160.0 · Un solo libro «Mesa del máster».</b> Cuenta y preferencias, Campañas, Historial de tiradas y Novedades son páginas del libro («Mi mesa» para el jugador), igual que, solo para el máster, Pantalla del máster, Cambios de jugadores, Módulos y Revisión. Índice por grupos: Sesión, Revisar, Registro y Cuenta y ajustes.</li>
+      <li><b>Preferencias en la página Cuenta.</b> Todas desplegadas: distancias, vista del combate, peso, actualizaciones, modo seguro, bandeja de dados y bloqueo con PIN.</li>
+      <li><b>Cabecera.</b> El acceso a la cuenta, la pastilla del combate en curso y los avisos de revisión y de cambios de jugadores se ven desde cualquier libro.</li>
+      <li><b>Quitado el diseño antiguo.</b> Sin barra de secciones, portada de bloques, Utilidades ni ventanas de Cuenta, Historial, Preferencias y Campañas; las rutas viejas llevan a las páginas nuevas.</li>
+    </ul></li>
     <li><h3>v1.159 <span>18 dic 2026</span></h3><ul>
       <li><b>v1.159.0 · Planificador de la sesión.</b> «Planificación» se divide en Guion, Escenas, Implicados y Pendientes. Las escenas se reordenan arrastrando el asa ⠿ o con Alt + flechas (Inicio y Fin también), y cada una lleva su propio identificador. Arreglado el desplegable «Añadir encuentro…» de la sesión, que no hacía nada.</li></ul></li>
     <li><h3>v1.158 <span>18 dic 2026</span></h3><ul>
@@ -1169,6 +1277,12 @@ try{if(document.documentElement.classList.contains('web-nube')){const d=FondoMap
       <li>Editor de criaturas propias: crear, clonar y editar.</li></ul></li>
     <li><h3>v1.0</h3><ul><li>Tracker de iniciativa con bandos, PG, PG temporales, estados con duración, salvaciones contra muerte, rondas, deshacer y registro.</li></ul></li>
   </ol>
+          </section>
+        </div>
+        <span class="gk-esquina" aria-hidden="true"></span>
+      </div>
+    </div>
+  </div>
 </section>
 
 <section class="vpage" id="view-personajes" hidden>
@@ -1179,7 +1293,7 @@ try{if(document.documentElement.classList.contains('web-nube')){const d=FondoMap
 </section>
 
 <section class="vpage" id="view-encuentros" hidden>
-  <div class="vhead"><h2>Campaña</h2><button type="button" class="campbtn noi18n" data-cpcamp data-act="campopen" title="Campañas: cambiar y crear"></button></div>
+  <div class="vhead"><h2>Campaña</h2></div>
   <!-- Libro de campaña (A2): Encuentros es un apartado de Jugar y se ve dentro del mismo libro (cuero, lomo, cintas y dos páginas). Mismos ids y data-* -->
   <div class="gc-libro">
     <div class="gc-cuero" aria-hidden="true"><i class="gc-cantonera gc-c1"></i><i class="gc-cantonera gc-c2"></i><i class="gc-cantonera gc-c3"></i><i class="gc-cantonera gc-c4"></i></div>
@@ -1200,7 +1314,7 @@ try{if(document.documentElement.classList.contains('web-nube')){const d=FondoMap
 </section>
 
 <section class="vpage" id="view-jugadores" hidden>
-  <div class="vhead"><h2>Campaña</h2><button type="button" class="campbtn noi18n" data-cpcamp data-act="campopen" title="Campañas: cambiar y crear"></button></div>
+  <div class="vhead"><h2>Campaña</h2></div>
   <!-- Libro de campaña (A2): la cinta Grupo se ve dentro del mismo libro; a la izquierda, el índice (cintas, título, acciones y avisos) y a la
        derecha, los grupos (#grp-body). Mismos ids, data-* y botones -->
   <div class="gc-libro">
@@ -1733,12 +1847,8 @@ try{if(document.documentElement.classList.contains('web-nube')){const d=FondoMap
         <div id="ac-apis-body" class="acapis"></div>
         <div class="inline"><button type="button" class="btn ghost sm" data-act="acapisback">← Volver</button></div>
       </div>
-      <div class="acpane" data-pane="me" hidden>
-        <p style="margin:0">Has entrado como <b id="ac-user"></b> <span class="pcsub" id="ac-via"></span></p>
-        <p class="pcsub" id="ac-sync" style="margin:0"></p>
-        <p class="hint" style="display:block;margin:0">Tus personajes, criaturas, encuentros, tablas, módulos y el combate en curso se guardan en tu cuenta y te siguen a cualquier dispositivo donde entres.</p>
-        <div class="inline"><button type="button" class="btn" data-act="acapis" id="ac-apis-btn" hidden>Claves de APIs</button><button type="button" class="btn" data-act="pfopen"><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg> Preferencias</button><button type="button" class="btn" data-act="acsync">Sincronizar ahora</button><button type="button" class="btn" data-act="openio">Copias de seguridad</button><button type="button" class="btn" data-act="acgo" data-to="newpass">Cambiar contraseña</button><button type="button" class="btn danger" data-act="acout">Cerrar sesión</button></div>
-      </div>
+      <!-- el panel «me» (la cuenta ya iniciada) es ahora la página «Cuenta y copias» del libro Mesa del máster (#mm-cuenta): acOpen y acPane
+           llevan a #mesa-master/cuenta en vez de enseñarlo aquí -->
       <p class="acmsg" id="ac-msg" aria-live="polite"></p>
     </div>
   </div>
@@ -1770,57 +1880,7 @@ try{if(document.documentElement.classList.contains('web-nube')){const d=FondoMap
   </div>
 </dialog>
 
-<dialog class="modal" id="prefmodal" hidden aria-labelledby="pf-h">
-  <div class="mbox">
-    <div class="mhead"><h2 id="pf-h">Preferencias</h2><button class="btn ghost" data-act="pfclose" aria-label="Cerrar">✕</button></div>
-    <div class="mbody" style="display:grid;gap:12px">
-      <div class="pf-sel">
-      <label class="f">Distancias<select id="pf-dist"><option value="all">Todas a la vez (metros · pies · casillas)</option><option value="m">Metros (5 pies = 1,5 m)</option><option value="ft">Pies</option><option value="sq">Casillas (1 casilla = 1,5 m = 5 pies)</option></select></label>
-      <label class="f">Vista del combate<select id="pf-view"><option value="">Completa</option><option value="mini">Minimalista</option></select></label>
-      <label class="f">Peso<select id="pf-peso"><option value="kg">Kilos (1 lb = 0,5 kg)</option><option value="lb">Libras</option></select></label>
-      </div>
-      <p class="hint" style="display:block;margin:0">Se aplica a todo lo que muestra la web: fichas, conjuros, objetos, tablas y tus módulos, escritos en la unidad que sea. Las distancias largas van en kilómetros o en millas (<span class="nou">1 milla = 1,5 km</span>). Al pasar el ratón por una medida convertida ves la original. Si entras con tu cuenta, tus preferencias se guardan en ella.</p>
-      <div class="pf-cols">
-      <div class="pf-izq">
-      <div id="upd-box" style="display:grid;gap:8px">
-        <h3>Actualizaciones de la app</h3>
-        <p class="pf-nov">Novedades · <a href="#cambios" class="navver" title="Historial de cambios">v1.159</a></p>
-        <p class="pcsub" id="pf-arranque" hidden></p>
-        <p class="pcsub" id="upd-solo" hidden><b>Solo disponible en la app de escritorio.</b> Aquí se ve, pero está bloqueado.</p>
-        <p class="pcsub" id="upd-msg"></p>
-        <div class="inline"><button type="button" class="btn" data-act="updbuscar">Buscar actualizaciones</button><button type="button" class="btn primary" data-act="updinstalar" hidden>Reiniciar e instalar</button><button type="button" class="btn" data-act="updabrir" hidden>Ver la versión</button></div>
-      </div>
-      <div id="hs-app" hidden><div style="display:grid;gap:8px">
-        <h3>Aplicación de escritorio</h3>
-        <p class="hint" style="display:block;margin:0">También como aplicación de escritorio, con copia automática y actualizaciones:</p>
-        <div class="inline"><a class="btn primary" id="hs-app-dl" href="#">Descargar</a><a id="hs-app-otros" href="#" target="_blank" rel="noopener">Otros sistemas y versiones</a></div>
-      </div></div>
-      <div id="pf-pantalla">
-        <h3>Pantalla</h3>
-        <p class="hint" style="display:block;margin:0">El modo seguro oculta los PG, la CA, las estadísticas y los ataques de las criaturas, para que puedas enseñar la pantalla a los jugadores. Se quita pulsando otra vez.</p>
-        <div class="inline"><button type="button" class="btn" id="safe-btn" data-act="safetoggle" title="Modo seguro: oculta PG, CA, estadísticas y ataques de las criaturas (para enseñar la pantalla a los jugadores)" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-eyeoff"/></svg> Modo seguro</button></div>
-        <label class="chk"><input type="checkbox" role="switch" id="pf-dados"> Bandeja de dados 3D</label>
-        <p class="hint" style="display:block;margin:0">Cada tirada entra en una bandeja con dados de verdad y el total sale en grande en el centro. Apagada, el resultado sale en el aviso de abajo.</p>
-      </div>
-      </div>
-      <div id="pf-lock">
-        <h3>Bloqueo de pantalla</h3>
-        <p class="hint" style="display:block;margin:0">Tapa toda la aplicación, como un salvapantallas, hasta que pongas el PIN. Sirve para dejar la mesa un momento. Se bloquea con «Bloquear ahora» o con Ctrl+Mayús+L. Si olvidas el PIN, entra en la aplicación y pon otro aquí.</p>
-        <p class="pcsub" id="lk-estado"></p>
-        <div class="pf-par">
-        <label class="f">Nuevo PIN<input id="lk-new" type="password" inputmode="numeric" maxlength="16" autocomplete="new-password"></label>
-        <label class="f">Repite el PIN<input id="lk-new2" type="password" inputmode="numeric" maxlength="16" autocomplete="new-password"></label>
-        </div>
-        <div class="inline"><button type="button" class="btn primary" data-act="lkset">Guardar PIN</button><button type="button" class="btn danger" id="lk-quitar" data-act="lkclear" hidden>Quitar PIN</button><button type="button" class="btn" id="lock-btn" data-act="lock"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg> Bloquear ahora</button></div>
-        <div class="pf-par">
-        <label class="f">Bloquear solo cuando pasa un rato sin usarla<select id="lk-auto"><option value="0">Nunca</option><option value="1">Tras 1 minuto</option><option value="2">Tras 2 minutos</option><option value="5">Tras 5 minutos</option><option value="10">Tras 10 minutos</option><option value="15">Tras 15 minutos</option><option value="30">Tras 30 minutos</option><option value="60">Tras 1 hora</option></select></label>
-        <label class="f">Mensaje de la pantalla bloqueada<input id="lk-mm" maxlength="140" placeholder="Partida en pausa. Vuelvo enseguida."></label>
-        </div>
-      </div>
-      </div>
-    </div>
-  </div>
-</dialog>
+<!-- Preferencias (antes el diálogo #prefmodal) es ahora una sección de la página «Cuenta y preferencias» del libro Mesa del máster (#mm-prefs) -->
 
 <dialog id="lockscr" hidden aria-labelledby="lk-h">
   <div class="lkbox"><svg class="ic lkic" aria-hidden="true"><use href="#i-lock"/></svg><h2 id="lk-h">Pantalla bloqueada</h2><p id="lk-msg" class="noi18n"></p>
@@ -1842,22 +1902,7 @@ try{if(document.documentElement.classList.contains('web-nube')){const d=FondoMap
   </div>
 </dialog>
 
-<dialog class="modal" id="campmodal" hidden aria-labelledby="camp-h">
-  <div class="mbox" style="width:min(520px,100%)">
-    <div class="mhead"><h2 id="camp-h">Campañas</h2><button class="btn ghost" data-act="campclose" aria-label="Cerrar">✕</button></div>
-    <div class="mbody" style="display:grid;gap:12px">
-      <p class="hint" style="display:block;margin:0">Cada campaña tiene su propio combate, grupo y encuentros. El bestiario, las tablas y los módulos son tuyos y valen para todas.</p>
-      <ul class="camplist noi18n" id="camp-list"></ul>
-      <div class="scrow" id="camp-sc"></div>
-      <div class="scremote" id="camp-remote"></div>
-      <div class="scconf" id="camp-vc"></div>
-            <div class="scremote" id="camp-inv"></div>
-      <form class="inline" id="camp-join" hidden><input class="txt noi18n" id="camp-code" maxlength="20" autocomplete="off" aria-label="Código de invitación" placeholder="Código de invitación" style="flex:1 1 200px"><button class="btn" type="submit">Unirme con un código</button></form>
-      <p class="hint" id="camp-first" style="display:block;margin:0" hidden><b>Aún no tienes ninguna campaña.</b> Ponle nombre y pulsa «Crear campaña»; lo que ya tengas preparado pasa a ella.</p>
-      <form class="inline" id="camp-form"><input class="txt noi18n" id="camp-new" maxlength="60" aria-label="Nueva campaña" style="flex:1 1 200px"><select id="camp-tipo" aria-label="Tipo" title="Un one-shot es una campaña de una sola sesión: al terminarla la cierras y queda de solo lectura para los jugadores"><option value="campana" selected>Campaña</option><option value="oneshot">One-shot</option></select><button class="btn primary" type="submit" id="camp-crear">Crear campaña</button></form>
-    </div>
-  </div>
-</dialog>
+<!-- el gestor de campañas (antes el diálogo #campmodal) es la página «Campañas» del libro Mesa del máster (#mm-campanas) -->
 
 <dialog class="modal" id="delmodal" role="alertdialog" hidden aria-labelledby="del-h">
   <div class="mbox" style="width:min(460px,100%)">
@@ -1906,26 +1951,6 @@ try{if(document.documentElement.classList.contains('web-nube')){const d=FondoMap
         <button class="btn primary" data-act="ioimport">Importar lo pegado</button>
       </div>
     </div>
-  </div>
-</dialog>
-<dialog class="modal" id="histmodal" hidden aria-labelledby="hist-h" aria-describedby="hist-nota">
-  <div class="mbox" style="width:min(560px,100%)">
-    <div class="mhead"><h2 id="hist-h">Historial de tiradas</h2><button class="btn ghost" data-act="histclose" aria-label="Cerrar">✕</button></div>
-    <div class="mbody hist">
-      <p class="hint hist-nota" id="hist-nota">Se guarda en tu cuenta, por campaña (últimas 200). Las tiradas públicas del máster las ven también sus jugadores.</p>
-      <div class="hist-vis-fila" id="hist-vis" hidden>
-        <span class="hist-vis-t" id="hist-vis-t">Tiradas</span>
-        <span class="advsel" role="group" aria-labelledby="hist-vis-t"><button type="button" data-hist="modo" data-v="0" aria-pressed="true" class="on">Privadas</button><button type="button" data-hist="modo" data-v="1" aria-pressed="false">Públicas</button></span>
-        <span class="hint hist-vis-n" id="hist-vis-n" aria-live="polite"></span>
-      </div>
-      <div class="hist-fil">
-        <label class="f">Personaje<select id="hist-quien" class="noi18n"></select></label>
-        <label class="f">Tipo<select id="hist-tipo"><option value="">Todas</option><option value="d20">d20</option><option value="daño">Daño</option></select></label>
-        <span class="pcsub hist-n" id="hist-n" aria-live="polite"></span>
-      </div>
-      <div id="hist-lista"></div>
-    </div>
-    <div class="mfoot"><button type="button" class="btn danger" id="hist-borrar" data-act="histborrar">Borrar historial</button><button type="button" class="btn" data-act="histclose">Cerrar</button></div>
   </div>
 </dialog>
 <button type="button" class="histfab pantcomp" id="pant-comp" aria-pressed="false" title="Pantalla completa" aria-label="Pantalla completa" hidden><svg class="ic pcm-ent" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><svg class="ic pcm-sal" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button>

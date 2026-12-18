@@ -14,42 +14,40 @@ const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Appli
 const BROWSER=BROWSERS.find(b=>existsSync(b));
 
 const head=`<script>window.__err=[];addEventListener('error',e=>__err.push(e.message));addEventListener('unhandledrejection',e=>__err.push(String(e.reason)));localStorage.clear();</script>`;
-/* Navegación en cuatro bloques (antes su propio arranque, a la ventana por omisión): la barra marca el bloque de cada vista y el jugador
-   no ve lo del máster. Va dentro de la pasada de cada ancho, tras lo de la barra. La portada (catálogo), las pestañas de Campaña y la
-   píldora/punto del combate ya los miran grimorio-portada-ui, grimorio-campana-ui, campana-jugador-ui, mapas-tacticos-ui y libro-combate-apertura-ui. */
+/* Navegación en cuatro bloques (antes su propio arranque, a la ventana por omisión): cada vista dice su bloque en <html data-blk> (lo lee la barra
+   baja de la app) y el jugador no ve lo del máster. Va dentro de la pasada de cada ancho, tras lo de la cabecera. Tanda 5: sin la barra de
+   secciones (.pagenav); las secciones son las cintas del catálogo. La portada (catálogo), las pestañas de Campaña y la píldora del combate
+   ya los miran grimorio-portada-ui, grimorio-campana-ui, campana-jugador-ui, mapas-tacticos-ui y libro-combate-apertura-ui. */
 const BLOQUES=`{
-    const nv=document.querySelector('.pagenav'),on=sel=>!!nv.querySelector(sel+'.on'),subs=()=>[...nv.querySelectorAll('a.sub.sv')].map(a=>a.getAttribute('href'));
+    const blk=()=>document.documentElement.dataset.blk||'';
     await go('#inicio');
-    ok('la barra tiene los cuatro bloques y ninguno marcado en la portada',nv.querySelectorAll('a.main').length===4&&!nv.querySelector('a.main.on'));
-    ok('en la portada no hay enlaces secundarios ni separador',subs().length===0&&nv.querySelector('.navsep').hidden);
+    ok('sin barra de secciones y ningún bloque en la portada',!document.querySelector('.pagenav')&&blk()==='');
     await go('#campana/sesion');
-    ok('Campaña marcada y con Combate y Ventana de mesa',on('a.main[href="#campana"]')&&subs().join()==='#combate,#mesa');
+    ok('la sesión es del bloque Campaña',blk()==='campana');
     await go('#combate');
-    ok('el combate pertenece a Campaña y su enlace queda marcado',on('a.main[href="#campana"]')&&on('a.sub[href="#combate"]'));
-    ok('sin menú «Más»: el modo seguro, el bloqueo y la versión están en Preferencias',!document.getElementById('navmore')&&!document.querySelector('.pagenav details')&&['safe-btn','lock-btn'].every(id=>document.getElementById(id).closest('#prefmodal'))&&!!document.querySelector('#prefmodal a.navver[href="#cambios"]'));
-    ok('la barra marca la página actual con aria-current',nv.querySelector('a.main.on').getAttribute('aria-current')==='page'&&!nv.querySelector('a.main:not(.on)[aria-current]'));
+    ok('el combate pertenece a Campaña',blk()==='campana');
+    ok('sin menú «Más»: el modo seguro, el bloqueo y la versión están en Preferencias',!document.getElementById('navmore')&&['safe-btn','lock-btn'].every(id=>document.getElementById(id).closest('#mm-prefs'))&&!!document.querySelector('#mm-prefs a.navver[href="#cambios"]'));   // tanda 3b: Preferencias, sección de la página Cuenta del libro Mesa del máster
     await go('#jugadores');
-    ok('los jugadores de la campaña son de Campaña',on('a.main[href="#campana"]'));
+    ok('los jugadores de la campaña son de Campaña',blk()==='campana');
     await go('#personajes');
-    ok('Personajes marcado y sin enlaces secundarios',on('a.main[href="#personajes"]')&&subs().length===0);
+    ok('Personajes es su bloque',blk()==='personajes');
     await go('#compendio/conjuros');
-    ok('el compendio es su bloque, con Referencia y Homebrew',on('a.main[href="#compendio"]')&&subs().join()==='#referencia,#homebrew');
+    ok('el compendio es su bloque',blk()==='compendio');
     await go('#referencia');
-    ok('la referencia es del Compendio y queda marcada',on('a.main[href="#compendio"]')&&on('a.sub[href="#referencia"]'));
+    ok('la referencia es del Compendio',blk()==='compendio');
+    await go('#mesa-master/cuenta');
+    ok('el libro Mesa del máster es del bloque de la Mesa (la barra baja de la app lo llama «Mesa»)',blk()==='utilidades');
+    // tanda 4: sin la pantalla Utilidades: #utilidades lleva al catálogo con la cinta Mesa del máster
     await go('#utilidades');
-    ok('Utilidades tiene su página y su bloque marcado',!document.getElementById('view-utilidades').hidden&&on('a.main[href="#utilidades"]')&&subs().includes('#compendio/tablas')&&subs().includes('#modulos'));
-    // D8: Tablas es un libro del compendio; Utilidades lo enlaza y #tablas (marcadores antiguos) lleva a él
+    ok('#utilidades lleva al catálogo, cinta Mesa del máster',location.hash==='#inicio'&&!document.getElementById('view-utilidades')&&document.querySelector('#gr-estanteria .cat-cinta[aria-selected="true"]')?.dataset.catSec==='mesa');
+    // D8: Tablas es un libro del compendio; #tablas (marcadores antiguos) lleva a él
     await go('#tablas');
-    ok('#tablas lleva al libro de Tablas, que es del Compendio',location.hash==='#compendio/tablas'&&on('a.main[href="#compendio"]')&&!document.getElementById('view-compendio').hidden&&document.querySelector('#view-compendio .gk-libro').dataset.gklibro==='tablas');
+    ok('#tablas lleva al libro de Tablas, que es del Compendio',location.hash==='#compendio/tablas'&&blk()==='compendio'&&!document.getElementById('view-compendio').hidden&&document.querySelector('#view-compendio .gk-libro').dataset.gklibro==='tablas');
     // jugador: sin combate, mesa, tablas ni módulos
     Store.campaigns.setRol(Store.campaigns.active(),'jugador');
-    await go('#utilidades');renderHome();
-    ok('el jugador no ve tablas ni módulos en Utilidades',[...document.querySelectorAll('#view-utilidades a.ucard')].filter(a=>/(tablas|modulos)$/.test(a.getAttribute('href'))).length>=2&&[...document.querySelectorAll('#view-utilidades a.ucard')].filter(a=>/(tablas|modulos)$/.test(a.getAttribute('href'))).every(a=>a.hidden));
-    await go('#inicio');renderHome();
-    ok('al jugador la portada le oculta combate, mesa y tablas',['#combate','#mesa','#compendio/tablas','#tablas','#modulos'].every(h=>{const a=document.querySelector('#view-inicio .bql a[href="'+h+'"]');return !a||a.hidden;}));
-    ok('y le deja las criaturas (su ficha sale censurada)',(a=>!a||!a.hidden)(document.querySelector('#view-inicio .bql a[href="#compendio/criaturas"]')));
-    await go('#utilidades');
-    ok('el jugador conserva preferencias y cuenta',!!document.querySelector('#view-utilidades [data-act="pfopen"]'));
+    // (tanda 4: sin Utilidades ni los atajos de la portada de bloques, que eran lo que el jugador no veía; la cuenta y las preferencias son una página de «Mi mesa»)
+    await go('#mesa-master/cuenta');
+    ok('el jugador conserva preferencias y cuenta',location.hash==='#mesa-master/cuenta'&&!document.getElementById('mm-prefs').closest('[hidden]'));
     await go('#combate');
     ok('el jugador no entra en el combate',location.hash==='#inicio');
     Store.campaigns.setRol(Store.campaigns.active(),'master');
@@ -66,7 +64,7 @@ function serve(tail){
   return new Promise(ok=>srv.listen(0,'127.0.0.1',()=>ok(srv)));
 }
 
-// la barra en el móvil (≤ 680 px) solo con iconos y en ancho como siempre: punto rojo en Campaña o píldora del combate
+// la cabecera en el móvil y en ancho (tanda 5: sin la barra de secciones): «Inicio» (la marca), la píldora del combate, el aviso de revisión y la cuenta
 const TAIL_ANCHO=`<script>
 (async()=>{
   const R={c:[]},wait=ms=>new Promise(r=>setTimeout(r,ms)),ok=(n,v)=>R.c.push([n,!!v]);
@@ -74,41 +72,29 @@ const TAIL_ANCHO=`<script>
   const vis=el=>!!el&&el.checkVisibility(),caja=el=>el.getBoundingClientRect(),toque=el=>{const b=caja(el);return b.width>=44&&b.height>=44;};
   try{
     await wait(1200);
-    const movil=innerWidth<=680,nv=document.querySelector('.pagenav'),pill=document.getElementById('nav-cbpill'),dot=()=>nv.querySelector('a.main[href="#campana"] .navdot');
+    const movil=innerWidth<=680,pill=document.getElementById('nav-cbpill'),rv=document.getElementById('nav-rv'),acct=document.getElementById('acct-btn'),nav=document.querySelector('.bar .nav');
     R.ancho=innerWidth;
     PREFS.efectos=false;   // desde 900 px el cambio de libro lleva su efecto (cierre y apertura, o el tope de 3,5 s con el tiempo virtual): el flujo va sin Efectos, con el cambio en el acto
-    await go('#campana/sesion');state.active=true;state.round=3;navCombat();await wait(100);
-    ok('sin desplazamiento horizontal',document.documentElement.scrollWidth<=innerWidth+1);
-    // desde 900 px la Campaña es un libro y la cabecera es la placa de latón (libro-placa.css): sin título, secciones ni píldora (el rumbo lo dan
-    // las cintas y el catálogo); la barra con el título y la píldora del combate se mira en una vista que no es libro, Utilidades
-    const placa=innerWidth>=900,sec=placa?'utilidades':'campana',tit=placa?'Utilidades':'Campaña';
-    if(placa){ok('ancho: en el libro de Campaña la cabecera es la placa, sin título ni píldora',document.documentElement.classList.contains('libro-placa')&&vis(document.getElementById('brand'))&&!vis(document.getElementById('bar-tit'))&&!vis(pill));
-      await go('#utilidades');navCombat();await wait(100);
-      ok('ancho: fuera de los libros, la cabecera vuelve a ser la barra',!document.documentElement.classList.contains('libro-placa'));}
-    const mains=[...nv.querySelectorAll('a.main')];
-    // T4 (opción B): desde 681 px las secciones no van en la barra (viven en las cintas del libro); en el móvil siguen en su fila de iconos
-    ok('los cuatro enlaces de sección conservan su nombre; se ven solo en el móvil',mains.length===4&&mains.every(a=>vis(a)===movil)&&mains.map(a=>a.firstElementChild.nextElementSibling.textContent).join()==='Campaña,Personajes,Compendio,Utilidades');
-    ok('«Inicio» (la marca, a la portada) y el título de la vista se ven',vis(document.getElementById('brand'))&&document.getElementById('brand').getAttribute('href')==='#inicio'&&toque(document.getElementById('brand'))&&vis(document.getElementById('bar-tit'))&&document.getElementById('bar-tit').textContent===tit);
-    ok('la sección actual sigue marcada con aria-current',nv.querySelector('a.main[href="#'+sec+'"]').getAttribute('aria-current')==='page');
-    if(movil){
-      ok('móvil: los iconos de sección miden al menos 44×44 y caben en una fila',mains.every(toque)&&new Set(mains.map(a=>Math.round(caja(a).top))).size===1);
-      ok('móvil: el texto de las secciones no se ve, pero sigue en el DOM (no display:none)',mains.every(a=>{const s=a.querySelector('span:not(.navbadge):not(.navdot)');return getComputedStyle(s).display!=='none'&&caja(s).width<=1;}));
-      ok('móvil: la lupa y la cuenta son botones de 44 px; los efectos ya no ocupan la barra (renglón del catálogo)',toque(document.querySelector('.bar .nav [data-act="openbest"]'))&&!vis(document.getElementById('grbar'))&&(document.getElementById('acct-btn').hidden||toque(document.getElementById('acct-btn'))));
-      ok('móvil: la píldora del combate no se ve (sigue en el DOM)',!pill.hidden&&!vis(pill));
-      ok('móvil: el punto rojo de Campaña se ve con el combate en curso',vis(dot())&&caja(dot()).width>=8&&/ronda 3$/.test(dot().textContent));
-      ok('móvil: la lupa va en la fila de «Inicio» y el título',Math.abs(caja(document.querySelector('.bar .nav [data-act="openbest"]')).top-caja(document.getElementById('brand')).top)<4&&Math.abs(caja(document.getElementById('bar-tit')).top-caja(document.getElementById('brand')).top)<14);
-    }else{
-      ok('ancho: la píldora del combate se ve con la ronda',vis(pill)&&/R3/.test(pill.textContent));
-      ok('ancho: sin punto rojo',!vis(dot()));
-      ok('ancho: la barra es de una fila (Inicio, título, píldora y herramientas a la misma altura)',[document.getElementById('brand'),document.getElementById('bar-tit'),pill,document.querySelector('.bar .nav [data-act="openbest"]')].every(e=>Math.abs((caja(e).top+caja(e).bottom)/2-(caja(document.getElementById('brand')).top+caja(document.getElementById('brand')).bottom)/2)<6));
-    }
-    await go('#combate');
-    ok('en el combate no hay punto ni píldora',!vis(dot())&&!vis(pill));
     await go('#campana/sesion');
-    Store.campaigns.setRol(Store.campaigns.active(),'jugador');jugNav();navCombat();
-    ok('el jugador no ve el punto ni la píldora',!vis(dot())&&!vis(pill)&&dot().hidden);
+    ok('sin barra de secciones ni botón «Menú»',!document.querySelector('.pagenav')&&!document.querySelector('[data-act="navtoggle"]'));
+    ok('sin combate ni pendientes: ni píldora ni aviso de revisión',pill.hidden&&rv.hidden);
+    ok('«Inicio» (la marca) lleva al catálogo y se ve, también en el móvil',vis(document.getElementById('brand'))&&document.getElementById('brand').getAttribute('href')==='#inicio'&&toque(document.getElementById('brand')));
+    ok('la cuenta va en la cabecera (la placa desde 900 px): «Entrar» sin sesión, con su tamaño de toque',acct.parentElement===nav&&(acct.hidden||vis(acct)&&toque(acct)&&!!acct.textContent.trim()));
+    state.active=true;state.round=3;navCombat();
+    mods().list.push({id:'mm',n:'MM',ab:'XMM',on:true,criaturas:[{n:'Gnomo',sz:'Small',ty:'Humanoid',cr:'1',ac:12,hp:10,ab:[8,12,10,10,10,10],sv:[-1,1,0,0,0,0],pend:true,dudas:['x']}]});saveMods();refreshMods();navRev();
+    await go('#compendio/conjuros');
+    ok('sin desplazamiento horizontal',document.documentElement.scrollWidth<=innerWidth+1);
+    ok('con combate en curso, la píldora se ve en la cabecera desde cualquier libro (también en el móvil)',pill.parentElement===nav&&vis(pill)&&/^Combate · R3/.test(pill.textContent)&&pill.dataset.act==='gocombate'&&caja(pill).right<=innerWidth+1);
+    ok('con pendientes, el aviso de revisión se ve con su número y lleva a la página Revisión',rv.parentElement===nav&&vis(rv)&&rv.querySelector('[data-n]').textContent==='1'&&rv.getAttribute('href')==='#mesa-master/revision'&&toque(rv));
+    if(innerWidth>=900)ok('desde 900 px es la placa: píldora, aviso y cuenta en una sola fila dentro de ella',document.documentElement.classList.contains('libro-placa')&&[pill,rv].concat(acct.hidden?[]:[acct]).every(e=>Math.abs(caja(e).top-caja(pill).top)<2&&caja(e).right<=caja(document.querySelector('header.bar')).right+1));
+    pill.click();await wait(500);
+    ok('la píldora lleva al combate y allí se oculta (ya se está en él)',location.hash==='#combate'&&pill.hidden);
+    await go('#campana/sesion');
+    Store.campaigns.setRol(Store.campaigns.active(),'jugador');jugNav();navRev();
+    ok('el jugador no ve la píldora ni el aviso de revisión',pill.hidden&&rv.hidden);
     Store.campaigns.setRol(Store.campaigns.active(),'master');jugNav();state.active=false;navCombat();
-    ok('sin combate, ni punto ni píldora',!vis(dot())&&!vis(pill));
+    mods().list=mods().list.filter(m=>m.id!=='mm');saveMods();refreshMods();navRev();
+    ok('sin combate ni pendientes, ni píldora ni aviso',pill.hidden&&rv.hidden);
     ${BLOQUES}
   }catch(e){(window.__err=window.__err||[]).push('flujo: '+e+' '+String(e.stack).slice(0,200));}
   R.err=window.__err||[];
@@ -116,7 +102,7 @@ const TAIL_ANCHO=`<script>
 })();
 </script>`;
 
-for(const ancho of [390,1440])testNav('barra a '+ancho+' px: '+(ancho<=680?'solo iconos y punto rojo del combate':'píldora del combate')+'; navegación en cuatro bloques',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},async()=>{
+for(const ancho of [390,1440])testNav('barra a '+ancho+' px: '+(ancho<=680?'móvil':'placa')+': cabecera con píldora, aviso y cuenta; navegación en cuatro bloques',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},async()=>{
   const srv=await serve(TAIL_ANCHO),port=srv.address().port,prof=mkdtempSync(path.join(os.tmpdir(),'hdm-navw-'));
   try{
     const dom=await new Promise((ok,ko)=>execFile(BROWSER,['--headless','--disable-gpu','--no-first-run','--no-default-browser-check',
@@ -127,6 +113,6 @@ for(const ancho of [390,1440])testNav('barra a '+ancho+' px: '+(ancho<=680?'solo
     assert.equal(R.ancho<=680,ancho<=680,'el navegador no abrió en el tamaño pedido ('+R.ancho+' px)');   // sin cabeza la ventana tiene un mínimo (~500 px) y la barra de desplazamiento resta: basta con que caiga del lado pedido
     assert.deepEqual(R.err,[],'errores de JavaScript');
     assert.deepEqual(R.c.filter(c=>!c[1]).map(c=>c[0]),[],'comprobaciones que fallan');
-    assert.ok(R.c.length>=(ancho<=680?11:8)+17,'el flujo se quedó a medias ('+R.c.length+')');
+    assert.ok(R.c.length>=(ancho<=680?11:12)+11,'el flujo se quedó a medias ('+R.c.length+')');
   }finally{srv.close();try{rmSync(prof,{recursive:true,force:true});}catch{}}
 });

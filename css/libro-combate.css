@@ -540,7 +540,6 @@ html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #rail:not
 @media screen and (min-width:681px){
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max):root .bar{padding:6px 4px 5px}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max):root .bar-in{gap:6px 14px;padding:5px 14px}
-html[data-base="cuero"][data-page="combate"]:not(.ficha-max):root .bar-in>.pagenav{order:1;gap:4px}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max):root :is(.counters,.now){display:none}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max):root .bar .nav{order:4;margin-left:auto}
 }

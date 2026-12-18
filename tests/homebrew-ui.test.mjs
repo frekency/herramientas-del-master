@@ -28,7 +28,7 @@ const TAIL=`<script>
     ${MANUAL_JS}
     renderHB();
     ok('la sección existe y está vacía al principio',!document.getElementById('view-homebrew').hidden&&/Aún no hay/.test(document.getElementById('hb-body').textContent));
-    ok('hay enlace en el menú',!!document.querySelector('.pagenav a[href="#homebrew"]'));
+    ok('hay renglón en el catálogo (cinta Compendio)',Object.values(catPorId).some(l=>l.s==='comp'&&l.el&&l.el.href==='#homebrew'));   // tanda 5: sin la barra de secciones
     document.querySelector('#view-homebrew [data-act="itnew"]').click();await wait(200);
     ok('el editor abre con la categoría Homebrew y la casilla de referencia',document.getElementById('it-f-cat').value==='Homebrew'&&!!document.getElementById('it-f-ref'));
     document.getElementById('it-n').value='Crítico con mala pata';

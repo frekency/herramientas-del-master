@@ -11,7 +11,7 @@
 @property --gc-mb{syntax:'<length>';inherits:false;initial-value:0px}
 @keyframes gc-bordes{0%{--gc-mt:0px;--gc-mb:24px}4%{--gc-mt:24px;--gc-mb:24px}96%{--gc-mt:24px;--gc-mb:24px}100%{--gc-mt:24px;--gc-mb:0px}}
 @media screen{
-html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros,#sesbar,#relbar,#sesmodal,#jugmodal,#pcmodal,#campmodal){--gc-papel:#15191a;--gc-superficie:#1c2123;--gc-superficie-2:#232a2b;--gc-tinta:#e9eadf;--gc-tinta-suave:#b4bfb4;--gc-escrito:#b5e6c8;--gc-linea:rgb(233 234 223/.26);
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros,#sesbar,#relbar,#sesmodal,#jugmodal,#pcmodal){--gc-papel:#15191a;--gc-superficie:#1c2123;--gc-superficie-2:#232a2b;--gc-tinta:#e9eadf;--gc-tinta-suave:#b4bfb4;--gc-escrito:#b5e6c8;--gc-linea:rgb(233 234 223/.26);
   --gc-acento:#8fd8a8;--gc-acento-on:#0d1f16;--gc-ok:#7fd09a;--gc-aviso:#e6b866;--gc-lacre:#a82626;--gc-lacre-cl:#b83030;
   --gc-cuero-a:#2b5240;--gc-cuero-b:#172e23;--gc-costura:rgb(226 200 140/.46);--gc-crema:#f3e6c8;--gc-foco-cuero:#ffe3a8;
   --gc-metal:#c9a54e;--gc-metal-os:#6b5420;--gc-metal-brillo:#f3dfa0;--gc-metal-pag:#b9a860;
@@ -114,7 +114,6 @@ html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-en
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros).vpage{padding-bottom:0;margin-bottom:0}
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros)>.vhead{position:absolute;z-index:1;top:var(--libro-top);left:calc(var(--libro-x) + var(--libro-ancho) + 14px);width:calc(var(--libro-reserva) - 22px);margin:0}
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros)>.vhead h2{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
-html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros)>.vhead .campbtn{max-width:100%;min-height:44px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* carcasa común (libro-carcasa.css): las dos páginas del mismo ancho con el canal de latón en medio (el ::before del pliego) y el marco interior
    en el fondo de cada página (--lb-marco) en vez del filete (outline) y de la sombra del pliegue */
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-pliego{margin:26px 26px 26px 62px;height:var(--gc-alto);grid-template-columns:minmax(0,1fr) 16px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
@@ -303,7 +302,7 @@ html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-en
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der .epbox:first-child input{font-family:var(--gr-mano,cursive);font-size:26px;color:var(--gc-escrito)}
 /* diálogos abiertos desde la campaña (sesión, reloj y descansos, jugador, grupo, campañas): la misma placa de cuero, en el verde del libro.
    Solo cambian los tokens de cuero y papel que ya usa el diálogo; en las demás páginas siguen en marrón */
-html[data-estilo~="grimorio-campana"]:is([data-page="campana"],[data-page="jugadores"],[data-page="encuentros"]) :is(#sesmodal,#jugmodal,#pcmodal,#campmodal){--base-cuero:var(--gc-cuero-a);--base-cuero-2:var(--gc-cuero-b);--base-piel:var(--gc-piel);--base-costura:var(--gc-costura);
+html[data-estilo~="grimorio-campana"]:is([data-page="campana"],[data-page="jugadores"],[data-page="encuentros"]) :is(#sesmodal,#jugmodal,#pcmodal){--base-cuero:var(--gc-cuero-a);--base-cuero-2:var(--gc-cuero-b);--base-piel:var(--gc-piel);--base-costura:var(--gc-costura);
   --bg:var(--gc-superficie);--surface:var(--gc-superficie);--surface-2:var(--gc-superficie-2);--line:var(--gc-linea);--fg:var(--gc-tinta);--muted:var(--gc-tinta-suave);--accent:var(--gc-acento);--accent-fg:var(--gc-acento-on)}
 }
 /* —— Libro de campaña: desde A8 ni la barra del reloj (#relbar) ni la de sesión (#sesbar) se pintan en las páginas del libro (Campaña, Grupo y

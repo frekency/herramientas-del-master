@@ -1,5 +1,6 @@
 /* Interfaz (módulos ES): la carga js/entrada.js (el único <script type="module"> de index.html) cuando ya ha bajado la cuenta y ha cargado idioma.js.
-   Importa los 72 archivos de js/vistas y js/servicios en el orden de siempre.
+   Importa los 73 archivos de js/vistas y js/servicios en el orden de siempre (los otros cuatro, como relaciones.js o grafo-relaciones.js, los
+   importa otro módulo).
    Orden de evaluación: un módulo se evalúa DESPUÉS de los que importa, así que con importaciones cruzadas el orden cambiaría (y habría
    constantes usadas antes de existir). Por eso cada archivo importa primero al anterior («cadena») y aquí se empieza por el ÚLTIMO:
    el recorrido baja por la cadena hasta el primero y se evalúan exactamente en el orden de antes (utilidades-iniciales … arranque).
@@ -77,6 +78,7 @@ import './vistas/combate-cronica.js';
 import './servicios/partida-encuentro.js';
 import './servicios/menu-escritorio.js';   // Esc abre el menú de la app de escritorio (cerrar, bloquear, pantalla completa)
 import './servicios/menu-contextual.js';   // clic derecho del juego (criatura del combate, Bestiario) en la app de escritorio
+import './vistas/mesa-master.js';   // el libro «Mesa del máster» («Mi mesa» para el jugador): cuenta, historial de tiradas y novedades
 import './servicios/arranque.js';
 import './puente.js';          // nombres que usan los scripts clásicos (js/core, idioma.js)
 import './exponer-tests.js';   // solo con window.__HDM_EXPONER===true

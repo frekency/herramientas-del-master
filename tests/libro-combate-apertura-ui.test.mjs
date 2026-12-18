@@ -1,6 +1,6 @@
 // Libro del combate, fase L5 (integración): el objeto «Mapa táctico» de la portada («Jugar en mesa» de antes, dentro de la cinta «Mesa del máster») abre el libro del combate con el efecto de
 // libro de los demás (libroCambia desde el hashchange; libroDe('#combate') = 'combate', libroActual conoce main.wrap), con y sin combate en curso (uno o
-// dos), la vuelta a la estantería («Inicio»), Atrás y Adelante, la píldora de la barra, el jugador (no lo ve) y la ventana de mesa (#mesa), que no cambia.
+// dos), la vuelta a la estantería («Inicio»), Atrás y Adelante, la píldora de la barra, el jugador (no lo ve) y la ventana de mesa («Pantalla del máster», página #mesa-master/pantalla del libro Mesa del máster).
 // Tiempo virtual (--virtual-time-budget): las animaciones no avanzan y el cambio se remata a los topes (LIBRO_TOPE), así que se espera por sondeo y se
 // comprueba que, pase lo que pase, no queda ningún clon, parpadeo, libro oculto ni libroTr. A 390 px no hay efecto de libro: entra en el acto.
 // Necesita Edge o Chrome (variable BROWSER para indicar otro); si no hay ninguno, los tests de navegador se saltan.
@@ -120,9 +120,10 @@ try{
    fila().click();
    ok('«Ir a Combate» de la paleta abre el libro del combate y no deja nada',await hasta(()=>location.hash==='#combate'&&limpio()&&H.dataset.page==='combate'&&!wrap().hidden,600)&&document.getElementById('palmodal').hidden);
    await inicio();}
-  nuevo();catCambiaSec('mesa');catElige('ventana',false);q('#cat-der a.cat-abrir[href="#mesa"]').click();
-  await wait(300);
-  ok('«Pantalla del máster» (la ventana de mesa) no cambia: #mesa en el acto, sin efecto de libro',location.hash==='#mesa'&&vistos===0&&!grAbriendo&&!libroTr&&!restos());
+  nuevo();catCambiaSec('mesa');catElige('ventana',false);q('#cat-der a.cat-abrir[href="#mesa-master/pantalla"]').click();
+  // tanda 3: la ventana de mesa es una página del libro Mesa del máster; entra como cualquier libro y, al acabar, no deja nada colgado
+  ok('«Pantalla del máster» (la ventana de mesa) abre su página del libro Mesa del máster',await hasta(()=>location.hash==='#mesa-master/pantalla'&&limpio()&&H.dataset.page==='mesa-master',900),location.hash);
+  ok('y se ve la página de la pantalla',!document.getElementById('mm-pantalla').hidden&&!document.getElementById('view-mesa-master').hidden);
   await inicio();
   // (7) el jugador no ve el combate: ni entrada, ni nota, ni píldora, ni efecto si escribe #combate
   if(V==='uno'){

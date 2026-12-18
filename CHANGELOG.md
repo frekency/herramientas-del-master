@@ -6,6 +6,17 @@ Artifact publicado: https://claude.ai/artifact/N4KWLLNZUVYXCYNriSYwtP
 
 ## [Sin publicar]
 
+## [1.160.0] - 2026-12-18
+### Añadido
+- **Un solo libro «Mesa del máster» (para el jugador, «Mi mesa»):** Cuenta y preferencias, Campañas, Historial de tiradas y Novedades son páginas del libro, igual que, solo para el máster, Pantalla del máster (ventana de mesa), Cambios de jugadores, Módulos y Revisión. El índice va por grupos: Sesión, Revisar, Registro y Cuenta y ajustes; la cinta «Mesa del máster» del catálogo los sigue y la paleta de comandos los encuentra.
+- **Preferencias desplegadas en la página Cuenta:** distancias, vista del combate, peso, actualizaciones, modo seguro, bandeja de dados y bloqueo con PIN, con los mismos controles de siempre.
+- **La cabecera lo reúne todo:** el acceso a la cuenta («Entrar» o tu nombre), la pastilla «Combate · R3» del combate en curso y los avisos de revisión y de cambios de jugadores, visibles desde cualquier libro.
+### Cambiado
+- Quitado el diseño antiguo: la barra de secciones, la portada de bloques, Utilidades, el botón «Campañas: cambiar y crear» de las cabeceras de Campaña y las ventanas de Cuenta, Historial, Preferencias y Campañas. Las rutas viejas (`#utilidades`, `#modulos`, `#revision`, `#cambios-jugadores`, `#mesa`, `#cambios`) llevan a las páginas nuevas.
+### Corregido
+- Al volver al libro «Mesa del máster» a la misma página tras salir de él (por ejemplo «Ver historial» desde la bandeja de dados), el foco entra en la página.
+- El aviso «Sin módulos» del catálogo lleva directo a Módulos.
+
 ## [1.159.0] - 2026-12-18
 ### Añadido
 - **Planificador de la sesión:** «Planificación» se organiza en cuatro partes: Guion (arco, plan, introducción y objetivos), Escenas, Implicados (PNJ y lugares de la campaña, con enlace a su nota) y Pendientes (con contador de lo que falta). Se recorren con las flechas, Inicio y Fin.

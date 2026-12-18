@@ -1,4 +1,4 @@
-import './menu-contextual.js';   // cadena de evaluación (js/main.js): va tras menu-contextual
+import '../vistas/mesa-master.js';   // cadena de evaluación (js/main.js): va tras mesa-master (que va tras menu-contextual)
 import {tokBoot} from './modulos.js';
 import {showView} from '../vistas/paginas.js';
 import {grIrCampana} from '../vistas/portada-barra-y-vida.js';

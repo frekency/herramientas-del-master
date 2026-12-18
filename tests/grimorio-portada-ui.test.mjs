@@ -53,22 +53,22 @@ const TAIL=`<script>
     if(!pjCargado)pjLoad();
     PJ.push(Ficha.norm({id:'p1',nombre:'Aria',niveles:[{c:'mago',hp:6},{c:'mago',hp:4}],origen:'libre'}));
     renderHome();await wait(100);
-    ok('el catálogo se ve y las tarjetas no (siguen en el DOM)',vis(G())&&!vis(document.querySelector('#view-inicio .bqs4'))&&document.querySelectorAll('#view-inicio .bqs4 .bq').length===4);
+    ok('el catálogo se ve y la portada de tarjetas ya no existe (tanda 4)',vis(G())&&!document.querySelector('#view-inicio .bqs4,#view-inicio .bq,#view-inicio .hero,#hs-hoy,#view-utilidades'));
     // la barra: la placa usa la barra real; se añaden «Inicio» y los efectos, que mueven el control de Preferencias. El tema es oscuro y único: sin botón de tema
     // T4 (opción B): la portada no lleva cabecera (el libro es el menú: sus renglones llevan Buscar, Historial, Paleta, Efectos, Preferencias y Cuenta);
-    // la barra sigue en el DOM con «Inicio» (#grbar-est, página actual) y el interruptor de efectos, ocultos
+    // la barra sigue en el DOM con el interruptor de efectos, oculto (tanda 5: sin la barra de secciones ni su píldora «Inicio», #grbar-est)
     // Desde 900 px la cabecera es la placa de latón (html.libro-placa) a caballo sobre el libro: solo [Inicio] (#brand), la búsqueda (en la portada,
     // la del catálogo encima) y la cuenta (#acct-btn); ni el título, ni el selector de campaña, ni la navegación
     const vb=s=>{const e=document.querySelector(s);return !!e&&e.checkVisibility({visibilityProperty:true});};
-    ok('la portada lleva la placa (Inicio, búsqueda y cuenta), no la cabecera; la barra sigue en el DOM con «Inicio» (página actual) y los efectos, sin botón de tema',H.classList.contains('libro-placa')&&vis(document.querySelector('header.bar'))&&vb('#brand')&&vb('#acct-btn')&&!vb('#bar-tit')&&!vb('select#camp')
-      &&!document.querySelector('.pagenav').checkVisibility()&&document.body.classList.contains('en-portada')
-      &&!!document.querySelector('.pagenav a#grbar-est[href="#inicio"][aria-current="page"]')&&document.getElementById('grbar-est').textContent==='Inicio'&&!document.querySelector('#grbar .grbar-tema')&&!!document.querySelector('.bar .nav #grbar .grbar-ef input[role="switch"]'));
+    ok('la portada lleva la placa (Inicio, búsqueda y cuenta), no la cabecera; la barra sigue en el DOM con los efectos, sin botón de tema',H.classList.contains('libro-placa')&&vis(document.querySelector('header.bar'))&&vb('#brand')&&vb('#acct-btn')&&!vb('#bar-tit')&&!vb('select#camp')
+      &&!document.querySelector('.pagenav')&&document.body.classList.contains('en-portada')
+      &&!document.getElementById('grbar-est')&&!document.querySelector('#grbar .grbar-tema')&&!!document.querySelector('.bar .nav #grbar .grbar-ef input[role="switch"]'));
     ok('sin atributo de tema ni selector en Preferencias',!('theme' in H.dataset)&&!document.getElementById('pf-theme'));
     {const e=document.querySelector('#grbar .grbar-ef input'),antes=PREFS.efectos!==false;e.checked=!antes;e.dispatchEvent(new Event('change',{bubbles:true}));const d=PREFS.efectos!==false;e.checked=antes;e.dispatchEvent(new Event('change',{bubbles:true}));
       ok('el interruptor de efectos cambia la preferencia real (y vuelve)',d!==antes&&(PREFS.efectos!==false)===antes);}
     await go('#compendio');
-    ok('fuera de la portada, la barra de una fila con «Inicio» (la marca) y el título; los efectos, solo en el catálogo; #grbar-est ya no es la página actual',vis(document.querySelector('header.bar'))&&vis(document.getElementById('brand'))&&document.getElementById('brand').getAttribute('href')==='#inicio'
-      &&!!document.getElementById('bar-tit').textContent&&!vis(document.getElementById('grbar'))&&!vis(document.getElementById('grbar-est'))&&!document.getElementById('grbar-est').hasAttribute('aria-current'));
+    ok('fuera de la portada, la cabecera con «Inicio» (la marca); los efectos, solo en el catálogo',vis(document.querySelector('header.bar'))&&vis(document.getElementById('brand'))&&document.getElementById('brand').getAttribute('href')==='#inicio'
+      &&!!document.getElementById('bar-tit').textContent&&!vis(document.getElementById('grbar')));
     await go('#inicio');await sec('camp');
     ok('cuatro cintas en una lista de pestañas: Campañas, Personajes, Compendio y Mesa del máster',!!q('.cat-cintas[role="tablist"]')&&qa('.cat-cinta[role="tab"]').map(c=>c.getAttribute('aria-label')).join()==='Campañas,Personajes,Compendio,Mesa del máster'&&qa('.cat-cinta[aria-selected="true"]').length===1);
     ok('una página de índice (con su título) y una del libro elegido',!!q('#cat-pag-izq[role="tabpanel"] #cat-ind-tit')&&q('#cat-ind-tit').textContent==='Campañas'&&!!q('#cat-pag-der #cat-der .cat-portada'));
@@ -84,23 +84,25 @@ const TAIL=`<script>
     ok('un libro por apartado del compendio, más Referencia y Homebrew',ctabs().every(([k])=>!!ren('[data-grlib="'+k+'"]'))&&!!ren('a[href="#referencia"]')&&!!ren('a[href="#homebrew"]'));
     ok('las tablas abren su libro del compendio (D8: ya no la pantalla #tablas)',!!ren('a[data-grlib="tablas"][href="#compendio/tablas"]')&&!ren('a[href="#tablas"]'));
     await sec('mesa');
-    ok('la mesa del máster: combate, pantalla del máster (la ventana de mesa), dados y módulos',!!ren('a[data-grobj="pantalla"][href="#combate"]')&&!!ren('a[data-grobj="ventana"][href="#mesa"]')&&!!ren('[data-cat-id="dados"]')&&!!ren('a[data-grobj="modulos"][href="#modulos"]'));
+    ok('la mesa del máster: combate, pantalla del máster (la ventana de mesa), dados y módulos',!!ren('a[data-grobj="pantalla"][href="#combate"]')&&!!ren('a[data-grobj="ventana"][href="#mesa-master/pantalla"]')&&!!ren('[data-cat-id="dados"]')&&!!ren('a[data-grobj="modulos"][href="#mesa-master/modulos"]'));
     // (la revisión, solo con pendientes; la pantalla completa, solo en móvil y tablet: ver js/pwa.js)
-    ok('la mesa, en orden: Mapa táctico, Pantalla del máster, Dados rápidos, Historial de tiradas, Cambios de jugadores, Módulos…, Paleta de comandos, Preferencias, Efectos, Cuenta y copias, Novedades',
-      rens('[data-cat-id]').map(r=>r.dataset.catId).filter(k=>k!=='revision'&&k!=='pantcomp').join()==='pantalla,ventana,dados,historial,cambios,modulos,paleta,prefs,efectos,cuenta,novedades'
-      &&tits().slice(0,4).join('|')==='Mapa táctico|Pantalla del máster|Dados rápidos|Historial de tiradas');
+    // Mesa del máster (tandas 1-3): combate, la Pantalla del máster (su página del grupo Sesión) y dados; luego sus páginas por los grupos de su índice:
+    // Revisar (Cambios de jugadores, Módulos, Revisión), Registro (Historial de tiradas, Novedades) y Cuenta y ajustes (Cuenta y preferencias, una sola página desde la tanda 3b; Efectos); la paleta, al final
+    ok('la mesa, en orden: Mapa táctico, Pantalla del máster, Dados rápidos, Cambios de jugadores, Módulos…, Historial de tiradas, Novedades, Cuenta y preferencias, Efectos, Paleta de comandos',
+      rens('[data-cat-id]').map(r=>r.dataset.catId).filter(k=>k!=='revision'&&k!=='pantcomp').join()==='pantalla,ventana,dados,cambios,modulos,historial,novedades,cuenta,efectos,paleta'
+      &&tits().slice(0,3).join('|')==='Mapa táctico|Pantalla del máster|Dados rápidos');
     catElige('cambios',false);
-    ok('«Cambios de jugadores» sin propuestas: sin chapita, las cartas con la marca y «Revisar» a su página',ren('[data-cat-id="cambios"]').getAttribute('href')==='#cambios-jugadores'
+    ok('«Cambios de jugadores» sin propuestas: sin chapita, las cartas con la marca y «Revisar» a su página',ren('[data-cat-id="cambios"]').getAttribute('href')==='#mesa-master/cambios-jugadores'
       &&!ren('[data-cat-id="cambios"] .cat-chapita')&&ren('[data-cat-id="cambios"]').querySelector('.cat-dato').textContent==='nada pendiente'
-      &&!!q('#cat-der .cat-o-cartas svg')&&q('#cat-der a.cat-abrir[href="#cambios-jugadores"]')?.textContent==='Revisar'&&document.getElementById('hs-cambios').hidden);
+      &&!!q('#cat-der .cat-o-cartas svg')&&q('#cat-der a.cat-abrir[href="#mesa-master/cambios-jugadores"]')?.textContent==='Revisar'&&!document.getElementById('hs-cambios'));   // tanda 4: sin el aviso de la portada de tarjetas (#hs-cambios)
     catElige('ventana',false);
-    ok('«Pantalla del máster» dibuja la pantalla de tres paneles y abre #mesa con «Abrir la pantalla»',!!q('#cat-der .cat-o-pantalla')&&q('#cat-der a.cat-abrir[href="#mesa"][data-grobj="ventana"]')?.textContent==='Abrir la pantalla'&&ren('[data-cat-id="ventana"]').querySelector('.cat-dato').textContent==='ventana de mesa');
+    ok('«Pantalla del máster» dibuja la pantalla de tres paneles y abre su página del libro Mesa del máster con «Abrir la pantalla»',!!q('#cat-der .cat-o-pantalla')&&q('#cat-der a.cat-abrir[href="#mesa-master/pantalla"][data-grobj="ventana"]')?.textContent==='Abrir la pantalla'&&ren('[data-cat-id="ventana"]').querySelector('.cat-dato').textContent==='ventana de mesa');
     catElige('dados',false);
     ok('los dados: d20, d100 y tabla al azar en la página, la bandeja y el menú de siempre',!!q('#cat-der [data-cat-tirar="d20"]')&&!!q('#cat-der [data-cat-tirar="d100"]')&&!!q('#cat-der [data-cat-tirar="tabla"]')&&!!q('#cat-der .cat-o-dados .cat-band .cat-fieltro')&&!!q('#cat-der .cat-dados-w button[data-grobj="dados"][aria-haspopup="menu"]'));
-    ok('preferencias, cuenta y novedades',!!ren('button[data-grobj="preferencias"][data-act="pfopen"]')&&!!ren('button[data-grobj="cuenta"][data-act="acopen"]')&&!!ren('a[data-grobj="novedades"][href="#cambios"]'));
+    ok('cuenta y preferencias (una sola página, sin renglón aparte de Preferencias) y novedades, páginas del libro Mesa del máster',!ren('[data-grobj="preferencias"],[data-cat-id="prefs"],[data-act="pfopen"]')&&!!ren('a[data-grobj="cuenta"][href="#mesa-master/cuenta"]')&&!!ren('a[data-grobj="novedades"][href="#mesa-master/novedades"]'));
     ok('la revisión solo con pendientes',!!ren('[data-grobj="revision"]')===(pendAll().length>0));
     // el catálogo como menú: lo de la cabecera, con sus mismas acciones
-    ok('historial de tiradas y paleta de comandos, con las acciones de la cabecera',!!ren('button[data-cat-id="historial"][data-act="histopen"]')&&!!ren('button[data-cat-id="paleta"][data-act="openpal"]'));
+    ok('historial de tiradas (su página del libro Mesa del máster) y paleta de comandos (la acción de la cabecera)',!!ren('a[data-cat-id="historial"][href="#mesa-master/historial"]')&&!!ren('button[data-cat-id="paleta"][data-act="openpal"]'));
     ok('la pantalla completa solo donde la barra ofrece su botón',!!ren('[data-cat-id="pantcomp"][data-act="pantcomp"]')===!document.getElementById('pant-comp').hidden);
     {catElige('efectos',false);const antes=PREFS.efectos!==false,dato=()=>ren('[data-cat-id="efectos"]').querySelector('.cat-dato').textContent;
       const d0=dato();q('#cat-der button.cat-abrir[data-act="grefectos"]').click();await wait(40);
@@ -129,7 +131,7 @@ const TAIL=`<script>
     state.active=true;state.round=3;renderHome();await sec('mesa');catElige('pantalla',false);
     ok('con combate, «Seguir el combate · ronda 3» en la nota «Hoy» y en la pantalla',q('.cat-hoy').textContent.includes('Seguir el combate · ronda 3')&&q('#cat-der .cat-abrir').textContent==='Seguir el combate'&&ren('[data-cat-id="pantalla"]').querySelector('.cat-dato').textContent==='ronda 3');
     // la franja «Combate en curso» de las tarjetas no sale: lo dicen la píldora de la barra y el catálogo
-    ok('con combate, la franja «Hoy» de las tarjetas queda vacía y oculta',document.getElementById('hs-hoy').hidden&&!document.getElementById('hs-hoy').innerHTML);
+    ok('con combate, sin la franja «Hoy» de las tarjetas (tanda 4: ya no existe)',!document.getElementById('hs-hoy'));
     await sec('camp');
     ok('sin el encabezado «¿Qué hacemos hoy?» ni el chip de campaña: se cambia desde el índice',!document.querySelector('#view-inicio .campchiprow,#hs-campname')&&!/Qué hacemos hoy/.test(document.getElementById('view-inicio').textContent)&&!!ren('button[data-act="campopen"]'));
     // a escritorio, las dos páginas a la vez y las cintas por el borde, en columna (la vista índice/libro es solo de la versión reducida)
@@ -148,8 +150,8 @@ const TAIL=`<script>
     ok('el jugador sigue viendo el compendio',!!ren('[data-grlib="conjuros"]'));
     ok('el jugador tiene el buscador',!!ren('[data-act="openbest"]'));
     await sec('mesa');
-    ok('el jugador conserva Preferencias y Cuenta',!!ren('[data-act="pfopen"]')&&!!ren('[data-act="acopen"]'));
-    ok('el jugador tiene el historial de tiradas, la paleta y los efectos',!!ren('[data-act="histopen"]')&&!!ren('[data-act="openpal"]')&&!!ren('[data-act="grefectos"]'));
+    ok('el jugador conserva Cuenta y preferencias',!!ren('[href="#mesa-master/cuenta"]'));
+    ok('el jugador tiene el historial de tiradas, las novedades, la paleta y los efectos',!!ren('[href="#mesa-master/historial"]')&&!!ren('[href="#mesa-master/novedades"]')&&!!ren('[data-act="openpal"]')&&!!ren('[data-act="grefectos"]'));
     await sec('pj');
     ok('el jugador sigue viendo sus personajes',!!ren('a[href="#personajes/p1"]'));
     await sec('camp');
@@ -215,12 +217,12 @@ const TAIL=`<script>
     {const tc=()=>rens('[data-grlomo="campana"]').map(r=>r.querySelector('.cat-tit').textContent);
       const id=Store.campaigns.create('Campaña por renombrar');renderHome();await wait(250);await sec('camp');
       ok('antes de renombrar, el renglón lleva el nombre viejo',tc().includes('Campaña por renombrar'));
-      campOpen();await wait(100);
+      renderCamps();await wait(100);   // tanda 4: el gestor es la página «Campañas» del libro Mesa del máster; su lista está en el DOM aunque no se vea
       const inp=document.querySelector('#camp-list [data-camp="'+id+'"]');
       inp.value='Las minas de Phandelver';inp.dispatchEvent(new Event('change',{bubbles:true}));await wait(100);
       ok('tras renombrar desde el gestor, el renglón muestra el nombre nuevo',tc().includes('Las minas de Phandelver')&&!tc().includes('Campaña por renombrar'));
-      document.querySelector('#campmodal [data-act="campclose"]').click();await wait(100);
-      ok('al cerrar el gestor, el renglón sigue con el nombre nuevo',tc().includes('Las minas de Phandelver'));}
+      renderHome();await wait(100);
+      ok('al repintar la portada, el renglón sigue con el nombre nuevo',tc().includes('Las minas de Phandelver'));}
   }catch(e){(window.__err=window.__err||[]).push('flujo: '+e+' '+String(e.stack).slice(0,200));}
   ${FIN}
 })();
@@ -256,7 +258,7 @@ const TAIL_390=`<script>
     ok('cambiar de cinta vuelve a la vista índice',pl().dataset.catVista==='indice'&&q('#cat-ind-tit').textContent==='Compendio');
     ok('sin desplazamiento horizontal de la página',document.documentElement.scrollWidth<=innerWidth+1);
     state.active=true;state.round=2;renderHome();
-    ok('con combate, sin franja «Combate en curso» de las tarjetas',document.getElementById('hs-hoy').hidden&&!document.getElementById('hs-hoy').innerHTML);
+    ok('con combate, sin franja «Combate en curso» de las tarjetas (tanda 4: ya no existe)',!document.getElementById('hs-hoy'));
     state.active=false;renderHome();
   }catch(e){(window.__err=window.__err||[]).push('flujo: '+e+' '+String(e.stack).slice(0,200));}
   ${FIN}

@@ -13,6 +13,22 @@
    - Latón con remaches como la búsqueda del catálogo; los controles, de 44 px de alto; tinta oscura sobre el latón y crema sobre lo oscuro.
    Fuera de los libros, en el móvil y por debajo de 900 px, la cabecera sigue como estaba: el campo nuevo no se ve ===== */
 .bar .placa-q{display:none}
+/* tanda 5: sin la barra de secciones, en la cabecera (en la placa desde 900 px; en la barra de siempre por debajo, también en el móvil) van
+   la píldora del combate en curso (#nav-cbpill, solo el máster), los avisos de revisión (#nav-rv) y de cambios de jugadores por aprobar
+   (#nav-pjb), con su número, y la cuenta (#acct-btn: «Entrar» o el nombre, que lleva a la página Cuenta) */
+.bar .nav>#nav-cbpill:not([hidden]){display:inline-block;box-sizing:border-box;height:44px;min-width:0;max-width:220px;padding:0 14px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:left;line-height:42px;
+  border:1px solid #5e0f0f;border-radius:999px;background:linear-gradient(#c03434,#a82626);color:#fff;font:600 14px/1 Inter,system-ui,sans-serif;box-shadow:0 0 0 2px rgb(168 38 38/.25)}
+.bar .nav>#nav-cbpill::before{content:"";display:inline-block;width:9px;height:9px;margin-right:6px;border-radius:50%;background:#ffd2c8;vertical-align:1px}   /* en bloque (no flex): así el texto largo acaba en «…» */
+.bar .nav>#nav-cbpill:hover{filter:brightness(1.1)}
+.bar .nav>.placa-aviso:not([hidden]){display:inline-flex;align-items:center;gap:5px;min-height:44px;min-width:44px;padding:0 10px;box-sizing:border-box;text-decoration:none}
+.bar .nav>.placa-aviso .ic{flex:none;width:18px;height:18px}
+.bar .nav>.placa-aviso .placa-aviso-n{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:#c03434;color:#fff;font:700 11px/18px Inter,system-ui,sans-serif;text-align:center}
+@media (max-width:680px){.bar .nav>#nav-cbpill:not([hidden]){max-width:150px;padding:0 10px;font-size:13px}
+  .bar .nav>#acct-btn{max-width:140px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;justify-content:flex-start}   /* un nombre largo no saca la fila de la pantalla */
+  .bar .nav>:is(.placa-aviso,#acct-btn){flex:none}   /* no encogen: encoge la píldora (acaba en «…») y, si aun así no cabe, la fila se parte */
+  html[data-base="cuero"]:root:not([data-page="combate"]) .bar .nav{flex-wrap:wrap;justify-content:flex-end;min-width:0;max-width:100%}   /* (gana al nowrap del móvil de estilo-cuero.css) */   /* con todo a la vez, mejor dos filas que salirse */
+  /* en el combate del móvil la .nav es la barra fija de abajo (turnos): sin la cuenta ni los avisos, que no caben (están en las demás vistas) */
+  :root[data-page="combate"] .bar .nav>:is(#acct-btn,.placa-aviso){display:none}}
 .placa-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 @media screen and (min-width:900px){
 html.libro-placa{--barh:0px!important}   /* la cabecera ya no tapa nada arriba: lo que se pegaba bajo ella (--barh) sube al borde */
@@ -40,8 +56,18 @@ html[data-base="cuero"][data-page].libro-placa:root header.bar .bar-in::before{l
 html[data-base="cuero"][data-page].libro-placa:root header.bar .bar-in::after{right:6px}
 /* lo que no va en la placa: el título (el rótulo del lomo), la ronda y el turno, las secciones (y su píldora del combate), y de las herramientas
    todo menos la cuenta (Buscar y Ctrl K los hace el campo; la campaña, el catálogo; el resto vive en el libro, la paleta o el catálogo) */
-html[data-base="cuero"][data-page].libro-placa:root header.bar .bar-in>:is(.bar-tit,.counters,.now,.pagenav){display:none}
-html[data-base="cuero"][data-page].libro-placa:root header.bar .bar-in .nav>:not(#acct-btn){display:none}
+html[data-base="cuero"][data-page].libro-placa:root header.bar .bar-in>:is(.bar-tit,.counters,.now){display:none}
+html[data-base="cuero"][data-page].libro-placa:root header.bar .bar-in .nav>:not(#acct-btn,#nav-cbpill,#nav-rv,#nav-pjb){display:none}   /* tanda 5: también la píldora del combate y los avisos */
+html[data-base="cuero"][data-page].libro-placa:root header.bar .bar-in .nav>.placa-aviso:not([hidden]){flex:none;border:1px solid rgb(80 56 10/.5);border-radius:8px;background:rgb(255 248 225/.2);color:#2a1f14}
+html[data-base="cuero"][data-page].libro-placa:root header.bar .bar-in .nav>.placa-aviso:hover{border-color:#2a1f14;background:rgb(255 248 225/.42)}
+html[data-base="cuero"][data-page].libro-placa:root header.bar .bar-in .nav>#nav-cbpill:not([hidden]){flex:none;max-width:200px}   /* sin encoger: en la placa de abajo de la app se quedaba en el punto (encoge el buscador) */
+/* con la píldora o algún aviso, el campo y la cuenta ceden sitio para que todo quepa en la placa (680 px como mucho) */
+html[data-base="cuero"][data-page].libro-placa:root header.bar .bar-in:has(.nav>:is(#nav-cbpill,#nav-rv,#nav-pjb):not([hidden])) .placa-q{min-width:96px}
+html[data-base="cuero"][data-page].libro-placa:root header.bar .bar-in:has(.nav>:is(#nav-cbpill,#nav-rv,#nav-pjb):not([hidden])) .nav{flex:none}   /* la .nav no encoge (sus botones se salían): cede el campo */
+/* con todo a la vez (píldora y los dos avisos), el campo se queda en su lupa y la píldora un poco más corta */
+html[data-base="cuero"][data-page].libro-placa:root header.bar .bar-in:has(.nav>#nav-cbpill:not([hidden])):has(.nav>#nav-pjb:not([hidden])):has(.nav>#nav-rv:not([hidden])) .placa-q{min-width:44px}
+html[data-base="cuero"][data-page].libro-placa:root header.bar .bar-in:has(.nav>#nav-pjb:not([hidden])):has(.nav>#nav-rv:not([hidden])) .nav>#nav-cbpill:not([hidden]){max-width:170px}
+html[data-base="cuero"][data-page].libro-placa:root header.bar .bar-in:has(.nav>:is(#nav-cbpill,#nav-rv,#nav-pjb):not([hidden])) .nav>#acct-btn{max-width:120px}
 html[data-base="cuero"][data-page].libro-placa:root header.bar .bar-in .nav{display:flex;flex:0 1 auto;flex-wrap:nowrap;align-items:center;gap:8px;min-width:0;margin:0;padding:0;border:0;background:none;box-shadow:none;order:0}
 /* «Inicio»: el libro y su nombre, en tinta sobre el latón (también en la vista Minimalista del combate, que escondía la marca) */
 html[data-base="cuero"][data-page].libro-placa:root header.bar .brand{display:block;flex:none;margin:0;color:#2a1f14;font-size:17px;letter-spacing:.05em;text-shadow:0 1px 0 rgb(255 245 210/.5)}

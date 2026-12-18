@@ -244,7 +244,7 @@ test('historial: modo de visibilidad por campaña en el bloque de tiradas (priva
   // la clave antigua (local, por campaña) no figura en ningún sitio, ni en el texto de ayuda
   for(const f of ['js/core/store.js','js/servicios/historial-tiradas.js','js/servicios/claves-cuenta.js','js/vistas/portada-estanteria.js','index.html'])
     assert.doesNotMatch(read(f),/camp-tiradas-v1/,f);
-  assert.doesNotMatch(read('index.html').match(/<dialog class="modal" id="histmodal"[\s\S]*?<\/dialog>/)[0],/en este dispositivo/);
+  assert.doesNotMatch(read('index.html').match(/<section class="mm-pag" id="mm-historial"[\s\S]*?<\/section>/)[0],/en este dispositivo/);
   assert.doesNotMatch(read('js/vistas/portada-estanteria.js'),/tiradas hechas en este dispositivo/);
   assert.match(read('js/core/store.js'),/'camp-homebrew-v1','camp-tiradas-pub-v1'\]\)/,'solo la copia de solo lectura de las públicas del máster es de campaña');
 });

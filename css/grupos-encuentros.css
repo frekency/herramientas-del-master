@@ -30,10 +30,6 @@
 .spdesc{line-height:1.5}
 .enclist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .enclist li{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:6px 8px 6px 10px}
-.pagenav{max-width:1320px;margin:0 auto;padding-block:10px 0;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;gap:6px;flex-wrap:wrap}
-.pagenav a{color:var(--muted);text-decoration:none;padding:5px 12px;border-radius:999px;border:1px solid transparent;font-weight:500;font-size:14px}
-.pagenav a:hover{color:var(--fg);background:var(--surface-2)}
-.pagenav a.on{color:var(--fg);border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--surface))}
 .vpage{max-width:1320px;margin:0 auto;padding-block:14px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .vhead{display:flex;align-items:baseline;gap:12px;margin-bottom:10px;flex-wrap:wrap}
 .vhead h2{font-size:22px}
@@ -161,7 +157,6 @@
 .tbfill>summary{cursor:pointer;font-size:13px;color:var(--muted)}
 .tbfill-b{display:grid;gap:8px;margin-top:8px;max-width:520px}
 .tbfill textarea{background:var(--surface-2);border:1px solid var(--line);border-radius:7px;padding:8px;color:var(--fg);font-family:var(--f-num);font-size:12.5px}
-.pagenav .acct{margin-left:auto}
 .acbody{display:grid;gap:10px}
 .acpane{display:grid;gap:10px}
 .acpane[hidden]{display:none}
@@ -304,20 +299,16 @@
 .crtable .vbody{display:grid;gap:8px}
 .vbody.sb{border-radius:0 0 10px 10px;border-top:none}
 .vbody select{background:var(--surface-2);border:1px solid var(--line);border-radius:7px;padding:4px 8px}
-:root[data-view="mini"] .pagenav{padding-block:6px 0}
-.pagenav .navsep{font-size:0!important;width:1px!important;height:18px!important;background:var(--line)!important;margin:0 8px!important;padding:0!important;align-self:center}/* en la barra de arriba, los grupos van separados por una raya; los rótulos se ven en el móvil */
+/* en la barra de arriba, los grupos van separados por una raya; los rótulos se ven en el móvil */
 .rvpg{display:inline-flex;align-items:center;gap:6px;font-size:13px}
 .rvpg input{width:68px}
 .vistabar{position:sticky;top:0;z-index:60;display:flex;gap:12px;align-items:center;justify-content:center;padding:6px 12px;background:var(--accent);color:var(--accent-fg);font-size:14px}
 .vistabar .btn{color:inherit}
-.navbadge{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--accent);color:var(--accent-fg);font-size:11px;font-weight:700;line-height:18px;text-align:center}
 .bar .nav label.skin{display:none}/* Vista y Estilo están en Preferencias *//* cabecera del combate en una sola fila: Grupo vive en Campaña y los botones se quedan en el icono */
 .bar .nav [data-act="openparty"]{display:none}
 @media (max-width:1000px){.bar .nav .bl{display:none}}
 @media (min-width:1001px){.bar .nav #endbtn{margin-left:14px}}
 .bar .nav #next{white-space:nowrap}
-.pagenav .navsep{align-self:center;font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin:0 2px 0 10px}
-.pagenav .navtoggle{display:none}
 .cmtabs a{font-size:14px;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:999px;padding:5px 14px;text-decoration:none}
 .cmtabs a:hover{background:var(--surface-2)}
 .cmtabs a[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
@@ -345,9 +336,6 @@
 .qrcard .qt{font-weight:700;line-height:1.25}
 .qrcard .qs{font-size:13px;color:var(--muted);line-height:1.35;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 #qrmodal .mhead h2 .pcsub{margin-left:8px;font-weight:400}
-.hero{padding-block:18px 22px;max-width:760px}
-.htitle{font-family:var(--f-display);font-weight:800;font-size:clamp(28px,5vw,44px);line-height:1.05;margin:0;text-wrap:balance}
-.hsub{color:var(--muted);font-size:17px;margin:10px 0 0;max-width:60ch}
 .hoy{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;margin:4px 0 8px;padding:14px 2px;border-top:3px double var(--sb-rule);border-bottom:1px solid var(--line)}
 .hoy[hidden]{display:none}
 .hoy b{font-family:var(--f-display);font-size:22px;line-height:1.2}

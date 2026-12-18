@@ -313,7 +313,7 @@ const PILDORA=`
  location.hash='#campana';
  await cuando('fuera del combate, la píldora dice «2 combates en curso»',()=>{const d=Q('#nav-cbpill');return d&&!d.hidden&&d.textContent==='2 combates en curso';},()=>Q('#nav-cbpill')&&Q('#nav-cbpill').textContent);
  ok('el texto de la portada también',combateEnCursoTxt()==='2 combates en curso'&&combateEnCurso().n===2);
- ok('el punto del móvil lo dice para lectores de pantalla',(()=>{const p=Q('.pagenav a.main[href="#campana"] .navdot');return p&&!p.hidden&&/2 combates en curso/.test(p.textContent);})());
+ ok('la píldora va en la cabecera (la placa) y se ve también en el móvil',(()=>{const d=Q('#nav-cbpill');return d.parentElement===Q('.bar .nav')&&d.checkVisibility();})());   // tanda 5: sin la barra de secciones ni su punto rojo del móvil
  const b=Q('#nav-cbpill');b.click();
  await cuando('la píldora lleva al combate',()=>document.documentElement.dataset.page==='combate');
  state.mapasDormidos.m2.active=false;save();render();location.hash='#campana';
@@ -415,7 +415,7 @@ const JUGADOR=`
  const act=Store.campaigns.active();Store.campaigns.setRol(act,'jugador');state.expanded='a1';render();
  await cuando('rol jugador: la tira se oculta y queda vacía',()=>Q('#mtbar').hidden&&Q('#mtlist').innerHTML==='');
  ok('rol jugador: ningún botón ni pestaña de mapas tácticos a la vista (tira, mover, bando, cerrar, mesa)',QA('[data-tac]').every(b=>b.getClientRects().length===0)&&!QA('[data-tac]').some(b=>b.dataset.tac!=='nuevo'));
- ok('rol jugador: ni la píldora ni el punto de combate',(()=>{const d=Q('#nav-cbpill');return !d||d.hidden;})());
+ ok('rol jugador: sin la píldora del combate',(()=>{const d=Q('#nav-cbpill');return !d||d.hidden;})());
  const snap=scSnapshot(),txt=JSON.stringify(snap),claves=Object.keys(snap);
  ok('lo que se comparte con la campaña no lleva ninguna clave del combate',!claves.some(k=>/tracker|combat|mapas|mapa-foco|dormid/i.test(k))&&!/mapasTacticos|mapasDormidos|mapaFoco/.test(txt),claves.join());
  ok('ni los nombres de las criaturas de ningún mapa (ni el foco ni los dormidos)',!/Goblin|Orco|Rata|Ladrón|Lyra/.test(txt),txt.slice(0,200));

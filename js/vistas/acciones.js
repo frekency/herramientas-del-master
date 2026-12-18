@@ -116,12 +116,11 @@ function extraAct(act,b,c,e){
     // el renglón «Efectos» del catálogo: lo mismo que el interruptor de la cabecera (grEfectosPon) y repinta la portada con el estado nuevo
     case 'grefectos':grEfectosPon(PREFS.efectos===false);if(b.closest&&b.closest('#gr-estanteria'))try{grEstanteria();}catch(err){console.warn('grEstanteria',err);}break;
     case 'gocombate':location.hash='#combate';break;
-    case 'campopen':campOpen();break;
+    case 'campopen':campOpen(b.dataset.grcamp);break;   // tanda 4: a la página «Campañas» del libro Mesa del máster
     case 'cfgtoggle':$('#cfgbtn').click();break;
     case 'sumclose':state.summary=null;save();render();break;
     case 'toastundo':$('#toast').classList.remove('show','act');undo();break;
-    case 'navtoggle':{const n=$('.pagenav'),o=n.classList.toggle('open');b.setAttribute('aria-expanded',o);break;}
-    case 'pfopen':updRefresca();$('#pf-view').value=$('#view').value;$('#pf-dist').value=PREFS.dist;$('#pf-peso').value=PREFS.peso;$('#pf-dados').checked=PREFS.bandejaDados!==false;$('#prefmodal').hidden=false;lkPrefs();syncModalOpen();break;
+    case 'pfopen':document.dispatchEvent(new CustomEvent('hdm-pfir'));break;   // tanda 3b: las Preferencias son una sección de la página Cuenta del libro Mesa del máster (pfIr, js/vistas/mesa-master.js: la página, desplazada hasta ellas y con el foco en su título; pfPinta las rellena)
     case 'qrclose':$('#qrmodal').hidden=true;syncModalOpen();break;
     case 'sesstart':case 'seshoy':case 'sesgo':case 'sesend':case 'sesfin':case 'sesini':sesActuar(act,b.dataset.id);break;
     case 'relabrir':case 'relcorto':case 'rellargo':case 'relsum':case 'relclima':case 'relinit':relActuar(act);break;
@@ -156,12 +155,11 @@ function extraAct(act,b,c,e){
     case 'safetoggle':{try{Store.set('modo-seguro',Store.get('modo-seguro')==='1'?'':'1');}catch(e){}safeApply();toast(safe()?'Modo seguro activado: se ocultan PG, CA y estadísticas de las criaturas':'Modo seguro desactivado');break;}
     case 'lock':lkBloquear();break;
     case 'audopen':audRender();$('#audmodal').hidden=false;syncModalOpen();break;
-    case 'audclose':$('#audmodal').hidden=true;syncModalOpen();try{const v=$('#view-mesa');if(v&&!v.hidden)msInsp();}catch{}break;
+    case 'audclose':$('#audmodal').hidden=true;syncModalOpen();try{const v=$('#mm-pantalla');if(v&&!v.closest('[hidden]'))msInsp();}catch{}break;   // la Pantalla del máster abierta (antes #view-mesa)
     case 'audadd':audAnadir();break;
     case 'audquitar':{const a=audCarga();a.splice(+b.dataset.i,1);audGuarda(a);audRender();break;}
     case 'lkset':lkGuardarPin();break;
     case 'lkclear':lkGuardar({pin:null,on:false});lkPrefs();toast(T('PIN quitado'));break;
-    case 'pfclose':$('#prefmodal').hidden=true;syncModalOpen();break;
     case 'cpnew':{if(cpTipo==='sesion'){if(!esJug())sesAbre('Nueva sesión',cpSesNuevaHTML());break;}   // A7: la sesión nueva pide su fecha
       const it=Notas.nuevo(cpTipo,'');if(!it)break;if(cpTipo==='diario')it.campos.fecha=cpToday();if(cpTipo==='evento')it.campos.fecha=sesMundo();_set_cpBorr({it,ini:cpFirma(it)});   // el evento nuevo empieza en la fecha del reloj (si lo hay)   // D6: borrador hasta que se escriba algo
       _set_cpFocus(true);_set_cpEdit(true);location.hash=Notas.href(it);break;}
@@ -390,7 +388,6 @@ function extraAct(act,b,c,e){
       it.visibilidad='dm';it.editado=Date.now();_set_cpDirty(true);cpFlush();cpRenderDet();cpRenderList();
       const s=$('#cp-det [data-cpf="visibilidad"]');if(s)try{s.focus();}catch{}toast(T('Ficha en «Solo yo»: los jugadores solo ven lo de «Lo que ven los jugadores»'));break;}
     case 'cpimgrm':{const it=cpGet(cpSel);if(!it)break;it.img=null;it.editado=Date.now();_set_cpDirty(true);cpFlush();cpRenderDet();break;}
-    case 'campclose':$('#campmodal').hidden=true;syncModalOpen();renderCamps();break;
     case 'scvinc':scVincular(b.dataset.id);break;
     case 'campcerrar':case 'campreabrir':if(!b.disabled){b.disabled=true;campCerrar(act==='campcerrar').finally(()=>{b.disabled=false;});}break;   // Opciones › Estado (solo el máster)
     case 'sctraer':scTraer(b.dataset.id,b.dataset.n,false,b.dataset.rol);break;

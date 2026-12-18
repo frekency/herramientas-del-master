@@ -26,9 +26,10 @@ const TAIL=`<script>
      const nombres=[...document.querySelectorAll("#rv-list .pendbar")].length;
      ok("elegir orden actualiza la lista sin pulsar nada y deja elegir la categoría",nombres>=1&&!!document.getElementById("rv-ty")&&document.getElementById("rv-mod").options.length>=1);
      o.value="azar";o.dispatchEvent(new Event("change",{bubbles:true}));await wait(100);}
-    ok("el menú muestra Revisión cuando hay pendientes",!document.getElementById("nav-rv").hidden);
-    ok("sin menú «Más»: modo seguro y bloqueo van en Preferencias, que se abre desde la cuenta",!document.getElementById("navmore")&&["safe-btn","lock-btn"].every(id=>document.getElementById(id).closest("#prefmodal"))&&!document.querySelector("#prefmodal [data-act=pfopen]")&&!!document.querySelector("#acctmodal [data-act=pfopen]"));
-    location.hash="#revision";await wait(500);
+    ok("la cabecera (la placa) avisa de los 2 pendientes y lleva a la página Revisión",!document.getElementById("nav-rv").hidden&&document.getElementById("nav-rv").parentElement===document.querySelector(".bar .nav")&&document.querySelector("#nav-rv [data-n]").textContent==="2"&&document.getElementById("nav-rv").getAttribute("href")==="#mesa-master/revision");   // tanda 5: el aviso de revisión pasa a la placa
+    ok("sin menú «Más»: modo seguro y bloqueo van en Preferencias, desplegadas en la página de la cuenta",!document.getElementById("navmore")&&["safe-btn","lock-btn"].every(id=>document.getElementById(id).closest("#mm-cuenta #mm-prefs"))&&!document.getElementById("prefmodal")&&!document.querySelector("#mm-cuenta [data-act=pfopen]"));   // tanda 3b: la página «Cuenta y preferencias» del libro Mesa del máster lleva las Preferencias debajo (sin diálogo ni botón que las abra)
+    PREFS.efectos=false;location.hash="#revision";await wait(800);   // #revision lleva a la página Revisión del libro Mesa del máster
+    ok("#revision abre la página Revisión del libro Mesa del máster, que sale en su índice",location.hash==="#mesa-master/revision"&&!document.getElementById("mm-revision").hidden&&!!document.querySelector('#view-mesa-master .mm-ent[href="#mesa-master/revision"][aria-current="page"]'));
     ok("la sección Revisión muestra los pendientes",document.querySelectorAll("#rv-list .hbcard").length===2);
     {const i=document.querySelector("#rv-list [data-rvpg]");ok("cada pendiente tiene la página editable",!!i);
      if(i){const antes=i.dataset.n,ty=i.dataset.ty,mid=i.dataset.mid;i.value="123";i.dispatchEvent(new Event("change",{bubbles:true}));await wait(100);

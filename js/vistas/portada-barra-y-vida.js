@@ -14,29 +14,18 @@ import {fondoEfectos,grEfectosPon,PREFS} from '../servicios/descansos-bloqueo-y-
    prototipo. Aquí se añaden la píldora «Inicio» (#inicio, marcada como página actual solo en la portada) y el interruptor de efectos;
    es el único control de los efectos (ya no hay casilla en Preferencias): guarda PREFS.efectos con grEfectosPon. El tema es oscuro y único: no hay botón de tema.
    Se llama al cambiar de vista (showView) y al pintar la portada, así que siempre existen y están al día. */
-/* la barra de una fila (desde 681 px): la .pagenav va dentro de la placa, tras «Inicio» (#brand) y el título de la vista (#bar-tit), y la
-   cuenta al final, tras las herramientas (así el orden del tabulador es el que se ve); en el móvil vuelven a su sitio (las secciones, bajo
-   la placa). Igual en la app de escritorio. T4 (opción B): desde 681 px las secciones (a.main, a.sub) no se ven en la barra (viven en las
-   cintas del libro de la portada); la .pagenav sigue ahí por la píldora del combate y la pantalla completa, y conserva su estado (.on).
-   «Efectos» (#grbar) y la píldora #grbar-est siguen en el DOM pero no se ven: los efectos están en el renglón del catálogo e «Inicio» es la marca */
+/* tanda 5: sin la barra de secciones (nav.pagenav). La cuenta (#acct-btn), la píldora del combate (#nav-cbpill) y los avisos de revisión
+   (#nav-rv) y de cambios de jugadores (#nav-pjb) viven ya en la .nav de la cabecera (index.html), al final: no hay nada que mover según el
+   ancho. grBarraFila queda vacía (se exporta: el orden de la cadena de módulos no cambia). «Efectos» (#grbar) sigue en el DOM sin verse */
 let grBarraMq=null;
-function grBarraFila(){
-  const nav=$('.pagenav'),bi=$('.bar-in'),br=bi&&bi.querySelector('.brand'),ac=$('#acct-btn');
-  if(!nav||!br||!window.matchMedia)return;
-  if(!grBarraMq){grBarraMq=matchMedia('(min-width:681px)');grBarraMq.addEventListener?.('change',grBarraFila);}
-  const hr=bi.querySelector('.nav'),tr=bi.querySelector(':scope>.bar-tit')||br;   // T4: tras «Inicio» y el título de la vista (la .pagenav solo enseña ahí la píldora del combate y la pantalla completa)
-  if(grBarraMq.matches){if(nav.parentElement!==bi||nav.previousElementSibling!==tr)tr.after(nav);if(ac&&hr&&ac.parentElement!==hr)hr.append(ac);}
-  else{if(ac&&ac.parentElement!==nav)nav.querySelector('.navtoggle')?.before(ac);if(nav.parentElement===bi)bi.closest('.bar').after(nav);}
-}
+function grBarraFila(){}
 function grBarra(){
-  let b=$('#grbar'),e=$('#grbar-est');
+  let b=$('#grbar');
   if(!b){const nav=$('.bar .nav');if(nav){b=document.createElement('span');b.id='grbar';b.className='grbar';
     b.innerHTML='<label class="grbar-ef" title="Efectos del Grimorio en la hoja: borrón de tinta en un 20 natural y lacre al terminar un descanso largo"><input type="checkbox" role="switch"><span class="grbar-pista" aria-hidden="true"></span><span class="grbar-eft">Efectos</span></label>';
     nav.append(b);
     b.querySelector('.grbar-ef input').addEventListener('change',ev=>grEfectosPon(ev.target.checked));}}
   try{grBarraFila();}catch(err){console.warn('grBarraFila',err);}   // tras los efectos: la cuenta va detrás
-  if(!e){const a=document.querySelector('.pagenav a.main');if(a){e=document.createElement('a');e.id='grbar-est';e.className='grbar-est';e.href='#inicio';e.textContent='Inicio';a.before(e);}}
-  if(e){if(curView()==='inicio')e.setAttribute('aria-current','page');else e.removeAttribute('aria-current');}   // showView también se lo quita al recorrer la .pagenav
   if(b)b.querySelector('.grbar-ef input').checked=PREFS.efectos!==false;
   try{fondoEfectos();}catch{}   // la carta del fondo se mueve o se queda quieta con el mismo interruptor
   {const k=document.querySelector('.bar .placa-q kbd'),pk=document.querySelector('.bar [data-act="openpal"] .pal-kbd');   // el atajo de la placa, el mismo que enseña «Ctrl K» (⌘ K en el Mac de escritorio)
@@ -52,20 +41,8 @@ function grBarra(){
     i.addEventListener('click',abre);
     i.addEventListener('input',e=>{if(!e.isComposing)abre();});
     i.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key==='ArrowDown')&&!e.isComposing){e.preventDefault();abre();}});}}
-/* Los cuatro enlaces de sección de la barra llevan a la portada con su cinta abierta: Campaña → Campañas, Personajes → Personajes,
-   Compendio → Compendio y Utilidades → Mesa del máster («Mi mesa» para el jugador). Conservan su href (marca de la página actual y
-   abrir en otra pestaña con Ctrl, Mayús, Alt o botón central, que navegan a la página de siempre). */
+/* las cuatro cintas del catálogo (para quien las pida por su sección; antes, los enlaces de la barra de secciones, que ya no existe: tanda 5) */
 const NAV_CINTA={campana:'camp',personajes:'pj',compendio:'comp',utilidades:'mesa'};
-document.addEventListener('click',e=>{
-  if(!(e.target instanceof Element))return;
-  const a=e.target.closest('.pagenav a.main[data-blk]');
-  if(!a||e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
-  const sec=NAV_CINTA[a.dataset.blk];if(!sec)return;
-  e.preventDefault();
-  {const n=$('.pagenav');if(n){n.classList.remove('open');n.querySelector('.navtoggle')?.setAttribute('aria-expanded','false');}}
-  if(curView()==='inicio')catCambiaSec(sec,false);
-  else{_set_catSec(sec);_set_catVista('indice');location.hash='#inicio';}
-});
 /* ---------- Vida de la portada (encargo B2): sacar el libro, dados rápidos y entrada directa a la campaña ----------
    Presentación encima de la navegación de siempre: el destino es la misma ruta (location.hash) y el mismo tirador de tablas. Nunca bloquea:
    cada animación tiene topes (a los GR_MOV_TOPE ms se navega pase lo que pase y la capa no dura más de 2 s), una excepción navega igual y

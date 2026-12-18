@@ -208,7 +208,7 @@ document.addEventListener('click',e=>{
 $('#bestmodal').addEventListener('click',e=>{if(e.target.id==='bestmodal')closeModals();});
 for(const id of ['#b-q','#b-src','#b-cr','#b-cat'])$(id).addEventListener('input',renderBest);
 $('#bestmodal').addEventListener('click',e=>{if(e.target.closest('a[href^="#"]'))closeModals();});
-$('#prefmodal').addEventListener('click',e=>{if(e.target.closest('a[href^="#"]'))closeModals();});   // «Novedades · vX»: cierra Preferencias (y la cuenta, si venía de ella) y va al historial
+// (tanda 3b: sin el diálogo #prefmodal; «Novedades · vX» de las Preferencias ya está en la página Cuenta del libro y su enlace navega sin más)
 $('#b-ty').addEventListener('click',e=>{const b=e.target.closest('[data-bty]');if(!b)return;_set_bTy(b.dataset.bty);try{Store.set('b-ty',bTy);}catch{}$('#b-cat').value='';renderBest();$('#b-q').focus();});
 
 document.addEventListener('change',e=>{
