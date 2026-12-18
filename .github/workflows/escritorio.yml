@@ -65,12 +65,12 @@ jobs:
             const titulo = 'Compilación de escritorio fallida';
             const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
             const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRun, {owner: context.repo.owner, repo: context.repo.repo, run_id: context.runId, per_page: 100});
-            const malos = jobs.filter(j => j.name.startsWith('compilar') && j.conclusion && j.conclusion !== 'success');
+            const malos = jobs.filter(j => j.name.startsWith('compilar') && !['success', 'skipped'].includes(j.conclusion));   // sin `conclusion` (null) = el trabajo quedó abandonado
             const lista = malos.map(j => {
               const paso = (j.steps || []).find(s => s.conclusion && !['success', 'skipped'].includes(s.conclusion));
-              const motivo = j.conclusion === 'cancelled' && !paso ? 'cancelado sin llegar a empezar (GitHub no consiguió un equipo; basta «Re-run failed jobs»)' : `${j.conclusion}${paso ? ' en «' + paso.name + '»' : ''}`;
+              const motivo = !paso && (!j.conclusion || j.conclusion === 'cancelled') ? 'no llegó a ejecutarse (cancelado o abandonado: GitHub no consiguió un equipo; basta «Re-run failed jobs»)' : `${j.conclusion}${paso ? ' en «' + paso.name + '»' : ''}`;
               return `- ${j.name.includes('macos') ? 'Mac' : 'Windows'}: ${motivo}`;
-            }).join('\n') || '- (sin detalle: ' + process.env.RESULTADO + ')';
+            }).join('\n') || (process.env.RESULTADO === 'abandoned' ? '- Compilación abandonada por GitHub (sin equipo): basta «Re-run failed jobs»' : '- (sin detalle: ' + process.env.RESULTADO + ')');
             const ref = context.ref.startsWith('refs/tags/') ? 'etiqueta ' + context.ref.slice(10) : (context.eventName === 'schedule' ? 'compilación diaria' : context.ref);
             const cuerpo = `${ref}\n\n${lista}\n\n${run}`;
             const abiertas = await github.rest.issues.listForRepo({owner: context.repo.owner, repo: context.repo.repo, state: 'open', labels: 'compilacion-escritorio'});
