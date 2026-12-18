@@ -4,7 +4,7 @@
 //  - por texto: la clave nueva (SYNC_KEYS, SQL, marcas, nombres), «pub:tiradas» solo la escribe el máster, no queda rastro de camp-tiradas-v1
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {PAGE,read} from './lib.mjs';
+import {PAGE,read,INDEX_COMPLETO} from './lib.mjs';
 
 function cargar(){
   const m=PAGE.match(/<script id="tiradas-core">([\s\S]*?)<\/script>/);
@@ -237,14 +237,14 @@ test('historial: modo de visibilidad por campaña en el bloque de tiradas (priva
   assert.match(h,/function histVisAlterna\(id\)\{\s*if\(!histEsDM\(\)\)return;/);
   assert.match(h,/const histCamp=\(\)=>\{const C=Store\.campaigns;return C\.remote\(C\.active\(\)\)\|\|C\.active\(\);\};/,'la clave de campaña es la de la cuenta (igual en todos los dispositivos)');
   assert.match(h,/Store\.root\.set\(HISTKEY/,'sin copia local por campaña: clave personal');
-  const idx=read('index.html');
+  const idx=INDEX_COMPLETO;
   assert.match(idx,/<div class="hist-vis-fila" id="hist-vis" hidden>/,'el interruptor nace oculto: lo muestra histVisPinta solo al máster');
   assert.match(idx,/data-hist="modo" data-v="0" aria-pressed="true" class="on">Privadas<\/button><button type="button" data-hist="modo" data-v="1" aria-pressed="false">Públicas/);
   assert.match(idx,/id="hist-nota">Se guarda en tu cuenta, por campaña \(últimas 200\)\./);
   // la clave antigua (local, por campaña) no figura en ningún sitio, ni en el texto de ayuda
   for(const f of ['js/core/store.js','js/servicios/historial-tiradas.js','js/servicios/claves-cuenta.js','js/vistas/portada-estanteria.js','index.html'])
     assert.doesNotMatch(read(f),/camp-tiradas-v1/,f);
-  assert.doesNotMatch(read('index.html').match(/<section class="mm-pag" id="mm-historial"[\s\S]*?<\/section>/)[0],/en este dispositivo/);
+  assert.doesNotMatch(INDEX_COMPLETO.match(/<section class="mm-pag" id="mm-historial"[\s\S]*?<\/section>/)[0],/en este dispositivo/);
   assert.doesNotMatch(read('js/vistas/portada-estanteria.js'),/tiradas hechas en este dispositivo/);
   assert.match(read('js/core/store.js'),/'camp-homebrew-v1','camp-tiradas-pub-v1'\]\)/,'solo la copia de solo lectura de las públicas del máster es de campaña');
 });

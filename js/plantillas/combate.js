@@ -1,0 +1,92 @@
+/* Plantilla «combate»: el contenido de <main class="wrap"> de index.html (ahí queda solo la etiqueta, con data-plantilla="combate"; js/plantillas/inyectar.js la rellena al arrancar).
+   Es HTML tal cual dentro de un literal sin procesar: no puede llevar comillas invertidas ni ${ }. */
+export default String.raw`
+  <section id="cbizq" style="min-width:0">
+    <div class="mtbar" id="mtbar" hidden><div class="mtlist" id="mtlist" role="tablist" aria-label="Mapas tácticos"></div><button type="button" class="btn sm mtnew" id="mtnew" data-tac="nuevo">+ <span class="mtnw">Combate</span></button><span class="sr-only" id="mtlive" aria-live="polite"></span></div>
+    <header class="cb-cab cb-solo"><span class="cb-emblema" aria-hidden="true"><svg class="ic"><use id="cbemb" href="#i-sword"/></svg></span><div class="cb-cabt"><p class="cb-rotulo noi18n" id="cbrot"></p><h2 class="cb-titulo noi18n" id="cbtit"></h2></div></header>
+    <div class="cb-scroll" id="cbscroll">
+    <div class="evbar" id="evbar" hidden></div>
+    <div id="endsum" hidden></div>
+    <div class="cb-banda"><div class="cb-turnos cb-solo" id="cbturnos"><p class="cb-rotulo noi18n"><span>Turnos</span><span id="cbronda"></span><span class="cb-tot" id="cbtot"></span></p><p class="cb-quien noi18n" id="cbquien"></p><p class="cb-sig noi18n" id="cbsig"></p></div><div class="rail" id="rail" role="group" aria-label="Orden de iniciativa" hidden></div></div>
+    <div class="listhead">
+      <h2>Orden de iniciativa</h2>
+      <div class="tools">
+        <button type="button" class="btn primary cb-solo cb-mas" data-act="addquick" aria-label="Añadir criatura" title="Añadir criatura (página «Añadir criatura»)">+<span class="cb-mt"> Criatura</span></button>
+        <button class="btn" data-act="rollnpc" title="Tira d20 + bonificador para las criaturas que no son jugadores y aún no tienen iniciativa (las que ya la tienen se respetan; el diálogo permite volver a tirarla para todas)"><svg class="ic" aria-hidden="true"><use href="#i-d20"/></svg> <span class="cb-bl"><span class="cb-lg">Tirar iniciativa PNJ</span><span class="cb-sh">Iniciativa PNJ</span></span></button>
+        <button class="btn" data-act="partyadd" title="Mete en el combate a los personajes del grupo que aún no están"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg> <span class="cb-bl"><span class="cb-lg">Añadir el grupo</span><span class="cb-sh">Grupo</span></span></button>
+        <button type="button" class="btn" data-act="encpick" aria-haspopup="dialog" title="Cargar un encuentro guardado en este mapa táctico"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg> <span class="cb-bl"><span class="cb-lg">Cargar encuentro</span><span class="cb-sh">Encuentro</span></span></button>
+        <button class="btn" data-act="sort" aria-label="Ordenar por iniciativa" title="Ordenar por iniciativa"><svg class="ic" aria-hidden="true"><use href="#i-sort"/></svg></button>
+        <button type="button" class="btn" data-act="selmodo" aria-pressed="false" aria-label="Quitar varias criaturas" title="Quitar varias criaturas" hidden><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button>
+      </div>
+    </div>
+    <div class="selbar" id="selbar" role="group" aria-label="Quitar varias criaturas" hidden></div>
+    <ol class="list" id="list"></ol>
+    <div class="cb-finales cb-solo" id="cbfinales"></div>
+    </div>
+    <footer class="cb-pie cb-solo"><button type="button" class="btn ghost" data-act="cbpaso" data-d="-1" aria-label="Página anterior" title="Página anterior"><svg class="ic" aria-hidden="true"><use href="#i-prev"/></svg></button><p id="cbpn" aria-live="polite">página 1 de 6</p><button type="button" class="btn ghost" data-act="cbpaso" data-d="1" aria-label="Página siguiente" title="Página siguiente"><svg class="ic" aria-hidden="true"><use href="#i-next"/></svg></button></footer>
+  </section>
+
+  <aside class="side">
+    <div class="cb-portada cb-solo"><span class="cb-emblema" aria-hidden="true"><svg class="ic"><use href="#i-sword"/></svg></span><h3 class="noi18n" id="cbptit"></h3><p class="cb-lema" id="cbplema"></p><p id="cbptxt"></p><div id="cbpenc" hidden><button type="button" class="btn" data-act="addquick" title="Empieza este mapa táctico vacío y añade sus criaturas en la página «Añadir criatura»"><svg class="ic" aria-hidden="true"><use href="#i-plusc"/></svg> Crear encuentro</button><button type="button" class="btn primary" data-act="encpick" aria-haspopup="dialog" title="Cargar un encuentro guardado en este mapa táctico"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg> Cargar encuentro</button><button type="button" class="btn" id="cbpret" data-act="retomar" hidden><svg class="ic" aria-hidden="true"><use href="#i-next"/></svg> <span class="noi18n" id="cbpretl">Retomar</span></button></div><div class="inline"><button type="button" class="btn" data-act="rollnpc" title="Tira d20 + bonificador para las criaturas que no son jugadores y aún no tienen iniciativa (las que ya la tienen se respetan; el diálogo permite volver a tirarla para todas)"><svg class="ic" aria-hidden="true"><use href="#i-d20"/></svg> Tirar iniciativa PNJ</button></div></div>
+    <div class="panel" id="curpanel" hidden>
+      <h2 id="curtitle" data-act="sheetfold">Ficha del turno</h2>
+      <div id="cursb"></div>
+    </div>
+
+    <form class="panel" id="addform" data-cbp="anadir" autocomplete="off">
+      <h2>Añadir criatura</h2>
+      <div class="addgrid">
+        <label class="f full sugg-wrap">Nombre o búsqueda en el bestiario<input id="a-name" required placeholder="Goblin, ogro, liche…" role="combobox" aria-autocomplete="list"><ul class="sugg" id="sugg" hidden></ul></label>
+        <div class="full" id="a-linked" hidden></div>
+        <label class="f full">Bando<select id="a-fac"></select></label>
+        <label class="f">Iniciativa<input id="a-init" placeholder="vacío = tirar"></label>
+        <label class="f">Bonif. inic.<input id="a-bonus" type="number" value="0"></label>
+        <label class="f">PG<input id="a-hp" placeholder="7 o 2d6"></label>
+        <label class="f">CA<input id="a-ac" type="number" placeholder="15"></label>
+        <label class="f">Cantidad<input id="a-qty" type="number" min="1" max="20" value="1"></label>
+        <div style="display:flex;align-items:flex-end"><button class="btn primary" style="width:100%;justify-content:center" type="submit">Añadir</button></div>
+      </div>
+      <p class="hint">Escribe para buscar en tus manuales (también vale el nombre en inglés) y en tus criaturas: se rellenan PG, CA e iniciativa y la ficha queda vinculada. PG acepta dados (2d6+2).</p>
+    </form>
+
+    <div class="panel cfg" id="encpanel" data-cbp="encuentros">
+      <h2>Encuentros guardados</h2>
+      <div class="inline"><input id="enc-name" class="txt" placeholder="Emboscada en el camino" aria-label="Nombre del encuentro" style="flex:1 1 150px"><button class="btn" data-act="encsave">Guardar el actual</button></div>
+      <label class="opts" style="flex-direction:row;gap:8px;font-size:13px"><input type="checkbox" id="enc-replace" checked> Al cargar, sustituir a los que no son jugadores</label>
+      <ul class="enclist" id="enclist"></ul>
+      <p class="hint">Guarda las criaturas que no son jugadores con sus PG máximos, CA, bando y ficha. Al cargarlas se tira su iniciativa.</p>
+    </div>
+
+    <div class="panel cfg" data-cbp="bandos">
+      <h2>Bandos</h2>
+      <div id="flist" style="display:flex;flex-direction:column;gap:6px"></div>
+      <div class="inline"><button class="btn" data-act="addfac">+ Nuevo bando</button></div>
+      <p class="hint">Marca «PJ» en los bandos de jugadores: no se les tira iniciativa y a 0 PG hacen salvaciones contra muerte.</p>
+    </div>
+
+    <div class="panel cfg" data-cbp="opciones">
+      <h2>Opciones</h2>
+      <div class="opts">
+        <label><input type="checkbox" id="o-skip"> Saltar criaturas no PJ a 0 PG</label>
+        <label><input type="checkbox" id="o-dur"> Restar duración de estados al inicio del turno de la criatura</label>
+        <label class="optsel">Vida de las criaturas <select id="o-hpmode"><option value="media">PG medios del manual</option><option value="tirada">Tirar los dados de golpe</option><option value="minmedia">Tirar, con la media como mínimo</option><option value="maxima">Vida máxima</option></select></label>
+        <label class="optsel">Iniciativa de las criaturas <select id="o-inimode"><option value="tirada">Tirar d20 por cada una</option><option value="grupo">Una tirada por tipo de criatura</option><option value="fija">Fija (10 + bonificador)</option></select></label>
+        <label><input type="checkbox" id="o-recharge"> Tirar recargas automáticamente al inicio de su turno</label>
+        <label><input type="checkbox" id="o-rotate"> Poner arriba a quien tiene el turno (la lista va rotando)</label>
+      </div>
+      <div class="inline">
+        <button class="btn danger" data-act="newenc" data-confirm>Nuevo encuentro</button>
+      </div>
+      <p class="hint">«Nuevo encuentro» quita a todos menos a los PJ y reinicia rondas. Tus criaturas del bestiario no se borran.</p>
+    </div>
+
+    <button type="button" class="btn ghost mesatoggle" data-act="cfgtoggle"><span class="m-show">Mostrar encuentros, bandos y opciones</span><span class="m-hide">Ocultar encuentros, bandos y opciones</span></button>
+    <div class="panel logpanel" data-cbp="registro">
+      <h2>Registro</h2>
+      <ul class="log" id="log"></ul>
+    </div>
+  </aside>
+  <div class="cb-acciones cb-solo" id="cbacc" role="group" aria-label="Turno del combate"><div class="cb-acc-izq" id="cbacc-izq"></div><div class="cb-acc-cen" id="cbacc-cen"></div><div class="cb-acc-der" id="cbacc-der"></div></div>
+  <div class="cb-paginas cb-solo" id="cbpags" role="tablist" aria-label="Páginas del libro" aria-orientation="vertical"><button type="button" role="tab" class="cb-pag" id="cbp-iniciativa" data-act="cbpag" data-p="iniciativa" aria-selected="true" aria-controls="cbizq" tabindex="0"><span class="cb-tela"><svg class="ic cb-ico" aria-hidden="true"><use href="#i-sword"/></svg><span class="cb-tx">Iniciativa</span></span></button><button type="button" role="tab" class="cb-pag" id="cbp-registro" data-act="cbpag" data-p="registro" aria-selected="false" aria-controls="cbizq" tabindex="-1"><span class="cb-tela"><svg class="ic cb-ico" aria-hidden="true"><use href="#i-hourglass"/></svg><span class="cb-tx">Registro</span></span></button><button type="button" role="tab" class="cb-pag" id="cbp-opciones" data-act="cbpag" data-p="opciones" aria-selected="false" aria-controls="cbizq" tabindex="-1"><span class="cb-tela"><svg class="ic cb-ico" aria-hidden="true"><use href="#i-d20"/></svg><span class="cb-tx">Opciones</span></span></button><button type="button" role="tab" class="cb-pag" id="cbp-bandos" data-act="cbpag" data-p="bandos" aria-selected="false" aria-controls="cbizq" tabindex="-1"><span class="cb-tela"><svg class="ic cb-ico" aria-hidden="true"><use href="#i-people"/></svg><span class="cb-tx">Bandos</span></span></button><button type="button" role="tab" class="cb-pag" id="cbp-anadir" data-act="cbpag" data-p="anadir" aria-selected="false" aria-controls="cbizq" tabindex="-1"><span class="cb-tela"><svg class="ic cb-ico" aria-hidden="true"><use href="#i-plusc"/></svg><span class="cb-tx">Añadir criatura</span></span></button><button type="button" role="tab" class="cb-pag" id="cbp-encuentros" data-act="cbpag" data-p="encuentros" aria-selected="false" aria-controls="cbizq" tabindex="-1"><span class="cb-tela"><svg class="ic cb-ico" aria-hidden="true"><use href="#i-book"/></svg><span class="cb-tx">Encuentros</span></span></button></div>
+  <div class="cb-cuero" aria-hidden="true"></div><span class="cb-cantonera cb-c1" aria-hidden="true"></span><span class="cb-cantonera cb-c2" aria-hidden="true"></span><span class="cb-cantonera cb-c3" aria-hidden="true"></span><span class="cb-cantonera cb-c4" aria-hidden="true"></span><div class="cb-lomo" aria-hidden="true"><span>Combate</span></div>
+`;

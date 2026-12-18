@@ -4,7 +4,7 @@
 // en un test): si alguien vuelve a dejar algo para «después de enseñar la app», avisa aquí.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {read} from './lib.mjs';
+import {read,INDEX_COMPLETO} from './lib.mjs';
 
 const ACC=read('js/servicios/invitaciones-y-acceso.js'),CAMP=read('js/servicios/campanas-cuentas-y-sincronizacion.js'),UTIL=read('js/servicios/utilidades-iniciales.js'),ARR=read('js/servicios/arranque.js');
 const cuerpo=(src,nombre)=>{const i=src.indexOf('function '+nombre+'(');assert.ok(i>=0,'no está '+nombre);const j=src.indexOf('\n}\n',i);return src.slice(i,j>0?j:i+4000);};
@@ -39,7 +39,7 @@ test('los módulos de solo-app (tablero, barra baja) se registran y se pueden es
 });
 
 test('el arranque se mide: marcas hdm-* en la entrada y en cada parte, y el resumen sale en Preferencias',()=>{
-  const ENT=read('js/entrada.js'),PAGE=read('index.html');
+  const ENT=read('js/entrada.js'),PAGE=INDEX_COMPLETO;
   for(const x of ["marca('hdm-cuenta')","marca('hdm-interfaz')"])assert.ok(ENT.includes(x),'entrada.js: falta '+x);
   const f=cuerpo(ACC,'acTodoCargado');
   for(const x of ["'hdm-dm'","'hdm-modulos'","'hdm-campana'","'hdm-app'","m('hdm-todo')","acTiempos(agotado)"])assert.ok(f.includes(x),'acTodoCargado: falta '+x);

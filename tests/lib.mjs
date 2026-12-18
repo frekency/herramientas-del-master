@@ -33,7 +33,13 @@ export const UI_TEXTO=UI_MODULOS.map(read).join('');
    los bloques de script siguen viendo todo el código de la página, esté en index.html o en archivos aparte.
    Los módulos (<script type="module" src="js/main.js">) NO se incrustan: llevan import/export y en línea no valen. Con conModulos (solo para
    buscar texto, PAGE) la etiqueta se cambia por UN <script> con UI_TEXTO, como era antes la interfaz; sin él (PAGE_NAV) se deja tal cual. */
+/* Plantillas de js/plantillas/ (el HTML de las vistas, el combate y las ventanas, que index.html ya no lleva): el texto de cada una. */
+export const plantilla=n=>{const t=read('js/plantillas/'+n+'.js'),i=t.indexOf('export default String.raw`'),j=t.lastIndexOf('`;');if(i<0||j<i)throw new Error('plantilla mal formada: '+n);return t.slice(i+'export default String.raw`'.length,j);};
+/* El HTML de index.html con las plantillas puestas en su sitio (como queda en la página ya arrancada). */
+export const conPlantillas=html=>html.replace(/(<(section|main|dialog)\b[^>]*\bdata-plantilla="([^"]+)"[^>]*>)(<\/\2>)/g,(m,abre,tag,n,cierra)=>abre+plantilla(n)+cierra);
+export const INDEX_COMPLETO=conPlantillas(PAGE_RAW);
 export function incrustar(html,{conModulos=true}={}){
+  if(conModulos)html=conPlantillas(html);   // solo para buscar texto (PAGE); PAGE_NAV las deja vacías y las rellena js/plantillas/inyectar.js, como en la app
   html=html.replace(ENTRADA_TAG,()=>ENTRADA_EQUIV);   // la entrada, como lo que hace por http (ver ENTRADA_TAG)
   // el contenido se pasa por función: así un «$&» o «$1» del código no se interpreta como patrón de reemplazo
   html=html.replace(/<link\b[^>]*>/g,tag=>{

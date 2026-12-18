@@ -1,11 +1,12 @@
 /* Interfaz (módulos ES): la carga js/entrada.js (el único <script type="module"> de index.html) cuando ya ha bajado la cuenta y ha cargado idioma.js.
-   Importa los 73 archivos de js/vistas y js/servicios en el orden de siempre (los otros cuatro, como relaciones.js o grafo-relaciones.js, los
+   Importa los 73 archivos de js/vistas y js/servicios (y, antes que ellos, js/plantillas/inyectar.js) en el orden de siempre (los otros cuatro, como relaciones.js o grafo-relaciones.js, los
    importa otro módulo).
    Orden de evaluación: un módulo se evalúa DESPUÉS de los que importa, así que con importaciones cruzadas el orden cambiaría (y habría
    constantes usadas antes de existir). Por eso cada archivo importa primero al anterior («cadena») y aquí se empieza por el ÚLTIMO:
    el recorrido baja por la cadena hasta el primero y se evalúan exactamente en el orden de antes (utilidades-iniciales … arranque).
    Las demás líneas ya no evalúan nada (están hechos) y dejan a la vista el orden. Si añades un archivo: va en la cadena (importa al
    anterior y el siguiente lo importa a él), aquí en su sitio y en JS_PRECARGA de sw.js. */
+import './plantillas/inyectar.js';   // PRIMERO: rellena el HTML de las vistas, el combate y las ventanas (index.html solo trae sus etiquetas vacías)
 import './servicios/arranque.js';   // arranque de la cadena (ver arriba)
 import './servicios/utilidades-iniciales.js';
 import './servicios/bestiario-datos.js';
