@@ -4,6 +4,7 @@
 import { cpSync, rmSync, mkdirSync, readdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { minificaCarpeta, resumen } from '../tools/minificar.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
@@ -26,6 +27,14 @@ for (const d of ['css', 'js']) {
 cpSync(join(here, 'mesa.html'), join(out, 'mesa.html'));
 // Dados 3D de la mesa (dice-box, MIT): librería y su tema, sin descargar nada al ejecutar
 cpSync(join(root, 'vendor'), join(out, 'vendor'), { recursive: true });
+
+// Al empaquetar (npm run dist*, con --minificar) los css/ y js/ de la copia se minifican; con `npm start` se dejan legibles para depurar.
+// El código fuente del repositorio no se toca. Sin esbuild instalado (npm install en la raíz) se copia sin minificar y se avisa.
+if (process.argv.includes('--minificar')) {
+  const m = minificaCarpeta(out);
+  console.log('Minificado:', resumen(m));
+  for (const a of m.avisos) console.warn('Aviso:', a);
+}
 
 // Sincroniza la versión con el fichero VERSION de la web
 const v = readFileSync(join(root, 'VERSION'), 'utf8').trim();

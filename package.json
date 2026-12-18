@@ -6,5 +6,8 @@
     "test": "node tools/pasar-tests.mjs",
     "test:directo": "node --test --test-concurrency=4 tests/",
     "servir": "node tools/servir.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
   }
 }

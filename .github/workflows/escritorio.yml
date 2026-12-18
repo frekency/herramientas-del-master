@@ -38,6 +38,8 @@ jobs:
           cache: npm
           cache-dependency-path: desktop/package-lock.json
       - run: npm ci
+        working-directory: .   # esbuild (raíz del proyecto): minifica css/ y js/ al empaquetar
+      - run: npm ci
       - run: npm test
       - run: npm run ${{ matrix.script }} -- ${{ matrix.extra }} --publish ${{ startsWith(github.ref, 'refs/tags/v') && 'always' || 'never' }}
         env:
