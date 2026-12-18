@@ -304,6 +304,12 @@
 .rvpg input{width:68px}
 .vistabar{position:sticky;top:0;z-index:60;display:flex;gap:12px;align-items:center;justify-content:center;padding:6px 12px;background:var(--accent);color:var(--accent-fg);font-size:14px}
 .vistabar .btn{color:inherit}
+#vistabar .btn,#vistabar select{min-height:30px;padding:3px 12px;border:1px solid currentColor;border-radius:8px;background:rgb(255 255 255/.38);color:var(--accent-fg);font:600 13px/1.2 Inter,system-ui,sans-serif;cursor:pointer}   /* con id: gana a los .btn del tema de cuero, que los dejaban como texto suelto */
+#vistabar .btn:hover,#vistabar select:hover{background:rgb(255 255 255/.6)}
+.vistabar select.btn{max-width:200px}
+.vistabar select.btn option{color:var(--fg);background:var(--surface)}
+.vclist{display:flex;flex-direction:column;gap:6px;margin:8px 0 12px}
+.vclist .btn{text-align:left}
 .bar .nav label.skin{display:none}/* Vista y Estilo están en Preferencias *//* cabecera del combate en una sola fila: Grupo vive en Campaña y los botones se quedan en el icono */
 .bar .nav [data-act="openparty"]{display:none}
 @media (max-width:1000px){.bar .nav .bl{display:none}}

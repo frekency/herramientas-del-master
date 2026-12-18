@@ -75,6 +75,7 @@ const TAIL=`<script>
     Store.campaigns.setRol(Store.campaigns.active(),'master');Store.campaigns.verComo({m:'x',n:'Ana',pj:'c1'});
     ok('en «ver como jugador» el rol es de jugador y se sabe quién',Store.campaigns.rol()==='jugador'&&Store.campaigns.vista().n==='Ana');
     navRev();ok('sale el aviso de la vista de jugador',!document.getElementById('vistabar').hidden&&document.getElementById('vistabar').textContent.includes('Ana'));
+    ok('la barra de la vista ofrece volver a la cuenta de DM y el botón «Ver como…» se esconde',document.querySelector('#vistabar [data-act="grpvistasalir"]').textContent.includes('DM')&&document.getElementById('nav-vc').hidden);
     ok('B6: viendo como un jugador que lleva un personaje de la campaña, entra en ella (sin el aviso de unir)',pjAqui()&&!jugSinPj());
     Store.campaigns.verComo({m:'y',n:'Bea',pj:''});
     ok('B6: viendo como un jugador sin personaje, la campaña queda tras el aviso',jugSinPj());

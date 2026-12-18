@@ -3,7 +3,7 @@ import {$,esc} from '../servicios/utilidades-iniciales.js';
 import {allBest} from '../servicios/bestiario-datos.js';
 import {state} from '../servicios/estado-combate.js';
 import {combateEnCurso} from './combate.js';
-import {fold,SPELL_LIST} from '../servicios/conjuros-datos.js';
+import {fold,PARTY,SPELL_LIST} from '../servicios/conjuros-datos.js';
 import {pendAll} from './modulos-pantalla.js';
 import {compList,LIBROS_CM,renderCompendio} from './compendio.js';
 import {gkRender,gkTab} from './compendio-libros.js';
@@ -47,9 +47,23 @@ function pjAvisos(){
   if(b){b.hidden=!c.pend;const n=b.querySelector('[data-n]');if(n)n.textContent=c.pend||'';const t=c.pend?c.pend+' '+T('cambios por aprobar')+' · '+T('Cambios de jugadores'):'';b.title=t;if(t)b.setAttribute('aria-label',t);else b.removeAttribute('aria-label');}   // tanda 5: en la cabecera, a la página Cambios de jugadores
   const h=$('#hs-cambios');if(h){h.innerHTML='';h.hidden=true;}   // la franja de la portada ya no se usa: el aviso vive en la Mesa del máster («Cambios de jugadores») y en la píldora Personajes
 }
+/* «Ver como jugador»: los jugadores de la campaña activa a quienes el máster puede mirar (los de los grupos guardados, con o sin cuenta). */
+function jugVerComoLista(){
+  let l=[];try{l=Grupos.normLista(JSON.parse(Store.get('camp-grupos-v1')||'[]'));}catch{}
+  const r=[],vistos=new Set();
+  for(const g of l)for(const m of g.miembros)if(m.k==='jugador'&&!vistos.has(m.id)){vistos.add(m.id);const p=PARTY.find(x=>x.id===m.ref);r.push({id:m.id,n:(p&&p.n)||m.n||m.usuario||T('Jugador'),usuario:m.usuario||''});}
+  return r;
+}
+/* Con la vista de jugador puesta: la barra de arriba (a quién se mira, selector para pasar a otro jugador y «Volver a mi cuenta de DM»).
+   Sin ella: el botón «Ver como…» de la cabecera, solo para el máster de una campaña con jugadores. */
 function vistaBar(){
-  const v=Store.campaigns.vista(),b=$('#vistabar');if(!b)return;
-  b.hidden=!v;if(v)b.firstElementChild.textContent=T('Estás viendo la app como')+' '+(v.n||T('un jugador'))+'. '+T('Sin sincronizar; lo que toques aquí no se guarda en la cuenta.');
+  const v=Store.campaigns.vista(),b=$('#vistabar'),nv=$('#nav-vc');
+  if(nv){let hay=false;try{hay=!v&&!esJug()&&jugVerComoLista().length>0;}catch{}nv.hidden=!hay;}
+  if(!b)return;
+  b.hidden=!v;if(!v)return;
+  b.firstElementChild.textContent=T('Estás viendo la app como')+' '+(v.n||T('un jugador'))+'. '+T('Sin sincronizar; lo que toques aquí no se guarda en la cuenta.');
+  const s=$('#vistabar-sel');if(s){const otros=jugVerComoLista().filter(x=>x.id!==v.m);
+    s.hidden=!otros.length;s.innerHTML='<option value="">'+esc(T('Cambiar a otro jugador…'))+'</option>'+otros.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.n)+'</option>').join('');}
 }
 function navRev(){try{vistaBar();}catch{}
   // tanda 5: el aviso de revisión, en la cabecera (la placa de latón desde 900 px), con cuántos hay pendientes; lleva a la página Revisión
@@ -66,7 +80,7 @@ function refreshCompView(nav){   // nav (solo desde showView): se sigue en el mi
    pjEsMio: ¿este personaje de la campaña activa es del usuario? Manda f.dueno (uid de la cuenta dueña); sin él, la cadena de siempre: el diario
    solo le llega a su dueño (gdEsDueno) o fch.jugador → pj: → perfiles (diaEsDueno). Con «Ver como jugador», el personaje de ese jugador.
    pjAqui: el jugador tiene al menos uno en PJC. jugSinPj: es jugador, hay campaña activa y no tiene ninguno: solo ve el nombre de la campaña y
-   el aviso «Para entrar en … une uno de tus personajes» (#view-unir, en lugar de Campaña, Jugar, Grupo, su diario y La Crónica). */
+   el aviso «Para entrar en … une uno de tus personajes» en el libro de la campaña del catálogo (Campaña, Jugar, Grupo, su diario y La Crónica llevan allí). */
 const JUG_CAMP=['campana','jugadores','diario','cronica'];   // las pantallas de la campaña que el jugador sin personaje no ve
 const jugUid=()=>{try{return String((SB_USER&&SB_USER.id)||'');}catch{return '';}};
 const jugVista=()=>{try{return Store.campaigns.vista();}catch{return null;}};
@@ -85,27 +99,24 @@ function pjAqui(){
 }
 function jugSinPj(){return esJug()&&!!jugCampAct()&&!pjAqui();}
 const jugCampNombre=()=>{let n='';try{n=nombreCampVisible()||Store.campaigns.activeName();}catch{}return n||'esta campaña';};
-/* la pantalla del aviso: se crea la primera vez (no está en index.html) junto a las demás páginas */
-function jugUnirVista(){
-  let s=document.getElementById('view-unir');
-  if(!s){s=document.createElement('section');s.className='vpage';s.id='view-unir';s.hidden=true;
-    const ref=document.getElementById('view-campana');if(ref)ref.after(s);else (document.querySelector('main.wrap')||document.body).before(s);}
-  return s;
-}
-function jugUnirPinta(){
-  const s=jugUnirVista(),nom=jugCampNombre(),vista=!!jugVista();
+/* «Unir personaje» (del libro de la campaña, en el catálogo): una ventana con sus personajes libres y «Crear un personaje nuevo». No hay página aparte:
+   el aviso «Para entrar en … une uno de tus personajes» es de la ficha de la campaña en el catálogo (portada-estanteria.js). */
+function jugUnirAbre(){
+  if(document.getElementById('ju-dlg'))return;
+  const nom=jugCampNombre(),vista=!!jugVista();
   if(!pjCargado)try{pjLoad();}catch{}
   const libres=PJ.filter(f=>f&&f.origen!=='campana'),puede=!vista&&pjCampsUnibles().some(c=>c.id===Store.campaigns.active());
   const lista=libres.length?'<ul class="ju-lista">'+libres.map(f=>'<li><span class="ju-nom noi18n">'+esc(f.nombre||'Sin nombre')+'</span>'
-      +(puede?'<button type="button" class="ju-btn" data-act="jugunirpj" data-id="'+esc(f.id)+'">Unir</button>':'')+'</li>').join('')+'</ul>'
-    :'<p class="ju-nada">Aún no tienes personajes libres en «Mis personajes».</p>';
-  s.innerHTML='<div class="ju-aviso" role="region" aria-labelledby="ju-tit"><p class="ju-camp noi18n">'+esc(nom)+'</p>'
-    +'<h2 id="ju-tit">Para entrar en <span class="noi18n">'+esc(nom)+'</span> une uno de tus personajes</h2>'
-    +'<p class="ju-txt">Hasta que lleves un personaje en ella no verás su Crónica, las sesiones, el grupo ni tu diario.</p>'
-    +(vista?'<p class="ju-nada">Vista previa: este jugador aún no lleva ningún personaje en la campaña.</p>'
-      :'<details class="ju-unir" id="ju-unir"'+(libres.length?' open':'')+'><summary class="ju-btn ju-laton">Unir personaje</summary>'+lista
-        +'<p class="ju-crear"><button type="button" class="ju-btn" data-act="pjnew">Crear un personaje nuevo</button></p></details>')
-    +'</div>';
+      +(puede?'<button type="button" class="btn sm primary" data-act="jugunirpj" data-id="'+esc(f.id)+'">Unir</button>':'')+'</li>').join('')+'</ul>'
+    :'<p class="pcsub">Aún no tienes personajes libres en «Mis personajes».</p>';
+  const d=document.createElement('dialog');d.id='ju-dlg';d.className='ask';d.setAttribute('aria-labelledby','ju-tit');
+  d.innerHTML='<form method="dialog"><p class="askt" id="ju-tit">Para entrar en <b class="noi18n">'+esc(nom)+'</b> une uno de tus personajes</p>'
+    +'<p class="pcsub">Hasta que lleves un personaje en ella no verás su Crónica, las sesiones, el grupo ni tu diario.</p>'
+    +(vista?'<p class="pcsub">Vista previa: este jugador aún no lleva ningún personaje en la campaña.</p>':lista+'<p><button type="button" class="btn" data-act="pjnew">Crear un personaje nuevo</button></p>')
+    +'<div class="inline askrow"><button type="submit" class="btn ghost">Cerrar</button></div></form>';
+  d.addEventListener('click',e=>{if(e.target instanceof Element&&e.target.closest('[data-act]'))setTimeout(()=>{try{d.close();}catch{}},0);});
+  d.addEventListener('close',()=>d.remove());
+  document.body.append(d);try{d.showModal();}catch{d.remove();}
 }
 /* Dueño al unir (pjUnir lo usa en todas las vías: el aviso, «Unir a esta campaña» y «Unir a…»): una ficha sin dueño que se une a una campaña en
    la que el usuario es JUGADOR, con sesión y sin «Ver como jugador», pasa a ser suya (dueno = uid de la cuenta). Si es el máster, no se toca: el
@@ -120,6 +131,7 @@ function jugDuenoAlUnir(f,cid){
    activa (pjUnir, B3); la ruta en la que estaba (Crónica, Jugar…) se vuelve a pintar ya con el personaje */
 function jugUnir(id){
   if(jugVista())return false;
+  {const d=document.getElementById('ju-dlg');if(d)try{d.close();}catch{}}
   if(!pjCargado)try{pjLoad();}catch{}
   const i=PJ.findIndex(f=>f&&f.id===id);if(i<0)return false;
   if(!pjUnir(id,Store.campaigns.active()))return false;
@@ -129,7 +141,7 @@ function jugUnir(id){
 document.addEventListener('click',e=>{
   const b=e.target instanceof Element&&e.target.closest('[data-act="jugunirpj"],[data-act="jugunir"]');if(!b)return;
   if(b.dataset.act==='jugunirpj'){jugUnir(b.dataset.id);return;}
-  if(location.hash==='#campana')try{showView();}catch{}else location.hash='#campana';   // «Unir personaje» del catálogo: el aviso de la campaña, con sus personajes libres
+  jugUnirAbre();   // «Unir personaje» del catálogo: la ventana con sus personajes libres
 });
 function fichaFind(tab,slug){
   if(tab==='criaturas')return allBest().find(m=>slugOf(m.n)===slug)||allBest().find(m=>m.en&&slugOf(m.en)===slug);
@@ -139,4 +151,4 @@ function fichaFind(tab,slug){
   if(tab==='homebrew')return hbTodas().find(x=>slugOf(x.n)===slug);
   return compList(tab).find(x=>slugOf(x.n)===slug);
 }
-export {esJug,modVeJug,BLOQUE,navCombat,JUG_NO,ctabs,jugNav,PJ_VISTO,pjCambios,pjAvisos,vistaBar,navRev,refreshCompView,fichaFind,JUG_CAMP,pjEsMio,pjAqui,jugSinPj,jugCampNombre,jugUnirPinta,jugUnir,jugDuenoAlUnir};
+export {jugVerComoLista,esJug,modVeJug,BLOQUE,navCombat,JUG_NO,ctabs,jugNav,PJ_VISTO,pjCambios,pjAvisos,vistaBar,navRev,refreshCompView,fichaFind,JUG_CAMP,pjEsMio,pjAqui,jugSinPj,jugCampNombre,jugUnirAbre,jugUnir,jugDuenoAlUnir};

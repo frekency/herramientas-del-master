@@ -1,5 +1,5 @@
 // B6: un jugador solo entra en una campaña (o one-shot) con un personaje suyo unido a ella. Sin él solo ve el nombre de la campaña y el aviso
-// «Para entrar en <campaña> une uno de tus personajes» (#view-unir) en lugar de Campaña, Jugar, Grupo, su diario y La Crónica; el catálogo no
+// «Para entrar en <campaña> une uno de tus personajes» en la ficha de su campaña del catálogo (sin página aparte: Campaña, Jugar, Grupo, su diario y La Crónica llevan a él); el catálogo no
 // enseña La Crónica ni el Grupo y la campaña ofrece «Unir personaje». Compendio y Personajes siguen abiertos. Unir uno desde el aviso lo
 // desbloquea (la ficha queda con dueno = uid de la cuenta). El máster, sin cambios.
 // Necesita Edge o Chrome (variable BROWSER para indicar otro); si no hay ninguno, el test se salta.
@@ -49,9 +49,9 @@ const TAIL=`<script>
     await go('#inicio');
     ok('máster: el catálogo tiene las fichas de la campaña',Object.values(catPorId).some(l=>l.s==='pj'&&/Lyra/.test(l.t)));   // tanda 4: sin los atajos de la portada de bloques (#bql-pj)
     await go('#cronica');
-    ok('máster: abre La Crónica (vista previa)',vis('view-cronica')&&!vis('view-unir'));
+    ok('máster: abre La Crónica (vista previa)',vis('view-cronica'));
     await go('#campana/sesion');
-    ok('máster: abre la campaña',vis('view-campana')&&!vis('view-unir'));
+    ok('máster: abre la campaña',vis('view-campana'));
     await go('#inicio');
     ok('máster: la ficha de la campaña activa lleva el acceso a La Crónica (y ya no es un libro aparte)',!catL.some(l=>l.id==='cronica')&&catL.find(l=>l.id==='camp:'+Store.campaigns.active()).acc.some(a=>a.href==='#cronica'));
     // ---- el jugador, con cuenta (uid-jug), sin ningún personaje suyo en la campaña (c1 es de otra cuenta) y uno libre en «Mis personajes»
@@ -61,16 +61,17 @@ const TAIL=`<script>
     ok('jugador: sin personaje unido, jugSinPj',esJug()&&!pjAqui()&&jugSinPj());
     const cr0=document.getElementById('view-cronica').innerHTML;   // lo que dejó el máster al salir (en la app real, cambiar de campaña recarga la página)
     await go('#cronica');
-    ok('#cronica: en su lugar, el aviso con el nombre de la campaña',!vis('view-cronica')&&vis('view-unir')&&/Para entrar en La Costa une uno de tus personajes/.test(document.getElementById('view-unir').textContent));
+    ok('#cronica: lleva al catálogo, con el aviso con el nombre de la campaña en su libro',!vis('view-cronica')&&location.hash==='#inicio'&&vis('view-inicio')&&/Para entrar en La Costa une uno de tus personajes/.test((catPorId['camp:'+Store.campaigns.active()]||{}).desc||''));
     ok('#cronica: el libro no se ha pintado (ni abierto ni repintado para el jugador)',!crEstado().V.abierto&&document.getElementById('view-cronica').innerHTML===cr0&&document.getElementById('view-cronica').hidden);
-    ok('el aviso ofrece «Unir personaje» con sus personajes libres y crear uno nuevo',!!document.querySelector('#view-unir summary')&&/Unir personaje/.test(document.querySelector('#view-unir summary').textContent)
-      &&!!document.querySelector('#view-unir [data-act="jugunirpj"][data-id="p9"]')&&!document.querySelector('#view-unir [data-id="c1"]')&&!!document.querySelector('#view-unir [data-act="pjnew"]'));
+    jugUnirAbre();await wait(200);
+    ok('«Unir personaje» abre una ventana con sus personajes libres y crear uno nuevo',!!document.querySelector('#ju-dlg [data-act="jugunirpj"][data-id="p9"]')&&!document.querySelector('#ju-dlg [data-id="c1"]')&&!!document.querySelector('#ju-dlg [data-act="pjnew"]'));
+    {const d=document.getElementById('ju-dlg');if(d)d.close();await wait(100);};
     for(const [h,v] of [['#campana/sesion','view-campana'],['#campana/npc','view-campana'],['#campana/diario','view-campana'],['#campana/jugadores','view-jugadores'],['#jugadores','view-jugadores'],['#diario/c1','view-diario'],['#cronica/indice','view-cronica']]){
-      await go(h);ok(h+': el aviso en lugar de la pantalla de campaña',!vis(v)&&vis('view-unir')&&!fuga());}
+      await go(h);ok(h+': lleva al catálogo en lugar de la pantalla de campaña',!vis(v)&&location.hash==='#inicio'&&!fuga());}
     await go('#compendio/conjuros');
-    ok('el compendio sigue abierto',location.hash==='#compendio/conjuros'&&!vis('view-unir')&&[...document.querySelectorAll('#view-compendio,#view-conjuros')].some(x=>!x.hidden));
+    ok('el compendio sigue abierto',location.hash==='#compendio/conjuros'&&[...document.querySelectorAll('#view-compendio,#view-conjuros')].some(x=>!x.hidden));
     await go('#personajes');
-    ok('sus personajes siguen abiertos',vis('view-personajes')&&!vis('view-unir'));
+    ok('sus personajes siguen abiertos',vis('view-personajes'));
     await go('#inicio');
     const camp=catPorId['camp:'+Store.campaigns.active()];
     ok('catálogo: sin acceso a La Crónica ni el Grupo',!catL.some(l=>l.id==='grupo'||(l.acc||[]).some(a=>a.href==='#cronica')));
@@ -83,14 +84,16 @@ const TAIL=`<script>
     ok('catálogo: sin fichas de otros jugadores',!Object.values(catPorId).some(l=>l.s==='pj'&&/Lyra/.test(l.t)));   // tanda 4: antes, los atajos de la portada de bloques (#bql-pj)
     ok('sin novedades de La Crónica',crNovedades().nuevos===0);
     // ---- unir desde el aviso desbloquea
-    await go('#cronica');
-    document.querySelector('#view-unir [data-act="jugunirpj"][data-id="p9"]').click();await wait(800);
+    await go('#inicio');
+    jugUnirAbre();await wait(200);
+    document.querySelector('#ju-dlg [data-act="jugunirpj"][data-id="p9"]').click();await wait(800);
     const u=PJC.find(f=>f.id==='p9');
     ok('unir: la ficha pasa a la campaña con dueno = su cuenta',!!u&&u.dueno==='uid-jug'&&!PJ.some(f=>f.id==='p9'));
     ok('unir: ya tiene personaje aquí',pjAqui()&&!jugSinPj());
-    ok('unir: la misma ruta enseña ya La Crónica',location.hash==='#cronica'&&vis('view-cronica')&&!vis('view-unir')&&crEstado().V.abierto);
+    await go('#cronica');
+    ok('unir: La Crónica se abre ya',location.hash==='#cronica'&&vis('view-cronica')&&crEstado().V.abierto);
     await go('#campana/sesion');
-    ok('con personaje: entra en Campaña › Jugar',vis('view-campana')&&!vis('view-unir'));
+    ok('con personaje: entra en Campaña › Jugar',vis('view-campana'));
     await go('#inicio');
     ok('con personaje: la ficha de la campaña vuelve a tener el acceso a La Crónica',catL.some(l=>(l.acc||[]).some(a=>a.href==='#cronica')));
     // el botón «Unir a esta campaña» de la hoja (data-act="pjunir"): el jugador con cuenta también se queda de dueño

@@ -459,7 +459,10 @@ async function laAbre0(nombre){
 }
 const SB_STORED=()=>{try{return !!Store.native.get('sb-'+SB_REF+'-auth-token');}catch(e){return false;}};   // supabase-js guarda la sesión en el localStorage del navegador
 function renderAcct(){
-  const b=$('#acct-btn');b.hidden=!SB;b.innerHTML=ic('user')+' '+(SB_USER?esc(SB_NAME||T('Mi cuenta')):T('Entrar'));
+  const b=$('#acct-btn');b.hidden=!SB;
+  const vv=SB_USER&&Store.campaigns.vista();   // «ver como jugador»: en la cuenta de abajo sale el jugador al que se mira, no el máster
+  b.innerHTML=ic(vv?'eye':'user')+' '+(SB_USER?esc(vv?(vv.n||T('Jugador')):SB_NAME||T('Mi cuenta')):T('Entrar'));
+  b.title=vv?T('Viendo como')+' '+(vv.n||T('un jugador'))+' · '+T('Tu cuenta')+': '+(SB_NAME||''):'';
   $('#ac-user').textContent=SB_NAME||'—';
   {const pr=SB_USER&&SB_USER.app_metadata&&SB_USER.app_metadata.provider;$('#ac-via').textContent=!SB_USER?'':(SB_USER.email||'');}
 }
