@@ -6,6 +6,10 @@ Artifact publicado: https://claude.ai/artifact/N4KWLLNZUVYXCYNriSYwtP
 
 ## [Sin publicar]
 
+## [1.158.1] - 2026-12-18
+### Cambiado
+- **Cabecera:** se quita del todo el antiguo selector de campañas (arriba a la derecha). La campaña se cambia desde el índice del libro, el botón de Campaña o «Campañas» en la portada.
+
 ## [1.158.0] - 2026-12-18
 ### Añadido
 - **Barra baja de dados rediseñada:** solo el d20 y una flecha que despliega hacia arriba el resto de dados; indicador del número de dados (rueda, flechas y teclado), selector desventaja · normal · ventaja (2d20 y se queda con el menor o el mayor) y botón para que las tiradas sean privadas o públicas (solo el máster). Corregido el botón ↑ que no hacía nada y tapaba el d100 a partir de 1600 px.
