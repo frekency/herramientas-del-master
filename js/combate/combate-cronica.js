@@ -1,15 +1,15 @@
-import './cronica.js';   // cadena de evaluación (js/main.js): va tras cronica y antes de arranque
+import '../vistas/cronica.js';   // cadena de evaluación (js/main.js): va tras cronica y antes de arranque
 import {esc} from '../servicios/utilidades-iniciales.js';
-import {save,state} from '../servicios/estado-combate.js';
+import {save,state} from './estado-combate.js';
 import {commit,esAliada,muerta,toast} from './combate.js';
 import {render} from './combate-render.js';
 import {mtNombre} from './mapas-tacticos.js';
-import {_set_cpDirty,_set_cpPlanP,_set_cpTab,CP,cpEscAb,cpEscIdNuevo,cpEscIds,cpEscKey,cpFlush,cpToday} from './campana-datos.js';
+import {_set_cpDirty,_set_cpPlanP,_set_cpTab,CP,cpEscAb,cpEscIdNuevo,cpEscIds,cpEscKey,cpFlush,cpToday} from '../vistas/campana-datos.js';
 import {sesCarga,sesGuarda} from '../servicios/sesiones-y-reloj.js';
-import {esJug} from './jugador.js';
+import {esJug} from '../vistas/jugador.js';
 /* ---------- El combate terminado pasa a La Crónica (solo para el máster) ----------
    Al terminar un combate se guarda una ESCENA de tipo combate en la sesión en curso (si no la hay, en una sesión «Combates del <fecha>» que se crea sola,
-   ya jugada y sin publicar). La escena lleva su resumen (cbr) y el registro comprimido del combate (reg, de js/core/registro-combate-core.js); el registro
+   ya jugada y sin publicar). La escena lleva su resumen (cbr) y el registro comprimido del combate (reg, de js/combate/registro-combate-core.js); el registro
    original sigue en la página «Registro» del libro. Es solo del máster: la marca cb la deja fuera de lo que se publica (scPub) y no tiene casilla de «mostrar».
    El mismo combate (mapa táctico + fecha + huella de su principio) no se duplica: se actualiza. Su id (state.summary.cb.id) viaja en el resumen del combate. */
 const GENERICO=/^combate(\s+\d+)?$/i;

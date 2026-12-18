@@ -1,10 +1,10 @@
-import './bestiario-datos.js';
-import {KEY} from './utilidades-iniciales.js';
-import {cleanList,cTpl,laMax,lrMax} from './bestiario-datos.js';
-import {fixOrder,mtDatos,todasCriaturas} from '../vistas/combate.js';
-import {render} from '../vistas/combate-render.js';
-import {refreshMods} from './modulos.js';
-import {PARTY,saveParty} from './conjuros-datos.js';
+import '../servicios/bestiario-datos.js';
+import {KEY} from '../servicios/utilidades-iniciales.js';
+import {cleanList,cTpl,laMax,lrMax} from '../servicios/bestiario-datos.js';
+import {fixOrder,mtDatos,todasCriaturas} from './combate.js';
+import {render} from './combate-render.js';
+import {refreshMods} from '../servicios/modulos.js';
+import {PARTY,saveParty} from '../servicios/conjuros-datos.js';
 import '../vistas/tablas.js';
 import {cambiosPuerta,PJC,pjCargado,pjLoad} from '../vistas/personajes-motor.js';
 import {partidaProgramar} from './partida-encuentro.js';
@@ -35,7 +35,7 @@ function save(){
     if(p&&(p.cur!==c.hp||(p.temp||0)!==(c.temp||0))){p.cur=c.hp;p.temp=c.temp||0;dirty=true;}}
   if(dirty)saveParty();
   if(dirtyF)cambiosPuerta().aplicar({yaPuesto:true,origen:'combate',efectos:['arreglo','persistir','mesa']});   // vuelta a la ficha: una sola vez, sin eco al combate
-  partidaProgramar();   // la partida sin terminar de cada mapa, a su encuentro guardado (js/servicios/partida-encuentro.js), con un poco de espera
+  partidaProgramar();   // la partida sin terminar de cada mapa, a su encuentro guardado (js/combate/partida-encuentro.js), con un poco de espera
 }
 function migrate(s){
   MapasTacticos.norm(s);   // también un estado importado (boot(data)) o de una versión sin mapas tácticos

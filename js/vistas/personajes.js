@@ -1,8 +1,8 @@
 import './diario-acciones.js';
 import {$,esc,ic,KEY} from '../servicios/utilidades-iniciales.js';
-import {state} from '../servicios/estado-combate.js';
-import {todasCriaturas,toast} from './combate.js';
-import {render} from './combate-render.js';
+import {state} from '../combate/estado-combate.js';
+import {todasCriaturas,toast} from '../combate/combate.js';
+import {render} from '../combate/combate-render.js';
 import {fillCompDL} from './compendio-dar.js';
 import {fold} from '../servicios/conjuros-datos.js';
 import {_set_GRP,GRP,grpSave,grpSync} from './grupos-campana.js';

@@ -1,6 +1,6 @@
 import './campana-datos.js';
 import {esc} from '../servicios/utilidades-iniciales.js';
-import {toast} from './combate.js';
+import {toast} from '../combate/combate.js';
 import {mesaGrupoSend} from './mesa-estudio.js';
 import {compFind} from './bestiario.js';
 import {fold,SPELLS} from '../servicios/conjuros-datos.js';

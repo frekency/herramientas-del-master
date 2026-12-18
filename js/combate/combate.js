@@ -1,12 +1,12 @@
-import '../servicios/estado-combate.js';
+import './estado-combate.js';
 import {$,CLABEL,esc,sgn,uid} from '../servicios/utilidades-iniciales.js';
 import {cTpl,laMax,lrMax,tpl} from '../servicios/bestiario-datos.js';
-import {_set_state,save,state,undoStack} from '../servicios/estado-combate.js';
+import {_set_state,save,state,undoStack} from './estado-combate.js';
 import {dadosBandeja,dadosBandejaOn,dadosExpr,dadosTxt} from '../servicios/dados-bandeja.js';
 import {render} from './combate-render.js';
 import {addCreature,nextName} from './combate-acciones.js';
-import {CP,cpLoad,cpName} from './campana-datos.js';
-import {_set_cpLoaded,cpLoaded,cpNpcFila} from './campana.js';
+import {CP,cpLoad,cpName} from '../vistas/campana-datos.js';
+import {_set_cpLoaded,cpLoaded,cpNpcFila} from '../vistas/campana.js';
 /* ---------- helpers ---------- */
 // varios mapas tácticos: `state` es el que está en foco; los demás viven en state.mapasDormidos con la misma forma
 const mtDatos=(s=state)=>[s,...Object.values(s.mapasDormidos&&typeof s.mapasDormidos==='object'?s.mapasDormidos:{})];   // los datos de cada mapa táctico (el que está en foco primero)
@@ -94,7 +94,7 @@ function tiraIniciativas(des,{quien='',boton=null,nombres=null,bonos=null}={},fi
   tiraCriaturas(des.map((d,i)=>({ini:!!d,nom:nombres?nombres[i]:'',bono:bonos?bonos[i]:0})),{quien,boton},rs=>fin(rs.map(r=>r.ini)),cancela);
 }
 const LOG_MAX=1000;
-function log(msg,round=false){state.log.unshift({r:state.active?state.round:0,msg,round});state.log=state.log.slice(0,LOG_MAX);}   /* el registro llega entero a La Crónica (js/vistas/combate-cronica.js): un combate largo pasa de las 150 líneas de antes */
+function log(msg,round=false){state.log.unshift({r:state.active?state.round:0,msg,round});state.log=state.log.slice(0,LOG_MAX);}   /* el registro llega entero a La Crónica (js/combate/combate-cronica.js): un combate largo pasa de las 150 líneas de antes */
 const undoLbls=[];
 function commit(fn,lbl=''){undoStack.push(JSON.stringify(state));undoLbls.push(lbl);if(undoStack.length>80){undoStack.shift();undoLbls.shift();}
   const top=state.log[0];fn();

@@ -1,11 +1,11 @@
-import './combate-render.js';
+import '../combate/combate-render.js';
 import {$,esc} from '../servicios/utilidades-iniciales.js';
 import {cTpl} from '../servicios/bestiario-datos.js';
-import {state} from '../servicios/estado-combate.js';
-import {esAliada,fac,getAny,muerta,toast} from './combate.js';
+import {state} from '../combate/estado-combate.js';
+import {esAliada,fac,getAny,muerta,toast} from '../combate/combate.js';
 import {msBarra,msBiblio,msInsp,msOv} from './mesa-estudio-inspector.js';
 import {_set_mesaEscIni,mesaEscIni} from './mesa-estudio-acciones.js';
-import {mesaFijaEnvia,mtD,mtFijaDe,mtFijaId,mtFocoFijo,mtVentanasFijas} from './mapas-tacticos.js';
+import {mesaFijaEnvia,mtD,mtFijaDe,mtFijaId,mtFocoFijo,mtVentanasFijas} from '../combate/mapas-tacticos.js';
 import {cpCartaImg,cpGet,cpName} from './campana-datos.js';
 import {PJC,pjCargado,pjLoad} from './personajes-motor.js';
 import {pjCls,pjCol} from './personajes.js';

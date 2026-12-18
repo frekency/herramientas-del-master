@@ -1,7 +1,7 @@
 import './paleta-comandos.js';
 import {$,esc,uid} from '../servicios/utilidades-iniciales.js';
 import {allBest} from '../servicios/bestiario-datos.js';
-import {toast} from './combate.js';
+import {toast} from '../combate/combate.js';
 import {lsSet} from '../servicios/modulos.js';
 import {fold,PRESETS,savePresets} from '../servicios/conjuros-datos.js';
 import {curView} from './compendio-rutas.js';
@@ -86,7 +86,7 @@ function cpEscEncs(it,e,n){
     return `<div class="cprow cpenc"><span class="cpencn">${p?`<b>${esc(p.n)}</b><small>${esc(encSum(p))}</small>`:`<i>${T('Encuentro borrado')}</i>`}</span>${p?`<button type="button" class="btn sm primary" data-act="cpencload" data-id="${esc(id)}">${T('Cargar en el combate')}</button>`:''}<button type="button" class="btn sm ghost" data-act="cpescencrm" data-i="${n}" data-id="${esc(e.id||'')}" data-j="${j}" aria-label="${esc(T('Quitar'))}">✕</button></div>`;}).join('')}
     ${libres.length?`<select data-cpescenc="${n}" aria-label="${esc(T('Añadir encuentro…'))}"><option value="">${T('Añadir encuentro…')}</option>${libres.map(p=>`<option value="${esc(p.id)}">${esc(p.n)}</option>`).join('')}</select>`:(ids.length?'':`<p class="hint">${T('Aún no hay encuentros guardados. Guárdalos desde Combate.')}</p>`)}</div>`;
 }
-/* Escena de un combate terminado (js/vistas/combate-cronica.js): solo para el máster. Lleva su resumen y el registro del combate para editarlos; no tiene nada para los jugadores */
+/* Escena de un combate terminado (js/combate/combate-cronica.js): solo para el máster. Lleva su resumen y el registro del combate para editarlos; no tiene nada para los jugadores */
 function cpEscCombate(e,n,it,total){
   const k=f=>`data-cpesc="${n}:${f}"`,ab=cpEscAb.has(cpEscKey(it,e));
   return `<details class="esc esc-cb${e.ok?' hecha':''}" data-n="${n}" data-id="${esc(e.id||'')}" data-t="combate"${ab?' open':''}><summary>${cpEscAsa(e,n,total)}<span class="escn" aria-hidden="true">${n+1}</span><input type="checkbox" ${k('ok')}${e.ok?' checked':''} aria-label="${esc(T('Hecho'))}"><input type="text" class="esct" ${k('t')} value="${esc(e.t)}" placeholder="${esc(T('Título de la escena'))}" aria-label="${esc(T('Título de la escena'))}"><span class="esctipo">${esc(T('Combate'))}</span><span class="esctipo escpriv">${esc(T('Solo máster'))}</span><span class="escpub" hidden></span></summary>

@@ -1,4 +1,4 @@
-// Partida sin terminar guardada sola en un encuentro (js/servicios/partida-encuentro.js), en el navegador.
+// Partida sin terminar guardada sola en un encuentro (js/combate/partida-encuentro.js), en el navegador.
 //  - Empezar un combate crea (a los ~2 s del guardado) un encuentro auto:true con la foto en `partida`, y el mapa apunta a él (encId); terminarlo lo borra.
 //  - Un encuentro hecho a mano y enlazado a un mapa guarda la partida mientras dura y, al terminar, sigue ahí pero sin `partida`.
 //  - Una partida de otro dispositivo (encuentro con partida y sin mapa aquí) no se borra; retomarla la trae a un mapa nuevo en un solo deshacer,

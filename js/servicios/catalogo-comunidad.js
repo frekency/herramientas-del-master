@@ -1,6 +1,6 @@
 import './marcas.js';   // cadena de evaluación (js/main.js): va tras marcas (y esta tras datos-personales)
 import {$,esc} from './utilidades-iniciales.js';
-import {toast} from '../vistas/combate.js';
+import {toast} from '../combate/combate.js';
 import {importModule,MOD_TYPES,mods,modSlug,offFold,OFFICIAL_BYO,saveMods} from './modulos.js';
 import {fold} from './conjuros-datos.js';
 import {buildExport} from '../vistas/modulos-pantalla.js';

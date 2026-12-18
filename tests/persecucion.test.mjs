@@ -1,4 +1,4 @@
-// Persecuciones (js/core/persecucion-core.js, reglas de «Chases» del DMG 2024): avance y alcance, Dash y cansancio, modo manual, Sigilo en la cuenta 0,
+// Persecuciones (js/combate/persecucion-core.js, reglas de «Chases» del DMG 2024): avance y alcance, Dash y cansancio, modo manual, Sigilo en la cuenta 0,
 // complicaciones con tablas inventadas (el módulo no lleva las del libro), fin por captura o escape, normalización y serialización. Puro: sin DOM.
 // Las tablas de estas pruebas son de pega, no las del libro; el módulo nunca tira dados (se comprueba).
 import {test} from 'node:test';

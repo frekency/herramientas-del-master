@@ -1,7 +1,7 @@
 import './modulos-pantalla.js';
 import {$,esc,ic} from '../servicios/utilidades-iniciales.js';
 import {IMG_TYPES} from '../servicios/bestiario-datos.js';
-import {initCriaturas} from '../servicios/estado-combate.js';
+import {initCriaturas} from '../combate/estado-combate.js';
 import {rich} from './ficha-criatura.js';
 import {renderBest} from './bestiario.js';
 import {fillCompDL,htmlTxt} from './compendio-dar.js';

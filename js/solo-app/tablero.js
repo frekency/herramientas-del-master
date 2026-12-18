@@ -17,7 +17,7 @@ import {fold} from '../servicios/conjuros-datos.js';
 import {libroActual,libroMide,libroTableroPon} from '../vistas/portada-estanteria.js';
 import {Flota,Paleta} from '../vistas/paleta-comandos.js';
 import {hvDef,hvHide,slugOf} from '../vistas/compendio-rutas.js';
-import {toast} from '../vistas/combate.js';
+import {toast} from '../combate/combate.js';
 import {CP,cpGet} from '../vistas/campana-datos.js';
 import {cpNew,cpSet} from '../vistas/sesion-en-juego.js';
 import {esJug} from '../vistas/jugador.js';

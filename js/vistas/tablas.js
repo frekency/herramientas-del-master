@@ -1,7 +1,7 @@
 import './grupos-campana.js';
 import {$,esc,ic,uid} from '../servicios/utilidades-iniciales.js';
 import {cleanList} from '../servicios/bestiario-datos.js';
-import {roll,toast} from './combate.js';
+import {roll,toast} from '../combate/combate.js';
 import {btAcc} from './compendio-dar.js';
 import {lsGet,lsSet,MODTB} from '../servicios/modulos.js';
 import {fold} from '../servicios/conjuros-datos.js';

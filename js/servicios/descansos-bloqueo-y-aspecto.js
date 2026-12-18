@@ -1,6 +1,6 @@
 import './sesiones-y-reloj.js';
 import {$,esc,uid} from './utilidades-iniciales.js';
-import {toast} from '../vistas/combate.js';
+import {toast} from '../combate/combate.js';
 import {syncModalOpen} from '../vistas/compendio-dar.js';
 import {lsGet,lsSet} from './modulos.js';
 import {fold} from './conjuros-datos.js';

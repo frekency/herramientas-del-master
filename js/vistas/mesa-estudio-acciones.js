@@ -1,8 +1,8 @@
 import './mesa-estudio-inspector.js';
 import {$} from '../servicios/utilidades-iniciales.js';
 import {cTpl} from '../servicios/bestiario-datos.js';
-import {state} from '../servicios/estado-combate.js';
-import {fac,toast} from './combate.js';
+import {state} from '../combate/estado-combate.js';
+import {fac,toast} from '../combate/combate.js';
 import {tiradaRegistra} from '../servicios/historial-tiradas.js';
 import {_set_CUL,_set_mesaIni,cuentaAct,cuentasMesa,CUL,cuSave,mesaEst,mesaTelon,mesaVent,MS,msCambio,msCapa,msCol,msCuenta,msCuentaSync,msEj,msEnviar,msEstado,msEstV,msId,msLimpiar,msNom,msNorm,msNormEsc,msNum,msPlSave,msPlSel,msQuitarVent,msSelC,msVentana,msVentLista,msVivo} from './mesa-estudio.js';
 import {AMB_CAMPOS,ambLibGuarda,ambPrueba,MS_WEB_N,msAnade,msAudiosCarga,msBarra,msBiblio,msCriatura,msGeo,msInsp,msMarco,msOv,msPonerImagen,msSelecciona,msSubir,msTituloImg,msTokCampo,msTokNuevos,msWebBuscar,msWebParar} from './mesa-estudio-inspector.js';

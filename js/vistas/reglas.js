@@ -1,6 +1,6 @@
 import './sesion-en-juego.js';
 import {$,esc,ic} from '../servicios/utilidades-iniciales.js';
-import {toast} from './combate.js';
+import {toast} from '../combate/combate.js';
 import {compFind} from './bestiario.js';
 import {closeModals,ENT,syncModalOpen} from './compendio-dar.js';
 import {refreshMods,saveMods} from '../servicios/modulos.js';

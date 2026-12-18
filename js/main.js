@@ -10,21 +10,21 @@ import './plantillas/inyectar.js';   // PRIMERO: rellena el HTML de las vistas, 
 import './servicios/arranque.js';   // arranque de la cadena (ver arriba)
 import './servicios/utilidades-iniciales.js';
 import './servicios/bestiario-datos.js';
-import './servicios/estado-combate.js';
-import './vistas/combate.js';
+import './combate/estado-combate.js';
+import './combate/combate.js';
 import './vistas/ficha-criatura.js';
 import './servicios/dados-bandeja.js';
 import './servicios/historial-tiradas.js';
-import './vistas/combate-render.js';
+import './combate/combate-render.js';
 import './vistas/mesa-estudio.js';
 import './vistas/mesa-estudio-inspector.js';
 import './vistas/mesa-estudio-acciones.js';
-import './vistas/combate-iniciativa.js';
+import './combate/combate-iniciativa.js';
 import './vistas/bestiario.js';
 import './vistas/compendio-dar.js';
 import './vistas/editor-criatura.js';
-import './vistas/combate-acciones.js';
-import './vistas/mapas-tacticos.js';
+import './combate/combate-acciones.js';
+import './combate/mapas-tacticos.js';
 import './servicios/modulos.js';
 import './servicios/conjuros-datos.js';
 import './vistas/grupos-campana.js';
@@ -75,8 +75,8 @@ import './servicios/datos-personales.js';
 import './servicios/marcas.js';
 import './servicios/catalogo-comunidad.js';
 import './vistas/cronica.js';
-import './vistas/combate-cronica.js';
-import './servicios/partida-encuentro.js';
+import './combate/combate-cronica.js';
+import './combate/partida-encuentro.js';
 import './servicios/menu-escritorio.js';   // Esc abre el menú de la app de escritorio (cerrar, bloquear, pantalla completa)
 import './servicios/menu-contextual.js';   // clic derecho del juego (criatura del combate, Bestiario) en la app de escritorio
 import './vistas/mesa-master.js';   // el libro «Mesa del máster» («Mi mesa» para el jugador): cuenta, historial de tiradas y novedades

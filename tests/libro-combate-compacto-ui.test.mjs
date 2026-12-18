@@ -1,4 +1,4 @@
-// Libro del combate en ventanas bajas (un portátil de 13": 1440×780, 1280×720), en el navegador: el bloque «versión compacta» del final de css/libro-combate.css
+// Libro del combate en ventanas bajas (un portátil de 13": 1440×780, 1280×720), en el navegador: el bloque «versión compacta» del final de css/combate/libro-combate.css
 // (desde 900 px de ancho y hasta 860 px de alto). Comprueba que caben al menos tres filas completas de iniciativa en la página izquierda,
 // que la barra de «Quitar varias» sigue a la vista al desplazar la lista (pegajosa), que no hay desbordamiento horizontal y que los blancos táctiles bajan a ~34 px solo con
 // ratón y en esa condición (con puntero grueso o en ventanas más altas siguen en 44 px). Dos pasadas: la ventana baja (el navegador sin cabeza resta ~24×92 px a la de

@@ -1,6 +1,6 @@
 import './compendio-libros.js';
 import {$,esc} from '../servicios/utilidades-iniciales.js';
-import {toast} from './combate.js';
+import {toast} from '../combate/combate.js';
 import {fold,pgNum} from '../servicios/conjuros-datos.js';
 import {compList,LIBROS_CM} from './compendio.js';
 import {GK,gkCintas,gkCuenta,gkIni,gkLibro,gkTab,gkTrasLista} from './compendio-libros.js';

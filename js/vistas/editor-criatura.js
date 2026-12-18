@@ -1,9 +1,9 @@
 import './compendio-dar.js';
 import {$,AB,mod,SECS,sgn,SIZE,uid} from '../servicios/utilidades-iniciales.js';
 import {laMax,lrMax,MY,profB,saveBest,SIZE_DIE} from '../servicios/bestiario-datos.js';
-import {state} from '../servicios/estado-combate.js';
-import {commit,get,log,toast} from './combate.js';
-import {render} from './combate-render.js';
+import {state} from '../combate/estado-combate.js';
+import {commit,get,log,toast} from '../combate/combate.js';
+import {render} from '../combate/combate-render.js';
 import {_set_bSel,renderBest} from './bestiario.js';
 import {gkTab} from './compendio-libros.js';
 import {crSrc,renderCreatureView} from './compendio-criaturas.js';

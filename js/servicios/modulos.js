@@ -1,8 +1,8 @@
-import '../vistas/mapas-tacticos.js';
+import '../combate/mapas-tacticos.js';
 import {$,esc} from './utilidades-iniciales.js';
 import {allBest,cleanList,IMG_TYPES,MY,normItem} from './bestiario-datos.js';
-import {toast} from '../vistas/combate.js';
-import {render} from '../vistas/combate-render.js';
+import {toast} from '../combate/combate.js';
+import {render} from '../combate/combate-render.js';
 import {fold,getBooks,mergeSpells,parseBook,spellsFromCSV} from './conjuros-datos.js';
 import {tbMake} from '../vistas/tablas.js';
 import {renderMods} from '../vistas/modulos-pantalla.js';

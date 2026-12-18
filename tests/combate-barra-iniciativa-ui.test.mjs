@@ -37,7 +37,7 @@ const TAIL=`<script>
   const nombres=()=>state.creatures.map(c=>c.name);
   const preset=(id,n,nombres)=>({id,n,items:nombres.map(x=>({tpl:null,name:x,fname:'Enemigos',fcolor:'#d0453c',maxHp:10,ac:15,initBonus:2,notes:''}))});
   const completo=/completo/.test(location.search);let libro=false;
-  const MIN=(matchMedia('(pointer:coarse)').matches||!matchMedia('screen and (min-width:900px) and (max-height:860px)').matches)?43.5:31.5;   /* desde 900 px y hasta 860 px de alto el libro es compacto (css/libro-combate.css): con ratón, 34 px; con puntero grueso o fuera de ese tamaño, 44 */
+  const MIN=(matchMedia('(pointer:coarse)').matches||!matchMedia('screen and (min-width:900px) and (max-height:860px)').matches)?43.5:31.5;   /* desde 900 px y hasta 860 px de alto el libro es compacto (css/combate/libro-combate.css): con ratón, 34 px; con puntero grueso o fuera de ese tamaño, 44 */
   try{
     ${ACCESO_JS}await window.__acEsperar();
     await cuando('el combate se pinta',()=>document.documentElement.dataset.page==='combate'&&!!Q('#list')&&!!Q('#mtnew')&&typeof PREFS!=='undefined',()=>document.documentElement.dataset.page);

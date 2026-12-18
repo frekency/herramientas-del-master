@@ -1,6 +1,6 @@
 import './reglas.js';
 import {$,esc,uid} from '../servicios/utilidades-iniciales.js';
-import {toast} from './combate.js';
+import {toast} from '../combate/combate.js';
 import {_set_bSel,compFind,renderBest} from './bestiario.js';
 import {btAcc,syncModalOpen} from './compendio-dar.js';
 import {mods,refreshMods,saveMods,SCHOOLS} from '../servicios/modulos.js';

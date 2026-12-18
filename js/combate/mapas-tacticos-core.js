@@ -3,7 +3,7 @@ window.MapasTacticos=(()=>{
 /* Varios mapas tácticos a la vez (combates; más adelante, persecuciones). Puro: no toca el DOM ni el `state` global; muta el objeto que recibe.
    El estado raíz `s` es el mapa EN FOCO con su forma de siempre (creatures, order, active, turnIdx…). En la raíz se añaden:
    mapasTacticos: [{id,nombre,tipo:'combate',mesa:'sigue'|'fija',ventana:1..8,capa,encId}] en orden de pestaña (incluye el que está en foco).
-   encId: id del encuentro guardado (PRESETS) donde se guarda su partida sin terminar (js/servicios/partida-encuentro.js), o null
+   encId: id del encuentro guardado (PRESETS) donde se guarda su partida sin terminar (js/combate/partida-encuentro.js), o null
    mapaFoco: id del mapa en foco · mapasDormidos: {[id]:{creatures,order,active,turnIdx,round,total,log,summary,ev,expanded}} de los demás.
    Lo compartido (factions, skipDead, hpMode…) queda en la raíz. Invariante: cada criatura (id) y cada personaje (fid) en un solo mapa.
    Campo opcional de cada criatura: origen {tipo:'mapa'|'persecucion', id, nombre, ts}, de dónde viene si la han movido (marca visible «De: …»). `mover` lo pone,

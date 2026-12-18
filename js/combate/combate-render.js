@@ -1,22 +1,22 @@
 import '../servicios/historial-tiradas.js';
 import {$,CLABEL,esc,ic} from '../servicios/utilidades-iniciales.js';
 import {cTpl,safe} from '../servicios/bestiario-datos.js';
-import {state,undoStack} from '../servicios/estado-combate.js';
+import {state,undoStack} from './estado-combate.js';
 import {fac,get,hpModo,isPC,skipped,todasCriaturas} from './combate.js';
-import {sbHTML} from './ficha-criatura.js';
-import {_set_mesaIni,_set_mesaWasActive,mesaEst,mesaIni,mesaSendIni,mesaWasActive,msCambio,msMapaCombate} from './mesa-estudio.js';
-import {_set_lastTurnKey,_set_lastTurnMapa,lastTurnKey,lastTurnMapa,mesaEscIniOn} from './mesa-estudio-acciones.js';
+import {sbHTML} from '../vistas/ficha-criatura.js';
+import {_set_mesaIni,_set_mesaWasActive,mesaEst,mesaIni,mesaSendIni,mesaWasActive,msCambio,msMapaCombate} from '../vistas/mesa-estudio.js';
+import {_set_lastTurnKey,_set_lastTurnMapa,lastTurnKey,lastTurnMapa,mesaEscIniOn} from '../vistas/mesa-estudio-acciones.js';
 import {MOB,railPinta,rowHTML,selPinta,selSync,sumHTML} from './combate-iniciativa.js';
-import {renderBest} from './bestiario.js';
+import {renderBest} from '../vistas/bestiario.js';
 import {mtFijaDe,mtFocoFijo,mtMesaSync,mtNombre,mtPartidaNom,mtPartidas,mtPartidaTxt,mtTira} from './mapas-tacticos.js';
-import {renderEnc,renderParty} from './grupos-campana.js';
+import {renderEnc,renderParty} from '../vistas/grupos-campana.js';
 import {PRESETS} from '../servicios/conjuros-datos.js';
-import {renderHome} from './paginas.js';
-import {esJug,navCombat,refreshCompView} from './jugador.js';
-import {pjRender} from './personajes.js';
-import {evCheck,evRender} from './eventos.js';
-import {cpRenderTabs,epRender} from './campana.js';
-/* ---------- libro del combate (css/libro-combate.css): desde 681 px, con el estilo de cuero, en #combate y fuera de la ficha a pantalla completa.
+import {renderHome} from '../vistas/paginas.js';
+import {esJug,navCombat,refreshCompView} from '../vistas/jugador.js';
+import {pjRender} from '../vistas/personajes.js';
+import {evCheck,evRender} from '../vistas/eventos.js';
+import {cpRenderTabs,epRender} from '../vistas/campana.js';
+/* ---------- libro del combate (css/combate/libro-combate.css): desde 681 px, con el estilo de cuero, en #combate y fuera de la ficha a pantalla completa.
    Los nodos no se copian: cambian de contenedor (con una marca para volver a su sitio al salir del libro). La banda de turnos (#rail)
    cubre las dos páginas; el resumen del final (#endsum) pasa a la página derecha; Registro, Opciones, Bandos, Añadir criatura y Encuentros son
    páginas finales de la izquierda (cintas por el borde derecho y paginador «página N de M»); la ficha de la derecha no cambia ---------- */

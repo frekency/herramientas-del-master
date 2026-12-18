@@ -1,6 +1,6 @@
 import './campanas-cuentas-y-sincronizacion.js';
 import {$} from './utilidades-iniciales.js';
-import {toast} from '../vistas/combate.js';
+import {toast} from '../combate/combate.js';
 import {cambiosPuerta,PJ,PJC,PJCKEY,pjCargado,pjLoad,PJX} from '../vistas/personajes-motor.js';
 import {grpSync,renderParty} from '../vistas/grupos-campana.js';
 import {pjRender} from '../vistas/personajes.js';

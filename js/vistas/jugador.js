@@ -1,8 +1,8 @@
 import './compendio-rutas.js';
 import {$,esc} from '../servicios/utilidades-iniciales.js';
 import {allBest} from '../servicios/bestiario-datos.js';
-import {state} from '../servicios/estado-combate.js';
-import {combateEnCurso} from './combate.js';
+import {state} from '../combate/estado-combate.js';
+import {combateEnCurso} from '../combate/combate.js';
 import {fold,PARTY,SPELL_LIST} from '../servicios/conjuros-datos.js';
 import {pendAll} from './modulos-pantalla.js';
 import {compList,LIBROS_CM,renderCompendio} from './compendio.js';

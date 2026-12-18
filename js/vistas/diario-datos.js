@@ -1,6 +1,6 @@
 import './personajes-motor.js';
 import {esc,uid} from '../servicios/utilidades-iniciales.js';
-import {toast} from './combate.js';
+import {toast} from '../combate/combate.js';
 import {compFind} from './bestiario.js';
 import {fold,PARTY} from '../servicios/conjuros-datos.js';
 import {GRP} from './grupos-campana.js';

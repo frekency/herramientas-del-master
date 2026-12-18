@@ -1,7 +1,7 @@
-import './combate.js';
+import '../combate/combate.js';
 import {AB,esc,mod,SECS,sgn,SIZE,tr,TYPE} from '../servicios/utilidades-iniciales.js';
 import {laMax,lrMax,safe,vars} from '../servicios/bestiario-datos.js';
-import {state} from '../servicios/estado-combate.js';
+import {state} from '../combate/estado-combate.js';
 import {invHTML} from './compendio-dar.js';
 import {spellsHTML} from '../servicios/conjuros-datos.js';
 import {pendBar} from './modulos-pantalla.js';

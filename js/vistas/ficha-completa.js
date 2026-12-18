@@ -1,6 +1,6 @@
 import './creador-metodo.js';
 import {DMG,esc} from '../servicios/utilidades-iniciales.js';
-import {toast} from './combate.js';
+import {toast} from '../combate/combate.js';
 import {claveAttr,penAttr,pjAdvHTML,rich} from './ficha-criatura.js';
 import {compFind} from './bestiario.js';
 import {SCHOOLS} from '../servicios/modulos.js';

@@ -1,9 +1,10 @@
 /* Rellena el HTML que index.html ya no lleva: cada <section class="vpage">, el <main class="wrap"> del combate y cada <dialog> llevan
-   data-plantilla="nombre" y vacío; su contenido está en js/plantillas/<nombre>.js (un archivo por vista o ventana: se toca una sin tocar las demás).
+   data-plantilla="nombre" y vacío; su contenido está en js/plantillas/<nombre>.js (un archivo por vista o ventana: se toca una sin tocar las demás) o, si la zona ya tiene carpeta propia,
+   en ella (el combate: js/combate/plantilla.js).
    Es lo PRIMERO que evalúa js/main.js (su primer import), antes que cualquier módulo de la interfaz: unos cuantos leen el DOM al importarse.
    Solo rellena lo que está vacío (si una página ya lo trae, no se pisa). Si añades una plantilla: archivo nuevo aquí, su import y su entrada en
    PLANTILLAS, la etiqueta con data-plantilla en index.html y la ruta en JS_PRECARGA de sw.js. */
-import combate from './combate.js';
+import combate from '../combate/plantilla.js';
 import modalAcct from './modal-acct.js';
 import modalAud from './modal-aud.js';
 import modalBest from './modal-best.js';

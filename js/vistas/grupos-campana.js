@@ -1,12 +1,12 @@
 import '../servicios/conjuros-datos.js';
 import {$,AB,esc,mod,sgn,uid} from '../servicios/utilidades-iniciales.js';
 import {allBest,laMax,lrMax,tkey,tpl} from '../servicios/bestiario-datos.js';
-import {state} from '../servicios/estado-combate.js';
-import {commit,d20,hpDados,hpFrom,isPC,log,sortInto,tiraCriaturas,tiraIniciativas,toast,todasCriaturas} from './combate.js';
+import {state} from '../combate/estado-combate.js';
+import {commit,d20,hpDados,hpFrom,isPC,log,sortInto,tiraCriaturas,tiraIniciativas,toast,todasCriaturas} from '../combate/combate.js';
 import {compFind,renderBest} from './bestiario.js';
 import {fillCompDL,syncModalOpen} from './compendio-dar.js';
 import {secToText,textToSec} from './editor-criatura.js';
-import {addCreature,nextName} from './combate-acciones.js';
+import {addCreature,nextName} from '../combate/combate-acciones.js';
 import {fold,PARTY,pcSub,PRESETS,saveParty,savePresets,SPELL_LIST,SPELLS} from '../servicios/conjuros-datos.js';
 import {esJug,jugVerComoLista} from './jugador.js';
 import {CP,cpGet,cpName} from './campana-datos.js';
@@ -438,7 +438,7 @@ function renderEnc(){
   }).join(''):'<li class="encsum" style="border:none;padding:0">Aún no hay encuentros. Prepara uno en el tracker y pulsa «Guardar el actual».</li>';
 }
 function saveEncounter(){
-  const items=Partida.itemsDe(state.creatures,state.factions,isPC);   // las que no son jugadores (js/core/partida-core.js; también la usa la partida guardada)
+  const items=Partida.itemsDe(state.creatures,state.factions,isPC);   // las que no son jugadores (js/combate/partida-core.js; también la usa la partida guardada)
   if(!items.length){toast('No hay criaturas (que no sean jugadores) que guardar');return;}
   const name=$('#enc-name').value.trim()||`Encuentro ${PRESETS.length+1}`;
   const ex=PRESETS.find(p=>p.n.toLowerCase()===name.toLowerCase());

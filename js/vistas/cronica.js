@@ -1,6 +1,6 @@
 import '../servicios/catalogo-comunidad.js';   // cadena de evaluación (js/main.js): va tras catalogo-comunidad y antes de arranque
 import {esc} from '../servicios/utilidades-iniciales.js';
-import {toast} from './combate.js';
+import {toast} from '../combate/combate.js';
 import {VT_TIPOS} from './compendio-libros.js';
 import {libroMide} from './portada-estanteria.js';
 import {grMovOn} from './portada-barra-y-vida.js';

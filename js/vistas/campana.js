@@ -1,7 +1,7 @@
 import './eventos.js';
 import {$,AB,esc,ic,uid} from '../servicios/utilidades-iniciales.js';
 import {allBest,tkey,tpl} from '../servicios/bestiario-datos.js';
-import {commit,toast,todasCriaturas} from './combate.js';
+import {commit,toast,todasCriaturas} from '../combate/combate.js';
 import {sbHTML} from './ficha-criatura.js';
 import {syncModalOpen} from './compendio-dar.js';
 import {lsGet} from '../servicios/modulos.js';

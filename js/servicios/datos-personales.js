@@ -1,5 +1,5 @@
 import './invitaciones-y-acceso.js';
-import {toast} from '../vistas/combate.js';
+import {toast} from '../combate/combate.js';
 import {MKEY,MOD_TYPES} from './modulos.js';
 import {acStatus,canon,lsRaw,MARCAS,SB,SB_USER,scAvisoGrande,scAvisoPisadas,scClone,scDisparador,SYNC_KEYS} from './campanas-cuentas-y-sincronizacion.js';
 import {acEntradaHecha,recargaArr} from './invitaciones-y-acceso.js';
@@ -12,7 +12,7 @@ import {refreshCompView} from '../vistas/jugador.js';
 import {renderEnc,renderParty} from '../vistas/grupos-campana.js';
 import {PREF_DEF} from './impresion.js';
 import {_set_PARTY,_set_PRESETS,pcSub} from './conjuros-datos.js';
-import {boot} from './estado-combate.js';
+import {boot} from '../combate/estado-combate.js';
 import {histRepinta} from './historial-tiradas.js';
 /* ---------- datos personales con control de versiones ----------
    Cada bloque (bestiario propio, tablas, módulos, preferencias, grupo, encuentros, fichas libres y combate) es una fila de datos_usuario

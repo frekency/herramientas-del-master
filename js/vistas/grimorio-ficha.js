@@ -1,7 +1,7 @@
 import '../servicios/descansos-bloqueo-y-aspecto.js';
 import {$,esc} from '../servicios/utilidades-iniciales.js';
 import {claveAttr,penAttr} from './ficha-criatura.js';
-import {render} from './combate-render.js';
+import {render} from '../combate/combate-render.js';
 import {_set_pjLvl,_set_pjRest,ABK,ABN,pjEdit,pjEfectosHTML,pjEstadosHTML,pjMuerteAyuda,pjRest,PJROL,pjSel} from './personajes-motor.js';
 import {gdPuede} from './diario-libro.js';
 import {pjDiaAccesoHTML,pjGet,pjPend,pjRender,pjSgn} from './personajes.js';
