@@ -259,6 +259,32 @@ a.wl.nuevo{border-bottom:1px dashed var(--accent);text-decoration:none;opacity:.
 .escbody textarea{width:100%}
 .escact{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .escact .chk{flex:1 1 200px;display:flex;gap:8px;align-items:center}
+/* planificador de la sesión (fase 4b): partes del plan, orden de las escenas (asa, arrastre, Alt + flechas) e implicados */
+.cpplan{display:flex;flex-direction:column;gap:16px}
+.cpplantabs{display:flex;flex-wrap:wrap;gap:6px}
+.cpplantab{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:none;font:inherit;color:inherit;cursor:pointer}
+.cpplantab:hover{border-color:var(--accent)}
+.cpplantab.on{border-color:var(--accent);background:var(--accent);color:var(--accent-fg);font-weight:700}
+.cpplantab small{font-size:12px;opacity:.85}
+.cpplantab small[hidden]{display:none}
+.cpplantab:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.cpplanp{display:flex;flex-direction:column;gap:16px}
+.cpplanp[hidden]{display:none}
+.cpcuenta{margin-left:6px;font-size:12px;font-weight:400;letter-spacing:0;text-transform:none;color:var(--muted)}
+.cpimp{min-height:44px;flex-wrap:wrap}
+.cpimp a.wl{flex:0 1 auto;min-width:0;overflow-wrap:anywhere}
+.cpimp small{flex:1 1 120px;color:var(--muted)}
+.esclista{display:flex;flex-direction:column;gap:10px}
+.esclista>.esc{position:relative}
+.escasa{flex:none;display:inline-grid;place-items:center;min-width:44px;min-height:44px;margin:-6px -4px -6px -8px;padding:0;border:0;border-radius:8px;background:none;color:var(--muted);font-size:20px;line-height:1;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none}
+.escasa:hover:not(:disabled){color:var(--fg);background:color-mix(in srgb,var(--fg) 8%,transparent)}
+.escasa:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+.escasa:disabled{cursor:default;opacity:.35}
+.escact .btn[data-act=cpescmv]{min-width:44px;min-height:44px}
+.esc.escalzada{z-index:3;box-shadow:0 6px 14px rgb(0 0 0/.3)}
+.esc.escantes{box-shadow:0 -6px 0 -2px var(--accent)}
+.esc.escdespues{box-shadow:0 6px 0 -2px var(--accent)}
+.esclista.escarrastre,.esclista.escarrastre *{cursor:grabbing!important;-webkit-user-select:none;user-select:none}
 .cppub small{color:var(--muted);font-weight:400}
 .pubesc{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:12px;counter-reset:pe}
 .pubesc li{counter-increment:pe;padding:10px 0 12px 46px;border-top:1px solid var(--line);position:relative}

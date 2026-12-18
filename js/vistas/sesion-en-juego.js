@@ -9,7 +9,7 @@ import {toast} from './combate.js';
 import {rich} from './ficha-criatura.js';
 import {PRESETS} from '../servicios/conjuros-datos.js';
 import {esJug} from './jugador.js';
-import {_set_cpDirty,_set_cpFocus,_set_cpPinArm,_set_cpQ,CP,cpCap,cpEdit,cpEscAb,cpEscenas,CPF,cpFlush,cpFocus,cpGet,cpHandout,CPIMG,CPLISTS,cpMapa,cpMapImage,cpMeta,cpMigas,cpName,cpPinArm,PUBF,cpPubBloque,cpPubVista,cpQ,cpSel,cpSoon,cpTab,cpTipo,cpToday,escTipoL,cpFmCampo,cpFmLee,evTipoL} from './campana-datos.js';
+import {_set_cpDirty,_set_cpFocus,_set_cpPinArm,_set_cpQ,CP,cpCap,cpEdit,cpEscAb,cpEscKey,CP_PLAN,cpPlanP,cpEscenas,CPF,cpFlush,cpFocus,cpGet,cpHandout,CPIMG,CPLISTS,cpMapa,cpMapImage,cpMeta,cpMigas,cpName,cpPinArm,PUBF,cpPubBloque,cpPubVista,cpQ,cpSel,cpSoon,cpTab,cpTipo,cpToday,escTipoL,cpFmCampo,cpFmLee,evTipoL} from './campana-datos.js';
 import {cambiosPuerta,PJC,pjCargado,PJERR,pjLoad,PJROL} from './personajes-motor.js';
 import {pjCtx} from './personajes.js';
 import {_set_pjTab} from './ficha-completa.js';
@@ -125,6 +125,51 @@ function cpIniciaHTML(it){
   return '<div class="cpinicia"><button type="button" class="btn primary" data-act="sesini" data-id="'+esc(it.id)+'"'+(a?' disabled aria-describedby="cpinicia-m"':'')+'>'+esc(T('Iniciar esta sesión'))+'</button>'
     +(a?'<small class="pcsub" id="cpinicia-m">'+esc(T('Hay otra sesión en curso: finalízala antes de iniciar esta.'))+'</small>':'')+'</div>';
 }
+/* ---------- Planificador de la sesión (fase 4b): la pestaña «Planificación» en cuatro partes ----------
+   Guion (arco, plan, introducción y objetivos), Escenas, Implicados (PNJ, lugares y encuentros sin escena) y Pendientes. Todo es solo del máster:
+   nada de esto sale en scPub (lista blanca). Los cuatro paneles se pintan siempre; el elegido (cpPlanP) se ve y los demás quedan ocultos (hidden) */
+function cpPlanCuentas(it){
+  const c=it.campos,hay=x=>x&&String(x.t||'').trim(),obj=(c.objetivos||[]).filter(hay),pen=(c.pendientes||[]).filter(hay);
+  return {escenas:(c.escenas||[]).length,implicados:(c.pnj||[]).length+(c.lugares||[]).length+(c.encuentros||[]).length,
+    pendientes:pen.filter(x=>!x.ok).length,pendTotal:pen.length,objHechos:obj.filter(x=>x.ok).length,objTotal:obj.length};
+}
+const cpCuentaObj=n=>n.objTotal?n.objHechos+' de '+n.objTotal:'';
+const cpCuentaPen=n=>n.pendTotal?(n.pendientes?n.pendientes+' sin hacer de '+n.pendTotal:'Todo hecho'):'';
+/* al marcar o escribir un objetivo o un pendiente: los contadores, sin repintar */
+function cpPlanCuentasPinta(it){
+  const det=$('#cp-det');if(!det)return;const n=cpPlanCuentas(it);
+  det.querySelectorAll('[data-cpplan-n]').forEach(s=>{const v=n[s.dataset.cpplanN]||0;s.textContent=v?String(v):'';s.hidden=!v;});
+  const o=det.querySelector('[data-cpcuenta="objetivos"]');if(o)o.textContent=cpCuentaObj(n);
+  const p=det.querySelector('[data-cpcuenta="pendientes"]');if(p)p.textContent=cpCuentaPen(n);
+}
+/* PNJ o lugares de la sesión: enlaces a su nota, con «Quitar», y un desplegable con los que aún no están */
+function cpImplicados(it,k,tipo,tit,add,vacio){
+  const ids=Array.isArray(it.campos[k])?it.campos[k]:[],todos=CP.filter(x=>x.tipo===tipo&&!String(x.id).startsWith('pub_'));
+  const libres=todos.filter(x=>!ids.includes(x.id)).sort((a,b)=>cpName(a).localeCompare(cpName(b),LANG));
+  const filas=ids.map((id,n)=>{const x=todos.find(y=>y.id===id),meta=x?cpMeta(x):'';
+    return '<div class="cprow cpimp">'+(x?'<a class="wl" href="'+esc(Notas.href(x))+'">'+esc(cpName(x))+'</a>'+(meta?'<small class="noi18n">'+esc(meta)+'</small>':''):'<i>'+esc(T('Nota borrada'))+'</i>')
+      +'<button type="button" class="btn sm ghost" data-act="cprm" data-f="'+k+'" data-i="'+n+'" aria-label="'+esc(T('Quitar')+(x?' '+cpName(x):''))+'">✕</button></div>';}).join('');
+  const sel=libres.length?'<div class="cplink bfilters"><select data-cpimp="'+k+'" aria-label="'+esc(T(add))+'"><option value="">'+esc(T(add))+'</option>'+libres.map(x=>'<option value="'+esc(x.id)+'">'+esc(cpName(x))+'</option>').join('')+'</select></div>'
+    :(todos.length?'':'<p class="hint">'+esc(T(vacio))+'</p>');
+  return '<div class="cpck" data-f="'+k+'"><h4>'+esc(T(tit))+'</h4>'+filas+sel+'</div>';
+}
+function cpPlanHTML(it,plan){
+  const c=it.campos,p=CP_PLAN.some(x=>x[0]===cpPlanP)?cpPlanP:'guion',n=cpPlanCuentas(it);
+  const tabs='<div class="cpplantabs" role="tablist" aria-label="'+esc(T('Partes del plan'))+'">'+CP_PLAN.map(([k,l])=>'<button type="button" role="tab" class="cpplantab'+(k===p?' on':'')+'" id="cpplan-t-'+k+'" aria-controls="cpplan-'+k+'" aria-selected="'+(k===p)+'" tabindex="'+(k===p?0:-1)+'" data-act="cpplan" data-p="'+k+'">'+esc(T(l))
+    +(k in n?'<small data-cpplan-n="'+k+'"'+(n[k]?'':' hidden')+'>'+(n[k]||'')+'</small>':'')+'</button>').join('')+'</div>';
+  const panel=(k,h)=>'<div class="cpplanp" role="tabpanel" id="cpplan-'+k+'" aria-labelledby="cpplan-t-'+k+'" data-cpplanp="'+k+'"'+(k===p?'':' hidden')+'>'+h+'</div>';
+  const guion='<label class="f">'+esc(T('Arco de la sesión'))+' <small>'+esc(T('(solo tú)'))+'</small><textarea rows="3" data-cpf="campos.arco" placeholder="'+esc(T('Qué cuenta esta sesión y hacia dónde empuja la historia'))+'">'+esc(c.arco||'')+'</textarea></label>'
+    +plan
+    +'<label class="f">'+T('Introducción para los jugadores')+' <small>'+T('(lo cuentas tú; no se publica)')+'</small><textarea class="cptext" rows="4" data-cpf="campos.lectura" placeholder="'+esc(T('Lo que les lees o les cuentas al empezar la sesión…'))+'">'+esc(c.lectura||'')+'</textarea></label>'
+    +cpChecks(it,['objetivos','Objetivos de la sesión','Añadir objetivo']).replace('</h4>',' <small class="cpcuenta" data-cpcuenta="objetivos">'+cpCuentaObj(n)+'</small></h4>');
+  const impl='<p class="hint">'+esc(T('Lo que entra en juego en esta sesión. Solo lo ves tú.'))+'</p>'
+    +cpImplicados(it,'pnj','npc','PNJ','Añadir PNJ…','Aún no hay PNJ en la campaña.')
+    +cpImplicados(it,'lugares','lugar','Lugares','Añadir lugar…','Aún no hay lugares en la campaña.')
+    +cpEncs(it);
+  const pend='<p class="hint">'+esc(T('Lo que tienes que preparar antes de jugar (imprimir el mapa, preparar voces…). Solo lo ves tú.'))+'</p>'
+    +cpChecks(it,['pendientes','Para preparar antes de jugar','Añadir pendiente']).replace('</h4>',' <small class="cpcuenta" data-cpcuenta="pendientes">'+cpCuentaPen(n)+'</small></h4>');
+  return '<div class="cpplan">'+tabs+panel('guion',guion)+panel('escenas',cpEscenas(it))+panel('implicados',impl)+panel('pendientes',pend)+'</div>';
+}
 function cpRenderDet(){
   if(cpTipo==='opciones'){gcOpcRender();return;}
   if(cpTipo==='resumen'){gcResRender();return;}
@@ -133,7 +178,10 @@ function cpRenderDet(){
   if(!it){const vacio=!cpQ&&!CP.some(i=>i.tipo===cpTipo);el.innerHTML=`<div class="empty">${T(esJug()?(vacio?'Todavía no hay nada aquí. Lo que el máster comparta saldrá en esta pantalla.':'Elige algo de la lista.'):vacio?'La página está en blanco. Pulsa «'+(GC_NUEVO[cpTipo]||'+ Nuevo')+'» para escribir la primera.':'Elige algo de la lista o crea uno nuevo.')}</div>`;return;}
   if(it.id.startsWith('pub_')||(it.tipo==='handout'&&Store.campaigns.rol()==='jugador')){el.innerHTML=cpPubVista(it);return;}
   if(it.tipo==='evento'){el.innerHTML=cpEvento(it);cpFmRevisa(it);if(cpFocus){_set_cpFocus(false);const t=el.querySelector('.cptitle');if(t)t.focus();}return;}
-  const lists=(CPLISTS[it.tipo]||[]).map(l=>cpChecks(it,l)).join('')+(it.tipo==='sesion'?cpEscenas(it):'');
+  const ses=it.tipo==='sesion';
+  const plan=()=>`<div class="cptoolbar"><h4>${ses?T('Plan de la sesión'):it.tipo==='diario'?T('Resumen'):it.tipo==='handout'?T('Texto del documento'):T('Notas')}</h4>${ses?`<button type="button" class="btn sm" data-act="sesprint">${T('Imprimir la sesión')}</button>`:''}<button type="button" class="btn sm" data-act="cpmode">${cpEdit?T('Vista'):T('Editar')}</button></div>
+    ${cpEdit?`<div class="cpwrap"><textarea class="cptext" rows="14" data-cpf="texto" placeholder="${esc(T('Escribe en Markdown. Enlaza con [[Nombre]].'))}">${esc(it.texto)}</textarea><ul class="cpac" id="cp-ac" role="listbox" hidden></ul></div>`:`<div class="cpmd">${it.texto?Notas.md(it.texto,CP,{auto:true,self:it.id}):`<p class="hint">${T('Sin texto todavía.')}</p>`}</div>`}`;
+  const lists=()=>ses?cpPlanHTML(it,plan()):(CPLISTS[it.tipo]||[]).map(l=>cpChecks(it,l)).join('');   // la sesión: sus partes del plan (Guion, Escenas, Implicados, Pendientes); solo se montan si se pintan
   const dl=['sesion','npc','lugar','mision','puzzle'].map(t=>`<datalist id="cp-dl-${t}">${CP.filter(x=>x.tipo===t).map(x=>`<option value="${esc(x.nombre)}">`).join('')}</datalist>`).join('');
   const head=`<div class="cphead bfilters"><input class="cptitle" data-cpf="nombre" value="${esc(it.nombre)}" placeholder="${esc(T('Nombre'))}" aria-label="${esc(T('Nombre'))}">
     <select data-cpf="tipo" aria-label="${esc(T('Tipo'))}">${Notas.TIPOS.map(([k])=>`<option value="${k}"${k===it.tipo?' selected':''}>${esc(T(Notas.SING[k]))}</option>`).join('')}</select></div>`;
@@ -147,13 +195,10 @@ function cpRenderDet(){
     ${it.tipo==='lugar'?cpMapa(it):''}
     ${it.tipo==='handout'?cpHandout(it):''}
     ${it.tipo==='tienda'||it.tipo==='npc'?cpInv(it):''}
-    ${lists}
-    ${it.tipo==='sesion'?`<label class="f">${T('Introducción para los jugadores')} <small>${T('(lo cuentas tú; no se publica)')}</small><textarea class="cptext" rows="4" data-cpf="campos.lectura" placeholder="${esc(T('Lo que les lees o les cuentas al empezar la sesión…'))}">${esc(it.campos.lectura||'')}</textarea></label>`:''}
-    ${it.tipo==='sesion'?cpEncs(it):''}
+    ${lists()}
     ${it.tipo==='npc'?`<label class="f">${T('Equipo')}<textarea rows="2" data-cpf="campos.equipo">${esc(it.campos.equipo)}</textarea></label>`:''}
     ${cpPubBloque(it)}
-    <div class="cptoolbar"><h4>${it.tipo==='sesion'?T('Plan de la sesión'):it.tipo==='diario'?T('Resumen'):it.tipo==='handout'?T('Texto del documento'):T('Notas')}</h4>${it.tipo==='sesion'?`<button type="button" class="btn sm" data-act="sesprint">${T('Imprimir la sesión')}</button>`:''}<button type="button" class="btn sm" data-act="cpmode">${cpEdit?T('Vista'):T('Editar')}</button></div>
-    ${cpEdit?`<div class="cpwrap"><textarea class="cptext" rows="14" data-cpf="texto" placeholder="${esc(T('Escribe en Markdown. Enlaza con [[Nombre]].'))}">${esc(it.texto)}</textarea><ul class="cpac" id="cp-ac" role="listbox" hidden></ul></div>`:`<div class="cpmd">${it.texto?Notas.md(it.texto,CP,{auto:true,self:it.id}):`<p class="hint">${T('Sin texto todavía.')}</p>`}</div>`}
+    ${ses?'':plan()}
     ${relEditor(it)}
     ${relBox('nota:'+it.id)}
     <div class="cpfoot">${it.tipo==='sesion'||it.tipo==='puzzle'?'<span></span>':`<label class="f cpvis">${T('Quién puede verlo')}<select data-cpf="visibilidad">${[['dm','Solo yo (máster)'],['jugadores','Jugadores de la campaña'],['enlace','Cualquiera con el enlace']].map(([k,l])=>`<option value="${k}"${k===it.visibilidad?' selected':''}>${esc(T(l))}</option>`).join('')}</select><small class="hint">${T('Todavía no se comparte nada: se aplicará al publicar la campaña.')}</small></label>`}
@@ -327,7 +372,7 @@ function cpImage(file,it,hecho){
         if(m){it.campos.fmFin=m;cpSoon();const fs=det.querySelector('[data-cpfm="fmFin"]');if(fs){fs.outerHTML=cpFmCampo('fmFin',m);cpFmRevisa(it);}toast(T('Fecha del mundo al terminar: la del reloj'));}}
       if(it.tipo==='evento'){if(t.dataset.cpf==='campos.sesion'){it.campos.escena='';const x=det.querySelector('.cpevesc');if(x)x.outerHTML=cpEvEscSel(it);}cpEvVisRefresca(it);}}
     else if(t.dataset.cpfmp)cpFmRevisa(it);
-    else if(t.dataset.cpck){const [f,n,w]=t.dataset.cpck.split(':'),r=it.campos[f]?.[+n];if(r){if(w==='ok')r.ok=t.checked;else r.t=t.value;it.editado=Date.now();cpSoon();}}
+    else if(t.dataset.cpck){const [f,n,w]=t.dataset.cpck.split(':'),r=it.campos[f]?.[+n];if(r){if(w==='ok')r.ok=t.checked;else r.t=t.value;it.editado=Date.now();cpSoon();if(it.tipo==='sesion')cpPlanCuentasPinta(it);}}
     else if(t.dataset.cpesc){const [n,f]=t.dataset.cpesc.split(':'),r=it.campos.escenas?.[+n];if(r){
       r[f]=(f==='ok'||f==='pub')?t.checked:t.value;it.editado=Date.now();cpSoon();
       const d=t.closest('details');if(d){d.classList.toggle('hecha',!!r.ok);d.dataset.t=r.tipo||'';const tp=d.querySelector('.esctipo'),pb=d.querySelector('.escpub');tp.textContent=escTipoL(r.tipo);tp.hidden=!r.tipo;pb.hidden=!r.pub;}}}
@@ -343,7 +388,7 @@ function cpImage(file,it,hecho){
       if(k==='c')cpRenderDet();else{const sb=$('#cpref-sb');if(sb&&r.c)sb.innerHTML=cpRefSb(it);}}
     else if(t.dataset.cpinv){const [n,w]=t.dataset.cpinv.split(':'),r=it.campos.inventario?.[+n];if(r){r[w]=t.value;it.editado=Date.now();cpSoon();}}
   });
-  det.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('esc')){const k=cpSel+':'+d.dataset.n;if(d.open)cpEscAb.add(k);else cpEscAb.delete(k);}},true);
+  det.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('esc')&&d.dataset.id){const k=cpSel+':'+d.dataset.id;if(d.open)cpEscAb.add(k);else cpEscAb.delete(k);}},true);   // por id de escena: no salta al reordenar
   det.addEventListener('change',e=>{
     const it=cpGet(cpSel);if(!it)return;const t=e.target;
     if(t.dataset.cpref==='c'){t.dispatchEvent(new Event('input',{bubbles:true}));return;}
@@ -353,8 +398,12 @@ function cpImage(file,it,hecho){
     if(t.dataset.cpf==='tipo'){
       const n=Notas.norm({...it,tipo:t.value,campos:it.campos});if(!n)return;
       Object.assign(it,n,{id:it.id});it.editado=Date.now();_set_cpDirty(true);cpFlush();location.hash=Notas.href(it);
-    }else if(t.dataset.cpf==='visibilidad'){cpRenderList();if(it.tipo in PUBF){cpFlush();cpRenderDet();const s=$('#cp-det [data-cpf="visibilidad"]');if(s)try{s.focus();}catch{}}}   // el bloque «Lo que ven los jugadores» cambia con ellaelse if(t.id==='cp-encsel'&&t.value){(it.campos.encuentros=it.campos.encuentros||[]).push(t.value);it.editado=Date.now();_set_cpDirty(true);cpFlush();cpRenderDet();}
-    else if(t.dataset.cpescenc&&t.value){const e=it.campos.escenas[+t.dataset.cpescenc];if(e){(e.enc=e.enc||[]).push(t.value);cpEscAb.add(cpSel+':'+t.dataset.cpescenc);it.editado=Date.now();_set_cpDirty(true);cpFlush();cpRenderDet();}}
+    }else if(t.dataset.cpf==='visibilidad'){cpRenderList();if(it.tipo in PUBF){cpFlush();cpRenderDet();const s=$('#cp-det [data-cpf="visibilidad"]');if(s)try{s.focus();}catch{}}}   // el bloque «Lo que ven los jugadores» cambia con ella
+    else if(t.id==='cp-encsel'&&t.value){(it.campos.encuentros=it.campos.encuentros||[]).push(t.value);it.editado=Date.now();_set_cpDirty(true);cpFlush();cpRenderDet();}
+    else if(t.dataset.cpescenc&&t.value){const e=it.campos.escenas[+t.dataset.cpescenc];if(e){(e.enc=e.enc||[]).push(t.value);cpEscAb.add(cpEscKey(it,e));it.editado=Date.now();_set_cpDirty(true);cpFlush();cpRenderDet();}}
+    else if(t.dataset.cpimp&&t.value&&it.tipo==='sesion'){const k=t.dataset.cpimp;if(k!=='pnj'&&k!=='lugares')return;   // Implicados: PNJ y lugares de la sesión (ids de nota)
+      const l=it.campos[k]=Array.isArray(it.campos[k])?it.campos[k]:[];if(!l.includes(t.value))l.push(t.value);
+      it.editado=Date.now();_set_cpDirty(true);cpFlush();cpRenderDet();const s=det.querySelector('[data-cpimp="'+k+'"]');if(s)try{s.focus();}catch{}}
     else if(t.id==='cp-mapimg')cpMapImage(t.files[0],it);
     else if(t.id==='cp-img')cpImage(t.files[0],it);
     else if(t.id==='cp-tok')imgReduce(t.files[0],true).then(d=>{if(d){it.tok=d;it.editado=Date.now();_set_cpDirty(true);cpFlush();cpRenderDet();}});

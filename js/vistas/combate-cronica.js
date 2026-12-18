@@ -4,7 +4,7 @@ import {save,state} from '../servicios/estado-combate.js';
 import {commit,esAliada,muerta,toast} from './combate.js';
 import {render} from './combate-render.js';
 import {mtNombre} from './mapas-tacticos.js';
-import {_set_cpTab,CP,cpEscAb,cpToday} from './campana-datos.js';
+import {_set_cpDirty,_set_cpPlanP,_set_cpTab,CP,cpEscAb,cpEscIdNuevo,cpEscIds,cpEscKey,cpFlush,cpToday} from './campana-datos.js';
 import {sesCarga,sesGuarda} from '../servicios/sesiones-y-reloj.js';
 import {esJug} from './jugador.js';
 /* ---------- El combate terminado pasa a La Crónica (solo para el máster) ----------
@@ -46,7 +46,7 @@ function cbCronicaGuarda(){
   }
   const previas=(dest.campos.escenas||[]).filter(e=>e.cb).length;
   const titulo=GENERICO.test(d.mapa.trim())||!d.mapa.trim()?'Combate '+(previas+1)+' de «'+(dest.nombre||'la sesión')+'»':'Combate: '+d.mapa.trim();
-  const es=[...(dest.campos.escenas||[]),{t:titulo,ok:true,tipo:'combate',d:'',r:'',l:'',enc:[],lugar:'',pnj:'',pub:false,cb:d.id,cbr:d.cbr,reg:d.reg}];
+  const es=[...(dest.campos.escenas||[]),{id:cpEscIdNuevo(dest.campos.escenas),t:titulo,ok:true,tipo:'combate',d:'',r:'',l:'',enc:[],lugar:'',pnj:'',pub:false,cb:d.id,cbr:d.cbr,reg:d.reg}];
   items[k]=conEscenas(dest,es);sesGuarda(items);
   return {id:d.id,ses:dest.id,i:items[k].campos.escenas.findIndex(e=>e.cb===d.id)};
 }
@@ -86,7 +86,7 @@ function cbCronicaGuardar(){
 function cbCronicaVer(){
   const cb=state.summary&&state.summary.cb;if(!cb||cb.quitada)return;
   sesCarga();const ya=buscaEscena(CP,cb.id);if(!ya)return;
-  cpEscAb.add(ya.s.id+':'+ya.j);_set_cpTab('plan');location.hash='#campana/sesion/'+ya.s.id;
+  if(cpEscIds(ya.s)){_set_cpDirty(true);cpFlush();}cpEscAb.add(cpEscKey(ya.s,ya.s.campos.escenas[ya.j]));_set_cpTab('plan');_set_cpPlanP('escenas');location.hash='#campana/sesion/'+ya.s.id;   // la escena abierta va por su id (una escena antigua sin id lo recibe aquí y se guarda); se abre en el panel Escenas
 }
 /* tras «Deshacer»: lo que hizo el paso deshecho con la entrada. antes = state.summary.cb de antes de deshacer. Si el combate ya no está terminado, se quita su
    entrada (deshacer «Terminar»); si vuelve un resumen guardado y su entrada no existe (deshacer «No guardar»), se vuelve a crear */

@@ -6,6 +6,15 @@ Artifact publicado: https://claude.ai/artifact/N4KWLLNZUVYXCYNriSYwtP
 
 ## [Sin publicar]
 
+## [1.159.0] - 2026-12-18
+### Añadido
+- **Planificador de la sesión:** «Planificación» se organiza en cuatro partes: Guion (arco, plan, introducción y objetivos), Escenas, Implicados (PNJ y lugares de la campaña, con enlace a su nota) y Pendientes (con contador de lo que falta). Se recorren con las flechas, Inicio y Fin.
+- **Reordenar escenas arrastrando** con el asa ⠿ (ratón o dedo, con marca de dónde caerá y Escape para cancelar), con **Alt + ↑/↓** y **Alt + Inicio/Fin**; los botones ↑/↓ siguen. El foco vuelve a la escena movida y se anuncia el cambio a los lectores de pantalla.
+- **Id estable de escena:** cada escena lleva su propio id (las antiguas lo reciben al abrir la sesión), de modo que la escena abierta ya no salta al reordenar.
+- **Modelo de sesión:** `arco`, `objetivos`, `pendientes`, `pnj`, `lugares` y `minutos` se conservan al guardar y cargar. Nada de esto llega a los jugadores.
+### Corregido
+- El desplegable «Añadir encuentro…» de una sesión no hacía nada desde la v1.143.0 (un comentario se comía la línea siguiente).
+
 ## [1.158.1] - 2026-12-18
 ### Cambiado
 - **Cabecera:** se quita del todo el antiguo selector de campañas (arriba a la derecha). La campaña se cambia desde el índice del libro, el botón de Campaña o «Campañas» en la portada.

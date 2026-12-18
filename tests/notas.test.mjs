@@ -187,3 +187,42 @@ test('PNJ: la clase de referencia se limpia y acota',()=>{
   assert.equal(item('npc','V3').campos.ref.c,'');
   assert.equal(item('lugar','L',{campos:{ref:{c:'guerrero'}}}).campos.ref,undefined);
 });
+
+test('sesión (fase 4b): arco, objetivos, pnj, lugares, pendientes y minutos sobreviven a norm → JSON → norm',()=>{
+  const campos={arco:'El grupo descubre la cripta.',objetivos:[{t:'Hallar la cripta',ok:true},{t:'Abrir la cerradura',ok:false}],pnj:['n1','n2','n1','no valido!'],lugares:['l1'],pendientes:[{t:'Tabla de mareas',ok:false}],minutos:95.4};
+  const a=item('sesion','Marea',{campos});
+  assert.equal(a.campos.arco,'El grupo descubre la cripta.');
+  assert.deepEqual(a.campos.objetivos,[{t:'Hallar la cripta',ok:true},{t:'Abrir la cerradura',ok:false}]);
+  assert.deepEqual(a.campos.pnj,['n1','n2']);
+  assert.deepEqual(a.campos.lugares,['l1']);
+  assert.deepEqual(a.campos.pendientes,[{t:'Tabla de mareas',ok:false}]);
+  assert.equal(a.campos.minutos,95);
+  const b=N.norm(JSON.parse(JSON.stringify(a)));
+  assert.deepEqual(b,a);
+  const [c]=N.cargar(N.guardar([a]));
+  assert.deepEqual(c,a);
+});
+
+test('sesión (fase 4b): una sesión antigua no cambia y los campos nuevos nacen vacíos',()=>{
+  const vieja=item('sesion','Antigua',{campos:{fecha:'2026-01-02',estado:'jugada',publico:'Resumen',escenas:[{t:'Puerto',d:'x',pub:true}]}});
+  assert.equal(vieja.campos.estado,'jugada');
+  assert.equal(vieja.campos.publico,'Resumen');
+  assert.equal(vieja.campos.escenas[0].t,'Puerto');
+  assert.equal(vieja.campos.escenas[0].id,undefined,'norm no inventa ids de escena: los pone quien edita');
+  assert.deepEqual([vieja.campos.arco,vieja.campos.objetivos,vieja.campos.pnj,vieja.campos.lugares,vieja.campos.pendientes,vieja.campos.minutos],['',[],[],[],[],0]);
+  assert.deepEqual(N.norm(JSON.parse(JSON.stringify(vieja))),vieja);
+});
+
+test('sesión (fase 4b): minutos acotado y los campos nuevos no existen en otros tipos',()=>{
+  assert.equal(item('sesion','M1',{campos:{minutos:-5}}).campos.minutos,0);
+  assert.equal(item('sesion','M2',{campos:{minutos:'abc'}}).campos.minutos,0);
+  assert.equal(item('sesion','M3',{campos:{minutos:9e9}}).campos.minutos,100000);
+  const n=item('nota','N',{campos:{arco:'x',minutos:3,pendientes:[{t:'a'}]}});
+  assert.equal(n.campos.arco,undefined);assert.equal(n.campos.minutos,undefined);assert.equal(n.campos.pendientes,undefined);
+});
+
+test('escenas (fase 4b): el id estable se conserva si es válido y se descarta si no',()=>{
+  const s=item('sesion','Ids',{campos:{escenas:[{id:'e1',t:'Uno'},{id:'raro id!',t:'Dos'},{t:'Tres'}]}});
+  assert.deepEqual(s.campos.escenas.map(e=>e.id),['e1',undefined,undefined]);
+  assert.deepEqual(N.norm(JSON.parse(JSON.stringify(s))).campos.escenas,s.campos.escenas);
+});
