@@ -186,7 +186,7 @@ export default String.raw`
               <div class="pf-izq">
               <div id="upd-box" style="display:grid;gap:8px">
                 <h4>Actualizaciones de la app</h4>
-                <p class="pf-nov">Novedades · <a href="#cambios" class="navver" title="Historial de cambios">v1.160</a></p>
+                <p class="pf-nov">Novedades · <a href="#cambios" class="navver" title="Historial de cambios">v1.161</a></p>
                 <p class="pcsub" id="pf-arranque" hidden></p>
                 <p class="pcsub" id="upd-solo" hidden><b>Solo disponible en la app de escritorio.</b> Aquí se ve, pero está bloqueado.</p>
                 <p class="pcsub" id="upd-msg"></p>
@@ -244,6 +244,11 @@ export default String.raw`
             <h3 class="mm-h" id="mm-novedades-h">Novedades</h3>
             <p class="pcsub mm-sub" id="cl-count"></p>
   <ol class="changelog" id="changelog-full">
+    <li><h3>v1.161 <span>19 dic 2026</span></h3><ul>
+      <li><b>v1.161.0 · La app pesa un 25 % menos.</b> La web y los instaladores de escritorio llevan el código minificado: se descarga y arranca antes (−29 % comprimido).</li>
+      <li><b>«Ver como…» en la cabecera.</b> Un selector para ver la mesa como uno de tus jugadores, con «Volver a mi cuenta de DM».</li>
+      <li><b>«Unir personaje» es una ventana.</b> Ya no es una vista aparte: se abre encima de donde estás.</li>
+    </ul></li>
     <li><h3>v1.160 <span>18 dic 2026</span></h3><ul>
       <li><b>v1.160.0 · Un solo libro «Mesa del máster».</b> Cuenta y preferencias, Campañas, Historial de tiradas y Novedades son páginas del libro («Mi mesa» para el jugador), igual que, solo para el máster, Pantalla del máster, Cambios de jugadores, Módulos y Revisión. Índice por grupos: Sesión, Revisar, Registro y Cuenta y ajustes.</li>
       <li><b>Preferencias en la página Cuenta.</b> Todas desplegadas: distancias, vista del combate, peso, actualizaciones, modo seguro, bandeja de dados y bloqueo con PIN.</li>
