@@ -51,6 +51,7 @@ const TAIL=`<script>
       await cuando('la portada vacía ofrece «Crear encuentro» y «Cargar encuentro», de 44 px',()=>!Q('#cbpenc').hidden&&vis(crear())&&vis(cargar())&&/Crear encuentro/.test(crear().textContent)&&/Cargar encuentro/.test(cargar().textContent)&&caja(crear()).height>=43.5&&caja(cargar()).height>=43.5,()=>Q('#cbpenc').outerHTML.slice(0,400));
       ok('sin partidas no hay «Retomar» y «Cargar encuentro» es el destacado',!vis(ret())&&ret().hidden&&cargar().classList.contains('primary')&&!crear().classList.contains('primary'));
       ok('«Crear» va encima de «Cargar»',caja(crear()).top<caja(cargar()).top);
+      {const per=Q('#cbpenc [data-tac=perqui]');ok('la portada vacía ofrece también «Crear persecución» (44 px), entre «Crear» y «Cargar», y el texto la menciona',vis(per)&&/Crear persecución/.test(per.textContent)&&caja(per).height>=43.5&&caja(crear()).top<caja(per).top&&caja(per).top<caja(cargar()).top&&/crear una persecución/.test(Q('#cbptxt').textContent),Q('#cbpenc').outerHTML.slice(0,300));}
       ok('el texto de la portada sigue diciendo «carga un encuentro guardado» y no menciona retomar',/carga un encuentro guardado/.test(Q('#cbptxt').textContent)&&!/retoma/.test(Q('#cbptxt').textContent),Q('#cbptxt').textContent);
       ok('ningún botón de la portada dice «Empezar»',!QA('.cb-portada button').some(b=>/Empezar/.test(b.textContent)));
       crear().click();

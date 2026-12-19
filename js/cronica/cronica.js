@@ -34,6 +34,7 @@ import {PJC,pjCargado,pjLoad} from '../personajes/personajes-motor.js';
    la hoja del máster lleva «Leer en la Crónica» (#cronica/<id de sesión>). crNovedades() da a la estantería cuántos capítulos hay sin leer
    y la próxima sesión, sin contenido. */
 const H=()=>window.Harptos;
+const abierta=s=>!!s&&(s.estado==='en curso'||s.estado==='en pausa');   // la sesión que se está jugando (en curso o en pausa)
 const q=s=>document.querySelector(s),qa=s=>[...document.querySelectorAll(s)];
 const reducido=matchMedia('(prefers-reduced-motion: reduce)'),ancho=matchMedia('(min-width: 900px)'),estrecho=matchMedia('(max-width: 559px)');
 const animar=()=>!reducido.matches&&grMovOn();
@@ -51,7 +52,7 @@ const diasEntre=(a,b)=>{const x=fecha(a),y=fecha(b);return x&&y?Math.round((y-x)
 const mayus=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const NUM=['cero','un','dos','tres','cuatro','cinco','seis','siete','ocho','nueve','diez','once','doce','trece','catorce','quince','dieciséis','diecisiete','dieciocho','diecinueve','veinte','veintiún','veintidós','veintitrés','veinticuatro','veinticinco','veintiséis','veintisiete','veintiocho','veintinueve','treinta'];
 const enLetra=n=>NUM[n]||String(n);
-/* fechas del mundo: el calendario de la campaña (hoy, Harptos de reloj-core; fiestas incluidas) */
+/* fechas del mundo: el calendario de la campaña (Harptos, gregoriano o propio, de reloj-core; fiestas incluidas en Harptos) */
 const fmTexto=f=>H().fmTexto(f),fmRango=(a,b)=>H().fmRango(a,b),fmCmp=(a,b)=>H().fmCmp(a,b),fmEntre=(a,b)=>H().fmEntre(a,b);
 const fmNombreMes=f=>{const x=H().fmNorm(f);if(!x)return '?';return x.f?(H().FIESTAS.find(y=>y.k===x.f)||{n:'?'}).n:H().MESES[x.m-1][1];};
 const fmMesKey=f=>{const x=H().fmNorm(f);return x?x.a+'-'+(x.f?'f'+x.f:x.m):'x';};
@@ -344,6 +345,7 @@ function htmlFrag(f){
 function htmlFinal(top){
   const f=M.futura;let tarj;
   if(f&&f.estado==='en curso')tarj=`<span class="cr-encurso">Sesión en curso</span><b>${esc(f.nombre)}</b>El grupo la está jugando ahora mismo. Su capítulo aparecerá aquí cuando el máster publique el resumen.`;
+  else if(f&&f.estado==='en pausa')tarj=`<span class="cr-encurso">Sesión en pausa</span><b>${esc(f.nombre)}</b>El grupo ha parado un momento. Su capítulo aparecerá aquí cuando el máster publique el resumen.`;
   else if(f)tarj=`Próxima sesión · ${esc(cuentaAtras(f))}<b>${esc(f.nombre)}</b>${esc(mayus(fLarga(f.fecha)))}`;
   else tarj=`<b>Fin de lo escrito</b>El máster aún no ha fijado la próxima sesión.`;
   const ult=M.caps[M.caps.length-1];
@@ -500,7 +502,7 @@ function marcaCinta(k){
   const pr=progreso(),nMis=M.mis.filter(misPendiente).length,p0=M.proximas[0];
   if(k==='indice'&&pr.nuevos)return `<small aria-label="${pr.nuevos===1?'1 capítulo nuevo':pr.nuevos+' capítulos nuevos'}">${pr.nuevos}</small>`;
   if(k==='misiones'&&nMis)return `<small aria-label="${nMis===1?'1 misión pendiente':nMis+' misiones pendientes'}">${nMis}</small>`;
-  if(k==='proximas'&&p0&&(p0.estado==='en curso'||p0.fecha===HOY()))return `<small>${p0.estado==='en curso'?'Ahora':'Hoy'}</small>`;
+  if(k==='proximas'&&p0&&(abierta(p0)||p0.fecha===HOY()))return `<small>${p0.estado==='en curso'?'Ahora':p0.estado==='en pausa'?'En pausa':'Hoy'}</small>`;
   return '';
 }
 function pintaCintas(){
@@ -645,7 +647,7 @@ function liEv(e,ses,pref='tl'){
     <span class="cr-tl-hnodo" aria-hidden="true">${svg('h-'+e.ev,'')}</span><span class="cr-tl-hcu"><b>${esc(e.nombre)}</b><small>${HITOS[e.ev]} · ${esc(fmRango(e.fecha,e.fin))}${sesL}</small>${e.anuncio?'<em class="cr-tl-hest">Aún por llegar</em>':''}</span></button></li>`;
 }
 function liSes(x){
-  const c=x.s,mundo=c.fm?fmRango(c.fm,c.fmFin).replace(/ DR$/,''):'sin fecha del mundo';
+  const c=x.s,mundo=c.fm?H().quitaEra(fmRango(c.fm,c.fmFin)):'sin fecha del mundo';
   const hz=x.evs&&x.evs.length?`<ul class="cr-tl-hitos">${x.evs.map(e=>liEv(e)).join('')}</ul>`:'';
   const coinc=!hayFiltro()||c.escenas.some(escCoincide);
   return `<li class="cr-tl-it${coinc?'':' atenua'}"><button type="button" class="cr-tl-btn" data-cr="tlSel" data-id="${esc(c.id)}" id="cr-tl-${esc(c.id)}" aria-pressed="${V.tlSel===c.id}"><span class="cr-tl-nodo" aria-hidden="true">${c.n}</span>
@@ -730,7 +732,7 @@ function pintaTiempo(){
   const mandos=`<div class="cr-tl-modo"><span class="cr-chips" role="group" aria-label="Escala del calendario">${ESCALAS.map(([k,l])=>`<button type="button" class="cr-chip" style="--c:var(--cr-plata)" data-cr="tlEsc" data-k="${k}" id="cr-esc-${k}" aria-pressed="${escala===k}">${l}</button>`).join('')}</span>
     <button type="button" class="cr-chip" style="--c:var(--cr-h-revelacion)" data-cr="tlSolo" id="cr-tlSolo" aria-pressed="${V.soloEv}">${svg('h-revelacion','')}Solo eventos <small>${nEv}</small></button></div>`;
   const vacio=!items.length&&!sinFm.length?`<p class="cr-vacio">${V.soloEv?'Aún no hay eventos que puedas ver.':'Aún no hay nada en la línea del tiempo: aparecerá cuando el máster publique sesiones con su fecha del mundo.'}</p>`:'';
-  const linea=`<p class="cr-rotulo">La Crónica · calendario de Harptos</p><h2 class="cr-titulo" id="cr-tTiempo" tabindex="-1">Línea del tiempo</h2>${mandos}${vacio}<ol class="cr-tl esc-${escala}">${lista.join('')}</ol>`;
+  const linea=`<p class="cr-rotulo">La Crónica · ${esc(H().nombreCalendario().replace(/^Calendario/,'calendario'))}</p><h2 class="cr-titulo" id="cr-tTiempo" tabindex="-1">Línea del tiempo</h2>${mandos}${vacio}<ol class="cr-tl esc-${escala}">${lista.join('')}</ol>`;
   /* panorama */
   const cuenta={};let nEsc=0;
   for(const c of M.caps)for(const e of c.escenas){const t=tipoDe(e.tipo);cuenta[t]=(cuenta[t]||0)+1;nEsc++;}
@@ -741,7 +743,7 @@ function pintaTiempo(){
       ${dMundo!==null&&dMundo>0?`<p class="cr-cifra"><b>${dMundo} ${dMundo===1?'día':'días'}</b>en el mundo</p>`:''}<p class="cr-cifra"><b>${nEsc}</b>escenas</p></div>
     ${Object.keys(cEv).length?`<ul class="cr-hleyenda" aria-label="Eventos por tipo">${Object.keys(HITOS).filter(h=>cEv[h]).map(h=>`<li style="--h:${colHito(h)}">${svg('h-'+h,'')}${HITOS[h]} ${cEv[h]}</li>`).join('')}</ul>`:''}
     ${nEsc?`<div class="cr-reparto" role="img" aria-label="Reparto de escenas por tipo: ${Object.keys(TIPOS).filter(t=>cuenta[t]).map(t=>TIPOS[t]+' '+cuenta[t]).join(', ')}">${Object.keys(TIPOS).filter(t=>cuenta[t]).map(t=>`<i style="--c:${colTipo(t)};flex:${cuenta[t]}"></i>`).join('')}</div>`:''}`;
-  const det=detalleTiempo(),rango=pri&&M.limite?`Del ${fmTexto(pri.fm).replace(/ DR$/,'')} al ${fmTexto(M.limite)}`:'En el mundo';
+  const det=detalleTiempo(),rango=pri&&M.limite?`Del ${H().quitaEra(fmTexto(pri.fm))} al ${fmTexto(M.limite)}`:'En el mundo';
   if(dos())pon(linea,`<p class="cr-rotulo">${esc(rango)}</p><h2 class="cr-titulo">De un vistazo</h2><div id="cr-tlDet">${det}</div>`+pano,{scroll:true,hI:'<span>Línea del tiempo</span>',hD:'<span>De un vistazo</span>',fD:btnLeer(),aI:'Línea del tiempo',aD:'De un vistazo'});
   else pon(linea+`<div id="cr-tlDet">${det}</div>`+pano,'',{scroll:true,hI:'<span>Línea del tiempo</span>',fI:btnLeer(),aI:'Línea del tiempo'});
 }
@@ -824,6 +826,7 @@ function pintaPNJ(){
 /* —— Próximas sesiones: solo nombre y fecha (en curso, o planeadas con fecha de hoy o futura) —— */
 function cuentaAtras(s){
   if(s.estado==='en curso')return 'en curso ahora';
+  if(s.estado==='en pausa')return 'en pausa';
   const d=diasEntre(HOY(),s.fecha);
   if(d===null)return '';
   if(d<=0)return 'hoy';
@@ -832,12 +835,12 @@ function cuentaAtras(s){
   return 'en '+enLetra(Math.round(d/7))+' semanas';
 }
 function tarjetaProx(s,i){
-  const d=fecha(s.fecha),curso=s.estado==='en curso',hoy=!curso&&s.fecha===HOY();
+  const d=fecha(s.fecha),curso=abierta(s),hoy=!curso&&s.fecha===HOY();
   const dia=d?d.getDate():'?',mes=d?d.toLocaleDateString('es-ES',{month:'short'}).replace('.',''):'';
   return `<li class="cr-prox${curso?' curso':hoy?' hoy':''}${i===0?' primera':''}">
     <span class="cr-prox-dia" aria-hidden="true"><b>${dia}</b><small>${esc(mes)}</small></span>
     <span class="cr-prox-cu"><b>${esc(s.nombre)}</b><small>${esc(s.fecha?mayus(fLarga(s.fecha)):'Sin fecha')}</small></span>
-    <span class="cr-prox-cuenta">${curso?'<span class="cr-encurso">En curso ahora</span>':esc(mayus(cuentaAtras(s)))}</span></li>`;
+    <span class="cr-prox-cuenta">${curso?'<span class="cr-encurso">'+(s.estado==='en pausa'?'En pausa':'En curso ahora')+'</span>':esc(mayus(cuentaAtras(s)))}</span></li>`;
 }
 function pintaProximas(){
   repagina();
@@ -1097,10 +1100,10 @@ function pintaTapa(){
   const pt=q('#cr-portada');if(!pt)return;
   pt.hidden=!V.tapa;q('#cr-barra').hidden=V.tapa;q('#cr-libro').hidden=V.tapa;
   if(!V.tapa||!M||!L)return;
-  const pr=progreso(),p0=M.proximas[0],hoy=!!p0&&(p0.estado==='en curso'||p0.fecha===HOY());
+  const pr=progreso(),p0=M.proximas[0],hoy=!!p0&&(abierta(p0)||p0.fecha===HOY());
   q('#cr-ptCamp').textContent=CAMPANA();
   const av=q('#cr-ptHoy');av.hidden=!hoy;   // aviso discreto, sin el nombre de la sesión
-  av.innerHTML=hoy?`<span class="cr-punto" aria-hidden="true"></span>${p0.estado==='en curso'?'Sesión en curso ahora':'Hoy hay sesión'}`:'';
+  av.innerHTML=hoy?`<span class="cr-punto" aria-hidden="true"></span>${p0.estado==='en curso'?'Sesión en curso ahora':p0.estado==='en pausa'?'Sesión en pausa':'Hoy hay sesión'}`:'';
   const nCap=M.caps.length===1?'1 capítulo publicado':M.caps.length+' capítulos publicados';
   q('#cr-ptCartela').innerHTML=esDM()
     ?`<p><b>Vista previa del máster</b> · ${nCap}</p><p>Lo mismo que leen tus jugadores: solo lo publicado</p>`
@@ -1183,7 +1186,7 @@ function crNovedades(){
     NOV={firma:novFirma(),caps:(D&&Array.isArray(D.caps)?D.caps:[]).map(c=>c.id),prox:p?{estado:p.estado,fecha:p.fecha}:null};
   }
   const l=V.abierto&&L?L:lectorLee(),leidos=new Set(l.leidos),p=NOV.prox;
-  const prox=!p?'':p.estado==='en curso'?'en curso':p.fecha===HOY()?'hoy':p.fecha?fCorta(p.fecha):'';
+  const prox=!p?'':p.estado==='en curso'?'en curso':p.estado==='en pausa'?'en pausa':p.fecha===HOY()?'hoy':p.fecha?fCorta(p.fecha):'';
   return {nuevos:NOV.caps.filter(id=>!leidos.has(id)).length,prox};
 }
 

@@ -6,7 +6,7 @@ window.Notas=(()=>{
      «evento» = hito de la Crónica con fecha del mundo. No entran en búsquedas, enlaces [[…]] ni menciones hasta que tengan su sitio. */
   const OCULTOS=['evento'];
   const SING={sesion:'Sesión',diario:'Entrada',npc:'PNJ',lugar:'Lugar',tienda:'Tienda',mision:'Misión',puzzle:'Puzzle o juego',handout:'Documento',nota:'Nota',evento:'Evento'};
-  const ESTADOS={sesion:['planeada','en curso','jugada','cancelada'],mision:['pendiente','activa','completada','fallida'],puzzle:['pendiente','en juego','resuelto','fallido']};
+  const ESTADOS={sesion:['planeada','en curso','en pausa','jugada','cancelada'],mision:['pendiente','activa','completada','fallida'],puzzle:['pendiente','en juego','resuelto','fallido']};
   const VIS=['dm','jugadores','enlace'];
   const MAX={mapa:900000,items:2000,nombre:120,texto:100000,campo:2000,filas:200,img:400000,tok:60000};
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -18,12 +18,13 @@ window.Notas=(()=>{
   const checks=v=>(Array.isArray(v)?v:[]).slice(0,MAX.filas).map(e=>({t:str(e&&e.t,600),ok:!!(e&&e.ok)})).filter(e=>e.t||e.ok);
   const ESC_T=['exploracion','social','combate','misterio','descanso','otra'];
   const escs=v=>(Array.isArray(v)?v:[]).slice(0,MAX.filas).map(e=>({t:str(e&&e.t,300),ok:!!(e&&e.ok),tipo:ESC_T.includes(e&&e.tipo)?e.tipo:'',d:str(e&&e.d,4000),r:str(e&&e.r,2000),l:str(e&&e.l,4000),enc:ids(e&&e.enc),...(e&&idOk(e.id)?{id:e.id}:{}),lugar:str(e&&e.lugar,120),pnj:str(e&&e.pnj,120),pub:!!(e&&e.pub),...(e&&typeof e.cb==='string'&&e.cb?{cb:e.cb.slice(0,120),cbr:str(e.cbr,8000),reg:str(e.reg,40000)}:{})})).filter(e=>e.t||e.ok||e.d||e.r||e.l);   /* cb: escena de un combate guardado solo para el máster (id del combate; cbr = su resumen, reg = su registro); nunca se publica */
-  /* fecha del mundo: {a,m,d} o {a,f} (fiesta). Aquí solo la forma (año -9999..9999, mes 1-12, día 1-30, clave de fiesta en minúsculas);
-     el calendario (qué fiestas existen, el Escudo-encuentro solo en bisiestos, orden y textos) lo sabe Harptos (reloj-core: fmNorm, fmCmp…) */
+  /* fecha del mundo: {a,m,d} o {a,f} (fiesta). Aquí solo la forma (año -9999..9999, mes 1-60, día 1-400, clave de fiesta en minúsculas);
+     el calendario de la campaña (cuántos meses y días tiene cada uno, qué fiestas existen, el Escudo-encuentro solo en bisiestos, orden y textos)
+     lo sabe Harptos (reloj-core: fmNorm, fmCmp…), así que una fecha que no cuadra con él se queda sin valor allí, no aquí */
   const fm=v=>{if(!v||typeof v!=='object')return null;const n=x=>typeof x==='number'?x:typeof x==='string'&&/^\s*-?\d+\s*$/.test(x)?+x:NaN,a=n(v.a);
     if(!Number.isInteger(a)||a<-9999||a>9999)return null;
     if(v.f!=null&&v.f!=='')return typeof v.f==='string'&&/^[a-z]{1,20}$/.test(v.f)?{a,f:v.f}:null;
-    const m=n(v.m),d=n(v.d);return Number.isInteger(m)&&m>=1&&m<=12&&Number.isInteger(d)&&d>=1&&d<=30?{a,m,d}:null;};
+    const m=n(v.m),d=n(v.d);return Number.isInteger(m)&&m>=1&&m<=60&&Number.isInteger(d)&&d>=1&&d<=400?{a,m,d}:null;};
   /* tipos de evento de la Crónica (cada uno con glifo, nombre y color en el libro); '' = sin tipo (no se publica) */
   const EV_TIPOS=['revelacion','descubrimiento','alianza','traicion','muerte','victoria','perdida','giro'];
   /* estado actual de un PNJ (La Crónica lo enseña si se publica); '' = sin estado, no se muestra */
@@ -43,7 +44,7 @@ window.Notas=(()=>{
     return {c:/^[a-z]{0,20}$/.test(v.c||'')?(v.c||''):'',n:n(v.n,1,20,1),sub:str(v.sub,80),car:[0,1,2,3,4,5].map(i=>n(car[i],1,30,null)),hab:str(v.hab,400),eq:str(v.eq,600)};};
   /* campos permitidos por tipo y cómo se limpian */
   const CAMPOS={
-    sesion:{fecha:'s',estado:'e',escenas:'x',encuentros:'d',inicio:'s',fin:'s',publico:'r',resumen:'r',paso:'s',extras:'d',lectura:'r',fm:'f',fmFin:'f',auto:'s',arco:'r',objetivos:'c',pnj:'d',lugares:'d',pendientes:'c',minutos:'n'},   // arco/objetivos/pnj/lugares/pendientes/minutos: planificador (fase 4b; pnj y lugares = ids de nota; minutos = tiempo jugado acumulado, 0-100000; no salen nunca en scPub). fm/fmFin: fecha del mundo al empezar y al terminar; auto: «combates» = sesión creada sola para guardar combates sin sesión en curso
+    sesion:{fecha:'s',estado:'e',escenas:'x',encuentros:'d',inicio:'s',fin:'s',publico:'r',resumen:'r',paso:'s',extras:'d',lectura:'r',fm:'f',fmFin:'f',auto:'s',arco:'r',objetivos:'c',pnj:'d',lugares:'d',pendientes:'c',minutos:'n',pausa:'s',pausado:'s'},   // arco/objetivos/pnj/lugares/pendientes/minutos: planificador (fase 4b; pnj y lugares = ids de nota; minutos = tiempo jugado acumulado, 0-100000; no salen nunca en scPub). fm/fmFin: fecha del mundo al empezar y al terminar; auto: «combates» = sesión creada sola para guardar combates sin sesión en curso. pausa/pausado: la pausa de la sesión (marca de tiempo en ms de cuando empezó la pausa actual, vacía si no está en pausa, y ms de pausa ya acumulados al reanudar); tampoco salen en scPub
     diario:{fecha:'s',sesion:'s'},
     npc:{rol:'s',lugar:'s',actitud:'s',aspecto:'s',quiere:'s',secreto:'s',criatura:'s',equipo:'s',eventos:'c',publico:'p',stats:'t',ref:'k',inventario:'i',acompana:'b',estado:'w',vercron:'b',relaciones:'y'},   // estado: el actual (PNJ_EST o ''); vercron: «Mostrar en La Crónica»
     lugar:{clase:'s',padre:'s',pines:'m',publico:'p',vermapa:'b',combate:'b',relaciones:'y'},
@@ -139,21 +140,42 @@ window.Notas=(()=>{
   /* ---- sesiones: se activa la que toca, se juega y se finaliza con un resumen opcional para el diario ----
      inicio y fin son marcas de tiempo (ms) escritas como texto. Cada operación devuelve {ok,items,…} sin tocar los originales. */
   const sesiones=items=>items.filter(i=>i.tipo==='sesion');
-  const activa=items=>sesiones(items).filter(i=>i.campos.estado==='en curso').sort((a,b)=>(+b.campos.inicio||0)-(+a.campos.inicio||0))[0]||null;
+  /* la sesión abierta: la que está en curso o en pausa (solo una a la vez); si hubiera varias, la que empezó más tarde */
+  const abierta=i=>i.campos.estado==='en curso'||i.campos.estado==='en pausa';
+  const activa=items=>sesiones(items).filter(abierta).sort((a,b)=>(+b.campos.inicio||0)-(+a.campos.inicio||0))[0]||null;
+  const enPausa=it=>!!it&&it.tipo==='sesion'&&it.campos.estado==='en pausa';
+  /* milisegundos de pausa de la sesión: los ya acumulados al reanudar más lo que lleva la pausa de ahora (si está en pausa) */
+  const msPausado=(it,ahora)=>{const c=it.campos,ya=Math.max(0,+c.pausado||0),p=+c.pausa;return ya+(c.estado==='en pausa'&&p>0?Math.max(0,ahora-p):0);};
   const fechaDe=ms=>{const d=new Date(ms),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());};
   const reemplaza=(items,it)=>items.map(x=>x.id===it.id?it:x);
   /* mundo (opcional): la fecha del mundo del reloj de la campaña al empezar; solo rellena «fm» si la sesión aún no tiene (el máster la puede haber puesto) */
   function iniciarSesion(items,id,ahora,mundo){
     ahora=Number.isFinite(+ahora)?+ahora:Date.now();
     const it=items.find(i=>i.id===id);if(!it||it.tipo!=='sesion')return {ok:false,error:'no_existe'};
-    const otra=activa(items);if(otra)return {ok:false,error:otra.id===id?'ya_en_curso':'otra_en_curso',activa:otra};
+    const otra=activa(items),pausa=otra&&enPausa(otra);if(otra)return {ok:false,error:otra.id===id?(pausa?'ya_en_pausa':'ya_en_curso'):(pausa?'otra_en_pausa':'otra_en_curso'),activa:otra};
     if(it.campos.estado!=='planeada')return {ok:false,error:'no_planeada'};
-    const n=norm({...it,campos:{...it.campos,estado:'en curso',inicio:String(ahora),fin:'',fecha:it.campos.fecha||fechaDe(ahora),fm:it.campos.fm||fm(mundo)},editado:ahora});
+    const n=norm({...it,campos:{...it.campos,estado:'en curso',inicio:String(ahora),fin:'',pausa:'',pausado:'',fecha:it.campos.fecha||fechaDe(ahora),fm:it.campos.fm||fm(mundo)},editado:ahora});
+    return {ok:true,items:reemplaza(items,n),sesion:n};
+  }
+  /* pausa: de «en curso» a «en pausa» (anota cuándo empezó); reanudar: vuelve a «en curso» y suma la pausa a lo acumulado. El tiempo jugado
+     (minutosDe, estadísticas) no cuenta la pausa. Solo una sesión abierta a la vez, así que no hay nada que comprobar de las demás */
+  function pausarSesion(items,id,ahora){
+    ahora=Number.isFinite(+ahora)?+ahora:Date.now();
+    const it=items.find(i=>i.id===id);if(!it||it.tipo!=='sesion')return {ok:false,error:'no_existe'};
+    if(it.campos.estado!=='en curso')return {ok:false,error:'no_en_curso'};
+    const n=norm({...it,campos:{...it.campos,estado:'en pausa',pausa:String(ahora)},editado:ahora});
+    return {ok:true,items:reemplaza(items,n),sesion:n};
+  }
+  function reanudarSesion(items,id,ahora){
+    ahora=Number.isFinite(+ahora)?+ahora:Date.now();
+    const it=items.find(i=>i.id===id);if(!it||it.tipo!=='sesion')return {ok:false,error:'no_existe'};
+    if(it.campos.estado!=='en pausa')return {ok:false,error:'no_en_pausa'};
+    const n=norm({...it,campos:{...it.campos,estado:'en curso',pausa:'',pausado:String(Math.round(msPausado(it,ahora)))},editado:ahora});
     return {ok:true,items:reemplaza(items,n),sesion:n};
   }
   function nuevaSesion(items,nombre,ahora,mundo){
     ahora=Number.isFinite(+ahora)?+ahora:Date.now();
-    if(activa(items))return {ok:false,error:'otra_en_curso'};
+    {const o=activa(items);if(o)return {ok:false,error:enPausa(o)?'otra_en_pausa':'otra_en_curso'};}
     const it=norm({tipo:'sesion',nombre:str(nombre,MAX.nombre).trim()||'Sesión '+(sesiones(items).length+1),campos:{fecha:fechaDe(ahora),estado:'planeada'}});
     if(items.length>=MAX.items)return {ok:false,error:'demasiados'};
     return iniciarSesion([...items,it],it.id,ahora,mundo);
@@ -163,9 +185,10 @@ window.Notas=(()=>{
   function finalizarSesion(items,id,op){
     op=op||{};const ahora=Number.isFinite(+op.ahora)?+op.ahora:Date.now();
     const it=items.find(i=>i.id===id);if(!it||it.tipo!=='sesion')return {ok:false,error:'no_existe'};
-    if(it.campos.estado!=='en curso')return {ok:false,error:'no_en_curso'};
+    if(!abierta(it))return {ok:false,error:'no_en_curso'};   // en curso o en pausa (una pausa abierta se cierra al finalizar)
     const res=str(op.resumen,MAX.texto).trim(),une=(v,t)=>str(v,MAX.texto).trim()?str(str(v,MAX.texto).trim()+'\n\n'+t,MAX.texto):t;
-    const campos={...it.campos,estado:'jugada',fin:String(ahora),fmFin:it.campos.fmFin||fm(op.mundo)};
+    const pausado=Math.round(msPausado(it,ahora));
+    const campos={...it.campos,estado:'jugada',fin:String(ahora),pausa:'',pausado:pausado?String(pausado):'',fmFin:it.campos.fmFin||fm(op.mundo)};
     if(res){campos.resumen=une(campos.resumen,res);if(op.compartir)campos.publico=une(campos.publico,res);}   // el resumen queda en las pestañas de la sesión
     const fin=norm({...it,campos,editado:ahora});
     let out=reemplaza(items,fin);const diario=null;
@@ -174,9 +197,10 @@ window.Notas=(()=>{
     if(pf&&!out.some(i=>i.tipo==='sesion'&&i.campos.estado==='planeada'&&i.campos.fecha===pf)&&out.length<MAX.items){
       proxima=norm({tipo:'sesion',nombre:'Sesión '+(sesiones(out).length+1),campos:{estado:'planeada',fecha:pf}});out=[...out,proxima];
     }
-    return {ok:true,items:out,sesion:fin,diario,proxima,minutos:Math.max(0,Math.round((ahora-(+it.campos.inicio||ahora))/60000))};
+    return {ok:true,items:out,sesion:fin,diario,proxima,minutos:Math.max(0,Math.round((ahora-(+it.campos.inicio||ahora)-pausado)/60000))};
   }
-  const minutosDe=(it,ahora)=>it&&+it.campos.inicio?Math.max(0,Math.floor((ahora-(+it.campos.inicio))/60000)):0;
+  /* minutos jugados: desde que empezó, sin contar lo que ha estado en pausa (parada, el contador no avanza) */
+  const minutosDe=(it,ahora)=>it&&+it.campos.inicio?Math.max(0,Math.floor((ahora-(+it.campos.inicio)-msPausado(it,ahora))/60000)):0;
   /* Lo que una sesión menciona (con [[enlaces]] o por nombre en su plan, escenas y campos), más lo que eso enlaza un nivel: dueño de tienda, lugar de un PNJ… */
   function referenciados(items,it){
     const txt=[textos(it),...(it.campos.escenas||[]).map(e=>[e.t,e.d,e.r,e.lugar,e.pnj].filter(Boolean).join(' · '))].join('\n'),por=enlaces(txt).map(clave);
@@ -199,12 +223,12 @@ window.Notas=(()=>{
   /* Datos de las sesiones jugadas. Solo cuentan para la duración las que se iniciaron y finalizaron con los botones. */
   function estadisticas(items){
     const todas=sesiones(items),j=todas.filter(i=>i.campos.estado==='jugada');
-    const d=j.map(i=>{const a=+i.campos.inicio,b=+i.campos.fin;return a>0&&b>=a?Math.round((b-a)/60000):null;}).filter(x=>x!==null);
+    const d=j.map(i=>{const a=+i.campos.inicio,b=+i.campos.fin;return a>0&&b>=a?Math.max(0,Math.round((b-a-(+i.campos.pausado||0))/60000)):null;}).filter(x=>x!==null);
     const total=d.reduce((a,b)=>a+b,0);
     return {jugadas:j.length,planeadas:todas.filter(i=>i.campos.estado==='planeada').length,conTiempo:d.length,minutos:total,media:d.length?Math.round(total/d.length):0,maxima:d.length?Math.max(...d):0};
   }
   const lugaresDentro=(items,it)=>items.filter(o=>o.tipo==='lugar'&&o.id!==it.id&&clave(o.campos.padre)&&clave(o.campos.padre)===clave(it.nombre));
   const ruta=(items,it)=>{const r=[],vis=new Set([it.id]);let p=it;for(let i=0;i<8;i++){const u=porNombre(items.filter(o=>o.tipo==='lugar'),p.campos.padre);if(!u||vis.has(u.id))break;vis.add(u.id);r.unshift(u);p=u;}return r;};
   const encsDe=it=>{const l=[...(it.campos.encuentros||[])];for(const e of it.campos.escenas||[])for(const id of e.enc||[])if(!l.includes(id))l.push(id);return l;};
-  return {lugaresDentro,ruta,encsDe,referenciados,calendario,sesionDeHoy,estadisticas,fechaDe,activa,iniciarSesion,nuevaSesion,finalizarSesion,minutosDe,VIS,TIPOS,OCULTOS,EV_TIPOS,PNJ_EST,SING,ESTADOS,CAMPOS,norm,nuevo,cargar,guardar,porNombre,enlaces,retroenlaces,md,buscar,href,uid,menciona};
+  return {lugaresDentro,ruta,encsDe,referenciados,calendario,sesionDeHoy,estadisticas,fechaDe,activa,enPausa,msPausado,iniciarSesion,nuevaSesion,pausarSesion,reanudarSesion,finalizarSesion,minutosDe,VIS,TIPOS,OCULTOS,EV_TIPOS,PNJ_EST,SING,ESTADOS,CAMPOS,norm,nuevo,cargar,guardar,porNombre,enlaces,retroenlaces,md,buscar,href,uid,menciona};
 })();

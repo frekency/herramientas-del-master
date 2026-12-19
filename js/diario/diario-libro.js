@@ -36,8 +36,9 @@ const gdPo=n=>(Math.round((+n||0)*100)/100).toLocaleString('es-ES',{maximumFract
 const gdParrafos=t=>String(t||'').split(/\n+/).filter(x=>x.trim()).map(x=>'<p>'+esc(x)+'</p>').join('');
 function gdFmTexto(fm){
   if(!fm)return '';
-  if(typeof fm.m==='string'){const f=Harptos.FIESTAS.find(x=>x.k===fm.m);return (f?f.n:'Fiesta')+', '+fm.a+' DR';}
-  return fm.d+' de '+((Harptos.MESES[fm.m-1]||[])[1]||'?')+', '+fm.a+' DR';
+  const era=Harptos.era()?' '+Harptos.era():'';   // la del calendario de la campaña (DR en Harptos; el gregoriano no lleva)
+  if(typeof fm.m==='string'){const f=Harptos.FIESTAS.find(x=>x.k===fm.m);return (f?f.n:'Fiesta')+', '+fm.a+era;}
+  return fm.d+' de '+((Harptos.MESES[fm.m-1]||[])[1]||'?')+', '+fm.a+era;
 }
 function gdTramos(a){const t=[];Harptos.MESES.forEach((m,i)=>{t.push({v:'m'+(i+1),n:m[1]});for(const f of Harptos.FIESTAS)if(f.tras===i+1&&(!f.bisiesto||Harptos.bis(a)))t.push({v:'f:'+f.k,n:f.n+' (fiesta)'});});return t;}
 function gdFmHoy(){try{const r=relLoad();if(r){const f=Harptos.fecha(Math.floor(r.min/1440));if(f)return f.fiesta?{d:1,m:f.fiesta,a:f.anio}:{d:f.dia,m:f.mes,a:f.anio};}}catch{}return null;}   // la fecha del reloj de la campaña
@@ -263,9 +264,9 @@ function gdMovNav(l,ses){return '<nav class="gd-movnav" aria-label="Páginas de 
   :'<button type="button" class="gd-btn gd-fino gd-mini" data-gd="lado" data-l="izq" id="gd-ant">‹ Anterior</button><button type="button" class="gd-btn gd-fino gd-mini" data-gd="indice" id="gd-volver2">‹ Índice</button>')+'</nav>';}
 function gdEntradaHTML(e){
   const t=DIA_TIPOS[e.tp]||DIA_TIPOS.nota,d=gdD(),fies=e.fm&&typeof e.fm.m==='string';
-  const fm=e.fm?'<div class="gd-fmfilas"><span><label class="sr-only" for="gd-fmd">Día</label><input type="number" id="gd-fmd" data-gdcampo="fm-d" min="1" max="30" value="'+(fies?1:e.fm.d)+'"'+(fies?' disabled':'')+' aria-label="Día del mes"></span>'
+  const fm=e.fm?'<div class="gd-fmfilas"><span><label class="sr-only" for="gd-fmd">Día</label><input type="number" id="gd-fmd" data-gdcampo="fm-d" min="1" max="'+Harptos.diasMesMax()+'" value="'+(fies?1:e.fm.d)+'"'+(fies?' disabled':'')+' aria-label="Día del mes"></span>'
       +'<span><label class="sr-only" for="gd-fmm">Mes o fiesta</label><select id="gd-fmm" data-gdcampo="fm-m">'+gdTramos(e.fm.a).map(o=>'<option value="'+o.v+'"'+((fies?'f:'+e.fm.m:'m'+e.fm.m)===o.v?' selected':'')+'>'+esc(o.n)+'</option>').join('')+'</select></span>'
-      +'<span><label class="sr-only" for="gd-fma">Año (DR)</label><input type="number" id="gd-fma" data-gdcampo="fm-a" min="0" max="9999" value="'+e.fm.a+'" aria-label="Año, en DR"></span></div>'
+      +'<span><label class="sr-only" for="gd-fma">Año'+(Harptos.era()?' ('+esc(Harptos.era())+')':'')+'</label><input type="number" id="gd-fma" data-gdcampo="fm-a" min="0" max="9999" value="'+e.fm.a+'" aria-label="Año'+(Harptos.era()?', en '+esc(Harptos.era()):'')+'"></span></div>'
       +'<p class="gd-fmtxt" id="gd-fmtxt">'+esc(gdFmTexto(e.fm))+'</p><button type="button" class="gd-wl" data-gd="fmQuita" id="gd-fmquita">Quitar la fecha del mundo</button>'
     :'<div class="gd-fmvacia"><span class="gd-meta">Sin fecha del mundo</span><button type="button" class="gd-btn gd-mini gd-fino" data-gd="fmPon" id="gd-fmpon">'+gdSvg('i-mas')+'Añadir<span class="gd-fmpon-l"> fecha del mundo</span></button></div>';
   const menuM=GD.menu==='marcas-e'?'<div class="gd-menu gd-enlinea" id="gd-menu-marcas" role="group" aria-label="Marcas de esta entrada">'+d.mar.map(m=>'<button type="button" class="gd-mi gd-mi-marca" data-gd="tg" data-id="'+esc(m.id)+'" id="gd-mm-'+esc(m.id)+'" aria-pressed="'+e.tg.includes(m.id)+'"><span class="gd-tick" aria-hidden="true">✓</span>'+gdSello(m)+'</button>').join('')
@@ -274,7 +275,7 @@ function gdEntradaHTML(e){
     +'<span class="gd-conmenu"><button type="button" class="gd-btn gd-mini gd-fino" data-gd="menu" data-k="marcas-e" id="gd-marca-e" aria-expanded="'+(GD.menu==='marcas-e')+'" aria-controls="gd-menu-marcas">'+gdSvg('i-mas')+'marca</button></span>'+menuM+'</div>';
   const cVol='<button type="button" class="gd-btn gd-fino gd-mini gd-volver" data-gd="indice" id="gd-volver">‹ Índice</button>',cRot='<p class="gd-rotulo">'+gdSvg(t.ico)+t.n+(e.ses?' · desde la sesión publicada':'')+'</p>';
   const cTit='<label class="sr-only" for="gd-et">Título de la entrada</label><input type="text" class="gd-titulo-e" id="gd-et" data-gdcampo="e-t" maxlength="120" value="'+esc(e.t)+'" placeholder="Título de la entrada">';
-  const cab=cVol+cRot+cTit,cFe='<div class="gd-fechas"><div class="gd-campo"><label for="gd-ef">Fecha real</label><input type="date" id="gd-ef" data-gdcampo="e-f" value="'+esc(e.f)+'"></div><fieldset class="gd-campo"><legend>Fecha en el mundo <small>(calendario de Harptos)</small></legend>'+fm+'</fieldset></div>',cFm=cFe+marcas;
+  const cab=cVol+cRot+cTit,cFe='<div class="gd-fechas"><div class="gd-campo"><label for="gd-ef">Fecha real</label><input type="date" id="gd-ef" data-gdcampo="e-f" value="'+esc(e.f)+'"></div><fieldset class="gd-campo"><legend>Fecha en el mundo <small>('+esc(Harptos.nombreCalendario().replace(/^Calendario/,'calendario'))+')</small></legend>'+fm+'</fieldset></div>',cFm=cFe+marcas;
   const lleno=e.b.length>=DIA_MAXB;
   const menuB=GD.menu==='bloque'?'<div class="gd-menu gd-enlinea" id="gd-menu-bloque" role="group" aria-label="Tipo de bloque"><button type="button" class="gd-mi" data-gd="addBloque" data-k="texto" id="gd-ab-texto">'+gdSvg('g-pluma')+'<span>Texto</span><small>Lo que quieras escribir</small></button><button type="button" class="gd-mi" data-gd="addBloque" data-k="lista" id="gd-ab-lista">'+gdSvg('t-lista')+'<span>Lista de tareas</span><small>Casillas para marcar</small></button><button type="button" class="gd-mi" data-gd="addBloque" data-k="compras" id="gd-ab-compras">'+gdSvg('g-bolsa')+'<span>Compras</span><small>Artículos con cantidad y precio</small></button></div>':'';
   const addB='<div class="gd-conmenu gd-addb"><button type="button" class="gd-btn" data-gd="menu" data-k="bloque" id="gd-addb" aria-expanded="'+(GD.menu==='bloque')+'" aria-controls="gd-menu-bloque"'+(lleno?' aria-disabled="true"':'')+'>'+gdSvg('i-mas')+'Añadir bloque</button></div>'+menuB+(lleno?'<p class="gd-meta">Esta entrada ya tiene '+DIA_MAXB+' bloques, el máximo.</p>':'');

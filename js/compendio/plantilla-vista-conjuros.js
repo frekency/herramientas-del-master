@@ -30,6 +30,7 @@ export default String.raw`
     <label class="gk-fl"><span>Orden</span><select id="vs-sort" aria-label="Orden" data-gknocuenta><option value="name">Orden: nombre</option><option value="lv">Orden: nivel</option><option value="sch">Orden: escuela</option></select></label>
     <label class="chk"><input type="checkbox" id="vs-conc"> Concentración</label>
     <label class="chk"><input type="checkbox" id="vs-rit"> Ritual</label>
+            <label class="chk"><input type="checkbox" id="gk-marcados-conjuros" data-gkmarcados> Solo marcados</label>
             <button type="button" class="btn gk-limpia" data-gklimpia>Limpiar filtros</button>
   <p class="modline">Fuentes activas: <span id="bk-count"></span> · <a href="#modulos"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg> Gestionar módulos</a></p>
           </div>
@@ -44,7 +45,7 @@ export default String.raw`
         <a class="btn gk-volver" data-gkvolver href="#compendio/conjuros">← Volver al índice</a>
       </div>
       <div class="gk-pagina gk-der" role="region" aria-label="Entrada abierta">
-        <button type="button" class="gk-marca" data-gkmarca hidden disabled aria-pressed="false" aria-label="Marcapáginas (aún no disponible)"><span aria-hidden="true">☆</span></button>
+        <button type="button" class="gk-marca" data-gkmarca hidden aria-pressed="false" aria-label="Marcapáginas" title="Marcar con marcapáginas"><span aria-hidden="true">☆</span></button>
         <div class="gk-scroll" id="gk-ent-conjuros" tabindex="-1"></div>
         <nav class="gk-pie" data-gkpie aria-label="Entradas del índice" hidden>
           <button type="button" class="btn gk-pag-b" data-gkmv="-1" aria-label="Entrada anterior">‹</button>

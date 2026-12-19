@@ -11,7 +11,7 @@ import {grMovOn} from '../portada/portada-barra-y-vida.js';
 import {curView} from '../compendio/compendio-rutas.js';
 import {esJug,jugDuenoAlUnir,PJ_VISTO,pjCambios} from '../nucleo/jugador.js';
 import {Indice} from '../nucleo/paleta-comandos.js';
-import {_set_pjEdit,_set_pjModo,_set_pjRest,_set_pjSel,ABK,cambiosPuerta,CLSC,CLSN,PJ,PJC,PJX,pjCargado,PJCFG,PJCKEY,PJERR,pjDatosClase,pjEdit,pjGuardar,pjLoad,pjLvl,pjRest,PJROL,pjSel,pjSyncRec} from './personajes-motor.js';
+import {_set_pjEdit,_set_pjModo,_set_pjRest,_set_pjSel,ABK,cambiosPuerta,CLSC,CLSN,PJ,PJC,PJX,pjCargado,PJCFG,PJCKEY,PJERR,pjDatosClase,pjEdit,pjLoad,pjLvl,pjRest,PJROL,pjSel,pjSyncRec} from './personajes-motor.js';
 import {_set_PJW,PJW} from './creador-personaje.js';
 import {_set_pjMetodo,pjFormHTML,PJV} from './creador-metodo.js';
 import {pjCA,pjSheetHTML,pjTab} from './ficha-completa.js';
@@ -21,8 +21,7 @@ import {grFichaOn,grPagIni,grScrollLee} from '../nucleo/descansos-bloqueo-y-aspe
 import {_set_grVista,grTinta,grvFocoLee,grvFocoPon,grVista} from './grimorio-ficha.js';
 import {campSoloLectura,nombreCampVisible} from '../cuenta/campanas-cuentas-y-sincronizacion.js';
 function pjDiaAccesoHTML(f){const i=(f.inventario||[]).find(x=>x.dia)||{n:'Diario de '+(f.nombre||'')};return '<div class="pjbox"><h3>'+esc(T('Diario'))+'</h3><ul class="pjlist">'+pjInvDiaFila(i,f)+'</ul></div>';}
-/* Guardar desde la ficha o desde un panel: además, la criatura que la representa en el combate toma sus valores. (El combate llama a la puerta con origen 'combate', que omite este efecto: va en el otro sentido.) */
-function pjSave(){cambiosPuerta().aplicar({yaPuesto:true,origen:'hoja',efectos:['arreglo','persistir','combate','mesa']});}   // envoltorio temporal
+/* La criatura que representa a la ficha en el combate toma sus valores. (Efecto «combate» de la puerta; el combate llama a la puerta con origen 'combate', que lo omite: va en el otro sentido.) */
 function pjAlCombate(){
   let cambio=false;
   for(const c of todasCriaturas()){if(!c.fid)continue;const f=PJC.find(x=>x.id===c.fid);if(!f)continue;   // en cualquier mapa táctico
@@ -41,7 +40,7 @@ const PJPOL={libre:'Libre',propuesta:'Con aprobación',bloqueado:'Bloqueado'};
 const pjCriterio=()=>{try{return JSON.parse(Store.get(PJCFG)||'{}').criterio==='xp'?'xp':'hito';}catch{return 'hito';}};
 /* f es lo que se enseña y sobre lo que se calculan las operaciones: para el máster, la ficha aprobada; para el jugador, esa ficha con sus propuestas puestas. real siempre es la aprobada. */
 function pjGet(id){let f=PJC.find(x=>x.id===id);if(f)return {f:PJROL==='dm'?f:Ficha.vista(f),real:f,lista:'campana'};f=PJ.find(x=>x.id===id);return f?{f,real:f,lista:'libre'}:null;}
-/* Envoltorio temporal: permisos, guardado, combate, mesa y repintado los hace la puerta (cambios-core). */
+/* Adaptador oficial de la hoja hacia la puerta única de cambios (cambios-core): recibe el resultado de una operación de Ficha y la puerta hace permisos, sustitución, guardado, combate, mesa y repintado. Nada guarda una ficha fuera de la puerta. */
 function pjCommit(res,s,via){return cambiosPuerta().aplicar({res,lista:s&&s.lista,id:s&&s.real&&s.real.id,via,origen:'hoja'}).ok;}
 /* Cambia el estado (activo, caído, retirado) de un personaje de la campaña. Lo usan el botón de la hoja (pjestado) y el clic derecho de la lista */
 function pjCambiarEstado(id,e){
@@ -75,7 +74,7 @@ function pjAbrirNuevo(){_set_PJW(null);_set_pjMetodo('');_set_pjEdit('new');_set
 var pjReint=0;
 function pjRender(){
   if(!pjCargado)pjLoad();
-  try{if(pjSyncRec())pjGuardar();}catch{}   // recursos y rasgos de clase al día antes de pintar (los datos de clase pueden llegar después, con los módulos)
+  try{if(pjSyncRec())cambiosPuerta().aplicar({yaPuesto:true,origen:'hoja',efectos:['persistir','mesa']});}catch{}   // recursos y rasgos de clase al día antes de pintar (los datos de clase pueden llegar después, con los módulos): lo arreglado pasa por la puerta, solo guardar y mesa (ni combate ni repintar: ya se está pintando)
   const body=$('#pj-body');if(!body)return;
   $('#pj-count').textContent=(PJ.length+PJC.length+PJX.length)||'';
   const rs=$('#pj-rol');if(rs)rs.value=PJROL;
@@ -441,4 +440,4 @@ function pjRelHTML(f){
 }
 export function _set_pjAutoNuevo(v){return pjAutoNuevo=v;}
 export function _set_pjReint(v){return pjReint=v;}   // solo los tests de navegador (cortan la espera de los datos de clase)
-export {pjCambiarEstado,pjDiaAccesoHTML,pjSave,pjAlCombate,pjProy,pjCtx,pjCfg,pjCfgSet,pjPoliticas,PJGRUPO,PJPOL,pjCriterio,pjGet,pjCommit,pjHpCls,pjEstado,pjCls,pjCol,pjClsIco,pjSgn,pjRoute,pjAutoNuevo,pjAbrirNuevo,pjReint,pjRender,pjMaxOn,pjMaxApi,pjMaxBoton,pjMax,PJEST,pjCampNom,pjCampDe,pjCampNombre,pjCampsUnibles,pjActUnible,pjUnir,pjQuitar,pjLiberarDeCampana,pjUnirHTML,pjlTxt,pjFila,pjChip,pjCambiosHTML,pjlCinta,pjlQ,pjlBaja,PJL_CINTAS,pjListHTML,pjlFiltra,pjPermisosHTML,pjResumen,pjPendientesHTML,CJ_CAMPO,cjFecha,cjValor,cjNombre,cjFila,cjPasa,cjLista,cjParteHTML,cjRender,pjPend,pjRelHTML};
+export {pjCambiarEstado,pjDiaAccesoHTML,pjAlCombate,pjProy,pjCtx,pjCfg,pjCfgSet,pjPoliticas,PJGRUPO,PJPOL,pjCriterio,pjGet,pjCommit,pjHpCls,pjEstado,pjCls,pjCol,pjClsIco,pjSgn,pjRoute,pjAutoNuevo,pjAbrirNuevo,pjReint,pjRender,pjMaxOn,pjMaxApi,pjMaxBoton,pjMax,PJEST,pjCampNom,pjCampDe,pjCampNombre,pjCampsUnibles,pjActUnible,pjUnir,pjQuitar,pjLiberarDeCampana,pjUnirHTML,pjlTxt,pjFila,pjChip,pjCambiosHTML,pjlCinta,pjlQ,pjlBaja,PJL_CINTAS,pjListHTML,pjlFiltra,pjPermisosHTML,pjResumen,pjPendientesHTML,CJ_CAMPO,cjFecha,cjValor,cjNombre,cjFila,cjPasa,cjLista,cjParteHTML,cjRender,pjPend,pjRelHTML};

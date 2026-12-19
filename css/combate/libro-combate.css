@@ -28,7 +28,7 @@ html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap{
   --cb-papel:#1b1e25;--cb-superficie:#1d2129;--cb-superficie-2:#262b35;--cb-tinta:#e9ebf0;--cb-tinta-suave:#bcc3d1;--cb-linea:rgb(220 228 245/.22);
   --cb-acento:#f0c27a;--cb-acento-on:#1c1408;--cb-control:#7f8aa3;--cb-foco:#ffe3a8;
   --cb-canto-1:#2b2f38;--cb-canto-2:#252830;--cb-canto-3:#1f2229;--cb-canto-4:#181a20;
-  --cb-tela-mapa:#2a4f8c;--cb-tela-ini:#2a4f8c;--cb-tela-reg:#5c4a1e;--cb-tela-opc:#4a4f60;--cb-tela-ban:#1d5e66;--cb-tela-add:#6a3d78;--cb-tela-enc:#8a5a10;--cb-luz:rgb(120 150 220/.08);
+  --cb-tela-mapa:#2a4f8c;--cb-tela-tab:#3b6b43;--cb-tela-ini:#2a4f8c;--cb-tela-reg:#5c4a1e;--cb-tela-opc:#4a4f60;--cb-tela-ban:#1d5e66;--cb-tela-add:#6a3d78;--cb-tela-enc:#8a5a10;--cb-luz:rgb(120 150 220/.08);
   --cb-papel-fondo:radial-gradient(ellipse at 0 0,var(--cb-luz),transparent 45%),radial-gradient(ellipse at 100% 100%,var(--cb-luz),transparent 50%),var(--gr-grano) 0 0/240px 240px,var(--cb-superficie);
   --cb-esquina:linear-gradient(to bottom right,color-mix(in srgb,var(--cb-superficie) 70%,#c9b98e) 50%,transparent 50%) right bottom/30px 30px no-repeat,linear-gradient(to top left,var(--cb-cuero-b) 50%,transparent 50%) right bottom/30px 30px no-repeat;
   --bg:var(--cb-superficie);--surface:var(--cb-superficie-2);--surface-2:color-mix(in srgb,var(--cb-acento) 10%,var(--cb-superficie-2));--line:var(--cb-linea);
@@ -67,12 +67,12 @@ html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .mtt .mtx
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .mtt :is([role="tab"],.mtx):focus-visible{outline:3px solid var(--cb-foco);outline-offset:-3px}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .mtt .mtin{align-self:flex-start;width:min(240px,60vw);min-height:44px;margin:7px 7px 0;padding:4px 10px;border:1px solid rgb(255 255 255/.55);border-radius:6px;background:rgb(0 0 0/.32);color:#fff}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .mtt .mtin:focus-visible{outline:3px solid var(--cb-foco);outline-offset:1px}
-html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #mtnew{flex:none;display:inline-flex;align-items:flex-start;justify-content:flex-start;gap:6px;box-sizing:border-box;height:52px;min-height:44px;min-width:44px;margin:0;padding:10px 14px 0;
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap :is(#mtnew,#mtnewp){flex:none;display:inline-flex;align-items:flex-start;justify-content:flex-start;gap:6px;box-sizing:border-box;height:52px;min-height:44px;min-width:44px;margin:0;padding:10px 14px 0;
   border:1.5px dashed var(--cb-costura);border-bottom:0;border-radius:5px 5px 0 0;background:linear-gradient(var(--cb-cuero-a),var(--cb-cuero-b));box-shadow:none;
   color:var(--base-crema);font-size:calc(13.5px*var(--cb-z,1));font-weight:700;line-height:1.2;text-shadow:0 1px 1px rgb(0 0 0/.5)}
-html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #mtnew:hover:not(:disabled){filter:brightness(1.2)}
-html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #mtnew:disabled{opacity:.55;cursor:default}
-html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #mtnew:focus-visible{outline:3px solid var(--cb-foco);outline-offset:-3px}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap :is(#mtnew,#mtnewp):hover:not(:disabled){filter:brightness(1.2)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap :is(#mtnew,#mtnewp):disabled{opacity:.55;cursor:default}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap :is(#mtnew,#mtnewp):focus-visible{outline:3px solid var(--cb-foco);outline-offset:-3px}
 @media (prefers-reduced-motion:no-preference){html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .mtt{transition:filter .2s ease}}
 @media (max-width:520px){html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .mtt [role="tab"]{min-width:108px;max-width:160px}}
 /* «Quitar varias criaturas»: la fila marcada (acento del libro, además de la casilla) y el texto de la barra de selección, en una columna y en el libro */
@@ -312,7 +312,7 @@ html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .c-quick 
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap:not([data-cbpag="iniciativa"]) .cb-scroll>:not(.cb-finales),html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap[data-cbpag="iniciativa"] .cb-finales{display:none}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-finales>[data-cbp]{display:none;gap:10px;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-finales>[data-cbp]::before,html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-finales>[data-cbp]>h2{display:none}
-html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap[data-cbpag="registro"] .cb-finales>[data-cbp="registro"],html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap[data-cbpag="opciones"] .cb-finales>[data-cbp="opciones"],html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap[data-cbpag="bandos"] .cb-finales>[data-cbp="bandos"],html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap[data-cbpag="anadir"] .cb-finales>[data-cbp="anadir"],html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap[data-cbpag="encuentros"] .cb-finales>[data-cbp="encuentros"]{display:flex;flex-direction:column}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap[data-cbpag="mapa"] .cb-finales>[data-cbp="mapa"],html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap[data-cbpag="registro"] .cb-finales>[data-cbp="registro"],html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap[data-cbpag="opciones"] .cb-finales>[data-cbp="opciones"],html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap[data-cbpag="bandos"] .cb-finales>[data-cbp="bandos"],html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap[data-cbpag="anadir"] .cb-finales>[data-cbp="anadir"],html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap[data-cbpag="encuentros"] .cb-finales>[data-cbp="encuentros"]{display:flex;flex-direction:column}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-finales .log{max-height:none;overflow:visible;gap:0;font-size:calc(13.5px*var(--cb-z,1))}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-finales .log li{grid-template-columns:44px minmax(0,1fr);gap:8px;padding:7px 4px;border-bottom:1px solid var(--cb-linea);line-height:1.4}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-finales .log li.round{padding:12px 4px 4px;margin:0;border-top:0;border-bottom:1px solid color-mix(in srgb,var(--cb-acento) 45%,transparent);font:700 16px var(--gr-serif);color:var(--cb-acento)}
@@ -367,6 +367,7 @@ html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-pag[a
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-pag[aria-selected="true"] .cb-tela{font-weight:800;box-shadow:inset 0 0 0 2px rgb(255 255 255/.5)}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-pag:hover .cb-tela{filter:brightness(1.15)}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-pag:focus-visible{outline:3px solid var(--cb-foco);outline-offset:-3px}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-pag[data-p="mapa"]{--tela:var(--cb-tela-tab)}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-pag[data-p="registro"]{--tela:var(--cb-tela-reg)}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-pag[data-p="opciones"]{--tela:var(--cb-tela-opc)}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .cb-pag[data-p="bandos"]{--tela:var(--cb-tela-ban)}
@@ -429,10 +430,10 @@ html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>:is(secti
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>section{grid-column:1;padding-right:32px;background:var(--cb-esquina),var(--lb-marco),var(--cb-papel-fondo)}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>.side{grid-column:3;padding-left:32px;background:var(--cb-esquina),var(--lb-marco),var(--cb-papel-fondo)}
 /* —— las cintas de los mapas tácticos (tanda B1, aprobado por el Sr. Soto): ya no cuelgan por encima de la cubierta (chocaban con la placa y
-   obligaban a bajar el libro); van por el borde derecho, como las de páginas y las del catálogo, debajo de ellas (6 × 54 px desde 66 px) y
+   obligaban a bajar el libro); van por el borde derecho, como las de páginas y las del catálogo, debajo de ellas (7 × 54 px desde 66 px) y
    hasta 24 px del pie. Cada mapa es una cinta de tela: su nombre a la derecha (recortado con puntos suspensivos) y, en la activa, una fila
    con renombrar, mesa y cerrar; «+ Combate», una solapa de cuero al final. Si no caben, la lista se desplaza en vertical (barra fina) —— */
-html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .mtbar:not([hidden]){left:auto;right:-122px;top:406px;bottom:24px;width:172px;height:auto;flex-direction:column;align-items:stretch;gap:8px;filter:drop-shadow(3px 3px 3px rgb(0 0 0/.45))}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .mtbar:not([hidden]){left:auto;right:-122px;top:460px;bottom:24px;width:172px;height:auto;flex-direction:column;align-items:stretch;gap:8px;filter:drop-shadow(3px 3px 3px rgb(0 0 0/.45))}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .mtlist{flex:0 1 auto;flex-direction:column;align-items:stretch;gap:8px;min-height:0;padding:0;overflow-x:hidden;overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgb(255 255 255/.35) transparent}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .mtt{flex:none;display:flex;flex-wrap:wrap;justify-content:flex-end;height:auto;border-radius:0 6px 6px 0}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .mtt::after{inset:3px 3px 3px 46px;border-bottom:1px dashed rgb(255 255 255/.34);border-radius:3px}
@@ -441,7 +442,7 @@ html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .mtt [rol
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .mtt .mtx{width:40px;height:44px;min-height:44px;border-left:0;border-top:1px dashed rgb(255 255 255/.3)}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .mtt .mtx:last-child{border-top-right-radius:0;border-bottom-right-radius:6px}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .mtt .mtin{flex:1 1 100%;width:auto;margin:5px 8px 5px 48px}
-html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap #mtnew{flex:none;width:172px;height:46px;align-items:center;justify-content:flex-end;padding:0 18px 0 50px;border:1.5px dashed var(--cb-costura);border-left:0;border-radius:0 6px 6px 0}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap :is(#mtnew,#mtnewp){flex:none;width:172px;height:46px;align-items:center;justify-content:flex-end;padding:0 18px 0 50px;border:1.5px dashed var(--cb-costura);border-left:0;border-radius:0 6px 6px 0}
 }
 
 /* —— hasta 680 px (L4): una sola columna. Sin cubierta común ni alto fijo: main.wrap lleva la cubierta de cuero y las cintas de mapas por arriba
@@ -624,3 +625,19 @@ html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .rmain{gr
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .rmain{grid-template-areas:"i n n a" "h h q q"}
 }
 }
+/* Las criaturas que han huido del combate (#huidas, js/combate/combate-iniciativa.js → huidasHTML), bajo la lista: una fila por criatura con su bando y, a la derecha, sus botones.
+   Sirve igual en una columna (hasta 680 px) y en el libro; los botones miden 44 px con puntero grueso y se pliegan debajo del nombre si no caben */
+.huidas{margin:10px 0 0;padding:8px 10px;border:1px dashed var(--line);border-radius:8px;background:color-mix(in srgb,var(--surface) 92%,var(--fg))}
+.huidas[hidden]{display:none}
+.huidas h3{margin:0 0 6px;font-size:14px;color:var(--fg)}
+.hlist{list-style:none;margin:0 0 6px;padding:0;display:flex;flex-direction:column;gap:6px}
+.hrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px;padding:4px 0 4px 8px;border-left:4px solid var(--fc,var(--line))}
+.hnom{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;min-width:0;overflow-wrap:anywhere}
+.hnom .dot{align-self:center;flex:none;width:10px;height:10px;border-radius:50%;background:var(--fc,#888)}
+.hnom small{color:var(--muted);font-size:12px}
+.hacts{display:flex;flex-wrap:wrap;gap:6px}
+@media (pointer:coarse){.huidas .btn{min-height:44px}}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .huidas{border-color:var(--cb-linea);background:var(--cb-superficie-2)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .huidas h3{font-size:calc(14px*var(--cb-z,1));color:var(--cb-tinta)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .hnom small{color:var(--cb-tinta-suave)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .huidas .btn{font-size:calc(13px*var(--cb-z,1))}

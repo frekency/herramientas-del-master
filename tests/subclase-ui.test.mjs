@@ -21,12 +21,13 @@ const TAIL=`<script>
   const R={c:[]},wait=ms=>new Promise(r=>setTimeout(r,ms)),ok=(n,v)=>R.c.push([n,!!v]);
   try{
     await wait(1200);
+    const guarda=()=>cambiosPuerta().aplicar({yaPuesto:true,origen:'hoja',efectos:['arreglo','persistir','mesa']});
     pjLoad();
     const f=Ficha.norm({id:'p1',nombre:'Brakka',niveles:[{c:'barbaro',hp:12},{c:'barbaro',hp:7}],car:{fue:16,des:12,con:14,int:8,sab:10,car:10}});
-    PJ.push(f);pjGuardar();pjSel='p1';
+    PJ.push(f);guarda();pjSel='p1';
     ${MANUAL_JS}await wait(400);
     ok('una ficha anterior, sin rasgos guardados, los recibe al cargar el compendio (Bárbaro 2: Defensa sin armadura, Furia…)',PJ[0].rasgos.some(x=>/Furia/.test(x.n))&&PJ[0].rasgos.some(x=>/Defensa sin armadura/.test(x.n)));
-    const nr=PJ[0].rasgos.length;PJ[0].rasgos=PJ[0].rasgos.filter(x=>!/Furia/.test(x.n));pjGuardar();
+    const nr=PJ[0].rasgos.length;PJ[0].rasgos=PJ[0].rasgos.filter(x=>!/Furia/.test(x.n));guarda();
     ok('lo que se borra a mano no vuelve solo',!PJ[0].rasgos.some(x=>/^Furia$/.test(x.n))&&PJ[0].rasgos.length===nr-1);
     ok('el buscador global encuentra los rasgos de clase («manos rapidas», sin tilde)',searchAll('todo','manos rapidas').some(x=>x.ty==='rasgos'));   // antes en rasgos-ui
     const box=document.createElement('div');box.id='__fx';document.body.append(box);
@@ -35,7 +36,7 @@ const TAIL=`<script>
     let sel=box.querySelector('select[data-pjsub]');
     ok('con nivel 2 el selector de subclase está cerrado: se elige en el nivel 3',!!sel&&sel.disabled&&/nivel 3/.test(sel.textContent));
     ok('no sale el aviso de elegir subclase todavía',!box.querySelector('.pjelige'));
-    PJ[0].niveles.push({c:'barbaro',hp:7});pjGuardar();
+    PJ[0].niveles.push({c:'barbaro',hp:7});guarda();
     box.innerHTML=pjSheetHTML(PJ[0],'libre');
     ok('con nivel 3 sale el aviso de elegir subclase en el resumen',!!box.querySelector('.pjelige select[data-pjsub]'));
     sel=box.querySelector('select[data-pjsub]');
@@ -56,9 +57,9 @@ const TAIL=`<script>
     ok('el tamaño sí se puede editar',!!document.querySelector('#pj-body input[data-pjf="tamano"]')&&Ficha.editar(PJ[0],'tamano','Pequeño',pjCtx()).ok===true);
     const caTxt=()=>document.querySelector("#pj-body .pjstrip .pjstv").textContent;
     ok('la CA no se edita a mano y la calcula el motor (Bárbaro sin armadura: 10 + Des + Con = 13)',!document.querySelector('#pj-body input[data-pjf="ca"]')&&caTxt()==='13');
-    PJ[0].inventario=[{id:'e1',n:'Escudo',q:1,eq:true}];pjGuardar();pjRender();await wait(300);
+    PJ[0].inventario=[{id:'e1',n:'Escudo',q:1,eq:true}];guarda();pjRender();await wait(300);
     ok('con escudo sube 2 (Defensa sin armadura lo permite)',caTxt()==='15');
-    PJ[0].inventario=[{id:'e2',n:'Armadura de cuero tachonado',q:1,eq:true}];pjGuardar();pjRender();await wait(300);
+    PJ[0].inventario=[{id:'e2',n:'Armadura de cuero tachonado',q:1,eq:true}];guarda();pjRender();await wait(300);
     ok('con armadura puesta se usa la armadura (12 + Des = 13 sin Defensa sin armadura)',caTxt()==='13'||caTxt()==='12');
     ok('pjCA da la misma cifra que la hoja (la usan el combate y la mesa)',pjCA(PJ[0]).v===+caTxt());
     document.querySelector('#pj-body [data-pjdet="def"]').open=true;

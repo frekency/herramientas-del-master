@@ -27,6 +27,7 @@ export default String.raw`
     <label class="gk-fl"><span>Módulo</span><select id="inv-u" aria-label="Módulo"></select></label>
     <label class="f invchk chk"><input type="checkbox" id="inv-p"> Solo sin revisar</label>
     <label class="f invchk chk"><input type="checkbox" id="inv-f"> Solo con datos que faltan</label>
+            <label class="chk"><input type="checkbox" id="gk-marcados-armas" data-gkmarcados> Solo marcados</label>
             <button type="button" class="btn gk-limpia" data-gklimpia>Limpiar filtros</button>
   <p class="modline">Tabla de armas de los módulos activos, ordenada como en el manual. Compara cada fila con tu libro y marca la casilla cuando esté <b>revisada</b>; lo que falte en el compendio sale como <span class="invfalta">?</span>. Cada arma tiene además su <a href="#compendio/objetos">ficha en Objetos</a> · <a href="#modulos"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg> Gestionar módulos</a>.</p>
           </div>
@@ -41,7 +42,7 @@ export default String.raw`
         <a class="btn gk-volver" data-gkvolver href="#compendio/armas">← Volver al índice</a>
       </div>
       <div class="gk-pagina gk-der" role="region" aria-label="Entrada abierta">
-        <button type="button" class="gk-marca" data-gkmarca hidden disabled aria-pressed="false" aria-label="Marcapáginas (aún no disponible)"><span aria-hidden="true">☆</span></button>
+        <button type="button" class="gk-marca" data-gkmarca hidden aria-pressed="false" aria-label="Marcapáginas" title="Marcar con marcapáginas"><span aria-hidden="true">☆</span></button>
         <div class="gk-scroll" id="gk-ent-armas" tabindex="-1"></div>
         <nav class="gk-pie" data-gkpie aria-label="Entradas del índice" hidden>
           <button type="button" class="btn gk-pag-b" data-gkmv="-1" aria-label="Entrada anterior">‹</button>

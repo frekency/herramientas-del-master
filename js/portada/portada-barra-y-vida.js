@@ -10,11 +10,11 @@ import {catCambiaSec,catDadosCampo,catTira} from './portada-catalogo.js';
 import {curView,fichaHref} from '../compendio/compendio-rutas.js';
 import {esJug,JUG_NO} from '../nucleo/jugador.js';
 import {fondoEfectos,grEfectosPon,PREFS} from '../nucleo/descansos-bloqueo-y-aspecto.js';
-/* La barra de arriba (estilo base, en todas las páginas): el CSS restila la .bar y la .pagenav reales como la placa de cuero del
+/* La barra de arriba (estilo base, en todas las páginas): el CSS restila la .bar real como la placa de cuero del
    prototipo. Aquí se añaden la píldora «Inicio» (#inicio, marcada como página actual solo en la portada) y el interruptor de efectos;
    es el único control de los efectos (ya no hay casilla en Preferencias): guarda PREFS.efectos con grEfectosPon. El tema es oscuro y único: no hay botón de tema.
    Se llama al cambiar de vista (showView) y al pintar la portada, así que siempre existen y están al día. */
-/* tanda 5: sin la barra de secciones (nav.pagenav). La cuenta (#acct-btn), la píldora del combate (#nav-cbpill) y los avisos de revisión
+/* Sin barra de secciones: las secciones son las cintas del catálogo. La cuenta (#acct-btn), la píldora del combate (#nav-cbpill) y los avisos de revisión
    (#nav-rv) y de cambios de jugadores (#nav-pjb) viven ya en la .nav de la cabecera (index.html), al final: no hay nada que mover según el
    ancho. grBarraFila queda vacía (se exporta: el orden de la cadena de módulos no cambia). «Efectos» (#grbar) sigue en el DOM sin verse */
 let grBarraMq=null;

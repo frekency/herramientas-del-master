@@ -303,7 +303,7 @@ document.addEventListener('input',ev=>{
     case 'q':GD.q=el.value;GD.pg['i:izq']=0;gdRefresca('#gd-q');return;
     case 'e-t':if(!e)return;e.t=el.value.slice(0,120);break;
     case 'e-f':{if(!e||!diaIso(el.value))return;e.f=el.value;const s=$('#gd-fsum');if(s)s.textContent=gdFsum(e);break;}
-    case 'fm-d':{const d=Math.round(+el.value);if(!e||!e.fm||typeof e.fm.m==='string'||!(d>=1&&d<=30))return;e.fm.d=d;const t=$('#gd-fmtxt'),s=$('#gd-fsum');if(t)t.textContent=gdFmTexto(e.fm);if(s)s.textContent=gdFsum(e);break;}
+    case 'fm-d':{const d=Math.round(+el.value);if(!e||!e.fm||typeof e.fm.m==='string'||!(d>=1&&d<=(Harptos.diasMes(e.fm.m,e.fm.a)||Harptos.diasMesMax())))return;e.fm.d=d;const t=$('#gd-fmtxt'),s=$('#gd-fsum');if(t)t.textContent=gdFmTexto(e.fm);if(s)s.textContent=gdFsum(e);break;}
     case 'fm-a':{const a=Math.round(+el.value);if(!e||!e.fm||el.value===''||!(a>=0&&a<=9999))return;e.fm.a=a;const t=$('#gd-fmtxt'),s=$('#gd-fsum');if(t)t.textContent=gdFmTexto(e.fm);if(s)s.textContent=gdFsum(e);break;}
     case 'b-x':if(!b)return;b.x=el.value.slice(0,DIA_MAXX);gdRepag(el);break;
     case 'b-t':if(!b)return;b.t=el.value.slice(0,80);break;
@@ -328,8 +328,9 @@ document.addEventListener('change',ev=>{
   const e=gdE(GD.sel),b=e&&el.dataset.b?e.b.find(x=>x.id===el.dataset.b):null,it=b&&el.dataset.i&&b.it?b.it.find(x=>x.id===el.dataset.i):null;
   switch(c){
     case 'it-ok':case 'cp-ok':if(!it)return;it.ok=el.checked;gdGuarda();gdRefresca('#'+el.id);gdAviso((it.x||'Elemento')+': '+(el.checked?(c==='cp-ok'?'comprado':'hecho'):'sin marcar')+'.');return;
-    case 'fm-m':{if(!e||!e.fm)return;const v=el.value;e.fm=v.startsWith('f:')?{d:1,m:v.slice(2),a:e.fm.a}:{d:typeof e.fm.m==='string'?1:e.fm.d,m:+v.slice(1),a:e.fm.a};gdGuarda();gdRefresca('#gd-fmm');return;}
-    case 'fm-a':if(e&&e.fm&&e.fm.m==='shieldmeet'&&!Harptos.bis(e.fm.a)){e.fm={d:1,m:'midsummer',a:e.fm.a};gdAviso('Ese año no hay Escudo-encuentro: se cambia a Pleno Verano.');}gdGuarda();gdRefresca('#gd-fma');return;
+    case 'fm-m':{if(!e||!e.fm)return;const v=el.value;e.fm=v.startsWith('f:')?{d:1,m:v.slice(2),a:e.fm.a}:{d:Math.min(typeof e.fm.m==='string'?1:e.fm.d,Harptos.diasMes(+v.slice(1),e.fm.a)||30),m:+v.slice(1),a:e.fm.a};gdGuarda();gdRefresca('#gd-fmm');return;}
+    case 'fm-a':if(e&&e.fm&&typeof e.fm.m==='number'){const mx=Harptos.diasMes(e.fm.m,e.fm.a);if(mx&&e.fm.d>mx){e.fm.d=mx;gdAviso('Ese mes tiene '+mx+' días ese año: se cambia el día.');}}   // p. ej. el 29 de febrero de un año no bisiesto
+      if(e&&e.fm&&e.fm.m==='shieldmeet'&&!Harptos.bis(e.fm.a)){e.fm={d:1,m:'midsummer',a:e.fm.a};gdAviso('Ese año no hay Escudo-encuentro: se cambia a Pleno Verano.');}gdGuarda();gdRefresca('#gd-fma');return;
     case 'm-c':case 'm-g':{const k=c==='m-c'?'c':'g';if(el.dataset.id==='nueva'){if(GD.borrador)GD.borrador[k]=el.value;}else{const m=gdM(el.dataset.id);if(m){m[k]=el.value;gdGuarda();}}gdRefresca('#'+el.id);return;}
     case 'auto':{const s=pjGet(GD.id);if(!diaEsDueno(s&&s.f)){el.checked=gdD().auto;return;}gdD().auto=el.checked;gdGuarda();const nu=el.checked?diaSesSincroYa():[];gdRefresca('#gd-auto');
       if(!nu.length)gdAviso(el.checked?'Entradas de sesión automáticas: activadas.':'Entradas de sesión automáticas: desactivadas. Verás un aviso en el índice.');return;}

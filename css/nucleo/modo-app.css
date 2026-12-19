@@ -44,9 +44,7 @@ label.f.invchk input{width:auto}
 .un{font-family:var(--f-display);font-weight:700;font-size:19px}
 .us{color:var(--accent);font-size:13px;font-weight:600;text-align:right}
 .ud{grid-column:1/-1;color:var(--muted);font-size:14px}
-@media (max-width:680px){/* «html:root» conserva la especificidad que tenía «html:not(.app-escritorio)» (gana a «.pagenav:not(.open) a:not(.on)» del menú plegable) */
-/* la barra del móvil, solo con iconos: las cuatro secciones repartidas y la cuenta en una fila (el nombre de cada sección sigue ahí para el
-   lector de pantalla); la píldora del combate no cabe: un punto rojo en el icono de Campaña (navCombat) */
+@media (max-width:680px){
 .cptabs a{min-height:44px}
 }
 

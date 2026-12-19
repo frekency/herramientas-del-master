@@ -138,6 +138,46 @@ function verificarTabla(t){
   if(t.entradas.length&&sig<=t.dado)p.push(`${t.id}: faltan los resultados ${sig}-${t.dado}`);
   return p;
 }
+/* Tabla de complicaciones a partir del TEXTO de una tabla de dados (la del usuario, en un módulo importado o en 🎲 Tablas: una fila por resultado). `filas`: [texto]
+   (el resultado es la posición, 1…n) o [[rango,texto]] («7–12», «4»). Reconoce «no surgen/hay complicaciones», la tirada («tirada de salvación de Fuerza, Destreza o Carisma
+   (a tu elección) con CD 10») y, en el fallo, terreno difícil (3 m = 2 casillas), derribado, cegado (velocidad a la mitad) y daño; lo demás queda como texto para el máster.
+   Devuelve una tabla ya normalizada (lista para setTablas) o null si no sirve. No lleva ningún texto del libro: solo lee el que se le da. */
+const AB_ES={fuerza:'FUE',destreza:'DES',constitucion:'CON',inteligencia:'INT',sabiduria:'SAB',carisma:'CAR'};
+const plano=t=>String(t==null?'':t).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/([a-z])-\s+([a-z])/g,'$1$2');   // sin acentos ni guiones de fin de línea («sal- vación»)
+function tiradaDeTexto(texto){
+  const t=plano(texto),m=/salvacion de ([a-z0-9, ]+?)(?:\s*\(a tu eleccion\))?\s+(?:con\s+)?cd\s*(\d+)/.exec(t);
+  if(!m)return null;
+  const cs=Object.keys(AB_ES).filter(k=>m[1].includes(k)).map(k=>AB_ES[k]);
+  return cs.length?{tipo:'salvacion',caracteristicas:cs,cd:Math.min(40,Math.max(1,+m[2]))}:null;
+}
+function efectoDeTexto(texto){
+  const o=String(texto==null?'':texto).replace(/\b[Il]d\s?(\d+)/g,'1d$1'),t=plano(o),e={};
+  const td=/(\d+(?:[.,]\d+)?)\s*m de terreno dificil/.exec(t);
+  if(td)e.costeCas=Math.max(1,Math.round(parseFloat(td[1].replace(',','.'))/M_CAS));
+  if(/derribado/.test(t))e.condicion='derribado';
+  else if(/cegado/.test(t)){e.condicion='cegado';if(/velocidad se reduce a la mitad/.test(t))e.velFactor=0.5;}
+  const da=/(\d+d\d+)(?:\s*[+-]\s*\d+)?\s+de dano\s+([a-z]+)/.exec(t);
+  if(da)e.danio=`${da[1]} ${da[2]}`;
+  return Object.keys(e).length?e:null;
+}
+function tablaDeFilas(filas,{id,nombre,dado}={}){
+  if(!Array.isArray(filas)||!filas.length)return null;
+  const n=filas.length,d=dado!=null?dado:n>=2&&n<=100?n:12,pares=filas.map((f,i)=>Array.isArray(f)?[f[0],f[1]]:[String(i+1),f]);
+  const ent=[];
+  for(const [rg0,tx0] of pares){
+    const texto=txt(tx0,600);if(!texto)continue;
+    const ninguna=/\b(?:no (?:surgen?|hay|se produce[n]?) (?:ninguna )?|sin )complicacion/.test(plano(texto))||/^ninguna\b/.test(plano(texto));
+    const e={rango:rg0,texto,ninguna};
+    if(!ninguna){const t=tiradaDeTexto(texto),f=efectoDeTexto(texto);
+      if(t){e.tirada=t;if(f)e.enFallo=f;}else if(f&&f.costeCas)e.efecto=f;}
+    ent.push(e);}
+  // las entradas «ninguna» seguidas se juntan en un solo rango
+  const juntas=[];
+  for(const e of ent){const u=juntas[juntas.length-1];
+    if(u&&u.ninguna&&e.ninguna){const [,h]=rangoDe(e),[d0]=rangoDe(u);u.rango=[d0,h];}else juntas.push(e);}
+  const t=normTabla({id,nombre,dado:d,entradas:juntas},'t-'+plano(nombre).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,34));
+  return t&&t.entradas.length?t:null;
+}
 let TABLAS=new Map();
 /* Carga las tablas (sustituye a las que hubiera; con {anadir:true} se suman). Devuelve {ok,n,ids,problemas} con los problemas de cobertura (se cargan igualmente). */
 function setTablas(x,{anadir=false}={}){
@@ -714,7 +754,7 @@ function terminar(s,{motivo='manual',texto,destino}={}){
 }
 
 return {VERSION,ROLES,MODOS,FASES,FUERA,DESTINOS,DIST_CAPTURA,DIST_ESCAPE,POS_ENTRADA,vacia,norm,verificar,resumen,desdeCriatura,velocidadDe,casillas,aMetros,modDe,
-  normTablas,verificarTabla,setTablas,tablas,tabla,
+  normTablas,verificarTabla,setTablas,tablas,tabla,tablaDeFilas,
   anadir,anadirPerseguidor,quitar,cambiarRol,ponerIniciativa,necesitaIniciativa,iniciar,mover,terminarTurno,resolver,descartar,corregir,ajustar,terminar,
   lider,distancias,alcanzadas,turnoActual,pendientes,dashesGratis,dashesRestantes,velCas,avanceDe};
 })();

@@ -15,7 +15,7 @@ Términos del proyecto tal como se usan en el código (`index.html`) y en las co
 
 ## Cambios del personaje
 
-> Diseño acordado el 2026-12-04. Implementado en las tandas 1-3: la puerta existe y todos los llamadores entran por ella. `pjCommit`, `pjSave` y `pjGuardar` siguen como envoltorios temporales hasta la tanda 4; `pjAlCombate` es la pieza que actualiza el combate.
+> Diseño acordado el 2026-12-04. Implementado en las tandas 1-4: la puerta existe y nada guarda una ficha fuera de ella. `pjCommit` es el adaptador oficial de la hoja hacia la puerta (recibe el resultado de una operación de `Ficha`); `pjAlCombate` es la pieza que actualiza el combate.
 
 - **Cambios del personaje** (bloque `cambios-core`, objeto `Cambios`): la puerta única por la que entra cualquier cambio a una ficha. Recibe el resultado de una operación de `Ficha`, aplica los permisos si toca, sustituye la ficha en su lista y lanza los efectos en orden. No calcula reglas (eso es `Ficha`) ni sabe pintar ni guardar: lo hace a través de sus piezas.
 - **Efecto**: lo que pasa después de aplicar un cambio, siempre en este orden: arreglo → guardar (persistir) → combate → mesa → pantalla. Cada efecto se intenta aunque falle el anterior; un fallo se avisa pero no deshace el cambio.

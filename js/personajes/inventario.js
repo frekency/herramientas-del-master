@@ -3,7 +3,7 @@ import {$,esc} from '../nucleo/utilidades-iniciales.js';
 import {toast} from '../combate/combate.js';
 import {fold,pgNum} from '../compendio/conjuros-datos.js';
 import {compList,LIBROS_CM} from '../compendio/compendio.js';
-import {GK,gkCintas,gkCuenta,gkIni,gkLibro,gkTab,gkTrasLista} from '../compendio/compendio-libros.js';
+import {GK,gkCintas,gkCuenta,gkIni,gkLibro,gkMarcadas,gkTab,gkTrasLista} from '../compendio/compendio-libros.js';
 import {curView,goA,hvGo,hvKey} from '../compendio/compendio-rutas.js';
 import {PREFS} from '../nucleo/descansos-bloqueo-y-aspecto.js';
 /* ---------- inventario del compendio: las armas, para cotejarlas con el manual ---------- */
@@ -60,12 +60,13 @@ function invFila(x){
 }
 /* Armería (C4): con el libro, la letra elegida en las cintas (o en «A–Z») también filtra; sin el libro, no hay letra */
 const invLetra=()=>gkTab('armas')&&GK.tab==='armas'&&curView()==='armas'?GK.letra:'';
+const invMarcadas=()=>gkTab('armas')&&GK.tab==='armas'&&curView()==='armas'?gkMarcadas('armas'):null;   // «Solo marcados»: null si no filtra
 function invFiltradas(){
-  const q=fold($('#inv-q').value),g=$('#inv-g').value,u=$('#inv-u').value,ok=invOk(),sr=$('#inv-p').checked,sf=$('#inv-f').checked,le=invLetra();
+  const q=fold($('#inv-q').value),g=$('#inv-g').value,u=$('#inv-u').value,ok=invOk(),sr=$('#inv-p').checked,sf=$('#inv-f').checked,le=invLetra(),mk=invMarcadas();
   return invArmas().map(invFila).filter(f=>
     (!g||f.g===g)&&(!u||f.x._src===u||(f.x._also||[]).includes(u))&&
     (!sr||!ok.has(fold(f.n)))&&(!sf||f.falta.length)&&
-    (!q||fold([f.n,f.x.en||'',f.dano,f.props,f.mae,f.precio].join(' ')).includes(q))&&(!le||gkIni(LIBROS_CM.armas,f)===le))
+    (!q||fold([f.n,f.x.en||'',f.dano,f.props,f.mae,f.precio].join(' ')).includes(q))&&(!le||gkIni(LIBROS_CM.armas,f)===le)&&(!mk||mk(f)))
     .sort((a,b)=>a.n.localeCompare(b.n,'es'));
 }
 const invHechas=()=>{const ok=invOk();return invArmas().filter(x=>ok.has(fold(x.n))).length;};

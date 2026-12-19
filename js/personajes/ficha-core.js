@@ -852,6 +852,9 @@ function mdCompleta(f,l2,l){
   for(const [k,t] of [['idiomas',l2.id],['armas',l2.ar],['armaduras',l2.am],['herramientas',l2.he]])mk(t,f.otras[k]&&f.otras[k].join(', '));
   const mon=Object.entries(f.mon).filter(([,v])=>v);
   if(f.inventario.length||mon.length)s.push('',`**${l2.iv}:**`,...(mon.length?['- '+l2.mo+': '+mon.map(([k,v])=>v+' '+k).join(', ')]:[]),...f.inventario.map(i=>`- ${i.n}${i.q>1?' ×'+i.q:''}${i.nota?' — '+i.nota:''}`));
+  if(f.mnt.length){const kg=n=>Math.round(n*100)/100+' kg';   // monturas: su carga y lo que llevan (texto solo en español de momento, como el resto de lo nuevo)
+    s.push('','**Monturas:**',...f.mnt.flatMap(m=>{const c=monturaCarga(m);
+      return [`- ${m.nombre}${m.tipo&&m.tipo!==m.nombre?` (${m.tipo})`:''} · ${kg(c.total)} / ${kg(c.capacidad)}${m.desc?' — '+m.desc.replace(/\s*\n\s*/g,' '):''}`,...m.inv.map(i=>`  - ${i.n}${i.q>1?' ×'+i.q:''}${i.nota?' — '+i.nota:''}`)];}));}
   for(const k of PERS)if(f.pers[k])s.push('',`**${l2.pe[k]}:** ${f.pers[k].replace(/\s*\n\s*/g,' ')}`);
   return s;
 }
@@ -1226,8 +1229,11 @@ function lanzar(f,lv,ctx){
   }
   return no('sin_espacio');
 }
-function conjuroAnadir(f,n,lv){const g=copia(f);n=txt(n,60);if(!n)return no('vacio');if(g.conjuros.some(x=>x.toLowerCase()===n.toLowerCase()))return ok(g);if(g.conjuros.length>=200)return no('demasiados');g.conjuros.push(n);
-  const q=int(lv,0,9);if(q)g.magia.niv[n]=q;return ok(g);}
+function conjuroAnadir(f,n,lv){const g=copia(f);n=txt(n,60);if(!n)return no('vacio');if(g.conjuros.some(x=>x.toLowerCase()===n.toLowerCase()))return ok(g);if(g.conjuros.length>=200)return no('demasiados');
+  const q=int(lv,0,9),t=conjuroTope(g);if(q&&t!==null&&q>t)return no('nivel_superior');   // nunca un conjuro de un nivel que aún no puede lanzar (los trucos, siempre)
+  g.conjuros.push(n);if(q)g.magia.niv[n]=q;return ok(g);}
+/* Nivel de conjuro más alto que puede añadirse a la hoja: el que puede lanzar (nivelConjMax); null si el personaje no lanza conjuros (entonces no hay tope). */
+function conjuroTope(f){return magia(f)?nivelConjMax(f):null;}
 function conjuroQuitar(f,n){const g=copia(f);g.conjuros=g.conjuros.filter(x=>x!==n);return ok(copia(g));}   // copia: normaliza y limpia nivel y preparado del conjuro
 /* Habilidades, salvaciones y magia: todo se deriva de las características y la competencia. */
 const salvas=f=>{const c=f.niveles[0]?CLASES[f.niveles[0].c].sv:[];return AB.filter(a=>c.includes(a)||f.salvac.includes(a));};
@@ -1346,5 +1352,5 @@ function sustituir(lista,idViejo,idNuevo,estadoViejo,ctx){
   const n2=copia(r2.f);n2.jugador=v.jugador;
   return {ok:true,lista:lista.map(x=>x.id===v.id?r1.f:x.id===n.id?n2:x)};
 }
-return {MONTURAS,MAX_MONTURAS,monturaCarga,monturaAnadir,monturaEditar,monturaQuitar,monturaImg,monturaPasar,carga,sintonia,oroTotal,invUbicar,invPeso,pesoKg,desdeRoliando,conflictos,HAB_NOM,HABIL,PERS,OTRAS,DEFS,salvas,salvBonus,habBonus,pasiva,magia,habilidadSet,salvacionSet,ataqueAnadir,ataqueQuitar,rasgoAnadir,rasgoQuitar,retratoSet,retratoActual,conjuroNivel,conjuroPreparar,listaAnadir,listaQuitar,cambiar,vista,resolver,resolverTodos,retirar,invAnadir,invQuitar,invMarcar,invUsar,invRecargar,invCantidad,invContenido,maestriaCupo,maestriaSet,maestriaCambiar,sincDiario,invGuardar,decisiones,decisionCerrar,trucoLinaje,conjuroSustituir,normPoliticas,POLITICAS_DEFECTO,POLITICAS,GRUPO_DE,MON,unir,quitar,enCampana,cambiarEstado,sustituir,fijarPG,fijarEspacios,lanzar,conjuroAnadir,conjuroQuitar,comoCombatiente,AB,XP,CLASES,dmAnotar,dmQuitar,devolverSlot,devolverPact,devolverRecurso,nuevoRecurso,quitarRecurso,recursosClase,sincRecursos,rasgosNivel,iniciativa,velTxt,penTir,penVel,nivelDa,nivelFalta,subirNivel,doteLeer,doteOk,doteDa,dotesElegibles,formaValida,formasTope,formasCupo,formaAnadir,formaSustituir,crNum,vdTxt,espItems,sincEspecie,efectosClase,derivados,equipado,statblock,activar,desactivar,norm,mod,nivel,nivelClase,prof,clases,hpMax,dg,espacios,nivelConjMax,dano,curar,salvMuerte,muerto,revivir,notaMuerte,temporales,usarSlot,usarPact,usarRecurso,descansoCorto,descansoLargo,puedeSubir,conceder,subir,bajar,editar,exportar,importar};
+return {MONTURAS,MAX_MONTURAS,monturaCarga,monturaAnadir,monturaEditar,monturaQuitar,monturaImg,monturaPasar,carga,sintonia,oroTotal,invUbicar,invPeso,pesoKg,desdeRoliando,conflictos,HAB_NOM,HABIL,PERS,OTRAS,DEFS,salvas,salvBonus,habBonus,pasiva,magia,habilidadSet,salvacionSet,ataqueAnadir,ataqueQuitar,rasgoAnadir,rasgoQuitar,retratoSet,retratoActual,conjuroNivel,conjuroPreparar,listaAnadir,listaQuitar,cambiar,vista,resolver,resolverTodos,retirar,invAnadir,invQuitar,invMarcar,invUsar,invRecargar,invCantidad,invContenido,maestriaCupo,maestriaSet,maestriaCambiar,sincDiario,invGuardar,decisiones,decisionCerrar,trucoLinaje,conjuroSustituir,normPoliticas,POLITICAS_DEFECTO,POLITICAS,GRUPO_DE,MON,unir,quitar,enCampana,cambiarEstado,sustituir,fijarPG,fijarEspacios,lanzar,conjuroAnadir,conjuroQuitar,comoCombatiente,AB,XP,CLASES,dmAnotar,dmQuitar,devolverSlot,devolverPact,devolverRecurso,nuevoRecurso,quitarRecurso,recursosClase,sincRecursos,rasgosNivel,iniciativa,velTxt,penTir,penVel,nivelDa,nivelFalta,subirNivel,doteLeer,doteOk,doteDa,dotesElegibles,formaValida,formasTope,formasCupo,formaAnadir,formaSustituir,crNum,vdTxt,espItems,sincEspecie,efectosClase,derivados,equipado,statblock,activar,desactivar,norm,mod,nivel,nivelClase,prof,clases,hpMax,dg,espacios,nivelConjMax,conjuroTope,dano,curar,salvMuerte,muerto,revivir,notaMuerte,temporales,usarSlot,usarPact,usarRecurso,descansoCorto,descansoLargo,puedeSubir,conceder,subir,bajar,editar,exportar,importar};
 })();

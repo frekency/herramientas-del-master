@@ -2,7 +2,7 @@ import '../compendio/editor-criatura.js';
 import {$,CLABEL,esc,ic,tr,TYPE,uid} from '../nucleo/utilidades-iniciales.js';
 import {_set_MY,cleanList,cTpl,laMax,lrMax,MY,normItem,saveBest,searchBest,tkey,tpl} from '../compendio/bestiario-datos.js';
 import {_set_state,save,state,undoStack} from './estado-combate.js';
-import {applyHP,askSorpresa,muereAviso,salvMuerte,cmpInit,commit,d20,esPNJ,fac,fixOrder,get,hpDados,hpFrom,hpModo,isPC,log,next,prev,roll,sortInto,tiraCriaturas,tiraIniciativas,tiraLote,toast,todasCriaturas,undoLbls} from './combate.js';
+import {applyHP,askSorpresa,esPer,ganchos,muereAviso,salvMuerte,cmpInit,commit,d20,esPNJ,fac,fixOrder,get,hpDados,hpFrom,hpModo,isPC,log,next,prev,roll,sortInto,tiraCriaturas,tiraIniciativas,tiraLote,toast,todasCriaturas,undoLbls} from './combate.js';
 import {doRoll,histAbre,histBorra,histCierra} from '../dados/historial-tiradas.js';
 import {dadosExpr} from '../dados/dados-bandeja.js';
 import {cbIr,cbOn,cbPag,cbPagsVis,render} from './combate-render.js';
@@ -136,12 +136,12 @@ document.addEventListener('click',e=>{
     case 'sort':commit(()=>{sortInto(state);},T('Ordenar'));break;
     case 'encpick':mtEncElegir(b);break;
     case 'retomar':mtRetomarElegir(b);break;   // combates sin terminar (partida-encuentro.js): una, se retoma; varias, menú
-    case 'end':commit(()=>{state.summary=mkSummary();state.active=false;state.turnIdx=0;log(`Fin del combate tras ${state.round} rondas`);},T('Terminar combate'));cbCronicaAlTerminar();toast(T('Combate terminado'),6000,true);break;
+    case 'end':if(esPer()&&ganchos.terminar&&ganchos.terminar())break;commit(()=>{state.summary=mkSummary();state.active=false;state.turnIdx=0;log(`Fin del combate tras ${state.round} rondas`);},T('Terminar combate'));cbCronicaAlTerminar();toast(T('Combate terminado'),6000,true);break;
     case 'cbcronquita':cbCronicaQuitar();break;
     case 'cbcronguarda':cbCronicaGuardar();break;
     case 'cbcronver':e.preventDefault();cbCronicaVer();break;
-    case 'newenc':cbCronicaAntesDeLimpiar();commit(()=>{state.summary=null;state.creatures=state.creatures.filter(isPC);state.creatures.forEach(c=>delete c.hph);state.active=false;state.round=1;state.total=0;state.turnIdx=0;state.log=[];state.example=false;state.lastRoll=null;sortInto(state);},T('Nuevo encuentro'));toast(T('Listo para el siguiente encuentro'),6000,true);mtEncElegir(null,{nuevo:true});break;
-    case 'clearall':cbCronicaAntesDeLimpiar();commit(()=>{state.summary=null;state.creatures=[];state.order=[];state.active=false;state.round=1;state.total=0;state.log=[];state.example=false;state.lastRoll=null;{const usa=new Set(todasCriaturas().map(c=>c.factionId));state.factions=state.factions.filter((f,i)=>i<3||usa.has(f.id));}},T('Vaciar el combate'));toast(T('Combate vaciado'),6000,true);break;   // fin, nuevo encuentro y vaciar: solo el mapa táctico en foco; se quedan los bandos que usan los demás
+    case 'newenc':cbCronicaAntesDeLimpiar();commit(()=>{state.summary=null;const vuelven=(state.huidas||[]).filter(isPC).map(x=>{delete x.huyo;return x;});delete state.huidas;state.creatures=[...state.creatures.filter(isPC),...vuelven];   /* los jugadores que habían huido vuelven; las demás criaturas huidas se van con el encuentro */state.creatures.forEach(c=>delete c.hph);state.active=false;state.round=1;state.total=0;state.turnIdx=0;state.log=[];state.example=false;state.lastRoll=null;sortInto(state);},T('Nuevo encuentro'));toast(T('Listo para el siguiente encuentro'),6000,true);mtEncElegir(null,{nuevo:true});break;
+    case 'clearall':cbCronicaAntesDeLimpiar();commit(()=>{state.summary=null;state.creatures=[];delete state.huidas;state.order=[];state.active=false;state.round=1;state.total=0;state.log=[];state.example=false;state.lastRoll=null;{const usa=new Set(todasCriaturas().map(c=>c.factionId));state.factions=state.factions.filter((f,i)=>i<3||usa.has(f.id));}},T('Vaciar el combate'));toast(T('Combate vaciado'),6000,true);break;   // fin, nuevo encuentro y vaciar: solo el mapa táctico en foco; se quedan los bandos que usan los demás
     case 'addfac':commit(()=>{const cols=['#d08a2c','#2aa3a3','#c2508f','#7a8a3a','#5f6fd6'];state.factions.push({id:uid(),name:'Nuevo bando',color:cols[state.factions.length%cols.length],pc:false});});break;
     // fichas
     case 'adv':state.adv=+b.dataset.v;save();render();break;
@@ -163,7 +163,7 @@ document.addEventListener('click',e=>{
     case 'cbpag':cbIr(b.dataset.p);break;
     case 'cbpaso':{if(b.getAttribute('aria-disabled')==='true')break;const V=cbPagsVis(),i=V.findIndex(x=>x[0]===cbPag)+ +b.dataset.d;if(V[i])cbIr(V[i][0]);break;}
     case 'addquick':{if(cbOn)cbIr('anadir');else $('#addform').scrollIntoView({behavior:'smooth',block:'start'});$('#a-name').focus({preventScroll:cbOn});break;}
-    case 'railgo':{if(cbOn&&cbPag!=='iniciativa')cbIr('iniciativa');const el=document.querySelector(`.row[data-id="${b.dataset.id}"]`);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');}}break;
+    case 'railgo':{if(esPer()&&ganchos.railgo&&ganchos.railgo(b.dataset.id))break;if(cbOn&&cbPag!=='iniciativa')cbIr('iniciativa');const el=document.querySelector(`.row[data-id="${b.dataset.id}"]`);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');}}break;
     case 'gosheet':$('#curpanel').classList.remove('folded');$('#curpanel').scrollIntoView({behavior:'smooth',block:'start'});break;
     case 'openbest':openBest();break;
     case 'openpal':Paleta.abre();break;

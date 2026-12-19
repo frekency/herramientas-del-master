@@ -94,7 +94,7 @@ function gcResumenTxt(k){
     return n(st.jugadas,['jugada','jugadas'])+(p?' · '+T('próxima')+': '+cpName(p)+(p.campos.fecha?', '+gcFechaCorta(p.campos.fecha):''):'');
   }
   if(k==='encuentros')return n(PRESETS.length,['encuentro','encuentros']);
-  if(k==='opciones'){const a=Notas.activa(CP);return a?T('Sesión en curso')+': '+cpName(a):T('Sin sesión activa');}
+  if(k==='opciones'){const a=Notas.activa(CP);return a?T(Notas.enPausa(a)?'Sesión en pausa':'Sesión en curso')+': '+cpName(a):T('Sin sesión activa');}
   if(k==='resumen'){const rl=relLoad();if(!rl)return T('Reloj de campaña sin configurar');const f=Harptos.fecha(Math.floor(rl.min/1440));
     return Harptos.texto(f)+' · '+Harptos.hora(rl.min)+' · '+T(f.estacion.charAt(0).toUpperCase()+f.estacion.slice(1))+(Harptos.puedeLargo(rl)?' · '+T('Descanso largo disponible'):'');}   // A8: la fecha del mundo, como la decía la franja
   if(k==='evento'&&!jug){const L=CP.filter(i=>i.tipo==='evento');return n(L.length,['evento','eventos'])+' · '+n(L.filter(i=>i.campos.pub).length,['marcado para publicar','marcados para publicar']);}   // La Crónica: los eventos nunca son visibles enteros; cuentan los marcados
@@ -110,14 +110,16 @@ function gcResumen(k){
 function sesRender(){
   const b=$('#sesbar');if(!b)return;sesCarga();
   if(!sesUsa()||jugSinPj()){b.hidden=true;b.innerHTML='';return;}   // B6: el jugador sin personaje unido no ve nada de la campaña
-  const a=Notas.activa(CP),libro=['campana','inicio'].includes(route().page);   // en la portada tampoco: la nota «Hoy» del catálogo y la campaña activa ya la llevan
-  try{gcOpcVivo(a);}catch{}   // la cinta Opciones del libro (punto «en curso» y tiempo que lleva)
+  const a=Notas.activa(CP),libro=['campana','inicio'].includes(route().page),pausa=!!a&&Notas.enPausa(a),dm=Store.campaigns.rol()!=='jugador';   // en la portada tampoco: la nota «Hoy» del catálogo y la campaña activa ya la llevan
+  try{gcOpcVivo(a);}catch{}   // la cinta Opciones del libro (punto «en curso» o «en pausa» y tiempo que lleva)
   b.classList.toggle('on',!!a&&!libro);b.hidden=!a||libro;
-  if(!a||libro){b.innerHTML='';return;}   // sin sesión en curso no hay franja (se inicia desde el libro); dentro del libro tampoco (está en la cinta Opciones) ni en la portada (nota «Hoy» y la campaña activa)
+  if(!a||libro){b.innerHTML='';return;}   // sin sesión abierta no hay franja (se inicia desde el libro); dentro del libro tampoco (está en la cinta Opciones) ni en la portada (nota «Hoy» y la campaña activa)
   {
     const ini=+a.campos.inicio?new Date(+a.campos.inicio).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'';
-    b.innerHTML='<span class="sesdot" aria-hidden="true"></span><span class="sesinfo noi18n"><b>'+esc(T('Sesión en curso'))+':</b> '+esc(cpName(a))+(ini?' · '+esc(T('desde las'))+' '+ini+' ('+sesDur(Notas.minutosDe(a,sesAhora()))+')':'')+'</span>'
-      +(Store.campaigns.rol()!=='jugador'?'<button type="button" class="btn sm" data-act="relcorto" title="'+esc(T('Suma 1 hora y enseña qué hace y qué recupera cada personaje'))+'">'+esc(T('Descanso corto'))+'</button><button type="button" class="btn sm" data-act="rellargo" title="'+esc(T('Suma 8 horas y enseña qué hace y qué recupera cada personaje'))+'">'+esc(T('Descanso largo'))+'</button>':'')
+    /* en pausa no hay descansos aquí: el tiempo de la sesión está parado (y el reloj de la campaña no avanza por ella) hasta que se reanude */
+    b.innerHTML='<span class="sesdot" aria-hidden="true"></span><span class="sesinfo noi18n"><b>'+esc(T(pausa?'Sesión en pausa':'Sesión en curso'))+':</b> '+esc(cpName(a))+(ini?' · '+esc(T('desde las'))+' '+ini+' ('+sesDur(Notas.minutosDe(a,sesAhora()))+')':'')+'</span>'
+      +(dm&&!pausa?'<button type="button" class="btn sm" data-act="relcorto" title="'+esc(T('Suma 1 hora y enseña qué hace y qué recupera cada personaje'))+'">'+esc(T('Descanso corto'))+'</button><button type="button" class="btn sm" data-act="rellargo" title="'+esc(T('Suma 8 horas y enseña qué hace y qué recupera cada personaje'))+'">'+esc(T('Descanso largo'))+'</button>':'')
+      +(dm?'<button type="button" class="btn sm'+(pausa?' primary':'')+'" data-act="'+(pausa?'sesreanuda':'sespausa')+'">'+esc(T(pausa?'Reanudar':'Pausar'))+'</button>':'')
       +'<button type="button" class="btn sm" data-act="sesjuego" data-id="'+esc(a.id)+'">'+esc(T('Sesión en juego'))+'</button><button type="button" class="btn sm primary" data-act="sesend">'+esc(T('Finalizar sesión'))+'</button>';
   }
 }
@@ -152,6 +154,11 @@ function sesActuar(act,id0){
     sesGuarda(r.items);sesCierra();_set_cpTab('juego');toast(T('Sesión iniciada'));
     {const a=Notas.activa(CP);if(a&&/^#campana/.test(location.hash)&&location.hash!==Notas.href(a))location.hash=Notas.href(a);}   // desde el libro, se abre la sesión que empieza
   }
+  else if(act==='sespausa'||act==='sesreanuda'){   // pausar (solo desde «en curso») o reanudar (solo desde «en pausa»): solo el máster
+    const a=Notas.activa(CP),r=a&&!esJug()&&(act==='sespausa'?Notas.pausarSesion:Notas.reanudarSesion)(CP,a.id,sesAhora());
+    if(!r||!r.ok){toast(T(act==='sespausa'?'No se ha podido pausar la sesión':'No se ha podido reanudar la sesión'));return;}
+    sesGuarda(r.items);toast(T(act==='sespausa'?'Sesión en pausa':'Sesión reanudada'));
+  }
   else if(act==='sesend'){const a=Notas.activa(CP);if(a)sesAbre('Finalizar sesión',sesFinHTML(a));}
   else if(act==='sesfin'){
     const a=Notas.activa(CP);if(!a){sesCierra();return;}
@@ -174,9 +181,11 @@ async function pjRelojPregunta(f,tipo){
 /* ---- reloj de campaña (calendario de Harptos): fecha y hora de la partida, descansos, viajes y clima ---- */
 const RELKEY='camp-reloj-v1';
 let REL=null;
-function relLoad(){if(REL)return REL;try{const o=JSON.parse(Store.get(RELKEY)||'null');REL=o&&typeof o==='object'?Harptos.norm(o):null;}catch{REL=null;}return REL;}
-function relPon(r){REL=r?Harptos.norm(r):null;try{if(REL)Store.set(RELKEY,JSON.stringify(REL));}catch{}relRender();}
+/* el calendario de la campaña viaja dentro del reloj (REL.cal): al cargarlo o ponerlo, toda la app pasa a formatear y sumar fechas con él */
+function relLoad(){if(REL)return REL;try{const o=JSON.parse(Store.get(RELKEY)||'null');REL=o&&typeof o==='object'?Harptos.norm(o):null;}catch{REL=null;}Harptos.usarCalendario(REL&&REL.cal);return REL;}
+function relPon(r){REL=r?Harptos.norm(r):null;Harptos.usarCalendario(REL&&REL.cal);try{if(REL)Store.set(RELKEY,JSON.stringify(REL));}catch{}relRender();}
 const relMaster=()=>Store.campaigns.rol()!=='jugador';
+try{relLoad();}catch{}   // fija el calendario de la campaña antes de pintar ninguna fecha del mundo
 function relRender(){
   fondoAviso();   // la fecha de la cartela del fondo
   try{if(cpTipo==='opciones'&&route().tab==='opciones')gcOpcRender();}catch{}   // Opciones (descansos y reloj) enseña la misma hora
@@ -199,22 +208,57 @@ function gcAnillo(min){
     +'<path d="M8 32 A24 24 0 0 1 56 32" fill="none" stroke="#f1c75b" stroke-width="9"/><path d="M32 3v6M32 55v6M3 32h6M55 32h6" stroke="#2a1f14" stroke-width="1.5" stroke-linecap="round"/>'
     +'<circle cx="'+x.toFixed(2)+'" cy="'+y.toFixed(2)+'" r="6" fill="'+(dia?'#8f1d1d':'#f3e6c8')+'" stroke="#2a1f14" stroke-width="2"/><circle cx="32" cy="32" r="3" fill="#2a1f14"/></svg>';
 }
+/* ---- el calendario de la campaña en el formulario del reloj (Opciones › Reloj › «Reloj…»): Harptos, gregoriano o propio ---- */
+const REL_CALS=[['harptos','Harptos (Reinos Olvidados)'],['gregoriano','Gregoriano (el real)'],['propio','Propio (lo defines tú)']];
+const relEtqAnio=era=>T('Año')+(era?' ('+era+')':'');
+const relOpcMeses=(meses,sel)=>meses.map((m,i)=>'<option value="'+(i+1)+'"'+(sel===i+1?' selected':'')+'>'+esc(m[1])+'</option>').join('');
+/* el calendario que está escrito en el formulario; null si el propio no tiene ningún mes */
+function relCalForm(){
+  const s=$('#rel-cal');if(!s)return Harptos.calendario();
+  if(s.value!=='propio')return Harptos.calNorm({modo:s.value});
+  const meses=String(($('#rel-cal-m')||{}).value||'').split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(l=>{const x=/^(.*?)[\s:=,;]*(\d{1,3})\s*$/.exec(l);return x&&x[1].trim()?{n:x[1].trim(),d:+x[2]}:{n:l,d:30};});
+  const c=Harptos.calNorm({modo:'propio',meses,semana:String(($('#rel-cal-s')||{}).value||'').split(/[,\n]/),era:($('#rel-cal-e')||{}).value});
+  return c.modo==='propio'?c:null;
+}
+/* los meses, el día más largo y la etiqueta del año del formulario siguen al calendario elegido, sin repintar lo demás */
+function relCalPinta(){
+  const s=$('#rel-cal');if(!s)return;
+  const p=$('#rel-cal-p');if(p)p.hidden=s.value!=='propio';
+  const c=relCalForm(),m=$('#rel-m');if(!c||!m)return;
+  const I=Harptos.infoCalendario(c),v=+m.value||1;
+  m.innerHTML=relOpcMeses(I.meses,Math.min(v,I.meses.length));
+  const d=$('#rel-di');if(d)d.max=I.diasMesMax;
+  const l=$('#rel-a-l');if(l)l.textContent=relEtqAnio(I.era);
+}
+document.addEventListener('change',e=>{const t=e.target;if(t&&(t.id==='rel-cal'||t.id==='rel-cal-m'||t.id==='rel-cal-s'||t.id==='rel-cal-e'))relCalPinta();});
 function relModalHTML(){
-  const r=relLoad(),f=r&&Harptos.fecha(Math.floor(r.min/1440));
+  const r=relLoad(),f=r&&Harptos.fecha(Math.floor(r.min/1440)),cal=Harptos.calendario(),I=Harptos.infoCalendario(cal);
   const ini=r?Harptos.fecha(Math.floor(r.inicio/1440)):{anio:1492,mes:1,dia:1};
-  const opt=Harptos.MESES.map((m,i)=>'<option value="'+(i+1)+'"'+(ini.mes===i+1?' selected':'')+'>'+esc(m[1])+'</option>').join('');
+  const sub=x=>x<0?'−':'+';
   let h='';
   if(r){
-    h+='<p class="pcsub noi18n"><b>'+esc(Harptos.texto(f))+'</b> · '+esc(Harptos.hora(r.min))+' · '+esc(T('Llevan jugando'))+' '+esc(Harptos.desc(r.min-r.inicio))+'</p>'
+    const max=Harptos.puedeRestar(r);
+    h+='<p class="pcsub noi18n"><b>'+esc(Harptos.texto(f))+'</b> · '+esc(Harptos.hora(r.min))+' · '+esc(T('Llevan jugando'))+' '+esc(Harptos.desc(r.min-r.inicio))+' · '+esc(T(I.nombre))+'</p>'
      +'<h4>'+esc(T('Sumar tiempo'))+'</h4><div class="pjrow"><label class="f">'+esc(T('Días'))+'<input id="rel-d" type="number" min="0" max="3650" value="0" style="width:90px"></label><label class="f">'+esc(T('Horas'))+'<input id="rel-h" type="number" min="0" max="999" value="0" style="width:90px"></label>'
      +'<label class="f" style="flex:1 1 160px">'+esc(T('Motivo'))+'<select id="rel-q">'+['Viaje','Exploración','Descanso','Trabajo o espera','Otro'].map(x=>'<option value="'+esc(x)+'">'+esc(T(x))+'</option>').join('')+'</select></label></div>'
      +'<div class="inline"><button type="button" class="btn primary" data-act="relsum">'+esc(T('Sumar al reloj'))+'</button><button type="button" class="btn" data-act="relclima">'+esc(T('Sortear el clima de hoy'))+'</button></div>'
-     +(r.log.length?'<h4>'+esc(T('Últimos movimientos'))+'</h4><ul class="pjlist">'+r.log.slice(-8).reverse().map(x=>'<li class="noi18n"><span style="flex:1 1 200px">'+esc(Harptos.texto(Harptos.fecha(Math.floor(x.m/1440))))+' '+esc(Harptos.hora(x.m))+' · '+esc(T(x.q))+'</span><span class="pcsub">+'+esc(Harptos.desc(x.d))+'</span></li>').join('')+'</ul>':'')
-     +'<h4>'+esc(T('Cambiar la fecha de inicio'))+'</h4>';
-  }else h+='<p class="pcsub">'+esc(T('Calendario de Harptos (Reinos Olvidados). Indica cuándo empieza la campaña; después sumarás horas y días con los descansos, los viajes y al acabar cada sesión.'))+'</p>';
-  h+='<div class="pjrow"><label class="f">'+esc(T('Año (DR)'))+'<input id="rel-a" type="number" min="0" max="9999" value="'+ini.anio+'" style="width:100px"></label><label class="f">'+esc(T('Mes'))+'<select id="rel-m">'+opt+'</select></label><label class="f">'+esc(T('Día'))+'<input id="rel-di" type="number" min="1" max="30" value="'+(ini.dia||1)+'" style="width:80px"></label><label class="f">'+esc(T('Hora'))+'<input id="rel-ho" type="number" min="0" max="23" value="'+(r?Math.floor(r.inicio%1440/60):8)+'" style="width:80px"></label></div>'
+     +'<h4>'+esc(T('Retroceder tiempo'))+'</h4><div class="pjrow"><label class="f">'+esc(T('Días'))+'<input id="rel-rd" type="number" min="0" max="3650" value="0" style="width:90px"></label><label class="f">'+esc(T('Horas'))+'<input id="rel-rh" type="number" min="0" max="999" value="0" style="width:90px"></label></div>'
+     +'<div class="inline"><button type="button" class="btn"'+(max?'':' disabled')+' data-act="relrest">'+esc(T('Retroceder el reloj'))+'</button></div>'
+     +'<p class="pcsub noi18n">'+esc(max?T('Para corregir un error. Puedes retroceder hasta')+' '+Harptos.desc(max)+' '+T('(el inicio de la campaña); te pide confirmación.'):T('El reloj ya está en la fecha de inicio de la campaña: no se puede retroceder más.'))+'</p>'
+     +(r.log.length?'<h4>'+esc(T('Últimos movimientos'))+'</h4><ul class="pjlist">'+r.log.slice(-8).reverse().map(x=>'<li class="noi18n"><span style="flex:1 1 200px">'+esc(Harptos.texto(Harptos.fecha(Math.floor(x.m/1440))))+' '+esc(Harptos.hora(x.m))+' · '+esc(T(x.q))+'</span><span class="pcsub">'+sub(x.d)+esc(Harptos.desc(Math.abs(x.d)))+'</span></li>').join('')+'</ul>':'');
+  }else h+='<p class="pcsub">'+esc(T('Elige el calendario de la campaña e indica cuándo empieza; después sumarás horas y días con los descansos, los viajes y al acabar cada sesión.'))+'</p>';
+  /* calendario: modo y, con «Propio», sus meses (uno por línea, «Nombre: días»), los días de la semana y la era */
+  const sMeses=cal.modo==='propio'?cal.meses.map(m=>m.n+': '+m.d):I.meses.map(m=>m[1]+': '+m[3]);
+  h+='<h4>'+esc(T('Calendario'))+'</h4><div class="pjrow"><label class="f" style="flex:1 1 220px">'+esc(T('Calendario de la campaña'))+'<select id="rel-cal">'+REL_CALS.map(([k,l])=>'<option value="'+k+'"'+(cal.modo===k?' selected':'')+'>'+esc(T(l))+'</option>').join('')+'</select></label></div>'
+   +'<div id="rel-cal-p"'+(cal.modo==='propio'?'':' hidden')+'><label class="f">'+esc(T('Meses (uno por línea: nombre y días, p. ej. «Brumario: 30»)'))+'<textarea id="rel-cal-m" rows="6" class="noi18n" spellcheck="false">'+esc(sMeses.join('\n'))+'</textarea></label>'
+   +'<label class="f">'+esc(T('Días de la semana, separados por comas (opcional)'))+'<input id="rel-cal-s" class="noi18n" maxlength="300" value="'+esc(I.semana.join(', '))+'"></label>'
+   +'<label class="f">'+esc(T('Nombre de la era (opcional, p. ej. «DR»)'))+'<input id="rel-cal-e" class="noi18n" maxlength="12" style="width:120px" value="'+esc(cal.modo==='propio'?cal.era:'')+'"></label></div>'
+   +(r?'<p class="pcsub">'+esc(T('Cambiar de calendario conserva el tiempo transcurrido, pero la fecha se calcula de nuevo con el calendario nuevo.'))+'</p><div class="inline"><button type="button" class="btn" data-act="relcal">'+esc(T('Usar este calendario'))+'</button></div>':'')
+   +(r?'<h4>'+esc(T('Cambiar la fecha de inicio'))+'</h4>':'');
+  h+='<div class="pjrow"><label class="f"><span id="rel-a-l">'+esc(relEtqAnio(I.era))+'</span><input id="rel-a" type="number" min="0" max="9999" value="'+ini.anio+'" style="width:100px"></label><label class="f">'+esc(T('Mes'))+'<select id="rel-m">'+relOpcMeses(I.meses,ini.mes)+'</select></label><label class="f">'+esc(T('Día'))+'<input id="rel-di" type="number" min="1" max="'+I.diasMesMax+'" value="'+(ini.dia||1)+'" style="width:80px"></label><label class="f">'+esc(T('Hora'))+'<input id="rel-ho" type="number" min="0" max="23" value="'+(r?Math.floor(r.inicio%1440/60):8)+'" style="width:80px"></label></div>'
    +'<div class="inline"><button type="button" class="btn'+(r?'':' primary')+'" data-act="relinit">'+esc(T(r?'Reiniciar el reloj con esta fecha':'Empezar el reloj'))+'</button><button type="button" class="btn ghost" data-act="sesclose">'+esc(T('Cerrar'))+'</button></div>';
   return h;
 }
-export function _set_REL(v){return REL=v;}
+export {relCalForm};
+export function _set_REL(v){REL=v;Harptos.usarCalendario(v&&v.cal);return REL;}
 export {sesMundo,sesAhora,sesCarga,sesGuarda,sesDur,sesUsa,sesHoy,cpSesNuevaHTML,simBorr,simHTML,simCopia,simLista,simErr,simOk,simCriatura,simImporta,GC_NUEVO,GC_CUENTA,gcFechaCorta,gcResumenTxt,gcResumen,sesRender,sesAbre,sesCierra,sesInicioHTML,sesFinHTML,sesActuar,pjRelojPregunta,RELKEY,REL,relLoad,relPon,relMaster,relRender,gcAnillo,relModalHTML};

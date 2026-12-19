@@ -106,9 +106,10 @@ function libro(pubs,op){
     .sort((a,b)=>(a.fecha||'9999').localeCompare(b.fecha||'9999')||(+a.ini||0)-(+b.ini||0)||a.id.localeCompare(b.id))
     .map((s,i)=>({id:s.id,n:i+1,nombre:txt(s.nombre),fecha:txt(s.fecha),publico:txt(s.publico).trim(),
       escenas:lista(s.escenas).map(e=>({t:txt(e.t),tipo:txt(e.tipo),r:txt(e.r),lugar:txt(e.lugar),ok:!!e.ok,evs:[]})),fm:fmN(s.fm),fmFin:fmN(s.fmFin),evs:[],pausaEvs:[]}));
-  const proximas=ses.filter(s=>s.estado==='en curso'||(s.estado==='planeada'&&s.fecha&&s.fecha>=hoy))
+  const abierta=s=>s.estado==='en curso'||s.estado==='en pausa';   // la sesión que se está jugando, también en pausa
+  const proximas=ses.filter(s=>abierta(s)||(s.estado==='planeada'&&s.fecha&&s.fecha>=hoy))
     .map(s=>({id:s.id,nombre:txt(s.nombre),fecha:txt(s.fecha),estado:s.estado}))
-    .sort((a,b)=>(b.estado==='en curso')-(a.estado==='en curso')||(a.fecha||'9999').localeCompare(b.fecha||'9999')||a.id.localeCompare(b.id));
+    .sort((a,b)=>abierta(b)-abierta(a)||(a.fecha||'9999').localeCompare(b.fecha||'9999')||a.id.localeCompare(b.id));
   const {limite}=contexto(caps.map(c=>({...c,estado:'jugada'})));
   const eventos=H()?H().fmOrdenar(L.filter(x=>x.tipo==='evento'&&fmOk(x.fecha)&&x.nombre).map(x=>({id:x.id,tipo:'evento',nombre:txt(x.nombre),fecha:fmN(x.fecha),
     fin:x.anuncio?null:fmN(x.fin),ev:txt(x.ev),publico:x.anuncio?'':txt(x.publico).trim(),sesion:x.anuncio?'':txt(x.sesion),escena:x.anuncio?'':txt(x.escena),anuncio:!!x.anuncio})),e=>e.fecha):[];

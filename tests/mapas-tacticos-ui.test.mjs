@@ -414,7 +414,7 @@ const JUGADOR=`
  ok('de máster se ve la tira y las acciones de mover',!Q('#mtbar').hidden&&tabs().length===2&&!!Q('[data-tac=tab]'));
  const act=Store.campaigns.active();Store.campaigns.setRol(act,'jugador');state.expanded='a1';render();
  await cuando('rol jugador: la tira se oculta y queda vacía',()=>Q('#mtbar').hidden&&Q('#mtlist').innerHTML==='');
- ok('rol jugador: ningún botón ni pestaña de mapas tácticos a la vista (tira, mover, bando, cerrar, mesa)',QA('[data-tac]').every(b=>b.getClientRects().length===0)&&!QA('[data-tac]').some(b=>b.dataset.tac!=='nuevo'));
+ ok('rol jugador: ningún botón ni pestaña de mapas tácticos a la vista (tira, mover, bando, cerrar, mesa)',QA('[data-tac]').every(b=>b.getClientRects().length===0)&&!QA('[data-tac]').some(b=>!['nuevo','nuevaper','perqui'].includes(b.dataset.tac)));
  ok('rol jugador: sin la píldora del combate',(()=>{const d=Q('#nav-cbpill');return !d||d.hidden;})());
  const snap=scSnapshot(),txt=JSON.stringify(snap),claves=Object.keys(snap);
  ok('lo que se comparte con la campaña no lleva ninguna clave del combate',!claves.some(k=>/tracker|combat|mapas|mapa-foco|dormid/i.test(k))&&!/mapasTacticos|mapasDormidos|mapaFoco/.test(txt),claves.join());

@@ -72,9 +72,9 @@ const LIBRO=`
  ok('el formulario es el de siempre (mismo nodo, en la página izquierda)',sec.contains(Q('#addform'))&&Q('#addform').dataset.cbp==='anadir');
  // cintas de páginas: teclado en captura (las flechas no pasan el turno) y tabindex en roving
  const t0=state.turnIdx,r0=state.round,tabs=QA('#cbpags [role=tab]');
- ok('cintas de páginas de 44 px y a la vista',tabs.length===6&&tabs.every(t=>caja(t).height>=43.5&&caja(t).right<=innerWidth+1));
+ ok('cintas de páginas de 44 px y a la vista',tabs.length===7&&tabs.every(t=>caja(t).height>=43.5&&caja(t).right<=innerWidth+1));
  Q('#cbp-iniciativa').click();Q('#cbp-iniciativa').focus();kd(Q('#cbp-iniciativa'),'ArrowDown');
- ok('↓ pasa a Registro con el foco',W.dataset.cbpag==='registro'&&document.activeElement===Q('#cbp-registro')&&Q('#cbp-registro').tabIndex===0&&Q('#cbp-iniciativa').tabIndex===-1);
+ ok('↓ pasa a Mapa con el foco',W.dataset.cbpag==='mapa'&&document.activeElement===Q('#cbp-mapa')&&Q('#cbp-mapa').tabIndex===0&&Q('#cbp-iniciativa').tabIndex===-1);
  kd(document.activeElement,'End');ok('Fin → Encuentros',W.dataset.cbpag==='encuentros'&&document.activeElement===Q('#cbp-encuentros'));
  kd(document.activeElement,'Home');ok('Inicio → Iniciativa',W.dataset.cbpag==='iniciativa'&&document.activeElement===Q('#cbp-iniciativa'));
  kd(document.activeElement,'ArrowUp');ok('↑ en la primera da la vuelta',W.dataset.cbpag==='encuentros');
@@ -82,8 +82,8 @@ const LIBRO=`
  ok('la página izquierda es el tabpanel de la cinta elegida',sec.getAttribute('role')==='tabpanel'&&sec.getAttribute('aria-labelledby')==='cbp-encuentros');
  // paginador y páginas finales: cada panel en su página, a la vista; la ficha de la derecha no cambia
  Q('#cbp-iniciativa').click();Q('.cb-pie [data-d="1"]').click();
- ok('paginador: «siguiente» → página 2 de 6',W.dataset.cbpag==='registro'&&Q('#cbpn').textContent==='página 2 de 6'&&Q('#cbtit').textContent==='Registro');
- for(const [k,s] of [['registro','#log'],['opciones','#o-skip'],['bandos','#flist'],['anadir','#a-name'],['encuentros','#enc-name']]){
+ ok('paginador: «siguiente» → página 2 de 7',W.dataset.cbpag==='mapa'&&Q('#cbpn').textContent==='página 2 de 7'&&Q('#cbtit').textContent==='Mapa');
+ for(const [k,s] of [['mapa','#mpacts'],['registro','#log'],['opciones','#o-skip'],['bandos','#flist'],['anadir','#a-name'],['encuentros','#enc-name']]){
    Q('#cbp-'+k).click();ok('página '+k+': '+s+' a la vista en la página izquierda',Q(s).checkVisibility()&&asoma(Q(s),Q('#cbscroll'))&&!Q('#list').checkVisibility(),JSON.stringify([caja(Q(s)),caja(Q('#cbscroll'))]));
    ok('página '+k+': la ficha del turno sigue en la derecha',Q('#curpanel').checkVisibility()&&side.contains(Q('#curpanel')));}
  Q('.cb-pie [data-d="1"]').click();ok('paginador: en la última no pasa de página',W.dataset.cbpag==='encuentros'&&Q('.cb-pie [data-d="1"]').getAttribute('aria-disabled')==='true');
@@ -243,7 +243,7 @@ const TAMANO=`
  if(compacto){
    // de 681 a 899 px: dos columnas siempre que se pueda (el umbral de las hojas apiladas es 680): libro compacto, sin lomo y con cintas de páginas de solo icono
    ok('compacto: dos páginas lado a lado, cada una con su ancho útil (izquierda ≥ 290, derecha ≥ 235 px de texto)',caja(side).left>=caja(sec).right-1&&caja(sec).width-parseFloat(getComputedStyle(sec).paddingLeft)-parseFloat(getComputedStyle(sec).paddingRight)>=289&&caja(side).width-parseFloat(getComputedStyle(side).paddingLeft)-parseFloat(getComputedStyle(side).paddingRight)>=234,JSON.stringify([caja(sec),caja(side)]));
-   ok('compacto: sin lomo; las seis cintas de páginas son de solo icono, caben en la ventana y miden 44 px',!vis(Q('.cb-lomo'))&&QA('#cbpags [role=tab]').length===6&&QA('#cbpags [role=tab]').every(t=>vis(t)&&caja(t).right<=ancho+0.5&&caja(t).height>=43.5&&caja(t).width>=43.5&&!!t.querySelector('.cb-ico')&&vis(t.querySelector('.cb-ico'))&&caja(t.querySelector('.cb-tx')).width<=1.5&&t.title===t.querySelector('.cb-tx').textContent));
+   ok('compacto: sin lomo; las siete cintas de páginas son de solo icono, caben en la ventana y miden 44 px',!vis(Q('.cb-lomo'))&&QA('#cbpags [role=tab]').length===7&&QA('#cbpags [role=tab]').every(t=>vis(t)&&caja(t).right<=ancho+0.5&&caja(t).height>=43.5&&caja(t).width>=43.5&&!!t.querySelector('.cb-ico')&&vis(t.querySelector('.cb-ico'))&&caja(t.querySelector('.cb-tx')).width<=1.5&&t.title===t.querySelector('.cb-tx').textContent));
    ok('compacto: la lista y sus herramientas caben en su página',QA('#list .rmain').every(r=>r.scrollWidth<=r.clientWidth+1)&&caja(Q('.listhead .tools')).right<=caja(sec).right+0.5&&Q('.listhead').scrollWidth<=Q('.listhead').clientWidth+1);
    ok('compacto: el statblock no se sale de la página derecha',side.scrollWidth<=side.clientWidth+1);
    Q('#cbp-opciones').click();

@@ -2,13 +2,13 @@ import '../dados/historial-tiradas.js';
 import {$,CLABEL,esc,ic} from '../nucleo/utilidades-iniciales.js';
 import {cTpl,safe} from '../compendio/bestiario-datos.js';
 import {state,undoStack} from './estado-combate.js';
-import {fac,get,hpModo,isPC,skipped,todasCriaturas} from './combate.js';
+import {esPer,fac,ganchos,get,hpModo,isPC,skipped,todasCriaturas} from './combate.js';
 import {sbHTML} from '../compendio/ficha-criatura.js';
 import {_set_mesaIni,_set_mesaWasActive,mesaEst,mesaIni,mesaSendIni,mesaWasActive,msCambio,msMapaCombate} from '../mesa/mesa-estudio.js';
 import {_set_lastTurnKey,_set_lastTurnMapa,lastTurnKey,lastTurnMapa,mesaEscIniOn} from '../mesa/mesa-estudio-acciones.js';
-import {MOB,railPinta,rowHTML,selPinta,selSync,sumHTML} from './combate-iniciativa.js';
+import {huidasHTML,MOB,railPinta,rowHTML,selPinta,selSync,sumHTML} from './combate-iniciativa.js';
 import {renderBest} from '../compendio/bestiario.js';
-import {mtFijaDe,mtFocoFijo,mtMesaSync,mtNombre,mtPartidaNom,mtPartidas,mtPartidaTxt,mtTira} from './mapas-tacticos.js';
+import {mtEsPer,mtFijaDe,mtFocoFijo,mtMesaSync,mtNombre,mtPartidaNom,mtPartidas,mtPartidaTxt,mtTira} from './mapas-tacticos.js';
 import {renderEnc,renderParty} from '../campana/grupos-campana.js';
 import {PRESETS} from '../compendio/conjuros-datos.js';
 import {renderHome} from '../nucleo/paginas.js';
@@ -19,8 +19,11 @@ import {cpRenderTabs,epRender} from '../campana/campana.js';
 /* ---------- libro del combate (css/combate/libro-combate.css): desde 681 px, con el estilo de cuero, en #combate y fuera de la ficha a pantalla completa.
    Los nodos no se copian: cambian de contenedor (con una marca para volver a su sitio al salir del libro). La banda de turnos (#rail)
    cubre las dos páginas; el resumen del final (#endsum) pasa a la página derecha; Registro, Opciones, Bandos, Añadir criatura y Encuentros son
-   páginas finales de la izquierda (cintas por el borde derecho y paginador «página N de M»); la ficha de la derecha no cambia ---------- */
-const CB_PAGS=[['iniciativa','Iniciativa','sword'],['registro','Registro','hourglass'],['opciones','Opciones','d20'],['bandos','Bandos','people'],['anadir','Añadir criatura','plusc'],['encuentros','Encuentros','book']];
+   páginas finales de la izquierda (cintas por el borde derecho y paginador «página N de M»); la ficha de la derecha no cambia.
+   Un mapa táctico de tipo PERSECUCIÓN (js/combate/persecucion.js, que rellena `ganchos` de combate.js) usa el mismo libro: la primera página («Iniciativa» en un combate) pasa a ser
+   «Persecución» (pista y turno a la izquierda, participantes y complicaciones a la derecha, #perpag y #perlado), «Opciones» enseña las de la persecución (#peropc) y
+   «Bandos» y «Encuentros» no salen ---------- */
+const CB_PAGS=[['iniciativa','Iniciativa','sword'],['mapa','Mapa','map'],['registro','Registro','hourglass'],['opciones','Opciones','d20'],['bandos','Bandos','people'],['anadir','Añadir criatura','plusc'],['encuentros','Encuentros','book']];
 let cbPag='iniciativa',cbOn=false,cbVer=true;   // cbVer: al entrar en el libro (o al cargar) se busca el turno una vez
 let cbFichaId=null;
 const cbMQ=matchMedia('screen and (min-width:681px)'),cbMarcas=new Map();
@@ -32,7 +35,7 @@ function cbSync(){   /* true si ha cambiado entre libro y una columna */
   if(on){
     cbMueve($('.cb-banda'),el=>sec.before(el));
     cbMueve($('#endsum'),el=>side.querySelector('.cb-portada').after(el));
-    for(const k of ['registro','opciones','bandos','anadir','encuentros'])cbMueve(side.querySelector(`[data-cbp="${k}"]`),el=>$('#cbfinales').append(el));
+    for(const k of ['mapa','registro','opciones','peropc','bandos','anadir','encuentros'])cbMueve(side.querySelector(`[data-cbp="${k}"]`),el=>$('#cbfinales').append(el));
     /* los mandos del turno salen de la barra de arriba y viven abajo, en la barra de acciones del libro; el último daño tirado, bajo la cabecera de la página izquierda.
        Son los mismos nodos (ids, onclick y data-act no cambian): los atajos de teclado y los tests de siempre siguen funcionando */
     cbMueve($('#undo'),el=>$('#cbacc-izq').append(el));
@@ -48,7 +51,8 @@ function cbSync(){   /* true si ha cambiado entre libro y una columna */
   cbPinta();return true;
 }
 /* las páginas que se ven: en la vista Minimalista, «Registro» (cinta y página) no sale hasta que tenga entradas (decisión del Sr. Soto, 2026-12-11) */
-const cbPagsVis=()=>CB_PAGS.filter(p=>p[0]!=='registro'||document.documentElement.dataset.view!=='mini'||state.log.length>0);
+const cbPagsVis=()=>CB_PAGS.filter(p=>(!esPer()||(p[0]!=='bandos'&&p[0]!=='encuentros'))&&(p[0]!=='registro'||document.documentElement.dataset.view!=='mini'||state.log.length>0));
+const cbPerSub=p=>!p?'Sin empezar':p.fase==='turnos'||p.fase==='cuenta0'?`Ronda ${p.ronda}`:p.fase==='alcanzada'?'Alcanzada':p.fase==='terminada'?'Terminada':'Sin empezar';   // el estado de una persecución, para la cabecera
 function cbIr(p,foco){
   if(!cbPagsVis().some(x=>x[0]===p))return;cbPag=p;cbPinta();
   if(foco)$('#cbp-'+p)?.focus();
@@ -59,8 +63,10 @@ function cbPinta(){
   const W=$('main.wrap');if(!W)return;
   const V=cbPagsVis();if(!V.some(x=>x[0]===cbPag))cbPag='iniciativa';   /* la página en que se estaba ya no se ve (Registro en Minimalista): a la primera */
   W.dataset.cbpag=cbPag;
-  const i=V.findIndex(x=>x[0]===cbPag),P=V[i],s=state;
-  for(const [k,nm] of CB_PAGS){const b=$('#cbp-'+k);if(b){const on=k===cbPag;b.hidden=!V.some(x=>x[0]===k);b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;if(b.title!==nm)b.title=nm;}}
+  const i=V.findIndex(x=>x[0]===cbPag),s=state,per=esPer();
+  const P=per&&i===0?['iniciativa','Persecución','wind']:V[i];   // en una persecución, la primera página es «Persecución» (misma cinta, otro nombre e icono)
+  for(const [k,nm0] of CB_PAGS){const b=$('#cbp-'+k);if(b){const on=k===cbPag,nm=k==='iniciativa'&&per?'Persecución':nm0;b.hidden=!V.some(x=>x[0]===k);b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;if(b.title!==nm)b.title=nm;
+    if(k==='iniciativa'){const t=b.querySelector('.cb-tx'),u=b.querySelector('use'),h=per?'#i-wind':'#i-sword';if(t&&t.textContent!==nm)t.textContent=nm;if(u&&u.getAttribute('href')!==h)u.setAttribute('href',h);}}}
   {const lg=$('.logpanel');if(lg)lg.toggleAttribute('data-sinlog',!s.log.length);}   /* en una columna (Minimalista), el panel del registro tampoco sale vacío */
   if(cbOn)$('#cbizq').setAttribute('aria-labelledby','cbp-'+cbPag);
   {const t=`página ${i+1} de ${V.length}`,e=$('#cbpn');if(e.textContent!==t)e.textContent=t;}   // aria-live: solo cuando cambia
@@ -68,14 +74,14 @@ function cbPinta(){
   $('#cbemb').setAttribute('href','#i-'+P[2]);
   const nom=mtNombre(s.mapaFoco)||T('Combate'),n=s.order.length;
   const sub=s.active?`${T('Ronda')} ${s.round} · ${T('turno')} ${$('#turn').textContent.replace('/',' de ')}`:s.summary?`Terminado en la ronda ${s.summary.r}`:T('Sin empezar');
-  $('#cbrot').textContent=i||s.active?(i?nom:'Mapa táctico'):`Mapa táctico · ${sub}`;   /* con el combate en marcha, ronda y turno van en la cabecera de «Turnos» (no se repiten aquí) */
+  $('#cbrot').textContent=per?(i?nom:`Persecución · ${cbPerSub(s.persecucion)}`):i||s.active?(i?nom:'Mapa táctico'):`Mapa táctico · ${sub}`;   /* con el combate en marcha, ronda y turno van en la cabecera de «Turnos» (no se repiten aquí) */
   $('#cbtit').textContent=i?P[1]:nom;
   $('#cbptit').textContent=nom;$('#cbplema').textContent=s.active?'':s.summary?'Terminado':T('Sin empezar');
   const nb=new Set(s.creatures.map(c=>c.factionId)).size,ent=!n&&!esJug(),pts=ent?mtPartidas():[];   /* la entrada del mapa vacío: Crear, Cargar y (si hay combates sin terminar) Retomar */
-  $('#cbptxt').textContent=n?`${n} ${n===1?'criatura':'criaturas'} en ${nb} ${nb===1?'bando':'bandos'}. Tira la iniciativa de los PNJ y pulsa «Empezar»; la ficha de quien tenga el turno aparecerá en esta página.`:`Sin criaturas todavía: crea el encuentro añadiéndolas desde la página «Añadir criatura» o con «Añadir el grupo», carga un encuentro guardado${pts.length?' o retoma un combate sin terminar':''}.`;
+  $('#cbptxt').textContent=n?`${n} ${n===1?'criatura':'criaturas'} en ${nb} ${nb===1?'bando':'bandos'}. Tira la iniciativa de los PNJ y pulsa «Empezar»; la ficha de quien tenga el turno aparecerá en esta página.`:`Sin criaturas todavía: crea el encuentro añadiéndolas desde la página «Añadir criatura» o con «Añadir el grupo», carga un encuentro guardado${pts.length?' o retoma un combate sin terminar':''}. También puedes crear una persecución.`;
   W.toggleAttribute('data-cbvacio',!n);$('#cbpenc').hidden=!ent;
   {const rb=$('#cbpret'),cb=$('#cbpenc [data-act="encpick"]');rb.hidden=!pts.length;rb.classList.toggle('primary',!!pts.length);if(cb)cb.classList.toggle('primary',!pts.length);   /* el destacado: Retomar si lo hay; si no, Cargar */
-    if(pts.length){const t=pts.length===1?`Retomar «${mtPartidaNom(pts[0])}» · ronda ${pts[0].resumen.ronda}`:`Retomar (${pts.length} combates sin terminar)`,ti=pts.length===1?`Retoma ${mtPartidaTxt(pts[0])} donde se quedó`:'Elige qué combate sin terminar retomas';
+    if(pts.length){const hp=pts.some(mtEsPer),t=pts.length===1?`Retomar ${mtEsPer(pts[0])?'la persecución ':''}«${mtPartidaNom(pts[0])}» · ronda ${pts[0].resumen.ronda}`:`Retomar (${pts.length} ${hp?'partidas':'combates'} sin terminar)`,ti=pts.length===1?`Retoma ${mtPartidaTxt(pts[0])} donde se quedó`:`Elige qué ${hp?'partida':'combate'} sin terminar retomas`;
       if($('#cbpretl').textContent!==t)$('#cbpretl').textContent=t;if(rb.title!==ti)rb.title=ti;if(pts.length>1)rb.setAttribute('aria-haspopup','dialog');else rb.removeAttribute('aria-haspopup');}}
   if(cbOn)$('#cfgbtn').setAttribute('aria-expanded',cbPag==='opciones');   /* «Ajustes» de la vista Minimalista: abierto = la página de Opciones */
 }
@@ -95,8 +101,8 @@ function render(){
   try{mtTira();}catch(e){console.warn('mtTira',e);}
   try{cbSync();}catch(e){console.warn('cbSync',e);}
   const s=state, n=s.order.length, cur=s.active?get(s.order[s.turnIdx]):null;
-  {const r=$('#rail');r.hidden=!s.order.length;if(s.order.length)railPinta(r,s);}
-  {const e=$('#endsum'),x=!s.active&&s.summary;e.hidden=!x;e.innerHTML=x?sumHTML(x):'';}
+  {const r=$('#rail'),rs=esPer()&&ganchos.rail?ganchos.rail():s;r.hidden=!rs.order.length;if(rs.order.length)railPinta(r,rs);}   // en una persecución, la tira es la de sus participantes por iniciativa
+  {const e=$('#endsum'),x=!s.active&&!esPer()?s.summary:null;e.hidden=!x;e.innerHTML=x?sumHTML(x):'';}   // el final de una persecución lo enseña su propia página derecha
   document.documentElement.toggleAttribute('data-mesa',!!s.active);
   $('#round').textContent=s.active?s.round:'–';
   $('#turn').textContent=s.active?`${s.order.slice(0,s.turnIdx+1).filter(id=>!skipped(get(id))||id===s.order[s.turnIdx]).length}/${s.order.filter(id=>!skipped(get(id))).length}`:'–';
@@ -115,6 +121,7 @@ function render(){
   $('#next').innerHTML=(s.active?'Siguiente ':'Empezar ')+ic('next');
   $('#prev').disabled=!s.active;
   $('#undo').disabled=!undoStack.length;
+  if(ganchos.cabecera)ganchos.cabecera();   // persecución: sus textos y botones de turno (y los de siempre si el mapa en foco es un combate)
   {const eb=document.querySelector('.listhead [data-act="encpick"]');if(eb)eb.hidden=esJug();}
   $('#o-skip').checked=s.skipDead;$('#o-dur').checked=s.tickDur;$('#o-hpmode').value=hpModo();$('#o-inimode').value=s.iniMode||'tirada';$('#o-recharge').checked=s.autoRecharge;$('#o-rotate').checked=s.rotate!==false;
   const lr=$('#lastroll');lr.hidden=!s.lastRoll;
@@ -160,6 +167,8 @@ function render(){
     _set_lastTurnKey(key);
   }
 
+  {const h=$('#huidas'),hs=!esJug()&&!esPer()&&Array.isArray(s.huidas)?s.huidas:[],html=hs.length?huidasHTML(s):'';   // las que han huido del combate, bajo la lista (solo si se cambia, para no perder el foco)
+    h.hidden=!hs.length;if(h._h!==html){h.innerHTML=html;h._h=html;}}
   selPinta();
   const sel=$('#a-fac'),v=sel.value;
   sel.innerHTML=s.factions.map(f=>`<option value="${f.id}">${esc(f.name)}</option>`).join('');
@@ -187,6 +196,7 @@ function render(){
     if(typeof msMapaCombate==='function'&&msMapaCombate())msCambio();
     mtMesaSync();
   }
+  if(ganchos.pinta)ganchos.pinta();   // persecución: pista, turno, participantes y opciones
   evCheck();evRender();
   cbPinta();
 }

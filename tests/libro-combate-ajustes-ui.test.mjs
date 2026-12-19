@@ -115,30 +115,30 @@ const REGISTRO_LIBRO=`
  PREFS.efectos=false;PREFS.bandejaDados=false;
  const W=Q('main.wrap'),tabs=()=>QA('#cbpags [role=tab]').filter(vis).map(t=>t.dataset.p),pn=()=>Q('#cbpn').textContent;
  ok('Minimalista y el registro vacío: el libro es de dos páginas y no hay entradas',window.cbOn===true&&de.dataset.view==='mini'&&state.log.length===0);
- ok('la cinta «Registro» no se ve ni existe como cinta a la vista; quedan cinco',tabs().join()==='iniciativa,opciones,bandos,anadir,encuentros'&&Q('#cbp-registro').hidden&&!vis(Q('#cbp-registro')),tabs().join());
- ok('el paginador dice «página 1 de 5»',pn()==='página 1 de 5',pn());
- const vistos=[];for(let i=0;i<5;i++){Q('.cb-pie [data-d="1"]').click();vistos.push(W.dataset.cbpag);}
- ok('al pasar página con › no se cae en Registro (opciones, bandos, anadir, encuentros y se queda)',vistos.join()==='opciones,bandos,anadir,encuentros,encuentros'&&pn()==='página 5 de 5',vistos.join()+' '+pn());
+ ok('la cinta «Registro» no se ve ni existe como cinta a la vista; quedan seis',tabs().join()==='iniciativa,mapa,opciones,bandos,anadir,encuentros'&&Q('#cbp-registro').hidden&&!vis(Q('#cbp-registro')),tabs().join());
+ ok('el paginador dice «página 1 de 6»',pn()==='página 1 de 6',pn());
+ const vistos=[];for(let i=0;i<6;i++){Q('.cb-pie [data-d="1"]').click();vistos.push(W.dataset.cbpag);}
+ ok('al pasar página con › no se cae en Registro (mapa, opciones, bandos, anadir, encuentros y se queda)',vistos.join()==='mapa,opciones,bandos,anadir,encuentros,encuentros'&&pn()==='página 6 de 6',vistos.join()+' '+pn());
  Q('#cbp-iniciativa').click();Q('#cbp-iniciativa').focus();kd(Q('#cbp-iniciativa'),'ArrowDown');
- ok('con el teclado, ↓ salta Registro y va a Opciones; ↑ desde Iniciativa da la vuelta a Encuentros',W.dataset.cbpag==='opciones'&&(kd(Q('#cbp-opciones'),'Home'),kd(document.activeElement,'ArrowUp'),W.dataset.cbpag==='encuentros'),W.dataset.cbpag);
+ ok('con el teclado, ↓ va a Mapa y después salta Registro y va a Opciones; ↑ desde Iniciativa da la vuelta a Encuentros',W.dataset.cbpag==='mapa'&&(kd(Q('#cbp-mapa'),'ArrowDown'),W.dataset.cbpag==='opciones')&&(kd(Q('#cbp-opciones'),'Home'),kd(document.activeElement,'ArrowUp'),W.dataset.cbpag==='encuentros'),W.dataset.cbpag);
  Q('#cbp-iniciativa').click();
  ok('cbIr(«registro») no hace nada mientras esté vacío',(cbIr('registro'),W.dataset.cbpag==='iniciativa'),W.dataset.cbpag);
  // primera entrada del registro: aparece la cinta y la página
  state.log.push({r:2,msg:'Goblin 1 recibe 4 de daño',round:false});render();
- await cuando('con una entrada, «Registro» aparece (seis cintas y «página 1 de 6»)',()=>tabs().join()==='iniciativa,registro,opciones,bandos,anadir,encuentros'&&pn()==='página 1 de 6',()=>tabs().join()+' '+pn());
+ await cuando('con una entrada, «Registro» aparece (siete cintas y «página 1 de 7»)',()=>tabs().join()==='iniciativa,mapa,registro,opciones,bandos,anadir,encuentros'&&pn()==='página 1 de 7',()=>tabs().join()+' '+pn());
  Q('#cbp-registro').click();
  ok('y se puede abrir: se ve su página con la entrada',W.dataset.cbpag==='registro'&&vis(Q('#log'))&&/Goblin 1 recibe 4/.test(Q('#log').textContent));
  // estando en Registro, vaciarlo (o cambiar a la vista completa y volver) no deja la página en blanco
  state.log.length=0;render();
- await cuando('si el registro se vacía estando en esa página, el libro pasa a Iniciativa (no se queda en blanco)',()=>W.dataset.cbpag==='iniciativa'&&tabs().length===5);
+ await cuando('si el registro se vacía estando en esa página, el libro pasa a Iniciativa (no se queda en blanco)',()=>W.dataset.cbpag==='iniciativa'&&tabs().length===6);
  // vista completa: Registro siempre
  Q('#view').value='';Q('#view').dispatchEvent(new Event('change',{bubbles:true}));
- await cuando('en la vista completa, «Registro» está siempre (seis cintas) aunque no tenga entradas',()=>de.dataset.view!=='mini'&&tabs().length===6&&pn()==='página 1 de 6',()=>tabs().join()+' '+pn());
+ await cuando('en la vista completa, «Registro» está siempre (siete cintas) aunque no tenga entradas',()=>de.dataset.view!=='mini'&&tabs().length===7&&pn()==='página 1 de 7',()=>tabs().join()+' '+pn());
  Q('#cbp-registro').click();
  ok('y su página no sale en blanco: dice que aquí aparecerá lo que pase',vis(Q('#log'))&&/Aquí aparecerá/.test(Q('#log').textContent));
  // de vuelta a Minimalista estando en Registro vacío: se pasa a Iniciativa
  Q('#view').value='mini';Q('#view').dispatchEvent(new Event('change',{bubbles:true}));
- await cuando('volver a Minimalista con Registro vacío abierto lleva a Iniciativa y quita la cinta',()=>de.dataset.view==='mini'&&W.dataset.cbpag==='iniciativa'&&tabs().length===5,()=>de.dataset.view+' '+W.dataset.cbpag+' '+tabs().length);
+ await cuando('volver a Minimalista con Registro vacío abierto lleva a Iniciativa y quita la cinta',()=>de.dataset.view==='mini'&&W.dataset.cbpag==='iniciativa'&&tabs().length===6,()=>de.dataset.view+' '+W.dataset.cbpag+' '+tabs().length);
 `;
 const REGISTRO_COLUMNA=`
  PREFS.efectos=false;PREFS.bandejaDados=false;

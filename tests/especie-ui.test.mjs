@@ -20,7 +20,7 @@ const TAIL=`<script>
     const esp=compFind('especies','Goliat'),nv=n=>Array.from({length:n},(_,i)=>({c:'guerrero',hp:i?6:10}));
     const car={fue:15,des:12,con:14,int:10,sab:10,car:10};
     PJ.push(Ficha.sincEspecie(Ficha.norm({id:'g1',nombre:'Grog',especie:'Goliat',car,niveles:nv(5),origen:'libre',lin:{v:{linaje:'frio_de_la_escarcha'},insp:false}}),esp));
-    PJ.push(Ficha.sincEspecie(Ficha.norm({id:'m1',nombre:'Pipo',especie:'Mediano',car,niveles:nv(1),origen:'libre'}),compFind('especies','Mediano')));pjSave();
+    PJ.push(Ficha.sincEspecie(Ficha.norm({id:'m1',nombre:'Pipo',especie:'Mediano',car,niveles:nv(1),origen:'libre'}),compFind('especies','Mediano')));cambiosPuerta().aplicar({yaPuesto:true,origen:'hoja',efectos:['arreglo','persistir','combate','mesa']});
     location.hash='#personajes/g1';await wait(800);
     await click('[data-act="pjtab"][data-t="rasgos"]');
     ok('la cabecera del goliat lleva la ascendencia elegida en el creador y no hay bloque de especie en Rasgos',q('.pjorg').textContent.includes('Goliat (Frío de la escarcha)')&&!q('.pjesp'));

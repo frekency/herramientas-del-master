@@ -46,7 +46,7 @@ const TAIL=`<script>
     ok('con la capa visible se envía el dato a la mesa',!!e&&e.lista.length===1&&e.ventana==='todas');
     c.visible=false;window.__env.length=0;mesaGrupoSend();
     ok('con la capa oculta no se envía',!window.__env.some(x=>x.tipo==='grupo'));
-    c.visible=true;window.__env.length=0;PJC[0].hp=5;pjGuardar();
+    c.visible=true;window.__env.length=0;PJC[0].hp=5;cambiosPuerta().aplicar({yaPuesto:true,origen:'hoja',efectos:['arreglo','persistir','mesa']});
     ok('al guardar una ficha se actualiza la mesa',window.__env.some(x=>x.tipo==='grupo'&&x.lista[0].pg===5));
   }catch(e){R.fail=String(e&&e.stack||e);}
   R.err=window.__err||[];

@@ -55,6 +55,64 @@ test('si hubiera varias en curso, manda la más reciente; el estado «en curso»
   const l=N.cargar(N.guardar([a]));assert.equal(l[0].campos.estado,'en curso');assert.equal(l[0].campos.inicio,'100');
 });
 
+/* ---- pausa de la sesión: «en pausa» se alcanza desde «en curso» y se reanuda; el tiempo jugado no cuenta la pausa; una sola sesión abierta ---- */
+const MIN=60000;
+test('«en pausa» es un estado válido de la sesión y sobrevive a guardar y cargar; una sesión nueva sigue planeada',()=>{
+  assert.deepEqual(N.ESTADOS.sesion,['planeada','en curso','en pausa','jugada','cancelada']);
+  const p=ses('P','en pausa',{inicio:'100',pausa:'500',pausado:'200'}),l=N.cargar(N.guardar([p]))[0];
+  assert.equal(l.campos.estado,'en pausa');assert.equal(l.campos.pausa,'500');assert.equal(l.campos.pausado,'200');
+  assert.equal(N.norm({tipo:'sesion',nombre:'X',campos:{estado:'inventado'}}).campos.estado,'planeada');
+  assert.equal(ses('N').campos.pausa,'');assert.equal(ses('N').campos.pausado,'');
+});
+test('pausar: solo desde «en curso», anota cuándo y no toca el original',()=>{
+  const a=ses('A'),r=N.iniciarSesion([a],a.id,T0),p=N.pausarSesion(r.items,a.id,T0+30*MIN);
+  assert.ok(p.ok);assert.equal(p.sesion.campos.estado,'en pausa');assert.equal(p.sesion.campos.pausa,String(T0+30*MIN));
+  assert.equal(r.sesion.campos.estado,'en curso');assert.ok(N.enPausa(p.sesion));assert.ok(!N.enPausa(r.sesion));
+  assert.equal(N.pausarSesion(p.items,a.id,T0+31*MIN).error,'no_en_curso','ya está en pausa');
+  assert.equal(N.pausarSesion([a],a.id,T0).error,'no_en_curso','planeada');
+  assert.equal(N.pausarSesion([],'x',T0).error,'no_existe');assert.equal(N.pausarSesion([N.nuevo('npc','Ana')],'x',T0).error,'no_existe');
+});
+test('reanudar: solo desde «en pausa»; suma la pausa a lo acumulado y limpia la marca',()=>{
+  const a=ses('A'),r=N.iniciarSesion([a],a.id,T0),p=N.pausarSesion(r.items,a.id,T0+30*MIN),q=N.reanudarSesion(p.items,a.id,T0+50*MIN);
+  assert.ok(q.ok);assert.equal(q.sesion.campos.estado,'en curso');assert.equal(q.sesion.campos.pausa,'');assert.equal(q.sesion.campos.pausado,String(20*MIN));
+  assert.equal(N.reanudarSesion(r.items,a.id,T0).error,'no_en_pausa');assert.equal(N.reanudarSesion([],'x',T0).error,'no_existe');
+  // una segunda pausa se acumula con la primera
+  const p2=N.pausarSesion(q.items,a.id,T0+60*MIN),q2=N.reanudarSesion(p2.items,a.id,T0+65*MIN);
+  assert.equal(q2.sesion.campos.pausado,String(25*MIN));
+});
+test('el tiempo jugado no cuenta la pausa: parado mientras está en pausa y retomado al reanudar',()=>{
+  const a=ses('A'),r=N.iniciarSesion([a],a.id,T0),p=N.pausarSesion(r.items,a.id,T0+30*MIN);
+  assert.equal(N.minutosDe(p.sesion,T0+30*MIN),30);
+  assert.equal(N.minutosDe(p.sesion,T0+90*MIN),30,'en pausa, el contador no avanza');
+  const q=N.reanudarSesion(p.items,a.id,T0+90*MIN);
+  assert.equal(N.minutosDe(q.sesion,T0+90*MIN),30);assert.equal(N.minutosDe(q.sesion,T0+100*MIN),40);
+  assert.equal(N.msPausado(p.sesion,T0+90*MIN),60*MIN);
+});
+test('una sola sesión abierta: con una en pausa no se inicia ni se crea otra; activa() la devuelve',()=>{
+  const a=ses('A'),b=ses('B'),r=N.iniciarSesion([a,b],a.id,T0),p=N.pausarSesion(r.items,a.id,T0+10*MIN);
+  assert.equal(N.activa(p.items).id,a.id,'la abierta incluye la que está en pausa');
+  assert.equal(N.iniciarSesion(p.items,b.id,T0+20*MIN).error,'otra_en_pausa');
+  assert.equal(N.iniciarSesion(p.items,a.id,T0+20*MIN).error,'ya_en_pausa');
+  assert.equal(N.nuevaSesion(p.items,'C',T0).error,'otra_en_pausa');
+  assert.equal(N.iniciarSesion(r.items,b.id,T0).error,'otra_en_curso');   // lo de siempre
+  const q=N.reanudarSesion(p.items,a.id,T0+20*MIN);assert.equal(N.activa(q.items).campos.estado,'en curso');
+});
+test('finalizar desde una pausa: cierra la pausa y el tiempo de juego no la cuenta (sesión y estadísticas)',()=>{
+  const a=ses('A'),r=N.iniciarSesion([a],a.id,T0),p=N.pausarSesion(r.items,a.id,T0+30*MIN),f=N.finalizarSesion(p.items,a.id,{ahora:T0+90*MIN});
+  assert.ok(f.ok);assert.equal(f.sesion.campos.estado,'jugada');assert.equal(f.sesion.campos.pausa,'');assert.equal(f.sesion.campos.pausado,String(60*MIN));
+  assert.equal(f.minutos,30);assert.equal(N.activa(f.items),null);
+  assert.deepEqual([N.estadisticas(f.items).minutos,N.estadisticas(f.items).conTiempo],[30,1]);
+  // con una pausa ya cerrada antes de finalizar
+  const q=N.reanudarSesion(p.items,a.id,T0+45*MIN),g=N.finalizarSesion(q.items,a.id,{ahora:T0+75*MIN});
+  assert.equal(g.minutos,60);assert.equal(N.estadisticas(g.items).minutos,60);
+  // lo de siempre (sin pausas) sigue igual
+  assert.equal(N.finalizarSesion(r.items,a.id,{ahora:T0+90*MIN}).minutos,90);
+});
+test('iniciar una sesión limpia cualquier marca de pausa que trajera',()=>{
+  const a=ses('A','planeada',{pausa:'5',pausado:'9'}),r=N.iniciarSesion([a],a.id,T0);
+  assert.equal(r.sesion.campos.pausa,'');assert.equal(r.sesion.campos.pausado,'');
+});
+
 test('calendario: semanas completas desde el lunes con las sesiones de cada día',()=>{
   // noviembre de 2026 empieza en domingo: la primera semana arranca el lunes 26 de octubre
   const a=ses('A'),b=ses('B','jugada',{fecha:'2026-11-20'}),c=ses('C','planeada',{fecha:'2026-11-27'});

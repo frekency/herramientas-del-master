@@ -20,7 +20,7 @@ function load(){
     const e=emptyState();
     for(const k in e)if(e[k]!==null&&(Array.isArray(e[k])!==Array.isArray(s[k])||typeof e[k]!==typeof s[k]))s[k]=e[k];
     // varios mapas tácticos: un combate antiguo queda como el único ('m1'); los dormidos se rellenan y se limpian igual que el que está en foco
-    MapasTacticos.norm(s);for(const d of mtDatos(s))d.creatures=cleanList(d.creatures,false);return s;}}}catch(e){}
+    MapasTacticos.norm(s);for(const d of mtDatos(s)){d.creatures=cleanList(d.creatures,false);if(d.huidas)d.huidas=cleanList(d.huidas,false);}return s;}}}catch(e){}
   return emptyState();
 }
 function save(){
@@ -40,8 +40,9 @@ function save(){
 function migrate(s){
   MapasTacticos.norm(s);   // también un estado importado (boot(data)) o de una versión sin mapas tácticos
   for(const d of mtDatos(s))d.ev=Eventos.normEstado(d.ev);
+  for(const d of mtDatos(s))if('persecucion' in d)d.persecucion=Persecucion.norm(d.persecucion)||Persecucion.vacia();   // el mapa de una persecución siempre lleva su estado (norm lo deja en null mientras no lo tiene)
   s.hpRoll??=false;s.hpMode??=(s.hpRoll?'tirada':'media');s.iniMode??='tirada';s.autoRecharge??=true;s.adv??=0;s.lastRoll??=null;
-  for(const d of mtDatos(s))for(const c of d.creatures){c.used??={};c.uses??={};c.la??=0;c.lr??=0;c.tpl??=null;}
+  for(const d of mtDatos(s))for(const c of [...d.creatures,...(d.huidas||[])]){c.used??={};c.uses??={};c.la??=0;c.lr??=0;c.tpl??=null;}
   return s;
 }
 function boot(data){

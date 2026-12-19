@@ -9,7 +9,7 @@ import {activeMods,imgKey,mods,modTable,TOKC} from './modulos.js';
 import {fold,pgNum} from './conjuros-datos.js';
 import {TABLES,tbMake} from './tablas.js';
 import {pendBar,revBar} from './modulos-pantalla.js';
-import {GK,gkBusca,gkCintas,gkGrupo,gkIni,gkRepinta,gkSep,gkTab,gkTrasLista,gkTxtF,gkTxtO} from './compendio-libros.js';
+import {GK,gkBusca,gkCintas,gkGrupo,gkIni,gkMarcadas,gkRepinta,gkSep,gkTab,gkTrasLista,gkTxtF,gkTxtO} from './compendio-libros.js';
 import {renderHome} from '../nucleo/paginas.js';
 import {curView,fichaHref,goA,hvGo,hvKey} from './compendio-rutas.js';
 import {esJug,modVeJug,refreshCompView} from '../nucleo/jugador.js';
@@ -39,25 +39,25 @@ const CM_TABS=[['objetos','Objetos','objeto','objetos'],['dotes','Dotes','dote',
      (Referencia, C5: por las categorías de QR_SECS, con cabeceras de categoría).
    - ruta (C5): la de los libros que no cuelgan de #compendio (Referencia y Homebrew); sus entradas son <ruta>/<slug> (fichaHref).
    - nom: de dónde sale la inicial para las cintas A–Z (por defecto, el nombre). cintas: colores de tela de las cintas de letras (texto
-     blanco ≥ 5:1). glifo: el del marcapáginas (aún sin usar; ver gkMarcapaginas). */
+     blanco ≥ 5:1). */
 const LIBROS_CM={
-  criaturas:{vista:'criaturas',titulo:'Bestiario',rotulo:'Compendio · criaturas',fam:'bestiario',ic:'claw',busca:'Buscar (también en inglés o por tipo): lobo…',orden:'nombre',cintas:['#7a2e14','#55561c','#6b3a14','#3a4a2c'],glifo:['☆','★']},
-  conjuros:{vista:'conjuros',titulo:'Libro de conjuros',rotulo:'Compendio · conjuros',fam:'conjuros',ic:'sparkle',busca:'Buscar (también en inglés): bola de fuego…',orden:'nombre',cintas:['#3a3590','#2e5f8a','#4f4577','#5a2f6a'],glifo:['✧','✦']},
-  objetos:{vista:'compendio',titulo:'Arsenal y tesoros',rotulo:'Compendio · objetos',fam:'arsenal',ic:'bag',busca:'Buscar: espada, poción, anillo…',filtros:['Categoría de objeto','Rareza'],ver:['Tipo','Rareza'],orden:'nombre',cintas:['#7a1d26','#7a4a0e','#5c3a12','#6b2a3a'],glifo:['◇','◆']},
-  dotes:{vista:'compendio',titulo:'Libro de las dotes',rotulo:'Libro de los héroes · dotes',fam:'heroes',ic:'star',busca:'Buscar: alerta, duro de pelar…',filtros:['Categoría'],ver:['Categoría'],orden:'nombre',cintas:['#5a2f6a','#4a2f4f','#6a3d78','#4f4577'],glifo:['☆','★']},
-  clases:{vista:'compendio',titulo:'Libro de las clases',rotulo:'Libro de los héroes · clases',fam:'heroes',ic:'shield',busca:'Buscar: guerrero, mago…',ver:['Dado de golpe'],orden:'nombre',cintas:['#7a4a0e','#574818','#5a4a12','#5c3a12'],glifo:['☆','★']},
-  subclases:{vista:'compendio',titulo:'Libro de las subclases',rotulo:'Libro de los héroes · subclases',fam:'heroes',ic:'shield',busca:'Buscar: campeón, escuela…',filtros:['Clase'],ver:['Clase'],orden:'clase',nom:x=>x.sub||x.base||x.n,cintas:['#3a4a26','#4d5a14','#3d5a1e','#5a4a12'],glifo:['☆','★']},
-  rasgos:{vista:'compendio',titulo:'Rasgos de clase',rotulo:'Libro de los héroes · rasgos',fam:'heroes',ic:'bolt',busca:'Buscar: ataque furtivo, furia…',filtros:['Clase','Tipo de rasgo'],ver:['Nivel'],orden:'clase',nom:x=>x.base||x.n,cintas:['#7a3a1a','#5a3424','#8e2a2a','#6b2a3a'],glifo:['☆','★']},
-  especies:{vista:'compendio',titulo:'Libro de las especies',rotulo:'Libro de los héroes · especies',fam:'heroes',ic:'people',busca:'Buscar: elfo, enano…',ver:['Tamaño'],orden:'nombre',cintas:['#24394a','#1d4a75','#2f5a6e','#1d5e66'],glifo:['☆','★']},
-  trasfondos:{vista:'compendio',titulo:'Libro de los trasfondos',rotulo:'Libro de los héroes · trasfondos',fam:'heroes',ic:'scroll',busca:'Buscar: acólito, soldado…',ver:['Dote'],orden:'nombre',cintas:['#574818','#7a4a0e','#5a4a12','#8a5a10'],glifo:['☆','★']},
-  reglas:{vista:'compendio',titulo:'Libro de reglas',rotulo:'Compendio · reglas',fam:'reglas',ic:'book',busca:'Buscar: ventaja, descanso, cobertura…',filtros:['Categoría'],ver:['Categoría'],orden:'nombre',cintas:['#1d4a75','#3b4f6b','#2f5a6e','#4a4458'],glifo:['☆','★']},
-  armas:{vista:'armas',titulo:'Armería',rotulo:'Compendio · armas',fam:'arsenal',ic:'sword',busca:'Buscar: espada, ligera, derribar…',orden:'nombre',cintas:['#36465a','#6b2a2a','#3d4f45','#4a4458'],glifo:['◇','◆']},
-  tablas:{vista:'compendio',titulo:'Tablas aleatorias',rotulo:'Compendio · tablas',fam:'tablas',ic:'d20',busca:'Buscar: bagatelas, encuentros…',filtros:['Categoría'],ver:['Dado'],orden:'nombre',cintas:['#5a5a1c','#6b4a14','#3f5a2a','#6a3a2a'],glifo:['⚀','⚅'],
+  criaturas:{vista:'criaturas',titulo:'Bestiario',rotulo:'Compendio · criaturas',fam:'bestiario',ic:'claw',busca:'Buscar (también en inglés o por tipo): lobo…',orden:'nombre',cintas:['#7a2e14','#55561c','#6b3a14','#3a4a2c']},
+  conjuros:{vista:'conjuros',titulo:'Libro de conjuros',rotulo:'Compendio · conjuros',fam:'conjuros',ic:'sparkle',busca:'Buscar (también en inglés): bola de fuego…',orden:'nombre',cintas:['#3a3590','#2e5f8a','#4f4577','#5a2f6a']},
+  objetos:{vista:'compendio',titulo:'Arsenal y tesoros',rotulo:'Compendio · objetos',fam:'arsenal',ic:'bag',busca:'Buscar: espada, poción, anillo…',filtros:['Categoría de objeto','Rareza'],ver:['Tipo','Rareza'],orden:'nombre',cintas:['#7a1d26','#7a4a0e','#5c3a12','#6b2a3a']},
+  dotes:{vista:'compendio',titulo:'Libro de las dotes',rotulo:'Libro de los héroes · dotes',fam:'heroes',ic:'star',busca:'Buscar: alerta, duro de pelar…',filtros:['Categoría'],ver:['Categoría'],orden:'nombre',cintas:['#5a2f6a','#4a2f4f','#6a3d78','#4f4577']},
+  clases:{vista:'compendio',titulo:'Libro de las clases',rotulo:'Libro de los héroes · clases',fam:'heroes',ic:'shield',busca:'Buscar: guerrero, mago…',ver:['Dado de golpe'],orden:'nombre',cintas:['#7a4a0e','#574818','#5a4a12','#5c3a12']},
+  subclases:{vista:'compendio',titulo:'Libro de las subclases',rotulo:'Libro de los héroes · subclases',fam:'heroes',ic:'shield',busca:'Buscar: campeón, escuela…',filtros:['Clase'],ver:['Clase'],orden:'clase',nom:x=>x.sub||x.base||x.n,cintas:['#3a4a26','#4d5a14','#3d5a1e','#5a4a12']},
+  rasgos:{vista:'compendio',titulo:'Rasgos de clase',rotulo:'Libro de los héroes · rasgos',fam:'heroes',ic:'bolt',busca:'Buscar: ataque furtivo, furia…',filtros:['Clase','Tipo de rasgo'],ver:['Nivel'],orden:'clase',nom:x=>x.base||x.n,cintas:['#7a3a1a','#5a3424','#8e2a2a','#6b2a3a']},
+  especies:{vista:'compendio',titulo:'Libro de las especies',rotulo:'Libro de los héroes · especies',fam:'heroes',ic:'people',busca:'Buscar: elfo, enano…',ver:['Tamaño'],orden:'nombre',cintas:['#24394a','#1d4a75','#2f5a6e','#1d5e66']},
+  trasfondos:{vista:'compendio',titulo:'Libro de los trasfondos',rotulo:'Libro de los héroes · trasfondos',fam:'heroes',ic:'scroll',busca:'Buscar: acólito, soldado…',ver:['Dote'],orden:'nombre',cintas:['#574818','#7a4a0e','#5a4a12','#8a5a10']},
+  reglas:{vista:'compendio',titulo:'Libro de reglas',rotulo:'Compendio · reglas',fam:'reglas',ic:'book',busca:'Buscar: ventaja, descanso, cobertura…',filtros:['Categoría'],ver:['Categoría'],orden:'nombre',cintas:['#1d4a75','#3b4f6b','#2f5a6e','#4a4458']},
+  armas:{vista:'armas',titulo:'Armería',rotulo:'Compendio · armas',fam:'arsenal',ic:'sword',busca:'Buscar: espada, ligera, derribar…',orden:'nombre',cintas:['#36465a','#6b2a2a','#3d4f45','#4a4458']},
+  tablas:{vista:'compendio',titulo:'Tablas aleatorias',rotulo:'Compendio · tablas',fam:'tablas',ic:'d20',busca:'Buscar: bagatelas, encuentros…',filtros:['Categoría'],ver:['Dado'],orden:'nombre',cintas:['#5a5a1c','#6b4a14','#3f5a2a','#6a3a2a'],
     donde:'entre las tuyas y las de tus módulos',ayuda:'Elige una en el índice para tirarla o editarla, o crea otra con «+ Nueva tabla».',vacio:'Crea la primera con «+ Nueva tabla» o activa un módulo.'},   // D8: la herramienta de Tablas vive aquí
   // Tanda C5: Referencia y Homebrew no son apartados de CTABS: son libros con su vista y su ruta (#referencia/<regla>, #homebrew/<regla>; ver
   // fichaHref). ap: su nombre en «Cambiar de libro»; donde, ayuda y vacio: lo que dice la portadilla (por defecto, los módulos activos)
-  referencia:{vista:'referencia',ruta:'#referencia',ap:'Referencia rápida',titulo:'Referencia rápida',rotulo:'Compendio · referencia',fam:'referencia',ic:'list',busca:'Buscar: agarrado, cobertura, descanso…',filtros:['Categoría'],orden:'categoria',cintas:['#1d5560','#2c4a6b','#5a3a2a','#34505a'],glifo:['☆','★']},
-  homebrew:{vista:'homebrew',ruta:'#homebrew',ap:'Homebrew',titulo:'Reglas de la casa',rotulo:'Homebrew · tus reglas',fam:'homebrew',ic:'tool',busca:'Buscar en tus reglas',filtros:['Categoría'],orden:'nombre',cintas:['#6b1f3a','#5a2f5a','#7a3a2a','#3a3a5a'],glifo:['☆','★'],
+  referencia:{vista:'referencia',ruta:'#referencia',ap:'Referencia rápida',titulo:'Referencia rápida',rotulo:'Compendio · referencia',fam:'referencia',ic:'list',busca:'Buscar: agarrado, cobertura, descanso…',filtros:['Categoría'],orden:'categoria',cintas:['#1d5560','#2c4a6b','#5a3a2a','#34505a']},
+  homebrew:{vista:'homebrew',ruta:'#homebrew',ap:'Homebrew',titulo:'Reglas de la casa',rotulo:'Homebrew · tus reglas',fam:'homebrew',ic:'tool',busca:'Buscar en tus reglas',filtros:['Categoría'],orden:'nombre',cintas:['#6b1f3a','#5a2f5a','#7a3a2a','#3a3a5a'],
     donde:'en Mi contenido',ayuda:'Elige una en el índice para leerla, activarla en esta campaña o llevarla a la Referencia rápida.',vacio:'Pulsa «+» para crear la primera.'}
 };
 const OBJ_KIND={magico:'Objetos mágicos',arma:'Armas',armadura:'Armaduras',herramienta:'Herramientas',equipo:'Equipo de aventurero',contenedor:'Contenedores'};
@@ -146,8 +146,8 @@ function renderCompendio(reusa){
   const nuevo=cmTab==='tablas'?'+ Nueva tabla':IT_NEW[cmTab];   // D8: en Tablas, «+ Nueva tabla» abre el borrador (tbnew) en vez del editor de objetos
   $('#cm-new').title=nuevo||'';$('#cm-new').dataset.act=cmTab==='tablas'?'tbnew':'itnew';
   if(gk)gkCintas(all,gk);
-  const q=fold($('#cm-q').value),f1=$('#cm-f1').value,f2=$('#cm-f2').value,fu=$('#cm-fu').value,le=gk&&GK.letra;
-  const fil=all.filter(x=>(!le||gkIni(gk,x)===le)&&(!fu||x._src===fu||(x._also||[]).includes(fu))
+  const q=fold($('#cm-q').value),f1=$('#cm-f1').value,f2=$('#cm-f2').value,fu=$('#cm-fu').value,le=gk&&GK.letra,mk=gk&&gkMarcadas(cmTab);
+  const fil=all.filter(x=>(!le||gkIni(gk,x)===le)&&(!mk||mk(x))&&(!fu||x._src===fu||(x._also||[]).includes(fu))
     &&(cmTab!=='objetos'||((!f1||(f1==='otro'?!OBJ_KIND[x.k]:x.k===f1))&&(!f2||rarKey(x.r)===f2)))
     &&(!['dotes','reglas','tablas'].includes(cmTab)||!f1||x.cat===f1)
     &&(cmTab!=='rasgos'||((!f1||x.cls===f1)&&(!f2||x.tipo===f2)))&&(cmTab!=='subclases'||!f1||x.cls===f1));

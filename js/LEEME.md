@@ -5,7 +5,7 @@ Cada zona tiene su `js/<zona>/` y, si la necesita, su `css/<zona>/`. Dentro de `
 
 | Zona | Qué es |
 |---|---|
-| `combate/` | El combate: mapas tácticos, iniciativa, acciones, partida de encuentro, persecuciones, registro para La Crónica |
+| `combate/` | El combate: mapas tácticos, iniciativa, acciones, partida de encuentro, persecuciones, mapa propio con cuadrícula, registro para La Crónica |
 | `campana/` | Campaña: Jugar, Grupo, Encuentros, planificador, sesión en juego, eventos y reloj |
 | `compendio/` | Compendio y bestiario: criaturas, conjuros, reglas, tablas, módulos, crear contenido |
 | `personajes/` | Personajes: hoja, ficha completa, inventario, creador, sincronización |

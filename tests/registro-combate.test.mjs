@@ -71,6 +71,15 @@ test('resumen: bandos, duración, caídos y quién sigue en pie con sus PG',()=>
   assert.match(t,/Caídos: Borin \(inconsciente\), Goblin \(caído\)\nEn pie: Aria \(7\/20 PG\)/);
   assert.match(R.resumen({rondas:1,turnos:1,bandos:[]}),/Duración: 1 ronda y 1 turno\./);
 });
+test('resumen: quien huyó del combate no es caído ni está en pie y sale en «Huyeron»; sin huidas el texto no cambia',()=>{
+  const base={nombre:'Emboscada',fecha:'12/12/2026',rondas:3,turnos:9,bandos:[
+    {nombre:'Jugadores',criaturas:[{n:'Aria',hp:7,max:20,estado:'en pie'}]},{nombre:'Enemigos',criaturas:[{n:'Goblin',hp:0,max:7,estado:'caído'}]}]};
+  const sin=R.resumen(base);assert.ok(!/Huyeron/.test(sin));
+  const t=R.resumen({...base,bandos:[...base.bandos,{nombre:'Cultistas',criaturas:[{n:'Jefe',hp:5,max:30,estado:'huyó'},{n:'Acólito',hp:9,max:9,estado:'huyó'}]}]});
+  assert.match(t,/- Cultistas: Jefe, Acólito/,'participaron');
+  assert.match(t,/Caídos: Goblin \(caído\)\nEn pie: Aria \(7\/20 PG\)\nHuyeron: Jefe \(5\/30 PG\), Acólito \(9\/9 PG\)$/);
+  assert.equal(t.split('\n').filter(l=>!/Cultistas|Jefe|Acólito|Huyeron/.test(l)).join('\n'),sin,'lo demás es el texto de siempre');
+});
 
 /* ---- la escena de combate de la Crónica */
 test('Notas conserva cb, cbr y reg en una escena de combate (con tope) y no añade esos campos a las demás',()=>{
@@ -88,4 +97,12 @@ test('la escena de un combate no sale nunca para los jugadores, aunque tenga la 
   assert.match(e,/if\(e\.cb\)return cpEscCombate\(e,n,it,rows\.length\)/,'el editor da a esas escenas su propio bloque, sin «Mostrar el resumen a los jugadores»');
   const bloque=/function cpEscCombate[\s\S]*?\n}\n/.exec(e)[0];
   assert.ok(!/'pub'|Mostrar el resumen/.test(bloque),'el bloque del combate no ofrece publicar');
+});
+
+test('resumenPersecucion: nombre, fecha, duración, presas y perseguidores con en qué quedaron, y el resultado',()=>{
+  const t=R.resumenPersecucion({nombre:'El mercado',fecha:'19/12/2026',rondas:3,resultado:'Alcanzan a la presa: fin de la persecución.',
+    presas:[{n:'Lyra',estado:'alcanzada'},{n:'Tom',estado:'escapó'}],perseguidores:[{n:'Orco 1',estado:'sigue'}]});
+  assert.equal(t,['Persecución en «El mercado» · 19/12/2026','Duración: 3 rondas.','','Presas: Lyra (alcanzada), Tom (escapó)','Perseguidores: Orco 1','','Resultado: Alcanzan a la presa: fin de la persecución.'].join('\n'));
+  assert.match(R.resumenPersecucion({rondas:1,presas:[],perseguidores:[]}),/^Persecución\nDuración: 1 ronda\.\n\nPresas: nadie\nPerseguidores: nadie$/);
+  assert.doesNotThrow(()=>R.resumenPersecucion(null));
 });

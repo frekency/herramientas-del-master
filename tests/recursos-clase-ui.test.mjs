@@ -21,24 +21,25 @@ const TAIL=`<script>
   const R={c:[]},wait=ms=>new Promise(r=>setTimeout(r,ms)),ok=(n,v)=>R.c.push([n,!!v]);
   try{
     await wait(1200);
+    const guarda=()=>cambiosPuerta().aplicar({yaPuesto:true,origen:'hoja',efectos:['arreglo','persistir','mesa']});
     pjLoad();
     const f=Ficha.norm({id:'p1',nombre:'Brakka',niveles:[{c:'barbaro',hp:12},{c:'barbaro',hp:7},{c:'barbaro',hp:7}],car:{fue:16,des:12,con:14,int:8,sab:10,car:10}});
-    PJ.push(f);pjGuardar();
+    PJ.push(f);guarda();
     ${MANUAL_JS}
     await wait(400);
     ok('el compendio trae la progresión y los recursos de las clases',compList('clases').every(c=>c.prog&&c.prog.filas.length===20)&&compList('clases').find(c=>c.n==='Bárbaro').recursos.length===1);
     const r=PJ[0].recursos.find(x=>x.a==='barbaro:furia');
     ok('al cargar el compendio la ficha recibe su furia sola',!!r&&r.max===3&&r.rec==='largo'&&r.cor===1);
     ok('se guardó',JSON.parse(Store.root.get(PJKEY)).find(x=>x.id==='p1').recursos.some(x=>x.a==='barbaro:furia'));
-    PJ[0].niveles.push({c:'barbaro',hp:7},{c:'barbaro',hp:7},{c:'barbaro',hp:7});pjGuardar();
+    PJ[0].niveles.push({c:'barbaro',hp:7},{c:'barbaro',hp:7},{c:'barbaro',hp:7});guarda();
     ok('al guardar con más nivel sube el máximo',PJ[0].recursos.find(x=>x.a==='barbaro:furia').max===4);
-    PJ[0].niveles.push({c:'barbaro',hp:7});pjGuardar();pjSel='p1';
+    PJ[0].niveles.push({c:'barbaro',hp:7});guarda();pjSel='p1';
     const box=document.createElement('div');box.id='__fx';document.body.append(box);
     box.innerHTML=pjSheetHTML(PJ[0],'libre');
     ok('la hoja trae la caja de efectos con el botón de furia',box.innerHTML.includes('Efectos de clase')&&!!box.querySelector('[data-act="pjact"][data-id="furia"]'));
     box.querySelector('[data-act="pjact"][data-id="furia"]').click();await wait(300);
     ok('pulsar activa la furia y gasta un uso',PJ[0].activos.furia===true&&PJ[0].recursos.find(x=>x.a==='barbaro:furia').uso===1);
-    PJ[0].inventario=[{id:'i1',n:'Hacha a dos manos',q:1,eq:true},{id:'i2',n:'Escudo',q:1,eq:true}];pjGuardar();
+    PJ[0].inventario=[{id:'i1',n:'Hacha a dos manos',q:1,eq:true},{id:'i2',n:'Escudo',q:1,eq:true}];guarda();
     box.innerHTML=pjSheetHTML(PJ[0],'libre');
     const bs=box.querySelector('[data-act="pjstat"]');ok('la hoja tiene el botón Statblock',!!bs);
     bs.click();await wait(300);

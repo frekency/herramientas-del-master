@@ -59,7 +59,7 @@ const diaNum=(v,max)=>{const n=+v;return Number.isFinite(n)?Math.max(0,Math.min(
 function diaFm(o){
   if(!o||typeof o!=='object')return null;const a=Math.max(0,Math.min(9999,Math.floor(+o.a)||0));
   if(typeof o.m==='string'){const f=Harptos.FIESTAS.find(x=>x.k===o.m);return f?{d:1,m:f.k,a}:null;}
-  const m=Math.floor(+o.m);return m>=1&&m<=12?{d:Math.max(1,Math.min(30,Math.floor(+o.d)||1)),m,a}:null;
+  const m=Math.floor(+o.m);return m>=1&&m<=60?{d:Math.max(1,Math.min(400,Math.floor(+o.d)||1)),m,a}:null;   // solo la forma: cuántos meses y días hay lo dice el calendario de la campaña (puede ser otro que Harptos), que aquí aún puede no estar cargado
 }
 /* D4: cada entrada, bloque y marca puede llevar u (ms de su última modificación; sin u = 0, lo anterior a D4) */
 const diaU=v=>{const n=Math.floor(+v);return Number.isFinite(n)&&n>0?n:0;};

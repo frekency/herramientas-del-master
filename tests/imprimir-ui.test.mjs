@@ -14,7 +14,7 @@ const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Appli
   '/usr/bin/google-chrome','/usr/bin/chromium','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
 const BROWSER=BROWSERS.find(b=>existsSync(b));
 
-const STORE={'camp-notes-v1':{v:1,items:[{id:'s1',tipo:'sesion',nombre:'La cripta',texto:'Hablan con [[Ana la herrera]].',campos:{estado:'planeada',fecha:'2026-12-01',escenas:[{t:'Abrir la puerta',ok:false}],encuentros:['e1']}},{id:'n1',tipo:'npc',nombre:'Ana la herrera',texto:'Fuerte y callada.',campos:{rol:'Herrera'}}]},'combat-presets-v1':[{id:'e1',n:'Emboscada',items:[{name:'Goblin 1',tpl:'x'}]}],'camp-fichas-v1':[{v:1,id:'c1',nombre:'Lyra',origen:'campana',campana:'local',car:{fue:8,des:14,con:14,int:16,sab:10,car:10},niveles:[{c:'mago',hp:6},{c:'mago',hp:4},{c:'mago',hp:4},{c:'mago',hp:4},{c:'mago',hp:4}],habil:{arcanos:2}}]};
+const STORE={'camp-notes-v1':{v:1,items:[{id:'s1',tipo:'sesion',nombre:'La cripta',texto:'Hablan con [[Ana la herrera]].',campos:{estado:'planeada',fecha:'2026-12-01',escenas:[{t:'Abrir la puerta',ok:false}],encuentros:['e1'],arco:'El grupo descubre la traición del alcalde.',objetivos:[{t:'Encontrar la llave',ok:true},{t:'Salir vivos',ok:false}],pendientes:[{t:'Imprimir el mapa de la cripta',ok:false}]}},{id:'s2',tipo:'sesion',nombre:'El puerto',texto:'',campos:{estado:'planeada',fecha:'2026-12-08',escenas:[{t:'Llegar al muelle',ok:false}]}},{id:'n1',tipo:'npc',nombre:'Ana la herrera',texto:'Fuerte y callada.',campos:{rol:'Herrera'}}]},'combat-presets-v1':[{id:'e1',n:'Emboscada',items:[{name:'Goblin 1',tpl:'x'}]}],'camp-fichas-v1':[{v:1,id:'c1',nombre:'Lyra',origen:'campana',campana:'local',car:{fue:8,des:14,con:14,int:16,sab:10,car:10},niveles:[{c:'mago',hp:6},{c:'mago',hp:4},{c:'mago',hp:4},{c:'mago',hp:4},{c:'mago',hp:4}],habil:{arcanos:2}}]};
 const head=`<script>window.__err=[];addEventListener('error',e=>__err.push(e.message));addEventListener('unhandledrejection',e=>__err.push(String(e.reason)));
 localStorage.clear();for(const[k,v]of Object.entries(${JSON.stringify(STORE)}))localStorage.setItem(k,JSON.stringify(v));</script>`;
 const TAIL=`<script>
@@ -43,6 +43,11 @@ const TAIL=`<script>
     ok('lleva el encuentro con su tabla y el PNJ mencionado',d.textContent.includes('Emboscada')&&d.textContent.includes('Goblin 1')&&d.textContent.includes('Ana la herrera'));
     ok('cada apartado empieza en su página y la hoja en blanco va aparte (desactivada)',d.querySelectorAll('.prts').length>=4&&!d.querySelector('.hoja'));
     ok('el documento solo se muestra al imprimir',getComputedStyle(d).display==='none'&&document.documentElement.classList.contains('printing'));
+    // el arco, los objetivos y los pendientes del plan (con sus casillas); sin ellos, sus secciones no salen
+    ok('el cuaderno lleva el arco, los objetivos y los pendientes con sus casillas',d.textContent.includes('Arco de la sesión')&&d.textContent.includes('El grupo descubre la traición del alcalde.')&&d.textContent.includes('Objetivos de la sesión')&&d.textContent.includes('☑ Encontrar la llave')&&d.textContent.includes('☐ Salir vivos')&&d.textContent.includes('Para preparar antes de jugar')&&d.textContent.includes('☐ Imprimir el mapa de la cripta'));
+    location.hash='#campana/sesion/s2';await wait(500);
+    await click('[data-act="sesprint"]');await click('[data-act="sesprintgo"]');
+    ok('una sesión sin arco, objetivos ni pendientes no imprime esas secciones',d.textContent.includes('Llegar al muelle')&&!/Arco de la sesión|Objetivos de la sesión|Para preparar antes de jugar/.test(d.textContent));
     // hoja de personaje
     document.documentElement.classList.remove('printing');
     location.hash='#personajes/c1';await wait(500);

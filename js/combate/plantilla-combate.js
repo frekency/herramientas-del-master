@@ -2,7 +2,7 @@
    Es HTML tal cual dentro de un literal sin procesar: no puede llevar comillas invertidas ni ${ }. */
 export default String.raw`
   <section id="cbizq" style="min-width:0">
-    <div class="mtbar" id="mtbar" hidden><div class="mtlist" id="mtlist" role="tablist" aria-label="Mapas tácticos"></div><button type="button" class="btn sm mtnew" id="mtnew" data-tac="nuevo">+ <span class="mtnw">Combate</span></button><span class="sr-only" id="mtlive" aria-live="polite"></span></div>
+    <div class="mtbar" id="mtbar" hidden><div class="mtlist" id="mtlist" role="tablist" aria-label="Mapas tácticos"></div><button type="button" class="btn sm mtnew" id="mtnew" data-tac="nuevo">+ <span class="mtnw">Combate</span></button><button type="button" class="btn sm mtnew" id="mtnewp" data-tac="nuevaper">+ <span class="mtnw">Persecución</span></button><span class="sr-only" id="mtlive" aria-live="polite"></span></div>
     <header class="cb-cab cb-solo"><span class="cb-emblema" aria-hidden="true"><svg class="ic"><use id="cbemb" href="#i-sword"/></svg></span><div class="cb-cabt"><p class="cb-rotulo noi18n" id="cbrot"></p><h2 class="cb-titulo noi18n" id="cbtit"></h2></div></header>
     <div class="cb-scroll" id="cbscroll">
     <div class="evbar" id="evbar" hidden></div>
@@ -21,13 +21,16 @@ export default String.raw`
     </div>
     <div class="selbar" id="selbar" role="group" aria-label="Quitar varias criaturas" hidden></div>
     <ol class="list" id="list"></ol>
+    <section class="huidas" id="huidas" aria-label="Han huido del combate" hidden></section>
+    <div class="per-pag" id="perpag" hidden></div>
     <div class="cb-finales cb-solo" id="cbfinales"></div>
     </div>
-    <footer class="cb-pie cb-solo"><button type="button" class="btn ghost" data-act="cbpaso" data-d="-1" aria-label="Página anterior" title="Página anterior"><svg class="ic" aria-hidden="true"><use href="#i-prev"/></svg></button><p id="cbpn" aria-live="polite">página 1 de 6</p><button type="button" class="btn ghost" data-act="cbpaso" data-d="1" aria-label="Página siguiente" title="Página siguiente"><svg class="ic" aria-hidden="true"><use href="#i-next"/></svg></button></footer>
+    <footer class="cb-pie cb-solo"><button type="button" class="btn ghost" data-act="cbpaso" data-d="-1" aria-label="Página anterior" title="Página anterior"><svg class="ic" aria-hidden="true"><use href="#i-prev"/></svg></button><p id="cbpn" aria-live="polite">página 1 de 7</p><button type="button" class="btn ghost" data-act="cbpaso" data-d="1" aria-label="Página siguiente" title="Página siguiente"><svg class="ic" aria-hidden="true"><use href="#i-next"/></svg></button></footer>
   </section>
 
   <aside class="side">
-    <div class="cb-portada cb-solo"><span class="cb-emblema" aria-hidden="true"><svg class="ic"><use href="#i-sword"/></svg></span><h3 class="noi18n" id="cbptit"></h3><p class="cb-lema" id="cbplema"></p><p id="cbptxt"></p><div id="cbpenc" hidden><button type="button" class="btn" data-act="addquick" title="Empieza este mapa táctico vacío y añade sus criaturas en la página «Añadir criatura»"><svg class="ic" aria-hidden="true"><use href="#i-plusc"/></svg> Crear encuentro</button><button type="button" class="btn primary" data-act="encpick" aria-haspopup="dialog" title="Cargar un encuentro guardado en este mapa táctico"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg> Cargar encuentro</button><button type="button" class="btn" id="cbpret" data-act="retomar" hidden><svg class="ic" aria-hidden="true"><use href="#i-next"/></svg> <span class="noi18n" id="cbpretl">Retomar</span></button></div><div class="inline"><button type="button" class="btn" data-act="rollnpc" title="Tira d20 + bonificador para las criaturas que no son jugadores y aún no tienen iniciativa (las que ya la tienen se respetan; el diálogo permite volver a tirarla para todas)"><svg class="ic" aria-hidden="true"><use href="#i-d20"/></svg> Tirar iniciativa PNJ</button></div></div>
+    <div class="cb-portada cb-solo"><span class="cb-emblema" aria-hidden="true"><svg class="ic"><use href="#i-sword"/></svg></span><h3 class="noi18n" id="cbptit"></h3><p class="cb-lema" id="cbplema"></p><p id="cbptxt"></p><div id="cbpenc" hidden><button type="button" class="btn" data-act="addquick" title="Empieza este mapa táctico vacío y añade sus criaturas en la página «Añadir criatura»"><svg class="ic" aria-hidden="true"><use href="#i-plusc"/></svg> Crear encuentro</button><button type="button" class="btn" data-tac="perqui" title="Convierte este mapa táctico vacío en una persecución (reglas del DMG 2024): presas, perseguidores, distancia y complicaciones"><svg class="ic" aria-hidden="true"><use href="#i-wind"/></svg> Crear persecución</button><button type="button" class="btn primary" data-act="encpick" aria-haspopup="dialog" title="Cargar un encuentro guardado en este mapa táctico"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg> Cargar encuentro</button><button type="button" class="btn" id="cbpret" data-act="retomar" hidden><svg class="ic" aria-hidden="true"><use href="#i-next"/></svg> <span class="noi18n" id="cbpretl">Retomar</span></button></div><div class="inline"><button type="button" class="btn" data-act="rollnpc" title="Tira d20 + bonificador para las criaturas que no son jugadores y aún no tienen iniciativa (las que ya la tienen se respetan; el diálogo permite volver a tirarla para todas)"><svg class="ic" aria-hidden="true"><use href="#i-d20"/></svg> Tirar iniciativa PNJ</button></div></div>
+    <div class="panel per-lado" id="perlado" hidden></div>
     <div class="panel" id="curpanel" hidden>
       <h2 id="curtitle" data-act="sheetfold">Ficha del turno</h2>
       <div id="cursb"></div>
@@ -55,6 +58,51 @@ export default String.raw`
       <label class="opts" style="flex-direction:row;gap:8px;font-size:13px"><input type="checkbox" id="enc-replace" checked> Al cargar, sustituir a los que no son jugadores</label>
       <ul class="enclist" id="enclist"></ul>
       <p class="hint">Guarda las criaturas que no son jugadores con sus PG máximos, CA, bando y ficha. Al cargarlas se tira su iniciativa.</p>
+    </div>
+
+    <div class="panel cfg" id="peropc" data-cbp="peropc" hidden></div>
+
+    <div class="panel cfg" id="mappanel" data-cbp="mapa">
+      <h2>Mapa</h2>
+      <div class="mp-cuerpo">
+      <p class="hint mp-vacio" id="mpvacio">Este mapa táctico no tiene mapa todavía. Sube una imagen (o pega un enlace, o elige una de la campaña) y las criaturas se colocan en su cuadrícula; o usa solo la cuadrícula, sin imagen.</p>
+      <div class="mp-acts" id="mpacts">
+        <button type="button" class="btn" data-mpa="subir" title="Sube una imagen: se guarda en la Galería de la campaña y el mapa la usa"><svg class="ic" aria-hidden="true"><use href="#i-image"/></svg> <span data-mpt="subir">Subir imagen</span></button>
+        <button type="button" class="btn" data-mpa="enlace" title="Usa una imagen de internet por su enlace https"><svg class="ic" aria-hidden="true"><use href="#i-chain"/></svg> Enlace</button>
+        <button type="button" class="btn" data-mpa="campana" title="Elige una imagen de la Galería o el mapa de un lugar «Apto como mapa de combate»"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg> De la campaña</button>
+        <button type="button" class="btn" data-mpa="sinimg" id="mp-sinimg" title="Un tablero en blanco con su cuadrícula">Solo cuadrícula</button>
+        <button type="button" class="btn ghost" data-mpa="quitaimg" id="mp-quitaimg" hidden>Quitar la imagen</button>
+        <button type="button" class="btn ghost danger" data-mpa="quitar" id="mp-quitar" hidden>Quitar el mapa</button>
+        <input type="file" id="mp-file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" hidden>
+      </div>
+      <div class="mp-tools" id="mptools" role="group" aria-label="Herramientas del mapa" hidden>
+        <button type="button" class="btn sm" data-mpa="zmenos" aria-label="Alejar" title="Alejar">−</button>
+        <button type="button" class="btn sm" data-mpa="zajusta" title="Ajustar el mapa al ancho de la página"><span id="mpzoom">100 %</span></button>
+        <button type="button" class="btn sm" data-mpa="zmas" aria-label="Acercar" title="Acercar">+</button>
+        <button type="button" class="btn sm" data-mpa="colocar" id="mp-colocar" title="Pone a las criaturas sin casilla en las primeras casillas libres">Colocar a todas</button>
+        <button type="button" class="btn sm" data-mpa="mesa" id="mp-mesa" aria-pressed="false" hidden title="Enseña este mapa en la ventana de mesa de los jugadores: solo las fichas visibles">Mostrar en la mesa</button>
+      </div>
+      <div class="mp-vista" id="mpvista" hidden tabindex="-1"></div>
+      <div class="mp-bandeja" id="mpbandeja" hidden></div>
+      <details class="mp-cfg" id="mpcfg" hidden>
+        <summary>Cuadrícula y tablero</summary>
+        <div class="mp-campos">
+          <label class="f">Casilla (px de la imagen)<input type="number" data-mpc="casilla" min="8" max="400" step="1" inputmode="decimal"></label>
+          <label class="f">Desplazar ← → (px)<input type="number" data-mpc="offx" min="0" step="1" inputmode="decimal"></label>
+          <label class="f">Desplazar ↑ ↓ (px)<input type="number" data-mpc="offy" min="0" step="1" inputmode="decimal"></label>
+          <label class="f">Columnas<input type="number" data-mpc="cols" min="1" max="200" step="1" inputmode="numeric"></label>
+          <label class="f">Filas<input type="number" data-mpc="filas" min="1" max="200" step="1" inputmode="numeric"></label>
+        </div>
+        <label class="chk"><input type="checkbox" data-mpc="cuad"> Mostrar la cuadrícula</label>
+        <p class="hint" id="mpmedidas"></p>
+      </details>
+      <details class="mp-cfg mp-sal" id="mpsal" hidden>
+        <summary>Salidas <span id="mpsaln"></span></summary>
+        <p class="hint">Una salida lleva a otro mapa táctico: las criaturas que pasen por ella conservan sus PG, estados e iniciativa y llegan a la cuadrícula del mapa de destino, junto a su salida de vuelta si la tiene. Eliges su casilla (o una zona de varias) y el mapa al que lleva.</p>
+        <ul class="mp-salidas" id="mpsalidas"></ul>
+        <div class="mp-acts"><button type="button" class="btn" data-mpa="salida" id="mp-salida" title="Define una salida de este mapa: nombre, casilla o zona y mapa de destino (existente o nuevo)">+ Salida</button></div>
+      </details>
+      </div>
     </div>
 
     <div class="panel cfg" data-cbp="bandos">
@@ -87,6 +135,6 @@ export default String.raw`
     </div>
   </aside>
   <div class="cb-acciones cb-solo" id="cbacc" role="group" aria-label="Turno del combate"><div class="cb-acc-izq" id="cbacc-izq"></div><div class="cb-acc-cen" id="cbacc-cen"></div><div class="cb-acc-der" id="cbacc-der"></div></div>
-  <div class="cb-paginas cb-solo" id="cbpags" role="tablist" aria-label="Páginas del libro" aria-orientation="vertical"><button type="button" role="tab" class="cb-pag" id="cbp-iniciativa" data-act="cbpag" data-p="iniciativa" aria-selected="true" aria-controls="cbizq" tabindex="0"><span class="cb-tela"><svg class="ic cb-ico" aria-hidden="true"><use href="#i-sword"/></svg><span class="cb-tx">Iniciativa</span></span></button><button type="button" role="tab" class="cb-pag" id="cbp-registro" data-act="cbpag" data-p="registro" aria-selected="false" aria-controls="cbizq" tabindex="-1"><span class="cb-tela"><svg class="ic cb-ico" aria-hidden="true"><use href="#i-hourglass"/></svg><span class="cb-tx">Registro</span></span></button><button type="button" role="tab" class="cb-pag" id="cbp-opciones" data-act="cbpag" data-p="opciones" aria-selected="false" aria-controls="cbizq" tabindex="-1"><span class="cb-tela"><svg class="ic cb-ico" aria-hidden="true"><use href="#i-d20"/></svg><span class="cb-tx">Opciones</span></span></button><button type="button" role="tab" class="cb-pag" id="cbp-bandos" data-act="cbpag" data-p="bandos" aria-selected="false" aria-controls="cbizq" tabindex="-1"><span class="cb-tela"><svg class="ic cb-ico" aria-hidden="true"><use href="#i-people"/></svg><span class="cb-tx">Bandos</span></span></button><button type="button" role="tab" class="cb-pag" id="cbp-anadir" data-act="cbpag" data-p="anadir" aria-selected="false" aria-controls="cbizq" tabindex="-1"><span class="cb-tela"><svg class="ic cb-ico" aria-hidden="true"><use href="#i-plusc"/></svg><span class="cb-tx">Añadir criatura</span></span></button><button type="button" role="tab" class="cb-pag" id="cbp-encuentros" data-act="cbpag" data-p="encuentros" aria-selected="false" aria-controls="cbizq" tabindex="-1"><span class="cb-tela"><svg class="ic cb-ico" aria-hidden="true"><use href="#i-book"/></svg><span class="cb-tx">Encuentros</span></span></button></div>
+  <div class="cb-paginas cb-solo" id="cbpags" role="tablist" aria-label="Páginas del libro" aria-orientation="vertical"><button type="button" role="tab" class="cb-pag" id="cbp-iniciativa" data-act="cbpag" data-p="iniciativa" aria-selected="true" aria-controls="cbizq" tabindex="0"><span class="cb-tela"><svg class="ic cb-ico" aria-hidden="true"><use href="#i-sword"/></svg><span class="cb-tx">Iniciativa</span></span></button><button type="button" role="tab" class="cb-pag" id="cbp-mapa" data-act="cbpag" data-p="mapa" aria-selected="false" aria-controls="cbizq" tabindex="-1"><span class="cb-tela"><svg class="ic cb-ico" aria-hidden="true"><use href="#i-map"/></svg><span class="cb-tx">Mapa</span></span></button><button type="button" role="tab" class="cb-pag" id="cbp-registro" data-act="cbpag" data-p="registro" aria-selected="false" aria-controls="cbizq" tabindex="-1"><span class="cb-tela"><svg class="ic cb-ico" aria-hidden="true"><use href="#i-hourglass"/></svg><span class="cb-tx">Registro</span></span></button><button type="button" role="tab" class="cb-pag" id="cbp-opciones" data-act="cbpag" data-p="opciones" aria-selected="false" aria-controls="cbizq" tabindex="-1"><span class="cb-tela"><svg class="ic cb-ico" aria-hidden="true"><use href="#i-d20"/></svg><span class="cb-tx">Opciones</span></span></button><button type="button" role="tab" class="cb-pag" id="cbp-bandos" data-act="cbpag" data-p="bandos" aria-selected="false" aria-controls="cbizq" tabindex="-1"><span class="cb-tela"><svg class="ic cb-ico" aria-hidden="true"><use href="#i-people"/></svg><span class="cb-tx">Bandos</span></span></button><button type="button" role="tab" class="cb-pag" id="cbp-anadir" data-act="cbpag" data-p="anadir" aria-selected="false" aria-controls="cbizq" tabindex="-1"><span class="cb-tela"><svg class="ic cb-ico" aria-hidden="true"><use href="#i-plusc"/></svg><span class="cb-tx">Añadir criatura</span></span></button><button type="button" role="tab" class="cb-pag" id="cbp-encuentros" data-act="cbpag" data-p="encuentros" aria-selected="false" aria-controls="cbizq" tabindex="-1"><span class="cb-tela"><svg class="ic cb-ico" aria-hidden="true"><use href="#i-book"/></svg><span class="cb-tx">Encuentros</span></span></button></div>
   <div class="cb-cuero" aria-hidden="true"></div><span class="cb-cantonera cb-c1" aria-hidden="true"></span><span class="cb-cantonera cb-c2" aria-hidden="true"></span><span class="cb-cantonera cb-c3" aria-hidden="true"></span><span class="cb-cantonera cb-c4" aria-hidden="true"></span><div class="cb-lomo" aria-hidden="true"><span>Combate</span></div>
 `;

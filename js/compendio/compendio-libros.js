@@ -13,6 +13,9 @@ import {CTABS,curView,fichaHref,renderCmNav,slugOf} from './compendio-rutas.js';
 import {esJug,fichaFind} from '../nucleo/jugador.js';
 import {renderFicha} from '../nucleo/paleta-comandos.js';
 import {renderHB,renderRef} from './reglas.js';
+import {toast} from '../combate/combate.js';
+import {PREFS} from '../nucleo/descansos-bloqueo-y-aspecto.js';
+import {PREFKEY} from '../nucleo/impresion.js';
 /* ---------- Libros del compendio (fase 3, tanda C1): la carcasa común sobre #view-compendio ----------
    Solo presentación y navegación; ningún dato, clave ni permiso cambia. Con la zona «grimorio-compendio» (siempre activa; desde C6 sin estilo «limpio» de respaldo) cada apartado servido
    por #view-compendio (LIBROS_CM[..].vista==='compendio') es un libro: página izquierda = índice (los nodos de siempre: #cm-q, los filtros,
@@ -164,7 +167,8 @@ function gkCintasEncaja(){
    Homebrew (C5), cuántas están activas en esta campaña (lo que decía #hb-count, que en el libro solo queda para el lector) */
 function gkCuenta(L,tab,all,res){
   const ns=gkNoms(tab),c=L.querySelector('[data-gkcuenta]');if(!c)return;
-  const t=`${res.length} de ${all.length} ${all.length===1?ns[0]:ns[1]}`+(tab==='armas'&&all.length?` · ${invHechas()} revisadas`:'')+(tab==='homebrew'&&all.length?` · ${all.filter(x=>hbOn(x.n)).length} activas en esta campaña`:'')+(GK.ntxt?` · ${GK.ntxt} solo en el texto`:'')+(GK.letra?` · letra ${GK.letra}`:'');
+  const nm=gkNMarcadas(tab,all);
+  const t=`${res.length} de ${all.length} ${all.length===1?ns[0]:ns[1]}`+(tab==='armas'&&all.length?` · ${invHechas()} revisadas`:'')+(tab==='homebrew'&&all.length?` · ${all.filter(x=>hbOn(x.n)).length} activas en esta campaña`:'')+(nm?` · ${nm} con marcapáginas`:'')+(GK.ntxt?` · ${GK.ntxt} solo en el texto`:'')+(GK.letra?` · letra ${GK.letra}`:'');
   if(c.textContent!==t)c.textContent=t;
 }
 function gkTrasLista(g,all,res){
@@ -179,7 +183,7 @@ function gkTrasLista(g,all,res){
     $(gkX().q).placeholder=g.busca||'Buscar por nombre';
   }
   gkCuenta(L,tab,all,res);
-  gkMarca(true);gkPager();gkFiltrosPinta();
+  gkMarca(true);gkPager();gkFiltrosPinta();gkMarcasPinta();
   if(!GK.slug)gkEntrada(tab,'');
   gkCintasEncaja();
 }
@@ -257,7 +261,7 @@ function gkEntrada(tab,slug){
   L.toggleAttribute('data-gkent',!!slug);
   const v=L.querySelector('[data-gkvolver]');if(v)v.setAttribute('href',LIBROS_CM[tab].ruta||'#compendio/'+tab);
   const antes=el.dataset.gkslug||'',y=el.scrollTop;el.dataset.gkslug=slug;
-  if(!slug){el.innerHTML=gkPortadilla(tab);gkPager();return;}
+  if(!slug){el.innerHTML=gkPortadilla(tab);gkPager();gkMarcasPinta();return;}
   if(LIBROS_CM[tab].ruta)el.innerHTML=gkRegla(tab,slug);else if(tab==='tablas')tbEntrada(el,slug);else renderFicha(tab,slug,el,null);gkAcciones(el);   // D8: Tablas, con su editor   // Referencia y Homebrew (C5): la regla
   if(antes===slug)el.scrollTop=y;else{el.scrollTop=0;
     const R=gkX().res,x=fichaFind(tab,slug),i=x?R.findIndex(z=>z===x||slugOf(z.n)===slug):-1,a=L.querySelector('[data-gkaviso]');
@@ -265,7 +269,7 @@ function gkEntrada(tab,slug){
     // en reducido el índice se pliega al abrir una entrada: el foco no se queda en una fila escondida
     if(matchMedia('(max-width:899px)').matches&&document.activeElement&&L.contains(document.activeElement)&&!document.activeElement.getClientRects().length)try{el.focus({preventScroll:true});}catch{}
   }
-  gkPager();
+  gkPager();gkMarcasPinta();
 }
 /* barra de acciones de la entrada (C2): las barras de la ficha (giveBar, itBar; crActions en el Bestiario, C3) van juntas en UNA fila,
    fija arriba de la página derecha (sticky) aunque se desplace el texto. Solo se agrupan (los mismos nodos, data-act y oyentes); el CSS pone
@@ -410,12 +414,78 @@ document.addEventListener('focusout',e=>{
   if(e.relatedTarget)gkLibros(false);   // sale con Tab (un clic fuera lo resuelve el oyente de clic)
 });
 addEventListener('hashchange',()=>gkLibros(false));
-/* Hueco para los marcapáginas sincronizados con la cuenta (tanda aparte, con su clave y su SQL): el botón [data-gkmarca] de la página
-   derecha existe, oculto y desactivado; gkMarcapaginas no hace nada hasta entonces */
-function gkMarcapaginas(){return false;}
+/* Marcapáginas (☆/★ en la esquina de la página derecha, [data-gkmarca]): marcan la entrada abierta de cualquier libro. Cada persona los suyos; solo
+   se guarda la clave de la entrada ({<libro>: [<slug>…]}, núcleo puro en js/compendio/marcapaginas-core.js, 200 en total). Viven en la cuenta, dentro de
+   las preferencias (PREFS.marcasCompendio → datos_usuario «preferencias», como el marcapáginas de La Crónica): viajan entre dispositivos con ellas y no
+   hay copia local. Se ven como una ★ en su fila del índice, «N con marcapáginas» en la cuenta y el filtro «Solo marcados» (cada libro, con su casilla).
+   Una entrada marcada que ya no existe (módulo desactivado) no se ve y no estorba: solo cuenta para el tope. Viendo la app como jugador no se cambian. */
+const gkMarcasLee=()=>Marcapaginas.norm(PREFS.marcasCompendio);
+function gkMarcasGuarda(m){
+  if(Object.keys(m).length)PREFS.marcasCompendio=m;else delete PREFS.marcasCompendio;
+  try{Store.set(PREFKEY,JSON.stringify(PREFS));}catch{toast('No se pudo guardar');}   // la memoria ya manda: el botón y el índice siguen bien aunque no se guarde
+}
+const gkSlugMarca=x=>slugOf(x.n);
+const gkNMarcadas=(tab,all)=>{const s=new Set(Marcapaginas.lista(gkMarcasLee(),tab));return s.size?all.reduce((n,x)=>n+(s.has(gkSlugMarca(x))?1:0),0):0;};
+/* «Solo marcados» (casilla del panel de filtros; la lee cada índice al filtrar, como la letra de las cintas): null si no filtra; si filtra, la función
+   que dice si una entrada está marcada. #view-compendio sirve a varios libros con el mismo panel: al cambiar de libro la casilla vuelve a empezar apagada */
+function gkMarcadas(tab){
+  const L=gkLibro(),c=L&&L.querySelector('[data-gkmarcados]');if(!c)return null;
+  if(c.dataset.gktab!==tab){c.dataset.gktab=tab;c.checked=false;}
+  if(!c.checked)return null;
+  const s=new Set(Marcapaginas.lista(gkMarcasLee(),tab));return x=>s.has(gkSlugMarca(x));
+}
+const gkSoloOn=L=>{const c=L.querySelector('[data-gkmarcados]');return !!c&&c.checked&&c.dataset.gktab===GK.tab;};
+/* el botón de la página derecha (visible solo con una entrada que existe), la ★ de las filas del índice (una celda más, o un adorno en las tarjetas de
+   clase) y, en la cuenta, cuántas hay en el libro. Se llama al pintar el índice, al abrir una entrada o portadilla y al cambiar un marcapáginas */
+function gkMarcasPinta(){
+  const L=gkLibro();if(!L)return;
+  const X=gkX(),en=new Set(Marcapaginas.lista(gkMarcasLee(),X.tab)),b=L.querySelector('[data-gkmarca]');
+  if(b){
+    const x=GK.slug?fichaFind(X.tab,GK.slug):null,nueva=X.tab==='tablas'&&!!tbBorr&&slugOf(tbBorr.t.n)===GK.slug;   // D8: el borrador de «+ Nueva tabla» aún no es una entrada
+    b.hidden=!x||nueva;
+    if(!b.hidden){
+      const on=en.has(gkSlugMarca(x)),g=b.firstElementChild,t=on?'★':'☆';
+      b.setAttribute('aria-pressed',String(on));b.title=on?'Quitar el marcapáginas':'Marcar con marcapáginas';if(g.textContent!==t)g.textContent=t;
+    }
+  }
+  const l=X.lista;if(!l)return;
+  for(const r of l.querySelectorAll('tr.sprow[data-i]')){
+    const x=X.res[+r.dataset.i],on=!!x&&en.has(gkSlugMarca(x));let c=r.querySelector(':scope>td.gk-est');
+    if(on&&!c){c=document.createElement('td');c.className='gk-est';c.innerHTML='<span class="sr-only">Con marcapáginas</span><span aria-hidden="true">★</span>';r.append(c);}
+    else if(!on&&c)c.remove();
+  }
+  for(const a of l.querySelectorAll('a.clcard')){
+    const h=a.getAttribute('href')||'',on=en.has(h.slice(h.lastIndexOf('/')+1)),n=a.querySelector('.clnm');let c=a.querySelector('.gk-estrella');
+    if(!n)continue;
+    if(on&&!c){c=document.createElement('span');c.className='gk-estrella';c.innerHTML='<span class="sr-only">Con marcapáginas</span><span aria-hidden="true">★</span>';n.prepend(c);}
+    else if(!on&&c)c.remove();
+  }
+}
+function gkMarcaAlterna(){
+  const X=gkX(),x=GK.slug?fichaFind(X.tab,GK.slug):null;if(!x)return;
+  let vista=false;try{vista=!!Store.campaigns.vista();}catch{}
+  if(vista){toast('Estás viendo la app como un jugador: sus marcapáginas no se cambian desde aquí.');return;}
+  const r=Marcapaginas.alterna(gkMarcasLee(),X.tab,gkSlugMarca(x));
+  if(r.lleno){toast(`Ya tienes ${Marcapaginas.MAX} marcapáginas, que es el máximo. Quita alguno para marcar otra entrada.`,5000);return;}
+  gkMarcasGuarda(r.m);
+  gkMarcasAviso(x,r.on);
+}
+/* tras cambiar los marcapáginas (aquí o desde otro dispositivo): se repinta lo que los muestra y, con «Solo marcados», el índice entero */
+function gkMarcasAviso(x,on){
+  const L=gkLibro();if(!L)return;
+  gkMarcasPinta();gkCuenta(L,GK.tab,gkX().all,gkX().res);
+  if(x){const a=L.querySelector('[data-gkaviso]');if(a)a.textContent=`«${x.base||x.n}» ${on?'con':'sin'} marcapáginas.`;}
+  if(gkSoloOn(L))gkX().pinta();
+}
+document.addEventListener('click',e=>{if(e.target instanceof Element&&e.target.closest('.gk-libro [data-gkmarca]'))gkMarcaAlterna();});
+document.addEventListener('change',e=>{
+  if(!(e.target instanceof Element)||!e.target.matches('.gk-libro [data-gkmarcados]'))return;
+  gkX().pinta();const p=gkIndice();if(p)p.scrollTop=0;
+});
+document.addEventListener('hdm-prefs',()=>{const L=gkLibro();if(L&&L.getClientRects().length)gkMarcasAviso(null,false);});   // llegan preferencias de la cuenta (otro dispositivo): lo marcado aquí cambia solo
 
 export function _set_HB_ALL(v){return HB_ALL=v;}
 export function _set_HB_RES(v){return HB_RES=v;}
 export function _set_QR_ALL(v){return QR_ALL=v;}
 export function _set_QR_RES(v){return QR_RES=v;}
-export {GK,QR_ALL,QR_RES,HB_ALL,HB_RES,VT_TIPOS,GK_INI,GK_PASO,GK_VT,GK_VISTAS,GK_PROPIAS,gkTab,GK_TXTF,GK_TXTO,gkLimpia,gkTxtF,gkPlano,gkTxtO,gkBusca,gkSep,gkX,gkLibro,gkIndice,gkAp,gkNoms,gkIni,gkGrupo,gkCintaId,gkCintas,gkCintaSel,gkLetra,GK_AZ,gkAzPinta,gkAzAbre,GK_FILA,gkCintasEncaja,gkCuenta,gkTrasLista,gkFiltrosCtl,gkFiltroTxt,gkFiltrosPinta,gkFiltrosAbre,gkFiltrosQuita,gkMarca,gkPager,gkPortadilla,gkEntrada,gkAcciones,gkRender,gkPropia,gkRepinta,gkRegla,gkPliega,gkIr,cmIr,gkMueve,gkMenu,gkLibros,gkMarcapaginas};
+export {GK,QR_ALL,QR_RES,HB_ALL,HB_RES,VT_TIPOS,GK_INI,GK_PASO,GK_VT,GK_VISTAS,GK_PROPIAS,gkTab,GK_TXTF,GK_TXTO,gkLimpia,gkTxtF,gkPlano,gkTxtO,gkBusca,gkSep,gkX,gkLibro,gkIndice,gkAp,gkNoms,gkIni,gkGrupo,gkCintaId,gkCintas,gkCintaSel,gkLetra,GK_AZ,gkAzPinta,gkAzAbre,GK_FILA,gkCintasEncaja,gkCuenta,gkTrasLista,gkFiltrosCtl,gkFiltroTxt,gkFiltrosPinta,gkFiltrosAbre,gkFiltrosQuita,gkMarca,gkPager,gkPortadilla,gkEntrada,gkAcciones,gkRender,gkPropia,gkRepinta,gkRegla,gkPliega,gkIr,cmIr,gkMueve,gkMenu,gkLibros,gkMarcadas,gkMarcasPinta};

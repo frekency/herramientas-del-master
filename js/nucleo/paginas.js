@@ -66,8 +66,8 @@ function showView(){
   for(const id of pages)$('#view-'+id).hidden=v2!==id;
   if(r.page==='campana')renderCampana();
   $('main.wrap').hidden=isPage;
-  // tanda 5: sin la barra de secciones (nav.pagenav). La sección de la pantalla (Campaña, Personajes, Compendio o «utilidades», la Mesa del máster)
-  // queda en <html data-blk> para la barra baja de la app (js/solo-app/barra-baja.js), que marcaba su botón con la .pagenav
+  // la sección de la pantalla (Campaña, Personajes, Compendio o «utilidades», la Mesa del máster) queda en <html data-blk> para la barra baja
+  // de la app (js/solo-app/barra-baja.js), que marca su botón con ella
   document.documentElement.dataset.blk=!isPage?'campana':(BLOQUE[v2]||'');
   try{navCombat();}catch{}
   const paginaAntes=document.documentElement.dataset.page;   // con otra página, la barra puede cambiar de alto (la portada no lleva; el combate es más baja)

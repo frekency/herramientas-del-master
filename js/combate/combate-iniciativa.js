@@ -2,7 +2,7 @@ import '../mesa/mesa-estudio-acciones.js';
 import {CLABEL,COND,esc,ic,sgn} from '../nucleo/utilidades-iniciales.js';
 import {cTpl,safe,tpl} from '../compendio/bestiario-datos.js';
 import {state} from './estado-combate.js';
-import {esAliada,fac,isPC,muerta} from './combate.js';
+import {esAliada,esPer,fac,isPC,muerta} from './combate.js';
 import {sbHTML} from '../compendio/ficha-criatura.js';
 import {cbOn,render} from './combate-render.js';
 import {esJug} from '../nucleo/jugador.js';
@@ -58,8 +58,10 @@ function railImgs(r){
 }
 function mkSummary(){
   const cs=state.creatures,np=cs.filter(c=>!isPC(c));
-  return {r:state.round,t:state.total,fallen:np.filter(c=>c.hp<=0).map(c=>c.name),standing:np.filter(c=>c.hp>0).map(c=>({n:c.name,f:fac(c.factionId).color})),
+  const r={r:state.round,t:state.total,fallen:np.filter(c=>c.hp<=0).map(c=>c.name),standing:np.filter(c=>c.hp>0).map(c=>({n:c.name,f:fac(c.factionId).color})),
     pcs:cs.filter(isPC).map(c=>({n:c.name,hp:c.hp,max:c.maxHp,f:fac(c.factionId).color}))};
+  if(Array.isArray(state.huidas)&&state.huidas.length)r.huyeron=state.huidas.map(c=>c.name);   // quien huyó no es caído ni sigue en pie (solo si hubo alguna: el resumen de siempre no cambia)
+  return r;
 }
 function sumHTML(x){
   const pl=(n,a,b)=>`<span>${n} ${T(n===1?a:b)}</span>`,list=a=>a.length?a.map(esc).join(', '):`<i>${T('Nadie')}</i>`;
@@ -68,6 +70,7 @@ function sumHTML(x){
     <div class="sub">${pl(x.r,'ronda','rondas')} · ${pl(x.t,'turno','turnos')}</div>
     <div class="ln"><b>${T('Caídos')}</b> ${list(x.fallen)}</div>
     ${x.standing.length?`<div class="ln"><b>${T('Siguen en pie')}</b> ${list(x.standing.map(c=>c.n))}</div>`:''}
+    ${x.huyeron&&x.huyeron.length?`<div class="ln"><b>Huyeron</b> ${list(x.huyeron)}</div>`:''}
     ${x.pcs.length?`<div class="espcs">${x.pcs.map(p=>{const pc=p.max?p.hp/p.max:0,col=p.hp<=0||pc<=.25?'var(--crit)':pc<=.5?'var(--warn)':'var(--ok)';
       return `<div class="espc" style="--fc:${p.f}"><span class="dot"></span><b>${esc(p.n)}</b><span class="num">${p.hp}/${p.max} ${T('PG')}</span><span class="hpbar"><i style="width:${Math.max(0,Math.min(100,pc*100))}%;background:${col}"></i></span></div>`;}).join('')}</div>`:''}
     ${cbCronicaHTML(x.cb)}
@@ -206,9 +209,25 @@ function detHTML(c,m){
       ${m&&!c.fid&&!c.pcId?`<button class="btn" data-act="editinst" title="Cambia PG, CA, características, acciones… solo de esta criatura en el encuentro">Editar ficha</button>${c.sb?`<button class="btn" data-act="resetinst" data-confirm>Volver al original</button>`:''}`:''}
       ${m?`<button class="btn" data-act="editfromrow">${tpl(c.tpl)&&tpl(c.tpl).id?'Editar en mi bestiario':'Clonar al bestiario'}</button>`:`<button class="btn" data-act="mkfromrow">Crear ficha</button>`}
       ${esJug()?'':`<button class="btn" data-tac="mover" title="Pasa esta criatura a otro mapa táctico conservando iniciativa, PG y estados">${ic('move')} ${state.mapasTacticos.length>1?'Mover a otro mapa táctico…':'Mover a un mapa nuevo…'}</button><button class="btn" data-tac="bando" title="Pasa a todas las criaturas de este bando que hay en este mapa táctico">${ic('move')} Mover el bando entero…</button>`}
+      ${esJug()||esPer()?'':huidaBotones()}
       <button class="btn danger" data-act="del" data-confirm>Quitar del combate</button>
     </div>
   </div>`;
 }
+/* «Huye» (un clic, con deshacer), «Por una salida…» (si el mapa tiene salidas) y «Seguir a…» (si hay criaturas en otros mapas): la criatura abandona el combate o pasa a otro mapa (tanda D) */
+function huidaBotones(){
+  const sal=state.mapa&&state.mapa.salidas&&state.mapa.salidas.length,otros=MapasTacticos.criaturas(state).some(x=>x.mapa!==state.mapaFoco);
+  return `<button class="btn" data-tac="huye" title="Abandona el combate: sale de la iniciativa sin contarse como caída ni derrotada y queda anotada como «huyó» en el registro. Después puede volver al combate o llevarse a otro mapa">${ic('disengage')} Huye</button>`
+    +(sal?`<button class="btn" data-tac="salir" aria-haspopup="menu" title="Pasa a otro mapa táctico por una salida de este mapa, o huye por ella">${ic('move')} Por una salida…</button>`:'')
+    +(otros?`<button class="btn" data-tac="seguir" aria-haspopup="menu" title="Pasa al mapa donde está otra criatura, junto a ella si el mapa tiene cuadrícula">${ic('move')} Seguir a…</button>`:'');
+}
+/* las que han huido del combate (state.huidas), bajo la lista: volver al combate, llevarlas a otro mapa o descartarlas. Solo el máster, solo en un combate */
+function huidasHTML(s){
+  const hs=Array.isArray(s.huidas)?s.huidas:[];
+  const fila=c=>{const f=fac(c.factionId),h=c.huyo||{},hid=safe()&&!isPC(c),cn=esc(c.name);
+    return `<li class="hrow" data-hid="${esc(c.id)}" style="--fc:${f.color}"><span class="hnom"><span class="dot" aria-hidden="true"></span><b class="noi18n">${cn}</b><small>${esc(f.name)} · huyó${h.r?` en la ronda ${h.r}`:''}${hid?'':` · ${c.hp}/${c.maxHp} PG`}</small></span>
+      <span class="hacts"><button type="button" class="btn sm primary" data-tac="hreap" aria-label="${cn} vuelve al combate" title="Vuelve a la iniciativa con su iniciativa, PG y estados">Vuelve al combate</button><button type="button" class="btn sm" data-tac="hmapa" aria-haspopup="menu" aria-label="Llevar a ${cn} a otro mapa" title="Reaparece en otro mapa táctico (o en uno nuevo, p. ej. una persecución)">Llevarla a otro mapa…</button><button type="button" class="btn sm danger" data-tac="hdescarta" data-confirm aria-label="¿Descartar a ${cn}? Ya no formará parte del combate" title="Ya no formará parte del combate">Descartar</button></span></li>`;};
+  return `<h3>Han huido (${hs.length})</h3><ul class="hlist">${hs.map(fila).join('')}</ul>${hs.length>1?'<button type="button" class="btn sm" data-tac="hreaptodas">Que vuelvan todas al combate</button>':''}`;
+}
 
-export {selActivo,selIds,selModoSet,selSync,selMarca,selAtajo,selPinta,condAbierto,railHTML,railImgs,railPinta,mkSummary,sumHTML,MOB,rowHTML,detHTML};
+export {huidasHTML,selActivo,selIds,selModoSet,selSync,selMarca,selAtajo,selPinta,condAbierto,railHTML,railImgs,railPinta,mkSummary,sumHTML,MOB,rowHTML,detHTML};

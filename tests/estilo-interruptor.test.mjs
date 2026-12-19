@@ -1,6 +1,6 @@
-// Zonas de estilo: Grimorio por zona, Mesa arcana y anillos de recurso. Desde el encargo E6 están siempre activas para todos, sin opción
+// Zonas de estilo: Grimorio por zona y anillos de recurso. Desde el encargo E6 están siempre activas para todos, sin opción
 // en Preferencias: el script de arranque pone siempre html[data-estilo] con las seis zonas (orden de ESTILO_ZONAS) y la preferencia
-// antigua «estilo» (copias y cuentas de antes) se ignora. Sus tokens (--gr-*, --ma-*) solo existen bajo html[data-estilo~="zona"] o, los
+// antigua «estilo» (copias y cuentas de antes) se ignora. Sus tokens (--gr-*) solo existen bajo html[data-estilo~="zona"] o, los
 // del Grimorio, bajo el estilo base único html[data-base="cuero"] (madera, cuero y papel), que usa la portada-estantería y la barra.
 // La portada ya no es una zona: es la portada por defecto del estilo base.
 // Los anillos no tienen tokens propios (usan --ok, --warn, --crit y --line): su CSS entero cuelga de html[data-estilo~="anillos"].
@@ -8,7 +8,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {PAGE,SCRIPTS} from './lib.mjs';
 
-const ZONAS=['grimorio-ficha','grimorio-compendio','grimorio-campana','grimorio-diario','mesa-arcana','anillos','grimorio-cronica'];   // grimorio-diario: el libro del diario (D1)
+const ZONAS=['grimorio-ficha','grimorio-compendio','grimorio-campana','grimorio-diario','anillos','grimorio-cronica'];   // grimorio-diario: el libro del diario (D1)
 const ARRANQUE=SCRIPTS.find(s=>s.includes("dataset.skin='limpio'"));
 // Ejecuta el script de arranque con unas preferencias guardadas y devuelve el dataset de <html>
 function arranca(prefs){

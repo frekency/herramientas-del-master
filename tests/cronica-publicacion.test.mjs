@@ -162,6 +162,13 @@ test('libro: un PNJ sin texto ni «Mostrar en La Crónica» no entra; un estado 
   assert.deepEqual(L.pnj.map(x=>[x.id,x.estado]),[['b','']]);
 });
 
+test('libro: una sesión en pausa es la sesión abierta (va primera en las próximas, aunque su fecha sea pasada) y no mueve el límite',()=>{
+  const L=C.libro([{id:'p1',nombre:'Pausada',fecha:'2026-12-01',estado:'en pausa',publico:'',escenas:[]},{id:'p2',nombre:'Futura',fecha:'2026-12-19',estado:'planeada',publico:'',escenas:[]},{id:'p3',nombre:'Pasada',fecha:'2026-11-01',estado:'planeada',publico:'',escenas:[]}],{hoy:'2026-12-09'});
+  assert.deepEqual(L.proximas.map(p=>[p.id,p.estado]),[['p1','en pausa'],['p2','planeada']]);
+  assert.equal(L.futura.id,'p1');assert.equal(L.caps.length,0);
+  assert.equal(C.contexto([{id:'p1',nombre:'x',fecha:'2026-12-01',estado:'en pausa',publico:'',escenas:[],fm:F(1,12,1492)}]).limite,null,'en pausa no mueve el límite');
+});
+
 test('libro: capítulos numerados por posición, próximas, eventos repartidos, línea del tiempo, PNJ y misiones; lo mismo en el máster y en el jugador',()=>{
   const HOY='2026-12-09';
   const pubs=[

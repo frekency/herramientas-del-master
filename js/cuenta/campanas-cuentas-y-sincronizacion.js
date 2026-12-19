@@ -562,7 +562,7 @@ function scPub(i,ctx){
   if(i.tipo==='evento')return CronicaDatos.pubEvento(i,ctx&&typeof ctx==='object'?ctx:scPubCtx(CP));   // nunca «notas»; lo futuro, solo anunciado
   if(i.tipo==='sesion'){
     /* Las próximas sesiones (con fecha) y la que está en curso se enseñan sin más que el nombre y la fecha: ni plan ni escenas. */
-    if(c.estado==='en curso'||(c.estado==='planeada'&&c.fecha&&c.fecha>=cpToday()))return {nombre:i.nombre,fecha:c.fecha||'',estado:c.estado,publico:'',escenas:[]};
+    if(c.estado==='en curso'||c.estado==='en pausa'||(c.estado==='planeada'&&c.fecha&&c.fecha>=cpToday()))return {nombre:i.nombre,fecha:c.fecha||'',estado:c.estado,publico:'',escenas:[]};
     if(c.estado!=='jugada')return null;   // los jugadores solo ven el resumen cuando la sesión ha terminado
     const es=(c.escenas||[]).filter(e=>e.pub&&e.t&&!e.cb).map(e=>({t:e.t,tipo:e.tipo||'',r:e.r||'',lugar:e.lugar||'',ok:!!e.ok}));
     if(!es.length&&!pu)return null;
