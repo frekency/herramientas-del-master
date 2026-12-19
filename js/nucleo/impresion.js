@@ -4,6 +4,7 @@ import {tpl} from '../compendio/bestiario-datos.js';
 import {sbHTML} from '../compendio/ficha-criatura.js';
 import {fold,PRESETS,SPELL_LIST} from '../compendio/conjuros-datos.js';
 import {CP,cpCap,CPF,cpName,cpToday,escTipoL} from '../campana/campana-datos.js';
+import {esJug} from './jugador.js';
 import {ABN} from '../personajes/personajes-motor.js';
 import {pjCls} from '../personajes/personajes.js';
 import {pjCA,pjRasNivel} from '../personajes/ficha-completa.js';
@@ -42,12 +43,23 @@ function prtItem(it){
   if(it.tipo==='npc'){if(c.equipo)h+='<p><b>'+esc(T('Equipo'))+':</b> <span class="noi18n">'+esc(c.equipo)+'</span></p>';h+=prtFicha(c.criatura&&tpl(c.criatura));const rm=cpRefM(it);if(rm)h+='<div class="prtsb">'+sbHTML(rm,null,{compact:true})+'</div>';}
   return h+'</article>';
 }
+/* El arco, los objetivos y los pendientes de la sesión (el plan del Guion y de Pendientes), con casillas como las escenas y sin secciones vacías.
+   Son campos solo del máster (la lista blanca de lo que se publica no los lleva): el cuaderno es el del máster y, por si acaso, si quien lo pide es
+   un jugador no sale nada de esto */
+function prtGuion(it,jug){
+  if(jug)return '';
+  const c=it.campos||{},hay=x=>x&&String(x.t||'').trim(),arco=String(c.arco||'').trim(),obj=(c.objetivos||[]).filter(hay),pen=(c.pendientes||[]).filter(hay);
+  const ck=l=>'<ul class="prtck">'+l.map(o=>'<li><span class="box">'+(o.ok?'☑':'☐')+'</span> <span class="noi18n">'+esc(o.t)+'</span></li>').join('')+'</ul>';
+  return (arco?'<h2>'+esc(T('Arco de la sesión'))+'</h2>'+prtMd(arco,it):'')
+    +(obj.length?'<h2>'+esc(T('Objetivos de la sesión'))+'</h2>'+ck(obj):'')
+    +(pen.length?'<h2>'+esc(T('Para preparar antes de jugar'))+'</h2>'+ck(pen):'');
+}
 /* sel: secciones marcadas. Devuelve el HTML del cuaderno; cada sección empieza en página nueva para poder separarlas. */
 function prtSesion(it,sel,copias){
   const ref=Notas.referenciados(CP,it),de=t=>ref.filter(x=>x.tipo===t),hoy=cpToday();
   const sec=(titulo,cuerpo)=>'<section class="prts">'+prtCab(cpName(it),T(titulo))+cuerpo+'</section>';
   let h='';
-  if(sel.plan)h+=sec('Plan y escenas','<p class="prtmeta noi18n">'+esc([it.campos.fecha||hoy].filter(Boolean).join(' · '))+'</p><h2>'+esc(T('Escenas y puntos a tocar'))+'</h2><ul class="prtck">'
+  if(sel.plan)h+=sec('Plan y escenas','<p class="prtmeta noi18n">'+esc([it.campos.fecha||hoy].filter(Boolean).join(' · '))+'</p>'+prtGuion(it,esJug())+'<h2>'+esc(T('Escenas y puntos a tocar'))+'</h2><ul class="prtck">'
     +(it.campos.escenas||[]).map(e=>'<li><span class="box">'+(e.ok?'☑':'☐')+'</span> <span class="noi18n"><b>'+esc(e.t)+'</b>'+esc([e.tipo&&escTipoL(e.tipo),e.lugar,e.pnj].filter(Boolean).map((x,i)=>(i?' · ':' — ')+x).join(''))+(e.d?'<br>'+esc(e.d):'')+(e.r?'<br><i>'+esc(e.r)+'</i>':'')+'</span></li>').join('')+'<li><span class="box">☐</span></li><li><span class="box">☐</span></li></ul>'
     +prtMd(it.texto,it)+'<h2>'+esc(T('Notas durante la sesión'))+'</h2>'+prtLineas(10));
   if(sel.enc){const ps=Notas.encsDe(it).map(id=>PRESETS.find(p=>p.id===id)).filter(Boolean);if(ps.length)h+=sec('Encuentros y fichas de criatura',ps.map(prtEncuentro).join(''));}
@@ -224,4 +236,4 @@ function prtOpciones(it){
    +'<label class="f">'+esc(T('Copias de la hoja en blanco'))+'<input type="number" id="prts-n" min="1" max="10" value="1" style="width:80px"></label>'
    +'<div class="inline"><button type="button" class="btn primary" data-act="sesprintgo" data-id="'+esc(it.id)+'">'+esc(T('Imprimir'))+'</button><button type="button" class="btn ghost" data-act="sesclose">'+esc(T('Cancelar'))+'</button></div>';
 }
-export {PREFKEY,PREF_DEF,PRT_SECC,prtCaja,prtLineas,prtCab,prtMd,prtFicha,prtTabla,prtEncuentro,prtItem,prtSesion,prtHoja,prtGen,prtCssC,prtCssL,prtCssTxt,prtVistaDoc,prtVistaPinta,prtVista,prtVistaCierra,prtImprimir,prtOpciones};
+export {PREFKEY,PREF_DEF,PRT_SECC,prtCaja,prtLineas,prtCab,prtMd,prtFicha,prtTabla,prtEncuentro,prtItem,prtGuion,prtSesion,prtHoja,prtGen,prtCssC,prtCssL,prtCssTxt,prtVistaDoc,prtVistaPinta,prtVista,prtVistaCierra,prtImprimir,prtOpciones};

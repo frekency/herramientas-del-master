@@ -13,7 +13,7 @@ import {pjCA,pjTab} from '../personajes/ficha-completa.js';
 import {cpLoaded} from '../campana/campana.js';
 import {jugSinPj} from './jugador.js';
 import {PREF_DEF,PREFKEY} from './impresion.js';
-import {relLoad,relMaster,relModalHTML,relPon,relRender,sesAbre} from '../campana/sesiones-y-reloj.js';
+import {relCalForm,relLoad,relMaster,relModalHTML,relPon,relRender,sesAbre} from '../campana/sesiones-y-reloj.js';
 import {dadosBandeja,dadosBandejaOn} from '../dados/dados-bandeja.js';
 import {grCu,grFocoLee,grIrPag,grPagAct,grPagPinta,grPags,grPagsIni,grPasa} from '../personajes/grimorio-ficha.js';
 /* ---- descansos de la sesión: qué hace, qué recupera y qué no recupera cada personaje, y a qué dedica el tiempo ----
@@ -96,10 +96,24 @@ async function relActuar(act){
   }
   if(act==='relabrir'){sesAbre('Reloj de campaña',relModalHTML());return;}
   if(act==='relinit'){
-    const n=Harptos.nuevo(+$('#rel-a').value||1492,+$('#rel-m').value||1,+$('#rel-di').value||1,Math.min(23,Math.max(0,+$('#rel-ho').value||0)));
+    const cal=relCalForm();if(!cal){toast(T('El calendario propio necesita al menos un mes'));return;}
+    const n=Harptos.nuevo(+$('#rel-a').value||(cal.modo==='gregoriano'?new Date().getFullYear():1492),+$('#rel-m').value||1,+$('#rel-di').value||1,Math.min(23,Math.max(0,+$('#rel-ho').value||0)),cal);   // la fecha se entiende en el calendario elegido, que se queda en el reloj
     relPon(n);sesAbre('Reloj de campaña',relModalHTML());toast(T('Reloj puesto en hora'));return;
   }
   if(!r)return;
+  if(act==='relcal'){   // cambia el calendario del reloj en marcha: conserva los minutos (el tiempo transcurrido) y la fecha se calcula de nuevo
+    const cal=relCalForm();if(!cal){toast(T('El calendario propio necesita al menos un mes'));return;}
+    if(Harptos.calIgual(cal,r.cal)){toast(T('Ese ya es el calendario de la campaña'));return;}
+    if(!await Dlg.si(T('¿Cambiar el calendario de la campaña? El reloj conserva el tiempo transcurrido, pero su fecha se calcula de nuevo con el calendario nuevo, y las fechas del mundo de las sesiones y los eventos se leen con él: las que no existan en el nuevo quedan sin fecha hasta que vuelvas al anterior.'),{aceptar:T('Cambiar de calendario')}))return;
+    const r1=relLoad();if(!r1)return;relPon({...r1,cal});sesAbre('Reloj de campaña',relModalHTML());toast(T('Calendario cambiado'));return;
+  }
+  if(act==='relrest'){   // retroceso: pide confirmación y pasa por relPon igual que el avance; no pasa del inicio de la campaña
+    const m=Math.round((+$('#rel-rd').value||0)*1440+(+$('#rel-rh').value||0)*60);if(m<=0){toast(T('Indica días u horas'));return;}
+    const max=Harptos.puedeRestar(r);if(max<=0){toast(T('El reloj ya está en la fecha de inicio de la campaña'));return;}
+    const q=Math.min(m,max);
+    if(!await Dlg.si(T('¿Retroceder el reloj de la campaña')+' '+Harptos.desc(q)+'?'+(q<m?' '+T('Es lo máximo: no puede pasar del inicio de la campaña.'):'')+' '+T('Se apunta en los últimos movimientos.'),{aceptar:T('Retroceder')}))return;
+    const r1=relLoad();if(!r1)return;relPon(Harptos.restar(r1,m,'Retroceso'));sesAbre('Reloj de campaña',relModalHTML());toast('−'+Harptos.desc(Math.min(m,Harptos.puedeRestar(r1))));return;
+  }
   if(act==='relsum'){const m=Math.round((+$('#rel-d').value||0)*1440+(+$('#rel-h').value||0)*60);if(m<=0){toast(T('Indica días u horas'));return;}relPon(Harptos.sumar(r,m,$('#rel-q').value));sesAbre('Reloj de campaña',relModalHTML());toast('+'+Harptos.desc(m));}
   else if(act==='relclima'){
     const clima=(r0,n)=>Harptos.clima(Harptos.fecha(Math.floor(r0.min/1440)).estacion,n);
@@ -227,10 +241,10 @@ $('#pf-peso').addEventListener('change',e=>setPref('peso',e.target.value));
 $('#pf-dados').addEventListener('change',e=>setPref('bandejaDados',!!e.target.checked));   // bandeja de dados 3D (dadosBandeja); sin guardar = sí
 // las mismas que en la barra: se cambian allí para no duplicar la lógica
 for(const k of ['view'])$('#pf-'+k).addEventListener('change',e=>{const b=$('#'+k);b.value=e.target.value;b.dispatchEvent(new Event('change'));});
-/* Zonas de estilo (Grimorio por zona, Mesa arcana y anillos): siempre activas para todos, sin opción en Preferencias. Van en html[data-estilo],
+/* Zonas de estilo (Grimorio por zona y anillos): siempre activas para todos, sin opción en Preferencias. Van en html[data-estilo],
    que ya pone el script de arranque (mismas zonas, mismo orden) para que la página no parpadee; aquí se garantiza por si acaso. La preferencia
    antigua PREFS.estilo (copias y cuentas de antes) se ignora: no se lee ni se escribe. */
-const ESTILO_ZONAS=['grimorio-ficha','grimorio-compendio','grimorio-campana','grimorio-diario','mesa-arcana','anillos','grimorio-cronica'];
+const ESTILO_ZONAS=['grimorio-ficha','grimorio-compendio','grimorio-campana','grimorio-diario','anillos','grimorio-cronica'];
 document.documentElement.dataset.estilo=ESTILO_ZONAS.join(' ');
 /* Efectos del Grimorio de la ficha (fase 2, encargo D): borrón de tinta en un 20 natural tirado desde la hoja y lacre al terminar un
    descanso largo. Interruptor propio en PREFS.efectos (sin guardar = sí; viaja con las preferencias a la cuenta y a la copia completa),

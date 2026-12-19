@@ -3,7 +3,7 @@ import {$,esc} from '../nucleo/utilidades-iniciales.js';
 import {SCHOOLS} from './modulos.js';
 import {fold,SPELL_LIST,spellSrcFull,spellSrcLabel,spLevel} from './conjuros-datos.js';
 import {LIBROS_CM} from './compendio.js';
-import {GK,gkBusca,gkCintas,gkIni,gkSep,gkTab,gkTrasLista,gkTxtO} from './compendio-libros.js';
+import {GK,gkBusca,gkCintas,gkIni,gkMarcadas,gkSep,gkTab,gkTrasLista,gkTxtO} from './compendio-libros.js';
 import {curView,goA,hvGo,hvKey} from './compendio-rutas.js';
 function fillSpellFilters(){
   const cs=$('#vs-cls');if(cs.options.length>1||!SPELL_LIST.length)return;
@@ -18,8 +18,8 @@ function renderSpellView(){
   const gk=gkTab('conjuros')&&curView()==='conjuros'?LIBROS_CM.conjuros:null;if(gk)GK.tab='conjuros';
   if(!SPELL_LIST.length){$('#vs-count').textContent='';VS_RES=[];$('#vs-list').innerHTML='<div class="empty">Sin conjuros: activa un módulo en <a href="#modulos">Módulos</a>.</div>';if(gk)gkTrasLista(gk,[],[]);return;}
   if(gk)gkCintas(SPELL_LIST,gk);
-  const q=$('#vs-q').value.trim().toLowerCase(),lv=$('#vs-lv').value,cl=$('#vs-cls').value,sc=$('#vs-sch').value,co=$('#vs-conc').checked,ri=$('#vs-rit').checked,fu=$('#vs-fu').value,le=gk&&GK.letra;
-  const fil=SPELL_LIST.filter(s=>(lv===''||s.lv===+lv)&&(!cl||s.cls.includes(cl))&&(!sc||s.sch===sc)&&(!co||s.conc)&&(!ri||s.rit)&&(!fu||'b:'+(s.book||'Libro')===fu)&&(!le||gkIni(gk,s)===le));
+  const q=$('#vs-q').value.trim().toLowerCase(),lv=$('#vs-lv').value,cl=$('#vs-cls').value,sc=$('#vs-sch').value,co=$('#vs-conc').checked,ri=$('#vs-rit').checked,fu=$('#vs-fu').value,le=gk&&GK.letra,mk=gk&&gkMarcadas('conjuros');
+  const fil=SPELL_LIST.filter(s=>(lv===''||s.lv===+lv)&&(!cl||s.cls.includes(cl))&&(!sc||s.sch===sc)&&(!co||s.conc)&&(!ri||s.rit)&&(!fu||'b:'+(s.book||'Libro')===fu)&&(!le||gkIni(gk,s)===le)&&(!mk||mk(s)));
   // C6: primero por el nombre o el inglés (como siempre) y, detrás, los que solo lo dicen en su texto; cada parte en el orden elegido
   const fq=fold(q),bus=gkBusca(fil,q&&fq,s=>s.n.toLowerCase().includes(q)||s.en.toLowerCase().includes(q),s=>gkTxtO(s,s=>[s.fl,s.d,s.hl]));
   const orden=(a,b)=>{const k=$('#vs-sort').value,n=a.n.localeCompare(b.n,'es');return k==='lv'?a.lv-b.lv||n:k==='sch'?(SCHOOLS[a.sch]||'').localeCompare(SCHOOLS[b.sch]||'','es')||n:n;};

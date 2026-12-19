@@ -21,6 +21,7 @@ export default String.raw`
           <button type="button" class="btn gk-filtros-b" data-gkfiltros aria-expanded="false" aria-controls="gk-filtros-referencia" title="Filtros"><svg class="ic" aria-hidden="true"><use href="#i-funnel"/></svg><span class="gk-filtros-t">Filtros</span><span class="gk-filtros-n" data-gkfn></span></button>
           <div class="gk-filtros" id="gk-filtros-referencia" role="group" aria-label="Filtros del índice" hidden>
     <label class="gk-fl"><span>Categoría</span><select id="qr-cat" aria-label="Categoría"></select></label>
+            <label class="chk"><input type="checkbox" id="gk-marcados-referencia" data-gkmarcados> Solo marcados</label>
             <button type="button" class="btn gk-limpia" data-gklimpia>Limpiar filtros</button>
   <p class="modline">Reglas de 2024. Pulsa una regla para verla completa. Todas están también en <a href="#compendio/reglas"><svg class="ic" aria-hidden="true"><use href="#i-books"/></svg> Compendio › Reglas</a>, con su propia página.</p>
           </div>
@@ -35,7 +36,7 @@ export default String.raw`
         <a class="btn gk-volver" data-gkvolver href="#referencia">← Volver al índice</a>
       </div>
       <div class="gk-pagina gk-der" role="region" aria-label="Entrada abierta">
-        <button type="button" class="gk-marca" data-gkmarca hidden disabled aria-pressed="false" aria-label="Marcapáginas (aún no disponible)"><span aria-hidden="true">☆</span></button>
+        <button type="button" class="gk-marca" data-gkmarca hidden aria-pressed="false" aria-label="Marcapáginas" title="Marcar con marcapáginas"><span aria-hidden="true">☆</span></button>
         <div class="gk-scroll" id="gk-ent-referencia" tabindex="-1"></div>
         <nav class="gk-pie" data-gkpie aria-label="Entradas del índice" hidden>
           <button type="button" class="btn gk-pag-b" data-gkmv="-1" aria-label="Entrada anterior">‹</button>

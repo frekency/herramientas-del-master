@@ -10,7 +10,10 @@
    RegistroCombate.texto(lineas) → texto: las rondas como «— Ronda 2 —» y el resto, una línea cada una.
    RegistroCombate.huella(log) → texto corto que identifica al combate (sale de sus primeras líneas, que no cambian mientras dura).
    RegistroCombate.resumen(datos) → texto del resumen. datos = {nombre, fecha, rondas, turnos, bandos:[{nombre, criaturas:[{n, hp, max, estado}]}]}
-     (estado: 'en pie', 'caído', 'inconsciente', 'estable' o 'muerto'). */
+     (estado: 'en pie', 'caído', 'inconsciente', 'estable', 'muerto' o 'huyó'). Quien huyó del combate no cuenta como caído ni en pie: sale en su propia línea «Huyeron: …»
+     (solo si hubo alguna; el texto del resumen de siempre no cambia).
+   RegistroCombate.resumenPersecucion(datos) → texto del resumen de una PERSECUCIÓN. datos = {nombre, fecha, rondas, resultado, presas:[{n, estado}], perseguidores:[{n, estado}]}
+     (estado: 'sigue', 'alcanzada', 'escapó', 'agotada', 'abandonó'). El registro de una persecución usa las mismas líneas {r, msg, round} que el del combate. */
 window.RegistroCombate=(()=>{
 'use strict';
 const num=v=>Number.isFinite(+v)?+v:0;
@@ -62,9 +65,20 @@ function resumen(d){
   const o=['Combate'+(d.nombre?' en «'+d.nombre+'»':'')+(d.fecha?' · '+d.fecha:''),
     'Duración: '+pl(num(d.rondas),'ronda','rondas')+' y '+pl(num(d.turnos),'turno','turnos')+'.'];
   if(bandos.length){o.push('','Participaron:');for(const b of bandos)o.push('- '+b.nombre+': '+lista((b.criaturas||[]).map(c=>c.n)));}
-  const caidos=todas.filter(c=>c.estado!=='en pie'),pie=todas.filter(c=>c.estado==='en pie');
+  const caidos=todas.filter(c=>c.estado!=='en pie'&&c.estado!=='huyó'),pie=todas.filter(c=>c.estado==='en pie'),huyeron=todas.filter(c=>c.estado==='huyó');
   o.push('','Caídos: '+lista(caidos.map(det)),'En pie: '+lista(pie.map(det)));
+  if(huyeron.length)o.push('Huyeron: '+lista(huyeron.map(c=>c.n+' ('+num(c.hp)+'/'+num(c.max)+' PG)')));
   return o.join('\n');
 }
-return {comprimir,texto,huella,resumen};
+function resumenPersecucion(d){
+  d=d&&typeof d==='object'?d:{};
+  const pl=(n,a,b)=>n+' '+(n===1?a:b),lista=a=>a.length?a.join(', '):'nadie';
+  const det=c=>c.estado&&c.estado!=='sigue'?c.n+' ('+c.estado+')':c.n;
+  const pr=Array.isArray(d.presas)?d.presas:[],pe=Array.isArray(d.perseguidores)?d.perseguidores:[];
+  const o=['Persecución'+(d.nombre?' en «'+d.nombre+'»':'')+(d.fecha?' · '+d.fecha:''),'Duración: '+pl(num(d.rondas),'ronda','rondas')+'.','',
+    'Presas: '+lista(pr.map(det)),'Perseguidores: '+lista(pe.map(det))];
+  if(d.resultado)o.push('','Resultado: '+d.resultado);
+  return o.join('\n');
+}
+return {comprimir,texto,huella,resumen,resumenPersecucion};
 })();

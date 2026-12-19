@@ -10,8 +10,13 @@ import {_set_cpLoaded,cpLoaded,cpNpcFila} from '../campana/campana.js';
 /* ---------- helpers ---------- */
 // varios mapas tácticos: `state` es el que está en foco; los demás viven en state.mapasDormidos con la misma forma
 const mtDatos=(s=state)=>[s,...Object.values(s.mapasDormidos&&typeof s.mapasDormidos==='object'?s.mapasDormidos:{})];   // los datos de cada mapa táctico (el que está en foco primero)
-const todasCriaturas=()=>MapasTacticos.criaturas(state).map(x=>x.criatura);   // las de todos los mapas tácticos (PG con las fichas, ejemplos, bandos usados…)
+const todasCriaturas=()=>[...MapasTacticos.criaturas(state),...MapasTacticos.huidas(state)].map(x=>x.criatura);   // las de todos los mapas tácticos, también las que han huido del combate (PG con las fichas, ejemplos, bandos usados, personajes que ya están…)
 const get=id=>state.creatures.find(c=>c.id===id);
+/* Tipo del mapa táctico en foco ('combate' o 'persecucion') y ganchos de la persecución: js/combate/persecucion.js va al final de la cadena (js/main.js) y rellena `ganchos`
+   al evaluarse; lo que está antes en la cadena (render, acciones, mapas tácticos) los llama sin importarlo. Sin persecución cargada, todos son null. */
+const tipoFoco=()=>{const m=state&&Array.isArray(state.mapasTacticos)?state.mapasTacticos.find(x=>x.id===state.mapaFoco):null;return m?m.tipo:'combate';};
+const esPer=()=>tipoFoco()==='persecucion';
+const ganchos={pinta:null,cabecera:null,rail:null,siguiente:null,terminar:null,railgo:null,quita:null};
 // la criatura en cualquier mapa táctico (primero el que está en foco): las fichas del mapa de la mesa la siguen aunque esté en otro
 const getAny=id=>get(id)||mtDatos().map(d=>(d.creatures||[]).find(c=>c.id===id)).find(Boolean);
 // «Hay un combate en curso» en cualquier mapa táctico: n = mapas tácticos activos; ronda = la del que está en foco si está activo, si no la del primero activo
@@ -241,6 +246,7 @@ function arrancar(){
   },()=>{arrancando=false;});
 }
 function next(){
+  if(esPer()&&ganchos.siguiente)return ganchos.siguiente();   // una persecución en foco: «Empezar» y «Siguiente» son los suyos
   if(!state.active) return start();
   const n=state.order.length;if(!n)return;
   commit(()=>{
@@ -318,4 +324,4 @@ function aplicaHP(c,kind,raw,r){
   });
 }
 
-export {mtDatos,todasCriaturas,get,getAny,combateEnCurso,combateEnCursoTxt,fac,isPC,esAliada,muerta,muereAviso,salvMuerteRes,salvMuerte,skipped,fixOrder,cmpInit,sortInto,roll,d20,tiraLote,tiraCriaturas,tiraIniciativas,log,undoLbls,commit,toastT,toast,hpModo,hpDados,hpFrom,beginTurn,firstAlive,acompPend,acompAdd,startAsk,start,esPNJ,askSorpresa,arrancar,next,prev,applyHP};
+export {tipoFoco,esPer,ganchos,mtDatos,todasCriaturas,get,getAny,combateEnCurso,combateEnCursoTxt,fac,isPC,esAliada,muerta,muereAviso,salvMuerteRes,salvMuerte,skipped,fixOrder,cmpInit,sortInto,roll,d20,tiraLote,tiraCriaturas,tiraIniciativas,log,undoLbls,commit,toastT,toast,hpModo,hpDados,hpFrom,beginTurn,firstAlive,acompPend,acompAdd,startAsk,start,esPNJ,askSorpresa,arrancar,next,prev,applyHP};

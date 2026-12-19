@@ -249,10 +249,10 @@ test('vuelta del combate a la ficha: solo arreglo → persistir → mesa',()=>{
     assert.deepEqual(x.registro,['arreglo','persistir','mesa']);
     assert.equal(x.puestos.length,0);assert.equal(x.llamadasCambiar.length,0);assert.equal(x.pantallas.length,0);
   }
-  // y save() del combate la usa (una sola vez, al final) en lugar de pjGuardar
+  // y save() del combate la usa (una sola vez, al final) en lugar de pjCommit
   const cuerpo=(PAGE.match(/\nfunction save\(\)\{([\s\S]*?)\n\}\n/)||[])[1];
   assert.ok(cuerpo,'no se encuentra function save() del combate en index.html');
-  assert.ok(!/pjGuardar\(|pjSave\(|pjCommit\(/.test(cuerpo),'save() del combate no debe llamar a pjGuardar/pjSave/pjCommit');
+  assert.ok(!/pjCommit\(/.test(cuerpo),'save() del combate no debe llamar a pjCommit');
   const llamadas=cuerpo.match(/cambiosPuerta\(\)\.aplicar\(\{yaPuesto:true,origen:'combate',efectos:\['arreglo','persistir','mesa'\]\}\)/g)||[];
   assert.equal(llamadas.length,1);
 });

@@ -23,6 +23,7 @@ export default String.raw`
     <button type="button" class="btn primary" data-act="itnew" data-ty="reglas" title="+ Nueva regla">+ Nueva regla</button>
           <div class="gk-filtros" id="gk-filtros-homebrew" role="group" aria-label="Filtros del índice" hidden>
     <label class="gk-fl"><span>Categoría</span><select id="hb-cat" aria-label="Categoría"></select></label>
+            <label class="chk"><input type="checkbox" id="gk-marcados-homebrew" data-gkmarcados> Solo marcados</label>
             <button type="button" class="btn gk-limpia" data-gklimpia>Limpiar filtros</button>
   <p class="modline">Tus reglas de la casa. Cada una lleva la etiqueta <span class="hbtag">Homebrew</span> y puede tener la categoría que quieras. Elige en qué campañas está activa cada una (el ajuste es de la campaña actual: <b id="hb-camp"></b>) y cuáles quieres ver en la <a href="#referencia"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg> Referencia rápida</a>. Si le pones el mismo nombre que una regla de un manual, la tuya la sustituye.</p>
           </div>
@@ -37,7 +38,7 @@ export default String.raw`
         <a class="btn gk-volver" data-gkvolver href="#homebrew">← Volver al índice</a>
       </div>
       <div class="gk-pagina gk-der" role="region" aria-label="Entrada abierta">
-        <button type="button" class="gk-marca" data-gkmarca hidden disabled aria-pressed="false" aria-label="Marcapáginas (aún no disponible)"><span aria-hidden="true">☆</span></button>
+        <button type="button" class="gk-marca" data-gkmarca hidden aria-pressed="false" aria-label="Marcapáginas" title="Marcar con marcapáginas"><span aria-hidden="true">☆</span></button>
         <div class="gk-scroll" id="gk-ent-homebrew" tabindex="-1"></div>
         <nav class="gk-pie" data-gkpie aria-label="Entradas del índice" hidden>
           <button type="button" class="btn gk-pag-b" data-gkmv="-1" aria-label="Entrada anterior">‹</button>

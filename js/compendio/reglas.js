@@ -6,7 +6,7 @@ import {closeModals,ENT,syncModalOpen} from './compendio-dar.js';
 import {refreshMods,saveMods} from './modulos.js';
 import {fold} from './conjuros-datos.js';
 import {cmBody,cmNomF,compList,hbOn,hbSet,LIBROS_CM} from './compendio.js';
-import {_set_HB_ALL,_set_HB_RES,_set_QR_ALL,_set_QR_RES,cmIr,GK,gkBusca,gkCintas,gkGrupo,gkIni,gkRepinta,gkSep,gkTab,gkTrasLista,gkTxtF,HB_ALL,HB_RES,QR_ALL,QR_RES} from './compendio-libros.js';
+import {_set_HB_ALL,_set_HB_RES,_set_QR_ALL,_set_QR_RES,cmIr,GK,gkBusca,gkCintas,gkGrupo,gkIni,gkMarcadas,gkRepinta,gkSep,gkTab,gkTrasLista,gkTxtF,HB_ALL,HB_RES,QR_ALL,QR_RES} from './compendio-libros.js';
 import {curView,fichaHref,goP,slugOf} from './compendio-rutas.js';
 import {myMod} from './crear-contenido.js';
 /* ---------- reglas y referencia rápida ---------- */
@@ -47,7 +47,7 @@ function renderRef(){
   if(gk){
     _set_QR_ALL(QR_SECS.flatMap(([c])=>all.filter(x=>x.cat===c)));gkCintas(QR_ALL,gk);
     // C6: primero las que coinciden por el nombre (o el inglés) y, detrás, las que solo lo dicen en el resumen o el texto; cada parte por categorías
-    const le=GK.letra,bus=gkBusca(QR_ALL.filter(x=>(!cat||x.cat===cat)&&(!le||gkIni(gk,x)===le)),q,x=>cmNomF(x.n).includes(q)||(!!x.en&&cmNomF(String(x.en)).includes(q)),x=>gkTxtF(ruleSum(x))+' '+gkTxtF(x.d));
+    const le=GK.letra,mk=gkMarcadas('referencia'),bus=gkBusca(QR_ALL.filter(x=>(!cat||x.cat===cat)&&(!le||gkIni(gk,x)===le)&&(!mk||mk(x))),q,x=>cmNomF(x.n).includes(q)||(!!x.en&&cmNomF(String(x.en)).includes(q)),x=>gkTxtF(ruleSum(x))+' '+gkTxtF(x.d));
     _set_QR_RES(bus.res);const ntx=bus.n,itx=QR_RES.length-ntx;GK.ntxt=ntx;
     const si=Object.fromEntries(QR_SECS.map(([c,i])=>[c,i]));let grp=null;
     $('#qr-body').innerHTML=QR_RES.length?`<div class="sptwrap"><table class="sptable"><thead><tr><th>Regla</th></tr></thead><tbody>${QR_RES.map((x,i)=>(ntx&&i===itx?(grp=null,gkSep(ntx,1)):'')+(gkGrupo(gk,x)!==grp?`<tr class="gk-grupo" aria-hidden="true"><td>${esc(grp=gkGrupo(gk,x))}</td></tr>`:'')
@@ -69,9 +69,9 @@ function renderHB(){
   sel.innerHTML='<option value="">Todas las categorías</option>'+cats.map(c=>'<option>'+esc(c)+'</option>').join('');sel.value=cats.includes(v)?v:'';
   const q=fold($('#hb-q').value),cat=sel.value;
   const gk=gkTab('homebrew')&&curView()==='homebrew'?LIBROS_CM.homebrew:null;if(gk){GK.tab='homebrew';_set_HB_ALL(all);gkCintas(all,gk);}
-  const le=gk&&GK.letra;
+  const le=gk&&GK.letra,mk=gk&&gkMarcadas('homebrew');
   // C6: primero las que coinciden por el nombre y, detrás, las que solo lo dicen en el texto (sin el libro, como siempre, en su orden)
-  const bus=gkBusca(all.filter(x=>(!cat||x.cat===cat)&&(!le||gkIni(gk,x)===le)),q,x=>fold(x.n).includes(q)||(!!x.en&&fold(String(x.en)).includes(q)),x=>fold(String(x.d||'')));
+  const bus=gkBusca(all.filter(x=>(!cat||x.cat===cat)&&(!le||gkIni(gk,x)===le)&&(!mk||mk(x))),q,x=>fold(x.n).includes(q)||(!!x.en&&fold(String(x.en)).includes(q)),x=>fold(String(x.d||'')));
   const L=gk?bus.res:all.filter(x=>bus.res.includes(x)),ntx=gk?bus.n:0,itx=L.length-ntx;if(gk)GK.ntxt=ntx;
   $('#hb-count').textContent=all.length+(all.length===1?' regla':' reglas')+' · '+all.filter(x=>hbOn(x.n)).length+' activas en esta campaña';
   if(gk){   // índice del libro: nombre (y la etiqueta), su categoría y, si no está activa en esta campaña o sale en la referencia, una marca con su nombre

@@ -1,0 +1,59 @@
+/* ===== El mapa propio de cada mapa táctico (js/combate/mapa-tactico.js): la página «Mapa» del libro del combate (#mappanel, data-cbp="mapa") ===== */
+/* La imagen del mapa con su cuadrícula (SVG sobre ella) y, encima, las fichas de las criaturas en sus casillas. El tablero (.mp-tab) es un contenedor de tamaño: las fichas y sus
+   letras se miden en cqw del propio tablero, así siguen a la imagen al acercar o alejar. Con los tokens genéricos de la app (--fg, --muted, --line, --surface, --accent), que dentro del
+   libro son los del libro (cobalto y latón, nunca rojo salvo un caído): sirven igual en una columna (hasta 680 px) y fuera del estilo de cuero. Tela de la cinta: verde musgo #3b6b43 (texto blanco 6:1). */
+/* ojo: nada de `display` en #mappanel (un id ganaría a las reglas que enseñan u ocultan la página); el cuerpo lleva su propio flex */
+#mappanel{min-width:0}
+.mp-cuerpo{display:flex;flex-direction:column;gap:10px;min-width:0}
+#mappanel :is(.mp-tools,.mp-vista,.mp-bandeja,.mp-cfg,.mp-vacio)[hidden],#mappanel [hidden]{display:none!important}
+.mp-acts,.mp-tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.mp-acts .btn,.mp-tools .btn{min-height:44px}
+.mp-vacio{margin:0;font-size:13px;line-height:1.45;color:var(--muted)}
+.mp-vista{overflow:auto;max-height:min(66vh,640px);min-height:120px;border:1px solid var(--line);border-radius:8px;background:color-mix(in srgb,var(--surface) 80%,#000);overscroll-behavior:contain}
+.mp-tab{position:relative;container-type:inline-size;box-sizing:border-box;max-width:none;margin:0 auto;background:#2b2f26;user-select:none;-webkit-user-select:none}
+.mp-img{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;user-select:none}
+.mp-cuad{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
+.mp-cuad path{fill:none;vector-effect:non-scaling-stroke}
+.mp-cuad .s{stroke:rgb(0 0 0/.35);stroke-width:2px}
+.mp-cuad .l{stroke:rgb(255 255 255/.5);stroke-width:1px}
+.mp-fichas{position:absolute;inset:0}
+.mp-destino{position:absolute;box-sizing:border-box;pointer-events:none;border:2px dashed var(--cb-foco,var(--accent));background:color-mix(in srgb,var(--cb-foco,var(--accent)) 22%,transparent);z-index:40}
+/* una ficha: círculo del color del bando con su token (o las iniciales); el aro dice el estado, y el color nunca va solo (iniciales, aro doble en turno, tachada si cae) */
+.mtk{position:absolute;box-sizing:border-box;display:grid;place-items:center;margin:0;padding:0;border:max(2px,.35cqw) solid #fff;border-radius:50%;background:var(--fc,#888) center/cover no-repeat;
+  color:#fff;font:700 1em/1 var(--f-body,system-ui,sans-serif);text-shadow:0 1px 2px rgb(0 0 0/.8);overflow:visible;cursor:grab;touch-action:none;box-shadow:0 1px 3px rgb(0 0 0/.6)}
+.mtk:focus-visible{outline:3px solid var(--cb-foco,var(--accent));outline-offset:2px}
+.mtk:not(.pj){border-radius:20%}
+.mtk.turno{border-color:#ffd24a;box-shadow:0 0 0 max(2px,.3cqw) rgb(0 0 0/.55),0 0 0 max(4px,.6cqw) #ffd24a}
+.mtk.sel{outline:3px solid var(--cb-foco,var(--accent));outline-offset:2px}
+.mtk.sel::after{content:attr(data-n);position:absolute;top:100%;left:50%;translate:-50% 3px;max-width:14em;padding:1px 6px;border-radius:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:600 11px/1.3 var(--f-body,system-ui,sans-serif);background:rgb(0 0 0/.8);color:#fff;pointer-events:none}
+.mtk.caido{opacity:.5;filter:grayscale(.7)}
+.mtk.caido::before{content:"✕";position:absolute;inset:0;display:grid;place-items:center;font-size:1.3em;color:#ff6a5c;text-shadow:0 0 3px #000}
+.mtk.oculto{border-style:dashed;opacity:.65}
+.mtk.arr{cursor:grabbing;opacity:.85;z-index:50!important;transition:none}
+/* las que aún no tienen casilla */
+.mp-bandeja{display:flex;flex-direction:column;gap:6px}
+.mp-bandeja .hint{margin:0}
+.mp-chips{display:flex;flex-wrap:wrap;gap:6px}
+.mp-chip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--fg);font:600 13px var(--f-body,system-ui,sans-serif);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.mp-chip i{flex:none;width:14px;height:14px;border:2px solid #fff;border-radius:50%;background:var(--fc,#888)}
+.mp-chip:hover{border-color:var(--accent)}
+.mp-chip:focus-visible{outline:3px solid var(--cb-foco,var(--accent));outline-offset:2px}
+.mp-chip.arr{opacity:.4}
+.mp-fantasma{position:fixed;z-index:2000;translate:-50% -50%;pointer-events:none;opacity:.95;box-shadow:0 4px 14px rgb(0 0 0/.5)}
+/* cuadrícula y tablero */
+.mp-cfg{border:1px solid var(--line);border-radius:8px;padding:0 10px}
+.mp-cfg>summary{display:flex;align-items:center;min-height:44px;cursor:pointer;font-weight:700;font-size:13px;color:var(--fg)}
+.mp-campos{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:8px}
+.mp-campos input:disabled{opacity:.5}
+.mp-cfg .chk{display:flex;align-items:center;gap:10px;min-height:44px}
+.mp-cfg .chk input{width:20px;height:20px;accent-color:var(--accent)}
+.mp-cfg .hint{margin:0 0 10px}
+@media (prefers-reduced-motion:no-preference){.mtk{transition:left .12s ease,top .12s ease}}
+/* las salidas (tanda D): un rectángulo del color del acento sobre el tablero (una casilla o una zona) con su nombre, y su lista editable en el panel */
+.mp-salida{position:absolute;box-sizing:border-box;display:grid;place-items:center;overflow:hidden;pointer-events:none;border:2px solid var(--cb-acento,#f0c27a);background:color-mix(in srgb,var(--cb-acento,#f0c27a) 26%,transparent);z-index:5}
+.mp-salida span{max-width:100%;padding:0 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 clamp(9px,1.6cqw,13px)/1.2 var(--f-body,system-ui,sans-serif);color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000}
+.mp-salidas{list-style:none;margin:0 0 10px;padding:0;display:flex;flex-direction:column;gap:10px}
+.mp-sal-f{padding:8px 0 10px;border-top:1px solid var(--line)}
+.mp-sal-f:first-child{border-top:0;padding-top:0}
+.mp-sal-t{margin:0 0 6px;font-size:13px;overflow-wrap:anywhere}
+.mp-sal-t span{color:var(--muted)}

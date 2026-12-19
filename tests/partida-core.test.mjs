@@ -92,3 +92,67 @@ test('huella y canon: no dependen del orden de las claves ni de la hora',()=>{
   assert.equal(P.canon({b:1,a:[1,{d:2,c:undefined}]}),'{"a":[1,{"d":2}],"b":1}');
   assert.equal(P.huella(undefined),'');
 });
+
+// ---------- una persecución en marcha (mapa de tipo 'persecucion'): misma foto con tipo y persecucion, solo en ella ----------
+const per=(fase='turnos',extra={})=>({v:1,fase,modo:'auto',ronda:3,turno:0,orden:['e1','p1'],participantes:[{id:'e1',nombre:'C e1',rol:'perseguidor'},{id:'p1',nombre:'C p1',rol:'presa'}],pendientes:[],registro:[],...extra});
+const mapaPer=(fase,extra={})=>({creatures:[cr('p1'),cr('e1')],order:['p1','e1'],active:false,turnIdx:0,round:1,total:0,log:[{r:3,msg:'Ronda 3',round:true}],summary:null,ev:ev(),expanded:null,persecucion:per(fase),...extra});
+
+test('enCursoPer: turnos, cuenta 0 y alcanzada cuentan; preparada, terminada, sin criaturas o con resumen no',()=>{
+  for(const f of ['turnos','cuenta0','alcanzada'])assert.equal(P.enCursoPer(mapaPer(f)),true,f);
+  for(const f of ['preparada','terminada'])assert.equal(P.enCursoPer(mapaPer(f)),false,f);
+  assert.equal(P.enCursoPer(mapaPer('turnos',{creatures:[]})),false);
+  assert.equal(P.enCursoPer(mapaPer('turnos',{summary:{tipo:'persecucion'}})),false);
+  assert.equal(P.enCursoPer(mapa()),false,'un combate no es una persecución');
+  for(const x of [null,undefined,{},[],'x',{creatures:[cr('a')],persecucion:'no'}])assert.equal(P.enCursoPer(x),false,JSON.stringify(x));
+  assert.equal(P.enCurso(mapaPer('turnos')),false,'el mapa de una persecución no está «activo» como un combate');
+});
+
+test('foto de una persecución: lleva tipo y su estado (copia profunda); la de un combate no cambia de forma',()=>{
+  const d=mapaPer('turnos'),fo=P.foto(d,FACS,{nombre:'El mercado',ts:5});
+  assert.equal(fo.tipo,'persecucion');assert.deepEqual(fo.persecucion,d.persecucion);assert.notEqual(fo.persecucion,d.persecucion);
+  fo.persecucion.participantes[0].nombre='Otro';assert.equal(d.persecucion.participantes[0].nombre,'C e1');
+  assert.deepEqual(JSON.parse(JSON.stringify(fo)),fo);
+  assert.ok(!('tipo' in P.foto(mapa(),FACS))&&!('persecucion' in P.foto(mapa(),FACS)),'un combate no lleva tipo ni persecucion');
+  assert.ok(!('persecucion' in P.foto(mapaPer('terminada'),FACS)),'una persecución que no está en marcha no deja su estado en la foto');
+});
+
+test('norm y resumen de una foto de persecución: conserva tipo y estado; el resumen cuenta rondas y participantes de la persecución',()=>{
+  const fo=P.foto(mapaPer('cuenta0'),FACS,{ts:9}),q=P.norm(fo);
+  assert.equal(q.tipo,'persecucion');assert.equal(q.persecucion.fase,'cuenta0');
+  assert.deepEqual(P.resumen(fo),{ronda:3,criaturas:2,enemigos:2,ts:9,nombre:'',tipo:'persecucion'});
+  assert.equal(P.norm({...fo,persecucion:{fase:'inventada'}}).tipo,undefined,'una persecución sin fase conocida se trata como un combate');
+  assert.equal(P.norm({...fo,tipo:'persecucion',persecucion:null}).persecucion,undefined);
+  assert.equal(P.resumen(P.foto(mapa(),FACS)).tipo,undefined);
+  const a=P.huella(P.foto(mapaPer('turnos'),FACS,{ts:1})),b=P.huella(P.foto(mapaPer('turnos'),FACS,{ts:2}));assert.equal(a,b,'la huella sigue sin contar la hora');
+});
+
+// ---------- el mapa propio del mapa táctico (tanda M): la foto lleva su referencia y las casillas, nunca la imagen ----------
+test('foto: un mapa con mapa propio lo lleva (copia) y sus criaturas, con su casilla; sin mapa propio la foto no cambia',()=>{
+  const m={v:1,nid:'img1',url:null,w:1400,h:700,casilla:70,offx:0,offy:0,cuad:true,cols:20,filas:10,salidas:[]};
+  const d=mapa({mapa:m,creatures:[cr('p1',{factionId:'pj',pcId:'x1',pos:{x:2,y:3}}),cr('e1')]});
+  const fo=P.foto(d,FACS,{ts:1});
+  assert.deepEqual(fo.mapa,m);assert.notEqual(fo.mapa,m,'copia profunda');assert.deepEqual(fo.creatures[0].pos,{x:2,y:3});
+  assert.ok(!('mapa' in P.foto(mapa(),FACS)),'sin mapa propio, la foto es la de siempre');
+  const q=P.norm(JSON.parse(JSON.stringify(fo)));assert.deepEqual(q.mapa,m);
+  for(const raro of [null,5,'x',[]])assert.ok(!('mapa' in P.norm({...fo,mapa:raro})),JSON.stringify(raro));
+  assert.notEqual(P.huella(fo),P.huella(P.foto({...d,mapa:{...m,casilla:50}},FACS,{ts:1})),'cambiar el mapa cambia la huella (se vuelve a guardar)');
+  assert.ok(JSON.stringify(fo).length<5000,'la imagen no va en la foto');
+  // una persecución también puede llevarlo
+  const per=P.foto(mapaPer('turnos',{mapa:m}),FACS);assert.equal(per.tipo,'persecucion');assert.deepEqual(per.mapa,m);
+});
+
+// ---------- las criaturas que huyeron (tanda D): van en la foto, en su campo, solo si hay alguna ----------
+test('foto y norm: las huidas viajan en su campo (copia, sin efímeros, su bando cuenta); sin huidas la foto no cambia',()=>{
+  const huyo={ts:5,r:2};
+  const d=mapa({huidas:[cr('h1',{factionId:'cu',hp:3,huyo,_init:1,_tmp:'x'}),null,7]});
+  const fo=P.foto(d,FACS,{ts:1});
+  assert.equal(fo.huidas.length,1,'solo objetos');
+  assert.equal(fo.huidas[0].id,'h1');assert.deepEqual(fo.huidas[0].huyo,huyo);assert.equal(fo.huidas[0].hp,3);
+  assert.ok(!('_init' in fo.huidas[0])&&!('_tmp' in fo.huidas[0]),'sin campos efímeros');
+  assert.notEqual(fo.huidas[0],d.huidas[0],'copia profunda');
+  assert.ok(fo.factions.some(f=>f.id==='cu'),'el bando de quien huyó cuenta como usado');
+  assert.ok(!('huidas' in P.foto(mapa(),FACS))&&!('huidas' in P.foto(mapa({huidas:[]}),FACS)),'sin huidas, la foto es la de siempre');
+  const q=P.norm(JSON.parse(JSON.stringify(fo)));assert.equal(q.huidas.length,1);assert.deepEqual(q.huidas[0].huyo,huyo);
+  for(const raro of [null,5,'x',[],[null,3]])assert.ok(!('huidas' in P.norm({...fo,huidas:raro})),JSON.stringify(raro));
+  assert.notEqual(P.huella(fo),P.huella(P.foto({...d,huidas:[]},FACS,{ts:1})),'que alguien huya cambia la huella (se vuelve a guardar)');
+});

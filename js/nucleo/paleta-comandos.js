@@ -1,8 +1,9 @@
 import './jugador.js';
-import {$,esc,esApp,ic,SIZE,tr,TYPE} from './utilidades-iniciales.js';
+import {$,CLABEL,esc,esApp,ic,SIZE,tr,TYPE} from './utilidades-iniciales.js';
 import {allBest,crCensurada,safe,tkey} from '../compendio/bestiario-datos.js';
-import {state,undoStack} from '../combate/estado-combate.js';
-import {applyHP,combateEnCurso,get,next,prev,toast,undoLbls} from '../combate/combate.js';
+import {save,state,undoStack} from '../combate/estado-combate.js';
+import {applyHP,combateEnCurso,fac,get,next,prev,toast,undoLbls} from '../combate/combate.js';
+import {cbIr,cbOn,cbPag,render} from '../combate/combate-render.js';
 import {crCensuraHTML,sbHTML} from '../compendio/ficha-criatura.js';
 import {bOtherView,cmSub,TY_ONE} from '../compendio/bestiario.js';
 import {btAcc,openBest,syncModalOpen} from '../compendio/compendio-dar.js';
@@ -228,6 +229,22 @@ const Paleta=(()=>{
       .map(([,f])=>({tag:'Personaje',n:f.nombre||T('Sin nombre'),sub:[clsDe(f),T('Nivel')+' '+Ficha.nivel(f),f.origen==='campana'?'':T('Libre')].filter(Boolean).join(' · '),
         ty:'personajes',ref:f.id,run:()=>{if(muestra('personajes',f.id))return;location.hash='#personajes/'+encodeURIComponent(f.id);}}));
   }
+  /* criaturas que ya están en el combate (solo el máster, con combate en marcha: el mismo criterio que «daño»): por nombre, sin tildes ni mayúsculas.
+     Al elegir una, el combate la despliega (su ficha con los PG de ahora sale en la página derecha) y la lleva a la vista, como «railgo» de la tira de turnos */
+  function buscaCombate(q){
+    if(!enCombate())return [];
+    const fq=fold(q);if(!fq)return [];
+    const sc=c=>{const f=fold(c.name);return f===fq?0:f.startsWith(fq)?1:f.split(/\s+/).some(w=>w.startsWith(fq))?2:f.includes(fq)?3:-1;};
+    return state.creatures.map(c=>[sc(c),c]).filter(x=>x[0]>=0).sort((a,b)=>a[0]-b[0]).slice(0,8)
+      .map(([,c])=>({tag:'En el combate',n:c.name,sub:[fac(c.factionId).name,safe()?'':`PG ${c.hp}/${c.maxHp}${c.temp?` +${c.temp}`:''}`,...(c.conds||[]).map(x=>CLABEL[x.key]||x.label)].filter(Boolean).join(' · '),run:()=>seleccionaCriatura(c.id)}));   // modo seguro: sin PG
+  }
+  function seleccionaCriatura(id){
+    if(!get(id))return;
+    state.expanded=id;save();
+    if(document.documentElement.dataset.page!=='combate')location.hash='#combate';
+    render();
+    setTimeout(()=>{if(cbOn&&cbPag!=='iniciativa')cbIr('iniciativa');const el=document.querySelector(`.row[data-id="${id}"]`);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');}},80);   // tras el cambio de página
+  }
   const fila=e=>{const cr=e.ty==='criaturas';   // con modo seguro, de una criatura solo el nombre
     return {tag:T(TY_ONE[e.ty]||e.ty),n:e.n,en:e.en,sub:cr&&safe()?'':[cr&&e.cr!=null?'VD '+e.cr:'',e.sub].filter(Boolean).join(' · '),ty:e.ty,ref:e.n,run:()=>{if(muestra(e.ty,e.n))return;location.hash=e.href;}};};   // en el combate (y en la app, en campaña y ventana de mesa), la ficha sale en una ventana flotante (Flota) para no salir de la pantalla
   function calcula(q){
@@ -236,7 +253,7 @@ const Paleta=(()=>{
     const fq=fold(t),hit=s=>fold(s).includes(fq),d=dano(t);
     if(d&&d.length)return {r:d,total:d.length,aviso:''};
     // sin combate (o para el jugador) «cura heridas 2» sigue siendo una búsqueda normal
-    const fijos=[...vistas().filter(v=>hit(v.n)||hit(v.h)),...mesa(true).filter(v=>hit(v.n)||hit(v.h)),...comandos().filter(c=>hit(c.n)),...buscaPJ(t)],b=Indice.busca(t,MAX),total=fijos.length+b.total;
+    const fijos=[...vistas().filter(v=>hit(v.n)||hit(v.h)),...mesa(true).filter(v=>hit(v.n)||hit(v.h)),...comandos().filter(c=>hit(c.n)),...buscaPJ(t),...buscaCombate(t)],b=Indice.busca(t,MAX),total=fijos.length+b.total;
     return {r:[...fijos,...b.res.map(fila)].slice(0,MAX),total,aviso:d&&!total&&!esJug()?(enCombate()?'Ninguna criatura del combate se llama así':'No hay un combate en marcha'):''};
   }
   function marca(){

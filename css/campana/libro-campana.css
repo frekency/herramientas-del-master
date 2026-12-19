@@ -89,6 +89,7 @@ html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-en
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-cinta[data-gccinta="opciones"]{--gc-tela:var(--gc-cinta-opciones)}
 /* sesión en curso (A6): punto verde en la cinta Opciones; su texto (oculto) completa el nombre de la cinta */
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-encurso:not([hidden]){display:inline-block;flex:none;width:10px;height:10px;margin-left:6px;border-radius:50%;background:#7fe0a0;box-shadow:0 0 0 2px rgb(0 0 0/.45),0 0 6px #7fe0a0;vertical-align:middle}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-encurso[data-gcpausa]:not([hidden]){background:var(--gc-aviso);box-shadow:0 0 0 2px rgb(0 0 0/.45),0 0 6px var(--gc-aviso)}
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-tela{position:relative;display:flex;justify-content:center;align-items:flex-start;height:100%;padding:14px 4px 0;box-sizing:border-box;font-family:var(--gc-sans);font-size:13px;font-weight:700;line-height:1.1;color:var(--gc-cinta-tx);text-shadow:0 1px 1px rgb(0 0 0/.55);
   clip-path:polygon(0 0,50% 10px,100% 0,100% 100%,0 100%);
   background:repeating-linear-gradient(0deg,rgb(0 0 0/.08) 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,rgb(255 255 255/.07) 0 1px,transparent 1px 3px),linear-gradient(180deg,rgb(255 255 255/.16),transparent 35%,rgb(0 0 0/.22)),var(--gc-tela,var(--gc-cinta-jugar))}
@@ -164,6 +165,7 @@ html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-en
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .cpit[data-gctipo="diario"]{--gc-rib:#c89a6a}
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .cpit[data-gcest="planeada"]{--gc-rib:var(--gc-aviso)}
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .cpit[data-gcest="en-curso"]{--gc-rib:var(--gc-acento)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .cpit[data-gcest="en-pausa"]{--gc-rib:var(--gc-aviso)}
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .cpit[data-gcest="jugada"]{--gc-rib:var(--gc-ok)}
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .cpit[data-gcest="cancelada"]{--gc-rib:var(--gc-lacre-cl)}
 /* A7: cabecera de la página izquierda como la del prototipo (nombre de la campaña en versalitas, título del apartado en serif verde, apartados,
@@ -197,6 +199,7 @@ html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-en
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-est[data-gcest="planeada"]{color:var(--gc-aviso)}
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-est[data-gcest="jugada"]{color:var(--gc-ok)}
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-est[data-gcest="en-curso"]{border-color:var(--gc-acento);background:var(--gc-acento);color:var(--gc-acento-on)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-est[data-gcest="en-pausa"]{border-color:var(--gc-aviso);border-style:dashed;color:var(--gc-aviso)}
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-est[data-gcest="cancelada"]{color:#ff9c9c}
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .eplist{gap:6px}
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .eplist a{min-height:52px;box-sizing:border-box;padding:8px 12px 8px 14px;border:1px solid var(--gc-linea);border-left:4px solid var(--gc-cinta-jugar);border-radius:4px 10px 10px 4px;background:color-mix(in srgb,var(--gc-superficie) 82%,transparent);color:var(--gc-tinta);font-family:var(--gr-serif,Georgia,serif)}

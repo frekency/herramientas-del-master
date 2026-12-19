@@ -11,16 +11,32 @@ import {esJug} from '../nucleo/jugador.js';
    Al terminar un combate se guarda una ESCENA de tipo combate en la sesión en curso (si no la hay, en una sesión «Combates del <fecha>» que se crea sola,
    ya jugada y sin publicar). La escena lleva su resumen (cbr) y el registro comprimido del combate (reg, de js/combate/registro-combate-core.js); el registro
    original sigue en la página «Registro» del libro. Es solo del máster: la marca cb la deja fuera de lo que se publica (scPub) y no tiene casilla de «mostrar».
-   El mismo combate (mapa táctico + fecha + huella de su principio) no se duplica: se actualiza. Su id (state.summary.cb.id) viaja en el resumen del combate. */
-const GENERICO=/^combate(\s+\d+)?$/i;
+   El mismo combate (mapa táctico + fecha + huella de su principio) no se duplica: se actualiza. Su id (state.summary.cb.id) viaja en el resumen del combate.
+   Una PERSECUCIÓN terminada (mapa de tipo 'persecucion') se guarda igual, con el mismo criterio de «Combates del <fecha>»: su resumen sale de RegistroCombate.resumenPersecucion
+   y su registro es el del mapa (la interfaz de la persecución lo copia línea a línea al registro del mapa). */
+const GENERICO=/^(combate|persecuci[oó]n)(\s+\d+)?$/i;
 const MAX_REG=40000;
 const fechaLarga=f=>/^\d{4}-\d{2}-\d{2}$/.test(f)?f.slice(8)+'/'+f.slice(5,7)+'/'+f.slice(0,4):f;
 const estadoDe=c=>c.hp>0?'en pie':muerta(c)?'muerto':esAliada(c)?((c.ds||0)>=3?'estable':'inconsciente'):'caído';
 /* ¿el combate en foco ha llegado a empezar? (Ronda 1 está en su registro) */
 const empezado=()=>state.log.some(l=>l.round);
+const NOM_FUERA={capturado:'alcanzada',escapo:'escapó',agotado:'agotada',abandono:'abandonó'};
+/* el resumen de la persecución en foco: sus presas y perseguidores con en qué quedaron */
+function datosPer(fecha,mapa){
+  const s=state.persecucion||{participantes:[],ronda:1,resultado:null};
+  const de=rol=>s.participantes.filter(p=>p.rol===rol).map(p=>({n:p.nombre,estado:p.fuera?NOM_FUERA[p.fuera]||p.fuera:'sigue'}));
+  let reg=RegistroCombate.texto(RegistroCombate.comprimir(state.log));
+  if(reg.length>MAX_REG)reg='… (se omiten las primeras líneas)\n'+reg.slice(reg.length-MAX_REG+40);
+  return {id:state.mapaFoco+'|'+fecha+'|'+RegistroCombate.huella(state.log),fecha,mapa,reg,
+    cbr:RegistroCombate.resumenPersecucion({nombre:mapa,fecha:fechaLarga(fecha),rondas:s.resultado?s.resultado.ronda:s.ronda,resultado:s.resultado?s.resultado.texto:'',presas:de('presa'),perseguidores:de('perseguidor')})};
+}
 function datos(){
   const fecha=cpToday(),mapa=mtNombre(state.mapaFoco)||'';
-  const bandos=state.factions.map(f=>({nombre:f.name,criaturas:state.creatures.filter(c=>c.factionId===f.id).map(c=>({n:c.name,hp:c.hp,max:c.maxHp,estado:estadoDe(c)}))})).filter(b=>b.criaturas.length);
+  {const mt=state.mapasTacticos.find(x=>x.id===state.mapaFoco);if(mt&&mt.tipo==='persecucion')return datosPer(fecha,mapa);}
+  // las que huyeron del combate (state.huidas) salen en su bando como «huyó»: ni caídas ni en pie
+  const huidas=Array.isArray(state.huidas)?state.huidas:[];
+  const bandos=state.factions.map(f=>({nombre:f.name,criaturas:[...state.creatures.filter(c=>c.factionId===f.id).map(c=>({n:c.name,hp:c.hp,max:c.maxHp,estado:estadoDe(c)})),
+    ...huidas.filter(c=>c.factionId===f.id).map(c=>({n:c.name,hp:c.hp,max:c.maxHp,estado:'huyó'}))]})).filter(b=>b.criaturas.length);
   let reg=RegistroCombate.texto(RegistroCombate.comprimir(state.log));
   if(reg.length>MAX_REG)reg='… (se omiten las primeras líneas)\n'+reg.slice(reg.length-MAX_REG+40);
   return {id:state.mapaFoco+'|'+fecha+'|'+RegistroCombate.huella(state.log),fecha,mapa,reg,
@@ -45,7 +61,8 @@ function cbCronicaGuarda(){
     dest=items[k];
   }
   const previas=(dest.campos.escenas||[]).filter(e=>e.cb).length;
-  const titulo=GENERICO.test(d.mapa.trim())||!d.mapa.trim()?'Combate '+(previas+1)+' de «'+(dest.nombre||'la sesión')+'»':'Combate: '+d.mapa.trim();
+  const per=state.mapasTacticos.some(x=>x.id===state.mapaFoco&&x.tipo==='persecucion'),que=per?'Persecución':'Combate';
+  const titulo=GENERICO.test(d.mapa.trim())||!d.mapa.trim()?que+' '+(previas+1)+' de «'+(dest.nombre||'la sesión')+'»':que+': '+d.mapa.trim();
   const es=[...(dest.campos.escenas||[]),{id:cpEscIdNuevo(dest.campos.escenas),t:titulo,ok:true,tipo:'combate',d:'',r:'',l:'',enc:[],lugar:'',pnj:'',pub:false,cb:d.id,cbr:d.cbr,reg:d.reg}];
   items[k]=conEscenas(dest,es);sesGuarda(items);
   return {id:d.id,ses:dest.id,i:items[k].campos.escenas.findIndex(e=>e.cb===d.id)};

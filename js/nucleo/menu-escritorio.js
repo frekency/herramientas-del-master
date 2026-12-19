@@ -1,4 +1,4 @@
-import '../combate/partida-encuentro.js';   // cadena de evaluación (js/main.js): va tras partida-encuentro
+import '../combate/mapa-tactico.js';   // cadena de evaluación (js/main.js): va tras el mapa táctico
 import {lkActivo,lkBloquear} from './descansos-bloqueo-y-aspecto.js';
 import {acBloqueado} from '../cuenta/campanas-cuentas-y-sincronizacion.js';
 import {toast} from '../combate/combate.js';

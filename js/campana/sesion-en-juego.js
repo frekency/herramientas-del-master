@@ -109,7 +109,7 @@ function gcVistaPrevia(it){
   else{
     const es=p.escenas||[];
     h='<h3 class="gc-prev-t noi18n">'+esc(cpName(it))+'</h3><p class="gc-prev-meta noi18n">'+esc(cpMeta(it))+'</p>'
-     +(p.estado!=='jugada'?'<p class="gc-prev-nada">'+esc(T(p.estado==='en curso'?'Sesión en curso. El resumen llegará cuando termine.':'Sesión programada. Todavía no hay resumen.'))+'</p>':'')
+     +(p.estado!=='jugada'?'<p class="gc-prev-nada">'+esc(T(p.estado==='en curso'?'Sesión en curso. El resumen llegará cuando termine.':p.estado==='en pausa'?'Sesión en pausa. El resumen llegará cuando termine.':'Sesión programada. Todavía no hay resumen.'))+'</p>':'')
      +(p.publico?'<div class="cpmd">'+Notas.md(p.publico,[],{})+'</div>':'')
      +(es.length?'<ol class="pubesc">'+es.map(x=>'<li data-t="'+esc(x.tipo||'')+'"><b>'+esc(x.t)+'</b>'+(x.tipo?' <span class="esctipo">'+esc(escTipoL(x.tipo))+'</span>':'')+(x.lugar?' <span class="pcsub">'+esc(x.lugar)+'</span>':'')+(x.r?'<p>'+esc(x.r)+'</p>':'')+'</li>').join('')+'</ol>':'');
   }
@@ -123,7 +123,7 @@ function cpIniciaHTML(it){
   if(it.tipo!=='sesion'||it.campos.estado!=='planeada'||esJug())return '';
   const a=Notas.activa(CP);
   return '<div class="cpinicia"><button type="button" class="btn primary" data-act="sesini" data-id="'+esc(it.id)+'"'+(a?' disabled aria-describedby="cpinicia-m"':'')+'>'+esc(T('Iniciar esta sesión'))+'</button>'
-    +(a?'<small class="pcsub" id="cpinicia-m">'+esc(T('Hay otra sesión en curso: finalízala antes de iniciar esta.'))+'</small>':'')+'</div>';
+    +(a?'<small class="pcsub" id="cpinicia-m">'+esc(T(Notas.enPausa(a)?'Hay otra sesión en pausa: reanúdala y finalízala antes de iniciar esta.':'Hay otra sesión en curso: finalízala antes de iniciar esta.'))+'</small>':'')+'</div>';
 }
 /* ---------- Planificador de la sesión (fase 4b): la pestaña «Planificación» en cuatro partes ----------
    Guion (arco, plan, introducción y objetivos), Escenas, Implicados (PNJ, lugares y encuentros sin escena) y Pendientes. Todo es solo del máster:
@@ -258,7 +258,7 @@ function cpEvento(it){
 }
 function cpEvAyuda(vacio){
   return '<div class="cpopc cpevayuda"><h2 class="cpopct">'+esc(T('Cómo funcionan'))+'</h2>'
-    +'<p>'+esc(T('Un evento es un hito de la historia con su fecha del mundo (calendario de Harptos; las fiestas también valen). No tiene por qué ser una escena: basta un título, un tipo y una fecha. Si lo vinculas a una sesión o a una escena, la Crónica lo pone en ese pasaje; si no, por su fecha: antes de la campaña, entre dos sesiones o dentro de una.'))+'</p>'
+    +'<p>'+esc(T('Un evento es un hito de la historia con su fecha del mundo (el calendario de la campaña'+(Harptos.FIESTAS.length?'; las fiestas también valen':'')+'). No tiene por qué ser una escena: basta un título, un tipo y una fecha. Si lo vinculas a una sesión o a una escena, la Crónica lo pone en ese pasaje; si no, por su fecha: antes de la campaña, entre dos sesiones o dentro de una.'))+'</p>'
     +'<p>'+esc(T('Qué ve el jugador: nada mientras sea privado. Publicado, lo ve entero cuando el grupo ha llegado a su fecha (el fin, en el mundo, de la última sesión jugada y publicada). Si es posterior, solo lo ve si lo anuncias, y entonces únicamente el título, la fecha y el tipo. Las notas del máster nunca se publican.'))+'</p>'
     +'<p>'+esc(T('Atajo: en cada escena de una sesión, «Marcar como evento».'))+'</p>'
     +'<p class="pcsub">'+esc(cpEvLimite())+'</p>'

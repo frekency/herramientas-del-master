@@ -1,12 +1,13 @@
 import './combate-acciones.js';
 import {$,esc,ic,uid} from '../nucleo/utilidades-iniciales.js';
 import {save,state,undoStack} from './estado-combate.js';
-import {commit,fac,fixOrder,get,log,next,prev,toast,undoLbls} from './combate.js';
+import {commit,esPer,fac,fixOrder,ganchos,get,log,next,prev,toast,undoLbls} from './combate.js';
 import {cbIr,cbOn,cbPag,cbPinta,render} from './combate-render.js';
 import {mesaEst,mesaIni,mesaIniData,mesaVent} from '../mesa/mesa-estudio.js';
 import {armed,undo} from './combate-acciones.js';
 import {esJug} from '../nucleo/jugador.js';
 import {PRESETS,presetsIndividuales} from '../compendio/conjuros-datos.js';
+import {cTpl} from '../compendio/bestiario-datos.js';
 import {cpRenderTabs,epRender} from '../campana/campana.js';   // va después en la cadena: solo se usa al retomar
 import {loadEncounter} from '../campana/grupos-campana.js';
 import {partidasPendientes,partidaRetomar} from './partida-encuentro.js';   // va después en la cadena (js/main.js), pero ya está en la pila al evaluar este: solo se usa al pulsar o pintar
@@ -23,9 +24,10 @@ function mtEnfocar(id){
   if(!MapasTacticos.enfocar(state,id).ok)return false;
   fixOrder();save();render();return true;
 }
-function mtCrear(nombre){
+/* tipo 'persecucion': el mapa nace con su persecución vacía (js/combate/persecucion-core.js) */
+function mtCrear(nombre,tipo='combate'){
   if(state.mapasTacticos.length>=MapasTacticos.MAX_MAPAS)return {ok:false,error:'demasiados mapas'};
-  let r;commit(()=>{r=MapasTacticos.crear(state,{tipo:'combate',nombre});},'Nuevo mapa táctico');return r;
+  let r;commit(()=>{r=MapasTacticos.crear(state,{tipo,nombre});if(r.ok&&tipo==='persecucion')mtD(r.id).persecucion=Persecucion.vacia();},tipo==='persecucion'?'Nueva persecución':'Nuevo mapa táctico');return r;
 }
 function mtRenombrar(id,nombre){
   const n=String(nombre??'').replace(/[\u0000-\u001f\u007f]/g,' ').trim(),viejo=mtNombre(id);
@@ -37,6 +39,7 @@ function mtMover(desde,hasta,ids){
   const cs=(mtD(desde).creatures||[]).filter(c=>Array.isArray(ids)&&ids.includes(c.id));if(!cs.length)return {ok:false,error:'sin criaturas'};
   const de=mtNombre(desde),a=mtNombre(hasta);let r;
   commit(()=>{r=MapasTacticos.mover(state,{desde,hasta,ids});
+    if(r.ok&&ganchos.quita)ganchos.quita(desde,r.movidos);   // si el origen es una persecución, los que se van dejan de ser participantes
     for(const c of cs)if(r.ok&&r.movidos.includes(c.id)){mtLog(desde,`${c.name} pasa a «${a}»`);mtLog(hasta,`${c.name} llega desde «${de}»`);}},
     cs.length===1?`${cs[0].name} pasa a «${a}»`:`${cs.length} criaturas pasan a «${a}»`);
   return r;
@@ -134,24 +137,30 @@ function mtMesaBtn(m){
 /* ---------- tira de mapas tácticos (A3, provisional: L la sustituye por las cintas del libro del combate) ----------
    Pestañas (role=tablist), «+ Combate», renombrar, cerrar y mover criaturas. Solo para el máster. Usa mtEnfocar, mtCrear, mtRenombrar, mtMover y mtCerrar. */
 let mtTiraH='',mtEditando=null,mtMenuFn=[],mtMenuAn=null,mtMenuRef=null;
-const mtEstado=m=>m.activo?`Ronda ${m.ronda}`:'Sin empezar';
+const mtEstado=m=>m.tipo==='persecucion'?(m.fase==='turnos'||m.fase==='cuenta0'?`Ronda ${m.ronda}`:m.fase==='alcanzada'?'Alcanzada':m.fase==='terminada'?'Terminada':'Sin empezar'):m.activo?`Ronda ${m.ronda}`:'Sin empezar';
 const mtTab=id=>document.getElementById('mt-t-'+id);
 const mtPlural=n=>`${n} ${n===1?'criatura':'criaturas'}`;
 function mtFocoTab(){const t=mtTab(state.mapaFoco);if(t)t.focus({preventScroll:true});}
 function mtAnuncia(msg){const l=$('#mtlive');if(!l)return;l.textContent='';setTimeout(()=>{l.textContent=msg;},30);}
-function mtNombreLibre(){const u=new Set(state.mapasTacticos.map(m=>m.nombre.toLowerCase()));for(let k=2;k<200;k++)if(!u.has('combate '+k))return 'Combate '+k;return 'Combate '+uid();}
+function mtNombreLibre(tipo='combate'){
+  const u=new Set(state.mapasTacticos.map(m=>m.nombre.toLowerCase())),b=tipo==='persecucion'?'Persecución':'Combate';
+  if(tipo==='persecucion'&&!u.has(b.toLowerCase()))return b;
+  for(let k=2;k<200;k++)if(!u.has(b.toLowerCase()+' '+k))return b+' '+k;
+  return b+' '+uid();
+}
 function mtTira(){
   const bar=$('#mtbar'),lista=$('#mtlist');if(!bar||!lista)return;
   const jug=esJug();bar.hidden=jug;
   if(jug){mtTiraH='';lista.innerHTML='';return;}
   if(mtEditando&&mtExiste(mtEditando))return;   /* renombrando: no se repinta, se perdería lo escrito */
   mtEditando=null;
-  const res=MapasTacticos.resumen(state),multi=res.length>1,lleno=res.length>=MapasTacticos.MAX_MAPAS,nb=$('#mtnew');
+  const res=MapasTacticos.resumen(state),multi=res.length>1,lleno=res.length>=MapasTacticos.MAX_MAPAS,nb=$('#mtnew'),np=$('#mtnewp');
   nb.disabled=lleno;nb.title=lleno?`Ya hay ${res.length} mapas tácticos, que es el máximo`:'Crea otro mapa táctico (otro combate a la vez) y lo pone en foco';
+  np.disabled=lleno;np.title=lleno?`Ya hay ${res.length} mapas tácticos, que es el máximo`:'Crea una persecución (reglas del DMG 2024) en otro mapa táctico y la pone en foco';
   const h=res.map(m=>{const mm=state.mapasTacticos.find(x=>x.id===m.id)||{},e=mtEstado(m)+(mm.mesa==='fija'?` · Ventana ${mm.ventana}`:'');
-    return `<span class="mtt${m.enFoco?' on':''}" role="presentation"><button type="button" role="tab" id="mt-t-${m.id}" data-tac="tab" data-id="${m.id}" aria-selected="${m.enFoco}" tabindex="${m.enFoco?0:-1}" title="${esc(`${m.nombre} · ${e} · ${mtPlural(m.n)}`)}"><b class="noi18n">${esc(m.nombre)}</b><small>${e}</small></button>`
+    return `<span class="mtt${m.enFoco?' on':''}" role="presentation" data-tipo="${m.tipo}"><button type="button" role="tab" id="mt-t-${m.id}" data-tac="tab" data-id="${m.id}" aria-selected="${m.enFoco}" tabindex="${m.enFoco?0:-1}" title="${esc(`${m.nombre} · ${e} · ${mtPlural(m.n)}`)}"><b class="noi18n">${esc(m.nombre)}</b><small>${e}</small></button>`
       +(m.enFoco?`<button type="button" class="mtx" data-tac="ren" aria-label="Renombrar «${esc(m.nombre)}»" title="Renombrar (doble clic, F2 o Intro sobre la pestaña)">${ic('pencil')}</button>`
-        +(multi?mtMesaBtn(mm):'')
+        +(multi&&m.tipo!=='persecucion'?mtMesaBtn(mm):'')
         +(multi?`<button type="button" class="mtx" data-tac="cerrar" aria-label="Cerrar «${esc(m.nombre)}»" title="Cerrar este mapa táctico">✕</button>`:''):'')+'</span>';}).join('');
   if(h===mtTiraH)return;
   const act=document.activeElement,had=lista.contains(act),key=had&&act.dataset.tac?{t:act.dataset.tac,id:act.dataset.id||''}:null;
@@ -192,8 +201,9 @@ function mtPartidas(){
     return partidasPendientes().filter(x=>x.resumen&&!aqui.has(x.preset.id)).sort((a,b)=>(b.resumen.ts||0)-(a.resumen.ts||0));}
   catch{return [];}
 }
-const mtPartidaNom=x=>x.resumen.nombre||x.preset.n||'Combate';
-const mtPartidaTxt=x=>`«${mtPartidaNom(x)}» · ronda ${x.resumen.ronda} · ${mtPlural(x.resumen.criaturas)}`;
+const mtEsPer=x=>x.resumen.tipo==='persecucion';
+const mtPartidaNom=x=>x.resumen.nombre||x.preset.n||(mtEsPer(x)?'Persecución':'Combate');
+const mtPartidaTxt=x=>mtEsPer(x)?`Persecución «${mtPartidaNom(x)}» · ronda ${x.resumen.ronda} · ${x.resumen.criaturas} ${x.resumen.criaturas===1?'participante':'participantes'}`:`«${mtPartidaNom(x)}» · ronda ${x.resumen.ronda} · ${mtPlural(x.resumen.criaturas)}`;
 /* retoma una partida y lo cuenta; fin(): tras un retomar que deja paso de deshacer (para juntarlo con el de crear o vaciar el combate) */
 function mtRetomar(x,fin){
   const nom=mtPartidaNom(x),u0=undoStack.length,r=partidaRetomar(x.preset.id);
@@ -244,6 +254,22 @@ function mtNuevoUI(){
   toast(`«${mtNombre(r.id)}» creado`,6000,true);
   mtEncElegir($('#mtbar [data-tac="nuevo"]'),{nuevo:true});
 }
+/* «+ Persecución» de las cintas: un mapa táctico nuevo de tipo persecución, en foco */
+function mtNuevoPerUI(){
+  if(state.mapasTacticos.length>=MapasTacticos.MAX_MAPAS){toast(`Ya hay ${state.mapasTacticos.length} mapas tácticos, que es el máximo`);return;}
+  const r=mtCrear(mtNombreLibre('persecucion'),'persecucion');if(!r.ok){toast('No se ha podido crear la persecución');return;}
+  mtEnfocar(r.id);mtFocoTab();mtAnuncia(`Persecución «${mtNombre(r.id)}» creada y en foco`);
+  toast(`«${mtNombre(r.id)}» creada: añade presas y perseguidores`,6000,true);
+}
+/* «Crear persecución» de la entrada del mapa vacío del libro: este mismo mapa (vacío) pasa a ser una persecución */
+function mtPerAqui(){
+  if(esJug())return;
+  const id=state.mapaFoco;
+  if(state.creatures.length||state.active||(state.huidas&&state.huidas.length)){toast('Solo un mapa táctico vacío se convierte en persecución: crea una nueva con «+ Persecución»');return;}
+  let r;commit(()=>{r=MapasTacticos.cambiarTipo(state,id,'persecucion');if(r.ok&&!state.persecucion)state.persecucion=Persecucion.vacia();},'Crear persecución');
+  if(!r.ok){toast('No se ha podido crear la persecución');return;}
+  mtFocoTab();mtAnuncia(`«${mtNombre(id)}» es ahora una persecución`);toast(`«${mtNombre(id)}» es ahora una persecución: añade presas y perseguidores`,6000,true);
+}
 function mtRenombrarUI(){
   const id=state.mapaFoco,w=mtTab(id)&&mtTab(id).parentElement;if(!w||mtEditando)return;
   const viejo=mtNombre(id);mtEditando=id;
@@ -257,13 +283,13 @@ function mtRenombrarUI(){
   inp.focus();inp.select();
 }
 function mtCerrarHaz(id,destino){
-  const nom=mtNombre(id),n=mtD(id).creatures.length,dn=destino?mtNombre(destino):'';
+  const nom=mtNombre(id),n=mtD(id).creatures.length+(mtD(id).huidas||[]).length,dn=destino?mtNombre(destino):'';
   const r=mtCerrar(id,destino);if(!r.ok){toast(`No se ha podido cerrar «${nom}»`);return;}
   mtFocoTab();mtAnuncia(`Mapa táctico «${nom}» cerrado; en foco «${mtNombre(state.mapaFoco)}»`);
   toast(destino?`«${nom}» cerrado: ${mtPlural(n)} ${n===1?'pasa':'pasan'} a «${dn}»`:`«${nom}» cerrado`+(n?` y ${mtPlural(n)} ${n===1?'descartada':'descartadas'}`:''),6000,true);
 }
 function mtCerrarUI(an){
-  const id=state.mapaFoco,nom=mtNombre(id),n=state.creatures.length,otros=state.mapasTacticos.filter(m=>m.id!==id);
+  const id=state.mapaFoco,nom=mtNombre(id),n=state.creatures.length+(state.huidas||[]).length,otros=state.mapasTacticos.filter(m=>m.id!==id);
   if(!otros.length)return;
   if(!n){mtCerrarHaz(id,null);return;}
   const items=otros.map(m=>({t:`Moverlas a «${m.nombre}»`,fn:()=>mtCerrarHaz(id,m.id)}));
@@ -288,18 +314,122 @@ function mtMoverMenu(an,ids,titulo){
   items.push({t:`Un mapa táctico nuevo («${mtNombreLibre()}»)`,off:lleno,titulo:lleno?'Ya hay el máximo de mapas tácticos':'',fn:()=>mtMoverHaz(ids,null)});
   mtMenuAbre(an,titulo,items);
 }
+/* ---------- huida y transiciones entre mapas (tanda D) ----------
+   Huye: la criatura sale de la iniciativa del combate sin contarse como caída ni derrotada y queda en `state.huidas` (con su marca «huyó» y la ronda), anotada en el registro (y,
+   por él, en La Crónica); puede volver al combate o llevarse a otro mapa. Pasar por una salida del mapa (página «Mapa») o «Seguir a…» otra criatura lleva a las criaturas al mapa de destino
+   como «mover» (PG, estados, iniciativa y su orden relativo) y las coloca en su cuadrícula. Cada acción es un solo paso de deshacer; todo pasa por MapasTacticos (puro). */
+const TAM_CAS={Tiny:1,Small:1,Medium:1,Large:2,Huge:3,Gargantuan:4,T:1,S:1,M:1,L:2,H:3,G:4};   // huella en casillas por tamaño de la criatura
+const mtTam=c=>{const m=cTpl(c);return TAM_CAS[m&&m.sz]||1;};
+const colLetra=n=>{let s='';for(n++;n>0;n=Math.floor((n-1)/26))s=String.fromCharCode(65+(n-1)%26)+s;return s;};
+const mtCoord=(x,y)=>colLetra(x)+(y+1);   // la casilla (0, 0) es «A1»
+const mtSalidas=()=>(state.mapa&&state.mapa.salidas)||[];
+const mtOtrosConCriaturas=()=>MapasTacticos.criaturas(state).some(x=>x.mapa!==state.mapaFoco);
+function mtHuir(ids){
+  if(esJug()||esPer())return {ok:false};
+  const cs=state.creatures.filter(c=>ids.includes(c.id));if(!cs.length)return {ok:false};
+  let r;
+  commit(()=>{r=MapasTacticos.huir(state,{mapa:state.mapaFoco,ids});
+    for(const c of cs)if(r.ok&&r.huidos.includes(c.id))log(`${c.name} huye del combate`);},
+    cs.length===1?`${cs[0].name} huye del combate`:`${cs.length} criaturas huyen del combate`);
+  if(r.ok&&r.huidos.length){mtFocoTab();toast(cs.length===1?`${cs[0].name} huye del combate`:`${r.huidos.length} criaturas huyen del combate`,6000,true);}
+  return r;
+}
+/* Pasa criaturas del mapa en foco a otro: por una salida (`salida`, su id; con `huye` es una huida por ella), o a `hasta` («Seguir a…»: `sigue` es la criatura a la que siguen y `cerca`, su casilla) */
+function mtPasar(ids,{salida=null,hasta=null,huye=false,sigue=null,cerca}={}){
+  if(esJug())return {ok:false};
+  const desde=state.mapaFoco,sal=salida?mtSalidas().find(x=>x.id===salida):null;
+  const cs=state.creatures.filter(c=>ids.includes(c.id));
+  if(!cs.length||(salida&&!sal))return {ok:false,error:'sin criaturas o salida'};
+  const dest=sal?sal.destino:hasta,de=mtNombre(desde),a=mtNombre(dest),por=sal&&sal.nombre?` por «${sal.nombre}»`:'',quien=sigue?` siguiendo a ${sigue}`:'';
+  let r;
+  commit(()=>{r=MapasTacticos.pasar(state,{desde,salida,hasta,ids,tamDe:mtTam,cerca});
+    if(!r.ok)return;
+    if(ganchos.quita)ganchos.quita(desde,r.movidos);   // si el origen es una persecución, los que se van dejan de ser participantes
+    if(state.expanded&&r.movidos.includes(state.expanded))state.expanded=null;
+    for(const c of cs)if(r.movidos.includes(c.id)){
+      mtLog(desde,huye?`${c.name} huye${por} hacia «${a}»`:`${c.name} pasa a «${a}»${por}${quien}`);
+      mtLog(dest,huye?`${c.name} llega huyendo desde «${de}»${por}`:`${c.name} llega desde «${de}»${por}${quien}`);}},
+    cs.length===1?`${cs[0].name} ${huye?'huye':'pasa'} a «${a}»`:`${cs.length} criaturas ${huye?'huyen':'pasan'} a «${a}»`);
+  if(!r.ok||!r.movidos.length){toast('No se ha podido pasar');return r;}
+  const m=r.movidos.length,n=m===1?cs.find(c=>c.id===r.movidos[0]).name:`${m} criaturas`;
+  mtFocoTab();
+  toast(`${n} ${huye?(m===1?'huye':'huyen'):(m===1?'pasa':'pasan')} a «${a}»${por}`+(r.sinSitio.length?`. No había sitio libre para ${r.sinSitio.length===1?'una':r.sinSitio.length} en su cuadrícula: quedan sin casilla`:''),r.sinSitio.length?8000:6000,true);
+  return r;
+}
+// «Seguir a…»: elige a quién (en otro mapa) y las criaturas pasan a su mapa, junto a él si el mapa tiene cuadrícula
+function mtSeguirMenu(an,ids){
+  const desde=state.mapaFoco,otros=state.mapasTacticos.filter(m=>m.id!==desde).map(m=>({m,cs:mtD(m.id).creatures||[]})).filter(x=>x.cs.length);
+  if(!otros.length){toast('No hay criaturas en otros mapas tácticos a las que seguir');return;}
+  const sigue=(m,c)=>mtPasar(ids,{hasta:m.id,sigue:c.name,cerca:c.pos&&mtD(m.id).mapa?c.pos:undefined});
+  const lista=({m,cs})=>mtMenuAbre(otros.length>1?null:an,`Seguir a… (en «${m.nombre}»)`,cs.slice(0,24).map(c=>({t:`${c.name}${c.pos?' · '+mtCoord(c.pos.x,c.pos.y):''}`,fn:()=>sigue(m,c)})));
+  if(otros.length===1)lista(otros[0]);
+  else mtMenuAbre(an,'¿En qué mapa está a quien sigue?',otros.map(o=>({t:`«${o.m.nombre}» · ${mtPlural(o.cs.length)}`,fn:()=>lista(o)})));
+}
+// «Por una salida…» de la fila: pasa por una salida del mapa o huye por ella
+function mtSalidaMenu(an,id){
+  const c=get(id);if(!c)return;
+  const items=[];
+  for(const e of mtSalidas()){const t=`«${e.nombre||'Salida'}» → «${mtNombre(e.destino)}»`;
+    items.push({t:`Pasa por ${t}`,fn:()=>mtPasar([id],{salida:e.id})},{t:`Huye por ${t}`,fn:()=>mtPasar([id],{salida:e.id,huye:true})});}
+  if(!items.length){toast('Este mapa no tiene salidas: se definen en la página «Mapa»');return;}
+  mtMenuAbre(an,`${c.name}: ¿por qué salida?`,items);
+}
+/* las que huyeron: vuelven al combate, pasan a otro mapa (o a uno nuevo) o se descartan */
+function mtReaparecer(ids,destino){
+  if(esJug()||esPer())return {ok:false};
+  const desde=state.mapaFoco,hu=(state.huidas||[]).filter(c=>ids.includes(c.id));if(!hu.length)return {ok:false};
+  const nuevo=destino&&typeof destino==='object'?destino.nuevo:null;let hasta=nuevo?null:destino||desde;
+  if(nuevo&&state.mapasTacticos.length>=MapasTacticos.MAX_MAPAS){toast(`Ya hay ${state.mapasTacticos.length} mapas tácticos, que es el máximo`);return {ok:false};}
+  const nom=hu.length===1?hu[0].name:`${hu.length} criaturas`;let r,nombre='';
+  commit(()=>{
+    if(nuevo){nombre=mtNombreLibre(nuevo);const c=MapasTacticos.crear(state,{tipo:nuevo,nombre});hasta=c.id;if(nuevo==='persecucion')mtD(hasta).persecucion=Persecucion.vacia();}
+    r=MapasTacticos.reaparecer(state,{desde,hasta,ids});
+    if(!r.ok)return;
+    const a=mtNombre(hasta),de=mtNombre(desde);
+    for(const c of hu)if(r.reaparecidos.includes(c.id)){
+      if(hasta===desde)log(`${c.name} vuelve al combate`);
+      else{mtLog(desde,`${c.name} reaparece en «${a}»`);mtLog(hasta,`${c.name} llega desde «${de}»`);}}
+    if(hasta!==desde&&mtD(hasta).mapa)MapasTacticos.autoColocar(state,hasta,mtTam,r.reaparecidos);},
+    hasta===desde?`${nom} vuelve al combate`:`${nom} reaparece en otro mapa`);
+  if(!r.ok||!r.reaparecidos.length){toast('No se ha podido hacer reaparecer');return r;}
+  mtFocoTab();
+  toast(hasta===desde?`${nom} vuelve al combate`:`${nom} reaparece en «${mtNombre(hasta)}»`,6000,true);
+  return r;
+}
+function mtHuidaMenu(an,ids){
+  const desde=state.mapaFoco,res=MapasTacticos.resumen(state),lleno=res.length>=MapasTacticos.MAX_MAPAS;
+  const items=res.filter(m=>m.id!==desde).map(m=>({t:`«${m.nombre}» · ${mtEstado(m)} · ${mtPlural(m.n)}`,fn:()=>mtReaparecer(ids,m.id)}));
+  items.push({t:`Un mapa táctico nuevo («${mtNombreLibre()}»)`,off:lleno,titulo:lleno?'Ya hay el máximo de mapas tácticos':'',fn:()=>mtReaparecer(ids,{nuevo:'combate'})},
+    {t:`Una persecución nueva («${mtNombreLibre('persecucion')}»): la perseguirán desde allí`,off:lleno,titulo:lleno?'Ya hay el máximo de mapas tácticos':'',fn:()=>mtReaparecer(ids,{nuevo:'persecucion'})});
+  mtMenuAbre(an,ids.length===1?`Llevar a ${((state.huidas||[]).find(c=>c.id===ids[0])||{}).name||'la criatura'} a…`:`Llevar ${ids.length} criaturas a…`,items);
+}
+function mtHuidaDescartar(ids){
+  const hu=(state.huidas||[]).filter(c=>ids.includes(c.id));if(!hu.length)return;
+  commit(()=>{MapasTacticos.descartarHuidas(state,{mapa:state.mapaFoco,ids});for(const c of hu)log(`${c.name} deja el combate para siempre`);},
+    hu.length===1?`Descartar a ${hu[0].name}`:`Descartar a ${hu.length} criaturas`);
+  toast(hu.length===1?`${hu[0].name} ya no está en el combate`:`${hu.length} criaturas ya no están en el combate`,6000,true);
+}
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-tac]');if(!b||esJug())return;
   if(!armed(b))return;
   switch(b.dataset.tac){
     case 'tab':{const id=b.dataset.id;if(id!==state.mapaFoco&&mtEnfocar(id))mtAnuncia(`Mapa táctico «${mtNombre(id)}» en foco`);break;}
     case 'nuevo':mtNuevoUI();break;
+    case 'nuevaper':mtNuevoPerUI();break;
+    case 'perqui':mtPerAqui();break;
     case 'ren':mtRenombrarUI();break;
     case 'cerrar':mtCerrarUI(b);break;
     case 'mesa':mtMesaUI(b);break;
     case 'mover':{const c=get((b.closest('.row')||{dataset:{}}).dataset.id);if(c)mtMoverMenu(b,[c.id],`Mover «${c.name}» a…`);break;}
     case 'bando':{const c=get((b.closest('.row')||{dataset:{}}).dataset.id);if(!c)break;
       const ids=state.creatures.filter(x=>x.factionId===c.factionId).map(x=>x.id);mtMoverMenu(b,ids,`Mover el bando «${fac(c.factionId).name}» entero (${mtPlural(ids.length)}) a…`);break;}
+    case 'huye':{const c=get((b.closest('.row')||{dataset:{}}).dataset.id);if(c)mtHuir([c.id]);break;}
+    case 'salir':mtSalidaMenu(b,(b.closest('.row')||{dataset:{}}).dataset.id);break;
+    case 'seguir':{const c=get((b.closest('.row')||{dataset:{}}).dataset.id);if(c)mtSeguirMenu(b,[c.id]);break;}
+    case 'hreap':{const h=b.closest('[data-hid]');if(h)mtReaparecer([h.dataset.hid]);break;}
+    case 'hmapa':{const h=b.closest('[data-hid]');if(h)mtHuidaMenu(b,[h.dataset.hid]);break;}
+    case 'hdescarta':{const h=b.closest('[data-hid]');if(h)mtHuidaDescartar([h.dataset.hid]);break;}
+    case 'hreaptodas':mtReaparecer((state.huidas||[]).map(c=>c.id));break;
     case 'op':{const f=mtMenuFn[+b.dataset.i];mtMenuCierra(false);if(f)f();break;}
     case 'menucancel':mtMenuCierra(true);break;
   }
@@ -326,4 +456,4 @@ $('#view').addEventListener('change',e=>{const v=e.target.value;if(v)document.do
 $('#cfgbtn').addEventListener('click',e=>{if(cbOn){cbIr(cbPag==='opciones'?'iniciativa':'opciones');return;}   /* en el libro, «Ajustes» pasa a la página «Opciones» (y vuelve a la de Iniciativa); el aria-expanded lo pone cbPinta */
   const r=document.documentElement,on=r.dataset.cfg!=='1';if(on)r.dataset.cfg='1';else delete r.dataset.cfg;e.currentTarget.setAttribute('aria-expanded',on);if(on&&!document.documentElement.hasAttribute('data-mesa'))document.querySelector('.cfg').scrollIntoView({behavior:'smooth',block:'start'});});
 
-export {mtEncElegir,mtPartidas,mtPartidaNom,mtPartidaTxt,mtRetomar,mtRetomarElegir,mtExiste,mtNombre,mtD,mtLog,mtEnfocar,mtCrear,mtRenombrar,mtMover,mtCerrar,MT_SIN_MESA,mesaFija,mesaFijaUlt,mtMesaOk,mtFijaDe,mtFijaId,mtVentanasFijas,mtFocoFijo,mesaFijaEnvia,mtMesaSuelta,mtMesaSync,mtMesaEstado,mtMesaAjusta,mtMesaHaz,mtMesaUI,mtMesaBtn,mtTiraH,mtEditando,mtMenuFn,mtMenuAn,mtMenuRef,mtEstado,mtTab,mtPlural,mtFocoTab,mtAnuncia,mtNombreLibre,mtTira,mtMenuCierra,mtMenuAbre,mtNuevoUI,mtRenombrarUI,mtCerrarHaz,mtCerrarUI,mtMoverHaz,mtMoverMenu};
+export {mtTam,mtCoord,mtSalidas,mtHuir,mtPasar,mtSeguirMenu,mtSalidaMenu,mtReaparecer,mtHuidaMenu,mtHuidaDescartar,mtNuevoPerUI,mtPerAqui,mtEsPer,mtEncElegir,mtPartidas,mtPartidaNom,mtPartidaTxt,mtRetomar,mtRetomarElegir,mtExiste,mtNombre,mtD,mtLog,mtEnfocar,mtCrear,mtRenombrar,mtMover,mtCerrar,MT_SIN_MESA,mesaFija,mesaFijaUlt,mtMesaOk,mtFijaDe,mtFijaId,mtVentanasFijas,mtFocoFijo,mesaFijaEnvia,mtMesaSuelta,mtMesaSync,mtMesaEstado,mtMesaAjusta,mtMesaHaz,mtMesaUI,mtMesaBtn,mtTiraH,mtEditando,mtMenuFn,mtMenuAn,mtMenuRef,mtEstado,mtTab,mtPlural,mtFocoTab,mtAnuncia,mtNombreLibre,mtTira,mtMenuCierra,mtMenuAbre,mtNuevoUI,mtRenombrarUI,mtCerrarHaz,mtCerrarUI,mtMoverHaz,mtMoverMenu};

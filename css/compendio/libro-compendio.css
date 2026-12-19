@@ -14,7 +14,7 @@
 @keyframes gk-bordes{0%{--gk-mt:0px;--gk-mb:24px}4%{--gk-mt:24px;--gk-mb:24px}96%{--gk-mt:24px;--gk-mb:24px}100%{--gk-mt:24px;--gk-mb:0px}}
 @media print{
 :is(#view-compendio,#view-conjuros,#view-criaturas,#view-armas,#view-referencia,#view-homebrew,#view-mesa-master) :is(.gk-libro,.gk-pliego,.gk-izq,.gk-der,.gk-cuerpo,.gk-scroll){display:contents}
-:is(#view-compendio,#view-conjuros,#view-criaturas,#view-armas,#view-referencia,#view-homebrew,#view-mesa-master) :is(.gk-cintas,.gk-cuero,.gk-lomo,.gk-cab,.gk-cuenta,.gk-volver,.gk-pie,.gk-marca,.gk-esquina){display:none}
+:is(#view-compendio,#view-conjuros,#view-criaturas,#view-armas,#view-referencia,#view-homebrew,#view-mesa-master) :is(.gk-cintas,.gk-cuero,.gk-lomo,.gk-cab,.gk-cuenta,.gk-volver,.gk-pie,.gk-marca,.gk-est,.gk-estrella,.gk-esquina){display:none}
 :is(#view-compendio,#view-conjuros,#view-criaturas,#view-armas,#view-referencia,#view-homebrew,#view-mesa-master) .gk-libro[data-gkent] .gk-izq,:is(#view-compendio,#view-conjuros,#view-criaturas,#view-armas,#view-referencia,#view-homebrew,#view-mesa-master) .gk-libro:not([data-gkent]) .gk-der{display:none}
 }
 @media screen{
@@ -554,6 +554,20 @@ html[data-estilo~="grimorio-compendio"] :is(#view-compendio,#view-conjuros,#view
 html[data-estilo~="grimorio-compendio"] :is(#view-compendio,#view-conjuros,#view-criaturas,#view-armas,#view-referencia,#view-homebrew,#view-mesa-master) .gk-pager-t{margin:0;min-width:14ch;text-align:center;font-family:var(--gk-sans);font-size:14px;font-weight:600;color:var(--gk-tinta)}
 html[data-estilo~="grimorio-compendio"] :is(#view-compendio,#view-conjuros,#view-criaturas,#view-armas,#view-referencia,#view-homebrew,#view-mesa-master) .gk-esquina{position:absolute;right:0;bottom:0;z-index:3;width:28px;height:28px;transform-origin:100% 100%;pointer-events:none;filter:drop-shadow(-2px -2px 2px rgb(0 0 0/.35));
   background:linear-gradient(to bottom right,color-mix(in srgb,var(--gk-superficie) 70%,#c9b98e) 50%,transparent 50%),linear-gradient(to top left,var(--gk-cuero-b) 50%,transparent 50%)}
+/* marcapáginas (☆/★, [data-gkmarca]): una cinta con cola de milano que cuelga del borde de arriba de la página derecha, pegada a su margen derecho (dentro
+   de los 22 px de relleno: no tapa el título). El botón es el área de toque (44 px de ancho); la cinta es su span. Sin marcar, gris de papel; marcada,
+   del acento del libro (glifo ☆ o ★: el estado no depende solo del color) */
+html[data-estilo~="grimorio-compendio"] :is(#view-compendio,#view-conjuros,#view-criaturas,#view-armas,#view-referencia,#view-homebrew,#view-mesa-master) .gk-marca{position:absolute;z-index:4;top:0;right:0;width:44px;height:48px;margin:0;padding:0 2px 0 0;border:0;background:none;box-shadow:none;display:flex;justify-content:flex-end;align-items:flex-start;box-sizing:border-box;cursor:pointer}
+html[data-estilo~="grimorio-compendio"] :is(#view-compendio,#view-conjuros,#view-criaturas,#view-armas,#view-referencia,#view-homebrew,#view-mesa-master) .gk-marca[hidden]{display:none}
+html[data-estilo~="grimorio-compendio"] :is(#view-compendio,#view-conjuros,#view-criaturas,#view-armas,#view-referencia,#view-homebrew,#view-mesa-master) .gk-marca>span{display:flex;justify-content:center;align-items:flex-start;width:18px;height:46px;padding-top:4px;box-sizing:border-box;font:700 14px/1 var(--gk-sans);color:var(--gk-papel);
+  clip-path:polygon(0 0,100% 0,100% 100%,50% calc(100% - 9px),0 100%);filter:drop-shadow(0 2px 2px rgb(0 0 0/.35));
+  background:linear-gradient(180deg,rgb(255 255 255/.16),transparent 35%,rgb(0 0 0/.22)),color-mix(in srgb,var(--gk-tinta-suave) 55%,var(--gk-papel))}
+html[data-estilo~="grimorio-compendio"] :is(#view-compendio,#view-conjuros,#view-criaturas,#view-armas,#view-referencia,#view-homebrew,#view-mesa-master) .gk-marca[aria-pressed="true"]>span{color:var(--gk-acento-on);background:linear-gradient(180deg,rgb(255 255 255/.16),transparent 35%,rgb(0 0 0/.22)),var(--gk-acento)}
+html[data-estilo~="grimorio-compendio"] :is(#view-compendio,#view-conjuros,#view-criaturas,#view-armas,#view-referencia,#view-homebrew,#view-mesa-master) .gk-marca:hover>span{filter:brightness(1.12) drop-shadow(0 2px 2px rgb(0 0 0/.35))}
+html[data-estilo~="grimorio-compendio"] :is(#view-compendio,#view-conjuros,#view-criaturas,#view-armas,#view-referencia,#view-homebrew,#view-mesa-master) .gk-marca:focus-visible{outline:2px solid var(--gk-acento);outline-offset:-2px}
+/* en el índice: una ★ al final de la fila (una celda más; en la Armería, también) y, en las tarjetas de clase, delante del nombre */
+html[data-estilo~="grimorio-compendio"] :is(#view-compendio,#view-conjuros,#view-criaturas,#view-armas,#view-referencia,#view-homebrew,#view-mesa-master) .gk-cuerpo .sptable tr.sprow>td.gk-est,html[data-estilo~="grimorio-compendio"] :is(#view-compendio,#view-conjuros,#view-criaturas,#view-armas,#view-referencia,#view-homebrew,#view-mesa-master) .gk-libro[data-gklibro="armas"] .gk-cuerpo .invt tr.sprow>td.gk-est{display:block;flex:none;padding:0 2px;border:0;background:none;font-size:15px;line-height:1;color:var(--gk-acento)}
+html[data-estilo~="grimorio-compendio"] :is(#view-compendio,#view-conjuros,#view-criaturas,#view-armas,#view-referencia,#view-homebrew,#view-mesa-master) .gk-cuerpo .clcard .gk-estrella{margin-right:6px;color:var(--gk-acento)}
 @supports (animation-timeline:scroll()){
 html[data-estilo~="grimorio-compendio"] :is(#view-compendio,#view-conjuros,#view-criaturas,#view-armas,#view-referencia,#view-homebrew,#view-mesa-master) .gk-cuerpo,html[data-estilo~="grimorio-compendio"] :is(#view-compendio,#view-conjuros,#view-criaturas,#view-armas,#view-referencia,#view-homebrew,#view-mesa-master) .gk-der>.gk-scroll{mask-image:linear-gradient(transparent,#000 var(--gk-mt),#000 calc(100% - var(--gk-mb)),transparent);animation:gk-bordes linear both;animation-timeline:scroll(self block)}
 }

@@ -250,13 +250,15 @@ function catLibros(){
       // La Crónica es de esta campaña: ya no es un libro aparte en la cinta, sino un acceso en su ficha. Al jugador, la chapita «N nuevos» (capítulos sin leer desde su
       // marcapáginas) o la próxima sesión; sin novedades, «leer» (nunca nombres ni texto). El máster la abre como vista previa
       let nov={nuevos:0,prox:''};if(jug)try{nov=crNovedades();}catch{}
-      const crN=nov.nuevos?nov.nuevos+(nov.nuevos===1?' nuevo':' nuevos'):'',crP=!crN&&nov.prox?(/^(hoy|en curso)$/.test(nov.prox)?'sesión '+nov.prox:'próxima: '+nov.prox):'';
+      const crN=nov.nuevos?nov.nuevos+(nov.nuevos===1?' nuevo':' nuevos'):'',crP=!crN&&nov.prox?(/^(hoy|en curso|en pausa)$/.test(nov.prox)?'sesión '+nov.prox:'próxima: '+nov.prox):'';
       acc.push({t:(jug?'Leer la Crónica':'La Crónica (vista previa)')+(crN?' · '+crN:crP?' · '+crP:''),href:'#cronica'});
       try{if(!jug&&combateEnCurso().n&&ve('combate'))acc.push({t:'Seguir el combate',href:'#combate'});
         else if(sesUsa()){const a=Notas.activa(CP);if(a)acc.push({t:'Abrir la sesión',href:Notas.href(a)});else if(sesHoy())acc.push({t:'Iniciar la de hoy',act:'seshoy'});}
         // con una sesión en curso, el máster tiene aquí lo que daba la franja #sesbar (que ya no se pinta en la portada): los mismos data-act
-        if(!jug&&sesUsa()&&Notas.activa(CP))acc.push({t:'Descanso corto',act:'relcorto',attrs:' title="Suma 1 hora y enseña qué hace y qué recupera cada personaje"'},
-          {t:'Descanso largo',act:'rellargo',attrs:' title="Suma 8 horas y enseña qué hace y qué recupera cada personaje"'},{t:'Finalizar sesión',act:'sesend'});}catch{}
+        // en pausa no hay descansos (el tiempo de la sesión está parado): «Reanudar» y «Finalizar sesión»
+        if(!jug&&sesUsa()&&Notas.activa(CP)){if(Notas.enPausa(Notas.activa(CP)))acc.push({t:'Reanudar sesión',act:'sesreanuda'},{t:'Finalizar sesión',act:'sesend'});
+          else acc.push({t:'Descanso corto',act:'relcorto',attrs:' title="Suma 1 hora y enseña qué hace y qué recupera cada personaje"'},
+            {t:'Descanso largo',act:'rellargo',attrs:' title="Suma 8 horas y enseña qué hace y qué recupera cada personaje"'},{t:'Finalizar sesión',act:'sesend'});}}catch{}
       if(jug)acc.push({t:'Ver el diario',href:'#campana/diario'});   // el jugador: Campaña › Jugar › Diario
       L.push({id:'camp:'+c.id,s:'camp',t:nom,d:['activa',...ds,...(crN?['Crónica: '+crN]:[])].join(' · '),dl:['la campaña activa',...dsl,...(crN?['Crónica: '+crN]:[])].join(', '),cls:'cat-chip',c:col,em:'torre',sub:[libro,...(C.cerrada(c.id)?[ds[ds.length-1]]:[])].join(' · '),rot:[quien,'activa',...(C.cerrada(c.id)?[dsl[dsl.length-1]]:[])].join(' · '),
         desc:'El libro de la campaña: sesiones, lugares, personajes no jugadores y notas, con su calendario. Su Crónica, lo que ven los jugadores, se abre desde aquí.'+fin,n:nSes?nSes+(nSes===1?' sesión':' sesiones'):'',
@@ -388,7 +390,7 @@ function catHoyHTML(jug){
     let ses='';
     if(sesUsa()&&!(jug&&jugSinPj())){const a=Notas.activa(CP),h=a?null:sesHoy();   // B6: el jugador sin personaje unido no ve la sesión de la campaña
       if(a){ses=cpName(a);const ini=+a.campos.inicio?new Date(+a.campos.inicio).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'';   // lo que decía la franja #sesbar: desde cuándo y cuánto lleva
-        p='Sesión en curso: <b class="noi18n">'+esc(ses)+'</b>'+(ini?'<span class="cat-hoy-t noi18n"> · desde las '+esc(ini)+' · '+esc(sesDur(Notas.minutosDe(a,sesAhora())))+'</span>':'');
+        p=(Notas.enPausa(a)?'Sesión en pausa':'Sesión en curso')+': <b class="noi18n">'+esc(ses)+'</b>'+(ini?'<span class="cat-hoy-t noi18n"> · desde las '+esc(ini)+' · '+esc(sesDur(Notas.minutosDe(a,sesAhora())))+'</span>':'');
         // el máster entra en la pestaña «En juego» de la sesión (lo que hacía «Sesión en juego» de la franja); el jugador, a la sesión como siempre
         b=`<a class="cat-btn cat-laton" href="${esc(Notas.href(a))}"${jug?'':` data-act="sesjuego" data-id="${esc(a.id)}"`}>${catEm('libro')}Abrir la sesión</a>`;}
       else if(h){ses=cpName(h);p='Hoy toca: <b class="noi18n">'+esc(ses)+'</b>';b=`<button type="button" class="cat-btn cat-laton" data-act="seshoy">${catEm('libro')}Iniciar la de hoy</button>`;}}

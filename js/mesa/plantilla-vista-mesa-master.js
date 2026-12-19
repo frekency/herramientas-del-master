@@ -186,7 +186,7 @@ export default String.raw`
               <div class="pf-izq">
               <div id="upd-box" style="display:grid;gap:8px">
                 <h4>Actualizaciones de la app</h4>
-                <p class="pf-nov">Novedades · <a href="#cambios" class="navver" title="Historial de cambios">v1.161</a></p>
+                <p class="pf-nov">Novedades · <a href="#cambios" class="navver" title="Historial de cambios">v1.162</a></p>
                 <p class="pcsub" id="pf-arranque" hidden></p>
                 <p class="pcsub" id="upd-solo" hidden><b>Solo disponible en la app de escritorio.</b> Aquí se ve, pero está bloqueado.</p>
                 <p class="pcsub" id="upd-msg"></p>
@@ -244,6 +244,13 @@ export default String.raw`
             <h3 class="mm-h" id="mm-novedades-h">Novedades</h3>
             <p class="pcsub mm-sub" id="cl-count"></p>
   <ol class="changelog" id="changelog-full">
+    <li><h3>v1.162 <span>19 dic 2026</span></h3><ul>
+      <li><b>v1.162.0 · Persecuciones, mapa propio y huida en el combate.</b> Una persecución es ahora un tipo de mapa táctico con su pista y sus tiradas en la bandeja; cada mapa tiene su imagen, su cuadrícula y fichas arrastrables; las criaturas pueden huir o pasar por una salida a otro mapa.</li>
+      <li><b>Sesión en pausa, reloj hacia atrás y calendario propio.</b> Pausa y reanuda la sesión; retrocede el reloj; elige Harptos, Gregoriano o un calendario tuyo.</li>
+      <li><b>Marcapáginas en el compendio.</b> Marca conjuros, criaturas, reglas… con la cinta ☆ y filtra «Solo marcados»; te siguen entre dispositivos.</li>
+      <li><b>Ctrl+K encuentra las criaturas del combate</b> y «Añadir conjuro» respeta el nivel que el personaje puede lanzar.</li>
+      <li><b>Arreglos:</b> el resumen al terminar un combate, «Mostrar en la mesa» y «Terminar turno» de la persecución.</li>
+    </ul></li>
     <li><h3>v1.161 <span>19 dic 2026</span></h3><ul>
       <li><b>v1.161.0 · La app pesa un 25 % menos.</b> La web y los instaladores de escritorio llevan el código minificado: se descarga y arranca antes (−29 % comprimido).</li>
       <li><b>«Ver como…» en la cabecera.</b> Un selector para ver la mesa como uno de tus jugadores, con «Volver a mi cuenta de DM».</li>

@@ -122,8 +122,8 @@ function extraAct(act,b,c,e){
     case 'toastundo':$('#toast').classList.remove('show','act');undo();break;
     case 'pfopen':document.dispatchEvent(new CustomEvent('hdm-pfir'));break;   // tanda 3b: las Preferencias son una sección de la página Cuenta del libro Mesa del máster (pfIr, js/mesa/mesa-master.js: la página, desplazada hasta ellas y con el foco en su título; pfPinta las rellena)
     case 'qrclose':$('#qrmodal').hidden=true;syncModalOpen();break;
-    case 'sesstart':case 'seshoy':case 'sesgo':case 'sesend':case 'sesfin':case 'sesini':sesActuar(act,b.dataset.id);break;
-    case 'relabrir':case 'relcorto':case 'rellargo':case 'relsum':case 'relclima':case 'relinit':relActuar(act);break;
+    case 'sesstart':case 'seshoy':case 'sesgo':case 'sesend':case 'sesfin':case 'sesini':case 'sespausa':case 'sesreanuda':sesActuar(act,b.dataset.id);break;
+    case 'relabrir':case 'relcorto':case 'rellargo':case 'relsum':case 'relrest':case 'relcal':case 'relclima':case 'relinit':relActuar(act);break;
     case 'sesclose':sesCierra();break;
     case 'sesimport':if(!esJug())sesAbre('Importar sesión',simHTML());break;
     case 'simgo':simImporta();break;
@@ -317,7 +317,10 @@ function extraAct(act,b,c,e){
       if(pjCommit(r,s))toast(T('Añadido')+': '+x.n);break;}
     case 'diaabrir':{const id=b.dataset.id||pjSel;if(id)location.hash='#diario/'+encodeURIComponent(id);break;}   // el libro del diario (vista propia)
     case 'pjdmdel':{const s=pjGet(pjSel);if(s)pjCommit(Ficha.dmQuitar(s.f,b.dataset.id,pjCtx()),s);break;}
-    case 'pjspadd':{const s=pjGet(pjSel),v=$('#pj-spin')?.value.trim();if(!s||!v)break;const sp=SPELLS[v.toLowerCase()];if(!sp){toast(T('Ese conjuro no está en el compendio: elígelo de la lista (hace falta un módulo con conjuros)'));break;}let r=Ficha.conjuroAnadir(s.f,sp.n,+sp.lv||0);if(r.ok&&(+sp.lv||0)>0&&pjPrepSoloNivel(r.f))r=Ficha.conjuroPreparar(r.f,sp.n,true);pjCommit(r,s);break;}
+    case 'pjspadd':{const s=pjGet(pjSel),v=$('#pj-spin')?.value.trim();if(!s||!v)break;const sp=SPELLS[v.toLowerCase()];if(!sp){toast(T('Ese conjuro no está en el compendio: elígelo de la lista (hace falta un módulo con conjuros)'));break;}
+      const tope=Ficha.conjuroTope(s.f);   // un personaje que lanza conjuros no recibe uno de un nivel que aún no puede lanzar (si no lanza, sin tope)
+      if(tope!==null&&(+sp.lv||0)>tope){toast(tope?T('Tu personaje solo puede lanzar conjuros hasta el nivel')+' '+tope:T('Tu personaje aún no puede lanzar conjuros de nivel 1 o superior'));break;}
+      let r=Ficha.conjuroAnadir(s.f,sp.n,+sp.lv||0);if(r.ok&&(+sp.lv||0)>0&&pjPrepSoloNivel(r.f))r=Ficha.conjuroPreparar(r.f,sp.n,true);pjCommit(r,s);break;}
     case 'pjatqadd':{const s=pjGet(pjSel),n=$('#pja-n');if(!s||!n||!n.value.trim())break;pjCommit(Ficha.ataqueAnadir(s.f,{n:n.value,b:$('#pja-b').value,dano:$('#pja-d').value,tipo:$('#pja-t').value}),s);break;}
     case 'pjatqdel':{const s=pjGet(pjSel);if(s)pjCommit(Ficha.ataqueQuitar(s.f,b.dataset.id),s);break;}
     case 'pjrasdel':{const s=pjGet(pjSel);if(s)pjCommit(Ficha.rasgoQuitar(s.f,b.dataset.id),s);break;}

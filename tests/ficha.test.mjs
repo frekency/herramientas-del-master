@@ -202,9 +202,20 @@ test('inventario: objeto del compendio con sintonía, usos y munición',()=>{
   f=F.invUsar(f,m.id,99).f;assert.equal(f.inventario.find(i=>i.n==='Flechas').q,0);   // se queda a 0, no desaparece
 });
 
+test('exportación: las monturas (con su inventario e imagen) viajan en el JSON y salen en el Markdown',()=>{
+  let f=base();
+  f=F.monturaAnadir(f,{tipo:'Caballo de monta',nombre:'Pegaso'}).f;f=F.monturaAnadir(f,{tipo:'',nombre:'Mula propia',cap:50}).f;
+  const id=f.mnt[0].id;f=F.monturaImg(f,id,'data:image/png;base64,AAAA').f;
+  f=F.invAnadir(f,{n:'Cuerda',q:2,peso:0.5}).f;f=F.monturaPasar(f,id,f.inventario[0].id,1,'a').f;
+  const r=F.importar(F.exportar(f,{formato:'json'}));assert.ok(r.ok);
+  assert.deepEqual(r.f.mnt,f.mnt);assert.deepEqual(r.f.mntImg,f.mntImg);assert.equal(r.f.mnt[0].inv[0].n,'Cuerda');
+  const md=F.exportar(f,{formato:'md'});assert.match(md,/\*\*Monturas:\*\*\n- Pegaso \(Caballo de monta\) · 0\.5 kg \/ 240 kg\n  - Cuerda\n- Mula propia · 0 kg \/ 50 kg/);
+  assert.doesNotMatch(F.exportar(base(),{formato:'md'}),/Monturas/);
+});
+
 // decisiones de conjuros tras descansar o subir de nivel (fallo que vio el Sr. Soto: un druida de nivel 2 podía coger conjuros de nivel 5):
-// solo entran conjuros hasta el nivel más alto que el personaje puede lanzar. Ficha.conjuroAnadir/conjuroSustituir no cambian (añadir a
-// mano en la pestaña Conjuros sigue siendo libre); el tope se aplica en la lista de la decisión y en su manejador
+// solo entran conjuros hasta el nivel más alto que el personaje puede lanzar. El tope se aplica en la lista de la decisión y en su manejador;
+// Ficha.conjuroAnadir también lo respeta (caja «Añadir conjuro» de la hoja), Ficha.conjuroSustituir no
 test('nivel de conjuro más alto que puede lanzar: espacios, medios y terceros lanzadores, pacto y multiclase',()=>{
   const pj=(c,n,o={})=>F.norm({id:'a',nombre:'X',niveles:Array.from({length:n},()=>({c,hp:5})),...o});
   assert.equal(F.nivelConjMax(pj('druida',2)),1);
@@ -216,8 +227,11 @@ test('nivel de conjuro más alto que puede lanzar: espacios, medios y terceros l
   assert.equal(F.nivelConjMax(pj('guerrero',2,{subclase:'Caballero arcano'})),0);
   assert.equal(F.nivelConjMax(pj('barbaro',5)),0,'sin espacios, tope 0');
   assert.equal(F.nivelConjMax(F.norm({id:'a',nombre:'X',niveles:[...Array(3)].map(()=>({c:'mago',hp:5})).concat([...Array(5)].map(()=>({c:'brujo',hp:5})))})),3,'multiclase: el mayor de espacios y pacto');
-  // el núcleo no se limita: añadir a mano un conjuro alto sigue funcionando
-  assert.ok(F.conjuroAnadir(pj('druida',2),'Bola de fuego',3).ok);
+  // añadir a mano (caja de la pestaña Configuración DM): solo hasta el tope; los trucos siempre; quien no lanza conjuros, sin tope
+  assert.equal(F.conjuroTope(pj('druida',2)),1);assert.equal(F.conjuroTope(pj('barbaro',5)),null);
+  assert.equal(F.conjuroAnadir(pj('druida',2),'Bola de fuego',3).error,'nivel_superior');
+  assert.ok(F.conjuroAnadir(pj('druida',2),'Rayo guía',1).ok);assert.ok(F.conjuroAnadir(pj('druida',2),'Piedra mágica',0).ok);
+  assert.ok(F.conjuroAnadir(pj('druida',5),'Bola de fuego',3).ok);assert.ok(F.conjuroAnadir(pj('barbaro',5),'Bola de fuego',3).ok);
 });
 
 test('decisiones de conjuros: la lista y el manejador solo dejan entrar conjuros que puede lanzar (los trucos, sin tope)',()=>{

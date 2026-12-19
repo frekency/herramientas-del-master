@@ -55,7 +55,7 @@ const escTipoL=t=>T((ESC_TIPOS.find(x=>x[0]===t)||ESC_TIPOS[0])[1]);
 /* La Crónica (tanda 3, lado del máster): tipos de evento (Notas.EV_TIPOS) con su nombre */
 const EV_NOMBRES={revelacion:'Revelación',descubrimiento:'Descubrimiento',alianza:'Alianza',traicion:'Traición',muerte:'Muerte',victoria:'Victoria',perdida:'Pérdida',giro:'Giro'};
 const evTipoL=t=>EV_NOMBRES[t]?T(EV_NOMBRES[t]):'';
-/* Selector de fecha del mundo (calendario de Harptos): día, mes o fiesta y año. Lo usan el evento (fecha, fin) y la sesión (fm, fmFin).
+/* Selector de fecha del mundo (el calendario de la campaña: Harptos, gregoriano o propio): día, mes o fiesta y año. Lo usan el evento (fecha, fin) y la sesión (fm, fmFin).
    El <select> lleva los meses y las fiestas en el orden del calendario (valor «m5» o «f:midsummer»); con una fiesta, el día no cuenta.
    Lo que se escribe se valida con Harptos.fmNorm y solo se guarda una fecha válida (si no, null y el aviso debajo). */
 const CPFM={fecha:['Fecha del mundo',false],fin:['Hasta',true],fm:['Al empezar la sesión',true],fmFin:['Al terminar la sesión',true]};
@@ -63,9 +63,9 @@ function cpFmCampo(campo,v){
   const [etq,quita]=CPFM[campo]||[campo,true],f=Harptos.fmNorm(v),sel=f?(f.f?'f:'+f.f:'m'+f.m):'';
   const opts=[];Harptos.MESES.forEach((m,i)=>{opts.push(['m'+(i+1),m[1]]);for(const x of Harptos.FIESTAS)if(x.tras===i+1)opts.push(['f:'+x.k,x.n+' ('+T(x.bisiesto?'fiesta, solo en años bisiestos':'fiesta')+')']);});
   return `<fieldset class="cpfm" data-cpfm="${campo}"><legend>${esc(T(etq))}</legend><div class="cpfmrow">
-    <label class="f cpfmd">${T('Día')}<input type="number" inputmode="numeric" min="1" max="30" data-cpfmp="d" value="${f&&!f.f?f.d:''}"${f&&f.f?' disabled':''}></label>
+    <label class="f cpfmd">${T('Día')}<input type="number" inputmode="numeric" min="1" max="${Harptos.diasMesMax()}" data-cpfmp="d" value="${f&&!f.f?f.d:''}"${f&&f.f?' disabled':''}></label>
     <label class="f cpfmm">${T('Mes o fiesta')}<select data-cpfmp="m"><option value="">—</option>${opts.map(([k,l])=>`<option value="${k}"${k===sel?' selected':''}>${esc(l)}</option>`).join('')}</select></label>
-    <label class="f cpfma">${T('Año (DR)')}<input type="number" inputmode="numeric" min="-9999" max="9999" data-cpfmp="a" value="${f?f.a:''}"></label>
+    <label class="f cpfma">${T('Año')}${Harptos.era()?' ('+esc(Harptos.era())+')':''}<input type="number" inputmode="numeric" min="-9999" max="9999" data-cpfmp="a" value="${f?f.a:''}"></label>
     <span class="cpfmbot"><button type="button" class="btn sm" data-act="cpfmreloj" data-campo="${campo}" title="${esc(T('Toma la fecha que marca ahora el reloj de la campaña'))}">${T('Usar reloj')}</button>${quita?`<button type="button" class="btn sm ghost" data-act="cpfmquita" data-campo="${campo}">${T('Quitar')}</button>`:''}</span></div>
     <p class="cpfmtx noi18n">${esc(f?Harptos.fmTexto(f):T('Sin fecha'))}</p><p class="cpfmerr" role="alert"${f||!v?' hidden':''}>${f||!v?'':esc(T('Fecha no válida'))}</p></fieldset>`;
 }
@@ -77,7 +77,7 @@ function cpFmLee(fs){
   if(v)return {vacio:false,v,error:''};
   const an=/^-?\d+$/.test(a)?+a:NaN;
   const error=!Number.isInteger(an)||an<-9999||an>9999?'Falta el año (de -9999 a 9999).':!m?'Elige el mes o la fiesta.'
-    :fi?(Harptos.FIESTAS.some(x=>x.k===fi&&x.bisiesto)?'El Escudo-encuentro solo cae en años bisiestos (divisibles entre 4).':'Esa fiesta no existe.'):'El día va de 1 a 30.';
+    :fi?(Harptos.FIESTAS.some(x=>x.k===fi&&x.bisiesto)?'El Escudo-encuentro solo cae en años bisiestos (divisibles entre 4).':'Esa fiesta no existe.'):'El día va de 1 a '+(Harptos.diasMes(+m.slice(1),an)||Harptos.diasMesMax())+'.';
   return {vacio:false,v:null,error:T(error)};
 }
 function cpEscEncs(it,e,n){
@@ -309,7 +309,7 @@ function cpPubVista(it){
   const obj=it.tipo==='mision'&&c.verobj?`<p class="pcsub">${esc(T(cpCap(c.estado)))}</p>${(c.objetivos||[]).length?`<ul class="prtck pubobj">${c.objetivos.map(o=>`<li>${o.ok?'☑':'☐'} ${esc(o.t)}</li>`).join('')}</ul>`:''}`:'';
   return `<div class="cphead"><h3 class="cptitle ro">${esc(cpName(it))}</h3></div><p class="pcsub noi18n">${esc(it.tipo==='sesion'?cpMeta(it):T(Notas.SING[it.tipo]))}</p>
     ${it.img?(it.tipo==='handout'?`<button type="button" class="hoimg" data-act="cpzoom" aria-label="${esc(T('Ver a pantalla completa'))}"><img src="${it.img}" alt="${esc(cpName(it))}"></button>`:`<img class="cpimg" src="${it.img}" alt="">`):''}
-    ${it.tipo==='sesion'&&c.estado!=='jugada'?`<p class="pcsub">${esc(T(c.estado==='en curso'?'Sesión en curso. El resumen llegará cuando termine.':'Sesión programada. Todavía no hay resumen.'))}</p>`:''}
+    ${it.tipo==='sesion'&&c.estado!=='jugada'?`<p class="pcsub">${esc(T(c.estado==='en curso'?'Sesión en curso. El resumen llegará cuando termine.':c.estado==='en pausa'?'Sesión en pausa. El resumen llegará cuando termine.':'Sesión programada. Todavía no hay resumen.'))}</p>`:''}
     ${it.texto?`<div class="cpmd">${Notas.md(it.texto,[],{})}</div>`:''}${mapa}${inv}${obj}${pz}
     ${e.length?`<ol class="pubesc">${e.map(x=>`<li data-t="${esc(x.tipo||'')}"><b>${esc(x.t)}</b>${x.tipo?` <span class="esctipo">${esc(escTipoL(x.tipo))}</span>`:''}${x.lugar?` <span class="pcsub">${esc(x.lugar)}</span>`:''}${x.r?`<p>${esc(x.r)}</p>`:''}</li>`).join('')}</ol>`:''}`;
 }

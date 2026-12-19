@@ -4,7 +4,7 @@ import {toast} from '../combate/combate.js';
 import {claveAttr,penAttr,pjAdvHTML,rich} from '../compendio/ficha-criatura.js';
 import {compFind} from '../compendio/bestiario.js';
 import {SCHOOLS} from '../compendio/modulos.js';
-import {fold,SPELLS} from '../compendio/conjuros-datos.js';
+import {fold,SPELL_LIST,SPELLS} from '../compendio/conjuros-datos.js';
 import {compList} from '../compendio/compendio.js';
 import {ABK,ABN,CLSN,pjDatosClase,pjEfectosHTML,pjEq,pjEstadosHTML,pjMuerteAyuda,pjRest,PJROL,pjSel} from './personajes-motor.js';
 import {gdPuede} from '../diario/diario-libro.js';
@@ -310,12 +310,15 @@ function pjConfigDMHTML(f,recursos,registro,partes){
     const j=P.indexOf('<div class="pjbox"><h3>'+esc(T('Añadir un conjuro'))+'</h3>'),m=pjMuertesHTML(f);
     return [['muertes','Historial de muertes',m],['recursos','Recursos',P.slice(m.length,i)],['rasgo','Añadir un rasgo',P.slice(i,j)],['conjuro','Añadir un conjuro',P.slice(j)],['registro','',registro]];}
   if(Ficha.muerto(f))return pjNotaMuerteHTML(f)+pjRevivirHTML(f)+pjMuertesHTML(f)+registro;   // muerto: solo se puede devolver a la vida
+  const tope=Ficha.conjuroTope(f);   // nivel de conjuro más alto que puede lanzar; null = no lanza conjuros, sin tope
   return pjMuertesHTML(f)+'<p class="pcsub">'+esc(T('Solo la ves tú como máster. Lo que añadas aquí aparece en la hoja del jugador; los rasgos de clase ya se ponen solos por nivel.'))+'</p>'+recursos
    +'<div class="pjbox"><h3>'+esc(T('Añadir un rasgo'))+'</h3><div class="pjrow"><input id="pjg-n" data-pjenter maxlength="80" placeholder="'+esc(T('Nombre'))+'" aria-label="'+esc(T('Nombre'))+'" style="flex:1 1 160px"><input id="pjg-m" type="number" min="0" max="99" value="0" style="width:70px" aria-label="'+esc(T('Usos'))+'" title="'+esc(T('Usos (0 = sin usos)'))+'">'
    +'<select id="pjg-r" aria-label="'+esc(T('Recarga'))+'"><option value="largo">'+esc(T('Descanso largo'))+'</option><option value="corto">'+esc(T('Descanso corto'))+'</option><option value="">'+esc(T('Sin recarga'))+'</option></select></div>'
    +'<textarea id="pjg-t" maxlength="2000" placeholder="'+esc(T('Descripción'))+'" aria-label="'+esc(T('Descripción'))+'"></textarea><div class="pjrow"><button type="button" class="btn" data-act="pjrasadd">'+esc(T('Añadir'))+'</button></div></div>'
    +'<div class="pjbox"><h3>'+esc(T('Añadir un conjuro'))+'</h3><p class="pcsub">'+esc(T('Aparece en la pestaña Conjuros del jugador; allí se le fija el nivel y si está preparado.'))+'</p>'
-   +'<div class="pjrow"><input id="pj-spin" list="spells-dl" maxlength="60" placeholder="'+esc(T('Busca un conjuro y pulsa Enter'))+'" aria-label="'+esc(T('Añadir conjuro'))+'" style="flex:1 1 220px"><button type="button" class="btn" data-act="pjspadd">'+esc(T('Añadir conjuro'))+'</button></div></div>'+(registro||'');
+   +'<div class="pjrow"><input id="pj-spin" list="'+(tope===null?'spells-dl':'pj-spin-dl')+'" maxlength="60" placeholder="'+esc(T('Busca un conjuro y pulsa Enter'))+'" aria-label="'+esc(T('Añadir conjuro'))+'" style="flex:1 1 220px">'
+   +(tope===null?'':'<datalist id="pj-spin-dl">'+SPELL_LIST.filter(s=>!s.lv||s.lv<=tope).map(s=>'<option value="'+esc(s.n)+'">'+(s.lv?'Nivel '+s.lv:'Truco')+(s.en?' · '+esc(s.en):'')+'</option>').join('')+'</datalist>')   // solo los conjuros que puede lanzar (los trucos, siempre)
+   +'<button type="button" class="btn" data-act="pjspadd">'+esc(T('Añadir conjuro'))+'</button></div></div>'+(registro||'');
 }
 function pjRetFile(file,t){
   if(t==='tok')return imgReduce(file,true).then(d=>d||'');

@@ -4,7 +4,7 @@ import {allBest,crCensurada,safe,searchBest} from './bestiario-datos.js';
 import {mods} from './modulos.js';
 import {fold} from './conjuros-datos.js';
 import {LIBROS_CM} from './compendio.js';
-import {GK,gkBusca,gkCintas,gkIni,gkSep,gkTab,gkTrasLista,gkTxtO} from './compendio-libros.js';
+import {GK,gkBusca,gkCintas,gkIni,gkMarcadas,gkSep,gkTab,gkTrasLista,gkTxtO} from './compendio-libros.js';
 import {curView,goA,hvGo,hvKey} from './compendio-rutas.js';
 function crSrc(m){return m.src??'';}
 const badge=(t,c='')=>`<span class="badge ${c}">${esc(t)}</span>`;
@@ -38,14 +38,14 @@ function renderCreatureView(){
   const ts=$('#vc-ty');if(ts.options.length<=1)ts.innerHTML='<option value="">Cualquier tipo</option>'+types.map(t=>`<option value="${esc(t)}">${esc(tr(TYPE,t))}</option>`).join('');
   if(gk)gkCintas(VC_ALL,gk);
   const jv=crCensurada(null);vcJug(jv);   // el jugador: sin VD, CA ni PG en filtros, orden ni búsqueda (ni en la columna VD)
-  const ty=ts.value,so=$('#vc-sort').value,sort=jv&&VC_ORD_DM.includes(so)?'name':so,le=gk&&GK.letra;
+  const ty=ts.value,so=$('#vc-sort').value,sort=jv&&VC_ORD_DM.includes(so)?'name':so,le=gk&&GK.letra,mk=gk&&gkMarcadas('criaturas');
   // C6: primero las que coinciden como siempre (searchBest: nombre, inglés y tipo) y, detrás, las que solo lo dicen en su ficha (rasgos,
   // acciones, sentidos, idiomas…); cada parte en el orden elegido
   const q=$('#vc-q').value.trim(),fq=fold(q),src=$('#vc-src').value,crv=jv?'':$('#vc-cr').value,si=new Set(q?searchBest(q,src,crv):[]);
   // el jugador: la parte «también en el texto» solo mira el tamaño (nombre, inglés y tipo ya van en searchBest); nada de rasgos, acciones,
   // sentidos ni idiomas. Sin gkTxtO: su caché es por criatura y guarda el texto completo del DM
   const txJ=m=>fold(tr(SIZE,m.sz||'')+' '+(m.sz||''));
-  const bus=gkBusca(searchBest('',src,crv).filter(m=>(!ty||m.ty===ty)&&(!le||gkIni(gk,m)===le)),q&&fq,m=>si.has(m),jv?txJ:m=>gkTxtO(m,m=>[m.tyl,m.sp,m.sk,m.im,m.re,m.vu,m.in,m.se,m.la,m.eq,m.t,m.a,m.b,m.r,m.l]));
+  const bus=gkBusca(searchBest('',src,crv).filter(m=>(!ty||m.ty===ty)&&(!le||gkIni(gk,m)===le)&&(!mk||mk(m))),q&&fq,m=>si.has(m),jv?txJ:m=>gkTxtO(m,m=>[m.tyl,m.sp,m.sk,m.im,m.re,m.vu,m.in,m.se,m.la,m.eq,m.t,m.a,m.b,m.r,m.l]));
   const byN=(a,b)=>a.n.localeCompare(b.n,'es');
   const orden=sort==='cr'?(a,b)=>crNum(a.cr)-crNum(b.cr)||byN(a,b):sort==='ac'?(a,b)=>(b.ac??-1)-(a.ac??-1)||byN(a,b):sort==='hp'?(a,b)=>(b.hp??-1)-(a.hp??-1)||byN(a,b)
     :sort==='ty'?(a,b)=>tr(TYPE,a.ty||'').localeCompare(tr(TYPE,b.ty||''),'es')||byN(a,b):byN;

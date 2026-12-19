@@ -742,3 +742,33 @@ test('fuzz: acciones al azar (con generador propio) no rompen la coherencia ni l
       assert.deepEqual(y,s,`norm cambia el estado (ronda ${ronda} paso ${i})`);}}
   assert.deepEqual([...vistos].sort(),['complicacion','dash','efecto','sigilo'],'el fuzz ha pasado por todos los tipos de tirada: '+[...vistos]);
 });
+
+// ---------- tablaDeFilas: las tablas de complicaciones que el usuario tiene en su Compendio (filas de texto) pasan a la forma del módulo ----------
+test('tablaDeFilas: filas de texto → tabla normalizada, con «sin complicaciones» unidas, tiradas y efectos',()=>{
+  const t=C.tablaDeFilas(['Sin complicaciones','No hay complicaciones.','Un carro: 3 m de terreno difícil.','Un carro vuelca: salvación de Destreza CD 11; si fallas, quedas derribado.',
+    'Una piedra: salvación de Fuerza o Constitución CD 12; si fallas, sufres 2d4 de daño contundente.','Algo raro ocurre.'],{nombre:'Persecución de prueba'});
+  assert.ok(t);
+  assert.equal(t.id,'t-persecucion-de-prueba');assert.equal(t.nombre,'Persecución de prueba');assert.equal(t.dado,6,'sin dado indicado, tantas caras como filas');
+  assert.deepEqual(t.entradas.map(e=>[e.desde,e.hasta,e.ninguna]),[[1,2,true],[3,3,false],[4,4,false],[5,5,false],[6,6,false]],'las dos primeras, «ninguna», quedan en un rango');
+  assert.equal(t.entradas[1].efecto.costeCas,2,'3 m de terreno difícil = 2 casillas');
+  assert.deepEqual(t.entradas[2].tirada,{tipo:'salvacion',caracteristicas:['DES'],habilidad:null,cd:11});assert.equal(t.entradas[2].enFallo.condicion,'derribado');
+  assert.deepEqual(t.entradas[3].tirada.caracteristicas,['FUE','CON']);assert.equal(t.entradas[3].tirada.cd,12);assert.equal(t.entradas[3].enFallo.danio,'2d4 contundente');
+  assert.equal(t.entradas[4].tirada,null,'lo que no se entiende queda como texto para el máster');
+  assert.deepEqual(C.verificarTabla(t),[],'cubre todas las caras del dado');
+});
+
+test('tablaDeFilas: texto de OCR sucio (guiones de fin de línea, «Id4»), pares [rango, texto] y dado propio',()=>{
+  const t=C.tablaDeFilas([['1–3','No surgen complicaciones.'],['4','Una grieta: salvación de Des- treza CD 10; si fallas, Id4 de daño contundente.']],{nombre:'Sucia',dado:4});
+  assert.equal(t.dado,4);
+  assert.deepEqual(t.entradas.map(e=>[e.desde,e.hasta]),[[1,3],[4,4]]);
+  assert.deepEqual(t.entradas[1].tirada.caracteristicas,['DES']);assert.equal(t.entradas[1].enFallo.danio,'1d4 contundente');
+  assert.deepEqual(C.verificarTabla(t),[]);
+});
+
+test('tablaDeFilas: sin filas útiles devuelve null y la tabla se puede cargar y usar',()=>{
+  for(const x of [[],null,undefined,'x',['','  ']])assert.equal(C.tablaDeFilas(x,{nombre:'Vacía'}),null,JSON.stringify(x));
+  const t=C.tablaDeFilas(['Sin complicaciones','Polvo: salvación de Constitución CD 10; si fallas, tu velocidad se reduce a la mitad y quedas cegado.'],{nombre:'Cargable'});
+  const r=C.setTablas([t],{anadir:true});assert.equal(r.ok,true);assert.deepEqual(r.problemas,[]);
+  assert.ok(C.tablas().some(x=>x.id===t.id&&x.n===2));
+  C.setTablas([TABLA]);   // deja las tablas de pega para el resto de pruebas
+});

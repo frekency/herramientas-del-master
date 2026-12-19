@@ -4,7 +4,26 @@ Todas las versiones de «Herramientas del Máster». El formato sigue [Keep a Ch
 
 Artifact publicado: https://claude.ai/artifact/N4KWLLNZUVYXCYNriSYwtP
 
-## [Sin publicar]
+## [1.162.0] - 2026-12-19
+### Añadido
+- **Persecuciones en el libro del combate:** un mapa táctico de tipo persecución (se crea desde la portada del mapa vacío o con «+ Persecución») con pista de distancias, presas y perseguidores, iniciativa, Dash y cansancio, complicaciones de las tablas que tengas cargadas, presa alcanzada, y su entrada en La Crónica al terminar. Se guarda, se sincroniza y se retoma como un combate.
+- **Mapa propio en cada mapa táctico:** nueva cinta «Mapa» del libro del combate con imagen de fondo (subida o enlace https; la imagen se guarda como handout de la Galería y el mapa solo guarda la referencia) y cuadrícula configurable (casilla, desplazamiento, columnas y filas, visible u oculta; 1 casilla = 5 pies). Las criaturas se colocan sobre la cuadrícula (arrastrando, con las flechas o desde la bandeja de sin colocar) y la posición viaja con el combate, la sincronización y los encuentros guardados. «Mostrar en la mesa» enseña el mapa con las fichas visibles (sin las ocultas y, en modo seguro, sin nombres de enemigos).
+- **Huida y transiciones entre mapas:** el máster marca «Huye» a una criatura (un clic, con deshacer): sale de la iniciativa sin contarse como caída, queda anotada como «huyó» en el registro y en La Crónica y aparece en «Han huido», desde donde puede volver al combate o llevarse a otro mapa. En la cinta «Mapa» se definen «Salidas» (nombre, casilla o zona y mapa de destino, existente o nuevo); las criaturas pasan por una salida o «siguen a» otra a otro mapa conservando PG, estados, iniciativa y orden, y se anota en el registro de ambos. Las huidas se guardan, se sincronizan y se retoman con la partida.
+- **Sesión en pausa:** la sesión en curso se puede pausar y reanudar (franja de sesión, Opciones del máster o portada); en pausa el contador de minutos jugados se detiene y el jugador ve «Sesión en pausa».
+- **Retroceso del reloj** de la campaña (Opciones › Reloj, con confirmación y tope en el inicio de la campaña) y **calendario configurable por campaña:** Harptos (por defecto), Gregoriano o Propio (meses con sus días, días de la semana y era a elección del máster). Viaja en `cfg:reloj` para que los jugadores vean las fechas bien.
+- **Imprimir la sesión** incluye arco, objetivos y pendientes (sin secciones vacías; nada para el jugador).
+- **Marcapáginas en el compendio:** cinta ☆/★ en cada libro (Conjuros, Bestiario, Armería, Referencia, Homebrew y los de Héroes, Reglas y Objetos), estrella en el índice y casilla «Solo marcados». Se guardan en las preferencias de la cuenta (hasta 200) y viajan entre dispositivos.
+- **Paleta de comandos (Ctrl+K):** grupo «En el combate» para encontrar y desplegar una criatura que ya está en la iniciativa (solo máster).
+- **Exportación en Markdown de la ficha** con una sección «Monturas» (carga, capacidad e inventario).
+### Cambiado
+- «Añadir conjuro» de la hoja (Configuración DM) ya no ofrece ni admite conjuros de un nivel que el personaje aún no puede lanzar (los trucos siempre); un personaje que no lanza conjuros conserva la lista completa.
+- Se retira la zona de estilo muerta `mesa-arcana` (el combate es un libro) y se limpian los restos de `.pagenav` y `--base-madera-img` (−30 KB de CSS).
+- Interior: el guardado de la hoja pasa siempre por la puerta única de cambios (`pjSave` y `pjGuardar` desaparecen).
+### Corregido
+- Al terminar un combate se pintaba mal el resumen final (error de JavaScript al renderizar).
+- «Mostrar en la mesa» del mapa táctico no enviaba la imagen si se repintaba mientras se preparaba.
+- «Terminar turno» en una persecución no avanzaba si el participante ya se había movido.
+- Las cintas de mapas del libro del combate ya no se solapan con la séptima cinta de página.
 
 ## [1.161.0] - 2026-12-19
 ### Añadido

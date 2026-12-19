@@ -32,6 +32,7 @@ export default String.raw`
             <label class="gk-fl"><span data-gkfl="cm-f1">Filtro</span><select id="cm-f1" aria-label="Filtro"></select></label>
             <label class="gk-fl"><span data-gkfl="cm-f2">Filtro</span><select id="cm-f2" aria-label="Filtro"></select></label>
             <label class="gk-fl"><span>Módulo</span><select id="cm-fu" aria-label="Módulo"></select></label>
+            <label class="chk"><input type="checkbox" id="gk-marcados" data-gkmarcados> Solo marcados</label>
             <button type="button" class="btn gk-limpia" data-gklimpia>Limpiar filtros</button>
         <p class="modline"><a href="#referencia">Referencia rápida</a> · Contenido de los módulos activos · <a href="#modulos"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg> Gestionar módulos</a></p>
           </div>
@@ -46,7 +47,7 @@ export default String.raw`
         <a class="btn gk-volver" data-gkvolver href="#compendio">← Volver al índice</a>
       </div>
       <div class="gk-pagina gk-der" role="region" aria-label="Entrada abierta">
-        <button type="button" class="gk-marca" data-gkmarca hidden disabled aria-pressed="false" aria-label="Marcapáginas (aún no disponible)"><span aria-hidden="true">☆</span></button>
+        <button type="button" class="gk-marca" data-gkmarca hidden aria-pressed="false" aria-label="Marcapáginas" title="Marcar con marcapáginas"><span aria-hidden="true">☆</span></button>
         <div class="gk-scroll" id="gk-ent" tabindex="-1"></div>
         <nav class="gk-pie" data-gkpie aria-label="Entradas del índice" hidden>
           <button type="button" class="btn gk-pag-b" data-gkmv="-1" aria-label="Entrada anterior">‹</button>

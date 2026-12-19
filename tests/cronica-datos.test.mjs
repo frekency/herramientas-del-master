@@ -143,7 +143,7 @@ test('el evento sobrevive a guardar y cargar, y a la ida y vuelta de la sincroni
 test('sesión: fm y fmFin opcionales; se rellenan desde el reloj al iniciar y al finalizar sin pisar lo que ya haya',()=>{
   const s=N.norm({tipo:'sesion',nombre:'S'});
   assert.equal(s.campos.fm,null);assert.equal(s.campos.fmFin,null);
-  assert.deepEqual(N.norm({tipo:'sesion',nombre:'S',campos:{fm:{a:1492,f:'midsummer'},fmFin:F(31,1,1)}}).campos,{...N.norm({tipo:'sesion',nombre:'S'}).campos,fm:{a:1492,f:'midsummer'},fmFin:null});
+  assert.deepEqual(N.norm({tipo:'sesion',nombre:'S',campos:{fm:{a:1492,f:'midsummer'},fmFin:F(401,1,1)}}).campos,{...N.norm({tipo:'sesion',nombre:'S'}).campos,fm:{a:1492,f:'midsummer'},fmFin:null});
   const T0=Date.UTC(2026,10,20,20,0,0),a=N.norm({id:'s1',tipo:'sesion',nombre:'S1',campos:{estado:'planeada',fecha:'2026-11-20'}});
   const r=N.iniciarSesion([a],'s1',T0,H.fmDeReloj(H.nuevo(1492,5,2)));
   assert.equal(r.ok,true);assert.deepEqual(r.sesion.campos.fm,F(2,5,1492));assert.equal(r.sesion.campos.fmFin,null);
@@ -171,4 +171,15 @@ test('importar sesión (hdm-sesion v1): fechaMundo y fechaMundoFin opcionales y 
   const m=W.SesionIO.analizar({...base,sesion:{...base.sesion,fechaMundo:'2 de Mirtul'}},ctx);
   assert.equal(m.ok,true);assert.equal(m.sesion.campos.fm,null);
   assert.ok(m.avisos.some(a=>/fechaMundo/.test(a)),'avisa de la fecha del mundo que no entiende');
+});
+
+test('la forma de la fecha del mundo no recorta días de otros calendarios; la validez la decide el calendario activo',()=>{
+  const s=N.norm({tipo:'sesion',nombre:'S',campos:{fm:F(31,12,2026),fmFin:F(29,2,2024)}});
+  assert.deepEqual([s.campos.fm,s.campos.fmFin],[F(31,12,2026),F(29,2,2024)],'se conservan aunque Harptos no las admita');
+  assert.equal(H.fmValida(s.campos.fm),false,'en Harptos el día 31 no existe');
+  H.usarCalendario({modo:'gregoriano'});
+  try{
+    assert.equal(H.fmValida(s.campos.fm),true);assert.equal(H.fmValida(s.campos.fmFin),true);
+  }finally{H.usarCalendario(null);}
+  assert.equal(N.norm({tipo:'sesion',nombre:'S',campos:{fm:F(1,61,2026)}}).campos.fm,null,'fuera de la forma (mes > 60)');
 });

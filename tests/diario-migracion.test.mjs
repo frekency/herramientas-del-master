@@ -79,10 +79,11 @@ test('topes: 150 entradas, 40 bloques, 20.000 caracteres por texto; colores, gli
   // compras: cantidad y precio numéricos y sin negativos
   const c=M.diaNorm({mar:[],cap:[{id:'c',t:'Compras',b:[{id:'b',tipo:'compras',it:[{id:'i',x:'Cuerda',q:'3',p:-5}]}]}]}).cap[0].b[0].it[0];
   assert.equal(c.q,3);assert.equal(c.p,0);
-  // fecha del mundo: mes 1-12 o fiesta conocida; si no, sin fecha
+  // fecha del mundo: mes (solo la forma, 1-60: qué meses hay lo dice el calendario de la campaña) o fiesta conocida; si no, sin fecha
   const fm=x=>M.diaNorm({mar:[],cap:[{id:'f',t:'F',fm:x,b:[]}]}).cap[0].fm;
   assert.deepEqual(fm({d:12,m:3,a:1491}),{d:12,m:3,a:1491});assert.deepEqual(fm({m:'midwinter',a:1492}),{d:1,m:'midwinter',a:1492});
-  assert.equal(fm({d:1,m:13,a:1491}),null);assert.equal(fm({m:'inventada',a:1}),null);
+  assert.deepEqual(fm({d:31,m:12,a:2026}),{d:31,m:12,a:2026});   // un día 31 de otro calendario (gregoriano) no se recorta a 30
+  assert.equal(fm({d:1,m:61,a:1491}),null);assert.equal(fm({m:'inventada',a:1}),null);
   // el bloque del máster se conserva tal cual (solo lectura)
   const dm=M.diaNorm({mar:[],cap:[{id:'s',t:'S',tp:'sesion',ses:'s1',b:[{id:'b',tipo:'dm',ses:'s1',n:2,nombre:'La cueva',fecha:'2026-11-20',x:'Resumen',esc:[{t:'Emboscada',r:'Goblins'}]}]}]}).cap[0];
   assert.equal(dm.tp,'sesion');assert.equal(dm.b[0].tipo,'dm');assert.equal(dm.b[0].n,2);assert.equal(dm.b[0].esc[0].t,'Emboscada');

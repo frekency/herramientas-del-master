@@ -276,16 +276,18 @@ function gcOpcRender(){
   const ae=document.activeElement,foco=ae&&(det.contains(ae)||ul.contains(ae))?(ae.dataset.act?'[data-act="'+ae.dataset.act+'"]':ae.getAttribute('href')?'a[href="'+ae.getAttribute('href')+'"]':''):'';
   const desc=rl?T(Harptos.puedeLargo(rl)?'Descanso largo disponible':'Próximo descanso largo en')+(Harptos.puedeLargo(rl)?'':' '+Harptos.desc(Harptos.proximoLargo(rl)-rl.min)):T('Reloj de campaña sin configurar');
   const one=Store.campaigns.tipo()==='oneshot',cerr=Store.campaigns.cerrada();
-  const meta={sesion:a?T('En curso')+' · '+cpName(a):T('Sin sesión activa'),descansos:desc,reloj:rl?Harptos.texto(Harptos.fecha(Math.floor(rl.min/1440)))+' · '+Harptos.hora(rl.min):T('Sin configurar'),
+  const pausa=!!a&&Notas.enPausa(a);
+  const meta={sesion:a?T(pausa?'En pausa':'En curso')+' · '+cpName(a):T('Sin sesión activa'),descansos:desc,reloj:rl?Harptos.texto(Harptos.fecha(Math.floor(rl.min/1440)))+' · '+Harptos.hora(rl.min):T('Sin configurar'),
     estado:T(one?'One-shot':'Campaña')+' · '+T(cerr?(one?'terminado':'cerrada'):(one?'abierto':'abierta')),borrar:T('Los personajes se conservan')};
-  ul.innerHTML=opc.map(([q,l])=>`<li${q==='borrar'?' class="gc-opc-peligro"':''}><a class="cpit${q===k?' on':''}" href="#campana/opciones/${q}" data-gctipo="opciones"${q==='sesion'&&a?' data-gcest="en-curso"':''}><span class="nm">${esc(T(l))}</span><small class="noi18n">${esc(meta[q])}</small></a></li>`).join('');
+  ul.innerHTML=opc.map(([q,l])=>`<li${q==='borrar'?' class="gc-opc-peligro"':''}><a class="cpit${q===k?' on':''}" href="#campana/opciones/${q}" data-gctipo="opciones"${q==='sesion'&&a?` data-gcest="${pausa?'en-pausa':'en-curso'}"`:''}><span class="nm">${esc(T(l))}</span><small class="noi18n">${esc(meta[q])}</small></a></li>`).join('');
   gcPagina();
   let h='<div class="cpopc"><h2 class="cpopct">'+esc(T(k==='borrar'?(one?'Borrar one-shot':'Borrar campaña'):(GC_OPC.find(x=>x[0]===k)||GC_OPC[0])[1]))+'</h2>';
   if(k==='sesion'){
     if(a){const ini=+a.campos.inicio?new Date(+a.campos.inicio).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'';
-      h+='<p class="cpopcest noi18n"><span class="cpopcpunto on" aria-hidden="true"></span><span><b>'+esc(T('Sesión en curso'))+':</b> <a href="'+esc(Notas.href(a))+'">'+esc(cpName(a))+'</a>'+(ini?' · '+esc(T('desde las'))+' '+ini:'')+'</span></p>'
-        +(ini?'<p class="pcsub noi18n">'+esc(T('Lleva'))+' <span data-gcopcdur>'+esc(sesDur(Notas.minutosDe(a,sesAhora())))+'</span></p>':'')
-        +'<div class="cpopcbot"><button type="button" class="btn" data-act="sesjuego" data-id="'+esc(a.id)+'">'+esc(T('Sesión en juego'))+'</button><button type="button" class="btn primary" data-act="sesend">'+esc(T('Finalizar sesión'))+'</button></div>';}
+      h+='<p class="cpopcest noi18n"><span class="cpopcpunto'+(pausa?' pausa':' on')+'" aria-hidden="true"></span><span><b>'+esc(T(pausa?'Sesión en pausa':'Sesión en curso'))+':</b> <a href="'+esc(Notas.href(a))+'">'+esc(cpName(a))+'</a>'+(ini?' · '+esc(T('desde las'))+' '+ini:'')+'</span></p>'
+        +(ini?'<p class="pcsub noi18n">'+esc(T(pausa?'Lleva jugado':'Lleva'))+' <span data-gcopcdur>'+esc(sesDur(Notas.minutosDe(a,sesAhora())))+'</span></p>':'')
+        +(pausa?'<p class="pcsub">'+esc(T('La sesión está en pausa: su tiempo no cuenta y los descansos de la sesión esperan. Los jugadores ven «Sesión en pausa».'))+'</p>':'')
+        +'<div class="cpopcbot"><button type="button" class="btn'+(pausa?' primary':'')+'" data-act="'+(pausa?'sesreanuda':'sespausa')+'">'+esc(T(pausa?'Reanudar':'Pausar'))+'</button><button type="button" class="btn" data-act="sesjuego" data-id="'+esc(a.id)+'">'+esc(T('Sesión en juego'))+'</button><button type="button" class="btn primary" data-act="sesend">'+esc(T('Finalizar sesión'))+'</button></div>';}
     else h+='<p class="cpopcest"><span class="cpopcpunto" aria-hidden="true"></span><span>'+esc(T('Sin sesión activa'))+'</span></p>'
         +'<p class="pcsub">'+esc(T('Elige la sesión que toca o crea una nueva. Mientras esté en curso, el plan y los encuentros se usan desde ella.'))+'</p>'
         +'<div class="cpopcbot"><button type="button" class="btn primary" data-act="sesstart">'+esc(T('Iniciar sesión'))+'</button></div>';
@@ -307,7 +309,8 @@ function gcOpcRender(){
   }else{
     if(rl){const f=Harptos.fecha(Math.floor(rl.min/1440));
       h+='<p class="cpopcest noi18n">'+gcAnillo(rl.min)+'<span><b>'+esc(Harptos.texto(f))+'</b> · '+esc(Harptos.hora(rl.min))+' · '+esc(T(f.estacion.charAt(0).toUpperCase()+f.estacion.slice(1)))+(rl.clima?' · '+esc(rl.clima):'')+'</span></p>'
-        +'<p class="pcsub">'+esc(T('Suma días u horas, sortea el clima o cambia la fecha de inicio.'))+'</p>';}
+        +'<p class="pcsub noi18n">'+esc(T(Harptos.nombreCalendario()))+(Harptos.semana().length?' · '+esc(T('semana de'))+' '+Harptos.semana().length+' '+esc(T('días')):'')+'</p>'
+        +'<p class="pcsub">'+esc(T('Suma o resta días u horas, sortea el clima, cambia el calendario o la fecha de inicio.'))+'</p>';}
     else h+='<p class="cpopcest"><span class="cpopcpunto" aria-hidden="true"></span><span>'+esc(T('Reloj de campaña sin configurar'))+'</span></p>';
     h+='<div class="cpopcbot"><button type="button" class="btn'+(rl?'':' primary')+'" data-act="relabrir">'+esc(T(rl?'Reloj…':'Configurar reloj'))+'</button></div>';
   }
@@ -316,7 +319,8 @@ function gcOpcRender(){
 }
 /* lo que cambia solo con el paso del tiempo o al iniciar o acabar la sesión: el punto «en curso» de la cinta y los minutos que lleva */
 function gcOpcVivo(a){
-  document.querySelectorAll('[data-gcencurso]').forEach(n=>{if(n.hidden===!a)return;n.hidden=!a;n.innerHTML=a?'<span class="sr-only">, sesión en curso</span>':'';});   // el texto oculto, solo con sesión en curso (así el nombre de la cinta es «Opciones» a secas)
+  const p=!!a&&Notas.enPausa(a),txt=a?(p?', sesión en pausa':', sesión en curso'):'';
+  document.querySelectorAll('[data-gcencurso]').forEach(n=>{const h=a?'<span class="sr-only">'+txt+'</span>':'';if(n.hidden===!a&&n.dataset.gcpausa===(p?'1':'')&&n.innerHTML===h)return;n.hidden=!a;if(p)n.dataset.gcpausa='1';else delete n.dataset.gcpausa;n.innerHTML=h;});   // el texto oculto, solo con sesión abierta (así el nombre de la cinta es «Opciones» a secas); en pausa, el punto cambia de color
   const d=document.querySelector('#cp-det [data-gcopcdur]');if(d&&a){const t=sesDur(Notas.minutosDe(a,sesAhora()));if(d.textContent!==t)d.textContent=t;}
 }
 /* Cinta «Resumen» del libro (A8, la primera; máster y jugador): solo lectura de lo que ya hay. Página izquierda: el índice (Fecha y hora ·
