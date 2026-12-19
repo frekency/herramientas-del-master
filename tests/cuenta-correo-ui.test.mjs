@@ -28,6 +28,7 @@ const TAIL=`<script>
     await wait(1200);
     ${ACCESO_JS}await (window.__acEsperar?window.__acEsperar():wait(250));   // el acceso obligatorio se abre al arrancar la cuenta: se espera y se cierra
     {const ac=document.getElementById('acctmodal');if(ac&&!ac.hidden){ac.hidden=true;syncModalOpen();}const it=document.getElementById('intro');if(it)it.hidden=true;await wait(100);}
+    if(window.__acObs)window.__acObs.disconnect();   // el observador del acceso cerraría también el diálogo que abre este test más abajo
     const calls=[];let sesion=null,respuesta={};
     SB={auth:{
       signInWithPassword:async a=>{calls.push(['in',a.email,a.password]);if(!respuesta.in)SB_USER={id:'u0',email:a.email};return respuesta.in||{data:{},error:null};},
