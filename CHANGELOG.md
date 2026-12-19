@@ -6,6 +6,16 @@ Artifact publicado: https://claude.ai/artifact/N4KWLLNZUVYXCYNriSYwtP
 
 ## [Sin publicar]
 
+## [1.161.0] - 2026-12-19
+### Añadido
+- **Selector «Ver como…» en la cabecera:** permite ver la mesa como uno de tus jugadores y volver con «Volver a mi cuenta de DM».
+### Cambiado
+- **La web y los instaladores de escritorio van minificados:** `css/` y `js/` se minifican archivo a archivo al compilar (−25 % en bruto, −29 % comprimido). Cloudflare compila con `npm install && node tools/compilar-web.mjs`.
+- **«Unir personaje» es una ventana** en vez de una vista aparte.
+- **Código reorganizado por zonas** (`js/<zona>/` y `css/<zona>/`) y el HTML de las vistas sale de `index.html` a plantillas (1.965 → 229 líneas); sin cambios de comportamiento.
+### Corregido
+- Test del inicio de sesión intermitente (el observador del acceso cerraba el diálogo que abría el propio test).
+
 ## [1.160.0] - 2026-12-18
 ### Añadido
 - **Un solo libro «Mesa del máster» (para el jugador, «Mi mesa»):** Cuenta y preferencias, Campañas, Historial de tiradas y Novedades son páginas del libro, igual que, solo para el máster, Pantalla del máster (ventana de mesa), Cambios de jugadores, Módulos y Revisión. El índice va por grupos: Sesión, Revisar, Registro y Cuenta y ajustes; la cinta «Mesa del máster» del catálogo los sigue y la paleta de comandos los encuentra.
