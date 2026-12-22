@@ -33,14 +33,17 @@ window.Notas=(()=>{
   const GRP_EST=['en un sitio','viajando','acampado','en combate','separado'];
   /* aspecto de una chincheta en un mapa (solo presentación, también lo ve el jugador): i icono (uno de PIN_ICONOS; sin él, el que toca por el tipo), t tamaño 0,6-4, p posición del letrero
      (a arriba, b abajo, d derecha, i izquierda, o oculto; sin ella, la que evita choques), f tamaño de letra 0,7-2, fo/bo/so fondo, borde y sombra del letrero (solo se guarda false: lo normal es tenerlos).
+     Colores (#rrggbb; sin ellos, los de siempre): cf/ci/cb fondo, icono y borde de la chincheta; lf/ll/lb fondo, letra y borde del letrero (PIN_COLORES).
      Lo que vale lo mismo que por defecto no se guarda y, sin nada que guardar, no hay aspecto (null) */
   const PIN_ICONOS=['mapa','region','ciudad','taberna','tienda','templo','ruina','natural','casa','sala'];
+  const PIN_COLORES=['cf','ci','cb','lf','ll','lb'];
   const pinA=a=>{if(!a||typeof a!=='object')return null;const o={},num=(v,lo,hi)=>typeof v==='number'&&Number.isFinite(v)?Math.round(Math.min(hi,Math.max(lo,v))*100)/100:1;
     if(PIN_ICONOS.includes(a.i))o.i=a.i;
     const t=num(a.t,.6,4);if(t!==1)o.t=t;
     if(['a','b','d','i','o'].includes(a.p))o.p=a.p;
     const f=num(a.f,.7,2);if(f!==1)o.f=f;
     for(const k of ['fo','bo','so'])if(a[k]===false)o[k]=false;
+    for(const k of PIN_COLORES)if(/^#[0-9a-f]{6}$/i.test(a[k]))o[k]=a[k].toLowerCase();
     return Object.keys(o).length?o:null;};
   const pines=v=>(Array.isArray(v)?v:[]).slice(0,80).map(e=>{const a=pinA(e&&e.a);return {x:Math.min(100,Math.max(0,+(e&&e.x)||0)),y:Math.min(100,Math.max(0,+(e&&e.y)||0)),l:str(e&&e.l,120),...(e&&idOk(e.id)?{id:e.id}:{}),...(a?{a}:{})};}).filter(e=>e.l);   // l: el nombre del lugar; id: su nota (las antiguas solo llevan el nombre); a: su aspecto
   /* La cuadrícula del mapa de un lugar para usarlo de mapa táctico: {w,h,casilla,offx,offy,cuad}, con las MISMAS unidades y límites que MapasTacticos.normMapa
@@ -313,5 +316,5 @@ window.Notas=(()=>{
     return {ses:out,hoy:h?{lugar:h,nuevo:!(u&&!u.oculto&&u.lugar===h)}:null};
   };
   const encsDe=it=>{const l=[...(it.campos.encuentros||[])];for(const e of it.campos.escenas||[])for(const id of e.enc||[])if(!l.includes(id))l.push(id);return l;};
-  return {PIN_ICONOS,pinA,ANOT_COLORES,ANOT_MAX,ANOT_TXT,anotLugarOk,anotNorm,lugaresDentro,ruta,lugarConocido,lugarDePin,lugarPadre,lugarPadreConocido,lugarPublico,lugaresOcultos,LUGAR_X,viaje,pinConocido,pinesConocidos,encsDe,referenciados,calendario,sesionDeHoy,estadisticas,fechaDe,activa,enPausa,msPausado,iniciarSesion,nuevaSesion,pausarSesion,reanudarSesion,finalizarSesion,minutosDe,VIS,TIPOS,OCULTOS,EV_TIPOS,PNJ_EST,GRP_EST,SING,ESTADOS,CAMPOS,norm,nuevo,cargar,guardar,porNombre,enlaces,retroenlaces,md,buscar,href,uid,menciona};
+  return {PIN_ICONOS,PIN_COLORES,pinA,ANOT_COLORES,ANOT_MAX,ANOT_TXT,anotLugarOk,anotNorm,lugaresDentro,ruta,lugarConocido,lugarDePin,lugarPadre,lugarPadreConocido,lugarPublico,lugaresOcultos,LUGAR_X,viaje,pinConocido,pinesConocidos,encsDe,referenciados,calendario,sesionDeHoy,estadisticas,fechaDe,activa,enPausa,msPausado,iniciarSesion,nuevaSesion,pausarSesion,reanudarSesion,finalizarSesion,minutosDe,VIS,TIPOS,OCULTOS,EV_TIPOS,PNJ_EST,GRP_EST,SING,ESTADOS,CAMPOS,norm,nuevo,cargar,guardar,porNombre,enlaces,retroenlaces,md,buscar,href,uid,menciona};
 })();

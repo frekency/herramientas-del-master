@@ -207,6 +207,14 @@ function elige(id){
 /* ---------- chinchetas ---------- */
 /* el radio de una chincheta con su anillo, en píxeles, por su tamaño (el CSS lo calcula igual con --dd, --ex y --t) */
 const radio=(l,a)=>(vm(l)?22:12)*(a.t||1);
+/* los colores elegidos a mano (Notas.PIN_COLORES), en variables; los que no, los pone el CSS. Con un fondo elegido y sin color de icono o de letra, este sale claro u oscuro, el que se lea.
+   cf2/cb2: el anillo de «tiene mapa», en un tono más oscuro; lc: el contorno de la letra sin fondo, contrario a ella */
+const claro=h=>{const [r,g,b]=[1,3,5].map(i=>{const v=parseInt(h.slice(i,i+2),16)/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;});return .2126*r+.7152*g+.0722*b>.2;};
+const lee=h=>claro(h)?'#2b1d10':'#ffffff';
+function pinTinta(b,a){
+  const osc=c=>c&&`color-mix(in srgb,${c} 55%,#000)`,v={cf:a.cf,ci:a.ci||(a.cf&&lee(a.cf)),cb:a.cb,cf2:osc(a.cf),cb2:osc(a.cb),lf:a.lf,ll:a.ll||(a.lf&&a.fo!==false&&lee(a.lf)),lb:a.lb,lc:a.ll&&(claro(a.ll)?'rgb(30 20 10/.85)':'')};
+  for(const k in v)if(v[k])b.style.setProperty('--'+k,v[k]);else b.style.removeProperty('--'+k);
+}
 function pinta(){
   const cont=q('.mp-pins');if(!lam){cont.textContent='';anota();return;}
   rutaPos();rejPos();
@@ -220,7 +228,7 @@ function pinta(){
     const a=p.a||{},g=QM.get(l.id),gn=g?g.gr.map(x=>x.n):[],k=[l.n,l.c,vm(l),l.pub,gn.join(','),g?g.pn.length:0,JSON.stringify(a)].join('|');
     b.className='mp-p'+(vm(l)?' map':'')+(l.pub?'':' ocu')+(l.id===V.sel?' on':'');
     if(b._k!==k){b._k=k;b._w=0;   // el letrero se vuelve a medir solo cuando cambia algo de él (nombre, letra, aspecto), no en cada fotograma
-      b.style.setProperty('--t',a.t||1);b.style.setProperty('--f',a.f||1);
+      b.style.setProperty('--t',a.t||1);b.style.setProperty('--f',a.f||1);pinTinta(b,a);
       const ti=gn.length?'Aquí: '+gn.join(', '):'',tp=g&&g.pn.length?g.pn.length+' PNJ':'';   // la insignia y su nombre accesible (en el botón, que ya la lee)
       b.innerHTML=`<span class="mp-d">${svg(a.i||(vm(l)?'mapa':l.ic))}</span>${gn.length?`<span class="mp-q" title="${esc(ti)}">${svg('gente')}${gn.length>1?`<b>${gn.length}</b>`:''}</span>`:''}${tp?`<span class="mp-q n" title="${esc(tp+' aquí')}">${esc(tp)}</span>`:''}<span class="mp-l noi18n${a.fo===false?' sf':''}${a.bo===false?' sb':''}${a.so===false?' ss':''}">${esc(l.n)}</span>`;
       b.setAttribute('aria-label',l.n+(l.c?', '+l.c:'')+(vm(l)?', tiene mapa propio':'')+(l.pub?'':', los jugadores no lo conocen')+(gn.length?', '+ti:'')+(tp?', '+tp+' aquí':''));}
@@ -312,6 +320,9 @@ function fichaDatos(l,it){
 /* «Chincheta en este mapa» (solo máster): el aspecto de esta chincheta, no del lugar; el mismo lugar puede verse distinto en otro mapa. Se cambia en su sitio (pinCambia), sin rehacer la ficha, para no perder el foco al arrastrar un control */
 const NOM_IC={mapa:'Mapa',region:'Región',ciudad:'Ciudad',taberna:'Taberna',tienda:'Tienda',templo:'Templo',ruina:'Ruina',natural:'Paraje natural',casa:'Casa',sala:'Sala'};
 const num=n=>n.toLocaleString('es',{maximumFractionDigits:2});
+/* el color que se ve ahora en cada parte: el elegido o, sin él, el automático (los mismos del CSS); es lo que enseña su muestra */
+const pinCols=(l,a)=>{const m=vm(l);return {cf:a.cf||(!l.pub?'#55504a':m?'#2b5240':'#a8331f'),ci:a.ci||(a.cf?lee(a.cf):m?'#f1deae':'#ffffff'),cb:a.cb||(m?'#d4b06a':'#f1e3bd'),lf:a.lf||'#f1e3bd',ll:a.ll||(a.lf&&a.fo!==false?lee(a.lf):'#2b1d10'),lb:a.lb||'#8a6f3c'};};
+const pinColHTML=(l,a,ks)=>{const c=pinCols(l,a);return `<div class="mp-cols">${ks.map(([k,n,de])=>`<div class="mp-col"><label>${n}<input type="color" data-mpa="${k}" value="${c[k]}" list="mp-tintas" aria-label="Color: ${de}"></label><button type="button" class="mp-ib" data-mp="pinauto" data-v="${k}" aria-pressed="${!a[k]}" aria-label="Color automático: ${de}" title="Color automático">Auto</button></div>`).join('')}</div>`;};
 function pinHTML(l){
   const p=pinEn(l.id,V.en);if(!p)return '';const a=p.a||{},t=a.t||1,f=a.f||1;
   const ps=[['','Automática'],['a','Arriba'],['b','Abajo'],['d','A la derecha'],['i','A la izquierda'],['o','Oculto']];
@@ -319,10 +330,12 @@ function pinHTML(l){
     <p class="mp-sub">Solo cambia cómo se ve en este mapa; los jugadores la ven igual.</p>
     <div role="group" aria-label="Icono"><span class="mp-rot">Icono</span><div class="mp-ics">${['',...Notas.PIN_ICONOS].map(k=>`<button type="button" class="mp-ib" data-mp="pini" data-v="${k}" aria-pressed="${(a.i||'')===k}" aria-label="${k?'Icono: '+NOM_IC[k]:'Icono automático, según el tipo'}" title="${k?NOM_IC[k]:'Automático, según el tipo'}">${k?svg(k):'Auto'}</button>`).join('')}</div></div>
     <div class="mp-c"><span id="mp-lt" class="mp-rot">Tamaño de la chincheta <b data-mpv="t">×${num(t)}</b></span><div class="mp-rg"><button type="button" class="mp-b" data-mp="pint" data-d="-1" aria-label="Más pequeña">−</button><input type="range" min="0.6" max="4" step="0.1" value="${t}" data-mpa="t" aria-labelledby="mp-lt"><button type="button" class="mp-b" data-mp="pint" data-d="1" aria-label="Más grande">+</button></div></div>
+    <span class="mp-rot">Colores de la chincheta</span>${pinColHTML(l,a,[['cf','Fondo','fondo de la chincheta'],['ci','Icono','icono'],['cb','Borde','borde de la chincheta']])}
     <h3>Letrero</h3>
     <label class="mp-c">Posición<select data-mpa="p">${ps.map(([k,n])=>`<option value="${k}"${(a.p||'')===k?' selected':''}>${n}</option>`).join('')}</select></label>
     <div class="mp-c"><span id="mp-lf" class="mp-rot">Tamaño de la letra <b data-mpv="f">×${num(f)}</b></span><div class="mp-rg"><input type="range" min="0.7" max="2" step="0.1" value="${f}" data-mpa="f" aria-labelledby="mp-lf"></div></div>
     ${chk('fo',a.fo!==false,'Con fondo','','','mpa')}${chk('bo',a.bo!==false,'Con borde','','','mpa')}${chk('so',a.so!==false,'Con sombra','','','mpa')}
+    <span class="mp-rot">Colores del letrero</span>${pinColHTML(l,a,[['ll','Letra','letra del letrero'],['lf','Fondo','fondo del letrero'],['lb','Borde','borde del letrero']])}
     <div class="mp-fila"><button type="button" class="mp-b" data-mp="pinreset">Volver al aspecto normal</button></div></details>`;
 }
 /* un cambio en el aspecto: se normaliza como al guardar, se anota en la chincheta y en el modelo y se ve al momento. luego: guardar con retardo (un control que se arrastra) */
@@ -338,6 +351,7 @@ function pinPanel(a){
   for(const [k,v] of [['t',a.t||1],['f',a.f||1]]){const i=D.querySelector(`[data-mpa=${k}]`);if(i!==f)i.value=v;D.querySelector(`[data-mpv=${k}]`).textContent='×'+num(v);}
   const sl=D.querySelector('[data-mpa=p]');if(sl!==f)sl.value=a.p||'';
   for(const k of ['fo','bo','so']){const i=D.querySelector(`[data-mpa=${k}]`);if(i!==f)i.checked=a[k]!==false;}
+  const l=lg(V.sel);if(l){const c=pinCols(l,a);for(const k of Notas.PIN_COLORES){const i=D.querySelector(`[data-mpa=${k}]`);if(i.value!==c[k])i.value=c[k];D.querySelector(`[data-mp=pinauto][data-v=${k}]`).setAttribute('aria-pressed',String(!a[k]));}}
 }
 /* ---------- cuadrícula del mapa de combate (solo máster) ----------
    El lugar con mapa que «Sirve como mapa de combate» guarda su cuadrícula en campos.cuadricula {w,h,casilla,offx,offy,cuad}: píxeles de la imagen, como el mapa táctico (normMapa pone los límites y
@@ -612,7 +626,7 @@ const A={
   trae:b=>{const s=q('[data-mpq]'),l=lg(b.dataset.id);if(!s||!l)return;if(!s.value){toast('Elige a quién traer');s.focus();return;}traeA(s.value,l);},quita:b=>quitaDe(b.dataset.k,b.dataset.id),
   usacb:async b=>{if(dm()&&cpGet(b.dataset.id))await mpUsarLugar(b.dataset.id);},
   gaj:b=>{const m=cpGet(V.en),k=b.dataset.k,g=m&&(cuadV(m)||cuadBase());if(g)cuadCambia({[k]:Math.round((g[k]+.5*b.dataset.d)*10)/10});},
-  pini:b=>pinCambia({i:b.dataset.v}),pint:b=>{const p=pinEn(V.sel,V.en);if(p)pinCambia({t:Math.round(((p.a&&p.a.t||1)+.2*b.dataset.d)*10)/10});},pinreset:()=>{const m=cpGet(V.en),p=pinEn(V.sel,V.en),r=m&&p&&m.campos.pines[p.n];if(!r||!dm())return;delete r.a;p.a=null;guarda(m);pinta();pinPanel({});},
+  pini:b=>pinCambia({i:b.dataset.v}),pinauto:b=>pinCambia({[b.dataset.v]:''}),pint:b=>{const p=pinEn(V.sel,V.en);if(p)pinCambia({t:Math.round(((p.a&&p.a.t||1)+.2*b.dataset.d)*10)/10});},pinreset:()=>{const m=cpGet(V.en),p=pinEn(V.sel,V.en),r=m&&p&&m.campos.pines[p.n];if(!r||!dm())return;delete r.a;p.a=null;guarda(m);pinta();pinPanel({});},
   ponaqui:b=>{const id=b.dataset.id;if(!V.punto||!lg(id))return;if(coloca(id,...V.punto))V.sel=id;refresca();},
   quitapin:()=>{const p=pinEn(V.sel,V.en);if(p)quitaPin(p.n);},suelta:b=>quitaPin(+b.dataset.n),
   revive:b=>{const m=cpGet(V.en),p=m&&m.campos.pines[+b.dataset.n];if(!p)return;const l=cpNew('lugar',p.l);l.campos.padre=m.nombre;p.id=l.id;guarda(m);refresca();},
@@ -637,13 +651,14 @@ function cambia(t){
 }
 
 /* ---------- la vista ---------- */
+const TINTAS=['#a8331f','#c8641e','#d4a017','#2b5240','#4f7f3a','#2e7d8c','#27477a','#5b3a7d','#a8436b','#6b4a2b','#f1e3bd','#ffffff','#8a8a86','#55504a','#1c1712'];   // muestras que ofrece el selector de color
 function monta(){
   if(E)return;const R=raiz();
   R.innerHTML=`<h1 class="sr-only">Consultar mapa</h1><div class="mp-esc" role="group" aria-label="Mapa: arrastra para moverte; rueda, pinza o las teclas + y − para acercar" tabindex="0"><div class="mp-lams"></div><svg class="mp-ruta" aria-hidden="true" focusable="false"></svg><div class="mp-pins"></div><div class="mp-an"></div><svg class="mp-rej" aria-hidden="true" focusable="false"></svg></div>
     <div class="mp-cab">${bt('indice','indice','Lugares',' aria-pressed="false"','Lugares')}${bt('cron','crono','Cronología',' aria-pressed="false" hidden','Cronología')}<nav class="mp-migas" aria-label="Dónde estás en el mapa"></nav><span class="mp-ce"></span></div>
     <div class="mp-zoom" role="group" aria-label="Zoom del mapa" hidden>${bt('mas','mas','','','Acercar')}${bt('menos','menos','','','Alejar')}${bt('entero','cabe','','','Ver el mapa entero')}</div><div class="mp-nota" role="status" hidden></div><aside class="mp-pag mp-indice" aria-label="Índice de lugares" hidden></aside><aside class="mp-pag mp-indice mp-cron" aria-label="Cronología del viaje" hidden></aside><p class="sr-only mp-vivo" role="status"></p><aside class="mp-pag mp-ficha" aria-label="Ficha del lugar" hidden></aside>
     <div class="mp-pag mp-vacio" hidden></div><form class="mp-pag mp-nuevo" hidden></form>
-    <input type="file" class="mp-file" accept="image/*" hidden><datalist id="mp-clases">${SUGIERE.map(c=>`<option value="${c}">`).join('')}</datalist><datalist id="mp-lugares"></datalist>`;
+    <input type="file" class="mp-file" accept="image/*" hidden><datalist id="mp-clases">${SUGIERE.map(c=>`<option value="${c}">`).join('')}</datalist><datalist id="mp-lugares"></datalist><datalist id="mp-tintas">${TINTAS.map(c=>`<option value="${c}">`).join('')}</datalist>`;
   E=R.querySelector('.mp-esc');
   R.addEventListener('click',e=>{
     const b=e.target.closest('[data-mp]');if(b){if(A[b.dataset.mp])A[b.dataset.mp](b);return;}
@@ -655,7 +670,7 @@ function monta(){
     if(t.matches('.mp-an-t')){const a=V.an&&anIt(V.an.id,V.an.lu);if(a){a.t=t.value;anPon(V.an.lu,a,true);}return;}   // escribiendo: se guarda con retardo
     if(t.dataset.mpg){if(t.type!=='number')cuadCambia({[t.dataset.mpg]:t.type==='range'?+t.value:t.checked},t.type==='range');return;}   // la cuadrícula: las barras guardan con retardo; el número escrito, al terminar (change)
     const k=t.dataset.mpa;if(!k)return;   // el aspecto de la chincheta: las barras guardan con retardo (se arrastran), lo demás al momento
-    pinCambia({[k]:t.type==='range'?+t.value:t.type==='checkbox'?t.checked:t.value},t.type==='range');});
+    pinCambia({[k]:t.type==='range'?+t.value:t.type==='checkbox'?t.checked:t.value,...(k==='lf'?{fo:true}:k==='lb'?{bo:true}:{})},t.type==='range'||t.type==='color');});   // dar color al fondo o al borde del letrero lo enciende
   /* el editor de una anotación: Intro guarda (con pantalla táctil no hay Mayús+Intro: ahí salta de línea y se guarda con «Listo» o tocando fuera), Mayús+Intro salta de línea, Esc cancela el cambio (y nada más: el resto de Esc no se entera) */
   R.addEventListener('keydown',e=>{
     const t=e.target;if(!V.an||!(t instanceof Element)||!t.closest('.mp-a.ed')||e.isComposing)return;

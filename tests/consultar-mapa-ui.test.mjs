@@ -42,6 +42,7 @@ test('el aspecto de una chincheta solo guarda valores válidos y distintos de lo
   assert.equal('a' in pin({t:1,f:1,fo:true,bo:true,so:true,p:'',i:''}),false,'lo normal no se guarda y sin nada no hay aspecto');
   assert.deepEqual(pin({i:'<script>',t:'9',p:'z',f:50,fo:'no',x:1}).a,{f:2},'lo inválido se descarta y los números se acotan');
   assert.deepEqual(pin({t:99}).a,{t:4});assert.deepEqual(pin({t:0}).a,{t:.6});assert.equal('a' in pin('hola'),false);
+  assert.deepEqual(pin({cf:'#A8331F',ci:'red',lf:'#fff',lb:'#00ff00;x',ll:'#102030'}).a,{cf:'#a8331f',ll:'#102030'},'los colores, solo #rrggbb');
 });
 
 const MT=new Function('window',read('js/combate/mapas-tacticos-core.js')+';return window.MapasTacticos;')({});
@@ -165,6 +166,15 @@ const TAIL=`<script>
     $m('.mp-det')&&($m('.mp-det').open=false);{const br=pin('Phandalin').getBoundingClientRect();await toca(pin('Phandalin'),br.left+br.width/2,br.top+br.height/2);}
     ok('en «Colocar», pulsar una chincheta abre su ficha con el aspecto desplegado',!$m('.mp-ficha').hidden&&mapaEstado().V.sel===ph.id&&$m('.mp-ficha .mp-det').open);
     await pulsa('[data-mp="edit"]');await pulsa(pin('Phandalin'));
+    {const cs=(e)=>getComputedStyle(e),D=()=>pin('Phandalin').querySelector('.mp-d'),au=k=>$m('[data-mp="pinauto"][data-v="'+k+'"]');
+      ent($m('[data-mpa="cf"]'),'#ffe060');await wait(50);
+      ok('el color de fondo se ve al momento y el icono sale oscuro para leerse',cs(D()).backgroundColor==='rgb(255, 224, 96)'&&cs(D()).color==='rgb(43, 29, 16)'&&pph().a.cf==='#ffe060'&&au('cf').getAttribute('aria-pressed')==='false'&&$m('[data-mpa="ci"]').value==='#2b1d10');
+      ent($m('[data-mpa="ci"]'),'#0000ff');ent($m('[data-mpa="cb"]'),'#ff0000');await wait(50);
+      ok('icono y borde, también',cs(D()).color==='rgb(0, 0, 255)'&&cs(D()).borderTopColor==='rgb(255, 0, 0)');
+      ent($m('[data-mpa="lf"]'),'#27477a');ent($m('[data-mpa="lb"]'),'#00ff00');await wait(50);
+      ok('el letrero toma su fondo y su borde (y los enciende si estaban quitados) con la letra legible',(c=>c.backgroundColor==='rgb(39, 71, 122)'&&c.borderTopColor==='rgb(0, 255, 0)'&&c.color==='rgb(255, 255, 255)')(cs(lab('Phandalin')))&&!('fo' in pph().a)&&!('bo' in pph().a)&&$m('[data-mpa="fo"]').checked);
+      au('cf').click();await wait(50);
+      ok('«Auto» quita solo ese color',!('cf' in pph().a)&&pph().a.cb==='#ff0000'&&au('cf').getAttribute('aria-pressed')==='true');}
     await pulsa('[data-mp="pinreset"]');
     ok('«Volver al aspecto normal» quita todo (y no queda aspecto guardado)',!('a' in pph())&&lab('Phandalin').className==='mp-l noi18n'&&$m('[data-mpa="t"]').value==='1'&&pin('Phandalin').style.getPropertyValue('--t')==='1');
     // clic derecho: lugar nuevo en el punto exacto, sin entrar en «Colocar»

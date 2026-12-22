@@ -245,6 +245,7 @@ export default String.raw`
             <p class="pcsub mm-sub" id="cl-count"></p>
   <ol class="changelog" id="changelog-full">
     <li><h3>v1.163 <span>22 dic 2026</span></h3><ul>
+      <li><b>v1.163.1 · Colores en las chinchetas.</b> Cada chincheta y su letrero admiten colores a elegir (fondo, icono y borde; letra, fondo y borde del letrero), con «Auto» para dejarlos como estaban.</li>
       <li><b>v1.163.0 · Consultar mapa.</b> Los lugares de la campaña, con o sin mapa propio y unos dentro de otros: se navega por sus chinchetas, se ve quién está en cada sitio y se recorre el viaje sesión a sesión, también desde La Crónica.</li>
       <li><b>Chinchetas a tu gusto.</b> Clic derecho para ponerlas; icono, tamaño y letrero personalizables. El máster decide qué lugares conocen los jugadores y tiene anotaciones que solo ve él.</li>
       <li><b>Mapas para el combate.</b> Un lugar puede llevar cuadrícula y abrirse como mapa táctico.</li>

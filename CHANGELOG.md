@@ -4,6 +4,10 @@ Todas las versiones de «Herramientas del Máster». El formato sigue [Keep a Ch
 
 Artifact publicado: https://claude.ai/artifact/N4KWLLNZUVYXCYNriSYwtP
 
+## [1.163.1] - 2026-12-22
+### Añadido
+- **Colores en las chinchetas de «Consultar mapa»:** cada chincheta permite elegir el color del fondo, del icono y del borde, y el de la letra, el fondo y el borde del letrero; cada uno con la opción «Auto».
+
 ## [1.163.0] - 2026-12-22
 ### Añadido
 - **Consultar mapa (`#mapa`):** los lugares de la campaña, con o sin mapa propio y anidados unos en otros. Se navega por sus chinchetas y cada lugar muestra qué grupo, personajes y PNJ están en él. Cuando la escena cambia de sitio, la app propone mover al grupo y el máster confirma.
