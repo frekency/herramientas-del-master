@@ -120,6 +120,10 @@ function mtMesaHaz(id,mesa,ventana){
   const msg=mesa==='fija'?`«${nom}» queda fija en la ventana ${ventana}`+((mesaEst.abiertas||[]).includes(ventana)?'':' (la ventana está cerrada: se abre con «Mesa»)'):`«${nom}» vuelve a seguir al foco`;
   mtAnuncia(msg);toast(msg,6000,true);
 }
+function mtMesaVista(id,op){
+  const nom=mtNombre(id);
+  commit(()=>{MapasTacticos.ajustarMesaVista(state,id,op);},'nombre' in op?(op.nombre?`La mesa enseña el nombre de «${nom}»`:`La mesa no enseña el nombre de «${nom}»`):(op.zoom?`La mesa sigue el zoom en «${nom}»`:`La mesa enseña «${nom}» entero`));
+}
 function mtMesaUI(an){
   const id=state.mapaFoco,m=state.mapasTacticos.find(x=>x.id===id);if(!m)return;
   if(!mtMesaOk()){toast(MT_SIN_MESA);return;}
@@ -127,6 +131,10 @@ function mtMesaUI(an){
   for(let n=1;n<=8;n++){
     const o=state.mapasTacticos.find(x=>x.id!==id&&x.mesa==='fija'&&x.ventana===n),es=m.mesa==='fija'&&m.ventana===n;
     items.push({t:`${es?'● ':''}Fija en la ventana ${n}${ab.includes(n)?' (abierta)':''}${o?` · fijada por «${o.nombre}»`:''}`,off:!!o,titulo:o?`La ventana ${n} ya la tiene fijada «${o.nombre}»: suéltala primero en ese mapa`:'',fn:()=>mtMesaHaz(id,'fija',n)});}
+  // y lo que enseña la mesa con «Mostrar en la mesa» de la página «Mapa»: el nombre (por defecto, no) y la zona del zoom del máster (por defecto, sí)
+  const nom=m.mesaNombre===true,zm=m.mesaZoom!==false;
+  items.push({t:`${nom?'☑':'☐'} Mostrar el nombre en la mesa`,marcado:nom,titulo:'Encima del mapa, el rótulo «Mapa táctico: nombre»',fn:()=>mtMesaVista(id,{nombre:!nom})},
+    {t:`${zm?'☑':'☐'} La mesa sigue mi zoom`,marcado:zm,titulo:'Con zoom, la mesa enseña la zona del mapa que ves en tu tablero; sin él, el mapa entero',fn:()=>mtMesaVista(id,{zoom:!zm})});
   mtMenuAbre(an,`Mesa de «${m.nombre}»: «sigue» enseña el combate en foco; «fija» ata este mapa a una ventana`,items);
 }
 function mtMesaBtn(m){
@@ -184,7 +192,7 @@ function mtMenuAbre(an,titulo,items,opc={}){
   mtMenuCierra(false);
   mtMenuAn=an;mtMenuRef=an?{tac:an.dataset.tac,act:an.dataset.tac?'':an.dataset.act||'',el:an,rowId:(an.closest('.row')||{dataset:{}}).dataset.id||''}:null;
   mtMenuFn=items.map(x=>x.fn);m.setAttribute('aria-label',titulo);
-  m.innerHTML=`<p class="mtq">${esc(titulo)}</p>`+items.map((x,i)=>`<button type="button" class="btn${x.peligro?' danger':''}" data-tac="op" data-i="${i}"${x.confirmar?' data-confirm':''}${x.off?' disabled':''}${x.titulo?` title="${esc(x.titulo)}"`:''}>${esc(x.t)}</button>`).join('')+`<button type="button" class="btn ghost" data-tac="menucancel">${esc(opc.cancelar||'Cancelar')}</button>`;
+  m.innerHTML=`<p class="mtq">${esc(titulo)}</p>`+items.map((x,i)=>`<button type="button" class="btn${x.peligro?' danger':''}" data-tac="op" data-i="${i}"${x.confirmar?' data-confirm':''}${x.off?' disabled':''}${x.marcado!=null?` aria-pressed="${!!x.marcado}"`:''}${x.titulo?` title="${esc(x.titulo)}"`:''}>${esc(x.t)}</button>`).join('')+`<button type="button" class="btn ghost" data-tac="menucancel">${esc(opc.cancelar||'Cancelar')}</button>`;
   m.hidden=false;
   const w=m.offsetWidth,h=m.offsetHeight;
   if(an){const r=an.getBoundingClientRect();

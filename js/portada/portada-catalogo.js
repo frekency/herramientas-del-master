@@ -129,6 +129,17 @@ function catObjeto(l){
         +`<rect x="88" y="74" width="174" height="174" rx="4" fill="#eadcb8"/><rect x="128" y="50" width="94" height="16" rx="4" fill="#c9a54e" stroke="#6b5630" stroke-width="1.5"/>`
         +`<path d="M84 96h14l-5 8 5 8H84z" fill="#a82626"/>`+fila(104,'#2f6b9a',18,96)+fila(146,'#a82626',15,80)+fila(188,'#6a3d78',12,104)+fila(230,'#a82626',7,70)
         +espada(-38)+espada(38)+`</svg></div>`;}
+    case 'generador':{   // Generador de mapas: una hoja de pergamino con cuadrícula, una mazmorra a tinta, la rosa de los vientos y un compás de latón
+      const sala=(x,y,w,h)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#f6ecd2" stroke="#3b2a1a" stroke-width="3"/>`;
+      let rej='';for(let k=1;k<12;k++)rej+=`M${84+k*19} 46v208M84 ${46+k*17.3}h228`;
+      return `<div class="cat-obj cat-o-generador" role="img" aria-label="Generador de mapas: hoja de pergamino con cuadrícula, una mazmorra dibujada a tinta, la rosa de los vientos y un compás de latón"><span class="cat-sombra"></span>`
+        +`<svg viewBox="0 0 400 300" aria-hidden="true"><path d="M78 40h236l-4 220H82z" fill="#eadcb8" stroke="#8a7040" stroke-width="2"/><path d="${rej}" stroke="#8a7040" stroke-opacity=".35" stroke-width="1"/>`
+        +`<path d="M122 96h38M141 96v62M141 158h76M217 130v28M236 96h38M255 96v34M236 130h38" stroke="#3b2a1a" stroke-width="9" stroke-linecap="square" fill="none"/>`
+        +sala(103,70,38,38)+sala(198,70,57,38)+sala(179,158,76,56)+sala(103,175,57,40)
+        +`<path d="M160 195h19" stroke="#3b2a1a" stroke-width="9"/><circle cx="198" cy="186" r="5" fill="#3b2a1a"/><circle cx="236" cy="186" r="5" fill="#3b2a1a"/>`
+        +`<g transform="translate(286 226)"><circle r="22" fill="#f6ecd2" stroke="#3b2a1a" stroke-width="2"/><path d="M0-20L5 0 0 20-5 0z" fill="#3b2a1a"/><path d="M0-20L5 0H-5z" fill="#a82626"/><path d="M-20 0L0-5 20 0 0 5z" fill="#3b2a1a" opacity=".55"/></g>`
+        +`<g transform="translate(330 70) rotate(24)"><path d="M0 0L-16 120M0 0L16 120" stroke="#8d929c" stroke-width="6" stroke-linecap="round"/><path d="M-16 120l-3 14M16 120l2 12" stroke="#3a3a40" stroke-width="3"/><circle r="11" fill="#c9a54e" stroke="#6b5630" stroke-width="2"/><circle r="4" fill="#6b5630"/></g>`
+        +`</svg></div>`;}
     case 'dados':return catBandeja();
     case 'cartas':{   // cambios de jugadores: tres cartas dobladas en abanico; con propuestas, el lacre rojo dice cuántas
       const carta=(x,y,r,c)=>`<g transform="translate(${x} ${y}) rotate(${r})"><rect x="-92" y="-62" width="184" height="124" rx="5" fill="${c}" stroke="#8a7040" stroke-width="1.5"/>`

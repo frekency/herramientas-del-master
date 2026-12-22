@@ -55,6 +55,16 @@ window.Notas=(()=>{
     const n=Number(v.casilla),dec=x=>Math.round(x*10)/10,casilla=dec(Number.isFinite(n)?Math.min(400,Math.max(8,n)):70);
     const off=x=>{x=Number(x);if(!Number.isFinite(x))return 0;const r=dec(((x%casilla)+casilla)%casilla);return r>=casilla?0:r;};
     return {w,h,casilla,offx:off(v.offx),offy:off(v.offy),cuad:v.cuad!==false};};
+  /* Con qué se hizo el mapa de un lugar en el Generador de mapas (js/mapas/generador-mapas.js), para poder volver a generarlo: {tipo, semilla, parametros,
+     casilla_m, estilo}. Solo del máster (scPub no lo publica). Los parámetros se guardan tal cual (pocos números, textos cortos y sí/no): GenMapas.parametros
+     los acota al volver a generar. Sin un tipo de mapa conocido no hay nada */
+  const GEN_TIPOS=['mazmorra','asentamiento','campamento'];
+  const genm=v=>{
+    if(!v||typeof v!=='object'||Array.isArray(v)||!GEN_TIPOS.includes(v.tipo))return null;
+    const src=v.parametros&&typeof v.parametros==='object'&&!Array.isArray(v.parametros)?v.parametros:{},p={};
+    for(const [k,x] of Object.entries(src).slice(0,30))if(/^[A-Za-z]{1,20}$/.test(k)&&(typeof x==='boolean'||(typeof x==='number'&&Number.isFinite(x))||(typeof x==='string'&&x.length<=20)))p[k]=x;
+    const L=Number(v.casilla_m);
+    return {tipo:v.tipo,semilla:str(v.semilla,80),parametros:p,casilla_m:[1.5,3,6].includes(L)?L:1.5,estilo:v.estilo==='ilustrado'?'ilustrado':'esquematico'};};
   /* Anotaciones del máster sobre un mapa de «Consultar mapa»: SOLO del máster. No van dentro de la nota del lugar (una ficha compartida viaja entera a los jugadores en «nota:<id>»),
      sino en su propio almacén local y su propia fila «anm:<id del lugar>» de la campaña, que la política de lectura de los jugadores no deja leer. Una por punto del mapa:
      {id, x, y en %, t texto de hasta 300 caracteres con saltos de línea, c color de ANOT_COLORES, s tamaño 0,7-2,5}; como mucho ANOT_MAX por mapa. Sin texto, no existe */
@@ -87,7 +97,7 @@ window.Notas=(()=>{
     sesion:{fecha:'s',estado:'e',escenas:'x',encuentros:'d',inicio:'s',fin:'s',publico:'r',resumen:'r',paso:'s',extras:'d',lectura:'r',fm:'f',fmFin:'f',auto:'s',arco:'r',objetivos:'c',pnj:'d',lugares:'d',pendientes:'c',minutos:'n',pausa:'s',pausado:'s'},   // arco/objetivos/pnj/lugares/pendientes/minutos: planificador (fase 4b; pnj y lugares = ids de nota; minutos = tiempo jugado acumulado, 0-100000; no salen nunca en scPub). fm/fmFin: fecha del mundo al empezar y al terminar; auto: «combates» = sesión creada sola para guardar combates sin sesión en curso. pausa/pausado: la pausa de la sesión (marca de tiempo en ms de cuando empezó la pausa actual, vacía si no está en pausa, y ms de pausa ya acumulados al reanudar); tampoco salen en scPub
     diario:{fecha:'s',sesion:'s'},
     npc:{rol:'s',lugar:'s',actitud:'s',aspecto:'s',quiere:'s',secreto:'s',criatura:'s',equipo:'s',eventos:'c',publico:'p',stats:'t',ref:'k',inventario:'i',acompana:'b',estado:'w',vercron:'b',relaciones:'y'},   // estado: el actual (PNJ_EST o ''); vercron: «Mostrar en La Crónica»
-    lugar:{clase:'s',padre:'s',pines:'m',publico:'p',conocido:'b',vermapa:'b',principal:'b',combate:'b',cuadricula:'u',relaciones:'y'},   // cuadricula: la del mapa táctico de este lugar (solo máster; scPub no la publica), ver cuadr()
+    lugar:{clase:'s',padre:'s',pines:'m',publico:'p',conocido:'b',vermapa:'b',principal:'b',combate:'b',cuadricula:'u',generado:'z',relaciones:'y'},   // cuadricula: la del mapa táctico de este lugar (solo máster; scPub no la publica), ver cuadr(). generado: con qué se hizo su mapa en el Generador de mapas, ver genm()
     tienda:{dueno:'s',lugar:'s',oro:'s',descuento:'s',mision:'s',inventario:'i',publico:'p',verinv:'b',relaciones:'y'},
     mision:{estado:'e',encargo:'s',recompensa:'s',objetivos:'c',publico:'p',verobj:'b',relaciones:'y'},
     puzzle:{estado:'e',clase:'s',lugar:'s',reglas:'r',solucion:'r',fallo:'r',recompensa:'s',pistas:'c',respuesta:'s',hash:'s',jugable:'b',publico:'p',relaciones:'y'},
@@ -103,9 +113,10 @@ window.Notas=(()=>{
     const t=x.tipo,c={},src=x.campos&&typeof x.campos==='object'?x.campos:{};
     for(const [k,k2] of Object.entries(CAMPOS[t])){
       const v=src[k];
-      c[k]=k2==='f'?fm(v):k2==='v'?(EV_TIPOS.includes(v)?v:''):k2==='w'?(PNJ_EST.includes(v)?v:''):k2==='g'?(GRP_EST.includes(v)?v:''):k2==='q'?str(v,400):k2==='j'?(idOk(v)?v:''):k2==='y'?rels(v):k2==='a'?aparte(v):k2==='k'?refc(v):k2==='t'?stat(v):k2==='b'?!!v:k2==='n'?minu(v):k2==='m'?pines(v):k2==='u'?cuadr(v):k2==='x'?escs(v):k2==='p'?str(v,5000):k2==='r'?str(v,MAX.texto):k2==='c'?checks(v):k2==='d'?ids(v):k2==='i'?inv(v):k2==='e'?(ESTADOS[t].includes(v)?v:ESTADOS[t][0]):str(v,MAX.campo);
+      c[k]=k2==='f'?fm(v):k2==='v'?(EV_TIPOS.includes(v)?v:''):k2==='w'?(PNJ_EST.includes(v)?v:''):k2==='g'?(GRP_EST.includes(v)?v:''):k2==='q'?str(v,400):k2==='j'?(idOk(v)?v:''):k2==='y'?rels(v):k2==='a'?aparte(v):k2==='k'?refc(v):k2==='t'?stat(v):k2==='b'?!!v:k2==='n'?minu(v):k2==='m'?pines(v):k2==='u'?cuadr(v):k2==='z'?genm(v):k2==='x'?escs(v):k2==='p'?str(v,5000):k2==='r'?str(v,MAX.texto):k2==='c'?checks(v):k2==='d'?ids(v):k2==='i'?inv(v):k2==='e'?(ESTADOS[t].includes(v)?v:ESTADOS[t][0]):str(v,MAX.campo);
     }
     if(t==='lugar'&&!c.cuadricula)delete c.cuadricula;   // sin cuadrícula, el campo no existe (las notas de siempre no cambian)
+    if(t==='lugar'&&!c.generado)delete c.generado;   // lo mismo sin mapa generado
     if(t==='evento'&&!c.fecha)c.fin=null;   // sin inicio no hay rango
     const img=typeof x.img==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(x.img)&&x.img.length<=(t==='handout'?MAX.mapa:MAX.img)?x.img:null;
     const mapa=t==='lugar'&&typeof x.mapa==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(x.mapa)&&x.mapa.length<=MAX.mapa?x.mapa:null;

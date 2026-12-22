@@ -3,6 +3,8 @@ window.MapasTacticos=(()=>{
 /* Varios mapas tácticos a la vez (combates y persecuciones). Puro: no toca el DOM ni el `state` global; muta el objeto que recibe.
    El estado raíz `s` es el mapa EN FOCO con su forma de siempre (creatures, order, active, turnIdx…). En la raíz se añaden:
    mapasTacticos: [{id,nombre,tipo:'combate'|'persecucion',mesa:'sigue'|'fija',ventana:1..8,capa,encId}] en orden de pestaña (incluye el que está en foco).
+   Opcionales, solo si no son los de por defecto: mesaNombre:true (la mesa enseña el nombre del mapa; por defecto no) y mesaZoom:false (la mesa enseña el mapa entero
+   aunque el máster haga zoom; por defecto lo sigue). Los cambia ajustarMesaVista.
    encId: id del encuentro guardado (PRESETS) donde se guarda su partida sin terminar (js/combate/partida-encuentro.js), o null
    mapaFoco: id del mapa en foco · mapasDormidos: {[id]:{creatures,order,active,turnIdx,round,total,log,summary,ev,expanded}} de los demás.
    Lo compartido (factions, skipDead, hpMode…) queda en la raíz. Invariante: cada criatura (id) y cada personaje (fid) en un solo mapa.
@@ -52,7 +54,8 @@ const vacio=tipo=>({creatures:[],order:[],active:false,turnIdx:0,round:1,total:0
 function nuevoId(usados){let id;do id='m'+Math.random().toString(36).slice(2,9);while(usados.has(id));return id;}
 const usadosDe=s=>new Set([...(Array.isArray(s.mapasTacticos)?s.mapasTacticos.map(m=>m&&m.id):[]),...Object.keys(obj(s.mapasDormidos)?s.mapasDormidos:{})]);
 const meta=(id,m={})=>({id,nombre:txt(m.nombre,60)||nombreDe(TIPOS.includes(m.tipo)?m.tipo:'combate'),tipo:TIPOS.includes(m.tipo)?m.tipo:'combate',
-  mesa:MESAS.includes(m.mesa)?m.mesa:'sigue',ventana:int(m.ventana,1,8,1),capa:txt(m.capa,60)||null,encId:idOk(m.encId)?m.encId:null});
+  mesa:MESAS.includes(m.mesa)?m.mesa:'sigue',ventana:int(m.ventana,1,8,1),capa:txt(m.capa,60)||null,encId:idOk(m.encId)?m.encId:null,
+  ...(m.mesaNombre===true?{mesaNombre:true}:{}),...(m.mesaZoom===false?{mesaZoom:false}:{})});
 // cada campo que falta o no encaja vuelve al valor de un mapa vacío (mismo criterio que load() de la app)
 function rellenar(d){
   const e=vacio();
@@ -282,6 +285,15 @@ function ajustarMesa(s,id,{mesa,ventana}={}){
   const otro=s.mapasTacticos.find(x=>x.id!==id&&x.mesa==='fija'&&x.ventana===n);
   if(otro)return {ok:false,error:'ventana ocupada',por:otro.id};
   m.mesa='fija';m.ventana=n;return {ok:true};
+}
+/* Lo que enseña la mesa de un mapa: nombre (el rótulo con el nombre del mapa; por defecto, no) y zoom (la mesa enseña la zona que el máster ve en su tablero; por
+   defecto, sí). Solo cambia lo que llega como booleano; lo que queda como por defecto no se guarda (el campo desaparece). */
+function ajustarMesaVista(s,id,{nombre,zoom}={}){
+  asegurar(s);const m=s.mapasTacticos.find(x=>x.id===id);
+  if(!m)return {ok:false,error:'mapa inexistente'};
+  if(typeof nombre==='boolean'){if(nombre)m.mesaNombre=true;else delete m.mesaNombre;}
+  if(typeof zoom==='boolean'){if(zoom)delete m.mesaZoom;else m.mesaZoom=false;}
+  return {ok:true,nombre:m.mesaNombre===true,zoom:m.mesaZoom!==false};
 }
 // intercambia los campos del mapa en foco con los del elegido (se mueven referencias, no se copian listas)
 function enfocar(s,id){
@@ -553,5 +565,5 @@ function verificar(s){
     if(obj(d.mapa)&&Array.isArray(d.mapa.salidas))for(const e of d.mapa.salidas)if(!obj(e)||e.destino===id||!vistos.has(e.destino))p.push(`salida a un mapa que no existe o a sí mismo: ${id}`);}
   return p;
 }
-return {CAMPOS,OPCIONALES,TIPOS,MAX_MAPAS,ORIGENES,MAPA,normMapa,anchoPx,altoPx,origen,celdaEn,limitar,ponerMapa,quitarMapa,colocar,quitarPos,sinColocar,autoColocar,salidaPoner,salidaQuitar,enSalida,vacio,norm,crear,cambiarTipo,renombrar,ajustarMesa,enfocar,cerrar,mover,pasar,huir,reaparecer,descartarHuidas,huidas,buscarHuida,quitarCriaturas,quitarOrigen,nombreOrigen,criaturas,buscar,activos,hayActivo,resumen,verificar};
+return {CAMPOS,OPCIONALES,TIPOS,MAX_MAPAS,ORIGENES,MAPA,normMapa,anchoPx,altoPx,origen,celdaEn,limitar,ponerMapa,quitarMapa,colocar,quitarPos,sinColocar,autoColocar,salidaPoner,salidaQuitar,enSalida,vacio,norm,crear,cambiarTipo,renombrar,ajustarMesa,ajustarMesaVista,enfocar,cerrar,mover,pasar,huir,reaparecer,descartarHuidas,huidas,buscarHuida,quitarCriaturas,quitarOrigen,nombreOrigen,criaturas,buscar,activos,hayActivo,resumen,verificar};
 })();

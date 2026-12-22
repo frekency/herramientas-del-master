@@ -59,3 +59,119 @@
 .mp-sal-f:first-child{border-top:0;padding-top:0}
 .mp-sal-t{margin:0 0 6px;font-size:13px;overflow-wrap:anywhere}
 .mp-sal-t span{color:var(--muted)}
+/* las mediciones de áreas y las capas (js/combate/mapa-tactico.js, «mediciones de áreas y capas»): de la sesión de mesa, en metros (1 casilla = 1,5 m).
+   Dos SVG del tamaño del tablero: #mpareas bajo las fichas (las formas reciben el clic) y #mpsobre encima (asas, vista previa y, al colocar, todo el puntero).
+   Las fichas (#mpfichas) dejan pasar el puntero entre ellas para que se pueda pulsar una forma. */
+.mp-fichas{pointer-events:none}
+.mtk{pointer-events:auto}
+.mp-areas,.mp-sobre{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.mp-areas{z-index:6}
+.mp-sobre{z-index:30}
+.mp-areas .mp-area-forma{pointer-events:visiblePainted;cursor:pointer}
+.mp-areas .mp-capa.bloq .mp-area-forma{pointer-events:none;cursor:default}
+.mp-sobre .mp-asa{pointer-events:all;cursor:move;touch-action:none}
+.mp-tab.colocando .mp-sobre{pointer-events:all;cursor:crosshair;touch-action:none}
+.mp-ancla{position:absolute;width:1px;height:1px;pointer-events:none}
+#mappanel .btn[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+/* «Medir áreas»: una franja con las formas (iconos) justo encima del tablero, para tenerlo a la vista al colocar, y el resto (medidas, color, duración) debajo */
+.mp-medir{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.mp-formas{display:flex;gap:4px}
+.mp-formas .btn{justify-content:center;width:44px;min-height:44px;padding:0}
+.mp-formas svg{width:22px;height:22px;fill:color-mix(in srgb,currentColor 25%,transparent);stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.mp-medir>.btn{min-height:44px}
+.mp-medir-op{display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--line);border-radius:8px;background:color-mix(in srgb,var(--surface) 92%,var(--accent))}
+.mp-medir-op p{margin:0}
+.mp-medir-campos{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px 8px}
+.mp-medir-campos .f{font-size:12.5px}
+.mp-medir-campos :is(input,select){min-height:36px;box-sizing:border-box;width:100%}
+.mp-medir-fila{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
+.mp-medir-op .chk{display:inline-flex;align-items:center;gap:6px;min-height:36px;font-size:13px;color:var(--fg)}
+.mp-medir-op .chk input{width:18px;height:18px;margin:0;accent-color:var(--accent)}
+.mp-dur-t{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.mp-colores{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.mp-colores>span{display:contents}
+.mp-colores [data-color]{width:28px;height:28px;padding:0;border-radius:50%;border:2px solid rgb(0 0 0/.25);background:var(--mc);cursor:pointer}
+.mp-colores [data-color][aria-pressed=true]{border-color:var(--fg);box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--fg)}
+.mp-colores [data-color]:focus-visible{outline:3px solid var(--cb-foco,var(--accent));outline-offset:2px}
+.mp-colores input[type=color]{width:38px;height:30px;padding:0 2px;border:1px solid var(--line);border-radius:6px;background:var(--surface);cursor:pointer}
+.mp-dur{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;font-size:13px}
+.mp-dur input[type=number]{width:62px;min-height:36px;box-sizing:border-box}
+.mp-editando{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 4px 4px 10px;border-radius:6px;background:var(--accent);color:var(--accent-fg);font-size:13px}
+.mp-editando .btn{min-height:36px}
+.mp-aviso{color:var(--crit)}
+.mp-medir-estado{font-size:12.5px;font-variant-numeric:tabular-nums}
+/* la lista de capas: la de arriba de la lista se dibuja encima */
+.mp-capas-lista,.mp-capa-els{list-style:none;margin:0;padding:0}
+.mp-capas-lista{display:flex;flex-direction:column;gap:2px;margin-bottom:8px}
+.mp-capa-fila{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto auto;gap:4px;align-items:center;padding:3px;border-radius:6px}
+.mp-capa-li[aria-current=true]>.mp-capa-fila{background:color-mix(in srgb,var(--accent) 16%,transparent)}
+#mappanel .mp-ic{min-width:40px;min-height:40px;padding:0;justify-content:center}
+.mp-capa-nom,.mp-el-nom{min-height:40px;min-width:0;justify-content:flex-start;border-color:transparent;background:transparent;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;text-align:left}
+.mp-el-nom{font-weight:500;flex:1}
+.mp-renombre{min-width:0;min-height:40px;box-sizing:border-box;font:inherit;font-size:13px;padding:2px 8px}
+.mp-capa-n{font-size:12px;font-variant-numeric:tabular-nums;min-width:1.6em;text-align:right;color:var(--muted)}
+.mp-capa-els{margin:2px 0 2px 44px}
+.mp-capa-els li{display:flex;gap:4px;align-items:center}
+.mp-capa-els li[aria-current=true] .mp-el-nom{text-decoration:underline}
+#mpcapasn{margin-left:.35em;font-weight:500;color:var(--muted)}
+#mpcapas [data-accion=mas]{font-size:18px;line-height:1}
+/* la ayuda, plegada: «Cómo se usa» con su ? */
+.mp-ayuda>summary{display:inline-flex;align-items:center;gap:6px;min-height:32px;cursor:pointer;list-style:none;font-size:12.5px;font-weight:600;color:var(--muted)}
+.mp-ayuda>summary::-webkit-details-marker{display:none}
+.mp-ayuda>summary::before{content:"?";display:grid;place-items:center;width:18px;height:18px;border:1.5px solid currentColor;border-radius:50%;font-size:11px;font-weight:700}
+.mp-ayuda>summary:hover{color:var(--fg)}
+.mp-ayuda[open]>summary{color:var(--fg)}
+.mp-ayuda .hint{margin:2px 0 8px}
+/* el cuerpo del panel: arriba la franja de mandos (imagen, zoom, medir, formas), luego el tablero y después el panel (medidas, capas, cuadrícula y salidas). En una columna, apilados;
+   a doble página (abajo), la franja cruza el pliego, el tablero llena lo que queda y el panel va a su derecha. «Panel» y «Ficha» solo existen a doble página */
+.mp-franja,.mp-lado{display:flex;flex-direction:column;gap:10px;min-width:0}
+.mp-lado:not(:has(>:not([hidden]))){display:none}
+.mp-tab.ajusta{width:100%}
+.mp-pliego-solo,.mp-ficha-x{display:none}
+/* —— el mapa a doble página (desde 900 px, en el libro, con mapa): la página izquierda cubre el pliego entero y el canal de latón se queda en sus dos remaches (arriba y abajo,
+   sobre el pliegue del papel); la página derecha (la ficha) vuelve como un cajón sobre el lado derecho del mapa con «Ficha», al pulsar una ficha o con su ✕ —— */
+@media screen and (min-width:900px){
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap[data-cbpag="mapa"]:has(#mpvista:not([hidden]))::before{display:none}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap[data-cbpag="mapa"]:has(#mpvista:not([hidden]))>section{grid-column:1/-1;padding-right:22px;border-radius:8px;
+  background:radial-gradient(circle at 50% 12px,var(--lb-metal-brillo,#f3dfa0) 0 2px,var(--lb-metal-os,#6b5420) 2.6px 3.6px,transparent 4px) top/100% 24px no-repeat,
+    radial-gradient(circle at 50% calc(100% - 12px),var(--lb-metal-brillo,#f3dfa0) 0 2px,var(--lb-metal-os,#6b5420) 2.6px 3.6px,transparent 4px) bottom/100% 24px no-repeat,
+    var(--cb-esquina),var(--lb-marco),linear-gradient(90deg,transparent calc(50% - 26px),rgb(0 0 0/.09) 50%,transparent calc(50% + 26px)),var(--cb-papel-fondo)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap[data-cbpag="mapa"]:has(#mpvista:not([hidden]))>.side{display:none}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap[data-cbpag="mapa"].mp-ficha:has(#mpvista:not([hidden]))>.side{display:flex;grid-column:3;z-index:4;padding-left:26px;border-radius:0 8px 8px 0;
+  box-shadow:-14px 0 22px -8px rgb(0 0 0/.55),0 1px 0 var(--cb-canto-1),0 2px 0 var(--cb-canto-2),0 3px 0 var(--cb-canto-3),0 6px 10px rgb(0 0 0/.35)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap[data-cbpag="mapa"].mp-ficha:has(#mpvista:not([hidden]))>.side>.mp-ficha-x{display:inline-flex;flex:none;position:sticky;top:0;z-index:2;align-self:flex-end;justify-content:center;
+  min-width:44px;min-height:44px;margin:-6px -10px -38px 0;padding:0;font-size:18px}
+@media (prefers-reduced-motion:no-preference){
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap[data-cbpag="mapa"].mp-ficha:has(#mpvista:not([hidden]))>.side{animation:mp-cajon .18s ease-out}
+@keyframes mp-cajon{from{translate:24px 0;opacity:0}}
+}
+/* la altura: la página no se desplaza; el cuerpo es una rejilla (franja arriba; tablero y panel debajo) y el tablero llena su hueco */
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap[data-cbpag="mapa"]:has(#mpvista:not([hidden])) .cb-scroll{display:flex;flex-direction:column;overflow:hidden}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap[data-cbpag="mapa"]:has(#mpvista:not([hidden])) .cb-finales{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap[data-cbpag="mapa"]:has(#mpvista:not([hidden])) #mappanel{flex:1 1 auto;min-height:0}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap[data-cbpag="mapa"]:has(#mpvista:not([hidden])) .mp-cuerpo{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,300px);grid-template-rows:auto minmax(0,1fr);gap:8px 14px}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap[data-cbpag="mapa"]:has(#mpvista:not([hidden])) #mappanel.mp-sin-lado .mp-cuerpo{grid-template-columns:minmax(0,1fr)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap[data-cbpag="mapa"]:has(#mpvista:not([hidden])) #mappanel.mp-sin-lado .mp-lado{display:none}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap[data-cbpag="mapa"]:has(#mpvista:not([hidden])) .mp-franja{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 12px;padding-bottom:8px;border-bottom:1px solid var(--cb-linea)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap[data-cbpag="mapa"]:has(#mpvista:not([hidden])) .mp-franja>:is(.mp-tools,.mp-medir){padding-left:12px;border-left:1px solid var(--cb-linea)}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap[data-cbpag="mapa"]:has(#mpvista:not([hidden])) .mp-pliego-solo{display:inline-flex}
+/* para que la franja quepa en una fila: los botones de la imagen, solo con su icono (el texto sigue siendo su nombre accesible, y su title lo explica); sin el paginador
+   del pie, que aquí robaría alto al tablero (las cintas de la derecha y la banda de turnos siguen a mano) */
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap[data-cbpag="mapa"]:has(#mpvista:not([hidden])) .mp-acts{gap:4px}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap[data-cbpag="mapa"]:has(#mpvista:not([hidden])) .mp-acts>:is([data-mpa=subir],[data-mpa=enlace],[data-mpa=campana]){justify-content:center;width:44px;padding:0;gap:0;font-size:0}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap[data-cbpag="mapa"]:has(#mpvista:not([hidden])) .mp-acts>:is([data-mpa=subir],[data-mpa=enlace],[data-mpa=campana]) .ic{width:20px;height:20px}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap[data-cbpag="mapa"]:has(#mpvista:not([hidden])) .cb-pie{display:none}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap[data-cbpag="mapa"]:has(#mpvista:not([hidden])) #mp-colocar:disabled{display:none}   /* «Colocar a todas» solo cuando hay alguna sin casilla (la bandeja del panel las lista) */
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap[data-cbpag="mapa"]:has(#mpvista:not([hidden])) .mp-vista{grid-column:1;grid-row:2;display:grid;grid-template:100%/100%;height:auto;min-height:0;max-height:none;container-type:size}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap[data-cbpag="mapa"]:has(#mpvista:not([hidden])) .mp-tab{margin:auto}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap[data-cbpag="mapa"]:has(#mpvista:not([hidden])) .mp-tab.ajusta{width:min(100cqw,100cqh * var(--mp-ar,1))}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap[data-cbpag="mapa"]:has(#mpvista:not([hidden])) .mp-lado{grid-column:2;grid-row:2;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;padding-right:4px;
+  scrollbar-width:thin;scrollbar-color:var(--cb-linea) transparent}
+/* el panel, más prieto (escritorio, con ratón): filas de capa de una línea de 34 px; con 3 o 4 capas, la lista cabe sin desplazar el panel */
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap[data-cbpag="mapa"]:has(#mpvista:not([hidden])) #mappanel .mp-ic{min-width:34px;min-height:34px}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap[data-cbpag="mapa"]:has(#mpvista:not([hidden])) :is(.mp-capa-nom,.mp-el-nom,.mp-renombre){min-height:34px}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap[data-cbpag="mapa"]:has(#mpvista:not([hidden])) .mp-capa-fila{padding:1px 3px}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap[data-cbpag="mapa"]:has(#mpvista:not([hidden])) .mp-capa-els{margin-left:40px}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap[data-cbpag="mapa"]:has(#mpvista:not([hidden])) .mp-capas-lista{margin-bottom:6px}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap[data-cbpag="mapa"]:has(#mpvista:not([hidden])) .mp-cfg>summary{min-height:40px}
+}

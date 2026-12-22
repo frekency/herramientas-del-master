@@ -311,6 +311,28 @@ test('verificar detecta corrupción',()=>{
   assert.deepEqual(M.verificar(null),['estado no válido']);
 });
 
+test('ajustarMesaVista: el nombre en la mesa (por defecto no) y seguir el zoom del máster (por defecto sí); solo se guarda lo que no es por defecto',()=>{
+  const {s,id}=dos();
+  assert.ok(s.mapasTacticos.every(m=>!('mesaNombre' in m)&&!('mesaZoom' in m)),'un mapa sin tocar no lleva los campos');
+  assert.deepEqual(M.ajustarMesaVista(s,id,{nombre:true}),{ok:true,nombre:true,zoom:true});
+  assert.deepEqual(M.ajustarMesaVista(s,id,{zoom:false}),{ok:true,nombre:true,zoom:false});
+  assert.deepEqual([s.mapasTacticos[1].mesaNombre,s.mapasTacticos[1].mesaZoom],[true,false]);
+  assert.ok(!('mesaNombre' in s.mapasTacticos[0]),'solo cambia el mapa pedido');
+  // lo que no llega como booleano no se toca
+  M.ajustarMesaVista(s,id,{nombre:'no',zoom:1});
+  assert.deepEqual([s.mapasTacticos[1].mesaNombre,s.mapasTacticos[1].mesaZoom],[true,false]);
+  assert.equal(M.ajustarMesaVista(s,'nada',{nombre:true}).error,'mapa inexistente');
+  // sobreviven a normalizar y al cambiar de foco; los valores raros se descartan
+  M.enfocar(s,id);M.norm(s);
+  assert.deepEqual([s.mapasTacticos[1].mesaNombre,s.mapasTacticos[1].mesaZoom],[true,false]);
+  assert.deepEqual(M.verificar(s),[]);
+  const t=structuredClone(s);t.mapasTacticos[1].mesaNombre='sí';t.mapasTacticos[1].mesaZoom=0;M.norm(t);
+  assert.ok(!('mesaNombre' in t.mapasTacticos[1])&&!('mesaZoom' in t.mapasTacticos[1]));
+  // volver a lo de por defecto quita el campo
+  M.ajustarMesaVista(s,id,{nombre:false,zoom:true});
+  assert.ok(!('mesaNombre' in s.mapasTacticos[1])&&!('mesaZoom' in s.mapasTacticos[1]));
+});
+
 test('ajustarMesa: «fija» en una ventana de 1 a 8, una ventana solo para un mapa, y «sigue» conserva la ventana elegida',()=>{
   const {s,id}=dos();
   assert.deepEqual(M.ajustarMesa(s,id,{mesa:'fija',ventana:2}),{ok:true});

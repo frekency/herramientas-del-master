@@ -633,7 +633,7 @@ const A={
   quitamapa:async()=>{
     const id=V.sel,it=cpGet(id);if(!it||!it.mapa)return;const n=(it.campos.pines||[]).length,na=dm()?anGet(id).length:0,qu=[n&&'sus chinchetas',na&&(na===1?'su anotación':'sus '+na+' anotaciones')].filter(Boolean);
     if(!await Dlg.si('¿Quitar el mapa de '+cpName(it)+'?'+(qu.length?' Se quitan también '+qu.join(' y ')+(n?'; los lugares se conservan':'')+'.':''),{aceptar:'Quitar',peligro:true}))return;
-    const o=cpGet(id);if(!o)return;if(V.an&&V.an.lu===id)V.an=null;delete o.mapa;delete o.campos.cuadricula;o.campos.pines=[];o.campos.vermapa=o.campos.principal=false;anQuita(id);guarda(o);refresca();},
+    const o=cpGet(id);if(!o)return;if(V.an&&V.an.lu===id)V.an=null;delete o.mapa;delete o.campos.cuadricula;delete o.campos.generado;o.campos.pines=[];o.campos.vermapa=o.campos.principal=false;anQuita(id);guarda(o);refresca();},
   /* anotaciones (solo máster): color y tamaño de la que se escribe, borrarla, cerrar el editor, ocultarlas todas y «Anotación aquí» del cuadro del clic derecho */
   ancol:b=>anAj({c:b.dataset.v}),ans:b=>{const a=V.an&&anIt(V.an.id,V.an.lu);if(a)anAj({s:anSz(a,+b.dataset.d)});},
   anok:()=>anCierra(false,true),

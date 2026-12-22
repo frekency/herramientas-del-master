@@ -1,4 +1,4 @@
-import '../mapas/consultar-mapa.js';   // cadena de evaluación (js/main.js): va tras Consultar mapa
+import '../mapas/generador-mapas.js';   // cadena de evaluación (js/main.js): va tras el Generador de mapas
 import {lkActivo,lkBloquear} from './descansos-bloqueo-y-aspecto.js';
 import {acBloqueado} from '../cuenta/campanas-cuentas-y-sincronizacion.js';
 import {toast} from '../combate/combate.js';

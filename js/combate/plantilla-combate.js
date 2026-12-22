@@ -29,6 +29,7 @@ export default String.raw`
   </section>
 
   <aside class="side">
+    <button type="button" class="btn sm mp-ficha-x" data-mpf="cerrar" aria-label="Cerrar la ficha" title="Cerrar la ficha: vuelve el mapa entero">✕</button>
     <div class="cb-portada cb-solo"><span class="cb-emblema" aria-hidden="true"><svg class="ic"><use href="#i-sword"/></svg></span><h3 class="noi18n" id="cbptit"></h3><p class="cb-lema" id="cbplema"></p><p id="cbptxt"></p><div id="cbpenc" hidden><button type="button" class="btn" data-act="addquick" title="Empieza este mapa táctico vacío y añade sus criaturas en la página «Añadir criatura»"><svg class="ic" aria-hidden="true"><use href="#i-plusc"/></svg> Crear encuentro</button><button type="button" class="btn" data-tac="perqui" title="Convierte este mapa táctico vacío en una persecución (reglas del DMG 2024): presas, perseguidores, distancia y complicaciones"><svg class="ic" aria-hidden="true"><use href="#i-wind"/></svg> Crear persecución</button><button type="button" class="btn primary" data-act="encpick" aria-haspopup="dialog" title="Cargar un encuentro guardado en este mapa táctico"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg> Cargar encuentro</button><button type="button" class="btn" id="cbpret" data-act="retomar" hidden><svg class="ic" aria-hidden="true"><use href="#i-next"/></svg> <span class="noi18n" id="cbpretl">Retomar</span></button></div><div class="inline"><button type="button" class="btn" data-act="rollnpc" title="Tira d20 + bonificador para las criaturas que no son jugadores y aún no tienen iniciativa (las que ya la tienen se respetan; el diálogo permite volver a tirarla para todas)"><svg class="ic" aria-hidden="true"><use href="#i-d20"/></svg> Tirar iniciativa PNJ</button></div></div>
     <div class="panel per-lado" id="perlado" hidden></div>
     <div class="panel" id="curpanel" hidden>
@@ -65,6 +66,7 @@ export default String.raw`
     <div class="panel cfg" id="mappanel" data-cbp="mapa">
       <h2>Mapa</h2>
       <div class="mp-cuerpo">
+      <div class="mp-franja">
       <p class="hint mp-vacio" id="mpvacio">Este mapa táctico no tiene mapa todavía. Sube una imagen (o pega un enlace, o elige una de la campaña) y las criaturas se colocan en su cuadrícula; o usa solo la cuadrícula, sin imagen.</p>
       <div class="mp-acts" id="mpacts">
         <button type="button" class="btn" data-mpa="subir" title="Sube una imagen: se guarda en la Galería de la campaña y el mapa la usa"><svg class="ic" aria-hidden="true"><use href="#i-image"/></svg> <span data-mpt="subir">Subir imagen</span></button>
@@ -78,13 +80,61 @@ export default String.raw`
       <p class="hint mp-lugar" id="mplugar" hidden>Imagen del lugar <b class="noi18n"></b>. <a href="#mapa">Ver en Consultar mapa</a></p>
       <div class="mp-tools" id="mptools" role="group" aria-label="Herramientas del mapa" hidden>
         <button type="button" class="btn sm" data-mpa="zmenos" aria-label="Alejar" title="Alejar">−</button>
-        <button type="button" class="btn sm" data-mpa="zajusta" title="Ajustar el mapa al ancho de la página"><span id="mpzoom">100 %</span></button>
+        <button type="button" class="btn sm" data-mpa="zajusta" title="Ajustar el mapa a la vista (a doble página, entero a lo ancho y a lo alto)"><span id="mpzoom">100 %</span></button>
         <button type="button" class="btn sm" data-mpa="zmas" aria-label="Acercar" title="Acercar">+</button>
         <button type="button" class="btn sm" data-mpa="colocar" id="mp-colocar" title="Pone a las criaturas sin casilla en las primeras casillas libres">Colocar a todas</button>
-        <button type="button" class="btn sm" data-mpa="mesa" id="mp-mesa" aria-pressed="false" hidden title="Enseña este mapa en la ventana de mesa de los jugadores: solo las fichas visibles">Mostrar en la mesa</button>
+        <button type="button" class="btn sm" data-mpa="medir" id="mp-medir" aria-pressed="false" aria-controls="mpmedir" title="Mide ataques y conjuros sobre el tablero: cuadrado, círculo, cono, línea y triángulo">Medir áreas</button>
+        <button type="button" class="btn sm" data-mpa="mesa" id="mp-mesa" aria-pressed="false" hidden title="Enseña este mapa en la ventana de mesa de los jugadores: solo las fichas visibles y las mediciones de las capas visibles">Mostrar en la mesa</button>
+        <button type="button" class="btn sm mp-pliego-solo" data-mpa="lado" id="mp-lado" aria-pressed="true" aria-controls="mplado" title="Enseña u oculta el panel de la derecha (medidas, capas, cuadrícula y salidas): oculto, el tablero ocupa todo el ancho">Panel</button>
+        <button type="button" class="btn sm mp-pliego-solo" data-mpa="ficha" id="mp-ficha" aria-pressed="false" title="Abre la ficha de la criatura elegida en el tablero (o, si no hay ninguna, la del turno) sobre el lado derecho del mapa">Ficha</button>
+      </div>
+      <div class="mp-medir nou" id="mpmedir" role="group" aria-label="Medir áreas: forma" hidden>
+        <div class="mp-formas" role="group" aria-label="Elige una forma y pulsa en el tablero">
+          <button type="button" class="btn sm" data-forma="cuadrado" aria-pressed="false" aria-label="Cuadrado" title="Cuadrado"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16"/></svg></button><button type="button" class="btn sm" data-forma="circulo" aria-pressed="false" aria-label="Círculo" title="Círculo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/></svg></button><button type="button" class="btn sm" data-forma="cono" aria-pressed="false" aria-label="Cono" title="Cono"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12L17.4 4.6A15 15 0 0 1 17.4 19.4Z"/></svg></button><button type="button" class="btn sm" data-forma="linea" aria-pressed="false" aria-label="Línea" title="Línea"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="9.5" width="19" height="5"/></svg></button><button type="button" class="btn sm" data-forma="triangulo" aria-pressed="false" aria-label="Triángulo" title="Triángulo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5L21 20H3Z"/></svg></button>
+        </div>
+        <button type="button" class="btn sm" data-mpm="colocar" id="mpa-colocar" aria-pressed="false" title="Con «Colocar» activo, pulsa en el tablero para poner el origen y arrastra para darle dirección y tamaño">Colocar</button>
+      </div>
       </div>
       <div class="mp-vista" id="mpvista" hidden tabindex="-1"></div>
+      <div class="mp-lado" id="mplado">
+      <div class="mp-medir-op nou" id="mpmedirop" role="group" aria-label="Medir áreas: medidas, color y duración" hidden>
+        <p class="mp-editando" id="mpa-editando" hidden><span>Editando: <b></b></span><button type="button" class="btn sm" data-mpm="listo">Listo</button></p>
+        <p class="hint mp-aviso" id="mpa-aviso" role="status" hidden></p>
+        <p class="hint mp-medir-estado" id="mpa-estado" aria-live="polite"></p>
+        <div class="mp-medir-campos">
+          <label class="f" data-para="cuadrado">Lado (m)<input type="number" id="mpa-lado" min="0" max="300" step="1.5" value="3" inputmode="decimal"></label>
+          <label class="f" data-para="cuadrado">Origen<select id="mpa-anclaje"><option value="esquina">En una esquina</option><option value="centro">En el centro</option></select></label>
+          <label class="f" data-para="circulo">Radio (m)<input type="number" id="mpa-radio" min="0" max="300" step="1.5" value="6" inputmode="decimal"></label>
+          <label class="f" data-para="cono linea">Longitud (m)<input type="number" id="mpa-longitud" min="0" max="300" step="1.5" value="9" inputmode="decimal"></label>
+          <label class="f" data-para="cono">Ángulo (°)<input type="number" id="mpa-angulo" min="1" max="360" step="1" value="90" inputmode="numeric"></label>
+          <label class="f" data-para="linea">Grosor (m)<input type="number" id="mpa-grosor" min="0" max="300" step="0.75" value="1.5" inputmode="decimal"></label>
+          <label class="f" data-para="triangulo">Se marca con<select id="mpa-modo"><option value="base">Base y altura</option><option value="vertices">Tres vértices</option></select></label>
+          <label class="f" data-para="triangulo" data-modo="base">Base (m)<input type="number" id="mpa-base" min="0" max="300" step="1.5" value="6" inputmode="decimal"></label>
+          <label class="f" data-para="triangulo" data-modo="base">Altura (m)<input type="number" id="mpa-altura" min="0" max="300" step="1.5" value="6" inputmode="decimal"></label>
+          <label class="f" data-para="cuadrado cono linea triangulo" data-modo="base">Dirección (°, 0 = norte)<input type="number" id="mpa-dir" min="0" max="359" step="15" value="90" inputmode="numeric"></label>
+        </div>
+        <div class="mp-medir-fila">
+          <div class="mp-colores" role="group" aria-label="Color"><span id="mpa-colores"></span><input type="color" id="mpa-color" value="#c0392b" aria-label="Otro color" title="Otro color"></div>
+          <div class="mp-dur" role="radiogroup" aria-label="Duración">
+            <label class="chk"><input type="radio" name="mpa-dur" id="mpa-fijo" value="fijo" checked> Fija</label>
+            <span class="mp-dur-t"><label class="chk"><input type="radio" name="mpa-dur" id="mpa-temporal" value="temporal"> Desaparece tras</label>
+            <input type="number" id="mpa-segundos" min="1" max="600" step="1" value="5" inputmode="numeric" aria-label="Segundos"> s</span>
+          </div>
+          <label class="chk"><input type="checkbox" id="mpa-iman" checked> Magnético</label>
+        </div>
+        <div class="mp-acts">
+          <button type="button" class="btn sm ghost" data-mpm="borrar" id="mpa-borrar" disabled>Borrar la elegida</button>
+          <button type="button" class="btn sm ghost danger" data-mpm="todas" id="mpa-todas" disabled>Borrar todas</button>
+        </div>
+        <details class="mp-ayuda"><summary>Cómo se usa</summary><p class="hint">Elige una forma sobre el tablero, pulsa para poner el origen y arrastra para darle dirección y tamaño (o suelta sin arrastrar y vale el tamaño escrito). Las asas de la elegida la mueven, la giran y la estiran. Clic derecho (o mantener pulsado) sobre una forma abre su menú; Supr la borra y Esc deja de colocar. Las mediciones son de esta sesión: no se guardan con el combate.</p></details>
+      </div>
       <div class="mp-bandeja" id="mpbandeja" hidden></div>
+      <details class="mp-cfg mp-capas nou" id="mpcapas" hidden>
+        <summary>Capas <span id="mpcapasn"></span></summary>
+        <ul class="mp-capas-lista" id="mpcapaslista" aria-label="Capas, de arriba abajo"></ul>
+        <div class="mp-acts"><button type="button" class="btn" data-mpk="nueva" id="mpk-nueva">+ Nueva capa</button></div>
+        <details class="mp-ayuda"><summary>Cómo se usa</summary><p class="hint">Lo que mides va a la capa activa (la resaltada; púlsala para elegir otra). El ojo la oculta en el tablero y en la mesa sin borrar nada; el candado impide tocar lo que tiene. En «⋯», subir o bajar (la de arriba de la lista se dibuja encima), renombrar (o doble clic en el nombre) y borrar.</p></details>
+      </details>
       <details class="mp-cfg" id="mpcfg" hidden>
         <summary>Cuadrícula y tablero</summary>
         <div class="mp-campos">
@@ -103,6 +153,7 @@ export default String.raw`
         <ul class="mp-salidas" id="mpsalidas"></ul>
         <div class="mp-acts"><button type="button" class="btn" data-mpa="salida" id="mp-salida" title="Define una salida de este mapa: nombre, casilla o zona y mapa de destino (existente o nuevo)">+ Salida</button></div>
       </details>
+      </div>
       </div>
     </div>
 

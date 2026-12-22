@@ -12,7 +12,7 @@ Cada zona tiene su `js/<zona>/` y, si la necesita, su `css/<zona>/`. Dentro de `
 | `diario/` | El diario del personaje (libro) |
 | `notas/` | Notas y relaciones entre ellas (`[[ ]]`, grafo) |
 | `cronica/` | La Crónica de la campaña |
-| `mapas/` | Consultar mapa: los lugares de la campaña y sus mapas anidados |
+| `mapas/` | Consultar mapa: los lugares de la campaña y sus mapas anidados. Generador de mapas procedurales (`generador-mapas-*-core.js`, `window.GenMapas`; API en la cabecera de `generador-mapas-core.js`) y su libro del máster (`generador-mapas.js`, ruta `#generador`) |
 | `mesa/` | El libro «Mesa del máster» y la ventana de mesa (Pantalla del máster) |
 | `dados/` | Bandeja de dados, historial de tiradas |
 | `portada/` | El catálogo (portada), su barra y la estantería |

@@ -186,7 +186,7 @@ export default String.raw`
               <div class="pf-izq">
               <div id="upd-box" style="display:grid;gap:8px">
                 <h4>Actualizaciones de la app</h4>
-                <p class="pf-nov">Novedades · <a href="#cambios" class="navver" title="Historial de cambios">v1.163</a></p>
+                <p class="pf-nov">Novedades · <a href="#cambios" class="navver" title="Historial de cambios">v1.164</a></p>
                 <p class="pcsub" id="pf-arranque" hidden></p>
                 <p class="pcsub" id="upd-solo" hidden><b>Solo disponible en la app de escritorio.</b> Aquí se ve, pero está bloqueado.</p>
                 <p class="pcsub" id="upd-msg"></p>
@@ -244,6 +244,12 @@ export default String.raw`
             <h3 class="mm-h" id="mm-novedades-h">Novedades</h3>
             <p class="pcsub mm-sub" id="cl-count"></p>
   <ol class="changelog" id="changelog-full">
+    <li><h3>v1.164 <span>22 dic 2026</span></h3><ul>
+      <li><b>Generador de mapas.</b> Un libro nuevo en la Mesa del máster: mazmorras (construidas o cuevas), aldeas, pueblos y ciudades (esquemáticas o ilustradas) y campamentos con la hoguera en el centro. Todo en metros, con casillas de 1,5 m; la misma semilla da el mismo mapa. Se guarda como lugar listo para el combate o se exporta en SVG y PNG.</li>
+      <li><b>Medir áreas en el combate.</b> Cuadrado, círculo, cono, línea y triángulo sobre el tablero, en metros y con las casillas que cubren; magnético, color, duración y clic derecho para editarlas. Se organizan en capas y salen también en la mesa.</li>
+      <li><b>Mapa a doble página.</b> El tablero del combate ocupa todo el libro; la ficha se abre en un cajón.</li>
+      <li><b>La mesa sigue tu zoom.</b> Los jugadores ven la zona que estás mirando, y el nombre del mapa ya no sale salvo que lo pidas.</li>
+    </ul></li>
     <li><h3>v1.163 <span>22 dic 2026</span></h3><ul>
       <li><b>v1.163.1 · Colores en las chinchetas.</b> Cada chincheta y su letrero admiten colores a elegir (fondo, icono y borde; letra, fondo y borde del letrero), con «Auto» para dejarlos como estaban.</li>
       <li><b>v1.163.0 · Consultar mapa.</b> Los lugares de la campaña, con o sin mapa propio y unos dentro de otros: se navega por sus chinchetas, se ve quién está en cada sitio y se recorre el viaje sesión a sesión, también desde La Crónica.</li>

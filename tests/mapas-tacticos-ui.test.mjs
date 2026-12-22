@@ -336,7 +336,7 @@ const MESA=`${MESA_COMUN}
  clr();tabs()[1].click();
  await cuando('cambiar a otro mapa «sigue»: su orden va a las ventanas, sin ventana ni excepto',()=>ini().length>=1&&ini().every(m=>nombres(m)==='Rata,Ladrón'&&!('ventana' in m)&&!('excepto' in m)),()=>JSON.stringify(env()).slice(0,300));
  clr();await clic('.mtt.on [data-tac=mesa]');
- await cuando('menú de mesa: «sigue» y las 8 ventanas, de 44 px, con las abiertas marcadas',()=>{const its=menu();return !Q('#mtmenu').hidden&&its.length===9&&/Sigue al foco/.test(its[0].textContent)&&its[0].textContent.startsWith('● ')&&/ventana 8/.test(its[8].textContent)&&/ventana 2 \\(abierta\\)/.test(its[2].textContent)&&!/ventana 4 \\(abierta\\)/.test(its[4].textContent)&&QA('#mtmenu button').every(b=>b.getBoundingClientRect().height>=43.5);},()=>QA('#mtmenu button').map(b=>b.textContent)+'');
+ await cuando('menú de mesa: «sigue», las 8 ventanas y las casillas de nombre y zoom, de 44 px, con las abiertas marcadas',()=>{const its=menu();return !Q('#mtmenu').hidden&&its.length===11&&/Mostrar el nombre en la mesa/.test(its[9].textContent)&&/La mesa sigue mi zoom/.test(its[10].textContent)&&/Sigue al foco/.test(its[0].textContent)&&its[0].textContent.startsWith('● ')&&/ventana 8/.test(its[8].textContent)&&/ventana 2 \\(abierta\\)/.test(its[2].textContent)&&!/ventana 4 \\(abierta\\)/.test(its[4].textContent)&&QA('#mtmenu button').every(b=>b.getBoundingClientRect().height>=43.5);},()=>QA('#mtmenu button').map(b=>b.textContent)+'');
  menu()[2].click();
  await cuando('queda fija en la ventana 2, con aviso y Deshacer, y la pestaña lo dice',()=>state.mapasTacticos[1].mesa==='fija'&&state.mapasTacticos[1].ventana===2&&/queda fija en la ventana 2/.test(tt())&&!!Q('#toast .tundo')&&/Ventana 2/.test(tabs()[1].textContent)&&!/Ventana/.test(tabs()[0].textContent),tt);
  await cuando('al fijar, su orden va a la ventana 2 y solo a ella',()=>{const f=ini().filter(m=>m.ventana===2);return f.length>=1&&nombres(f[f.length-1])==='Rata,Ladrón'&&f[f.length-1].abrir===false&&ini().every(m=>m.ventana===2||(m.excepto&&m.excepto.includes(2)));},()=>JSON.stringify(env()).slice(0,400));
@@ -353,7 +353,7 @@ const MESA=`${MESA_COMUN}
  clr();const antesU=undoStack.length,jsonAntes=JSON.stringify(state.mapasTacticos),rc=mtMesaAjusta('m1','fija',2);
  ok('fijar una ventana ocupada se rechaza sin tocar nada',!rc.ok&&rc.error==='ventana ocupada'&&rc.por==='m2'&&undoStack.length===antesU&&JSON.stringify(state.mapasTacticos)===jsonAntes&&nada(),JSON.stringify(rc));
  await clic('.mtt.on [data-tac=mesa]');
- await cuando('en el menú, la ventana ocupada sale desactivada y dice quién la tiene',()=>{const its=menu();return its.length===9&&its[2].disabled&&/fijada por «Tras el ladrón»/.test(its[2].textContent)&&!its[1].disabled&&!its[3].disabled;},()=>menu().map(b=>b.textContent)+'');
+ await cuando('en el menú, la ventana ocupada sale desactivada y dice quién la tiene',()=>{const its=menu();return its.length===11&&its[2].disabled&&/fijada por «Tras el ladrón»/.test(its[2].textContent)&&!its[1].disabled&&!its[3].disabled;},()=>menu().map(b=>b.textContent)+'');
  await clic('#mtmenu [data-tac=menucancel]');
  ok('ventana no válida, ajuste desconocido o mapa inexistente se rechazan sin tocar nada',!mtMesaAjusta('m1','fija',9).ok&&!mtMesaAjusta('m1','fija',0).ok&&!mtMesaAjusta('m1','xx',1).ok&&!mtMesaAjusta('nada','sigue').ok&&undoStack.length===antesU);
  tabs()[1].click();await hasta(()=>state.mapaFoco==='m2');clr();

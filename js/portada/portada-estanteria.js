@@ -63,6 +63,9 @@ function catClaveFoco(el){
    encoge en vez de montarse. La app de escritorio descuenta su barra de título (el body la deja como relleno arriba) */
 const LIBRO_MIN=440,LIBRO_MAX=2000,LIBRO_HUECO=16,LIBRO_PIE=18,LIBRO_APP=44,LIBRO_BLOQUES=['campana','compendio'];
 const LIBRO_RATIO=1.414,LIBRO_RATIO_MIN=1.1,LIBRO_ANCHO_MIN=700;
+/* Un libro a todo lo ancho ([data-libro-pleno] en el libro: el Generador de mapas, js/mapas/generador-mapas.js): el mismo alto que los demás,
+   pero sin la proporción 1:√2 ni las reservas de los lados (no lleva cintas ni marcas): el mismo margen a izquierda y derecha, hasta LIBRO_PLENO_MAX */
+const LIBRO_PLENO_MAX=2600;
 /* La placa de latón (tanda B1 de «el libro es la app»): desde 900 px, en las pantallas que son un libro (libroActual), la cabecera (header.bar)
    deja de ocupar sitio arriba y se pinta como una placa clavada en el borde superior de la cubierta, centrada: LIBRO_PLACA_ALTO de alto, algo
    más de la mitad (LIBRO_PLACA_ARRIBA) por encima de la cubierta. Siempre en el mismo sitio de la ventana (--placa-top: el hueco de arriba) */
@@ -113,8 +116,9 @@ function libroMide(){
   const bs=getComputedStyle(B),pl=parseFloat(bs.paddingLeft)||0,br=B.getBoundingClientRect();
   const bl=parseFloat(bs.borderLeftWidth)||0,x0=br.left+scrollX+pl+bl,W=br.width-pl-bl-(parseFloat(bs.paddingRight)||0)-(parseFloat(bs.borderRightWidth)||0);
   // reservas laterales: a la izquierda, las marcas del diario (--gd-solapa + --gd-sal: 110+20 desde 1280, 76+10 de 900 a 1279) o el margen de siempre
-  const grande=innerWidth>=1200,rd=grande?172:136;
-  const tab=LIBRO_TAB.izq&&LIBRO_TAB.pag===R.dataset.page,ri=tab?(grande?28:14):Math.max(grande?28:14,innerWidth>=1280?130:86),Wd=Math.max(0,W-ri-rd-(tab?LIBRO_TAB.reserva:0));   // con el tablero: pegado a la izquierda y, acoplado, sin su reserva
+  const pleno=!!(L&&L.hasAttribute('data-libro-pleno'));   // a todo lo ancho (ver LIBRO_PLENO_MAX)
+  const grande=innerWidth>=1200,rd=pleno?(grande?28:14):grande?172:136;
+  const tab=LIBRO_TAB.izq&&LIBRO_TAB.pag===R.dataset.page,ri=tab||pleno?(grande?28:14):Math.max(grande?28:14,innerWidth>=1280?130:86),Wd=Math.max(0,W-ri-rd-(tab?LIBRO_TAB.reserva:0));   // con el tablero: pegado a la izquierda y, acoplado, sin su reserva
   const cab=libroCabecera(),cabRef=libroCabeceraRef(cab,placa);
   // arriba, el hueco y, con la placa, lo que asoma de ella por encima de la cubierta (igual en todos los libros, también en el combate)
   // con la barra baja (solo app: js/solo-app/barra-baja.js) la placa ya no asoma por arriba: el libro sube hasta casi el borde y, abajo, deja sitio a la barra (--bb-alto, 0 si está oculta)
@@ -129,7 +133,7 @@ function libroMide(){
   // la caja: el alto entero disponible, con la proporción entre LIBRO_RATIO_MIN y LIBRO_RATIO (ver el comentario de arriba)
   if(bbAlto>0)pie=bbAlto+LIBRO_BB_SEPARA-LIBRO_PIE;   // la barra baja sustituye al margen de abajo: el libro acaba LIBRO_BB_SEPARA px sobre ella
   const Hd=Math.max(LIBRO_MIN,Math.round(innerHeight-topRef-pie-LIBRO_PIE-app));
-  const w=Math.round(Math.max(Math.min(LIBRO_MAX,Wd,Hd*LIBRO_RATIO),Math.min(Wd,LIBRO_ANCHO_MIN)));
+  const w=pleno?Math.round(Math.min(LIBRO_PLENO_MAX,Wd)):Math.round(Math.max(Math.min(LIBRO_MAX,Wd,Hd*LIBRO_RATIO),Math.min(Wd,LIBRO_ANCHO_MIN)));
   let alto=Math.min(Hd,Math.round(w/LIBRO_RATIO_MIN));
   const x=Math.round(x0+ri+(tab?0:Math.max(0,(Wd-w)/2)));
   let ml=x-x0,mt=hueco+sobre;
@@ -232,8 +236,8 @@ function catMetal(k){return ['guerrero','paladin','barbaro','picaro','monje','ex
 /* tanda 4: la cinta de la mesa, por los grupos del índice del libro Mesa del máster, con su rótulo (como los capítulos del compendio); la paleta y la
    pantalla completa, con los ajustes */
 const CAT_MESA_GRUPOS=[['sesion','Sesión'],['revisar','Revisar'],['registro','Registro'],['ajustes','Cuenta y ajustes']];
-const CAT_MESA_G={pantalla:'sesion',ventana:'sesion',dados:'sesion',cambios:'revisar',modulos:'revisar',revision:'revisar',historial:'registro',novedades:'registro',cuenta:'ajustes',efectos:'ajustes',paleta:'ajustes',pantcomp:'ajustes'};
-const CAT_MESA_ORDEN=['pantalla','ventana','dados','cambios','modulos','revision','historial','novedades','cuenta','efectos','paleta','pantcomp'];   // la cinta de la mesa (catLibros, al final)
+const CAT_MESA_G={pantalla:'sesion',generador:'sesion',ventana:'sesion',dados:'sesion',cambios:'revisar',modulos:'revisar',revision:'revisar',historial:'registro',novedades:'registro',cuenta:'ajustes',efectos:'ajustes',paleta:'ajustes',pantcomp:'ajustes'};
+const CAT_MESA_ORDEN=['pantalla','generador','ventana','dados','cambios','modulos','revision','historial','novedades','cuenta','efectos','paleta','pantcomp'];   // la cinta de la mesa (catLibros, al final)
 function catLibros(){
   const jug=esJug(),C=Store.campaigns,act=C.active(),ve=h=>!(jug&&JUG_NO.includes(h)),L=[];
   const sinPj=jug&&jugSinPj();   // B6: el jugador sin personaje unido a la campaña activa: de ella solo el nombre y «Unir personaje»
@@ -311,6 +315,10 @@ function catLibros(){
   if(ve('combate'))L.push({id:'pantalla',s:'mesa',obj:'combate',em:'espadas',t:'Mapa táctico',d:cb.n>1?cb.n+' combates':cb.n?'ronda '+cb.ronda:'iniciativa y turnos',dl:cb.n?combateEnCursoTxt():'iniciativa y turnos',rot,
     desc:'Iniciativa, puntos de golpe, estados y turnos de todos, a la vista solo de ti.',n:cb.n?combateEnCursoTxt(' · '):'',
     el:{href:'#combate',attrs:' data-grobj="pantalla"'},abrir:cb.n?'Seguir el combate':'Abrir el mapa táctico',pantalla:true});
+  // el Generador de mapas (#generador, js/mapas/generador-mapas.js): solo del máster, como el combate
+  if(ve('generador'))L.push({id:'generador',s:'mesa',obj:'generador',em:'mapa',t:'Generador de mapas',d:'mazmorras y pueblos',dl:'mapas tácticos con cuadrícula de 1,5 m',rot,
+    desc:'Mazmorras, cuevas, aldeas, pueblos, ciudades y campamentos con cuadrícula de 1,5 m: misma semilla, mismo mapa. Se guardan como lugar de la campaña y se usan en el combate.',
+    el:{href:'#generador',attrs:' data-grobj="generador"'},abrir:'Abrir el generador'});
   if(ve('mesa'))L.push({id:'ventana',s:'mesa',obj:'pantalla',em:'pantalla',t:'Pantalla del máster',d:'ventana de mesa',dl:'ventana de mesa para la tele o el proyector',rot,
     desc:'La ventana de mesa: lo que ven los jugadores en la tele o el proyector, en otra ventana.',el:{href:'#mesa-master/pantalla',attrs:' data-grobj="ventana"'},abrir:'Abrir la pantalla'});   // la página «Pantalla del máster» del libro Mesa del máster (tanda 3)
   if(ve('tablas'))L.push({id:'dados',s:'mesa',obj:'dados',em:'dado',t:'Dados rápidos',d:'d2 a d100',dl:'cualquier dado de d2 a d100 o una tabla al azar',rot,dados:true,

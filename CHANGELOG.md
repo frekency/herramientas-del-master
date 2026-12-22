@@ -4,6 +4,15 @@ Todas las versiones de «Herramientas del Máster». El formato sigue [Keep a Ch
 
 Artifact publicado: https://claude.ai/artifact/N4KWLLNZUVYXCYNriSYwtP
 
+## [1.164.0] - 2026-12-22
+### Añadido
+- **Generador de mapas (`#generador`, cinta Mesa, solo máster):** libro con mazmorras (construidas o cuevas), aldeas, pueblos y ciudades (estilo esquemático o ilustrado) y campamentos con la hoguera siempre en el centro. Todo en metros y con cuadrícula de 1,5 m (o 3 y 6 m); la misma semilla da el mismo mapa. «Guardar como lugar» crea un lugar con la imagen, la cuadrícula y los datos para rehacerlo, listo para «Usar en el combate»; también exporta SVG y PNG. Lo elegido se conserva en las preferencias de la cuenta. Entrada en la paleta de comandos.
+- **Medir áreas en el tablero del combate:** cuadrado, círculo, cono, línea y triángulo en metros, con las casillas que cubren; magnético a los vértices (el círculo, también al centro de la casilla), color, duración fija o temporal y menú de clic derecho (editar, cambiar duración, mover de capa, borrar).
+- **Capas en el tablero:** crear, renombrar, reordenar, ocultar y bloquear; las capas ocultas no salen en la mesa. Las mediciones son de la sesión y no se guardan en el combate.
+### Cambiado
+- La página «Mapa» del combate ocupa el libro entero; la ficha se consulta en un cajón.
+- La mesa enseña la zona que el máster ve con zoom (se puede desactivar) y ya no muestra el nombre del mapa salvo que se pida.
+
 ## [1.163.1] - 2026-12-22
 ### Añadido
 - **Colores en las chinchetas de «Consultar mapa»:** cada chincheta permite elegir el color del fondo, del icono y del borde, y el de la letra, el fondo y el borde del letrero; cada uno con la opción «Auto».

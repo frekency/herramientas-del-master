@@ -81,6 +81,7 @@ import './combate/partida-encuentro.js';
 import './combate/persecucion.js';   // la pantalla de la persecución (rellena `ganchos` de combate.js)
 import './combate/mapa-tactico.js';   // el mapa propio de cada mapa táctico (página «Mapa» del libro): la última de las del combate
 import './mapas/consultar-mapa.js';   // Consultar mapa (#mapa): los lugares de la campaña y sus mapas anidados
+import './mapas/generador-mapas.js';   // el Generador de mapas (#generador, solo máster): un libro a todo lo ancho
 import './nucleo/menu-escritorio.js';   // Esc abre el menú de la app de escritorio (cerrar, bloquear, pantalla completa)
 import './nucleo/menu-contextual.js';   // clic derecho del juego (criatura del combate, Bestiario) en la app de escritorio
 import './mesa/mesa-master.js';   // el libro «Mesa del máster» («Mi mesa» para el jugador): cuenta, historial de tiradas y novedades

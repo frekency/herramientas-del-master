@@ -184,7 +184,7 @@ function muestra(tab,ref){
   return Flota.enSesion()&&Flota.abre(tab,ref);
 }
 const Paleta=(()=>{
-  const MAX=50,VISTAS=[['combate','Combate'],['campana','Campaña'],['personajes','Personajes'],['compendio','Compendio']];   // tanda 4: sin «Utilidades» (ya no es una pantalla; la Mesa del máster y sus páginas salen con mmPaleta)
+  const MAX=50,VISTAS=[['combate','Combate'],['campana','Campaña'],['personajes','Personajes'],['compendio','Compendio'],['generador','Generador de mapas']];   // el Generador, solo el máster (JUG_NO); tanda 4: sin «Utilidades» (ya no es una pantalla; la Mesa del máster y sus páginas salen con mmPaleta)
   const VERBO={dano:'dmg',danar:'dmg',curar:'heal',cura:'heal',temporales:'temp',temp:'temp'},ETQ={dmg:'Daño',heal:'Curar',temp:'PG temporales'};
   const sinPG=s=>String(s||'').replace(/\s*\(\d+ a PG temporales\)/g,'').replace(/\s*→\s*\d+\/\d+/g,'');   // modo seguro: sin los PG que deja el registro
   let items=[],act=-1,tmr=0;

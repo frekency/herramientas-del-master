@@ -4,6 +4,7 @@
 //  - la imagen: de una nota de la campaña (la Galería), sus píxeles salen de ella, la casilla cambia las columnas y el mapa guarda solo la referencia (el combate no engorda);
 //  - cada mapa táctico tiene el suyo: al cambiar de foco, el panel enseña el del foco, y mover una criatura a otro mapa le quita la casilla;
 //  - «Mostrar en la mesa» (con la app de escritorio simulada): manda una imagen con el mapa y las fichas visibles (nunca las ocultas) y se renueva al mover una ficha;
+//    su ajuste de mesa: el nombre (rótulo opcional, apagado al empezar) y «La mesa sigue mi zoom» (la zona visible del tablero, a más escala; al 100 %, entero);
 //  - quitar el mapa pide confirmación; el rol jugador no pinta nada.
 // Dos pasadas: 1440×900 (el libro de dos páginas) y 600×900 (una columna). Necesita Edge o Chrome (variable BROWSER para indicar otro); si no hay ninguno, se saltan.
 import assert from 'node:assert/strict';
@@ -74,6 +75,16 @@ const TAIL=`<script>
     await cuando('«Solo cuadrícula» crea el mapa: tablero, cuadrícula y la bandeja con las cuatro',()=>!!state.mapa&&!!Q('#mptab')&&!!Q('#mptab .mp-cuad')&&QA('#mpbandeja .mp-chip').length===4&&undoStack.length===u0+1,()=>JSON.stringify(state.mapa));
     ok('30 × 20 casillas, sin imagen, y las criaturas sin casilla',state.mapa.cols===30&&state.mapa.filas===20&&!state.mapa.nid&&!state.mapa.url&&state.creatures.every(c=>!c.pos));
     ok('se ve el tablero entero dentro de su página',vis(Q('#mpvista'))&&Q('#mptab').getBoundingClientRect().width>200);
+    if(libro){   // con mapa, a doble página: el tablero cubre el pliego, los mandos arriba y el panel a la derecha (plegable)
+      const R=s=>Q(s).getBoundingClientRect(),W=R('main.wrap'),S=R('#cbizq'),F=R('.mp-franja'),V=R('#mpvista'),L=R('#mplado'),T=R('#mptab');
+      ok('la página izquierda cubre las dos; la derecha (la ficha) se guarda y el paginador no está',S.width>W.width*.8&&!vis(Q('main.wrap>.side'))&&!vis(Q('.cb-pie')),JSON.stringify([S.width,W.width]));
+      ok('los mandos van en una franja encima del tablero y el panel a su derecha',vis(Q('#mp-lado'))&&vis(Q('#mp-ficha'))&&F.bottom<=V.top+1&&L.left>=V.right-1&&Math.abs(L.top-V.top)<2,JSON.stringify([F.bottom,V.top,L.left,V.right]));
+      ok('al 100 %, el tablero entero en su hueco (a lo ancho o a lo alto)',T.width<=V.width+1&&T.height<=V.height+1&&(V.width-T.width<4||V.height-T.height<4),JSON.stringify([T.width,T.height,V.width,V.height]));
+      Q('#mp-lado').click();
+      await cuando('«Panel» pliega el panel y el tablero no encoge',()=>!vis(Q('#mplado'))&&Q('#mp-lado').getAttribute('aria-pressed')==='false'&&R('#mptab').width>=T.width-1);
+      Q('#mp-lado').click();
+      await cuando('y lo vuelve a abrir',()=>vis(Q('#mplado'))&&Q('#mp-lado').getAttribute('aria-pressed')==='true');
+    }
     undo();
     await cuando('Deshacer quita el mapa',()=>!state.mapa&&!vis(Q('#mpvista'))&&vis(Q('#mpvacio')));
     Q('#mp-sinimg').click();
@@ -111,6 +122,13 @@ const TAIL=`<script>
     // un clic abre su ficha a la derecha
     {const [x,y]=centro(ficha('a4'));pe(ficha('a4'),'pointerdown',x,y);pe(document,'pointerup',x,y);}
     await cuando('pulsar una ficha la selecciona (se abre su ficha)',()=>state.expanded==='a4'&&ficha('a4').classList.contains('sel'),()=>String(state.expanded));
+    if(libro){   // a doble página, la página derecha vuelve como un cajón sobre el lado derecho del mapa
+      await cuando('a doble página, pulsar una ficha abre la página derecha sobre el mapa, con la ficha de esa criatura',()=>vis(Q('main.wrap>.side'))&&vis(Q('#curpanel'))&&/^Ficha · /.test(Q('#curtitle').textContent)&&Q('#mp-ficha').getAttribute('aria-pressed')==='true',()=>Q('#curtitle').textContent);
+      Q('.side [data-mpf=cerrar]').click();
+      await cuando('su ✕ la cierra y vuelve el mapa entero',()=>!vis(Q('main.wrap>.side'))&&Q('#mp-ficha').getAttribute('aria-pressed')==='false');
+      Q('#mp-ficha').click();ok('«Ficha» la abre',vis(Q('main.wrap>.side')));
+      Q('#mp-ficha').click();ok('y la cierra',!vis(Q('main.wrap>.side')));
+    }
     // la bandeja: quitar una casilla la devuelve a «sin casilla»; pulsar el chip la pone en la primera libre
     MapasTacticos.quitarPos(state,state.mapaFoco,['a4']);render();
     await cuando('una criatura sin casilla vuelve a la bandeja',()=>QA('#mpbandeja .mp-chip').length===1&&!ficha('a4')&&vis(Q('#mpbandeja')));
@@ -166,13 +184,103 @@ const TAIL=`<script>
     render();
     await cuando('con la app, «Mostrar en la mesa» se ve',()=>vis(Q('#mp-mesa')),()=>Q('#mp-mesa').hidden+'');
     Q('#mp-mesa').click();
-    await cuando('manda UNA imagen (data:image) con el nombre del mapa, a la ventana 1',()=>enviados.some(m=>m.tipo==='imagen'&&/^data:image\\/(webp|jpeg|png);base64,/.test(m.src)&&m.ventana===1&&/Emboscada/.test(m.titulo)),()=>JSON.stringify(enviados.map(m=>m.tipo)));
+    await cuando('manda UNA imagen (data:image) a la ventana 1, sin rótulo (el nombre en la mesa es opcional y empieza apagado)',()=>enviados.some(m=>m.tipo==='imagen'&&/^data:image\\/(webp|jpeg|png);base64,/.test(m.src)&&m.ventana===1&&m.titulo===''),()=>JSON.stringify(enviados.map(m=>m.tipo)));
     ok('el botón dice que está en la mesa',Q('#mp-mesa').getAttribute('aria-pressed')==='true'&&/quitar/.test(Q('#mp-mesa').textContent));
     {const im=await new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=enviados.filter(m=>m.tipo==='imagen').pop().src;});
       ok('la imagen mide el tablero (700 × 420)',im.width===700&&im.height===420,im.width+'×'+im.height);
       const fondo=[0x20,0x40,0x60],[x1,y1]=[(getAny('a1').pos.x+.15)*70,(getAny('a1').pos.y+.5)*70],[x3,y3]=[(getAny('a3').pos.x+.15)*70,(getAny('a3').pos.y+.5)*70];
       ok('una criatura visible está dibujada (el color de su bando, no el fondo)',!cerca(pixel(im,x1,y1),fondo,30),JSON.stringify(pixel(im,x1,y1)));
       ok('la oculta NO sale en la mesa (su casilla es el fondo)',cerca(pixel(im,x3+10,y3),fondo,60),JSON.stringify(pixel(im,x3+10,y3)));}
+    /* ---- ajuste de mesa del mapa (menú del ojo de su cinta): el nombre en la mesa (por defecto no) y la mesa sigue el zoom del máster (por defecto sí) */
+    {const ultimaIm=async()=>await new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=enviados.filter(m=>m.tipo==='imagen').pop().src;});
+      const opcion=async re=>{const b=QA('[data-tac=mesa]').find(vis);b.click();await cuando('(menú de mesa)',()=>!Q('#mtmenu').hidden);QA('#mtmenu [data-tac=op]').find(x=>re.test(x.textContent)).click();};
+      const mt=()=>state.mapasTacticos.find(x=>x.id===state.mapaFoco);
+      {const b=QA('[data-tac=mesa]').find(vis);b.click();}
+      await cuando('el menú de mesa ofrece las dos casillas: el nombre, sin marcar, y seguir el zoom, marcada',()=>{const o=QA('#mtmenu [data-tac=op]'),n=o.find(x=>/Mostrar el nombre en la mesa/.test(x.textContent)),z=o.find(x=>/La mesa sigue mi zoom/.test(x.textContent));return n&&z&&n.getAttribute('aria-pressed')==='false'&&z.getAttribute('aria-pressed')==='true';});
+      Q('#mtmenu [data-tac=menucancel]').click();
+      {const n=enviados.length;await opcion(/Mostrar el nombre en la mesa/);
+        await cuando('«Mostrar el nombre en la mesa» lo guarda en el mapa táctico y la mesa recibe el rótulo',()=>mt().mesaNombre===true&&enviados.length>n&&enviados[enviados.length-1].titulo==='Mapa táctico: Emboscada',()=>JSON.stringify(enviados.slice(n).map(m=>m.titulo)));}
+      render();await wait(450);
+      ok('con o sin rótulo, la mesa sigue enseñando el mapa (y se renueva sola)',Q('#mp-mesa').getAttribute('aria-pressed')==='true');
+      {const n=enviados.length;await opcion(/Mostrar el nombre en la mesa/);
+        await cuando('desmarcarlo quita el campo y el rótulo',()=>!('mesaNombre' in mt())&&enviados.length>n&&enviados[enviados.length-1].titulo==='');}
+      // zoom: la mesa recibe la zona que se ve en el tablero, compuesta a más escala (no un recorte pequeño)
+      {const n=enviados.length;Q('[data-mpa=zmas]').click();
+        await cuando('al acercar, la mesa se renueva con la zona visible del tablero',()=>enviados.length>n&&Q('#mpzoom').textContent==='150 %');
+        const im=await ultimaIm(),v=Q('#mpvista'),t=Q('#mptab').getBoundingClientRect(),vw=Math.min(v.clientWidth,t.width),vh=Math.min(v.clientHeight,t.height);
+        ok('la zona, a 2048 px por su lado mayor y con la forma de lo que se ve',Math.max(im.width,im.height)===2048&&Math.abs(im.width/im.height-vw/vh)<.03,im.width+'×'+im.height+' / '+vw+'×'+vh);}
+      {const n=enviados.length,v=Q('#mpvista');v.scrollLeft=v.scrollWidth;v.scrollTop=v.scrollHeight;v.dispatchEvent(new Event('scroll'));   // sin pantalla el navegador no lanza solo el evento
+        await cuando('al desplazarse por el tablero, la mesa se renueva',()=>enviados.length>n,()=>enviados.length+'/'+n);}
+      {const n=enviados.length;await opcion(/La mesa sigue mi zoom/);
+        await cuando('sin «La mesa sigue mi zoom», el mapa entero aunque haya zoom',()=>mt().mesaZoom===false&&enviados.length>n);
+        const im=await ultimaIm();ok('(700 × 420)',im.width===700&&im.height===420,im.width+'×'+im.height);}
+      {const n=enviados.length;await opcion(/La mesa sigue mi zoom/);await cuando('y al volver a marcarla, otra vez la zona',()=>!('mesaZoom' in mt())&&enviados.length>n);}
+      {const n=enviados.length;Q('[data-mpa=zajusta]').click();
+        await cuando('al 100 %, el mapa entero como siempre',()=>enviados.length>n&&Q('#mpzoom').textContent==='100 %');
+        const im=await ultimaIm();ok('(700 × 420 otra vez)',im.width===700&&im.height===420,im.width+'×'+im.height);}}
+
+    /* ---- mediciones de áreas y capas: de la sesión (ni en el combate ni en deshacer), en metros, y en la mesa las de las capas visibles */
+    {const u0=undoStack.length,est0=JSON.stringify(state),ultima=async()=>{const s=enviados.filter(m=>m.tipo==='imagen').pop().src;return await new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=s;});};
+      // el punto (x, y) en metros (desde la esquina de A1) en la pantalla, y su píxel en la imagen de la mesa (casilla de 70 px = 1,5 m)
+      const pm=(x,y)=>{const m=state.mapa,r=Q('#mptab').getBoundingClientRect(),k=1.5/m.casilla,W=MapasTacticos.anchoPx(m)*k,H=MapasTacticos.altoPx(m)*k,o=MapasTacticos.origen(m);return [r.left+(x+o.x*k)/W*r.width,r.top+(y+o.y*k)/H*r.height];};
+      const enMesa=(im,x,y)=>pixel(im,x/1.5*70,y/1.5*70),azul=[0x20,0x40,0x60];   // el color de la imagen de prueba
+      ok('sin medir, el panel de medir no se ve',!vis(Q('#mpmedir'))&&!vis(Q('#mpmedirop'))&&vis(Q('#mp-medir')));
+      Q('#mp-medir').click();
+      await cuando('«Medir áreas» enseña las cinco formas sobre el tablero y el resto debajo; al empezar solo existe la capa «Mediciones»',()=>vis(Q('#mpmedir'))&&vis(Q('#mpmedirop'))&&QA('#mpmedir [data-forma]').length===5&&QA('#mpcapaslista .mp-capa-li').length===1&&/Mediciones/.test(Q('#mpcapaslista').textContent),()=>Q('#mpcapaslista').textContent);
+      ok('sin hexágonos: solo cuadrado, círculo, cono, línea y triángulo',QA('#mpmedir [data-forma]').map(b=>b.dataset.forma).join()==='cuadrado,circulo,cono,linea,triangulo');
+      Q('#mpmedir [data-forma=cono]').click();
+      ok('elegir una forma activa «Colocar»',Q('#mptab').classList.contains('colocando')&&Q('#mpa-colocar').getAttribute('aria-pressed')==='true');
+      {const n=enviados.length,[x0,y0]=pm(3.2,4.4),[x1,y1]=pm(9.1,4.5),s=Q('#mpsobre');pe(s,'pointerdown',x0,y0);pe(document,'pointermove',x0+12,y0);pe(document,'pointermove',x1,y1);pe(document,'pointerup',x1,y1);
+        await cuando('arrastrar pone un cono magnético de 6 m hacia el este; la etiqueta va en metros y casillas',()=>/^Cono 6 m · 90° · \\d+ casillas$/.test((Q('#mpareas .mp-etq text')||{}).textContent),()=>(Q('#mpareas .mp-etq text')||{}).textContent);
+        await cuando('la mesa se renueva con la medición',()=>enviados.length>n&&enviados[enviados.length-1].tipo==='imagen');}
+      {const im=await ultima();ok('el cono sale en la imagen de la mesa',!cerca(enMesa(im,6.75,4.6),azul,25),JSON.stringify(enMesa(im,6.75,4.6)));}
+      ok('medir no deja pasos de deshacer ni cambia el combate guardado',undoStack.length===u0&&JSON.stringify(state)===est0&&!/medicion|Mediciones/.test(JSON.stringify(state)));
+      // Esc deja de colocar
+      Q('#mpvista').focus();kd(Q('#mpvista'),'Escape');
+      ok('Esc deja de colocar',!Q('#mptab').classList.contains('colocando'));
+      // el clic derecho abre su menú: Editar, Cambiar duración, Borrar (sin «Mover a otra capa» con una sola capa)
+      const menuDe=()=>{const p=Q('#mpareas .mp-area-forma'),[x,y]=pm(6.75,4.6);p.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:x,clientY:y,button:2}));};
+      menuDe();
+      await cuando('clic derecho sobre la forma: su menú con Editar, Cambiar duración y Borrar',()=>!Q('#mtmenu').hidden&&/^Cono 6 m/.test(Q('#mtmenu .mtq').textContent)&&['Editar','Cambiar duración…','Borrar'].every(t=>QA('#mtmenu [data-tac=op]').some(b=>b.textContent===t))&&!/Mover a otra capa/.test(Q('#mtmenu').textContent),()=>Q('#mtmenu').textContent);
+      Q('#mtmenu [data-tac=menucancel]').click();
+      // una capa nueva (pasa a ser la activa), y ocultar «Mediciones»: el cono deja de verse en el tablero y en la mesa
+      Q('#mpcapas').open=true;Q('#mpk-nueva').click();
+      await cuando('«+ Nueva capa» la crea arriba, activa y lista para renombrar',()=>QA('#mpcapaslista .mp-capa-li').length===2&&!!Q('#mpcapaslista .mp-renombre'));
+      {const r=Q('#mpcapaslista .mp-renombre');r.value='Conjuros';r.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));}
+      await cuando('renombrada «Conjuros» y activa',()=>{const li=Q('#mpcapaslista .mp-capa-li');return /Conjuros/.test(li.textContent)&&li.getAttribute('aria-current')==='true'&&!Q('#mpcapaslista .mp-renombre');});
+      menuDe();
+      await cuando('con dos capas, el menú ofrece «Mover a otra capa…»',()=>!Q('#mtmenu').hidden&&/Mover a otra capa/.test(Q('#mtmenu').textContent));
+      Q('#mtmenu [data-tac=menucancel]').click();
+      ok('«Capas (2)» con su espacio, y la ayuda plegada en «Cómo se usa»',/^Capas \\(2\\)$/.test(Q('#mpcapas>summary').textContent.trim())&&parseFloat(getComputedStyle(Q('#mpcapasn')).marginLeft)>0&&QA('#mappanel .mp-ayuda').length===2&&QA('#mappanel .mp-ayuda').every(d=>!d.open&&d.querySelector('summary').textContent==='Cómo se usa'&&!d.querySelector('.hint').checkVisibility()),JSON.stringify([Q('#mpcapas>summary').textContent,getComputedStyle(Q('#mpcapasn')).marginLeft,QA('#mappanel .mp-ayuda').map(d=>d.open+':'+d.querySelector('.hint').checkVisibility())]));
+      // otro cono casi encima en «Conjuros» (una casilla a la derecha, lejos de las asas del primero): las dos etiquetas, en placas dentro del tablero y sin pisarse, del mismo tamaño en pantalla con cualquier zoom
+      Q('#mpmedir [data-forma=cono]').click();
+      {const [x0,y0]=pm(4.7,4.4),[x1,y1]=pm(10.6,4.5),s=Q('#mpsobre');pe(s,'pointerdown',x0,y0);pe(document,'pointermove',x0+12,y0);pe(document,'pointermove',x1,y1);pe(document,'pointerup',x1,y1);}
+      kd(Q('#mpvista'),'Escape');
+      const placas=()=>QA('#mpareas .mp-etq rect').map(r=>r.getBoundingClientRect()),alto=()=>Q('#mpareas .mp-etq text').getBoundingClientRect().height;
+      await cuando('cada etiqueta en su placa de papel con borde',()=>placas().length===2&&QA('#mpareas .mp-etq').every(g=>g.querySelector('rect[fill="#f8f1dc"][stroke]')&&g.querySelector('text')),()=>placas().length);
+      {const P=placas(),[a,b]=P.length===2?P:[{},{}],T=Q('#mptab').getBoundingClientRect(),h0=P.length?alto():0;
+        ok('las dos placas no se pisan',P.length===2&&(a.bottom<=b.top||b.bottom<=a.top||a.right<=b.left||b.right<=a.left),JSON.stringify(P));
+        ok('y quedan dentro del tablero',P.length===2&&P.every(r=>r.left>=T.left-.5&&r.right<=T.right+.5&&r.top>=T.top-.5&&r.bottom<=T.bottom+.5),JSON.stringify([...P,T]));
+        Q('[data-mpa=zmas]').click();
+        await cuando('al acercar, la letra mide lo mismo en pantalla',()=>Q('#mpzoom').textContent==='150 %'&&Math.abs(alto()-h0)<1.5,()=>alto()+' / '+h0);
+        Q('[data-mpa=zajusta]').click();}
+      // «⋯» de la capa: subir, bajar, renombrar y borrar en el menú; «Borrar todo de esta capa» se lleva el segundo cono
+      Q('#mpcapaslista .mp-capa-li [data-accion=mas]').click();
+      await cuando('«⋯» abre el menú de la capa (sin subir la de arriba ni borrar una con algo)',()=>!Q('#mtmenu').hidden&&/Conjuros/.test(Q('#mtmenu .mtq').textContent)&&['Subir (se dibuja encima)','Bajar','Renombrar','Borrar todo de esta capa','Borrar la capa'].every(t=>QA('#mtmenu [data-tac=op]').some(b=>b.textContent===t))&&QA('#mtmenu [data-tac=op]').find(b=>b.textContent==='Subir (se dibuja encima)').disabled&&QA('#mtmenu [data-tac=op]').find(b=>b.textContent==='Borrar la capa').disabled);
+      QA('#mtmenu [data-tac=op]').find(b=>b.textContent==='Borrar todo de esta capa').click();
+      await cuando('«Borrar todo de esta capa» la vacía',()=>QA('#mpareas .mp-area').length===1&&placas().length===1);
+      {const n=enviados.length,li=QA('#mpcapaslista .mp-capa-li').find(l=>/Mediciones/.test(l.textContent));li.querySelector('[data-accion=ver]').click();
+        await cuando('ocultar la capa la quita del tablero y renueva la mesa',()=>!Q('#mpareas .mp-area')&&Q('#mpareas [data-capa][display=none]')&&enviados.length>n,()=>enviados.length+'/'+n);
+        const im=await ultima();ok('la capa oculta no sale en la mesa',cerca(enMesa(im,6.75,4.6),azul,25),JSON.stringify(enMesa(im,6.75,4.6)));}
+      {const li=QA('#mpcapaslista .mp-capa-li').find(l=>/Mediciones/.test(l.textContent));li.querySelector('[data-accion=ver]').click();}
+      // duración: «Desaparece en 3 s» desde el menú; al cumplirse, la forma se va sola
+      menuDe();await cuando('(menú)',()=>!Q('#mtmenu').hidden);
+      QA('#mtmenu [data-tac=op]').find(b=>b.textContent==='Cambiar duración…').click();
+      await cuando('«Cambiar duración…» ofrece fija, 3, 5, 10 y 30 s y otra',()=>/Fija \\(hasta borrarla\\)/.test(Q('#mtmenu').textContent)&&/Desaparece en 30 s/.test(Q('#mtmenu').textContent)&&/Otra duración/.test(Q('#mtmenu').textContent));
+      QA('#mtmenu [data-tac=op]').find(b=>b.textContent==='Desaparece en 3 s').click();
+      await cuando('a los 3 s la medición desaparece sola',()=>!Q('#mpareas .mp-area'),()=>QA('#mpareas .mp-area').length);
+      Q('#mp-medir').click();
+      ok('«Medir áreas» otra vez lo cierra',!vis(Q('#mpmedir'))&&!vis(Q('#mpmedirop')));}
     {const n=enviados.length;ficha('a4').focus();kd(ficha('a4'),'ArrowLeft');
       await cuando('al mover una ficha, la mesa se renueva sola',()=>enviados.length>n&&enviados[enviados.length-1].tipo==='imagen',()=>enviados.length+'/'+n);}
     Q('#mp-mesa').click();
