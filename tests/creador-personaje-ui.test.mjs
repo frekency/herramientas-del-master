@@ -132,7 +132,7 @@ const TAIL=`<script>
     await click('[data-w="sig"]');
     ok('paso 4 Detalles: nombre, alineamiento, personalidad, ideales, vínculos, defectos e historia juntos',!!q('#pjw-n')&&!!q('[data-pjw="alin"]')&&['personalidad','ideales','vinculos','defectos','historia'].every(k=>!!q('textarea[data-pjw="'+k+'"]')));
     ok('los pasos son 5 y el último de datos es Detalles',q('.pjw-pasos').children.length===5);
-    ok('«Dónde»: «Solo en mis personajes» y, solo con campaña activa, «Unir a <campaña>»; sin jugadores con cuenta no hay «Asignar a»',(s=>{const n=Store.campaigns.activeName();return !!s&&s.options[0].value==='libre'&&s.options[0].textContent==='Solo en mis personajes'&&(n?s.options.length===2&&s.options[1].textContent==='Unir a '+n:s.options.length===1);})(q('[data-pjw="donde"]'))&&!q('[data-pjw="para"]'));
+    ok('«Dónde» (solo con campaña activa): «Solo en mis personajes» y «Unir a <campaña>»; sin jugadores con cuenta no hay «Asignar a»',(s=>{const n=Store.campaigns.activeName();return n?!!s&&s.options[0].value==='libre'&&s.options[0].textContent==='Solo en mis personajes'&&s.options.length===2&&s.options[1].textContent==='Unir a '+n:!s;})(q('[data-pjw="donde"]'))&&!q('[data-pjw="para"]'));
     await sel('[data-pjw="alin"]','Legal bueno');
     q('#pjw-n').value='Brenna';q('#pjw-n').dispatchEvent(new Event('input',{bubbles:true}));
     for(const [k,v] of [['personalidad','Directa y leal'],['ideales','Honor'],['vinculos','Mi hermana'],['defectos','Terca'],['historia','Soldado retirado']]){const e=q('textarea[data-pjw="'+k+'"]');e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));}

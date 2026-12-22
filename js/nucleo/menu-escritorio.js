@@ -1,4 +1,4 @@
-import '../combate/mapa-tactico.js';   // cadena de evaluación (js/main.js): va tras el mapa táctico
+import '../mapas/consultar-mapa.js';   // cadena de evaluación (js/main.js): va tras Consultar mapa
 import {lkActivo,lkBloquear} from './descansos-bloqueo-y-aspecto.js';
 import {acBloqueado} from '../cuenta/campanas-cuentas-y-sincronizacion.js';
 import {toast} from '../combate/combate.js';

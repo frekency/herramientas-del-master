@@ -3,11 +3,11 @@ import {$,esc} from '../nucleo/utilidades-iniciales.js';
 import {cTpl,safe} from '../compendio/bestiario-datos.js';
 import {save,state} from './estado-combate.js';
 import {commit,fac,ganchos,get,isPC,toast} from './combate.js';
-import {render} from './combate-render.js';
-import {mtCoord,mtD,mtFijaDe,mtMenuAbre,mtNombre,mtNombreLibre,mtPasar,mtTam} from './mapas-tacticos.js';
+import {cbIr,render} from './combate-render.js';
+import {mtCoord,mtD,mtEnfocar,mtFijaDe,mtMenuAbre,mtNombre,mtNombreLibre,mtPasar,mtTam} from './mapas-tacticos.js';
 import {esJug} from '../nucleo/jugador.js';
 import {_set_mesaIni,mesaEst,mesaVent,msCombate,msSrc} from '../mesa/mesa-estudio.js';
-import {_set_cpDirty,CP,cpFlush,cpName} from '../campana/campana-datos.js';
+import {_set_cpDirty,CP,cpFlush,cpGet,cpName} from '../campana/campana-datos.js';
 import {cpImage} from '../campana/sesion-en-juego.js';
 /* ---------- El mapa propio de cada mapa táctico (tanda M): página «Mapa» del libro del combate (#mappanel) ----------
    Datos y reglas: MapasTacticos (js/combate/mapas-tacticos-core.js): `state.mapa` = {nid|url, w, h, casilla, offx, offy, cuad, cols, filas, salidas} y `pos` {x,y} en cada criatura.
@@ -86,6 +86,8 @@ function pinta(){
   const m=state.mapa||null,conImg=!!(m&&(m.nid||m.url));
   $('#mpvacio').hidden=!!m;$('#mp-sinimg').hidden=!!m;$('#mp-quitar').hidden=!m;$('#mp-quitaimg').hidden=!conImg;
   {const t=p.querySelector('[data-mpt="subir"]'),x=conImg?'Cambiar la imagen':'Subir imagen';if(t.textContent!==x)t.textContent=x;}
+  {const lu=m&&m.nid&&cpGet(m.nid),e=$('#mplugar'),ok=!!lu&&lu.tipo==='lugar';e.hidden=!ok;   // la imagen es el mapa de un lugar: enlace a Consultar mapa
+    if(ok){const h='#mapa/'+encodeURIComponent(lu.id),a=e.querySelector('a'),n=e.querySelector('.noi18n'),nm=cpName(lu);if(a.getAttribute('href')!==h)a.setAttribute('href',h);if(n.textContent!==nm)n.textContent=nm;}}
   $('#mptools').hidden=!m;$('#mpvista').hidden=!m;$('#mpcfg').hidden=!m;$('#mpsal').hidden=!m;$('#mp-mesa').hidden=!(m&&app());
   if(!m){
     if(firmaL){$('#mpvista').replaceChildren();fichas=new Map();firmaL=firmaT=firmaB=firmaS='';}
@@ -194,14 +196,49 @@ document.addEventListener('keydown',e=>{
 });
 /* ---------- la imagen: subir, enlace, de la campaña ---------- */
 function medir(src){return new Promise(res=>{const im=new Image();im.onload=()=>res({w:im.naturalWidth,h:im.naturalHeight});im.onerror=()=>res(null);im.src=src;});}
-async function ponerImagen(c){
+/* la cuadrícula que el máster dejó puesta en el mapa de un lugar (Consultar mapa: campos.cuadricula), si es de esta misma imagen (mismos píxeles); si no, nada: queda la de siempre.
+   Siempre a la vista: ocultarla en Consultar mapa es para ver el mapa limpio allí. Los cambios de cuadrícula que se hagan aquí en el combate no vuelven al lugar */
+const cuadDe=(nid,dim)=>{const it=nid&&cpGet(nid),g=it&&it.tipo==='lugar'&&it.campos.cuadricula;return g&&g.w===dim.w&&g.h===dim.h?{casilla:g.casilla,offx:g.offx,offy:g.offy,cuad:true}:{};};
+// la imagen medida, con lo que hay que cambiar en el mapa (null y un aviso si no se puede)
+async function imagenLista(c){
   const src=c.nid?msSrc(c.nid):c.url||'';
-  if(!src){toast('Esa imagen no se puede leer');return;}
+  if(!src){toast('Esa imagen no se puede leer');return null;}
   const dim=await medir(src),L=MapasTacticos.MAPA.pxMax;
-  if(!dim||!dim.w||!dim.h){toast('No se ha podido leer la imagen');return;}
-  if(dim.w>L||dim.h>L){toast(`La imagen es demasiado grande (más de ${L} píxeles de lado)`);return;}
+  if(!dim||!dim.w||!dim.h){toast('No se ha podido leer la imagen');return null;}
+  if(dim.w>L||dim.h>L){toast(`La imagen es demasiado grande (más de ${L} píxeles de lado)`);return null;}
+  return {...c,w:dim.w,h:dim.h,...cuadDe(c.nid,dim)};
+}
+async function ponerImagen(c){
+  const q=await imagenLista(c);if(!q)return;
   const id=state.mapaFoco;
-  commit(()=>{MapasTacticos.ponerMapa(state,id,{...c,w:dim.w,h:dim.h});},'Imagen del mapa');
+  commit(()=>{MapasTacticos.ponerMapa(state,id,q);},'Imagen del mapa');
+}
+/* «Usar en el combate» de Consultar mapa (solo máster): el mapa del lugar `id` (marcado «Sirve como mapa de combate») pasa al combate con su cuadrícula y lleva a la página «Mapa».
+   Si algún mapa táctico ya usa ese lugar, va a él sin tocar nada; si el que está en foco no tiene imagen, la recibe; si ya tiene otra, se pregunta si se cambia o se abre otro mapa táctico.
+   No toca iniciativa, criaturas ni rondas, y todo es un solo paso de deshacer. Las chinchetas y anotaciones del lugar no vienen: el combate solo guarda la imagen y la cuadrícula. */
+const irAlMapa=()=>{cbIr('mapa');location.hash='#combate';};
+async function usarLugar(id){
+  if(esJug())return {ok:false};
+  const it=cpGet(id);
+  if(!it||it.tipo!=='lugar'||!it.mapa||!it.campos.combate){toast('Marca el lugar como «Sirve como mapa de combate» para usarlo en el combate');return {ok:false};}
+  const ya=state.mapasTacticos.find(m=>{const d=mtD(m.id);return d&&d.mapa&&d.mapa.nid===id;});
+  if(ya){const f=ya.id===state.mapaFoco||mtEnfocar(ya.id);if(f){irAlMapa();toast(`«${cpName(it)}» ya está en «${ya.nombre}»`);}return {ok:!!f,ya:ya.id};}
+  const q=await imagenLista({nid:id,url:null});if(!q)return {ok:false};
+  let nuevo=false;
+  if(state.mapa&&(state.mapa.nid||state.mapa.url)){
+    const lleno=state.mapasTacticos.length>=MapasTacticos.MAX_MAPAS;
+    const r=await Dlg.elige(`«${mtNombre(state.mapaFoco)}» ya tiene un mapa. ¿Qué hago con «${cpName(it)}»?`,[{t:'Cambiar el mapa actual'},{t:'Abrir un mapa táctico nuevo',off:lleno,titulo:lleno?`Ya hay ${state.mapasTacticos.length} mapas tácticos, que es el máximo`:''}]);
+    if(r===null)return {ok:false,cancelado:true};
+    nuevo=r===1;
+  }
+  const nom=cpName(it);let nid='';
+  if(nuevo){
+    commit(()=>{const c=MapasTacticos.crear(state,{tipo:'combate',nombre:mtNombreLibre()});if(!c.ok)return;nid=c.id;MapasTacticos.ponerMapa(state,c.id,q);},`«${nom}» en un mapa táctico nuevo`);
+    if(!nid){toast('No se ha podido abrir otro mapa táctico');return {ok:false};}
+    mtEnfocar(nid);
+  }else{const f=state.mapaFoco;commit(()=>{MapasTacticos.ponerMapa(state,f,q);},`«${nom}» en el mapa del combate`);nid=f;}
+  irAlMapa();toast(`«${nom}» está en «${mtNombre(nid)}», con su cuadrícula`,6000,true);
+  return {ok:true,mapa:nid,nuevo};
 }
 function subirImagen(file){
   if(!file)return;
@@ -392,4 +429,4 @@ function mesaViva(){
 // chaining: persecucion.js ya rellenó ganchos.pinta; el mapa se pinta después de él
 {const antes=ganchos.pinta;ganchos.pinta=()=>{if(antes)antes();try{pinta();}catch(e){console.warn('mapa táctico',e);}};}
 
-export {tamDe as mpTamDe,coord as mpCoord,svgCuad as mpSvgCuad,pinta as mpPinta,colocarEn as mpColocarEn,colocarLibres as mpColocarLibres,mpComponer,mpFirmaMesa,mesaMostrar as mpMesaMostrar,ponerImagen as mpPonerImagen};
+export {tamDe as mpTamDe,coord as mpCoord,svgCuad as mpSvgCuad,pinta as mpPinta,colocarEn as mpColocarEn,colocarLibres as mpColocarLibres,mpComponer,mpFirmaMesa,mesaMostrar as mpMesaMostrar,ponerImagen as mpPonerImagen,usarLugar as mpUsarLugar};

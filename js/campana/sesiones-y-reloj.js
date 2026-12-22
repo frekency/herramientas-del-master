@@ -83,7 +83,7 @@ async function simImporta(){
 /* A7: la cabecera de la página izquierda (como la del prototipo): qué crea el botón de cada apartado y la línea de resumen. Solo cuenta lo
    que ya hay en los datos; no inventa nada */
 const GC_NUEVO={sesion:'+ Nueva sesión',diario:'+ Nueva entrada',npc:'+ Nuevo PNJ',lugar:'+ Nuevo lugar',tienda:'+ Nueva tienda',mision:'+ Nueva misión',puzzle:'+ Nuevo puzzle o juego',handout:'+ Nuevo documento',nota:'+ Nueva nota',evento:'+ Nuevo evento'};
-const GC_CUENTA={diario:['entrada','entradas'],npc:['PNJ','PNJ'],lugar:['lugar','lugares'],tienda:['tienda','tiendas'],mision:['misión','misiones'],puzzle:['puzzle o juego','puzzles y juegos'],handout:['documento','documentos'],nota:['nota','notas']};
+const GC_CUENTA={diario:['entrada','entradas'],npc:['PNJ','PNJ'],lugar:['lugar','lugares'],tienda:['tienda','tiendas'],mision:['misión','misiones'],puzzle:['puzzle o juego','puzzles y juegos'],handout:['documento','documentos'],nota:['nota','notas'],grupo:['grupo','grupos']};
 const gcFechaCorta=f=>/^\d{4}-\d{2}-\d{2}$/.test(f||'')?new Date(f+'T12:00').toLocaleDateString(LANG,{day:'numeric',month:'short',year:'numeric'}):'';
 function gcResumenTxt(k){
   const jug=esJug(),n=(x,[a,b])=>x+' '+T(x===1?a:b);
@@ -100,8 +100,8 @@ function gcResumenTxt(k){
   if(k==='evento'&&!jug){const L=CP.filter(i=>i.tipo==='evento');return n(L.length,['evento','eventos'])+' · '+n(L.filter(i=>i.campos.pub).length,['marcado para publicar','marcados para publicar']);}   // La Crónica: los eventos nunca son visibles enteros; cuentan los marcados
   const c=GC_CUENTA[k];if(!c||(jug&&k==='diario'))return '';   // el diario del jugador es el de su personaje: sin recuento de entradas
   const L=CP.filter(i=>i.tipo===k);if(jug)return n(L.length,c);
-  const v=L.filter(i=>i.visibilidad&&i.visibilidad!=='dm').length;
-  return n(L.length,c)+(k==='nota'||k==='diario'?'':' · '+n(v,['visible','visibles'])+' '+T('para los jugadores'));
+  const v=L.filter(i=>k==='lugar'?Notas.lugarConocido(i):i.visibilidad&&i.visibilidad!=='dm').length;
+  return n(L.length,c)+(k==='nota'||k==='diario'||k==='grupo'?'':' · '+n(v,['visible','visibles'])+' '+T('para los jugadores'));
 }
 function gcResumen(k){
   document.querySelectorAll('[data-gcresumen]').forEach(p=>{if(p.closest('.libro-clon'))return;const t=gcResumenTxt(k);if(p.textContent!==t)p.textContent=t;p.hidden=!t;});

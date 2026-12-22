@@ -2,7 +2,7 @@ import './datos-personales.js';   // cadena de evaluación (js/main.js): va tras
 import {campSoloLectura,MARCAS,MDB,MDM,mdbVigila,mdmBajar,SB,SB_DM,SB_USER,SC,scRun,SYNC_KEYS} from './campanas-cuentas-y-sincronizacion.js';
 import {PJS,pjsBuscar,pjsRun,pjsSolo} from '../personajes/personajes-sync.js';
 import {SP,spRun,syncPush} from './datos-personales.js';
-import {CPKEY} from '../campana/campana-datos.js';
+import {ANKEY,CPKEY} from '../campana/campana-datos.js';
 import {PJCFG,PJCKEY,PJKEY} from '../personajes/personajes-motor.js';
 import {DIAKEY} from '../diario/diario-datos.js';
 import {GKEY} from '../campana/grupos-campana.js';
@@ -37,7 +37,7 @@ const TOPE_LEER=15000;   // si la lectura de marcas no responde en este tiempo, 
 const ORIGEN=()=>window.__ORIGEN||'';
 const PERSONALES=new Set(Object.values(SYNC_KEYS));                              // datos_usuario (claves del almacén sin prefijo de campaña; entre ellas HISTKEY, el historial de tiradas)
 const DE_PJ=new Set([PJKEY,PJCKEY]);                                              // personajes (tabla personajes), con o sin campaña de la cuenta
-const DE_CAMPANA=new Set([CPKEY,EKEY,PKEY,PJKEY,PJCKEY,PJCFG,DIAKEY,GKEY,RELKEY,MKEY,HISTKEY]);   // lo que lee scSnapshot (MKEY: reglas homebrew del máster; HISTKEY: de ahí sale «pub:tiradas», las tiradas públicas del máster)
+const DE_CAMPANA=new Set([CPKEY,ANKEY,EKEY,PKEY,PJKEY,PJCKEY,PJCFG,DIAKEY,GKEY,RELKEY,MKEY,HISTKEY]);   // lo que lee scSnapshot (MKEY: reglas homebrew del máster; HISTKEY: de ahí sale «pub:tiradas», las tiradas públicas del máster)
 
 /* ---- aviso «No guardado» ----
    AV.e[q]: hora de la última edición (de la pasada p o c) que aún no ha cubierto una pasada terminada bien; AV.desde: desde cuándo se espera;

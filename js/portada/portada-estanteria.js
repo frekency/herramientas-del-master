@@ -109,7 +109,7 @@ function libroCabeceraRef(cab,placa){
 function libroMide(){
   const R=document.documentElement,B=document.body;if(!B)return;
   if(innerWidth<900){libroPlacaPon(false);placaCatalogo();return;}
-  const L=libroActual(),placa=!!L;libroPlacaPon(placa);   // antes de medir: con la placa, la cabecera ya no cuenta arriba
+  const L=libroActual(),placa=!!L||R.dataset.page==='mapa';libroPlacaPon(placa);   // antes de medir: con la placa, la cabecera ya no cuenta arriba. «Consultar mapa» no es un libro, pero lleva la placa común (y, en la app, la barra baja)
   const bs=getComputedStyle(B),pl=parseFloat(bs.paddingLeft)||0,br=B.getBoundingClientRect();
   const bl=parseFloat(bs.borderLeftWidth)||0,x0=br.left+scrollX+pl+bl,W=br.width-pl-bl-(parseFloat(bs.paddingRight)||0)-(parseFloat(bs.borderRightWidth)||0);
   // reservas laterales: a la izquierda, las marcas del diario (--gd-solapa + --gd-sal: 110+20 desde 1280, 76+10 de 900 a 1279) o el margen de siempre
@@ -136,6 +136,7 @@ function libroMide(){
   if(L){const cs=getComputedStyle(L),r=L.getBoundingClientRect(),sl=r.left+scrollX-(parseFloat(cs.marginLeft)||0),st=r.top+scrollY-(parseFloat(cs.marginTop)||0);
     ml=x-sl;mt=top-st;if(mt<0){alto=Math.max(LIBRO_MIN,alto+Math.round(mt));top-=Math.round(mt);mt=0;}}
   const v={'--libro-ancho':w+'px','--libro-alto':alto+'px','--libro-ratio':String(+(w/alto).toFixed(3)),'--libro-x':x+'px','--libro-top':top+'px','--libro-ml':+ml.toFixed(2)+'px','--libro-mt':+mt.toFixed(2)+'px','--libro-reserva':rd+'px','--libro-app':app+'px','--placa-top':Math.round(cab+hueco)+'px'};
+  if(!L&&placa){v['--libro-x']='0px';v['--libro-ancho']=R.clientWidth+'px';}   // el mapa ocupa la ventana: la placa va centrada en ella
   for(const k in v)if(R.style.getPropertyValue(k)!==v[k])R.style.setProperty(k,v[k]);
   placaCatalogo();
 }
@@ -252,6 +253,7 @@ function catLibros(){
       let nov={nuevos:0,prox:''};if(jug)try{nov=crNovedades();}catch{}
       const crN=nov.nuevos?nov.nuevos+(nov.nuevos===1?' nuevo':' nuevos'):'',crP=!crN&&nov.prox?(/^(hoy|en curso|en pausa)$/.test(nov.prox)?'sesión '+nov.prox:'próxima: '+nov.prox):'';
       acc.push({t:(jug?'Leer la Crónica':'La Crónica (vista previa)')+(crN?' · '+crN:crP?' · '+crP:''),href:'#cronica'});
+      acc.push({t:'Consultar mapa',href:'#mapa'});
       try{if(!jug&&combateEnCurso().n&&ve('combate'))acc.push({t:'Seguir el combate',href:'#combate'});
         else if(sesUsa()){const a=Notas.activa(CP);if(a)acc.push({t:'Abrir la sesión',href:Notas.href(a)});else if(sesHoy())acc.push({t:'Iniciar la de hoy',act:'seshoy'});}
         // con una sesión en curso, el máster tiene aquí lo que daba la franja #sesbar (que ya no se pinta en la portada): los mismos data-act

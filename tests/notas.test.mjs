@@ -226,3 +226,29 @@ test('escenas (fase 4b): el id estable se conserva si es válido y se descarta s
   assert.deepEqual(s.campos.escenas.map(e=>e.id),['e1',undefined,undefined]);
   assert.deepEqual(N.norm(JSON.parse(JSON.stringify(s))).campos.escenas,s.campos.escenas);
 });
+
+test('grupo: campos saneados, estado de la lista cerrada y siempre del máster',()=>{
+  assert.deepEqual(N.GRP_EST,['en un sitio','viajando','acampado','en combate','separado']);
+  assert.ok(N.TIPOS.some(t=>t[0]==='grupo'));assert.equal(N.SING.grupo,'Grupo');
+  const n=item('grupo','Los Cuervos',{campos:{grupo:'g-ab12',estado:'viajando',lugar:'Puerto Plata',destino:'Faro Viejo',transporte:'Carro',inventario:[{n:'Ración',p:'',c:'6'},{n:''}],publico:'Van al este',ver:1,relaciones:[{t:'miembro de',con:'Gremio'}],secreto:'no'}});
+  assert.deepEqual(Object.keys(n.campos).sort(),['aparte','destino','estado','grupo','inventario','lugar','publico','relaciones','transporte','ver']);
+  assert.equal(n.campos.estado,'viajando');assert.equal(n.campos.grupo,'g-ab12');assert.equal(n.campos.ver,true);
+  assert.equal(n.campos.inventario.length,1);
+  for(const e of N.GRP_EST)assert.equal(N.norm({tipo:'grupo',nombre:'x',campos:{estado:e}}).campos.estado,e);
+  assert.equal(N.norm({tipo:'grupo',nombre:'x',campos:{estado:'activa'}}).campos.estado,'');   // uno que no es de la lista se queda vacío, no cae en el primero
+  assert.equal(N.norm({tipo:'grupo',nombre:'x',campos:{grupo:'raro id!'}}).campos.grupo,'');
+  const v=N.norm({tipo:'grupo',nombre:'x'});
+  assert.equal(v.campos.estado,'');assert.equal(v.campos.ver,false);assert.deepEqual(v.campos.inventario,[]);
+  assert.equal(item('grupo','Vis',{visibilidad:'jugadores'}).visibilidad,'dm');                 // lo que ven los jugadores sale de «ver» (scPub), no de la visibilidad
+  assert.equal(N.norm({id:'pub_ng_g1',tipo:'grupo',nombre:'x',visibilidad:'jugadores'}).visibilidad,'jugadores');   // la copia del jugador sí
+  assert.equal(item('nota','NN',{campos:{estado:'viajando',grupo:'g1'}}).campos.estado,undefined);   // los demás tipos no lo guardan
+});
+
+test('grupo: se enlaza con [[ ]] pero nunca por su nombre a secas',()=>{
+  const g=item('grupo','Jugadores',{campos:{grupo:'g-jugadores'}}),s=item('sesion','Ses',{texto:'Los jugadores llegan; [[Jugadores]] descansan.'});
+  const h=N.md(s.texto,[g,s],{auto:true,self:s.id});
+  assert.ok(h.includes('<a class="wl" href="#campana/grupo/'+g.id+'">Jugadores</a>'),'el [[enlace]] sí');
+  assert.ok(h.includes('Los jugadores llegan'),'«jugadores» suelto no se convierte en enlace');
+  assert.equal(h.match(/<a /g).length,1);
+  assert.equal(N.referenciados([g,s],s).length,0,'una sesión no «referencia» a un grupo por nombre');
+});

@@ -8,7 +8,7 @@ import {esJug} from '../nucleo/jugador.js';
    Las relaciones escritas en las propiedades de una nota («miembro de», «enemigo de»…) salen con etiqueta, color por familia y flecha si no valen igual en los dos sentidos;
    el estado del PNJ (los muertos y desaparecidos se atenúan) y su actitud (anillo rojo, verde o gris) también se leen. Filtros por tipo, estado y actitud, búsqueda, «sin relaciones», zoom y arrastre; clic en un nodo = su ficha lateral; doble clic o «Abrir» = ir a ello.
    Se abre con Alt+Mayús+G, con el comando «Grafo de relaciones» de la paleta o con «Ver en el grafo» del panel de una nota. */
-const COL={npc:'#d9a441',lugar:'#5fa86b',tienda:'#c98a5a',mision:'#c35a5a',puzzle:'#9a7bd1',nota:'#8aa0b8',sesion:'#d6c27a',diario:'#b88fb0',handout:'#9bb86a',evento:'#e08a4c',pj:'#ececec',comp:'#6c8fbf',pend:'#8a8a8a'};
+const COL={npc:'#d9a441',lugar:'#5fa86b',tienda:'#c98a5a',mision:'#c35a5a',puzzle:'#9a7bd1',nota:'#8aa0b8',sesion:'#d6c27a',diario:'#b88fb0',handout:'#9bb86a',grupo:'#4f9fc9',evento:'#e08a4c',pj:'#ececec',comp:'#6c8fbf',pend:'#8a8a8a'};
 const COL_ARI={Facción:'#d9a441',Parentesco:'#9a7bd1',hostil:'#c35a5a',amistoso:'#5fa86b',otro:'#8aa0b8'};
 const COL_TONO={hostil:'#c35a5a',amistoso:'#5fa86b',neutral:'#b9b9b9'};
 const ETQ_EST={vivo:'Vivo',herido:'Herido',cautivo:'Cautivo',desaparecido:'Desaparecido',muerto:'Muerto'},ETQ_TONO={hostil:'Hostil',amistoso:'Amistoso',neutral:'Neutral'};

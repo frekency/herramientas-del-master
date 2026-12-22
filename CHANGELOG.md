@@ -4,6 +4,21 @@ Todas las versiones de «Herramientas del Máster». El formato sigue [Keep a Ch
 
 Artifact publicado: https://claude.ai/artifact/N4KWLLNZUVYXCYNriSYwtP
 
+## [1.163.0] - 2026-12-22
+### Añadido
+- **Consultar mapa (`#mapa`):** los lugares de la campaña, con o sin mapa propio y anidados unos en otros. Se navega por sus chinchetas y cada lugar muestra qué grupo, personajes y PNJ están en él. Cuando la escena cambia de sitio, la app propone mover al grupo y el máster confirma.
+- **Chinchetas personalizables:** se añaden con clic derecho en el punto exacto; icono, tamaño y letrero (posición, tamaño de letra, fondo, borde, sombra u oculto).
+- **Cronología del viaje** sobre el mapa, con reproducción y enlaces «Ver en el mapa» desde La Crónica.
+- **Visibilidad y anotaciones:** un lugar nuevo solo lo ve el máster hasta que lo marca como conocido; una escena en un lugar oculto sale a los jugadores como «Lugar desconocido». Las anotaciones del mapa son solo del máster.
+- **Lugares como mapa táctico:** cuadrícula propia y «Usar en el combate».
+- **Ficha del grupo:** cada grupo tiene su nota (ubicación, estado, destino, transporte e inventario común), que se puede mencionar y que los jugadores leen si el máster lo permite.
+- **Libros del inventario:** categoría «Libro» con entradas de título y texto; se escribe con una pluma en el inventario y se consulta siempre.
+- **Fragmentos reservados del resumen:** `:::para Nombre` … `:::` deja una parte del resumen solo para algunos jugadores. Requiere aplicar `supabase/reservados-cronica.sql`; hasta entonces ningún jugador recibe esos fragmentos.
+### Cambiado
+- Iconos de la app, La Crónica y el diario redibujados con un mismo trazo.
+### Corregido
+- Las etiquetas de los campos de las notas de campaña salían vacías.
+
 ## [1.162.0] - 2026-12-19
 ### Añadido
 - **Persecuciones en el libro del combate:** un mapa táctico de tipo persecución (se crea desde la portada del mapa vacío o con «+ Persecución») con pista de distancias, presas y perseguidores, iniciativa, Dash y cansancio, complicaciones de las tablas que tengas cargadas, presa alcanzada, y su entrada en La Crónica al terminar. Se guarda, se sincroniza y se retoma como un combate.

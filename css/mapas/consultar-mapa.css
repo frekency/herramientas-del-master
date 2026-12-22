@@ -1,0 +1,242 @@
+/* ===== Consultar mapa (#mapa, js/mapas/consultar-mapa.js) =====
+   El mapa ocupa toda la ventana; la barra es la común (la placa de latón arriba en la web, la barra baja en la app; libroMide pone html.libro-placa con #view-mapa a la vista) y los mandos flotan encima:
+   «Lugares», las migas y «Colocar» arriba a la izquierda, el zoom abajo a la derecha. Latón y madera para los mandos y papel con cuero verde para las páginas (ficha e índice).
+   Chinchetas: verde con anillo de latón = lleva a otro mapa; roja = lugar sin mapa; gris con borde discontinuo = los jugadores no lo conocen. */
+html[data-page] #view-mapa.vpage:not([hidden]){
+  --mp-laton:#d4b06a;--mp-laton-os:#6b5630;--mp-brillo:#f1deae;--mp-papel:#ecdfbd;--mp-tinta:#2b1d10;--mp-tinta-2:#5d4a32;--mp-linea:#bba97f;--mp-crema:#f1e3bd;--mp-rub:#a8331f;--mp-verde:#2b5240;--mp-verde-2:#172e23;--mp-foco:#ffd88a;
+  --mp-serif:"Palatino Linotype",Palatino,Georgia,serif;--mp-pag:398px;--mp-top:12px;--mp-hf:0px;   /* --mp-top: dónde empiezan los mandos y las páginas (en la web, bajo la placa); --mp-hf: lo que ocupa abajo a la derecha el botón del historial, si se ve */
+  position:fixed;inset:var(--barh,60px) 0 0;z-index:4;width:auto;max-width:none;margin:0;padding:0;border-radius:0;overflow:hidden;box-shadow:none;
+  font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:#efe6d3;background:radial-gradient(ellipse at 50% 40%,#26332f,#10171a 80%)}
+#view-mapa [hidden],#view-mapa .mp-bt[hidden]{display:none}
+/* la barra común: con la placa (≥ 900 px) la cabecera ya no ocupa sitio y el mapa llega hasta arriba (bajo la barra de título de la app) y hasta la barra baja, si la hay */
+html[data-page].libro-placa #view-mapa.vpage:not([hidden]){top:var(--tb,0px);bottom:var(--bb-alto,0px)}
+html[data-page].libro-placa:not(.barra-baja) #view-mapa.vpage:not([hidden]){--mp-top:calc(var(--placa-top,16px) + 60px)}
+@media (min-width:900px){
+  html[data-page]:not(.barra-baja:not(.bb-oculta)) #view-mapa.vpage:not([hidden]){--mp-hf:60px}   /* el historial flota abajo a la derecha (en la app, solo con la barra oculta) */
+  html[data-page]:not(.barra-baja:not(.bb-oculta)):has(#pant-comp:not([hidden])) #view-mapa.vpage:not([hidden]){--mp-hf:112px}
+}
+#view-mapa :is(button,select,input,textarea){font:inherit;color:inherit}
+#view-mapa button{cursor:pointer}
+#view-mapa :focus-visible{outline:3px solid var(--mp-foco);outline-offset:2px}
+#view-mapa .mp-hoja :focus-visible{outline-color:var(--mp-verde)}
+#view-mapa .mp-i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+/* —— el mapa —— */
+#view-mapa .mp-esc{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:grab}
+#view-mapa .mp-esc:focus-visible{outline-offset:-4px}
+#view-mapa .mp-esc.mueve{cursor:grabbing}
+#view-mapa.mp-edit .mp-esc{cursor:crosshair}
+#view-mapa .mp-lam{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;user-select:none;pointer-events:none;box-shadow:0 0 80px #000c}
+#view-mapa .mp-pins{position:relative;z-index:2}
+/* la cronología: el recorrido del grupo, bajo las chinchetas. js/mapas/consultar-mapa.js le pone un transform a su <g> (como a la lámina) y los trazos no escalan: el mismo grosor de cerca y de lejos.
+   Tres capas para leerse sobre mapas claros y oscuros: sombra oscura, filete claro y puntos rojos; la sesión elegida, con un trazo dorado debajo; lo posterior a ella, atenuado */
+#view-mapa .mp-ruta{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:1}
+#view-mapa .mp-ruta path{fill:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+#view-mapa .mp-ruta path.o{stroke:rgb(20 16 10/.55);stroke-width:10}
+#view-mapa .mp-ruta path.h{stroke:rgb(246 236 205/.88);stroke-width:7}
+#view-mapa .mp-ruta path.t{stroke:var(--mp-rub);stroke-width:3;stroke-dasharray:2 8}
+#view-mapa .mp-ruta path.s{stroke:#e3a42e;stroke-width:9}
+#view-mapa .mp-ruta path.f{stroke:var(--mp-rub);stroke-width:2;stroke-dasharray:1 9;opacity:.55}
+#view-mapa .mp-ruta .mr{fill:none;stroke-width:4}
+#view-mapa .mp-ruta .mr.o{stroke:var(--mp-crema);stroke-width:8}
+#view-mapa .mp-ruta .mr.s{stroke:var(--mp-rub)}
+#view-mapa .mp-ruta .mr.h{stroke:#2e7d8c}
+#view-mapa .mp-ruta .mp-pl{stroke:var(--mp-crema);stroke-width:2}
+#view-mapa .mp-ruta .mp-pl.s{fill:var(--mp-rub)}
+#view-mapa .mp-ruta .mp-pl.h{fill:#2e7d8c}
+#view-mapa .mp-ruta .mt2{font:700 12.5px system-ui,"Segoe UI",sans-serif;fill:#fff}
+/* Cada chincheta lleva su aspecto en variables que pone pinta() (js/mapas/consultar-mapa.js): --t tamaño (0,6-4) y --f tamaño de letra (0,7-2). Todo mide en px reales (es SVG y bordes): el círculo, el dibujo, el anillo y el área de pulsación crecen juntos, centrados en su punto.
+   --dd: el círculo (24, o 34 si lleva mapa); --ex: lo que sobresale su anillo; --r: el radio total, de donde cuelgan el letrero y las insignias. pinta() repite 12 y 22 (--r a ×1) para colocar los letreros sin chocar */
+#view-mapa .mp-p{--t:1;--f:1;--dd:24px;--ex:0px;--k:0px;--r:calc((var(--dd)/2 + var(--ex))*var(--t));--bs:max(32px,calc(44px*var(--t)));   /* --bs: el botón, nunca menos de 32 px para el dedo */
+  position:absolute;left:0;top:0;width:var(--bs);height:var(--bs);min-height:0;margin:calc(var(--bs)/-2) 0 0 calc(var(--bs)/-2);padding:0;border:0;border-radius:50%;background:none;display:grid;place-items:center;touch-action:none}
+#view-mapa .mp-p.map{--dd:34px;--ex:5px;--k:calc(10px*var(--t))}
+#view-mapa .mp-d{width:calc(var(--dd)*var(--t));height:calc(var(--dd)*var(--t));border-radius:50%;display:grid;place-items:center;background:var(--mp-rub);color:#fff;border:calc(1px + var(--t)*1px) solid var(--mp-crema);box-shadow:0 1px 4px #000a}
+#view-mapa .mp-d .mp-i{width:calc(var(--dd)*var(--t)*.54);height:calc(var(--dd)*var(--t)*.54)}
+#view-mapa .mp-p.map .mp-d{background:var(--mp-verde);border-color:var(--mp-laton);box-shadow:0 0 0 calc(3px*var(--t)) var(--mp-verde-2),0 0 0 calc(5px*var(--t)) var(--mp-laton-os),0 calc(3px*var(--t)) calc(9px*var(--t)) calc(4px*var(--t)) #0009;color:var(--mp-brillo)}
+#view-mapa .mp-p.ocu .mp-d{background:#55504a;border-style:dashed}
+#view-mapa .mp-p.on .mp-d{box-shadow:0 0 0 max(3px,calc(5px*var(--t))) var(--mp-foco),0 2px 8px #000}
+#view-mapa .mp-p:hover .mp-d{filter:brightness(1.18)}
+#view-mapa.mp-edit .mp-p{cursor:move}
+/* el letrero: padding en em para que siga a la letra; sin fondo, el texto lleva un contorno claro fino (se lee sobre cualquier mapa) y la sombra pasa a la letra */
+#view-mapa .mp-l{position:absolute;white-space:nowrap;padding:.15em .6em .23em;border-radius:3px;font:italic 600 calc(13px*var(--f))/1.25 var(--mp-serif);color:var(--mp-tinta);background:rgb(241 227 189/.95);border:1px solid #8a6f3c;box-shadow:0 1px 4px #0007;pointer-events:none}
+#view-mapa .mp-l.sf{background:none;box-shadow:none;paint-order:stroke fill;-webkit-text-stroke:3px rgb(241 227 189/.92)}
+#view-mapa .mp-l.sf:not(.ss){text-shadow:0 1px 3px #000b}
+#view-mapa .mp-l.ss{box-shadow:none}
+#view-mapa .mp-l.sb{border-color:transparent}
+#view-mapa .mp-l[data-s=d]{left:calc(50% + var(--r) + 10px);top:50%;translate:0 -50%}
+#view-mapa .mp-l[data-s=i]{right:calc(50% + var(--r) + 10px);top:50%;translate:0 -50%}
+#view-mapa .mp-l[data-s=b]{top:calc(50% + var(--r) + 10px);left:50%;translate:-50% 0}
+#view-mapa .mp-l[data-s=a]{bottom:calc(50% + var(--r) + 10px);left:50%;translate:-50% 0}
+#view-mapa .mp-l:is([data-s=x],[data-s=o]){display:none}   /* x: sin sitio (se ve al pasar por encima); o: oculto a propósito (no se ve nunca) */
+/* quién está aquí: insignia de grupos y jugadores arriba de la chincheta, y contador de PNJ (solo máster) debajo; pinta() deja sitio para que no pisen los nombres. Cuelgan del radio, así siguen a la chincheta cuando crece */
+#view-mapa .mp-q{position:absolute;left:50%;top:calc(50% - var(--r) - 22px + var(--k));translate:-50%;display:flex;align-items:center;justify-content:center;gap:2px;min-width:22px;height:20px;box-sizing:border-box;padding:0 5px;border-radius:10px;background:var(--mp-foco);color:var(--mp-tinta);border:1.5px solid var(--mp-tinta);font:700 11px/1 system-ui,"Segoe UI",sans-serif;box-shadow:0 1px 4px #000a;white-space:nowrap}
+#view-mapa .mp-q .mp-i{width:12px;height:12px;stroke-width:2.2}
+#view-mapa .mp-q.n{top:calc(50% + var(--r) + 2px - var(--k));background:#3c3a37;color:#f1e8d4;border-color:#d8cdb0;font-weight:600}
+#view-mapa .mp-p:is(:hover,:focus-visible,.on) .mp-l[data-s=x]{display:block;left:calc(50% + var(--r) + 10px);top:50%;translate:0 -50%}
+#view-mapa .mp-p:is(:hover,.on){z-index:5}
+/* anotaciones del máster (solo máster; js/mapas/consultar-mapa.js): papel adherido pequeño, bajo las chinchetas (z 2) y sobre el recorrido (z 1, antes en el DOM). Se distingue de una chincheta por la forma
+   (rectángulo con esquina doblada y cinta, no un círculo), no por el color: el color es solo decoración. El contenedor deja pasar el puntero (el mapa se arrastra y se acerca como siempre); cada nota lo recoge.
+   pinta() solo les pone un transform (su punto es la esquina de arriba a la izquierda) y --s, el tamaño (0,7-2,5). Lejos (.pt) se quedan en un puntito del mismo papel */
+/* la cuadrícula del mapa de combate (solo máster; js/mapas/consultar-mapa.js): un SVG como el del recorrido, pero por debajo de él, de las anotaciones y de las chinchetas (z 0, después de la lámina en el DOM). Dos trazos que no escalan:
+   uno oscuro y otro claro encima, para leerse sobre mapas claros y oscuros. Su nombre no es .mp-cuad: ese es el del mapa del combate */
+#view-mapa .mp-rej{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:0}
+#view-mapa .mp-rej path{fill:none;vector-effect:non-scaling-stroke}
+#view-mapa .mp-rej .s{stroke:rgb(0 0 0/.5);stroke-width:2px}
+#view-mapa .mp-rej .l{stroke:rgb(255 255 255/.65);stroke-width:1px}
+#view-mapa .mp-an{position:relative;z-index:1;pointer-events:none}
+#view-mapa .mp-an.ed{z-index:3}
+#view-mapa .c-amarillo{--an-bg:#f7ebaa}#view-mapa .c-verde{--an-bg:#cfe8b4}#view-mapa .c-azul{--an-bg:#bcdcf0}#view-mapa .c-rosa{--an-bg:#f4c6d3}#view-mapa .c-naranja{--an-bg:#f8d0a0}
+#view-mapa .mp-a.ed{z-index:2}   /* la que se escribe, sobre las demás */
+#view-mapa .mp-a{--s:1;--dx:0px;--dy:0px;position:absolute;left:0;top:0;pointer-events:auto;font-size:calc(13px*var(--s))}
+#view-mapa .mp-ab{position:relative;display:block;margin:0;width:max-content;min-width:3em;max-width:11em;padding:.45em .7em .55em;border:1px solid rgb(70 52 18/.5);border-radius:2px 2px 0 2px;background:var(--an-bg);color:#2a2008;font:italic 500 1em/1.3 var(--mp-serif);text-align:left;box-shadow:0 2px 7px #0009;touch-action:none}
+#view-mapa .mp-ab:hover{filter:brightness(1.06)}
+#view-mapa .mp-at{display:block;white-space:pre-wrap;overflow-wrap:anywhere}
+#view-mapa .mp-ab::before{content:"";position:absolute;left:-.8em;top:-.15em;width:2em;height:.7em;rotate:-35deg;background:rgb(255 255 255/.6);border:1px solid rgb(0 0 0/.18);box-shadow:0 1px 2px #0005}
+#view-mapa .mp-ab::after{content:"";position:absolute;right:-1px;bottom:-1px;width:.9em;height:.9em;background:linear-gradient(135deg,transparent 50%,rgb(0 0 0/.25) 50%)}
+#view-mapa .mp-a.pt .mp-ab{width:28px;height:28px;min-width:0;padding:0;margin:-14px 0 0 -14px;border:0;background:none;box-shadow:none}
+#view-mapa .mp-a.pt .mp-ab::before{left:8px;top:8px;width:12px;height:12px;rotate:45deg;border-radius:2px;background:var(--an-bg);border:2px solid #2a2008;box-shadow:0 1px 3px #000a}
+#view-mapa .mp-a.pt .mp-ab::after,#view-mapa .mp-a.pt .mp-at{display:none}
+/* escribiéndola: el editor sustituye a la nota; se abre hacia donde hay sitio (.der y .abj los pone pinta()) */
+#view-mapa .mp-ae{display:grid;gap:6px;width:17em;max-width:calc(100vw - 24px);font-size:13px;translate:var(--dx) var(--dy);touch-action:auto}
+#view-mapa .mp-a.der{--dx:-100%}
+#view-mapa .mp-a.abj{--dy:-100%}
+#view-mapa .mp-an-t{box-sizing:border-box;width:100%;min-height:4.6em;padding:.5em .7em;border:1px solid rgb(70 52 18/.6);border-radius:2px;background:var(--an-bg);color:#2a2008;color-scheme:light;font:italic 500 calc(13px*var(--s))/1.3 var(--mp-serif);resize:vertical;box-shadow:0 2px 7px #0009}
+#view-mapa .mp-ar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;padding:6px;border-radius:9px;background:#1c1610f2;border:1px solid var(--mp-laton)}
+#view-mapa .mp-sws,#view-mapa .mp-ar2{display:flex;gap:6px}
+#view-mapa .mp-sw{width:36px;height:36px;min-height:0;padding:0;border-radius:50%;border:2px solid #2a2008;background:var(--an-bg);display:grid;place-items:center;color:#2a2008}
+#view-mapa .mp-sw .mp-i{width:18px;height:18px;stroke-width:3;opacity:0}
+#view-mapa .mp-sw[aria-pressed=true]{box-shadow:0 0 0 3px var(--mp-foco)}
+#view-mapa .mp-sw[aria-pressed=true] .mp-i{opacity:1}
+#view-mapa .mp-ae .mp-bt{min-height:36px;padding:0 10px}
+/* —— mandos: dónde estás y la barra —— */
+#view-mapa .mp-bt{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:0 13px;border-radius:9px;white-space:nowrap;background:#33281b;border:1px solid var(--mp-laton-os);color:var(--mp-brillo);font-size:13.5px;font-weight:600}
+#view-mapa .mp-bt:hover{background:#46361f}
+#view-mapa .mp-bt[aria-pressed=true]{background:var(--mp-laton);color:#2a1d08}
+#view-mapa .mp-cab{position:absolute;left:14px;top:var(--mp-top);max-width:calc(100% - 28px);box-sizing:border-box;display:flex;align-items:center;flex-wrap:wrap;gap:8px;z-index:10}
+#view-mapa.mp-confic .mp-cab{max-width:calc(100% - var(--mp-pag) - 46px)}
+#view-mapa .mp-ce{display:contents}
+#view-mapa .mp-cab>.mp-bt,#view-mapa .mp-ce .mp-bt,#view-mapa .mp-zoom,#view-mapa .mp-migas{background:linear-gradient(#2a2118f5,#19130ef5);border:1px solid var(--mp-laton-os);box-shadow:0 6px 20px #0009}
+#view-mapa .mp-cab>.mp-bt:hover,#view-mapa .mp-ce .mp-bt:hover{background:linear-gradient(#46361f,#33281b)}
+#view-mapa .mp-cab>.mp-bt[aria-pressed=true],#view-mapa .mp-ce .mp-bt[aria-pressed=true]{background:var(--mp-laton)}
+#view-mapa .mp-migas{min-width:min(100%,10em);box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;gap:0 4px;padding:6px 8px;border-radius:12px}   /* si no cabe junto a «Lugares» (índice y ficha abiertos), baja de fila; y la etiqueta «Solo máster» baja bajo el nombre en vez de quitarle el sitio */
+#view-mapa .mp-migas ol{display:flex;align-items:center;list-style:none;margin:0;padding:0;min-width:0;flex:1 0 9em;overflow:auto;scrollbar-width:none}   /* si no cabe junto a la flecha de subir, baja a su fila y el nombre actual se lee entero */
+#view-mapa .mp-migas li{display:flex;align-items:center;white-space:nowrap}
+#view-mapa .mp-migas li+li::before{content:"›"/"";color:var(--mp-laton);padding:0 2px}
+#view-mapa .mp-migas li button{min-height:42px;padding:0 9px;border:0;border-radius:7px;background:none;font:600 15px var(--mp-serif);color:#dccba3}
+#view-mapa .mp-migas li button:hover{background:#46361f}
+#view-mapa .mp-migas [aria-current]{color:var(--mp-brillo);font-size:18px}
+#view-mapa .mp-smap{margin:2px 6px;padding:3px 9px;border-radius:6px;background:#7d2417;color:#ffe9d8;font-size:12.5px;font-weight:600;white-space:nowrap}
+#view-mapa .mp-zoom{position:absolute;right:14px;bottom:calc(14px + var(--mp-hf));display:flex;flex-direction:column;gap:4px;padding:6px;border-radius:12px;z-index:10}
+#view-mapa.mp-confic .mp-zoom{right:calc(var(--mp-pag) + 26px)}
+#view-mapa .mp-zoom .mp-bt{min-width:42px;padding:0;border-color:transparent;background:none}
+#view-mapa .mp-zoom .mp-bt:hover{background:#46361f}
+#view-mapa .mp-nota{position:absolute;left:14px;right:70px;bottom:calc(12px + var(--mp-hf));margin-inline:auto;width:fit-content;max-width:min(720px,100% - 28px);max-height:30%;overflow:auto;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:7px 13px;border-radius:10px;background:#1c1610f2;border:1px solid var(--mp-laton);font-size:14px;z-index:9}
+#view-mapa .mp-nota p{margin:0}
+#view-mapa .mp-nota .mp-fila{margin:0;align-items:center}
+/* —— páginas: ficha, índice, lugar nuevo y «aún no hay mapas» —— */
+#view-mapa .mp-pag{position:absolute;box-sizing:border-box;padding:9px;border-radius:12px;background:linear-gradient(150deg,var(--mp-verde),var(--mp-verde-2));border:1px solid #0b1a13;box-shadow:0 16px 46px #000c,inset 0 0 0 1px rgb(226 200 140/.35)}
+#view-mapa :is(.mp-ficha,.mp-indice){top:var(--mp-top);bottom:12px;width:var(--mp-pag)}
+#view-mapa .mp-ficha{right:12px;bottom:calc(12px + var(--mp-hf));z-index:11}
+#view-mapa .mp-indice{left:12px;z-index:13}
+#view-mapa.mp-conind .mp-cab{left:424px;max-width:calc(100% - 438px)}
+#view-mapa.mp-conind.mp-confic .mp-cab{max-width:calc(100% - var(--mp-pag) - 456px)}
+#view-mapa.mp-conind .mp-nota{left:424px}
+#view-mapa.mp-confic .mp-nota{right:calc(var(--mp-pag) + 82px)}
+#view-mapa .mp-nuevo{width:300px;z-index:14}
+#view-mapa .mp-nuevo .mp-hoja{height:auto;padding:12px 15px}
+#view-mapa .mp-vacio{left:50%;top:42%;translate:-50% -50%;width:min(460px,100% - 24px);z-index:8}
+#view-mapa .mp-vacio .mp-hoja{height:auto}
+#view-mapa .mp-hoja{color-scheme:light;box-sizing:border-box;height:100%;overflow:auto;padding:18px 20px 24px;border-radius:5px;color:var(--mp-tinta);background:radial-gradient(ellipse at 50% 0,#fff5,transparent 70%),var(--mp-papel);scrollbar-color:#a08c60 transparent;overscroll-behavior:contain}
+#view-mapa .mp-hoja h2{margin:0 40px 2px 0;font:700 27px/1.15 var(--mp-serif);color:inherit;text-wrap:balance;overflow-wrap:anywhere}
+#view-mapa .mp-hoja h3{margin:22px 0 7px;padding-bottom:3px;border-bottom:1px solid var(--mp-linea);font:700 17px var(--mp-serif);color:inherit}
+#view-mapa .mp-nuevo h3{margin-top:0}
+#view-mapa .mp-hoja p{margin:9px 0}
+#view-mapa .mp-hoja .mp-sub{margin:0;color:var(--mp-tinta-2)}
+#view-mapa .mp-fila .mp-sub{align-self:center}
+#view-mapa .mp-txt{font:16px/1.55 var(--mp-serif);color:inherit}
+#view-mapa .mp-img{display:block;width:100%;max-height:240px;object-fit:cover;margin:12px 0;border-radius:5px;border:1px solid #8a6f3c;box-sizing:border-box}
+#view-mapa .mp-x{position:absolute;right:18px;top:18px;width:42px;height:42px;padding:0;border:0;border-radius:50%;background:none;color:var(--mp-tinta);font-size:19px;z-index:1}
+#view-mapa .mp-x:hover{background:#0002}
+#view-mapa .mp-hoja .mp-b{display:inline-flex;align-items:center;gap:7px;min-height:42px;box-sizing:border-box;padding:0 13px;border-radius:7px;border:1px solid #8a6f3c;background:#fff8e4;color:var(--mp-tinta);font-size:14px;font-weight:600;text-decoration:none}
+#view-mapa .mp-hoja .mp-b:hover{background:#fff}
+#view-mapa .mp-hoja .mp-b.pr{background:var(--mp-verde);border-color:var(--mp-verde-2);color:#f6ecd0}
+#view-mapa .mp-hoja .mp-b.pr:hover{background:#356650}
+#view-mapa .mp-fila{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
+#view-mapa .mp-nuevo .mp-fila{margin-bottom:0}
+#view-mapa .mp-nuevo .mp-sin{max-height:132px;overflow:auto;margin:6px 0 0}
+#view-mapa .mp-c{display:grid;gap:4px;margin:10px 0;font-size:13px;color:var(--mp-tinta-2)}
+#view-mapa .mp-c :is(input,select,textarea){box-sizing:border-box;width:100%;min-height:42px;padding:7px 10px;border-radius:6px;border:1px solid #a08c60;background:#fffaf0;color:var(--mp-tinta);color-scheme:light;font-size:15px}
+#view-mapa .mp-c textarea{font:15px/1.5 var(--mp-serif);resize:vertical}
+#view-mapa .mp-chk{display:flex;gap:9px;align-items:flex-start;padding:7px 0;min-height:28px}
+#view-mapa .mp-chk input{flex:none;width:19px;height:19px;margin:2px 0 0;accent-color:var(--mp-verde)}
+#view-mapa .mp-chk small{display:block;color:var(--mp-tinta-2);font-size:12.5px;line-height:1.3}
+#view-mapa .mp-solo{margin:12px 0;padding:10px 12px;border-radius:7px;background:#a8331f14;border:1px solid #a8331f55}
+#view-mapa .mp-solo>b{color:#8d2715;font-size:13px}
+#view-mapa .mp-li{display:flex;align-items:center;gap:9px;width:100%;min-height:44px;padding:4px 8px;border:0;border-radius:6px;background:none;color:var(--mp-tinta);text-align:left;font:16px/1.25 var(--mp-serif)}
+#view-mapa .mp-li:hover{background:#0000000f}
+#view-mapa .mp-li[aria-current=true]{background:#2b524026}
+#view-mapa .mp-cron .mp-hoja{display:flex;flex-direction:column;overflow:hidden}
+#view-mapa .mp-crl{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-color:#a08c60 transparent}
+#view-mapa .mp-cron .mp-fila{margin:8px 0;flex:none}
+#view-mapa .mp-cr,#view-mapa .mp-cp{list-style:none;margin:0;padding:0}
+#view-mapa .mp-cp{margin:0 0 10px 22px;padding-left:8px;border-left:1px solid var(--mp-linea)}
+#view-mapa .mp-cs.on>.mp-ses{background:#2b524026}
+#view-mapa .mp-num{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;flex:none;background:#7a4e0c;color:#f6ecd0;font:700 13px/1 system-ui,"Segoe UI",sans-serif}
+#view-mapa .mp-cron .mp-b[aria-disabled=true]{opacity:.45;cursor:default}
+#view-mapa .mp-cron .mp-b[aria-pressed=true]:not(.pr){background:var(--mp-verde);border-color:var(--mp-verde-2);color:#f6ecd0}
+#view-mapa .mp-li small{display:block;color:var(--mp-tinta-2);font:12.5px system-ui,"Segoe UI",sans-serif}
+#view-mapa .mp-g{flex:1;min-width:0;overflow-wrap:anywhere}
+#view-mapa .mp-qf{display:flex;align-items:center;gap:9px;min-height:44px;padding:4px 8px;font:16px/1.25 var(--mp-serif)}
+#view-mapa .mp-qf .mp-b{min-height:40px;padding:0 10px;font-size:13px}
+#view-mapa .mp-qf small{display:block;color:var(--mp-tinta-2);font:12.5px system-ui,"Segoe UI",sans-serif}
+#view-mapa .mp-fo{width:32px;height:32px;border-radius:50%;overflow:hidden;display:grid;place-items:center;flex:none;background:var(--mp-verde);color:var(--mp-brillo);box-shadow:0 0 0 2px var(--mp-laton)}
+#view-mapa .mp-fo img{width:100%;height:100%;object-fit:cover}
+#view-mapa .mp-fo .mp-i{width:16px;height:16px}
+#view-mapa .mp-trae{margin:10px 0;padding:8px 10px;border-radius:7px;background:#2b524014;border:1px solid var(--mp-linea)}
+#view-mapa .mp-trae .mp-c{margin:0 0 8px}
+#view-mapa .mp-ti{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--mp-rub);color:#fff;flex:none}
+#view-mapa .mp-ti .mp-i{width:14px;height:14px}
+#view-mapa .mp-ti.m{background:var(--mp-verde);color:var(--mp-brillo);box-shadow:0 0 0 2px var(--mp-laton)}
+#view-mapa .mp-ti.o{background:#6b655d}
+/* «Chincheta en este mapa»: desplegable de la ficha */
+#view-mapa .mp-det{margin:16px 0;border:1px solid var(--mp-linea);border-radius:7px;padding:0 12px 4px;background:#fffaf033}
+#view-mapa .mp-det summary{display:flex;align-items:center;min-height:44px;cursor:pointer;font:700 17px var(--mp-serif)}
+#view-mapa .mp-det .mp-rot{display:block;margin:8px 0 4px;font-size:13px;color:var(--mp-tinta-2)}
+#view-mapa .mp-ics{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px}
+#view-mapa .mp-ib{min-height:44px;display:grid;place-items:center;padding:0;border-radius:7px;border:1px solid #8a6f3c;background:#fff8e4;color:var(--mp-tinta);font-size:12px;font-weight:700}
+#view-mapa .mp-ib:hover{background:#fff}
+#view-mapa .mp-ib[aria-pressed=true]{background:var(--mp-verde);border-color:var(--mp-verde-2);color:#f6ecd0}
+#view-mapa .mp-rg{display:flex;align-items:center;gap:8px}
+#view-mapa .mp-rg .mp-b{flex:none;width:44px;justify-content:center;padding:0;font-size:20px}
+#view-mapa .mp-rg input[type=range]{flex:1;min-width:0;min-height:44px;padding:0;border:0;background:none;accent-color:var(--mp-verde)}
+#view-mapa .mp-rg .mp-gn{flex:none;width:76px;padding:7px 6px;text-align:right}   /* «Cuadrícula»: el número exacto, junto a la barra y los − y + */
+#view-mapa .mp-cuadr .mp-rg{gap:6px}
+#view-mapa .mp-arb ul{list-style:none;margin:0;padding:0}
+#view-mapa .mp-arb ul ul{margin-left:20px;padding-left:6px;border-left:1px solid var(--mp-linea)}
+@media (max-width:760px){
+  html[data-page] #view-mapa.vpage:not([hidden]){--mp-pag:calc(100% - 16px)}
+  #view-mapa:is(.mp-conind,.mp-confic) .mp-cab,#view-mapa.mp-conind.mp-confic .mp-cab{left:14px;max-width:calc(100% - 28px)}
+  #view-mapa.mp-conind .mp-nota{left:14px}
+  #view-mapa.mp-confic .mp-nota{right:14px}
+  #view-mapa .mp-ficha{top:auto;left:8px;right:8px;width:auto;height:44%;bottom:8px}
+  #view-mapa.mp-confic .mp-zoom{right:12px;bottom:calc(44% + 16px)}   /* al alcance del pulgar, sobre la ficha */
+  #view-mapa .mp-zoom{right:12px;bottom:12px}
+  #view-mapa .mp-indice{left:8px;z-index:15}
+  #view-mapa .mp-cron.baja .mp-hoja{padding-top:10px}
+  #view-mapa .mp-cron.baja .mp-sub{display:none}
+  #view-mapa .mp-cron.baja h2{font-size:21px;margin-bottom:0}
+  #view-mapa .mp-cron.baja .mp-x{top:8px}
+  #view-mapa .mp-cron.baja{top:auto;left:8px;right:8px;width:auto;height:44%;bottom:8px}   /* con algo elegido, la cronología baja a media altura y deja ver el mapa */
+  #view-mapa.mp-crbaja .mp-zoom{right:12px;bottom:calc(44% + 16px)}
+  #view-mapa .mp-hoja{padding:14px 16px}
+  #view-mapa .mp-cab .mp-t,#view-mapa .mp-ce .mp-t{display:none}
+  #view-mapa .mp-cab{flex-wrap:nowrap;gap:6px}
+  #view-mapa .mp-migas{flex:1 1 0;min-width:0;flex-wrap:nowrap}
+  #view-mapa .mp-migas ol{flex:0 1 auto}   /* Lugares, migas y Colocar en una sola fila: las migas se recortan y se desplazan */
+  #view-mapa .mp-zoom .mp-bt:not([data-mp=entero]){display:none}   /* en el móvil se acerca con la pinza */
+}
+@media print{#view-mapa{display:none}}
+/* accesos: el botón de Campaña y el aviso «Lugar desconocido» de las escenas (cpLugAviso) */
+.cplugaviso{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:6px 0;padding:7px 10px;border:1px dashed var(--line);border-radius:8px;font-size:13.5px}
+.cplugaviso>span{flex:1 1 220px}
+/* en el móvil el botón del historial taparía la ficha, que sube desde abajo (desde 900 px sigue a la vista y el zoom se aparta de él) */
+@media (max-width:899px){html[data-page="mapa"]:root .histfab{display:none}}

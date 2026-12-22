@@ -9,14 +9,15 @@ import {toast} from '../combate/combate.js';
 import {rich} from '../compendio/ficha-criatura.js';
 import {PRESETS} from '../compendio/conjuros-datos.js';
 import {esJug} from '../nucleo/jugador.js';
-import {_set_cpDirty,_set_cpFocus,_set_cpPinArm,_set_cpQ,CP,cpCap,cpEdit,cpEscAb,cpEscKey,CP_PLAN,cpPlanP,cpEscenas,CPF,cpFlush,cpFocus,cpGet,cpHandout,CPIMG,CPLISTS,cpMapa,cpMapImage,cpMeta,cpMigas,cpName,cpPinArm,PUBF,cpPubBloque,cpPubVista,cpQ,cpSel,cpSoon,cpTab,cpTipo,cpToday,escTipoL,cpFmCampo,cpFmLee,evTipoL} from './campana-datos.js';
+import {cpLugAviso,_set_cpDirty,_set_cpFocus,_set_cpPinArm,_set_cpQ,CP,cpCap,cpEdit,cpEscAb,cpEscKey,CP_PLAN,cpPlanP,cpEscenas,CPF,cpFlush,cpFocus,cpGet,cpHandout,CPIMG,CPLISTS,cpMapa,cpMapImage,cpMeta,cpMigas,cpName,cpPinArm,PUBF,cpPubBloque,cpPubVista,cpQ,cpSel,cpSoon,cpTab,cpTipo,cpToday,escTipoL,cpFmCampo,cpFmLee,evTipoL} from './campana-datos.js';
 import {cambiosPuerta,PJC,pjCargado,PJERR,pjLoad,PJROL} from '../personajes/personajes-motor.js';
 import {pjCtx} from '../personajes/personajes.js';
 import {_set_pjTab} from '../personajes/ficha-completa.js';
 import {cpChecks,cpCreature,cpDescEstado,cpEncs,cpField,cpInv,cpRef,cpRefSb,cpRenderList,cpRenderTabs,cpStats,cpTabsBar,cpTabsInit,encSum,gcOpcRender,gcResRender} from './campana.js';
 import {GC_NUEVO,sesMundo} from './sesiones-y-reloj.js';
 import {desPJ} from '../nucleo/descansos-bloqueo-y-aspecto.js';
-import {scPub,scPubCtx} from '../cuenta/campanas-cuentas-y-sincronizacion.js';
+import {scPubCtx,scPubVista,scReservables} from '../cuenta/campanas-cuentas-y-sincronizacion.js';
+import {grpNotasJugadores,grpPon} from './grupos-campana.js';
 /* ---------- sesión en juego: introducción → escenas → modo libre, con altas rápidas guardadas como notas ---------- */
 const JUEGO_ADD=[['npc','PNJ'],['mision','Misión'],['encuentro','Encuentro'],['lugar','Lugar'],['nota','Nota']];
 function juegoPasos(it){return [{k:'i',t:'Introducción'},...(it.campos.escenas||[]).map((e,n)=>({k:String(n),t:e.t||T('Escena')+' '+(n+1)})),{k:'l',t:'Modo libre'}];}
@@ -24,6 +25,17 @@ function juegoPaso(it){const p=juegoPasos(it),i=p.findIndex(x=>x.k===it.campos.p
 function juegoVuelta(it){const e=it.campos.escenas||[],n=e.findIndex(x=>!x.ok);return n<0?'i':String(n);}
 /* lo que el máster les cuenta o les lee a los jugadores: bien visible y nunca se publica */
 const juegoLeer=t=>t&&t.trim()?'<div class="juegoleer"><b>'+esc(T('Lo que les cuentas'))+'</b><div class="juegotxt">'+rich(t)+'</div></div>':'';
+/* «¿El grupo está ahora en X?»: al jugar una escena con lugar (una nota de lugar), si el grupo de jugadores consta en otro sitio se propone moverlo. Nunca se mueve solo;
+   «No» la descarta para esa escena mientras no se recargue la app. Con varios grupos de jugadores se deja elegir cuál */
+const juegoNoLugar=new Set(),juegoLugKey=(it,sc)=>it.id+':'+(sc.id||sc.t);
+function juegoLugarAviso(it,sc){
+  const ls=CP.filter(x=>x.tipo==='lugar'),lu=sc.lugar&&Notas.porNombre(ls,sc.lugar),k=juegoLugKey(it,sc);if(!lu||juegoNoLugar.has(k))return '';
+  const gs=grpNotasJugadores().filter(x=>{const a=Notas.porNombre(ls,x.n.campos.lugar);return !a||a.id!==lu.id;});if(!gs.length)return '';
+  const una=gs.length===1;
+  return '<div class="cplugaviso" role="note"><span>'+(una?'¿El grupo está ahora en ':'¿Qué grupo está ahora en ')+'<b class="noi18n">'+esc(cpName(lu))+'</b>?</span> '
+    +gs.map(x=>'<button type="button" class="btn sm primary" data-act="jlugmover" data-g="'+esc(x.n.id)+'" data-l="'+esc(lu.id)+'">'+(una?'Sí, moverlo':'Mover a «'+esc(x.g.n)+'»')+'</button>').join(' ')
+    +' <button type="button" class="btn sm" data-act="jlugno" data-k="'+esc(k)+'">No</button></div>';
+}
 function cpJuego(it){
   const pasos=juegoPasos(it),i=juegoPaso(it),p=pasos[i],c=it.campos,sc=(c.escenas||[])[+p.k];
   const nav='<div class="juegonav"><button type="button" class="btn" data-act="jprev"'+(i===0?' disabled':'')+'>← '+esc(T('Atrás'))+'</button>'
@@ -36,7 +48,7 @@ function cpJuego(it){
   else if(p.k==='l')cuerpo='<h3>'+esc(T('Modo libre'))+'</h3><p class="hint" style="display:block">'+esc(T('Fuera de la planificación: los jugadores han tomado otro camino. Añade lo que haga falta con los botones de abajo; todo queda guardado como notas y enlazado a esta sesión.'))+'</p>';
   else if(sc){
     const encs=(sc.enc||[]).map(id=>PRESETS.find(x=>x.id===id)).filter(Boolean);
-    cuerpo='<h3>'+esc(sc.t||T('Escena'))+'</h3><p class="pcsub">'+[sc.tipo&&T(cpCap(sc.tipo)),sc.lugar,sc.pnj].filter(Boolean).map(esc).join(' · ')+'</p>'+juegoLeer(sc.l)
+    cuerpo='<h3>'+esc(sc.t||T('Escena'))+'</h3><p class="pcsub">'+[sc.tipo&&T(cpCap(sc.tipo)),sc.lugar,sc.pnj].filter(Boolean).map(esc).join(' · ')+'</p>'+juegoLugarAviso(it,sc)+juegoLeer(sc.l)
       +(sc.d&&sc.d.trim()?'<div class="juegotxt">'+rich(sc.d)+'</div>':'<p class="hint" style="display:block">'+esc(T('Esta escena no tiene plan escrito.'))+'</p>')
       +(sc.r&&sc.r.trim()?'<details><summary>'+esc(T('Resumen para los jugadores'))+'</summary><div class="juegotxt">'+rich(sc.r)+'</div></details>':'')
       +encs.map(e=>'<div class="cprow cpenc"><span class="cpencn"><b>'+esc(e.n)+'</b><small>'+esc(encSum(e))+'</small></span><button type="button" class="btn sm primary" data-act="cpencload" data-id="'+esc(e.id)+'">'+esc(T('Cargar en el combate'))+'</button></div>').join('')
@@ -83,6 +95,8 @@ async function juegoAct(act,b){
   if(act==='jprev')ir(pasos[Math.max(0,juegoPaso(it)-1)].k);
   else if(act==='jnext')ir(pasos[Math.min(pasos.length-1,juegoPaso(it)+1)].k);
   else if(act==='jgo')ir(pasos.some(x=>x.k===b.dataset.p)?b.dataset.p:'i');
+  else if(act==='jlugmover'){const g=cpGet(b.dataset.g),l=cpGet(b.dataset.l);if(!g||g.tipo!=='grupo'||!l||l.tipo!=='lugar')return;grpPon(g,l.nombre);_set_cpDirty(true);cpFlush();cpRenderDet();toast(cpName(g)+' está ahora en '+cpName(l));}
+  else if(act==='jlugno'){juegoNoLugar.add(b.dataset.k);cpRenderDet();}
   else if(act==='jadd'){
     const t=b.dataset.t,tit=JUEGO_ADD.find(x=>x[0]===t)[1];
     const nombre=await Dlg.texto(T('Nombre')+' ('+T(tit)+')',{aceptar:T('Añadir')});if(!nombre||!nombre.trim())return;
@@ -96,13 +110,13 @@ function cpTabCuerpo(it){
   if(cpTab==='juego')return cpJuego(it);
   if(cpTab==='dm')return '<p class="hint" style="display:block">'+esc(T('Lo que ocurrió de verdad en la sesión, para ti. Solo lo ves tú.'))+'</p><label class="f">'+esc(T('Resumen del máster'))+'<textarea class="cptext" rows="18" data-cpf="campos.resumen" placeholder="'+esc(T('Qué pasó, decisiones de los jugadores, consecuencias, ganchos para la próxima…'))+'">'+esc(it.campos.resumen||'')+'</textarea></label>';
   const n=(it.campos.escenas||[]).filter(e=>e.pub&&e.t&&!e.cb).length;
-  return '<p class="hint" style="display:block">'+esc(T('Esto es lo único de la sesión que ven los jugadores, y solo cuando la sesión ha terminado: este resumen y el de las escenas que marques como visibles en la planificación.'))+' ('+n+' '+esc(T(n===1?'escena visible':'escenas visibles'))+')</p><label class="f">'+esc(T('Resumen para los jugadores'))+'<textarea class="cptext" rows="18" data-cpf="campos.publico" placeholder="'+esc(T('Lo que saben o han vivido los jugadores'))+'">'+esc(it.campos.publico||'')+'</textarea></label>'+gcVistaPrevia(it);
+  return '<p class="hint" style="display:block">'+esc(T('Esto es lo único de la sesión que ven los jugadores, y solo cuando la sesión ha terminado: este resumen y el de las escenas que marques como visibles en la planificación.'))+' ('+n+' '+esc(T(n===1?'escena visible':'escenas visibles'))+')</p><label class="f">'+esc(T('Resumen para los jugadores'))+'<textarea class="cptext" rows="18" data-cpf="campos.publico" placeholder="'+esc(T('Lo que saben o han vivido los jugadores'))+'">'+esc(it.campos.publico||'')+'</textarea></label>'+gcReservadosHTML(it)+gcVistaPrevia(it);
 }
 /* Libro de campaña (A3): vista previa de la pestaña «Para los jugadores». Se pinta con lo que devuelve scPub (no se toca: solo se lee), así
    que enseña exactamente lo que se compartiría de esta sesión, como una página del jugador (papel claro, sin cajas del máster). No publica
    nada ni cambia la visibilidad. Se pone al día al escribir el resumen (más abajo) */
 function gcVistaPrevia(it){
-  const c=it.campos,p=it.visibilidad==='dm'?scPub(it):null;
+  const c=it.campos,p=it.visibilidad==='dm'?scPubVista(it):null;   // con los fragmentos reservados puestos y marcados con quién los ve
   let h;
   if(it.visibilidad!=='dm')h='<p class="gc-prev-nada">Esta sesión es visible entera para los jugadores.</p>';
   else if(!p)h='<p class="gc-prev-nada">'+esc(c.estado==='jugada'?'Todavía no ven nada: escribe el resumen para los jugadores o marca alguna escena como visible en la planificación.':'Todavía no ven nada: el resumen les llega cuando la sesión ha terminado.')+'</p>';
@@ -113,10 +127,41 @@ function gcVistaPrevia(it){
      +(p.publico?'<div class="cpmd">'+Notas.md(p.publico,[],{})+'</div>':'')
      +(es.length?'<ol class="pubesc">'+es.map(x=>'<li data-t="'+esc(x.tipo||'')+'"><b>'+esc(x.t)+'</b>'+(x.tipo?' <span class="esctipo">'+esc(escTipoL(x.tipo))+'</span>':'')+(x.lugar?' <span class="pcsub">'+esc(x.lugar)+'</span>':'')+(x.r?'<p>'+esc(x.r)+'</p>':'')+'</li>').join('')+'</ol>':'');
   }
-  return '<section class="gc-prev" aria-label="Vista previa: lo que ven los jugadores"><p class="gc-prev-r">Vista previa · lo que ven los jugadores</p>'+h+'</section>';
+  return '<section class="gc-prev" aria-label="Vista previa: lo que ven los jugadores"><p class="gc-prev-r">Vista previa · lo que ven los jugadores</p>'+h+(p?cpLugAviso((c.escenas||[]).filter(e=>e.pub&&e.t&&!e.cb).map(e=>e.lugar)):'')+'</section>';
 }
 document.addEventListener('input',e=>{const t=e.target;if(!t.matches||!t.matches('#cp-det [data-cpf="campos.publico"]'))return;
-  const v=document.querySelector('#cp-det .gc-prev'),it=cpSel&&cpGet(cpSel);if(v&&it&&it.tipo==='sesion')v.outerHTML=gcVistaPrevia(it);});
+  const v=document.querySelector('#cp-det .gc-prev'),it=cpSel&&cpGet(cpSel);if(v&&it&&it.tipo==='sesion'){v.outerHTML=gcVistaPrevia(it);const l=document.getElementById('gc-res-lista');if(l)l.innerHTML=gcResLista(it);}});
+/* Fragmentos reservados del resumen: «:::para Nombre, Nombre» … «:::» solo lo ven esos jugadores (CronicaDatos.repartir; sus filas «pubj:» se
+   suben en scSnapshot). Aquí, el botón que inserta el bloque con los jugadores marcados y la lista de lo que hay escrito, con un aviso si un nombre
+   no se reconoce (entonces ese bloque no lo ve nadie: falla cerrado) */
+function gcResLista(it){
+  const r=CronicaDatos.repartir(String((it.campos||{}).publico||''),scReservables());if(!r.bloques.length)return '';
+  return '<ul class="gc-res-l">'+r.bloques.map(b=>{
+    const quien=[...b.para,...b.desconocidos.map(x=>x+' (sin reconocer)')],mal=!b.uids.length;
+    return '<li'+(mal?' class="mal"':'')+'><b>Fragmento '+b.n+'</b> · Solo para '+esc(quien.join(', ')||'nadie')+(mal?' · no lo ve nadie':b.desconocidos.length?' · revisa el nombre sin reconocer':'')+'</li>';
+  }).join('')+'</ul>'+(r.sinCerrar?'<p class="hint" style="display:block">Falta el «:::» de cierre: el fragmento llega hasta el final del resumen.</p>':'');
+}
+function gcReservadosHTML(it){
+  const js=scReservables();
+  const panel=js.length
+    ?'<fieldset class="gc-res-js"><legend>¿Quién lo ve?</legend>'+js.map(j=>'<label class="chk"><input type="checkbox" data-gcres-n="'+esc(String(j.n).replace(/[,;]/g,' '))+'"> '+esc(j.n)+'</label>').join('')+'</fieldset><button type="button" class="btn primary" data-gcres="insertar">Insertar el fragmento</button>'
+    :'<p class="hint" style="display:block">Aún no hay jugadores con cuenta en el grupo de jugadores: sin cuenta no se les puede reservar nada.</p>';
+  return '<div class="gc-res"><p class="hint" style="display:block">¿Algo que solo deban saber algunos jugadores? Escríbelo entre <code>:::para Nombre, Nombre</code> y <code>:::</code>, cada uno en su línea. El resto del resumen lo ven todos.</p>'
+    +'<button type="button" class="btn" data-gcres="abrir" aria-expanded="false" aria-controls="gc-res-p">Reservar un fragmento…</button>'
+    +'<div class="gc-res-p" id="gc-res-p" hidden>'+panel+'</div><div id="gc-res-lista" aria-live="polite">'+gcResLista(it)+'</div></div>';
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest&&e.target.closest('#cp-det [data-gcres]'),p=document.getElementById('gc-res-p');if(!b||!p)return;
+  if(b.dataset.gcres==='abrir'){p.hidden=!p.hidden;b.setAttribute('aria-expanded',String(!p.hidden));return;}
+  const ta=document.querySelector('#cp-det [data-cpf="campos.publico"]'),ns=[...p.querySelectorAll('input[data-gcres-n]:checked')].map(x=>x.dataset.gcresN);
+  if(!ta)return;if(!ns.length){toast('Marca al menos un jugador');return;}
+  const v=ta.value,a=ta.selectionStart,z=ta.selectionEnd,sel=v.slice(a,z).trim(),ant=v.slice(0,a),pos=v.slice(z);
+  const pre=!ant||/\n\n$/.test(ant)?'':ant.endsWith('\n')?'\n':'\n\n',cab=':::para '+ns.join(', ')+'\n',post=!pos||/^\n\n/.test(pos)?'':pos.startsWith('\n')?'\n':'\n\n';
+  ta.value=ant+pre+cab+sel+'\n:::'+(pos?'':'\n')+post+pos;   // se completan solo los saltos de línea que falten, para que el bloque quede en párrafo aparte
+  const c=(ant+pre+cab+sel).length;ta.setSelectionRange(c,c);ta.focus();
+  p.querySelectorAll('input:checked').forEach(x=>{x.checked=false;});p.hidden=true;document.querySelector('#cp-det [data-gcres="abrir"]').setAttribute('aria-expanded','false');
+  ta.dispatchEvent(new Event('input',{bubbles:true}));
+});
 /* «Iniciar esta sesión» en la entrada de una sesión planeada (antes se iniciaba desde la franja #sesbar); solo el máster. Con otra en curso, el
    botón sale desactivado con el motivo */
 function cpIniciaHTML(it){
@@ -183,26 +228,29 @@ function cpRenderDet(){
     ${cpEdit?`<div class="cpwrap"><textarea class="cptext" rows="14" data-cpf="texto" placeholder="${esc(T('Escribe en Markdown. Enlaza con [[Nombre]].'))}">${esc(it.texto)}</textarea><ul class="cpac" id="cp-ac" role="listbox" hidden></ul></div>`:`<div class="cpmd">${it.texto?Notas.md(it.texto,CP,{auto:true,self:it.id}):`<p class="hint">${T('Sin texto todavía.')}</p>`}</div>`}`;
   const lists=()=>ses?cpPlanHTML(it,plan()):(CPLISTS[it.tipo]||[]).map(l=>cpChecks(it,l)).join('');   // la sesión: sus partes del plan (Guion, Escenas, Implicados, Pendientes); solo se montan si se pintan
   const dl=['sesion','npc','lugar','mision','puzzle'].map(t=>`<datalist id="cp-dl-${t}">${CP.filter(x=>x.tipo===t).map(x=>`<option value="${esc(x.nombre)}">`).join('')}</datalist>`).join('');
-  const head=`<div class="cphead bfilters"><input class="cptitle" data-cpf="nombre" value="${esc(it.nombre)}" placeholder="${esc(T('Nombre'))}" aria-label="${esc(T('Nombre'))}">
-    <select data-cpf="tipo" aria-label="${esc(T('Tipo'))}">${Notas.TIPOS.map(([k])=>`<option value="${k}"${k===it.tipo?' selected':''}>${esc(T(Notas.SING[k]))}</option>`).join('')}</select></div>`;
+  /* la nota de un grupo no cambia de tipo ni de nombre aquí: ni se ofrece «Grupo» a las demás, y su nombre es el del grupo (se cambia en la pestaña Grupo) */
+  const head=it.tipo==='grupo'?`<div class="cphead bfilters"><h3 class="cptitle ro noi18n">${esc(cpName(it))}</h3><a class="btn sm" href="#campana/jugadores">${esc(T('Ir al grupo'))}</a></div>`
+    :`<div class="cphead bfilters"><input class="cptitle" data-cpf="nombre" value="${esc(it.nombre)}" placeholder="${esc(T('Nombre'))}" aria-label="${esc(T('Nombre'))}">
+    <select data-cpf="tipo" aria-label="${esc(T('Tipo'))}">${Notas.TIPOS.filter(([k])=>k!=='grupo').map(([k])=>`<option value="${k}"${k===it.tipo?' selected':''}>${esc(T(Notas.SING[k]))}</option>`).join('')}</select></div>`;
+  const cpf=CPF[it.tipo].filter(f=>f[0]!=='destino'||it.campos.estado==='viajando');   // el destino solo cuenta viajando
   if(it.tipo==='sesion')cpTabsInit();
   const tabs=it.tipo==='sesion'?cpTabsBar()+cpIniciaHTML(it):'';
   if(it.tipo==='sesion'&&cpTab!=='plan'){el.innerHTML=`${dl}${head}${tabs}${cpTabCuerpo(it)}<div class="cpfoot"><button type="button" class="btn danger sm" data-act="cpdel" data-confirm>${T('Borrar')}</button></div>`;return;}
   el.innerHTML=`${dl}${it.tipo==='lugar'?cpMigas(it):''}${head}${tabs}${it.tipo==='npc'?`<label class="cpacomp"><input type="checkbox" data-cpf="campos.acompana"${it.campos.acompana?' checked':''}> <span><b>${esc(T('Acompaña ahora al grupo'))}</b><small>${esc(T('Al empezar un combate se te preguntará si entra con los jugadores.'))}</small></span></label><label class="f cpnpcest">Estado actual<select data-cpf="campos.estado"><option value="">—</option>${Notas.PNJ_EST.map(o=>`<option value="${o}"${o===it.campos.estado?' selected':''}>${esc(cpCap(o))}</option>`).join('')}</select></label>`:''}
-    <div class="cpfields">${CPF[it.tipo].filter(f=>f[2]!=='area').map(f=>cpField(it,f)).join('')}</div>${CPF[it.tipo].some(f=>f[2]==='area')?`<div class="cpareas">${CPF[it.tipo].filter(f=>f[2]==='area').map(f=>cpField(it,f)).join('')}</div>`:''}${it.tipo==='tienda'?cpDescEstado(it):''}${it.tipo==='sesion'?cpFmSesion(it):''}
+    <div class="cpfields">${cpf.filter(f=>f[2]!=='area').map(f=>cpField(it,f)).join('')}</div>${cpf.some(f=>f[2]==='area')?`<div class="cpareas">${cpf.filter(f=>f[2]==='area').map(f=>cpField(it,f)).join('')}</div>`:''}${it.tipo==='tienda'?cpDescEstado(it):''}${it.tipo==='sesion'?cpFmSesion(it):''}
     ${CPIMG.includes(it.tipo)?`<div class="cpimgbox">${it.img?`<img class="cpimg" src="${it.img}" alt="">`:''}<label class="btn sm">${it.img?T('Cambiar imagen'):T('Añadir imagen')}<input type="file" accept="image/*" id="cp-img" hidden></label>${it.img?`<button type="button" class="btn sm ghost" data-act="cpimgrm">${T('Quitar imagen')}</button>`:''}${it.img&&window.__AppShell?`<button type="button" class="btn sm primary" data-act="cpmesa">${T('Mostrar en la mesa')}</button><button type="button" class="btn sm ghost" data-act="cpmesaclear">${T('Limpiar la mesa')}</button>`:''}</div>`:''}${it.tipo==='npc'?cpTokBox(it):''}
     ${it.tipo==='npc'?cpStats(it)+cpRef(it)+cpCreature(it):''}
     ${it.tipo==='lugar'?cpMapa(it):''}
     ${it.tipo==='handout'?cpHandout(it):''}
-    ${it.tipo==='tienda'||it.tipo==='npc'?cpInv(it):''}
+    ${it.tipo==='tienda'||it.tipo==='npc'||it.tipo==='grupo'?cpInv(it):''}
     ${lists()}
     ${it.tipo==='npc'?`<label class="f">${T('Equipo')}<textarea rows="2" data-cpf="campos.equipo">${esc(it.campos.equipo)}</textarea></label>`:''}
     ${cpPubBloque(it)}
     ${ses?'':plan()}
     ${relEditor(it)}
     ${relBox('nota:'+it.id)}
-    <div class="cpfoot">${it.tipo==='sesion'||it.tipo==='puzzle'?'<span></span>':`<label class="f cpvis">${T('Quién puede verlo')}<select data-cpf="visibilidad">${[['dm','Solo yo (máster)'],['jugadores','Jugadores de la campaña'],['enlace','Cualquiera con el enlace']].map(([k,l])=>`<option value="${k}"${k===it.visibilidad?' selected':''}>${esc(T(l))}</option>`).join('')}</select><small class="hint">${T('Todavía no se comparte nada: se aplicará al publicar la campaña.')}</small></label>`}
-      <button type="button" class="btn danger sm" data-act="cpdel" data-confirm>${T('Borrar')}</button></div>
+    <div class="cpfoot">${it.tipo==='sesion'||it.tipo==='puzzle'||it.tipo==='grupo'?'<span></span>':`<label class="f cpvis">${T('Quién puede verlo')}<select data-cpf="visibilidad">${[['dm','Solo yo (máster)'],['jugadores','Jugadores de la campaña'],['enlace','Cualquiera con el enlace']].map(([k,l])=>`<option value="${k}"${k===it.visibilidad?' selected':''}>${esc(T(l))}</option>`).join('')}</select><small class="hint">${T('Todavía no se comparte nada: se aplicará al publicar la campaña.')}</small></label>`}
+      ${it.tipo==='grupo'?'':`<button type="button" class="btn danger sm" data-act="cpdel" data-confirm>${T('Borrar')}</button>`}</div>
     <datalist id="cp-dl-cr">${cpCrOptions()}</datalist>`;
   relEnlaza(el);   // los [[enlaces]] a un personaje o a algo del compendio dejan de salir «por crear»
   if(it.tipo==='sesion')cpFmRevisa(it);
@@ -399,7 +447,9 @@ function cpImage(file,it,hecho){
       const n=Notas.norm({...it,tipo:t.value,campos:it.campos});if(!n)return;
       Object.assign(it,n,{id:it.id});it.editado=Date.now();_set_cpDirty(true);cpFlush();location.hash=Notas.href(it);
     }else if(t.dataset.cpf==='visibilidad'){cpRenderList();if(it.tipo in PUBF){cpFlush();cpRenderDet();const s=$('#cp-det [data-cpf="visibilidad"]');if(s)try{s.focus();}catch{}}}   // el bloque «Lo que ven los jugadores» cambia con ella
+    else if(it.tipo==='grupo'&&t.dataset.cpf==='campos.estado'){cpFlush();cpRenderDet();const s=$('#cp-det [data-cpf="campos.estado"]');if(s)try{s.focus();}catch{}}   // el destino aparece o se esconde según el estado
     else if(t.id==='cp-encsel'&&t.value){(it.campos.encuentros=it.campos.encuentros||[]).push(t.value);it.editado=Date.now();_set_cpDirty(true);cpFlush();cpRenderDet();}
+    else if((t.dataset.cpesc||'').endsWith(':lugar')){const av=t.closest('.escbody').querySelector('[data-cplugaviso]');if(av)av.innerHTML=cpLugAviso([t.value]);}
     else if(t.dataset.cpescenc&&t.value){const e=it.campos.escenas[+t.dataset.cpescenc];if(e){(e.enc=e.enc||[]).push(t.value);cpEscAb.add(cpEscKey(it,e));it.editado=Date.now();_set_cpDirty(true);cpFlush();cpRenderDet();}}
     else if(t.dataset.cpimp&&t.value&&it.tipo==='sesion'){const k=t.dataset.cpimp;if(k!=='pnj'&&k!=='lugares')return;   // Implicados: PNJ y lugares de la sesión (ids de nota)
       const l=it.campos[k]=Array.isArray(it.campos[k])?it.campos[k]:[];if(!l.includes(t.value))l.push(t.value);
@@ -410,10 +460,10 @@ function cpImage(file,it,hecho){
   });
   det.addEventListener('click',e=>{
     const pn=e.target.closest('.pin');
-    if(pn&&!cpPinArm){const it=cpGet(cpSel),q=it&&(it.campos.pines||[])[+pn.dataset.pin],d=q&&Notas.porNombre(CP.filter(x=>x.tipo==='lugar'),q.l);if(d)location.hash=Notas.href(d);return;}
+    if(pn&&!cpPinArm){const it=cpGet(cpSel),q=it&&(it.campos.pines||[])[+pn.dataset.pin],d=q&&Notas.lugarDePin(CP,q);if(d)location.hash=Notas.href(d);return;}
     const mp=e.target.closest('#cp-map img');
     if(mp&&cpPinArm){const it=cpGet(cpSel);if(!it)return;const r=mp.getBoundingClientRect();
-      (it.campos.pines=it.campos.pines||[]).push({x:Math.round((e.clientX-r.left)/r.width*1000)/10,y:Math.round((e.clientY-r.top)/r.height*1000)/10,l:cpPinArm});
+      (it.campos.pines=it.campos.pines||[]).push({x:Math.round((e.clientX-r.left)/r.width*1000)/10,y:Math.round((e.clientY-r.top)/r.height*1000)/10,l:cpPinArm,...(d=>d?{id:d.id}:{})(Notas.lugarDePin(CP,{l:cpPinArm}))});
       _set_cpPinArm('');it.editado=Date.now();_set_cpDirty(true);cpFlush();cpRenderDet();return;}
     const a=e.target.closest('a.wl.nuevo');
     if(a){e.preventDefault();crearNotaDialogo(a.dataset.nuevo).then(it=>{if(it){_set_cpFocus(true);location.hash=Notas.href(it);}});return;}   // un [[enlace]] sin destino: se pregunta el tipo y se crea

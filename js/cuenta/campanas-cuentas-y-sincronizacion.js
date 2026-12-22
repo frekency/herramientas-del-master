@@ -11,7 +11,7 @@ import {openBest,syncModalOpen} from '../compendio/compendio-dar.js';
 import {mtMesaEstado} from '../combate/mapas-tacticos.js';
 import {_set_MODS,activeMods,activeModsG,cleanMods,imgKey,MKEY,mods,OFFICIAL_BYO,refreshMods,TOKC,tokDB,tokExtraer,tokGuardar,tokKey} from '../compendio/modulos.js';
 import {mergeSpells,PARTY,PRESETS,saveParty,savePresets} from '../compendio/conjuros-datos.js';
-import {_set_GRP,GRP,grpSave,grpSync,renderEnc,renderParty} from '../campana/grupos-campana.js';
+import {_set_GRP,GRP,grpPersonas,grpSave,grpSync,renderEnc,renderParty} from '../campana/grupos-campana.js';
 import {renderMods} from '../compendio/modulos-pantalla.js';
 import {hbcLoad,hbcSave,hbOn,hbSlug} from '../compendio/compendio.js';
 import {gkRepinta} from '../compendio/compendio-libros.js';
@@ -20,11 +20,12 @@ import {grEstanteria} from '../portada/portada-estanteria.js';
 import {grMovOn} from '../portada/portada-barra-y-vida.js';
 import {curView} from '../compendio/compendio-rutas.js';
 import {esJug,modVeJug,pjAvisos,refreshCompView} from '../nucleo/jugador.js';
-import {_set_cpDirty,campDelPend,CP,cpFlush,CPKEY,cpLoad,cpSinVacias,cpToday} from '../campana/campana-datos.js';
+import {_set_cpDirty,anDesdeNube,anLista,campDelPend,CP,cpFlush,CPKEY,cpLoad,cpSinVacias,cpToday} from '../campana/campana-datos.js';
 import {cambiosPuerta,PJC,pjCargado,PJCFG,pjLoad} from '../personajes/personajes-motor.js';
 import {DIA,diaEsDueno,diaFundeNube,diaLoad,diaNorm,diaSave} from '../diario/diario-datos.js';
 import {diaSesAlLlegar,GD,gdPinta,gdT} from '../diario/diario-libro.js';
 import {crAlLlegar} from '../cronica/cronica.js';
+import {mapaAlLlegar} from '../mapas/consultar-mapa.js';
 import {pjRender} from '../personajes/personajes.js';
 import {_set_cpLoaded,cpDescActivo,cpLoaded,epRender,renderCampana} from '../campana/campana.js';
 import {myMod} from '../compendio/crear-contenido.js';
@@ -44,6 +45,7 @@ let SB=null,SB_USER=null,SB_NAME='',CAT=null;
    respondió; mientras sea false (sin la tabla, sin conexión o con el canal caído) siguen los vigilantes por intervalo de siempre. Se declara aquí
    (y marcas.js lo reexporta) porque esos vigilantes viven en este archivo y en otros anteriores de la cadena. */
 var MARCAS={ok:false};
+var JUG_DM={l:[]};   // los jugadores del DM (jugDmCarga); declarado antes de boot() porque dmCarga y el cambio de sesión lo tocan
 mergeSpells();   // estaba en js/compendio/conjuros-datos.js: usa esJug y mcCompartidos, que se declaran en archivos posteriores (entre archivos no se elevan las funciones); boot() también lo llama vía refreshMods
 boot();
 unitsIn(document.body);
@@ -54,10 +56,23 @@ async function dmCarga(){
   if(!SB||!SB_USER)return;
   try{const {data,error}=await SB.from('dms').select('user_id').eq('user_id',SB_USER.id).maybeSingle();if(error)return;SB_DM=!!data;}catch{return;}
   try{renderCamps();}catch{}
+  if(SB_DM)jugDmCarga();else JUG_DM.l=[];
   // módulos de la casa (modulos_dm): el DM sube los suyos; todos bajan los de sus DM (un DM también puede jugar en la campaña de otro)
   if(SB_DM)mdmSubirPronto();
   if(!(await mdmBajar())&&SB_DM===false)try{refreshMods();render();refreshCompView();}catch{}   // ya se sabe que juega: lo guardado de su DM cuenta
 }
+/* Los jugadores del DM (jugadores_dm: las cuentas que creó), estén o no en una campaña: a ellos puede entregar un personaje. La tabla solo la lee
+   quien es el DM o el jugador; los nombres salen de perfiles (lectura pública). [{uid,n,usuario}], por nombre. */
+async function jugDmCarga(){
+  if(!SB||!SB_USER||SB_DM!==true){JUG_DM.l=[];return;}
+  try{
+    const {data:v,error}=await SB.from('jugadores_dm').select('jugador_id').eq('dm_id',SB_USER.id);if(error||!v)return;
+    const ids=v.map(x=>String(x.jugador_id));if(!ids.length){JUG_DM.l=[];return;}
+    const {data:p,error:e2}=await SB.from('perfiles').select('user_id,usuario').in('user_id',ids);if(e2||!p)return;
+    JUG_DM.l=p.map(x=>({uid:String(x.user_id),n:String(x.usuario||''),usuario:String(x.usuario||'')})).sort((a,b)=>a.n.localeCompare(b.n));
+  }catch{}
+}
+const jugadoresDM=()=>JUG_DM.l.map(x=>({...x}));
 function renderCamps(){
   campPinta();
   scRemotas();
@@ -266,6 +281,7 @@ async function jugCrearCuenta(usuario,campanaRid,email){
   }
   const {data,error}=await SB.functions.invoke('crear-jugador',{body:{usuario,campana_id:campanaRid||undefined,email:email||undefined}});
   if(error){let m=error.message;try{const j=await error.context.json();if(j&&j.error)m=j.error;}catch{}throw new Error(m);}
+  jugDmCarga();   // la cuenta nueva ya cuenta como jugador suyo: se le puede entregar un personaje aunque no esté en ninguna campaña
   return data;
 }
 /* Intro de la pantalla de acceso: el d20 se dibuja, se rellena y deja paso al formulario. Siempre se ve entera (no se puede saltar); con «reducir movimiento» se enseña ya dibujada, sin animar. */
@@ -487,7 +503,7 @@ async function sbInit(){
     if(INVITADO&&yaArranco&&ev==='INITIAL_SESSION'){setTimeout(()=>acOpen('newpass'),0);return;}   // el enlace de invitación o de nueva contraseña, con la sesión ya abierta por la entrada: como el SIGNED_IN de antes, sin bajar nada con el diálogo abierto
     if(laOn()&&!LA.abre)setTimeout(()=>{if(laOn()&&!LA.abre){laDesmonta();acClose();}},0);   // la sesión entró por otro lado (otra pestaña) con el libro quieto: se quita
     if(u.id!==was&&acEntradaNueva()){setTimeout(acSignedIn,0);return;}   // web: se entra ahora (se abrió sin sesión): acSignedIn solo recarga y la entrada baja la cuenta en la carga siguiente
-    if(u.id!==was){SB_DM=null;AR_TAREAS.dm=dmCarga();setTimeout(acSignedIn,0);MDB.listo=false;AR_TAREAS.mdb=new Promise(ok=>setTimeout(()=>{mdbBajar().then(ok,ok);},0));}   // fuera del callback, como pide supabase-js; las promesas, para que el arranque las espere
+    if(u.id!==was){SB_DM=null;JUG_DM.l=[];AR_TAREAS.dm=dmCarga();setTimeout(acSignedIn,0);MDB.listo=false;AR_TAREAS.mdb=new Promise(ok=>setTimeout(()=>{mdbBajar().then(ok,ok);},0));}   // fuera del callback, como pide supabase-js; las promesas, para que el arranque las espere
   });
   acEscritorio();
 }
@@ -533,7 +549,7 @@ function scAvisoPisadas(nombres){
   toast('Has guardado sobre un cambio hecho desde otro dispositivo: '+(n.length>4?n.slice(0,4).join(', ')+' y '+(n.length-4)+' más':n.join(', '))+'.',9000);
 }
 /* Nombre legible de una clave de la campaña para ese aviso (sin jerga: nunca la clave tal cual) */
-const SC_PIS_NOM=[['nota:','notas de la campaña'],['pub:','lo publicado para los jugadores'],['enc:','encuentros de la campaña'],['pj:','jugadores de la campaña'],['grp:','grupos de la campaña'],['dmn:','notas del máster'],['cfg:permisos','permisos de los jugadores'],['cfg:reloj','reloj de la campaña'],['hb:','reglas de la casa'],['dia:','diario de un personaje']];
+const SC_PIS_NOM=[['nota:','notas de la campaña'],['pub:','lo publicado para los jugadores'],['pubj:','lo reservado a cada jugador'],['enc:','encuentros de la campaña'],['pj:','jugadores de la campaña'],['grp:','grupos de la campaña'],['dmn:','notas del máster'],['anm:','anotaciones de los mapas'],['cfg:permisos','permisos de los jugadores'],['cfg:reloj','reloj de la campaña'],['hb:','reglas de la casa'],['dia:','diario de un personaje']];
 const scNomPisada=k=>{const x=SC_PIS_NOM.find(([p])=>k.startsWith(p));return x?x[1]:'datos de la campaña';};
 /* Una vez por campaña y pestaña: el jugador está en una campaña cerrada (solo lectura). Lo suyo no se sube (ver scRun) */
 function scAvisoSoloLectura(){
@@ -554,6 +570,13 @@ const scClone=v=>JSON.parse(JSON.stringify(v));
    ya son visibles). Sale SOLO de lo que scPub publica de cada sesión. Se calcula de nuevo en cada scSnapshot: al publicar o retirar una sesión,
    los «pub:» de los eventos cambian solos (y un evento que deja de verse se borra de la cuenta) */
 const scPubCtx=L=>CronicaDatos.contexto((Array.isArray(L)?L:[]).filter(i=>i&&i.tipo==='sesion'&&!String(i.id).startsWith('pub_')).map(s=>{const p=scPub(s);return p?{id:s.id,...p}:null;}).filter(Boolean));
+/* Los jugadores de un grupo que están en otro lugar (scPub, nota de grupo con «Mostrar a los jugadores…»): su nombre y el lugar, y solo si los jugadores lo conocen
+   (uno oculto no se nombra, ni siquiera como «Lugar desconocido»). Sin identificadores de miembro ni de cuenta. */
+function scAparte(c){
+  const ps=grpPersonas().filter(p=>p.g===c.grupo),r=[];
+  for(const e of Array.isArray(c.aparte)?c.aparte:[]){const p=ps.find(x=>x.m===e.m);if(!p||!e.l)continue;const l=Notas.lugarPublico(CP,e.l);if(l===Notas.LUGAR_X||r.some(x=>x.n===p.n))continue;r.push({n:p.n,l});}
+  return r;
+}
 /* Lo que el jugador puede ver de una sesión que es solo del máster: el resumen y las escenas marcadas como visibles. Nada más sale de su dispositivo.
    ctx (opcional, solo eventos): el de scPubCtx; sin él se calcula con la campaña cargada */
 function scPub(i,ctx){
@@ -564,20 +587,51 @@ function scPub(i,ctx){
     /* Las próximas sesiones (con fecha) y la que está en curso se enseñan sin más que el nombre y la fecha: ni plan ni escenas. */
     if(c.estado==='en curso'||c.estado==='en pausa'||(c.estado==='planeada'&&c.fecha&&c.fecha>=cpToday()))return {nombre:i.nombre,fecha:c.fecha||'',estado:c.estado,publico:'',escenas:[]};
     if(c.estado!=='jugada')return null;   // los jugadores solo ven el resumen cuando la sesión ha terminado
-    const es=(c.escenas||[]).filter(e=>e.pub&&e.t&&!e.cb).map(e=>({t:e.t,tipo:e.tipo||'',r:e.r||'',lugar:e.lugar||'',ok:!!e.ok}));
-    if(!es.length&&!pu)return null;
-    return {nombre:i.nombre,fecha:c.fecha||'',estado:c.estado||'planeada',publico:pu,escenas:es,fm:c.fm||null,fmFin:c.fmFin||null};   // fm/fmFin: fecha del mundo (La Crónica), solo de lo jugado
+    const es=(c.escenas||[]).filter(e=>e.pub&&e.t&&!e.cb).map(e=>({t:e.t,tipo:e.tipo||'',r:e.r||'',lugar:Notas.lugarPublico(CP,e.lugar),ok:!!e.ok}));   // un lugar que los jugadores no conocen sale como «Lugar desconocido»
+    const todos=CronicaDatos.analizar(pu).publico;   // lo de todos: los bloques «:::para …» salen como una marca; su texto viaja aparte (scReservadas)
+    if(!es.length&&!todos)return null;
+    return {nombre:i.nombre,fecha:c.fecha||'',estado:c.estado||'planeada',publico:todos,escenas:es,fm:c.fm||null,fmFin:c.fmFin||null};   // fm/fmFin: fecha del mundo (La Crónica), solo de lo jugado
   }
   const rp=(Array.isArray(c.relaciones)?c.relaciones:[]).filter(r=>r&&r.p===true&&r.con&&String(r.con).trim()).map(r=>({t:r.t||'',con:r.con,p:true}));   // propiedades de relación marcadas «Jugadores»; el resto no sale
   const base={tipo:i.tipo,nombre:i.nombre,publico:pu,img:i.img||null,tok:i.tok||null,...(rp.length?{relaciones:rp}:{})};
   /* PNJ: sale con «Lo que ven los jugadores» o con «Mostrar en La Crónica»; además de la foto y el nombre, solo su estado actual y si acompaña.
      Nada más de la ficha (texto, rol, qué quiere, secreto, actitud, aspecto, lugar, estadísticas, equipo…) */
   if(i.tipo==='npc'){if(!pu&&!c.vercron)return null;return {...base,estado:Notas.PNJ_EST.includes(c.estado)?c.estado:'',acompana:!!c.acompana,vercron:!!c.vercron};}
-  if(i.tipo==='lugar'){const m=c.vermapa&&i.mapa;if(!pu&&!m)return null;return {...base,clase:c.clase||'',mapa:m?i.mapa:null,pines:m?(c.pines||[]):[]};}
+  if(i.tipo==='lugar'){const m=c.vermapa&&i.mapa;if(!pu&&!m&&!c.conocido)return null;const pa=Notas.lugarPadreConocido(CP,i);return {...base,clase:c.clase||'',...(pa?{padre:pa.nombre}:{}),...(c.principal?{principal:true}:{}),mapa:m?i.mapa:null,pines:m?Notas.pinesConocidos(CP,i):[]};}   // las chinchetas de lugares ocultos no viajan: su nombre ya los delataría
   if(i.tipo==='tienda'){const v=c.verinv&&(c.inventario||[]).length;if(!pu&&!v)return null;return {...base,inventario:v?c.inventario:[],oro:v?(c.oro||''):'',descuento:v&&cpDescActivo(c)?c.descuento:''};}
   if(i.tipo==='puzzle'){const ps=(c.pistas||[]).filter(p=>p.ok&&p.t).map(p=>p.t),ra=pzNorm(c.respuesta),jug=!!c.jugable&&!!ra;if(!pu&&!ps.length&&!jug)return null;return {...base,estado:c.estado||'pendiente',pistas:ps,jugable:jug,hash:jug?pzHash(ra,i.id):''};}
   if(i.tipo==='mision'){if(!pu&&!c.verobj)return null;return {...base,verobj:!!c.verobj,estado:c.verobj?c.estado:'',objetivos:c.verobj?(c.objetivos||[]):[]};}
+  /* Grupo: con «Mostrar a los jugadores…» sale dónde está, qué hace, cómo viaja y su inventario común (el destino, solo viajando); con solo la descripción, nada de eso. Nunca el texto (notas del máster) */
+  if(i.tipo==='grupo'){const v=!!c.ver;if(!pu&&!v)return null;return {...base,grupo:c.grupo||'',estado:v?c.estado:'',lugar:v?Notas.lugarPublico(CP,c.lugar):'',destino:v&&c.estado==='viajando'?Notas.lugarPublico(CP,c.destino):'',transporte:v?c.transporte:'',inventario:v?(c.inventario||[]):[],aparte:v?scAparte(c):[]};}
   return null;
+}
+/* Fragmentos reservados del resumen (CronicaDatos.analizar/repartir). A quién se puede nombrar en «:::para …»: los jugadores con cuenta del grupo de
+   jugadores (el nombre de su tarjeta, su usuario o el de su personaje). Sin cuenta no hay a quién entregarle nada, así que no salen */
+function scReservables(){
+  const r=[],vistos=new Set();
+  for(const g of GRP)if(g&&g.tipo==='jugadores')for(const m of (g.miembros||[]))if(m&&m.k==='jugador'&&m.uid&&!vistos.has(m.uid)){
+    vistos.add(m.uid);const p=PARTY.find(x=>x.id===m.ref),f=m.pj?PJC.find(x=>x.id===m.pj):null;
+    r.push({uid:m.uid,n:m.n||(p&&p.n)||m.usuario||'Jugador',nombres:[m.n,p&&p.n,m.usuario,f&&f.nombre].filter(Boolean)});
+  }
+  return r;
+}
+/* Lo que sube el máster por jugador de una sesión jugada: {uid:{n:texto}}. Cada una va a su fila «pubj:<sesión>:<uid>», que solo lee esa cuenta */
+function scReservadas(i){
+  if(!i||i.tipo!=='sesion'||i.visibilidad!=='dm'||!i.campos||i.campos.estado!=='jugada')return {};
+  return CronicaDatos.repartir(String(i.campos.publico||''),scReservables()).filas;
+}
+/* Lo mismo que scPub pero con los fragmentos reservados puestos, cada uno marcado con quién lo ve: solo para las vistas del máster (vista previa, Crónica).
+   Nunca se publica: lo que viaja es scPub */
+function scPubVista(i,ctx){
+  const p=scPub(i,ctx);if(!p||!i||i.tipo!=='sesion'||!p.publico)return p;
+  return {...p,publico:CronicaDatos.vistaMaster(String(i.campos.publico||''),scReservables())};
+}
+/* Lo reservado para esta cuenta de una sesión, de las filas «pubj:<sesión>:<uid>» que le ha entregado la cuenta: {n:{t,etiqueta}} */
+function scMisReservadas(ses){
+  const o={},pre='pubj:'+ses+':';
+  for(const [k,it] of Object.entries((SC.l&&SC.l.items)||{}))if(k.startsWith(pre)&&!it.del&&it.valor&&typeof it.valor.r==='object'&&it.valor.r)
+    for(const [n,t] of Object.entries(it.valor.r))if(typeof t==='string'&&t.trim())o[n]={t,etiqueta:'Solo para ti'};
+  return o;
 }
 /* La respuesta nunca viaja: solo una huella con sal. Es una protección ligera (basta para una mesa de amigos, no para alguien decidido). */
 const pzNorm=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
@@ -585,8 +639,8 @@ function pzHash(t,sal){let h1=0xdeadbeef^0,h2=0x41c6ce57^0;const x=String(sal)+'
 function scPubNota(id,v){
   const tp=Notas.TIPOS.some(x=>x[0]===v.tipo)||Notas.OCULTOS.includes(v.tipo)?v.tipo:'sesion';   // los tipos sin pestaña (evento) no se degradan a sesión
   if(tp==='evento')return Notas.norm(CronicaDatos.copiaEvento(id,v));
-  if(tp==='sesion')return Notas.norm({id:'pub_'+id,tipo:'sesion',nombre:v.nombre,texto:v.publico,visibilidad:'jugadores',campos:{fecha:v.fecha,estado:v.estado,fm:v.fm,fmFin:v.fmFin,escenas:(Array.isArray(v.escenas)?v.escenas:[]).map(e=>({t:e.t,tipo:e.tipo,lugar:e.lugar,ok:e.ok,r:e.r||e.d||'',pub:true}))}});
-  return Notas.norm({id:'pub_'+id,tipo:tp,nombre:v.nombre,texto:v.publico,visibilidad:'jugadores',img:v.img||null,tok:v.tok||undefined,mapa:v.mapa||undefined,campos:{pistas:(v.pistas||[]).map(t=>({t,ok:true})),jugable:!!v.jugable,hash:v.hash,clase:v.clase,pines:v.pines,inventario:v.inventario,oro:v.oro,descuento:v.descuento,estado:v.estado,objetivos:v.objetivos,verobj:!!v.verobj,acompana:!!v.acompana,vercron:!!v.vercron,relaciones:Array.isArray(v.relaciones)?v.relaciones:undefined}});
+  if(tp==='sesion')return Notas.norm({id:'pub_'+id,tipo:'sesion',nombre:v.nombre,texto:CronicaDatos.componer(v.publico,scMisReservadas(id)),visibilidad:'jugadores',campos:{fecha:v.fecha,estado:v.estado,fm:v.fm,fmFin:v.fmFin,escenas:(Array.isArray(v.escenas)?v.escenas:[]).map(e=>({t:e.t,tipo:e.tipo,lugar:e.lugar,ok:e.ok,r:e.r||e.d||'',pub:true}))}});
+  return Notas.norm({id:'pub_'+id,tipo:tp,nombre:v.nombre,texto:v.publico,visibilidad:'jugadores',img:v.img||null,tok:v.tok||undefined,mapa:v.mapa||undefined,campos:{pistas:(v.pistas||[]).map(t=>({t,ok:true})),jugable:!!v.jugable,hash:v.hash,clase:v.clase,padre:v.padre,principal:!!v.principal,pines:v.pines,inventario:v.inventario,oro:v.oro,descuento:v.descuento,estado:v.estado,objetivos:v.objetivos,verobj:!!v.verobj,acompana:!!v.acompana,vercron:!!v.vercron,grupo:v.grupo,lugar:v.lugar,destino:v.destino,transporte:v.transporte,aparte:v.aparte,relaciones:Array.isArray(v.relaciones)?v.relaciones:undefined}});
 }
 /* La Crónica: lo PÚBLICO de la campaña, ya montado para el libro (forma en CronicaDatos.libro). El jugador lo saca de sus copias «pub_<id>»;
    el máster (vista previa) de scPub de cada nota, o sea, lo mismo que vería un jugador. Nunca pasa CP en crudo */
@@ -595,28 +649,33 @@ function scCronica(){
   const hoy=cpToday();
   if(Store.campaigns.rol()==='jugador')return CronicaDatos.libro(CronicaDatos.desdeCopias(CP),{hoy});
   const ctx=scPubCtx(CP),pubs=[];
-  for(const i of CP){if(i.id.startsWith('pub_'))continue;const p=scPub(i,ctx);if(p)pubs.push({...p,id:i.id,ini:i.tipo==='sesion'?+i.campos.inicio||0:0});}   // ini: numerar como el diario
+  for(const i of CP){if(i.id.startsWith('pub_'))continue;const p=scPubVista(i,ctx);if(p)pubs.push({...p,id:i.id,ini:i.tipo==='sesion'?+i.campos.inicio||0:0});}   // ini: numerar como el diario
   return CronicaDatos.libro(pubs,{hoy});
 }
 function scSnapshot(){
   if(!cpLoaded){cpLoad();_set_cpLoaded(true);}cpFlush();
+  if(!pjCargado)pjLoad();grpSync();   // antes de las notas: grpSync crea la de cada grupo que aún no la tiene
   const m={},ctx=scPubCtx(CP);   // ctx: una vez para todos los eventos
   for(const i of CP){
     if(i.id.startsWith('pub_')){const o=SC.l&&SC.l.items['pub:'+i.id.slice(4)];if(o&&!o.del&&o.valor)m['pub:'+i.id.slice(4)]=o.valor;continue;}   // copia de solo lectura de lo que el máster enseña
-    const il=cpSinVacias(i);m['nota:'+i.id]=il;const pb=scPub(il,ctx);if(pb)m['pub:'+i.id]=pb;}   // D6: sin las filas vacías
+    const il=cpSinVacias(i);m['nota:'+i.id]=il;const pb=scPub(il,ctx);if(pb)m['pub:'+i.id]=pb;   // D6: sin las filas vacías
+    if(pb&&i.tipo==='sesion'&&Store.campaigns.rol()!=='jugador')for(const [u,r] of Object.entries(scReservadas(il)))m['pubj:'+i.id+':'+u]={r};}   // los fragmentos reservados: una fila por jugador
   for(const p of PRESETS)if(p&&p.id&&!p.ex)m['enc:'+p.id]=p;
   for(const p of PARTY)if(p&&p.id&&!p.ex)m['pj:'+p.id]=p;
-  if(!pjCargado)pjLoad();grpSync();
   /* Las fichas de los personajes ya no van por la campaña: viven en la tabla personajes (js/personajes/personajes-sync.js), sin las notas del
      máster (f.dm). Esas notas siguen aquí, en «dmn:<id>», una clave que los jugadores no pueden leer (solo el máster). */
   const soyDM=Store.campaigns.rol()!=='jugador';
   if(soyDM)for(const f of PJC)if(f&&f.id&&f.dm&&f.dm.length)m['dmn:'+f.id]={dm:f.dm};
+  /* Anotaciones del máster sobre los mapas: una fila «anm:<lugar>» por mapa, aparte de la nota del lugar (que viaja entera a los jugadores si se comparte). La política de lectura de los
+     jugadores (supabase/personajes.sql y reservados-cronica.sql) solo les deja pj:, pub:, hb:, cfg:permisos, cfg:reloj, nota:, grp:, dia: y pubj: suyos, y «anm:» no está: no la leen.
+     Aquí tampoco la emite un dispositivo con rol de jugador (anLista da {} si esJug) */
+  if(soyDM)for(const [id,a] of Object.entries(anLista()))m['anm:'+id]={a};
   /* diario de cada personaje de campaña. D4: el jugador solo el suyo (lo que acepta es_dueno_diario); con lápidas aunque se quede sin entradas */
   for(const f of PJC)if(f&&f.id&&(soyDM||diaEsDueno(f))){const d=diaLoad()[f.id];if(d&&(d.cap.length||(d.del&&d.del.length)))m['dia:'+f.id]=d;}
   for(const g of GRP)if(g&&g.id)m['grp:'+g.id]=g;                 // grupos (jugadores, aliados, rivales…)
   try{const c=Store.get(PJCFG);if(c){const o=JSON.parse(c);if(o&&typeof o==='object')m['cfg:permisos']=o;}}catch{}
   if(Store.campaigns.rol()!=='jugador'&&relLoad())m['cfg:reloj']=relLoad();   // el reloj lo mueve el máster; los jugadores lo leen   // qué puede tocar cada jugador
-  if(Store.campaigns.rol()==='jugador'){for(const [k,it] of Object.entries((SC.l&&SC.l.items)||{}))if((k.startsWith('hb:')||k==='pub:tiradas')&&!it.del&&it.valor)m[k]=it.valor;}   // copia de solo lectura de las reglas homebrew del máster y de sus tiradas públicas
+  if(Store.campaigns.rol()==='jugador'){for(const [k,it] of Object.entries((SC.l&&SC.l.items)||{}))if((k.startsWith('hb:')||k.startsWith('pubj:')||k==='pub:tiradas')&&!it.del&&it.valor)m[k]=it.valor;}   // copia de solo lectura de las reglas homebrew del máster, de sus tiradas públicas y de lo que se le reserva a este jugador
   else for(const x of ((myMod(false)||{}).reglas||[]))if(x&&x.n&&hbOn(x.n))m[hbSlug(x.n)]={n:x.n,cat:x.cat||'Homebrew',tag:x.tag||'',d:String(x.d||''),ref:x.ref!==false};   // las activas en esta campaña
   /* tiradas públicas del máster: salen de su historial personal (las que marcó como públicas, las últimas 100). No se emite nada mientras este dispositivo no haya bajado
      y fundido el historial de la cuenta en esta sesión (SP.bajada): un bloque local desfasado publicaría una lista vieja. Tampoco con nada de esta campaña en el historial.
@@ -634,10 +693,16 @@ function scDetect(){
   for(const k of Object.keys(l.items))if(!(k in snap)&&!l.items[k].del&&k!=='pub:tiradas'&&!(k.startsWith('dia:')&&l.items[k].bv>0))l=Sincro.borrar(l,k,now).l;   // D4: un diario que ya está en la cuenta no se borra porque aquí no haya copia. Un borrado así no pisa lo que otro dispositivo editó (Sincro.fusionar)
   SC.l=l;return grandes;
 }
+/* El jugador rehace la copia «pub_<sesión>» con lo reservado para él (scMisReservadas); si la sesión aún no ha llegado, no hace nada */
+function scRecompon(ses,put){
+  const p=SC.l&&SC.l.items['pub:'+ses];if(!p||p.del||!p.valor||typeof p.valor!=='object')return false;
+  const n=scPubNota(ses,p.valor);if(!n)return false;put(CP,n);return true;
+}
 function scApply(r){
   SC.diaMezcla=new Set();   // D4: diarios fundidos con cambios de aquí aún sin subir
   let nCP=false,nE=false,nP=false,nF=false,nG=false,nC=false,nH=false;
   const notasDM=[];   // notas del máster que bajan de otro dispositivo suyo (clave «dmn:»); se ponen en su ficha al acabar
+  let nAN=false;      // anotaciones de los mapas que llegan de otro dispositivo del máster (clave «anm:»); un jugador las ignora, aunque le llegara la fila
   const put=(arr,x)=>{const i=arr.findIndex(y=>y.id===x.id);if(i>=0)arr[i]=x;else arr.push(x);};
   const quita=(arr,id)=>{const i=arr.findIndex(y=>y.id===id);if(i>=0){arr.splice(i,1);return true;}return false;};
   const parte=k=>[k.slice(0,k.indexOf(':')),k.slice(k.indexOf(':')+1)];
@@ -646,9 +711,11 @@ function scApply(r){
     if(tp==='nota'){const n=Notas.norm(it.valor);if(n){put(CP,n);nCP=true;}}
     else if(tp==='pub'&&id==='tiradas'&&it.valor&&typeof it.valor==='object'){if(Store.campaigns.rol()==='jugador')tiradaPubPon(it.valor);}   // las tiradas públicas del máster no son una nota: van al historial del jugador
     else if(tp==='pub'&&it.valor&&typeof it.valor==='object'){if(Store.campaigns.rol()==='jugador'){const n=scPubNota(id,it.valor);if(n){put(CP,n);nCP=true;}}}
+    else if(tp==='pubj'&&it.valor&&typeof it.valor==='object'){if(Store.campaigns.rol()==='jugador'&&scRecompon(id.split(':')[0],put))nCP=true;}   // lo reservado a este jugador: se rehace el texto de la sesión con ello
     else if(tp==='enc'&&it.valor&&Array.isArray(it.valor.items)){put(PRESETS,{...scClone(it.valor),id});nE=true;}
     else if(tp==='pj'&&it.valor&&typeof it.valor==='object'){put(PARTY,{...scClone(it.valor),id});nP=true;}
     else if(tp==='dmn'&&it.valor&&typeof it.valor==='object'){if(Store.campaigns.rol()!=='jugador')notasDM.push([id,it.valor]);}
+    else if(tp==='anm'&&it.valor&&typeof it.valor==='object'){if(Store.campaigns.rol()!=='jugador'&&anDesdeNube(id,it.valor.a))nAN=true;}
     else if(tp==='dia'&&it.valor&&typeof it.valor==='object'){diaLoad();   // D4: se funde con lo de aquí (nunca se pisa); si queda algo propio por subir, no se toma por referencia
       const nube=diaNorm(it.valor),m=DIA[id]?diaFundeNube(id,DIA[id],nube):nube;DIA[id]=m;diaSave(true);if(!Sincro.igual(m,nube))SC.diaMezcla.add(k);nF=true;
       try{if(curView()==='diario'&&GD.id===id&&!gdT&&!$('#view-diario').contains(document.activeElement))gdPinta();}catch{}}   // el libro abierto, sin escribir en él: se repinta
@@ -659,9 +726,11 @@ function scApply(r){
   for(const k of r.borrados){const [tp,id]=parte(k);
     if(tp==='hb'&&Store.campaigns.rol()==='jugador'){const l=hbcLoad().filter(y=>y.id!==k);if(l.length!==hbcLoad().length){hbcSave(l);nH=true;}}
     else if(tp==='pub'&&id==='tiradas'){if(Store.campaigns.rol()==='jugador')tiradaPubPon(null);}
+    else if(tp==='pubj'){if(Store.campaigns.rol()==='jugador'&&scRecompon(id.split(':')[0],put))nCP=true;}   // el máster retiró un fragmento reservado
     else if(tp==='nota')nCP=quita(CP,id)||nCP;else if(tp==='pub')nCP=quita(CP,'pub_'+id)||nCP;else if(tp==='enc')nE=quita(PRESETS,id)||nE;else if(tp==='pj')nP=quita(PARTY,id)||nP;
     else if(tp==='grp'){const l=GRP.slice();if(quita(l,id)){_set_GRP(l);nG=true;}}
-    else if(tp==='dmn'&&Store.campaigns.rol()!=='jugador'){const f=PJC.find(y=>y.id===id);if(f&&f.dm&&f.dm.length){f.dm=[];nF=true;}}}   // otro dispositivo vació las notas
+    else if(tp==='dmn'&&Store.campaigns.rol()!=='jugador'){const f=PJC.find(y=>y.id===id);if(f&&f.dm&&f.dm.length){f.dm=[];nF=true;}}   // otro dispositivo vació las notas
+    else if(tp==='anm'&&Store.campaigns.rol()!=='jugador'){if(anDesdeNube(id,[]))nAN=true;}}   // otro dispositivo quitó todas las anotaciones de ese mapa (o el lugar)
   if(notasDM.length){if(!pjCargado)pjLoad();for(const [id,v] of notasDM){const f=PJC.find(y=>y.id===id);if(!f)continue;const n=Ficha.norm({...f,dm:Array.isArray(v.dm)?v.dm:[]});if(n){n.dm=n.dm.slice(0,300);put(PJC,n);nF=true;}}}
   if(nCP){_set_cpDirty(false);try{Store.set(CPKEY,Notas.guardar(CP));}catch{}}
   if(nP||nF)SC.veto.clear();   // D4: llegaron fichas o jugadores: puede que ahora sí deje escribir
@@ -669,6 +738,7 @@ function scApply(r){
   });
   const snap=scSnapshot();for(const k of r.bajados)if(snap[k]&&SC.l.items[k]&&!SC.diaMezcla.has(k))SC.l.items[k].valor=scClone(snap[k]);   // lo que quedó en local es la referencia: no cuenta como edición
   if(nCP){try{crAlLlegar();}catch{}}   // La Crónica abierta se rehace con lo que llega, en la misma página
+  if(nCP||nAN)try{mapaAlLlegar();}catch{}
   if(nCP)try{diaSesAlLlegar();}catch{}   // D3: después de fijar la referencia, para que lo que cree el diario sí cuente como edición del jugador
   if(nC){refreshMods();render();renderHome();if(location.hash==='#mesa-master/modulos')renderMods();}   // la página Módulos del libro Mesa del máster (antes #view-modulos)
   if(nH){if(!$('#view-referencia').hidden)gkRepinta('referencia');if(!$('#view-homebrew').hidden)gkRepinta('homebrew');renderHome();}
@@ -1079,4 +1149,4 @@ export function _set_SB_DM(v){return SB_DM=v;}   // solo los tests de navegador
 export function _set_CAT(v){return CAT=v;}
 export function _set_SB_NAME(v){return SB_NAME=v;}
 export function _set_SB_USER(v){return SB_USER=v;}
-export {AR_TAREAS,SB_DM,SB,SB_USER,SB_NAME,MARCAS,CAT,dmCarga,renderCamps,campNoCrea,campVisibles,nombreCampVisible,campDistintivos,campSoloLectura,campInfoCambio,campCerrar,campPinta,scAvisoSoloLectura,scInfoRemota,campVacia,campPrimeraVista,campPrimera,campOpen,APP_CONFIG,SB_URL,SB_KEY,SB_REF,SYNC_KEYS,LICS,canon,lsRaw,AC_ERR,acErr,LA,acMsg,acPane,acApisHTML,acApisPintar,acApiGuardar,acOpen,acMeIr,AC_PAGINA,acBloqueado,JUG_DOMINIO,acCorreo,acDebeCambiar,jugCrearCuenta,introPlay,acSinRed,acClose,laOn,laToca,laRaiz,laReduce,laT,laPausa,laMonta,laReinicia,laDesmonta,laFoco,laIntroFin,LA_SON,laGira,laRescate,laEntra,laFallo,laAbre,laAbre0,LA_TOPE,SB_STORED,renderAcct,acStatus,sbInit,SCKEY,SC,scAvisoVeto,scAvisoGrande,scDisparador,scAvisoPisadas,scRechazos,scLoad,scSave,scClone,scPubCtx,scPub,pzNorm,pzHash,scPubNota,scCronica,scSnapshot,scDetect,scApply,scEscribir,MC_TIPOS,mcSlug,mcHash,mcCompartidos,MDM_PUB,mdmReducida,mdmOficial,MDM,mdmLista,mdmFilas,mdmPuedeSubir,mdmSubirPronto,mdmSubir,mdmBajar,MDB,mdbOn,mdbSlug,mdbCfg,mdbConImg,mdbFilas,mdbSubirPronto,mdbSubir,mdbBajar,mdbVigila,scEstado,scRun,scVincular,scSoltadas,scSoltar,scRemotas};
+export {AR_TAREAS,SB_DM,SB,SB_USER,SB_NAME,MARCAS,CAT,dmCarga,renderCamps,campNoCrea,campVisibles,nombreCampVisible,campDistintivos,campSoloLectura,campInfoCambio,campCerrar,campPinta,scAvisoSoloLectura,scInfoRemota,campVacia,campPrimeraVista,campPrimera,campOpen,APP_CONFIG,SB_URL,SB_KEY,SB_REF,SYNC_KEYS,LICS,canon,lsRaw,AC_ERR,acErr,LA,acMsg,acPane,acApisHTML,acApisPintar,acApiGuardar,acOpen,acMeIr,AC_PAGINA,acBloqueado,JUG_DOMINIO,acCorreo,acDebeCambiar,jugCrearCuenta,jugadoresDM,jugDmCarga,introPlay,acSinRed,acClose,laOn,laToca,laRaiz,laReduce,laT,laPausa,laMonta,laReinicia,laDesmonta,laFoco,laIntroFin,LA_SON,laGira,laRescate,laEntra,laFallo,laAbre,laAbre0,LA_TOPE,SB_STORED,renderAcct,acStatus,sbInit,SCKEY,SC,scAvisoVeto,scAvisoGrande,scDisparador,scAvisoPisadas,scRechazos,scLoad,scSave,scClone,scPubCtx,scPub,scPubVista,scReservables,pzNorm,pzHash,scPubNota,scCronica,scSnapshot,scDetect,scApply,scEscribir,MC_TIPOS,mcSlug,mcHash,mcCompartidos,MDM_PUB,mdmReducida,mdmOficial,MDM,mdmLista,mdmFilas,mdmPuedeSubir,mdmSubirPronto,mdmSubir,mdmBajar,MDB,mdbOn,mdbSlug,mdbCfg,mdbConImg,mdbFilas,mdbSubirPronto,mdbSubir,mdbBajar,mdbVigila,scEstado,scRun,scVincular,scSoltadas,scSoltar,scRemotas};

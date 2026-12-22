@@ -328,6 +328,20 @@
 .pjm label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
 .pjm .row{display:flex;flex-wrap:wrap;gap:10px}
 .pjm textarea{width:100%;min-height:200px;font:12px/1.4 ui-monospace,Consolas,monospace;background:var(--surface-2);border:1px solid var(--line);border-radius:7px;color:var(--fg);padding:8px}
+/* Libro del inventario (ficha-libro.js): índice con buscador a la izquierda y la entrada abierta a la derecha; en estrecho, una debajo de la otra */
+.pjlib{display:grid;grid-template-columns:minmax(0,15rem) minmax(0,1fr);gap:14px;align-items:start}
+.pjlib-ind,.pjlib-pag{display:grid;gap:10px;min-width:0}
+.pjlib-ind .pjrow>input{flex:1 1 8rem;min-width:0}
+.pjlib-l{list-style:none;margin:0;padding:0;display:grid;gap:4px;max-height:50vh;overflow-y:auto}
+.pjlib-l>li[hidden]{display:none}
+.pjlib-e{display:grid;gap:1px;width:100%;text-align:left;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);color:var(--fg);font:inherit;cursor:pointer;min-height:44px}
+.pjlib-e small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pjlib-e.on{border-color:var(--accent,var(--fg));background:color-mix(in srgb,var(--accent,var(--fg)) 12%,var(--surface-2))}
+.pjlib-pag h3{margin:0;font-size:17px;line-height:1.25;overflow-wrap:anywhere}
+.pjlib-txt{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;font-size:14px;max-height:50vh;overflow-y:auto}
+.pjm textarea.pjlib-x{font-size:14px;line-height:1.5;font-family:inherit;min-height:260px;resize:vertical}
+.pjlib-aviso{margin:10px 0 0}
+@media (max-width:640px){.pjlib{grid-template-columns:minmax(0,1fr)}.pjlib-l{max-height:30vh}}
 /* Asistente de decisiones (descanso, subida de nivel): lista de decisiones separadas por una línea fina, cada una con su título, lo que se puede hacer, los controles y sus acciones */
 .pjdec-lista{display:grid}
 .pjdec{display:grid;gap:12px;padding:18px 0;border-top:1px solid var(--line)}

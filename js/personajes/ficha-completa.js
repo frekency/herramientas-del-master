@@ -8,7 +8,7 @@ import {fold,SPELL_LIST,SPELLS} from '../compendio/conjuros-datos.js';
 import {compList} from '../compendio/compendio.js';
 import {ABK,ABN,CLSN,pjDatosClase,pjEfectosHTML,pjEq,pjEstadosHTML,pjMuerteAyuda,pjRest,PJROL,pjSel} from './personajes-motor.js';
 import {gdPuede} from '../diario/diario-libro.js';
-import {pjCls,pjClsIco,pjCol,pjCriterio,pjDiaAccesoHTML,PJEST,pjEstado,pjGet,pjHpCls,pjPend,pjPendientesHTML,pjRelHTML,pjSgn,pjUnirHTML} from './personajes.js';
+import {pjCls,pjClsIco,pjCol,pjCriterio,pjDiaAccesoHTML,PJEST,pjEstado,pjGet,pjHpCls,pjPend,pjPendientesHTML,pjRelHTML,pjSgn,pjUnirHTML,pjEntregarHTML} from './personajes.js';
 import {PJ_ARMAS,PJ_ARMR,pjwPlano} from './creador-personaje.js';
 import {pjPips,pjRecBloq} from './creador-metodo.js';
 import {pjInventarioHTML,pjMonturasHTML,pjRestHTML} from './ficha-inventario.js';
@@ -440,7 +440,7 @@ function pjSheetHTML(f,lista){
   const pExpT=camp?(crit==='xp'?'Experiencia':'Hitos'):'Experiencia',pExp='<div class="pjrow">'
     +((!camp||crit==='xp')?'<label>XP'+inp('xp',f.xp,'number',' style="width:110px"')+'</label>'+(N<20?'<span class="pcsub">'+esc(T('Siguiente nivel'))+': '+sig+' XP</span>':'<span class="pcsub">'+esc(T('Nivel máximo'))+'</span>'):'')
     +(camp&&crit==='hito'&&PJROL==='dm'?'<span>'+esc(T('Subidas concedidas'))+': <b>'+f.concedidas+'</b></span><button type="button" class="btn sm" data-act="pjconceder">'+esc(T('Conceder subida'))+'</button>':'')+'</div>';
-  const pAcc='<div class="pjrow">'+pjUnirHTML(f)+'<button type="button" class="btn" data-act="pjdup">'+esc(T('Duplicar'))+'</button><button type="button" class="btn danger" data-act="pjdel" data-confirm>'+esc(T('Borrar personaje'))+'</button></div>';
+  const pAcc='<div class="pjrow">'+pjUnirHTML(f)+pjEntregarHTML(f)+'<button type="button" class="btn" data-act="pjdup">'+esc(T('Duplicar'))+'</button><button type="button" class="btn danger" data-act="pjdel" data-confirm>'+esc(T('Borrar personaje'))+'</button></div>';
   const regL=f.registro.slice(-40).reverse().map(x=>'<li><small class="pcsub noi18n">'+esc(new Date(x.t).toLocaleString())+(x.por?' · '+esc(x.por):'')+'</small><span class="noi18n">'+esc(x.a+(x.d?': '+x.d:''))+'</span></li>').join('');
   const pRegistro='<details class="pjbox"><summary>'+esc(T('Registro de cambios'))+' ('+f.registro.length+')</summary><ul class="pjlist">'+regL+'</ul></details>';
   let pan;

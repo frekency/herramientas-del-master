@@ -39,7 +39,7 @@ window.Store=(()=>{
   const B=window.__StoreBackend||{get:k=>localStorage.getItem(k),set:(k,v)=>localStorage.setItem(k,v),remove:k=>localStorage.removeItem(k),
     keys:()=>{const o=[];for(let i=0;i<localStorage.length;i++)o.push(localStorage.key(i));return o;}};
   const IDX='combat-campaigns-v1',BASE='local',MAX=50;
-  const SCOPED=new Set(['combat-tracker-v1','combat-party-v1','combat-presets-v1','camp-notes-v1','camp-sync-v1','camp-fichas-v1','camp-config-v1','camp-grupos-v1','camp-homebrew-v1','camp-tiradas-pub-v1']);   // camp-tiradas-pub-v1: las tiradas públicas que el máster de esta campaña enseña a sus jugadores (copia de solo lectura de «pub:tiradas»; el historial propio va en la clave personal combat-tiradas-v1)
+  const SCOPED=new Set(['combat-tracker-v1','combat-party-v1','combat-presets-v1','camp-notes-v1','camp-sync-v1','camp-fichas-v1','camp-config-v1','camp-grupos-v1','camp-anot-v1','camp-homebrew-v1','camp-tiradas-pub-v1']);   // camp-anot-v1: las anotaciones del máster sobre los mapas (solo máster; ver campana-datos.js). camp-tiradas-pub-v1: las tiradas públicas que el máster de esta campaña enseña a sus jugadores (copia de solo lectura de «pub:tiradas»; el historial propio va en la clave personal combat-tiradas-v1)
   let idx=null;
   /* Avisos de cambio (Store.alCambiar(fn)): cada escritura por set/remove (también Store.root, writeIn y restore) llama a fn(clave, fisica, camp):
      clave = la clave sin el prefijo de campaña, fisica = la clave real del almacén, camp = id de la campaña de la clave ('' si no es de campaña;

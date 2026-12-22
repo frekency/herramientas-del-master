@@ -116,3 +116,20 @@ test('«Jugadores» no se acumula: id fijo al crearse y los repetidos se funden 
   assert.ok(l.some(g=>g.id==='r1'));                               // los demás grupos no se tocan
   assert.deepEqual(G.sincronizar(l,['p1','p2'],{}).map(g=>g.id),l.map(g=>g.id));   // estable: sincronizar otra vez no cambia nada
 });
+
+test('grupos: la nota de cada grupo se localiza por campos.grupo y su id sale del del grupo',()=>{
+  assert.equal(G.idNota('g-jugadores'),'ng_g-jugadores');
+  assert.equal(G.idNota('g'.repeat(40)).length,40);
+  assert.equal(G.idNota('abc'),G.idNota('abc'));                   // dos dispositivos que la crean a la vez escriben la misma nota
+  const j=G.sincronizar([],[],{})[0];
+  assert.deepEqual(G.notaNueva(j),{id:'ng_g-jugadores',tipo:'grupo',nombre:'Jugadores',campos:{grupo:'g-jugadores',ver:true}});
+  const r=G.normGrupo({id:'r1',n:'Cuervos',tipo:'rivales'});
+  assert.equal(G.notaNueva(r).campos.ver,false);                   // solo los de jugadores nacen publicando su ubicación
+  const n=(id,grupo,creado,tipo='grupo')=>({id,tipo,campos:{grupo},creado});
+  assert.equal(G.notaDe([n('a','g1',5),n('b','g2',1)],'g2').id,'b');
+  assert.equal(G.notaDe([n('a','g1',5)],'g9'),null);
+  assert.equal(G.notaDe([n('x','g1',9,'npc')],'g1'),null);          // solo las de tipo «grupo»
+  assert.equal(G.notaDe([n('nueva','g1',9),n('vieja','g1',2),n('media','g1',5)],'g1').id,'vieja');   // dos del mismo grupo: la más antigua
+  assert.equal(G.notaDe([n('b','g1',3),n('a','g1',3)],'g1').id,'a');                                  // a igual fecha, la de menor id
+  assert.equal(G.notaDe(null,'g1'),null);
+});

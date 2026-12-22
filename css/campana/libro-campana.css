@@ -389,3 +389,11 @@ html[data-estilo~="grimorio-campana"] #view-campana .gc-opc-peligro .cpit{--gc-r
 html[data-estilo~="grimorio-campana"] #view-campana .gc-der .cpopcpeligro .btn.danger{background:var(--gc-lacre);border:1px solid #e9a0a0;color:#fff;font-weight:600}
 html[data-estilo~="grimorio-campana"] #view-campana .gc-der .cpopcpeligro .btn.danger:hover{background:var(--gc-lacre-cl)}
 html[data-estilo~="grimorio-campana"] #view-campana .gc-der .cpopcpeligro .btn.danger:focus-visible{outline:2px solid var(--gc-foco-cuero);outline-offset:2px}
+/* resumen para los jugadores: fragmentos reservados («:::para Nombre» … «:::») y su lista */
+#cp-det .gc-res{display:grid;gap:8px;margin:10px 0 4px;justify-items:start}
+#cp-det .gc-res-p{display:grid;gap:8px;padding:10px 12px;border:1px dashed var(--gc-linea,currentColor);border-radius:6px;justify-items:start}
+#cp-det .gc-res-p[hidden]{display:none}
+#cp-det .gc-res-js{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0;padding:0;border:0}
+#cp-det .gc-res-js legend{padding:0;margin-bottom:4px;font-size:13px;opacity:.85}
+#cp-det .gc-res-l{margin:0;padding-left:18px;font-size:13.5px;display:grid;gap:2px}
+#cp-det .gc-res-l .mal{color:var(--gc-lacre-cl,#e9a0a0)}

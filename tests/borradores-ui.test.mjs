@@ -35,6 +35,7 @@ const TAIL=`<script>
     await go('#campana/npc');
     if(!cpLoaded){cpLoad();cpLoaded=true;}
     {const a=Notas.nuevo('npc','Sildar');a.texto='Caballero de la Alianza.';CP.push(a);cpDirty=true;cpFlush();renderCampana();await wait(200);}
+    subidas();   // el primer resumen de lo que se sube crea la nota del grupo «Jugadores» (grpNotas): que exista antes de contar
     const n0=CP.length,g0=Store.get(CPKEY),s0=subidas().length,l0=document.querySelectorAll('#cp-items li a').length;
     await click('#view-campana [data-act="cpnew"]',900);
     const b1=cpSel;

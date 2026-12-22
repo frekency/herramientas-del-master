@@ -95,9 +95,8 @@ function pjwRapido(){
   Object.assign(w,{cls:PJM.cls,esp:PJM.esp,tf:PJM.tf,nombre:PJ_NOMBRES[Math.floor(Math.random()*PJ_NOMBRES.length)],alin:PJW_ALIN.filter(Boolean)[Math.floor(Math.random()*(PJW_ALIN.filter(Boolean).length))]});
   pjwAuto(w,null,true);pjwGenera(w,'rapido');
 }
-/* «Solo en mis personajes» o «Unir a <campaña activa>» (sin copia) y, para el máster, «Asignar a» un jugador con cuenta (pjDondeCampos) */
+/* «Solo en mis personajes» o «Unir a <campaña activa>» (sin copia) y, para el máster, «Asignar a» un jugador con cuenta, esté o no en la campaña (pjDondeCampos) */
 function pjDondeHTML(){
-  if(!pjwCampAct())return '';
   if(!PJM.donde)PJM.donde='campana';
   return pjDondeCampos('pjm',PJM.donde,PJM.para,'pjmet-donde');
 }
@@ -142,7 +141,6 @@ function pjPrefabHTML(){
     '<button type="button" class="btn ghost" data-act="pjmet" data-v="">← '+esc(T('Volver'))+'</button>');
 }
 document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.pjm;if(!k)return;PJM[k]=e.target.value;
-  if(k==='donde')for(const s of document.querySelectorAll('[data-pjm="para"]'))s.disabled=PJM.donde!=='campana';   // asignar a un jugador solo si se une a la campaña
   const g=document.getElementById('pjm-go');if(g)g.disabled=!(PJM.cls&&PJM.esp&&PJM.tf);});
 /* 4d6 por característica quitando el dado más bajo: las seis, de golpe, en una sola tirada de 24d6 por la bandeja (el cartel enseña una fila por
    característica con su suma y el dado que se descarta); si se cancela o el asistente ya no es el mismo, no cambia nada. Sin bandeja, en el acto */
@@ -197,7 +195,7 @@ function pjwCambio(el){
   else if(k==='met'){w.met=el.value;w.asig={};w.pool=el.value==='std'?PJW_STD.slice():w.pool;if(el.value==='dados'&&w.pool===PJW_STD)w.pool=PJW_STD.slice();}
   else if(k==='asig')w.asig[el.dataset.a]=+el.value;
   else if(k==='alin'){w.alin=el.value;return true;}
-  else if(k==='donde'){w.donde=el.value==='campana'?'campana':'libre';for(const s of document.querySelectorAll('[data-pjw="para"]'))s.disabled=w.donde!=='campana';return true;}
+  else if(k==='donde'){w.donde=el.value==='campana'?'campana':'libre';return true;}
   else if(k==='para'){w.para=el.value;return true;}
   else return false;
   pjRender();return true;

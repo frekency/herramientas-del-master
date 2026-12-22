@@ -37,6 +37,7 @@ const sinCtl=(v,n)=>typeof v==='string'?v.replace(/[\u0000-\u0008\u000b\u000c\u0
 /* Monturas del Manual del Jugador 2024 (equipo › Monturas y otros animales): nombre, capacidad de carga en kg y precio. */
 const MONTURAS=[['Caballo de guerra',270,'400 po'],['Caballo de monta',240,'75 po'],['Caballo de tiro',270,'50 po'],['Camello',225,'50 po'],['Elefante',660,'200 po'],['Mastín',97.5,'25 po'],['Mula',210,'8 po'],['Poni',112.5,'30 po']];
 const MAX_MONTURAS=6;
+const MAX_LIBROS=12,MAX_ENT_LIBRO=100,MAX_X_LIBRO=6000,MAX_TEXTO_LIBROS=400000;   // libros con texto por personaje, entradas por libro, caracteres por entrada y por todos los libros juntos (la fila de la ficha no pasa de ~1,9 millones)
 const mod=v=>Math.floor((v-10)/2);
 const nivel=f=>f.niveles.length;
 const nivelClase=(f,c)=>f.niveles.filter(n=>n.c===c).length;
@@ -90,12 +91,23 @@ function norm(x){
   f.registro=(Array.isArray(x.registro)?x.registro:[]).slice(-200).filter(r=>r&&typeof r==='object').map(r=>({t:int(r.t,0,9e15),a:txt(r.a,30),d:txt(r.d,200),por:txt(r.por,40)}));
   if(f.origen==='campana')f.dm=(Array.isArray(x.dm)?x.dm:[]).slice(-300).filter(r=>r&&typeof r==='object'&&txt(r.txt,3000)).map((r,i)=>({id:txt(r.id,20)||'d'+i,t:int(r.t,0,9e15),tipo:['evento','nota','secreto'].includes(r.tipo)?r.tipo:'nota',txt:txt(r.txt,3000)}));
   for(const k of MON)f.mon[k]=int(x.mon&&x.mon[k],0,9999999);
-  f.inventario=(Array.isArray(x.inventario)?x.inventario:[]).slice(0,200).filter(i=>i&&typeof i==='object'&&txt(i.n,80)).map((i,k)=>({id:txt(i.id,20)||'i'+k,n:txt(i.n,80),q:int(i.q,0,99999,1),nota:txt(i.nota,200),eq:ubInv(i)==='equipado',ub:ubInv(i),peso:pesoKg(i.peso),sin:!!i.sin,sint:!!i.sint,uso:int(i.uso,0,999,0),ug:Math.min(int(i.ug,0,999,0),int(i.uso,0,999,0)),rec:['alba','corto','largo'].includes(i.rec)?i.rec:'',mun:!!i.mun,cq:i.cq==null?null:int(i.cq,0,99999,0),en:txt(i.en,20),dia:!!i.dia}));
+  f.inventario=(Array.isArray(x.inventario)?x.inventario:[]).slice(0,200).filter(i=>i&&typeof i==='object'&&txt(i.n,80)).map((i,k)=>({id:txt(i.id,20)||'i'+k,n:txt(i.n,80),q:int(i.q,0,99999,1),nota:txt(i.nota,200),eq:ubInv(i)==='equipado',ub:ubInv(i),peso:pesoKg(i.peso),sin:!!i.sin,sint:!!i.sint,uso:int(i.uso,0,999,0),ug:Math.min(int(i.ug,0,999,0),int(i.uso,0,999,0)),rec:['alba','corto','largo'].includes(i.rec)?i.rec:'',mun:!!i.mun,cq:i.cq==null?null:int(i.cq,0,99999,0),en:txt(i.en,20),dia:!!i.dia,...(i.lib&&!i.dia?{lib:true}:{})}));
   /* El diario del personaje es un objeto simbólico: uno solo, «Diario de <nombre>», sin peso ni precio, que no se quita, no se compra ni se vende. */
   {const u=f.inventario.find(i=>i.dia);if(u){f.inventario=f.inventario.filter(i=>!i.dia||i===u);Object.assign(u,{id:'dia',n:txt('Diario de '+f.nombre,80),q:1,nota:'',eq:false,ub:'mochila',peso:0,sin:false,sint:false,uso:0,ug:0,mun:false,cq:null,en:'',dia:true});}}
   {const ids=new Set(f.inventario.map(i=>i.id));for(const i of f.inventario)if(i.en&&(i.en===i.id||!ids.has(i.en)||i.dia))i.en='';   // «en» = id del contenedor donde se guarda; si ya no existe, sale a la mochila
    for(const i of f.inventario)if(i.en){const c=f.inventario.find(x=>x.id===i.en);if(c&&c.en)i.en='';}}   // un contenedor dentro de otro no se anida más
   if(f.origen==='campana')f.pendientes=normPendientes(x.pendientes);
+  /* libros: lo escrito en los libros del inventario, {id del objeto: [{id,t (título),x (texto)}]}. Va aparte del inventario (grupo «texto») para que escribir no sea una
+     propuesta al máster por cada línea; sobrevive mientras exista el objeto (o su alta esté pendiente de aprobar). */
+  {const ids=new Set(f.inventario.filter(i=>!i.dia).map(i=>i.id));
+   for(const p of f.pendientes)for(const q of p.partes)if(q.c==='inventario'&&Array.isArray(q.despues))for(const i of q.despues)if(i&&typeof i==='object'&&!i.dia&&txt(i.id,20))ids.add(txt(i.id,20));
+   f.libros={};
+   for(const [k,v] of Object.entries(x.libros&&typeof x.libros==='object'&&!Array.isArray(x.libros)?x.libros:{})){
+     if(Object.keys(f.libros).length>=MAX_LIBROS)break;if(k==='__proto__'||!ids.has(k)||!Array.isArray(v))continue;
+     const vi=new Set(),L=v.slice(0,MAX_ENT_LIBRO).filter(e=>e&&typeof e==='object').map((e,j)=>{
+       let id=txt(e.id,20)||'e'+j;while(vi.has(id))id=id.slice(0,18)+Math.random().toString(36).slice(2,4);vi.add(id);
+       return {id,t:txt(e.t,80),x:sinCtl(e.x,MAX_X_LIBRO)};}).filter(e=>e.t||e.x);
+     if(L.length)f.libros[k]=L;}}
   /* monturas (hasta 6): del Manual del Jugador (tipo = su nombre, capacidad fija) o propias (tipo '', capacidad a elección). Cada una lleva su propio inventario;
      la imagen va aparte, en mntImg, para no engordar las propuestas del máster. */
   {const vistos=new Set(),RECS=['alba','corto','largo'];
@@ -966,7 +978,7 @@ function desdeRoliando(t,res){
      bloqueado  → solo el máster
    El jugador trabaja sobre la vista (valores aprobados + sus propuestas); el resto de la aplicación usa los valores aprobados. */
 const GRUPO_DE={muertes:'pg',hp:'pg',temp:'pg',agot:'pg',dgUsados:'gasto',slotsUsados:'gasto',pactUsados:'gasto',recursos:'gasto',activos:'gasto',maestrias:'gasto',maesCambio:'gasto',formas:'gasto',eleg:'progreso',dec:'gasto',nombre:'identidad',ret:'identidad',rsinc:'texto',especie:'identidad',trasfondo:'identidad',
-  ca:'datos',vel:'datos',notas:'texto',subclase:'identidad',tamano:'identidad',insp:'pg',muerte:'pg',inventario:'inventario',mnt:'inventario',mntImg:'identidad',mon:'monedas',conjuros:'conjuros',niveles:'progreso',car:'progreso',dotes:'progreso',xp:'progreso',concedidas:'progreso',
+  ca:'datos',vel:'datos',notas:'texto',subclase:'identidad',tamano:'identidad',insp:'pg',muerte:'pg',inventario:'inventario',mnt:'inventario',mntImg:'identidad',libros:'texto',mon:'monedas',conjuros:'conjuros',niveles:'progreso',car:'progreso',dotes:'progreso',xp:'progreso',concedidas:'progreso',
   habil:'progreso',salvac:'progreso',ataques:'datos',rasgos:'datos',otras:'datos',magia:'conjuros',defensas:'pg',pers:'texto',lin:'identidad',pgn:'progreso',esinc:'texto'};
 const POLITICAS=['libre','propuesta','bloqueado'];
 const POLITICAS_DEFECTO={pg:'libre',gasto:'libre',texto:'libre',identidad:'libre',inventario:'propuesta',monedas:'propuesta',conjuros:'propuesta',datos:'propuesta',progreso:'bloqueado'};
@@ -1054,8 +1066,8 @@ const MON=['pc','pp','pe','po','ppt'];
 function pesoKg(v){v=Number(v);return Number.isFinite(v)?Math.round(Math.min(9999,Math.max(0,v))*1000)/1000:0;}
 function ubInv(i){return i.ub==='equipado'||i.ub==='mochila'?i.ub:i.eq?'equipado':'mochila';}
 function invAnadir(f,x){const g=copia(f),n=txt(x&&x.n,80);if(!n)return no('vacio');if(g.inventario.length>=200)return no('demasiados');
-  const e=g.inventario.find(i=>i.n.toLowerCase()===n.toLowerCase());const q=int(x.q,1,99999,1);
-  if(e){e.q=Math.min(99999,e.q+q);if(!e.peso&&x.peso!=null)e.peso=pesoKg(x.peso);}else g.inventario.push({id:'i'+Math.random().toString(36).slice(2,8),n,q,nota:txt(x.nota,200),peso:pesoKg(x.peso),ub:ubInv(x),eq:ubInv(x)==='equipado',sint:!!x.sint,uso:int(x.uso,0,999,0),ug:0,rec:['alba','corto','largo'].includes(x.rec)?x.rec:'',mun:!!x.mun});return ok(g);}
+  const lib=!!x.lib,e=lib?null:g.inventario.find(i=>!i.lib&&i.n.toLowerCase()===n.toLowerCase());const q=lib?1:int(x.q,1,99999,1);   // un libro (lib) es un ejemplar propio, con su texto: nunca se suma a otro del mismo nombre
+  if(e){e.q=Math.min(99999,e.q+q);if(!e.peso&&x.peso!=null)e.peso=pesoKg(x.peso);}else g.inventario.push({id:'i'+Math.random().toString(36).slice(2,8),n,q,nota:txt(x.nota,200),peso:pesoKg(x.peso),ub:ubInv(x),eq:ubInv(x)==='equipado',sint:!!x.sint,uso:int(x.uso,0,999,0),ug:0,rec:['alba','corto','largo'].includes(x.rec)?x.rec:'',mun:!!x.mun,...(lib?{lib:true}:{})});return ok(g);}
 /* usos (cargas) y munición: «delta» gasta (+) o recupera (−) usos; en munición gasta cantidad sin quitar el objeto */
 function invUsar(f,id,delta){const g=copia(f),e=g.inventario.find(i=>i.id===id);if(!e)return no('no_existe');delta=int(delta,-999,999,0);
   if(e.mun){e.q=Math.max(0,Math.min(99999,e.q-delta));return ok(g);}
@@ -1083,13 +1095,13 @@ function sintonia(f){const objetos=f.inventario.filter(i=>i.sin);return {usadas:
 function oroTotal(f){const m=f.mon||{},v=(m.ppt||0)*10+(m.po||0)+(m.pe||0)*0.5+(m.pp||0)*0.1+(m.pc||0)*0.01;return Math.round(v*100)/100;}
 function invQuitar(f,id){const g=copia(f),e=g.inventario.find(i=>i.id===id);if(!e)return no('no_existe');if(e.dia)return no('simbolico');
   for(const i of g.inventario)if(i.en===id)i.en='';   // lo que llevaba dentro pasa a la mochila
-  g.inventario=g.inventario.filter(i=>i.id!==id);return ok(g);}
+  g.inventario=g.inventario.filter(i=>i.id!==id);delete g.libros[id];return ok(g);}
 /* ---- Monturas: cada una con nombre, descripción, imagen y un inventario propio con un tope de peso ---- */
 const monPeso=m=>Math.round(m.inv.reduce((a,i)=>a+i.peso*i.q,0)*1000)/1000;
 function monturaCarga(m){const t=monPeso(m),r3=v=>Math.round(v*1000)/1000;return {total:t,capacidad:m.cap,libre:Math.max(0,r3(m.cap-t)),pct:m.cap?Math.round(t/m.cap*100):(t?999:0),lleno:t>m.cap};}
 /* Mete q unidades de «it» en una lista de objetos (inventario o montura): se suman a otra igual si no tienen usos ni cantidad guardada; si no, entran como objeto nuevo. */
 function monMeter(lista,max,it,q){
-  const e=!it.uso&&it.cq==null&&lista.find(i=>!i.uso&&i.cq==null&&!i.en&&!i.dia&&i.n.toLowerCase()===it.n.toLowerCase());
+  const e=!it.uso&&it.cq==null&&lista.find(i=>!i.uso&&i.cq==null&&!i.en&&!i.dia&&!i.lib&&i.n.toLowerCase()===it.n.toLowerCase());
   if(e){e.q=Math.min(99999,e.q+q);if(!e.peso)e.peso=it.peso;return true;}
   if(lista.length>=max)return false;
   lista.push({id:'i'+Math.random().toString(36).slice(2,8),n:it.n,q,nota:it.nota,peso:it.peso,ub:'mochila',sint:!!it.sint,uso:it.uso,ug:it.ug,rec:it.rec,mun:!!it.mun,cq:it.cq==null?null:it.cq});return true;}
@@ -1116,6 +1128,7 @@ function monturaImg(f,id,url){const g=copia(f);if(!g.mnt.some(x=>x.id===id))retu
    opts.peso(i) = kg de una unidad (el del compendio, que manda sobre el copiado en la ficha). El diario y los contenedores con cosas dentro no se pasan. */
 function monturaPasar(f,id,itemId,q,dir,opts){const g=copia(f),m=g.mnt.find(x=>x.id===id);if(!m)return no('no_existe');
   if(dir==='a'){const e=g.inventario.find(i=>i.id===itemId);if(!e)return no('no_existe');if(e.dia)return no('simbolico');
+    if(e.lib||g.libros[itemId])return no('libro');   // su texto va con el objeto en la ficha, no en el inventario de la montura
     if(g.inventario.some(i=>i.en===itemId))return no('contiene');
     q=int(q,1,e.q,e.q);const peso=pesoKg(opts&&opts.peso?opts.peso(e):e.peso);
     if(monPeso(m)+peso*q>m.cap+1e-9)return no('montura_llena');
@@ -1128,6 +1141,22 @@ function monturaPasar(f,id,itemId,q,dir,opts){const g=copia(f),m=g.mnt.find(x=>x
 /* El diario del personaje: asegura que el objeto simbólico existe (y lleva el nombre actual). */
 function sincDiario(f){const e=f.inventario.find(i=>i.dia);if(e&&e.n==='Diario de '+f.nombre&&e.id==='dia')return f;
   const g=copia(f);if(!e)g.inventario.push({id:'dia',n:'Diario de '+f.nombre,q:1,dia:true});return norm(g);}
+/* Libros: objetos del inventario que se escriben y se consultan (categoría «Libro» del compendio). Cada uno guarda sus entradas {id,t,x} en f.libros[id del objeto].
+   Escribir (añadir o corregir una entrada) pide una pluma en el inventario; consultar y borrar una entrada, no. x = {t (título, obligatorio), x (texto)};
+   con x.id se corrige esa entrada, sin él se añade una al final. Devuelve {ok,f,id} o {ok:false,error}: no_existe, sin_pluma, sin_titulo, demasiados, libros_llenos. */
+const tienePluma=f=>f.inventario.some(i=>!i.dia&&i.q>0&&/^pluma\b/.test(fold(i.n)));
+const textoLibros=l=>Object.values(l).reduce((s,L)=>s+L.reduce((a,e)=>a+e.t.length+e.x.length,0),0);
+function libroEscribir(f,libro,x){const g=copia(f),it=g.inventario.find(i=>i.id===libro&&!i.dia);if(!it)return no('no_existe');
+  if(!tienePluma(g))return no('sin_pluma');
+  const t=txt(x&&x.t,80),c=sinCtl(x&&x.x,MAX_X_LIBRO);if(!t)return no('sin_titulo');
+  if(!g.libros[libro]&&Object.keys(g.libros).length>=MAX_LIBROS)return no('demasiados');
+  const L=g.libros[libro]||(g.libros[libro]=[]);let id=x&&x.id;
+  if(id){const e=L.find(y=>y.id===id);if(!e)return no('no_existe');e.t=t;e.x=c;}
+  else{if(L.length>=MAX_ENT_LIBRO)return no('demasiados');id='e'+Math.random().toString(36).slice(2,8);L.push({id,t,x:c});}
+  if(textoLibros(g.libros)>MAX_TEXTO_LIBROS)return no('libros_llenos');
+  return {...ok(norm(g)),id};}
+function libroBorrar(f,libro,id){const g=copia(f),L=g.libros[libro];if(!L||!L.some(e=>e.id===id))return no('no_existe');
+  g.libros[libro]=L.filter(e=>e.id!==id);if(!g.libros[libro].length)delete g.libros[libro];return ok(norm(g));}
 /* Guardar un objeto dentro de un contenedor (cont='' lo saca). opts.peso(i) = kg de una unidad; opts.cap = kg que aguanta el contenedor (el peso real de lo de dentro, sin reducir). */
 function invGuardar(f,id,cont,opts){const g=copia(f),e=g.inventario.find(i=>i.id===id);if(!e||e.dia)return no('no_existe');
   if(!cont){e.en='';return ok(g);}
@@ -1213,7 +1242,7 @@ function decisiones(f,datos,mom){const out=[];
   for(const r of DEC_REGLAS){if(!f.dec||!f.dec[r.id]||(mom&&!r.mom.includes(mom))||!decAplica(f,r))continue;out.push({id:r.id,mom:r.mom,n:r.n,txt:r.txt,tab:r.tab});}
   return out;}
 function decisionCerrar(f,id){const d=DECISIONES.find(x=>x.id===id),r=DEC_REGLAS.find(x=>x.id===id);if(!d&&!r)return no('no_existe');const g=copia(f);if(d)d.cierra(g);else delete g.dec[id];return ok(g);}
-function invCantidad(f,id,q){const g=copia(f),e=g.inventario.find(i=>i.id===id);if(!e)return no('no_existe');if(e.dia)return no('simbolico');q=int(q,0,99999,e.q);if(q===0){for(const i of g.inventario)if(i.en===id)i.en='';g.inventario=g.inventario.filter(i=>i.id!==id);}else e.q=q;return ok(g);}
+function invCantidad(f,id,q){const g=copia(f),e=g.inventario.find(i=>i.id===id);if(!e)return no('no_existe');if(e.dia)return no('simbolico');q=int(q,0,99999,e.q);if(q===0){for(const i of g.inventario)if(i.en===id)i.en='';g.inventario=g.inventario.filter(i=>i.id!==id);delete g.libros[id];}else e.q=q;return ok(g);}
 /* ---- lo que usa el combate ---- */
 /* El combate escribe aquí los PG que tiene la criatura (sin dejar anotación: un golpe no es una edición). */
 function fijarPG(f,hp,temp){const g=copia(f);g.hp=int(hp,0,hpMax(g),g.hp);g.temp=int(temp,0,999,g.temp);return ok(g);}
@@ -1352,5 +1381,5 @@ function sustituir(lista,idViejo,idNuevo,estadoViejo,ctx){
   const n2=copia(r2.f);n2.jugador=v.jugador;
   return {ok:true,lista:lista.map(x=>x.id===v.id?r1.f:x.id===n.id?n2:x)};
 }
-return {MONTURAS,MAX_MONTURAS,monturaCarga,monturaAnadir,monturaEditar,monturaQuitar,monturaImg,monturaPasar,carga,sintonia,oroTotal,invUbicar,invPeso,pesoKg,desdeRoliando,conflictos,HAB_NOM,HABIL,PERS,OTRAS,DEFS,salvas,salvBonus,habBonus,pasiva,magia,habilidadSet,salvacionSet,ataqueAnadir,ataqueQuitar,rasgoAnadir,rasgoQuitar,retratoSet,retratoActual,conjuroNivel,conjuroPreparar,listaAnadir,listaQuitar,cambiar,vista,resolver,resolverTodos,retirar,invAnadir,invQuitar,invMarcar,invUsar,invRecargar,invCantidad,invContenido,maestriaCupo,maestriaSet,maestriaCambiar,sincDiario,invGuardar,decisiones,decisionCerrar,trucoLinaje,conjuroSustituir,normPoliticas,POLITICAS_DEFECTO,POLITICAS,GRUPO_DE,MON,unir,quitar,enCampana,cambiarEstado,sustituir,fijarPG,fijarEspacios,lanzar,conjuroAnadir,conjuroQuitar,comoCombatiente,AB,XP,CLASES,dmAnotar,dmQuitar,devolverSlot,devolverPact,devolverRecurso,nuevoRecurso,quitarRecurso,recursosClase,sincRecursos,rasgosNivel,iniciativa,velTxt,penTir,penVel,nivelDa,nivelFalta,subirNivel,doteLeer,doteOk,doteDa,dotesElegibles,formaValida,formasTope,formasCupo,formaAnadir,formaSustituir,crNum,vdTxt,espItems,sincEspecie,efectosClase,derivados,equipado,statblock,activar,desactivar,norm,mod,nivel,nivelClase,prof,clases,hpMax,dg,espacios,nivelConjMax,conjuroTope,dano,curar,salvMuerte,muerto,revivir,notaMuerte,temporales,usarSlot,usarPact,usarRecurso,descansoCorto,descansoLargo,puedeSubir,conceder,subir,bajar,editar,exportar,importar};
+return {MONTURAS,MAX_MONTURAS,monturaCarga,monturaAnadir,monturaEditar,monturaQuitar,monturaImg,monturaPasar,carga,sintonia,oroTotal,invUbicar,invPeso,pesoKg,desdeRoliando,conflictos,HAB_NOM,HABIL,PERS,OTRAS,DEFS,salvas,salvBonus,habBonus,pasiva,magia,habilidadSet,salvacionSet,ataqueAnadir,ataqueQuitar,rasgoAnadir,rasgoQuitar,retratoSet,retratoActual,conjuroNivel,conjuroPreparar,listaAnadir,listaQuitar,cambiar,vista,resolver,resolverTodos,retirar,invAnadir,invQuitar,invMarcar,invUsar,invRecargar,invCantidad,invContenido,maestriaCupo,maestriaSet,maestriaCambiar,sincDiario,libroEscribir,libroBorrar,tienePluma,MAX_LIBROS,MAX_ENT_LIBRO,MAX_X_LIBRO,MAX_TEXTO_LIBROS,invGuardar,decisiones,decisionCerrar,trucoLinaje,conjuroSustituir,normPoliticas,POLITICAS_DEFECTO,POLITICAS,GRUPO_DE,MON,unir,quitar,enCampana,cambiarEstado,sustituir,fijarPG,fijarEspacios,lanzar,conjuroAnadir,conjuroQuitar,comoCombatiente,AB,XP,CLASES,dmAnotar,dmQuitar,devolverSlot,devolverPact,devolverRecurso,nuevoRecurso,quitarRecurso,recursosClase,sincRecursos,rasgosNivel,iniciativa,velTxt,penTir,penVel,nivelDa,nivelFalta,subirNivel,doteLeer,doteOk,doteDa,dotesElegibles,formaValida,formasTope,formasCupo,formaAnadir,formaSustituir,crNum,vdTxt,espItems,sincEspecie,efectosClase,derivados,equipado,statblock,activar,desactivar,norm,mod,nivel,nivelClase,prof,clases,hpMax,dg,espacios,nivelConjMax,conjuroTope,dano,curar,salvMuerte,muerto,revivir,notaMuerte,temporales,usarSlot,usarPact,usarRecurso,descansoCorto,descansoLargo,puedeSubir,conceder,subir,bajar,editar,exportar,importar};
 })();

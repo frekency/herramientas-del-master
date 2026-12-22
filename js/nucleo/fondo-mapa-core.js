@@ -296,17 +296,19 @@ function datosPublicos(items,fichas,ctx){
   const s=v=>typeof v==='string'?v.replace(/\s+/g,' ').trim():'';
   const L=lista(items).filter(i=>typeof i==='object'&&i.campos&&typeof i.campos==='object'&&s(i.nombre));
   const abierto=i=>i.visibilidad==='jugadores'||i.visibilidad==='enlace';   // lo que el máster comparte entero (o la copia pública que recibe el jugador)
-  // lugares: visibles, o con texto público o mapa enseñado (de esos no se publica «Dentro de»)
-  const lugares=[];
+  // lugares: los que conocen los jugadores (compartidos, marcados como conocidos, con texto público o con el mapa a la vista)
+  const lugares=[],ocultos=[];
   for(const i of L){if(i.tipo!=='lugar')continue;const c=i.campos,ab=abierto(i);
-    if(!ab&&!s(c.publico)&&!(c.vermapa&&i.mapa))continue;
-    lugares.push({nombre:s(i.nombre),clase:s(c.clase),padre:ab?s(c.padre):''});}
+    if(!ab&&!c.conocido&&!s(c.publico)&&!(c.vermapa&&i.mapa)){ocultos.push(s(i.nombre).toLowerCase());continue;}
+    lugares.push({nombre:s(i.nombre),clase:s(c.clase),padre:s(c.padre)});}
   {const hay=new Set(lugares.map(l=>l.nombre.toLowerCase()));lugares.forEach(l=>{if(l.padre&&!hay.has(l.padre.toLowerCase()))l.padre='';});}   // un padre que no se ve, no se nombra
   // ruta: los lugares de las escenas visibles de las sesiones jugadas, por fecha (y creación); sin repetir seguidos; las 12 últimas paradas
   const ses=L.filter(i=>i.tipo==='sesion'&&i.campos.estado==='jugada').map(i=>({f:s(i.campos.fecha),cr:Number.isFinite(+i.creado)?+i.creado:0,
     lug:(Array.isArray(i.campos.escenas)?i.campos.escenas:[]).filter(e=>e&&typeof e==='object'&&e.pub===true&&s(e.t)).map(e=>s(e.lugar)).filter(Boolean)}))
     .sort((a,b)=>a.f.localeCompare(b.f)||a.cr-b.cr);
-  const ruta=[];for(const x of ses)for(const n of x.lug)if(!ruta.length||ruta[ruta.length-1].toLowerCase()!==n.toLowerCase())ruta.push(n);
+  // una parada en un lugar que los jugadores no conocen no se dibuja (en La Crónica es «Lugar desconocido»): ni la nota ni un texto que la nombre
+  const vistos=new Set(lugares.map(l=>l.nombre.toLowerCase())),calla=n=>{const k=n.toLowerCase();return k==='lugar desconocido'||(!vistos.has(k)&&ocultos.some(o=>o===k||(o.length>=3&&k.includes(o))));};
+  const ruta=[];for(const x of ses)for(const n of x.lug)if(!calla(n)&&(!ruta.length||ruta[ruta.length-1].toLowerCase()!==n.toLowerCase()))ruta.push(n);
   ruta.splice(0,Math.max(0,ruta.length-12));
   // misiones: visibles, o con texto público u objetivos visibles; el estado solo si se enseña; completadas y fallidas no salen
   const misiones=[];

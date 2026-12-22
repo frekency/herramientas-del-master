@@ -75,6 +75,7 @@ export default String.raw`
         <button type="button" class="btn ghost danger" data-mpa="quitar" id="mp-quitar" hidden>Quitar el mapa</button>
         <input type="file" id="mp-file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" hidden>
       </div>
+      <p class="hint mp-lugar" id="mplugar" hidden>Imagen del lugar <b class="noi18n"></b>. <a href="#mapa">Ver en Consultar mapa</a></p>
       <div class="mp-tools" id="mptools" role="group" aria-label="Herramientas del mapa" hidden>
         <button type="button" class="btn sm" data-mpa="zmenos" aria-label="Alejar" title="Alejar">−</button>
         <button type="button" class="btn sm" data-mpa="zajusta" title="Ajustar el mapa al ancho de la página"><span id="mpzoom">100 %</span></button>

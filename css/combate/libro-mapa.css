@@ -9,6 +9,8 @@
 .mp-acts,.mp-tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .mp-acts .btn,.mp-tools .btn{min-height:44px}
 .mp-vacio{margin:0;font-size:13px;line-height:1.45;color:var(--muted)}
+.mp-lugar{margin:0;font-size:12.5px;color:var(--muted)}   /* «Ver en Consultar mapa»: discreto, bajo los botones */
+.mp-lugar a{display:inline-block;padding:10px 2px;font-weight:600}   /* 44 px de alto para el dedo, sin verse como un botón */
 .mp-vista{overflow:auto;max-height:min(66vh,640px);min-height:120px;border:1px solid var(--line);border-radius:8px;background:color-mix(in srgb,var(--surface) 80%,#000);overscroll-behavior:contain}
 .mp-tab{position:relative;container-type:inline-size;box-sizing:border-box;max-width:none;margin:0 auto;background:#2b2f26;user-select:none;-webkit-user-select:none}
 .mp-img{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;user-select:none}

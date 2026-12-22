@@ -5,7 +5,7 @@ import {todasCriaturas,toast} from '../combate/combate.js';
 import {render} from '../combate/combate-render.js';
 import {fillCompDL} from '../compendio/compendio-dar.js';
 import {fold} from '../compendio/conjuros-datos.js';
-import {_set_GRP,GRP,grpSave,grpSync} from '../campana/grupos-campana.js';
+import {_set_GRP,GRP,grpSave,grpSync,jugadoresConCuenta} from '../campana/grupos-campana.js';
 import {libroMide} from '../portada/portada-estanteria.js';
 import {grMovOn} from '../portada/portada-barra-y-vida.js';
 import {curView} from '../compendio/compendio-rutas.js';
@@ -19,7 +19,7 @@ import {pjInvDiaFila} from './ficha-inventario.js';
 import {_set_pjIncSalta,pjDecHTML,pjInconsc,pjIncSalta,pjLevelHTML,pjModal} from './ficha-ventanas.js';
 import {grFichaOn,grPagIni,grScrollLee} from '../nucleo/descansos-bloqueo-y-aspecto.js';
 import {_set_grVista,grTinta,grvFocoLee,grvFocoPon,grVista} from './grimorio-ficha.js';
-import {campSoloLectura,nombreCampVisible} from '../cuenta/campanas-cuentas-y-sincronizacion.js';
+import {campSoloLectura,nombreCampVisible,SB_DM} from '../cuenta/campanas-cuentas-y-sincronizacion.js';
 function pjDiaAccesoHTML(f){const i=(f.inventario||[]).find(x=>x.dia)||{n:'Diario de '+(f.nombre||'')};return '<div class="pjbox"><h3>'+esc(T('Diario'))+'</h3><ul class="pjlist">'+pjInvDiaFila(i,f)+'</ul></div>';}
 /* La criatura que representa a la ficha en el combate toma sus valores. (Efecto «combate» de la puerta; el combate llama a la puerta con origen 'combate', que lo omite: va en el otro sentido.) */
 function pjAlCombate(){
@@ -220,6 +220,29 @@ function pjUnirHTML(f){
     +(cs.length?'<label class="pjunir">'+esc(T('Unir a…'))+' <select id="pjunir-c" aria-label="'+esc(T('Campaña a la que unirlo'))+'"><option value="">'+esc(T('Elige campaña'))+'</option>'
       +cs.map(c=>'<option value="'+esc(c.id)+'" class="noi18n">'+esc(pjCampNom(c))+'</option>').join('')+'</select></label><button type="button" class="btn" data-act="pjunirsel">'+esc(T('Unir'))+'</button>':'');
 }
+/* Entregar (solo el máster, a un personaje libre): pasa a ser de la cuenta de uno de sus jugadores (dueno = su uid), esté o no en una campaña, o
+   vuelve a ser suyo con uid ''. No se une a ninguna campaña. Lo que lo permite en la cuenta es el disparador de supabase/personajes.sql (el dueño
+   actual se lo da a otro; el DM que lo creó, a uno de sus jugadores). Devuelve si cambió. */
+function pjEntregar(id,uid){
+  if(!pjCargado)pjLoad();
+  const i=PJ.findIndex(x=>x.id===id);if(i<0){toast(T(PJERR.no_existe));return false;}
+  const o=uid?jugadoresConCuenta().find(x=>x.uid===uid):null;
+  if(uid&&!o&&PJ[i].dueno!==uid){toast(T('Ese jugador no está en tu lista'));return false;}
+  if((PJ[i].dueno||'')===uid){toast(T('Ya estaba así'));return false;}
+  PJ[i]={...PJ[i],dueno:uid};
+  cambiosPuerta().aplicar({yaPuesto:true,origen:'hoja',efectos:['arreglo','persistir','combate','mesa','pantalla']});
+  toast(uid?T('Entregado a')+' '+(o?o.n:T('otra cuenta')):T('Vuelve a ser tuyo'));return true;
+}
+/* «Entregar a…» en la hoja: solo el máster y solo un personaje libre (el unido a una campaña se asigna en el Grupo). Los jugadores salen de
+   jugadoresConCuenta (el grupo de la campaña activa y los que dio de alta él, estén o no en una campaña). */
+function pjEntregarHTML(f){
+  if(esJug()||SB_DM===false||f.origen==='campana'||PJC.some(x=>x.id===f.id))return '';
+  const js=jugadoresConCuenta();if(!js.length&&!f.dueno)return '';
+  const ops=js.some(x=>x.uid===f.dueno)||!f.dueno?js:[...js,{uid:f.dueno,n:T('Otra cuenta'),usuario:''}];
+  return '<label class="pjunir">'+esc(T('Entregar a…'))+' <select id="pjentregar-j" aria-label="'+esc(T('Jugador al que entregarlo'))+'"><option value="">'+esc(T('Nadie (para mí)'))+'</option>'
+    +ops.map(o=>'<option value="'+esc(o.uid)+'"'+(f.dueno===o.uid?' selected':'')+' class="noi18n">'+esc(o.n+(o.usuario&&o.usuario!==o.n?' ('+o.usuario+')':''))+'</option>').join('')
+    +'</select></label><button type="button" class="btn" data-act="pjentregar" title="'+esc(T('Pasa a ser del jugador y le aparece en su cuenta, aunque no esté en la campaña'))+'">'+esc(T('Entregar'))+'</button>';
+}
 /* D9: una fila del libro de la lista (antes, la tarjeta pjCard): enlace a su hoja con la marca de color de su clase, el retrato o icono, nombre,
    «Clase N · especie», etiquetas (estado, método, cambios pendientes, quién lo lleva) y PG */
 const pjlTxt=f=>fold([f.nombre,pjCls(f),f.especie].filter(Boolean).join(' '));
@@ -355,7 +378,7 @@ function pjPendientesHTML(f){
 const CJ_CAMPO={hp:'PG',temp:'PG temporales',muertes:'Salvaciones de muerte',muerte:'Salvaciones de muerte',agot:'Agotamiento',insp:'Inspiración',defensas:'Defensas',ca:'CA',vel:'Velocidad',
   ataques:'Ataques',rasgos:'Rasgos',otras:'Otras competencias',xp:'Experiencia',concedidas:'Niveles concedidos',niveles:'Nivel',car:'Características',dotes:'Dotes',habil:'Habilidades',
   salvac:'Salvaciones',eleg:'Elecciones de clase',pgn:'PG por nivel',nombre:'Nombre',especie:'Especie',trasfondo:'Trasfondo',subclase:'Subclase',tamano:'Tamaño',lin:'Linaje',ret:'Retrato',
-  mntImg:'Imagen de montura',notas:'Notas',pers:'Personalidad e historia',rsinc:'Notas',esinc:'Notas',inventario:'Inventario',mnt:'Monturas',mon:'Monedas',conjuros:'Conjuros',magia:'Magia',
+  mntImg:'Imagen de montura',libros:'Libros',notas:'Notas',pers:'Personalidad e historia',rsinc:'Notas',esinc:'Notas',inventario:'Inventario',mnt:'Monturas',mon:'Monedas',conjuros:'Conjuros',magia:'Magia',
   dgUsados:'Dados de golpe gastados',slotsUsados:'Espacios de conjuro gastados',pactUsados:'Espacios de pacto gastados',recursos:'Recursos',activos:'Efectos activos',maestrias:'Maestrías con armas',
   maesCambio:'Cambio de maestría',formas:'Formas',dec:'Decisiones pendientes'};
 function cjFecha(t){
@@ -440,4 +463,4 @@ function pjRelHTML(f){
 }
 export function _set_pjAutoNuevo(v){return pjAutoNuevo=v;}
 export function _set_pjReint(v){return pjReint=v;}   // solo los tests de navegador (cortan la espera de los datos de clase)
-export {pjCambiarEstado,pjDiaAccesoHTML,pjAlCombate,pjProy,pjCtx,pjCfg,pjCfgSet,pjPoliticas,PJGRUPO,PJPOL,pjCriterio,pjGet,pjCommit,pjHpCls,pjEstado,pjCls,pjCol,pjClsIco,pjSgn,pjRoute,pjAutoNuevo,pjAbrirNuevo,pjReint,pjRender,pjMaxOn,pjMaxApi,pjMaxBoton,pjMax,PJEST,pjCampNom,pjCampDe,pjCampNombre,pjCampsUnibles,pjActUnible,pjUnir,pjQuitar,pjLiberarDeCampana,pjUnirHTML,pjlTxt,pjFila,pjChip,pjCambiosHTML,pjlCinta,pjlQ,pjlBaja,PJL_CINTAS,pjListHTML,pjlFiltra,pjPermisosHTML,pjResumen,pjPendientesHTML,CJ_CAMPO,cjFecha,cjValor,cjNombre,cjFila,cjPasa,cjLista,cjParteHTML,cjRender,pjPend,pjRelHTML};
+export {pjCambiarEstado,pjDiaAccesoHTML,pjAlCombate,pjProy,pjCtx,pjCfg,pjCfgSet,pjPoliticas,PJGRUPO,PJPOL,pjCriterio,pjGet,pjCommit,pjHpCls,pjEstado,pjCls,pjCol,pjClsIco,pjSgn,pjRoute,pjAutoNuevo,pjAbrirNuevo,pjReint,pjRender,pjMaxOn,pjMaxApi,pjMaxBoton,pjMax,PJEST,pjCampNom,pjCampDe,pjCampNombre,pjCampsUnibles,pjActUnible,pjUnir,pjQuitar,pjLiberarDeCampana,pjUnirHTML,pjEntregar,pjEntregarHTML,pjlTxt,pjFila,pjChip,pjCambiosHTML,pjlCinta,pjlQ,pjlBaja,PJL_CINTAS,pjListHTML,pjlFiltra,pjPermisosHTML,pjResumen,pjPendientesHTML,CJ_CAMPO,cjFecha,cjValor,cjNombre,cjFila,cjPasa,cjLista,cjParteHTML,cjRender,pjPend,pjRelHTML};

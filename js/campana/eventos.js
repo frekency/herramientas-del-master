@@ -1,4 +1,4 @@
-import '../personajes/ficha-ventanas.js';
+import '../personajes/ficha-libro.js';
 import {$,esc,uid} from '../nucleo/utilidades-iniciales.js';
 import {laMax,lrMax,tpl} from '../compendio/bestiario-datos.js';
 import {save,state} from '../combate/estado-combate.js';

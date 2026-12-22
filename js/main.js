@@ -1,5 +1,5 @@
 /* Interfaz (módulos ES): la carga js/entrada.js (el único <script type="module"> de index.html) cuando ya ha bajado la cuenta y ha cargado idioma.js.
-   Importa los 78 archivos de las zonas js/<zona>/ (y, antes que ellos, js/plantillas/inyectar.js) en el orden de siempre (los otros cuatro, como relaciones.js o grafo-relaciones.js, los
+   Importa los 80 archivos de las zonas js/<zona>/ (y, antes que ellos, js/plantillas/inyectar.js) en el orden de siempre (los otros cuatro, como relaciones.js o grafo-relaciones.js, los
    importa otro módulo).
    Orden de evaluación: un módulo se evalúa DESPUÉS de los que importa, así que con importaciones cruzadas el orden cambiaría (y habría
    constantes usadas antes de existir). Por eso cada archivo importa primero al anterior («cadena») y aquí se empieza por el ÚLTIMO:
@@ -56,6 +56,7 @@ import './personajes/creador-metodo.js';
 import './personajes/ficha-completa.js';
 import './personajes/ficha-inventario.js';
 import './personajes/ficha-ventanas.js';
+import './personajes/ficha-libro.js';
 import './campana/eventos.js';
 import './campana/campana.js';
 import './campana/sesion-en-juego.js';
@@ -79,6 +80,7 @@ import './combate/combate-cronica.js';
 import './combate/partida-encuentro.js';
 import './combate/persecucion.js';   // la pantalla de la persecución (rellena `ganchos` de combate.js)
 import './combate/mapa-tactico.js';   // el mapa propio de cada mapa táctico (página «Mapa» del libro): la última de las del combate
+import './mapas/consultar-mapa.js';   // Consultar mapa (#mapa): los lugares de la campaña y sus mapas anidados
 import './nucleo/menu-escritorio.js';   // Esc abre el menú de la app de escritorio (cerrar, bloquear, pantalla completa)
 import './nucleo/menu-contextual.js';   // clic derecho del juego (criatura del combate, Bestiario) en la app de escritorio
 import './mesa/mesa-master.js';   // el libro «Mesa del máster» («Mi mesa» para el jugador): cuenta, historial de tiradas y novedades

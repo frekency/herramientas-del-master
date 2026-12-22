@@ -6,7 +6,7 @@ import {sbHTML} from '../compendio/ficha-criatura.js';
 import {syncModalOpen} from '../compendio/compendio-dar.js';
 import {lsGet} from '../compendio/modulos.js';
 import {PARTY,PRESETS,presetsIndividuales,savePresets,SPELLS} from '../compendio/conjuros-datos.js';
-import {addPC,GRP,loadEncounter} from './grupos-campana.js';
+import {addPC,GRP,grpSync,loadEncounter} from './grupos-campana.js';
 import {compList} from '../compendio/compendio.js';
 import {VT_TIPOS} from '../compendio/compendio-libros.js';
 import {grMovOn} from '../portada/portada-barra-y-vida.js';
@@ -190,9 +190,9 @@ function epLanzarYa(guardar,ids){
 
 const CPTABS=()=>[['resumen','Resumen','hourglass'],...Notas.TIPOS.slice(0,2),['jugadores','Jugadores','shield'],...Notas.TIPOS.slice(2,6),['encuentros','Encuentros','d20'],...Notas.TIPOS.slice(6),['evento','Eventos','star'],['opciones','Opciones','sliders']];
 /* las pestañas de la campaña: cinco segmentos (Resumen, Jugar, Preparar, Grupo y Opciones, este solo del máster); el segmento elegido enseña solo sus pestañas */
-const CP_GRUPOS=[['Resumen',['resumen']],['Jugar',['sesion','diario','encuentros']],['Preparar',['npc','lugar','tienda','mision','puzzle','handout','nota','evento']],['Grupo',['jugadores']],['Opciones',['opciones']]];
+const CP_GRUPOS=[['Resumen',['resumen']],['Jugar',['sesion','diario','encuentros']],['Preparar',['npc','lugar','tienda','mision','puzzle','handout','nota','grupo','evento']],['Grupo',['jugadores']],['Opciones',['opciones']]];
 /* El jugador solo ve Resumen, Jugar y Grupo. En Jugar: sesiones, su diario y, si el máster ha enseñado algo de ese tipo (PNJ, lugares, misiones…), la pestaña correspondiente. */
-const cpGrupos=()=>esJug()?[['Resumen',['resumen']],['Jugar',['sesion','diario',...['npc','lugar','tienda','mision','puzzle','handout'].filter(k=>CP.some(x=>x.tipo===k))]],['Grupo',['jugadores']]]:CP_GRUPOS;
+const cpGrupos=()=>esJug()?[['Resumen',['resumen']],['Jugar',['sesion','diario',...['npc','lugar','tienda','mision','puzzle','handout','grupo'].filter(k=>CP.some(x=>x.tipo===k))]],['Grupo',['jugadores']]]:CP_GRUPOS;
 const cpMisPJ=()=>PJC.filter(f=>f&&f.origen==='campana'&&gdEsDueno(f));   // el diario solo llega a su dueño (o el grupo dice que el personaje es suyo)
 function cpRenderTabs(sel,q){
   const all=CPTABS(),cnt=k=>(k==='jugadores'?(esJug()?GRP.filter(g=>g.tipo==='jugadores').reduce((s,g)=>s+g.miembros.filter(m=>m.k==='jugador').length,0):PARTY.length):k==='encuentros'?PRESETS.length:k==='diario'&&esJug()?cpMisPJ().reduce((s,f)=>s+diaGet(f.id).cap.length,0):CP.filter(x=>x.tipo===k).length)||'';
@@ -212,9 +212,11 @@ function cpRenderTabs(sel,q){
   /* La Crónica (tanda 5): el jugador, en Jugar, tiene a mano su libro (fuera de las pestañas: no es un apartado). El máster ya la tiene en la
      estantería como vista previa */
   const crAcc=esJug()&&cur[0]==='Jugar'?'<p class="cp-cracceso"><a class="btn" href="#cronica" data-cpcronica>'+ic('scroll')+' Abrir la Crónica</a></p>':'';
+  /* Consultar mapa (#mapa): en Lugares y, para el jugador, también en Jugar */
+  const mpAcc=sel==='lugar'||(esJug()&&cur[0]==='Jugar'&&CP.some(i=>i.tipo==='lugar'&&i.mapa&&Notas.lugarConocido(i)))?'<p class="cp-cracceso"><a class="btn" href="#mapa">'+ic('map')+' Consultar mapa</a></p>':'';
   /* one-shot terminado o campaña cerrada: el jugador solo lee (ver campSoloLectura); se lo dice la propia campaña */
   const solo=campSoloLectura()?'<p class="cp-sololect" role="status" data-cpsolo>'+ic('warn')+' '+esc(T(Store.campaigns.tipo()==='oneshot'?'Este one-shot ha terminado: puedes leerlo todo, pero ya no se guarda nada nuevo.':'Esta campaña está cerrada: puedes leerla, pero ya no se guarda nada nuevo.'))+'</p>':'';
-  document.querySelectorAll('[data-cptabs]').forEach(n=>{if(n.closest('.libro-clon'))return;n.innerHTML=(n.closest('.gc-libro')?gcSeg+rot+(n.closest('#view-jugadores')?'':'<h2 class="gc-titulo">'+esc(T(tl))+'</h2>')+gcTabs:seg+tabs)+solo+crAcc;});
+  document.querySelectorAll('[data-cptabs]').forEach(n=>{if(n.closest('.libro-clon'))return;n.innerHTML=(n.closest('.gc-libro')?gcSeg+rot+(n.closest('#view-jugadores')?'':'<h2 class="gc-titulo">'+esc(T(tl))+'</h2>')+gcTabs:seg+tabs)+solo+crAcc+mpAcc;});
   try{gcResumen(sel);}catch{}
   {const c=nombreCampVisible();document.querySelectorAll('[data-gclomo]').forEach(n=>{n.textContent=c?c+' · Libro de campaña':'Libro de campaña';});}
 }
@@ -230,7 +232,8 @@ function renderCampana(){
   const r=route(),jug=esJug();
   if(cpBorr&&r.slug!==cpBorr.it.id)_set_cpBorr(null);   // D6: salir del borrador sin cambios lo descarta
   if(!cpLoaded){cpLoad();cpLoaded=true;}
-  {const nb=document.querySelector('#view-campana [data-act="cpnew"]');if(nb)nb.hidden=jug;   // el jugador no crea sesiones ni notas del máster
+  if(r.tab==='grupo'&&!jug)grpSync();   // la nota de cada grupo se crea aquí si aún no la tenía
+  {const nb=document.querySelector('#view-campana [data-act="cpnew"]');if(nb)nb.hidden=jug||r.tab==='grupo';   // el jugador no crea sesiones ni notas del máster; los grupos se crean en su pestaña (Grupo)
    const g=document.querySelector('#view-campana .cpgrid');if(g)g.classList.toggle('solodet',jug&&r.tab==='diario');
    const cb=document.querySelector('#view-campana .cpbar');if(cb)cb.hidden=r.tab==='opciones'||r.tab==='resumen';   // en Opciones y en Resumen no hay búsqueda ni «+ Nuevo»
    const qi=$('#cp-q');if(qi&&cpQ&&qi.hidden)gcBusca(true,false);}   // con una búsqueda escrita, el campo sigue abierto
@@ -455,10 +458,11 @@ document.addEventListener('keydown',e=>{
   if(j===null)return;e.preventDefault();e.stopPropagation();tabs[j].focus();if(j!==i)tabs[j].click();
 },true);
 function cpField(i,[k,lbl0,kind]){
-  const mh=/^(.*?)s*((.*))s*$/.exec(lbl0),lbl=mh?mh[1]:lbl0,ph=mh?mh[2]:'',pha=ph?` placeholder="${esc(T(ph))}"`:'';
+  const mh=/^(.*?)\s*\((.*)\)\s*$/.exec(lbl0),lbl=mh?mh[1]:lbl0,ph=mh?mh[2]:'',pha=ph?` placeholder="${esc(T(ph))}"`:'';
   const v=i.campos[k]||'',id='cpf-'+k;
   if(kind==='sel')return `<label class="f">${T(lbl)}<select data-cpf="campos.${k}">${Notas.ESTADOS[i.tipo].map(o=>`<option value="${o}"${o===v?' selected':''}>${esc(T(cpCap(o)))}</option>`).join('')}</select></label>`;
   if(kind==='act')return `<label class="f">${T(lbl)}<select data-cpf="campos.${k}"><option value="">—</option>${CP_ACT.map(o=>`<option value="${o}"${o===v?' selected':''}>${esc(T(o))}</option>`).join('')}</select></label>`;
+  if(kind==='gest')return `<label class="f">${T(lbl)}<select data-cpf="campos.${k}"><option value="">—</option>${Notas.GRP_EST.map(o=>`<option value="${o}"${o===v?' selected':''}>${esc(T(cpCap(o)))}</option>`).join('')}</select></label>`;   // estado del grupo (Notas.GRP_EST)
   if(kind==='area'){const sec=/solo máster|secreto/i.test(lbl);return `<label class="f cparea${sec?' cpsecreto':''}"><span>${T(lbl)}${sec?` <em class="cpsolo">${ic('lock')} ${esc(T('solo tú'))}</em>`:''}</span><textarea rows="3" data-cpf="campos.${k}"${pha}>${esc(v)}</textarea></label>`;}
   if(kind==='date')return `<label class="f">${T(lbl)}<input type="date" data-cpf="campos.${k}" value="${esc(v)}"></label>`;
   if(kind.startsWith('link:')){

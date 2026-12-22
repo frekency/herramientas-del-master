@@ -5,11 +5,11 @@ import {relGrafo} from './relaciones.js';
 import {esJug} from '../nucleo/jugador.js';
 import {esc} from '../nucleo/utilidades-iniciales.js';
 /* ---------- propiedades de relación de una nota (vale en la app y en la web; solo el máster) ----------
-   Bajo los campos de un PNJ, lugar, tienda, misión, puzzle o nota: «miembro de» + Gremio de Ladrones, «padre o madre de» + Aldric, «enemigo de» + Capitán Brosk…
+   Bajo los campos de un PNJ, lugar, tienda, misión, puzzle, nota o grupo: «miembro de» + Gremio de Ladrones, «padre o madre de» + Aldric, «enemigo de» + Capitán Brosk…
    Se guardan en campos.relaciones ([{t, con}]) dentro de la propia nota, no se publican (scPub no las copia) y alimentan el grafo y el panel «Relacionadas»:
    desde el otro lado se leen al revés («tiene como miembro»). El tipo puede ser cualquiera; los de Relaciones.TIPOS_REL se proponen y se colorean por familia
    (facción, parentesco, actitud). El estado del PNJ (vivo, muerto…) y su actitud ya son campos de la ficha y el grafo los lee. */
-const TIPOS=['npc','lugar','tienda','mision','puzzle','nota'];
+const TIPOS=['npc','lugar','tienda','mision','puzzle','nota','grupo'];
 const OCULTOS=['sesion','diario','handout','evento'];
 function relEditor(it){
   if(esJug()||!it||!TIPOS.includes(it.tipo))return '';
@@ -43,7 +43,7 @@ document.addEventListener('click',e=>{
    Al terminar de editar el nombre de una nota (al salir del campo), lo que apuntaba a ella por su nombre sigue apuntándole: las propiedades de relación,
    los campos que guardan un nombre (lugar, dueño, encargo…) y los [[enlaces]] de los textos. Las menciones a secas no se tocan: son texto de quien escribe.
    Si otra nota se llama igual que la vieja no se toca nada (no se sabe a cuál apuntaban). */
-const REFS=['lugar','dueno','padre','mision','encargo','sesion'];
+const REFS=['lugar','destino','dueno','padre','mision','encargo','sesion'];
 const WL=/\[\[([^\[\]|\n]{1,120})(\|[^\[\]\n]{1,120})?\]\]/g;
 function relRenombra(id,viejo,nuevo){
   const f=Relaciones.fold,fv=f(String(viejo||'').trim()),nn=String(nuevo||'').trim();
@@ -63,6 +63,7 @@ function relRenombra(id,viejo,nuevo){
       }else if(Array.isArray(v))for(const e of v){
         if(!e||typeof e!=='object')continue;
         if(k==='relaciones'&&typeof e.con==='string'&&f(e.con.trim())===fv){e.con=nn;tocado=true;}
+        if((k==='pines'||k==='aparte')&&typeof e.l==='string'&&f(e.l.trim())===fv){e.l=nn;tocado=true;}   // la chincheta y el personaje apartado siguen a su lugar
         for(const q of ['t','d','r','l'])if(cambia(e,q))tocado=true;
         for(const q of ['lugar','pnj'])if(typeof e[q]==='string'&&f(e[q].trim())===fv){e[q]=nn;tocado=true;}
       }

@@ -424,7 +424,7 @@ function pjwPaso(w){
       +sec('Personalidad','Unas frases cortas bastan: sirven de guía al interpretarlo.',
         '<div class="pjw-det2">'+ta('personalidad','Rasgos de personalidad',3000,3,'Cómo habla, cómo actúa')+ta('ideales','Ideales',3000,3,'Lo que cree y defiende')+ta('vinculos','Vínculos',3000,3,'Personas, lugares o promesas que le importan')+ta('defectos','Defectos',3000,3,'Lo que le mete en problemas')+'</div>')
       +sec('Historia',null,ta('historia','Su pasado',3000,6,'De dónde viene y qué le ha traído hasta aquí'))
-      +sec('Dónde se guarda',pjwCampAct()?'Siempre queda en tus personajes; si lo unes a la campaña abierta, entra en ella sin copiarse.'+(pjwParaOps().length?' Puedes asignárselo a un jugador con cuenta.':''):'Queda en tus personajes; luego puedes unirlo a una campaña desde su hoja.',
+      +sec('Dónde se guarda',(pjwCampAct()?'Queda en tus personajes; si lo unes a la campaña abierta, entra en ella sin copiarse.':'Queda en tus personajes; luego puedes unirlo a una campaña desde su hoja.')+(pjwParaOps().length?' Si se lo asignas a un jugador con cuenta, pasa a ser suyo aunque no esté en la campaña.':''),
         '<div class="pjw-gr">'+pjDondeCampos('pjw',w.donde,w.para,'pjw-c')+'</div>');
   }
   const R=pjwResumen(w);
@@ -512,30 +512,33 @@ function pjwCampAct(){
   return {id,n,r:Store.campaigns.remote(id)};
 }
 const pjwEsDM=()=>SB_DM!==false&&!esJug();
-/* «Asignar a» (solo el máster): los jugadores del grupo de la campaña con cuenta (uid); el personaje recibe dueno = ese uid. */
-const pjwParaOps=()=>pjwEsDM()&&pjwCampAct()?jugadoresConCuenta():[];
+/* «Asignar a» (solo el máster): los jugadores con cuenta (uid), del grupo de la campaña activa o dados de alta por él, estén o no en una campaña;
+   el personaje recibe dueno = ese uid. */
+const pjwParaOps=()=>pjwEsDM()?jugadoresConCuenta():[];
 /* El id de cuenta de quien juega: el de la sesión o, viendo la app como un jugador, el de ese miembro del grupo. */
 function pjwMiUid(){
   const v=Store.campaigns.vista();
   if(v){let l=[];try{l=Grupos.normLista(JSON.parse(Store.get(GKEY)||'[]'));}catch{}const m=l.flatMap(g=>g.miembros).find(x=>x.id===v.m);return (m&&m.uid)||'';}
   return (SB_USER&&SB_USER.id)||'';
 }
-/* El dueño de la ficha nueva: el jugador, siempre él mismo; el máster, el jugador al que se la asigna (solo si se une a la campaña) o nadie. */
-function pjwDueno(w,unida){
+/* El dueño de la ficha nueva: el jugador, siempre él mismo; el máster, el jugador al que se la entrega (lo una o no a la campaña) o nadie. */
+function pjwDueno(w){
   if(!pjwEsDM())return pjwMiUid();
-  return unida&&w.para&&pjwParaOps().some(o=>o.uid===w.para)?w.para:'';
+  return w.para&&pjwParaOps().some(o=>o.uid===w.para)?w.para:'';
 }
-/* Los campos «Dónde» y «Asignar a». at: 'pjw' (asistente) o 'pjm' (constructor rápido y prefabricados); cls: clase de cada etiqueta. */
+/* Los campos «Dónde» y «Asignar a». at: 'pjw' (asistente) o 'pjm' (constructor rápido y prefabricados); cls: clase de cada etiqueta.
+   «Dónde» solo existe con campaña activa; «Asignar a» no depende de ella (la cuenta nueva de un jugador aún no está en ninguna). */
 function pjDondeCampos(at,donde,para,cls){
   const c=pjwCampAct(),ops=pjwParaOps(),d=c&&donde==='campana'?'campana':'libre';
-  let s='<label class="'+cls+'">'+esc(T('Dónde'))+' <select data-'+at+'="donde"><option value="libre"'+(d==='libre'?' selected':'')+'>'+esc(T('Solo en mis personajes'))+'</option>'
-    +(c?'<option value="campana"'+(d==='campana'?' selected':'')+'>'+esc(T('Unir a'))+' '+esc(c.n)+'</option>':'')+'</select></label>';
-  if(ops.length)s+='<label class="'+cls+'">'+esc(T('Asignar a'))+' <select data-'+at+'="para"'+(d==='campana'?'':' disabled')+' title="'+esc(T('Solo si lo unes a la campaña'))+'"><option value="">'+esc(T('Nadie (sin jugador)'))+'</option>'
+  let s='';
+  if(c)s+='<label class="'+cls+'">'+esc(T('Dónde'))+' <select data-'+at+'="donde"><option value="libre"'+(d==='libre'?' selected':'')+'>'+esc(T(ops.length?'Sin unir a la campaña':'Solo en mis personajes'))+'</option>'
+    +'<option value="campana"'+(d==='campana'?' selected':'')+'>'+esc(T('Unir a'))+' '+esc(c.n)+'</option></select></label>';
+  if(ops.length)s+='<label class="'+cls+'">'+esc(T('Asignar a'))+' <select data-'+at+'="para" title="'+esc(T('Pasa a ser del jugador y le aparece en su cuenta'))+'"><option value="">'+esc(T('Nadie (sin jugador)'))+'</option>'
     +ops.map(o=>'<option value="'+esc(o.uid)+'"'+(para===o.uid?' selected':'')+'>'+esc(o.n+(o.usuario&&o.usuario!==o.n?' ('+o.usuario+')':''))+'</option>').join('')+'</select></label>';
   return s;
 }
 function pjwCrear(w){
-  const c=w.donde==='campana'?pjwCampAct():null,dueno=pjwDueno(w,!!c);
+  const c=w.donde==='campana'?pjwCampAct():null,dueno=pjwDueno(w);
   let f=pjwFicha(w);if(dueno)f={...f,dueno};
   let u=null;
   if(c){const r=Ficha.unir(f,{l:c.id,r:c.r},{...pjCtx(),nombreCampana:c.n});if(r.ok)u=r.f;else toast(T('Se ha guardado en tus personajes, pero no se ha podido unir a la campaña'));}

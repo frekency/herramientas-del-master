@@ -24,14 +24,15 @@ import {grIrCampanaMarca} from '../portada/portada-barra-y-vida.js';
 import {libroCierra} from '../libro/libro-transiciones.js';
 import {curView,safeApply} from '../compendio/compendio-rutas.js';
 import {esJug,PJ_VISTO,pjAvisos,refreshCompView} from './jugador.js';
-import {_set_campDelPend,_set_CP,_set_cpBorr,_set_cpDirty,_set_cpEdit,_set_cpFocus,_set_cpPinArm,_set_cpTab,campDelPend,CP,cpCartaImg,cpEdit,cpEscAb,cpEscIdNuevo,cpEscKey,cpEscMueve,cpPlanVe,cpFirma,cpFlush,cpGet,cpPinArm,cpSel,cpSoon,cpTipo,cpToday,cpZoom} from '../campana/campana-datos.js';
+import {_set_campDelPend,_set_CP,anQuita,_set_cpBorr,_set_cpDirty,_set_cpEdit,_set_cpFocus,_set_cpPinArm,_set_cpTab,campDelPend,CP,cpCartaImg,cpEdit,cpEscAb,cpEscIdNuevo,cpEscKey,cpEscMueve,cpPlanVe,cpFirma,cpFlush,cpGet,cpPinArm,cpSel,cpSoon,cpTipo,cpToday,cpZoom} from '../campana/campana-datos.js';
 import {_set_pjEdit,_set_pjModo,_set_pjRest,cambiosPuerta,PJ,PJC,pjCargado,pjDatosClase,pjLoad,pjLvl,pjRasgosNivel,pjRest,PJROL,pjSel,pjStatM} from '../personajes/personajes-motor.js';
 import {pjInvCont,pjInvCqAct} from '../diario/diario-datos.js';
-import {cjRender,pjAbrirNuevo,pjCambiarEstado,pjCommit,pjCriterio,pjCtx,pjGet,pjLiberarDeCampana,pjPoliticas,pjQuitar,pjRender,pjUnir} from '../personajes/personajes.js';
+import {cjRender,pjAbrirNuevo,pjCambiarEstado,pjCommit,pjCriterio,pjCtx,pjEntregar,pjGet,pjLiberarDeCampana,pjPoliticas,pjQuitar,pjRender,pjUnir} from '../personajes/personajes.js';
 import {_set_PJW,pjwNuevo} from '../personajes/creador-personaje.js';
 import {_set_pjMetodo,pjMetodo,pjRecBloq,PJV,pjVista,pjVistaCierra,pjwAct,pjwPrefab,pjwRapido} from '../personajes/creador-metodo.js';
 import {_set_grTabElegida,_set_pjTab,PJ_ABIERTO,pjEspecieDe,pjFormasCupo,pjMaesCupo,pjPrepSoloNivel,pjTab,pjTabs} from '../personajes/ficha-completa.js';
-import {_set_pjMontSel,pjInvOrd,pjInvOrdSet,pjLlenaCont,pjPesoDe} from '../personajes/ficha-inventario.js';
+import {_set_pjMontSel,objEsLibro,pjInvOrd,pjInvOrdSet,pjLlenaCont,pjPesoDe} from '../personajes/ficha-inventario.js';
+import {pjLibroAcc} from '../personajes/ficha-libro.js';
 import {_set_pjIncSalta,pjCerrar,pjDecAbrir,pjDecTope,pjExp,pjExportHTML,pjFin,pjImportHTML,pjLevelAbrir,pjLevelHTML,pjLvCand,pjLvND,pjLvSel,pjModal,pjmPinta,pjNuevaCopia} from '../personajes/ficha-ventanas.js';
 import {evCarta,evManual,evReloj} from '../campana/eventos.js';
 import {_set_epDraft,_set_epEvHits,_set_epSel,cpRenderList,epAddMon,epDraft,epEvHits,epEvNuevo,epGenerar,epGuardar,epHits,epLanzar,epLanzarYa,epRender,epRenderDet,epRowFromMon,epSel,lanzGuardar} from '../campana/campana.js';
@@ -134,7 +135,7 @@ function extraAct(act,b,c,e){
       if(!v){r.className='pzres';r.textContent=T('Escribe algo para probar');break;}
       const ok=pzHash(v,bx.dataset.sal)===bx.dataset.hash;r.className='pzres '+(ok?'ok':'no');r.textContent=T(ok?'¡Correcto!':'No es eso. Inténtalo de nuevo');break;}
     case 'sesjuego':{_set_cpTab('juego');location.hash='#campana/sesion/'+b.dataset.id;if(curView()==='campana')cpRenderDet();break;}
-    case 'jprev':case 'jnext':case 'jgo':case 'jadd':juegoAct(act,b);break;
+    case 'jprev':case 'jnext':case 'jgo':case 'jadd':case 'jlugmover':case 'jlugno':juegoAct(act,b);break;
     case 'jnpj':case 'jnadd':case 'jndel':case 'jnficha':juegoNotaPJ(act,b);break;
     case 'cptab':{cpFlush();_set_cpTab(b.dataset.t);cpRenderDet();break;}
     case 'cpplan':cpPlanVe(b.dataset.p);break;   // partes del plan de la sesión (Guion, Escenas, Implicados, Pendientes): solo se muestra otro panel, sin repintar
@@ -297,6 +298,7 @@ function extraAct(act,b,c,e){
     case 'pjunir':{const s=pjGet(pjSel);if(s&&s.lista==='libre')pjUnir(s.f.id,Store.campaigns.active());break;}   // une (sin copia) a la campaña activa: mismo id, la hoja sigue abierta
     case 'pjunirsel':{const s=pjGet(pjSel),c=($('#pjunir-c')||{}).value||'';if(!s||s.lista!=='libre')break;if(!c){toast(T('Elige una campaña'));break;}
       if(pjUnir(s.f.id,c)&&c!==Store.campaigns.active())location.hash='personajes';break;}   // unido a otra campaña: se ve en «Mis personajes» con su etiqueta
+    case 'pjentregar':{const s=pjGet(pjSel);if(s&&s.lista==='libre')pjEntregar(s.f.id,($('#pjentregar-j')||{}).value||'');break;}   // pasa a ser de la cuenta de ese jugador (o vuelve a ser del máster), sin unirlo a ninguna campaña
     case 'pjquitar':{const id=b.dataset.id||pjSel;if(id)pjQuitar(id);break;}   // vuelve a «Mis personajes» (libre) con su progreso
     case 'pjdup':{const s=pjGet(pjSel);if(!s)break;const c=pjNuevaCopia(s.f,{nombre:s.f.nombre+' (2)',origen:'libre',campana:'',campanaR:'',base:'',jugador:'',estado:'activo',pendientes:[]});PJ.push(c);cambiosPuerta().aplicar({yaPuesto:true,origen:'creacion',efectos:['arreglo','persistir','combate','mesa']});location.hash='personajes/'+c.id;break;}   // el duplicado va a «Mis personajes», sin unir a ninguna campaña
     case 'pjdmadd':{const s=pjGet(pjSel);if(!s)break;const x=$('#pjdm-x');if(pjCommit(Ficha.dmAnotar(s.f,{tipo:$('#pjdm-t').value,txt:x.value},pjCtx()),s))toast(T('Anotado'));break;}
@@ -312,9 +314,10 @@ function extraAct(act,b,c,e){
     case 'pjinvcomp':{const s=pjGet(pjSel),c=$('#pji-c');if(!s||!c)break;const x=compFind('objetos',c.value);if(!x){toast(T('No está en el compendio'));break;}
       const mu=/munici/i.test((x.t||'')+' '+x.n)||/^(flecha|virote)$/i.test(x.n),cg=/(\d+)\s+cargas/i.exec(String(x.d||'').replace(/<[^>]+>/g,' '));
       const q0=Math.max(1,Math.min(99999,Math.floor(+$('#pji-q')?.value)||1));   // cantidad que se da (una bomba suele venir en varias)
-      const ya=s.f.inventario.some(i=>i.n.toLowerCase()===String(x.n).toLowerCase()),r=Ficha.invAnadir(s.f,{n:x.n,q:q0,nota:[x.t,x.r].filter(Boolean).join(', ').slice(0,200),peso:objPeso(x)||0,sint:!!x.s,uso:x.uso!=null&&+x.uso>0?Math.min(999,+x.uso):cg?+cg[1]:0,rec:x.rec,mun:mu||!!x.cons});
+      const ya=s.f.inventario.some(i=>i.n.toLowerCase()===String(x.n).toLowerCase()),r=Ficha.invAnadir(s.f,{n:x.n,q:q0,nota:[x.t,x.r].filter(Boolean).join(', ').slice(0,200),peso:objPeso(x)||0,sint:!!x.s,uso:x.uso!=null&&+x.uso>0?Math.min(999,+x.uso):cg?+cg[1]:0,rec:x.rec,mun:mu||!!x.cons,lib:objEsLibro(x)});   // un libro es un ejemplar propio con su texto: nunca se suma a otro igual
       if(r.ok&&!ya&&Array.isArray(x.cont)&&x.cont.length&&q0===1)r.f=pjLlenaCont(r.f,x);   // un contenedor nuevo llega con lo que lleva dentro
       if(pjCommit(r,s))toast(T('Añadido')+': '+x.n);break;}
+    case 'pjlibabrir':case 'pjlibsel':case 'pjlibnueva':case 'pjlibeditar':case 'pjlibcancelar':case 'pjlibpreborrar':case 'pjlibborrar':case 'pjlibguardar':pjLibroAcc(act,b);break;   // libros del inventario (ficha-libro.js)
     case 'diaabrir':{const id=b.dataset.id||pjSel;if(id)location.hash='#diario/'+encodeURIComponent(id);break;}   // el libro del diario (vista propia)
     case 'pjdmdel':{const s=pjGet(pjSel);if(s)pjCommit(Ficha.dmQuitar(s.f,b.dataset.id,pjCtx()),s);break;}
     case 'pjspadd':{const s=pjGet(pjSel),v=$('#pj-spin')?.value.trim();if(!s||!v)break;const sp=SPELLS[v.toLowerCase()];if(!sp){toast(T('Ese conjuro no está en el compendio: elígelo de la lista (hace falta un módulo con conjuros)'));break;}
@@ -372,7 +375,7 @@ function extraAct(act,b,c,e){
     case 'cpescev':cpEvDesdeEscena(+b.dataset.i);break;   // La Crónica: «Marcar como evento» / «Editar evento» en una escena
     case 'cpfmreloj':cpFmReloj(b.dataset.campo);break;   // selector de fecha del mundo: «Usar reloj» y «Quitar»
     case 'cpfmquita':cpFmQuita(b.dataset.campo);break;
-    case 'cpdel':{const it=cpGet(cpSel);if(!it)break;_set_CP(CP.filter(x=>x!==it));_set_cpDirty(true);cpFlush();toast('Borrado');location.hash='#campana/'+it.tipo;break;}
+    case 'cpdel':{const it=cpGet(cpSel);if(!it)break;_set_CP(CP.filter(x=>x!==it));_set_cpDirty(true);cpFlush();if(it.tipo==='lugar')anQuita(it.id);toast('Borrado');location.hash='#campana/'+it.tipo;break;}   // un lugar borrado se lleva las anotaciones de su mapa
     case 'cpcrlink':{const it=cpGet(cpSel),v=($('#cp-cr').value||'').trim().toLowerCase();const m=v&&allBest().find(x=>x.n.toLowerCase()===v||(x.en&&x.en.toLowerCase()===v));if(!it)break;if(!m){toast('No encuentro esa criatura');break;}it.campos.criatura=tkey(m);it.editado=Date.now();_set_cpDirty(true);cpFlush();cpRenderDet();break;}
     case 'cpstcopy':{const it=cpGet(cpSel),m=it&&it.campos.criatura&&tpl(it.campos.criatura);if(!m)break;
       const nu=x=>{const y=parseInt(x,10);return Number.isFinite(y)?y:null;},lim=s=>String(s||'').replace(/\*+/g,'');
@@ -380,6 +383,9 @@ function extraAct(act,b,c,e){
       it.editado=Date.now();_set_cpDirty(true);cpFlush();cpRenderDet();toast(T('Estadísticas copiadas. Ajústalas a tu PNJ'));break;}
     case 'cpcrunlink':{const it=cpGet(cpSel);if(!it)break;it.campos.criatura='';it.editado=Date.now();_set_cpDirty(true);cpFlush();cpRenderDet();break;}
     case 'cpmaprm':{const it=cpGet(cpSel);if(!it)break;delete it.mapa;it.campos.pines=[];it.editado=Date.now();_set_cpDirty(true);cpFlush();_set_cpPinArm('');cpRenderDet();break;}
+    case 'cplugconoce':{   // «Ya lo conocen» del aviso «Lugar desconocido» (escenas de una sesión)
+      const ids=String(b.dataset.ids||'').split(' ');for(const l of CP)if(l.tipo==='lugar'&&ids.includes(l.id)){l.campos.conocido=true;l.editado=Date.now();}
+      _set_cpDirty(true);cpFlush();cpRenderDet();toast('Los jugadores ya conocen '+(ids.length>1?'esos lugares':'ese lugar'));break;}
     case 'cppinrm':{const it=cpGet(cpSel);if(!it)break;it.campos.pines.splice(+b.dataset.i,1);it.editado=Date.now();_set_cpDirty(true);cpFlush();cpRenderDet();break;}
     case 'cppinarm':{const it=cpGet(cpSel),inp=$('#cp-pinl');if(!it||!inp)break;const n=inp.value.trim();
       if(cpPinArm){_set_cpPinArm('');cpRenderDet();break;}

@@ -44,5 +44,21 @@ window.Dlg=(()=>{
       document.body.append(d);try{d.showModal();}catch{fin(false);}
     });
   }
-  return {si:(m,o)=>ask(m,o),texto:(m,o)=>ask(m,{...o,texto:true})};
+  /* Elegir entre varias salidas: Dlg.elige('¿Qué hago?',[{t:'Una'},{t:'Otra',off:true,titulo:'Por qué no'}],{cancelar:'Cancelar'}) → Promise<posición elegida | null si cancela> */
+  function elige(msg,ops,o){
+    o=o||{};
+    return new Promise(res=>{
+      const d=document.createElement('dialog');d.className='ask';d.setAttribute('aria-labelledby','ask-t');
+      const f=document.createElement('form'),p=document.createElement('p');p.id='ask-t';p.className='askt';p.textContent=msg;f.append(p);
+      const row=document.createElement('div');row.className='inline askrow';row.style.flexWrap='wrap';
+      let hecho=false;const fin=v=>{if(hecho)return;hecho=true;res(v);try{d.close();}catch{}d.remove();};
+      const no=document.createElement('button');no.type='button';no.className='btn ghost';no.textContent=o.cancelar||'Cancelar';no.autofocus=true;no.addEventListener('click',()=>fin(null));
+      row.append(no);
+      ops.forEach((x,i)=>{const b=document.createElement('button');b.type='button';b.className='btn '+(x.peligro?'danger':'primary');b.textContent=x.t;if(x.off){b.disabled=true;if(x.titulo)b.title=x.titulo;}b.addEventListener('click',()=>fin(i));row.append(b);});
+      f.append(row);d.append(f);
+      d.addEventListener('cancel',()=>fin(null));d.addEventListener('close',()=>fin(null));
+      document.body.append(d);try{d.showModal();}catch{fin(null);}
+    });
+  }
+  return {si:(m,o)=>ask(m,o),texto:(m,o)=>ask(m,{...o,texto:true}),elige};
 })();

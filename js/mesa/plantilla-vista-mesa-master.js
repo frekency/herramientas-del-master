@@ -186,7 +186,7 @@ export default String.raw`
               <div class="pf-izq">
               <div id="upd-box" style="display:grid;gap:8px">
                 <h4>Actualizaciones de la app</h4>
-                <p class="pf-nov">Novedades · <a href="#cambios" class="navver" title="Historial de cambios">v1.162</a></p>
+                <p class="pf-nov">Novedades · <a href="#cambios" class="navver" title="Historial de cambios">v1.163</a></p>
                 <p class="pcsub" id="pf-arranque" hidden></p>
                 <p class="pcsub" id="upd-solo" hidden><b>Solo disponible en la app de escritorio.</b> Aquí se ve, pero está bloqueado.</p>
                 <p class="pcsub" id="upd-msg"></p>
@@ -244,6 +244,15 @@ export default String.raw`
             <h3 class="mm-h" id="mm-novedades-h">Novedades</h3>
             <p class="pcsub mm-sub" id="cl-count"></p>
   <ol class="changelog" id="changelog-full">
+    <li><h3>v1.163 <span>22 dic 2026</span></h3><ul>
+      <li><b>v1.163.0 · Consultar mapa.</b> Los lugares de la campaña, con o sin mapa propio y unos dentro de otros: se navega por sus chinchetas, se ve quién está en cada sitio y se recorre el viaje sesión a sesión, también desde La Crónica.</li>
+      <li><b>Chinchetas a tu gusto.</b> Clic derecho para ponerlas; icono, tamaño y letrero personalizables. El máster decide qué lugares conocen los jugadores y tiene anotaciones que solo ve él.</li>
+      <li><b>Mapas para el combate.</b> Un lugar puede llevar cuadrícula y abrirse como mapa táctico.</li>
+      <li><b>Ficha del grupo.</b> Cada grupo tiene su nota con ubicación, estado, transporte e inventario común.</li>
+      <li><b>Libros en el inventario.</b> Objetos en los que se escribe (con una pluma) y que se consultan desde la ficha.</li>
+      <li><b>Fragmentos reservados del resumen.</b> El máster puede dejar partes del resumen de la sesión solo para algunos jugadores.</li>
+      <li><b>Iconos redibujados</b> en toda la app.</li>
+    </ul></li>
     <li><h3>v1.162 <span>19 dic 2026</span></h3><ul>
       <li><b>v1.162.0 · Persecuciones, mapa propio y huida en el combate.</b> Una persecución es ahora un tipo de mapa táctico con su pista y sus tiradas en la bandeja; cada mapa tiene su imagen, su cuadrícula y fichas arrastrables; las criaturas pueden huir o pasar por una salida a otro mapa.</li>
       <li><b>Sesión en pausa, reloj hacia atrás y calendario propio.</b> Pausa y reanuda la sesión; retrocede el reloj; elige Harptos, Gregoriano o un calendario tuyo.</li>

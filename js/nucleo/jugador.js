@@ -22,7 +22,7 @@ import {showView} from './paginas.js';
 function esJug(){return Store.campaigns.rol()==='jugador';}
 /* Un jugador solo ve lo que viene en el Manual del Jugador (sin criaturas ni objetos mágicos): lo de la Guía del Máster, otros manuales o módulos del DM no. */
 function modVeJug(md){return !esJug()||md.ref==='mdj'||md.id==='mdj'||fold(String(md.n||'')).includes('manual del jugador');}
-const BLOQUE={campana:'campana',jugadores:'campana',encuentros:'campana',combate:'campana',personajes:'personajes',compendio:'compendio',armas:'compendio',criaturas:'compendio',conjuros:'compendio',ficha:'compendio',referencia:'compendio',homebrew:'compendio','mesa-master':'utilidades',diario:'personajes',cronica:'campana'};   // a qué bloque de la barra pertenece cada pantalla (la ventana de mesa, Módulos, Revisión y Cambios de jugadores son páginas de 'mesa-master')
+const BLOQUE={campana:'campana',jugadores:'campana',encuentros:'campana',combate:'campana',personajes:'personajes',compendio:'compendio',armas:'compendio',criaturas:'compendio',conjuros:'compendio',ficha:'compendio',referencia:'compendio',homebrew:'compendio','mesa-master':'utilidades',diario:'personajes',cronica:'campana',mapa:'campana'};   // a qué bloque de la barra pertenece cada pantalla (la ventana de mesa, Módulos, Revisión y Cambios de jugadores son páginas de 'mesa-master')
 function navCombat(){const d=$('#nav-cbpill');if(!d)return;const w=$('main.wrap'),cb=combateEnCurso(),en=cb.n&&w&&w.hidden&&!esJug();   // el jugador no ve el combate: sin píldora
   // con un solo combate en curso, como siempre (la criatura en turno solo si es el mapa táctico en foco); con dos o más, cuántos
   // tanda 5: la píldora va en la cabecera (la placa de latón desde 900 px, también en el móvil), ya no en la barra de secciones ni con el punto rojo
@@ -81,7 +81,7 @@ function refreshCompView(nav){   // nav (solo desde showView): se sigue en el mi
    solo le llega a su dueño (gdEsDueno) o fch.jugador → pj: → perfiles (diaEsDueno). Con «Ver como jugador», el personaje de ese jugador.
    pjAqui: el jugador tiene al menos uno en PJC. jugSinPj: es jugador, hay campaña activa y no tiene ninguno: solo ve el nombre de la campaña y
    el aviso «Para entrar en … une uno de tus personajes» en el libro de la campaña del catálogo (Campaña, Jugar, Grupo, su diario y La Crónica llevan allí). */
-const JUG_CAMP=['campana','jugadores','diario','cronica'];   // las pantallas de la campaña que el jugador sin personaje no ve
+const JUG_CAMP=['campana','jugadores','diario','cronica','mapa'];   // las pantallas de la campaña que el jugador sin personaje no ve
 const jugUid=()=>{try{return String((SB_USER&&SB_USER.id)||'');}catch{return '';}};
 const jugVista=()=>{try{return Store.campaigns.vista();}catch{return null;}};
 function pjEsMio(f){

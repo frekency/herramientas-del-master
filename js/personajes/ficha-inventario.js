@@ -7,6 +7,9 @@ import {diaGet,pjInvCont,pjInvCqAct,pjInvExtra,pjInvResumen} from '../diario/dia
 import {gdPuede} from '../diario/diario-libro.js';
 import {pjPend} from './personajes.js';
 import {pjMaesCupo,pjSoloBarb} from './ficha-completa.js';
+/* Un objeto es un libro (se abre, se escribe y se consulta: ficha-libro.js) si se añadió como tal (lib) o si el compendio lo trae en la categoría «Libro»; el «Libro» del Manual del Jugador es «equipo» ahí */
+const objEsLibro=x=>!!x&&(x.k==='libro'||(x.k==='equipo'&&fold(x.n)==='libro'));
+const pjEsLibro=i=>!!i&&!i.dia&&(!!i.lib||objEsLibro(compFind('objetos',i.n)));
 const PJ_INV_ORD=[['alta','Orden de alta'],['nombre','Nombre'],['categoria','Categoría'],['peso','Peso'],['valor','Valor']];
 const PJ_MON_ORO={pc:.01,pp:.1,pe:.5,po:1,ppt:10};
 let pjInvOrd=(()=>{try{const [k,d]=String(Store.root.get('pj-invord')||'').split('|');return {k:PJ_INV_ORD.some(x=>x[0]===k)?k:'alta',d:d==='-'?-1:1};}catch{return {k:'alta',d:1};}})();
@@ -17,7 +20,7 @@ function pjPrecioOro(p){const m=/(\d[\d.,]*)\s*(ppt|pc|pp|pe|po)\b/i.exec(String
 /* ordena una lista de objetos del inventario según pjInvOrd; pesoDe(i) da el peso por unidad */
 function pjInvOrdenar(L,pesoDe){
   const {k,d}=pjInvOrd;if(k==='alta')return d<0?L.slice().reverse():L;
-  const rango={arma:1,armadura:2,herramienta:3,equipo:4,magico:5};
+  const rango={arma:1,armadura:2,herramienta:3,equipo:4,libro:4,magico:5};
   const clave=i=>{const x=compFind('objetos',i.n);
     if(k==='nombre')return fold(i.n);
     if(k==='peso')return (Number(pesoDe(i))||0)*i.q;   // el que se ve en la fila: peso de la unidad × cantidad
@@ -74,11 +77,11 @@ function pjMonturasHTML(f,partes){
     const carga='<div class="pjhp pjcarga"><i class="'+cls+'" style="width:'+Math.min(100,c.pct)+'%"></i></div><p class="pjcargat"><b>'+esc(kg(c.total))+'</b> / '+esc(kg(c.capacidad))+' · '+esc(T('Libre'))+' '+esc(kg(Math.max(0,c.capacidad-c.total)))+'</p>'
       +(c.lleno?'<p class="pjwarn">'+esc(T('Lleva más de lo que aguanta: no puedes pasarle más peso.'))+'</p>':'');
     const por=f.inventario.filter(i=>!i.dia);
-    const filaJ=i=>{const peso=pjPesoDe(i),cab=peso>0?Math.floor((c.libre+1e-9)/peso):i.q,max=Math.min(i.q,cab),cont=f.inventario.some(y=>y.en===i.id),dis=max<1||cont;
+    const filaJ=i=>{const peso=pjPesoDe(i),cab=peso>0?Math.floor((c.libre+1e-9)/peso):i.q,max=Math.min(i.q,cab),cont=f.inventario.some(y=>y.en===i.id),texto=!!(i.lib||f.libros[i.id]),dis=max<1||cont||texto;
       return '<li class="pjit pjmrow"><span class="pjitn noi18n"'+hv(i)+'>'+esc(i.n)+(i.eq?' <span class="pjtag">'+esc(T('Equipado'))+'</span>':'')+(i.nota?'<small class="pcsub"> · '+esc(i.nota)+'</small>':'')+'</span>'
        +'<span class="pcsub pjitw">×'+i.q+' · '+esc(kg(peso*i.q))+'</span>'
        +'<span class="pjitq2">'+(max>1?'<input class="pjitq pjmq" type="number" min="1" max="'+max+'" value="'+max+'" aria-label="'+esc(T('Cantidad')+': '+i.n)+'">':'')
-       +'<button type="button" class="btn sm" data-act="pjmontpasar" data-dir="a" data-mid="'+id+'" data-id="'+esc(i.id)+'" data-q="'+Math.max(1,max)+'"'+(dis?' disabled title="'+esc(cont?T('Saca antes lo que lleva dentro'):T('No cabe: la montura no aguanta más peso'))+'"':'')+'>'+esc(T('Pasar'))+' →</button></span></li>';};
+       +'<button type="button" class="btn sm" data-act="pjmontpasar" data-dir="a" data-mid="'+id+'" data-id="'+esc(i.id)+'" data-q="'+Math.max(1,max)+'"'+(dis?' disabled title="'+esc(texto?T('Un libro no se guarda en una montura'):cont?T('Saca antes lo que lleva dentro'):T('No cabe: la montura no aguanta más peso'))+'"':'')+'>'+esc(T('Pasar'))+' →</button></span></li>';};
     const filaM=i=>'<li class="pjit pjmrow"><span class="pjitn noi18n"'+hv(i)+'>'+esc(i.n)+(i.uso?' <span class="pjtag">'+esc(T('Usos'))+' '+(i.uso-i.ug)+'/'+i.uso+'</span>':'')+(i.nota?'<small class="pcsub"> · '+esc(i.nota)+'</small>':'')+'</span>'
        +'<span class="pcsub pjitw">×'+i.q+' · '+esc(kg(i.peso*i.q))+'</span>'
        +'<span class="pjitq2">'+(i.q>1?'<input class="pjitq pjmq" type="number" min="1" max="'+i.q+'" value="'+i.q+'" aria-label="'+esc(T('Cantidad')+': '+i.n)+'">':'')
@@ -112,6 +115,7 @@ function pjInventarioHTML(f,partes){
     const k=i.en&&por.get(i.en),tit=T('Guardado en')+': '+(k?k.n:T('Encima o en la mochila'));
     return '<label class="pjgd'+(k?' on':'')+'" title="'+esc(tit)+'"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M8 7V5a4 4 0 0 1 8 0v2M6 7h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zM9 13h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
       +'<select data-pjinven="'+esc(i.id)+'" aria-label="'+esc(T('Guardar en un contenedor')+': '+i.n+' ('+tit+')')+'"><option value="">'+esc(T('Encima o en la mochila'))+'</option>'+cs.map(y=>'<option value="'+esc(y.id)+'"'+(y.id===i.en?' selected':'')+'>'+esc(y.n)+'</option>').join('')+'</select></label>';};
+  const pjLibroBtn=i=>{if(!pjEsLibro(i))return '';const n=(f.libros[i.id]||[]).length;return '<button type="button" class="btn sm" data-act="pjlibabrir" data-id="'+esc(i.id)+'">📖 '+esc(T('Abrir libro'))+(n?' <span class="pjtag">'+n+'</span>':'')+'</button>';};   // consultar y escribir: ficha-libro.js
   const fila=i=>i.dia?pjInvDiaFila(i,f):'<li class="pjit"><span class="pjitn noi18n"'+hv(i)+'>'+esc(i.n)+(i.nota?'<small class="pcsub"> · '+esc(i.nota)+'</small>':'')+'</span>'
     +(()=>{const x=compFind('objetos',i.n);return x&&x.precio?'<span class="pjitp noi18n"'+hv(i)+'>'+esc(x.precio)+'</span>':'';})()
     +guardar(i)
@@ -122,7 +126,7 @@ function pjInventarioHTML(f,partes){
       return '<label class="pjtg pjma'+(dis?' pjdis':'')+'" title="'+esc(fija?T('Elegida: no se quita, solo se cambia por otra tras un descanso largo'):T('Maestría con armas')+' ('+maesSel.size+'/'+maesCupo+')')+'"><input type="checkbox" data-pjinvm="mae" data-id="'+esc(i.id)+'"'+(on?' checked':'')+(dis?' disabled':'')+'><span aria-hidden="true">⚔</span><span>'+esc(T('Maestría'))+': '+esc(x.arma.mae)+'</span></label>';})()
     +(i.sint||i.sin?'<label class="pjtg pjsn" title="'+esc(T('Requiere sintonización'))+'"><input type="checkbox" data-pjinvm="sin" data-id="'+esc(i.id)+'"'+(i.sin?' checked':'')+'><span aria-hidden="true">◆</span><span>'+esc(T('Sintonizado'))+'</span></label>':'')
     +'<span class="pcsub pjitw" title="'+esc(T('El peso se corrige en el compendio'))+'">'+esc(T('Peso'))+' <b>'+esc(kg(pesoEf(i)))+'</b></span>'
-    +'<span class="pjitd"><span class="pjite">'+(()=>{const r=pjInvResumen(i);return r?'<span class="pcsub pjitr noi18n"'+hv(i)+'>'+esc(r)+'</span>':'';})()+pjInvExtra(i)+'</span><span class="pjitq2"><span class="pjstep"><button type="button" class="btn sm" data-act="pjinvstep" data-d="-1" data-id="'+esc(i.id)+'" aria-label="'+esc(T('Menos')+': '+i.n)+'">−</button><input class="pjitq" type="number" min="0" max="99999" data-pjinvq="'+esc(i.id)+'" value="'+i.q+'" aria-label="'+esc(T('Cantidad')+': '+i.n)+'"><button type="button" class="btn sm" data-act="pjinvstep" data-d="1" data-id="'+esc(i.id)+'" aria-label="'+esc(T('Más')+': '+i.n)+'">+</button></span><button type="button" class="btn sm danger" data-act="pjinvdel" data-id="'+esc(i.id)+'" aria-label="'+esc(T('Quitar')+': '+i.n)+'">×</button></span></span></span>'
+    +'<span class="pjitd"><span class="pjite">'+(()=>{const r=pjInvResumen(i);return r?'<span class="pcsub pjitr noi18n"'+hv(i)+'>'+esc(r)+'</span>':'';})()+pjLibroBtn(i)+pjInvExtra(i)+'</span><span class="pjitq2"><span class="pjstep"><button type="button" class="btn sm" data-act="pjinvstep" data-d="-1" data-id="'+esc(i.id)+'" aria-label="'+esc(T('Menos')+': '+i.n)+'">−</button><input class="pjitq" type="number" min="0" max="99999" data-pjinvq="'+esc(i.id)+'" value="'+i.q+'" aria-label="'+esc(T('Cantidad')+': '+i.n)+'"><button type="button" class="btn sm" data-act="pjinvstep" data-d="1" data-id="'+esc(i.id)+'" aria-label="'+esc(T('Más')+': '+i.n)+'">+</button></span><button type="button" class="btn sm danger" data-act="pjinvdel" data-id="'+esc(i.id)+'" aria-label="'+esc(T('Quitar')+': '+i.n)+'"'+(f.libros[i.id]?' data-confirm title="'+esc(T('También se borra lo escrito en él'))+'"':'')+'>×</button></span></span></span>'
     +(()=>{const c=pjInvCont(i);if(!c)return '';const a=pjInvCqAct(i,c),nm=c.n.charAt(0).toUpperCase()+c.n.slice(1);return '<span class="pjitk"><span class="pjitkh">'+esc(T('Contiene'))+':</span><span class="pjitkr"><span class="pjitkn">'+esc(nm)+' <small class="pcsub">'+esc(T('máx.'))+' '+c.cap+'</small></span><span class="pjstep"><button type="button" class="btn sm" data-act="pjinvcst" data-d="-1" data-id="'+esc(i.id)+'" aria-label="'+esc(T('Menos')+': '+nm)+'"'+(a<=0?' disabled':'')+'>−</button><input class="pjitq" type="number" min="0" max="'+c.cap+'" data-pjinvc="'+esc(i.id)+'" value="'+a+'" aria-label="'+esc(nm+': '+i.n)+'"><button type="button" class="btn sm" data-act="pjinvcst" data-d="1" data-id="'+esc(i.id)+'" aria-label="'+esc(T('Más')+': '+nm)+'"'+(a>=c.cap?' disabled':'')+'>+</button></span></span></span>';})()
     +(()=>{const k=pjContDe(i);let h='';   // contenedor: qué lleva y cuánto aguanta; objeto normal: en qué contenedor se guarda
       if(k){const dentro=f.inventario.filter(y=>y.en===i.id);h+='<span class="pjitk"><span class="pjitkh">'+esc(T('Contenedor'))+':</span><span class="pjitkr"><span class="pjitkn">'+dentro.length+' '+esc(T(dentro.length===1?'objeto':'objetos'))+' · '+esc(kg(dentro.reduce((s,y)=>s+pesoDe(y)*y.q,0)))+' / '+esc(kg(k.cap))+(k.red?' · '+esc(T('lo de dentro pesa un'))+' '+(100-k.red)+'%':'')+'</span></span></span>';}
@@ -156,4 +160,4 @@ function pjRestHTML(f,dg){
    +'<div class="pjrow"><button type="button" class="btn sm primary" data-act="pjshortdone">'+esc(T('Terminar descanso'))+'</button><button type="button" class="btn sm ghost" data-act="pjshortcancel">'+esc(T('Cancelar'))+'</button></div></div>';
 }
 export function _set_pjMontSel(v){return pjMontSel=v;}
-export {PJ_INV_ORD,PJ_MON_ORO,pjInvOrd,pjInvOrdSet,pjPrecioOro,pjInvOrdenar,pjLlenaCont,pjContDe,pjMontSel,pjPesoDe,pjMonturasHTML,pjInvDiaFila,pjInventarioHTML,pjRestHTML};
+export {objEsLibro,pjEsLibro,PJ_INV_ORD,PJ_MON_ORO,pjInvOrd,pjInvOrdSet,pjPrecioOro,pjInvOrdenar,pjLlenaCont,pjContDe,pjMontSel,pjPesoDe,pjMonturasHTML,pjInvDiaFila,pjInventarioHTML,pjRestHTML};

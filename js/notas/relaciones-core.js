@@ -17,7 +17,7 @@ window.Relaciones=(()=>{
   const palabras=s=>fold(s).split(/[^\p{L}\p{N}_]+/u).filter(Boolean);
   const WL=/\[\[([^\[\]|\n]{1,120})(?:\|([^\[\]\n]{1,120}))?\]\]/g;
   const PRIO={nota:0,pj:1,comp:2};
-  const SIN_AUTO=['sesion','diario','nota','handout','evento'];   // tipos de nota que solo se enlazan a mano
+  const SIN_AUTO=['sesion','diario','nota','handout','grupo','evento'];   // tipos de nota que solo se enlazan a mano
   /* tipos de relación que se proponen al escribir las propiedades de una nota (se puede poner cualquier otro texto): [etiqueta, inversa o null si vale igual a los dos lados, familia].
      Si A «es miembro de» B, desde B se lee «tiene como miembro» A. */
   const TIPOS_REL=[['miembro de','tiene como miembro','Facción'],['líder de','liderada por','Facción'],['sirve a','tiene a su servicio','Facción'],
@@ -190,7 +190,8 @@ window.Relaciones=(()=>{
       else{
         if(i.texto)textos.push(i.texto);
         for(const [k,v] of Object.entries(c)){
-          if(typeof v==='string'&&v){if(['lugar','dueno','padre','mision','encargo','sesion'].includes(k)&&v.length<=120&&!/\n/.test(v))refs.push(v);else textos.push(v);}
+          if(typeof v==='string'&&v){if(k==='grupo'&&i.tipo==='grupo')continue;   // el id del grupo no es texto de nadie
+            if(['lugar','destino','dueno','padre','mision','encargo','sesion'].includes(k)&&v.length<=120&&!/\n/.test(v))refs.push(v);else textos.push(v);}
           else if(Array.isArray(v))for(const e of v){if(e&&typeof e==='object'){const t=[e.t,e.d,e.r,e.l].filter(x=>typeof x==='string'&&x).join('\n');if(t)textos.push(t);if(typeof e.lugar==='string'&&e.lugar)refs.push(e.lugar);if(typeof e.pnj==='string'&&e.pnj)refs.push(e.pnj);}}
         }
       }

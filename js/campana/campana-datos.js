@@ -8,6 +8,7 @@ import {curView} from '../compendio/compendio-rutas.js';
 import {_set_epEvHits,_set_epHits,cpRenderList,encSum,epDraft,epEvHits,epGen,epGrupoCfg,epHits,epRenderDet,epTotals} from './campana.js';
 import {cpRenderDet,imgComprimir} from './sesion-en-juego.js';
 import {sesRender} from './sesiones-y-reloj.js';
+import {esJug} from '../nucleo/jugador.js';
 import {fondoAviso} from '../nucleo/descansos-bloqueo-y-aspecto.js';
 /* ---------- campaña: sesiones, diario, PNJ, lugares, tiendas, misiones y notas ---------- */
 let campDelPend=null;
@@ -23,7 +24,8 @@ const CPF={
   mision:[['estado','Estado','sel'],['encargo','Encargada por','link:npc'],['recompensa','Recompensa','text']],
   puzzle:[['estado','Estado','sel'],['clase','Qué es (puzzle, juego de taberna, combinación, prueba…)','text'],['lugar','Lugar','link:lugar'],['reglas','Reglas o desarrollo (cómo se juega o se resuelve)','area'],['solucion','Solución (solo máster)','area'],['fallo','Si fallan o pierden','area'],['recompensa','Recompensa','text']],
   handout:[['doc','Tipo de documento (carta, cartel, pista…)','text']],
-  nota:[]
+  nota:[],
+  grupo:[['estado','Estado','gest'],['lugar','Ubicación actual (un lugar de la campaña o texto libre)','link:lugar'],['destino','Destino del viaje','link:lugar'],['transporte','Transporte (carro, barco, caravana…)','text']]   // el destino solo se pide si el estado es «viajando» (cpRenderDet)
 };
 const CPLISTS={puzzle:[['pistas','Pistas (marca las que ya has dado: los jugadores ven solo esas)','Añadir pista']],mision:[['objetivos','Objetivos','Añadir objetivo']],npc:[['eventos','Eventos con los jugadores (marca los ya resueltos)','Añadir evento']]};
 const CP_ACT=['Aliado','Amistoso','Neutral','Receloso','Hostil'];
@@ -101,6 +103,12 @@ const cpEscTit=e=>String(e&&e.t||'').trim()||'sin título';
 const cpEscAsa=(e,n,total)=>`<button type="button" class="escasa" data-escasa data-id="${esc(e.id||'')}" aria-label="${esc('Mover la escena «'+cpEscTit(e)+'», '+(n+1)+' de '+total)}" aria-describedby="cp-esc-ayuda" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Alt+Home Alt+End" title="${esc(T('Arrastra para cambiar el orden (o Alt + flechas)'))}"${total>1?'':' disabled'}><span aria-hidden="true">⠿</span></button>`;
 const cpEscMv=(e,n,total)=>`<button type="button" class="btn sm ghost" data-act="cpescmv" data-i="${n}" data-id="${esc(e.id||'')}" data-d="-1" aria-label="${esc(T('Subir'))}" aria-keyshortcuts="Alt+ArrowUp"${n?'':' disabled'}>↑</button><button type="button" class="btn sm ghost" data-act="cpescmv" data-i="${n}" data-id="${esc(e.id||'')}" data-d="1" aria-label="${esc(T('Bajar'))}" aria-keyshortcuts="Alt+ArrowDown"${n<total-1?'':' disabled'}>↓</button>`;
 /* migración perezosa: las escenas sin id lo reciben al pintarlas en el editor y se guarda en seguida (sin tocar «editado»: no es un cambio del máster) */
+/* escenas en lugares que los jugadores no conocen: en La Crónica dirán «Lugar desconocido». Se avisa al máster y, si ya lo conocen, se marca desde aquí
+   (cplugconoce, en acciones.js). ts: los textos de lugar de una o varias escenas */
+function cpLugAviso(ts){
+  const ls=[...new Map(ts.flatMap(t=>Notas.lugaresOcultos(CP,t)).map(l=>[l.id,l])).values()];if(!ls.length)return '';
+  return `<div class="cplugaviso" role="note"><span>Los jugadores leerán «Lugar desconocido»: no conocen <b class="noi18n">${esc(ls.map(cpName).join(', '))}</b>.</span> <button type="button" class="btn sm" data-act="cplugconoce" data-ids="${esc(ls.map(l=>l.id).join(' '))}">${ls.length>1?'Ya los conocen':'Ya lo conocen'}</button></div>`;
+}
 function cpEscMigra(){cpDirty=true;clearTimeout(cpTimer);cpTimer=setTimeout(cpFlush,400);}
 function cpEscenas(it){
   if(PRESETS.some(p=>!p.id)){PRESETS.forEach(p=>{p.id=p.id||uid();});savePresets();}
@@ -117,6 +125,7 @@ function cpEscenas(it){
         <label class="f">${T('Texto para los jugadores')} <small>${T('(lo cuentas tú; no se publica)')}</small><textarea rows="3" ${k('l')} placeholder="${esc(T('Lo que les lees o les cuentas al empezar la escena…'))}">${esc(e.l||'')}</textarea></label>
         <label class="f">${T('Plan de la escena')} <small>${T('(solo máster)')}</small><textarea rows="4" ${k('d')} placeholder="${esc(T('Qué ocurre, qué se descubre, cómo se resuelve…'))}">${esc(e.d||'')}</textarea></label>
         <label class="f">${T('Resumen para los jugadores')}<textarea rows="2" ${k('r')} placeholder="${esc(T('Lo que saben o han vivido los jugadores en esta escena'))}">${esc(e.r||'')}</textarea></label>
+        <div data-cplugaviso>${cpLugAviso([e.lugar])}</div>
         ${cpEscEncs(it,e,n)}
         <div class="escact"><label class="chk"><input type="checkbox" ${k('pub')}${e.pub?' checked':''}> ${T('Mostrar el resumen a los jugadores')}</label>
           <button type="button" class="btn sm" data-act="cpescev" data-i="${n}" title="${esc(T('Un hito de la Crónica con la fecha del mundo de la sesión, enlazado a esta escena. Nace privado.'))}">${e.t&&CP.some(x=>x.tipo==='evento'&&x.campos.sesion===it.id&&x.campos.escena===e.t)?T('Editar evento'):T('Marcar como evento')}</button>
@@ -266,8 +275,8 @@ function cpZoom(it){
 }
 function cpMapa(it){
   const dentro=Notas.lugaresDentro(CP,it),pins=it.campos.pines||[];
-  const mapa=it.mapa?`<div class="cpmap${cpPinArm?' arm':''}" id="cp-map"><img src="${it.mapa}" alt="${esc(T('Mapa'))}: ${esc(cpName(it))}">${pins.map((q,n)=>`<button type="button" class="pin" data-pin="${n}" style="left:${q.x}%;top:${q.y}%"><span>${esc(q.l)}</span></button>`).join('')}</div>`:'';
-  return `<div class="cpck cpmapbox" data-f="mapa"><h4>${T('Mapa y lugares')}</h4>
+  const mapa=it.mapa?`<div class="cpmap${cpPinArm?' arm':''}" id="cp-map"><img src="${it.mapa}" alt="${esc(T('Mapa'))}: ${esc(cpName(it))}">${pins.map((q,n)=>esJug()&&!Notas.pinConocido(CP,q)?'':`<button type="button" class="pin" data-pin="${n}" style="left:${q.x}%;top:${q.y}%"><span>${esc(q.l)}</span></button>`).join('')}</div>`:'';
+  return `<div class="cpck cpmapbox" data-f="mapa"><h4>${T('Mapa y lugares')}</h4><p><a class="btn sm" href="#mapa/${esc(it.id)}">Ver en el mapa</a></p>
     ${it.mapa?`<label class="cpacomp"><input type="checkbox" data-cpf="campos.combate"${it.campos.combate?' checked':''}> ${T('Apto como mapa de combate (se ofrece en la pantalla de la mesa)')}</label>`:''}
     ${it.mapa?`<div class="cplink bfilters"><input type="text" id="cp-pinl" list="cp-dl-lugar" placeholder="${esc(T('Lugar de este mapa (existente o nuevo)'))}" aria-label="${esc(T('Lugar de este mapa (existente o nuevo)'))}"><button type="button" class="btn" data-act="cppinarm">${cpPinArm?T('Pulsa en el mapa…'):T('Colocar en el mapa')}</button></div>`:`<p class="hint">${T('Añade el mapa de este lugar (una región, una ciudad, una mazmorra) y marca en él los lugares que contiene.')}</p>`}
     ${mapa}
@@ -276,14 +285,14 @@ function cpMapa(it){
     ${dentro.length?`<div class="cpdentro"><h5>${T('Lugares dentro')}</h5><ul>${dentro.map(d=>`<li><a class="wl" href="${esc(Notas.href(d))}">${esc(cpName(d))}</a>${d.campos.clase?` <small>${esc(d.campos.clase)}</small>`:''}</li>`).join('')}</ul></div>`:''}</div>`;
 }
 let cpPinArm='';
-function cpMapImage(file,it){
+function cpMapImage(file,it,hecho){   // hecho: qué repintar después (por defecto, la ficha)
   if(!file||!/^image\/(png|jpeg|webp|gif|bmp)$/.test(file.type))return toast('Elige una imagen PNG, JPG o WebP');
   const u=URL.createObjectURL(file),im=new Image();
   im.onload=()=>{
     URL.revokeObjectURL(u);
     const d=imgComprimir(im,2048,880000);
     if(!d)return toast('La imagen es demasiado grande');
-    it.mapa=d;it.editado=Date.now();cpDirty=true;cpFlush();cpRenderDet();
+    it.mapa=d;it.editado=Date.now();cpDirty=true;cpFlush();if(hecho)hecho();else cpRenderDet();
   };
   im.onerror=()=>{URL.revokeObjectURL(u);toast('No se pudo leer la imagen');};
   im.src=u;
@@ -292,30 +301,87 @@ function cpMigas(it){
   const r=Notas.ruta(CP,it);
   return r.length?`<nav class="cpmigas" aria-label="${esc(T('Dentro de'))}">${r.map(x=>`<a class="wl" href="${esc(Notas.href(x))}">${esc(cpName(x))}</a>`).join(' <span aria-hidden="true">›</span> ')} <span aria-hidden="true">›</span></nav>`:'';
 }
-const PUBF={npc:['vercron','Mostrar en La Crónica (foto, nombre, estado y si acompaña)'],lugar:['vermapa','Mostrar el mapa y sus chinchetas'],tienda:['verinv','Mostrar el inventario y los precios'],mision:['verobj','Mostrar el estado y los objetivos'],puzzle:['jugable','Dejar que prueben una respuesta desde su dispositivo']};
+const PUBF={npc:['vercron','Mostrar en La Crónica (foto, nombre, estado y si acompaña)'],lugar:['vermapa','Mostrar el mapa y sus chinchetas'],tienda:['verinv','Mostrar el inventario y los precios'],mision:['verobj','Mostrar el estado y los objetivos'],puzzle:['jugable','Dejar que prueben una respuesta desde su dispositivo'],grupo:['ver','Mostrar a los jugadores ubicación, estado, transporte e inventario']};
+/* «Los jugadores conocen este lugar»: sin ella no aparece en su mapa y las escenas que pasan en él dicen «Lugar desconocido». Con descripción para
+   ellos o con el mapa a la vista ya lo conocen: la casilla sale marcada y fija, y dice por qué */
+function cpConocido(it){
+  const ya=!it.campos.conocido&&Notas.lugarConocido(it);
+  return `<label class="chk"><input type="checkbox" data-cpf="campos.conocido"${it.campos.conocido||ya?' checked':''}${ya?' disabled':''}> Los jugadores conocen este lugar</label><small class="hint">${ya?(it.visibilidad!=='dm'?'Ya lo conocen: la ficha está compartida.':'Ya lo conocen: tiene descripción para ellos o su mapa está a la vista.'):'Verán su nombre, su tipo y su imagen. Si no, en La Crónica pondrá «Lugar desconocido».'}</small>`;
+}
 function cpPubBloque(it){
   if(!(it.tipo in PUBF))return '';
   /* Con la ficha compartida («Jugadores» o «Enlace») el bloque se ve igual, para que el máster lo prepare, pero avisa de que ahora la ficha
      viaja entera y no se publica nada de aquí (scPub solo publica las de «Solo yo»); «Pasar a «Solo yo»» (cpsoloyo, en acciones.js) lo arregla */
   const f=PUBF[it.tipo],todo=it.visibilidad!=='dm',cron=it.tipo==='npc'||it.tipo==='mision';
+  const ocultas=it.tipo==='lugar'&&it.mapa?(it.campos.pines||[]).filter(q=>!Notas.pinConocido(CP,q)).map(q=>q.l):[];
   return `<div class="cppubbox"><h4>${T('Lo que ven los jugadores')}</h4>${todo?`<div class="cppubaviso" role="note"><p class="hint">Ahora los jugadores ven esta ficha entera. Para que solo vean lo de aquí${cron?' (y La Crónica)':''}, pásala a «Solo yo».</p><button type="button" class="btn sm primary" data-act="cpsoloyo">Pasar a «Solo yo»</button></div>`:''}
-    <label class="f">${T('Descripción para los jugadores')}<textarea rows="3" data-cpf="campos.publico" placeholder="Admite Markdown: **negrita**, *cursiva*, listas con -" aria-describedby="cppub-md">${esc(it.campos.publico||'')}</textarea></label><small class="hint" id="cppub-md">Admite Markdown (**negrita**, *cursiva*, listas con «-», títulos con «#»).${cron?' Así se lee también en La Crónica.':''}</small>${f?`<label class="chk"><input type="checkbox" data-cpf="campos.${f[0]}"${it.campos[f[0]]?' checked':''}> ${T(f[1])}</label>`:''}<small>${todo?'Esto solo se publica cuando la ficha está en «Solo yo».':T('Con «Solo yo», los jugadores ven únicamente esto; el resto de la ficha es solo tuyo.')}</small></div>`;
+    <label class="f">${T('Descripción para los jugadores')}<textarea rows="3" data-cpf="campos.publico" placeholder="Admite Markdown: **negrita**, *cursiva*, listas con -" aria-describedby="cppub-md">${esc(it.campos.publico||'')}</textarea></label><small class="hint" id="cppub-md">Admite Markdown (**negrita**, *cursiva*, listas con «-», títulos con «#»).${cron?' Así se lee también en La Crónica.':''}</small>${it.tipo==='lugar'?cpConocido(it):''}${f?`<label class="chk"><input type="checkbox" data-cpf="campos.${f[0]}"${it.campos[f[0]]?' checked':''}> ${T(f[1])}</label>`:''}${ocultas.length?`<small class="hint">Los jugadores no verán estas chinchetas mientras no conozcan esos lugares: <span class="noi18n">${esc(ocultas.join(', '))}</span>.</small>`:''}<small>${todo?'Esto solo se publica cuando la ficha está en «Solo yo».':T(it.tipo==='grupo'?'Los jugadores ven únicamente esto; tus notas y las relaciones son solo tuyas.':'Con «Solo yo», los jugadores ven únicamente esto; el resto de la ficha es solo tuyo.')}</small></div>`;
+}
+/* Lo que ve el jugador de un grupo (c: estado, lugar, destino, transporte e inventario, de su copia «pub_» o de lo que publica scPub): ubicación, estado,
+   transporte e inventario común, solo lectura. Se pinta igual en la nota del grupo (cpPubVista) y bajo el nombre de su grupo en la pestaña Grupo. */
+function cpGrupoPub(c){
+  const f=(l,v)=>v?`<p class="pcsub">${esc(T(l))}: <b class="noi18n">${esc(v)}</b></p>`:'';
+  const est=c.estado?T(cpCap(c.estado))+(c.estado==='viajando'&&c.destino?' → '+c.destino:''):'',inv=c.inventario||[],precio=inv.some(r=>r.p);
+  return f('Ubicación',c.lugar)+f('Estado',est)+f('Transporte',c.transporte)
+    +(inv.length?`<table class="cptab"><thead><tr><th>${T('Objeto')}</th>${precio?`<th>${T('Precio')}</th>`:''}<th>${T('Cant.')}</th></tr></thead><tbody>${inv.map(r=>`<tr><td>${esc(r.n)}</td>${precio?`<td>${esc(r.p)}</td>`:''}<td>${esc(r.c)}</td></tr>`).join('')}</tbody></table>`:'');
 }
 function cpPubVista(it){
   const e=it.campos.escenas||[],c=it.campos;
-  const mapa=it.mapa?`<div class="cpmap" id="cp-map"><img src="${it.mapa}" alt="${esc(T('Mapa'))}: ${esc(cpName(it))}">${(c.pines||[]).map(q=>`<span class="pin"><span>${esc(q.l)}</span></span>`).join('')}</div>`:'';
-  const inv=(c.inventario||[]).length?`${c.oro?`<p class="pcsub">💰 ${esc(T('Oro de la tienda'))}: <span class="noi18n">${esc(c.oro)}</span></p>`:''}${c.descuento?`<p class="pcsub">🏷 ${esc(T('Descuento'))}: <span class="noi18n">${esc(c.descuento)}</span></p>`:''}<table class="cptab"><thead><tr><th>${T('Objeto')}</th><th>${T('Precio')}</th><th>${T('Cant.')}</th></tr></thead><tbody>${c.inventario.map(r=>`<tr><td>${esc(r.n)}</td><td>${esc(r.p)}</td><td>${esc(r.c)}</td></tr>`).join('')}</tbody></table>`:'';
+  const mapa=it.mapa?`<div class="cpmap" id="cp-map"><img src="${it.mapa}" alt="${esc(T('Mapa'))}: ${esc(cpName(it))}">${(c.pines||[]).map((q,n)=>Notas.pinConocido(CP,q)?`<button type="button" class="pin" data-pin="${n}" style="left:${q.x}%;top:${q.y}%"><span>${esc(q.l)}</span></button>`:'').join('')}</div>`:'';   // al pulsar una chincheta se abre ese lugar (cpEvents, #cp-det)
+  const inv=it.tipo!=='grupo'&&(c.inventario||[]).length?`${c.oro?`<p class="pcsub">💰 ${esc(T('Oro de la tienda'))}: <span class="noi18n">${esc(c.oro)}</span></p>`:''}${c.descuento?`<p class="pcsub">🏷 ${esc(T('Descuento'))}: <span class="noi18n">${esc(c.descuento)}</span></p>`:''}<table class="cptab"><thead><tr><th>${T('Objeto')}</th><th>${T('Precio')}</th><th>${T('Cant.')}</th></tr></thead><tbody>${c.inventario.map(r=>`<tr><td>${esc(r.n)}</td><td>${esc(r.p)}</td><td>${esc(r.c)}</td></tr>`).join('')}</tbody></table>`:'';
   const pz=it.tipo==='puzzle'?`<p class="pcsub">${esc(T(cpCap(c.estado)))}</p>${(c.pistas||[]).length?`<h4>${T('Pistas')}</h4><ul class="prtck pubobj">${c.pistas.map(p=>`<li>💡 ${esc(p.t)}</li>`).join('')}</ul>`:''}${c.jugable&&c.hash?`<div class="pzbox" data-hash="${esc(c.hash)}" data-sal="${esc(it.id.replace(/^pub_/,''))}"><label>${esc(T('Tu respuesta o combinación'))}<input type="text" id="pz-in" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text"></label><button type="button" class="btn primary" data-act="pzprobar">${esc(T('Probar'))}</button><p class="pzres" id="pz-res" role="status"></p></div>`:''}`:'';
   const obj=it.tipo==='mision'&&c.verobj?`<p class="pcsub">${esc(T(cpCap(c.estado)))}</p>${(c.objetivos||[]).length?`<ul class="prtck pubobj">${c.objetivos.map(o=>`<li>${o.ok?'☑':'☐'} ${esc(o.t)}</li>`).join('')}</ul>`:''}`:'';
   return `<div class="cphead"><h3 class="cptitle ro">${esc(cpName(it))}</h3></div><p class="pcsub noi18n">${esc(it.tipo==='sesion'?cpMeta(it):T(Notas.SING[it.tipo]))}</p>
     ${it.img?(it.tipo==='handout'?`<button type="button" class="hoimg" data-act="cpzoom" aria-label="${esc(T('Ver a pantalla completa'))}"><img src="${it.img}" alt="${esc(cpName(it))}"></button>`:`<img class="cpimg" src="${it.img}" alt="">`):''}
     ${it.tipo==='sesion'&&c.estado!=='jugada'?`<p class="pcsub">${esc(T(c.estado==='en curso'?'Sesión en curso. El resumen llegará cuando termine.':c.estado==='en pausa'?'Sesión en pausa. El resumen llegará cuando termine.':'Sesión programada. Todavía no hay resumen.'))}</p>`:''}
-    ${it.texto?`<div class="cpmd">${Notas.md(it.texto,[],{})}</div>`:''}${mapa}${inv}${obj}${pz}
+    ${it.texto?`<div class="cpmd">${Notas.md(it.texto,[],{})}</div>`:''}${it.tipo==='lugar'?`<p><a class="btn sm" href="#mapa/${esc(it.id)}">Ver en el mapa</a></p>`:''}${mapa}${inv}${it.tipo==='grupo'?cpGrupoPub(c):''}${obj}${pz}
     ${e.length?`<ol class="pubesc">${e.map(x=>`<li data-t="${esc(x.tipo||'')}"><b>${esc(x.t)}</b>${x.tipo?` <span class="esctipo">${esc(escTipoL(x.tipo))}</span>`:''}${x.lugar?` <span class="pcsub">${esc(x.lugar)}</span>`:''}${x.r?`<p>${esc(x.r)}</p>`:''}</li>`).join('')}</ol>`:''}`;
 }
 const CPIMG=['npc','lugar','tienda','mision','puzzle'];
 let cpZ=null;
-function cpLoad(){try{CP=Notas.cargar(Store.get(CPKEY));}catch{CP=[];}cpDirty=false;try{document.dispatchEvent(new CustomEvent('hdm-campana'));}catch{}}   // la campaña (sus notas) se acaba de cargar o cambiar: el tablero repinta sus notas de campaña
+/* Anotaciones del máster sobre los mapas (Notas.anotNorm): su propio almacén por campaña (ANKEY, {v,l:{<id del lugar>:[…]}}) y su propia fila «anm:<lugar>» en la cuenta
+   (scSnapshot). Aparte de las notas A PROPÓSITO: la ficha de un lugar compartida viaja entera a los jugadores. Un dispositivo con rol de jugador (también «Ver como jugador»)
+   ni las lee, ni las guarda, ni las acepta de la cuenta: todo pasa por esJug(). La caché guarda las filas tal cual se editan (una nota recién creada aún sin texto está en ella);
+   solo lo que sale de aquí (al almacén y a la cuenta) pasa por anotNorm, que descarta las vacías */
+const ANKEY='camp-anot-v1';
+let AN=null,anTimer=0;
+function anLoad(){
+  AN={};if(esJug())return;
+  try{const o=JSON.parse(Store.get(ANKEY)||'null'),l=o&&typeof o==='object'&&o.l&&typeof o.l==='object'?o.l:{};
+    for(const [id,a] of Object.entries(l)){const n=Notas.anotLugarOk(id)?Notas.anotNorm(a):[];if(n.length)AN[id]=n;}}catch{}
+}
+const anTodas=()=>{if(esJug())return {};if(!AN)anLoad();return AN;};
+const anGet=id=>anTodas()[id]||[];
+/* lo que sube a la cuenta: {<lugar>:[…]} normalizado, sin lugares sin anotaciones (vacío para un jugador) */
+function anLista(){const r={};for(const [id,a] of Object.entries(anTodas())){const n=Notas.anotLugarOk(id)?Notas.anotNorm(a):[];if(n.length)r[id]=n;}return r;}
+/* al almacén (con retardo mientras se escribe); un jugador no guarda nada */
+function anGuarda(luego){
+  clearTimeout(anTimer);if(luego){anTimer=setTimeout(anGuarda,500);return;}
+  if(esJug()||!AN)return;
+  try{const l=anLista();if(Object.keys(l).length)Store.set(ANKEY,JSON.stringify({v:1,l}));else Store.remove(ANKEY);}catch{toast('No se han podido guardar las anotaciones');}
+}
+/* añade o cambia una anotación del mapa «lu» (sin normalizar: puede estar a medio escribir) */
+function anPon(lu,a,luego){
+  if(esJug()||!Notas.anotLugarOk(lu)||!a||!a.id)return false;
+  const l=anTodas()[lu]||(AN[lu]=[]),i=l.findIndex(x=>x.id===a.id);
+  if(i>=0)l[i]=a;else{if(l.length>=Notas.ANOT_MAX)return false;l.push(a);}
+  anGuarda(luego);return true;
+}
+function anBorra(lu,id){
+  if(esJug())return;const l=anTodas()[lu];if(!l)return;
+  const i=l.findIndex(x=>x.id===id);if(i>=0)l.splice(i,1);if(!l.length)delete AN[lu];anGuarda();
+}
+/* un lugar borrado, o su mapa quitado: se van todas sus anotaciones */
+function anQuita(lu){if(esJug()||!anTodas()[lu])return;delete AN[lu];anGuarda();}
+/* lo que baja de la cuenta (otro dispositivo del máster): solo para el máster; sin avisar de cambio (quien llama ya está en Store.sinAviso) */
+function anDesdeNube(lu,lista){
+  if(esJug()||!Notas.anotLugarOk(lu))return false;
+  const n=Notas.anotNorm(lista),t=anTodas();if(n.length)t[lu]=n;else delete t[lu];anGuarda();return true;
+}
+/* «Descargar todo» de Control de versiones: este dispositivo queda como la cuenta, sin anotaciones propias */
+function anVacia(){clearTimeout(anTimer);AN={};try{Store.remove(ANKEY);}catch{}}
+addEventListener('pagehide',()=>anGuarda());
+function cpLoad(){AN=null;try{CP=Notas.cargar(Store.get(CPKEY));}catch{CP=[];}cpDirty=false;try{document.dispatchEvent(new CustomEvent('hdm-campana'));}catch{}}   // la campaña (sus notas) se acaba de cargar o cambiar: el tablero repinta sus notas de campaña
 /* D6: «+ Nuevo» abre un borrador (cpBorr): la nota no está en CP (ni en la lista, los contadores, lo guardado ni lo que se sube) hasta que
    cambia algo con contenido respecto a como nació (cpFirma: la nota normalizada, sin fechas de edición; las filas vacías no cuentan). Al
    pasar a CP se guarda con su id, sin repintar el detalle. Salir de ella sin cambios (otra nota, otro apartado, otra vista) la descarta. */
@@ -345,6 +411,7 @@ function cpMeta(i){
   if(i.tipo==='tienda')return c.dueno||c.lugar||'';
   if(i.tipo==='puzzle')return [c.clase,T(cpCap(c.estado))].filter(Boolean).join(' · ');
   if(i.tipo==='mision'){const o=c.objetivos||[];return [T(cpCap(c.estado)),o.length&&o.filter(x=>x.ok).length+'/'+o.length].filter(Boolean).join(' · ');}
+  if(i.tipo==='grupo')return [c.estado&&T(cpCap(c.estado)),c.lugar].filter(Boolean).join(' · ');
   if(i.tipo==='evento')return [evTipoL(c.tipo)||T('Sin tipo'),Harptos.fmRango(c.fecha,c.fin)||T('Sin fecha')].join(' · ');
   return '';
 }
@@ -386,4 +453,4 @@ export function _set_cpSel(v){return cpSel=v;}
 export function _set_cpTab(v){return cpTab=v;}
 export function _set_cpTipo(v){return cpTipo=v;}
 export function _set_cpPlanP(v){return cpPlanP=v;}
-export {campDelPend,cpTab,CP,cpTipo,cpSel,cpEdit,cpQ,cpLastSel,cpTimer,cpDirty,cpFocus,CPKEY,CPF,CPLISTS,CP_ACT,ESC_TIPOS,cpEscAb,cpEscIdNuevo,cpEscIds,cpEscKey,CP_PLAN,cpPlanP,cpPlanVe,cpAnuncia,cpEscMueve,escTipoL,EV_NOMBRES,evTipoL,CPFM,cpFmCampo,cpFmLee,cpEscEncs,cpEscenas,cpHandout,cpCartaImg,cpZoomCierra,cpZoom,cpMapa,cpPinArm,cpMapImage,cpMigas,PUBF,cpPubBloque,cpPubVista,CPIMG,cpZ,cpLoad,cpBorr,cpFirma,cpBorrPersiste,cpSinVacias,cpFlush,cpSoon,cpGet,cpName,cpToday,cpCap,cpMeta,cpSorted};
+export {ANKEY,anLoad,anGet,anLista,anGuarda,anPon,anBorra,anQuita,anDesdeNube,anVacia,cpLugAviso,campDelPend,cpTab,CP,cpTipo,cpSel,cpEdit,cpQ,cpLastSel,cpTimer,cpDirty,cpFocus,CPKEY,CPF,CPLISTS,CP_ACT,ESC_TIPOS,cpEscAb,cpEscIdNuevo,cpEscIds,cpEscKey,CP_PLAN,cpPlanP,cpPlanVe,cpAnuncia,cpEscMueve,escTipoL,EV_NOMBRES,evTipoL,CPFM,cpFmCampo,cpFmLee,cpEscEncs,cpEscenas,cpHandout,cpCartaImg,cpZoomCierra,cpZoom,cpMapa,cpPinArm,cpMapImage,cpMigas,PUBF,cpPubBloque,cpGrupoPub,cpPubVista,CPIMG,cpZ,cpLoad,cpBorr,cpFirma,cpBorrPersiste,cpSinVacias,cpFlush,cpSoon,cpGet,cpName,cpToday,cpCap,cpMeta,cpSorted};

@@ -60,7 +60,7 @@ const LIBROS_CM={
   homebrew:{vista:'homebrew',ruta:'#homebrew',ap:'Homebrew',titulo:'Reglas de la casa',rotulo:'Homebrew · tus reglas',fam:'homebrew',ic:'tool',busca:'Buscar en tus reglas',filtros:['Categoría'],orden:'nombre',cintas:['#6b1f3a','#5a2f5a','#7a3a2a','#3a3a5a'],
     donde:'en Mi contenido',ayuda:'Elige una en el índice para leerla, activarla en esta campaña o llevarla a la Referencia rápida.',vacio:'Pulsa «+» para crear la primera.'}
 };
-const OBJ_KIND={magico:'Objetos mágicos',arma:'Armas',armadura:'Armaduras',herramienta:'Herramientas',equipo:'Equipo de aventurero',contenedor:'Contenedores'};
+const OBJ_KIND={magico:'Objetos mágicos',arma:'Armas',armadura:'Armaduras',herramienta:'Herramientas',equipo:'Equipo de aventurero',libro:'Libros',contenedor:'Contenedores'};
 const RARITY=['común','infrecuente','raro','muy raro','legendario','artefacto'];
 const RAR_EN={'very rare':'muy raro',uncommon:'infrecuente',common:'comun',rare:'raro',legendary:'legendario',artifact:'artefacto',
   'tres rare':'muy raro','peu courant':'infrecuente',courant:'comun',legendaire:'legendario',artefact:'artefacto',

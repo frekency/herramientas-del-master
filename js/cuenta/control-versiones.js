@@ -4,7 +4,7 @@ import {toast} from '../combate/combate.js';
 import {_set_PARTY,_set_PRESETS,PARTY,PRESETS,saveParty,savePresets} from '../compendio/conjuros-datos.js';
 import {_set_GRP,grpSave} from '../campana/grupos-campana.js';
 import {HBKEY} from '../compendio/compendio.js';
-import {_set_cpDirty,CP,CPKEY} from '../campana/campana-datos.js';
+import {_set_cpDirty,anVacia,CP,CPKEY} from '../campana/campana-datos.js';
 import {PJCFG} from '../personajes/personajes-motor.js';
 import {campSoloLectura,canon,SB,SB_USER,SC,scEscribir,scLoad,scRun,scSave,scSnapshot} from './campanas-cuentas-y-sincronizacion.js';
 /* ---------- control de versiones (escritorio): qué difiere de la cuenta y subir/descargar a la fuerza ---------- */
@@ -42,7 +42,7 @@ async function scForzar(dir){
       for(const k of soloN){const w=await scEscribir(cid,{clave:k,valor:null,borrado:true,base:filas[k]});if(!w.ok)throw new Error(T('Otro dispositivo cambió «')+k+T('»: vuelve a intentarlo'));}
     }else{
       SC.l=Sincro.vacio();
-      CP.length=0;_set_cpDirty(false);try{Store.set(CPKEY,Notas.guardar(CP));}catch{}
+      CP.length=0;_set_cpDirty(false);try{Store.set(CPKEY,Notas.guardar(CP));}catch{}anVacia();
       _set_PRESETS(PRESETS.filter(p=>p&&p.ex));savePresets();_set_PARTY(PARTY.filter(p=>p&&p.ex));saveParty();
       _set_GRP([]);grpSave();try{Store.remove(PJCFG);Store.remove(HBKEY);}catch{}   // las fichas no: viven en la tabla personajes (vaciarlas aquí las borraría de la cuenta)
     }

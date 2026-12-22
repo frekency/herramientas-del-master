@@ -1,7 +1,7 @@
 
 /* Grupos de una campaña. Un grupo es un bando que luego se usa como facción en los encuentros: el de los jugadores (lo normal, uno solo),
    aliados, rivales, neutrales. Puro: sin DOM ni almacenamiento.
-   Grupo:   {id,n,color,tipo:'jugadores'|'aliados'|'rivales'|'neutral',miembros:[Miembro]}
+   Grupo:   {id,n,color,tipo:'jugadores'|'aliados'|'rivales'|'neutral',miembros:[Miembro]}   (lo que no es de combate —ubicación, estado, inventario— vive en su nota de campaña, tipo «grupo»: ver notaDe)
    Miembro: {id,k:'jugador'|'criatura'|'pnj'|'pj',ref,n,cant,pj,usuario,uid}
      jugador  → ref = id de la tarjeta del grupo (PARTY); usuario = cuenta (vacío si el máster lo añadió a mano); uid = id de esa cuenta (user_id).
                 Con uid, el personaje que lleva se deduce de la ficha (ficha.dueno === uid); pj = id del personaje de campaña que lleva ahora,
@@ -83,6 +83,17 @@ function mover(l,mid,gid){
   if(b.miembros.length>=MAX_M&&a.id!==b.id)return {ok:false,error:'demasiados'};
   return {ok:true,lista:l.map(g=>g.id===a.id&&a.id!==b.id?{...g,miembros:g.miembros.filter(x=>x.id!==mid)}:g.id===b.id&&a.id!==b.id?{...g,miembros:[...g.miembros,m]}:g)};
 }
+/* La nota de campaña de cada grupo (tipo «grupo» de Notas: ubicación, estado, inventario…). Se enlaza por campos.grupo = id del grupo y su id sale del del
+   grupo, así dos dispositivos que la crean a la vez escriben la misma nota y la sincronización no la duplica. */
+const idNota=gid=>('ng_'+gid).slice(0,40);
+/* La nota de un grupo entre las notas dadas; si por un cruce entre dispositivos hubiera dos, la más antigua (a igual fecha, la de menor id). */
+function notaDe(notas,gid){
+  let r=null;
+  for(const n of Array.isArray(notas)?notas:[])if(n&&n.tipo==='grupo'&&n.campos&&n.campos.grupo===gid&&(!r||n.creado<r.creado||(n.creado===r.creado&&n.id<r.id)))r=n;
+  return r;
+}
+/* La nota con la que nace un grupo (para pasarla por Notas.norm): lleva el nombre del grupo y, solo en los de jugadores, publicada su ubicación y estado. */
+const notaNueva=g=>({id:idNota(g.id),tipo:'grupo',nombre:g.n,campos:{grupo:g.id,ver:g.tipo==='jugadores'}});
 /* El personaje de campaña que lleva ahora un jugador ('' lo deja sin personaje). */
 function asignarPj(l,mid,fichaId){
   let hallado=false;
@@ -107,5 +118,5 @@ function aFilas(g,resolver){
   }
   return {filas,fallan};
 }
-return {TIPOS,COLOR,MAX_G,MAX_M,normMiembro,normGrupo,normLista,sincronizar,crear,borrar,agregar,quitar,mover,asignarPj,dueno,aFilas};
+return {TIPOS,COLOR,MAX_G,MAX_M,normMiembro,normGrupo,normLista,sincronizar,crear,borrar,agregar,quitar,mover,idNota,notaDe,notaNueva,asignarPj,dueno,aFilas};
 })();

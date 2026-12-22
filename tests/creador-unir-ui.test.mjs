@@ -44,12 +44,12 @@ const TAIL=`<script>
     q('[data-act="pjnew"]').click();await wait(200);
     q('.pjmet-op[data-v="rapido"]').click();await wait(200);
     {const d=q('[data-pjm="donde"]'),p=q('[data-pjm="para"]'),ov=s=>s?[...s.options].map(o=>o.value):[];
-     ok('«Dónde»: «Solo en mis personajes» o «Unir a Strahd»',!!d&&d.options.length===2&&d.options[0].textContent==='Solo en mis personajes'&&d.options[1].value==='campana'&&d.options[1].textContent==='Unir a Strahd');
+     ok('«Dónde»: «Sin unir a la campaña» (hay jugadores a quienes asignar) o «Unir a Strahd»',!!d&&d.options.length===2&&d.options[0].textContent==='Sin unir a la campaña'&&d.options[1].value==='campana'&&d.options[1].textContent==='Unir a Strahd');
      ok('«Asignar a» (máster): los jugadores del grupo con cuenta, no los que no la tienen',!!p&&ov(p).includes('u-ana')&&ov(p).includes('u-bea')&&ov(p).includes('u-dan')&&ov(p).includes('')&&ov(p).length===4);
      d.value='libre';d.dispatchEvent(new Event('change',{bubbles:true}));await wait(60);
-     ok('«Asignar a» solo cuenta si se une a la campaña',p.disabled);
+     ok('«Asignar a» sirve también sin unir a la campaña (la cuenta nueva de un jugador no está en ninguna)',!p.disabled);
      d.value='campana';d.dispatchEvent(new Event('change',{bubbles:true}));await wait(60);
-     ok('al elegir unir se puede asignar',!p.disabled);}
+     ok('y al elegir unir sigue disponible',!p.disabled);}
     const f1=await nueva('campana','');
     ok('crear + unir: la ficha queda unida a la campaña activa, con su id y sin copia',!!f1&&f1.origen==='campana'&&f1.campana===Store.campaigns.active()&&PJC.some(x=>x.id===f1.id)&&!PJ.some(x=>x.id===f1.id)&&pjBiblioteca().filter(x=>x.id===f1.id).length===1);
     ok('sin asignar no tiene dueño',f1.dueno==='');
@@ -57,7 +57,12 @@ const TAIL=`<script>
     ok('el máster la asigna a Bea: dueño = su uid y se une',!!f2&&f2.dueno==='u-bea'&&PJC.some(x=>x.id===f2.id));
     ok('el grupo lo deduce del dueño: Bea lleva el nuevo personaje',pjDeMiembro(GRP.flatMap(g=>g.miembros).find(m=>m.id==='mb')).id===f2.id&&Grupos.dueno(GRP,f2).m.id==='mb');
     const f3=await nueva('libre','u-bea');
-    ok('«Solo en mis personajes»: libre, en la biblioteca y sin dueño aunque se eligiera jugador',!!f3&&f3.origen==='libre'&&PJ.some(x=>x.id===f3.id)&&f3.dueno==='');
+    ok('sin unir a la campaña y asignado a Bea: libre, en la biblioteca del máster y con Bea de dueña (no está en la campaña ni hace falta)',!!f3&&f3.origen==='libre'&&PJ.some(x=>x.id===f3.id)&&f3.dueno==='u-bea');
+    {const f=()=>PJ.find(x=>x.id===f3.id);
+     ok('«Entregar a…» en la hoja de un personaje libre del máster, con Bea marcada',pjEntregarHTML(f()).includes('data-act="pjentregar"')&&/<option value="u-bea" selected/.test(pjEntregarHTML(f())));
+     ok('entregar a otra jugadora cambia el dueño sin unirlo a la campaña',pjEntregar(f3.id,'u-ana')===true&&f().dueno==='u-ana'&&f().origen==='libre');
+     ok('«Nadie (para mí)» se lo devuelve al máster',pjEntregar(f3.id,'')===true&&f().dueno==='');
+     ok('no se entrega a una cuenta que no es suya, ni se ofrece en un personaje unido',pjEntregar(f3.id,'u-desconocido')===false&&f().dueno===''&&!pjEntregarHTML(PJC.find(x=>x.id===f1.id)).includes('pjentregar'));}
     // ---- el jugador (Ana, viendo la app como ella)
     Store.campaigns.verComo({m:'ma',n:'Ana',pj:''});
     ok('el jugador no ve «Asignar a»',!pjDondeCampos('pjm','campana','','x').includes('data-pjm="para"')&&pjDondeCampos('pjm','campana','','x').includes('Unir a Strahd'));

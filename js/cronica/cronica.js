@@ -15,6 +15,7 @@ import {nombreCampVisible,SB_USER,scCronica} from '../cuenta/campanas-cuentas-y-
 import {DIA_MAXCAP,diaLoad,diaNorm,diaPon,diaSesEntrada} from '../diario/diario-datos.js';
 import {gdAbreEntrada,gdEsDueno} from '../diario/diario-libro.js';
 import {PJC,pjCargado,pjLoad} from '../personajes/personajes-motor.js';
+import {mapaViajeSesiones} from '../mapas/consultar-mapa.js';
 /* ---------- La Crónica (tanda 4): el libro del jugador, #cronica ----------
    prototipos/grimorio-cronologia.html llevado a la app (paridad en prototipos/paridad/cronologia.md). Es la puerta del jugador a la campaña: un
    libro paginado con un capítulo por sesión publicada, su hilo del tiempo y los eventos, y cintas a la derecha (Leer, Próximas, Misiones, PNJ,
@@ -65,37 +66,37 @@ function fmSalto(a,b){
 }
 /* glifos: sprite propio (ids «cr-…», para no chocar con los del diario o la app) */
 const ICONOS={
-  'i-emblema':'<path d="M7 3h10M7 21h10M8 3c0 5 8 6 8 9s-8 4-8 9M16 3c0 5-8 6-8 9s8 4 8 9"/><path d="M10 18.5h4l-2-2.2z" fill="currentColor"/><circle cx="12" cy="12" r="10.5" stroke-dasharray="1.5 2.6" opacity=".7"/>',
-  'i-lupa':'<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5"/>',
-  'i-filtro':'<path d="M4 5h16l-6.2 7.4V19l-3.6-1.8v-4.8z"/>',
-  'i-marcador':'<path d="M7 3h10v18l-5-4-5 4z"/>',
-  'i-cerrar':'<path d="M6 6l12 12M18 6L6 18"/>',
-  'i-cal':'<path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/>',
-  'i-mundo':'<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c3 3 3 14 0 17M12 3.5c-3 3-3 14 0 17"/>',
-  'i-pin':'<path d="M12 21s-6.5-6.2-6.5-11A6.5 6.5 0 0 1 18.5 10c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
-  'i-ok':'<path d="M5 12.5l4.2 4.2L19 7"/>',
-  'i-pluma':'<path d="M20 4C12 4 7 9 6 18M6 18l-2 2M6 18c5 0 9-3 10-8M9.5 14h4.5"/>',
-  'i-libro':'<path d="M4 6c3-2 6-2 8 0 2-2 5-2 8 0v13c-3-2-6-2-8 0-2-2-5-2-8 0z M12 6v13"/>',
-  'i-hilo':'<circle cx="12" cy="4.5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19.5" r="2"/><path d="M12 6.5v3.5M12 14v3.5"/>',
-  'i-indice':'<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/>',
-  'i-retrato':'<path d="M4 5h16v14H4z"/><circle cx="12" cy="10.5" r="2.6"/><path d="M7.5 17.5c.8-2.4 2.4-3.6 4.5-3.6s3.7 1.2 4.5 3.6"/>',
-  'i-bandera':'<path d="M5 21V4M5 4h12l-2.5 4L17 12H5"/>',
-  'i-silueta':'<circle cx="12" cy="8" r="4.2" fill="currentColor"/><path d="M3.5 22c0-5 3.8-8.5 8.5-8.5s8.5 3.5 8.5 8.5z" fill="currentColor"/>',
-  'i-orla':'<path d="M2 6h30M58 6h30M45 1.5l4.5 4.5L45 10.5 40.5 6z M34 6c2-3 5-3 6.5 0M56 6c-2-3-5-3-6.5 0"/>',
-  't-exploracion':'<circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
-  't-social':'<path d="M4 5h11v7H9l-3 3v-3H4z"/><path d="M15 9h5v7h-2v3l-3-3h-4v-2"/>',
-  't-combate':'<path d="M4 4l9 9M4 4v4M4 4h4M20 4l-9 9M20 4v4M20 4h-4M8 15l-3 3 1.5 1.5L9.5 16.5M16 15l3 3-1.5 1.5-3-3"/>',
-  't-misterio':'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
-  't-descanso':'<path d="M12 3c2.5 3 4 5 4 7.5a4 4 0 0 1-8 0c0-1.8 1-3 2-4 .2 1.5 1 2.3 2 2.5-.6-2.2-.4-4 0-6z"/><path d="M4 19l16-3M4 16l16 3"/>',
-  't-otra':'<path d="M12 3l9 9-9 9-9-9z"/><circle cx="12" cy="12" r="1.6"/>',
-  'h-revelacion':'<circle cx="12" cy="12" r="3.4"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4M5.3 5.3l2.8 2.8M15.9 15.9l2.8 2.8M18.7 5.3l-2.8 2.8M8.1 15.9l-2.8 2.8"/>',
-  'h-descubrimiento':'<circle cx="8" cy="8" r="4.6"/><path d="M11.3 11.3L20.5 20.5M16.6 16.6l2.6-2.6M14 14l2.2-2.2"/>',
-  'h-alianza':'<circle cx="8.8" cy="12" r="5.6"/><circle cx="15.2" cy="12" r="5.6"/>',
-  'h-traicion':'<path d="M12 2.5l2.1 2.6v9.4h-4.2V5.1z"/><path d="M7.2 14.5h9.6M12 14.5v4.6"/><circle cx="12" cy="20.6" r="1.3"/>',
-  'h-muerte':'<path d="M6 17.5v-5.3a6 6 0 0 1 12 0v5.3h-2.2v3h-7.6v-3z"/><circle cx="9.4" cy="12.4" r="1.6" fill="currentColor"/><circle cx="14.6" cy="12.4" r="1.6" fill="currentColor"/><path d="M11 20.5v-2M13 20.5v-2"/>',
-  'h-victoria':'<path d="M7 3.5h10v4.5a5 5 0 0 1-10 0z"/><path d="M7 5.5H4v1.2a3.3 3.3 0 0 0 3.4 3.2M17 5.5h3v1.2a3.3 3.3 0 0 1-3.4 3.2M12 13v4M8 20.5h8M9.5 17h5"/>',
-  'h-perdida':'<path d="M12 20s-8-4.7-8-10.3A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 8 2.4C20 15.3 12 20 12 20z"/><path d="M12 7.3l-1.7 4.1 3.2 2.1-1.6 3.6"/>',
-  'h-giro':'<path d="M19.5 12a7.5 7.5 0 1 1-2.4-5.5"/><path d="M19.8 3.5v4.4h-4.4"/><path d="M12 8.5v3.8l2.6 1.6"/>'
+  'i-emblema':'<circle cx="12" cy="12" r="9.4" stroke-dasharray=".15 3.2" stroke-width="1.8"/><path d="M8.4 6h7.2m-7.2 12h7.2m-6.1-12v2.6L14.5 14v4m0-12v2.6L9.5 14v4" stroke-width="1.4"/>',
+  'i-lupa':'<circle cx="10.2" cy="10.2" r="6.6"/><path d="m15 15 5.5 5.5"/>',
+  'i-filtro':'<path d="M3 4h18l-7 8v7l-4 2v-9L3 4Z"/>',
+  'i-marcador':'<path d="M6 3h12v18l-6-4-6 4V3Z"/>',
+  'i-cerrar':'<path d="m5 5 14 14m0-14L5 19"/>',
+  'i-cal':'<rect x="3" y="5" width="18" height="16" rx="1.5"/><path d="M7 3v4m10-4v4M3 10h18"/><circle cx="8" cy="14" r="0.85" fill="currentColor" stroke="none"/><circle cx="12" cy="14" r="0.85" fill="currentColor" stroke="none"/><circle cx="16" cy="14" r="0.85" fill="currentColor" stroke="none"/><circle cx="8" cy="17.5" r="0.85" fill="currentColor" stroke="none"/><circle cx="12" cy="17.5" r="0.85" fill="currentColor" stroke="none"/>',
+  'i-mundo':'<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18M5.3 6.9q6.7 2.8 13.4 0M5.3 17.1q6.7-2.8 13.4 0"/>',
+  'i-pin':'<path d="M12 21s-7-7.5-7-12a7 7 0 0 1 14 0c0 4.5-7 12-7 12Z"/><circle cx="12" cy="9" r="2.5"/>',
+  'i-ok':'<path d="m4 12 5 5L20 6"/>',
+  'i-pluma':'<path d="M4 21 16 8M7 17C3.9 11 9 4 21 3c0 9-6 16-12 15M10 13.5v-4m0 4.5 5-.5M13 10.5l.5-3.5"/><path d="M3 21h5"/>',
+  'i-libro':'<path d="M6 3.5h14V20H6a3 3 0 0 1-3-3V6.5a3 3 0 0 1 3-3ZM3 16.8h17M7 3.5v13.3M12 4v7l2-1.5 2 1.5V4"/>',
+  'i-hilo':'<path d="M12 6v3m0 6v3"/><circle cx="12" cy="4" r="2"/><circle cx="12" cy="12" r="2.5"/><circle cx="12" cy="20" r="2"/>',
+  'i-indice':'<path d="M8 5h12M8 12h12M8 19h12"/><circle cx="4" cy="5" r="0.85" fill="currentColor" stroke="none"/><circle cx="4" cy="12" r="0.85" fill="currentColor" stroke="none"/><circle cx="4" cy="19" r="0.85" fill="currentColor" stroke="none"/>',
+  'i-retrato':'<rect x="3" y="3" width="18" height="18" rx="1.5"/><circle cx="12" cy="9" r="3"/><path d="M6.5 17.7v-1.1c0-2.4 2.2-4 5.5-4s5.5 1.6 5.5 4v1.1Z"/>',
+  'i-bandera':'<path d="M5 21V3m0 1c5-4 9 4 15 0v10c-6 4-10-4-15 0"/>',
+  'i-silueta':'<circle cx="12" cy="7" r="4.1" fill="currentColor" stroke="none"/><path d="M3.5 21v-2.4c0-4 3.9-6.8 8.5-6.8s8.5 2.8 8.5 6.8V21Z" fill="currentColor" stroke="none"/>',
+  'i-orla':'<path d="M2 6h31m24 0h31M45 2.2l4.8 3.8-4.8 3.8L40.2 6 45 2.2Z M34 6c-4.5-5-9.5-3-6 0 2.4 2 7 3 12 0M56 6c4.5-5 9.5-3 6 0-2.4 2-7 3-12 0M34 6c-4.5 5-9.5 3-6 0M56 6c4.5 5 9.5 3 6 0M6 4.5 2 6l4 1.5m78-3L88 6l-4 1.5"/><circle cx="45" cy="6" r="0.8" fill="currentColor" stroke="none"/>',
+  't-exploracion':'<circle cx="12" cy="12" r="9"/><path d="m15.8 8.2-2.2 5.4-5.4 2.2 2.2-5.4 5.4-2.2ZM12 3v2m0 14v2M3 12h2m14 0h2"/>',
+  't-social':'<path d="M16 5H6a3 3 0 0 0-3 3v4a3 3 0 0 0 3 3h1v3l3.5-3H16a3 3 0 0 0 3-3V8a3 3 0 0 0-3-3ZM7 9h8"/><path d="M13 19h2l4 2v-3a3 3 0 0 0 2-3v-4"/>',
+  't-combate':'<g transform="rotate(-43 12 12)"><path d="M12 2.5 14.4 6v8H9.6V6Z M8.1 14h7.8M12 14v6.5"/></g><g transform="rotate(43 12 12)"><path d="M12 2.5 14.4 6v8H9.6V6Z M8.1 14h7.8M12 14v6.5"/></g>',
+  't-misterio':'<path d="M2.5 12s3.5-6.1 9.5-6.1 9.5 6.1 9.5 6.1-3.5 6.1-9.5 6.1S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.6"/>',
+  't-descanso':'<path d="M12 2.6c2.2 4.7-2.3 5.3-.6 8.2 2.2-.8 3.4-2.5 3.7-4.2 2.9 2.7 4.1 5 3.1 7.7-1.6 4.1-10.5 4.1-12.4 0C4.7 11 7 7.7 9 6.2c-.1 1.7.4 2.8 1.1 3.5M5 21l14-4M5 17l14 4"/>',
+  't-otra':'<path d="M12 3 21 12l-9 9-9-9 9-9Z"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/>',
+  'h-revelacion':'<path d="M3 12s3.7-4.6 9-4.6 9 4.6 9 4.6-3.7 4.6-9 4.6S3 12 3 12ZM12 2.5v2m-6-1 1.5 2m9 0L18 3.5M12 19.5v2m-6-1 1.5-2m9 0 1.5 2"/><circle cx="12" cy="12" r="2.4"/>',
+  'h-descubrimiento':'<circle cx="9.3" cy="9.3" r="5.8"/><path d="m13.5 13.5 7 7m-3.5-3.5 2-2m-.3 3.7 2-2"/>',
+  'h-alianza':'<path d="M12 7.2a5.8 5.8 0 1 0 0 9.6M18 7.2a5.8 5.8 0 1 1-7.5 7.5M12 7.2a5.8 5.8 0 0 1 1.5 7.5M12 7.2A5.8 5.8 0 0 1 18 7.2"/>',
+  'h-traicion':'<path d="M12 21 9.5 17V9h5v8ZM7 9h10M12 9V3.5M10.5 3.5h3M3 21h6m6 0h6M5 17l2 2m12-2-2 2"/>',
+  'h-muerte':'<path d="M5 12a7 7 0 1 1 14 0v2.5L16 17v4H8v-4l-3-2.5V12Zm6 5 1-2 1 2m-2.5 1v3m3-3v3"/><circle cx="9" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.6" fill="currentColor" stroke="none"/>',
+  'h-victoria':'<path d="M7 3h10v7a5 5 0 0 1-10 0V3Zm0 2H3v3a5 5 0 0 0 4 4.9M17 5h4v3a5 5 0 0 1-4 4.9M12 15v5m-4 1h8"/>',
+  'h-perdida':'<path d="M12 20.5 4.7 13C.5 8.4 5.9 3 10 6l2 2 2-2c4.1-3 9.5 2.4 5.3 7L12 20.5Zm0-12.5-2.5 4.5 4.5 1.2-2 6.8"/>',
+  'h-giro':'<path d="M20.5 11.5A8.5 8.5 0 1 1 15 4l4 2.5m0-4v4h-4M12 7v5l3 2"/>'
 };
 const svg=(id,cls='ico')=>`<svg class="${cls}" aria-hidden="true"><use href="#cr-${id}"/></svg>`;
 const TIPOS={exploracion:'Exploración',social:'Social',combate:'Combate',misterio:'Misterio',descanso:'Descanso',otra:'Otra'};
@@ -182,7 +183,8 @@ function construyeModelo(){
   D=D&&typeof D==='object'?D:{};
   const caps=Array.isArray(D.caps)?D.caps:[];
   const eventos=(Array.isArray(D.eventos)?D.eventos:[]).filter(e=>HITOS[e.ev]);
-  return {caps,linea:caps,futura:D.futura||null,proximas:Array.isArray(D.proximas)?D.proximas:[],pnj:Array.isArray(D.pnj)?D.pnj:[],
+  let mapa=new Set();try{mapa=mapaViajeSesiones();}catch(e){console.warn('mapaViajeSesiones',e);}   // las sesiones con alguna parada en el mapa principal, para quien mira (Consultar mapa, «Cronología»)
+  return {mapa,caps,linea:caps,futura:D.futura||null,proximas:Array.isArray(D.proximas)?D.proximas:[],pnj:Array.isArray(D.pnj)?D.pnj:[],
     mis:Array.isArray(D.misiones)?D.misiones:[],limite:D.limite||null,trasfondo:(Array.isArray(D.trasfondo)?D.trasfondo:[]).filter(e=>HITOS[e.ev]),
     ejeEv:eventos.map(e=>({...e,estado:e.anuncio?'anuncio':'pub'})),evBid:{}};
 }
@@ -310,9 +312,10 @@ function htmlFrag(f){
     case 'evs':return `<div class="cr-b cr-evs${top}${clsFiltro(b)}">${b.evs.map(htmlEvItem).join('')}</div>`;
     case 'cab':{
       const c=b.c,et=esDM()?'':leido(c.id)?'<span class="cr-etq leido">Leído</span>':'<span class="cr-etq">Nuevo</span>';
-      const pj=crPJ(),acc=!pj?'':crEntrada(pj,c.id)
+      const pj=crPJ(),dia=!pj?'':crEntrada(pj,c.id)
         ?`<button type="button" class="cr-btn hecho" data-cr="verDiario" data-id="${esc(c.id)}" id="cr-dia-${esc(c.id)}">${svg('i-ok')}Ver en mi diario</button>`
-        :`<button type="button" class="cr-btn" data-cr="aDiario" data-id="${esc(c.id)}" id="cr-dia-${esc(c.id)}">${svg('i-pluma')}Copiar a mi diario</button>`;
+        :`<button type="button" class="cr-btn" data-cr="aDiario" data-id="${esc(c.id)}" id="cr-dia-${esc(c.id)}">${svg('i-pluma')}Copiar a mi diario</button>`,
+        map=M.mapa.has(c.id)?`<a class="cr-btn fino" href="#mapa/cronologia:${esc(c.id)}" id="cr-map-${esc(c.id)}">${svg('i-pin')}Ver en el mapa</a>`:'',acc=dia+map;
       return `<header class="cr-b cr-cab${top}" id="cr-cap-${esc(c.id)}" style="--pt:26px"><span class="cr-nodo cr-nodo-cap" aria-hidden="true">${c.n}</span>
         <p class="cr-cab-rot">Sesión ${c.n}${et}</p><h2 class="cr-cab-tit">${esc(c.nombre)}</h2>
         <p class="cr-cab-fechas">${c.fecha?`<span>${svg('i-cal')}<span class="sr">En la mesa: </span>${esc(fLarga(c.fecha))}</span>`:''}${c.fm?`<span>${svg('i-mundo')}<span class="sr">En el mundo: </span>${esc(fmRango(c.fm,c.fmFin))}</span>`:''}</p>${acc?`<div class="cr-cab-acc">${acc}</div>`:''}${orla()}</header>`;
@@ -370,7 +373,7 @@ function pagina(){
   const cuerpo=q('#cr-cIzq'),med=q('#cr-medidor');if(!cuerpo||!med)return false;
   const r=cuerpo.getBoundingClientRect(),H=Math.floor(r.height)-2,W=Math.floor(r.width);   // la caja, no clientWidth: en las cintas con scroll la barra lo cambiaría
   if(H<120||W<120)return false;
-  const firma=W+'x'+H+'|'+(esDM()?'dm':'j')+'|'+L.nuevaPag+'|'+B.length+'|'+(crPJ()?'d':'');   // d: las cabeceras llevan el botón del diario
+  const firma=W+'x'+H+'|'+(esDM()?'dm':'j')+'|'+L.nuevaPag+'|'+B.length+'|'+(crPJ()?'d':'')+'|'+M.caps.filter(c=>M.mapa.has(c.id)).map(c=>c.n).join('.');   // d: las cabeceras llevan el botón del diario; el resto, las que llevan «Ver en el mapa»
   if(firma===PG.firma)return false;
   med.style.width=W+'px';
   for(const el of [med,cuerpo,q('#cr-cDer')])if(el)el.style.setProperty('--cr-h',H+'px');
@@ -602,13 +605,13 @@ function filaFutura(){
 }
 function pintaIndice(){
   repagina();
-  const pr=progreso();
+  const pr=progreso(),verViaje=M.caps.some(c=>M.mapa.has(c.id))?`<a class="cr-btn fino" href="#mapa/cronologia" id="cr-idxViaje">${svg('i-pin')}Ver el viaje en el mapa</a>`:'';
   const prog=esDM()
-    ?`<div class="cr-tarj"><p class="cr-grande">Vista previa del máster</p><p>Ves exactamente lo que leen tus jugadores: solo lo publicado. Las sesiones jugadas sin resumen ni escenas publicadas no aparecen, y su número no cuenta. Se prepara y se publica en el libro de campaña.</p>
-       <div class="cr-fila-acc"><a class="cr-btn" href="#campana/sesion" id="cr-idxCamp">Ir al libro de campaña</a></div></div>`
+    ?`<div class="cr-tarj"><p class="cr-grande">Vista previa del máster</p><p>Ves exactamente lo que leen tus jugadores: solo lo publicado. Las sesiones jugadas sin resumen ni escenas publicadas no aparecen, y su número no cuenta. Los fragmentos reservados a algunos jugadores salen aquí marcados con quién los ve. Se prepara y se publica en el libro de campaña.</p>
+       <div class="cr-fila-acc"><a class="cr-btn" href="#campana/sesion" id="cr-idxCamp">Ir al libro de campaña</a>${verViaje}</div></div>`
     :`<div class="cr-tarj"><p class="cr-grande">${esc(txtProg(pr))}</p><div class="cr-progreso" role="img" aria-label="${pr.pct} % de la Crónica leído"><i style="width:${pr.pct}%"></i></div>
        <p>${pr.total?pr.nuevos?`<b>${pr.nuevos===1?'1 capítulo nuevo':pr.nuevos+' capítulos nuevos'}</b> sin leer.`:'Estás al día.':'Cuando el máster publique la primera sesión, aparecerá aquí.'} Tu marcapáginas está ${L.pos?'en la '+esc(txtPos()):'al principio'}; se guarda en tu cuenta y te sigue en cualquier dispositivo.</p>
-       <div class="cr-fila-acc"><button type="button" class="cr-btn plata" data-cr="seguir" id="cr-idxSeguir">${svg('i-marcador')}Continuar donde lo dejé</button></div></div>
+       <div class="cr-fila-acc"><button type="button" class="cr-btn plata" data-cr="seguir" id="cr-idxSeguir">${svg('i-marcador')}Continuar donde lo dejé</button>${verViaje}</div></div>
      <p class="cr-nota-p" id="cr-idxDiario">${crPJ()?'<b>Con tu diario:</b> cada capítulo se puede copiar a tu diario con «Copiar a mi diario». En el diario, la hoja del máster lleva «Leer en la Crónica», que abre este libro en ese capítulo.'
        :'<b>Tu diario:</b> para copiar capítulos a tu diario necesitas un personaje tuyo en esta campaña. Cuando lo tengas, cada capítulo llevará «Copiar a mi diario».'}</p>`;
   const ajustes=`<h3 class="cr-sec">Ajustes de lectura</h3>

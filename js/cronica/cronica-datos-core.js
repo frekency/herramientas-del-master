@@ -36,6 +36,7 @@
         linea     [{clase:'sesion', id, n, nombre, fecha, fm, fmFin} | {clase:'evento', …evento}] por fecha del mundo; las sesiones sin fm, al final
         pnj       [{id, tipo, nombre, publico, img, tok, estado, acompana}] por nombre (los que tienen «publico» o «vercron»; estado: Notas.PNJ_EST o ''); CronicaDatos.paginar(pnj, 4) los parte en páginas del álbum
         misiones  [{id, tipo, nombre, publico, img, verobj, estado, objetivos, cerrada}] pendientes primero (cerrada = completada o fallida)
+      Fragmentos reservados del resumen (solo algunos jugadores): ver la sección 3 (analizar, repartir, componer, vistaMaster).
    La Crónica no recibe nunca el estado del máster en crudo: solo esto. */
 window.CronicaDatos=(()=>{
 'use strict';
@@ -130,5 +131,75 @@ function libro(pubs,op){
     .filter(x=>x.publico||x.verobj).sort((a,b)=>a.cerrada-b.cerrada||porNombre(a,b));
   return {caps,trasfondo,proximas,futura:proximas[0]||null,limite,eventos,anunciados:eventos.filter(e=>e.anuncio),linea,pnj,misiones};
 }
-return {contexto,pubEvento,copiaEvento,desdeCopias,libro,paginar};
+
+/* ---------- 3) fragmentos reservados del resumen ---------- */
+/* El máster escribe en «Resumen para los jugadores» bloques que solo ven algunos jugadores:
+       :::para Aelar, Brisa
+       Solo ellos lo saben.
+       :::
+   Lo que viaja a TODOS (fila «pub:<id>») es el texto con una marca de línea en lugar de cada bloque (":::r1:::"); el contenido de cada bloque viaja
+   aparte, en una fila por jugador («pubj:<id>:<uid>», que la cuenta solo entrega a su dueño). Cada jugador recompone su texto con lo suyo (componer).
+     analizar(texto) → {publico, bloques:[{n, nombres:[…], t}], sinCerrar}      publico = texto con las marcas; n empieza en 1
+     repartir(texto, jugadores) → {publico, filas:{uid:{n:t}}, bloques:[{n, t, nombres, para:[nombre visible], uids:[…], desconocidos:[…]}], sinCerrar}
+       jugadores = [{uid, n, nombres:[…]}] (nombres: con qué se les puede nombrar: su nombre, usuario, personaje…); sin acentos ni mayúsculas
+       Un bloque sin ningún jugador reconocido no lo ve nadie (se falla cerrado: nunca pasa al texto de todos)
+     componer(publico, textos) → publico con cada marca sustituida por su cita («> **Solo para …**» + el texto); textos = {n:{t, etiqueta}};
+       las marcas sin texto desaparecen
+     vistaMaster(texto, jugadores) → el texto con TODOS los fragmentos puestos, cada uno marcado con quién lo ve (vista previa del máster) */
+const R_ABRE=/^:::\s*para\s+(\S.*?)\s*$/i,R_CIERRA=/^:::\s*$/,R_MARCA=/^:::r(\d{1,3}):::$/;
+const clave=s=>String(s==null?'':s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+const trozos=s=>String(s).split(/\s*[,;]\s*/).map(x=>x.trim()).filter(Boolean);
+function analizar(texto){
+  const out=[],bloques=[];let cur=null,sinCerrar=false;
+  const cierra=()=>{
+    if(!cur)return;const t=cur.l.join('\n').trim();
+    if(t){const n=bloques.length+1;bloques.push({n,nombres:cur.nombres,t});out.push('',':::r'+n+':::','');}
+    cur=null;
+  };
+  for(const raw of String(texto==null?'':texto).replace(/\r/g,'').split('\n')){
+    const l=raw.trim();
+    if(cur){if(R_CIERRA.test(l))cierra();else if(!R_MARCA.test(l))cur.l.push(raw);continue;}
+    let m;
+    if((m=l.match(R_ABRE))){cur={nombres:trozos(m[1]),l:[]};continue;}
+    if(R_MARCA.test(l))continue;   // una marca escrita a mano no vale: solo las pone esta función
+    out.push(raw);
+  }
+  if(cur){sinCerrar=true;cierra();}   // sin «:::» de cierre el bloque llega hasta el final, y sigue siendo reservado
+  return {publico:out.join('\n').replace(/\n{3,}/g,'\n\n').trim(),bloques,sinCerrar};
+}
+function repartir(texto,jugadores){
+  const a=analizar(texto),js=lista(jugadores).filter(j=>j.uid),filas={};
+  const bloques=a.bloques.map(b=>{
+    const uids=[],para=[],desconocidos=[];
+    const hallar=nm=>{const k=clave(nm);return k?js.find(x=>[x.n].concat(Array.isArray(x.nombres)?x.nombres:[]).some(y=>clave(y)===k)):null;};
+    const piezas=[];   // «Aelar y Brisa»: si el nombre entero no es de nadie, se parte por « y »
+    for(const nm of b.nombres)if(hallar(nm))piezas.push(nm);else piezas.push(...nm.split(/\s+y\s+/i).map(x=>x.trim()).filter(Boolean));
+    for(const nm of piezas){
+      const j=hallar(nm);
+      if(!j){desconocidos.push(nm);continue;}
+      if(!uids.includes(j.uid)){uids.push(j.uid);para.push(j.n||nm);}
+    }
+    for(const u of uids)(filas[u]=filas[u]||{})[b.n]=b.t;
+    return {...b,uids,para,desconocidos};
+  });
+  return {publico:a.publico,filas,bloques,sinCerrar:a.sinCerrar};
+}
+const citar=(etq,t)=>'> **'+String(etq).replace(/\*/g,'')+'**\n'+String(t).split('\n').map(x=>x.trim()).filter(Boolean).map(x=>'> '+x).join('\n');
+function componer(publico,textos){
+  const tx=textos&&typeof textos==='object'?textos:{};
+  return String(publico==null?'':publico).replace(/\r/g,'').split('\n').map(raw=>{
+    const m=raw.trim().match(R_MARCA);if(!m)return raw;
+    const x=tx[m[1]];return x&&typeof x.t==='string'&&x.t.trim()?'\n'+citar(x.etiqueta||'Solo para ti',x.t)+'\n':'';
+  }).join('\n').replace(/\n{3,}/g,'\n\n').trim();
+}
+const unir=l=>l.length<2?(l[0]||''):l.slice(0,-1).join(', ')+' y '+l[l.length-1];
+function vistaMaster(texto,jugadores){
+  const r=repartir(texto,jugadores),tx={};
+  for(const b of r.bloques){
+    const quien=[...b.para,...b.desconocidos.map(x=>x+' (sin reconocer)')];
+    tx[b.n]={t:b.t,etiqueta:'Solo para '+(unir(quien)||'nadie')+(b.uids.length?'':' (no lo ve nadie)')};
+  }
+  return componer(r.publico,tx);
+}
+return {contexto,pubEvento,copiaEvento,desdeCopias,libro,paginar,analizar,repartir,componer,vistaMaster};
 })();

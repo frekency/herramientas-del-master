@@ -31,22 +31,22 @@ const DIAKEY='camp-diarios-v1',DIA_MAXCAP=150,DIA_MAXB=40,DIA_MAXX=20000,DIA_MAX
 const DIA_MAXDEL=2000,DIA_LAPIDA_MS=60*864e5;   // D4: lápidas guardadas como mucho y cuánto duran (60 días)
 const DIA_COLORES={lacre:['Lacre','#8f1d1d'],vino:['Vino','#6b2233'],cuero:['Cuero','#7a4a22'],laton:['Latón viejo','#6e5a1e'],oliva:['Oliva','#4c5a26'],pino:['Pino','#1f4d3a'],tinta:['Tinta azul','#24406a'],ciruela:['Ciruela','#4e2a5a']};
 const DIA_GLIFOS={
-  espada:['Espada','<path d="M20 4l-9.5 9.5M20 4h-4.5M20 4v4.5M7 11.5l5.5 5.5M9.5 14.5L4.5 19.5"/>'],
-  gema:['Gema','<path d="M7 4h10l4 5-9 11L3 9z M3 9h18 M8 9l4 11 4-11 M10 4l-2 5M14 4l2 5"/>'],
-  llave:['Llave','<circle cx="8" cy="8" r="4"/><path d="M11 11l9 9M16.5 16.5l2-2M18.5 18.5l2-2"/>'],
-  pergamino:['Pergamino','<path d="M7 4h11a2 2 0 0 1 0 4H17v10a2 2 0 0 1-2 2H6a2 2 0 0 1 0-4h1V6a2 2 0 0 1 2-2M10 9h4M10 12h4"/>'],
-  estrella:['Estrella','<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>'],
-  luna:['Luna','<path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/>'],
-  calavera:['Calavera','<path d="M12 3a7 7 0 0 0-7 7c0 2.5 1.2 4 3 5v3h8v-3c1.8-1 3-2.5 3-5a7 7 0 0 0-7-7zM10.5 18v3M13.5 18v3"/><circle cx="9.3" cy="10.5" r="1.6"/><circle cx="14.7" cy="10.5" r="1.6"/>'],
-  corazon:['Corazón','<path d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.3a4.2 4.2 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/>'],
-  moneda:['Moneda','<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5.2"/><path d="M12 9.5v5"/>'],
-  ojo:['Ojo','<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>'],
-  bandera:['Bandera','<path d="M5 21V4M5 4h12l-2.5 4L17 12H5"/>'],
-  interrogacion:['Interrogación','<circle cx="12" cy="12" r="9"/><path d="M9.3 9.3a2.8 2.8 0 1 1 4 2.5c-.9.5-1.3 1.1-1.3 2v.4"/><path d="M12 17.2v.3"/>'],
-  escudo:['Escudo','<path d="M12 3l7 3v5c0 5-3 8.5-7 10-4-1.5-7-5-7-10V6z"/>'],
-  pluma:['Pluma','<path d="M20 4C12 4 7 9 6 18M6 18l-2 2M6 18c5 0 9-3 10-8M9.5 14h4.5"/>'],
-  bolsa:['Bolsa','<path d="M9 7.5L7 4h10l-2 3.5M8 7.5h8c2.6 2.6 4 5.6 4 8.5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4c0-2.9 1.4-5.9 4-8.5z"/>'],
-  persona:['Persona','<circle cx="12" cy="8" r="4"/><path d="M4.5 21c0-4 3.4-7 7.5-7s7.5 3 7.5 7"/>']};
+  espada:['Espada','<path d="M3 21 5.2 14.3 13 6.5l4.5 4.5-7.8 7.8L3 21Zm2.7-2.7 9.6-9.6" stroke-width="1.5"/><path d="m11.5 5 7.5 7.5M15.2 8.8l4.3-4.3m-1.2-1.2 2.4 2.4"/>'],
+  gema:['Gema','<path d="M3 9 7 4h10l4 5-9 12L3 9ZM3 9h18M7 4l2 5 3 12 3-12 2-5"/>'],
+  llave:['Llave','<circle cx="8" cy="8" r="4.5"/><path d="m11.3 11.3 8.8 8.8M15.8 15.8l2.5-2.5m0 5 2.5-2.5"/>'],
+  pergamino:['Pergamino','<path d="M5 4h13a3 3 0 0 1 3 3v2h-4V5m0 4v10H6a3 3 0 0 1-3-3v-2h4v3M5 4a2 2 0 0 1 2 2v8M17 19a2 2 0 0 0 2-2M10 8h4m-4 4h4"/>'],
+  estrella:['Estrella','<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3Z"/>'],
+  luna:['Luna','<path d="M20.5 15.5A9 9 0 0 1 8.5 3.5a9.2 9.2 0 1 0 12 12Z"/>'],
+  calavera:['Calavera','<path d="M5 12a7 7 0 1 1 14 0v2.5L16 17v4H8v-4l-3-2.5V12Zm6 5 1-2 1 2m-2.5 1v3m3-3v3"/><circle cx="9" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.6" fill="currentColor" stroke="none"/>'],
+  corazon:['Corazón','<path d="M12 20.5 4.7 13C.5 8.4 5.9 3 10 6l2 2 2-2c4.1-3 9.5 2.4 5.3 7L12 20.5Z"/>'],
+  moneda:['Moneda','<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="6.6" stroke-width="1.2"/><path d="M12 8.5 15.5 12 12 15.5 8.5 12Z"/>'],
+  ojo:['Ojo','<path d="M2.5 12s3.5-6.1 9.5-6.1 9.5 6.1 9.5 6.1-3.5 6.1-9.5 6.1S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.6"/>'],
+  bandera:['Bandera','<path d="M5 21V3m0 1c5-4 9 4 15 0v10c-6 4-10-4-15 0"/>'],
+  interrogacion:['Interrogación','<path d="M7.5 7a4.5 4.5 0 0 1 9 0c0 2.2-1.5 3-3 4.3-1.2 1-1.5 1.9-1.5 3.3"/><circle cx="12" cy="19" r="1.2" fill="currentColor" stroke="none"/>'],
+  escudo:['Escudo','<path d="M12 3 21 6v5.5c0 4.7-3 7.4-9 10-6-2.6-9-5.3-9-10V6l9-3Zm0 3v12" stroke-width="1.65"/>'],
+  pluma:['Pluma','<path d="M4 21 16 8M7 17C3.9 11 9 4 21 3c0 9-6 16-12 15M10 13.5v-4m0 4.5 5-.5M13 10.5l.5-3.5"/><path d="M3 21h5"/>'],
+  bolsa:['Bolsa','<path d="M4 8h16l1 12H3L4 8Zm0 0 3 6h10l3-6M9 8V5a3 3 0 0 1 6 0v3"/><rect x="10" y="12.5" width="4" height="3.5" rx="0.5"/>'],
+  persona:['Persona','<circle cx="12" cy="7" r="3.8"/><path d="M4.5 20v-2.4c0-3.1 3.1-5.3 7.5-5.3s7.5 2.2 7.5 5.3V20Z"/>']};
 const DIA_MARCAS0=[['m-imp','Importante','lacre','estrella'],['m-pis','Pista','tinta','ojo'],['m-mis','Misterio','ciruela','interrogacion'],['m-pnj','PNJ','cuero','persona'],['m-bot','Botín','laton','gema'],['m-com','Compras','oliva','moneda'],['m-pen','Pendiente','pino','bandera']];
 const DIA_TIPOS={sesion:{n:'Sesión',ico:'t-sesion',rib:'#c0566a',desc:'Resumen del máster y tus notas'},nota:{n:'Nota libre',ico:'g-pluma',rib:'#b9a060',desc:'Texto libre'},
   lista:{n:'Lista de tareas',ico:'t-lista',rib:'#5fa07c',desc:'Casillas para marcar'},compras:{n:'Compras',ico:'g-bolsa',rib:'#c0903a',desc:'Artículos, cantidades y precio en po'},

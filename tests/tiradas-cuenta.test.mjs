@@ -207,7 +207,7 @@ test('«pub:tiradas»: la publica solo el máster (sale de su historial) y el ju
   const cc=read('js/cuenta/campanas-cuentas-y-sincronizacion.js');
   // snapshot: el máster la calcula; el jugador solo copia lo que bajó (no la fabrica ni la cambia: nunca queda como edición suya)
   assert.match(cc,/if\(soyDM&&SP\.bajada\)try\{const p=Tiradas\.publicas\(JSON\.parse\(Store\.root\.get\(SYNC_KEYS\.tiradas\)\|\|'null'\),Store\.campaigns\.remote\(Store\.campaigns\.active\(\)\)\);if\(p\)m\['pub:tiradas'\]=p;\}catch\{\}/);
-  assert.match(cc,/if\(Store\.campaigns\.rol\(\)==='jugador'\)\{for\(const \[k,it\] of Object\.entries\(\(SC\.l&&SC\.l\.items\)\|\|\{\}\)\)if\(\(k\.startsWith\('hb:'\)\|\|k==='pub:tiradas'\)&&!it\.del&&it\.valor\)m\[k\]=it\.valor;\}/);
+  assert.match(cc,/if\(Store\.campaigns\.rol\(\)==='jugador'\)\{for\(const \[k,it\] of Object\.entries\(\(SC\.l&&SC\.l\.items\)\|\|\{\}\)\)if\(\(k\.startsWith\('hb:'\)\|\|k\.startsWith\('pubj:'\)\|\|k==='pub:tiradas'\)&&!it\.del&&it\.valor\)m\[k\]=it\.valor;\}/);
   // la subida del jugador nunca incluye nada salvo su diario: ni siquiera sin conflicto se intenta escribir
   assert.match(cc,/noEscribe:k=>jug&&!k\.startsWith\('dia:'\)\}\)/);
   assert.match(cc,/localGana:k=>!solo&&!SC\.veto\.has\(k\)&&\(!jug\|\|k\.startsWith\('dia:'\)\)/);

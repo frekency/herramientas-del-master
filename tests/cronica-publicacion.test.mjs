@@ -126,8 +126,8 @@ test('scPub y scPubNota (interfaz): rama de eventos por CronicaDatos, tipos ocul
 function scReal(){
   const src=read('js/cuenta/campanas-cuentas-y-sincronizacion.js');
   const fn=n=>{const i=src.indexOf('function '+n+'(');assert.ok(i>=0,'falta '+n);const j=src.indexOf('\n}\n',i);return src.slice(i,j+2);};
-  return new Function('Notas','CronicaDatos',`const CP=[],cpToday=()=>'2026-12-09',cpDescActivo=()=>false,pzNorm=t=>String(t||''),pzHash=()=>'h',scPubCtx=()=>({limite:null,ses:new Set(),esc:new Set()});
-    ${fn('scPub')}\n${fn('scPubNota')}\nreturn {scPub,scPubNota};`)(N,C);
+  return new Function('Notas','CronicaDatos',`const CP=[],SC={l:{items:{}}},cpToday=()=>'2026-12-09',cpDescActivo=()=>false,pzNorm=t=>String(t||''),pzHash=()=>'h',scPubCtx=()=>({limite:null,ses:new Set(),esc:new Set()});
+    ${fn('scPub')}\n${fn('scMisReservadas')}\n${fn('scPubNota')}\nreturn {scPub,scPubNota,SC};`)(N,C);
 }
 const PRIV={rol:'Bardo errante '+SECRETO,lugar:'Faro '+SECRETO,actitud:'Hostil',aspecto:'Voz '+SECRETO,quiere:'Oro '+SECRETO,secreto:SECRETO,criatura:'my:Commoner',equipo:'Laúd '+SECRETO,
   eventos:[{t:SECRETO,ok:true}],stats:{ca:15,ataques:SECRETO},ref:{c:'bardo',n:3,hab:SECRETO},inventario:[{n:SECRETO,p:'1',c:'1'}]};
@@ -207,4 +207,62 @@ test('libro: capítulos numerados por posición, próximas, eventos repartidos, 
     :N.norm({id:'pub_'+p.id,tipo:'sesion',nombre:p.nombre,texto:p.publico,visibilidad:'jugadores',campos:{fecha:p.fecha,estado:p.estado,fm:p.fm,fmFin:p.fmFin,escenas:p.escenas.map(e=>({...e,pub:true}))}});
   const J=C.libro(C.desdeCopias(pubs.map(copia)),{hoy:HOY});
   assert.deepEqual(J,L);
+});
+
+/* ---------- fragmentos reservados del resumen (solo algunos jugadores) ---------- */
+const JUGS=[{uid:'u1',n:'Pablo',nombres:['Pablo','Aelar']},{uid:'u2',n:'Lola',nombres:['Lola','Brisa']},{uid:'u3',n:'Ana',nombres:['Ana']}];
+const RES='Llegasteis al faro.\n\n:::para Aelar y Brisa\nEl farero os dio una llave '+SECRETO+'.\n:::\n\nFuera llovía.';
+
+test('reservados: lo de todos lleva una marca y el texto va aparte, solo a quien se nombra (sin acentos ni mayúsculas, por jugador o por personaje)',()=>{
+  const r=C.repartir(RES,JUGS);
+  assert.equal(r.publico,'Llegasteis al faro.\n\n:::r1:::\n\nFuera llovía.');
+  assert.ok(!r.publico.includes(SECRETO),'el texto de todos no lleva el fragmento');
+  assert.deepEqual(Object.keys(r.filas).sort(),['u1','u2']);
+  assert.equal(r.filas.u1[1],'El farero os dio una llave '+SECRETO+'.');
+  assert.equal(C.repartir(':::para ANA\nx\n:::',JUGS).bloques[0].uids[0],'u3');
+  assert.deepEqual(C.repartir(':::para Ana, Zoe\nx\n:::',JUGS).bloques[0].desconocidos,['Zoe']);
+});
+
+test('reservados: sin nadie reconocido no lo ve nadie; sin cierre llega al final; una marca escrita a mano no vale',()=>{
+  const r=C.repartir(':::para Zoe\nsecreto\n:::',JUGS);
+  assert.deepEqual(r.filas,{});assert.ok(!r.publico.includes('secreto'));assert.equal(r.bloques[0].uids.length,0);
+  const s=C.repartir('Hola\n:::para Ana\nsin cerrar',JUGS);
+  assert.equal(s.sinCerrar,true);assert.equal(s.filas.u3[1],'sin cerrar');assert.ok(!s.publico.includes('sin cerrar'));
+  assert.equal(C.analizar('a\n:::r1:::\nb').publico,'a\nb');
+  assert.deepEqual(C.analizar(':::para Ana\n\n:::').bloques,[],'un bloque vacío no existe');
+});
+
+test('reservados: cada jugador recompone su texto; el de los demás queda sin marcas ni rastro',()=>{
+  const r=C.repartir(RES,JUGS);
+  const suyo=C.componer(r.publico,{1:{t:r.filas.u1[1]}});
+  assert.match(suyo,/> \*\*Solo para ti\*\*\n> El farero os dio una llave/);
+  const ajeno=C.componer(r.publico,{});
+  assert.equal(ajeno,'Llegasteis al faro.\n\nFuera llovía.');
+  assert.ok(!/:::/.test(ajeno)&&!ajeno.includes(SECRETO));
+  const m=C.vistaMaster(RES,JUGS);
+  assert.match(m,/\*\*Solo para Pablo y Lola\*\*/);assert.ok(m.includes(SECRETO),'el máster ve todo en su vista previa');
+});
+
+test('reservados (interfaz): scPub publica solo marcas; scPubNota pone lo reservado de este jugador; las filas pubj: solo salen del máster',()=>{
+  const {scPub,scPubNota,SC}=scReal();
+  const ses=N.norm({id:'s9',tipo:'sesion',nombre:'El faro',campos:{estado:'jugada',fecha:'2026-12-01',publico:RES}});
+  const p=scPub(ses);
+  assert.ok(!JSON.stringify(p).includes(SECRETO),'lo que viaja a todos no lleva el fragmento');
+  assert.match(p.publico,/:::r1:::/);
+  // el jugador: sin su fila, texto limpio; con ella, su fragmento
+  assert.ok(!scPubNota('s9',p).texto.includes(':::'));assert.ok(!scPubNota('s9',p).texto.includes(SECRETO));
+  SC.l.items['pubj:s9:u1']={valor:{r:{1:'Solo tuyo '+SECRETO}}};
+  assert.ok(scPubNota('s9',p).texto.includes('Solo tuyo '+SECRETO));
+  SC.l.items['pubj:s9:u1'].del=true;
+  assert.ok(!scPubNota('s9',p).texto.includes(SECRETO),'un fragmento retirado deja de verse');
+  const src=read('js/cuenta/campanas-cuentas-y-sincronizacion.js');
+  assert.match(src,/for\(const \[u,r\] of Object\.entries\(scReservadas\(il\)\)\)m\['pubj:'\+i\.id\+':'\+u\]=\{r\}/,'scSnapshot no sube las filas pubj:');
+  assert.match(src,/pb&&i\.tipo==='sesion'&&Store\.campaigns\.rol\(\)!=='jugador'/,'las filas pubj: las sube solo el máster');
+});
+
+test('reservados (SQL): la lectura de pubj: solo es del destinatario y conserva la regla vigente',()=>{
+  const sql=read('supabase/reservados-cronica.sql');
+  assert.match(sql,/split_part\(k, ':', 3\) = \(select auth\.uid\(\)\)::text/);
+  assert.match(sql,/public\.es_destinatario_pubj\(clave\)/);
+  for(const x of ["clave like 'pub:%'","public.tiene_pj_en(campana_id)","public.es_dueno_diario(campana_id, clave)","clave = 'cfg:reloj'"])assert.ok(sql.includes(x),'se perdió de la política: '+x);
 });

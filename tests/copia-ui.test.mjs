@@ -21,6 +21,7 @@ const TAIL=`<script>
 (async()=>{
   const R={c:[]},wait=ms=>new Promise(r=>setTimeout(r,ms)),ok=(n,v)=>R.c.push([n,!!v]),until=async(c,ms=4000)=>{for(let x=0;x<ms;x+=50){if(c())return true;await wait(50);}return false;};
   const body=()=>document.getElementById('pj-body'),F=()=>PJC.find(x=>x.id==='c1');
+  const sinGrupo=s=>JSON.parse(s).items.filter(i=>i.tipo!=='grupo').map(i=>i.id).join();   // sin la nota automática del grupo «Jugadores»
   const rol=async v=>{const s=document.getElementById('pj-rol');s.value=v;s.dispatchEvent(new Event('change',{bubbles:true}));await wait(150);};
   const click=async sel=>{const b=document.querySelector(sel);if(!b)throw new Error('no hay '+sel);b.click();await wait(150);};
   const typeIn=async(sel,v)=>{const i=document.querySelector(sel);if(!i)throw new Error('no hay '+sel);i.value=v;i.dispatchEvent(new Event('change',{bubbles:true}));await wait(150);};
@@ -33,7 +34,7 @@ const TAIL=`<script>
     // el texto de la copia lleva lo de la persona y no sus secretos
     localStorage.setItem('sb-abc-auth-token','secreto');
     const t=bkTexto(),r=Copia.leer(t);
-    ok('la copia lleva las fichas y las notas y deja fuera la sesión de cuenta',r.ok&&!t.includes('secreto')&&'camp-fichas-v1' in r.datos&&JSON.parse(r.datos['camp-notes-v1']).items.length===1);
+    ok('la copia lleva las fichas y las notas y deja fuera la sesión de cuenta',r.ok&&!t.includes('secreto')&&'camp-fichas-v1' in r.datos&&sinGrupo(r.datos['camp-notes-v1'])==='s1');
     // elegir un archivo muestra su resumen
     const dt=new DataTransfer();dt.items.add(new File([t],'copia.json',{type:'application/json'}));
     const inp=document.getElementById('bk-file');inp.files=dt.files;inp.dispatchEvent(new Event('change',{bubbles:true}));await new Response(dt.files[0]).text();await until(()=>document.querySelector('#bk-res [data-act="bkrestore"]'));
@@ -41,7 +42,7 @@ const TAIL=`<script>
     // restaurar sobre datos cambiados los devuelve (se llama al almacén sin recargar la página)
     Store.set('camp-notes-v1',JSON.stringify({v:1,items:[]}));
     const n=Store.restore(r.datos,r.campanas);
-    ok('restaurar recupera lo guardado',n>0&&JSON.parse(Store.get('camp-notes-v1')).items.length===1);
+    ok('restaurar recupera lo guardado',n>0&&sinGrupo(Store.get('camp-notes-v1'))==='s1');
     // enlaces de audio
     document.querySelector('[data-act="closeio"]').click();
     audRender();document.getElementById('audmodal').hidden=false;await wait(100);/* el audio ya no tiene botón en el menú: se prueba la función */

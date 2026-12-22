@@ -121,7 +121,10 @@ const TAIL=`<script>
     const mp=scPubNota('m1',scPub(mi));
     ok('la copia del jugador de una misión lleva sus objetivos',mp.tipo==='mision'&&mp.campos.objetivos.length===1&&mp.campos.verobj===true);
     reg.campos.vermapa=false;ok('un mapa sin marcar no se publica',scPub(reg)===null);
-    reg.campos.vermapa=true;ok('con la casilla marcada el mapa y sus chinchetas salen',(q=>q&&q.mapa&&q.pines.length===1)(scPub(reg)));
+    reg.campos.vermapa=true;ok('con la casilla marcada sale el mapa, pero no la chincheta de un lugar que los jugadores no conocen',(q=>q&&q.mapa&&q.pines.length===0&&!/Phandalin/.test(JSON.stringify(q)))(scPub(reg)));
+    ph.campos.publico='Un pueblo minero';ok('la chincheta de un lugar conocido sí sale',(q=>q.pines.length===1&&q.pines[0].l==='Phandalin')(scPub(reg)));
+    {const c=scPubNota(reg.id,scPub(reg)),d=document.createElement('div');d.innerHTML=cpPubVista(c);const p=d.querySelector('.pin');
+      ok('en la vista del jugador la chincheta está en su sitio y se puede pulsar',!!p&&p.tagName==='BUTTON'&&p.style.left==='25%'&&p.style.top==='25%');}
     pn.visibilidad='jugadores';ok('una ficha ya compartida no duplica lo público',scPub(pn)===null);
     // galería de documentos
     const big='data:image/jpeg;base64,'+'A'.repeat(700000);

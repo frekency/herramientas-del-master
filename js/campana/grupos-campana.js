@@ -9,14 +9,15 @@ import {secToText,textToSec} from '../compendio/editor-criatura.js';
 import {addCreature,nextName} from '../combate/combate-acciones.js';
 import {fold,PARTY,pcSub,PRESETS,saveParty,savePresets,SPELL_LIST,SPELLS} from '../compendio/conjuros-datos.js';
 import {esJug,jugVerComoLista} from '../nucleo/jugador.js';
-import {CP,cpGet,cpName} from './campana-datos.js';
+import {_set_CP,_set_cpDirty,CP,cpCap,cpFlush,cpGet,cpGrupoPub,cpLoad,cpName} from './campana-datos.js';
 import {_set_PJC,cambiosPuerta,CLSN,PJC,pjCargado,PJCKEY,PJERR,pjLoad} from '../personajes/personajes-motor.js';
 import {pjCls,pjClsIco,pjCol,pjCtx,pjProy} from '../personajes/personajes.js';
 import {PJ_ABIERTO,pjCA} from '../personajes/ficha-completa.js';
-import {cpNpcFila} from './campana.js';
+import {_set_cpLoaded,cpLoaded,cpNpcFila} from './campana.js';
 import {cpCrOptions} from './sesion-en-juego.js';
-import {jugCrearCuenta,SB,SB_DM,SB_NAME,SB_USER} from '../cuenta/campanas-cuentas-y-sincronizacion.js';
+import {jugCrearCuenta,jugadoresDM,SB,SB_DM,SB_NAME,SB_USER,scPub} from '../cuenta/campanas-cuentas-y-sincronizacion.js';
 import {pjsCompaneros} from '../personajes/personajes-sync.js';
+import {relRenombra} from '../notas/relaciones-editor.js';
 /* El personaje de campaña que lleva un miembro jugador. Con cuenta (uid): la ficha activa cuyo dueño es esa cuenta (o, si aún no se migró, la de
    su pj antiguo). Sin cuenta: la asignada en pj. todos: también la asignada caída o retirada (para enseñarla y darla por caída). */
 function pjDeMiembro(m,todos){
@@ -26,11 +27,13 @@ function pjDeMiembro(m,todos){
 }
 /* ¿Puede llevar este miembro esta ficha? La suya (dueño = su cuenta) o una sin dueño que no lleve ya nadie. */
 const pjLibrePara=(x,m)=>x.estado==='activo'&&(!!(m&&m.uid)&&x.dueno===m.uid||!x.dueno&&!Grupos.dueno(GRP,x));
-/* Jugadores del grupo de la campaña activa con cuenta (uid): a quién puede asignar el máster un personaje al crearlo. Solo lee lo guardado. */
+/* Jugadores con cuenta a quienes puede entregar el máster un personaje al crearlo: los del grupo de la campaña activa (uid; solo lee lo guardado)
+   y, estén o no en una campaña, los que él mismo dio de alta (jugadores_dm: una cuenta nueva aún no está en ninguna). */
 function jugadoresConCuenta(){
   let l=[];try{l=Grupos.normLista(JSON.parse(Store.get(GKEY)||'[]'));}catch{}
   const vistos=new Set(),r=[];
   for(const g of l)if(g.tipo==='jugadores')for(const m of g.miembros)if(m.k==='jugador'&&m.uid&&!vistos.has(m.uid)){vistos.add(m.uid);const p=PARTY.find(x=>x.id===m.ref);r.push({uid:m.uid,n:(p&&p.n)||m.n||m.usuario||'',usuario:m.usuario||''});}
+  for(const j of jugadoresDM())if(!vistos.has(j.uid)){vistos.add(j.uid);r.push(j);}
   return r;
 }
 /* El personaje de campaña que lleva el jugador de esta tarjeta (si lleva uno y está activo). */
@@ -83,6 +86,39 @@ function grpSync(){
     else if(i>=0&&PJC[i].jugador!==m.ref){PJC[i]={...PJC[i],jugador:m.ref};fj=true;}}
   if(JSON.stringify(GRP)!==antes)grpSave();
   if(fj)try{Store.set(PJCKEY,JSON.stringify(PJC));}catch{}
+  grpNotas();
+}
+/* Cada grupo tiene su nota de campaña (tipo «grupo»: ubicación, estado, inventario…; ver Grupos.notaDe). Solo el máster la crea y la mantiene, con las notas ya
+   cargadas: los grupos que aún no la tenían (también el de jugadores que crea Grupos.sincronizar) la reciben aquí y su nombre sigue al del grupo, nunca al revés
+   (así renombrar no hace bucle). Si hubiera dos de un mismo grupo, manda la más antigua y no se crea otra. */
+function grpNotas(){
+  if(Store.campaigns.rol()==='jugador')return;
+  if(!cpLoaded){cpLoad();_set_cpLoaded(true);}
+  let cambio=false;
+  for(const g of GRP){
+    const n=Grupos.notaDe(CP,g.id);
+    if(!n){const x=Notas.norm(Grupos.notaNueva(g));if(x){CP.push(x);cambio=true;}}
+    else if(n.nombre!==g.n){relRenombra(n.id,n.nombre,g.n);n.nombre=g.n;n.editado=Date.now();cambio=true;}   // relRenombra: lo que la nombraba ([[enlaces]], campos) sigue apuntándole
+  }
+  if(cambio){_set_cpDirty(true);cpFlush();}
+}
+/* Los jugadores de los grupos de jugadores, con el nombre con que se les ve (su personaje activo o, si no, su tarjeta). Lee lo guardado, no GRP, que puede estar
+   sin cargar. m: el id del miembro en su grupo (estable, no es de ninguna cuenta); g: el id del grupo */
+function grpPersonas(){
+  let l=[];try{l=Grupos.normLista(JSON.parse(Store.get(GKEY)||'[]'));}catch{}
+  return l.filter(g=>g.tipo==='jugadores').flatMap(g=>g.miembros.filter(m=>m.k==='jugador').map(m=>{const f=pjDeMiembro(m),p=PARTY.find(x=>x.id===m.ref);return {g:g.id,m:m.id,n:(f&&f.nombre)||(p&&p.n)||m.n||'Jugador'};}));
+}
+/* Las notas de los grupos de jugadores (con el grupo al que pertenecen: {n: nota, g: grupo}); ambas ya existen en el máster tras grpSync */
+function grpNotasJugadores(){
+  let l=[];try{l=Grupos.normLista(JSON.parse(Store.get(GKEY)||'[]'));}catch{}
+  return l.filter(g=>g.tipo==='jugadores').map(g=>({g,n:Grupos.notaDe(CP,g.id)})).filter(x=>x.n);
+}
+/* Pone a un grupo (su nota) en un lugar, por su nombre; si venía viajando, ya ha llegado, y los jugadores apartados que estaban allí vuelven con él */
+function grpPon(n,lugar){
+  const k=s=>String(s||'').trim().toLowerCase();
+  n.campos.lugar=lugar;n.campos.aparte=(n.campos.aparte||[]).filter(e=>k(e.l)!==k(lugar));
+  if(n.campos.estado==='viajando'&&Notas.GRP_EST.includes('en un sitio')){n.campos.estado='en un sitio';n.campos.destino='';}
+  n.editado=Date.now();
 }
 function grpSave(){try{Store.set(GKEY,JSON.stringify(GRP));}catch{toast(T('No se pudo guardar'));}}
 const grpGet=id=>GRP.find(g=>g.id===id);
@@ -135,8 +171,13 @@ function grpAddFormHTML(g){
     <label data-grpw="pj" hidden>${esc(T('Personaje'))}<select data-grppjsel>${pjs.map(x=>`<option value="${esc(x.id)}">${esc(x.nombre)}</option>`).join('')||`<option value="">${esc(T('No hay personajes libres'))}</option>`}</select></label>
     <button type="submit" class="btn primary">${esc(T('Añadir'))}</button><button type="button" class="btn ghost" data-act="grpaddx">${esc(T('Cancelar'))}</button><datalist id="grp-dl-cr">${cpCrOptions()}</datalist></form>`;
 }
+/* Resumen en una línea de la nota del grupo: ubicación · estado (→ destino, viajando) · transporte · objetos del inventario */
+function grpResumen(n){
+  const c=n.campos,inv=(c.inventario||[]).length;
+  return [c.lugar,c.estado?T(cpCap(c.estado))+(c.estado==='viajando'&&c.destino?' → '+c.destino:''):'',c.transporte,inv?T(`${inv} objeto${inv>1?'s':''}`):''].filter(Boolean).join(' · ');
+}
 function grpHTML(g){
-  const jug=g.tipo==='jugadores',otros=GRP.filter(h=>h.id!==g.id);
+  const jug=g.tipo==='jugadores',otros=GRP.filter(h=>h.id!==g.id),nota=Grupos.notaDe(CP,g.id),res=nota?grpResumen(nota):'';
   const mover=m=>{const d=otros.filter(h=>m.k!=='jugador'||h.tipo==='jugadores');return d.length?`<select data-grpmove="${esc(m.id)}" aria-label="${esc(T('Mover a otro grupo'))}"><option value="">${esc(T('Mover a…'))}</option>${d.map(h=>`<option value="${esc(h.id)}">${esc(h.n)}</option>`).join('')}</select>`:'';};
   const cuerpo=g.miembros.map(m=>{
     if(m.k==='jugador'){const p=PARTY.find(x=>x.id===m.ref);return p?`<div class="grpm">${pcCardHTML(p,m)}${mover(m)?`<div class="grpmv">${mover(m)}</div>`:''}</div>`:'';}
@@ -144,7 +185,8 @@ function grpHTML(g){
   }).join('');
   const hay=g.miembros.length>0,unico=jug&&GRP.filter(h=>h.tipo==='jugadores').length<2;
   return `<section class="grp" data-gid="${esc(g.id)}" style="--gc:${esc(g.color)}"><header class="grph"><span class="grpdot" aria-hidden="true"></span><input class="grpname noi18n" data-grpname value="${esc(g.n)}" maxlength="40" aria-label="${esc(T('Nombre del grupo'))}"><span class="pcsub">${esc(T(GTIPO[g.tipo]))} · ${g.miembros.length}</span>
-    <span class="inline" style="margin-left:auto">${hay&&!jug?`<button type="button" class="btn sm primary" data-act="grpcombat" data-id="${esc(g.id)}">${esc(T('Añadir al combate'))}</button>`:''}${jug?'':`<button type="button" class="btn sm" data-act="grpaddopen" data-id="${esc(g.id)}">+ ${esc(T('Añadir'))}</button>`}${unico?'':`<button type="button" class="btn sm danger" data-act="grpdel" data-id="${esc(g.id)}" data-confirm>${esc(T('Borrar grupo'))}</button>`}</span></header>
+    <span class="inline" style="margin-left:auto">${nota?`<a class="btn sm" href="${esc(Notas.href(nota))}">${esc(T('Ficha del grupo'))}</a>`:''}${hay&&!jug?`<button type="button" class="btn sm primary" data-act="grpcombat" data-id="${esc(g.id)}">${esc(T('Añadir al combate'))}</button>`:''}${jug?'':`<button type="button" class="btn sm" data-act="grpaddopen" data-id="${esc(g.id)}">+ ${esc(T('Añadir'))}</button>`}${unico?'':`<button type="button" class="btn sm danger" data-act="grpdel" data-id="${esc(g.id)}" data-confirm>${esc(T('Borrar grupo'))}</button>`}</span></header>
+    ${res?`<p class="pcsub grpres noi18n">${esc(res)}</p>`:''}
     ${grpForm===g.id?grpAddFormHTML(g):''}
     <div class="${jug?'pgrid':'grplist'}">${cuerpo||`<p class="pcsub">${esc(T(jug?'Aún no hay jugadores. Crea el primero con «+ Nuevo jugador».':'Grupo vacío. Pulsa «+ Añadir».'))}</p>`}</div></section>`;
 }
@@ -167,10 +209,19 @@ function grpCompHTML(m,c){
   return '<div class="pcard grpcomp" data-grpm="'+esc(m.id)+'"><div class="pc-top">'+ret+'<div style="min-width:0"><b class="pn noi18n">'+esc(r.nombre||m.n||'')+'</b>'
     +'<div class="pcsub noi18n">'+esc(txt)+'</div></div></div><div class="hptext"><span><b>'+Math.max(0,r.pg.cur)+'</b> / '+r.pg.max+' PG</span></div></div>';
 }
+/* Bajo el nombre de su grupo, el jugador ve (solo lectura) lo que el máster publica de la nota del grupo: ubicación, estado, transporte, inventario común y su
+   descripción. Sale de su copia «pub_»; viendo la app como un jugador (CP es el del máster) sale de lo que scPub publicaría de la nota. */
+function grpPubHTML(g){
+  const n=Grupos.notaDe(CP,g.id);if(!n)return '';
+  const copia=n.id.startsWith('pub_'),c=copia?n.campos:scPub(n);if(!c)return '';
+  const desc=copia?n.texto:c.publico,h=cpGrupoPub(c)+(desc?'<div class="cpmd">'+Notas.md(desc,[],{})+'</div>':'');
+  return h?'<div class="grpinfo">'+h+'</div>':'';
+}
 /* El jugador ve su grupo en solo lectura, sin herramientas del máster. De sus compañeros, solo nombre, retrato, clase y PG (actuales / máximos):
    ni su hoja, ni enlace a su ficha, ni inventario ni notas. Su propia tarjeta, completa y con el enlace a su ficha. */
 function renderGrupoJug(){
   if(!pjCargado)pjLoad();
+  if(!cpLoaded){cpLoad();_set_cpLoaded(true);}
   try{GRP=Grupos.normLista(JSON.parse(Store.get(GKEY)||'[]'));}catch{}   // sin grpSync: el jugador no crea ni recoloca grupos
   const gs=GRP.filter(g=>g.tipo==='jugadores');
   const tarj=m=>{const p=PARTY.find(x=>x.id===m.ref),f=pjDeMiembro(m,true);if(f&&f.estado&&f.estado!=='activo')return '';
@@ -186,7 +237,7 @@ function renderGrupoJug(){
       +pg+(p?'<div class="pcsub">'+esc(T('Jugador'))+': <span class="noi18n">'+esc(p.n)+'</span> · '+esc(T('Tú'))+'</div>':'')
       +(f?'<div class="inline"><a class="btn sm" href="#personajes/'+esc(f.id)+'">'+esc(T('Abrir ficha'))+'</a></div>':'')+'</div>';};
   const cuerpo=gs.map(g=>{const t=g.miembros.filter(m=>m.k==='jugador').map(tarj).join('');
-    return '<section class="grp" style="--gc:'+esc(g.color)+'"><header class="grph"><span class="grpdot" aria-hidden="true"></span><b class="noi18n">'+esc(g.n)+'</b></header><div class="grpjug">'+(t||'<p class="pcsub">'+esc(T('Aún no hay nadie en el grupo.'))+'</p>')+'</div></section>';}).join('');
+    return '<section class="grp" style="--gc:'+esc(g.color)+'"><header class="grph"><span class="grpdot" aria-hidden="true"></span><b class="noi18n">'+esc(g.n)+'</b></header>'+grpPubHTML(g)+'<div class="grpjug">'+(t||'<p class="pcsub">'+esc(T('Aún no hay nadie en el grupo.'))+'</p>')+'</div></section>';}).join('');
   $('#grp-body').innerHTML=cuerpo||'<div class="empty">'+esc(T('El máster todavía no ha formado el grupo.'))+'</div>';
   const n=gs.reduce((s,g)=>s+g.miembros.filter(m=>m.k==='jugador').length,0);
   $('#vp-count').textContent=n+' '+T(n===1?'jugador':'jugadores');
@@ -262,7 +313,7 @@ function grpAct(act,b){
     case 'grpnewx':$('#grp-new').hidden=true;break;
     case 'grpaddopen':grpForm=b.dataset.id;renderParty();break;
     case 'grpaddx':grpForm=null;renderParty();break;
-    case 'grpdel':{const r=Grupos.borrar(GRP,b.dataset.id);if(!r.ok){toast(T(r.error==='tiene_jugadores'?'Mueve antes a los jugadores a otro grupo':'Debe quedar al menos un grupo de jugadores'));break;}GRP=r.lista;grpSave();renderParty();break;}
+    case 'grpdel':{const r=Grupos.borrar(GRP,b.dataset.id);if(!r.ok){toast(T(r.error==='tiene_jugadores'?'Mueve antes a los jugadores a otro grupo':'Debe quedar al menos un grupo de jugadores'));break;}GRP=r.lista;grpSave();_set_CP(CP.filter(x=>!(x.tipo==='grupo'&&x.campos.grupo===b.dataset.id)));_set_cpDirty(true);cpFlush();renderParty();break;}   // su nota se va con él
     case 'grprm':{const r=Grupos.quitar(GRP,b.dataset.id);if(r.ok){GRP=r.lista;grpSave();renderParty();}break;}
     case 'grpcombat':if(g)grpAlCombate(g);break;
     case 'grpvistasalir':{Store.campaigns.verComo(null);location.hash='#jugadores';recarga();break;}
@@ -290,7 +341,7 @@ function grpAct(act,b){
 $('#grp-new').addEventListener('submit',e=>{
   e.preventDefault();const r=Grupos.crear(GRP,{n:$('#grp-new-n').value,tipo:$('#grp-new-t').value});
   if(!r.ok){toast(T('Hay demasiados grupos'));return;}
-  GRP=r.lista;grpSave();$('#grp-new-n').value='';$('#grp-new').hidden=true;renderParty();
+  GRP=r.lista;grpSave();grpNotas();$('#grp-new-n').value='';$('#grp-new').hidden=true;renderParty();
 });
 document.addEventListener('change',e=>{
   const el=e.target;if(!el.closest||!el.closest('#view-jugadores'))return;
@@ -471,4 +522,4 @@ function loadEncounter(p,opc={}){
 }
 
 export function _set_GRP(v){return GRP=v;}
-export {addPJ,pjDeMiembro,pjLibrePara,jugadoresConCuenta,grpEsMio,pjDeJugador,addPC,GKEY,GTIPO,GRP,grpForm,grpSync,grpSave,grpGet,grpKind,cuentaHTML,cuentaBase,pcCardHTML,grpMiembroNombre,grpAddFormHTML,grpHTML,renderGrupoJug,renderParty,grpAlCombate,grpAct,pcEditId,pcSpells,pcInv,renderPcInv,addPcInv,renderPcSpells,jugEditId,openJug,openPC,addPcSpell,renderEnc,saveEncounter,loadEncounter};
+export {grpPersonas,grpNotasJugadores,grpPon,addPJ,pjDeMiembro,pjLibrePara,jugadoresConCuenta,grpEsMio,pjDeJugador,addPC,GKEY,GTIPO,GRP,grpForm,grpSync,grpSave,grpGet,grpKind,cuentaHTML,cuentaBase,pcCardHTML,grpMiembroNombre,grpAddFormHTML,grpHTML,renderGrupoJug,renderParty,grpAlCombate,grpAct,pcEditId,pcSpells,pcInv,renderPcInv,addPcInv,renderPcSpells,jugEditId,openJug,openPC,addPcSpell,renderEnc,saveEncounter,loadEncounter};

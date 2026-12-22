@@ -13,11 +13,11 @@ import {relBox} from '../notas/relaciones.js';
 import {nombreCampVisible,scPub} from '../cuenta/campanas-cuentas-y-sincronizacion.js';
 const GD={id:'',vista:'diario',modo:'indice',sel:'',q:'',filtros:[],lado:'izq',menu:'',confE:'',confB:'',confM:'',editM:'',borrador:null,errM:'',pg:{},nueva:'',vuelta:''};
 const GD_GAP=40,GD_CINTAS=[['diario','Diario'],['pendientes','Pendientes'],['marcas','Marcas']],GD_NOTAS='Mis notas de la sesión';
-const GD_ICO={'i-libro':'<path d="M4 6c3-2 6-2 8 0 2-2 5-2 8 0v13c-3-2-6-2-8 0-2-2-5-2-8 0z M12 6v13"/>','i-lupa':'<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5"/>',
-  'i-arriba':'<path d="M12 19V5M6 11l6-6 6 6"/>','i-abajo':'<path d="M12 5v14M6 13l6 6 6-6"/>','i-papelera':'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
-  'i-mas':'<path d="M12 5v14M5 12h14"/>','i-cerrar':'<path d="M6 6l12 12M18 6L6 18"/>','i-impreso':'<path d="M6 6h12v14H6z M8.5 3.5l3 2.5M15.5 3.5l-3 2.5 M9 10h6M9 13h6M9 16h4"/>',
-  't-sesion':'<path d="M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z M12 2.5L7.5 11h9z M7.5 11L12 21.5 16.5 11 M3.5 7.3l4 3.7M20.5 7.3l-4 3.7"/>',
-  't-lista':'<path d="M4 6.5l1.8 1.8L9 5M4 13.5l1.8 1.8L9 12M12 7h8M12 14h8M12 20h8M5 20h2"/>'};
+const GD_ICO={'i-libro':'<path d="M6 3.5h14V20H6a3 3 0 0 1-3-3V6.5a3 3 0 0 1 3-3ZM3 16.8h17M7 3.5v13.3M12 4v7l2-1.5 2 1.5V4"/>','i-lupa':'<circle cx="10.2" cy="10.2" r="6.6"/><path d="m15 15 5.5 5.5"/>',
+  'i-arriba':'<path d="M12 20V4m-6 6 6-6 6 6"/>','i-abajo':'<path d="M12 4v16m-6-6 6 6 6-6"/>','i-papelera':'<path d="M3 6h18M6 6l1 14h10l1-14M9 6V3.5h6V6M10 10v6m4-6v6"/>',
+  'i-mas':'<path d="M12 4v16M4 12h16"/>','i-cerrar':'<path d="m5 5 14 14m0-14L5 19"/>','i-impreso':'<path d="M5 3h9l5 5v13H5V3Zm9 0v5h5M8 12h8m-8 4h6"/>',
+  't-sesion':'<path d="M12 2.5 21 7.7v8.6L12 21.5 3 16.3V7.7L12 2.5ZM12 2.5 7 15.3h10L12 2.5ZM3 7.7l4 7.6-4 1M21 7.7l-4 7.6 4 1M7 15.3l5 6.2 5-6.2M3 7.7h7m4 0h7"/>',
+  't-lista':'<path d="m3 6 1.6 1.6L8 4M11 6h10m-18 6 1.6 1.6L8 10m3 2h10m-18 6 1.6 1.6L8 16m3 2h10"/>'};
 const GD_NOMBL={texto:'Texto',dm:'Resumen del máster',lista:'Lista de tareas',compras:'Compras'},GD_ICOBL={texto:'g-pluma',dm:'i-impreso',lista:'t-lista',compras:'g-bolsa'};
 function gdSprite(){
   const v=$('#view-diario');if(!v||v.querySelector('.gd-sprite'))return;
