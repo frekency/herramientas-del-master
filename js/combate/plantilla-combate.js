@@ -97,6 +97,8 @@ export default String.raw`
         <button type="button" class="btn sm" data-mpx="oculta" id="mp-oculta" aria-pressed="false" title="Oculta a los jugadores las fichas elegidas, o las vuelve a mostrar. Tú las sigues viendo, medio transparentes y con un ojo tachado">Ocultar</button>
         <button type="button" class="btn sm" data-mpx="nombres" id="mp-nombres" aria-haspopup="dialog" title="Qué fichas llevan su nombre debajo, aquí y en la ventana de la mesa">Nombres</button>
         <button type="button" class="btn sm" data-mpx="rango" id="mp-rangob" aria-pressed="true" title="Con una ficha elegida, hasta dónde llega con su velocidad y con la acción de Correr. Solo lo ves tú">Alcance</button>
+        <button type="button" class="btn sm" id="mp-verb" aria-pressed="true" title="Con una ficha elegida, lo que ve ahora: en amarillo, con luz; en malva, en penumbra; en azul, a oscuras por su visión en la oscuridad. Solo lo ves tú">Visión</button>
+        <button type="button" class="btn sm" data-mpx="monturas" id="mp-monturas" aria-haspopup="dialog" title="Saca al mapa las monturas de los personajes y los transportes del grupo, para subirse y moverse en ellos">Monturas…</button>
         <button type="button" class="btn sm" data-mpa="medir" id="mp-medir" aria-pressed="false" aria-controls="mpmedir" title="Mide ataques y conjuros sobre el tablero: cuadrado, círculo, cono, línea y triángulo">Medir áreas</button>
         <button type="button" class="btn sm" data-mpa="mesa" id="mp-mesa" aria-pressed="false" hidden title="Enseña este mapa en la ventana de mesa de los jugadores: solo las fichas visibles y las mediciones de las capas visibles">Mostrar en la mesa</button>
         <button type="button" class="btn sm" data-mpa="real" id="mp-real" aria-pressed="false" hidden title="Cada casilla mide 2,5 cm en la ventana de mesa, para poner miniaturas encima. Quítalo para que el mapa se ajuste a la ventana y siga tu zoom">Tamaño real</button>
@@ -151,11 +153,22 @@ export default String.raw`
         <details class="mp-ayuda"><summary>Cómo se usa</summary><p class="hint">Elige una forma sobre el tablero, pulsa para poner el origen y arrastra para darle dirección y tamaño (o suelta sin arrastrar y vale el tamaño escrito). Las asas de la elegida la mueven, la giran y la estiran. Clic derecho (o mantener pulsado) sobre una forma abre su menú; Supr la borra y Esc deja de colocar. Las mediciones son de esta sesión: no se guardan con el combate.</p></details>
       </div>
       <div class="mp-bandeja" id="mpbandeja" hidden></div>
+      <details class="mp-cfg mp-luv nou" id="mpluv" open hidden>
+        <summary>Luz y visión</summary>
+        <div id="mpluvc"></div>
+      </details>
       <details class="mp-cfg mp-capas nou" id="mpcapas" hidden>
         <summary>Capas <span id="mpcapasn"></span></summary>
         <ul class="mp-capas-lista" id="mpcapaslista" aria-label="Capas, de arriba abajo"></ul>
         <div class="mp-acts"><button type="button" class="btn" data-mpk="nueva" id="mpk-nueva">+ Nueva capa</button></div>
         <details class="mp-ayuda"><summary>Cómo se usa</summary><p class="hint">Lo que mides va a la capa activa (la resaltada; púlsala para elegir otra). El ojo la oculta en el tablero y en la mesa sin borrar nada; el candado impide tocar lo que tiene. En «⋯», subir o bajar (la de arriba de la lista se dibuja encima), renombrar (o doble clic en el nombre) y borrar.</p></details>
+      </details>
+      <details class="mp-cfg mp-ele nou" id="mpele" hidden>
+        <summary>Leyenda <span id="mpelen"></span></summary>
+        <div id="mpeleley"><label class="chk"><input type="checkbox" data-leyquien="yo"> Ver la leyenda en mi mapa</label><label class="chk"><input type="checkbox" data-leyquien="mesa"> Los jugadores ven la leyenda</label><label class="f">Dónde va<select id="mp-leyenda">${window.Plano.ESQUINAS.map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select></label></div>
+        <ul class="mp-ele-lista" id="mpelelista" aria-label="Lo que hay en el mapa"></ul>
+        <div class="mp-acts"><button type="button" class="btn" data-mpx="plano">Añadir o cambiar objetos…</button></div>
+        <details class="mp-ayuda"><summary>Cómo se usa</summary><p class="hint">El ojo decide si los jugadores lo ven: con el ojo tachado solo lo ves tú, con un marco rojo a rayas. Pulsa un nombre y se señala en el mapa. Clic derecho sobre un objeto, o clic en su ojo tachado, cambia solo ese. La leyenda que ven los jugadores nunca nombra lo oculto ni lo que tapa la niebla.</p></details>
       </details>
       <details class="mp-cfg" id="mpcfg" hidden>
         <summary>Cuadrícula y tablero</summary>

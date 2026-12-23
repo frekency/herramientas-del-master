@@ -84,6 +84,8 @@ html[data-page].libro-placa:not(.barra-baja) #view-mapa.vpage:not([hidden]){--mp
 #view-mapa .mp-rej path{fill:none;vector-effect:non-scaling-stroke}
 #view-mapa .mp-rej .s{stroke:rgb(0 0 0/.5);stroke-width:2px}
 #view-mapa .mp-rej .l{stroke:rgb(255 255 255/.65);stroke-width:1px}
+#view-mapa .mp-rej .propia .s{stroke:none}
+#view-mapa .mp-rej .propia .l{stroke:rgb(255 255 255/.25)}
 #view-mapa .mp-an{position:relative;z-index:1;pointer-events:none}
 #view-mapa .mp-an.ed{z-index:3}
 #view-mapa .c-amarillo{--an-bg:#f7ebaa}#view-mapa .c-verde{--an-bg:#cfe8b4}#view-mapa .c-azul{--an-bg:#bcdcf0}#view-mapa .c-rosa{--an-bg:#f4c6d3}#view-mapa .c-naranja{--an-bg:#f8d0a0}

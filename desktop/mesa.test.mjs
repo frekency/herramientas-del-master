@@ -106,6 +106,7 @@ test('mapa táctico de Combate: tablero acotado, enlace https, mediciones, turno
   assert.ok(!JSON.stringify(m).includes('Secreto') && !JSON.stringify(m).includes('hp'));
   assert.deepEqual((({ x0, y0, x1, y1 }) => [x0, y0, x1, y1])(capa({ tac: { ...tac, x0: .9, x1: .1 } }).tac), [0, 0, 1, 1], 'una zona imposible es el mapa entero');
   assert.deepEqual([capa({ src: 'http://x.y/a.png' }).src, capa({ areas: 'https://x.y/a.png' }).areas], ['', '']);
+  assert.deepEqual([capa({ leyenda: PNG }).leyenda, capa({ leyenda: 'https://x.y/a.png' }).leyenda, capa({ leyEn: 'no' }).leyEn, capa({ leyEn: 'x' }).leyEn], [PNG, '', 'no', 'se']);
   assert.equal(capa({ tac: null, src: 'https://x.y/a.png' }).src, '', 'un mapa suelto solo admite imágenes incrustadas');
 });
 
@@ -114,9 +115,10 @@ test('mapa táctico: la niebla solo entra en base64 acotada y el hueco de los pe
   const capa = (t, tokens = []) => validar({ tipo: 'escena', capas: [{ tipo: 'mapa', id: 'm', x: 0, y: 0, w: 100, h: 100, tac: { ...tac, ...t }, tokens }] }).capas[0];
   assert.equal(capa({ niebla: 'AAD/+w==' }).tac.niebla, 'AAD/+w==');
   for (const n of ['<img>', 'A'.repeat(8004), 5, null]) assert.ok(!('niebla' in capa({ niebla: n }).tac), String(n).slice(0, 9));
-  assert.equal(capa({ sombra: 'AAD/+w==' }).tac.sombra, 'AAD/+w==', 'la luz, igual');
-  for (const n of ['<img>', 'A'.repeat(16004), 5, null]) assert.ok(!('sombra' in capa({ sombra: n }).tac), String(n).slice(0, 9));
+  assert.equal(capa({ sombra: PNG }).tac.sombra, PNG, 'la visión y la luz, una imagen incrustada y pequeña');
+  for (const n of ['<img>', 'AAD/+w==', 'https://x.y/a.png', PNG + 'A'.repeat(600_001), '', 5, null]) assert.ok(!('sombra' in capa({ sombra: n }).tac), String(n).slice(0, 9));
   assert.deepEqual(capa({}, [{ id: 'a', hueco: true }, { id: 'b', hueco: 'si' }]).tokens.map(t => t.hueco), [true, false]);
+  assert.deepEqual(capa({}, [{ id: 'a', dir: 450.2, mnt: 'm' }, { id: 'b', dir: 'x', mnt: 'coche' }, { id: 'c', dir: 90, oculto: true }]).tokens.map(t => [t.id, t.dir, t.mnt]), [['a', 90, 'm'], ['b', undefined, undefined]], 'hacia dónde mira, en grados, y si es montura; de una oculta, nada');
 });
 
 test('iniciativa: tope de filas y ronda acotada', () => {
@@ -471,4 +473,51 @@ test('al cerrar la ventana del máster se cierran las de mesa', () => {
   M.auto(1); M.abrir(2);
   M.cierraMaster();
   assert.equal(M.de(1), null); assert.equal(M.de(2), null);
+});
+
+test('nota: solo título, apartados en texto e imagen data:; todo se acota y sin nada que enseñar no hay capa', () => {
+  const f = o => validar({ tipo: 'escena', capas: [{ tipo: 'nota', ...o }] }).capas[0];
+  const v = f({ id: 'n1', nid: 'npc1', priv: true, secreto: 'SECRETO', n: 'Carta', sec: [{ t: 'Pista', x: 'uno\ndos', z: 'SECRETO' }, null, 'x', {}], src: PNG, tam: 900, color: 'red', fondo: 'raro' });
+  assert.deepEqual(v, { tipo: 'nota', id: 'n1', x: 0, y: 0, w: 50, h: 50, visible: true, op: 1, n: 'Carta', sec: [{ t: 'Pista', x: 'uno\ndos' }], src: PNG, tam: 20, color: '', fondo: 'papel' });
+  assert.equal(f({ n: 'x'.repeat(500) }).n.length, 120);
+  assert.equal(f({ sec: Array.from({ length: 60 }, () => ({ t: '', x: 'a'.repeat(900) })) }).sec.reduce((t, s) => t + s.x.length, 0), 12000);
+  assert.equal(f({ n: 'a', src: 'https://x.test/a.png' }).src, '');
+  for (const o of [{}, { sec: 'x' }, { sec: [{ t: 5, x: {} }] }, { src: 'javascript:alert(1)' }]) assert.equal(f(o), undefined, JSON.stringify(o));
+});
+
+test('retrato: sin una imagen data: no hay capa; la placa se acota y la forma sale de la lista', () => {
+  const f = o => validar({ tipo: 'escena', capas: [{ tipo: 'retrato', src: PNG, ...o }] }).capas[0];
+  assert.deepEqual([f({}).n, f({}).forma, f({}).ajuste], ['', 'marco', 'cubrir']);
+  const v = f({ n: 'y'.repeat(300), forma: 'redondo', ajuste: 'contener', nid: 'npc1', nombre: 'SECRETO' });
+  assert.deepEqual([v.n.length, v.forma, v.ajuste, 'nid' in v, 'nombre' in v], [120, 'redondo', 'contener', false, false]);
+  assert.equal(f({ forma: 'x' }).forma, 'marco');
+  for (const src of ['', null, 'data:image/svg+xml;base64,AAAA', 'https://x.test/a.png']) assert.equal(f({ src }), undefined, String(src));
+});
+
+test('turno: no lleva datos propios, solo cómo se ve', () => {
+  const f = o => validar({ tipo: 'escena', capas: [{ tipo: 'turno', id: 't', ...o }] }).capas[0];
+  assert.deepEqual(f({ lista: [{ n: 'Goblin', hp: 7 }], sig: 9 }), { tipo: 'turno', id: 't', x: 0, y: 0, w: 50, h: 50, visible: true, op: 1, sig: 3, tokens: true, ronda: true });
+  assert.deepEqual([f({}).sig, f({ sig: 0 }).sig, f({ tokens: false }).tokens, f({ ronda: false }).ronda], [1, 0, false, false]);
+});
+
+test('tiradas: tantas como se piden, con cifras de verdad y nada más', () => {
+  const f = o => validar({ tipo: 'escena', capas: [{ tipo: 'tiradas', ...o }] }).capas[0];
+  const v = f({ n: 2, lista: [{ quien: 'Lyra', etq: 'Ataque', det: '1d20: 20', total: 25, nat20: true, nota: 'SECRETO' }, null, { total: 'x' }, { total: 3.7, nat1: 1 }, { total: 9 }] });
+  assert.deepEqual(v.lista, [{ quien: 'Lyra', etq: 'Ataque', det: '1d20: 20', total: 25, nat20: true, nat1: false }, { quien: '', etq: '', det: '', total: 3, nat20: false, nat1: false }]);
+  assert.deepEqual([f({}).n, f({ n: 99 }).n, f({ n: -1 }).n, f({}).lista], [5, 10, 1, []]);
+});
+
+test('sonido general: volumen acotado y silencio; llega a las ventanas abiertas y se repite, antes que la escena, en la que se abre después', () => {
+  assert.deepEqual(validar({ tipo: 'sonidogen', vol: 250, mudo: 1, x: 5 }), { tipo: 'sonidogen', vol: 100, mudo: false });
+  assert.deepEqual(validar({ tipo: 'sonidogen', vol: -3, mudo: true }), { tipo: 'sonidogen', vol: 0, mudo: true });
+  assert.equal(validar({ tipo: 'sonidogen' }).vol, 100);
+  const M = cargarMain();
+  M.abierta(1);
+  M.enviar({ tipo: 'sonidogen', vol: 40, mudo: false, ventana: 'todas' });
+  assert.deepEqual(M.recibido(1), [{ tipo: 'sonidogen', vol: 40, mudo: false }]);
+  assert.equal(M.de(2), null, 'no abre ninguna ventana');
+  M.abrir(2); M.listo(2);
+  const r = M.recibido(2).map(x => x.tipo);
+  assert.equal(r[0], 'sonidogen');
+  assert.ok(r.includes('limpiar'), 'y no sustituye a lo que enseña');
 });

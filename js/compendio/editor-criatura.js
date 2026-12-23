@@ -7,6 +7,7 @@ import {render} from '../combate/combate-render.js';
 import {_set_bSel,renderBest} from './bestiario.js';
 import {gkTab} from './compendio-libros.js';
 import {campDest,campDestHTML,crCampGuarda,crDeCamp} from './modulo-campana.js';
+import {visAutoDe,visCamposHTML,visLee,visPinta} from './ficha-criatura.js';
 import {crSrc,renderCreatureView} from './compendio-criaturas.js';
 import {curView,fichaHref,route} from './compendio-rutas.js';
 import {refreshCompView} from '../nucleo/jugador.js';
@@ -41,6 +42,7 @@ function openEditor(m,{asNew=false,relink=null,inst=null}={}){
   const ab=m.ab||[10,10,10,10,10,10];
   $('#ed-ab').innerHTML=AB.map((l,i)=>`<label class="f">${l}<input id="ed-ab${i}" type="number" value="${ab[i]}"></label><label class="f">Salv. ${l}<input id="ed-sv${i}" type="number" value="${m.sv?m.sv[i]:mod(ab[i])}"></label>`).join('');
   for(const[k] of SECS)set('#ed-'+k,secToText(m[k]));
+  $('#ed-vis').innerHTML=visCamposHTML(m.vis,edVisAuto());
   edCalcRender();
   $('#editmodal').hidden=false;document.body.classList.add('modal-open');setTimeout(()=>$('#ed-n').focus(),0);
 }
@@ -68,7 +70,8 @@ $('#ed-calc').addEventListener('click',e=>{
   else if(k==='pp')set('#ed-pp',10+mod(v.ab[4]));
   edCalcRender();
 });
-$('#editform').addEventListener('input',e=>{if(e.target.closest('#ed-ab')||['ed-sz','ed-cr','ed-hd','ed-hp'].includes(e.target.id))edCalcRender();});
+const edVisAuto=()=>visAutoDe($('#ed-se').value,$('#ed-t').value);   // lo que ya dicen sus «Sentidos» y sus atributos
+$('#editform').addEventListener('input',e=>{if(e.target.id==='ed-se'||e.target.id==='ed-t')visPinta($('#ed-vis'),edVisAuto());if(e.target.closest('#ed-ab')||['ed-sz','ed-cr','ed-hd','ed-hp'].includes(e.target.id))edCalcRender();});
 let edImg=null,edTok=null;
 function edImgsRender(){
   const slot=(k,tit,src,cls)=>`<div class="edslot"><b>${tit}</b>${src?`<img class="${cls}" src="${src}" alt="">`:'<span class="pcsub">Sin imagen</span>'}<label class="btn sm">${src?'Cambiar':'Añadir'}<input type="file" accept="image/*" data-edimg="${k}" hidden></label>${src?`<button type="button" class="btn sm ghost" data-edrm="${k}">Quitar</button>`:''}</div>`;
@@ -85,6 +88,7 @@ $('#editform').addEventListener('submit',e=>{
   m.img=edImg||undefined;m.tok=edTok||undefined;
   if(m.l){const lu=n('#ed-lu');if(lu!=null)m.lu=lu;}
   if(m.in==null)m.in=mod(m.ab[1]);
+  m.vis=visLee($('#ed-vis'))||undefined;
   for(const k in m)if(m[k]===''||m[k]===undefined)delete m[k];
   if(!m.n){toast('Ponle un nombre');return;}
   if(edInst){

@@ -1,4 +1,4 @@
-import './campana.js';
+import '../combate/monturas-datos.js';
 import {relBox,relEnlaza} from '../notas/relaciones.js';
 import {crearNotaDialogo} from '../notas/crear-nota.js';
 import '../notas/grafo-relaciones.js';
@@ -9,7 +9,7 @@ import {toast} from '../combate/combate.js';
 import {rich} from '../compendio/ficha-criatura.js';
 import {PRESETS} from '../compendio/conjuros-datos.js';
 import {esJug} from '../nucleo/jugador.js';
-import {cpLugAviso,_set_cpDirty,_set_cpFocus,_set_cpPinArm,_set_cpQ,CP,cpCap,cpEdit,cpEscAb,cpEscIds,cpEscKey,CP_PLAN,cpPlanP,cpEscenas,CPF,cpFlush,cpFocus,cpGet,cpHandout,CPIMG,CPLISTS,cpMapa,cpMapImage,cpMeta,cpMigas,cpName,cpPinArm,PUBF,cpPubBloque,cpPubVista,cpQ,cpSel,cpSoon,cpTab,cpTipo,cpToday,escTipoL,cpFmCampo,cpFmLee,evTipoL} from './campana-datos.js';
+import {cpLugAviso,_set_cpDirty,_set_cpFocus,_set_cpPinArm,_set_cpQ,CP,cpCap,cpEdit,cpEscAb,cpEscIds,cpEscKey,CP_PLAN,cpPlanP,cpEscenas,CPF,cpFlush,cpFocus,cpGet,cpHandout,CPIMG,CPLISTS,cpMapa,cpMapImage,cpMeta,cpMigas,cpName,cpPinArm,PUBF,cpPubBloque,cpPubVista,cpQ,cpSel,cpSoon,cpTab,cpTipo,cpToday,cpTransEditor,escTipoL,cpFmCampo,cpFmLee,evTipoL} from './campana-datos.js';
 import {cambiosPuerta,PJC,pjCargado,PJERR,pjLoad,PJROL} from '../personajes/personajes-motor.js';
 import {pjCtx} from '../personajes/personajes.js';
 import {_set_pjTab} from '../personajes/ficha-completa.js';
@@ -58,7 +58,7 @@ function cpJuego(it){
       +'<label class="chk"><input type="checkbox" data-jhecha="'+p.k+'"'+(sc.ok?' checked':'')+'> '+esc(T('Escena hecha'))+'</label>';
   }
   const ex=(c.extras||[]).map(id=>CP.find(x=>x.id===id)).filter(Boolean);
-  const add='<div class="juegoadd"><h4>'+esc(T('Añadir sobre la marcha'))+'</h4><div class="inline">'+JUEGO_ADD.map(([t,l])=>'<button type="button" class="btn sm" data-act="jadd" data-t="'+t+'">+ '+esc(T(l))+'</button>').join('')+'</div>'
+  const add='<div class="juegoadd"><h4>'+esc(T('Añadir sobre la marcha'))+'</h4><div class="inline">'+JUEGO_ADD.map(([t,l])=>'<button type="button" class="btn sm" data-act="jadd" data-t="'+t+'">+ '+esc(T(l))+'</button>').join('')+'<button type="button" class="btn sm" data-tta="ses" data-id="'+esc(it.id)+'">'+ic('d20')+' Botín y tablas al azar</button></div>'
     +(ex.length?'<ul class="juegolist">'+ex.map(x=>'<li><a href="#campana/'+esc(x.tipo)+'/'+esc(x.id)+'">'+esc(cpName(x))+'</a> <span class="badge">'+esc(T(Notas.SING[x.tipo]))+'</span></li>').join('')+'</ul>':'')+'</div>';
   return '<div class="juego">'+nav+chips+'<div class="juegocuerpo">'+cuerpo+'</div>'+add+juegoNotasPJ()+'</div>';
 }
@@ -246,6 +246,7 @@ function cpRenderDet(){
     ${it.tipo==='lugar'?cpMapa(it):''}
     ${it.tipo==='handout'?cpHandout(it):''}
     ${it.tipo==='tienda'||it.tipo==='npc'||it.tipo==='grupo'?cpInv(it):''}
+    ${it.tipo==='grupo'?cpTransEditor(it):''}
     ${lists()}
     ${it.tipo==='npc'?`<label class="f">${T('Equipo')}<textarea rows="2" data-cpf="campos.equipo">${esc(it.campos.equipo)}</textarea></label>`:''}
     ${cpPubBloque(it)}

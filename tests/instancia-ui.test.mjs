@@ -34,9 +34,11 @@ const TAIL=`<script>
     document.querySelector("#ed-ab2").value="20";document.querySelector("#ed-ab2").dispatchEvent(new Event("input",{bubbles:true}));
     document.querySelector("[data-edcalc=hp]").click();
     ok("PG por dados y CON: 7d10 + 35 = 73",document.querySelector("#ed-hp").value==="73"&&document.querySelector("#ed-hd").value==="7d10+35");
+    document.querySelector('#ed-vis [data-vis="osc"]').value="0";document.querySelector('#ed-vis [data-vis="luz"]').value="antorcha";
     document.querySelector("#ed-ac").value="15";
     document.querySelector("#editform").requestSubmit();await wait(300);
     ok("la criatura del encuentro guarda su copia",!!c.sb&&c.sb.ab[2]===20&&c.ac===15&&c.maxHp===73);
+    ok("y sus sentidos puestos a mano, sin tocar el original",JSON.stringify(c.sb.vis)==='{"osc":0,"luz":"antorcha"}'&&!tpl("my:ogro").vis);
     ok("el original del bestiario no cambia",tpl("my:ogro").ab[2]===16&&tpl("my:ogro").hp===59&&MY.length===1);
     ok("la ficha del encuentro usa los nuevos valores (CD 15)",sbHTML(cTpl(c),c).includes("CD 15"));
     document.querySelector("[data-id='"+c.id+"'] [data-act=toggle]").click();await wait(300);

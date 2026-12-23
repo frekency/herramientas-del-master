@@ -110,3 +110,33 @@ test('personaje de campaña: pasar objetos a la montura pasa por el permiso del 
   const img=F.monturaImg(real,real.mnt[0].id,IMG).f;
   assert.deepEqual(F.cambiar(real,img,{rol:'jugador'},{identidad:'libre'}).aplicados,['mntImg']);
 });
+
+test('perfil para el mapa: el del manual para cada una, también en las fichas guardadas sin él',()=>{
+  const P=F.MONTURAS.map(m=>m[3]);assert.ok(P.every(p=>p.ca>0&&p.pg>0&&p.vel&&p.tam>=1&&p.plazas>=1));
+  const de=o=>F.norm({mnt:[o]}).mnt[0],m=de({id:'m',tipo:'Mula',nombre:'Paco',inv:[]});
+  const p=F.MONTURAS.find(x=>x[0]==='Mula')[3];assert.deepEqual([m.ca,m.pg,m.pgMax,m.vel,m.tam,m.plazas],[p.ca,p.pg,p.pg,p.vel,p.tam,p.plazas]);assert.ok(!('vis' in m));
+  const r=de({id:'m',tipo:'',nombre:'Grifo',ca:99,pgMax:59,pg:80,vel:'9 m, volar 24 m',tam:9,plazas:0,vis:{osc:18}});
+  assert.deepEqual([r.ca,r.pg,r.pgMax,r.vel,r.tam,r.plazas,r.vis],[40,59,59,'9 m, volar 24 m',6,1,{osc:18}]);
+  assert.deepEqual(de(JSON.parse(JSON.stringify(r))),r);
+});
+
+test('editar el perfil: PG, CA, velocidad, plazas y sentidos',()=>{
+  let f=F.monturaAnadir(base(),{tipo:'Mula'}).f;const id=f.mnt[0].id,ed=(c,v)=>F.monturaEditar(f,id,c,v),m=()=>f.mnt[0];
+  f=ed('pgMax','20').f;assert.deepEqual([m().pg,m().pgMax],[20,20]);                            // ilesa, sigue ilesa
+  f=ed('pg','8').f;f=ed('pgMax','30').f;assert.deepEqual([m().pg,m().pgMax],[8,30]);
+  assert.equal(ed('pg','').error,'invalido');assert.equal(ed('ca','x').error,'invalido');
+  f=ed('ca','14').f;f=ed('plazas','2').f;f=ed('vis.osc','18').f;assert.deepEqual([m().ca,m().plazas,F.monturaVis(m()).osc],[14,2,18]);
+  f=ed('vis.osc','').f;assert.ok(!('vis' in m()));
+  f=ed('tipo','Elefante').f;const p=F.MONTURAS.find(x=>x[0]==='Elefante')[3];assert.deepEqual([m().ca,m().pg,m().pgMax,m().tam],[p.ca,p.pg,p.pg,p.tam]);
+});
+
+test('fijarPGMontura: desde el combate, sin que una propuesta pendiente la cure o la hiera después',()=>{
+  const real=F.norm({...F.monturaAnadir(base(),{tipo:'Mula'}).f,origen:'campana',campana:'c',jugador:'j'}),id=real.mnt[0].id,mx=real.mnt[0].pgMax;
+  assert.equal(F.fijarPGMontura(real,'nada',1).error,'no_existe');
+  assert.equal(F.fijarPGMontura(real,id,-5).f.mnt[0].pg,0);assert.equal(F.fijarPGMontura(real,id,999).f.mnt[0].pg,mx);
+  const prop=F.cambiar(real,F.monturaPasar(real,id,'i4',1,'a').f,{rol:'jugador'},{inventario:'propuesta'}).f;
+  const herida=F.fijarPGMontura(prop,id,3).f;assert.equal(herida.mnt[0].pg,3);assert.equal(F.vista(herida).mnt[0].pg,3);
+  const ac=F.resolver(herida,herida.pendientes[0].id,true,{rol:'dm'}).f;assert.equal(ac.mnt[0].pg,3);assert.equal(ac.mnt[0].inv.length,1);
+  // herirla sigue el permiso de los PG, no el del inventario
+  const c=F.cambiar(real,F.fijarPGMontura(real,id,4).f,{rol:'jugador'},{pg:'libre',inventario:'bloqueado'});assert.ok(c.ok);assert.equal(c.f.mnt[0].pg,4);
+});

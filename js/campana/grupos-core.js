@@ -94,6 +94,65 @@ function notaDe(notas,gid){
 }
 /* La nota con la que nace un grupo (para pasarla por Notas.norm): lleva el nombre del grupo y, solo en los de jugadores, publicada su ubicación y estado. */
 const notaNueva=g=>({id:idNota(g.id),tipo:'grupo',nombre:g.n,campos:{grupo:g.id,ver:g.tipo==='jugadores'}});
+/* ---- Transportes del grupo ----
+   Los de la nota de cada grupo (campos.transportes, hasta 8): {id, n, tipo (de TRANSPORTES, o '' si es propio), ca, pg, pgMax, ud umbral de daño, vel (texto, metros por asalto), tam (casillas),
+   plazas, cap (carga en kg), desc}. El texto libre campos.transporte es otra cosa y se conserva.
+   Barcos y aeronave: tabla «Vehículos aéreos y acuáticos» del Manual del Jugador 2024 (CA, PG, umbral, cargamento; plazas = tripulación + pasajeros). Su velocidad por asalto sale de los km/h de la tabla
+   (1,5 km/h son 3 m por asalto). Los terrestres no tienen perfil en el manual: CA 15 de la madera y 27 PG del objeto Grande resistente (regla «Romper objetos», que pone la carreta de ejemplo),
+   la velocidad del animal que tira y, de carga, cinco veces la de sus animales menos el peso del vehículo (uno en la carreta y el trineo; dos en los demás). El tamaño y las plazas de los
+   terrestres, y el tamaño de los barcos, son orientativos. */
+const TRANSPORTES=[
+  {tipo:'Carreta',ca:15,pg:27,ud:0,vel:'12 m',tam:2,plazas:2,cap:1250,desc:'Dos ruedas y un animal de tiro.'},
+  {tipo:'Carro',ca:15,pg:27,ud:0,vel:'12 m',tam:2,plazas:6,cap:2500,desc:'Cuatro ruedas y dos animales de tiro.'},
+  {tipo:'Carro de guerra',ca:15,pg:27,ud:0,vel:'18 m',tam:2,plazas:2,cap:2650,desc:'Dos caballos de guerra.'},
+  {tipo:'Carruaje',ca:15,pg:27,ud:0,vel:'12 m',tam:2,plazas:6,cap:2400,desc:'Cubierto, con dos animales de tiro.'},
+  {tipo:'Trineo',ca:15,pg:27,ud:0,vel:'12 m',tam:2,plazas:2,cap:1200,desc:'Para nieve y hielo, con un animal de tiro.'},
+  {tipo:'Bote de remos',ca:11,pg:50,ud:0,vel:'4,5 m',tam:2,plazas:4,cap:0,desc:'2,25 km/h. Tripulación: 1. Pasajeros: 3.'},
+  {tipo:'Barcaza',ca:15,pg:100,ud:10,vel:'3 m',tam:4,plazas:7,cap:500,desc:'1,5 km/h. Tripulación: 1. Pasajeros: 6.'},
+  {tipo:'Velero',ca:15,pg:300,ud:15,vel:'6 m',tam:6,plazas:40,cap:100000,desc:'3 km/h. Tripulación: 20. Pasajeros: 20.'},
+  {tipo:'Drakkar',ca:15,pg:300,ud:15,vel:'9 m',tam:6,plazas:190,cap:10000,desc:'4,5 km/h. Tripulación: 40. Pasajeros: 150.'},
+  {tipo:'Navío de guerra',ca:15,pg:500,ud:20,vel:'7,5 m',tam:8,plazas:120,cap:200000,desc:'3,75 km/h. Tripulación: 60. Pasajeros: 60.'},
+  {tipo:'Galera',ca:15,pg:500,ud:20,vel:'12 m',tam:10,plazas:80,cap:150000,desc:'6 km/h. Tripulación: 80.'},
+  {tipo:'Aeronave',ca:13,pg:300,ud:0,vel:'volar 24 m',tam:6,plazas:30,cap:1000,desc:'12 km/h. Tripulación: 10. Pasajeros: 20.'}];
+const TRANSPORTE_PROPIO={ca:15,pg:27,ud:0,vel:'12 m',tam:2,plazas:4,cap:0,desc:''},MAX_TRANSPORTES=8;
+const T_NUM={ca:[0,40],pg:[0,99999],pgMax:[1,99999],ud:[0,999],tam:[1,12],plazas:[0,500],cap:[0,9999999]};
+/* Sanea la lista (al guardar y al leer lo publicado); lo que falta, de su tipo. */
+function normTransportes(l){
+  const r=[],vistos=new Set();
+  for(const x of Array.isArray(l)?l:[]){
+    if(r.length>=MAX_TRANSPORTES)break;if(!x||typeof x!=='object')continue;
+    const p=TRANSPORTES.find(q=>q.tipo===x.tipo),d=p||TRANSPORTE_PROPIO,num=(k,b)=>x[k]==null||x[k]===''?b:int(x[k],...T_NUM[k],b),pgMax=num('pgMax',d.pg);
+    let i=idOk(x.id)?x.id:'t'+r.length;while(vistos.has(i))i=id('t');vistos.add(i);
+    r.push({id:i,n:txt(x.n,60)||(p?p.tipo:'Transporte'),tipo:p?p.tipo:'',ca:num('ca',d.ca),pg:Math.min(pgMax,num('pg',pgMax)),pgMax,ud:num('ud',d.ud),vel:txt(x.vel,40)||d.vel,tam:num('tam',d.tam),plazas:num('plazas',d.plazas),cap:num('cap',d.cap),
+      desc:typeof x.desc==='string'?x.desc.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,' ').slice(0,600):d.desc});}
+  return r;
+}
+/* x: {tipo (de TRANSPORTES, o ''), n (obligatorio si es propio)} */
+function transporteAnadir(l,x){
+  l=normTransportes(l);if(l.length>=MAX_TRANSPORTES)return {ok:false,error:'demasiados'};
+  const p=TRANSPORTES.find(q=>q.tipo===(x&&x.tipo)),n=txt(x&&x.n,60);if(!p&&!n)return {ok:false,error:'sin_nombre'};
+  const r=normTransportes([...l,{id:id('t'),tipo:p?p.tipo:'',n}]);return {ok:true,lista:r,t:r[r.length-1]};
+}
+/* campo: n | ca | pg | pgMax | ud | vel | tam | plazas | cap | desc */
+function transporteEditar(l,tid,campo,v){
+  l=normTransportes(l);const t=l.find(x=>x.id===tid);if(!t)return {ok:false,error:'no_existe'};
+  if(T_NUM[campo]){if(String(v??'').trim()===''||!Number.isFinite(Number(v)))return {ok:false,error:'invalido'};const entero=t.pg>=t.pgMax;t[campo]=v;if(campo==='pgMax'&&entero)delete t.pg;}   // intacto, sigue intacto con los PG nuevos
+  else if(campo==='n'||campo==='vel'){v=txt(v,60);if(!v)return {ok:false,error:'invalido'};t[campo]=campo==='vel'&&/^\d+(?:[.,]\d+)?$/.test(v)?v+' m':v;}
+  else if(campo==='desc')t.desc=String(v||'');
+  else return {ok:false,error:'invalido'};
+  return {ok:true,lista:normTransportes(l)};
+}
+const transporteQuitar=(l,tid)=>normTransportes(l).filter(t=>t.id!==tid);
+/* Un transporte por el id de la nota de su grupo y el suyo: {nota, t}, o null. También en la copia publicada que tiene el jugador («pub_<id>»). */
+function transporteDe(notas,nid,tid){
+  const nota=(Array.isArray(notas)?notas:[]).find(n=>n&&n.tipo==='grupo'&&(n.id===nid||n.id==='pub_'+nid)),t=nota&&nota.campos&&(nota.campos.transportes||[]).find(x=>x.id===tid);
+  return t?{nota,t}:null;
+}
+/* Sus PG actuales, desde el combate: {ok, campos} con los campos de la nota (una copia) para guardarlos en ella. */
+function fijarPGTransporte(nota,tid,pg){
+  const r=transporteEditar(nota&&nota.campos&&nota.campos.transportes,tid,'pg',pg);
+  return r.ok?{ok:true,campos:{...nota.campos,transportes:r.lista}}:r;
+}
 /* El personaje de campaña que lleva ahora un jugador ('' lo deja sin personaje). */
 function asignarPj(l,mid,fichaId){
   let hallado=false;
@@ -118,5 +177,5 @@ function aFilas(g,resolver){
   }
   return {filas,fallan};
 }
-return {TIPOS,COLOR,MAX_G,MAX_M,normMiembro,normGrupo,normLista,sincronizar,crear,borrar,agregar,quitar,mover,idNota,notaDe,notaNueva,asignarPj,dueno,aFilas};
+return {TRANSPORTES,MAX_TRANSPORTES,normTransportes,transporteAnadir,transporteEditar,transporteQuitar,transporteDe,fijarPGTransporte,TIPOS,COLOR,MAX_G,MAX_M,normMiembro,normGrupo,normLista,sincronizar,crear,borrar,agregar,quitar,mover,idNota,notaDe,notaNueva,asignarPj,dueno,aFilas};
 })();

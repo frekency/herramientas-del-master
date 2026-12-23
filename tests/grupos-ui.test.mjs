@@ -103,6 +103,24 @@ const TAIL=`<script>
     ok('hoja de campaña: su campaña, estado, reactivar y quitar de la campaña',document.getElementById('pj-body').innerHTML.includes('pjrel')&&document.querySelector('.pjrel').textContent.includes('Mi campaña')&&document.querySelector('[data-act="pjestado"][data-e="activo"]')&&!!document.querySelector('[data-act="pjquitar"]'));
     location.hash='#personajes/b1';await wait(400);
     ok('hoja libre: se puede unir a esta campaña (sin copia)',!!document.querySelector('[data-act="pjunir"]')&&!document.querySelector('[data-act="pjquitar"]'));
+    // transportes del grupo, en la pestaña Grupo y en su nota
+    location.hash='#jugadores';await wait(400);
+    {const nota=()=>Grupos.notaDe(CP,GRP[0].id),caja=document.querySelector('.grp[data-gid="'+GRP[0].id+'"] .grptrans');caja.open=true;
+     caja.querySelector('[data-trtipo]').value='Velero';caja.querySelector('[data-trnom]').value='La Gaviota';caja.querySelector('[data-act="grptradd"]').click();await wait(300);
+     const t=()=>nota().campos.transportes[0];
+     ok('el transporte nuevo lleva el perfil de su tipo y se resume con sus PG',t().n==='La Gaviota'&&t().pg===300&&document.querySelector('.grpres').textContent.includes('La Gaviota (300/300 PG)'));
+     const i=document.querySelector('.grptrans [data-trf="pg"]');i.value='120';i.dispatchEvent(new Event('change',{bubbles:true}));await wait(200);
+     ok('sus PG se guardan sin repintar el campo',t().pg===120&&i.isConnected);
+     const v=nota().campos.ver;nota().campos.ver=true;const pb=scPub(nota());nota().campos.ver=false;const no=scPub(nota());nota().campos.ver=v;
+     ok('solo se publica si se muestra a los jugadores',pb.transportes[0].pg===120&&!(no&&no.transportes)&&/La Gaviota/.test(cpGrupoPub(scPubNota('x',pb).campos)));
+     const b=document.querySelector('.grptrans [data-act="grptrdel"]');b.dataset.armed='1';b.click();await wait(300);
+     ok('quitar el último deja la nota sin el campo',!('transportes' in nota().campos));}
+    // «Visión y sentidos» de la tarjeta de un jugador
+    openPC('p1');await wait(200);
+    {const se=document.getElementById('pc-se'),osc=document.querySelector('#pc-vis [data-vis="osc"]');se.value='visión en la oscuridad 18 m';se.dispatchEvent(new Event('input',{bubbles:true}));
+     ok('lo automático sale del texto de «Sentidos»',osc.placeholder==='18'&&osc.value==='');
+     document.querySelector('#pc-vis [data-vis="ang"]').value='120';document.getElementById('pcform').requestSubmit();await wait(300);
+     ok('la tarjeta guarda solo lo puesto a mano',JSON.stringify(PARTY.find(x=>x.id==='p1').vis)==='{"ang":120}');}
     // borrar un grupo con jugadores no se puede; con criaturas sí
     ok('no se borra el último grupo de jugadores',Grupos.borrar(GRP,GRP[0].id).ok===false);
     grpAct('grpdel',{dataset:{id:g.id}});location.hash='#jugadores';await wait(300);

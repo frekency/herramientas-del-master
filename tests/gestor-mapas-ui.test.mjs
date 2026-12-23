@@ -32,7 +32,7 @@ const TAIL=`<script>
     const traza=async(a,b)=>{lanza('pointermove',a[0],a[1],0);lanza('pointerdown',a[0],a[1],1);if(b){lanza('pointermove',(a[0]+b[0])/2,(a[1]+b[1])/2,1);lanza('pointermove',b[0],b[1],1);}const f=b||a;lanza('pointerup',f[0],f[1],0);await wait(150);};
     // al cambiar de herramienta, sus opciones ocupan más o menos y el lienzo se recoloca: se espera a que pare
     const quieto=async()=>{for(let i=0,a='',n=0;i<60&&n<3;i++){const r=$g('.gs-hoja').getBoundingClientRect(),b=[r.left,r.top,r.width].join();n=b===a?n+1:0;a=b;await wait(40);}};
-    const herr=async(h,o)=>{const b=$g('.gs-h[data-h="'+h+'"]');if(b.getAttribute('aria-pressed')!=='true')b.click();await wait(60);for(const k in o||{}){const e=$g('[data-go="'+k+'"]');if(e.type==='checkbox')e.checked=o[k];else e.value=o[k];e.dispatchEvent(new Event('change',{bubbles:true}));await wait(40);}await quieto();};
+    const herr=async(h,o)=>{const b=$g('[data-gs="h"][data-h="'+h+'"]');if(b.getAttribute('aria-pressed')!=='true')b.click();await wait(60);for(const k in o||{}){const e=$g('[data-go="'+k+'"]');if(e.type==='checkbox')e.checked=o[k];else e.value=o[k];e.dispatchEvent(new Event('change',{bubbles:true}));await wait(40);}await quieto();};
     const cuenta=()=>{const p=G().plano,c={};for(const s of p.m)c[s[0]]=(c[s[0]]||0)+1;return c;};
 
     // ---- la lista y un mapa de los de la app
@@ -48,8 +48,20 @@ const TAIL=`<script>
     await herr('puerta');await traza([10,5.4]);ok('una puerta en la pared de en medio',cuenta().p===1&&G().plano.m.find(s=>s[0]==='p').join()==='p,10,5,10,6,0');
     await herr('ventana');await traza([2,5.4]);ok('una ventana',cuenta().v===1);
     await herr('luz',{'luz.k':'antorcha'});await traza([4.5,4.5]);ok('una antorcha',G().plano.l.length===1&&G().plano.l[0].k==='antorcha');
-    await herr('cosa',{'cosa.k':'cofre'});await traza([16.5,3.5]);await herr('cosa',{'cosa.k':'trampa'});await traza([14.5,6.5]);
+    const objeto=async k=>{await herr('cosa');$g('.gs-que').click();await wait(60);$g('.gs-ob[data-k="'+k+'"]').click();await quieto();};
+    await herr('cosa');$g('.gs-que').click();await wait(60);{const b=$g('[data-gs-catb]');b.value='sarcó';b.dispatchEvent(new Event('input',{bubbles:true}));
+      ok('el catálogo enseña el dibujo de cada objeto y se busca por su nombre, con o sin tildes',$$g('.gs-ob').length===Plano.ELEMENTOS.length&&$$g('.gs-ob').filter(x=>!x.hidden).map(x=>x.dataset.k).join()==='sarcofago'&&!!$g('.gs-ob[data-k="mesa"] svg path'));
+      b.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));ok('Esc lo cierra',!$g('.gs-cat').matches(':popover-open'));}
+    await objeto('cofre');await traza([16.5,3.5]);await objeto('trampa');await traza([14.5,6.5]);
     ok('objetos; la trampa nace solo para el máster',G().plano.e.map(e=>e.k).join()==='cofre,trampa'&&G().plano.e[1].oc===true);
+    $g('[name="gs-est"][value="color"]').click();await wait(80);ok('los objetos se dibujan a tinta o en color, según el mapa',G().plano.est==='color'&&!!$g('.gs-plano #ob-color-cofre'));
+    $g('[name="gs-est"][value="tinta"]').click();await wait(80);ok('la tinta es la de siempre: no se guarda',!('est' in G().plano)&&!!$g('.gs-plano #ob-tinta-cofre'));
+    {const capa=(a,c,k)=>$$g('.gs-capas [data-gs="'+a+'"]').find(b=>b.dataset.c===c&&(k===undefined||b.dataset.k===k)),n=()=>G().plano.e.length,t=$g('.gs-tipo');
+      ok('cada clase de elemento sale en su capa',['Paredes','Luces','Muebles','Trampas y armas'].every(c=>capa('capave',c)));
+      capa('capabl','Muebles').click();await herr('borra');await traza([16.5,3.5]);ok('una capa bloqueada no se toca',n()===2);capa('capabl','Muebles').click();
+      t.value='Luces|';t.dispatchEvent(new Event('change',{bubbles:true}));await traza([16.5,3.5]);ok('«Tocar solo» un tipo deja lo demás quieto',n()===2&&!$g('.gs-solo').hidden);$g('.gs-solo').click();
+      capa('capave','Muebles').click();ok('el ojo aparta la capa de la vista del máster y no cambia el mapa',!$g('.gs-plano [data-ob="0"]')&&n()===2&&!G().plano.e[0].oc);capa('capave','Muebles').click();
+      capa('jug','Muebles','cofre').click();await wait(80);ok('ocultar a los jugadores desde la leyenda, con su marca',G().plano.e[0].oc===true&&$$g('.gs-plano .pl-ojo[data-ojo]').length===2);capa('jug','Muebles','cofre').click();await wait(80);}
     await herr('borra');await traza([16.5,3.5]);ok('se quitan con «Borrar»',G().plano.e.length===1);
     $g('[data-gs="des"]').click();await wait(100);ok('y se deshace',G().plano.e.length===2);
     await herr('mano');await traza([10,5.4]);await wait(100);
@@ -60,8 +72,42 @@ const TAIL=`<script>
     // ---- jugarlo: lo que se corrige aquí llega al mapa en juego
     $g('[data-gs="explora"]').click();await wait(1200);
     ok('«Explorar con este mapa» lo pone con sus paredes',location.hash==='#explorar'&&state.mapa&&state.mapa.nid===id&&state.mapa.plano.m.length===cpGet(id).campos.plano.m.length);
+    {const i=state.mapa.plano.e.findIndex(e=>e.k==='trampa'),oj=()=>document.querySelector('#mpplano .pl-ojo[data-ojo="'+i+'"]'),b=[...document.querySelectorAll('#mpelelista li li')].find(l=>/^Trampa/.test(l.textContent)).querySelector('[data-ley]');
+      ok('la trampa oculta lleva su marca en el tablero del máster y sale en la leyenda',!!oj()&&!!b);b.click();await wait(200);ok('el ojo de la leyenda la enseña a los jugadores',!state.mapa.plano.e[i].oc&&!oj());}
     location.hash='#mapas/'+id;await wait(800);await herr('pared');await traza([20,3],[26,3]);await wait(800);
-    ok('una pared nueva aparece también en el mapa que se está jugando',state.mapa.plano.m.some(s=>s.join()==='m,20,3,26,3'));
+    ok('una pared nueva aparece también en el mapa que se está jugando',state.mapa.plano.m.some(s=>s.join()==='m,20,3,26,3')&&!state.mapa.plano.e.find(e=>e.k==='trampa').oc);
+
+    // ---- paredes de tres clases, por puntos y a mano; vértices; luces y visión
+    {const P0=()=>G().plano,ult=()=>P0().m[P0().m.length-1],n0=P0().m.length,tecla=k=>$g('.gs-lienzo').dispatchEvent(new KeyboardEvent('keydown',{key:k,bubbles:true,cancelable:true})),pon=(e,v)=>{e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}));};
+      await herr('pared',{'pared.modo':'puntos','pared.e':'2'});for(const p of [[20.3,10.2],[22.6,9.1],[24.8,10.4],[27,14]])await traza(p);tecla('Backspace');
+      ok('por puntos: Retroceso quita el último',G().puntos===3&&P0().m.length===n0);await traza([22.4,13.3]);await traza([20.3,10.2]);
+      ok('pulsar el primero la cierra, con su clase',G().puntos===0&&P0().m.length===n0+4&&P0().m.slice(n0).every(s=>s[5]===2));
+      $g('[data-gs="des"]').click();await wait(80);ok('todo el trazo es un paso de deshacer',P0().m.length===n0);$g('[data-gs="reh"]').click();await wait(80);
+      await herr('pared',{'pared.modo':'mano','pared.e':'1'});lanza('pointermove',20,17,0);lanza('pointerdown',20,17,1);for(let i=1;i<=40;i++)lanza('pointermove',20+i*.15,17+Math.sin(i/6),1);lanza('pointerup',26,17+Math.sin(40/6),0);await wait(150);
+      ok('a mano alzada, simplificada',P0().m.length>n0+6&&P0().m.length<n0+30&&ult()[5]===1);
+      await herr('mano');await traza([22.6,9.1],[23.2,7.4]);ok('un vértice arrastra sus dos paredes',P0().m.filter(s=>[[s[1],s[2]],[s[3],s[4]]].some(c=>Math.hypot(c[0]-23.2,c[1]-7.4)<.1)).length===2);
+      await traza([21.35,11.75]);await wait(100);menu().find(b=>/^Todo el trazo/.test(b.textContent)).click();await wait(80);menu().find(b=>b.textContent==='Traspasable').click();await wait(80);
+      ok('el trazo entero cambia de clase',P0().m.slice(n0).every(s=>s[5]===1));
+      await traza([4.5,4.5]);ok('una luz elegida enseña sus controles',G().sel===0&&!$g('.gs-panel').hidden);
+      pon($g('[data-gx="b"]'),'3');pon($g('[data-gx="a"]'),'90');pon($g('[data-gx="g"]'),'45');await wait(60);{const l=P0().l[0];ok('radio, cono y dirección',l.b===2&&l.a===90&&l.g===45&&!!$g('.gs-asa'));}
+      await traza([4.5,4.5],[6.5,6.5]);ok('y se mueve',P0().l[0].x===6.5&&P0().l[0].y===6.5);
+      const antes=JSON.stringify(P0());await herr('ojo');await traza([5.5,5.5]);pon($g('[data-gx="osc"]'),'12');await wait(60);ok('probar la visión pone un ojo y no cambia el mapa',G().ojo.x===5&&G().ojo.osc===12&&JSON.stringify(P0())===antes);
+      $g('[data-gs="quitaojo"]').click();ok('y se quita',!G().ojo&&$g('.gs-panel').hidden);
+      pon($g('[data-gvi="cono"]'),'90');pon($g('[data-gvi="vent"]'),'0');await wait(60);ok('ángulo de visión y distancia de las ventanas',P0().cono===90&&P0().vent===0);}
+
+    // ---- un mapa que ya trae su cuadrícula dibujada
+    location.hash='#mapas';await wait(500);
+    const cv=document.createElement('canvas');cv.width=900;cv.height=630;{const x=cv.getContext('2d');x.fillStyle='#9a9484';x.fillRect(0,0,900,630);x.fillStyle='#6f7f5a';x.beginPath();x.arc(300,250,140,0,7);x.arc(700,480,90,0,7);x.fill();x.fillStyle='#4a463c';for(let i=0;i<=20;i++)x.fillRect(i*45,0,2,630);for(let j=0;j<=14;j++)x.fillRect(0,j*45,900,2);}
+    {const b=await new Promise(r=>cv.toBlob(r,'image/png')),d=new DataTransfer(),f=$g('.gs-file');d.items.add(new File([b],'torre.png',{type:'image/png'}));f.files=d.files;f.dispatchEvent(new Event('change',{bubbles:true}));}
+    for(let i=0;i<50&&(!G().id||G().id===id);i++)await wait(100);await wait(400);
+    const k=()=>cpGet(G().id).campos.cuadricula,bien=()=>Math.abs(k().casilla-45)<.1&&k().propia===true&&MapasTacticos.normMapa(k()).cols===20;
+    ok('al traerlo, cada cuadro del dibujo es una casilla',bien());
+    ok('la de la app se ve suave',!!$g('.gs-cuad .mp-cuad.propia'));
+    const vc=$g('[data-gv="cuad"]');vc.click();await herr('cuad');ok('sin «Cuadrícula» no sale ni al marcar',!$g('.gs-cuad').innerHTML);
+    await traza([5.06,4.95],[6.1,6]);await wait(700);ok('marcar un cuadro a pulso se ajusta a sus líneas, y es una casilla, no varias',bien());
+    vc.click();{const c=$g('[data-gc="cols"]');c.value='10';c.dispatchEvent(new Event('change',{bubbles:true}));}await wait(600);ok('(cambiada a mano)',k().casilla===90);
+    $g('[data-gs="detecta"]').click();await wait(700);ok('«Detectar la del dibujo» la encuentra otra vez',bien());
+    $g('[data-gs="combate"]').click();await dlg('Cambiar el mapa actual');await wait(1200);ok('en Combate, suave y con sus casillas',state.mapa.propia===true&&state.mapa.cols===20&&!!document.querySelector('#mptab .mp-cuad.propia'));
 
     // ---- el jugador no entra
     location.hash='#inicio';await wait(400);Store.campaigns.setRol(Store.campaigns.active(),'jugador');await wait(200);location.hash='#mapas';await wait(700);
@@ -89,6 +135,6 @@ testNav('Mapas: traer uno, sus paredes, puertas, luces y objetos, jugarlo y juga
     const R=JSON.parse(m[1].replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&'));
     assert.deepEqual(R.err,[],'errores de JavaScript');
     assert.deepEqual(R.c.filter(c=>!c[1]).map(c=>c[0]),[],'comprobaciones que fallan');
-    assert.ok(R.c.length>=15,'el flujo se quedó a medias ('+R.c.length+')');
+    assert.ok(R.c.length>=34,'el flujo se quedó a medias ('+R.c.length+')');
   }finally{srv.close();try{rmSync(prof,{recursive:true,force:true});}catch{}}
 });

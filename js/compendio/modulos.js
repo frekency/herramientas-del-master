@@ -124,11 +124,12 @@ function modTable(x,i,md){
   if(!x||!x.n)return null;let tb;
   if(Array.isArray(x.cols)&&x.cells)tb=JSON.parse(JSON.stringify(x));
   else{const cols=Object.keys(x.columnas||{});if(!cols.length)return null;
-    tb=tbMake(String(x.n),Math.max(1,...cols.map(c=>(x.columnas[c]||[]).length)),cols,x.columnas,String(x.formato||x.fmt||''),x.modo==='fila'||x.mode==='row'?'row':'col');}
+    tb=tbMake(String(x.n),Math.max(1,...cols.map(c=>(x.columnas[c]||[]).length)),cols,x.columnas,String(x.formato||x.fmt||''),x.modo==='fila'||x.mode==='row'?'row':'col');
+    if(TablasCat.NOMBRE[x.tema])tb.tema=x.tema;}
   if(md){tb.id='mod:'+md.id+':'+i;tb._mod=md.n;}
   return tb;
 }
-const tableToMod=tb=>({n:tb.n,formato:tb.fmt,modo:tb.mode==='row'?'fila':'columna',columnas:Object.fromEntries(tb.cols.map(c=>[c.n,(tb.cells[c.id]||[]).slice(0,tb.rows)]))});
+const tableToMod=tb=>({n:tb.n,...(tb.tema?{tema:tb.tema}:null),formato:tb.fmt,modo:tb.mode==='row'?'fila':'columna',columnas:Object.fromEntries(tb.cols.map(c=>[c.n,(tb.cells[c.id]||[]).slice(0,tb.rows)]))});
 function refreshMods(){
   for(const md of mods().list){const o=OFFICIAL_BYO.find(x=>x.id===md.id);if(o&&md.ab!==o.ab)md.ab=o.ab;}   // abreviaturas antiguas (MdM, MM2024, GXT…) a las de 5etools
   // con las de los módulos de la casa del máster (mcCompartidos): reducidas y marcadas _cen, se ven censuradas

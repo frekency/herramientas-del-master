@@ -209,7 +209,7 @@ test('exportación: las monturas (con su inventario e imagen) viajan en el JSON 
   f=F.invAnadir(f,{n:'Cuerda',q:2,peso:0.5}).f;f=F.monturaPasar(f,id,f.inventario[0].id,1,'a').f;
   const r=F.importar(F.exportar(f,{formato:'json'}));assert.ok(r.ok);
   assert.deepEqual(r.f.mnt,f.mnt);assert.deepEqual(r.f.mntImg,f.mntImg);assert.equal(r.f.mnt[0].inv[0].n,'Cuerda');
-  const md=F.exportar(f,{formato:'md'});assert.match(md,/\*\*Monturas:\*\*\n- Pegaso \(Caballo de monta\) · 0\.5 kg \/ 240 kg\n  - Cuerda\n- Mula propia · 0 kg \/ 50 kg/);
+  const md=F.exportar(f,{formato:'md'});assert.match(md,/\*\*Monturas:\*\*\n- Pegaso \(Caballo de monta\) · CA 11 · PG 13\/13 · 18 m · 0\.5 kg \/ 240 kg\n  - Cuerda\n- Mula propia · CA 10 · PG 15\/15 · 12 m · 0 kg \/ 50 kg/);
   assert.doesNotMatch(F.exportar(base(),{formato:'md'}),/Monturas/);
 });
 

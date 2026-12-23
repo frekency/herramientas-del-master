@@ -6,15 +6,17 @@ import {commit,d20,hpDados,hpFrom,isPC,log,sortInto,tiraCriaturas,tiraIniciativa
 import {compFind,renderBest} from '../compendio/bestiario.js';
 import {fillCompDL,syncModalOpen} from '../compendio/compendio-dar.js';
 import {secToText,textToSec} from '../compendio/editor-criatura.js';
+import {visAutoDe,visCamposHTML,visLee,visPinta} from '../compendio/ficha-criatura.js';
 import {addCreature,nextName} from '../combate/combate-acciones.js';
+import {monAlCombate} from '../combate/monturas-datos.js';
 import {fold,PARTY,pcSub,PRESETS,saveParty,savePresets,SPELL_LIST,SPELLS} from '../compendio/conjuros-datos.js';
 import {esJug,jugVerComoLista} from '../nucleo/jugador.js';
-import {_set_CP,_set_cpDirty,CP,cpCap,cpFlush,cpGet,cpGrupoPub,cpLoad,cpName} from './campana-datos.js';
+import {_set_CP,_set_cpDirty,CP,cpCap,cpFlush,cpGet,cpGrupoPub,cpLoad,cpName,cpSel,cpTransEditor} from './campana-datos.js';
 import {_set_PJC,cambiosPuerta,CLSN,PJC,pjCargado,PJCKEY,PJERR,pjLoad} from '../personajes/personajes-motor.js';
 import {pjCls,pjClsIco,pjCol,pjCtx,pjProy} from '../personajes/personajes.js';
 import {PJ_ABIERTO,pjCA} from '../personajes/ficha-completa.js';
 import {_set_cpLoaded,cpLoaded,cpNpcFila} from './campana.js';
-import {cpCrOptions} from './sesion-en-juego.js';
+import {cpCrOptions,cpRenderDet} from './sesion-en-juego.js';
 import {jugCrearCuenta,jugadoresDM,SB,SB_DM,SB_NAME,SB_USER,scPub} from '../cuenta/campanas-cuentas-y-sincronizacion.js';
 import {pjsCompaneros} from '../personajes/personajes-sync.js';
 import {relRenombra} from '../notas/relaciones-editor.js';
@@ -173,7 +175,7 @@ function grpAddFormHTML(g){
 /* Resumen en una línea de la nota del grupo: ubicación · estado (→ destino, viajando) · transporte · objetos del inventario */
 function grpResumen(n){
   const c=n.campos,inv=(c.inventario||[]).length;
-  return [c.lugar,c.estado?T(cpCap(c.estado))+(c.estado==='viajando'&&c.destino?' → '+c.destino:''):'',c.transporte,inv?T(`${inv} objeto${inv>1?'s':''}`):''].filter(Boolean).join(' · ');
+  return [c.lugar,c.estado?T(cpCap(c.estado))+(c.estado==='viajando'&&c.destino?' → '+c.destino:''):'',c.transporte,...(c.transportes||[]).map(t=>t.n+' ('+t.pg+'/'+t.pgMax+' PG)'),inv?T(`${inv} objeto${inv>1?'s':''}`):''].filter(Boolean).join(' · ');
 }
 function grpHTML(g){
   const jug=g.tipo==='jugadores',otros=GRP.filter(h=>h.id!==g.id),nota=Grupos.notaDe(CP,g.id),res=nota?grpResumen(nota):'';
@@ -186,8 +188,30 @@ function grpHTML(g){
   return `<section class="grp" data-gid="${esc(g.id)}" style="--gc:${esc(g.color)}"><header class="grph"><span class="grpdot" aria-hidden="true"></span><input class="grpname noi18n" data-grpname value="${esc(g.n)}" maxlength="40" aria-label="${esc(T('Nombre del grupo'))}"><span class="pcsub">${esc(T(GTIPO[g.tipo]))} · ${g.miembros.length}</span>
     <span class="inline" style="margin-left:auto">${nota?`<a class="btn sm" href="${esc(Notas.href(nota))}">${esc(T('Ficha del grupo'))}</a>`:''}${hay&&!jug?`<button type="button" class="btn sm primary" data-act="grpcombat" data-id="${esc(g.id)}">${esc(T('Añadir al combate'))}</button>`:''}${jug?'':`<button type="button" class="btn sm" data-act="grpaddopen" data-id="${esc(g.id)}">+ ${esc(T('Añadir'))}</button>`}${unico?'':`<button type="button" class="btn sm danger" data-act="grpdel" data-id="${esc(g.id)}" data-confirm>${esc(T('Borrar grupo'))}</button>`}</span></header>
     ${res?`<p class="pcsub grpres noi18n">${esc(res)}</p>`:''}
+    ${nota?`<details class="grptrans" data-pjdet="tr-${esc(g.id)}"${PJ_ABIERTO.has('tr-'+g.id)?' open':''}><summary>Transportes (${(nota.campos.transportes||[]).length})</summary>${cpTransEditor(nota)}</details>`:''}
     ${grpForm===g.id?grpAddFormHTML(g):''}
     <div class="${jug?'pgrid':'grplist'}">${cuerpo||`<p class="pcsub">${esc(T(jug?'Aún no hay jugadores. Crea el primero con «+ Nuevo jugador».':'Grupo vacío. Pulsa «+ Añadir».'))}</p>`}</div></section>`;
+}
+/* Guarda los transportes de la nota de un grupo y repinta donde se estén viendo (la nota abierta o la pestaña Grupo), salvo pinta=false. r: lo que devuelven Grupos.transporteAnadir,
+   transporteEditar… Devuelve si se ha guardado. */
+function grpTransGuarda(nid,r,pinta=true){
+  const n=cpGet(nid);if(!n||!r.ok){toast(T({sin_nombre:'Ponle un nombre',demasiados:'Ya tiene el máximo de transportes'}[r.error]||'Dato no válido'));return false;}
+  if(r.lista.length)n.campos.transportes=r.lista;else delete n.campos.transportes;
+  n.editado=Date.now();_set_cpDirty(true);cpFlush();monAlCombate();   // si está en el mapa, su ficha se pone al día
+  if(pinta){if(cpSel===nid&&$('#cp-det [data-trn]'))cpRenderDet();if($('#grp-body [data-trn]'))renderParty();}
+  return true;
+}
+/* Al cambiar un campo no se repinta (no se pierde el foco ni el clic que venía detrás): se ponen al día los campos de ese transporte, su título y el resumen del grupo */
+document.addEventListener('change',e=>{const el=e.target,c=el.dataset?.trf&&el.closest('[data-trn]'),n=c&&cpGet(c.dataset.trn);if(!n)return;
+  grpTransGuarda(n.id,Grupos.transporteEditar(n.campos.transportes,el.dataset.tid,el.dataset.trf,el.value),false);
+  const t=(n.campos.transportes||[]).find(x=>x.id===el.dataset.tid),caja=el.closest('.cptr');if(!t)return;
+  for(const i of caja.querySelectorAll('[data-trf]')){i.value=t[i.dataset.trf];if(i.dataset.trf==='pg')i.max=t.pgMax;}
+  caja.querySelector('legend').textContent=t.n+(t.tipo&&t.tipo!==t.n?' ('+t.tipo+')':'');
+  const res=el.closest('.grp')?.querySelector('.grpres');if(res)res.textContent=grpResumen(n);});
+function grpTransAct(b){
+  const c=b.closest('[data-trn]'),n=c&&cpGet(c.dataset.trn);if(!n)return;
+  grpTransGuarda(n.id,b.dataset.act==='grptrdel'?{ok:true,lista:Grupos.transporteQuitar(n.campos.transportes,b.dataset.tid)}
+    :Grupos.transporteAnadir(n.campos.transportes,{tipo:c.querySelector('[data-trtipo]').value,n:c.querySelector('[data-trnom]').value}));
 }
 /* ¿Esta tarjeta es la de quien usa la app (el jugador)? Por su cuenta (uid o usuario) o, viendo la app como un jugador, por el miembro elegido. */
 function grpEsMio(m){
@@ -312,6 +336,7 @@ function grpAct(act,b){
     case 'grpnewx':$('#grp-new').hidden=true;break;
     case 'grpaddopen':grpForm=b.dataset.id;renderParty();break;
     case 'grpaddx':grpForm=null;renderParty();break;
+    case 'grptradd':case 'grptrdel':grpTransAct(b);break;
     case 'grpdel':{const r=Grupos.borrar(GRP,b.dataset.id);if(!r.ok){toast(T(r.error==='tiene_jugadores'?'Mueve antes a los jugadores a otro grupo':'Debe quedar al menos un grupo de jugadores'));break;}GRP=r.lista;grpSave();_set_CP(CP.filter(x=>!(x.tipo==='grupo'&&x.campos.grupo===b.dataset.id)));_set_cpDirty(true);cpFlush();renderParty();break;}   // su nota se va con él
     case 'grprm':{const r=Grupos.quitar(GRP,b.dataset.id);if(r.ok){GRP=r.lista;grpSave();renderParty();}break;}
     case 'grpcombat':if(g)grpAlCombate(g);break;
@@ -436,11 +461,14 @@ function openPC(id){
   const ab=p.ab||[10,10,10,10,10,10];
   $('#pc-ab').innerHTML=AB.map((l,i)=>`<label class="f">${l}<input id="pc-ab${i}" type="number" value="${ab[i]}"></label><label class="f">Salv. ${l}<input id="pc-sv${i}" type="number" value="${p.sv?p.sv[i]:mod(ab[i])}"></label>`).join('');
   for(const k of 'abrt')set('#pc-'+k,secToText(p[k]));
+  $('#pc-vis').innerHTML=visCamposHTML(p.vis,pcVisAuto());
   set('#pc-sab',p.spc?.ab);set('#pc-sdc',p.spc?.dc);set('#pc-satk',p.spc?.atk);
   $('#pc-slots').innerHTML=Array.from({length:9},(_,i)=>`<label class="f">Nv ${i+1}<input id="pc-sl${i}" type="number" min="0" max="9" value="${p.spc?.slots?.[i]||''}"></label>`).join('');
   renderPcSpells();renderPcInv();
   $('#pcmodal').hidden=false;syncModalOpen();setTimeout(()=>$('#pc-n').focus(),0);
 }
+const pcVisAuto=()=>visAutoDe($('#pc-se').value,$('#pc-t').value);
+$('#pcform').addEventListener('input',e=>{if(e.target.id==='pc-se'||e.target.id==='pc-t')visPinta($('#pc-vis'),pcVisAuto());});
 function addPcSpell(){
   const inp=$('#pc-spin'),v=inp.value.trim();if(!v)return;
   const s=SPELLS[v.toLowerCase()],name=s?s.n:v;
@@ -471,6 +499,7 @@ $('#pcform').addEventListener('submit',e=>{
   else delete p.spc;
   if(pcInv.length)p.inv=pcInv;else delete p.inv;
   for(const k of ['jug','cls','esp','tf','sp','sk','se','re'])if(!p[k])delete p[k];
+  {const v=visLee($('#pc-vis'));if(v)p.vis=v;else delete p.vis;}
   if(!p.n){toast('Ponle un nombre');return;}
   p.tyl=pcSub(p);
   if(!old)PARTY.push(p);
@@ -503,7 +532,7 @@ function loadEncounter(p,opc={}){
   commit(()=>{
     {const ya=replace?[]:state.ev.lista,nuevos=Eventos.normLista(p.eventos).filter(e=>!ya.some(y=>y.id===e.id));
      state.ev=Eventos.crear([...ya,...nuevos]);}
-    if(replace){state.creatures=state.creatures.filter(c=>c.pcId||isPC(c));state.active=false;state.round=1;state.total=0;state.turnIdx=0;state.lastRoll=null;}
+    if(replace){state.creatures=state.creatures.filter(c=>c.pcId||c.mnt||isPC(c));state.active=false;state.round=1;state.total=0;state.turnIdx=0;state.lastRoll=null;}
     state.example=false;
     p.items.forEach((it,i)=>{
       let f=state.factions.find(x=>x.name===it.fname);
@@ -522,4 +551,4 @@ function loadEncounter(p,opc={}){
 }
 
 export function _set_GRP(v){return GRP=v;}
-export {grpPersonas,grpNotasJugadores,grpPon,addPJ,pjDeMiembro,pjLibrePara,jugadoresConCuenta,grpEsMio,pjDeJugador,addPC,GKEY,GTIPO,GRP,grpForm,grpSync,grpSave,grpGet,grpKind,cuentaHTML,cuentaBase,pcCardHTML,grpMiembroNombre,grpAddFormHTML,grpHTML,renderGrupoJug,renderParty,grpAlCombate,grpAct,pcEditId,pcSpells,pcInv,renderPcInv,addPcInv,renderPcSpells,jugEditId,openJug,openPC,addPcSpell,renderEnc,saveEncounter,loadEncounter};
+export {grpTransGuarda,grpPersonas,grpNotasJugadores,grpPon,addPJ,pjDeMiembro,pjLibrePara,jugadoresConCuenta,grpEsMio,pjDeJugador,addPC,GKEY,GTIPO,GRP,grpForm,grpSync,grpSave,grpGet,grpKind,cuentaHTML,cuentaBase,pcCardHTML,grpMiembroNombre,grpAddFormHTML,grpHTML,renderGrupoJug,renderParty,grpAlCombate,grpAct,pcEditId,pcSpells,pcInv,renderPcInv,addPcInv,renderPcSpells,jugEditId,openJug,openPC,addPcSpell,renderEnc,saveEncounter,loadEncounter};

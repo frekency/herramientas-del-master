@@ -31,12 +31,13 @@ export default String.raw`
               <div class="ms-izq" id="ms-izq" data-tab="escena" role="region" aria-label="La escena">
                 <div class="ms-bar" id="ms-bar"></div>
                 <div class="ms-tabs" id="ms-tabs" role="group" aria-label="Qué se ve en esta página">
-                  <button type="button" data-ms="tab" data-tab="escena" aria-pressed="true">Escena</button><button type="button" data-ms="tab" data-tab="imagenes" aria-pressed="false">Imágenes</button><button type="button" data-ms="tab" data-tab="dados" aria-pressed="false">Dados</button>
+                  <button type="button" data-ms="tab" data-tab="escena" aria-pressed="true">Escena</button><button type="button" data-ms="tab" data-tab="imagenes" aria-pressed="false">Imágenes</button><button type="button" data-ms="tab" data-tab="dados" aria-pressed="false">Dados</button><button type="button" data-ms="tab" data-tab="tablas" aria-pressed="false">Tablas</button>
                 </div>
                 <div class="ms-panes">
                   <div class="ms-p ms-p-escena"><div id="ms-add"></div><div class="ms-insp" id="ms-insp"></div></div>
                   <div class="ms-p ms-p-imagenes" id="ms-lib"></div>
                   <div class="ms-p ms-p-dados" id="ms-dadosp"></div>
+                  <div class="ms-p ms-p-tablas" id="ms-tablasp"></div>
                 </div>
               </div>
               <div class="ms-der" role="region" aria-label="La ventana elegida">
@@ -195,7 +196,7 @@ export default String.raw`
               <div class="pf-izq">
               <div id="upd-box" style="display:grid;gap:8px">
                 <h4>Actualizaciones de la app</h4>
-                <p class="pf-nov">Novedades · <a href="#cambios" class="navver" title="Historial de cambios">v1.166</a></p>
+                <p class="pf-nov">Novedades · <a href="#cambios" class="navver" title="Historial de cambios">v1.167</a></p>
                 <p class="pcsub" id="pf-arranque" hidden></p>
                 <p class="pcsub" id="upd-solo" hidden><b>Solo disponible en la app de escritorio.</b> Aquí se ve, pero está bloqueado.</p>
                 <p class="pcsub" id="upd-msg"></p>
@@ -253,6 +254,15 @@ export default String.raw`
             <h3 class="mm-h" id="mm-novedades-h">Novedades</h3>
             <p class="pcsub mm-sub" id="cl-count"></p>
   <ol class="changelog" id="changelog-full">
+    <li><h3>v1.167 <span>23 dic 2026</span></h3><ul>
+      <li><b>Cada ficha ve hacia donde mira.</b> Gírala con su asa o con Q y E: lo que queda detrás se cubre de niebla. Una habitación cerrada no se ve hasta abrir la puerta o acercarse a una ventana.</li>
+      <li><b>Visión y sentidos en las fichas.</b> Visión en la oscuridad, alcance y antorcha se ponen en el personaje o en la criatura, y salen ya puestos en el mapa.</li>
+      <li><b>Muros y luces a tu gusto.</b> Muros por puntos o a mano alzada, para seguir una cueva, y que se puedan cruzar o no. Las luces tienen color y dirección, y puedes probar qué se ve desde cada sitio.</li>
+      <li><b>Monturas y transportes en el mapa.</b> Con «Monturas…» salen con su CA y sus PG; los personajes suben y se mueven con ellos.</li>
+      <li><b>Mapas clásicos o modernos.</b> Dos temas de dibujo, 74 objetos, leyenda sobre el mapa y objetos que solo ves tú. La cuadrícula que ya trae un mapa se detecta sola.</li>
+      <li><b>Generador de PNJ y botín al azar.</b> En la Mesa del máster, con tus tablas o con las de la app.</li>
+      <li><b>Pantallas para cada dispositivo.</b> Elige qué enseña cada móvil o iPad: turnos, ficha, notas, dados, sonido o una escena.</li>
+    </ul></li>
     <li><h3>v1.166 <span>23 dic 2026</span></h3><ul>
       <li><b>Pestañas nuevas.</b> Todos los libros llevan las mismas pestañas por la derecha, con su icono y el nombre completo de la página que abren.</li>
       <li><b>Páginas a medida.</b> En el compendio, la campaña, la mesa, el combate y la ficha, el índice ocupa menos y deja más sitio al contenido. La Crónica aprovecha mejor cada página y necesita menos.</li>

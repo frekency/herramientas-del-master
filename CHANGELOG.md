@@ -4,6 +4,24 @@ Todas las versiones de «Herramientas del Máster». El formato sigue [Keep a Ch
 
 Artifact publicado: https://claude.ai/artifact/N4KWLLNZUVYXCYNriSYwtP
 
+## [1.167.0] - 2026-12-23
+### Añadido
+- **Visión según hacia dónde mira cada ficha** en Explorar y Combate: 180° por defecto (se cambia por mapa o por ficha), se gira con un asa o con Q y E, y lo que nadie mira queda en niebla suave, también en la mesa. Las ventanas solo dejan ver de cerca y para abrir una puerta hay que estar al lado (con Mayús, igualmente).
+- **Visión y sentidos** en personajes, criaturas y monturas: visión en la oscuridad, ciega, verdadera, alcance, ángulo y luz que llevan. El token sale ya preparado y se puede cambiar solo en el mapa.
+- **Muros** rectos, por puntos o a mano alzada; normales, traspasables o bajos; con vértices que se mueven y se parten.
+- **Luces** con radio, color y dirección; sus sombras cambian al arrastrarlas. Herramienta «Visión» en Mapas para probar qué se ve desde un punto.
+- **Monturas y transportes en el mapa:** con CA, PG, velocidad y plazas. Los personajes suben y se desplazan con ellos; el daño vuelve a la ficha o a la nota del grupo. La nota del grupo lleva una lista de transportes.
+- **Temas de mapa** Clásico y Moderno, 74 objetos, capas, leyenda dibujada en el mapa y objetos que solo ve el máster.
+- **Cuadrícula del dibujo:** se detecta en los mapas que ya la traen o se marca un cuadro a mano.
+- **Generador de PNJ** (`#generador-pnj`) y tablas aleatorias por categorías, con «Botín al azar» en la mesa y en la campaña.
+- **Pantallas de los dispositivos:** cada ventana por QR lleva las pantallas que se elijan, hechas con bloques. Elementos nuevos de escena: nota, retrato, turno y últimas tiradas.
+### Cambiado
+- Las paredes de las cuevas generadas siguen el contorno dibujado; alguna cueva cambia un poco con la misma semilla.
+- La sombra de la mesa sigue la forma de los muros. Web y app tienen que ser de la misma versión para entenderse.
+### Corregido
+- El mapa del combate podía quedarse sin repintar («Combate sin empezar»); ahora se recupera solo y avisa si algo no se puede pintar.
+- En el editor de Mapas, el puntero iba desviado 2 px y los números disparaban atajos de la app.
+
 ## [1.166.0] - 2026-12-23
 ### Cambiado
 - **Pestañas de los libros:** las mismas lengüetas en todos, por el borde derecho, con icono y el mismo texto que el título de su página. «Configuración DM» pasa a llamarse «Configuración». Por debajo de 900 px siguen las cintas en fila.

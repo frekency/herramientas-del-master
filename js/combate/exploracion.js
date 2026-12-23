@@ -1,4 +1,4 @@
-import './mapa-exploracion.js';   // cadena de evaluación (js/main.js): va tras él
+import './monturas-mapa.js';   // cadena de evaluación (js/main.js): va tras él
 import {$,esc} from '../nucleo/utilidades-iniciales.js';
 import {save,state} from './estado-combate.js';
 import {commit,esAliada,esPer,ganchos,isPC,log,toast} from './combate.js';
@@ -40,7 +40,7 @@ function asegura(p){if(esJug()||modoDe()===p)return true;yendo=true;try{return c
 function ruta(p){if(!asegura(p))location.replace('#'+modoDe());}   // la llama showView
 const ir=()=>{cbIr(mtD(state.mapaFoco).mapa||modoDe()==='explorar'?'mapa':'iniciativa');location.hash='#'+modoDe();};
 /* ---------- quién va de un mapa a otro ---------- */
-const delGrupo=c=>isPC(c)||(esAliada(c)&&c.hp>0);
+const delGrupo=c=>isPC(c)||((esAliada(c)||c.mnt)&&c.hp>0);
 /* mueve el grupo a `hasta` dentro de un commit: los personajes que haya en otros mapas sin combate (o solo en `desde`), sus aliados de `desde` y, si faltan, los del grupo de la campaña */
 function mueveGrupo(hasta,desde){
   for(const m of state.mapasTacticos){
@@ -128,7 +128,7 @@ function vuelve(){
   if(!d.otro){state.summary=null;save();render();ir();return;}
   commit(()=>{
     const hu=(state.huidas||[]).filter(isPC).map(c=>c.id);if(hu.length)MapasTacticos.reaparecer(state,{desde:de,ids:hu});
-    const cs=state.creatures.filter(c=>isPC(c)||c.hp>0&&(esAliada(c)||(c.origen&&c.origen.id===d.id)));
+    const cs=state.creatures.filter(c=>isPC(c)||c.hp>0&&(esAliada(c)||c.mnt||(c.origen&&c.origen.id===d.id)));
     MapasTacticos.llevar(state,{desde:de,hasta:d.id,ids:cs.map(c=>c.id),tamDe:mtTam});
     log(`El grupo vuelve a «${mtNombre(d.id)}»`);delete ficha(de).vuelta;
   },`Volver a «${mtNombre(d.id)}»`);

@@ -133,3 +133,32 @@ test('grupos: la nota de cada grupo se localiza por campos.grupo y su id sale de
   assert.equal(G.notaDe([n('b','g1',3),n('a','g1',3)],'g1').id,'a');                                  // a igual fecha, la de menor id
   assert.equal(G.notaDe(null,'g1'),null);
 });
+
+test('transportes: los del catálogo traen su perfil, los propios se nombran y hay un máximo',()=>{
+  assert.ok(G.TRANSPORTES.every(t=>t.ca>0&&t.pg>0&&t.vel&&t.tam>=1&&t.cap>=0));
+  let r=G.transporteAnadir([],{tipo:'Velero',n:'La Gaviota'});assert.ok(r.ok);
+  assert.deepEqual(r.t,{id:r.t.id,n:'La Gaviota',tipo:'Velero',ca:15,pg:300,pgMax:300,ud:15,vel:'6 m',tam:6,plazas:40,cap:100000,desc:r.t.desc});
+  assert.equal(G.transporteAnadir(r.lista,{tipo:'',n:' '}).error,'sin_nombre');
+  let l=r.lista;for(let i=0;i<9;i++){const x=G.transporteAnadir(l,{tipo:'',n:'Trasto '+i});if(x.ok)l=x.lista;else assert.equal(x.error,'demasiados');}
+  assert.equal(l.length,G.MAX_TRANSPORTES);assert.equal(new Set(l.map(t=>t.id)).size,l.length);
+  assert.equal(G.transporteQuitar(l,r.t.id).length,G.MAX_TRANSPORTES-1);
+});
+
+test('transportes: el saneado limita, reparte ids y es idempotente',()=>{
+  const l=G.normTransportes([{id:'a',tipo:'Carro',pg:99,ca:-4},{id:'a',n:'x'.repeat(200),tipo:'raro',pgMax:10,pg:-3,tam:99,plazas:0},null,7]);
+  assert.equal(l.length,2);assert.notEqual(l[0].id,l[1].id);assert.deepEqual([l[0].n,l[0].pg,l[0].pgMax,l[0].ca],['Carro',27,27,0]);
+  assert.deepEqual([l[1].tipo,l[1].pg,l[1].tam,l[1].plazas,l[1].n.length],['',0,12,0,60]);
+  assert.deepEqual(G.normTransportes(JSON.parse(JSON.stringify(l))),l);assert.deepEqual(G.normTransportes('no'),[]);
+});
+
+test('transportes: editar, encontrarlos y fijar sus PG desde el combate',()=>{
+  const {lista,t}=G.transporteAnadir([],{tipo:'Carro'}),ed=(l,c,v)=>G.transporteEditar(l,t.id,c,v);
+  const a=ed(lista,'pgMax','40').lista;assert.deepEqual([a[0].pg,a[0].pgMax],[40,40]);           // intacto, sigue intacto
+  assert.equal(ed(a,'vel','15').lista[0].vel,'15 m');assert.equal(ed(a,'pg','').error,'invalido');assert.equal(ed(a,'raro',1).error,'invalido');
+  assert.equal(G.transporteEditar(a,'zz','pg',1).error,'no_existe');
+  const nota={id:'n1',tipo:'grupo',campos:{ver:true,transportes:a}};
+  assert.equal(G.transporteDe([nota],'n1',t.id).t.n,'Carro');assert.equal(G.transporteDe([{...nota,id:'pub_n1'}],'n1',t.id).nota.id,'pub_n1');
+  assert.equal(G.transporteDe([nota],'n1','zz'),null);assert.equal(G.transporteDe([nota],'n2',t.id),null);assert.equal(G.transporteDe(null,'n1',t.id),null);
+  const r=G.fijarPGTransporte(nota,t.id,12);assert.equal(r.campos.transportes[0].pg,12);assert.equal(r.campos.ver,true);assert.equal(nota.campos.transportes[0].pg,40,'la nota no se toca');
+  assert.equal(G.fijarPGTransporte(nota,t.id,-9).campos.transportes[0].pg,0);assert.equal(G.fijarPGTransporte(null,t.id,1).ok,false);
+});

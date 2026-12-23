@@ -50,15 +50,15 @@ window.Notas=(()=>{
     for(const k of PIN_COLORES)if(/^#[0-9a-f]{6}$/i.test(a[k]))o[k]=a[k].toLowerCase();
     return Object.keys(o).length?o:null;};
   const pines=v=>(Array.isArray(v)?v:[]).slice(0,80).map(e=>{const a=pinA(e&&e.a);return {x:Math.min(100,Math.max(0,+(e&&e.x)||0)),y:Math.min(100,Math.max(0,+(e&&e.y)||0)),l:str(e&&e.l,120),...(e&&idOk(e.id)?{id:e.id}:{}),...(a?{a}:{})};}).filter(e=>e.l);   // l: el nombre del lugar; id: su nota (las antiguas solo llevan el nombre); a: su aspecto
-  /* La cuadrícula del mapa de un lugar para usarlo de mapa táctico: {w,h,casilla,offx,offy,cuad}, con las MISMAS unidades y límites que MapasTacticos.normMapa
-     (js/combate/mapas-tacticos-core.js): píxeles de la imagen, casilla de 8 a 400 con un decimal, desplazamientos dentro de una casilla, w y h los píxeles de la imagen con que se ajustó.
-     Con otra imagen (w y h distintos) no vale: quien la lee lo comprueba. Sin imagen medida (w o h a 0) no hay cuadrícula. */
+  /* La cuadrícula del mapa de un lugar para usarlo de mapa táctico: {w,h,casilla,offx,offy,cuad,propia?}, con las MISMAS unidades y límites que MapasTacticos.normMapa
+     (js/combate/mapas-tacticos-core.js): píxeles de la imagen, casilla de 8 a 400 con dos decimales, desplazamientos dentro de una casilla, w y h los píxeles de la imagen con que se ajustó.
+     Con otra imagen (w y h distintos) no vale: quien la lee lo comprueba. Sin imagen medida (w o h a 0) no hay cuadrícula. `propia`: el dibujo ya la trae. */
   const cuadr=v=>{
     if(!v||typeof v!=='object'||Array.isArray(v))return null;
     const E=x=>{x=Math.trunc(Number(x));return Number.isFinite(x)?Math.min(8192,Math.max(0,x)):0;},w=E(v.w),h=E(v.h);if(!(w&&h))return null;
-    const n=Number(v.casilla),dec=x=>Math.round(x*10)/10,casilla=dec(Number.isFinite(n)?Math.min(400,Math.max(8,n)):70);
+    const n=Number(v.casilla),dec=x=>Math.round(x*100)/100,casilla=dec(Number.isFinite(n)?Math.min(400,Math.max(8,n)):70);
     const off=x=>{x=Number(x);if(!Number.isFinite(x))return 0;const r=dec(((x%casilla)+casilla)%casilla);return r>=casilla?0:r;};
-    return {w,h,casilla,offx:off(v.offx),offy:off(v.offy),cuad:v.cuad!==false};};
+    return {w,h,casilla,offx:off(v.offx),offy:off(v.offy),cuad:v.cuad!==false,...(v.propia===true?{propia:true}:{})};};
   /* Con qué se hizo el mapa de un lugar en el Generador de mapas (js/mapas/generador-mapas.js), para poder volver a generarlo: {tipo, semilla, parametros,
      casilla_m, estilo}. Solo del máster (scPub no lo publica). Los parámetros se guardan tal cual (pocos números, textos cortos y sí/no): GenMapas.parametros
      los acota al volver a generar. Sin un tipo de mapa conocido no hay nada */
@@ -68,9 +68,11 @@ window.Notas=(()=>{
     const src=v.parametros&&typeof v.parametros==='object'&&!Array.isArray(v.parametros)?v.parametros:{},p={};
     for(const [k,x] of Object.entries(src).slice(0,30))if(/^[A-Za-z]{1,20}$/.test(k)&&(typeof x==='boolean'||(typeof x==='number'&&Number.isFinite(x))||(typeof x==='string'&&x.length<=20)))p[k]=x;
     const L=Number(v.casilla_m);
-    return {tipo:v.tipo,semilla:str(v.semilla,80),parametros:p,casilla_m:[1.5,3,6].includes(L)?L:1.5,estilo:v.estilo==='ilustrado'?'ilustrado':'esquematico'};};
+    return {tipo:v.tipo,semilla:str(v.semilla,80),parametros:p,casilla_m:[1.5,3,6].includes(L)?L:1.5,estilo:['ilustrado','tinta'].includes(v.estilo)?v.estilo:'esquematico'};};
   /* Las paredes, puertas, ventanas, habitaciones y luz de un mapa (js/combate/plano-core.js), en casillas de su `cuadricula`. Solo del máster (scPub no lo publica) */
   const plan=v=>{const p=window.Plano?window.Plano.norm(v):null;return p&&(window.Plano.hay(p)||p.z.length||p.dib)?p:null;};
+  /* Los transportes de un grupo (carro, barco…) con su perfil para el mapa: ver TRANSPORTES en js/campana/grupos-core.js */
+  const tran=v=>{const l=window.Grupos?window.Grupos.normTransportes(v):[];return l.length?l:null;};
   /* Anotaciones del máster sobre un mapa de «Consultar mapa»: SOLO del máster. No van dentro de la nota del lugar (una ficha compartida viaja entera a los jugadores en «nota:<id>»),
      sino en su propio almacén local y su propia fila «anm:<id del lugar>» de la campaña, que la política de lectura de los jugadores no deja leer. Una por punto del mapa:
      {id, x, y en %, t texto de hasta 300 caracteres con saltos de línea, c color de ANOT_COLORES, s tamaño 0,7-2,5}; como mucho ANOT_MAX por mapa. Sin texto, no existe */
@@ -109,7 +111,7 @@ window.Notas=(()=>{
     puzzle:{estado:'e',clase:'s',lugar:'s',reglas:'r',solucion:'r',fallo:'r',recompensa:'s',pistas:'c',respuesta:'s',hash:'s',jugable:'b',publico:'p',relaciones:'y'},
     handout:{doc:'s',cuadricula:'u',plano:'h'},
     nota:{relaciones:'y'},
-    grupo:{grupo:'j',estado:'g',lugar:'s',destino:'s',transporte:'s',inventario:'i',publico:'p',ver:'b',relaciones:'y',aparte:'a'},   // aparte: jugadores del grupo que están en otro lugar (ver aparte arriba). grupo: id del grupo de la campaña (grupos-core; camp-grupos-v1) al que pertenece la nota; estado: GRP_EST o ''; ver: «Mostrar a los jugadores ubicación, estado, transporte e inventario». El texto de la nota son las notas del máster
+    grupo:{grupo:'j',estado:'g',lugar:'s',destino:'s',transporte:'s',transportes:'o',inventario:'i',publico:'p',ver:'b',relaciones:'y',aparte:'a'},   // aparte: jugadores del grupo que están en otro lugar (ver aparte arriba). grupo: id del grupo de la campaña (grupos-core; camp-grupos-v1) al que pertenece la nota; estado: GRP_EST o ''; ver: «Mostrar a los jugadores ubicación, estado, transporte e inventario». El texto de la nota son las notas del máster
     /* evento de la Crónica: tipo, fecha del mundo y fin opcional (rangos), texto breve para los jugadores, publicar, anunciar antes de que
        llegue, sesión (id) y escena (título) vinculadas, y notas privadas del máster (nunca salen de «nota:<id>») */
     evento:{tipo:'v',fecha:'f',fin:'f',publico:'q',pub:'b',anuncia:'b',sesion:'j',escena:'s',notas:'r'}
@@ -119,9 +121,9 @@ window.Notas=(()=>{
     const t=x.tipo,c={},src=x.campos&&typeof x.campos==='object'?x.campos:{};
     for(const [k,k2] of Object.entries(CAMPOS[t])){
       const v=src[k];
-      c[k]=k2==='f'?fm(v):k2==='v'?(EV_TIPOS.includes(v)?v:''):k2==='w'?(PNJ_EST.includes(v)?v:''):k2==='g'?(GRP_EST.includes(v)?v:''):k2==='q'?str(v,400):k2==='j'?(idOk(v)?v:''):k2==='y'?rels(v):k2==='a'?aparte(v):k2==='k'?refc(v):k2==='t'?stat(v):k2==='b'?!!v:k2==='n'?minu(v):k2==='m'?pines(v):k2==='u'?cuadr(v):k2==='z'?genm(v):k2==='h'?plan(v):k2==='x'?escs(v):k2==='p'?str(v,5000):k2==='r'?str(v,MAX.texto):k2==='c'?checks(v):k2==='d'?ids(v):k2==='i'?inv(v):k2==='e'?(ESTADOS[t].includes(v)?v:ESTADOS[t][0]):str(v,MAX.campo);
+      c[k]=k2==='f'?fm(v):k2==='v'?(EV_TIPOS.includes(v)?v:''):k2==='w'?(PNJ_EST.includes(v)?v:''):k2==='g'?(GRP_EST.includes(v)?v:''):k2==='q'?str(v,400):k2==='j'?(idOk(v)?v:''):k2==='y'?rels(v):k2==='a'?aparte(v):k2==='k'?refc(v):k2==='t'?stat(v):k2==='b'?!!v:k2==='n'?minu(v):k2==='m'?pines(v):k2==='u'?cuadr(v):k2==='z'?genm(v):k2==='h'?plan(v):k2==='o'?tran(v):k2==='x'?escs(v):k2==='p'?str(v,5000):k2==='r'?str(v,MAX.texto):k2==='c'?checks(v):k2==='d'?ids(v):k2==='i'?inv(v):k2==='e'?(ESTADOS[t].includes(v)?v:ESTADOS[t][0]):str(v,MAX.campo);
     }
-    for(const k of ['cuadricula','plano'])if(k in c&&!c[k])delete c[k];   // sin cuadrícula o sin paredes, el campo no existe (las notas de siempre no cambian)
+    for(const k of ['cuadricula','plano','transportes'])if(k in c&&!c[k])delete c[k];   // sin cuadrícula, sin paredes o sin transportes, el campo no existe (las notas de siempre no cambian)
     if(t==='lugar'&&!c.generado)delete c.generado;   // lo mismo sin mapa generado
     if(t==='evento'&&!c.fecha)c.fin=null;   // sin inicio no hay rango
     const img=typeof x.img==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(x.img)&&x.img.length<=(t==='handout'?MAX.mapa:MAX.img)?x.img:null;

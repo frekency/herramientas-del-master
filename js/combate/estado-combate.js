@@ -8,6 +8,7 @@ import {PARTY,saveParty} from '../compendio/conjuros-datos.js';
 import '../compendio/tablas.js';
 import {cambiosPuerta,PJC,pjCargado,pjLoad} from '../personajes/personajes-motor.js';
 import {partidaProgramar} from './partida-encuentro.js';
+import {monGuardaPG} from './monturas-datos.js';
 /* ---------- estado inicial ---------- */
 const baseFactions=()=>[{id:'pj',name:T('Jugadores'),color:'#3d7bd9',pc:true},{id:'al',name:T('Aliados'),color:'#3fa266',pc:false},{id:'en',name:T('Enemigos'),color:'#d0453c',pc:false}];
 function emptyState(){   // con un solo mapa táctico ('m1'); norm añade mapasTacticos, mapaFoco, mapasDormidos y summary:null
@@ -33,6 +34,7 @@ function save(){
       if(f&&(f.hp!==c.hp||f.temp!==(c.temp||0))){const r=Ficha.fijarPG(f,c.hp,c.temp||0);if(r.ok){PJC[PJC.indexOf(f)]=r.f;dirtyF=true;}}continue;}
     const p=PARTY.find(x=>x.id===c.pcId);
     if(p&&(p.cur!==c.hp||(p.temp||0)!==(c.temp||0))){p.cur=c.hp;p.temp=c.temp||0;dirty=true;}}
+  if(cs.some(c=>c.mnt)&&monGuardaPG(cs))dirtyF=true;   // y los de sus monturas y los transportes del grupo, a su ficha o a su nota
   if(dirty)saveParty();
   if(dirtyF)cambiosPuerta().aplicar({yaPuesto:true,origen:'combate',efectos:['arreglo','persistir','mesa']});   // vuelta a la ficha: una sola vez, sin eco al combate
   partidaProgramar();   // la partida sin terminar de cada mapa, a su encuentro guardado (js/combate/partida-encuentro.js), con un poco de espera

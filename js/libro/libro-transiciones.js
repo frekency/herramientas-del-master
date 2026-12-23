@@ -29,6 +29,7 @@ function libroDe(url){
   if(!a||a==='inicio')return 'catalogo';
   if(a==='combate'||a==='explorar')return esJug()?null:'combate';   /* el libro del combate (fase L): main.wrap con la cubierta cobalto y latón; solo parte desde 900 px y con el estilo de cuero (libroActual); el jugador no lo ve (showView lo redirige: sin efecto) */
   if(a==='mapas')return esJug()?null:'mapas';   // la sección «Mapas» (solo máster)
+  if(a==='generador-pnj')return esJug()?null:'generador-pnj';   // el Generador de PNJ (solo máster)
   if(a==='generador')return esJug()?null:'generador';   // el Generador de mapas (solo máster): un libro a todo lo ancho
   if(a==='campana'||a==='jugadores')return 'campana';
   if(a==='personajes')return b?'hoja':'lista';   // D9: la lista de personajes también es un libro
@@ -44,7 +45,7 @@ function libroDe(url){
 function libroTitulo(k){
   k=String(k||'');
   if(k==='catalogo')return 'Catálogo';if(k==='campana')return 'Campaña';if(k==='hoja')return 'Hoja de personaje';if(k==='lista')return 'Personajes';
-  if(k==='cronica')return 'La Crónica';if(k.startsWith('diario:'))return 'Diario';if(k==='combate')return 'Combate';if(k==='generador')return 'Generador de mapas';if(k==='mapas')return 'Mapas';
+  if(k==='cronica')return 'La Crónica';if(k.startsWith('diario:'))return 'Diario';if(k==='combate')return 'Combate';if(k==='generador')return 'Generador de mapas';if(k==='mapas')return 'Mapas';if(k==='generador-pnj')return 'Generador de PNJ';
   if(k==='mesa-master')return esJug()?'Mi mesa':'Mesa del máster';
   if(k.startsWith('compendio:')){const t=k.slice(10),L=LIBROS_CM[t];return (L&&L.titulo)||t.charAt(0).toUpperCase()+t.slice(1);}
   return '';

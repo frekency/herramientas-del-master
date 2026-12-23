@@ -54,6 +54,13 @@ Sin `campos`, con las mismas claves que en [FORMATO-SESION.md](FORMATO-SESION.md
 
 `campos`: `tipo` (`revelacion`, `descubrimiento`, `alianza`, `traicion`, `muerte`, `victoria`, `perdida`, `giro`), `sesion`, `escena`, `publico`, `notas` y `pub` (si está publicado).
 
+### Tablas aleatorias
+
+`{ "n": "Botín de los goblins", "tema": "botin", "modo": "columna", "formato": "", "columnas": { "Objeto": ["Una daga oxidada", "{2d6} pc"] } }`
+
+- `tema` es la categoría, opcional; sin ella sale del nombre («Botín…», «Nombres: elfo, femenino», «Oficios: puerto»…). Vale una de: `pnj-nombre`, `pnj-oficio`, `pnj-aspecto`, `pnj-personalidad`, `pnj-gesto`, `pnj-quiere`, `pnj-secreto`, `pnj-lleva`, `pnj-actitud`, `lugar-nombre`, `asentamiento`, `botin`, `objeto`, `aventura`, `encuentro`, `monstruo`, `mazmorra`, `viaje`, `planos`, `complicacion`, `bastion`, `patron`, `personaje`, `otras`.
+- `{1d4}` se tira al salir, `{@Otra tabla}` tira en esa tabla y `{o/a}` se resuelve con el género del PNJ («Herrer{o/a}»).
+
 ### Encuentros
 
 `{ "nombre": "…", "criaturas": [ { "nombre": "Guerrero goblin", "cantidad": 4, "faccion": "…", "color": "#5a8a3a", "notas": "…" } ] }`. El nombre se busca en las criaturas del archivo y en el bestiario; si no está, entra con 1 PG y avisa.
@@ -62,7 +69,10 @@ Sin `campos`, con las mismas claves que en [FORMATO-SESION.md](FORMATO-SESION.md
 
 - Jugador: `nombre, jugador, clase, especie, trasfondo, ca, pg, iniciativa, caracteristicas[6], salvaciones[6]`.
 - Grupo: `nombre, tipo` (`jugadores`, `aliados`, `rivales`, `neutral`), `color, miembros[{ tipo: "jugador" | "pnj" | "criatura", nombre, cantidad }], texto, campos`.
+  - `campos.transportes` (hasta 8): `[{ "n": "La Gaviota", "tipo": "Velero", "pg": 300 }]`. Con un `tipo` de la lista de la aplicación (`Carreta`, `Carro`, `Velero`, `Aeronave`…) lo que falte sale de su perfil; sin él, es propio. Se puede poner `ca`, `pg`, `pgMax`, `ud` (umbral de daño), `vel` (texto en metros), `tam` (casillas de lado), `plazas`, `cap` (kg) y `desc`. `campos.transporte` sigue siendo texto libre.
 
 ### El contenido del módulo
 
 Las mismas secciones que cualquier módulo del compendio. Van con la forma interna del compendio (`n` nombre, `k` categoría, `d` descripción…). Un objeto de categoría `libro` puede traer sus páginas escritas: `"pag": [ { "t": "Capítulo I", "x": "Texto…" } ]`. Al darlo a un personaje, las páginas pasan a su inventario.
+
+Una criatura puede llevar `vis`, lo que ve en el mapa, en metros: `"vis": { "osc": 18, "ciega": 3, "verd": 0, "alc": 60, "ang": 120, "luz": "antorcha" }`. Todo es opcional: sin `osc`, `ciega` o `verd` vale lo que diga su texto de «Sentidos», y 0 es «no tiene»; `alc` es hasta dónde ve y `ang`, su ángulo de visión en grados.

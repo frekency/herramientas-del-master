@@ -332,7 +332,7 @@ function mtMoverMenu(an,ids,titulo){
    por él, en La Crónica); puede volver al combate o llevarse a otro mapa. Pasar por una salida del mapa (página «Mapa») o «Seguir a…» otra criatura lleva a las criaturas al mapa de destino
    como «mover» (PG, estados, iniciativa y su orden relativo) y las coloca en su cuadrícula. Cada acción es un solo paso de deshacer; todo pasa por MapasTacticos (puro). */
 const TAM_CAS={Tiny:1,Small:1,Medium:1,Large:2,Huge:3,Gargantuan:4,T:1,S:1,M:1,L:2,H:3,G:4};   // huella en casillas por tamaño de la criatura
-const mtTam=c=>{const m=cTpl(c);return TAM_CAS[m&&m.sz]||1;};
+const mtTam=c=>{if(c&&c.mnt)return c.mnt.tam;const m=cTpl(c);return TAM_CAS[m&&m.sz]||1;};
 /* ¿lleva su nombre debajo la ficha de `c` en el mapa `m`? En el tablero y en la mesa vale lo mismo; con el modo seguro, solo los personajes */
 const mtVeNombre=(m,c)=>(!safe()||isPC(c))&&MapasTacticos.verNombre(m,c,isPC(c));
 const colLetra=n=>{let s='';for(n++;n>0;n=Math.floor((n-1)/26))s=String.fromCharCode(65+(n-1)%26)+s;return s;};

@@ -10,7 +10,8 @@ import {TAC,mesaImagenes,mesaPanelRender,mesaTacDe,mesaTacRefresca,mesaTacRepite
 import {_set_cpDirty,CP,cpFlush,cpGet,cpName} from '../campana/campana-datos.js';
 import {cpImage} from '../campana/sesion-en-juego.js';
 import {mesaEnvia as mesaManda,mesaMedida} from '../mesa/mesa-envio.js';
-import {xpClic,xpDestino,xpLlega,xpMarcada,xpMueve,xpPinta,xpRango,xpTapada} from './mapa-exploracion.js';   // va después en la cadena: solo se usa al pintar y al mover
+import {xpClic,xpDestino,xpLlega,xpMarcada,xpMueve,xpPinta,xpRango,xpTapada} from './mapa-exploracion.js';   // van después en la cadena: solo se usan al pintar y al mover
+import {xvRumbo} from './mapa-vision.js';
 /* ---------- El mapa propio de cada mapa táctico (tanda M): página «Mapa» del libro del combate (#mappanel) ----------
    Datos y reglas: MapasTacticos (js/combate/mapas-tacticos-core.js): `state.mapa` = {nid|url, w, h, casilla, offx, offy, cuad, cols, filas, salidas} y `pos` {x,y} en cada criatura.
    Aquí solo la interfaz: la imagen con su cuadrícula, las fichas (arrastrar, flechas del teclado, clic para abrir su ficha), las que aún no tienen casilla y la cuadrícula.
@@ -49,7 +50,7 @@ function svgCuad(m,W,H){
   const o=MapasTacticos.origen(m),x1=o.x+m.cols*m.casilla,y1=o.y+m.filas*m.casilla;let d='';
   for(let i=0;i<=m.cols;i++)d+=`M${Math.round((o.x+i*m.casilla)*10)/10} ${o.y}V${y1}`;
   for(let j=0;j<=m.filas;j++)d+=`M${o.x} ${Math.round((o.y+j*m.casilla)*10)/10}H${x1}`;
-  return `<svg class="mp-cuad" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path class="s" d="${d}"/><path class="l" d="${d}"/></svg>`;
+  return `<svg class="mp-cuad${m.propia?' propia':''}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path class="s" d="${d}"/><path class="l" d="${d}"/></svg>`;
 }
 // la imagen ya cargada dice sus píxeles de verdad: si no coinciden con los guardados (la nota cambió de imagen), se corrigen sin más
 function medidaReal(im,src){
@@ -80,34 +81,38 @@ function construye(m,W,H,src){
 }
 function pintaFichas(datos,m,W,H){
   const capa=$('#mpfichas');if(!capa)return;
-  const o=MapasTacticos.origen(m),cs=m.casilla,vistos=new Set();
+  const o=MapasTacticos.origen(m),cs=m.casilla,vistos=new Set(),z=d=>d.sel?20:d.turno?15:10-d.t,zDe=new Map(datos.map(d=>[d.id,z(d)]));   // los jinetes, siempre por encima de su montura
   for(const d of datos){
     vistos.add(d.id);
     let el=fichas.get(d.id);
     if(!el){el=document.createElement('button');el.type='button';el.dataset.id=d.id;capa.append(el);fichas.set(d.id,el);}
-    el.className='mtk'+(d.pj?' pj':'')+(d.caido?' caido':'')+(d.oculto?' oculto':'')+(d.turno?' turno':'')+(d.sel?' sel':'')+(d.marca?' marca':'')+(d.fuera?' fuera':'')+(d.tapada?' tapada':'')+(d.nom?' connom':'')+(d.y+d.t>=m.filas?' alfondo':'');
+    el.className='mtk'+(d.pj?' pj':'')+(d.caido?' caido':'')+(d.oculto?' oculto':'')+(d.turno?' turno':'')+(d.sel?' sel':'')+(d.marca?' marca':'')+(d.fuera?' fuera':'')+(d.tapada?' tapada':'')+(d.dir!=null?' mira':'')+(d.en?' monta':'')+(d.nom?' connom':'')+(d.y+d.t>=m.filas?' alfondo':'');
     el.style.left=pc(o.x+d.x*cs,W)+'%';el.style.top=pc(o.y+d.y*cs,H)+'%';
     el.style.width=pc(d.t*cs,W)+'%';el.style.height=pc(d.t*cs,H)+'%';
     el.style.fontSize=`max(8px,${(d.t*cs/W*34).toFixed(2)}cqw)`;
-    el.style.zIndex=d.sel?'20':d.turno?'15':String(10-d.t);
+    el.style.zIndex=String(Math.max(z(d),d.en?zDe.get(d.en)+1:0));if(d.dir!=null)el.style.setProperty('--dir',d.dir+'deg');
     el.style.setProperty('--fc',d.col);
     el.dataset.n=d.n;
     el.title=`${d.n} · ${coord(d.x,d.y)}`;
-    el.setAttribute('aria-label',`${d.n}${d.oculto?' (oculta a los jugadores)':''}${d.tapada?' (bajo la niebla)':''}${d.fuera?', fuera del combate':''}${d.marca?', seleccionada':''}${d.caido?', caída':''}${d.turno?', en turno':''}, casilla ${coord(d.x,d.y)}`);
-    if(el._tok!==d.tok||el._ini!==d.ini){el._tok=d.tok;el._ini=d.ini;el.style.backgroundImage=d.tok?`url("${d.tok}")`:'';el.textContent=d.tok?'':d.ini;}
+    el.setAttribute('aria-label',`${d.n}${d.oculto?' (oculta a los jugadores)':''}${d.tapada?' (bajo la niebla)':''}${d.fuera?', fuera del combate':''}${d.marca?', seleccionada':''}${d.caido?', caída':''}${d.turno?', en turno':''}${d.sobre?`, va en ${d.sobre}`:''}${d.dir!=null?`, mira ${xvRumbo(d.dir)}`:''}, casilla ${coord(d.x,d.y)}`);
+    if(el._tok!==d.tok||el._ini!==d.ini){el._tok=d.tok;el._ini=d.ini;el.style.backgroundImage=d.tok?`url("${d.tok}")`:'';el.textContent=d.tok?'':d.ini;el.append(Object.assign(document.createElement('i'),{className:'mt-dir'}));}   // la muesca que dice hacia dónde mira
   }
   for(const [id,el] of fichas)if(!vistos.has(id)){el.remove();fichas.delete(id);}
 }
+/* un fallo al pintar no puede dejar el mapa parado ni pasar en silencio: se dice una vez, con su causa, y lo demás se sigue pintando */
+const fallos=new Set();
+function falla(donde,e){console.warn('mapa táctico',donde,e);const t=`${donde}: ${e&&e.message||e}`;if(fallos.has(t))return;fallos.add(t);toast(`No se ha podido pintar ${t}`,12000);}
+const prueba=(donde,f,otro)=>{try{return f();}catch(e){falla(donde,e);return otro;}};
 function pinta(otra){   // otra: vuelve a poner las fichas en su sitio aunque nada haya cambiado (una que se soltó donde estaba)
   if(otra===true)firmaT='';
   const p=$('#mappanel');if(!p||esJug())return;
-  if(arrastre&&arrastre.mov)return;   // arrastrando: no se repinta por debajo de la ficha
+  if(arrastre&&arrastre.mov&&arrastre.el.isConnected)return;   // arrastrando: no se repinta por debajo de la ficha
   const m=state.mapa||null,conImg=!!(m&&(m.nid||m.url||m.plant)),fijo=!!(m&&m.plant&&PlantillasMapa.de(m.plant).fija);
   $('#mpvacio').hidden=!!m;$('#mp-sinimg').hidden=!!m;$('#mp-quitar').hidden=!m;$('#mp-quitaimg').hidden=!conImg;
   {const t=p.querySelector('[data-mpt="subir"]'),x=conImg?'Cambiar la imagen':'Subir imagen';if(t.textContent!==x)t.textContent=x;}
   {const lu=m&&m.nid&&cpGet(m.nid),e=$('#mplugar'),ok=!!lu&&lu.tipo==='lugar';e.hidden=!ok;   // la imagen es el mapa de un lugar: enlace a Consultar mapa
     if(ok){const h='#mapa/'+encodeURIComponent(lu.id),a=e.querySelector('a'),n=e.querySelector('.noi18n'),nm=cpName(lu);if(a.getAttribute('href')!==h)a.setAttribute('href',h);if(n.textContent!==nm)n.textContent=nm;}}
-  $('#mptools').hidden=!m;$('#mpvista').hidden=!m;$('#mpcfg').hidden=!m;$('#mpsal').hidden=!m;$('#mp-mesa').hidden=!(m&&app());
+  $('#mptools').hidden=!m;$('#mpvista').hidden=!m;$('#mpcfg').hidden=!m;$('#mpsal').hidden=!m;$('#mpele').hidden=!m;$('#mp-mesa').hidden=!(m&&app());
   if(med.mapa!==state.mapaFoco){med.mapa=state.mapaFoco;med.sel=med.editando=med.renombrando=null;med.triangulo=med.cursor=null;med.colocando=false;listaCapas();}   // otro mapa táctico: otro almacén de mediciones
   $('#mpmedir').hidden=$('#mpmedirop').hidden=!(m&&med.on);$('#mpcapas').hidden=!m;$('#mp-medir').setAttribute('aria-pressed',String(!!(m&&med.on)));
   if(!m){
@@ -115,15 +120,15 @@ function pinta(otra){   // otra: vuelve a poner las fichas en su sitio aunque na
     $('#mpbandeja').hidden=true;xpPinta();mesaBoton();mesaViva();return;
   }
   const W=MapasTacticos.anchoPx(m),H=MapasTacticos.altoPx(m),src=fuente(m);
-  const fl=[state.mapaFoco,m.nid||'',m.url||'',m.plant||'',src.length+':'+src.slice(-16),W,H,m.cols,m.filas,m.casilla,m.offx,m.offy,m.cuad,zoom,m.salidas.map(e=>[e.id,e.x,e.y,e.w||1,e.h||1,e.nombre,mtNombre(e.destino)].join(',')).join(';')].join('|');
+  const fl=[state.mapaFoco,m.nid||'',m.url||'',m.plant||'',src.length+':'+src.slice(-16),W,H,m.cols,m.filas,m.casilla,m.offx,m.offy,m.cuad,!!m.propia,zoom,m.salidas.map(e=>[e.id,e.x,e.y,e.w||1,e.h||1,e.nombre,mtNombre(e.destino)].join(',')).join(';')].join('|');
   if(fl!==firmaL){firmaL=fl;construye(m,W,H,src);pintaAreas();listaCapas();}
   // fichas con casilla
   const cur=state.active?state.order[state.turnIdx]:null;
-  const datos=state.creatures.filter(c=>c.pos).map(c=>{const mm=cTpl(c);
-    return {id:c.id,x:c.pos.x,y:c.pos.y,t:tamDe(c),n:c.name,col:fac(c.factionId).color,tok:mm&&typeof mm.tok==='string'?mm.tok:'',
-      caido:c.hp<=0,oculto:!!c.oculto,turno:c.id===cur,sel:c.id===state.expanded,ini:iniciales(c.name),pj:isPC(c),marca:xpMarcada(c.id),nom:mtVeNombre(m,c),fuera:!!(state.active&&c.fuera),tapada:xpTapada(c)};});
+  const datos=state.creatures.filter(c=>c.pos).map(c=>prueba(`la ficha de ${c.name}`,()=>{const mm=cTpl(c),j=MapasTacticos.montura(state,c),v=vistaDe(c,j);
+    return {id:c.id,x:v.x,y:v.y,en:j?j.id:'',sobre:j?j.name:'',dir:Number.isFinite(c.dir)?c.dir:null,t:tamDe(c),n:c.name,col:fac(c.factionId).color,tok:mm&&typeof mm.tok==='string'?mm.tok:'',
+      caido:c.hp<=0,oculto:!!c.oculto,turno:c.id===cur,sel:c.id===state.expanded,ini:iniciales(c.name),pj:isPC(c),marca:xpMarcada(c.id),nom:mtVeNombre(m,c),fuera:!!(state.active&&c.fuera),tapada:xpTapada(c)};},null)).filter(Boolean);
   const ft=JSON.stringify(datos.map(({tok,...r})=>({...r,k:tok.length})));
-  if(ft!==firmaT){firmaT=ft;pintaFichas(datos,m,W,H);}
+  if(ft!==firmaT){firmaT=ft;prueba('las fichas',()=>pintaFichas(datos,m,W,H));}
   // las que aún no tienen casilla
   const sin=MapasTacticos.sinColocar(state,state.mapaFoco),fb=sin.map(id=>{const c=get(id);return id+':'+(c?c.name+fac(c.factionId).color:'');}).join('|');
   if(fb!==firmaB){firmaB=fb;const b=$('#mpbandeja');
@@ -139,13 +144,18 @@ function pinta(otra){   // otra: vuelve a poner las fichas en su sitio aunque na
   {const M=MapasTacticos.MAPA,pies=M.pies,x=m.cols*pies,y=m.filas*pies;
     $('#mpmedidas').textContent=`1 casilla = ${pies} pies (${coma(M.metros)} m). El tablero mide ${m.cols} × ${m.filas} casillas: ${x} × ${y} pies (${coma(m.cols*M.metros)} × ${coma(m.filas*M.metros)} m).`
       +(m.plant?` Es un mapa de la app, «${PlantillasMapa.de(m.plant).n}»: `+(fijo?'trae sus propias casillas.':'elige las columnas y las filas que quieras.'):m.w?` Con imagen, las columnas y las filas salen de sus píxeles (${m.w} × ${m.h}).`:' Sin imagen, eliges las columnas y las filas.');}
-  salidasPinta(m);
-  leeEncuadre();
+  prueba('las salidas',()=>salidasPinta(m));
+  prueba('el encuadre',leeEncuadre);
   $('#mpzoom').textContent=Math.round(zoom*100)+' %';
-  mesaBoton();
-  marcoPinta();
-  xpPinta();
+  prueba('el botón de la mesa',mesaBoton);
+  prueba('el marco de la mesa',marcoPinta);
+  prueba('las herramientas del mapa',xpPinta);
   mesaViva();
+}
+// dónde se dibuja: en su casilla; el único jinete de una montura, centrado sobre ella
+function vistaDe(c,j=MapasTacticos.montura(state,c)){
+  if(j&&j.pos&&j.mnt.t==='m'&&MapasTacticos.jinetes(state,j.id).length===1){const k=(j.mnt.tam-tamDe(c))/2;return {x:j.pos.x+k,y:j.pos.y+k};}
+  return c.pos;
 }
 function mesaBoton(){
   $('#mp-traer').hidden=!!(state.mapa&&(state.mapa.nid||state.mapa.url||state.mapa.plant))||!app()||!mesaImagenes().length;
@@ -179,19 +189,24 @@ function celdaBajo(e){
   const px=(e.clientX-r.left)/r.width*W,py=(e.clientY-r.top)/r.height*H,dentro=px>=0&&py>=0&&px<=W&&py<=H;
   if(a.desdeBandeja){const c=MapasTacticos.celdaEn(m,px,py),k=Math.floor((a.t-1)/2);return {...MapasTacticos.limitar(m,c.x-k,c.y-k,a.t),dentro};}
   const o=MapasTacticos.origen(m),tx=px-a.gx/r.width*W,ty=py-a.gy/r.height*H;   // la esquina de la ficha, a la casilla más cercana
-  return {...MapasTacticos.limitar(m,Math.round((tx-o.x)/m.casilla),Math.round((ty-o.y)/m.casilla),a.t),dentro:true};
+  return {...MapasTacticos.limitar(m,Math.round((tx-o.x)/m.casilla-a.ox),Math.round((ty-o.y)/m.casilla-a.oy),a.t),dentro:true};
 }
 function marcaDestino(cel){
   const d=$('#mpdestino'),m=state.mapa;if(!d||!m)return;
   if(!cel||!cel.dentro){d.hidden=true;return;}
-  const W=MapasTacticos.anchoPx(m),H=MapasTacticos.altoPx(m),o=MapasTacticos.origen(m),t=arrastre?arrastre.t:1;
+  const W=MapasTacticos.anchoPx(m),H=MapasTacticos.altoPx(m),o=MapasTacticos.origen(m),q=arrastre&&!arrastre.desdeBandeja?xpDestino(arrastre.id,cel):null,t=q&&q.tam||(arrastre?arrastre.t:1);if(q&&q.tam)cel={...cel,x:q.x,y:q.y};   // montado, dónde quedaría la montura entera
   d.style.left=pc(o.x+cel.x*m.casilla,W)+'%';d.style.top=pc(o.y+cel.y*m.casilla,H)+'%';d.style.width=pc(t*m.casilla,W)+'%';d.style.height=pc(t*m.casilla,H)+'%';d.hidden=false;
-  const q=arrastre&&!arrastre.desdeBandeja?xpDestino(arrastre.id,cel):null;d.className='mp-destino nou'+(q&&q.pasa?' '+q.pasa:'');d.textContent=q?q.txt:'';
+  d.className='mp-destino nou'+(q&&q.pasa?' '+q.pasa:'');d.textContent=q?q.txt:'';
+}
+// las fichas que van con `c` al arrastrarla: los jinetes de una montura o, desde su jinete, ella y los demás
+function acompanan(c){
+  const j=c.mnt?c:MapasTacticos.montura(state,c);if(!j||j!==c&&j.mnt.t!=='m')return [];
+  return [j,...MapasTacticos.jinetes(state,j.id)].map(k=>k.id).filter(id=>id!==c.id);
 }
 function finArrastre(){
   if(fantasma){fantasma.remove();fantasma=null;}
   const a=arrastre;arrastre=null;
-  if(a&&a.el)a.el.classList.remove('arr');
+  if(a&&a.el){a.el.classList.remove('arr');for(const q of a.con)q.el.classList.remove('arr');}
   marcaDestino(null);
   return a;
 }
@@ -200,12 +215,13 @@ document.addEventListener('pointerdown',e=>{
   const k=e.target.closest&&e.target.closest('#mpfichas .mtk,#mpbandeja .mp-chip');if(!k||!state.mapa||!$('#mptab'))return;
   const c=get(k.dataset.id);if(!c)return;
   e.preventDefault();   // ni selección de texto ni arrastre nativo
-  arrastre={id:c.id,el:k,desdeBandeja:k.classList.contains('mp-chip'),x0:e.clientX,y0:e.clientY,mov:false,t:tamDe(c),pid:e.pointerId,gx:0,gy:0};
-  if(!arrastre.desdeBandeja){const r=k.getBoundingClientRect();arrastre.gx=e.clientX-r.left;arrastre.gy=e.clientY-r.top;}
+  arrastre={id:c.id,el:k,desdeBandeja:k.classList.contains('mp-chip'),x0:e.clientX,y0:e.clientY,mov:false,t:tamDe(c),pid:e.pointerId,gx:0,gy:0,ox:0,oy:0,con:[]};
+  if(!arrastre.desdeBandeja){const r=k.getBoundingClientRect();arrastre.gx=e.clientX-r.left;arrastre.gy=e.clientY-r.top;const v=vistaDe(c);arrastre.ox=v.x-c.pos.x;arrastre.oy=v.y-c.pos.y;arrastre.con=acompanan(c).map(id=>fichas.get(id)).filter(Boolean).map(el=>({el,x:parseFloat(el.style.left)-parseFloat(k.style.left),y:parseFloat(el.style.top)-parseFloat(k.style.top)}));}
   try{k.setPointerCapture(e.pointerId);}catch{}
 });
 document.addEventListener('pointermove',e=>{
   const a=arrastre;if(!a||e.pointerId!==a.pid)return;
+  if(e.pointerType==='mouse'&&!e.buttons)return sueltaPerdida();
   if(!a.mov){if(Math.hypot(e.clientX-a.x0,e.clientY-a.y0)<5)return;
     a.mov=true;a.el.classList.add('arr');
     if(a.desdeBandeja){fantasma=a.el.cloneNode(true);fantasma.className='mp-chip mp-fantasma';fantasma.removeAttribute('data-id');document.body.append(fantasma);}}
@@ -213,18 +229,22 @@ document.addEventListener('pointermove',e=>{
   if(!a.desdeBandeja&&!a.rango){a.rango=true;xpRango(a.id);}
   if(fantasma){fantasma.style.left=e.clientX+'px';fantasma.style.top=e.clientY+'px';}
   else{const r=tab.getBoundingClientRect(),W=MapasTacticos.anchoPx(m),H=MapasTacticos.altoPx(m);   // la ficha sigue al puntero sin ajustarse; el recuadro marca la casilla de destino
-    a.el.style.left=pc((e.clientX-r.left-a.gx)/r.width*W,W)+'%';a.el.style.top=pc((e.clientY-r.top-a.gy)/r.height*H,H)+'%';}
+    a.el.style.left=pc((e.clientX-r.left-a.gx)/r.width*W,W)+'%';a.el.style.top=pc((e.clientY-r.top-a.gy)/r.height*H,H)+'%';
+    for(const q of a.con){q.el.classList.add('arr');q.el.style.left=parseFloat(a.el.style.left)+q.x+'%';q.el.style.top=parseFloat(a.el.style.top)+q.y+'%';}}
   marcaDestino(cel);
 });
 document.addEventListener('pointerup',e=>{
   const a=arrastre;if(!a||e.pointerId!==a.pid)return;
-  const cel=a.mov&&state.mapa&&$('#mptab')?celdaBajo(e):null;
+  const cel=prueba('la casilla',()=>a.mov&&state.mapa&&$('#mptab')?celdaBajo(e):null,null);
   finArrastre();
   if(!a.mov){if(a.desdeBandeja)colocarLibres([a.id]);else if(!xpClic(a.id,e))selecciona(a.id);return;}
   if(!cel||(a.desdeBandeja&&!cel.dentro)){firmaT='';pinta();return;}   // soltada fuera del tablero: nada cambia
-  xpMueve(a.id,cel.x,cel.y,e.shiftKey||a.desdeBandeja);
+  firmaT='';xpMueve(a.id,cel.x,cel.y,e.shiftKey||a.desdeBandeja,!a.desdeBandeja);
 });
-document.addEventListener('pointercancel',e=>{const a=arrastre;if(!a||e.pointerId!==a.pid)return;finArrastre();firmaT='';pinta();});
+// el botón se soltó sin que la app se enterara (fuera de la ventana, al cambiar de programa): la ficha vuelve a su sitio. Un arrastre a medias dejaría el mapa sin repintar
+function sueltaPerdida(){if(!arrastre)return;finArrastre();firmaT='';pinta();}
+document.addEventListener('pointercancel',e=>{if(arrastre&&e.pointerId===arrastre.pid)sueltaPerdida();});
+addEventListener('blur',sueltaPerdida);
 document.addEventListener('keydown',e=>{
   const k=e.target.closest&&e.target.closest('#mpfichas .mtk');if(!k||esJug()||e.altKey||e.ctrlKey||e.metaKey)return;
   const c=get(k.dataset.id);if(!c||!c.pos)return;
@@ -236,7 +256,7 @@ document.addEventListener('keydown',e=>{
 function medir(src){return new Promise(res=>{const im=new Image();im.onload=()=>res({w:im.naturalWidth,h:im.naturalHeight});im.onerror=()=>res(null);im.src=src;});}
 /* la cuadrícula y las paredes que el máster dejó puestas en ese mapa (la sección «Mapas», y la cuadrícula también en Consultar mapa), si son de esta misma imagen (mismos píxeles); si no, nada: queda la de siempre.
    Siempre a la vista: ocultarla en Consultar mapa es para ver el mapa limpio allí. Los cambios de cuadrícula que se hagan aquí en el combate no vuelven al lugar */
-const cuadDe=(nid,dim)=>{const it=nid&&cpGet(nid),g=it&&it.campos.cuadricula;return g&&g.w===dim.w&&g.h===dim.h?{casilla:g.casilla,offx:g.offx,offy:g.offy,cuad:true,plano:it.campos.plano||null}:{plano:null};};
+const cuadDe=(nid,dim)=>{const it=nid&&cpGet(nid),g=it&&it.campos.cuadricula;return g&&g.w===dim.w&&g.h===dim.h?{casilla:g.casilla,offx:g.offx,offy:g.offy,cuad:true,propia:!!g.propia,plano:it.campos.plano||null}:{propia:false,plano:null};};
 // la imagen medida, con lo que hay que cambiar en el mapa (null y un aviso si no se puede)
 async function imagenLista(c){
   const src=c.nid?msSrc(c.nid):c.url||'';
@@ -382,7 +402,7 @@ document.addEventListener('click',async e=>{
     case 'zmenos':cambiaZoom(-1);break;
     case 'zmas':cambiaZoom(1);break;
     case 'zajusta':zoom=1;pinta();break;
-    case 'colocar':colocarLibres();break;
+    case 'colocar':sueltaPerdida();colocarLibres();break;
     case 'mesa':mesaMostrar(id);break;
     case 'traer':mesaTraer(b);break;
     case 'real':{const t=state.mapasTacticos.find(x=>x.id===state.mapaFoco);if(t)mtMesaVista(t.id,{real:t.mesaReal===false});break;}
@@ -863,10 +883,8 @@ const cargaImg=src=>new Promise(res=>{const im=new Image();im.onload=()=>res(im)
 const areasMesa=new Map();   // por mapa táctico: {f: lo dibujado (o dibujándose), src}
 /* lo que ven los jugadores del plano: puertas, ventanas y objetos (los que no son solo del máster), y las paredes si el dibujo no las trae (`dib`, en la sección «Mapas»). Con niebla, solo lo que
    toca una casilla descubierta: ni una puerta sin descubrir sale de la app */
-function planoMesa(m){
-  const p=m.plano;if(!p)return '';const n=m.niebla&&m.niebla.on?m.niebla:null,visto=n?(x,y)=>Niebla.visto(n,x,y):null;
-  return Plano.svgCosas(p,{visto})+Plano.svg(Plano.publico(p,visto).filter(s=>p.dib||s[0]!=='m'));
-}
+const vistoDe=m=>{const n=m.niebla&&m.niebla.on?m.niebla:null;return n?(x,y)=>Niebla.visto(n,x,y):null;};
+const planoMesa=m=>m.plano?Plano.svgMesa(m.plano,vistoDe(m)):'';
 function mesaAreas(id,m){
   const F=areasFirma(id),pl=planoMesa(m);if(!(F&&F.length)&&!pl){areasMesa.delete(id);return '';}
   const f=JSON.stringify([F,pl,m.w,m.h,m.casilla,m.offx,m.offy,m.cols,m.filas]),a=areasMesa.get(id);if(a&&a.f===f)return a.src;
@@ -889,10 +907,20 @@ function mesaReal(id,m,cj){
 TAC.zona=(id,m,cj)=>mesaReal(id,m,cj)||{real:false,enc:mesaEncuadre(id)};
 TAC.mueve=(id,dx,dy,cj)=>{const m=mtD(id).mapa,z=mesaReal(id,m,cj);if(!z||!z.enc)return;zonas.set(id,{x:z.enc.x0*MapasTacticos.anchoPx(m)+dx*m.casilla,y:z.enc.y0*MapasTacticos.altoPx(m)+dy*m.casilla});marcoPinta();mesaViva();};
 TAC.areas=mesaAreas;
+/* la leyenda de la mesa, como imagen: la del mapa, solo con lo que ya ven los jugadores. Igual que las mediciones: mientras se dibuja vale la anterior */
+const leyendas=new Map();   // por mapa táctico: {f: su dibujo, src}
+TAC.leyenda=(id,m)=>{
+  const L=m.plano&&Plano.svgLeyenda(m.plano,vistoDe(m));if(!L){leyendas.delete(id);return '';}
+  const a=leyendas.get(id);if(a&&a.f===L.svg)return a.src;
+  const n={f:L.svg,src:a?a.src:''};leyendas.set(id,n);
+  cargaImg('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(L.svg)).then(im=>{if(!im||leyendas.get(id)!==n)return;
+    const cv=document.createElement('canvas');cv.width=L.w;cv.height=L.h;cv.getContext('2d').drawImage(im,0,0);n.src=cv.toDataURL('image/png');mesaViva();}).catch(e=>console.warn('leyenda en la mesa',e));
+  return n.src;
+};
 /* una ficha soltada en la propia ventana de mesa (o en un dispositivo): lo mismo que en este tablero. Si hay una pared en medio, vuelve a su sitio */
 TAC.coloca=(mapa,id,x,y)=>{
   const d=mtD(mapa),c=d&&d.creatures.find(k=>k.id===id),m=d&&d.mapa,n=c&&m&&MapasTacticos.limitar(m,Math.round(x),Math.round(y),tamDe(c));
-  if(n&&!xpLlega(c,n.x,n.y,m)){toast(`${c.name}: hay una pared o una puerta cerrada en medio`,5000);mesaTacRepite();return false;}
+  if(n&&!xpLlega(c,n.x,n.y,mapa)){toast(`${c.name}: hay una pared o una puerta cerrada en medio`,5000);mesaTacRepite();return false;}
   return colocarEn(id,x,y,mapa);
 };
 /* el marco del tablero: qué zona ve la mesa. Se mueve arrastrando su etiqueta o con las flechas */
@@ -942,7 +970,7 @@ function mesaTraer(an){
   mtMenuAbre(an,'¿Cuál uso de mapa?',L.map(x=>({t:`${cpName(cpGet(x.nid))} · ventana ${x.n}`.slice(0,70),fn:()=>usa(x)})));
 }
 // chaining: persecucion.js ya rellenó ganchos.pinta; el mapa se pinta después de él
-{const antes=ganchos.pinta;ganchos.pinta=()=>{if(antes)antes();try{pinta();}catch(e){console.warn('mapa táctico',e);}};}
+{const antes=ganchos.pinta;ganchos.pinta=()=>{if(antes)antes();prueba('el mapa',pinta);};}
 
 const colocando=()=>med.colocando;
-export {anclaEn as mpAnclaEn,abreFicha as mpFicha,colocando as mpColocando,ponFicha as mpPonFicha,imagenLista as mpImagenLista,tamDe as mpTamDe,coord as mpCoord,svgCuad as mpSvgCuad,pinta as mpPinta,colocarEn as mpColocarEn,colocarLibres as mpColocarLibres,irAlMapa as mpIrAlMapa,mesaMostrar as mpMesaMostrar,ponerImagen as mpPonerImagen,ponerPlantilla as mpPonerPlantilla,usarLugar as mpUsarLugar};
+export {ICONO as mpIcono,anclaEn as mpAnclaEn,abreFicha as mpFicha,colocando as mpColocando,ponFicha as mpPonFicha,imagenLista as mpImagenLista,tamDe as mpTamDe,coord as mpCoord,svgCuad as mpSvgCuad,pinta as mpPinta,colocarEn as mpColocarEn,colocarLibres as mpColocarLibres,irAlMapa as mpIrAlMapa,mesaMostrar as mpMesaMostrar,ponerImagen as mpPonerImagen,ponerPlantilla as mpPonerPlantilla,usarLugar as mpUsarLugar};

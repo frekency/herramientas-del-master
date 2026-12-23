@@ -252,3 +252,11 @@ test('grupo: se enlaza con [[ ]] pero nunca por su nombre a secas',()=>{
   assert.equal(h.match(/<a /g).length,1);
   assert.equal(N.referenciados([g,s],s).length,0,'una sesión no «referencia» a un grupo por nombre');
 });
+
+test('grupo: los transportes se sanean con grupos-core y sin ninguno el campo no existe; el texto se conserva',()=>{
+  const w={};for(const b of ['grupos-core','notas-core'])new Function('window',PAGE.match(new RegExp('<script id="'+b+'">([\\s\\S]*?)</script>'))[1])(w);
+  const n=w.Notas.norm({id:'g1',tipo:'grupo',nombre:'x',campos:{transporte:'A pie y en carro',transportes:[{tipo:'Carro',pg:5},7]}});
+  assert.equal(n.campos.transporte,'A pie y en carro');assert.equal(n.campos.transportes.length,1);assert.equal(n.campos.transportes[0].pg,5);
+  assert.deepEqual(w.Notas.norm(JSON.parse(JSON.stringify(n))).campos,n.campos);
+  assert.ok(!('transportes' in w.Notas.norm({tipo:'grupo',nombre:'x',campos:{transportes:[]}}).campos));
+});

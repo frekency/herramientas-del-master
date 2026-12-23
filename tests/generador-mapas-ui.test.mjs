@@ -75,7 +75,7 @@ const TAIL=`<script>
     ok('con casilla de 3 m cambian las casillas y no el mapa',E().casilla===3&&E().modelo===m0&&med()==='72 × 54 m · 24 × 18 casillas de 3 m');
     await cambia('[name="gm-casilla"][value="1.5"]');
     await cambia('[name="gm-rejilla"]',false);ok('sin cuadrícula, el mismo mapa',E().modelo===m0);await cambia('[name="gm-rejilla"]',true);
-    ok('el estilo ilustrado solo en los asentamientos',$g('[name="gm-estilo"][value="ilustrado"]').disabled);
+    ok('los tres temas valen para todos los mapas',[...V.querySelectorAll('[name="gm-estilo"]')].map(x=>x.value+x.disabled).join()==='tintafalse,ilustradofalse,esquematicofalse');
     await cambia('[name="estilo"][value="cueva"]');
     ok('la cueva no lleva puertas',E().P.estilo==='cueva'&&[...V.querySelectorAll('[data-gm-solo="construida"]')].every(e=>e.hidden));
     await cambia('[name="estilo"][value="construida"]');
@@ -107,7 +107,6 @@ const TAIL=`<script>
     // ---- la ciudad a 1,5 m no cabe en un mapa de combate
     await cambia('[name="gm-tipo"][value="asentamiento"]');await cambia('[name="escala"][value="ciudad"]');await cambia('#gm-semilla','puerto');await wait(600);
     ok('la ciudad: 609 m y 406 casillas por lado',med()==='609 × 609 m · 406 × 406 casillas de 1,5 m');
-    ok('en el asentamiento sí hay estilo ilustrado',!$g('[name="gm-estilo"][value="ilustrado"]').disabled);
     n=CP.length;$g('[data-gm="guardar"]').click();d=await dlg();
     ok('avisa de que no cabe y ofrece casillas de 6 m o guardarlo sin combate',d&&d.classList.contains('nou')&&/406 × 406 casillas/.test(d.textContent)&&/como mucho 200/.test(d.textContent)&&boton(d,'Guardarlo con casillas de 6 m')&&boton(d,'Guardarlo sin combate'));
     boton(d,'Guardarlo con casillas de 6 m').click();await wait(300);d=await dlg();d.querySelector('[type=submit]').click();await hastaGuardado(n);
@@ -166,6 +165,6 @@ testNav('generador de mapas: libro, vista previa, guardar como lugar y jugador',
     const R=JSON.parse(m[1].replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&'));
     assert.deepEqual(R.err,[],'errores de JavaScript');
     assert.deepEqual(R.c.filter(c=>!c[1]).map(c=>c[0]),[],'comprobaciones que fallan');
-    assert.ok(R.c.length>=34,'el flujo se quedó a medias ('+R.c.length+')');
+    assert.ok(R.c.length>=33,'el flujo se quedó a medias ('+R.c.length+')');
   }finally{srv.close();try{rmSync(prof,{recursive:true,force:true});}catch{}}
 });

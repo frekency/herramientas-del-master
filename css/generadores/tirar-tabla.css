@@ -1,0 +1,24 @@
+/* ===== «Tirar en una tabla» (js/generadores/tirar-tabla.js): el panel de tablas por categorías, en la pestaña «Tablas» de la Pantalla del máster y en la ventana que abre la campaña ===== */
+.tt-panel{display:flex;flex-direction:column;gap:10px;min-width:0}
+.tt-ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px 12px}
+.tt-ctl .f{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:13px;color:var(--muted)}
+.tt-ctl select{width:100%;min-width:0;min-height:40px}
+.tt-tira{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.tt-tira .btn{min-height:40px}
+.tt-tira .btn.primary{flex:1 1 130px;justify-content:center}
+.tt-vent{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.tt-res{display:flex;flex-direction:column;gap:0;margin:0;padding:0;list-style:none}
+.tt-res>li{padding:10px 0;border-top:1px solid var(--line)}
+.tt-res>.tt-nada{font-size:14px;line-height:1.45;color:var(--muted)}
+.tt-txt{margin:0;font-size:15.5px;line-height:1.4;color:var(--fg);overflow-wrap:anywhere}
+.tt-de{margin:2px 0 0;font-size:12.5px;color:var(--muted)}
+.tt-de a{color:inherit}
+.tt-acts{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:7px}
+.tt-ok{font-size:13px;font-weight:600;color:var(--accent)}
+dialog.ask.tt-dlg{width:min(620px,calc(100% - 24px));max-height:calc(100dvh - 24px);box-sizing:border-box}
+dialog.ask.tt-dlg[open]{display:flex;flex-direction:column;gap:12px}
+.tt-cab{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.tt-cab h3{margin:0;min-width:0;overflow-wrap:anywhere}
+.tt-dlg .tt-panel{flex:1 1 auto;min-height:0}
+.tt-dlg .tt-res{flex:1 1 auto;min-height:120px;overflow-y:auto;overscroll-behavior:contain}
+@media (pointer:coarse){.tt-panel .btn,.tt-ctl select{min-height:44px}}

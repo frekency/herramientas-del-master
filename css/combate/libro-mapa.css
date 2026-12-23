@@ -18,6 +18,8 @@
 .mp-cuad path{fill:none;vector-effect:non-scaling-stroke}
 .mp-cuad .s{stroke:rgb(0 0 0/.35);stroke-width:2px}
 .mp-cuad .l{stroke:rgb(255 255 255/.5);stroke-width:1px}
+.mp-cuad.propia .s{stroke:none}
+.mp-cuad.propia .l{stroke:rgb(255 255 255/.16)}   /* el dibujo ya trae la suya: la de la app, solo un hilo encima */
 .mp-fichas{position:absolute;inset:0}
 .mp-marco{position:absolute;box-sizing:border-box;pointer-events:none;border:3px solid #fff;outline:2px solid #000;z-index:39}
 .mp-marco button{position:absolute;left:50%;top:0;translate:-50% 0;min-height:32px;padding:0 12px;border:0;border-radius:0 0 8px 8px;background:#fff;color:#000;font:700 14px/1 var(--f-body,system-ui,sans-serif);cursor:move;pointer-events:auto;touch-action:none}
@@ -34,12 +36,49 @@
 .mtk.caido::before{content:"✕";position:absolute;inset:0;display:grid;place-items:center;font-size:1.3em;color:#ff6a5c;text-shadow:0 0 3px #000}
 /* sin elegirla, el nombre largo se recorta para no tapar el de al lado; en la última fila va encima de la ficha, que debajo no hay sitio */
 .mtk.connom:not(.sel,:hover)::after{max-width:max(170%,4.5em)}
-.mtk.alfondo::after{top:auto;bottom:100%;translate:-50% -3px}
+.mtk:is(.alfondo,.monta)::after{top:auto;bottom:100%;translate:-50% -3px}
 /* oculta a los jugadores: medio transparente, borde de rayas y un ojo tachado en la esquina */
 .mtk.oculto{border-style:dashed;opacity:.5}
 .mtk.oculto.sel{opacity:.7}
 .mtk.oculto:not(.caido)::before{content:"";position:absolute;top:-12%;right:-12%;width:44%;height:44%;min-width:14px;min-height:14px;border-radius:50%;background:#14110d url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12zM4 20 20 4'/%3E%3C/svg%3E") center/78% no-repeat}
 .mtk.arr{cursor:grabbing;opacity:.85;z-index:50!important;transition:none}
+.mtk.arr.monta{z-index:51!important}   /* el jinete, encima de su montura también al arrastrarlos; su nombre, por arriba, para no taparla */
+/* hacia dónde mira: una punta en el borde, del color de su bando (--dir, en grados; 0, arriba) */
+.mt-dir{display:none}
+.mtk.mira>.mt-dir{display:block;position:absolute;inset:-25%;rotate:var(--dir,0deg);pointer-events:none}
+/* más larga que ancha y con la base hendida: un triángulo casi equilátero, girado 120°, parece que apunta a otro lado */
+.mt-dir::before{content:"";position:absolute;left:50%;top:0;translate:-50% 0;width:24%;min-width:9px;aspect-ratio:.8;background:#fff;clip-path:polygon(50% 0,100% 100%,50% 76%,0 100%)}
+.mt-dir::after{content:"";position:absolute;left:50%;top:5%;translate:-50% 0;width:14%;min-width:5px;aspect-ratio:.8;background:var(--fc,#888);clip-path:polygon(50% 0,100% 100%,50% 76%,0 100%)}
+/* el asa para girar la elegida */
+.mp-gira{position:absolute;z-index:32;translate:-50% -50%;display:grid;place-items:center;width:28px;height:28px;padding:0;border:2px solid #fff;border-radius:50%;background:#14110d;color:#fff;cursor:grab;touch-action:none;box-shadow:0 1px 3px rgb(0 0 0/.6)}
+.mp-gira:active{cursor:grabbing}
+.mp-gira svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+@media (pointer:coarse){.mp-gira{width:40px;height:40px}}
+/* las luces, lo que ve la elegida y lo explorado que ahora nadie mira (js/combate/mapa-vision.js) */
+.mp-luces,.mp-ve{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.mp-luces{z-index:5;mix-blend-mode:screen}
+.mp-luces.dia{opacity:.45}
+.mp-ve{z-index:7}
+.mp-ve-z{opacity:.3}
+.mp-ve .luz{fill:#ffe27a}
+.mp-ve .pen{fill:#c79be0}
+.mp-ve .osc{fill:#4fc3e6}
+.viendo .mp-rango-r path.anda{fill:color-mix(in srgb,var(--fc,#4a90d9) 15%,transparent)}   /* con lo que ve a la vista, el alcance casi se retira */
+.viendo .mp-rango-r path.corre{fill:color-mix(in srgb,var(--fc,#4a90d9) 7%,transparent)}
+.mp-ve .cie{fill:#58c9a0}
+.mp-ve .nada{fill:#000}
+.mp-ve-b{fill:none;stroke:#fff;stroke-width:1.5px;stroke-dasharray:5 4;stroke-linejoin:round;vector-effect:non-scaling-stroke;opacity:.85}
+.mp-detras{position:absolute;pointer-events:none;z-index:7;opacity:.5}
+/* el panel «Luz y visión» */
+.mp-luv label.f{margin-bottom:8px}
+.mp-luv select{width:100%;min-height:36px;box-sizing:border-box}
+.mp-sens{border-top:1px solid var(--line);padding:8px 0 10px}
+.mp-sens h4{margin:0;font-size:14px;overflow-wrap:anywhere}
+.mp-luv .mp-sens .hint{margin:0 0 8px;line-height:1.35}
+.mp-sen{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:center;gap:8px;margin-bottom:4px;font-size:12.5px;font-weight:600;line-height:1.25}
+.mp-sen small{display:block;font-weight:400;color:var(--muted)}
+.mp-sen select{padding-left:6px;font-size:13px;text-overflow:ellipsis}
+.mp-sen small.aqui{color:var(--accent);font-weight:700}
 /* las que aún no tienen casilla */
 .mp-bandeja{display:flex;flex-direction:column;gap:6px}
 .mp-bandeja .hint{margin:0}
@@ -52,7 +91,7 @@
 .mp-fantasma{position:fixed;z-index:2000;translate:-50% -50%;pointer-events:none;opacity:.95;box-shadow:0 4px 14px rgb(0 0 0/.5)}
 /* cuadrícula y tablero */
 .mp-cfg{border:1px solid var(--line);border-radius:8px;padding:0 10px}
-.mp-cfg>summary{display:flex;align-items:center;min-height:44px;cursor:pointer;font-weight:700;font-size:13px;color:var(--fg)}
+.mp-cfg>summary{display:flex;gap:6px;align-items:center;min-height:44px;cursor:pointer;font-weight:700;font-size:13px;color:var(--fg)}
 .mp-campos{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:8px}
 .mp-campos input:disabled{opacity:.5}
 .mp-cfg .chk{display:flex;align-items:center;gap:10px;min-height:44px}
@@ -203,7 +242,24 @@ html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap[data-cbpa
 .mp-plano .pl-h:hover{stroke:rgb(255 255 255/.3)}
 .mp-luz{fill:#ffcf5c;stroke:#201400;stroke-width:.07;pointer-events:all;cursor:pointer}
 .mp-luz.off{fill:#5c5548}
-.conniebla .mp-plano :is(.pl-h,.mp-luz){pointer-events:none}
+.mp-plano .pl-ojo{pointer-events:all;cursor:pointer}
+.mp-plano .pl-ojo:hover circle{stroke-width:.06}
+.conniebla .mp-plano :is(.pl-h,.mp-luz,.pl-ojo){pointer-events:none}
+/* la leyenda del panel; al pulsar un nombre, los suyos parpadean en el mapa */
+.mp-plano .avisa{animation:mp-avisa .6s ease-in-out 4;outline:.12px solid var(--accent);outline-offset:.04px}
+@keyframes mp-avisa{50%{opacity:.15}}
+@media (prefers-reduced-motion:reduce){.mp-plano .avisa{animation:none}}
+#mpeleley{margin-bottom:12px}
+.mp-ele-lista,.mp-ele-lista ul{list-style:none;margin:0;padding:0}
+.mp-ele-lista{display:flex;flex-direction:column;gap:8px;margin-bottom:8px}
+.mp-ele-c{display:flex;align-items:center;justify-content:space-between;min-height:32px;font-size:13px;color:var(--muted)}
+.mp-ele-lista ul li{display:flex;align-items:center;gap:6px}
+.mp-ele-lista .mp-el-nom{display:flex;align-items:center;gap:8px;padding:2px 4px}
+#mappanel .mp-ele-lista .mp-el-nom{border-color:transparent;background:none}
+#mappanel .mp-ele-lista .mp-el-nom:hover{border-color:var(--line)}
+.mp-ele-lista .mp-el-nom svg{flex:none;width:30px;height:30px;border-radius:4px;background:#eee7d4}
+.mp-ele-lista .mp-el-nom span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#mpele [hidden]{display:none}
 .mp-sombra{position:absolute;image-rendering:pixelated;pointer-events:none;z-index:5}
 .mp-rango span{position:absolute;left:0;top:0;padding:1px 6px;border-radius:2px 0 4px 0;background:rgb(0 0 0/.78);color:#fff;font:600 12px/1.4 var(--f-body,system-ui,sans-serif);white-space:nowrap}
 .mp-destino{display:grid;place-items:center;color:#fff;font:700 13px/1 var(--f-body,system-ui,sans-serif);text-shadow:0 0 3px #000,0 1px 2px #000;white-space:nowrap}

@@ -21,7 +21,7 @@ function apunta(p){   // el mismo reparto que hace desktop/main.js con las venta
   else if(p.tipo==='iniciativa'){
     if(concreta)ult(num(p.ventana)).ini=p;else COMUN.ini=p;
     if(p.abrir)ult(num(p.ventana)).mesa=p;}
-  else if(p.tipo!=='dados')for(const n of dest){const u=ult(n);u.mesa=p;if(p.tipo==='limpiar')u.ini=null;}
+  else if(p.tipo!=='dados'&&p.tipo!=='sonidogen')for(const n of dest){const u=ult(n);u.mesa=p;if(p.tipo==='limpiar')u.ini=null;}
 }
 function mesaEnvia(p){
   const S=shell();if(!S||!p)return;

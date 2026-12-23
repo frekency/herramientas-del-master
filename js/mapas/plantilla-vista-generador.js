@@ -61,8 +61,7 @@ export default String.raw`
             <fieldset class="gm-seg"><legend class="gm-leyenda">Casilla</legend><label><input type="radio" name="gm-casilla" value="1.5" checked><span>1,5 m</span></label><label><input type="radio" name="gm-casilla" value="3"><span>3 m</span></label><label><input type="radio" name="gm-casilla" value="6"><span>6 m</span></label></fieldset>
             <label class="gm-chk"><input type="checkbox" name="gm-rejilla" checked><span>Cuadrícula</span></label>
             <label class="gm-chk"><input type="checkbox" name="gm-rosa" checked><span>Rosa de los vientos</span></label>
-            <fieldset class="gm-seg" data-gm-estilo><legend class="gm-leyenda">Estilo</legend><label><input type="radio" name="gm-estilo" value="esquematico" checked><span>Esquemático</span></label><label><input type="radio" name="gm-estilo" value="ilustrado"><span>Ilustrado</span></label></fieldset>
-            <p class="gm-nota" data-gm-estilo-nota>El estilo ilustrado solo existe en los asentamientos.</p>
+            <fieldset class="gm-seg" data-gm-estilo><legend class="gm-leyenda">Tema</legend><label title="A pluma, como los mapas de los manuales antiguos"><input type="radio" name="gm-estilo" value="tinta"><span>Clásico</span></label><label title="A todo color"><input type="radio" name="gm-estilo" value="ilustrado"><span>Moderno</span></label><label title="Tinta parda sobre papel envejecido"><input type="radio" name="gm-estilo" value="esquematico" checked><span>Pergamino</span></label></fieldset>
           </section>
         </form>
         <div class="gm-pie">

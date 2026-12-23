@@ -44,6 +44,21 @@ const TAIL=`<script>
       ok('en lo que viaja, ni PG ni CA',!/"hp"|"ac"|maxHp/.test(JSON.stringify(c)));
       const g=state.creatures.find(x=>x.name==='Lyra');mesaFichaMueve(1,{capa:MS.capas[0].id,id:g.id,x:5,y:6},MS);
       ok('mover la ficha en la mesa mueve a la criatura del combate',g.pos.x===5&&g.pos.y===6,JSON.stringify(g.pos));}
+    // monturas, hacia dónde miran, lo que tapa la vista y la sombra, con un plano: todo, en lo que viaja
+    {const antes=state.creatures,c0=()=>msEscena(false).capas.find(c=>c.tac),t=id=>c0().tokens.find(x=>x.id===id),pon=(n,f,x,y,o)=>({...mk(n,f,null),pos:{x,y},...o});
+      const lyra=pon('Lyra',pjF,4,4,{dir:90}),poni=pon('Poni',enF,4,4,{mnt:{t:'m',plazas:1,tam:2,sp:'18 m'},dir:90}),carro=pon('Carro',enF,10,4,{mnt:{t:'t',plazas:4,tam:3,sp:'9 m'}}),gob=pon('Goblin',enF,7,4,{dir:270}),atras=pon('Atras',enF,1,4,{dir:45}),oculto=pon('Oculto',enF,7,7,{oculto:true,dir:10,luz:'antorcha'});
+      lyra.mont=poni.id;state.creatures=[lyra,poni,carro,gob,atras,oculto];state.order=state.creatures.map(c=>c.id);
+      MapasTacticos.cambiaPlano(state,state.mapaFoco,p=>Plano.ponLuz({...p,amb:1},{x:8,y:4,k:'antorcha',c:'#ff0000'}));state.mapa.niebla=Niebla.todo(Niebla.nueva(state.mapa.cols,state.mapa.filas,{r:60}),true);
+      const h=t(poni.id);
+      ok('el personaje montado es un solo hueco, del tamaño de la montura',!t(lyra.id)&&h.hueco&&h.tam===2&&h.n==='Lyra'&&h.dir===90&&c0().tokens.filter(x=>x.hueco).length===1,JSON.stringify(c0().tokens));
+      ok('el transporte va debajo de los demás, sin hueco',c0().tokens[0].id===carro.id&&c0().tokens[0].mnt==='t'&&!c0().tokens[0].hueco);
+      ok('la que nadie mira no sale, y de ella no se dice hacia dónde mira; la que se ve, sí',t(atras.id).oculto&&!('dir' in t(atras.id))&&t(oculto.id).oculto&&!('dir' in t(oculto.id))&&!t(gob.id).oculto&&t(gob.id).dir===270);
+      ok('ni el transporte ni la montura montada están en el orden de iniciativa',mesaIniData().lista.map(x=>x.n).sort().join()==='Atras,Goblin,Lyra,Oculto',mesaIniData().lista.map(x=>x.n).join());
+      const con=c0().tac.sombra;delete oculto.luz;
+      ok('la sombra viaja como una imagen pequeña y la luz de una criatura oculta no se nota en ella',con.startsWith('data:image/')&&con.length<60000&&c0().tac.sombra===con);
+      state.mapasTacticos.find(x=>x.id===state.mapaFoco).mesaPJ=true;
+      ok('con la ficha del personaje, el jinete va encima y centrado en su montura',(L=>L.findIndex(x=>x.id===poni.id)<L.findIndex(x=>x.id===lyra.id))(c0().tokens)&&t(lyra.id).x===4.5&&t(lyra.id).y===4.5&&!t(poni.id).hueco);
+      delete state.mapasTacticos.find(x=>x.id===state.mapaFoco).mesaPJ;state.creatures=antes;state.order=antes.map(c=>c.id);}
     await click('[data-ms="del"]');commit(()=>{MapasTacticos.quitarMapa(state,state.mapaFoco);},'x');
     // un mapa suelto (escenas guardadas antes de enlazarlo con Combate)
     msAnade('mapa');await wait(100);
@@ -243,6 +258,6 @@ testNav('estudio de la mesa: mapa de combate, fichas y criaturas ocultas',{skip:
     const R=JSON.parse(m[1].replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&'));
     assert.deepEqual(R.err,[],'errores de JavaScript');
     assert.deepEqual(R.c.filter(c=>!c[1]).map(c=>c[0]),[],'comprobaciones que fallan');
-    assert.ok(R.c.length>=62,'el flujo se quedó a medias ('+R.c.length+')');
+    assert.ok(R.c.length>=68,'el flujo se quedó a medias ('+R.c.length+')');
   }finally{srv.close();try{rmSync(prof,{recursive:true,force:true});}catch{}}
 });

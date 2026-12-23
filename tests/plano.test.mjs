@@ -4,12 +4,14 @@ import assert from 'node:assert/strict';
 import {read} from './lib.mjs';
 
 const W={};
+new Function('window',read('js/combate/objetos-mapa-core.js'))(W);
 new Function('window',read('js/combate/plano-core.js'))(W);globalThis.Plano=W.Plano;   // en la página, los núcleos se ven entre sí por window
 new Function('window',read('js/combate/niebla-core.js'))(W);globalThis.Niebla=W.Niebla;
 new Function('window',read('js/combate/mapas-tacticos-core.js'))(W);
 new Function('window',read('js/notas/notas-core.js'))(W);
 const P=W.Plano,M=W.MapasTacticos,N=W.Niebla;
 // dos salas de 5 × 5 pegadas y, en la pared de en medio, a la altura de la fila 2, un hueco del tipo que toque
+const plano=x=>JSON.parse(JSON.stringify(x));   // lo que viene del contexto de la página, comparable con lo de aquí
 const casa=(e=0,tipo='p')=>P.pon(P.habitacion(P.habitacion(P.vacio(),0,0,5,5),5,0,5,5),[tipo,5,2,5,3,e]);
 const en=(x,y)=>y*10+x,niv=p=>P.niveles(p,10,5),puerta=p=>p.m.findIndex(s=>s[0]!=='m');
 const ve=(p,o={},n=niv(p))=>P.vista(p,10,5,{x:2,y:2,...o},n),va=(p,o={})=>P.distancias(p,10,5,{x:2,y:2,...o}).d;
@@ -45,6 +47,15 @@ test('objetos: los macizos tapan la vista y el paso; se ponen y se quitan, y los
   assert.equal(P.cosaEn(c,4.5,2.5),0);assert.equal(P.quitaCosa(c,0).e,undefined);
   assert.equal(P.ponCosa(P.vacio(),{k:'dragon',x:1,y:1}).e,undefined);
 });
+test('objetos: todos tienen dibujo en los dos estilos, siempre el mismo, y están en el encargo para la IA de imágenes',()=>{
+  const O=W.ObjetosMapa,doc=read('iconos-para-ia.md');assert.equal(new Set(O.LISTA.map(e=>e.id)).size,O.LISTA.length);
+  for(const e of O.LISTA){assert.ok(O.GRUPOS.includes(e.g),e.id);if(e.id==='texto')continue;
+    for(const {id} of O.ESTILOS){const d=O.dibujo(e.id,id);assert.match(d,/^<path/,e.id);assert.doesNotMatch(d,/NaN|undefined/,e.id);}
+    assert.ok(doc.includes('| `'+e.id+'` | '+e.n+' |'),e.id+' falta en iconos-para-ia.md');}
+  const p=P.ponCosa(P.ponCosa(P.vacio(),{k:'mesa',x:1,y:1}),{k:'mesa',x:3,y:3});
+  assert.equal(P.svgCosas(p).match(/<g id=/g).length,1,'el dibujo repetido va una vez');assert.match(P.svgCosas(p),/#ob-tinta-mesa/);assert.match(P.svgCosas(P.norm({...p,est:'color'})),/#ob-color-mesa/);
+  assert.match(P.svgMesa(casa(0)),/pl-tinta/);assert.doesNotMatch(P.svgMesa({...casa(0),est:'color'}),/pl-tinta/);
+});
 test('a los jugadores no les llega una puerta secreta cerrada, una trampa del máster ni lo que tapa la niebla',()=>{
   const f=(p,v)=>P.publico(p,v).map(s=>s[0]);
   assert.ok(!f(casa(0,'s')).some(t=>t!=='m'),'cerrada es una pared más');assert.ok(f(casa(1,'s')).includes('p'),'abierta, una puerta');
@@ -67,6 +78,102 @@ test('corregir un mapa en juego respeta las puertas abiertas en la partida, salv
   const antes=casa(0),vivo=casa(1),e=p=>p.m[puerta(p)][5];
   assert.equal(e(P.fusiona(P.pon(antes,['m',2,1,3,1]),vivo,antes)),1);
   assert.equal(e(P.fusiona(P.cambia(antes,puerta(antes),{e:2}),vivo,antes)),2);
+});
+test('capas: salen de lo que hay, por clases y tipos, con los ocultos contados',()=>{
+  assert.equal(P.capas(P.vacio()).length,0);
+  let p=casa(0);for(const e of [{k:'trampa',x:1,y:1,oc:true},{k:'mesa',x:3,y:3},{k:'silla',x:2,y:3},{k:'silla',x:4,y:3}])p=P.ponCosa(p,e);p=P.ponLuz(p,{x:2,y:2,k:'antorcha'});
+  const c=P.capas(p);assert.deepEqual(plano(c.filter(x=>x.ob).map(x=>[x.id,x.n,x.oc])),[['Muebles',3,0],['Trampas y armas',1,1]]);
+  assert.deepEqual(c.map(x=>x.id),P.CAPAS.filter(x=>c.some(y=>y.id===x)),'siempre en el mismo orden');
+  assert.deepEqual(plano(c.find(x=>x.id==='Muebles').tipos.map(t=>[t.k,t.L])),[['mesa',[1]],['silla',[2,3]]]);
+  const o=P.ocultaCosas(p,e=>e.k==='silla',true);assert.deepEqual(plano(o.e.map(e=>!!e.oc)),[true,false,true,true]);
+  assert.equal(P.borraEn(p,3,3,.3,k=>k!=='Muebles'),p,'lo que no se puede tocar no se borra');assert.equal(P.borraEn(p,3,3,.3).e.length,3);
+});
+test('la leyenda de los jugadores no nombra lo oculto, lo que tapa la niebla ni una puerta secreta',()=>{
+  let p=casa(0);for(const e of [{k:'trampa',x:1.5,y:1.5,oc:true},{k:'mesa',x:3.5,y:3.5},{k:'altar',x:8.5,y:3.5},{k:'texto',x:2,y:2,n:'Aquí'}])p=P.ponCosa(p,e);p=P.pon(p,['s',2,0,3,0,0]);
+  const n=v=>plano(P.leyenda(p,{visto:v}).map(x=>x.n));
+  assert.deepEqual(n(),['Altar','Mesa','Puerta']);assert.ok(!n((x)=>x<5).includes('Altar'));
+  assert.ok(!/Trampa|secreta/.test(P.svgLeyenda(p).svg));assert.equal(P.svgLeyenda(casa(0)),null,'sin objetos no hace falta');
+  assert.deepEqual(plano(P.leyenda(p,{todos:true}).filter(x=>x.oc||x.k==='s').map(x=>x.n)),['Puerta secreta','Trampa'],'la del máster, sí');
+  assert.ok(P.leyendaEn(p,0,0,10,5));
+  const ne=P.norm({...p,ley:'ne'}),yo=P.ponLeyenda(ne,'yo',false),nadie=P.ponLeyenda(yo,'mesa',false);assert.equal(P.leyendaEn(yo,0,0,10,5),'');assert.ok(P.svgLeyenda(yo),'quitarla de mi mapa no la quita de la mesa');
+  assert.equal(P.svgLeyenda(nadie),null);assert.ok(P.leyendaEn(P.ponLeyenda(nadie,'yo',true),0,0,10,5));assert.deepEqual(plano(P.ponLeyenda(P.ponLeyenda(nadie,'yo',true),'mesa',true)),plano(ne),'al volver, en su esquina');
+  assert.equal(P.fusiona(ne,nadie,ne).leyno,'todos','lo ocultado en la partida se queda');assert.ok(!('ley' in P.norm({...p,ley:'se'})));
+  p=P.ocultaCosas(p,e=>e.k==='trampa',false);assert.ok(n().includes('Trampa'),'al descubrirla, sí');
+  assert.ok(!P.svgMesa(P.ocultaCosas(p,()=>true,true)).includes('pl-o'),'en la mesa no queda ni la marca de oculto');
+});
+test('corregir un mapa en juego no vuelve a tapar una trampa descubierta, salvo a propósito',()=>{
+  const antes=P.ponCosa(casa(0),{k:'trampa',x:1.5,y:1.5,oc:true}),vivo=P.cambiaCosa(antes,0,{oc:false}),oc=p=>!!p.e[0].oc;
+  assert.equal(oc(P.fusiona(P.ponLuz(antes,{x:2,y:2,k:'vela'}),vivo,antes)),false);
+  assert.equal(oc(P.fusiona(antes,vivo,vivo)),true,'ocultada otra vez en «Mapas»');
+});
+test('paredes traspasables y bajas: qué dejan ver y cruzar, y cómo se guardan',()=>{
+  for(const [e,cruza,mira] of [[0,0,0],[1,1,0],[2,0,1]]){const p=P.pon(casa(0),['m',5,0,5,5,e]);
+    assert.equal(!!ve(p)[en(7,1)],!!mira,`${e}: ver`);assert.equal(va(p)[en(7,1)]>=0,!!cruza,`${e}: cruzar`);assert.equal(niv({...P.ponLuz(p,{x:2.5,y:1.5,k:'antorcha'}),amb:0})[en(6,1)]>0,!!mira,`${e}: luz`);}
+  assert.deepEqual(P.pon(P.vacio(),['m',0,0,3,0,0]).m,[['m',0,0,3,0]],'la normal, como siempre');assert.deepEqual(P.norm({m:[['m',3,0,0,0,2]]}).m,[['m',0,0,3,0,2]]);
+  let p=P.pon(P.pon(P.vacio(),['m',0,0,3,0]),['m',3,0,6,0,2]);assert.equal(p.m.length,2,'las de distinto estado no se unen');
+  p=P.pon(p,['m',5,0,8,0,2]);assert.deepEqual(p.m,[['m',0,0,3,0],['m',3,0,8,0,2]],'las del mismo, sí');
+  p=P.pon(p,['m',2,0,4,0,1]);assert.deepEqual(p.m.map(s=>[s[1],s[3],s[5]||0]).sort((a,b)=>a[0]-b[0]),[[0,2,0],[2,4,1],[4,8,2]],'la nueva ocupa el sitio');
+  assert.equal(P.cambia(p,0,{e:2}).m[0][5],2);assert.equal(P.cambia(P.cambia(p,0,{e:2}),0,{e:0}).m[0].length,5);
+  assert.deepEqual(P.capas(p)[0].tipos.map(t=>t.n).sort(),['Pared','Pared baja','Pared traspasable']);
+  assert.equal(new Set([0,1,2].map(e=>P.svg([['m',0,0,3,0,e]]))).size,3);assert.deepEqual(plano(P.publico(p)).map(s=>s[5]||0).sort(),[0,0,2],'en la mesa, la traspasable es una pared más');
+  assert.deepEqual(P.corta(p,['m',5,0,6,0]).m.filter(s=>s[5]===2).length,2);
+});
+test('al quitar una puerta queda la pared que tiene a los lados',()=>{
+  const p=P.pon(P.pon(P.vacio(),['m',0,0,6,0,2]),['p',2,0,3,0,0]);assert.deepEqual(P.tapia(p,puerta(p)).m,[['m',0,0,6,0,2]]);
+  const q=P.pon(P.vacio(),['p',2,0,3,0,0]);assert.deepEqual(P.tapia(q,0).m,[['m',2,0,3,0]]);
+});
+test('trazos a mano: se simplifican, se cierran, respetan las puertas y no dejan rendijas; los vértices se mueven juntos',()=>{
+  const c=Array.from({length:200},(_,i)=>[10+6*Math.cos(i/200*Math.PI*2),10+4*Math.sin(i/200*Math.PI*2)]),t=P.trazo(P.vacio(),c,{cierra:true,tol:.1});
+  assert.ok(t.m.length>8&&t.m.length<60,String(t.m.length));assert.ok(P.vertices(t).every(v=>v.n===2),'cerrado: cada vértice une dos tramos');
+  const n=P.niveles(t,20,20),v=P.vista(t,20,20,{x:10,y:10},n);assert.equal(v[1*20+1]+v[19],0,'desde dentro no se ve fuera');assert.ok(v[10*20+13]);
+  assert.deepEqual(P.norm(t),t);assert.equal(P.trazo(P.vacio(),[[1,1]]).m.length,0);assert.equal(P.trazo(P.vacio(),[[0,0],[2,1],[4,0]],{e:1}).m[1][5],1);
+  const d=P.trazo(P.pon(P.vacio(),['p',2,0,3,0,0]),[[0,0],[5,0],[5,3]]);assert.deepEqual(d.m.map(s=>s[0]).sort(),['m','m','m','p']);
+  const a=P.borraEn(P.trazo(P.vacio(),[[0,0],[2,1],[4,0]]),1,.5);assert.deepEqual(a.m,[['m',2,1,4,0]],'borrar quita solo ese tramo');
+  const w=P.pon(P.vacio(),['m',0,0,4,0,2]),x=P.parteEn(w,0,1,.2);assert.deepEqual(x.m,[['m',0,0,1,0,2],['m',1,0,4,0,2]]);assert.equal(P.parteEn(w,0,0,0),w,'en la punta no se parte');
+  assert.deepEqual(P.mueveVertice(x,1,0,1,2).m,[['m',0,0,1,2,2],['m',1,2,4,0,2]]);assert.equal(P.mueveVertice(x,7,7,1,1),x);assert.deepEqual(plano(P.vertices(x)),[{x:0,y:0,n:1},{x:1,y:0,n:2},{x:4,y:0,n:1}]);
+});
+test('una habitación cerrada: no se ve el interior desde fuera; por la ventana, solo de cerca; la luz, siempre',()=>{
+  const f=(p,x,y,o)=>P.vista(p,20,9,{x,y,...o},P.niveles(p,20,9)),c=P.habitacion(P.vacio(),10,2,5,5),dentro=(p,x,y)=>{const v=f(p,x,y);let n=0;for(let j=2;j<7;j++)for(let i=10;i<15;i++)n+=v[j*20+i];return n;};
+  assert.equal(dentro(c,9,4),0);assert.ok(dentro(P.pon(c,['p',10,4,10,5,1]),7,4)>4,'con la puerta abierta, sí');assert.equal(dentro(P.pon(c,['p',10,4,10,5,0]),9,4),0);
+  const v=P.pon(c,['v',10,4,10,5,0]);assert.ok(dentro(v,9,4)>4);assert.ok(dentro(v,7,4)>0,'a tres casillas');assert.equal(dentro(v,6,4),0,'a cuatro, no');
+  assert.ok(dentro({...v,vent:0},2,4)>0,'sin tope');assert.equal(dentro({...v,vent:1},8,4),0);assert.equal(dentro(P.cambia(v,puerta(v),{e:2}),9,4),0,'con los postigos');
+  assert.ok(P.niveles({...P.ponLuz(v,{x:5.5,y:4.5,k:'dia'}),amb:0},20,9)[4*20+11]>0);
+  assert.deepEqual([P.norm({vent:3}).vent,P.norm({vent:'x'}).vent,P.norm({vent:0}).vent,P.norm({cono:180}).cono,P.norm({cono:999}).cono],[undefined,undefined,0,undefined,360]);
+});
+test('el cono de visión: se ve hacia donde se mira; la visión ciega no mira a ningún lado',()=>{
+  const p=P.vacio(),n=P.niveles(p,11,11),f=o=>{const v=P.vista(p,11,11,{x:5,y:5,...o},n);return (x,y)=>v[y*11+x];};
+  let v=f({dir:0});assert.ok(v(5,1)&&v(1,5)&&v(5,5));assert.ok(!v(5,6)&&!v(5,9));
+  v=f({dir:90,ang:60});assert.ok(v(9,5)&&!v(5,1)&&!v(1,5)&&!v(6,1));v=f({dir:90,ang:60,ciega:2});assert.ok(v(3,5)&&!v(2,5));
+  assert.ok(f({})(5,9)&&f({dir:0,ang:360})(5,9));v=f({alc:2,ciega:3});assert.ok(v(5,8)&&!v(5,9));assert.ok(!f({alc:0})(5,4),'sin ojos');
+});
+test('luces: radios propios, color y cono; se conservan al sanear y vuelven a los suyos al cambiar de fuente',()=>{
+  const l=o=>P.norm({l:[{x:5.5,y:5.5,k:'antorcha',...o}]}).l[0];
+  assert.deepEqual(l({b:4,p:4,a:360,g:0,c:'rojo'}),{x:5.5,y:5.5,k:'antorcha'});assert.deepEqual(l({b:2,p:null,a:90,g:-90,c:'#FF00aa'}),{x:5.5,y:5.5,k:'antorcha',b:2,a:90,g:270,c:'#ff00aa'});
+  assert.deepEqual(plano(P.radios(l({k:'sorda'}))),{b:12,p:12,a:60});assert.deepEqual(plano(P.radios(l({b:2}))),{b:2,p:4,a:360});
+  const p=P.cambiaLuz(P.ponLuz(P.vacio(),l({b:9})),0,{k:'vela'});assert.deepEqual(p.l[0],{x:5.5,y:5.5,k:'vela'});
+  const n=P.niveles({...P.ponLuz(P.vacio(),{x:5.5,y:5.5,k:'sorda',g:180}),amb:0},11,11);assert.ok(n[9*11+5]===2&&n[5*11+5]===2);assert.equal(n[1*11+5]+n[5*11+9],0);
+});
+test('el polígono de visión sale de las paredes, el alcance y el cono, sin escalones',()=>{
+  const area=Q=>Math.abs(Q.reduce((s,[x,y],i)=>{const [a,b]=Q[(i+1)%Q.length];return s+x*b-a*y;},0)/2);
+  assert.ok(Math.abs(area(P.poligono(casa(0),10,5,{x:2.5,y:2.5}))-25)<.05,'una sala cerrada, justo la sala');
+  const g=P.poligono(P.vacio(),20,20,{x:10,y:10,r:4});assert.ok(Math.abs(area(g)-Math.PI*16)<.3);assert.ok(Math.abs(area(P.poligono(P.vacio(),20,20,{x:10,y:10}))-400)<.1,'se recorta al tablero');
+  const c=P.poligono(P.vacio(),20,20,{x:10,y:10,r:4,dir:90,ang:90});assert.ok(Math.abs(area(c)-Math.PI*4)<.1);assert.ok(c.every(q=>q[0]>=10));
+  const v=casa(0,'v');assert.ok(area(P.poligono(v,10,5,{x:.5,y:2.5}))<25.1,'de lejos, la ventana tapa');assert.ok(area(P.poligono(v,10,5,{x:.5,y:2.5,luz:true}))>25.1,'a la luz, no');assert.ok(area(P.poligono(v,10,5,{x:4.5,y:2.5,dir:90,ang:120}))>10);
+  const o=P.ponCosa(P.vacio(),{k:'columna',x:4.5,y:2.5,t:1});assert.ok(area(P.poligono(o,10,5,{x:2.5,y:2.5}))<48);
+});
+test('las paredes de una cueva del generador siguen su dibujo: cerradas, sin cortar ningún paso y sin salirse de lo que cabe',()=>{
+  for(const f of ['core','mazmorra-core','render-core'])new Function('window',read(`js/mapas/generador-mapas-${f}.js`))(W);const GM=W.GenMapas;
+  for(const [pv,n] of [[{},12],[{salas:25,ancho:70,alto:50},6],[{ancho:16,alto:12,salas:30},12],[{ancho:160,alto:120,salas:60},1]])for(let s=1;s<=n;s++){
+    const m=GM.generar('mazmorra',{...pv,estilo:'cueva'},s),p=P.deGenerador(m,1.5),A=m.ancho,ini=m.celdas.findIndex(c=>c),et=`cueva ${s} ${JSON.stringify(pv)}`;
+    assert.ok(p.m.length>8&&p.m.length<=P.MAX.m,et);assert.ok(p.m.some(t=>t[1]!==t[3]&&t[2]!==t[4]),et+': a escalones');assert.ok(P.vertices(p).every(v=>v.n%2===0),et+': con huecos');
+    const d=P.distancias(p,A,m.alto,{x:ini%A,y:Math.floor(ini/A)}).d;assert.deepEqual(m.celdas.map((c,i)=>i).filter(i=>m.celdas[i]&&d[i]<0),[],et+': suelo cortado');assert.equal(d[0],-1,et+': se sale a la roca');
+    // cada pared va por el borde dibujado
+    const B=GM.contornoCueva(m).flat().map(q=>[q[0]/1.5,q[1]/1.5]);if(s<3)for(const t of p.m.slice(0,60))assert.ok(B.some(q=>Math.hypot(q[0]-t[1],q[1]-t[2])<.002),et+': fuera del dibujo');}
+});
+test('corregir un mapa en juego conserva el estado que el máster cambió a una pared, salvo a propósito',()=>{
+  const antes=P.norm({...casa(0),cono:120}),i=antes.m.findIndex(s=>s[0]==='m'),vivo=P.norm({...P.cambia(antes,i,{e:2}),cono:360}),e=p=>p.m[i][5]||0;
+  assert.equal(e(P.fusiona(antes,vivo,antes)),2);assert.equal(e(P.fusiona(P.cambia(antes,i,{e:1}),vivo,antes)),1);assert.equal(P.fusiona(antes,vivo,antes).cono,360);assert.equal(P.fusiona(P.norm({...antes,cono:90}),vivo,antes).cono,90);
+  const a={casilla:50,offx:0,offy:0},b={casilla:25,offx:0,offy:0};assert.equal(P.reescala(vivo,a,b).m[i][5],2);
 });
 test('en el mapa táctico: la niebla se abre con lo que ven y una criatura tras una puerta cerrada está tapada',()=>{
   const s={factions:[{id:'p',pc:true},{id:'e'}],creatures:[{id:'pj',factionId:'p',init:3},{id:'orco',factionId:'e',init:18}],order:['orco','pj']};

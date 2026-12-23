@@ -80,6 +80,27 @@ function sbHTML(m,c,{compact=false}={}){
     ${compact?'':'<p class="sbnote">En cada característica: prueba y salvación. Los botones rojos tiran el ataque o el daño.</p>'}
   </div>`.replace(/data-roll="(?:chk|hit)"/g,x=>m.pen<0?x+' data-pen="'+m.pen+'"':x);   // m.pen: cansancio de un personaje (pjStatM, pjProy); se resta al tirar, no en los valores mostrados
 }
+/* «Visión y sentidos» para editar el campo «vis» (metros; ver visNorm en ficha-core.js): el mismo en la hoja del personaje, en sus monturas y en los editores de criaturas y de tarjetas del grupo.
+   Un hueco vacío es lo automático (auto = {osc,ciega,verd,de:{campo: de dónde sale}}) y su nota dice cuánto; si se escribe algo, la nota pasa a «A mano» con el botón que lo vacía (lo decide el
+   CSS con :placeholder-shown, así que siempre hay placeholder). atr(campo) → atributos del control donde cada cambio se guarda solo (la hoja); en un formulario se recoge con visLee. */
+const VIS_UI=[['osc','Visión en la oscuridad'],['ciega','Visión ciega'],['verd','Visión verdadera'],['alc','Alcance máximo de su vista','Sin tope'],['ang','Ángulo de visión','El que tenga el mapa']];
+const visAutoTxt=(auto,k)=>{const de=auto.de&&auto.de[k];return de?T('De')+' '+de+': '+String(auto[k]).replace('.',',')+' m':T('No tiene');};
+function visCamposHTML(vis,auto,atr){
+  vis=vis||{};auto=auto||{};
+  return '<div class="viscs">'+VIS_UI.map(([k,n,aut])=>'<div class="visc"><label>'+esc(T(n))+'<span class="visn"><input type="number" step="any" min="'+(k==='ang'?30:0)+'" max="'+(k==='ang'?360:1500)+'" data-vis="'+k+'" '+(atr?atr(k):'')
+      +' value="'+(vis[k]??'')+'" placeholder="'+(aut?'—':auto[k]||0)+'"> '+(k==='ang'?'°':'m')+'</span></label>'
+      +'<small class="visaut" data-visaut="'+k+'">'+esc(aut?T(aut):visAutoTxt(auto,k))+'</small>'
+      +'<small class="vismano">'+esc(T('Puesto a mano'))+' <button type="button" class="btn sm ghost" data-visauto aria-label="'+esc(T('Volver a lo automático')+': '+T(n))+'">'+esc(T('Volver a lo automático'))+'</button></small></div>').join('')
+    +'<div class="visc"><label>'+esc(T('Luz que lleva al salir al mapa'))+'<select data-vis="luz" '+(atr?atr('luz'):'')+'><option value="">'+esc(T('Ninguna'))+'</option>'
+      +(window.Plano?Plano.FUENTES:[]).filter(x=>x.id!=='propia'||vis.luz==='propia').map(x=>'<option value="'+esc(x.id)+'"'+(x.id===vis.luz?' selected':'')+'>'+esc(T(x.n))+'</option>').join('')+'</select></label></div></div>';
+}
+/* Lo automático de una criatura: lo que digan sus textos («Sentidos» y atributos). Sentidos (js/combate/sentidos-core.js) es quien sabe leerlos. */
+function visAutoDe(...textos){const a=window.Sentidos?Sentidos.deTexto(textos.filter(Boolean).join(' ; ')):{},de={};for(const k of ['osc','ciega','verd'])if(a[k])de[k]=T('sus «Sentidos»');return {...a,de};}
+/* Lo escrito en los campos (vis saneado, o null si todo es automático) y, en un formulario, poner al día lo automático al cambiar el texto */
+const visLee=caja=>Ficha.visNorm(Object.fromEntries([...caja.querySelectorAll('[data-vis]')].map(i=>[i.dataset.vis,i.value])));
+function visPinta(caja,auto){for(const k of ['osc','ciega','verd']){caja.querySelector('[data-vis="'+k+'"]').placeholder=auto[k]||0;caja.querySelector('[data-visaut="'+k+'"]').textContent=visAutoTxt(auto,k);}}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-visauto]');if(!b)return;
+  const i=b.closest('.visc').querySelector('input');i.value='';i.focus();i.dispatchEvent(new Event('change',{bubbles:true}));});   // en la hoja, el cambio lo guarda su manejador de siempre (data-pjf, data-pjmf); el foco, antes, para que lo conserve al repintar
 /* Cansancio de la ficha en un botón de d20: ' data-pen="-4"' (o '' sin cansancio). La tirada (pjTirar, doRoll) lo resta al final y lo enseña en el desglose; nunca en el daño. */
 function penAttr(f){const p=f?Ficha.penTir(f)||0:0;return p<0?' data-pen="'+p+'"':'';}
 /* Ventaja de las tiradas de d20 de la hoja: un selector propio (Desv. / Normal / Vent., data-act="pjadv"), uno por hoja en .pjvida (a la vista en todas las pestañas,
@@ -109,4 +130,4 @@ function pjAdvHTML(f){
     +[...por].map(([o,L])=>'<span class="pjtag pjadvchip" title="'+esc(T('Ventaja en')+' '+L.join(', '))+'">'+esc(T('Ventaja')+': '+o)+'</span>').join('')+'</div>';
 }
 
-export {diceify,rich,rollList,crCensuraHTML,sbHTML,penAttr,PJ_ADV,claveAttr,pjVentaja,pjAdvHTML};
+export {visCamposHTML,visAutoDe,visLee,visPinta,diceify,rich,rollList,crCensuraHTML,sbHTML,penAttr,PJ_ADV,claveAttr,pjVentaja,pjAdvHTML};

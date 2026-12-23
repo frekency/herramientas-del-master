@@ -37,6 +37,12 @@ const TAIL=`<script>
     ok('se ve su ficha: nombre, descripción, imagen y los dos inventarios',!!pan().querySelector('[data-pjmf="nombre"]')&&!!pan().querySelector('[data-pjmf="desc"]')&&!!pan().querySelector('[data-pjmimg]')&&pan().querySelectorAll('.pjmcol').length===2);
     await setv('[data-pjmf="nombre"]','Trueno');await setv('[data-pjmf="desc"]','Mula gris y terca');
     ok('nombre y descripción se guardan',F().mnt[0].nombre==='Trueno'&&F().mnt[0].desc==='Mula gris y terca');
+    // perfil para el mapa y sentidos
+    ok('trae el perfil de su tipo',F().mnt[0].pg===F().mnt[0].pgMax&&pan().querySelector('[data-pjmf="ca"]').value===String(Ficha.MONTURAS.find(m=>m[0]==='Mula')[3].ca));
+    await setv('[data-pjmf="pg"]','4');await setv('[data-pjmf="vel"]','15 m');await setv('[data-pjmf="vis.osc"]','9');
+    ok('PG, velocidad y sentidos se guardan',F().mnt[0].pg===4&&F().mnt[0].vel==='15 m'&&F().mnt[0].vis.osc===9);
+    pan().querySelector('[data-pjmf="vis.osc"]').closest('.visc').querySelector('[data-visauto]').click();await wait(200);
+    ok('«Volver a lo automático» quita lo puesto a mano',!F().mnt[0].vis);
     // pasar objetos
     ok('el yunque no cabe: su botón está desactivado',pan().querySelector('[data-act="pjmontpasar"][data-id="i2"]').disabled);
     document.querySelector('[data-act="pjmontpasar"][data-id="i3"]').closest('li').querySelector('.pjmq').value='4';

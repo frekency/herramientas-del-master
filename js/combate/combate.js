@@ -7,6 +7,7 @@ import {render} from './combate-render.js';
 import {addCreature,nextName} from './combate-acciones.js';
 import {CP,cpLoad,cpName} from '../campana/campana-datos.js';
 import {_set_cpLoaded,cpLoaded,cpNpcFila} from '../campana/campana.js';
+import {monUmbral} from './monturas-datos.js';
 /* ---------- helpers ---------- */
 // varios mapas tácticos: `state` es el que está en foco; los demás viven en state.mapasDormidos con la misma forma
 const mtDatos=(s=state)=>[s,...Object.values(s.mapasDormidos&&typeof s.mapasDormidos==='object'?s.mapasDormidos:{})];   // los datos de cada mapa táctico (el que está en foco primero)
@@ -27,10 +28,12 @@ const fac=id=>state.factions.find(f=>f.id===id)||{name:'¿?',color:'#888',pc:fal
 const isPC=c=>fac(c.factionId).pc;
 /* jugadores y aliados (bando con pc, el bando «Aliados» de siempre o uno marcado como aliado): a 0 PG caen inconscientes y juegan sus salvaciones contra muerte;
    con 3 fallos (sin llegar a 3 éxitos) están muertos: no reciben turno y se marcan como muertos. Los enemigos y demás mueren a 0 PG, como siempre */
-const esAliada=c=>{const f=fac(c.factionId);return !!(f.pc||f.aliado||f.id==='al');};
+const esAliada=c=>{const f=fac(c.factionId);return !c.mnt&&!!(f.pc||f.aliado||f.id==='al');};   // las monturas y los transportes no juegan salvaciones
 const muerta=c=>esAliada(c)&&c.hp<=0&&(c.df||0)>=3&&(c.ds||0)<3;
 const fueraCb=c=>!!(state.active&&c.fuera);   // está en el mapa, pero no en el combate que hay en marcha
-const skipped=c=>fueraCb(c)||muerta(c)||(state.skipDead&&c.hp<=0&&!esAliada(c));
+// un transporte, y una montura con jinete, no tienen turno propio: van en el de quien los lleva (js/combate/monturas-mapa.js)
+const sinTurno=(c,d=state)=>!!(c&&c.mnt)&&(c.mnt.t==='t'||MapasTacticos.jinetes(d,c.id).length>0);
+const skipped=c=>fueraCb(c)||sinTurno(c)||muerta(c)||(state.skipDead&&c.hp<=0&&!esAliada(c));
 function fixOrder(){
   const ids=new Set(state.creatures.map(c=>c.id));
   state.order=state.order.filter(id=>ids.has(id));
@@ -133,7 +136,7 @@ function hpFrom(m,rs){
 /* ---------- turnos ---------- */
 function beginTurn(c){
   if(!c) return;
-  if(c.pos)c._ini={...c.pos};else delete c._ini;   // de dónde sale en este turno: el alcance de su movimiento se mide desde ahí
+  if(c.pos)c._ini={...c.pos};else delete c._ini;{const j=MapasTacticos.montura(state,c);if(j&&j.pos)j._ini={...j.pos};}   // de dónde sale en este turno: el alcance de su movimiento se mide desde ahí
   log(`Turno de ${c.name}`);
   if(state.tickDur){
     const expired=[];
@@ -250,12 +253,12 @@ let arrancando=false;   /* mientras ruedan los dados de las iniciativas que falt
 function arrancar(){
   if(!state.order.length){toast('Añade criaturas antes de empezar');return;}
   if(arrancando)return;
-  const sin=state.creatures.filter(c=>c.init==null);   /* sus d20, todos juntos en una sola tirada de la bandeja */
+  const sin=state.creatures.filter(c=>c.init==null&&!sinTurno(c));   /* sus d20, todos juntos en una sola tirada de la bandeja */
   arrancando=true;
   tiraIniciativas(sin.map(()=>false),{quien:T('Combate'),nombres:sin.map(c=>c.name),bonos:sin.map(c=>c.initBonus||0)},rs=>{
     arrancando=false;const v=new Map(sin.map((c,i)=>[c.id,rs[i]]));
     commit(()=>{state.summary=null;for(const c of state.creatures)delete c.fuera;   // «Empezar» mete a todas las del mapa
-      for(const c of state.creatures) if(c.init==null){const r=v.get(c.id)??d20();c.init=r+(c.initBonus||0);log(`${c.name} tira iniciativa: ${r}${c.initBonus?sgn(c.initBonus):''} = ${c.init}`);}
+      for(const c of state.creatures) if(c.init==null&&!sinTurno(c)){const r=v.get(c.id)??d20();c.init=r+(c.initBonus||0);log(`${c.name} tira iniciativa: ${r}${c.initBonus?sgn(c.initBonus):''} = ${c.init}`);}
       sortInto(state);state.active=true;state.round=1;state.total=1;
       state.turnIdx=firstAlive(0,1);log('Ronda 1',true);beginTurn(get(state.order[state.turnIdx]));
     });
@@ -322,6 +325,7 @@ function applyHP(c,kind,raw){
 function aplicaHP(c,kind,raw,r){
   if(r.v<=0){toast('Escribe una cantidad (p. ej. 8 o 2d6+3) o tira el daño desde una ficha');return;}
   const amt=r.v,dice=/d/.test(raw)?` (${r.txt})`:'';
+  const ud=kind==='dmg'&&c.mnt?monUmbral(c):0;if(amt<ud){const t=`${c.name}: ${amt} de daño${dice} no llega a su umbral (${ud}) y no cuenta`;commit(()=>log(t));toast(t,5000);return;}
   commit(()=>{
     if(kind==='dmg'){
       let rest=amt;const absorbed=Math.min(c.temp,rest);c.temp-=absorbed;rest-=absorbed;
@@ -340,4 +344,4 @@ function aplicaHP(c,kind,raw,r){
   });
 }
 
-export {tipoFoco,esPer,ganchos,mtDatos,todasCriaturas,get,getAny,combateEnCurso,combateEnCursoTxt,fac,isPC,esAliada,muerta,fueraCb,muereAviso,salvMuerteRes,salvMuerte,skipped,fixOrder,cmpInit,sortInto,roll,d20,tiraLote,tiraCriaturas,tiraIniciativas,log,undoLbls,commit,toastT,toast,hpModo,hpDados,hpFrom,beginTurn,firstAlive,acompPend,acompAdd,startAsk,start,esPNJ,askSorpresa,tiraIniPNJ,arrancar,next,prev,applyHP};
+export {tipoFoco,esPer,ganchos,mtDatos,todasCriaturas,get,getAny,combateEnCurso,combateEnCursoTxt,fac,isPC,esAliada,muerta,fueraCb,sinTurno,muereAviso,salvMuerteRes,salvMuerte,skipped,fixOrder,cmpInit,sortInto,roll,d20,tiraLote,tiraCriaturas,tiraIniciativas,log,undoLbls,commit,toastT,toast,hpModo,hpDados,hpFrom,beginTurn,firstAlive,acompPend,acompAdd,startAsk,start,esPNJ,askSorpresa,tiraIniPNJ,arrancar,next,prev,applyHP};

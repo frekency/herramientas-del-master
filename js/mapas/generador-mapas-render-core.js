@@ -1,10 +1,13 @@
 Object.assign(window.GenMapas,(()=>{
 /* Dibujo en SVG de los mapas generados. Puro: modelo → cadena SVG, sin DOM. Estilo de mapa de mesa: papel, tinta parda, rayado alrededor
-   de los muros; los asentamientos tienen además el estilo «ilustrado» (vista cenital pintada, mismo trazado). Se carga detrás de
+   de los muros; ese es el tema «Pergamino» ('esquematico'). Hay otros dos, con el mismo trazado: «Clásico» ('tinta', pluma
+   azulada sobre blanco, como los mapas de los manuales antiguos: roca rayada a mano) y «Moderno» ('ilustrado', a color: suelos de losas,
+   puertas de madera, hierba; en los asentamientos, vista cenital pintada). Se carga detrás de
    generador-mapas-core.js y de los generadores, y añade a GenMapas (ver la API en la cabecera de generador-mapas-core.js):
      svg(modelo, opciones)            el mapa, con rejilla, rosa de los vientos y franja del pie con barra de escala si se piden
      rosa(cx, cy, r, op)              la rosa de los vientos suelta
      lienzo(modelo, opciones)         {ancho, alto, mapa, franja} en metros
+     contornoCueva(modelo)            los bordes de una cueva: anillos [[x, y]…] en metros
      COLORES                          color de cada tipo de casilla (leyenda) */
   const GM = window.GenMapas, RNG = GM.azar, G = GM.geo;
   const PAPEL = '#f1e6c8', TINTA = '#3b2a1a', ROCA = '#dccba2', SUELO = '#f8f1dc', AGUA = '#9db9b2', AGUA_BORDE = '#5f7f7a';
@@ -36,9 +39,11 @@ Object.assign(window.GenMapas,(()=>{
   /* contorno orgánico de la cueva: «marching squares» sobre los centros de casilla (suelo = 1) y suavizado de Chaikin.
      Los cruces en diagonal (caso silla) se separan: dos suelos que solo se tocan por la esquina no se unen, igual que en la
      conectividad por lados. Para que no queden tramos rectos, los anillos se subdividen y se deforman con un campo suave (el mismo
-     para todos los puntos cercanos: las dos paredes de una galería se mueven a la vez y no se cierra). Devuelve anillos en metros. */
-  function contornoCueva(m, K, R) {
-    const W = m.ancho, H = m.alto, v = (x, y) => (x < 0 || y < 0 || x >= W || y >= H ? 0 : m.celdas[y * W + x] ? 1 : 0);
+     para todos los puntos cercanos: las dos paredes de una galería se mueven a la vez y no se cierra), salvo donde taparía el camino
+     entre dos casillas de suelo: allí se deforma menos. Devuelve anillos en metros. De aquí salen el dibujo y las paredes del plano
+     (Plano.deGenerador), para que coincidan. */
+  function contornoCueva(m) {
+    const K = GM.CASILLA_TRAZADO, R = RNG.crear('contorno:' + m.semilla), W = m.ancho, H = m.alto, v = (x, y) => (x < 0 || y < 0 || x >= W || y >= H ? 0 : m.celdas[y * W + x] ? 1 : 0);
     const vecinos = new Map(), une = (a, b) => { for (const [p, q] of [[a, b], [b, a]]) { const l = vecinos.get(p); if (l) l.push(q); else vecinos.set(p, [q]); } };
     // puntos medios de las aristas entre centros, como clave entera (doble de la coordenada en casillas)
     const k = (x2, y2) => x2 * 100000 + y2;
@@ -64,20 +69,86 @@ Object.assign(window.GenMapas,(()=>{
     // deformación suave (en casillas): ondas de 3-5 casillas, amplitud ≤ 0,3 casillas
     const fa = Array.from({ length: 6 }, () => R.rango(0, 6.283));
     const campo = (x, y, o) => 0.3 * (Math.sin(x * 1.3 + y * 0.4 + fa[o]) * 0.55 + Math.sin(y * 1.7 - x * 0.6 + fa[o + 1]) * 0.45);
+    // cada punto: [x, y, lo que se aparta en x, en y]
     const deforma = a => {
       const o = [];
       for (let i = 0; i < a.length; i++) {
         const [ax, ay] = a[i], [bx, by] = a[(i + 1) % a.length], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 0.5));
-        for (let s = 0; s < n; s++) { const x = ax + (bx - ax) * s / n, y = ay + (by - ay) * s / n; o.push([x + campo(x, y, 0), y + campo(x, y, 2)]); }
+        for (let s = 0; s < n; s++) { const x = ax + (bx - ax) * s / n, y = ay + (by - ay) * s / n; o.push([x, y, campo(x, y, 0), campo(x, y, 2)]); }
       }
       return o;
     };
-    const chaikin = pts => { const o = []; for (let i = 0; i < pts.length; i++) { const [ax, ay] = pts[i], [bx, by] = pts[(i + 1) % pts.length]; o.push([ax * 0.75 + bx * 0.25, ay * 0.75 + by * 0.25], [ax * 0.25 + bx * 0.75, ay * 0.25 + by * 0.75]); } return o; };
-    return anillos.map(a => chaikin(chaikin(deforma(a))).map(([x, y]) => [x * K, y * K]));
+    const chaikin = pts => { const o = [], mez = (p, q, t) => p.map((c, i) => c * t + q[i] * (1 - t)); for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length]; o.push(mez(p, q, 0.75), mez(p, q, 0.25)); } return o; };
+    // a cuántas casillas queda (x, y) de los caminos rectos entre centros de casillas de suelo vecinas
+    const alCamino = (x, y) => {
+      const i = Math.floor(x), j = Math.floor(y); let d = 9;
+      for (let b = j - 1; b <= j + 1; b++) for (let a = i - 1; a <= i + 1; a++) if (v(a, b)) {
+        const X = x - a - 0.5, Y = y - b - 0.5;
+        d = Math.min(d, Math.hypot(X - (v(a + 1, b) ? Math.max(0, Math.min(1, X)) : 0), Y), Math.hypot(X, Y - (v(a, b + 1) ? Math.max(0, Math.min(1, Y)) : 0)));
+      }
+      return d;
+    };
+    const HOLGURA = 0.2;
+    return anillos.map(a => {
+      const P = chaikin(chaikin(deforma(a))), n = P.length;
+      const t = P.map(([x, y, dx, dy]) => { let k = 1; while (k > 0 && alCamino(x + dx * k, y + dy * k) < HOLGURA) k -= 0.1; return Math.max(0, k); });
+      for (let z = 0; z < 2; z++) { for (let i = 0; i < 2 * n; i++) t[(i + 1) % n] = Math.min(t[(i + 1) % n], t[i % n] + 0.1); t.reverse(); }   // sin escalón entre lo que se aparta y lo que no
+      return P.map(([x, y, dx, dy], i) => [(x + dx * t[i]) * K, (y + dy * t[i]) * K]);
+    });
   }
 
+  /* --------------------------------------------------------------------------------------------------------------- TINTA */
+  /* Un azar por posición (no por orden): el mismo punto tiembla siempre igual, se llegue por donde se llegue */
+  const ruido = (x, y, s) => { let h = Math.imul(Math.round(x * 97) ^ s, 374761393) ^ Math.imul(Math.round(y * 89) + s, 668265263); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
+  /* la roca: una malla torcida de parches alrededor del suelo, cada uno rayado en su dirección. `dist(x, y)` dice a cuántos metros queda el suelo.
+     {fondo, rayas}: la mancha y el rayado */
+  function rocaTinta(ancho, alto, dist) {
+    const L = 1.05, V = (i, j) => [i * L + (ruido(i, j, 11) - .5) * L * .75, j * L + (ruido(i, j, 23) - .5) * L * .75];
+    let fondo = '', rayas = '';
+    for (let j = -1; j * L < alto + L; j++) for (let i = -1; i * L < ancho + L; i++) {
+      const q = [V(i, j), V(i + 1, j), V(i + 1, j + 1), V(i, j + 1)], cx = (q[0][0] + q[2][0]) / 2, cy = (q[0][1] + q[2][1]) / 2, d = dist(cx, cy), borde = 1.15 + ruido(i, j, 5) * 1.2;
+      if (d > borde) continue;
+      if (d < borde - .35) fondo += ruta(q, true);
+      // rayado en su dirección, cortado por el parche
+      const a = ruido(i, j, 37) * Math.PI, nx = -Math.sin(a), ny = Math.cos(a), s = q.map(p => p[0] * nx + p[1] * ny), s1 = Math.max(...s);
+      for (let t = Math.min(...s) + .1; t < s1; t += .19 + ruido(t, i + j, 41) * .07) {
+        const X = [];
+        for (let k = 0; k < 4; k++) { const m = s[k] - t, n = s[(k + 1) % 4] - t; if (m < 0 !== n < 0) { const u = m / (m - n), A = q[k], B = q[(k + 1) % 4]; X.push([A[0] + (B[0] - A[0]) * u, A[1] + (B[1] - A[1]) * u]); } }
+        if (X.length === 2) rayas += ruta(X);
+      }
+    }
+    return { fondo, rayas };
+  }
+  // un trazo «M x y h|v largo» de muro, hecho a mano: los extremos se apartan un poco, igual para todos los que llegan a ese punto
+  const muroTinta = d => d.replace(/M([\d.]+) ([\d.]+)([hv])([\d.]+)/g, (_, x, y, e, l) => {
+    x = +x; y = +y; l = +l; const t = (a, b) => [a + (ruido(a, b, 53) - .5) * .13, b + (ruido(a, b, 59) - .5) * .13], x2 = e === 'h' ? x + l : x, y2 = e === 'v' ? y + l : y;
+    return ruta([t(x, y), t((x + x2) / 2, (y + y2) / 2), t(x2, y2)]);
+  });
+  // la copa de un árbol o una mata vista desde arriba: borde de lóbulos y unos rizos dentro
+  const copaTinta = (x, y, r) => {
+    const n = Math.max(6, Math.min(13, Math.round(r * 5))), g = ruido(x, y, 7) * 6.283, p = i => { const a = g + i * 6.2832 / n, q = r * (.86 + ruido(x + i % n, y, 71) * .14); return [x + q * Math.cos(a), y + q * Math.sin(a)]; };
+    let d = 'M' + p(0).map(f).join(' ');
+    for (let i = 0; i < n; i++) { const [u, v] = p(i + 1), l = f(r * 3.4 / n); d += `A${l} ${l} 0 0 1 ${f(u)} ${f(v)}`; }
+    d += 'Z';
+    for (let k = 0; k < 5; k++) { const a = g + k * 1.257 + ruido(x, y + k, 83) * .5, q = r * (k % 2 ? .4 : .62), u = .32, P = v => f(x + q * Math.cos(v)) + ' ' + f(y + q * Math.sin(v)); d += `M${P(a)}A${f(r * .16)} ${f(r * .16)} 0 0 1 ${P(a + u)}`; }   // siguen la vuelta de la copa
+    return `<path d="${d}"/>`;
+  };
+  // los árboles y las matas, con la copa a mano en vez de un círculo
+  const copas = (s, fuera, dentro) => s.replace(/<g fill="#(a6ad78|9fb070|7f9a58)" stroke="#\w+"([^>]*)>(.*?)<\/g>/g, (_, h, x, c) => `<g fill="${fuera(h)}" stroke="${dentro}"${x}>` + c.replace(/<circle cx="([^"]+)" cy="([^"]+)" r="([^"]+)"\/>/g, (_, a, b, d) => copaTinta(+a, +b, +d)) + '</g>');
+  /* pasa los colores de un dibujo a la pluma: del papel a la tinta azulada según lo claro que sea cada uno; los árboles y las matas, a mano */
+  const aTinta = s => copas(s, () => PAPEL, TINTA).replace(/#([0-9a-f]{6}|[0-9a-f]{3})(?=["';])/gi, (_, h) => {
+    if (h.length === 3) h = h.replace(/./g, '$&$&');
+    const c = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)), l = (c[0] * .3 + c[1] * .59 + c[2] * .11) / 255, t = c[0] > c[1] * 2 ? 0 : Math.pow(Math.max(0, Math.min(1, (l - .2) / .62)), .6);   // los rojos (entrada, salida, el norte), tinta entera
+    return '#' + [[34, 253], [49, 252], [61, 247]].map(([a, b]) => Math.round(a + (b - a) * t).toString(16).padStart(2, '0')).join('');
+  });
+
+  /* el campamento, a color: hierba, tierra, agua y copas verdes */
+  const VIVO = { '#e7e2b6': '#b3c67c', '#dcdcac': '#9fb869', '#efe5c2': '#d6c08e', '#c9b98a': '#a98f5f', '#e8d9ad': '#dcc592', '#b39a68': '#94784a', '#7e8a50': '#55753a', '#8a6a44': '#7a6238', [AGUA]: '#5aa3bd', [AGUA_BORDE]: '#39697c', '#c4d8d1': '#c3e4ec' };
+  const aColor = s => copas(s, h => h === '9fb070' ? '#7da552' : '#56894a', '#26421f').replace(/#[0-9a-f]{6}/g, h => VIVO[h] || h);
+
   /* --------------------------------------------------------------------------------------------------------------- MAZMORRA */
-  function mazmorra(m, R) {
+  function mazmorra(m, R, tema) {
+    const tinta = tema === 'tinta', color = tema === 'ilustrado';
     const K = GM.CASILLA_TRAZADO, W = m.ancho, H = m.alto, suelo = i => m.celdas[i] !== 0;   // K: metros por casilla del trazado
     const at = (x, y) => (x < 0 || y < 0 || x >= W || y >= H ? 0 : m.celdas[y * W + x]);
     const salaDe = (x, y) => (x < 0 || y < 0 || x >= W || y >= H ? -1 : m.sala[y * W + x]);
@@ -85,13 +156,25 @@ Object.assign(window.GenMapas,(()=>{
     const cueva = m.estilo === 'cueva';
     // suelo como rectángulos por filas (compacto; sirve también de recorte para la rejilla); en la cueva, el contorno curvo
     let dSuelo = '';
-    if (cueva) dSuelo = contornoCueva(m, K, RNG.crear('contorno:' + m.semilla)).map(a => ruta(a, true)).join('');
+    if (cueva) dSuelo = contornoCueva(m).map(a => ruta(a, true)).join('');
     else for (let y = 0; y < H; y++) for (let x = 0; x < W;) {
       if (!suelo(y * W + x)) { x++; continue; }
       let x2 = x; while (x2 < W && suelo(y * W + x2)) x2++;
       dSuelo += `M${x * K} ${y * K}h${(x2 - x) * K}v${K}h${-(x2 - x) * K}Z`;
       x = x2;
     }
+    // el suelo del tema moderno: losas de varios tonos (los pasillos, algo más oscuros) con sus juntas
+    const losas = () => {
+      const T = ['', '', ''], j = [];
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const c = at(x, y); if (!c) continue;
+        const n = ruido(x, y, 3), q = `M${x * K} ${y * K}h${K}v${K}h${-K}z`;
+        if (c === 2) T[0] += q;
+        if (n < .3) T[1] += q; else if (n > .8) T[2] += q;
+        j.push(`M${x * K} ${y * K}h${K}v${K}`);
+      }
+      return `<path d="${T[0]}" fill="#7d6748" opacity=".22"/><path d="${T[1]}" fill="#7d6748" opacity=".14"/><path d="${T[2]}" fill="#fff3d6" opacity=".3"/><path d="${j.join('')}" stroke="#7d6748" stroke-width=".06" fill="none" opacity=".45"/>`;
+    };
     // rayado de la roca pegada al suelo
     let rayas = '';
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -126,10 +209,21 @@ Object.assign(window.GenMapas,(()=>{
         if (dy === -1) muros += `M${x * K} ${y * K}h${K}`;
       }
     }
-    o += `<rect width="${W * K}" height="${H * K}" fill="${ROCA}"/>`;
-    o += `<path d="${rayas}" stroke="${TINTA}" stroke-width=".1" stroke-linecap="round" opacity=".55"/>`;
+    if (tinta || color) {
+      const dist = (x, y) => {   // al centro o al borde de la casilla de suelo más cercana, en metros
+        const i = Math.floor(x / K), j = Math.floor(y / K); let b = 99;
+        for (let v = j - 2; v <= j + 2; v++) for (let u = i - 2; u <= i + 2; u++) if (at(u, v)) b = Math.min(b, Math.hypot(Math.max(u * K - x, 0, x - (u + 1) * K), Math.max(v * K - y, 0, y - (v + 1) * K)));
+        return b;
+      }, r = rocaTinta(W * K, H * K, dist);
+      if (color) o += `<rect width="${W * K}" height="${H * K}" fill="#3a302a"/><path d="${r.fondo}" fill="#6a594b"/><path d="${r.rayas}" stroke="#2b2019" stroke-width=".07" stroke-linecap="round" fill="none" opacity=".45"/>`;
+      else o += `<rect width="${W * K}" height="${H * K}" fill="${PAPEL}"/><path d="${r.fondo}" fill="#6f6f6f" opacity=".5"/><path d="${r.rayas}" stroke="${TINTA}" stroke-width=".075" stroke-linecap="round" fill="none"/>`;
+    } else {
+      o += `<rect width="${W * K}" height="${H * K}" fill="${ROCA}"/>`;
+      o += `<path d="${rayas}" stroke="${TINTA}" stroke-width=".1" stroke-linecap="round" opacity=".55"/>`;
+    }
     o += `<path d="${dSuelo}" fill="${TINTA}" fill-rule="evenodd" opacity=".25" transform="translate(.2 .2)"/>`;
-    o += `<path d="${dSuelo}" fill="${cueva ? '#efe3c4' : SUELO}" fill-rule="evenodd"/>`;
+    o += `<path d="${dSuelo}" fill="${color ? (cueva ? '#c4a982' : '#d3c09a') : cueva ? '#efe3c4' : SUELO}" fill-rule="evenodd"/>`;
+    if (color && !cueva) o += losas();
     if (cueva) {   // guijarros sueltos por el suelo
       let g = '';
       for (let i = 0; i < W * H; i++) if (m.celdas[i] && R.prob(0.06)) g += `<circle cx="${f((i % W + R.rango(0.2, 0.8)) * K)}" cy="${f((Math.floor(i / W) + R.rango(0.2, 0.8)) * K)}" r="${f(R.rango(0.05, 0.13))}"/>`;
@@ -137,16 +231,24 @@ Object.assign(window.GenMapas,(()=>{
     }
     return { capa: o, despues: () => {
       let d = cueva ? `<path d="${dSuelo}" stroke="${TINTA}" stroke-width=".3" stroke-linejoin="round" fill="none"/>`
-        : `<path d="${muros}" stroke="${TINTA}" stroke-width=".27" stroke-linecap="square" fill="none"/>`;
+        : color ? `<path d="${muros}" stroke="#2b2019" stroke-width=".46" stroke-linecap="square" fill="none"/><path d="${muros}" stroke="#a08c72" stroke-width=".22" stroke-linecap="square" fill="none"/>`
+        : tinta ? `<path d="${muroTinta(muros)}" stroke="${TINTA}" stroke-width=".25" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`
+          : `<path d="${muros}" stroke="${TINTA}" stroke-width=".27" stroke-linecap="square" fill="none"/>`;
       // puertas
       for (const a of m.aberturas) {
         const vertical = a.x1 !== a.x2;   // el lado común es vertical
         const ex = (Math.max(a.x1, a.x2)) * K, ey = (Math.max(a.y1, a.y2)) * K;
         const cx = vertical ? ex : (a.x1 + 0.5) * K, cy = vertical ? (a.y1 + 0.5) * K : ey;
-        if (a.tipo === 'puerta') d += `<rect x="${f(cx - (vertical ? 0.21 : 0.51))}" y="${f(cy - (vertical ? 0.51 : 0.21))}" width="${vertical ? 0.42 : 1.02}" height="${vertical ? 1.02 : 0.42}" fill="${SUELO}" stroke="${TINTA}" stroke-width=".14"/>`;
+        if (a.tipo === 'puerta') d += `<rect x="${f(cx - (vertical ? 0.21 : 0.51))}" y="${f(cy - (vertical ? 0.51 : 0.21))}" width="${vertical ? 0.42 : 1.02}" height="${vertical ? 1.02 : 0.42}" fill="${color ? '#b9742f' : SUELO}" stroke="${TINTA}" stroke-width=".14"/>`;
         else if (a.tipo === 'secreta') d += `<text x="${f(cx)}" y="${f(cy + 0.33)}" font-size=".9" font-family="Georgia,serif" font-weight="700" text-anchor="middle" fill="${TINTA}" stroke="${SUELO}" stroke-width=".15" paint-order="stroke">S</text>`;
       }
       for (const c of m.columnas) {
+        if (!cueva && tinta) {   // columna rayada, con su sombra
+          const x = (c.x + .5) * K, y = (c.y + .5) * K; let h = '';
+          for (let t = -.36; t < .4; t += .15) { const l = Math.sqrt(.2 - t * t) * .92, u = Math.SQRT1_2; h += ruta([[x + t * u - l * u, y + t * u + l * u], [x + t * u + l * u, y + t * u - l * u]]); }
+          d += `<circle cx="${f(x + .13)}" cy="${f(y + .15)}" r=".5" fill="${TINTA}" opacity=".3"/><circle cx="${x}" cy="${y}" r=".46" fill="#b0b0b0" stroke="${TINTA}" stroke-width=".11"/><path d="${h}" stroke="${TINTA}" stroke-width=".07" fill="none"/>`; continue;
+        }
+        if (!cueva && color) { const x = (c.x + .5) * K, y = (c.y + .5) * K; d += `<circle cx="${f(x + .14)}" cy="${f(y + .16)}" r=".52" fill="#2b2019" opacity=".35"/><circle cx="${x}" cy="${y}" r=".48" fill="#a39c8d" stroke="#2b2019" stroke-width=".1"/><circle cx="${f(x - .06)}" cy="${f(y - .06)}" r=".27" fill="#c6bfae"/>`; continue; }
         if (!cueva) { d += `<circle cx="${(c.x + 0.5) * K}" cy="${(c.y + 0.5) * K}" r=".4" fill="${TINTA}" opacity=".85"/>`; continue; }
         // estalagmita: piedra irregular con un punto de luz
         const pts = []; for (let i = 0; i < 7; i++) { const a = i / 7 * 2 * Math.PI, r = R.rango(0.32, 0.55); pts.push([(c.x + 0.5) * K + r * Math.cos(a), (c.y + 0.5) * K + r * Math.sin(a)]); }
@@ -156,8 +258,9 @@ Object.assign(window.GenMapas,(()=>{
       const escalera = (s, txt) => {
         if (cueva && !s.escalera) return '';
         const x = cueva ? (s.escalera.x + 0.5) * K : (s.x + 0.5) * K, y = cueva ? (s.escalera.y + 0.5) * K : (s.y + s.h - 1.5) * K;
-        let e = `<rect x="${f(x - 0.75)}" y="${f(y - 0.75)}" width="3" height="1.5" fill="${SUELO}" stroke="${TINTA}" stroke-width=".12"/>`;
-        for (let i = 1; i < 6; i++) e += `<path d="M${f(x - 0.75 + i * 3 / 6)} ${f(y - 0.75)}v1.5" stroke="${TINTA}" stroke-width=".09"/>`;
+        let e = `<rect x="${f(x - 0.75)}" y="${f(y - 0.75)}" width="3" height="1.5" fill="${color ? '#b3aa98' : SUELO}" stroke="${TINTA}" stroke-width=".12"/>`;
+        if (tinta) for (let i = 0; i < 11; i++) { const l = .68 * (1 - i / 12); e += `<path d="M${f(x - 0.6 + i * .26)} ${f(y - l)}v${f(l * 2)}" stroke="${TINTA}" stroke-width=".07"/>`; }   // peldaños que se estrechan hacia abajo
+        else for (let i = 1; i < 6; i++) e += `<path d="M${f(x - 0.75 + i * 3 / 6)} ${f(y - 0.75)}v1.5" stroke="${TINTA}" stroke-width=".09"/>`;
         return e + `<text x="${f(x + 0.75)}" y="${f(y - 1.02)}" font-size=".78" text-anchor="middle" font-family="Georgia,serif" font-style="italic" fill="${TINTA}">${txt}</text>`;
       };
       // números de sala: desde la entrada, por cercanía en el grafo
@@ -602,9 +705,9 @@ Object.assign(window.GenMapas,(()=>{
 
   function svg(m, op = {}) {
     const pre = /^[A-Za-z][\w-]{0,30}$/.test(op.prefijo || '') ? op.prefijo : 'mp';
-    const estilo = m.tipo === 'asentamiento' && op.estilo === 'ilustrado' ? 'ilustrado' : 'esquematico';
+    const estilo = ['tinta', 'ilustrado'].includes(op.estilo) ? op.estilo : 'esquematico';
     const R = RNG.crear('render:' + m.tipo + ':' + m.semilla);
-    const dib = m.tipo === 'mazmorra' ? mazmorra(m, R)
+    const dib = m.tipo === 'mazmorra' ? mazmorra(m, R, estilo)
       : m.tipo === 'asentamiento' ? (estilo === 'ilustrado' ? asentamientoIlustrado(m, pre) : asentamiento(m)) : campamento(m, R);
     const T = op.rejilla ? (op.rejilla.celdas ? op.rejilla : GM.rejilla(m, op.casilla_m)) : null;
     const Lz = lienzo(m, op), ancho = Lz.ancho, alto = Lz.mapa, total = Lz.alto;
@@ -612,7 +715,7 @@ Object.assign(window.GenMapas,(()=>{
     let o = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${ancho} ${f(total)}" width="${f(ancho * k)}" height="${f(total * k)}">`;
     o += `<defs><clipPath id="${pre}-marco"><rect width="${ancho}" height="${alto}"/></clipPath>${dib.recorte ? `<clipPath id="${pre}-suelo"><path d="${dib.recorte}" clip-rule="evenodd"/></clipPath>` : ''}${dib.defs || ''}</defs>`;
     o += `<rect width="${ancho}" height="${f(total)}" fill="${PAPEL}"/>`;
-    o += `<g clip-path="url(#${pre}-marco)">` + dib.capa;
+    o += `<g clip-path="url(#${pre}-marco)">` + (estilo === 'ilustrado' && m.tipo === 'campamento' ? aColor(dib.capa) : dib.capa);
     // la rejilla es una capa encima del dibujo (en la mazmorra, recortada al suelo): no cambia el mapa
     if (T) o += `<g class="mp-rejilla" data-casilla-m="${T.casilla_m}"${dib.recorte && !op.colorear ? ` clip-path="url(#${pre}-suelo)"` : ''}>${op.colorear ? colores(T) : ''}${lineas(T)}</g>`;
     if (dib.despues) o += dib.despues();
@@ -628,8 +731,8 @@ Object.assign(window.GenMapas,(()=>{
       // rosa de los vientos en la franja, entre el pie y la barra de escala (la franja es papel: no tapa el mapa)
       if (op.rosa !== false) { const rr = banda * 0.3; o += rosa(Math.max(ancho * 0.5, bx - ancho * 0.04 - rr * 1.6), alto + banda / 2, rr, { estilo }); }
     }
-    return o + `</svg>`;
+    return (estilo === 'tinta' ? aTinta(o) : o) + `</svg>`;
   }
 
-  return { svg, rosa, lienzo, COLORES };
+  return { svg, rosa, lienzo, contornoCueva, COLORES };
 })());

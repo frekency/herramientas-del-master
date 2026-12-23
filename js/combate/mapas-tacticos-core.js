@@ -27,7 +27,12 @@ window.MapasTacticos=(()=>{
    `huyo` {ts, r}). Solo existe mientras haya alguna (sin ella la forma guardada es la de siempre). Una criatura que huyó SIGUE siendo de ese mapa (una sola ubicación): no está en `creatures`
    ni en `order` (no cuenta como muerta, caída ni en pie, no tiene turno ni casilla), conserva PG, estados e iniciativa y puede reaparecer (`reaparecer`: vuelve a la iniciativa, o pasa a otro mapa).
    Las `salidas` de un mapa propio ({id,x,y,w?,h?,destino,nombre}: una casilla o una zona de w×h casillas, y el mapa al que llevan) las usa `pasar`: lleva criaturas al mapa de destino (como `mover`,
-   en el orden de iniciativa del origen) y las coloca en su cuadrícula, junto a la salida de vuelta si la hay. */
+   en el orden de iniciativa del origen) y las coloca en su cuadrícula, junto a la salida de vuelta si la hay.
+   QUÉ VE CADA UNA (campos opcionales de la criatura): `dir`, hacia dónde mira en grados (0 arriba, 90 a la derecha); la pone cada movimiento (`colocar`) o `girar`, y sin ella (recién puesta) ve alrededor.
+   `luz`, la que lleva encendida. `vosc`, `vciega`, `valc` (casillas) y `vang` (grados), lo que se cambia solo en ese token respecto a su ficha (js/combate/sentidos-core.js).
+   MONTURAS Y TRANSPORTES son criaturas del mapa como las demás (CA, PG y nombre propios) con `mnt` {t:'m' montura | 't' transporte, plazas, tam (casillas), sp (velocidad, texto), fid?, mid?, nid?}; fid y mid dicen de qué
+   ficha y cuál de sus monturas es, y nid y mid, de qué nota de grupo. Quien va encima lleva en `mont` el id de la suya y ocupa una casilla de su huella. Van juntos: mover la montura lleva a sus jinetes, y
+   mover a un jinete fuera de la huella mueve la montura entera; de un transporte, en cambio, se baja (`destino` lo dice sin hacerlo). Lo mismo al pasar de mapa, huir o quitarla del tablero (`juntos`). */
 const CAMPOS=['creatures','order','active','turnIdx','round','total','log','summary','ev','expanded'];
 const OPCIONALES=['persecucion','mapa','huidas'],SOLO_PER=['persecucion'];
 /* límites del mapa propio: casilla en píxeles de la imagen, lado en casillas (sin imagen se elige; con imagen sale de sus píxeles), píxeles de la imagen, salidas por mapa.
@@ -100,13 +105,14 @@ function comparador(s){
    {v:1, nid|null, url|null, w, h, casilla, offx, offy, cuad, cols, filas, salidas, niebla?, plant?}. `plant` (opcional): un mapa de la propia app (js/combate/plantillas-mapa-core.js) en lugar de una imagen; si es de tamaño fijo, manda en la cuadrícula. `niebla` (opcional): la niebla de guerra (js/combate/niebla-core.js). nid (nota de la campaña con imagen) manda sobre url (https). w y h son los píxeles de la imagen
    `plano` (opcional): sus paredes, puertas, ventanas, habitaciones y luz (js/combate/plano-core.js).
    (0 y 0 si no hay imagen o aún no se midió). La cuadrícula parte del píxel (offx, offy) de la imagen y cada casilla mide `casilla` px; con imagen, cols y filas salen de ella
-   (las casillas enteras que caben); sin imagen se eligen (el tablero mide cols×casilla por filas×casilla). `cuad`: si se dibuja la cuadrícula.
+   (las casillas enteras que caben); sin imagen se eligen (el tablero mide cols×casilla por filas×casilla). `cuad`: si se dibuja la cuadrícula. `propia` (opcional): el dibujo ya trae la suya y las casillas son esas; la de la app se ve muy suave para el máster y nada en la mesa.
    `salidas` (tanda D): [{id,x,y,w?,h?,destino,nombre}], solo con destino en otro mapa que exista. (x,y) es la esquina de la casilla o de la zona; w y h (casillas, 1 si faltan: no se guardan)
    son el ancho y el alto de la zona y se recortan para que quepa en el tablero. */
 const nidOk=x=>typeof x==='string'&&/^[\w-]{1,80}$/.test(x);
 const urlOk=x=>typeof x==='string'&&/^https:\/\/[^\s"'<>\\]{4,480}$/.test(x);
 const num=(v,a,b,d)=>{v=Number(v);return Number.isFinite(v)?Math.min(b,Math.max(a,v)):d;};
-const dec=v=>Math.round(v*10)/10;
+const dec=v=>Math.round(v*100)/100;   // con un solo decimal, en un mapa de 60 casillas la última se va varios píxeles
+const caben=v=>Math.floor(v+.03);   // 2048 px en casillas de 68,27 son 30, no 29,998
 /* `op.ids`: los ids de los mapas que existen (las salidas a un mapa que no existe se quitan) y `op.aqui`: el id de este mapa (no hay salida a sí mismo). Idempotente; null si no es un mapa */
 function normMapa(m,op={}){
   if(!obj(m))return null;
@@ -116,8 +122,8 @@ function normMapa(m,op={}){
   const casilla=dec(num(m.casilla,MAPA.casilla.min,MAPA.casilla.max,MAPA.casilla.def));
   const off=v=>{v=Number(v);if(!Number.isFinite(v))return 0;const r=dec(((v%casilla)+casilla)%casilla);return r>=casilla?0:r;};
   const offx=off(m.offx),offy=off(m.offy),L=MAPA.lado;
-  const cols=w?int(Math.floor((w-offx)/casilla),L.min,L.max,L.min):int(m.cols,L.min,L.max,MAPA.colsDef);
-  const filas=h?int(Math.floor((h-offy)/casilla),L.min,L.max,L.min):int(m.filas,L.min,L.max,MAPA.filasDef);
+  const cols=w?int(caben((w-offx)/casilla),L.min,L.max,L.min):int(m.cols,L.min,L.max,MAPA.colsDef);
+  const filas=h?int(caben((h-offy)/casilla),L.min,L.max,L.min):int(m.filas,L.min,L.max,MAPA.filasDef);
   const salidas=[],vistos=new Set();
   for(const x of Array.isArray(m.salidas)?m.salidas:[]){
     if(salidas.length>=MAPA.salidasMax)break;
@@ -129,7 +135,7 @@ function normMapa(m,op={}){
     salidas.push(e);}
   const niebla=obj(m.niebla)&&window.Niebla?Niebla.norm(m.niebla,cols,filas):null;
   const plano=obj(m.plano)&&window.Plano?Plano.norm(m.plano):null;
-  return {v:1,nid,url,w,h,casilla,offx,offy,cuad:m.cuad!==false,cols,filas,salidas,...(plant?{plant:plant.id}:{}),...(niebla?{niebla}:{}),...(plano?{plano}:{}),...(NOMBRES.includes(m.nombres)?{nombres:m.nombres}:{})};
+  return {v:1,nid,url,w,h,casilla,offx,offy,cuad:m.cuad!==false,...(m.propia===true&&w?{propia:true}:{}),cols,filas,salidas,...(plant?{plant:plant.id}:{}),...(niebla?{niebla}:{}),...(plano?{plano}:{}),...(NOMBRES.includes(m.nombres)?{nombres:m.nombres}:{})};
 }
 /* ¿lleva su nombre debajo la ficha de `c`? Manda lo elegido para ella (`c.nomb`, true o false); si no, lo del mapa: todas (sin `nombres`), solo los personajes ('pj') o ninguna ('no') */
 const NOMBRES=['pj','no'];
@@ -147,7 +153,78 @@ const conPos=(d,c)=>obj(d.mapa)&&posOk(c.pos);
 function limitarPos(d){
   for(const c of d.creatures||[]){
     if(!('pos' in c))continue;
-    if(obj(d.mapa)&&posOk(c.pos))c.pos=limitar(d.mapa,Math.trunc(c.pos.x),Math.trunc(c.pos.y));else delete c.pos;}
+    if(obj(d.mapa)&&posOk(c.pos))c.pos=limitar(d.mapa,Math.trunc(c.pos.x),Math.trunc(c.pos.y),c.mnt?c.mnt.tam:1);else{delete c.pos;delete c.dir;}}
+  for(const c of d.creatures||[]){const j=montura(d,c);if(j&&j.pos){const p=c.pos||j.pos,k=j.mnt.tam-1;c.pos={x:int(p.x,j.pos.x,j.pos.x+k),y:int(p.y,j.pos.y,j.pos.y+k)};}}   // cada jinete, sobre su montura
+}
+/* ---------- monturas y transportes ---------- */
+const MNT_T=['m','t'],MNT={plazas:200,tam:8};
+function normMnt(o){
+  if(!obj(o)||!MNT_T.includes(o.t))return null;const r={t:o.t};for(const k of ['fid','mid','nid'])if(refOk(o[k]))r[k]=o[k];
+  return {...r,plazas:int(o.plazas,0,MNT.plazas,1),tam:int(o.tam,1,MNT.tam,2),sp:txt(o.sp,40)};
+}
+// la montura o el transporte en que va subida, o null
+const montura=(d,c)=>c&&c.mont!=null&&!c.mnt?d.creatures.find(k=>k.id===c.mont&&obj(k.mnt))||null:null;
+// las criaturas que van subidas en ella
+const jinetes=(d,idMontura)=>d.creatures.filter(c=>{const j=montura(d,c);return !!j&&j.id===idMontura;});
+// la huella de una criatura: la de una montura es suya; las demás, la que diga quien llama o sus sentidos
+const huella=(c,t)=>int(obj(c.mnt)?c.mnt.tam:typeof t==='function'?t(c):t??GANCHO.sentidos(c).tam,1,8,1);
+// los ids que van con esos: con una montura o un transporte, sus jinetes; con el jinete de una montura (de un transporte se baja él solo), ella y los demás
+function juntos(d,ids){
+  const de=id=>d.creatures.find(c=>c.id===id),r=new Set(ids);for(const id of ids){const j=montura(d,de(id));if(j&&j.mnt.t==='m')r.add(j.id);}
+  for(const id of [...r]){const c=de(id);if(c&&c.mnt)for(const k of jinetes(d,id))r.add(k.id);}
+  const ya=new Set(ids);return [...ids,...[...r].filter(id=>!ya.has(id))];
+}
+// nadie va en una montura que ya no está en su mapa
+const suelta=d=>{for(const c of d.creatures)if('mont' in c&&!montura(d,c))delete c.mont;};
+const pisan=(a,ta,b,tb)=>a.x<b.x+tb&&a.x+ta>b.x&&a.y<b.y+tb&&a.y+ta>b.y;
+const encima=(p,t,j)=>p.x>=j.pos.x&&p.y>=j.pos.y&&p.x+t<=j.pos.x+j.mnt.tam&&p.y+t<=j.pos.y+j.mnt.tam;
+// una casilla de la montura para una huella de t×t: libre de otros jinetes si queda alguna; si no, compartida
+function asiento(d,j,c,t,tamDe){
+  const L=jinetes(d,j.id).filter(k=>k!==c&&posOk(k.pos)),n=j.mnt.tam-t;
+  for(let y=0;y<=n;y++)for(let x=0;x<=n;x++){const p={x:j.pos.x+x,y:j.pos.y+y};if(!L.some(k=>pisan(p,t,k.pos,huella(k,tamDe))))return p;}
+  return {x:j.pos.x,y:j.pos.y};
+}
+// pone sobre la montura a los jinetes que aún no tienen casilla en ella
+function sienta(d,j,tamDe){const r=[];for(const c of jinetes(d,j.id)){const t=huella(c,tamDe);if(posOk(c.pos)&&encima(c.pos,t,j))continue;c.pos=asiento(d,j,c,t,tamDe);r.push(c);}return r;}
+/* sube a `jinete` (id) en la montura o el transporte `idMontura`, si queda plaza y está al lado (o aún sin casilla). {ok, pos} */
+function montar(s,id,jinete,idMontura,tamDe){
+  asegurar(s);if(!existe(s,id))return {ok:false,error:'mapa inexistente'};
+  const d=datos(s,id),c=d.creatures.find(k=>k.id===jinete),j=d.creatures.find(k=>k.id===idMontura);if(!c||!j)return {ok:false,error:'criatura inexistente'};
+  if(!obj(j.mnt))return {ok:false,error:'no es una montura ni un transporte'};
+  if(c.mnt)return {ok:false,error:'una montura no puede montarse en otra'};
+  if(c.mont===j.id)return {ok:false,error:'ya va en ella'};
+  if(jinetes(d,j.id).length>=j.mnt.plazas)return {ok:false,error:'no queda plaza'};
+  if(!obj(d.mapa)||!posOk(j.pos))return {ok:false,error:'no está en el mapa'};
+  const t=huella(c,tamDe),T=j.mnt.tam;if(t>T)return {ok:false,error:'no cabe en ella'};
+  if(posOk(c.pos)&&Math.max(j.pos.x-(c.pos.x+t-1),c.pos.x-(j.pos.x+T-1),j.pos.y-(c.pos.y+t-1),c.pos.y-(j.pos.y+T-1))>1)return {ok:false,error:'está lejos'};
+  c.pos=asiento(d,j,c,t,tamDe);c.mont=j.id;despeja(s,d,[c],tamDe);return {ok:true,pos:{...c.pos}};
+}
+/* baja a esos jinetes (id o lista) a la casilla libre más cercana a la que se llegue andando. {ok, bajados, sinSitio}: quien no tiene dónde bajar sigue montado */
+function desmontar(s,id,ids,tamDe){
+  asegurar(s);if(!existe(s,id))return {ok:false,error:'mapa inexistente'};
+  const d=datos(s,id),m=d.mapa,bajados=[],sinSitio=[];
+  for(const c of d.creatures.filter(k=>(Array.isArray(ids)?ids:[ids]).includes(k.id)&&montura(d,k))){
+    if(!obj(m)||!posOk(c.pos)){delete c.mont;bajados.push(c.id);continue;}
+    const t=huella(c,tamDe),D=distDe(m,c.pos,t),otras=d.creatures.filter(k=>k!==c&&posOk(k.pos)).map(k=>[k.pos,huella(k,tamDe)]);let b=null,bd=Infinity;
+    for(let y=0;y+t<=m.filas;y++)for(let x=0;x+t<=m.cols;x++){const dx=Math.abs(x-c.pos.x),dy=Math.abs(y-c.pos.y),n=D?D.d[y*m.cols+x]:Math.max(dx,dy),q=n*1e6+dx*dx+dy*dy;
+      if(n<0||q>=bd||otras.some(([p,k])=>pisan({x,y},t,p,k)))continue;b={x,y};bd=q;}
+    if(!b){sinSitio.push(c.id);continue;}
+    delete c.mont;c.pos=b;bajados.push(c.id);despeja(s,d,[c],tamDe);}
+  return {ok:true,bajados,sinSitio};
+}
+/* lo que se movería de verdad al llevar la criatura `c` a (x, y): {q: la que se mueve, x, y, tam, modo}. modo: 'anda' ella; 'asiento', cambia de sitio en su montura; 'monta', se mueve la montura (la huella
+   entera tiene que caber y, con paredes, poder llegar; si no hay forma, donde caiga); 'baja', deja el transporte */
+function destinoEn(d,c,x,y,tam){
+  const m=d.mapa,t=huella(c,tam),p=limitar(m,x,y,t),j=montura(d,c);if(!j)return {q:c,...p,tam:t,modo:'anda'};
+  const en=posOk(c.pos),jp=posOk(j.pos);if(en&&jp&&encima(p,t,j))return {q:c,...p,tam:t,modo:'asiento'};
+  if(j.mnt.t==='t'||en!==jp)return {q:c,...p,tam:t,modo:'baja'};
+  const T=j.mnt.tam,ox=en?c.pos.x-j.pos.x:0,oy=en?c.pos.y-j.pos.y:0,D=en?distDe(m,j.pos,T):null,L=[];
+  for(let b=0;b<T;b++)for(let a=0;a<T;a++){const X=p.x-a,Y=p.y-b;if(X>=0&&Y>=0&&X+T<=m.cols&&Y+T<=m.filas&&(!D||D.d[Y*m.cols+X]>=0))L.push({x:X,y:Y,v:Math.abs(a-ox)+Math.abs(b-oy)});}
+  const k=L.sort((a,b)=>a.v-b.v)[0]||limitar(m,p.x-ox,p.y-oy,T);return {q:j,x:k.x,y:k.y,tam:T,modo:'monta'};
+}
+function destino(s,id,idCriatura,x,y,tam){
+  asegurar(s);const d=existe(s,id)?datos(s,id):null,c=d&&obj(d.mapa)?d.creatures.find(k=>k.id===idCriatura):null;if(!c)return null;
+  const {q,...r}=destinoEn(d,c,x,y,tam);return {id:q.id,...r};
 }
 /* Pone o cambia el mapa de un mapa táctico (`cambios` se fusiona con el que tenía). Dar `nid`, `url` o `plant` quita los otros dos; cambiar de imagen sin dar `w` y `h` los pone a 0
    (la interfaz los mide al cargarla). Recorta las posiciones al tablero nuevo. */
@@ -160,6 +237,7 @@ function ponerMapa(s,id,cambios){
   if(cambios.nid)q.url=q.plant=null;else if(cambios.url)q.nid=q.plant=null;else if(cambios.plant)q.nid=q.url=null;
   if(prev.plant&&!q.plant)Object.assign(q,{offx:0,offy:0,cuad:true},cambios);   // lo que venga después no hereda el marco de la plantilla ni su cuadrícula oculta
   if(('nid' in cambios||'url' in cambios)&&!('w' in cambios)&&(q.nid!==(prev.nid||null)||q.url!==(prev.url||null))){q.w=0;q.h=0;}
+  if(!('propia' in cambios)&&['nid','url','plant'].some(k=>(q[k]||null)!==(prev[k]||null)))delete q.propia;   // era del dibujo que se va
   if(prev.plano&&!('plano' in cambios)&&(prev.nid||prev.url||prev.plant)&&['nid','url','plant'].some(k=>(q[k]||null)!==(prev[k]||null))&&!(q.w&&q.w===prev.w&&q.h===prev.h))delete q.plano;   // las paredes eran del dibujo que se va (con las mismas medidas vale: es otra versión del mismo mapa)
   const m=normMapa(q,{ids:new Set(s.mapasTacticos.map(x=>x.id)),aqui:id});
   if(m.plano&&prev.plano&&!('plano' in cambios)&&prev.w&&m.w===prev.w&&m.h===prev.h)m.plano=Plano.reescala(m.plano,prev,m);   // se ajusta la cuadrícula: las paredes siguen sobre el dibujo
@@ -169,42 +247,62 @@ function ponerMapa(s,id,cambios){
 function quitarMapa(s,id){
   asegurar(s);
   if(!existe(s,id))return {ok:false,error:'mapa inexistente'};
-  const d=datos(s,id);delete d.mapa;limitarPos(d);return {ok:true};
+  const d=datos(s,id);delete d.mapa;limitarPos(d);for(const c of d.creatures)delete c.mont;return {ok:true};
 }
-/* el personaje de un jugador despeja la niebla que tiene alrededor al llegar a una casilla (cualquier camino pasa por colocar o autoColocar) */
 const esJugador=(s,c)=>(Array.isArray(s.factions)?s.factions:[]).some(f=>f&&f.id===c.factionId&&f.pc);
-function despeja(s,d,c,tam,desde){
-  const m=d.mapa,n=m.niebla;if(!n||!n.on||!n.r||!c.pos)return;
-  if(m.plano&&window.Plano){   // con plano: lo que ven de verdad todos los personajes (quien se mueve puede llevar la antorcha de otro), también por el camino
-    const t=int(tam,1,8,1),ruta=desde&&esJugador(s,c)?Plano.camino(Plano.distancias(m.plano,m.cols,m.filas,{x:desde.x,y:desde.y,tam:t,max:60}),m.cols,c.pos.x,c.pos.y):null,fin=c.pos;
-    if(ruta)for(const p of ruta.slice(0,-1)){c.pos=p;mira(s,d,[c]);}
-    c.pos=fin;mira(s,d);return;}
-  if(esJugador(s,c))m.niebla=Niebla.circulo(n,c.pos.x,c.pos.y,int(tam,1,8,1));
-}
 /* ---------- quién ve qué, con el plano del mapa ----------
-   `sentidos(criatura)` → {tam, osc, ciega} en casillas (visión en la oscuridad; ciega o verdadera): lo pone la interfaz (js/combate/mapa-exploracion.js), que es quien conoce las fichas.
-   La luz que lleva una criatura va en su campo opcional `luz` (el id de Plano.FUENTES). */
+   `sentidos(criatura)` → {tam, osc, ciega, alc?, ang?, dir?} en casillas y grados (js/combate/sentidos-core.js): lo pone la interfaz (js/combate/mapa-exploracion.js), que es quien conoce las fichas */
 const GANCHO={sentidos:()=>({tam:1,osc:0,ciega:0})};
-const lucesDe=d=>d.creatures.filter(c=>c.luz&&posOk(c.pos)&&Plano.fuente(c.luz)).map(c=>{const t=GANCHO.sentidos(c).tam;return {x:c.pos.x+t/2,y:c.pos.y+t/2,k:c.luz};});
-const nivelesDe=d=>Plano.niveles(d.mapa.plano,d.mapa.cols,d.mapa.filas,lucesDe(d));
+/* las luces que llevan las criaturas, hacia donde miran; quien aún no mira a ningún lado alumbra alrededor. Con `s`, solo las que cuentan para los jugadores: la de una criatura que el máster tiene
+   oculta delataría dónde está */
+const delata=(s,c)=>!!s&&!!c.oculto&&!esJugador(s,c);
+const lucesDe=(d,s)=>d.creatures.filter(c=>c.luz&&!delata(s,c)&&posOk(c.pos)&&Plano.fuente(c.luz)).map(c=>{const t=huella(c);return {x:c.pos.x+t/2,y:c.pos.y+t/2,k:c.luz,...(Number.isFinite(c.dir)?{g:c.dir}:{a:360})};});
+const nivelesDe=(d,s)=>Plano.niveles(d.mapa.plano,d.mapa.cols,d.mapa.filas,lucesDe(d,s));
+// lo que necesita Plano.vista de una criatura: dónde está, sus sentidos y hacia dónde mira
+const mirada=c=>({x:c.pos.x,y:c.pos.y,dir:c.dir,...GANCHO.sentidos(c),tam:huella(c)});
 // lo que ve una criatura ahora mismo (Uint8Array, una por casilla). r: hasta dónde, si hay un tope
-const veDe=(d,c,niv=nivelesDe(d),r)=>{const z=GANCHO.sentidos(c);return Plano.vista(d.mapa.plano,d.mapa.cols,d.mapa.filas,{x:c.pos.x,y:c.pos.y,...z,...(r?{r}:{})},niv);};
-// descubre lo que ven ahora los personajes (o solo `quienes`): al moverse, al abrir una puerta, al encender una luz
-function mira(s,d,quienes){
-  const m=d.mapa,n=m&&m.niebla;if(!n||!n.on||!n.r||!m.plano)return;
-  const niv=nivelesDe(d);let q=null;
-  for(const c of quienes||d.creatures)if(posOk(c.pos)&&esJugador(s,c)){const v=veDe(d,c,niv,n.r);if(!q)q=v;else for(let i=0;i<v.length;i++)if(v[i])q[i]=1;}
-  if(q)m.niebla=Niebla.suma(n,q);
+const veDe=(d,c,niv=nivelesDe(d),r)=>Plano.vista(d.mapa.plano,d.mapa.cols,d.mapa.filas,{...mirada(c),...(r?{r}:{})},niv);
+// suma a `q` (o a uno nuevo) lo que ven esos personajes ahora
+function junta(s,d,quienes,q){
+  let niv=null;for(const c of quienes)if(posOk(c.pos)&&esJugador(s,c)){const v=veDe(d,c,niv??=nivelesDe(d,s),d.mapa.niebla.r);if(!q)q=v;else for(let i=0;i<v.length;i++)if(v[i])q[i]=1;}
+  return q;
 }
-/* lo que los personajes ven AHORA entre todos: {ve: Uint8Array o null (sin plano, sin niebla o sin personajes puestos: cuenta solo lo descubierto), niv: los niveles de luz, o null}. Se guarda
-   mientras nada cambie: se pregunta por cada ficha */
+const hayNiebla=m=>!!m&&!!m.niebla&&m.niebla.on&&m.niebla.r>0;
+// descubre lo que ven ahora los personajes (o solo `quienes`): al moverse, al girarse, al abrir una puerta, al encender una luz. `ya`: lo que se vio por el camino
+function mira(s,d,quienes,ya=null){
+  const m=d.mapa;if(!hayNiebla(m)||!m.plano)return;const q=junta(s,d,quienes||d.creatures,ya);if(q)m.niebla=Niebla.suma(m.niebla,q);
+}
+/* los personajes de los jugadores despejan la niebla al llegar a una casilla (cualquier camino pasa por colocar o autoColocar). Con plano, lo que ven de verdad entre todos (quien se mueve puede llevar la
+   antorcha de otro); sin él, lo que tienen alrededor */
+function despeja(s,d,L,tamDe,ya){
+  const m=d.mapa;if(!hayNiebla(m))return;if(m.plano&&window.Plano)return mira(s,d,null,ya);
+  for(const c of L)if(posOk(c.pos)&&esJugador(s,c))m.niebla=Niebla.circulo(m.niebla,c.pos.x,c.pos.y,huella(c,tamDe),Math.min(m.niebla.r,GANCHO.sentidos(c).alc??Infinity));
+}
+// las distancias andando desde `p` si el plano tiene algo que corte el paso; si no, null
+const distDe=(m,p,t,max)=>m.plano&&window.Plano&&(m.plano.m.length||Plano.cosas(m.plano).length)?Plano.distancias(m.plano,m.cols,m.filas,{x:p.x,y:p.y,tam:t,...(max?{max}:{})}):null;
+const rumbo=(a,b)=>(Math.round(Math.atan2(b.x-a.x,a.y-b.y)*180/Math.PI)+360)%360;
+/* lleva a la criatura `q`, con sus jinetes, de donde está a `fin`. Todos miran hacia donde se mueven: en línea recta, hacia el destino; si hay que rodear, como en el último paso. Los personajes descubren lo
+   que ven en cada paso. fijo: sin cambiar hacia dónde miran */
+function anda(s,d,q,fin,t,fijo,tamDe){
+  const m=d.mapa,a=posOk(q.pos)?q.pos:null;if(!a){q.pos=fin;const L=q.mnt?sienta(d,q,tamDe):[];despeja(s,d,[q,...L],tamDe);return;}
+  const L=q.mnt?jinetes(d,q.id).filter(c=>posOk(c.pos)):[],van=[q,...L],dif=van.map(c=>[c.pos.x-a.x,c.pos.y-a.y]);
+  const pon=(p,g)=>van.forEach((c,i)=>{c.pos={x:p.x+dif[i][0],y:p.y+dif[i][1]};if(g!==null&&!fijo)c.dir=g;});
+  if(a.x===fin.x&&a.y===fin.y){despeja(s,d,van,tamDe);return;}
+  const D=distDe(m,a,t,60),R=D&&Plano.camino(D,m.cols,fin.x,fin.y),pj=van.filter(c=>esJugador(s,c));let g=rumbo(a,fin),ya=null;
+  if(R){
+    if(pj.length&&hayNiebla(m))for(let i=0;i<R.length-1;i++){pon(R[i],rumbo(i?R[i-1]:a,R[i]));ya=junta(s,d,pj,ya);}
+    if(R.length>Math.max(Math.abs(fin.x-a.x),Math.abs(fin.y-a.y)))g=rumbo(R[R.length-2],fin);}
+  pon(fin,g);despeja(s,d,van,tamDe,ya);
+}
+/* lo que los personajes ven AHORA entre todos: {ve: Uint8Array o null (sin plano, sin niebla o sin personajes puestos: cuenta solo lo descubierto), niv: los niveles de luz para ellos, o null, todo: los de
+   verdad, con la luz de las criaturas ocultas, para el tablero del máster}. Se guarda mientras nada cambie: se pregunta por cada ficha */
 const VISTAS=new WeakMap();
 function vista(s,d){
-  const m=d&&d.mapa;if(!m||!m.plano||!window.Plano)return {ve:null,niv:null};
+  const m=d&&d.mapa;if(!m||!m.plano||!window.Plano)return {ve:null,niv:null,todo:null};
   const n=m.niebla&&m.niebla.on?m.niebla:null,pj=n&&n.r&&m.plano.viva!==false?d.creatures.filter(c=>posOk(c.pos)&&esJugador(s,c)):[];
-  const f=JSON.stringify([m.cols,m.filas,n?n.r:0,lucesDe(d),pj.map(c=>[c.pos.x,c.pos.y,GANCHO.sentidos(c)])]),a=VISTAS.get(m.plano);if(a&&a.f===f)return a.v;
-  const niv=nivelesDe(d);let ve=null;for(const c of pj){const v=veDe(d,c,niv,n.r);if(!ve)ve=v;else for(let i=0;i<v.length;i++)if(v[i])ve[i]=1;}
-  const v={ve,niv};VISTAS.set(m.plano,{f,v});return v;
+  const f=JSON.stringify([m.cols,m.filas,n?n.r:0,lucesDe(d),d.creatures.some(c=>c.luz&&delata(s,c))?lucesDe(d,s):0,pj.map(mirada)]),a=VISTAS.get(m.plano);if(a&&a.f===f)return a.v;
+  const todo=nivelesDe(d),niv=d.creatures.some(c=>c.luz&&delata(s,c))?nivelesDe(d,s):todo;let ve=null;for(const c of pj){const v=veDe(d,c,niv,n.r);if(!ve)ve=v;else for(let i=0;i<v.length;i++)if(v[i])ve[i]=1;}
+  const v={ve,niv,todo};VISTAS.set(m.plano,{f,v});return v;
 }
 /* ¿los jugadores no ven esta huella? Está entera bajo la niebla o, con plano, en un sitio que ahora no mira ninguno de sus personajes */
 function tapada(s,d,c,tam=1){
@@ -219,19 +317,34 @@ function cambiaPlano(s,id,f){
   const p=Plano.norm(f(d.mapa.plano||Plano.vacio()));if(p)d.mapa.plano=p;else delete d.mapa.plano;
   mira(s,d);return {ok:true};
 }
-// pone una criatura en una casilla (recortada para que quepa su huella `tam`)
-function colocar(s,id,idCriatura,x,y,tam=1){
+/* pone una criatura en una casilla (recortada para que quepa su huella `tam`); al ir de una a otra mira hacia donde se mueve, salvo con op.dir===false. Quien va en una montura la mueve entera (ver
+   destinoEn). {ok, pos: dónde queda ella, movido: el id de la montura, si es la que se movió} */
+function colocar(s,id,idCriatura,x,y,tam=1,op={}){
   asegurar(s);
   if(!existe(s,id))return {ok:false,error:'mapa inexistente'};
   const d=datos(s,id);if(!obj(d.mapa))return {ok:false,error:'el mapa no tiene mapa'};
   const c=d.creatures.find(k=>k.id===idCriatura);if(!c)return {ok:false,error:'criatura inexistente'};
-  const antes=posOk(c.pos)?c.pos:null;c.pos=limitar(d.mapa,x,y,tam);despeja(s,d,c,tam,antes);return {ok:true,pos:{...c.pos}};
+  const {q,tam:t,modo,...fin}=destinoEn(d,c,x,y,tam),tamDe=k=>k===c?tam:GANCHO.sentidos(k).tam;
+  if(modo==='asiento'){c.pos=fin;despeja(s,d,[c],tamDe);return {ok:true,pos:{...fin}};}
+  if(modo==='baja')delete c.mont;
+  anda(s,d,q,fin,t,!!op&&op.dir===false,tamDe);return {ok:true,pos:{...c.pos},...(q!==c?{movido:q.id}:{})};
 }
+/* gira esas criaturas (con una montura, también sus jinetes) hacia `dir` grados y descubre lo que ven ahora; con null, vuelven a mirar alrededor. {ok, giradas} */
+function girar(s,id,ids,dir){
+  asegurar(s);
+  if(!existe(s,id))return {ok:false,error:'mapa inexistente'};
+  if(dir!==null&&!Number.isFinite(dir))return {ok:false,error:'dirección no válida'};
+  const d=datos(s,id),quien=new Set(Array.isArray(ids)?ids:[ids]);for(const c of d.creatures)if(c.mnt&&quien.has(c.id))for(const k of jinetes(d,c.id))quien.add(k.id);
+  const L=d.creatures.filter(c=>quien.has(c.id)&&conPos(d,c));for(const c of L)if(dir===null)delete c.dir;else c.dir=grados(dir);
+  if(L.length)mira(s,d);return {ok:true,giradas:L.map(c=>c.id)};
+}
+const grados=v=>((Math.round(v)%360)+360)%360;
+// quita del tablero a esas criaturas (o a todas), con los jinetes de sus monturas, que dejan de ir en ellas
 function quitarPos(s,id,ids){
   asegurar(s);
   if(!existe(s,id))return {ok:false,error:'mapa inexistente'};
-  const d=datos(s,id),quitadas=[];
-  for(const c of d.creatures)if('pos' in c&&(!Array.isArray(ids)||ids.includes(c.id))){delete c.pos;quitadas.push(c.id);}
+  const d=datos(s,id),quitadas=[],van=Array.isArray(ids)?new Set(juntos(d,ids)):null;
+  for(const c of d.creatures)if('pos' in c&&(!van||van.has(c.id))){delete c.pos;delete c.dir;delete c.mont;quitadas.push(c.id);}
   return {ok:true,quitadas};
 }
 // ids de las criaturas que aún no tienen casilla en el mapa, en el orden de la lista de iniciativa
@@ -244,24 +357,26 @@ function sinColocar(s,id){
 /* Pone a las que no tienen casilla en la primera libre (de izquierda a derecha y de arriba abajo) donde les quepa su huella; las que no caben se quedan sin casilla.
    `tamDe(criatura)` da la huella en casillas (1 por defecto); `solo`, una lista de ids, limita a quiénes. `cerca` {x,y} (opcional): en vez de la primera libre, la libre más cercana a esa
    casilla (la distancia es la de un rey de ajedrez; a igualdad, la más cercana en línea recta de casillas y luego la primera en el orden de lectura).
-   Devuelve las colocadas y las que no tuvieron sitio. */
+   Una montura se coloca con sus jinetes encima; un jinete cuya montura no se coloca va por su cuenta. Devuelve las colocadas y las que no tuvieron sitio. */
 function autoColocar(s,id,tamDe,solo,cerca){
   asegurar(s);
   const d=existe(s,id)?datos(s,id):null;if(!d||!obj(d.mapa))return {ok:false,error:'el mapa no tiene mapa'};
-  const m=d.mapa,t=c=>{const v=typeof tamDe==='function'?tamDe(c):1;return int(Math.min(v,m.cols,m.filas),1,8,1);},ocu=new Set();
+  const m=d.mapa,t=c=>int(Math.min(huella(c,typeof tamDe==='function'?tamDe:1),m.cols,m.filas),1,8,1),ocu=new Set();
   const near=obj(cerca)&&Number.isFinite(cerca.x)&&Number.isFinite(cerca.y);
   for(const c of d.creatures)if(conPos(d,c)){const k=t(c);for(let i=0;i<k;i++)for(let j=0;j<k;j++)ocu.add((c.pos.x+i)+','+(c.pos.y+j));}
   const colocadas=[],sinSitio=[];
-  for(const cid of sinColocar(s,id)){
-    if(Array.isArray(solo)&&!solo.includes(cid))continue;
-    const c=d.creatures.find(k=>k.id===cid),k=t(c);let sitio=null,mejor=Infinity;
+  const de=id=>d.creatures.find(k=>k.id===id),pend=sinColocar(s,id).filter(k=>!Array.isArray(solo)||solo.includes(k));
+  for(const cid of [...pend.filter(k=>de(k).mnt),...pend.filter(k=>!de(k).mnt)]){
+    const c=de(cid),k=t(c),j=montura(d,c);
+    if(j&&posOk(j.pos)){if(!posOk(c.pos)){sienta(d,j,tamDe);despeja(s,d,[c],tamDe);}colocadas.push(cid);continue;}
+    delete c.mont;let sitio=null,mejor=Infinity;
     for(let y=0;y+k<=m.filas&&(near||!sitio);y++)for(let x=0;x+k<=m.cols&&(near||!sitio);x++){
       let libre=true;for(let i=0;i<k&&libre;i++)for(let j=0;j<k;j++)if(ocu.has((x+i)+','+(y+j))){libre=false;break;}
       if(!libre)continue;
       if(!near){sitio={x,y};continue;}
       const dx=Math.abs(x-cerca.x),dy=Math.abs(y-cerca.y),p=Math.max(dx,dy)*1000+dx+dy;
       if(p<mejor){mejor=p;sitio={x,y};}}
-    if(sitio){for(let i=0;i<k;i++)for(let j=0;j<k;j++)ocu.add((sitio.x+i)+','+(sitio.y+j));c.pos=sitio;despeja(s,d,c,k);}
+    if(sitio){for(let i=0;i<k;i++)for(let j=0;j<k;j++)ocu.add((sitio.x+i)+','+(sitio.y+j));c.pos=sitio;despeja(s,d,[c,...(c.mnt?sienta(d,c,tamDe):[])],tamDe);}
     (sitio?colocadas:sinSitio).push(cid);}
   return {ok:true,colocadas,sinSitio};
 }
@@ -300,21 +415,32 @@ function norm(s){
       ids.add(c.id);if(c.fid!=null)fidsAqui.add(c.fid);
       if('fuera' in c&&(!d.active||c.fuera!==true))delete c.fuera;
       if('origen' in c){const o=normOrigen(c.origen,id);if(o)c.origen=o;else delete c.origen;}
-      return true;});
+      normMirada(c);return true;});
     // las que huyeron (solo un combate las tiene): también cuentan para la unicidad; sin casilla, con su marca y sin orden de iniciativa
     if('huidas' in d){
       const esPer=lista.find(m=>m.id===id).tipo==='persecucion';
       d.huidas=(Array.isArray(d.huidas)&&!esPer?d.huidas:[]).filter(c=>{
         if(!obj(c)||ids.has(c.id)||(c.fid!=null&&(fids.has(c.fid)||fidsAqui.has(c.fid))))return false;
         ids.add(c.id);if(c.fid!=null)fidsAqui.add(c.fid);
-        delete c.pos;c.huyo=normHuyo(c.huyo);
+        delete c.pos;delete c.dir;delete c.mont;normMirada(c);c.huyo=normHuyo(c.huyo);
         if('origen' in c){const o=normOrigen(c.origen,id);if(o)c.origen=o;else delete c.origen;}
         return true;});
       if(!d.huidas.length)delete d.huidas;}
     for(const f of fidsAqui)fids.add(f);
-    limitarPos(d);   // la casilla de cada criatura, dentro del tablero (y fuera si el mapa no tiene mapa)
+    normMont(d);limitarPos(d);   // la casilla de cada criatura, dentro del tablero (y fuera si el mapa no tiene mapa)
     arreglarOrden(d);}
   return s;
+}
+// lo que lleva una criatura para ver y para ser montada: lo que no vale se quita
+function normMirada(c){
+  if('dir' in c){if(Number.isFinite(c.dir))c.dir=grados(c.dir);else delete c.dir;}
+  for(const k of ['vosc','vciega','valc'])if(k in c&&!(Number.isFinite(c[k])&&c[k]>=0))delete c[k];
+  if('vang' in c){if(Number.isFinite(c.vang))c.vang=int(c.vang,30,360);else delete c.vang;}
+  if('mnt' in c){const o=normMnt(c.mnt);if(o)c.mnt=o;else delete c.mnt;}
+}
+// quién va en qué montura: tiene que estar en este mapa, con casilla y con plaza
+function normMont(d){
+  const n=new Map();for(const c of d.creatures)if('mont' in c){const j=montura(d,c),k=j?n.get(j.id)||0:0;if(j&&conPos(d,j)&&k<j.mnt.plazas)n.set(j.id,k+1);else delete c.mont;}
 }
 // la marca de una criatura que huyó: cuándo (hora) y en qué ronda del combate (0 si aún no había empezado)
 const normHuyo=h=>({ts:obj(h)?int(h.ts,0,8.64e15,0):0,r:obj(h)?int(h.r,0,1e6,0):0});
@@ -345,12 +471,12 @@ function llevar(s,{desde,hasta,ids,tamDe,ahora}={}){
   asegurar(s);
   if(!existe(s,desde)||!existe(s,hasta)||desde===hasta)return {ok:false,error:'mapa no válido'};
   if(!Array.isArray(ids))return {ok:false,error:'sin criaturas'};
-  const mo=fichaDe(s,desde),md=fichaDe(s,hasta),o=datos(s,desde);
+  const mo=fichaDe(s,desde),md=fichaDe(s,hasta),o=datos(s,desde);ids=juntos(o,ids);
   if(mo.explora)for(const c of o.creatures)if(ids.includes(c.id)&&posOk(c.pos))(mo.sitios??={})[c.id]={x:c.pos.x,y:c.pos.y};
   const r=mover(s,{desde,hasta,ids,ahora});if(!r.ok)return r;
   const d=datos(s,hasta),sit=md.sitios||{};let sinSitio=[];
   if(obj(d.mapa)){
-    for(const id of r.movidos)if(sit[id])colocar(s,hasta,id,sit[id].x,sit[id].y,typeof tamDe==='function'?tamDe(d.creatures.find(c=>c.id===id)):1);
+    for(const id of r.movidos){const c=d.creatures.find(c=>c.id===id);if(sit[id]&&!montura(d,c))colocar(s,hasta,id,sit[id].x,sit[id].y,typeof tamDe==='function'?tamDe(c):1);}   // los jinetes, con su montura
     const ya=d.creatures.find(c=>r.movidos.includes(c.id)&&posOk(c.pos));
     sinSitio=autoColocar(s,hasta,tamDe,r.movidos,ya&&ya.pos).sinSitio;}
   for(const id of r.movidos)delete sit[id];
@@ -416,7 +542,7 @@ function enfocar(s,id){
 /* Pasa criaturas de un mapa a otro conservando el objeto entero (iniciativa, PG, condiciones, usos, fid…).
    Origen activo: misma lógica que «sale del combate» (si se va quien tiene el turno, lo toma quien queda en su sitio, o el primero si era el último).
    Destino activo: cada una entra en su puesto según la iniciativa (como addCreature) sin quitar el turno a quien lo tiene; sin iniciativa queda
-   pendiente (init null) al final. Destino inactivo: se reordena entero por iniciativa (como sortInto).
+   pendiente (init null) al final. Destino inactivo: se reordena entero por iniciativa (como sortInto). Una montura y sus jinetes van juntos (`juntos`), y entran sin casilla pero montados.
    El nombre no cambia; la criatura queda marcada con su origen (el mapa del que viene, el último), salvo que vuelva al mapa del que venía: entonces se le quita. `ahora`: la hora de la marca (para pruebas). */
 function mover(s,{desde,hasta,ids,ahora}={}){
   asegurar(s);
@@ -425,7 +551,7 @@ function mover(s,{desde,hasta,ids,ahora}={}){
   if(desde===hasta)return {ok:true,movidos:[],ignorados:[...ids]};
   const o=datos(s,desde),d=datos(s,hasta),cmp=comparador(s),movidos=[],ignorados=[];
   const ts=int(ahora??Date.now(),0,8.64e15,0),nomDesde=s.mapasTacticos.find(m=>m.id===desde).nombre;
-  for(const cid of ids){
+  for(const cid of juntos(o,ids)){
     const c=o.creatures.find(x=>x.id===cid);
     if(!c||movidos.includes(cid)){ignorados.push(cid);continue;}
     // sale del origen
@@ -436,11 +562,11 @@ function mover(s,{desde,hasta,ids,ahora}={}){
     // entra en el destino, con la marca de de dónde viene (o sin ella si vuelve al mapa del que venía)
     if(c.origen&&c.origen.tipo==='mapa'&&c.origen.id===hasta)delete c.origen;
     else c.origen={tipo:'mapa',id:desde,nombre:nomDesde,ts};
-    delete c.pos;delete c._ini;delete c.fuera;   // la casilla era de la cuadrícula del mapa del que sale, y su combate también
+    delete c.pos;delete c.dir;delete c._ini;delete c.fuera;   // la casilla era de la cuadrícula del mapa del que sale, y su combate también
     entra(d,c,cmp);
     movidos.push(cid);}
   if(movidos.length&&!d.active)d.order=[...d.creatures].sort(cmp).map(c=>c.id);
-  return {ok:true,movidos,ignorados};
+  suelta(o);suelta(d);return {ok:true,movidos,ignorados};
 }
 // mete la criatura `c` en el mapa `d` (ver `mover`): con el combate empezado, en su puesto según la iniciativa sin quitar el turno a nadie (sin iniciativa, al final y pendiente); si no, solo en la lista (quien llama reordena)
 function entra(d,c,cmp){
@@ -461,12 +587,12 @@ function huir(s,{mapa,ids,ahora}={}){
   if(!m)return {ok:false,error:'mapa inexistente'};
   if(m.tipo==='persecucion')return {ok:false,error:'una persecución no tiene huidas'};
   if(!Array.isArray(ids))return {ok:false,error:'sin criaturas'};
-  const d=datos(s,mapa),pedidas=[...new Set(ids)],estan=pedidas.filter(id=>d.creatures.some(c=>c.id===id));
+  const d=datos(s,mapa),pedidas=juntos(d,[...new Set(ids)]),estan=pedidas.filter(id=>d.creatures.some(c=>c.id===id));
   if(!estan.length)return {ok:true,huidos:[],ignorados:pedidas};
   const r=quitarCriaturas(d,estan),ts=int(ahora??Date.now(),0,8.64e15,0),ronda=d.active?int(d.round,0,1e6,0):0;
   d.creatures=r.creatures;d.order=r.order;d.turnIdx=r.turnIdx;d.expanded=r.expanded;
   if(!Array.isArray(d.huidas))d.huidas=[];
-  for(const c of r.quitadas){delete c.pos;delete c._ini;delete c.fuera;c.huyo={ts,r:ronda};d.huidas.push(c);}
+  for(const c of r.quitadas){delete c.pos;delete c.dir;delete c.mont;delete c._ini;delete c.fuera;c.huyo={ts,r:ronda};d.huidas.push(c);}
   return {ok:true,huidos:r.quitadas.map(c=>c.id),ignorados:pedidas.filter(id=>!estan.includes(id))};
 }
 /* `reaparecer`: las criaturas de `desde` (o todas) que huyeron vuelven: a la iniciativa del mismo combate (`hasta` igual a `desde` o sin dar) o a otro mapa (con su marca de origen y sin casilla,
@@ -555,7 +681,7 @@ function pasar(s,{desde,salida,hasta,ids,tamDe,cerca,ahora}={}){
   if(salida!=null){sal=obj(o.mapa)?o.mapa.salidas.find(x=>x.id===salida):null;if(!sal)return {ok:false,error:'salida inexistente'};hasta=sal.destino;}
   if(!existe(s,hasta)||hasta===desde)return {ok:false,error:'destino no válido'};
   const rango=id=>{const i=o.order.indexOf(id);return i<0?o.order.length:i;};
-  const orden=[...new Set(ids)].filter(id=>o.creatures.some(c=>c.id===id)).sort((a,b)=>rango(a)-rango(b));
+  const orden=juntos(o,[...new Set(ids)]).filter(id=>o.creatures.some(c=>c.id===id)).sort((a,b)=>rango(a)-rango(b));
   const r=mover(s,{desde,hasta,ids:orden,ahora});
   if(!r.ok)return r;
   let colocadas=[],sinSitio=[];
@@ -568,11 +694,12 @@ function pasar(s,{desde,salida,hasta,ids,tamDe,cerca,ahora}={}){
 /* Quita varias criaturas de un mapa (`d`: el raíz o uno dormido) de una vez, SIN tocar `d`: devuelve {creatures, order, turnIdx, expanded, quitadas} para que quien llama lo aplique
    (la app lo hace en un solo paso de deshacer). Mismo criterio que «sale del combate» de una en una: con el combate empezado, si se va quien tiene el turno lo toma la primera que
    quede detrás de él en el orden (la primera de todas si era el final de la lista); si no, sigue teniéndolo la misma criatura. Sin empezar, turnIdx solo se recorta.
-   Los ids que no existen se ignoran; `quitadas` son los objetos de las criaturas quitadas, en el orden de iniciativa; `expanded` pasa a null si era una de ellas. */
+   Los ids que no existen se ignoran; `quitadas` son los objetos de las criaturas quitadas, en el orden de iniciativa; `expanded` pasa a null si era una de ellas.
+   Los jinetes de una montura que se quita se quedan, a pie (copias sin `mont`). */
 function quitarCriaturas(d,ids){
   const cr=Array.isArray(d&&d.creatures)?d.creatures:[],ord=Array.isArray(d&&d.order)?d.order:[],pedidas=new Set(Array.isArray(ids)?ids:[]);
   const fuera=new Set(cr.filter(c=>pedidas.has(c.id)).map(c=>c.id));
-  const creatures=cr.filter(c=>!fuera.has(c.id)),order=ord.filter(id=>!fuera.has(id));
+  const creatures=cr.filter(c=>!fuera.has(c.id)).map(c=>{if(c.mont==null||!fuera.has(c.mont))return c;const k={...c};delete k.mont;return k;}),order=ord.filter(id=>!fuera.has(id));
   const rango=id=>{const i=ord.indexOf(id);return i<0?ord.length:i;};
   const quitadas=cr.filter(c=>fuera.has(c.id)).sort((a,b)=>rango(a.id)-rango(b.id));
   let t=int(d&&d.turnIdx,0,1e6,0);
@@ -660,6 +787,7 @@ function verificar(s){
     if('mapa' in d&&!obj(d.mapa))p.push(`mapa propio no válido: ${id}`);
     for(const c of d.creatures){if(!obj(c))continue;
       if('pos' in c){const m=obj(d.mapa)?d.mapa:null;if(!m)p.push(`criatura con casilla en un mapa sin mapa propio: ${c.id}`);else if(!posOk(c.pos)||c.pos.x<0||c.pos.y<0||c.pos.x>=m.cols||c.pos.y>=m.filas)p.push(`casilla fuera del tablero: ${c.id}`);}
+      if('mont' in c&&!montura(d,c))p.push(`va en una montura que no está: ${c.id}`);
       if(ids.has(c.id))p.push(`criatura repetida: ${c.id} (${ids.get(c.id)} y ${id})`);else ids.set(c.id,id);
       if(c.fid!=null){if(fids.has(c.fid)&&fids.get(c.fid)!==id)p.push(`personaje repetido: ${c.fid} (${fids.get(c.fid)} y ${id})`);else fids.set(c.fid,id);}}
     if('huidas' in d){
@@ -674,5 +802,5 @@ function verificar(s){
     if(obj(d.mapa)&&Array.isArray(d.mapa.salidas))for(const e of d.mapa.salidas)if(!obj(e)||e.destino===id||!vistos.has(e.destino))p.push(`salida a un mapa que no existe o a sí mismo: ${id}`);}
   return p;
 }
-return {GANCHO,veDe,nivelesDe,mira,vista,tapada,cambiaPlano,CAMPOS,OPCIONALES,TIPOS,MAX_MAPAS,ORIGENES,MAPA,normMapa,verNombre,anchoPx,altoPx,origen,celdaEn,limitar,ponerMapa,quitarMapa,colocar,quitarPos,sinColocar,autoColocar,salidaPoner,salidaQuitar,enSalida,vacio,norm,modo,explorar,llevar,crear,cambiarTipo,renombrar,ajustarMesa,ajustarMesaVista,enfocar,cerrar,mover,pasar,huir,reaparecer,descartarHuidas,huidas,buscarHuida,quitarCriaturas,quitarOrigen,nombreOrigen,criaturas,buscar,activos,hayActivo,resumen,verificar};
+return {GANCHO,veDe,nivelesDe,lucesDe,mirada,mira,vista,tapada,cambiaPlano,CAMPOS,OPCIONALES,TIPOS,MAX_MAPAS,ORIGENES,MAPA,normMapa,verNombre,anchoPx,altoPx,origen,celdaEn,limitar,ponerMapa,quitarMapa,colocar,destino,girar,montar,desmontar,jinetes,montura,normMnt,quitarPos,sinColocar,autoColocar,salidaPoner,salidaQuitar,enSalida,vacio,norm,modo,explorar,llevar,crear,cambiarTipo,renombrar,ajustarMesa,ajustarMesaVista,enfocar,cerrar,mover,pasar,huir,reaparecer,descartarHuidas,huidas,buscarHuida,quitarCriaturas,quitarOrigen,nombreOrigen,criaturas,buscar,activos,hayActivo,resumen,verificar};
 })();

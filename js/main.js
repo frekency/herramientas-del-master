@@ -1,5 +1,5 @@
 /* Interfaz (módulos ES): la carga js/entrada.js (el único <script type="module"> de index.html) cuando ya ha bajado la cuenta y ha cargado idioma.js.
-   Importa los 80 archivos de las zonas js/<zona>/ (y, antes que ellos, js/plantillas/inyectar.js) en el orden de siempre (los otros cuatro, como relaciones.js o grafo-relaciones.js, los
+   Importa los 88 archivos de las zonas js/<zona>/ (y, antes que ellos, js/plantillas/inyectar.js) en el orden de siempre (los otros cuatro, como relaciones.js o grafo-relaciones.js, los
    importa otro módulo).
    Orden de evaluación: un módulo se evalúa DESPUÉS de los que importa, así que con importaciones cruzadas el orden cambiaría (y habría
    constantes usadas antes de existir). Por eso cada archivo importa primero al anterior («cadena») y aquí se empieza por el ÚLTIMO:
@@ -59,6 +59,7 @@ import './personajes/ficha-ventanas.js';
 import './personajes/ficha-libro.js';
 import './campana/eventos.js';
 import './campana/campana.js';
+import './combate/monturas-datos.js';   // de dónde salen las monturas y los transportes del mapa y sus PG: antes de boot(), que pinta el combate guardado
 import './campana/sesion-en-juego.js';
 import './compendio/reglas.js';
 import './compendio/crear-contenido.js';
@@ -83,10 +84,14 @@ import './combate/partida-encuentro.js';
 import './combate/persecucion.js';   // la pantalla de la persecución (rellena `ganchos` de combate.js)
 import './combate/mapa-tactico.js';   // el mapa propio de cada mapa táctico (página «Mapa» del libro): la última de las del combate
 import './combate/mapa-exploracion.js';   // explorar y combatir en el mismo mapa: niebla, selección, alcance e «Iniciar combate»
+import './combate/mapa-vision.js';   // hacia dónde mira cada ficha, qué ve y sus sentidos
+import './combate/monturas-mapa.js';   // monturas y transportes en el mapa: sacarlas, subir y bajar
 import './combate/exploracion.js';   // la pantalla de exploración (#explorar) y los mapas de las escenas de la sesión
 import './mapas/consultar-mapa.js';   // Consultar mapa (#mapa): los lugares de la campaña y sus mapas anidados
 import './mapas/generador-mapas.js';   // el Generador de mapas (#generador, solo máster): un libro a todo lo ancho
 import './mapas/gestor-mapas.js';   // la sección «Mapas» (#mapas, solo máster): todos los mapas de la campaña, con sus paredes, puertas, luces y objetos
+import './generadores/tirar-tabla.js';   // «Tirar en una tabla»: las tablas aleatorias por categorías en la Pantalla del máster y en la campaña (botín, nombres, encuentros…)
+import './generadores/generador-pnj.js';   // el Generador de PNJ (#generador-pnj, solo máster)
 import './nucleo/menu-escritorio.js';   // Esc abre el menú de la app de escritorio (cerrar, bloquear, pantalla completa)
 import './nucleo/menu-contextual.js';   // clic derecho del juego (criatura del combate, Bestiario) en la app de escritorio
 import './mesa/mesa-master.js';   // el libro «Mesa del máster» («Mi mesa» para el jugador): cuenta, historial de tiradas y novedades

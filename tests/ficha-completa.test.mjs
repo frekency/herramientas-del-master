@@ -217,3 +217,42 @@ test('la causa de cada muerte queda anotada para siempre, también después de r
   const otra=F.dano(F.norm({...r,hp:r.hp}),mx+mx,JUG).f;assert.equal(otra.muertes.length,2,'una segunda muerte se suma a la anterior');
   assert.equal(F.norm(JSON.parse(JSON.stringify(otra))).muertes.length,2,'sobrevive a guardar y cargar');
 });
+
+// ---- Visión y sentidos (f.vis)
+const RAS=[{n:'Visión en la oscuridad',txt:'Tienes visión en la oscuridad con un alcance de 18 m.',max:0,rec:''}];
+
+test('visión: sale sola de los rasgos y las dotes, con su origen, y lo puesto a mano manda',()=>{
+  const f=mago({rasgos:RAS,dotes:['Acechador']}),a=F.visAuto(f);
+  assert.deepEqual([a.osc,a.ciega,a.verd],[18,3,0]);assert.equal(a.de.osc,'su especie');assert.equal(a.de.ciega,'Acechador');
+  assert.ok(!('vis' in f),'sin nada a mano el campo no existe');
+  let g=F.editar(f,'vis.osc','0').f;assert.deepEqual(g.vis,{osc:0});assert.equal(F.visDe(g).osc,0);assert.equal(F.visAuto(g).osc,18);   // 0 es «ninguna»
+  g=F.editar(g,'vis.osc','36').f;assert.equal(F.visDe(g).osc,36);
+  g=F.editar(g,'vis.osc','').f;assert.ok(!('vis' in g));assert.equal(F.visDe(g).osc,18);                                              // vacío: otra vez lo automático
+  assert.equal(F.editar(f,'vis.osc','x').error,'invalido');assert.equal(F.editar(f,'vis.raro','3').error,'invalido');
+});
+
+test('visión: el rasgo que la aumenta se suma, y el de un compañero animal no cuenta',()=>{
+  const mas={n:'Visión en la umbra',txt:'Obtienes visión en la oscuridad con un alcance de 18 m. Si ya posees visión en la oscuridad, su alcance aumenta en 18 m.',max:0,rec:''};
+  assert.equal(F.visAuto(mago({rasgos:[...RAS,mas]})).osc,36);assert.equal(F.visAuto(mago({rasgos:[mas]})).osc,18);
+  assert.equal(F.visAuto(mago({rasgos:[{n:'Compañero',txt:'Un lobo.\n**Sentidos:** visión en la oscuridad 18 m',max:0,rec:''}]})).osc,0);
+});
+
+test('visión: el saneado limita, ignora lo que no vale y es idempotente',()=>{
+  assert.deepEqual(F.visNorm({osc:'18',ciega:-3,verd:9999,alc:'4,5',ang:10,luz:'antorcha',otra:1}),{osc:18,ciega:0,verd:1500,alc:4.5,ang:30,luz:'antorcha'});
+  assert.deepEqual(F.visNorm({alc:0}),{alc:0},'0 de alcance es no ver con los ojos');
+  for(const v of [null,7,[],{},{osc:'',luz:'<b>'}])assert.equal(F.visNorm(v),null);
+  const f=mago({vis:{osc:36,ang:120}});assert.deepEqual(F.norm(JSON.parse(JSON.stringify(f))),f);
+});
+
+test('visión: va al combate, al Markdown y a la exportación, y sigue el permiso de los datos',()=>{
+  const f=mago({rasgos:RAS,vis:{ciega:3,ang:120}}),c=F.comoCombatiente(f);
+  assert.equal(c.se,'visión en la oscuridad 18 m, visión ciega 3 m');assert.deepEqual(c.vis,{ciega:3,ang:120});
+  assert.ok(!('vis' in F.comoCombatiente(mago())));assert.ok(!('se' in F.comoCombatiente(mago())));
+  assert.deepEqual(F.importar(F.exportar(f)).f.vis,f.vis);
+  assert.match(F.exportar(f,{formato:'md',idioma:'es'}),/\*\*Sentidos:\*\* visión en la oscuridad 18 m, visión ciega 3 m, ángulo de visión 120°/);
+  assert.equal(F.GRUPO_DE.vis,'datos');
+  const r=juega(camp(),g=>F.editar(g,'vis.osc','18'),{datos:'propuesta'});assert.deepEqual(r.propuestos,['vis']);assert.ok(!r.f.vis);
+  const ac=F.resolver(r.f,r.f.pendientes[0].id,true,DM).f;assert.deepEqual(ac.vis,{osc:18});
+  const vuelta=juega(ac,g=>F.editar(g,'vis.osc',''),{datos:'propuesta'});assert.ok(!('vis' in F.resolver(vuelta.f,vuelta.f.pendientes[0].id,true,DM).f),'también se propone volver a lo automático');
+  assert.equal(juega(camp(),g=>F.editar(g,'vis.osc','18'),{datos:'bloqueado'}).ok,false);
+});

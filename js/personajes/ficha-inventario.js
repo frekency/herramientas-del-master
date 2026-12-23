@@ -6,7 +6,8 @@ import {CLSN,pjRest} from './personajes-motor.js';
 import {diaGet,pjInvCont,pjInvCqAct,pjInvExtra,pjInvResumen} from '../diario/diario-datos.js';
 import {gdPuede} from '../diario/diario-libro.js';
 import {pjPend} from './personajes.js';
-import {pjMaesCupo,pjSoloBarb} from './ficha-completa.js';
+import {pjDet,pjMaesCupo,pjSoloBarb} from './ficha-completa.js';
+import {visCamposHTML} from '../compendio/ficha-criatura.js';
 /* Un objeto es un libro (se abre, se escribe y se consulta: ficha-libro.js) si se añadió como tal (lib) o si el compendio lo trae en la categoría «Libro»; el «Libro» del Manual del Jugador es «equipo» ahí */
 const objEsLibro=x=>!!x&&(x.k==='libro'||(x.k==='equipo'&&fold(x.n)==='libro'));
 const pjEsLibro=i=>!!i&&!i.dia&&(!!i.lib||objEsLibro(compFind('objetos',i.n)));
@@ -47,7 +48,8 @@ function pjContDe(i){const x=compFind('objetos',i.n);if(!x)return null;
   if(Number(x.cap)>0)return {cap:Number(x.cap),red:Math.min(100,Math.max(0,Number(x.red)||0))};
   const m=/soporta hasta ([\d.,]+)\s*kg/i.exec(String(x.d||'').replace(/<[^>]+>/g,' '));return m?{cap:parseFloat(m[1].replace(',','.')),red:0}:null;}
 /* Pestaña Monturas: hasta 6 por personaje, del Manual del Jugador (cada una soporta un peso fijo) o propias. Cada una tiene nombre, descripción, imagen y un inventario propio;
-   los objetos se pasan entre el inventario del personaje y el de la montura sin pasarse de su capacidad. */
+   los objetos se pasan entre el inventario del personaje y el de la montura sin pasarse de su capacidad. Su perfil (PG, CA, velocidad, tamaño, plazas y sentidos) es el que lleva al salir al mapa. */
+const PJM_TAM=[[1,'Mediana (1 casilla)'],[2,'Grande (2×2)'],[3,'Enorme (3×3)'],[4,'Gargantuesca (4×4)'],[5,'5×5 casillas'],[6,'6×6 casillas']];
 let pjMontSel='';
 function pjPesoDe(i){const p=objPeso(compFind('objetos',i.n));return p!=null?p:i.peso;}   // el peso se lee del compendio; lo copiado al inventario es solo respaldo
 function pjMonturasHTML(f,partes){
@@ -74,6 +76,12 @@ function pjMonturasHTML(f,partes){
       +'<div class="pjrow"><label class="btn sm">'+esc(T(img?'Cambiar imagen':'Añadir imagen'))+'<input type="file" accept="image/*" hidden data-pjmimg="'+id+'"></label>'
       +(img?'<button type="button" class="btn sm ghost" data-act="pjmontimgrm" data-id="'+id+'">'+esc(T('Quitar imagen'))+'</button>':'')
       +'<button type="button" class="btn sm danger" data-act="pjmontdel" data-id="'+id+'" data-confirm title="'+esc(T('Lo que lleva vuelve a tu inventario'))+'">'+esc(T('Quitar montura'))+'</button></div>';
+    const num=(k,min,max,l)=>'<input type="number" min="'+min+'" max="'+max+'" data-pjmf="'+k+'" data-id="'+id+'" value="'+m[k]+'" aria-label="'+esc(T(l))+'">',pm=100*m.pg/m.pgMax;
+    const perfil='<div class="pjmperf"><div class="pjmpg"><span>'+esc(T('Puntos de golpe'))+'</span><span class="pjrow">'+num('pg',0,m.pgMax,'PG actuales')+' / '+num('pgMax',1,9999,'PG máximos')+'</span><span class="pjhp"><i class="'+(pm>50?'ok':pm>25?'warn':'crit')+'" style="width:'+pm+'%"></i></span></div>'
+      +'<label>'+esc(T('CA'))+num('ca',0,40,'CA')+'</label><label>'+esc(T('Velocidad'))+'<input data-pjmf="vel" data-id="'+id+'" maxlength="30" value="'+esc(m.vel)+'"></label>'
+      +'<label class="pjmtam">'+esc(T('Tamaño'))+'<select data-pjmf="tam" data-id="'+id+'">'+PJM_TAM.map(([v,n])=>'<option value="'+v+'"'+(v===m.tam?' selected':'')+'>'+esc(T(n))+'</option>').join('')+'</select></label>'
+      +'<label>'+esc(T('Plazas'))+num('plazas',1,20,'Plazas')+'</label></div>'
+      +pjDet('mvis','Visión y sentidos',visCamposHTML(m.vis,Ficha.monturaVisAuto(m),k=>'data-pjmf="vis.'+k+'" data-id="'+id+'"'));
     const carga='<div class="pjhp pjcarga"><i class="'+cls+'" style="width:'+Math.min(100,c.pct)+'%"></i></div><p class="pjcargat"><b>'+esc(kg(c.total))+'</b> / '+esc(kg(c.capacidad))+' · '+esc(T('Libre'))+' '+esc(kg(Math.max(0,c.capacidad-c.total)))+'</p>'
       +(c.lleno?'<p class="pjwarn">'+esc(T('Lleva más de lo que aguanta: no puedes pasarle más peso.'))+'</p>':'');
     const por=f.inventario.filter(i=>!i.dia);
@@ -90,7 +98,7 @@ function pjMonturasHTML(f,partes){
       +(por.length?'<ul class="pjlist">'+pjInvOrdenar(por,pjPesoDe).map(filaJ).join('')+'</ul>':'<p class="pcsub">'+esc(T('No llevas nada que pasar.'))+'</p>')+'</div>'
       +'<div class="pjmcol"><h3><span class="noi18n">'+esc(m.nombre)+'</span> <span class="pjtag">'+m.inv.length+'</span></h3>'
       +(m.inv.length?'<ul class="pjlist">'+pjInvOrdenar(m.inv,pjPesoDe).map(filaM).join('')+'</ul>':'<p class="pcsub">'+esc(T('No lleva nada. Pasa objetos desde tu inventario.'))+'</p>')+'</div></div>';
-    return {box:'<div class="pjbox pjmont"><h3><span class="noi18n">'+esc(m.nombre)+'</span> <small class="pcsub">'+esc(m.tipo||T('Personalizada'))+'</small>'+pjPend(f,'mnt')+'</h3>'+cab+carga+'</div>',grid};};
+    return {box:'<div class="pjbox pjmont"><h3><span class="noi18n">'+esc(m.nombre)+'</span> <small class="pcsub">'+esc(m.tipo||T('Personalizada'))+'</small>'+pjPend(f,'mnt')+'</h3>'+cab+perfil+carga+'</div>',grid};};
   if(partes)return {intro,chips,alta,ms:ms.map(x=>({m:x,...una(x)}))};
   const u=una(m);
   return '<div class="pjmonts">'+intro+chips+u.box+u.grid+alta+'</div>';

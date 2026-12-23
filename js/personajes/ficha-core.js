@@ -34,8 +34,12 @@ const int=(v,a,b,d=0)=>{v=Math.trunc(Number(v));return Number.isFinite(v)?clamp(
 const txt=(v,n=80)=>typeof v==='string'?v.replace(/[\u0000-\u001f]/g,' ').trim().slice(0,n):'';
 const lista=(v,n=60,m=60)=>{const vistos=new Set();return (Array.isArray(v)?v:[]).slice(0,m).map(d=>txt(d,n)).filter(d=>d&&!vistos.has(d.toLowerCase())&&vistos.add(d.toLowerCase()));};
 const sinCtl=(v,n)=>typeof v==='string'?v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,' ').trim().slice(0,n):'';   // conserva saltos de línea
-/* Monturas del Manual del Jugador 2024 (equipo › Monturas y otros animales): nombre, capacidad de carga en kg y precio. */
-const MONTURAS=[['Caballo de guerra',270,'400 po'],['Caballo de monta',240,'75 po'],['Caballo de tiro',270,'50 po'],['Camello',225,'50 po'],['Elefante',660,'200 po'],['Mastín',97.5,'25 po'],['Mula',210,'8 po'],['Poni',112.5,'30 po']];
+/* Monturas del Manual del Jugador 2024 (equipo › Monturas y otros animales): nombre, capacidad de carga en kg, precio y su perfil (apéndice de criaturas, igual en el Manual de Monstruos 2024):
+   CA, PG, velocidad, tamaño en casillas y, si la tiene, visión en la oscuridad en metros. Las plazas no vienen en el manual: un jinete por animal y cuatro en el elefante. */
+const MONTURAS=[['Caballo de guerra',270,'400 po',{ca:11,pg:19,vel:'18 m',tam:2,plazas:1}],['Caballo de monta',240,'75 po',{ca:11,pg:13,vel:'18 m',tam:2,plazas:1}],['Caballo de tiro',270,'50 po',{ca:10,pg:15,vel:'12 m',tam:2,plazas:1}],
+  ['Camello',225,'50 po',{ca:10,pg:17,vel:'15 m',tam:2,plazas:1,osc:18}],['Elefante',660,'200 po',{ca:12,pg:76,vel:'12 m',tam:3,plazas:4}],['Mastín',97.5,'25 po',{ca:12,pg:5,vel:'12 m',tam:1,plazas:1,osc:18}],
+  ['Mula',210,'8 po',{ca:10,pg:11,vel:'12 m',tam:1,plazas:1}],['Poni',112.5,'30 po',{ca:10,pg:11,vel:'12 m',tam:1,plazas:1}]];
+const MONTURA_PROPIA={ca:10,pg:15,vel:'12 m',tam:2,plazas:1};   // con lo que nace una montura que no es del manual (un animal grande corriente); todo se puede cambiar
 const MAX_MONTURAS=6;
 const MAX_LIBROS=12,MAX_ENT_LIBRO=100,MAX_X_LIBRO=6000,MAX_TEXTO_LIBROS=400000;   // libros con texto por personaje, entradas por libro, caracteres por entrada y por todos los libros juntos (la fila de la ficha no pasa de ~1,9 millones)
 const mod=v=>Math.floor((v-10)/2);
@@ -108,17 +112,8 @@ function norm(x){
        let id=txt(e.id,20)||'e'+j;while(vi.has(id))id=id.slice(0,18)+Math.random().toString(36).slice(2,4);vi.add(id);
        return {id,t:txt(e.t,80),x:sinCtl(e.x,MAX_X_LIBRO)};}).filter(e=>e.t||e.x);
      if(L.length)f.libros[k]=L;}}
-  /* monturas (hasta 6): del Manual del Jugador (tipo = su nombre, capacidad fija) o propias (tipo '', capacidad a elección). Cada una lleva su propio inventario;
-     la imagen va aparte, en mntImg, para no engordar las propuestas del máster. */
-  {const vistos=new Set(),RECS=['alba','corto','largo'];
-   f.mnt=(Array.isArray(x.mnt)?x.mnt:[]).slice(0,MAX_MONTURAS).filter(m=>m&&typeof m==='object').map((m,k)=>{
-     let id=txt(m.id,20)||'m'+k;while(vistos.has(id))id=id.slice(0,18)+Math.random().toString(36).slice(2,4);vistos.add(id);
-     const p=MONTURAS.find(q=>q[0]===m.tipo),vi=new Set();
-     return {id,tipo:p?p[0]:'',nombre:txt(m.nombre,60)||(p?p[0]:'Montura'),cap:p?p[1]:pesoKg(m.cap),desc:sinCtl(m.desc,1000),
-       inv:(Array.isArray(m.inv)?m.inv:[]).slice(0,100).filter(i=>i&&typeof i==='object'&&txt(i.n,80)).map((i,j)=>{
-         let iid=txt(i.id,20)||'i'+j;while(vi.has(iid))iid=iid.slice(0,18)+Math.random().toString(36).slice(2,4);vi.add(iid);
-         return {id:iid,n:txt(i.n,80),q:int(i.q,1,99999,1),nota:txt(i.nota,200),peso:pesoKg(i.peso),sint:!!i.sint,uso:int(i.uso,0,999,0),ug:Math.min(int(i.ug,0,999,0),int(i.uso,0,999,0)),rec:RECS.includes(i.rec)?i.rec:'',mun:!!i.mun,cq:i.cq==null?null:int(i.cq,0,99999,0)};})};});
-   f.mntImg={};}
+  f.mnt=normMonturas(x.mnt);f.mntImg={};
+  {const v=visNorm(x.vis);if(v)f.vis=v;}   // lo puesto a mano en «Visión y sentidos» (ver visNorm); sin nada a mano, el campo no existe
   /* retrato: «tok» (token cuadrado) e «img» (retrato grande) como data URL de imagen; est: uno por estado activo (furia, forma salvaje…) que sustituye al base mientras dure */
   {const di=(v,max)=>typeof v==='string'&&/^data:image\/(webp|png|jpeg|gif);base64,[A-Za-z0-9+/=]+$/.test(v)&&v.length<=max?v:'';
    const par=(r,max1,max2)=>{const t=di(r&&r.tok,max1),g=di(r&&r.img,max2);return t||g?{...(t?{tok:t}:{}),...(g?{img:g}:{})}:null;};
@@ -148,6 +143,65 @@ function norm(x){
   const mx=hpMax(f);f.hp=x.hp==null?mx:int(x.hp,0,mx,mx);
   return f;
 }
+/* monturas (hasta 6): del Manual del Jugador (tipo = su nombre, capacidad fija) o propias (tipo '', capacidad a elección). Cada una lleva su propio inventario;
+   la imagen va aparte, en mntImg, para no engordar las propuestas del máster. Para el mapa: ca, pg y pgMax, vel (texto en metros), tam (casillas), plazas y, si se le pone a mano, vis;
+   las guardadas sin esos campos reciben los de su tipo. */
+function normMonturas(l){
+  const vistos=new Set(),RECS=['alba','corto','largo'],num=(v,a,b,d)=>v==null||v===''?d:int(v,a,b,d);
+  return (Array.isArray(l)?l:[]).slice(0,MAX_MONTURAS).filter(m=>m&&typeof m==='object').map((m,k)=>{
+    let id=txt(m.id,20)||'m'+k;while(vistos.has(id))id=id.slice(0,18)+Math.random().toString(36).slice(2,4);vistos.add(id);
+    const p=MONTURAS.find(q=>q[0]===m.tipo),d=p?p[3]:MONTURA_PROPIA,pgMax=num(m.pgMax,1,9999,d.pg),vis=visNorm(m.vis),vi=new Set();
+    return {id,tipo:p?p[0]:'',nombre:txt(m.nombre,60)||(p?p[0]:'Montura'),cap:p?p[1]:pesoKg(m.cap),desc:sinCtl(m.desc,1000),
+      ca:num(m.ca,0,40,d.ca),pg:num(m.pg,0,pgMax,pgMax),pgMax,vel:txt(m.vel,30)||d.vel,tam:num(m.tam,1,6,d.tam),plazas:num(m.plazas,1,20,d.plazas),...(vis?{vis}:{}),
+      inv:(Array.isArray(m.inv)?m.inv:[]).slice(0,100).filter(i=>i&&typeof i==='object'&&txt(i.n,80)).map((i,j)=>{
+        let iid=txt(i.id,20)||'i'+j;while(vi.has(iid))iid=iid.slice(0,18)+Math.random().toString(36).slice(2,4);vi.add(iid);
+        return {id:iid,n:txt(i.n,80),q:int(i.q,1,99999,1),nota:txt(i.nota,200),peso:pesoKg(i.peso),sint:!!i.sint,uso:int(i.uso,0,999,0),ug:Math.min(int(i.ug,0,999,0),int(i.uso,0,999,0)),rec:RECS.includes(i.rec)?i.rec:'',mun:!!i.mun,cq:i.cq==null?null:int(i.cq,0,99999,0)};})};});
+}
+/* ---- Visión y sentidos ----
+   «vis» es lo puesto a mano, todo opcional y en metros: {osc visión en la oscuridad, ciega, verd verdadera, alc tope de su vista (0, no ve con los ojos), ang ángulo de visión en grados, luz id de Plano.FUENTES que
+   lleva encendida al salir al mapa}. En los tres primeros, 0 es «ninguna» y manda sobre lo automático; lo que falta sale solo de los rasgos y las dotes (visAuto). Es la misma forma que usan las
+   criaturas y Sentidos.norm (js/combate/sentidos-core.js); este archivo no depende de él. */
+const VIS_CAMPOS=['osc','ciega','verd','alc','ang','luz'];
+function visNorm(v){
+  if(!v||typeof v!=='object'||Array.isArray(v))return null;
+  const o={},n=(x,a,b)=>{if(typeof x==='string')x=x.trim()?Number(x.replace(',','.')):NaN;return typeof x==='number'&&Number.isFinite(x)?Math.round(clamp(x,a,b)*100)/100:null;};
+  for(const k of ['osc','ciega','verd','alc']){const q=n(v[k],0,1500);if(q!=null)o[k]=q;}
+  {const q=n(v.ang,30,360);if(q!=null)o.ang=Math.round(q);}
+  if(typeof v.luz==='string'&&/^[a-z]{1,20}$/.test(v.luz))o.luz=v.luz;
+  return Object.keys(o).length?o:null;
+}
+/* Pone (o, con '' o null, devuelve a lo automático) un campo de vis en un objeto que lo lleva: la ficha o una de sus monturas. */
+function visPon(o,campo,valor){
+  if(!VIS_CAMPOS.includes(campo))return false;
+  const v={...(o.vis||{})};
+  if(valor==null||valor==='')delete v[campo];else{const q=visNorm({[campo]:valor});if(!q||!(campo in q))return false;v[campo]=q[campo];}
+  const r=visNorm(v);if(r)o.vis=r;else delete o.vis;return true;}
+const VIS_LEE=re=>s=>{const m=re.exec(s);return m?parseFloat(m[1].replace(',','.')):0;};
+const VIS_TXT={osc:VIS_LEE(/visi[oó]n en la oscuridad[^.;\n]{0,60}?(\d+(?:[.,]\d+)?)\s*m\b/i),ciega:VIS_LEE(/(?:visi[oó]n|vista) ciega[^.;\n]{0,60}?(\d+(?:[.,]\d+)?)\s*m\b/i),verd:VIS_LEE(/(?:visi[oó]n|vista) verdadera[^.;\n]{0,60}?(\d+(?:[.,]\d+)?)\s*m\b/i)};
+const DOTE_VIS={'acechador':{ciega:3},'lucha a ciegas':{ciega:3},'don de la vision verdadera':{verd:18}};   // de las dotes la ficha solo guarda el nombre
+/* Lo que se deduce de la ficha: {osc,ciega,verd en metros, de:{campo: de dónde sale}}. De cada sentido, el mayor; los rasgos que dicen «si ya posees visión en la oscuridad, aumenta en…» se suman al
+   final. No cuentan los sentidos de un compañero animal (su «Sentidos:») ni los rasgos que ofrecen varias opciones: no se sabe cuál está elegida. */
+function visAuto(f){
+  const r={osc:0,ciega:0,verd:0,de:{}},suma=[],pon=(k,v,de)=>{if(v>r[k]){r[k]=v;r.de[k]=de;}};
+  for(const g of f.rasgos){
+    const t=g.txt.replace(/\*{0,2}Sentidos:[^\n]*/gi,'');if(/elige un[oa]\b|a tu elecci[oó]n/i.test(t)&&!g.n.includes(': '))continue;
+    const n=fold(g.n),de=n==='vision en la oscuridad'||/^(linaje|legado|ascendencia)\b/.test(n)?'su especie':g.n,osc=VIS_TXT.osc(t),mas=/ya posees visi[oó]n en la oscuridad[^.]*?aumenta en (\d+)/i.exec(t);
+    if(osc&&mas)suma.push([osc,+mas[1],de]);else pon('osc',osc,de);
+    pon('ciega',VIS_TXT.ciega(t),de);pon('verd',VIS_TXT.verd(t),de);}
+  for(const [v,mas,de] of suma){if(r.osc){r.osc+=mas;r.de.osc+=' y '+de;}else pon('osc',v,de);}
+  for(const d of f.dotes)for(const [k,v] of Object.entries(DOTE_VIS[fold(d)]||{}))pon(k,v,d);
+  return r;
+}
+/* Los sentidos que valen: lo puesto a mano y, donde no hay nada, lo automático. alc, ang y luz solo existen a mano. */
+const visSobre=(a,vis)=>({osc:a.osc||0,ciega:a.ciega||0,verd:a.verd||0,...(vis||{})});
+const visDe=f=>visSobre(visAuto(f),f.vis);
+/* Los de una montura: los suyos o los de su tipo. */
+const monturaVisAuto=m=>{const p=MONTURAS.find(q=>q[0]===m.tipo);return {osc:p&&p[3].osc||0,ciega:0,verd:0,de:p&&p[3].osc?{osc:'su tipo'}:{}};};
+const monturaVis=m=>visSobre(monturaVisAuto(m),m.vis);
+/* En texto, como los «Sentidos» de una criatura («visión en la oscuridad 18 m, visión ciega 3 m»); todo: también el alcance, el ángulo y la luz. */
+function visTxt(v,todo){v=v||{};const m=n=>String(n).replace('.',',')+' m';
+  return [v.osc?'visión en la oscuridad '+m(v.osc):'',v.ciega?'visión ciega '+m(v.ciega):'',v.verd?'visión verdadera '+m(v.verd):'',
+    ...(todo?[v.alc!=null?(v.alc?'ve hasta '+m(v.alc):'no ve con los ojos'):'',v.ang?'ángulo de visión '+v.ang+'°':'',v.luz?'lleva luz ('+v.luz+')':'']:[])].filter(Boolean).join(', ');}
 const ok=f=>({ok:true,f}),no=error=>({ok:false,error});
 const copia=f=>norm(JSON.parse(JSON.stringify(f)));
 function anota(f,ctx,a,d){f.registro.push({t:(ctx&&ctx.ahora)||Date.now(),a,d:txt(d,200),por:txt(ctx&&ctx.quien,40)});if(f.registro.length>200)f.registro.splice(0,f.registro.length-200);return f;}
@@ -811,6 +865,7 @@ function editar(f,campo,valor,ctx){
   else if(campo==='insp'){g.insp=!!valor;}
   else if(campo==='muerte.ex'||campo==='muerte.fa'){g.muerte[campo.slice(7)]=int(valor,0,3);}
   else if(campo==='vel'){g.vel=txt(valor,20)||'9 m';}
+  else if(campo.startsWith('vis.')){if(!visPon(g,campo.slice(4),valor))return no('invalido');}   // '' vuelve a lo automático
   else if(campo==='agot'){g.agot=int(valor,0,6,0);}
   else if(campo.startsWith('pers.')&&PERS.includes(campo.slice(5))){const k=campo.slice(5);g.pers[k]=sinCtl(valor,PERS_CORTO.includes(k)?60:3000);}
   else if(campo==='magia.hab'){g.magia.hab=AB.includes(valor)?valor:'';}
@@ -855,6 +910,7 @@ function mdCompleta(f,l2,l){
   const s=[],mk=(t,v)=>v&&v.length&&s.push('',`**${t}:** ${v}`);
   const sv=salvas(f);if(sv.length)s.push('',`**${l2.sv}:** `+sv.map(a=>`${l.ab[AB.indexOf(a)]} ${fm(salvBonus(f,a))}`).join(', '));
   const hb=HABIL.map(([h])=>h).filter(h=>f.habil[h]);if(hb.length)s.push('',`**${l2.hb}:** `+hb.map(h=>`${HAB_NOM[h]} ${fm(habBonus(f,h))}${f.habil[h]===2?'★':''}`).join(', '));
+  {const v=visTxt(visDe(f),true);if(v)s.push('',`**Sentidos:** ${v}`);}   // solo en español de momento, como el resto de lo nuevo
   const at=f.ataques;if(at.length)s.push('',`**${l2.at}:**`,...at.map(a=>`- ${a.n} ${fm(a.b)}${a.dano?` · ${a.dano}${a.tipo?' '+a.tipo:''}`:''}${a.nota?` — ${a.nota}`:''}`));
   if(f.rasgos.length)s.push('',`**${l2.rg}:**`,...f.rasgos.map(r=>{const q=f.recursos.find(x=>x.id===r.r);return `- ${r.n}${q?` (${q.max-q.uso}/${q.max})`:''}${r.txt?': '+r.txt.replace(/\s*\n\s*/g,' '):''}`;}));
   const m=magia(f);
@@ -866,7 +922,7 @@ function mdCompleta(f,l2,l){
   if(f.inventario.length||mon.length)s.push('',`**${l2.iv}:**`,...(mon.length?['- '+l2.mo+': '+mon.map(([k,v])=>v+' '+k).join(', ')]:[]),...f.inventario.map(i=>`- ${i.n}${i.q>1?' ×'+i.q:''}${i.nota?' — '+i.nota:''}`));
   if(f.mnt.length){const kg=n=>Math.round(n*100)/100+' kg';   // monturas: su carga y lo que llevan (texto solo en español de momento, como el resto de lo nuevo)
     s.push('','**Monturas:**',...f.mnt.flatMap(m=>{const c=monturaCarga(m);
-      return [`- ${m.nombre}${m.tipo&&m.tipo!==m.nombre?` (${m.tipo})`:''} · ${kg(c.total)} / ${kg(c.capacidad)}${m.desc?' — '+m.desc.replace(/\s*\n\s*/g,' '):''}`,...m.inv.map(i=>`  - ${i.n}${i.q>1?' ×'+i.q:''}${i.nota?' — '+i.nota:''}`)];}));}
+      return [`- ${m.nombre}${m.tipo&&m.tipo!==m.nombre?` (${m.tipo})`:''} · CA ${m.ca} · PG ${m.pg}/${m.pgMax} · ${m.vel} · ${kg(c.total)} / ${kg(c.capacidad)}${m.desc?' — '+m.desc.replace(/\s*\n\s*/g,' '):''}`,...m.inv.map(i=>`  - ${i.n}${i.q>1?' ×'+i.q:''}${i.nota?' — '+i.nota:''}`)];}));}
   for(const k of PERS)if(f.pers[k])s.push('',`**${l2.pe[k]}:** ${f.pers[k].replace(/\s*\n\s*/g,' ')}`);
   return s;
 }
@@ -978,7 +1034,7 @@ function desdeRoliando(t,res){
      bloqueado  → solo el máster
    El jugador trabaja sobre la vista (valores aprobados + sus propuestas); el resto de la aplicación usa los valores aprobados. */
 const GRUPO_DE={muertes:'pg',hp:'pg',temp:'pg',agot:'pg',dgUsados:'gasto',slotsUsados:'gasto',pactUsados:'gasto',recursos:'gasto',activos:'gasto',maestrias:'gasto',maesCambio:'gasto',formas:'gasto',eleg:'progreso',dec:'gasto',nombre:'identidad',ret:'identidad',rsinc:'texto',especie:'identidad',trasfondo:'identidad',
-  ca:'datos',vel:'datos',notas:'texto',subclase:'identidad',tamano:'identidad',insp:'pg',muerte:'pg',inventario:'inventario',mnt:'inventario',mntImg:'identidad',libros:'texto',mon:'monedas',conjuros:'conjuros',niveles:'progreso',car:'progreso',dotes:'progreso',xp:'progreso',concedidas:'progreso',
+  ca:'datos',vel:'datos',vis:'datos',notas:'texto',subclase:'identidad',tamano:'identidad',insp:'pg',muerte:'pg',inventario:'inventario',mnt:'inventario',mntImg:'identidad',libros:'texto',mon:'monedas',conjuros:'conjuros',niveles:'progreso',car:'progreso',dotes:'progreso',xp:'progreso',concedidas:'progreso',
   habil:'progreso',salvac:'progreso',ataques:'datos',rasgos:'datos',otras:'datos',magia:'conjuros',defensas:'pg',pers:'texto',lin:'identidad',pgn:'progreso',esinc:'texto'};
 const POLITICAS=['libre','propuesta','bloqueado'];
 const POLITICAS_DEFECTO={pg:'libre',gasto:'libre',texto:'libre',identidad:'libre',inventario:'propuesta',monedas:'propuesta',conjuros:'propuesta',datos:'propuesta',progreso:'bloqueado'};
@@ -991,6 +1047,7 @@ function normPendientes(l){
     if(!p||typeof p!=='object'||!Array.isArray(p.partes))continue;
     const partes=[];
     for(const x of p.partes.slice(0,20)){if(x&&Object.hasOwn(GRUPO_DE,x.c)&&jx(x.antes).length<20000&&jx(x.despues).length<20000)partes.push({c:x.c,antes:JSON.parse(jx(x.antes)),despues:JSON.parse(jx(x.despues))});}
+    for(const q of partes)if(q.c==='mnt'){q.antes=normMonturas(q.antes);q.despues=normMonturas(q.despues);}   // una propuesta de antes de que las monturas tuvieran CA, PG…: si no, parecería que el máster las ha tocado
     if(partes.length)r.push({id:txt(p.id,20)||'p'+r.length,t:int(p.t,0,9e15),por:txt(p.por,40),desc:txt(p.desc,120),partes});
   }
   return r;
@@ -1011,19 +1068,20 @@ function cambiar(real,nueva,ctx,pol,via){
   const dif=k=>jx(v[k])!==jx(n[k]);
   const otros=Object.keys(n).filter(k=>!Object.hasOwn(GRUPO_DE,k)&&!['registro','pendientes'].includes(k)&&dif(k));
   if(otros.length)return {ok:false,error:'bloqueado',campo:otros[0]};
-  const cambiados=Object.keys(GRUPO_DE).filter(dif);
+  const cambiados=Object.keys(GRUPO_DE).filter(dif),mntPG=dif('mnt')&&soloPGMonturas(v.mnt,n.mnt);
   if(!cambiados.length)return {ok:true,f:real,propuestos:[],aplicados:[]};
   const dest={};
   for(const k of cambiados){
-    let p=P[GRUPO_DE[k]];
+    let p=P[k==='mnt'&&mntPG?'pg':GRUPO_DE[k]];   // herir o curar a una montura es como hacerlo con el personaje, no un cambio de inventario
     if(via==='subida'&&k!=='dec')p=P.progreso==='libre'?'libre':'propuesta';   // subir de nivel: nunca se bloquea del todo, se propone
     if(p==='bloqueado')return {ok:false,error:'bloqueado',campo:k};
     dest[k]=p;
   }
-  const g=copia(real),aplicados=[],partes=[];
+  let g=copia(real);const aplicados=[],partes=[];
   const previos=new Map(g.pendientes.flatMap(p=>p.partes.map(x=>[x.c,x.antes])));   // si ya había una propuesta sobre ese campo, el «antes» sigue siendo el valor aprobado
   for(const k of cambiados){
-    if(dest[k]==='libre'){g[k]=JSON.parse(jx(n[k]));aplicados.push(k);}
+    if(k==='mnt'&&mntPG&&dest[k]==='libre'){for(const m of n.mnt)if(v.mnt.find(y=>y.id===m.id).pg!==m.pg)g=fijarPGMontura(g,m.id,m.pg).f;aplicados.push(k);}   // solo los PG: lo demás de las monturas puede seguir pendiente de aprobar
+    else if(dest[k]==='libre'){g[k]=JSON.parse(jx(n[k]));aplicados.push(k);}
     else partes.push({c:k,antes:JSON.parse(jx(previos.has(k)?previos.get(k):real[k])),despues:JSON.parse(jx(n[k]))});
   }
   const pend=g.pendientes.map(p=>({...p,partes:p.partes.filter(x=>!partes.some(y=>y.c===x.c))})).filter(p=>p.partes.length);
@@ -1114,14 +1172,26 @@ function monMeter(lista,max,it,q){
 function monturaAnadir(f,x){const g=copia(f);if(g.mnt.length>=MAX_MONTURAS)return no('demasiados');
   const p=MONTURAS.find(q=>q[0]===(x&&x.tipo)),nombre=txt(x&&x.nombre,60);if(!p&&!nombre)return no('sin_nombre');
   g.mnt.push({id:'m'+Math.random().toString(36).slice(2,8),tipo:p?p[0]:'',nombre:nombre||p[0],cap:p?p[1]:pesoKg(x&&x.cap),desc:sinCtl(x&&x.desc,1000),inv:[]});return ok(norm(g));}
-/* campo: nombre | desc | tipo (una del manual o '' = propia) | cap (solo las propias) */
+/* campo: nombre | desc | tipo (una del manual o '' = propia) | cap (solo las propias) | ca | pg | pgMax | vel | tam | plazas | vis.osc, vis.ciega… ('' vuelve a lo de su tipo). Al cambiar a un tipo
+   del manual toma su perfil. */
 function monturaEditar(f,id,campo,v){const g=copia(f),m=g.mnt.find(x=>x.id===id);if(!m)return no('no_existe');
   if(campo==='nombre'){v=txt(v,60);if(!v)return no('sin_nombre');m.nombre=v;}
   else if(campo==='desc')m.desc=sinCtl(v,1000);
   else if(campo==='cap'){if(m.tipo)return no('invalido');m.cap=pesoKg(v);}
-  else if(campo==='tipo'){const p=MONTURAS.find(q=>q[0]===v);m.tipo=p?p[0]:'';if(p)m.cap=p[1];}
+  else if(campo==='tipo'){const p=MONTURAS.find(q=>q[0]===v);m.tipo=p?p[0]:'';if(p){m.cap=p[1];for(const k of ['ca','pg','pgMax','vel','tam','plazas','vis'])delete m[k];}}
+  else if(['ca','pg','pgMax','tam','plazas'].includes(campo)){if(String(v).trim()===''||!Number.isFinite(Number(v)))return no('invalido');if(campo==='pg')return fijarPGMontura(f,id,v);
+    const lleno=m.pg>=m.pgMax;m[campo]=v;if(campo==='pgMax'&&lleno)delete m.pg;}   // ilesa, sigue ilesa con los PG nuevos
+  else if(campo==='vel'){v=txt(v,30);if(!v)return no('invalido');m.vel=/^\d+(?:[.,]\d+)?$/.test(v)?v+' m':v;}
+  else if(campo.startsWith('vis.')){if(!visPon(m,campo.slice(4),v))return no('invalido');}
   else return no('invalido');
   return ok(norm(g));}
+/* ¿Lo único distinto entre dos listas de monturas son los PG? */
+const soloPGMonturas=(a,b)=>{const q=l=>jx((l||[]).map(m=>({...m,pg:0})));return q(a)===q(b);};
+/* Pone los PG actuales de una montura (el combate y la hoja). También en las propuestas pendientes que la incluyan: aceptarlas después no puede curarla ni herirla. */
+function fijarPGMontura(f,mid,pg){const g=copia(f);let hay=false;
+  const pon=l=>{for(const m of Array.isArray(l)?l:[])if(m.id===mid){hay=true;m.pg=int(pg,0,m.pgMax,m.pg);}};
+  pon(g.mnt);for(const p of g.pendientes)for(const q of p.partes)if(q.c==='mnt'){pon(q.antes);pon(q.despues);}
+  return hay?ok(g):no('no_existe');}
 /* Quitar una montura devuelve al inventario del personaje todo lo que llevaba. */
 function monturaQuitar(f,id){const g=copia(f),m=g.mnt.find(x=>x.id===id);if(!m)return no('no_existe');
   for(const i of m.inv)if(!monMeter(g.inventario,200,i,i.q))return no('demasiados');
@@ -1339,6 +1409,7 @@ function comoCombatiente(f){
     ab:AB.map(a=>f.car[a]),sv:AB.map(a=>salvBonus(f,a)),esp:f.especie,tf:f.trasfondo};
   const hs=HABIL.filter(([h])=>f.habil[h]).map(([h])=>HAB_NOM[h]+' '+(habBonus(f,h)>=0?'+':'')+habBonus(f,h));if(hs.length)o.sk=hs.join(', ');
   const D=k=>f.defensas[k].join(', ');if(f.defensas.vul.length)o.vu=D('vul');if(f.defensas.res.length)o.re=D('res');if(f.defensas.inm.length)o.im=D('inm');
+  {const se=visTxt(visDe(f));if(se)o.se=se;if(f.vis)o.vis={...f.vis};}   // se: los sentidos que valen, como los de una criatura; vis: solo lo puesto a mano (manda sobre el texto)
   if(f.otras.idiomas.length)o.la=f.otras.idiomas.join(', ');
   if(f.ataques.length)o.a=f.ataques.map(a=>[a.n,'Ataque: '+(a.b>=0?'+':'')+a.b+(a.dano?'. Impacto: '+a.dano+(a.tipo?' de daño '+a.tipo:''):'')+(a.nota?'. '+a.nota:'')]);
   if(lanza)o.spc={ab:hab?HAB_ES[hab]:'',dc:mg?mg.cd:null,atk:mg?mg.atq:null,slots,used:usados,list:f.conjuros.slice()};
@@ -1386,5 +1457,5 @@ function sustituir(lista,idViejo,idNuevo,estadoViejo,ctx){
   const n2=copia(r2.f);n2.jugador=v.jugador;
   return {ok:true,lista:lista.map(x=>x.id===v.id?r1.f:x.id===n.id?n2:x)};
 }
-return {MONTURAS,MAX_MONTURAS,monturaCarga,monturaAnadir,monturaEditar,monturaQuitar,monturaImg,monturaPasar,carga,sintonia,oroTotal,invUbicar,invPeso,pesoKg,desdeRoliando,conflictos,HAB_NOM,HABIL,PERS,OTRAS,DEFS,salvas,salvBonus,habBonus,pasiva,magia,habilidadSet,salvacionSet,ataqueAnadir,ataqueQuitar,rasgoAnadir,rasgoQuitar,retratoSet,retratoActual,conjuroNivel,conjuroPreparar,listaAnadir,listaQuitar,cambiar,vista,resolver,resolverTodos,retirar,invAnadir,invQuitar,invMarcar,invUsar,invRecargar,invCantidad,invContenido,maestriaCupo,maestriaSet,maestriaCambiar,sincDiario,libroEscribir,libroBorrar,tienePluma,MAX_LIBROS,MAX_ENT_LIBRO,MAX_X_LIBRO,MAX_TEXTO_LIBROS,invGuardar,decisiones,decisionCerrar,trucoLinaje,conjuroSustituir,normPoliticas,POLITICAS_DEFECTO,POLITICAS,GRUPO_DE,MON,unir,quitar,enCampana,cambiarEstado,sustituir,fijarPG,fijarEspacios,lanzar,conjuroAnadir,conjuroQuitar,comoCombatiente,AB,XP,CLASES,dmAnotar,dmQuitar,devolverSlot,devolverPact,devolverRecurso,nuevoRecurso,quitarRecurso,recursosClase,sincRecursos,rasgosNivel,iniciativa,velTxt,penTir,penVel,nivelDa,nivelFalta,subirNivel,doteLeer,doteOk,doteDa,dotesElegibles,formaValida,formasTope,formasCupo,formaAnadir,formaSustituir,crNum,vdTxt,espItems,sincEspecie,efectosClase,derivados,equipado,statblock,activar,desactivar,norm,mod,nivel,nivelClase,prof,clases,hpMax,dg,espacios,nivelConjMax,conjuroTope,dano,curar,salvMuerte,muerto,revivir,notaMuerte,temporales,usarSlot,usarPact,usarRecurso,descansoCorto,descansoLargo,puedeSubir,conceder,subir,bajar,editar,exportar,importar};
+return {visNorm,visAuto,visDe,visTxt,monturaVis,monturaVisAuto,fijarPGMontura,MONTURAS,MAX_MONTURAS,monturaCarga,monturaAnadir,monturaEditar,monturaQuitar,monturaImg,monturaPasar,carga,sintonia,oroTotal,invUbicar,invPeso,pesoKg,desdeRoliando,conflictos,HAB_NOM,HABIL,PERS,OTRAS,DEFS,salvas,salvBonus,habBonus,pasiva,magia,habilidadSet,salvacionSet,ataqueAnadir,ataqueQuitar,rasgoAnadir,rasgoQuitar,retratoSet,retratoActual,conjuroNivel,conjuroPreparar,listaAnadir,listaQuitar,cambiar,vista,resolver,resolverTodos,retirar,invAnadir,invQuitar,invMarcar,invUsar,invRecargar,invCantidad,invContenido,maestriaCupo,maestriaSet,maestriaCambiar,sincDiario,libroEscribir,libroBorrar,tienePluma,MAX_LIBROS,MAX_ENT_LIBRO,MAX_X_LIBRO,MAX_TEXTO_LIBROS,invGuardar,decisiones,decisionCerrar,trucoLinaje,conjuroSustituir,normPoliticas,POLITICAS_DEFECTO,POLITICAS,GRUPO_DE,MON,unir,quitar,enCampana,cambiarEstado,sustituir,fijarPG,fijarEspacios,lanzar,conjuroAnadir,conjuroQuitar,comoCombatiente,AB,XP,CLASES,dmAnotar,dmQuitar,devolverSlot,devolverPact,devolverRecurso,nuevoRecurso,quitarRecurso,recursosClase,sincRecursos,rasgosNivel,iniciativa,velTxt,penTir,penVel,nivelDa,nivelFalta,subirNivel,doteLeer,doteOk,doteDa,dotesElegibles,formaValida,formasTope,formasCupo,formaAnadir,formaSustituir,crNum,vdTxt,espItems,sincEspecie,efectosClase,derivados,equipado,statblock,activar,desactivar,norm,mod,nivel,nivelClase,prof,clases,hpMax,dg,espacios,nivelConjMax,conjuroTope,dano,curar,salvMuerte,muerto,revivir,notaMuerte,temporales,usarSlot,usarPact,usarRecurso,descansoCorto,descansoLargo,puedeSubir,conceder,subir,bajar,editar,exportar,importar};
 })();

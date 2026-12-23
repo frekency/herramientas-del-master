@@ -119,6 +119,7 @@ const TAIL=`<script>
     // encargo E6: las zonas están siempre activas, así que la hoja es siempre el libro del Grimorio (el estado «sin la zona» ya no existe en la app)
     ok('el libro añade el anillo, el escudo, la cuenta de huecos y la cinta Hoja, y reparte cada pestaña en páginas',!!body().querySelector('.pjvida>.grvit')&&!!body().querySelector('.grcuenta')
       &&body().querySelector('.pjsheet').hasAttribute('data-grpags')&&pjTabs().length===8&&pjTabs()[0][0]==='hoja'&&body().querySelectorAll('.pjtabs .pjtab').length===8&&[...body().querySelectorAll('.pjpan')].every(p=>!p.querySelector(':scope>.grsp')||[...p.children].every(x=>x.classList.contains('grsp'))));
+    ok('la cinta Hoja acaba en «Visión y sentidos», con sus campos',(l=>l.length>0&&l[l.length-1].dataset.titulo==='Visión y sentidos'&&l[l.length-1].querySelectorAll('[data-vis]').length===6)([...body().querySelectorAll('.pjpan[data-p="hoja"]>.grsp')]));
     ok('la hoja lleva la clase (estilo propio)',body().querySelector('.pjsheet').dataset.clase==='mago');
     {const a=body().querySelector('.pjdesc [data-act="pjlong"]');ok('sin el atajo grande del descanso largo (encargo H); queda el «Largo» de siempre',!body().querySelector('.grdesc')&&!!a&&a.dataset.act==='pjlong'&&a.hasAttribute('data-confirm')&&[...a.attributes].every(x=>!x.name.startsWith('data-pj')));
       if(innerWidth<=860)ok('ventana estrecha: sin paginador (solo en el libro)',getComputedStyle(body().querySelector('.grpag')).display==='none');}

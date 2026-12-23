@@ -59,12 +59,12 @@ function resumen(p){
   if(q.tipo==='persecucion'){r.tipo='persecucion';r.ronda=int(q.persecucion.ronda,1,1e6,1);r.criaturas=arr(q.persecucion.participantes).length||q.creatures.length;}   // una persecución cuenta sus participantes
   return r;
 }
-/* la lista `items` de un encuentro guardado a partir de criaturas (la de «Guardar el actual»): solo las que no son personajes.
+/* la lista `items` de un encuentro guardado a partir de criaturas (la de «Guardar el actual»): solo las que no son personajes ni sus monturas y transportes.
    esPJ(c): el predicado de la app (isPC); sin él, el bando de la criatura con pc */
 function itemsDe(creatures,factions,esPJ){
   const F=arr(factions),fac=id=>F.find(f=>f&&f.id===id)||{name:'¿?',color:'#888',pc:false};
   const pj=typeof esPJ==='function'?esPJ:c=>!!fac(c.factionId).pc;
-  return arr(creatures).filter(c=>obj(c)&&!c.pcId&&!pj(c)).map(c=>{const f=fac(c.factionId);
+  return arr(creatures).filter(c=>obj(c)&&!c.pcId&&!c.mnt&&!pj(c)).map(c=>{const f=fac(c.factionId);
     return {tpl:c.tpl,name:c.name,fname:f.name,fcolor:f.color,maxHp:c.maxHp,ac:c.ac,initBonus:c.initBonus||0,notes:c.notes||''};});
 }
 // JSON con las claves ordenadas: la nube (jsonb) no conserva el orden de las claves y así una foto que vuelve igual no cuenta como cambio

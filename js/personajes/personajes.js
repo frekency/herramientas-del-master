@@ -3,6 +3,7 @@ import {$,esc,ic,lgIco,KEY} from '../nucleo/utilidades-iniciales.js';
 import {state} from '../combate/estado-combate.js';
 import {todasCriaturas,toast} from '../combate/combate.js';
 import {render} from '../combate/combate-render.js';
+import {monAlCombate} from '../combate/monturas-datos.js';
 import {fillCompDL} from '../compendio/compendio-dar.js';
 import {fold} from '../compendio/conjuros-datos.js';
 import {_set_GRP,GRP,grpSave,grpSync,jugadoresConCuenta} from '../campana/grupos-campana.js';
@@ -28,6 +29,7 @@ function pjAlCombate(){
     const mx=Ficha.hpMax(f),ib=Ficha.iniciativa(f)+(Ficha.penTir(f)||0);   // el combate tira d20 + initBonus: es el cálculo final, así que lleva el cansancio (la hoja enseña la iniciativa normal)
     if(c.name!==f.nombre||c.maxHp!==mx||c.hp!==f.hp||(c.temp||0)!==f.temp||c.ac!==pjCA(f).v||c.initBonus!==ib){c.name=f.nombre;c.maxHp=mx;c.hp=f.hp;c.temp=f.temp;c.ac=pjCA(f).v;c.initBonus=ib;cambio=true;}}
   if(cambio){try{Store.set(KEY,JSON.stringify(state));}catch{}render();}
+  monAlCombate();   // y sus monturas, si están en el mapa
 }
 /* La ficha con la forma de la tarjeta de combate, para el panel de turno y la lista de grupos. */
 function pjProy(id){if(!pjCargado)pjLoad();const f=PJC.find(x=>x.id===id);const rt=f?Ficha.retratoActual(f):null,tk=rt&&(rt.tok||rt.img);return f?{...Ficha.comoCombatiente(f),...(tk?{tok:tk}:{}),ac:pjCA(f).v,tyl:pjCls(f)+(f.especie?' · '+f.especie:''),pen:Ficha.penTir(f)||0}:null;}   // pen: cansancio para los botones de d20 de su tarjeta (sbHTML)
@@ -35,7 +37,7 @@ const pjCtx=()=>({rol:PJROL,quien:PJROL==='dm'?T('Máster'):T('Jugador'),ahora:D
 const pjCfg=()=>{try{const o=JSON.parse(Store.get(PJCFG)||'{}');return o&&typeof o==='object'&&!Array.isArray(o)?o:{};}catch{return {};}};
 const pjCfgSet=patch=>{try{Store.set(PJCFG,JSON.stringify({...pjCfg(),...patch}));}catch{}try{Indice.invalida();}catch{}};
 const pjPoliticas=()=>Ficha.normPoliticas(pjCfg().permisos);
-const PJGRUPO={pg:'PG y agotamiento',gasto:'Espacios, recursos y dados gastados',identidad:'Nombre, especie y trasfondo',datos:'CA y velocidad',texto:'Notas',inventario:'Inventario',monedas:'Monedas',conjuros:'Conjuros',progreso:'Nivel, características, dotes y experiencia'};
+const PJGRUPO={pg:'PG y agotamiento',gasto:'Espacios, recursos y dados gastados',identidad:'Nombre, especie y trasfondo',datos:'CA, velocidad y sentidos',texto:'Notas',inventario:'Inventario',monedas:'Monedas',conjuros:'Conjuros',progreso:'Nivel, características, dotes y experiencia'};
 const PJPOL={libre:'Libre',propuesta:'Con aprobación',bloqueado:'Bloqueado'};
 const pjCriterio=()=>{try{return JSON.parse(Store.get(PJCFG)||'{}').criterio==='xp'?'xp':'hito';}catch{return 'hito';}};
 /* f es lo que se enseña y sobre lo que se calculan las operaciones: para el máster, la ficha aprobada; para el jugador, esa ficha con sus propuestas puestas. real siempre es la aprobada. */
@@ -360,6 +362,7 @@ function pjResumen(x){
   if(x.c==='niveles')return T('Nivel')+' '+(x.antes||[]).length+' → '+(x.despues||[]).length;
   if(x.c==='car')return Ficha.AB.filter(a=>(x.antes||{})[a]!==(x.despues||{})[a]).map(a=>T(ABK[a])+' '+(x.antes||{})[a]+' → '+(x.despues||{})[a]).join(' · ');
   if(x.c==='dotes'){const a=x.antes||[],d=x.despues||[];return d.filter(n=>!a.includes(n)).map(n=>'+ '+n).join(', ');}
+  if(x.c==='vis')return T('Visión y sentidos')+': '+(Ficha.visTxt(x.antes,true)||T('automático'))+' → '+(Ficha.visTxt(x.despues,true)||T('automático'));
   if(typeof x.despues==='object')return T(PJGRUPO[Ficha.GRUPO_DE[x.c]]||x.c);
   return x.c+': '+String(x.antes)+' → '+String(x.despues);
 }
@@ -375,7 +378,7 @@ function pjPendientesHTML(f){
 }
 /* ---- Cambios de jugadores (#cambios-jugadores, solo máster): todas las propuestas de la campaña, por personaje, campo a campo ----
    Cada propuesta guarda el valor aprobado al proponerla («antes») y el propuesto («después»); no guarda motivo ni texto del jugador. */
-const CJ_CAMPO={hp:'PG',temp:'PG temporales',muertes:'Salvaciones de muerte',muerte:'Salvaciones de muerte',agot:'Agotamiento',insp:'Inspiración',defensas:'Defensas',ca:'CA',vel:'Velocidad',
+const CJ_CAMPO={hp:'PG',temp:'PG temporales',muertes:'Salvaciones de muerte',muerte:'Salvaciones de muerte',agot:'Agotamiento',insp:'Inspiración',defensas:'Defensas',ca:'CA',vel:'Velocidad',vis:'Visión y sentidos',
   ataques:'Ataques',rasgos:'Rasgos',otras:'Otras competencias',xp:'Experiencia',concedidas:'Niveles concedidos',niveles:'Nivel',car:'Características',dotes:'Dotes',habil:'Habilidades',
   salvac:'Salvaciones',eleg:'Elecciones de clase',pgn:'PG por nivel',nombre:'Nombre',especie:'Especie',trasfondo:'Trasfondo',subclase:'Subclase',tamano:'Tamaño',lin:'Linaje',ret:'Retrato',
   mntImg:'Imagen de montura',libros:'Libros',notas:'Notas',pers:'Personalidad e historia',rsinc:'Notas',esinc:'Notas',inventario:'Inventario',mnt:'Monturas',mon:'Monedas',conjuros:'Conjuros',magia:'Magia',
@@ -417,6 +420,7 @@ function cjParteHTML(x){
   if(x.c==='niveles'){const cl=l=>Object.entries(Ficha.clases({niveles:Array.isArray(l)?l:[]})).map(([c,n])=>T(CLSN[c]||c)+' '+n).join(' / ')||T('Sin clase');
     return cjFila(et,cjPasa((Array.isArray(a)?a.length:0)+' ('+cl(a)+')',(Array.isArray(d)?d.length:0)+' ('+cl(d)+')'));}
   if(Array.isArray(a)||Array.isArray(d))return cjFila(et,cjLista(a,d));
+  if(x.c==='vis')return cjFila(et,cjPasa(Ficha.visTxt(a,true)||T('automático'),Ficha.visTxt(d,true)||T('automático')));
   if((a&&typeof a==='object')||(d&&typeof d==='object')){
     const ks=[...new Set([...Object.keys(a||{}),...Object.keys(d||{})])].filter(k=>JSON.stringify((a||{})[k])!==JSON.stringify((d||{})[k]));
     return cjFila(et,ks.length?ks.slice(0,8).map(k=>'<span>'+esc(k)+' '+cjPasa(cjValor((a||{})[k]),cjValor((d||{})[k]))+'</span>').join(''):'—');}

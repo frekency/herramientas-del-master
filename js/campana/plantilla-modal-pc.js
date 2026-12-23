@@ -23,6 +23,7 @@ export default String.raw`
         <label class="f w2">Habilidades<input id="pc-sk" placeholder="Conocimiento arcano +7, Percepción +4"></label>
         <label class="f w2">Sentidos<input id="pc-se" placeholder="visión en la oscuridad 18 m"></label>
         <label class="f w2">Resistencias<input id="pc-re"></label>
+        <fieldset class="full visform"><legend>Visión y sentidos en el mapa</legend><div id="pc-vis"></div></fieldset>
       </div>
       <p class="hint" style="margin-top:12px">Cada entrada empieza con <b>### Nombre</b>. Escribe <b>Ataque: +7</b>, los dados como <b>1d8 + 4 de daño cortante</b> y <b>CD 15</b>, y en la ficha aparecerán como botones para tirar.</p>
       <div class="esec">

@@ -105,6 +105,13 @@ test('asentamiento: determinista, edificios sin pisarse ni pisar calles, río ni
   }
 });
 
+test('tinta: el mismo mapa a pluma, en todos los tipos, determinista y sin los colores de los otros estilos',()=>{
+  for(const [t,p] of [['mazmorra',{}],['mazmorra',{estilo:'cueva'}],['asentamiento',{escala:'aldea'}],['campamento',{}]]){
+    const m=GM.generar(t,p,'pluma'),a=GM.svg(m,{estilo:'tinta',rejilla:true}),c=[...new Set(a.match(/#[0-9a-f]{6}/g))];
+    assert.equal(a,GM.svg(m,{estilo:'tinta',rejilla:true}),t+': no es determinista');assert.notEqual(a,GM.svg(m,{rejilla:true}));assert.doesNotMatch(a,/NaN|undefined|Infinity/);
+    for(const x of c){const [r,g,b]=[1,3,5].map(i=>parseInt(x.slice(i,i+2),16));assert.ok(Math.max(r,g,b)-Math.min(r,g,b)<30,t+': '+x+' no es de tinta');}
+  }
+});
 test('asentamiento ilustrado: el mismo modelo con otro dibujo, un tejado por edificio y determinista',()=>{
   for(const escala of ['aldea','ciudad']){
     const pv={escala,rio:true,muralla:escala==='ciudad'},m=GM.generar('asentamiento',pv,1),antes=JSON.stringify(m);
@@ -115,7 +122,7 @@ test('asentamiento ilustrado: el mismo modelo con otro dibujo, un tejado por edi
     assert.equal(b,GM.svg(m,{estilo:'ilustrado'}),escala+': el dibujo no es determinista');
   }
   const k=GM.generar('campamento',{},1);
-  assert.equal(GM.svg(k,{estilo:'ilustrado'}),GM.svg(k,{}),'fuera de los asentamientos, «ilustrado» dibuja el esquemático');
+  for(const x of [k,GM.generar('mazmorra',{},1),GM.generar('mazmorra',{estilo:'cueva'},1)]){const a=GM.svg(x,{estilo:'ilustrado'});assert.notEqual(a,GM.svg(x,{}),x.tipo+': el tema moderno es otro dibujo');assert.equal(a,GM.svg(x,{estilo:'ilustrado'}));assert.doesNotMatch(a,/NaN|undefined/);}
 });
 
 test('campamento: la hoguera en el centro exacto y en la casilla central con 1,5, 3 y 6 m; el río lejos del claro y de borde a borde',()=>{
@@ -233,7 +240,7 @@ test('medidas para guardar el mapa como imagen con cuadrícula: píxeles del SVG
 test('SVG: la rejilla es una capa encima, la rosa va en la franja del pie con el norte arriba, todo en metros y sin pie no hay franja',()=>{
   const mapas=[GM.generar('mazmorra',{},2),GM.generar('mazmorra',{estilo:'cueva'},2),GM.generar('campamento',{},2),GM.generar('asentamiento',{escala:'aldea'},2),GM.generar('asentamiento',{escala:'pueblo',ancho:400,alto:150},2)];
   const rosaDe=s=>(s.match(/<g class="mp-rosa".*?<\/g>(?=<\/svg>)/)||[''])[0];
-  for(const m of mapas)for(const estilo of (m.tipo==='asentamiento'?['esquematico','ilustrado']:['esquematico']))for(const L of [null,1.5,6]){
+  for(const m of mapas)for(const estilo of ['esquematico','ilustrado','tinta'])for(const L of [null,1.5,6]){
     const op={estilo,rejilla:!!L,casilla_m:L||undefined},et=`${m.tipo} ${m.params.estilo||m.escala||''} ${estilo} ${L||'sin rejilla'}`;
     const con=GM.svg(m,op),sin=GM.svg(m,{...op,rosa:false});
     assert.equal((con.match(/class="mp-rosa"/g)||[]).length,1,et+': activa por defecto, debe haber una rosa');

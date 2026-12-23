@@ -1,7 +1,7 @@
 import './creador-metodo.js';
 import {DMG,esc,lgIco} from '../nucleo/utilidades-iniciales.js';
 import {toast} from '../combate/combate.js';
-import {claveAttr,penAttr,pjAdvHTML,rich} from '../compendio/ficha-criatura.js';
+import {claveAttr,penAttr,pjAdvHTML,rich,visCamposHTML} from '../compendio/ficha-criatura.js';
 import {compFind} from '../compendio/bestiario.js';
 import {SCHOOLS} from '../compendio/modulos.js';
 import {fold,SPELL_LIST,SPELLS} from '../compendio/conjuros-datos.js';
@@ -300,6 +300,8 @@ function pjSubSel(f){
     +L.map(x=>'<option value="'+esc(x)+'"'+(x===act?' selected':'')+'>'+esc(x)+'</option>').join('')+'</select>';
 }
 /* El archivo elegido como retrato: «tok» cuadrado de 160 px, «img» retrato grande (hasta 640 px). Devuelve un data URL o ''. */
+/* «Visión y sentidos» (Ficha.vis…): se cambia aquí y de aquí la toma su ficha del mapa. */
+const pjVisHTML=f=>'<p class="pcsub">'+esc(T('Lo que ve en el mapa. Sale solo de su especie, sus rasgos y sus dotes; escribe un número para cambiarlo (0 = no tiene).'))+'</p>'+visCamposHTML(f.vis,Ficha.visAuto(f),k=>'data-pjf="vis.'+k+'"');
 /* CA del personaje: la calcula el motor desde la clase, la armadura y el escudo equipados (Bárbaro sin armadura: 10 + Des + Con…); ya no se escribe a mano. */
 function pjCA(f){
   try{const s=Ficha.statblock(f,pjDatosClase()||{},pjEq,()=>null);return {v:s.ca.v,o:s.ca.o||'',vel:s.vel};}catch{return {v:f.ca,o:'',vel:f.vel};}
@@ -416,7 +418,8 @@ function pjSheetHTML(f,lista){
   if(dead)r=pjIncRes(r,pjMuertoBanner(f));   // ficha bloqueada: la columna izquierda de siempre (identidad y PG, retrato en gris) sin controles ni descansos, con el aviso de muerte; el inventario se queda solo en la derecha
   // ---- franja de datos fijos
   const cc=pjCA(f),st=(l,v,u)=>'<div class="pjst"><span class="pjstl">'+esc(T(l))+'</span><b class="pjstv">'+(String(v).startsWith('<button')?v:esc(v))+(u?'<small>'+esc(u)+'</small>':'')+'</b></div>',vm=/^([\d.,]+)\s*(.*)$/.exec(String(cc.vel||f.vel).trim());
-  const franja='<div class="pjstrip">'+st('CA',cc.v)+st('Velocidad',vm?vm[1]:cc.vel,vm?vm[2]:'')+st('Iniciativa',pjTir(Ficha.iniciativa(f),T('Iniciativa'),f,'iniciativa'))+st('Competencia',pjSgn(pb))+st('Percepción pasiva',Ficha.pasiva(f,'percepcion'))+(f.agot>0?st('Cansancio','−'+(2*f.agot)):'')+'</div>';
+  const vs=Ficha.visDe(f),vo=Math.max(vs.osc,vs.ciega,vs.verd),mt=n=>String(n).replace('.',','),visSt=st('Ve a oscuras',vo?mt(vo):T('No'),vo?'m':'')+(vs.alc!=null?st('Alcance de su vista',mt(vs.alc),'m'):'');   // de un vistazo, el mayor de sus sentidos
+  const franja='<div class="pjstrip">'+st('CA',cc.v)+st('Velocidad',vm?vm[1]:cc.vel,vm?vm[2]:'')+st('Iniciativa',pjTir(Ficha.iniciativa(f),T('Iniciativa'),f,'iniciativa'))+st('Competencia',pjSgn(pb))+st('Percepción pasiva',Ficha.pasiva(f,'percepcion'))+visSt+(f.agot>0?st('Cansancio','−'+(2*f.agot)):'')+'</div>';
   const abs='<div class="pjabs">'+Ficha.AB.map(a=>{const v=f.car[a],m=Ficha.mod(v);
     return '<div class="pjab"><span class="k">'+esc(T(ABK[a]))+'</span><span class="m">'+pjTir(m,T('Prueba de')+' '+T(ABN[a]),f,'prueba:'+a)+'</span>'+'<span class="lk" title="'+esc(T('Cambia solo al subir de nivel'))+'">'+v+'</span>'
      +'</div>';}).join('')+'</div>';
@@ -445,11 +448,11 @@ function pjSheetHTML(f,lista){
   const regL=f.registro.slice(-40).reverse().map(x=>'<li><small class="pcsub noi18n">'+esc(new Date(x.t).toLocaleString())+(x.por?' · '+esc(x.por):'')+'</small><span class="noi18n">'+esc(x.a+(x.d?': '+x.d:''))+'</span></li>').join('');
   const pRegistro='<details class="pjbox"><summary>'+esc(T('Registro de cambios'))+' ('+f.registro.length+')</summary><ul class="pjlist">'+regL+'</ul></details>';
   let pan;
-  if(gr)pan=grPaneles(f,{abs,st,cc,vm,pb,esp,camp,rel,pRecursosDM,pRecursos,pFormas,pDupEsp,pNotasCaja,pDmSolo,pIde,pExpT,pExp,pAcc,regL});
+  if(gr)pan=grPaneles(f,{abs,st,visSt,cc,vm,pb,esp,camp,rel,pRecursosDM,pRecursos,pFormas,pDupEsp,pNotasCaja,pDmSolo,pIde,pExpT,pExp,pAcc,regL});
   else{
   const pCombate=abs+pjMuerteAyuda(f)+pjEstadosHTML(f)+pjEfectosHTML(f)
    +pjDet('hab','Habilidades y salvaciones',pjHabHTML(f),pjPend(f,'habil','salvac'))+pjDet('atq','Ataques',pjAtqHTML(f),pjPend(f,'ataques'))
-   +pjDet('def','Estados, resistencias y vulnerabilidades',pjListaHTML(f,'defensas',Ficha.DEFS),pjPend(f,'defensas'));
+   +pjDet('def','Estados, resistencias y vulnerabilidades',pjListaHTML(f,'defensas',Ficha.DEFS),pjPend(f,'defensas'))+pjDet('vis','Visión y sentidos',pjVisHTML(f),pjPend(f,'vis'));
   const pRasgos=pjDet('ras','Rasgos y características de clase',pjRasHTML(f),pjPend(f,'rasgos'))+pRecursos+(pFormas?'<div class="pjbox"><h3>'+esc(T('Forma salvaje'))+'</h3>'+pFormas+'</div>':'')
    +'<div class="pjbox"><h3>'+esc(T('Dotes'))+'</h3>'+pjDotesHTML(f)+'</div>'
    +pjDet('otr','Idiomas y competencias',pjListaHTML(f,'otras',Ficha.OTRAS),pjPend(f,'otras'));
@@ -468,4 +471,4 @@ function pjSheetHTML(f,lista){
 /* Orden de las listas del inventario: solo cambia cómo se ven (no toca la ficha) y se recuerda en este equipo. Lo que no tiene peso, precio o categoría va siempre al final. */
 export function _set_grTabElegida(v){return grTabElegida=v;}
 export function _set_pjTab(v){return pjTab=v;}
-export {pjTir,PJ_ABIERTO,pjDet,PJ_DADO,pjHabHTML,pjSpDatos,pjAtqMagicos,pjAtqMagicosHTML,pjAtqHTML,pjDotesHTML,pjMaesCupo,pjMaesFija,pjSoloBarb,pjMaesResumen,pjFormasCupo,pjFormasHTML,pjRasTxt,pjIni,pjRasNivel,pjRasHTML,PJ_LISTA,pjOpcionesLista,pjInmunidadesHTML,pjListaHTML,PERS_CORTO_UI,PJ_PERS,pjPersHTML,PJ_PREP_NIVEL,pjPrepSoloNivel,pjSpOrigen,pjSpLv,pjHv,pjSpAlc,pjSpNotas,pjMagiaHTML,pjTab,PJ_TABS,pjTieneMagia,GR_TABS,grTabElegida,pjTabs,pjSubclases,pjEspecieDe,espOps,espChips,pjEspNombre,HAB_NOM_UI,pjCompSel,pjSubSel,pjCA,pjConfigDMHTML,pjRetFile,pjRetratosHTML,pjFecha,pjMuertoBanner,pjMuertesHTML,PJ_REVIVIR,pjNotaMuerteHTML,pjRevivirHTML,pjSheetHTML};
+export {pjVisHTML,pjTir,PJ_ABIERTO,pjDet,PJ_DADO,pjHabHTML,pjSpDatos,pjAtqMagicos,pjAtqMagicosHTML,pjAtqHTML,pjDotesHTML,pjMaesCupo,pjMaesFija,pjSoloBarb,pjMaesResumen,pjFormasCupo,pjFormasHTML,pjRasTxt,pjIni,pjRasNivel,pjRasHTML,PJ_LISTA,pjOpcionesLista,pjInmunidadesHTML,pjListaHTML,PERS_CORTO_UI,PJ_PERS,pjPersHTML,PJ_PREP_NIVEL,pjPrepSoloNivel,pjSpOrigen,pjSpLv,pjHv,pjSpAlc,pjSpNotas,pjMagiaHTML,pjTab,PJ_TABS,pjTieneMagia,GR_TABS,grTabElegida,pjTabs,pjSubclases,pjEspecieDe,espOps,espChips,pjEspNombre,HAB_NOM_UI,pjCompSel,pjSubSel,pjCA,pjConfigDMHTML,pjRetFile,pjRetratosHTML,pjFecha,pjMuertoBanner,pjMuertesHTML,PJ_REVIVIR,pjNotaMuerteHTML,pjRevivirHTML,pjSheetHTML};

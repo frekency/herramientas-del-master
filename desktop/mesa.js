@@ -5,7 +5,7 @@ const COLOR = /^#[0-9a-f]{3,8}$/i;
 const MAX_IMG = 6_000_000;
 
 // ---- escenas: capas con posición y tamaño relativos (en %) sobre un lienzo 16:9 ----
-const CAPAS = ['imagen', 'texto', 'iniciativa', 'cuentas', 'dados', 'mapa', 'ambiente', 'grupo'];
+const CAPAS = ['imagen', 'texto', 'iniciativa', 'cuentas', 'dados', 'mapa', 'ambiente', 'grupo', 'nota', 'retrato', 'turno', 'tiradas'];
 // ambiente: vídeo o imagen animada en bucle y, aparte, un sonido; ambos de un enlace https o de la carpeta de ambientes del usuario
 const URL_AUDIO = /^https:\/\/[^\s"'<>\\]{4,480}$/;
 const ARCHIVO_AUDIO = /^[^\\/:*?"<>|\u0000-\u001f]{1,120}\.(?:mp3|ogg|oga|opus|wav|m4a|aac|flac)$/i;
@@ -14,6 +14,7 @@ const ES_IMAGEN = /\.(?:gif|webp|png|jpe?g|avif|apng)(?:[?#].*)?$/i;
 const ASPECTOS = ['16:9', 'auto', '21:9', '16:10', '4:3'];
 const MAX_TOK = 200_000;   // un token de criatura o de jugador (imagen pequeña)
 const MAX_TOKENS_MAPA = 60;
+const MAX_SOMBRA = 600_000;
 // Tirada: «2d6+3», «1d20», «1d20+1d4+2». Solo d4, d6, d8, d10, d12, d20 y d100, hasta 20 dados.
 const DADO = '(?:\\d{1,2}d(?:4|6|8|10|12|20|100|2))';
 const NOTACION = new RegExp('^' + DADO + '(?:[+-](?:' + DADO + '|\\d{1,3}))*$');
@@ -73,6 +74,38 @@ function validarCapa(c, i) {
     o.cols = Math.trunc(num(c.cols, 0, 4, 0));   // 0 = automático
     return o;
   }
+  if (c.tipo === 'nota') {
+    // el texto de una nota de la campaña, ya filtrado por la app (js/mesa/mesa-estudio.js, msNotaPublica): título, apartados en texto liso y una imagen
+    let resto = 12000;
+    o.n = txt(c.n, 120);
+    o.sec = (Array.isArray(c.sec) ? c.sec : []).slice(0, 40).map(s => { const x = txt(s && s.x, resto); resto -= x.length; return { t: txt(s && s.t, 120), x }; }).filter(s => s.t || s.x);
+    o.src = typeof c.src === 'string' && c.src.length <= MAX_IMG && IMG.test(c.src) ? c.src : '';
+    o.tam = num(c.tam, 2, 20, 5);
+    o.color = typeof c.color === 'string' && COLOR.test(c.color) ? c.color : '';   // '' = la tinta de su fondo
+    o.fondo = ['papel', 'oscuro', 'ninguno'].includes(c.fondo) ? c.fondo : 'papel';
+    return o.n || o.src || o.sec.length ? o : null;
+  }
+  if (c.tipo === 'retrato') {
+    if (typeof c.src !== 'string' || c.src.length > MAX_IMG || !IMG.test(c.src)) return null;
+    o.src = c.src;
+    o.n = txt(c.n, 120);   // la placa; vacía, sin placa
+    o.forma = ['marco', 'redondo', 'libre'].includes(c.forma) ? c.forma : 'marco';
+    o.ajuste = c.ajuste === 'contener' ? 'contener' : 'cubrir';
+    return o;
+  }
+  if (c.tipo === 'turno') {
+    // sin datos propios: los del último orden de iniciativa que recibió la ventana
+    o.sig = Math.trunc(num(c.sig, 0, 3, 1));   // cuántos de los siguientes
+    o.tokens = c.tokens !== false;
+    o.ronda = c.ronda !== false;
+    return o;
+  }
+  if (c.tipo === 'tiradas') {
+    o.n = Math.trunc(num(c.n, 1, 10, 5));
+    o.lista = (Array.isArray(c.lista) ? c.lista : []).filter(r => r && typeof r === 'object' && typeof r.total === 'number' && Number.isFinite(r.total)).slice(0, o.n)
+      .map(r => ({ quien: txt(r.quien, 60), etq: txt(r.etq, 80), det: txt(r.det, 160), total: Math.trunc(num(r.total, -99999, 99999, 0)), nat20: r.nat20 === true, nat1: r.nat1 === true }));
+    return o;
+  }
   if (c.tipo === 'iniciativa') {
     o.orient = c.orient === 'h' ? 'h' : 'v';   // v = lista en columna, h = tarjetas en fila
     o.tokens = c.tokens !== false;
@@ -97,10 +130,12 @@ function validarCapa(c, i) {
       o.tac = { w, h, casilla: num(z.casilla, 1, 5000, 70), ox: num(z.ox, 0, 5000, 0), oy: num(z.oy, 0, 5000, 0), cols: Math.trunc(num(z.cols, 1, 400, 1)), filas: Math.trunc(num(z.filas, 1, 400, 1)),
         x0: num(z.x0, 0, 1, 0), y0: num(z.y0, 0, 1, 0), x1: num(z.x1, 0, 1, 1), y1: num(z.y1, 0, 1, 1), real: z.real === true,
         ...(typeof z.niebla === 'string' && z.niebla.length <= 8000 && /^[A-Za-z0-9+/]*={0,2}$/.test(z.niebla) ? { niebla: z.niebla } : {}),   // lo descubierto: un bit por casilla (js/combate/niebla-core.js)
-        ...(typeof z.sombra === 'string' && z.sombra && z.sombra.length <= 16000 && /^[A-Za-z0-9+/]*={0,2}$/.test(z.sombra) ? { sombra: z.sombra } : {}) };   // la luz: dos bits por casilla (tacSombra, js/mesa/mesa-estudio.js)
+        ...(typeof z.sombra === 'string' && z.sombra.length <= MAX_SOMBRA && IMG.test(z.sombra) ? { sombra: z.sombra } : {}) };   // la visión, la luz y su color: una imagen pequeña (tacSombra, js/mesa/mesa-estudio.js)
       if (!(o.tac.x1 > o.tac.x0 && o.tac.y1 > o.tac.y0)) Object.assign(o.tac, { x0: 0, y0: 0, x1: 1, y1: 1 });
       if (!o.src && typeof c.src === 'string' && URL_AUDIO.test(c.src)) o.src = c.src;   // un mapa por enlace https
       o.areas = typeof c.areas === 'string' && c.areas.length <= MAX_IMG && IMG.test(c.areas) ? c.areas : '';
+      o.leyenda = typeof c.leyenda === 'string' && c.leyenda.length <= MAX_IMG && IMG.test(c.leyenda) ? c.leyenda : '';
+      o.leyEn = ['se', 'so', 'ne', 'no'].includes(c.leyEn) ? c.leyEn : 'se';
       o.titulo = txt(c.titulo, 200);
     }
     o.tokens = (Array.isArray(c.tokens) ? c.tokens : []).filter(t => t && typeof t === 'object' && !t.oculto).slice(0, MAX_TOKENS_MAPA).map((t, k) => ({
@@ -109,7 +144,9 @@ function validarCapa(c, i) {
       n: txt(t.n, 40),
       color: typeof t.color === 'string' && COLOR.test(t.color) ? t.color : '#888888',
       src: typeof t.src === 'string' && t.src.length <= MAX_TOK && IMG.test(t.src) ? t.src : '',
-      ...(z ? { ini: txt(t.ini, 3), hueco: t.hueco === true, caido: t.caido === true, turno: t.turno === true } : {}),
+      ...(z ? { ini: txt(t.ini, 3), hueco: t.hueco === true, caido: t.caido === true, turno: t.turno === true,
+        ...(Number.isFinite(t.dir) ? { dir: ((Math.round(t.dir) % 360) + 360) % 360 } : {}),   // hacia dónde mira
+        ...(['m', 't'].includes(t.mnt) ? { mnt: t.mnt } : {}) } : {}),   // montura o transporte: va debajo de quien la monta
     }));   // las fichas ocultas no llegan nunca a la ventana de los jugadores
     return o;
   }
@@ -143,7 +180,7 @@ function validarEscena(p) {
     const v = validarCapa(c, capas.length);
     if (!v) continue;
     if (v.src) { bytes += v.src.length; if (bytes > MAX_ESCENA_IMG) return null; }
-    if (v.tipo === 'mapa') { bytes += (v.areas || '').length; for (const t of v.tokens) bytes += t.src.length; if (bytes > MAX_ESCENA_IMG) return null; }
+    if (v.tipo === 'mapa') { bytes += (v.areas || '').length + (v.leyenda || '').length; if (v.tac && v.tac.sombra) bytes += v.tac.sombra.length; for (const t of v.tokens) bytes += t.src.length; if (bytes > MAX_ESCENA_IMG) return null; }
     if (capas.some(x => x.id === v.id)) v.id = v.id + '_' + capas.length;
     capas.push(v);
   }
@@ -177,6 +214,7 @@ function validar(p) {
     return { tipo: 'dados', notacion: p.notacion, etiqueta: typeof p.etiqueta === 'string' ? p.etiqueta.slice(0, 60) : '' };
   }
   if (p.tipo === 'telon') return { tipo: 'telon', activo: p.activo === true, texto: typeof p.texto === 'string' ? p.texto.replace(/[ -]/g, ' ').trim().slice(0, 80) : '' };
+  if (p.tipo === 'sonidogen') return { tipo: 'sonidogen', vol: Math.round(num(p.vol, 0, 100, 100)), mudo: p.mudo === true };   // volumen general y silencio de los ambientes
   if (p.tipo === 'cuentas') {
     const lista = (Array.isArray(p.lista) ? p.lista : []).slice(0, 8).map(c => {
       const s = Math.trunc(Number(c && c.seg));

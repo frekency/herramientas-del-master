@@ -2,13 +2,14 @@ import '../mesa/mesa-estudio-acciones.js';
 import {CLABEL,COND,esc,ic,sgn} from '../nucleo/utilidades-iniciales.js';
 import {cTpl,safe,tpl} from '../compendio/bestiario-datos.js';
 import {state} from './estado-combate.js';
-import {esAliada,esPer,fac,ganchos,isPC,muerta} from './combate.js';
+import {esAliada,esPer,fac,ganchos,isPC,muerta,sinTurno} from './combate.js';
 import {sbHTML} from '../compendio/ficha-criatura.js';
 import {cbOn,render} from './combate-render.js';
 import {esJug} from '../nucleo/jugador.js';
 import {anillosOn,PREFS} from '../nucleo/descansos-bloqueo-y-aspecto.js';
 import {anillo} from '../personajes/grimorio-ficha.js';
 import {cbCronicaHTML} from './combate-cronica.js';
+import {monTurnoTxt} from './monturas-datos.js';
 /* En el libro del combate (cbOn) el statblock de la criatura desplegada sale en la página derecha (render() de combate-render.js), no dentro de la fila:
    aquí queda solo lo que se maneja (estados, salvaciones, campos, notas y botones). Con una columna (móvil, menos de 900 px, fuera del libro) sigue dentro de la fila. */
 /* marca de «viene de otro mapa táctico» (o de una persecución): el nombre de dónde viene y el texto que la explica; null si la criatura no la lleva */
@@ -23,7 +24,7 @@ function origenInfo(s,c){
    todas van juntas y centradas */
 function railHTML(s){
   const cur=s.active?s.order[s.turnIdx]:null;
-  const ids=s.order.filter(id=>s.creatures.some(x=>x.id===id&&!(s.active&&x.fuera)));
+  const ids=s.order.filter(id=>s.creatures.some(x=>x.id===id&&!(s.active&&x.fuera||sinTurno(x,s))));   // sin las que no tienen turno: las de fuera, las monturas con jinete y los transportes
   const tok=(id,k)=>{const c=s.creatures.find(x=>x.id===id);
     const f=fac(c.factionId),pc=c.maxHp?c.hp/c.maxHp:0,col=c.hp<=0||pc<=.25?'var(--crit)':pc<=.5?'var(--warn)':'var(--ok)';
     const ini=c.name.split(/\s+/).filter(w=>/^[\p{Lu}\d]/u.test(w)).map(w=>w[0]).join('').slice(0,2)||c.name.slice(0,1);
@@ -57,11 +58,11 @@ function railImgs(r){
   r.querySelectorAll('.disc img.dimg').forEach(i=>{if(i.complete&&!i.naturalWidth)quita(i);else i.addEventListener('error',()=>quita(i),{once:true});});
 }
 function mkSummary(){
-  const cs=state.creatures.filter(c=>!c.fuera),np=cs.filter(c=>!isPC(c));
+  const cs=state.creatures.filter(c=>!c.fuera&&!(c.mnt&&c.mnt.t==='t')),np=cs.filter(c=>!isPC(c));
   const r={r:state.round,t:state.total,fallen:np.filter(c=>c.hp<=0).map(c=>c.name),standing:np.filter(c=>c.hp>0).map(c=>({n:c.name,f:fac(c.factionId).color})),
     pcs:cs.filter(isPC).map(c=>({n:c.name,hp:c.hp,max:c.maxHp,f:fac(c.factionId).color}))};
   if(Array.isArray(state.huidas)&&state.huidas.length)r.huyeron=state.huidas.map(c=>c.name);   // quien huyó no es caído ni sigue en pie (solo si hubo alguna: el resumen de siempre no cambia)
-  if(cs.length<state.creatures.length)r.fuera=state.creatures.filter(c=>c.fuera).map(c=>c.id);   // las que estaban en el mapa sin entrar en el combate: tampoco salen en La Crónica
+  if(state.creatures.some(c=>c.fuera))r.fuera=state.creatures.filter(c=>c.fuera).map(c=>c.id);   // las que estaban en el mapa sin entrar en el combate: tampoco salen en La Crónica
   return r;
 }
 function sumHTML(x){
@@ -159,7 +160,7 @@ function rowHTML(c,idx,isCur){
     <div class="c-init"><input id="init-${c.id}" data-field="init" value="${c.init??''}" inputmode="numeric" aria-label="Iniciativa" title="Iniciativa (bonif. ${sgn(c.initBonus||0)})"></div>
     <div class="c-name" data-act="toggle">
       <div class="name">${esc(c.name)}${m&&m.n!==c.name&&!c.name.startsWith(m.n)?`<span class="book">· ${esc(m.n)}</span>`:''}</div>
-      <div class="meta">${isCur?'<span class="turnflag">En turno</span>':''}${fu?'<button type="button" class="chip" data-act="entracb" title="Está en el mapa, pero no en este combate. Púlsalo para que tire su iniciativa y entre">Fuera del combate: entrar</button>':''}${c.oculto?`<span class="chip" title="${esc(T('Los jugadores la ven como «Enemigo oculto»'))}">${ic('eyeoff')} ${esc(T('Oculta'))}</span>`:''}<span class="chip fchip" style="border-color:color-mix(in srgb,${f.color} 50%,var(--line))"><span class="dot" style="--fc:${f.color}"></span>${esc(f.name)}</span>${ochip}${m?`<span class="chip bchip" title="Tiene ficha">${ic('book')}</span>`:''}${chips}${dead?`<span class="chip chip-muerta" title="${esc(T('Tres fallos de salvación contra muerte: no recibe turno'))}">† ${esc(T('Muerta'))}</span>`:esAliada(c)&&down||c.ds||c.df?`<span class="chip">Salv. ✓${c.ds} ✗${c.df}</span>`:''}</div>
+      <div class="meta">${isCur?'<span class="turnflag">En turno</span>':''}${sinTurno(c)?`<span class="chip noi18n">${esc(monTurnoTxt(c))}</span>`:''}${fu?'<button type="button" class="chip" data-act="entracb" title="Está en el mapa, pero no en este combate. Púlsalo para que tire su iniciativa y entre">Fuera del combate: entrar</button>':''}${c.oculto?`<span class="chip" title="${esc(T('Los jugadores la ven como «Enemigo oculto»'))}">${ic('eyeoff')} ${esc(T('Oculta'))}</span>`:''}<span class="chip fchip" style="border-color:color-mix(in srgb,${f.color} 50%,var(--line))"><span class="dot" style="--fc:${f.color}"></span>${esc(f.name)}</span>${ochip}${m?`<span class="chip bchip" title="Tiene ficha">${ic('book')}</span>`:''}${chips}${dead?`<span class="chip chip-muerta" title="${esc(T('Tres fallos de salvación contra muerte: no recibe turno'))}">† ${esc(T('Muerta'))}</span>`:esAliada(c)&&down||c.ds||c.df?`<span class="chip">Salv. ✓${c.ds} ✗${c.df}</span>`:''}</div>
     </div>
     <div class="c-hp${ani?' con-anillo':''}">${ani?anillo(c.hp,c.maxHp,{etiqueta:T('Puntos de golpe')+' · '+c.name,cls:c.hp<=0||pct<=.25?'crit':pct<=.5?'warn':'ok',texto:String(Math.round(Math.min(1,Math.max(0,pct))*100)),tam:'p',valuetext:c.hp+' de '+c.maxHp+' puntos de golpe'+(c.temp?', '+c.temp+' temporales':'')}):''}
       <div class="hptext">${hid?`<span><b>${c.hp<=0?T('Caído'):pct<=.5?T('Maltrecho'):T('Ileso')}</b></span>`:`<span>${(c.hph||[]).map(v=>`<s class="hph">${v}</s>`).join('')}<b>${c.hp}</b> / ${c.maxHp} PG${c.hp>0&&pct<=.5?`<span class="hpst" style="--hc:${col}">${T('Maltrecho')}</span>`:''}</span>${c.temp?`<span class="tmp">+${c.temp} temp</span>`:''}`}</div>
@@ -180,7 +181,7 @@ function rowHTML(c,idx,isCur){
 function detHTML(c,m){
   const has=k=>c.conds.some(x=>x.key===k),abre=condAbierto.has(c.id),dead=muerta(c);
   return `<div class="rdet">
-    ${m&&!cbOn?sbHTML(m,c):''}
+    ${m&&!m.sinFicha&&!cbOn?sbHTML(m,c):''}
     <div class="condpan">
       <button type="button" class="btn sm condtog" data-act="condtog" aria-expanded="${abre}" aria-controls="cp-${c.id}">Estados${c.conds.length?` <span class="condn">${c.conds.length}</span>`:''} <span class="condcar" aria-hidden="true">${abre?'▴':'▾'}</span></button>
       <div class="condbody" id="cp-${c.id}"${abre?'':' hidden'}>
@@ -191,7 +192,7 @@ function detHTML(c,m){
         </div>
       </div>
     </div>
-    ${c.hp<=0||c.ds>0||c.df>0?`<div class="saves${dead?' muerta':''}"><button type="button" class="saves-tirar" data-act="dsave" title="${esc(T('Tirar la salvación contra muerte'))}" aria-label="${esc(T('Tirar la salvación contra muerte'))}">${ic('d20')} Salvaciones contra muerte</button>
+    ${!c.mnt&&(c.hp<=0||c.ds>0||c.df>0)?`<div class="saves${dead?' muerta':''}"><button type="button" class="saves-tirar" data-act="dsave" title="${esc(T('Tirar la salvación contra muerte'))}" aria-label="${esc(T('Tirar la salvación contra muerte'))}">${ic('d20')} Salvaciones contra muerte</button>
       <span class="svgrp">Éxitos <span class="pips">${[0,1,2].map(i=>`<button type="button" class="pip s ${c.ds>i?'on':''}" data-act="ds" data-v="${i+1}" aria-pressed="${c.ds>i}" aria-label="Éxito ${i+1}"></button>`).join('')}</span></span>
       <span class="svgrp">Fallos <span class="pips">${[0,1,2].map(i=>`<button type="button" class="pip x ${c.df>i?'on':''}" data-act="df" data-v="${i+1}" aria-pressed="${c.df>i}" aria-label="Fallo ${i+1}"></button>`).join('')}</span></span>
       ${dead?`<span class="svdead"><span class="svmsg">† ${esc(T('Muerta: no recibe turno'))}</span><button type="button" class="btn sm" data-act="revivir" title="${esc(T('Vuelve a la vida con 1 PG y las marcas a cero'))}">${esc(T('Revivir'))}</button><button type="button" class="btn sm" data-act="nomuerte" title="${esc(T('Deja 2 fallos: sigue a 0 PG, inconsciente'))}">${esc(T('Cancelar la muerte'))}</button></span>`:''}</div>`:''}

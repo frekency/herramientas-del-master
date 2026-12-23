@@ -2,7 +2,7 @@ import '../combate/combate-render.js';
 import {$,esc,ic} from '../nucleo/utilidades-iniciales.js';
 import {cTpl} from '../compendio/bestiario-datos.js';
 import {state} from '../combate/estado-combate.js';
-import {esAliada,esPNJ,fac,getAny,isPC,muerta,toast} from '../combate/combate.js';
+import {esAliada,esPNJ,fac,getAny,isPC,muerta,sinTurno,toast} from '../combate/combate.js';
 import {msBarra,msBiblio,msInsp,msMarco,msOv} from './mesa-estudio-inspector.js';
 import {_set_mesaEscIni,mesaEscIni} from './mesa-estudio-acciones.js';
 import {mesaFijaEnvia,mtD,mtExiste,mtFijaDe,mtFijaId,mtFocoFijo,mtNombre,mtTam,mtVeNombre,mtVentanasFijas} from '../combate/mapas-tacticos.js';
@@ -12,6 +12,8 @@ import {pjCls,pjCol} from '../personajes/personajes.js';
 import {pjCA} from '../personajes/ficha-completa.js';
 import {evFmt} from '../campana/eventos.js';
 import {mesaAbre,mesaCierra,mesaEnvia,mesaEsDisp,mesaMedida,mesaUltimo} from './mesa-envio.js';
+import {scPub} from '../cuenta/campanas-cuentas-y-sincronizacion.js';
+import {tiradaLee} from '../dados/historial-tiradas.js';
 var mesaWasActive=false;
 /* cuentas atrás sueltas: trampa, puzle, decisión con límite de tiempo. Viven aparte del combate: cambiar de combate no las borra. */
 var CUL=[];try{CUL=Cuentas.normLista(JSON.parse(Store.get('mesa-cuentas-v1')||'[]'));}catch{}
@@ -79,7 +81,7 @@ function mesaPanelHTML(){
    +(E.abierta&&E.que==='iniciativa'?'<button type="button" class="btn sm" data-mp="congelar">'+esc(E.congelado?T('Reanudar'):T('Dejar de actualizar'))+'</button>':'')
    +(ab.length>1?'<button type="button" class="btn sm" data-mp="limpiar">'+esc(T('Limpiar todas'))+'</button><button type="button" class="btn sm'+(ab.every(k=>mesaVent(k).telon)?' primary':'')+'" data-mp="telon" data-id="todas">'+esc(ab.every(k=>mesaVent(k).telon)?T('Subir el telón en todas'):T('Bajar el telón en todas'))+'</button>':'')
    +'</div><label class="f">'+esc(T('Texto del telón'))+'<input id="mp-tt" maxlength="80" value="'+esc((()=>{try{return Store.get('mesa-telon-t')||'';}catch{return '';}})())+'" placeholder="'+esc(T('Empezamos enseguida'))+'"></label>'
-   +mesaCuentasHTML();
+   +(ab.length?'<h3>'+esc(T('Sonido de la mesa'))+'</h3>'+msSonidoHTML():'')+mesaCuentasHTML();
 }
 /* lo que se puede poner en una ventana desde cualquier pantalla de la app, sin ir a «Pantalla del máster»: el orden, el grupo y las escenas guardadas */
 const MP_PON={orden:['Orden de iniciativa',()=>[{tipo:'iniciativa',x:15,y:4,w:70,h:92}]],grupo:['Vida y recursos del grupo',()=>[{tipo:'grupo',x:2,y:4,w:96,h:92}]],
@@ -131,8 +133,8 @@ var mesaIni=false;
 function mesaIniData(mapa){
   /* sin argumento, el mapa táctico en foco; con un id, ese mapa (el fijo de una ventana puede estar dormido) */
   const s=(mapa&&mapa!==state.mapaFoco&&mtD(mapa))||state,cur=s.active?s.order[s.turnIdx]:null;
-  /* a la mesa solo va nombre, turno, caído, color de banda y token: nunca PG, CA, debilidades ni notas. Una criatura oculta va marcada y la ventana la enseña como «Enemigo oculto» */
-  const lista=s.order.map(id=>{const c=s.creatures.find(x=>x.id===id);if(!c||s.active&&c.fuera)return null;const m=cTpl(c);return {n:c.name,actual:id===cur,caido:c.hp<=0&&(!esAliada(c)||muerta(c)),color:fac(c.factionId).color,tok:(m&&typeof m.tok==='string'&&m.tok.length<=60000)?m.tok:'',oculto:!!c.oculto||tacTapada(s,c)};}).filter(Boolean);
+  /* a la mesa solo va nombre, turno, caído, color de banda y token: nunca PG, CA, debilidades ni notas. Una criatura oculta va marcada y la ventana la enseña como «Enemigo oculto». Ni los transportes ni las monturas que llevan a alguien tienen línea propia: cuenta quien las monta */
+  const lista=s.order.map(id=>{const c=s.creatures.find(x=>x.id===id);if(!c||s.active&&c.fuera||sinTurno(c,s))return null;const m=cTpl(c);return {n:c.name,actual:id===cur,caido:c.hp<=0&&(!esAliada(c)||muerta(c)),color:fac(c.factionId).color,tok:(m&&typeof m.tok==='string'&&m.tok.length<=60000)?m.tok:'',oculto:!!c.oculto||tacTapada(s,c)};}).filter(Boolean);
   return {tipo:'iniciativa',activo:!!s.active,ronda:s.active?s.round:0,lista,cuenta:Eventos.cuentaAtras(s.ev,Date.now())};
 }
 /* resumen del grupo para la mesa: solo cifras y nombres de los personajes de la campaña (nada de notas, registro ni datos del máster) */
@@ -149,7 +151,7 @@ function mesaGrupoData(){
   return {tipo:'grupo',lista};
 }
 function msGrupoResumen(){const n=(mesaGrupoData().lista||[]).length;return n?T('Ahora mismo: ')+n+' '+T(n===1?'personaje en la campaña':'personajes en la campaña'):T('La campaña aún no tiene personajes: crea uno en la sección Personajes.');}
-const msIniOn=()=>msVivas().some(c=>c.visible&&c.tipo==='iniciativa');   // alguna ventana enseña el orden dentro de una escena
+const msIniOn=()=>msVivas().some(c=>c.visible&&(c.tipo==='iniciativa'||c.tipo==='turno'));   // alguna ventana enseña el orden (o el cartel de turno) dentro de una escena
 const msGrupoOn=()=>[...MS.capas,...msVivas()].some(c=>c.visible&&c.tipo==='grupo');
 function mesaGrupoSend(){const S=window.__AppShell;if(S&&S.mesa&&(mesaEst.abierta||Object.values(mesaEst.otras||{}).some(v=>v&&v.abierta))&&msGrupoOn())mesaEnvia({...mesaGrupoData(),ventana:'todas'});}
 var mesaEst={abierta:false,que:'nada',titulo:'',congelado:false,telon:false,abiertas:[],otras:{}};
@@ -193,7 +195,8 @@ function mesaSendIni(abrir){const S=window.__AppShell;if(!S||!S.mesa)return;
   const fj=mtVentanasFijas();mesaEnvia({...mesaIniData(),abrir:!!abrir,...(fj.length?{ventana:'todas',excepto:fj}:{})});}
 /* ===== Estudio de la mesa: se prepara la escena (vista previa) y se envía a la ventana de los jugadores ===== */
 const MS={ver:'borrador',tab:'escena',vuelve:false,det:{},amb:[],web:{prov:'freesound',q:'',res:null,est:'',claves:{},solo0:true,cargando:false},webSuena:-1,vent:1,otros:{},mapaEl:false,nombre:'',fondo:'#0b0a09',fondo2:'',ang:180,fnid:'',fajuste:'cubrir',aspecto:'16:9',prop:true,fundido:400,capas:[],sel:null,live:false,pl:[],q:'',listo:false};
-const MS_DEF={imagen:{x:5,y:5,w:62,h:90},texto:{x:10,y:38,w:80,h:24},iniciativa:{x:70,y:5,w:27,h:90},mapa:{x:0,y:0,w:100,h:100},ambiente:{x:0,y:0,w:100,h:100},cuentas:{x:72,y:76,w:25,h:19},dados:{x:60,y:30,w:38,h:62},grupo:{x:2,y:4,w:96,h:92}};
+const MS_DEF={imagen:{x:5,y:5,w:62,h:90},texto:{x:10,y:38,w:80,h:24},iniciativa:{x:70,y:5,w:27,h:90},mapa:{x:0,y:0,w:100,h:100},ambiente:{x:0,y:0,w:100,h:100},cuentas:{x:72,y:76,w:25,h:19},dados:{x:60,y:30,w:38,h:62},grupo:{x:2,y:4,w:96,h:92},
+  nota:{x:28,y:5,w:44,h:90},retrato:{x:34,y:8,w:32,h:80},turno:{x:24,y:80,w:52,h:17},tiradas:{x:72,y:52,w:26,h:44}};
 const msId=()=>'c'+Math.random().toString(36).slice(2,9);
 const msNum=(v,a,b,d)=>{const n=Number(v);return Number.isFinite(n)?Math.min(b,Math.max(a,n)):d;};
 const msCol=(v,d)=>/^#[0-9a-f]{6}$/i.test(v||'')?v:d;
@@ -214,6 +217,11 @@ function msNorm(c){
     o.mt=c.mt==='foco'||/^[\w-]{1,40}$/.test(c.mt||'')?c.mt:'';   // el mapa táctico de Combate que enseña ('foco': el que esté en foco); vacío, un mapa suelto con sus propias fichas
     o.tokens=(!o.mt&&Array.isArray(c.tokens)?c.tokens:[]).slice(0,60).map(msNormTok).filter(Boolean);}
   if(c.tipo==='cuentas'){o.cid=/^[a-z0-9]{1,24}$/i.test(c.cid||'')?c.cid:'';o.nombre=String(c.nombre??'').replace(/[\u0000-\u001f]/g,' ').slice(0,60);o.min=msNum(c.min,0.5,1440,5);o.fin=c.fin==='quitar'?'quitar':'mantener';}
+  if(MS_VIVO.includes(c.tipo)&&c.tipo!=='tiradas'){o.nid=typeof c.nid==='string'?c.nid.slice(0,80):'';o.priv=c.priv===true;}   // priv: el máster ha decidido enseñarla aunque no esté publicada
+  if(c.tipo==='nota'){o.titulo=c.titulo!==false;o.img=c.img!==false;o.tam=msNum(c.tam,2,20,5);o.color=msCol(c.color,'');o.fondo=['papel','oscuro','ninguno'].includes(c.fondo)?c.fondo:'papel';}   // color vacío: el que toca a su fondo
+  if(c.tipo==='retrato'){o.nombre=c.nombre===true;o.rot=String(c.rot??'').replace(/[\u0000-\u001f]/g,' ').slice(0,80);o.forma=['marco','redondo','libre'].includes(c.forma)?c.forma:'marco';o.ajuste=c.ajuste==='contener'?'contener':'cubrir';}
+  if(c.tipo==='turno'){o.sig=Math.trunc(msNum(c.sig,0,3,1));o.tokens=c.tokens!==false;o.ronda=c.ronda!==false;}
+  if(c.tipo==='tiradas'){o.n=Math.trunc(msNum(c.n,1,10,5));o.det=c.det!==false;}
   if(c.tipo==='dados'){o.fondo=c.fondo===''?'':msCol(c.fondo,'#1d3a2b');o.color=msCol(c.color,'#b3262d');o.escala=msNum(c.escala,2,12,8);o.limpia=msNum(c.limpia,0,120,10);}
   return o;
 }
@@ -252,6 +260,9 @@ const msNom=c=>{
   if(c.tipo==='texto')return (c.t||'').replace(/\s+/g,' ').trim().slice(0,28)||T('Texto');
   if(c.tipo==='dados')return T('Bandeja de dados');
   if(c.tipo==='grupo')return T('Resumen del grupo');
+  if(c.tipo==='nota'||c.tipo==='retrato'){const it=c.nid&&cpGet(c.nid);return c.rot||(it?cpName(it):c.tipo==='nota'?T('Nota o documento'):T('Retrato'));}
+  if(c.tipo==='turno')return T('Cartel de turno');
+  if(c.tipo==='tiradas')return T('Últimas tiradas');
   if(c.tipo==='mapa')return c.mt?T('Mapa táctico')+(mtExiste(tacId(c))?' · '+mtNombre(tacId(c)):''):T('Mapa de combate');
   if(c.tipo==='ambiente')return T('Ambiente');
   if(c.tipo==='cuentas')return c.nombre||T('Cuentas atrás');
@@ -275,12 +286,100 @@ function msEscena(prev,E=MS,n=MS.vent){
     const o={...c};
     if(c.tipo==='cuentas')msCuenta(c);
     if(c.tipo==='imagen'){delete o.nid;o.src=msSrc(c.nid,c.mapa);if(!o.src)continue;}
+    if(MS_VIVO.includes(c.tipo)){const v=msVivoRes(c);if(v)capas.push(v);continue;}
     if(c.tipo==='mapa'&&c.mt){const t=tacCapa(o,n,E);if(t)capas.push(t);continue;}
     if(c.tipo==='mapa'){o.src=c.nid?msSrc(c.nid):'';delete o.nid;o.tokens=c.tokens.map(msTokRes).filter(Boolean);const md=c.auto&&mesaMedida(n);if(md&&md.cm)o.pantalla=md.cm;}
     capas.push(o);
   }
   return {tipo:'escena',nombre:E.nombre,fondo:E.fondo,fondo2:E.fondo2,ang:E.ang,fsrc:E.fnid?msSrc(E.fnid):'',fajuste:E.fajuste,aspecto:E.aspecto,fundido:prev?0:E.fundido,capas};
 }
+/* ---- elementos que salen de la campaña y del historial: nota, retrato y tiradas ----
+   La capa solo guarda qué enseña (nid); lo que se ve se resuelve al mandarla y, si cambia en la campaña o en el historial, se vuelve a mandar sola (msVivoRepasa).
+   Solo sale lo que los jugadores pueden ver: lo que publica scPub (msNotaPublica). Lo no publicado, solo si el máster lo decide en esa capa (priv), y ni así sus notas */
+const MS_VIVO=['nota','retrato','tiradas'];
+const mdLlano=t=>t.replace(/!\[[^\]]*\]\([^)]*\)/g,'').replace(/\[\[([^\]|]*)\|([^\]]*)\]\]/g,'$2').replace(/\[\[([^\]]*)\]\]/g,'$1').replace(/\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/(\*\*|__|~~|`)(.+?)\1/g,'$2').replace(/(^|[^\w*])\*([^*\s][^*]*)\*/g,'$1$2').replace(/^\s*>\s?/,'').replace(/^(\s*)[-*+]\s+/,'$1• ').replace(/^\s*([-*_])(\s*\1){2,}\s*$/,'');
+/* un texto en Markdown, por apartados (sus títulos) y sin marcas: [{t, x}] */
+function msSecs(md){
+  const r=[];let s={t:'',x:[]};
+  for(const l of String(md||'').replace(/\r/g,'').split('\n')){const h=/^\s*#{1,6}\s+(.*?)\s*#*$/.exec(l);if(h){r.push(s);s={t:mdLlano(h[1]),x:[]};}else s.x.push(mdLlano(l));}
+  return [...r,s].map(q=>({t:q.t,x:q.x.join('\n').replace(/\n{3,}/g,'\n\n').trim()})).filter(q=>q.t||q.x);
+}
+/* lo que un jugador puede ver de una nota: {n, sec:[{t, x}], img}, o null si no está publicada. Una compartida entera pasa por el mismo filtro (scPub), con su texto: el secreto y los demás
+   campos del máster no salen tampoco */
+function msNotaPublica(it){
+  if(!it||!it.campos)return null;
+  const c=it.campos,todo=it.visibilidad!=='dm';
+  if(['handout','nota','diario'].includes(it.tipo))return todo?{n:it.nombre||'',sec:msSecs(it.texto),img:it.img||''}:null;
+  const p=scPub(todo?{...it,visibilidad:'dm',campos:{...c,publico:it.texto||c.publico,conocido:true,vercron:true,verinv:true,verobj:true,ver:true}}:it);if(!p)return null;
+  const sec=msSecs(CronicaDatos.componer(p.publico||'',{})),mas=(t,l)=>{l=l.filter(Boolean);if(l.length)sec.push({t:T(t),x:l.map(mdLlano).join('\n')});},May=s=>s?s[0].toUpperCase()+s.slice(1):'',
+    inv=(p.inventario||[]).filter(r=>r&&r.n).map(r=>'• '+[r.n,r.p,r.c&&String(r.c)!=='1'?'× '+r.c:''].filter(Boolean).join(' · '));
+  if(it.tipo==='sesion')mas('Escenas',(p.escenas||[]).map(e=>'• '+e.t+(e.lugar?' ('+e.lugar+')':'')+(e.r?': '+e.r:'')));
+  else if(it.tipo==='npc')mas('',[May(p.estado)]);
+  else if(it.tipo==='lugar'&&p.clase)sec.unshift({t:'',x:p.clase});
+  else if(it.tipo==='tienda')mas('Inventario',[...inv,p.descuento&&T('Descuento')+': '+p.descuento]);
+  else if(it.tipo==='puzzle')mas('Pistas',(p.pistas||[]).map(x=>'• '+x));
+  else if(it.tipo==='mision'){mas('',[May(p.estado)]);mas('Objetivos',(p.objetivos||[]).filter(o=>o&&o.t).map(o=>(o.ok?'☑ ':'☐ ')+o.t));}
+  else if(it.tipo==='grupo'){mas('',[p.lugar&&T('Ubicación')+': '+p.lugar,p.estado&&May(p.estado)+(p.destino?' → '+p.destino:''),p.transporte&&T('Transporte')+': '+p.transporte]);mas('Inventario',inv);}
+  return {n:p.nombre||'',sec,img:p.img||''};
+}
+/* lo que sale de una sin publicar cuando el máster lo decide (priv): el texto de un documento, una nota o un diario; de lo demás, su nombre, su imagen y la descripción para los jugadores */
+const msNotaPriv=it=>({n:it.nombre||'',img:it.img||'',sec:msSecs(['handout','nota','diario'].includes(it.tipo)?it.texto:CronicaDatos.componer(CronicaDatos.analizar(String(it.campos.publico||'')).publico,{}))});
+const msRetSrc=it=>it.img||msSrc(it.id,true);
+/* la capa lista para mandar, solo con lo que se ve; null si no hay nada que enseñar */
+function msVivoRes(c){
+  const o={tipo:c.tipo,id:c.id,x:c.x,y:c.y,w:c.w,h:c.h,op:c.op,visible:true};
+  if(c.tipo==='tiradas')return {...o,n:c.n,lista:tiradaLee().filter(x=>x.pub).slice(-c.n).reverse().map(x=>({quien:x.quien||'',etq:x.etq||'',det:c.det?x.det||'':'',total:x.total,nat20:!!x.nat20,nat1:!!x.nat1}))};
+  const it=c.nid&&cpGet(c.nid);if(!it)return null;const pub=msNotaPublica(it);
+  if(c.tipo==='retrato'){const src=msRetSrc(it);return src?{...o,src,n:c.nombre?c.rot||(pub||c.priv?it.nombre||'':''):'',forma:c.forma,ajuste:c.ajuste}:null;}
+  const p=pub||(c.priv?msNotaPriv(it):null);if(!p)return null;
+  let q=12000;const sec=p.sec.slice(0,40).map(s=>{const x=s.x.slice(0,q);q-=x.length;return {t:s.t.slice(0,120),x};}).filter(s=>s.t||s.x),n=c.titulo?p.n:'',src=c.img?p.img:'';
+  return n||src||sec.length?{...o,n,sec,src,tam:c.tam,color:c.color,fondo:c.fondo}:null;
+}
+const vivoEn=E=>E.capas.some(c=>c.visible&&MS_VIVO.includes(c.tipo)),VIVO_F={};let vivoPrev='';
+const vivoFirma=E=>JSON.stringify(E.capas.filter(c=>c.visible&&MS_VIVO.includes(c.tipo)).map(msVivoRes),(k,v)=>k==='src'?v.length+v.slice(-24):v);
+setInterval(()=>{
+  if(!msApp())return;
+  for(let n=1;n<=8;n++){const E=mesaViva1(n);if(!E||!vivoEn(E))continue;const f=vivoFirma(E);if(f!==VIVO_F[n]){VIVO_F[n]=f;mesaEnvia({...msEscena(false,E,n),fundido:0,ventana:n});}}
+  const v=$('#mm-pantalla');if(v&&!v.closest('[hidden]')&&vivoEn(MS)){const f=vivoFirma(MS);if(f!==vivoPrev){vivoPrev=f;if(MS.ver!=='viva')msPrev();}}
+},1000);
+/* una escena guardada, resuelta igual que la que se manda a la ventana n, sin tocar ni el estudio ni las ventanas. Una cuenta atrás que ya no existe no se crea: no sale */
+function msEscenaDe(esc,n=1){
+  const E=msNormEsc(esc);E.capas=E.capas.filter(c=>c.tipo!=='cuentas'||CUL.some(q=>q.id===c.cid));
+  return msEscena(false,E,n);
+}
+/* pone una imagen o un documento de la campaña en la ventana n, que tiene que estar abierta: a pantalla completa o, con capa, como un elemento más de la escena que enseña. false si no se
+   puede: ventana cerrada, sin sitio, o una nota sin imagen y sin publicar (un documento sí: mandarlo ya es la decisión de enseñarlo). El nombre no sale nunca solo */
+function msPonerEnVentana(n,nid,{capa=false}={}){
+  const it=cpGet(nid);if(!it||!msApp()||!(Number.isInteger(n)&&n>=1&&n<=8)||!mesaVent(n).abierta)return false;
+  const img=it.img||it.tipo==='lugar'&&it.mapa,doc=it.tipo==='handout'&&!!it.texto;if(!img&&!doc&&!msNotaPublica(it))return false;
+  const V=mesaViva1(n),c=msNorm({tipo:img?'retrato':'nota',nid,priv:!img&&doc,forma:capa?'marco':'libre',ajuste:capa?'cubrir':'contener',...(capa?{}:img?{x:0,y:0,w:100,h:100}:{x:14,y:3,w:72,h:94})});
+  if(!img&&!msVivoRes(c))return false;
+  let r;
+  if(!capa||!V)r=mesaVivaEdita(n,null,{fondo:'#000000',aspecto:'auto',capas:[c]});
+  else{   // también en lo que se prepara, si es la misma escena: si no, el siguiente «Enviar» lo quitaría
+    const b=n===MS.vent?MS:MS.otros[n],misma=!!b&&(b.capas.some(x=>V.capas.some(y=>y.id===x.id))||!b.capas.length&&!V.capas.length),k=V.capas.filter(x=>x.tipo===c.tipo).length%5*4;
+    c.x=Math.min(98-c.w,c.x+k);c.y=Math.min(98-c.h,c.y+k);
+    r=mesaVivaEdita(n,L=>{const viva=L===V.capas;if(L.length>=40)return !viva&&undefined;if(viva||misma)L.push({...c});});}
+  if(r)mesaPanelRender();return !!r;
+}
+/* ---- el sonido general de la mesa: multiplica el volumen de los ambientes de todas las ventanas de monitor (en un dispositivo no suena nada) ---- */
+const SON_KEY='mesa-sonido-v1',SON={vol:100,mudo:false};
+try{const s=JSON.parse(Store.get(SON_KEY)||'null');if(s)Object.assign(SON,{vol:msNum(s.vol,0,100,100),mudo:s.mudo===true});}catch{}
+const mesaSonidoGen=()=>({...SON});
+const sonidoMsg=()=>({tipo:'sonidogen',vol:SON.vol,mudo:SON.mudo});
+function mesaSonidoPon({vol,mudo}={}){
+  if(vol!==undefined)SON.vol=msNum(vol,0,100,SON.vol);if(typeof mudo==='boolean')SON.mudo=mudo;
+  try{Store.set(SON_KEY,JSON.stringify(SON));}catch{}
+  if(msApp())mesaEnvia({...sonidoMsg(),ventana:'todas'});
+  {const w=msMarcoW();if(w)w.postMessage(sonidoMsg(),location.origin);}   // la prueba del sonido de la vista previa
+  document.querySelectorAll('[data-msvol]').forEach(i=>{if(+i.value!==SON.vol)i.value=SON.vol;});
+  document.querySelectorAll('[data-msmudo]').forEach(b=>{b.setAttribute('aria-pressed',SON.mudo);b.textContent=msMudoT();});
+}
+const msMudoT=()=>SON.mudo?T('Quitar el silencio'):T('Silenciar');
+const msSonidoHTML=()=>'<div class="mpson"><label>'+esc(T('Volumen general'))+' <input type="range" data-msvol min="0" max="100" step="5" value="'+SON.vol+'"></label><button type="button" class="btn sm" data-msmudo aria-pressed="'+SON.mudo+'" title="'+esc(T('Calla o devuelve el sonido de todas las ventanas de la mesa'))+'">'+esc(msMudoT())+'</button></div>';
+document.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('[data-msvol]'))mesaSonidoPon({vol:+e.target.value});});
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-msmudo]'))mesaSonidoPon({mudo:!SON.mudo});});
+if(msApp()&&(SON.mudo||SON.vol!==100))mesaEnvia({...sonidoMsg(),ventana:'todas'});   // al recargar la página, la app no lo ha olvidado; al abrirla, hay que decírselo
 /* ---- el mapa táctico de Combate en la mesa: UN solo mapa ----
    Una capa «mapa» con `mt` no guarda ni imagen ni fichas: enseña el mapa táctico de Combate con ese id, o el que esté en foco ('foco'). Mover una ficha en Combate, en la vista previa, en la
    ventana o en un dispositivo es lo mismo (mesaFichaMueve → colocar): cambia la casilla de la criatura, y mesaTacRefresca vuelve a mandar el mapa a las ventanas que lo enseñan.
@@ -306,22 +405,75 @@ function tacCajaDe(id){
 }
 /* una criatura que no es de un jugador y está entera bajo la niebla, o detrás de una pared o a oscuras para todos los personajes: los jugadores no la ven, ni en el mapa ni por su nombre en el orden de iniciativa */
 const tacTapada=(d,k)=>!!(d.mapa&&k.pos&&esPNJ(k)&&!isPC(k)&&MapasTacticos.tapada(state,d,k,mtTam(k)));
-/* la luz que se ve en la mesa, dos bits por casilla: 0, luz; 1, penumbra (o a oscuras, si la ve alguien con visión en la oscuridad); 2, a oscuras; 3, ya explorado, pero ahora no lo mira nadie */
+/* la sombra de la mesa: lo ya explorado que ahora no mira nadie, la penumbra, lo oscuro y el tinte de las luces de color, en una imagen pequeña y casi transparente (SOM_PX píxeles por casilla: unos pocos KB).
+   Se compone aquí, con los polígonos del plano, para que los bordes sigan los muros y a la ventana solo lleguen píxeles: ni dónde hay luces, ni hacia dónde mira nadie, ni paredes que no se han visto. Lo que
+   está sin explorar lo tapa aparte la niebla, por casillas y opaca. Quién se ve lo decide la regla por casillas (tacTapada); esto solo es el dibujo, recortado a las casillas que se ven */
+const SOM_PX=10,SOM_MAX=720,SOM={fuera:.6,oscuro:.8,penumbra:.34},SOMBRAS=new WeakMap(),SOM_LUZ=new WeakMap();   // SOM_LUZ: lo que alumbra cada luz fija de un plano, que no cambia al mover las fichas
+const lienzoDe=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.pon=(op,f)=>{g.save();g.globalCompositeOperation=op;f(g);g.restore();return g;};return g;};
 function tacSombra(d){
-  const {ve,niv}=MapasTacticos.vista(state,d);if(!niv)return '';const b=new Uint8Array(Math.ceil(niv.length/4));let hay=false;
-  for(let i=0;i<niv.length;i++){const s=ve?(ve[i]?(niv[i]===2?0:1):3):niv[i]===2?0:niv[i]===1?1:2;if(s){hay=true;b[i>>2]|=s<<(i&3)*2;}}
-  if(!hay)return '';let t='';for(const x of b)t+=String.fromCharCode(x);return btoa(t);
+  const m=d.mapa,V=MapasTacticos.vista(state,d);if(!V.niv||!V.ve&&V.niv.every(n=>n===2)&&!m.plano.l.some(l=>l.c&&!l.off))return '';
+  const k=d.creatures.filter(c=>c.oculto&&c.luz).map(c=>c.id).join();let a=SOMBRAS.get(V);if(!a||a.k!==k)SOMBRAS.set(V,a={k,src:somPinta(d,V)});return a.src;   // la vista es la misma mientras no cambie nada de lo que cuenta
+}
+function somPinta(d,{ve,niv}){
+  const m=d.mapa,p=m.plano,C=m.cols,F=m.filas,k=Math.min(SOM_PX,SOM_MAX/Math.max(C,F)),W=Math.max(1,Math.round(C*k)),H=Math.max(1,Math.round(F*k)),nuevo=()=>{const g=lienzoDe(W,H);g.setTransform(W/C,0,0,H/F,0,0);return g;};
+  const camino=(g,L)=>{g.beginPath();L.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();},todo=g=>g.fillRect(0,0,C,F),copia=g=>q=>q.drawImage(g.canvas,0,0,C,F);
+  // un disco que se desvanece en el último tramo (`fin` casillas), recortado por lo que tapan los muros. col: 'r g b'
+  const foco=(g,L,x,y,r,col='0 0 0',a=1,fin=1)=>{if(!(r>0)||L.length<3)return;const q=g.createRadialGradient(x,y,Math.max(0,r-fin),x,y,r+.3);q.addColorStop(0,`rgb(${col}/${a})`);q.addColorStop(1,`rgb(${col}/0)`);g.fillStyle=q;camino(g,L);g.fill();};
+  // las luces: las del plano y las que llevan las criaturas; la de una que el máster tiene oculta delataría dónde está
+  let fijas=SOM_LUZ.get(p);if(!fijas||fijas.t!==C+'x'+F)SOM_LUZ.set(p,fijas={t:C+'x'+F,m:new Map()});
+  const luces=[...p.l.filter(l=>!l.off),...MapasTacticos.lucesDe({creatures:d.creatures.filter(c=>!c.oculto||isPC(c))})].map(l=>{const ya=fijas.m.get(l);if(ya)return ya;const R=Plano.radios(l),osc=!!Plano.fuente(l.k).osc,r=osc?R.b:R.b+R.p;
+    const o={...l,osc,r,br:R.b,P:Plano.poligono(p,C,F,{x:l.x,y:l.y,r:r+.3,luz:true,...(R.a<360?{dir:l.g||0,ang:R.a}:{})})};if(p.l.includes(l))fijas.m.set(l,o);return o;});
+  const claro=nuevo(),lit=nuevo();   // con luz; con luz o penumbra
+  for(const [g,n] of [[claro,2],[lit,1]]){if(p.amb>=n)todo(g);for(const z of p.z)if(z.luz!=='')g.pon(z.luz>=n?'source-over':'destination-out',q=>q.fillRect(z.x,z.y,z.w,z.h));}
+  for(const l of luces)if(!l.osc){foco(claro,l.P,l.x,l.y,l.br);foco(lit,l.P,l.x,l.y,l.r);}
+  const magia=luces.filter(l=>l.osc),apaga=g=>g.pon('destination-out',q=>{for(const l of magia)foco(q,l.P,l.x,l.y,l.r,'0 0 0',1,.3);});
+  apaga(claro);apaga(lit);
+  let ven=lit;   // lo que se ve: sin nadie mirando (sin niebla o sin personajes puestos), lo que tiene luz
+  if(ve){
+    ven=nuevo();const osc=nuevo(),ciega=nuevo(),tope=m.niebla.r;
+    for(const c of d.creatures){if(!c.pos||!isPC(c))continue;
+      const o=MapasTacticos.mirada(c),t=o.tam,cx=o.x+t/2,cy=o.y+t/2,ang=o.ang??p.cono??Plano.CONO,r=Math.min(tope,o.alc??Infinity),ojos=t<=1?[[cx,cy]]:[[o.x+.5,o.y+.5],[o.x+t-.5,o.y+.5],[o.x+.5,o.y+t-.5],[o.x+t-.5,o.y+t-.5]];
+      const cono=g=>{if(o.dir==null||ang>=360)return;const a=(o.dir-90)*Math.PI/180,b=ang*Math.PI/360,R=C+F;g.beginPath();g.moveTo(cx,cy);g.arc(cx,cy,R,a-b,a+b);g.closePath();g.clip();};
+      for(const [x,y] of ojos){const P=q=>Plano.poligono(p,C,F,{x,y,r:q+.3});
+        if(r>0){const L=P(r);ven.pon('source-over',g=>{cono(g);camino(g,L);g.fill();});}
+        if(r>0&&o.osc)foco2(osc,cono,P(Math.min(r,o.osc)),x,y,Math.min(r,o.osc));
+        if(o.ciega)foco2(ciega,null,P(Math.min(tope,o.ciega)),x,y,Math.min(tope,o.ciega));}
+      ciega.beginPath();ciega.arc(cx,cy,t*.62,0,7);ciega.fill();}   // donde está, siempre
+    ven.pon('destination-in',copia(lit));apaga(osc);ven.pon('source-over',copia(osc));ven.pon('source-over',copia(ciega));
+    // recortado a las casillas que se ven, con el borde suavizado
+    const b=lienzoDe(C,F),im=b.createImageData(C,F);for(let i=0;i<ve.length;i++)im.data[i*4+3]=ve[i]?255:0;b.putImageData(im,0,0);
+    const M=nuevo();for(let i=0;i<3;i++)M.drawImage(b.canvas,0,0,C,F);ven.pon('destination-in',copia(M));}
+  function foco2(g,cono,L,x,y,r){g.pon('source-over',q=>{if(cono)cono(q);foco(q,L,x,y,r);});}
+  const s=nuevo(),pen=nuevo(),tono=a=>`rgb(6 8 20/${a})`;s.fillStyle=tono(ve?SOM.fuera:SOM.oscuro);todo(s);s.pon('destination-out',copia(ven));
+  copia(ven)(pen);pen.pon('destination-out',copia(claro));pen.pon('source-in',g=>{g.fillStyle=tono(SOM.penumbra);todo(g);});s.pon('lighter',copia(pen));
+  const col=luces.filter(l=>l.c&&!l.osc);
+  if(col.length){const t=nuevo();for(const l of col)foco(t,l.P,l.x,l.y,l.r,[1,3,5].map(i=>parseInt(l.c.slice(i,i+2),16)).join(' '),.26,l.r);apaga(t);t.pon('destination-in',copia(ven));copia(t)(s);}
+  const u=s.canvas.toDataURL('image/webp',.85);return u.startsWith('data:image/webp')?u:s.canvas.toDataURL('image/png');
 }
 const tacIni=n=>String(n).split(/\s+/).filter(Boolean).map(w=>/^\d/.test(w)?w:w[0].toUpperCase()).join('').slice(0,3);
+/* las fichas de la mesa: solo nombre, banda, token, turno, caído y hacia dónde miran (nunca PG, CA ni notas). Las ocultas no salen de la app (desktop/mesa.js y mandos.js), ni las que tapa la niebla, y de ellas no
+   se dice ni hacia dónde miran. `hueco`: el personaje de un jugador, solo el sitio de su miniatura. El nombre, si toca (mtVeNombre). Las monturas y los transportes van antes, debajo de quien los monta */
+function tacFichas(d,m,huecos,cur){
+  const una=k=>{const p=cTpl(k),oculto=!!k.oculto||tacTapada(d,k);return {id:k.id,x:k.pos.x,y:k.pos.y,tam:mtTam(k),n:mtVeNombre(m,k)?k.name:'',ini:tacIni(k.name),color:fac(k.factionId).color,src:p&&typeof p.tok==='string'?k.mnt?msMini(p.tok):p.tok:'',oculto,hueco:huecos&&!k.mnt&&!esPNJ(k),caido:k.hp<=0,turno:k.id===cur,
+    ...(k.mnt?{mnt:k.mnt.t}:{}),...(!oculto&&Number.isFinite(k.dir)?{dir:k.dir}:{})};};
+  const L=d.creatures.filter(k=>k.pos),abajo=[],arriba=[],ya=new Set();
+  for(const k of L){if(!k.mnt)continue;
+    const o=una(k),J=k.mnt.t==='m'?MapasTacticos.jinetes(d,k.id).filter(j=>j.pos):[],R=J.map(una);
+    // la montan personajes con miniatura: un solo hueco de su tamaño, para la miniatura montada
+    if(R.length&&R.every(r=>r.hueco)){J.forEach(j=>ya.add(j.id));arriba.push({...o,mnt:'',n:R.map(r=>r.n).filter(Boolean).join(' y '),color:R[0].color,src:'',oculto:o.oculto||R.some(r=>r.oculto),hueco:true,caido:R.every(r=>r.caido),turno:o.turno||R.some(r=>r.turno),...(R[0].dir!=null?{dir:R[0].dir}:{})});continue;}
+    abajo.push(o);
+    if(R.length===1){ya.add(J[0].id);const r=R[0],c=(o.tam-r.tam)/2;arriba.push({...r,x:o.x+c,y:o.y+c});}}
+  for(const k of L)if(!k.mnt&&!ya.has(k.id))arriba.push(una(k));
+  return [...abajo,...arriba];
+}
 function tacCapa(c,n,E){
   const id=tacId(c,n),t=state.mapasTacticos.find(x=>x.id===id),d=t&&mtD(id),m=d&&d.mapa;if(!m)return null;
   const g=MapasTacticos.origen(m),cj=tacCaja(c,n,E),z=TAC.zona?TAC.zona(id,m,cj):null,e=z&&z.enc||{x0:0,y0:0,x1:1,y1:1},cur=d.active?d.order[d.turnIdx]:null;
-  return {tipo:'mapa',id:c.id,x:c.x,y:c.y,w:c.w,h:c.h,op:c.op,visible:true,fondo:c.fondo,cuad:m.cuad,src:m.nid?msSrc(m.nid):m.url||PlantillasMapa.src(m),pantalla:cj?cj.lienzo:c.pantalla,titulo:t.mesaNombre===true?t.nombre:'',
-    tac:{w:MapasTacticos.anchoPx(m),h:MapasTacticos.altoPx(m),casilla:m.casilla,ox:g.x,oy:g.y,cols:m.cols,filas:m.filas,...e,real:!!(z&&z.real),...(m.niebla&&m.niebla.on?{niebla:m.niebla.v}:{}),...(m.plano?{sombra:tacSombra(d)}:{})},areas:TAC.areas?TAC.areas(id,m):'',
-    // solo nombre, banda, token, turno y caído (nunca PG, CA ni notas); las ocultas no salen de la app (desktop/mesa.js y mandos.js), ni las que tapa la niebla; `hueco`: el personaje de un jugador, solo el sitio de su miniatura. El nombre, si toca (mtVeNombre)
-    tokens:d.creatures.filter(k=>k.pos).map(k=>{const p=cTpl(k);return {id:k.id,x:k.pos.x,y:k.pos.y,tam:mtTam(k),n:mtVeNombre(m,k)?k.name:'',ini:tacIni(k.name),color:fac(k.factionId).color,src:p&&typeof p.tok==='string'?p.tok:'',oculto:!!k.oculto||tacTapada(d,k),hueco:t.mesaPJ!==true&&!esPNJ(k),caido:k.hp<=0,turno:k.id===cur};})};
+  return {tipo:'mapa',id:c.id,x:c.x,y:c.y,w:c.w,h:c.h,op:c.op,visible:true,fondo:c.fondo,cuad:m.cuad&&!m.propia,src:m.nid?msSrc(m.nid):m.url||PlantillasMapa.src(m),pantalla:cj?cj.lienzo:c.pantalla,titulo:t.mesaNombre===true?t.nombre:'',
+    tac:{w:MapasTacticos.anchoPx(m),h:MapasTacticos.altoPx(m),casilla:m.casilla,ox:g.x,oy:g.y,cols:m.cols,filas:m.filas,...e,real:!!(z&&z.real),...(m.niebla&&m.niebla.on?{niebla:m.niebla.v}:{}),sombra:m.plano?tacSombra(d):''},areas:TAC.areas?TAC.areas(id,m):'',leyenda:TAC.leyenda?TAC.leyenda(id,m):'',leyEn:m.plano?Plano.esquina(m.plano):'se',
+    tokens:tacFichas(d,m,t.mesaPJ!==true,cur)};
 }
-const tacFirma=e=>JSON.stringify(e.capas.filter(c=>c.tac),(k,v)=>k==='src'||k==='areas'?v.length+v.slice(-24):v);
+const tacFirma=e=>JSON.stringify(e.capas.filter(c=>c.tac),(k,v)=>k==='src'||k==='areas'||k==='leyenda'?v.length+v.slice(-24):v);
 const tacEn=E=>E.capas.some(c=>c.visible&&c.tipo==='mapa'&&c.mt);
 /* la ventana que enseña ahora mismo el mapa táctico id: {n, c (su capa), E (su escena)}, o null */
 function mesaTacDe(id){
@@ -395,10 +547,10 @@ function msTokRes(t){
   return {id:t.id,x:t.x,y:t.y,tam:t.tam,n:t.sinNom?'':n,color,src,oculto};
 }
 const msMiniC=new Map();
-/* las imágenes grandes de la galería se reducen a 256 px para que viajen como ficha */
+/* las imágenes grandes de la galería (y los dibujos en SVG de los transportes, que la ventana no admite) se reducen a 256 px para que viajen como ficha */
 function msMini(src){
-  if(!src)return '';if(src.length<=60000)return src;if(msMiniC.has(src))return msMiniC.get(src);msMiniC.set(src,'');
-  const im=new Image();im.onload=()=>{const s=256,cv=document.createElement('canvas');cv.width=cv.height=s;const r=Math.min(im.width,im.height);cv.getContext('2d').drawImage(im,(im.width-r)/2,(im.height-r)/2,r,r,0,0,s,s);msMiniC.set(src,cv.toDataURL('image/webp',.82));msPrev();};
+  if(!src)return '';if(src.length<=60000&&!src.startsWith('data:image/svg'))return src;if(msMiniC.has(src))return msMiniC.get(src);msMiniC.set(src,'');
+  const im=new Image();im.onload=()=>{const s=256,cv=document.createElement('canvas');cv.width=cv.height=s;const r=Math.min(im.width,im.height);cv.getContext('2d').drawImage(im,(im.width-r)/2,(im.height-r)/2,r,r,0,0,s,s);msMiniC.set(src,cv.toDataURL('image/webp',.82));msPrev();mesaTacRefresca();};
   im.src=src;return '';
 }
 const msMapaCombate=()=>!!(MS.capas&&MS.capas.some(c=>c.visible&&c.tipo==='mapa'&&c.tokens.some(t=>t.cid)));
@@ -452,7 +604,7 @@ function msVivasPrev(){
   try{w.postMessage(mesaIniData(mtFijaId(MS.vent)),o);w.postMessage({tipo:'cuentas',lista:cuParaMesa()},o);if(msGrupoOn())w.postMessage(mesaGrupoData(),o);}catch{}
 }
 window.addEventListener('message',e=>{const f=$('#ms-prev');if(f&&e.source===f.contentWindow&&e.origin===location.origin&&e.data&&e.data.mesaListo){MS.listo=true;msVP.reinicia();msPrev();}});
-setInterval(()=>{const v=$('#mm-pantalla');if(v&&!v.closest('[hidden]')&&MS.capas.some(c=>c.visible&&(c.tipo==='iniciativa'||c.tipo==='cuentas'||c.tipo==='grupo')))msVivasPrev();},1000);
+setInterval(()=>{const v=$('#mm-pantalla');if(v&&!v.closest('[hidden]')&&MS.capas.some(c=>c.visible&&(c.tipo==='iniciativa'||c.tipo==='turno'||c.tipo==='cuentas'||c.tipo==='grupo')))msVivasPrev();},1000);
 /* una ficha arrastrada en la vista previa vuelve aquí con su nueva casilla */
 window.addEventListener('message',e=>{const f=$('#ms-prev'),d=e.data&&e.data.mesaToken;if(!f||e.source!==f.contentWindow||e.origin!==location.origin||!d)return;
   mesaFichaMueve(MS.vent,d,MS);});
@@ -461,7 +613,7 @@ function msEnviar(rapido,telon=true){   // telon:false, la ventana que se abre c
   const S=window.__AppShell;if(!S||!S.mesa)return;
   const e=msEscena(false);if(rapido)e.fundido=0;
   const estabaAbierta=!!msEstV().abierta;
-  e.ventana=MS.vent;mesaEnvia(e);TAC_F[MS.vent]=tacFirma(e);
+  e.ventana=MS.vent;mesaEnvia(e);TAC_F[MS.vent]=tacFirma(e);VIVO_F[MS.vent]=vivoFirma(MS);
   if(!estabaAbierta&&telon){/* la ventana se abre con el telón bajado: los jugadores ven el mensaje hasta que lo subas */
     const ti=$('#mp-tt');let tx=ti?ti.value:'';if(!ti){try{tx=Store.get('mesa-telon-t')||'';}catch{}}
     msEstV().telon=true;mesaEnvia({tipo:'telon',activo:true,texto:tx||T('Empezamos enseguida'),ventana:MS.vent});
@@ -535,4 +687,4 @@ function msPlSel(){
 export function _set_CUL(v){return CUL=v;}
 export function _set_mesaIni(v){return mesaIni=v;}
 export function _set_mesaWasActive(v){return mesaWasActive=v;}
-export {TAC,tacCaja,tacCajaDe,tacId,mesaTacDe,mesaTacRefresca,mesaTacRepite,mesaFichaMueve,mesaImagenes,mesaTactiza,msTactizable,msMapaDe,msMarcaMapa,mesaQue,msEspejo,mpPonHTML,mesaWasActive,CUL,cuSave,mesaCuentasHTML,cuentaAct,cuVis,cuParaMesa,cuentasMesa,msCuenta,msCuentaSync,cuUlt,mesaPanelEl,mesaPanelToggle,mesaPanelRender,mesaPanelHTML,mesaVentanasHTML,mesaPanelAct,mesaIni,mesaIniData,mesaGrupoData,msGrupoResumen,msGrupoOn,mesaGrupoSend,mesaEst,mesaVent,msEstV,MESA_VIVA,msVivas,mesaViva1,mesaVivaEdita,mesaTelon,mesaSendIni,MS,MS_DEF,msId,msNum,msCol,msNorm,msNormTok,msNormEsc,msLoad,msSnap,msSave,msPlSave,msApp,msVivo,msCapa,msSelC,msEj,msNom,msCartas,msCombate,msSrc,msEscena,msTokRes,msMiniC,msMini,msMapaCombate,msPT,msPrev,msPrevViva,msVer,msVivasPrev,msEnviar,msLimpiar,msLT,msLive,msCambio,msVentana,msVentLista,msVentTabs,msQuitarVent,msEstado,msPlSel};
+export {MS_VIVO,msNotaPublica,msEscenaDe,msPonerEnVentana,msSonidoHTML,mesaSonidoGen,mesaSonidoPon,TAC,tacCaja,tacCajaDe,tacId,mesaTacDe,mesaTacRefresca,mesaTacRepite,mesaFichaMueve,mesaImagenes,mesaTactiza,msTactizable,msMapaDe,msMarcaMapa,mesaQue,msEspejo,mpPonHTML,mesaWasActive,CUL,cuSave,mesaCuentasHTML,cuentaAct,cuVis,cuParaMesa,cuentasMesa,msCuenta,msCuentaSync,cuUlt,mesaPanelEl,mesaPanelToggle,mesaPanelRender,mesaPanelHTML,mesaVentanasHTML,mesaPanelAct,mesaIni,mesaIniData,mesaGrupoData,msGrupoResumen,msGrupoOn,mesaGrupoSend,mesaEst,mesaVent,msEstV,MESA_VIVA,msVivas,mesaViva1,mesaVivaEdita,mesaTelon,mesaSendIni,MS,MS_DEF,msId,msNum,msCol,msNorm,msNormTok,msNormEsc,msLoad,msSnap,msSave,msPlSave,msApp,msVivo,msCapa,msSelC,msEj,msNom,msCartas,msCombate,msSrc,msEscena,msTokRes,msMiniC,msMini,msMapaCombate,msPT,msPrev,msPrevViva,msVer,msVivasPrev,msEnviar,msLimpiar,msLT,msLive,msCambio,msVentana,msVentLista,msVentTabs,msQuitarVent,msEstado,msPlSel};

@@ -50,7 +50,10 @@ function msAct(a,b){
   else if(a==='vent')msVentana(+b.dataset.n);
   else if(a==='quitarwin')msQuitarVent();
   else if(a==='ventmas'){const L=msVentLista();let n=1;while(L.includes(n))n++;if(n<=8)msVentana(n);}
-  else if(a==='add'){const t=b.dataset.t,n=msAnade(t,t==='texto'?{t:T('Escribe aquí el texto')}:t==='cuentas'?{nombre:T('Cuenta atrás'),min:5}:undefined);if(n&&t==='cuentas'){msCuenta(n);msCambio();cuentasMesa();msInsp();}}
+  else if(a==='add'){const t=b.dataset.t,n=msAnade(t,t==='texto'?{t:T('Escribe aquí el texto')}:t==='cuentas'?{nombre:T('Cuenta atrás'),min:5}:undefined);if(n&&t==='cuentas'){msCuenta(n);msCambio();cuentasMesa();msInsp();}else if(n&&t==='nota')msPick('nota');else if(n&&t==='retrato')msElegirImg();}
+  else if(a==='elnota'&&c&&c.tipo==='nota')msPick('nota');
+  else if(a==='crmas'){MS.crN+=60;msBiblio();}
+  else if(a==='libt'){MS.libT=b.dataset.t;msBiblio();}
   else if(a==='mapael')msMapaEl(!MS.mapaEl);
   else if(a==='mapapon'){   // qué mapa se añade
     const v=b.dataset.v;let mt=v;msMapaEl(false);
@@ -64,7 +67,7 @@ function msAct(a,b){
   else if(a==='taccoloca'&&c&&c.mt)mpColocarLibres(null,tacId(c));
   else if(a==='taczona'&&c&&c.mt)TAC.mueve(tacId(c),+b.dataset.x,+b.dataset.y,tacCaja(c,MS.vent,MS));
   else if(a==='tacir'&&c&&c.mt){mtEnfocar(tacId(c));mpIrAlMapa();}
-  else if(a==='tacver'&&c&&c.mt){const k=tacId(c),q=b.dataset.k;if(q==='cuad')commit(()=>{MapasTacticos.ponerMapa(state,k,{cuad:b.checked});},'Mapa: cuadrícula');else mtMesaVista(k,{[q]:b.checked});}
+  else if(a==='tacver'&&c&&c.mt){const k=tacId(c),q=b.dataset.k;if(q==='cuad')commit(()=>{MapasTacticos.ponerMapa(state,k,b.checked?{cuad:true,propia:false}:{cuad:false});},'Mapa: cuadrícula');else mtMesaVista(k,{[q]:b.checked});}
   else if((a==='cuplay'||a==='cureset')&&c&&c.tipo==='cuentas'){const q=msCuenta(c);if(q){cuentaAct(a==='cuplay'?'cplay':'creset',q.id);msInsp();}}
   else if(a==='telon')mesaTelon(MS.vent);
   else if(a==='telontodas')mesaTelon('todas');
@@ -163,7 +166,7 @@ function msAct(a,b){
     if(t.dataset.msq!==undefined){MS.q=t.value;msBiblio();return;}
     if(t.dataset.msg){const k=t.dataset.msg;if(k==='nombre')MS.nombre=t.value.slice(0,80);else if(k==='fondo')MS.fondo=msCol(t.value,'#0b0a09');else if(k==='fundido')MS.fundido=msNum(t.value,0,3000,400);else if(k==='fondo2')MS.fondo2=msCol(t.value,'#3a2a1a');else if(k==='ang')MS.ang=msNum(t.value,0,360,180);else if(k==='fnid'){MS.fnid=t.value;msBarra();}else if(k==='fajuste')MS.fajuste=t.value==='contener'?'contener':'cubrir';else if(k==='aspecto'){MS.aspecto=['16:9','auto','21:9','16:10','4:3'].includes(t.value)?t.value:'16:9';msMarco();}else if(k==='ftipo'){MS.fondo2=t.value==='degradado'?(MS.fondo2||'#3a2a1a'):'';msBarra();}else if(k==='prop')MS.prop=t.checked;if(k!=='live'){msResPon();msCambio();}return;}
     if(t.dataset.msf&&t.tagName!=='SELECT'&&t.type!=='checkbox'){const k0=t.dataset.msf,c0=msSelC();if(MS.prop&&c0&&(k0==='w'||k0==='h')){const r=c0.w/c0.h,v=msNum(t.value,1,200,c0[k0]),o=k0==='w'?'h':'w',nv=Math.round((k0==='w'?v/r:v*r)*10)/10;c0[o]=Math.min(200,Math.max(1,nv));const oi=document.querySelector('[data-msf="'+o+'"]');if(oi)oi.value=c0[o];}
-      const c=msCampo(t);if(!c)return;if(c.tipo==='cuentas'&&(k0==='nombre'||k0==='min'))msCuentaSync(c,k0);if(['x','y','w','h'].includes(t.dataset.msf))msGeo(c);else if(t.dataset.msf==='titulo'||t.dataset.msf==='t'){const b=document.querySelector('#ms-ov .msb[data-id="'+c.id+'"] .msb-tag');if(b)b.textContent=msNom(c);}msCambio();}
+      const c=msCampo(t);if(!c)return;if(c.tipo==='cuentas'&&(k0==='nombre'||k0==='min'))msCuentaSync(c,k0);if(['x','y','w','h'].includes(t.dataset.msf))msGeo(c);else if(t.dataset.msf==='titulo'||t.dataset.msf==='rot'||t.dataset.msf==='t'){const b=document.querySelector('#ms-ov .msb[data-id="'+c.id+'"] .msb-tag');if(b)b.textContent=msNom(c);}msCambio();}
   });
   v.addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.msdet;if(k&&e.target.isConnected)MS.det[k]=e.target.open;},true);   // los renglones abiertos siguen así al repintar
   /* mirando lo que ven los jugadores, tocar la escena (en la página izquierda) vuelve al borrador, para ver lo que se está cambiando */
@@ -219,12 +222,13 @@ function msCampo(t){
   const v=t.dataset.t==='n'?(t.value!==''&&Number.isFinite(+t.value)?+t.value:c[k]):t.type==='checkbox'?t.checked:t.value;
   const n=msNorm({...c,[k]:v});if(!n)return c;c[k]=n[k];
   if(c.tipo==='iniciativa'&&k==='orient')Object.assign(c,c.orient==='h'?MS_INI_H.arriba:MS_INI_V);   // cada disposición nace con su proporción
+  if(c.tipo==='nota'&&k==='fondo')c.color='';   // la tinta que toca al fondo nuevo
   return c;
 }
 /* la iniciativa horizontal es una franja baja y ancha; la vertical, una columna */
 const MS_INI_H={arriba:{x:2,y:2,w:96,h:20},abajo:{x:2,y:78,w:96,h:20}},MS_INI_V={x:3,y:4,w:28,h:92};
 var mesaEscIni=false;
-const mesaEscIniOn=()=>(mesaEscIni&&mesaEst.que==='escena')||msVivas().some(c=>c.visible&&c.tipo==='iniciativa');   // en la ventana 1 o en la escena de cualquier otra
+const mesaEscIniOn=()=>(mesaEscIni&&mesaEst.que==='escena')||msVivas().some(c=>c.visible&&(c.tipo==='iniciativa'||c.tipo==='turno'));   // en la ventana 1 o en la escena de cualquier otra
 let lastTurnKey=null,lastTurnMapa=null;
 export function _set_lastTurnKey(v){return lastTurnKey=v;}
 export function _set_lastTurnMapa(v){return lastTurnMapa=v;}

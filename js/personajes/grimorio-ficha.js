@@ -5,7 +5,7 @@ import {render} from '../combate/combate-render.js';
 import {_set_pjLvl,_set_pjRest,ABK,ABN,pjEdit,pjEfectosHTML,pjEstadosHTML,pjMuerteAyuda,pjRest,PJROL,pjSel} from './personajes-motor.js';
 import {gdPuede} from '../diario/diario-libro.js';
 import {pjDiaAccesoHTML,pjGet,pjPend,pjRender,pjSgn} from './personajes.js';
-import {_set_grTabElegida,_set_pjTab,grTabElegida,PJ_ABIERTO,pjAtqHTML,pjConfigDMHTML,pjDotesHTML,pjListaHTML,pjMagiaHTML,pjPersHTML,pjRasHTML,pjRetratosHTML,pjTab,pjTabs,pjTir} from './ficha-completa.js';
+import {_set_grTabElegida,_set_pjTab,grTabElegida,PJ_ABIERTO,pjAtqHTML,pjConfigDMHTML,pjDotesHTML,pjListaHTML,pjMagiaHTML,pjPersHTML,pjRasHTML,pjRetratosHTML,pjTab,pjTabs,pjTir,pjVisHTML} from './ficha-completa.js';
 import {pjInventarioHTML,pjMonturasHTML,pjRestHTML} from './ficha-inventario.js';
 import {pjDecHTML,pjLevelHTML} from './ficha-ventanas.js';
 import {_set_aniImprime,_set_grImprime,_set_grPagRO,aniImprime,anillosOn,GR_PASA_ESPERA,GR_TINTA_MS,GR_VT,grEfectosOn,grFichaOn,grImprime,grPag,grPagRO,grScrollLee,grTituloHTML} from '../nucleo/descansos-bloqueo-y-aspecto.js';
@@ -141,7 +141,7 @@ function anillo(valor,max,{etiqueta='',cls='',texto,sub='',tam='',valuetext}={})
 
 /* Grimorio de la ficha (fase 2, encargo H): páginas interiores en cada pestaña del libro, como el prototipo grimorio-vivo.
    - Marcado (grPaneles, solo con «grimorio-ficha»; apagado, el HTML es el de siempre). Cintas (GR_TABS): Hoja (nueva y la de entrada:
-     características y combate, salvaciones y habilidades, competencias), Combate (ataques, efectos de clase, estados, resistencias y
+     características y combate, salvaciones y habilidades, competencias, visión y sentidos), Combate (ataques, efectos de clase, estados, resistencias y
      salvaciones contra muerte), Conjuros (una página por nivel y la de aptitud y espacios), Rasgos, Inventario, Monturas, Notas y, para el
      máster, Configuración. Cada pestaña es una lista de páginas section.grsp [data-grpk: clave; data-titulo] con su subtítulo h3.grst y
      su cuerpo div.grcu (role=region, aria-labelledby al subtítulo, tabindex=0). Son los mismos bloques de siempre (mismos data-act, data-pj*,
@@ -203,10 +203,11 @@ function grPaneles(f,o){
   // Hoja
   const dat=(f.agot>0?'<span class="pjtag pjpen">'+esc(T('Cansancio'))+' '+f.agot+': −'+(2*f.agot)+' '+esc(T('a cada tirada de d20, al tirar'))+' · '+esc(T('velocidad ya reducida'))+' −'+String(1.5*f.agot).replace('.',',')+' m</span>':'')   // aviso del cansancio encima de la franja (grdatos tiene 3 columnas): los modificadores se ven normales
     +'<div class="pjstrip grdatos">'+st('CA',o.cc.v)+st('Competencia',pjSgn(o.pb))+st('Iniciativa',pjTir(Ficha.iniciativa(f),T('Iniciativa'),f,'iniciativa'))+st('Velocidad',o.vm?o.vm[1]:o.cc.vel,o.vm?o.vm[2]:'')
-    +(mg?st('CD de conjuros',mg.cd)+st('Ataque mágico',pjSgn(mg.atq)):'')+st('Percepción pasiva',Ficha.pasiva(f,'percepcion'))+'</div>';
+    +(mg?st('CD de conjuros',mg.cd)+st('Ataque mágico',pjSgn(mg.atq)):'')+st('Percepción pasiva',Ficha.pasiva(f,'percepcion'))+o.visSt+'</div>';
   const hoja=pg('hoja','car',T('Características y combate'),'<p class="grsub">'+esc(T('Toca una característica o una competencia para tirar un d20 con su modificador.'))+'</p>'+o.abs+'<h4 class="grrot">'+esc(T(mg?'Combate y conjuros':'Combate'))+'</h4>'+dat)
     +pg('hoja','hab',T('Salvaciones y habilidades'),pend('habil','salvac')+grHabHTML(f))
-    +pg('hoja','comp',T('Competencias'),pend('otras')+grCompHTML(f)+'<h4 class="grrot">'+esc(T('Idiomas, armas, armaduras y herramientas'))+'</h4>'+pjListaHTML(f,'otras',Ficha.OTRAS));
+    +pg('hoja','comp',T('Competencias'),pend('otras')+grCompHTML(f)+'<h4 class="grrot">'+esc(T('Idiomas, armas, armaduras y herramientas'))+'</h4>'+pjListaHTML(f,'otras',Ficha.OTRAS))
+    +pg('hoja','vis',T('Visión y sentidos'),pend('vis')+pjVisHTML(f));
   // Combate: a 0 PG, las salvaciones contra muerte van primero
   const mu=pjMuerteAyuda(f),caido=f.hp<=0,pMu=pg('combate','muerte',T('Salvaciones contra la muerte'),mu);
   const comb=(caido?pMu:'')+pg('combate','atq',T('Ataques'),pend('ataques')+pjAtqHTML(f))+pg('combate','efx',T('Efectos de clase'),pjEfectosHTML(f),{sinh3:1})

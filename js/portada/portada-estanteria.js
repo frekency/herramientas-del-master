@@ -201,7 +201,7 @@ const CAT_SECC=[{id:'camp',nombre:'Campañas',tela:'#2f5a3a',ico:'torre'},{id:'p
 const CAT_GRUPOS=[['ref','Reglas y referencia'],['cc','Criaturas y conjuros'],['obj','Objetos y equipo'],['per','Personaje'],['mio','Mis cosas']];
 const CAT_ROMANOS=['I','II','III','IV','V'];
 // los emblemas: los del sprite de la app cuando lo hay (CAT_IC) y, si no, el trazo del prototipo en un SVG pequeño
-const CAT_IC={garra:'claw',estrella:'star',escudo:'shield',rayo:'bolt',mapa:'map',chispa:'sparkle',pluma:'feather',dado:'d20',lista:'list',engranaje:'gear',pergamino:'scroll',lupa:'search'};
+const CAT_IC={garra:'claw',estrella:'star',escudo:'shield',rayo:'bolt',mapa:'map',chispa:'sparkle',pluma:'feather',dado:'d20',lista:'list',engranaje:'gear',pergamino:'scroll',lupa:'search',personas:'people'};
 const CAT_EM={torre:'M5 21V9h2V6h2v3h2V6h2v3h2V6h2v3h2v12zM10 21v-4a2 2 0 0 1 4 0v4',casco:'M5 13a7 7 0 0 1 14 0v7h-4v-5H9v5H5zM12 6V3M8.5 12.5h7',
   libro:'M4 5c3-1.5 5.5-1.5 8 .5 2.5-2 5-2 8-.5v14c-3-1.5-5.5-1.5-8 .5-2.5-2-5-2-8-.5zM12 5.5v14',pantalla:'M2 6l6 2v11l-6-2zM8 8h8v11H8zM16 8l6-2v11l-6 2z',
   ventana:'M4.5 4h15A1.5 1.5 0 0 1 21 5.5v10a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 15.5v-10A1.5 1.5 0 0 1 4.5 4zM8 21h8M12 17v4M7 9l3 3 3-2 4 3',
@@ -239,8 +239,8 @@ function catMetal(k){return ['guerrero','paladin','barbaro','picaro','monje','ex
 /* tanda 4: la cinta de la mesa, por los grupos del índice del libro Mesa del máster, con su rótulo (como los capítulos del compendio); la paleta y la
    pantalla completa, con los ajustes */
 const CAT_MESA_GRUPOS=[['sesion','Sesión'],['revisar','Revisar'],['registro','Registro'],['ajustes','Cuenta y ajustes']];
-const CAT_MESA_G={pantalla:'sesion',mapas:'sesion',generador:'sesion',ventana:'sesion',dados:'sesion',cambios:'revisar',modulos:'revisar',revision:'revisar',historial:'registro',novedades:'registro',cuenta:'ajustes',efectos:'ajustes',paleta:'ajustes',pantcomp:'ajustes'};
-const CAT_MESA_ORDEN=['pantalla','mapas','generador','ventana','dados','cambios','modulos','revision','historial','novedades','cuenta','efectos','paleta','pantcomp'];   // la cinta de la mesa (catLibros, al final)
+const CAT_MESA_G={pantalla:'sesion',mapas:'sesion',generador:'sesion','generador-pnj':'sesion',ventana:'sesion',dados:'sesion',cambios:'revisar',modulos:'revisar',revision:'revisar',historial:'registro',novedades:'registro',cuenta:'ajustes',efectos:'ajustes',paleta:'ajustes',pantcomp:'ajustes'};
+const CAT_MESA_ORDEN=['pantalla','mapas','generador','generador-pnj','ventana','dados','cambios','modulos','revision','historial','novedades','cuenta','efectos','paleta','pantcomp'];   // la cinta de la mesa (catLibros, al final)
 function catLibros(){
   const jug=esJug(),C=Store.campaigns,act=C.active(),ve=h=>!(jug&&JUG_NO.includes(h)),L=[];
   const sinPj=jug&&jugSinPj();   // B6: el jugador sin personaje unido a la campaña activa: de ella solo el nombre y «Unir personaje»
@@ -326,6 +326,10 @@ function catLibros(){
   if(ve('generador'))L.push({id:'generador',s:'mesa',obj:'generador',em:'mapa',t:'Generador de mapas',d:'mazmorras y pueblos',dl:'mapas tácticos con cuadrícula de 1,5 m',rot,
     desc:'Mazmorras, cuevas, aldeas, pueblos, ciudades y campamentos con cuadrícula de 1,5 m: misma semilla, mismo mapa. Se guardan como lugar de la campaña y se usan en el combate.',
     el:{href:'#generador',attrs:' data-grobj="generador"'},abrir:'Abrir el generador'});
+  // el Generador de PNJ (#generador-pnj, js/generadores/generador-pnj.js): solo del máster
+  if(ve('generador-pnj'))L.push({id:'generador-pnj',s:'mesa',obj:'generador-pnj',em:'personas',t:'Generador de PNJ',d:'nombre, oficio y secretos',dl:'personajes no jugadores a partir de tus tablas',rot,
+    desc:'Un PNJ al momento: nombre, oficio, aspecto, manías, qué quiere y qué esconde. Sale de tus tablas aleatorias y de las de tus módulos, y se guarda en la campaña.',
+    el:{href:'#generador-pnj',attrs:' data-grobj="generador-pnj"'},abrir:'Abrir el generador'});
   if(ve('mesa'))L.push({id:'ventana',s:'mesa',obj:'pantalla',em:'pantalla',t:'Pantalla del máster',d:'ventana de mesa',dl:'ventana de mesa para la tele o el proyector',rot,
     desc:'La ventana de mesa: lo que ven los jugadores en la tele o el proyector, en otra ventana.',el:{href:'#mesa-master/pantalla',attrs:' data-grobj="ventana"'},abrir:'Abrir la pantalla'});   // la página «Pantalla del máster» del libro Mesa del máster (tanda 3)
   if(ve('tablas'))L.push({id:'dados',s:'mesa',obj:'dados',em:'dado',t:'Dados rápidos',d:'d2 a d100',dl:'cualquier dado de d2 a d100 o una tabla al azar',rot,dados:true,

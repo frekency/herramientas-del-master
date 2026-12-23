@@ -321,10 +321,27 @@ function cpPubBloque(it){
 }
 /* Lo que ve el jugador de un grupo (c: estado, lugar, destino, transporte e inventario, de su copia «pub_» o de lo que publica scPub): ubicación, estado,
    transporte e inventario común, solo lectura. Se pinta igual en la nota del grupo (cpPubVista) y bajo el nombre de su grupo en la pestaña Grupo. */
+/* Los transportes de un grupo en solo lectura: PG, CA y lo demás de cada uno (el jugador, en cpGrupoPub) */
+function cpTransVista(l){
+  const n=v=>String(v).replace('.',',');
+  return (l||[]).length?`<ul class="cptrans">${l.map(t=>`<li><b class="noi18n">${esc(t.n)}</b>${t.tipo&&t.tipo!==t.n?` <span class="pcsub">${esc(t.tipo)}</span>`:''}<span class="pcsub">PG ${t.pg}/${t.pgMax} · CA ${t.ca}${t.ud?` · Umbral de daño ${t.ud}`:''} · ${esc(t.vel)} · ${t.tam}×${t.tam} casillas · ${t.plazas} ${t.plazas===1?'plaza':'plazas'}${t.cap?` · Carga ${n(t.cap)} kg`:''}</span>${t.desc?`<span class="noi18n">${esc(t.desc)}</span>`:''}</li>`).join('')}</ul>`:'';
+}
+/* El editor de los transportes de un grupo (la nota y la pestaña Grupo): cada campo se guarda al cambiarlo (en grupos-campana.js, sin repintar) */
+function cpTransEditor(nota){
+  const l=nota.campos.transportes||[],a=(t,k)=>`data-trf="${k}" data-tid="${esc(t.id)}"`,
+    num=(t,k,lbl,min,max)=>`<label class="f">${lbl}<input type="number" ${a(t,k)} min="${min}" max="${max}" value="${t[k]}"></label>`;
+  return `<div class="cpck cptred" data-trn="${esc(nota.id)}"><h4>Transportes</h4>${l.map(t=>`<fieldset class="cptr"><legend class="noi18n">${esc(t.n)}${t.tipo&&t.tipo!==t.n?` (${esc(t.tipo)})`:''}</legend><div class="egrid">
+      <label class="f w2">Nombre<input type="text" ${a(t,'n')} maxlength="60" value="${esc(t.n)}"></label>${num(t,'pg','PG actuales',0,t.pgMax)}${num(t,'pgMax','PG máximos',1,99999)}${num(t,'ca','CA',0,40)}${num(t,'ud','Umbral de daño',0,999)}
+      <label class="f">Velocidad<input type="text" ${a(t,'vel')} maxlength="40" value="${esc(t.vel)}"></label>${num(t,'tam','Tamaño (casillas de lado)',1,12)}${num(t,'plazas','Plazas',0,500)}${num(t,'cap','Carga (kg)',0,9999999)}
+      <label class="f full">Descripción<textarea rows="2" ${a(t,'desc')} maxlength="600">${esc(t.desc)}</textarea></label></div>
+      <button type="button" class="btn sm danger" data-act="grptrdel" data-tid="${esc(t.id)}" data-confirm>Quitar transporte</button></fieldset>`).join('')}
+    ${l.length<Grupos.MAX_TRANSPORTES?`<div class="cptrnew"><label class="f">Tipo<select data-trtipo>${Grupos.TRANSPORTES.map(t=>`<option value="${esc(t.tipo)}">${esc(t.tipo)} · CA ${t.ca} · ${t.pg} PG</option>`).join('')}<option value="">Propio</option></select></label><label class="f">Nombre<input type="text" data-trnom maxlength="60" placeholder="Opcional si es de la lista"></label><button type="button" class="btn sm" data-act="grptradd">+ Añadir transporte</button></div>`:'<p class="hint">Ya tiene el máximo de transportes.</p>'}
+    <small class="hint">Es lo que lleva al salir al mapa; los jugadores lo ven, con su descripción, si les muestras el transporte. Los datos de los barcos son del Manual del Jugador; los de los carros, orientativos.</small></div>`;
+}
 function cpGrupoPub(c){
   const f=(l,v)=>v?`<p class="pcsub">${esc(T(l))}: <b class="noi18n">${esc(v)}</b></p>`:'';
   const est=c.estado?T(cpCap(c.estado))+(c.estado==='viajando'&&c.destino?' → '+c.destino:''):'',inv=c.inventario||[],precio=inv.some(r=>r.p);
-  return f('Ubicación',c.lugar)+f('Estado',est)+f('Transporte',c.transporte)
+  return f('Ubicación',c.lugar)+f('Estado',est)+f('Transporte',c.transporte)+cpTransVista(c.transportes)
     +(inv.length?`<table class="cptab"><thead><tr><th>${T('Objeto')}</th>${precio?`<th>${T('Precio')}</th>`:''}<th>${T('Cant.')}</th></tr></thead><tbody>${inv.map(r=>`<tr><td>${esc(r.n)}</td>${precio?`<td>${esc(r.p)}</td>`:''}<td>${esc(r.c)}</td></tr>`).join('')}</tbody></table>`:'');
 }
 function cpPubVista(it){
@@ -455,4 +472,4 @@ export function _set_cpSel(v){return cpSel=v;}
 export function _set_cpTab(v){return cpTab=v;}
 export function _set_cpTipo(v){return cpTipo=v;}
 export function _set_cpPlanP(v){return cpPlanP=v;}
-export {ANKEY,anLoad,anGet,anLista,anGuarda,anPon,anBorra,anQuita,anDesdeNube,anVacia,cpLugAviso,campDelPend,cpTab,CP,cpTipo,cpSel,cpEdit,cpQ,cpLastSel,cpTimer,cpDirty,cpFocus,CPKEY,CPF,CPLISTS,CP_ACT,ESC_TIPOS,cpEscAb,cpEscIdNuevo,cpEscIds,cpEscKey,CP_PLAN,cpPlanP,cpPlanVe,cpAnuncia,cpEscMueve,escTipoL,EV_NOMBRES,evTipoL,CPFM,cpFmCampo,cpFmLee,cpEscEncs,cpEscenas,cpHandout,cpCartaImg,cpZoomCierra,cpZoom,cpMapa,cpPinArm,cpMapImage,cpMigas,PUBF,cpPubBloque,cpGrupoPub,cpPubVista,CPIMG,cpZ,cpLoad,cpBorr,cpFirma,cpBorrPersiste,cpSinVacias,cpFlush,cpSoon,cpGet,cpName,cpToday,cpCap,cpMeta,cpSorted};
+export {ANKEY,anLoad,anGet,anLista,anGuarda,anPon,anBorra,anQuita,anDesdeNube,anVacia,cpLugAviso,campDelPend,cpTab,CP,cpTipo,cpSel,cpEdit,cpQ,cpLastSel,cpTimer,cpDirty,cpFocus,CPKEY,CPF,CPLISTS,CP_ACT,ESC_TIPOS,cpEscAb,cpEscIdNuevo,cpEscIds,cpEscKey,CP_PLAN,cpPlanP,cpPlanVe,cpAnuncia,cpEscMueve,escTipoL,EV_NOMBRES,evTipoL,CPFM,cpFmCampo,cpFmLee,cpEscEncs,cpEscenas,cpHandout,cpCartaImg,cpZoomCierra,cpZoom,cpMapa,cpPinArm,cpMapImage,cpMigas,PUBF,cpPubBloque,cpGrupoPub,cpTransEditor,cpPubVista,CPIMG,cpZ,cpLoad,cpBorr,cpFirma,cpBorrPersiste,cpSinVacias,cpFlush,cpSoon,cpGet,cpName,cpToday,cpCap,cpMeta,cpSorted};

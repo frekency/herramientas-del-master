@@ -502,15 +502,15 @@ test('normMapa: valores por defecto, límites, nid sobre url y píxeles de la im
 
 test('normMapa: el desplazamiento se queda dentro de una casilla, es idempotente y sobrevive a JSON',()=>{
   const m=M.normMapa({w:1400,h:700,casilla:70,offx:-5,offy:150.26});
-  assert.deepEqual([m.offx,m.offy],[65,10.3]);
+  assert.deepEqual([m.offx,m.offy],[65,10.26]);
   assert.equal(M.normMapa({casilla:70,offx:70}).offx,0);assert.equal(M.normMapa({casilla:70,offx:'x'}).offx,0);
   const dos=M.normMapa(m);assert.deepEqual(dos,m);
   assert.deepEqual(M.normMapa(JSON.parse(JSON.stringify(m))),m);
   assert.deepEqual(M.origen(M.normMapa({casilla:70,offx:30,offy:20})),{x:0,y:0},'sin imagen el tablero empieza en la esquina');
-  assert.deepEqual(M.origen(m),{x:65,y:10.3});
+  assert.deepEqual(M.origen(m),{x:65,y:10.26});
   assert.deepEqual([M.anchoPx(M.normMapa({cols:4,filas:3,casilla:50})),M.altoPx(M.normMapa({cols:4,filas:3,casilla:50}))],[200,150]);
   assert.deepEqual([M.anchoPx(m),M.altoPx(m)],[1400,700]);
-  assert.deepEqual(M.celdaEn(m,65+70*3+1,10.3+70*2+69),{x:3,y:2});assert.deepEqual(M.celdaEn(m,0,0),{x:-1,y:-1});
+  assert.deepEqual(M.celdaEn(m,65+70*3+1,10.26+70*2+69),{x:3,y:2});assert.deepEqual(M.celdaEn(m,0,0),{x:-1,y:-1});
   assert.deepEqual([m.cols,m.filas],[19,9]);assert.deepEqual(M.limitar(m,-4,99),{x:0,y:8});assert.deepEqual(M.limitar(m,30,30,2),{x:17,y:7},'la huella grande cabe entera');
 });
 

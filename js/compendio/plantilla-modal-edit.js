@@ -31,6 +31,7 @@ export default String.raw`
         <label class="f w2">Habilidades<input id="ed-sk" placeholder="Sigilo +6, Percepción +4"></label>
         <label class="f w2">Sentidos<input id="ed-se" placeholder="visión en la oscuridad 18 m"></label>
         <label class="f">Percepción pasiva<input id="ed-pp" type="number"></label>
+        <fieldset class="full visform"><legend>Visión y sentidos en el mapa</legend><div id="ed-vis"></div></fieldset>
         <label class="f w2">Idiomas<input id="ed-la"></label>
         <label class="f w2">Vulnerabilidades<input id="ed-vu"></label>
         <label class="f w2">Resistencias<input id="ed-re"></label>

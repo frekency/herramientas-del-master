@@ -1,15 +1,17 @@
 /* ===== Ventanas en un dispositivo: código QR (SOLO la app de escritorio; la pide js/nucleo/arranque.js con cargaSoloApp('mandos',{css:true})) =====
    Una ventana de mesa (1 a 8) puede abrirse en un móvil o un iPad en vez de en un monitor: se escanea el QR y se abre mando.html (js/mando/mando.js), sin cuenta ni instalación.
-   Dos clases: «master» (lo maneja el máster: combate, grupo, fichas, escenas y sonido) y «ver» (para los jugadores: solo lo que enseña esa ventana, sin tocar nada).
-   - La app manda: tiene los datos, los enseña y hace los cambios (js/solo-app/mandos-acciones.js). El dispositivo solo pide. Si la app se cierra, el dispositivo no ve nada.
+   Dos clases: «master» (lo maneja el máster: combate, grupo, fichas, escenas y sonido) y «ver» (para los jugadores: solo lo publicado o enviado a la mesa, sin tocar nada).
+   - La app manda: tiene los datos, los enseña y hace los cambios (js/solo-app/mandos-acciones.js). El dispositivo solo pide.
+   - Un dispositivo tiene varias PANTALLAS (js/solo-app/pantallas-core.js; se eligen en js/solo-app/mandos-pantallas.js) y solo recibe lo que necesita la que tiene delante.
+     Si la app se cierra, el dispositivo no ve nada.
    - En vivo en los dos sentidos: cada CADA ms se compara lo que ve cada dispositivo con lo de ahora y se manda solo la parte que ha cambiado (también lo que
      cambia porque otra persona ha tocado la campaña); lo que se pulsa fuera llega como acción y la app se repinta como si se hubiera pulsado en ella.
    - El canal va cifrado y la clave solo está en el QR (js/mando/canal.js). Los enlaces se guardan en este equipo (localStorage, no en la cuenta) y valen hasta que se quitan o se renuevan. */
 import {$,AB,CLABEL,ic,mod,SECS,SIZE,sgn,tr,TYPE} from '../nucleo/utilidades-iniciales.js';
 import {cTpl,laMax,lrMax,vars} from '../compendio/bestiario-datos.js';
 import {state,undoStack} from '../combate/estado-combate.js';
-import {esPer,fac,fueraCb,get,muerta,toast} from '../combate/combate.js';
-import {CUL,mesaEst,mesaGrupoData,mesaPanelRender,mesaVent,mesaViva1,MS,msEstado,msGrupoOn,msLoad,msNom,msVentana,msVentLista,msVentTabs} from '../mesa/mesa-estudio.js';
+import {esPer,fac,fueraCb,get,muerta,sinTurno,toast} from '../combate/combate.js';
+import {CUL,mesaEst,mesaGrupoData,mesaPanelRender,mesaVent,mesaIniData,mesaSonidoGen,mesaViva1,MS,msEscenaDe,msEstado,msGrupoOn,msLoad,msNom,msVentana,msVentLista,msVentTabs} from '../mesa/mesa-estudio.js';
 import {ambLibCarga} from '../mesa/mesa-estudio-inspector.js';
 import {mesaResultado} from '../mesa/mesa-estudio-acciones.js';
 import {mesaAlDado,mesaDispPon,mesaEsDisp,mesaEsMonitor,mesaUltimo,mesaVersion} from '../mesa/mesa-envio.js';
@@ -19,17 +21,21 @@ import {esJug} from '../nucleo/jugador.js';
 import {nombreCampVisible,SB,SB_USER} from '../cuenta/campanas-cuentas-y-sincronizacion.js';
 import {WEB_URL} from '../cuenta/claves-cuenta.js';
 import {abreCanal,nuevoId,nuevoSecreto,valeSecreto} from '../mando/canal.js';
+import {mtFijaId} from '../combate/mapas-tacticos.js';
 import {dialogo,ejecuta} from './mandos-acciones.js';
+import {cada,esPublica,IMGS,pArte,pCuentas,pDados,pNotas,pOrdenj,reducida,ref} from './mandos-datos.js';
+import {abrePantallas} from './mandos-pantallas.js';
+import {cambiaModo,norm,paraModo,partesDe} from './pantallas-core.js';
 import qrcode from '../../vendor/qrcode-generator/qrcode.js';
 
 const CLAVE='hdm-mandos-v1',CADA=250,LATIDO=5000,VIDA=26000,MAX_CLI=6;
 const SES=nuevoId();   // esta sesión de la app: una orden de otra sesión no vale
-let L=[];   // {id, vent, nombre, modo, secreto, canal, cli: Map(dispositivo → {…}), dado}
+let L=[];   // {id, vent, nombre, modo, pant (sus pantallas), secreto, canal, cli: Map(dispositivo → {…}), dado}
 const enlace=m=>WEB_URL+'/mando.html#k='+m.secreto;
-const guarda=()=>{try{localStorage.setItem(CLAVE,JSON.stringify(L.map(({id,vent,nombre,modo,secreto})=>({id,vent,nombre,modo,secreto}))));}catch{}};
+const guarda=()=>{try{localStorage.setItem(CLAVE,JSON.stringify(L.map(({id,vent,nombre,modo,secreto,pant})=>({id,vent,nombre,modo,secreto,pant}))));}catch{}};
 const lee=()=>{try{const l=JSON.parse(localStorage.getItem(CLAVE)||'[]'),v=new Set();
   return (Array.isArray(l)?l:[]).filter(m=>m&&valeSecreto(m.secreto)&&Number.isInteger(m.vent)&&m.vent>=1&&m.vent<=8&&!v.has(m.vent)&&v.add(m.vent)).map(m=>nuevo(m.vent,m));}catch{return [];}};
-const nuevo=(vent,o={})=>({id:String(o.id||nuevoId(6)).slice(0,20),vent,nombre:String(o.nombre||'').slice(0,40),modo:o.modo==='ver'?'ver':'master',secreto:o.secreto||nuevoSecreto(),canal:null,cli:new Map(),dado:null});
+const nuevo=(vent,o={})=>({id:String(o.id||nuevoId(6)).slice(0,20),vent,nombre:String(o.nombre||'').slice(0,40),modo:o.modo==='ver'?'ver':'master',secreto:o.secreto||nuevoSecreto(),pant:norm(o.pant,o.modo),canal:null,cli:new Map(),dado:null});
 const de=n=>L.find(m=>m.vent===n)||null;
 const vivos=m=>[...m.cli.values()];
 
@@ -39,7 +45,7 @@ const conds=c=>(c.conds||[]).map(x=>({k:x.key,t:(CLABEL[x.key]||x.label||'')+(x.
 function pCombate(){
   const d=dialogo();
   return {act:!!state.active,ronda:state.round,turno:state.active?state.order[state.turnIdx]||'':'',des:undoStack.length>0,per:esPer(),dlg:d?{txt:d.txt,bot:d.bot}:null,
-    lista:state.order.map(id=>{const c=get(id);if(!c||fueraCb(c))return null;const m=c.fid?null:cTpl(c);
+    lista:state.order.map(id=>{const c=get(id);if(!c||fueraCb(c)||sinTurno(c))return null;const m=c.fid?null:cTpl(c);
       return {id,n:c.name,pg:c.hp,max:c.maxHp,tmp:c.temp||0,ca:c.ac??null,ini:c.init??null,col:fac(c.factionId).color,oc:!!c.oculto,cae:c.hp<=0,mu:muerta(c),con:conds(c),pj:!!(c.fid||c.pcId),ds:c.ds||0,df:c.df||0,la:m&&laMax(m)?[c.la,laMax(m)]:null};}).filter(Boolean)};
 }
 function pGrupo(){
@@ -69,19 +75,11 @@ function pEscena(v){
 }
 function pSonido(){
   return {vents:ventanas().filter(x=>mesaEsMonitor(x.n)).map(x=>{const e=mesaViva1(x.n);return {n:x.n,t:x.t,telon:x.telon,esc:!!e,capas:e?e.capas.filter(c=>c.tipo==='ambiente').map(c=>({id:c.id,on:c.sonido,vis:c.visible,vol:c.volumen,f:c.fuente==='archivo'?c.archivo:c.credito||c.url})):[]};}),
-    amb:(MS.amb||[]).filter(a=>a.sonido||a.visual).map(a=>({id:a.id,n:a.n}))};
+    amb:(MS.amb||[]).filter(a=>a.sonido||a.visual).map(a=>({id:a.id,n:a.n})),gen:mesaSonidoGen()};
 }
 
 /* ---------- lo que enseña una ventana, listo para salir de la app: sin nada oculto y con las imágenes aparte ----------
-   Las imágenes no van en el mensaje: van sus nombres y el dispositivo pide, reducidas, las que no tiene (IMGS) */
-const IMGS=new Map(),REFS=new Map();let nImg=0;
-function ref(src,max){
-  if(typeof src!=='string'||!/^data:image\//.test(src))return '';
-  const k=max+'|'+src;let id=REFS.get(k);
-  if(!id){id='i'+(++nImg);REFS.set(k,id);IMGS.set(id,{src,max,k});
-    if(IMGS.size>120){const [v,x]=IMGS.entries().next().value;IMGS.delete(v);REFS.delete(x.k);}}
-  return id;
-}
+   Las imágenes no van en el mensaje: van sus nombres y el dispositivo pide, reducidas, las que no tiene (ref e IMGS, js/solo-app/mandos-datos.js) */
 const listaIni=p=>({...p,lista:(p.lista||[]).map(e=>e.oculto?{n:'Enemigo oculto',actual:e.actual,caido:false,color:'#888888',tok:'',oculto:true}:{...e,tok:ref(e.tok,96)})});
 const HTTPS=/^https:\/\/[^\s"'<>\\]{4,480}$/,ES_IMG=/\.(?:gif|webp|png|jpe?g|avif|apng)(?:[?#].*)?$/i;
 function limpia(p){
@@ -92,7 +90,7 @@ function limpia(p){
     if(c.tipo==='imagen')return {...c,src:ref(c.src,1400)};
     if(c.tipo==='mapa')return {...c,src:c.tac&&HTTPS.test(c.src||'')?c.src:ref(c.src,1400),...(c.areas?{areas:ref(c.areas,1400)}:{}),tokens:(c.tokens||[]).filter(t=>!t.oculto).map(t=>({...t,src:ref(t.src,96)}))};
     if(c.tipo==='ambiente'){const u=c.visual==='url'&&HTTPS.test(c.vurl||'')?c.vurl:'';return {tipo:c.tipo,id:c.id,x:c.x,y:c.y,w:c.w,h:c.h,op:c.op,visible:true,mezcla:c.mezcla,vsrc:u,vtipo:ES_IMG.test(u)?'imagen':'video'};}   // el sonido suena en la mesa, no en el dispositivo
-    return c;})};
+    return typeof c.src==='string'?{...c,src:ref(c.src,1400)}:c;})};
 }
 const LIM=new Map();   // lo limpio de cada ventana, mientras no cambie nada en la mesa
 function pMesa(v){
@@ -100,39 +98,53 @@ function pMesa(v){
   const u=mesaUltimo(v),r={mesa:JSON.stringify(limpia(u.mesa)),ini:u.ini?JSON.stringify({...listaIni(u.ini),abrir:false}):'null',cu:JSON.stringify(u.cuentas||null),telon:JSON.stringify(u.telon||null)};
   LIM.set(v,{ver,r});return r;
 }
-async function reducida(x){
-  if(x.mini)return x.mini;
-  try{const im=new Image();im.src=x.src;await im.decode();
-    const f=Math.min(1,x.max/Math.max(im.naturalWidth,im.naturalHeight));
-    if(f===1&&x.src.length<150000)return x.mini=x.src;
-    const c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*f));c.height=Math.max(1,Math.round(im.naturalHeight*f));c.getContext('2d').drawImage(im,0,0,c.width,c.height);
-    return x.mini=c.toDataURL('image/webp',.78);
-  }catch{return '';}
-}
+/* una escena guardada, para una pantalla propia: con sus datos vivos y sin tocar ninguna ventana. El orden, el grupo y las cuentas, solo si la escena los enseña */
+const pEscenaDe=(id,v)=>cada('esc|'+id+'|'+v,700,()=>{
+  const p=MS.pl.find(x=>x.id===id),e=p&&msEscenaDe(p.esc,v);if(!e)return {mesa:'{"tipo":"limpiar"}',ini:'null',cu:'null',telon:'null',grp:'null'};
+  const hay=(...t)=>e.capas.some(c=>t.includes(c.tipo)),cids=new Set(e.capas.filter(c=>c.tipo==='cuentas').map(c=>c.cid)),cu=CUL.filter(c=>c.mesa||cids.has(c.id));
+  return {mesa:JSON.stringify(limpia({...e,tipo:'escena',fundido:0})),ini:hay('iniciativa','turno')?JSON.stringify({...listaIni(mesaIniData(mtFijaId(v))),abrir:false}):'null',
+    cu:hay('cuentas')?JSON.stringify({tipo:'cuentas',lista:Cuentas.paraMesa(cu.map(c=>({...c,mesa:true})),Date.now()).map((x,i)=>({...x,id:cu[i].id}))}):'null',
+    telon:'null',grp:hay('grupo')?JSON.stringify({tipo:'grupo',lista:mesaGrupoData().lista}):'null'};
+});
 
 const CAT=JSON.stringify(Object.entries(CLABEL));   // los estados que se pueden poner
 /* ---------- partes de cada dispositivo y envío de lo que cambia ---------- */
+const pantDe=m=>paraModo(m.pant,m.modo,{nota:m.modo==='ver'?esPublica:()=>true,escena:id=>MS.pl.some(p=>p.id===id)});
+/* el grupo para los jugadores: lo que se ha elegido enseñar, y sin los estados que apunta el máster */
+function pGrupoVer(bl){
+  const b=bl.filter(x=>x.t==='grupo'),on=k=>b.some(x=>x[k]);
+  return {lista:mesaGrupoData().lista.map(j=>({...j,con:[],...(on('pg')?{}:{pg:null,max:null,tmp:0}),...(on('ca')?{}:{ca:null}),...(on('esp')?{}:{esp:[],pacto:null}),...(on('rec')?{}:{rec:[]})}))};
+}
 function partes(m,c){
   const off=pausado();if(off)return {off:JSON.stringify(off)};
-  const p={off:'""'};
-  const v=m.modo==='ver'?m.vent:c.v||m.vent,mesa=()=>{Object.assign(p,pMesa(v));p.grp=msGrupoOn()?JSON.stringify({tipo:'grupo',lista:mesaGrupoData().lista}):'null';p.dado=JSON.stringify(m.dado);};
-  if(m.modo==='ver'){mesa();return p;}
-  p.cat=CAT;
-  if(c.pag==='combate')p.combate=JSON.stringify(pCombate());
-  else if(c.pag==='grupo')p.grupo=JSON.stringify(pGrupo());
-  else if(c.pag==='sonido')p.sonido=JSON.stringify(pSonido());
-  else if(c.pag==='escena'){p.escena=JSON.stringify(pEscena(v));mesa();}
-  if(c.pag==='ficha'||c.ancho&&c.pag==='combate')p.ficha=JSON.stringify(pFicha(c.ficha));   // en una pantalla ancha, la ficha va al lado del orden
-  if(c.pag==='ficha')p.combate=JSON.stringify(pCombate());   // para elegir de quién
+  const ver=m.modo==='ver',P=pantDe(m),pt=P.find(x=>x.id===c.pag)||P[0],bl=pt.bl||[],v=ver?m.vent:c.v||m.vent;
+  const p={off:'""',pant:JSON.stringify(P.map(x=>({id:x.id,n:x.n,t:x.t,...(x.bl?{bl:x.bl}:{})}))),pag:JSON.stringify(pt.id)};
+  const PON={
+    mesa:()=>{if(pt.t==='escena')Object.assign(p,pEscenaDe(pt.pl,v));
+      else{Object.assign(p,pMesa(v));p.grp=msGrupoOn()?JSON.stringify({tipo:'grupo',lista:mesaGrupoData().lista}):'null';}
+      p.dado=JSON.stringify(m.dado);},
+    cat:()=>{p.cat=CAT;},
+    combate:()=>{p.combate=JSON.stringify(pCombate());},
+    ficha:()=>{p.ficha=JSON.stringify(pFicha(c.ficha));},
+    grupo:()=>{p.grupo=JSON.stringify(ver?pGrupoVer(bl):pGrupo());},
+    escena:()=>{p.escena=JSON.stringify(pEscena(v));},
+    sonido:()=>{p.sonido=JSON.stringify(pSonido());},
+    ordenj:()=>{p.ordenj=JSON.stringify(pOrdenj(v));},
+    notas:()=>{p.notas=JSON.stringify(pNotas([...bl.filter(b=>b.t==='nota').map(b=>b.nid),...(!ver&&bl.some(b=>b.t==='notas')?[c.nv]:[])],ver));},
+    arte:()=>{p.arte=JSON.stringify(pArte([...bl.filter(b=>b.t==='arte').flatMap(b=>b.nids),...(!ver&&c.nv&&bl.some(b=>b.t==='galeria')?[c.nv]:[])],ver));},   // y la que se está viendo en grande en el buscador
+    cuentas:()=>{p.cuentas=JSON.stringify(pCuentas(ver));},
+    dados:()=>{p.dados=JSON.stringify(pDados(ver));},
+  };
+  for(const k of partesDe(pt,m.modo))PON[k]();
   return p;
 }
 function pone(m,c,todo){
   if(!m.canal||!m.canal.vivo()||m.canal.cola()>6)return;   // si la red va lenta no se amontona: se manda lo último cuando haya hueco
   const P=partes(m,c),d={};let n=0;
-  for(const k in P)if(todo||c.env[k]!==P[k]){d[k]=JSON.parse(P[k]);c.env[k]=P[k];n++;}
+  for(const k in P)if(todo||c.env[k]!==P[k]){d[k]=JSON.parse(P[k]);c.env[k]=P[k];n++;for(const x of P[k].match(/"i\d+"/g)||[])c.refs.add(x.slice(1,-1));}
   const ya=Date.now();
   if(n)c.n++;else if(ya-c.lat<LATIDO)return;
-  c.lat=ya;m.canal.manda({t:'est',para:c.id,s:SES,n:c.n,todo:!!todo,modo:m.modo,vent:m.vent,nombre:m.nombre,p:d});
+  c.lat=ya;m.canal.manda({t:'est',para:c.id,s:SES,ya,n:c.n,todo:!!todo,modo:m.modo,vent:m.vent,nombre:m.nombre,p:d});
 }
 function tic(){
   const ya=Date.now();
@@ -142,22 +154,21 @@ function tic(){
   }
 }
 const txt=(v,n)=>typeof v==='string'?v.replace(/[\u0000-\u001f<>]/g,' ').trim().slice(0,n):'';
-const PAGS=['combate','grupo','ficha','escena','sonido'];
 async function llega(m,o){
   if(typeof o.c!=='string'||!/^[\w-]{6,24}$/.test(o.c))return;
   let c=m.cli.get(o.c);
   if(o.t==='adios'){if(c){m.cli.delete(o.c);cambiaCli();}return;}
   if(o.t==='hola'){
     const nue=!c;
-    if(nue){if(m.cli.size>=MAX_CLI)return;c={id:o.c,n:0,env:{},lat:0,hechas:new Map()};m.cli.set(o.c,c);}
-    c.visto=Date.now();c.nom=txt(o.nom,30)||'Dispositivo';c.pag=PAGS.includes(o.pag)?o.pag:'combate';c.ficha=txt(o.ficha,60);c.ancho=o.ancho===true;c.v=Number.isInteger(o.v)&&o.v>=1&&o.v<=8?o.v:0;
+    if(nue){if(m.cli.size>=MAX_CLI)return;c={id:o.c,n:0,env:{},lat:0,hechas:new Map(),refs:new Set()};m.cli.set(o.c,c);}
+    c.visto=Date.now();c.nom=txt(o.nom,30)||'Dispositivo';c.pag=txt(o.pag,40);c.nv=txt(o.nv,80);c.ficha=txt(o.ficha,60);c.v=Number.isInteger(o.v)&&o.v>=1&&o.v<=8?o.v:0;
     if(nue){toast(c.nom+' conectado a la ventana '+m.vent,4000);cambiaCli();}
     pone(m,c,nue||o.todo===true||o.s!==SES);return;
   }
   if(!c||o.s!==SES)return;   // de otra sesión de la app: el dispositivo volverá a saludar
   c.visto=Date.now();
-  if(o.t==='img'){
-    for(const id of (Array.isArray(o.ids)?o.ids:[]).slice(0,40)){const x=IMGS.get(id);if(x)m.canal.manda({t:'img',para:c.id,s:SES,id,src:await reducida(x)});}
+  if(o.t==='img'){   // los jugadores, solo las que se les han enseñado
+    for(const id of (Array.isArray(o.ids)?o.ids:[]).slice(0,40)){const x=(m.modo!=='ver'||c.refs.has(id))&&IMGS.get(id);if(x)m.canal.manda({t:'img',para:c.id,s:SES,id,src:await reducida(x)});}
     return;}
   if(o.t==='dado'){   // los dados han caído en la pantalla del dispositivo: cuenta el primero que contesta
     if(m.dado&&o.id===m.dado.id&&!m.dado.hecho&&o.r&&Number.isFinite(o.r.total)&&Array.isArray(o.r.dados)){Object.defineProperty(m.dado,'hecho',{value:true});
@@ -170,7 +181,7 @@ async function llega(m,o){
   const veto=m.modo==='ver'?'Este dispositivo solo puede mirar':pausado();
   m.canal.manda({t:'rec',para:c.id,s:SES,id:o.id});   // recibida: una tirada puede tardar en caer
   const r=veto?{ok:false,txt:veto}:await ejecuta(o.a&&typeof o.a==='object'?{...o.a,v:o.a.v??(c.v||m.vent)}:null);
-  const res={t:'res',para:c.id,s:SES,id:o.id,ok:r.ok,txt:r.txt||''};c.hechas.set(o.id,res);m.canal.manda(res);
+  const res={t:'res',para:c.id,s:SES,id:o.id,ok:r.ok,txt:r.txt||'',...(r.dat?{dat:r.dat}:{})};c.hechas.set(o.id,res);m.canal.manda(res);
   for(const x of L)for(const y of vivos(x))pone(x,y);   // el cambio, sin esperar al siguiente repaso
 }
 
@@ -210,17 +221,20 @@ function abreDlg(m){
   d.innerHTML='<h3 id="mando-t">'+ic('movil')+' Ventana '+m.vent+' en un dispositivo</h3><div class="mando-cols"><div class="mando-qr" data-q></div><div class="mando-ops">'
     +'<p>Escanea el código con la cámara del móvil o del iPad. No hace falta cuenta ni instalar nada.</p>'
     +'<label class="f">Nombre<input type="text" maxlength="40" data-nom placeholder="Ej.: Mi iPad"></label>'
-    +'<fieldset><legend>Quién lo usa</legend><label class="chk"><input type="radio" name="mando-m" value="master"> <span><b>Yo, para manejar la partida</b><small>Turnos, vida, fichas, escenas y sonido. Enseña datos del máster.</small></span></label>'
-    +'<label class="chk"><input type="radio" name="mando-m" value="ver"> <span><b>Los jugadores, solo para mirar</b><small>Solo lo que envíes a esta ventana. No puede tocar nada.</small></span></label></fieldset>'
+    +'<fieldset><legend>Quién lo usa</legend><label class="chk"><input type="radio" name="mando-m" value="master"> <span><b>Yo, para manejar la partida</b><small>Turnos, vida, fichas, notas, dados, escenas y sonido. Enseña datos del máster.</small></span></label>'
+    +'<label class="chk"><input type="radio" name="mando-m" value="ver"> <span><b>Los jugadores, solo para mirar</b><small>Lo que envíes a esta ventana y las pantallas que elijas. No puede tocar nada.</small></span></label></fieldset>'
+    +'<div class="mando-pan"><p><b>Qué enseña</b> <span data-pan></span></p><button type="button" class="btn" data-x="pant">'+ic('sliders')+' Elegir las pantallas</button></div>'
     +'<p class="mando-est" data-est role="status"></p></div></div>'
     +'<p class="hint">Quien tenga este código puede entrar mientras la app esté abierta. Si lo ha visto quien no debe, cámbialo.</p>'
     +'<div class="inline askrow"><button type="button" class="btn sm ghost danger" data-x="quita">Quitar el dispositivo</button><button type="button" class="btn sm" data-x="renueva">Cambiar el código</button><button type="button" class="btn sm" data-x="copia">Copiar el enlace</button><button type="button" class="btn primary" data-x="cierra">Listo</button></div>';
   const pinta=()=>{d.querySelector('[data-q]').innerHTML=qrSVG(enlace(m));};pinta();
+  const pan=()=>{d.querySelector('[data-pan]').textContent=paraModo(m.pant,m.modo).map(p=>p.n||'Sin nombre').join(' · ');};pan();
   d.querySelector('[data-nom]').value=m.nombre;d.querySelector('[value="'+m.modo+'"]').checked=true;
   d.addEventListener('input',e=>{if(e.target.dataset.nom!==undefined){m.nombre=e.target.value.slice(0,40);guarda();}});
-  d.addEventListener('change',e=>{if(e.target.name==='mando-m'){m.modo=e.target.value==='ver'?'ver':'master';guarda();for(const c of vivos(m)){c.env={};pone(m,c,true);}}});
+  d.addEventListener('change',e=>{if(e.target.name==='mando-m'){const a=m.modo;m.modo=e.target.value==='ver'?'ver':'master';m.pant=cambiaModo(m.pant,a,m.modo);guarda();pan();for(const c of vivos(m)){c.env={};c.refs.clear();pone(m,c,true);}}});
   d.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;const a=b.dataset.x;
     if(a==='cierra')d.close();else if(a==='quita')quita(m.vent);
+    else if(a==='pant')abrePantallas(m,()=>{guarda();pan();for(const c of vivos(m))pone(m,c);});   // cada cambio, en el acto en el dispositivo
     else if(a==='copia')navigator.clipboard.writeText(enlace(m)).then(()=>toast('Enlace copiado'),()=>toast('No se ha podido copiar'));
     else{corta(m);m.secreto=nuevoSecreto();guarda();conecta(m);pinta();cambiaCli();toast('Código nuevo: el anterior ya no vale');}});
   d.addEventListener('close',()=>{d.remove();if(DLG&&DLG.d===d)DLG=null;});

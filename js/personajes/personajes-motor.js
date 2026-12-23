@@ -145,7 +145,7 @@ function pjStatM(f){
   const D=k=>f.defensas[k].join(', ');
   return {n:s.n||'Sin nombre',tyl:s.cls+' · '+T('Nivel')+' '+Ficha.nivel(f)+' · '+T('competencia')+' +'+s.pb,
     ac:String(s.ca.v)+(s.ca.o?' ('+s.ca.o+')':''),hp:s.pg.max,sp:s.vel,in:s.ini.v,ab:s.car.map(c=>c.v),sv:s.car.map(c=>c.s),pen:Ficha.penTir(f)||0,   // pen: cansancio, sbHTML lo pasa a sus botones de d20 (data-pen); los valores quedan normales
-    sk:hab,vu:D('vul'),re:D('res'),im:D('inm'),pp:s.pp,la:s.idiomas.join(', '),eq:s.equipo.join(', '),
+    sk:hab,vu:D('vul'),re:D('res'),im:D('inm'),se:Ficha.visTxt(Ficha.visDe(f)),pp:s.pp,la:s.idiomas.join(', '),eq:s.equipo.join(', '),
     t:[...par(s.libres.map(x=>({n:x.n,t:'Sin acción. '+x.t}))),...par(s.rasgos),...s.avisos.map(a=>[T('Equipo'),a])],
     a:par(s.acciones),b:par(s.adicionales),r:par(s.reacciones)};
 }

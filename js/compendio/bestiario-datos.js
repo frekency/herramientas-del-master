@@ -4,6 +4,7 @@ import {MODCR} from './modulos.js';
 import {PARTY} from './conjuros-datos.js';
 import {Indice} from '../nucleo/paleta-comandos.js';
 import {pjProy} from '../personajes/personajes.js';
+import {monPlantilla} from '../combate/monturas-datos.js';
 /* ---------- bestiario ---------- */
 let MY=[];
 // Datos guardados o importados con otra forma (archivos ajenos, módulos del catálogo): solo objetos y con nombre de texto
@@ -47,6 +48,7 @@ function normItem(k,x){
       ops:e.ops==='dotes-origen'?'dotes-origen':(Array.isArray(e.ops)?e.ops:[]).slice(0,40).map(efe).filter(o=>o.v&&o.n)};}).filter(e=>e.id&&e.n);}
   if(k==='conjuros'){x.cls=(Array.isArray(x.cls)?x.cls:x.cls?[x.cls]:[]).map(String);x.lv=Math.max(0,Math.min(9,parseInt(x.lv)||0));}
   if(k==='criaturas'){
+    if('vis' in x){const v=Ficha.visNorm(x.vis);if(v)x.vis=v;else delete x.vis;}   // visión y sentidos puestos a mano
     for(const f of ['img','tok'])if(f in x&&!(typeof x[f]==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(x[f])&&x[f].length<=(f==='tok'?60000:400000)))delete x[f];
     for(const f of ['ab','sv'])if(f in x)x[f]=Array.isArray(x[f])?Array.from({length:6},(_,i)=>Number.isFinite(+x[f][i])&&x[f][i]!==null?+x[f][i]:f==='ab'?10:0):undefined;
     for(const f of 'tabrl')if(f in x)x[f]=(Array.isArray(x[f])?x[f]:[]).filter(Array.isArray).map(e=>e.map(v=>txt(v)??''));
@@ -62,6 +64,7 @@ function tpl(key){
   if(key.startsWith('my:'))return MY.find(m=>m.id===key.slice(3))||null;
   if(key.startsWith('pc:'))return PARTY.find(p=>p.id===key.slice(3))||null;
   if(key.startsWith('pj:'))return pjProy(key.slice(3));
+  if(key.startsWith('mnt:'))return monPlantilla(key);   // una montura o un transporte en el mapa
   return null;
 }
 /* Modo seguro: oculta lo que los jugadores no deben ver (PG, CA, estadísticas, ataques). Siempre activo para jugadores; el DM lo activa con el botón del menú. */

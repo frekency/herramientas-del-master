@@ -146,6 +146,7 @@ ipcMain.handle('shell:mesa', (e, v) => {
 // Ventanas de la mesa: las que ven los jugadores (hasta 8, cada una con su escena y su telón). Las abre el máster.
 const MAX_VENTANAS = 8;
 const mesas = new Map();   // id → { win, lista, ultimoMesa, ultimoTelon, ultimoIni }
+let ultimoSonido = null;   // el volumen general y el silencio: de todas las ventanas; se repite en la que se abra después
 let ultimaIni = null, ultimoCuentas = { tipo: 'cuentas', lista: [] }, ultimoGrupo = { tipo: 'grupo', lista: [] }, master = null;
 const TELON_OFF = { tipo: 'telon', activo: false, texto: '' };
 const idVentana = n => (Number.isInteger(n) && n >= 1 && n <= MAX_VENTANAS ? n : 1);
@@ -267,6 +268,11 @@ function registrarMesa() {
       for (const i of destinos) { const m = mesas.get(i); if (m) { m.ultimoTelon = v; mandar(m, v); } }
       return;
     }
+    if (v.tipo === 'sonidogen') {
+      ultimoSonido = v;
+      for (const i of abiertas()) mandar(mesas.get(i), v);
+      return;
+    }
     if (v.tipo === 'cuentas') {
       // las cuentas atrás van aparte: se superponen a lo que haya y no lo sustituyen (a todas las ventanas)
       ultimoCuentas = v;
@@ -342,6 +348,7 @@ function registrarMesa() {
     const m = d[1];
     m.lista = true;
     avisarMedidas();
+    if (ultimoSonido) mandar(m, ultimoSonido);   // antes que la escena: que no arranque a otro volumen
     mandar(m, m.ultimoMesa);
     const ini = m.ultimoIni || ultimaIni;
     if (ini && m.ultimoMesa.tipo === 'escena') mandar(m, ini);

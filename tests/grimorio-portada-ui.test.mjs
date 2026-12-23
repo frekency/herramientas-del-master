@@ -89,9 +89,9 @@ const TAIL=`<script>
     // (la revisión, solo con pendientes; la pantalla completa, solo en móvil y tablet: ver js/pwa.js)
     // Mesa del máster (tandas 1-3): combate, la Pantalla del máster (su página del grupo Sesión) y dados; luego sus páginas por los grupos de su índice:
     // Revisar (Cambios de jugadores, Módulos, Revisión), Registro (Historial de tiradas, Novedades) y Cuenta y ajustes (Cuenta y preferencias, una sola página desde la tanda 3b; Efectos); la paleta, al final
-    ok('la mesa, en orden: Mapa táctico, Mapas, Generador de mapas, Pantalla del máster, Dados rápidos, Cambios de jugadores, Módulos…, Historial de tiradas, Novedades, Cuenta y preferencias, Efectos, Paleta de comandos',
-      rens('[data-cat-id]').map(r=>r.dataset.catId).filter(k=>k!=='revision'&&k!=='pantcomp').join()==='pantalla,mapas,generador,ventana,dados,cambios,modulos,historial,novedades,cuenta,efectos,paleta'
-      &&tits().slice(0,5).join('|')==='Mapa táctico|Mapas|Generador de mapas|Pantalla del máster|Dados rápidos');
+    ok('la mesa, en orden: Mapa táctico, Mapas, Generador de mapas, Generador de PNJ, Pantalla del máster, Dados rápidos, Cambios de jugadores, Módulos…, Historial de tiradas, Novedades, Cuenta y preferencias, Efectos, Paleta de comandos',
+      rens('[data-cat-id]').map(r=>r.dataset.catId).filter(k=>k!=='revision'&&k!=='pantcomp').join()==='pantalla,mapas,generador,generador-pnj,ventana,dados,cambios,modulos,historial,novedades,cuenta,efectos,paleta'
+      &&tits().slice(0,6).join('|')==='Mapa táctico|Mapas|Generador de mapas|Generador de PNJ|Pantalla del máster|Dados rápidos');
     catElige('cambios',false);
     ok('«Cambios de jugadores» sin propuestas: sin chapita, las cartas con la marca y «Revisar» a su página',ren('[data-cat-id="cambios"]').getAttribute('href')==='#mesa-master/cambios-jugadores'
       &&!ren('[data-cat-id="cambios"] .cat-chapita')&&ren('[data-cat-id="cambios"]').querySelector('.cat-dato').textContent==='nada pendiente'

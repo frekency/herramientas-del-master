@@ -19,7 +19,7 @@ import {scPub} from '../cuenta/campanas-cuentas-y-sincronizacion.js';
    El modelo se rehace en refresca() y no en cada fotograma (pinta), que solo mueve lo que hay.
    Anotaciones (solo máster): notas de papel sobre el mapa, en su propio almacén (campana-datos.js: anGet…), NUNCA dentro de la nota del lugar. Un jugador, también «Ver como jugador»,
    no las recibe (anGet no le da nada) ni las pinta: el contenedor queda vacío.
-   Cuadrícula (solo máster): un lugar con mapa «Sirve como mapa de combate» guarda en campos.cuadricula {w,h,casilla,offx,offy,cuad} la de su mapa táctico (mismas unidades y reglas que MapasTacticos.normMapa; w y h:
+   Cuadrícula (solo máster): un lugar con mapa «Sirve como mapa de combate» guarda en campos.cuadricula {w,h,casilla,offx,offy,cuad,propia?} la de su mapa táctico (mismas unidades y reglas que MapasTacticos.normMapa; w y h:
    la imagen con la que se ajustó, y con otra imagen ya no vale). Se dibuja en un SVG bajo el recorrido, las anotaciones y las chinchetas, que solo se mueve con la cámara. «Usar en el combate» la lleva al combate
    (js/combate/mapa-tactico.js, mpUsarLugar). Nunca va al jugador: scPub no la publica y ni el apartado ni el dibujo existen si esJug(). */
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),limpio=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
@@ -355,7 +355,7 @@ function pinPanel(a){
   const l=lg(V.sel);if(l){const c=pinCols(l,a);for(const k of Notas.PIN_COLORES){const i=D.querySelector(`[data-mpa=${k}]`);if(i.value!==c[k])i.value=c[k];D.querySelector(`[data-mp=pinauto][data-v=${k}]`).setAttribute('aria-pressed',String(!a[k]));}}
 }
 /* ---------- cuadrícula del mapa de combate (solo máster) ----------
-   El lugar con mapa que «Sirve como mapa de combate» guarda su cuadrícula en campos.cuadricula {w,h,casilla,offx,offy,cuad}: píxeles de la imagen, como el mapa táctico (normMapa pone los límites y
+   El lugar con mapa que «Sirve como mapa de combate» guarda su cuadrícula en campos.cuadricula {w,h,casilla,offx,offy,cuad,propia?}: píxeles de la imagen, como el mapa táctico (normMapa pone los límites y
    las reglas, y da las casillas que salen). w y h son los de la imagen con que se ajustó: con otra imagen ya no vale y se ignora (cuadV). «Usar en el combate» se la lleva al combate (mpUsarLugar). */
 const usaBtn=l=>`<button type="button" class="mp-b" data-mp="usacb" data-id="${esc(l.id)}">${svg('rejilla')}Usar en el combate</button>`;
 const cuadV=it=>{const g=it&&it.campos.cuadricula;return g&&lam&&g.w===Mw()&&g.h===Mh()?g:null;};
@@ -376,7 +376,7 @@ function cuadCambia(c,luego){
   const m=cpGet(V.en);if(!m||!dm()||!lam||!m.mapa||!m.campos.combate)return;
   const r=MapasTacticos.normMapa({...(cuadV(m)||{...cuadBase(),cuad:true}),...c,w:Mw(),h:Mh()});
   if(m.campos.plano)m.campos.plano=Plano.reescala(m.campos.plano,cuadV(m)||r,r);   // las paredes (sección «Mapas») siguen sobre el dibujo
-  m.campos.cuadricula={w:r.w,h:r.h,casilla:r.casilla,offx:r.offx,offy:r.offy,cuad:r.cuad};guarda(m,luego);rejilla();cuadPanel();
+  m.campos.cuadricula={w:r.w,h:r.h,casilla:r.casilla,offx:r.offx,offy:r.offy,cuad:r.cuad,...(r.propia?{propia:true}:{})};guarda(m,luego);rejilla();cuadPanel();
 }
 /* pone en los controles lo que vale ahora (sin tocar el que se está usando) y cuántas casillas salen */
 function cuadPanel(){
@@ -395,8 +395,8 @@ function rejilla(){
   const sv=q('.mp-rej');if(!sv)return;
   const m=dm()&&lam&&V.en?cpGet(V.en):null,g=m&&m.mapa&&m.campos.combate?cuadV(m):null;
   if(!g||!g.cuad){if(RJ||sv.firstChild){sv.textContent='';RJ=null;}return;}
-  const f=[V.en,g.casilla,g.offx,g.offy,g.w,g.h].join();
-  if(!RJ||RJ.f!==f){sv.innerHTML='<g></g>';RJ={f,g,r:MapasTacticos.normMapa(g),e:sv.firstChild,k:0};}
+  const f=[V.en,g.casilla,g.offx,g.offy,g.w,g.h,g.propia].join();
+  if(!RJ||RJ.f!==f){sv.innerHTML=`<g${g.propia?' class="propia"':''}></g>`;RJ={f,g,r:MapasTacticos.normMapa(g),e:sv.firstChild,k:0};}
   rejPos();
 }
 function rejPos(){

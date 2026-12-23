@@ -12,7 +12,7 @@ import {PREFKEY} from '../nucleo/impresion.js';
    Un libro a todo lo ancho (plantilla js/mapas/plantilla-vista-generador.js, estilos css/mapas/generador-mapas.css) sobre el núcleo puro
    window.GenMapas (js/mapas/generador-mapas-*-core.js; su API, en la cabecera de generador-mapas-core.js). Todo en METROS y solo cuadrícula.
    - Página izquierda: tipo (mazmorra, asentamiento, campamento), semilla, los parámetros de cada tipo (cada control lleva el name del
-     parámetro del núcleo) y el dibujo (casilla de 1,5, 3 o 6 m, cuadrícula, rosa de los vientos y estilo; el ilustrado, solo en asentamientos).
+     parámetro del núcleo) y el dibujo (casilla de 1,5, 3 o 6 m, cuadrícula, rosa de los vientos y tema: Clásico, Moderno o Pergamino, que en el código son 'tinta', 'ilustrado' y 'esquematico').
      Cambiar un parámetro vuelve a generar el mapa (los deslizadores, al soltarlos); cambiar el dibujo solo lo vuelve a pintar.
    - Página derecha: la vista previa (el SVG del núcleo, con el pie: tipo, semilla y escala). Cámara propia {cx, cy, k} (centro en metros y
      píxeles por metro) que se escribe en el viewBox: rueda o pellizco para el zoom, arrastrar para moverse, teclado (+, −, 0 y flechas).
@@ -74,13 +74,8 @@ function ponTipo(t){
   G.tipo=GM().TIPOS.includes(t)?t:'mazmorra';
   for(const r of qa('[name="gm-tipo"]'))r.checked=r.value===G.tipo;
   for(const p of qa('[data-gm-panel]'))p.hidden=p.dataset.gmPanel!==G.tipo;
-  // el estilo ilustrado solo existe en los asentamientos
-  const ilu=G.tipo==='asentamiento';
-  for(const r of qa('[name="gm-estilo"]')){r.disabled=!ilu&&r.value==='ilustrado';if(!ilu)r.checked=r.value==='esquematico';else r.checked=r.value===G.estilo;}
-  const n=q('[data-gm-estilo-nota]');if(n)n.hidden=ilu;
   salidas();
 }
-const estiloDibujo=()=>G.tipo==='asentamiento'?G.estilo:'esquematico';
 
 /* ---------- generar y pintar ---------- */
 function genera(){
@@ -107,7 +102,7 @@ const claseLugar=m=>m.tipo==='asentamiento'?ESCALA[m.escala]||'Pueblo':m.tipo===
 function pinta(){
   const m=G.modelo,v=q('[data-gm-vista]');if(!m||!v)return;
   const T=rejilla();
-  v.innerHTML=GM().svg(m,{estilo:estiloDibujo(),rejilla:G.rejilla?T:false,casilla_m:G.casilla,rosa:G.rosa,prefijo:'gm'});
+  v.innerHTML=GM().svg(m,{estilo:G.estilo,rejilla:G.rejilla?T:false,casilla_m:G.casilla,rosa:G.rosa,prefijo:'gm'});
   const s=v.querySelector('svg');
   if(s){s.removeAttribute('width');s.removeAttribute('height');s.setAttribute('preserveAspectRatio','xMidYMid meet');s.setAttribute('aria-hidden','true');s.setAttribute('focusable','false');}
   const Lz=GM().lienzo(m,{}),nuevo=!G.lienzo||G.lienzo.ancho!==Lz.ancho||G.lienzo.alto!==Lz.alto;
@@ -199,14 +194,14 @@ function leePref(){
   if(!p||typeof p!=='object'||p.v!==PREF_V)return null;
   const paneles={};for(const t of GM().TIPOS){const o=p.paneles&&p.paneles[t];if(o&&typeof o==='object'&&!Array.isArray(o))paneles[t]=o;}
   return {tipo:GM().TIPOS.includes(p.tipo)?p.tipo:'mazmorra',semilla:typeof p.semilla==='string'?p.semilla.trim().slice(0,80):'',
-    casilla:GM().CASILLAS_M.includes(p.casilla)?p.casilla:1.5,rejilla:p.rejilla!==false,rosa:p.rosa!==false,estilo:p.estilo==='ilustrado'?'ilustrado':'esquematico',paneles,
+    casilla:GM().CASILLAS_M.includes(p.casilla)?p.casilla:1.5,rejilla:p.rejilla!==false,rosa:p.rosa!==false,estilo:['ilustrado','tinta'].includes(p.estilo)?p.estilo:'esquematico',paneles,
     cam:p.cam&&num(p.cam.cx)&&num(p.cam.cy)&&num(p.cam.k)&&p.cam.k>0?{cx:p.cam.cx,cy:p.cam.cy,k:p.cam.k}:null};
 }
 // pone en el libro lo leído (los controles de cada tipo, el dibujo, el tipo y la semilla); luego se genera
 function aplicaPref(S){
   G.casilla=S.casilla;G.rejilla=S.rejilla;G.rosa=S.rosa;G.estilo=S.estilo;
   for(const x of qa('[name="gm-casilla"]'))x.checked=Number(x.value)===G.casilla;
-  const rj=q('[name="gm-rejilla"]'),rs=q('[name="gm-rosa"]');if(rj)rj.checked=G.rejilla;if(rs)rs.checked=G.rosa;
+  const rj=q('[name="gm-rejilla"]'),rs=q('[name="gm-rosa"]');if(rj)rj.checked=G.rejilla;if(rs)rs.checked=G.rosa;for(const x of qa('[name="gm-estilo"]'))x.checked=x.value===G.estilo;
   for(const [t,P] of Object.entries(S.paneles))ponPanel(P,t);
   ponTipo(S.tipo);
   q('#gm-semilla').value=S.semilla||azar();
@@ -226,7 +221,7 @@ function lienzoDe(svg,w,h){
     im.src=u;
   });
 }
-const opDibujo=()=>({estilo:estiloDibujo(),rejilla:G.rejilla?rejilla():false,casilla_m:G.casilla,rosa:G.rosa,prefijo:'gmx'});
+const opDibujo=()=>({estilo:G.estilo,rejilla:G.rejilla?rejilla():false,casilla_m:G.casilla,rosa:G.rosa,prefijo:'gmx'});
 async function exporta(){
   if(!G.modelo)return;
   const r=await Dlg.elige('¿En qué formato lo exporto? El mapa entero, con la semilla y la escala al pie.',[{t:'SVG (vectorial)'},{t:'PNG (imagen)'}]);
@@ -254,8 +249,8 @@ async function imagen(m,combate,L){
   let px=combate?pxCasilla(m,L):0,k=LADO_IMG/Math.max(ancho,alto);
   for(let paso=0;paso<8;paso++){
     let w,h,cuadricula=null,svg;
-    if(combate){if(px<CASILLA_PX.min)break;const d=medidaImagen(m,L,px);({w,h,cuadricula}=d);svg=GM().svg(m,{estilo:estiloDibujo(),casilla_m:L,casillaPx:px,pie:false,prefijo:'gmx'});}
-    else{w=Math.round(ancho*k);h=Math.round(alto*k);svg=GM().svg(m,{estilo:estiloDibujo(),anchoPx:w,pie:false,prefijo:'gmx'});}
+    if(combate){if(px<CASILLA_PX.min)break;const d=medidaImagen(m,L,px);({w,h,cuadricula}=d);svg=GM().svg(m,{estilo:G.estilo,casilla_m:L,casillaPx:px,pie:false,prefijo:'gmx'});}
+    else{w=Math.round(ancho*k);h=Math.round(alto*k);svg=GM().svg(m,{estilo:G.estilo,anchoPx:w,pie:false,prefijo:'gmx'});}
     const c=await lienzoDe(svg,w,h);
     let d=c.toDataURL('image/png');
     if(d.length>LIM_IMG){let fmt='image/webp';d=c.toDataURL(fmt,.92);if(!d.startsWith('data:image/webp')){fmt='image/jpeg';d=c.toDataURL(fmt,.92);}
@@ -265,6 +260,8 @@ async function imagen(m,combate,L){
   }
   return null;
 }
+// los objetos que se pongan luego encima nacen con el tema del mapa
+const conTema=p=>G.estilo==='ilustrado'?{...(p||Plano.vacio()),est:'color'}:p;
 /* Los diálogos van a <body> y el conversor de unidades (unitsIn) pasaría los metros a pies: se marcan .nou antes de que corra su observador. */
 const enMetros=p=>{const d=[...document.querySelectorAll('dialog.ask')].pop();if(d)d.classList.add('nou');return p;};
 async function guarda(){
@@ -289,7 +286,7 @@ async function guarda(){
     if(!img){toast('El mapa es demasiado grande para guardarlo como imagen');return;}
     sesCarga();
     const it=Notas.norm({tipo:'lugar',nombre:String(nombre).trim()||def,mapa:img.mapa,campos:{clase:claseLugar(m),combate,...(combate?{cuadricula:{...img.cuadricula,cuad:true}}:{}),
-      generado:{tipo:m.tipo,semilla:G.semilla,parametros:G.P,casilla_m:L,estilo:estiloDibujo()},plano:combate?Plano.deGenerador(m,L):null}});
+      generado:{tipo:m.tipo,semilla:G.semilla,parametros:G.P,casilla_m:L,estilo:G.estilo},plano:combate?conTema(Plano.deGenerador(m,L)):null}});
     if(!it||!it.mapa||(combate&&!it.campos.cuadricula)){toast('No se ha podido guardar el lugar');return;}
     CP.push(it);_set_cpDirty(true);cpFlush();
     const r=await enMetros(Dlg.elige(`«${it.nombre}» ya es un lugar de la campaña${combate?`, listo para el combate con casillas de ${coma(L)} m`:' (sin combate)'}.`,
@@ -314,7 +311,7 @@ function engancha(){
     if(n==='gm-casilla'){G.casilla=Number(el.value);pinta();return;}
     if(n==='gm-rejilla'){G.rejilla=el.checked;pinta();return;}
     if(n==='gm-rosa'){G.rosa=el.checked;pinta();return;}
-    if(n==='gm-estilo'){G.estilo=el.value==='ilustrado'?'ilustrado':'esquematico';pinta();return;}
+    if(n==='gm-estilo'){G.estilo=el.value;pinta();return;}
     if(el.id==='gm-semilla'){genera();return;}
     // otra escala del asentamiento: sus valores por defecto (edificios, densidad, muralla y tamaño)
     if(n==='escala'&&G.tipo==='asentamiento'){const P=GM().parametros('asentamiento',{escala:el.value});ponPanel({edificios:P.edificios,densidad:P.densidad,muralla:P.muralla,ancho:P.ancho,alto:P.alto});}

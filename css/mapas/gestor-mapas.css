@@ -1,5 +1,5 @@
 /* ===== La sección «Mapas» (solo máster) — #view-mapas (js/mapas/gestor-mapas.js, plantilla js/mapas/plantilla-vista-mapas.js). La tela, las páginas y los controles son los del Generador de
-   mapas (css/mapas/generador-mapas.css, clases gm-); aquí, la lista y el editor (clases gs-). Las paredes y los objetos (pl-) llevan su propio estilo: Plano.CSS, en js/combate/plano-core.js */
+   mapas (css/mapas/generador-mapas.css, clases gm-); aquí, la lista y el editor (clases gs-). Las paredes y los objetos (pl-) llevan su propio estilo: Plano.CSS, en js/combate/plano-core.js; los objetos (ob-), en js/combate/objetos-mapa-core.js */
 @media screen{
 #view-mapas .gs-alta{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #view-mapas :is(.gs-busca,.gs-nombre,.gs-num,.gs-salas :is(input,select),.gs-op :is(select,input:not([type=checkbox]))){box-sizing:border-box;min-width:0;min-height:40px;padding:0 10px;border:1px solid var(--gk-control);border-radius:8px;
@@ -21,14 +21,13 @@
 #view-mapas .gs-salas li:not(.gm-nota){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr) 44px;gap:6px}
 #view-mapas .gs-salas .gm-b{padding:0}
 #view-mapas .gs-num{width:100%}
-#view-mapas .gm-nota .gs-num{width:64px;min-height:32px}
 #view-mapas .gm-nota{margin:0}
 #view-mapas .gs-tres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end}
 #view-mapas .gs-vacio{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:24px;border:2px dashed var(--gk-control);border-radius:8px;text-align:center;font:400 16px/1.5 var(--gk-sans,system-ui,sans-serif);color:var(--gk-tinta-suave)}
 #view-mapas .gs-vacio p{margin:0;max-width:46ch}
 /* —— las herramientas y sus opciones —— */
 #view-mapas .gs-barra{flex:none;display:flex;flex-wrap:wrap;gap:6px}
-#view-mapas .gs-h{flex:1 1 auto;gap:6px;padding:0 7px;font-size:13px}
+#view-mapas .gs-h{flex:1 1 auto;gap:5px;padding:0 5px;font-size:13px}
 #view-mapas .gm-zoom [data-gs="ajusta"]{font-size:14px}
 #view-mapas .gs-h svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 #view-mapas .gm-b[aria-pressed="true"]{border-color:var(--gk-acento);background:var(--gk-acento);color:var(--gk-acento-on)}
@@ -36,16 +35,53 @@
 #view-mapas .gs-re .ic{transform:scaleX(-1)}
 #view-mapas .gs-op{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;min-height:40px;font:400 14px/1.35 var(--gk-sans,system-ui,sans-serif);color:var(--gk-tinta)}
 #view-mapas .gs-op p{margin:0;flex:1 1 220px;color:var(--gk-tinta-suave)}
+#view-mapas .gs-op .gs-frase{flex:1 1 100%;color:var(--gk-tinta)}
 #view-mapas .gs-op label{display:inline-flex;align-items:center;gap:7px}
 #view-mapas .gs-op input[type=number]{width:72px}
 #view-mapas .gs-op input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:var(--gk-acento)}
 #view-mapas .gm-bajo .gm-chk{gap:7px}
 #view-mapas .gm-bajo .gm-medidas{flex:1 1 260px}
+/* —— el catálogo de objetos —— */
+#view-mapas .gs-que{display:inline-flex;align-items:center;gap:8px;padding:2px 12px 2px 4px}
+#view-mapas .gs-mini,#view-mapas .gs-aa{flex:none;box-sizing:border-box;width:36px;height:36px;padding:2px;border-radius:5px;background:#eee7d4}
+#view-mapas .gs-aa{display:grid;place-items:center;font:700 17px Georgia,serif;color:#22313d}
+#view-mapas .gs-cat:popover-open{position:fixed;inset:auto;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;width:min(720px,calc(100vw - 16px));margin:0;padding:14px;overflow:auto;border:1px solid var(--gk-control);border-radius:10px;background:var(--gk-papel);color:var(--gk-tinta);box-shadow:0 14px 40px rgb(0 0 0/.55)}
+#view-mapas .gs-cat h4{margin:0 0 6px;font:600 14px var(--gk-sans,system-ui,sans-serif);color:var(--gk-tinta-suave)}
+#view-mapas .gs-cat section>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:6px}
+#view-mapas .gs-ob{display:flex;flex-direction:column;align-items:center;gap:5px;padding:6px 4px;border:1px solid var(--gk-linea);border-radius:8px;background:none;color:var(--gk-tinta);font:400 13px/1.25 var(--gk-sans,system-ui,sans-serif);text-align:center;cursor:pointer}
+#view-mapas .gs-ob[hidden]{display:none}
+#view-mapas .gs-ob .gs-mini,#view-mapas .gs-ob .gs-aa{width:64px;height:64px}
+#view-mapas .gs-ob:hover{border-color:var(--gk-acento)}
+#view-mapas .gs-ob[aria-pressed="true"]{border-color:var(--gk-acento);box-shadow:inset 0 0 0 1px var(--gk-acento)}
+#view-mapas .gs-ob:focus-visible{outline:2px solid var(--gk-acento);outline-offset:1px}
+#view-mapas .gs-ob{position:relative}
+#view-mapas .gs-oc{position:absolute;top:4px;right:4px;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#b3261e;color:#fff}
+#view-mapas .gs-oc svg{width:14px;height:14px}
+/* —— las capas, que son también la leyenda —— */
+#view-mapas .gs-tipo{box-sizing:border-box;width:100%;min-height:40px;padding:0 10px;border:1px solid var(--gk-control);border-radius:8px;background:color-mix(in srgb,var(--gk-papel) 70%,#000);color:var(--gk-tinta);font:400 15px var(--gk-sans,system-ui,sans-serif)}
+#view-mapas :is(.gs-capas,.gs-capas ul){list-style:none;margin:0;padding:0}
+#view-mapas .gs-capas>li+li{border-top:1px solid var(--gk-linea)}
+#view-mapas .gs-capas>li.no :is(.gs-nom,ul){opacity:.5}
+#view-mapas .gs-capa,#view-mapas .gs-capas ul>li{display:flex;align-items:center;gap:6px;padding:3px 0}
+#view-mapas .gs-capas ul{padding:0 0 6px 24px}
+#view-mapas .gs-nom{flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:40px;padding:0 4px;border:0;border-radius:6px;background:none;color:var(--gk-tinta);font:400 14px/1.25 var(--gk-sans,system-ui,sans-serif);text-align:left;cursor:pointer}
+#view-mapas .gs-nom:hover{background:color-mix(in srgb,var(--gk-acento) 14%,transparent)}
+#view-mapas .gs-nom:focus-visible{outline:2px solid var(--gk-acento);outline-offset:1px}
+#view-mapas .gs-nom small{font-size:13px;font-variant-numeric:tabular-nums;color:var(--gk-tinta-suave)}
+#view-mapas .gs-nom .ic{flex:none;width:16px;height:16px}
+#view-mapas .gs-nom[aria-expanded="true"] .ic{rotate:90deg}
+#view-mapas .gs-capas .gm-b{flex:none;min-width:40px;min-height:36px;padding:0;font-size:13px}
+#view-mapas .gs-capas .gs-jug{width:78px;border-color:var(--gk-linea)}
+#view-mapas .gs-capas .gs-jug.parte{border-style:dashed;border-color:#e8786f}
+#view-mapas .gs-capas .gs-jug.no{border-color:#b3261e;background:#b3261e;color:#fff}
+#view-mapas .gs-solo[hidden]{display:none}
+#view-mapas .gs-solo{border-color:var(--gk-acento)}
 /* —— el lienzo —— */
+#view-mapas .gs-flojo{opacity:.22}
 #view-mapas .gs-lienzo:not([data-h="mano"]){cursor:crosshair}
 #view-mapas .gs-hoja{position:absolute;left:0;top:0;transform-origin:0 0}
 #view-mapas .gs-hoja>img{display:block;width:100%;height:100%;max-width:none;pointer-events:none}
-#view-mapas .gs-luz{position:absolute;image-rendering:pixelated;pointer-events:none}
+#view-mapas .gs-luz{position:absolute;pointer-events:none}
 #view-mapas .gs-cuad>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #view-mapas .gs-plano{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 #view-mapas .gs-z rect{fill:rgb(242 196 110/.1);stroke:none}
@@ -59,12 +95,37 @@
 #view-mapas .gs-r2{stroke-dasharray:7 6}
 #view-mapas .gs-pre{fill:rgb(255 255 255/.18);stroke:#fff;stroke-width:2.5;vector-effect:non-scaling-stroke;stroke-dasharray:8 5}
 #view-mapas path.gs-pre{fill:none}
-#view-mapas .gs-pre.f{stroke-width:1;stroke-dasharray:none}
 #view-mapas .gs-fant{opacity:.75}
 #view-mapas .gs-sel{fill:none;stroke:#fff;stroke-width:2;stroke-dasharray:6 4;vector-effect:non-scaling-stroke}
+#view-mapas .gs-haz{fill:rgb(255 207 92/.07);stroke:#ffe3a0;stroke-width:1.5;vector-effect:non-scaling-stroke}
+#view-mapas .gs-cono{fill:none;stroke:#9fe0ff;stroke-width:1.5;stroke-dasharray:6 5;vector-effect:non-scaling-stroke}
+#view-mapas .gs-asal{fill:none;stroke:#fff;stroke-width:2.5;vector-effect:non-scaling-stroke}
+#view-mapas .gs-asa,#view-mapas .gs-vt{fill:#fff;stroke:#10202c;stroke-width:2;vector-effect:non-scaling-stroke}
+#view-mapas .gs-vt.on{fill:#5cc8ff}
+#view-mapas .gs-elt{fill:none;stroke:#5cc8ff;stroke-width:5;stroke-linecap:round;opacity:.75;vector-effect:non-scaling-stroke}
+#view-mapas .gs-ojo circle{fill:#0d2a3a;stroke:#9fe0ff;stroke-width:.12}
+#view-mapas .gs-ojo path{fill:#fff}
+#view-mapas .gs-ojo .p{fill:#0d2a3a;stroke:none}
+/* los controles de la luz elegida y del ojo */
+#view-mapas .gs-panel{position:absolute;top:8px;right:8px;box-sizing:border-box;display:flex;flex-direction:column;gap:7px;width:236px;max-width:calc(100% - 16px);max-height:calc(100% - 16px);overflow:auto;padding:10px 12px;border:1px solid var(--gk-control);border-radius:8px;
+  background:var(--gk-papel);color:var(--gk-tinta);font:400 14px/1.3 var(--gk-sans,system-ui,sans-serif);box-shadow:0 6px 20px rgb(0 0 0/.5);cursor:default;touch-action:auto}
+#view-mapas .gs-panel.izq{right:auto;left:8px}
+#view-mapas .gs-panel[hidden]{display:none}
+#view-mapas .gs-panel h4{margin:0;font:600 15px var(--gk-sans,system-ui,sans-serif)}
+#view-mapas .gs-panel label:not(.gm-chk){display:flex;align-items:center;justify-content:space-between;gap:8px}
+#view-mapas .gs-panel label>span{display:flex;align-items:center;gap:6px;width:134px}
+#view-mapas .gs-panel :is(select,input[type=number]){box-sizing:border-box;min-width:0;min-height:36px;padding:0 8px;border:1px solid var(--gk-control);border-radius:8px;background:color-mix(in srgb,var(--gk-papel) 70%,#000);color:var(--gk-tinta);font:400 14px var(--gk-sans,system-ui,sans-serif)}
+#view-mapas .gs-panel select{width:134px}
+#view-mapas .gs-panel input[type=number]{width:72px}
+#view-mapas .gs-panel input[type=color]{width:44px;height:36px;padding:2px;border:1px solid var(--gk-control);border-radius:8px;background:none}
+#view-mapas .gs-panel .gm-b{min-height:36px;padding:0 10px;font-size:13px}
 #view-mapas .gs-ancla{position:absolute;width:1px;height:1px;pointer-events:none}
 }
 /* escritorio estrecho: las herramientas, solo con su dibujo (el nombre sigue en el título) */
 @media screen and (min-width:900px) and (max-width:1499px){
 #view-mapas .gs-h span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+/* una columna: los controles de la luz, abajo, sin tapar medio mapa */
+@media screen and (max-width:899px){
+#view-mapas .gs-panel,#view-mapas .gs-panel.izq{inset:auto 8px 8px;width:auto;max-height:45%}
 }

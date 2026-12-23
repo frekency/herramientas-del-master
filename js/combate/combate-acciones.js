@@ -2,7 +2,7 @@ import '../compendio/editor-criatura.js';
 import {$,CLABEL,esc,ic,tr,TYPE,uid} from '../nucleo/utilidades-iniciales.js';
 import {_set_MY,cleanList,cTpl,laMax,lrMax,MY,normItem,saveBest,searchBest,tkey,tpl} from '../compendio/bestiario-datos.js';
 import {_set_state,save,state,undoStack} from './estado-combate.js';
-import {applyHP,askSorpresa,fueraCb,tiraIniPNJ,esPer,ganchos,muereAviso,salvMuerte,cmpInit,commit,d20,esPNJ,fac,fixOrder,get,hpDados,hpFrom,hpModo,isPC,log,next,prev,roll,sortInto,tiraCriaturas,tiraIniciativas,toast,todasCriaturas,undoLbls} from './combate.js';
+import {applyHP,askSorpresa,fueraCb,sinTurno,tiraIniPNJ,esPer,ganchos,muereAviso,salvMuerte,cmpInit,commit,d20,esPNJ,fac,fixOrder,get,hpDados,hpFrom,hpModo,isPC,log,next,prev,roll,sortInto,tiraCriaturas,tiraIniciativas,toast,todasCriaturas,undoLbls} from './combate.js';
 import {doRoll,histAbre,histBorra,histCierra} from '../dados/historial-tiradas.js';
 import {dadosExpr} from '../dados/dados-bandeja.js';
 import {cbIr,cbOn,cbPag,cbPagsVis,render} from './combate-render.js';
@@ -56,6 +56,7 @@ function nombreUnico(name){
 }
 function addCreature(c){
   if(!c.pcId)c.name=nombreUnico(c.name);
+  if(!c.luz)Object.assign(c,Sentidos.alSacar(cTpl(c)));   // la luz que su ficha dice que lleva encendida
   state.creatures.push(c);
   if(state.active&&c.init!=null){
     const curId=state.order[state.turnIdx];
@@ -97,12 +98,12 @@ document.addEventListener('click',e=>{
     case 'nomuerte':commit(()=>{c.df=2;log(`${c.name}: se cancela la muerte (2 fallos de salvación contra muerte)`);});break;
     case 'up':case 'down':commit(()=>{const o=state.order,i=o.indexOf(c.id),j=act==='up'?i-1:i+1;if(j<0||j>=o.length)return;const curId=o[state.turnIdx];[o[i],o[j]]=[o[j],o[i]];state.turnIdx=o.indexOf(curId);});break;
     case 'origenx':if(!c||!c.origen)break;commit(()=>{MapasTacticos.quitarOrigen(state,c.id);log(`${c.name} ya no lleva la marca de origen`);},'Quitar la marca de origen');break;
-    case 'oculto':commit(()=>{c.oculto=!c.oculto;log(c.oculto?`${c.name} se oculta a los jugadores`:`${c.name} se muestra a los jugadores`);});break;
+    case 'oculto':commit(()=>{c.oculto=!c.oculto;if(!c.oculto&&state.mapa)MapasTacticos.mira(state,state);log(c.oculto?`${c.name} se oculta a los jugadores`:`${c.name} se muestra a los jugadores`);});break;
     case 'reroll':{const id=c.id;tiraIniciativas([false],{quien:c.name,boton:b},([r])=>{const x=get(id);if(x)commit(()=>{x.init=r+(x.initBonus||0);log(`${x.name} tira iniciativa: ${r} → ${x.init}`);});});break;}
-    case 'dup':{const id=c.id,x=hpDados(cTpl(c));   /* la vida por dados de la copia sale de la bandeja; la criatura se copia al parar los dados, tal como esté entonces */
+    case 'dup':{if(c.mnt){toast('Cada montura y cada transporte sale al mapa una sola vez');break;}const id=c.id,x=hpDados(cTpl(c));   /* la vida por dados de la copia sale de la bandeja; la criatura se copia al parar los dados, tal como esté entonces */
       tiraCriaturas([{hp:x}],{quien:c.name,boton:b},([r])=>{const o=get(id);if(!o)return;
-        commit(()=>{const base=o.name.replace(/ \d+$/,'');const n=structuredClone(o);n.id=uid();n.name=`${base} ${nextName(base)}`;const m=cTpl(o);n.hp=n.maxHp=m?hpFrom(m,r.hp):o.maxHp;n.conds=[];n.temp=0;n.used={};n.uses={};delete n.origen;addCreature(n);log(`Entra ${n.name}`);});});break;}
-    case 'del':commit(()=>{const i=state.order.indexOf(c.id);const curId=state.order[state.turnIdx];state.creatures=state.creatures.filter(x=>x!==c);state.order.splice(i,1);
+        commit(()=>{const base=o.name.replace(/ \d+$/,'');const n=structuredClone(o);n.id=uid();n.name=`${base} ${nextName(base)}`;const m=cTpl(o);n.hp=n.maxHp=m?hpFrom(m,r.hp):o.maxHp;n.conds=[];n.temp=0;n.used={};n.uses={};delete n.origen;delete n.mont;addCreature(n);log(`Entra ${n.name}`);});});break;}
+    case 'del':commit(()=>{for(const x of state.creatures)if(x.mont===c.id)delete x.mont;const i=state.order.indexOf(c.id);const curId=state.order[state.turnIdx];state.creatures=state.creatures.filter(x=>x!==c);state.order.splice(i,1);
       if(state.active){if(curId===c.id)state.turnIdx=i>=state.order.length?0:i;else state.turnIdx=state.order.indexOf(curId);}log(`${c.name} sale del combate`);},T('Quitar del combate'));toast(`${c.name} ${T('sale del combate')}`,6000,true);break;
     case 'selmodo':selModoSet(!selActivo());render();break;   // «Quitar varias»: activa o desactiva el modo selección (casillas en las filas y barra de selección)
     case 'selcancel':selModoSet(false);render();break;
@@ -116,7 +117,7 @@ document.addEventListener('click',e=>{
       toast(n===1?`${r.quitadas[0].name} sale del combate`:`${n} criaturas salen del combate`,6000,true);break;}
     case 'rollnpc':{
       /* solo a las criaturas (no jugadores) que aún no tienen iniciativa; la casilla del diálogo «Volver a tirar también a las que ya la tienen» las incluye (la tirada de una sola criatura es «Repetir iniciativa») */
-      const todos=state.creatures.filter(x=>esPNJ(x)&&!fueraCb(x)),pend=todos.filter(x=>x.init==null);
+      const todos=state.creatures.filter(x=>esPNJ(x)&&!fueraCb(x)&&!sinTurno(x)),pend=todos.filter(x=>x.init==null);
       if(!todos.length){toast(T('No hay criaturas (que no sean jugadores) a las que tirar la iniciativa'));break;}
       if(!pend.length)toast(T('Todas las criaturas ya tienen iniciativa: puedes volver a tirarla para todas desde el diálogo'),5000);
       askSorpresa({pendientes:pend.length,total:todos.length}).then(r=>{if(!r)return;
@@ -136,7 +137,7 @@ document.addEventListener('click',e=>{
     case 'cbcronquita':cbCronicaQuitar();break;
     case 'cbcronguarda':cbCronicaGuardar();break;
     case 'cbcronver':e.preventDefault();cbCronicaVer();break;
-    case 'newenc':cbCronicaAntesDeLimpiar();commit(()=>{state.summary=null;const vuelven=(state.huidas||[]).filter(isPC).map(x=>{delete x.huyo;return x;});delete state.huidas;state.creatures=[...state.creatures.filter(isPC),...vuelven];   /* los jugadores que habían huido vuelven; las demás criaturas huidas se van con el encuentro */state.creatures.forEach(c=>delete c.hph);state.active=false;state.round=1;state.total=0;state.turnIdx=0;state.log=[];state.example=false;state.lastRoll=null;sortInto(state);},T('Nuevo encuentro'));toast(T('Listo para el siguiente encuentro'),6000,true);mtEncElegir(null,{nuevo:true});break;
+    case 'newenc':cbCronicaAntesDeLimpiar();commit(()=>{state.summary=null;const vuelven=(state.huidas||[]).filter(isPC).map(x=>{delete x.huyo;return x;});delete state.huidas;state.creatures=[...state.creatures.filter(c=>isPC(c)||c.mnt),...vuelven];   /* se quedan los jugadores, con sus monturas y transportes; los que habían huido vuelven; las demás criaturas huidas se van con el encuentro */state.creatures.forEach(c=>delete c.hph);state.active=false;state.round=1;state.total=0;state.turnIdx=0;state.log=[];state.example=false;state.lastRoll=null;sortInto(state);},T('Nuevo encuentro'));toast(T('Listo para el siguiente encuentro'),6000,true);mtEncElegir(null,{nuevo:true});break;
     case 'clearall':cbCronicaAntesDeLimpiar();commit(()=>{state.summary=null;state.creatures=[];delete state.huidas;state.order=[];state.active=false;state.round=1;state.total=0;state.log=[];state.example=false;state.lastRoll=null;{const usa=new Set(todasCriaturas().map(c=>c.factionId));state.factions=state.factions.filter((f,i)=>i<3||usa.has(f.id));}},T('Vaciar el combate'));toast(T('Combate vaciado'),6000,true);break;   // fin, nuevo encuentro y vaciar: solo el mapa táctico en foco; se quedan los bandos que usan los demás
     case 'addfac':commit(()=>{const cols=['#d08a2c','#2aa3a3','#c2508f','#7a8a3a','#5f6fd6'];state.factions.push({id:uid(),name:'Nuevo bando',color:cols[state.factions.length%cols.length],pc:false});});break;
     // fichas

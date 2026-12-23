@@ -5,6 +5,7 @@
 //  - cada mapa táctico tiene el suyo: al cambiar de foco, el panel enseña el del foco, y mover una criatura a otro mapa le quita la casilla;
 //  - «Mostrar en la mesa» (con la app de escritorio simulada): pone el mapa como capa enlazada, con las fichas del combate (las ocultas, marcadas: la app las descarta) y se renueva al mover una ficha;
 //    su ajuste de mesa: el nombre (rótulo opcional, apagado al empezar) y «La mesa sigue mi zoom» (la zona visible del tablero, a más escala; al 100 %, entero);
+//  - un arrastre cuyo final no llega (el botón se soltó fuera de la app) no deja el mapa parado, y una ficha que falla al pintarse no se lleva por delante a las demás;
 //  - quitar el mapa pide confirmación; el rol jugador no pinta nada.
 // Dos pasadas: 1440×900 (el libro de dos páginas) y 600×900 (una columna). Necesita Edge o Chrome (variable BROWSER para indicar otro); si no hay ninguno, se saltan.
 import assert from 'node:assert/strict';
@@ -147,7 +148,19 @@ const TAIL=`<script>
     await cuando('(de nuevo en la bandeja)',()=>QA('#mpbandeja .mp-chip').length===1);
     await arrastra(Q('#mpbandeja .mp-chip'),[2,2]);
     ok('soltar un chip fuera del tablero no la coloca',!pos('a4')&&QA('#mpbandeja .mp-chip').length===1);
+    // un arrastre a medias: el botón se suelta sin que la app se entere; «Colocar a todas» y el puntero sin botón lo dan por acabado
+    {const agarra=()=>{const c=Q('.mp-chip[data-id="a4"]'),[x,y]=centro(c);pe(c,'pointerdown',x,y);pe(c,'pointermove',x-40,y+40);};
+      agarra();ok('arrastrando, hay copia de la ficha bajo el puntero',!!Q('.mp-fantasma'));
+      document.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerId:7,pointerType:'mouse',buttons:0}));
+      ok('el puntero vuelve sin el botón pulsado: el arrastre se acaba y nada cambia',!Q('.mp-fantasma')&&!pos('a4'));
+      agarra();}
     Q('#mp-colocar').click();await cuando('(colocada)',()=>!!pos('a4'));
+    ok('«Colocar a todas» con un arrastre a medias: la ficha se ve en el tablero',!!ficha('a4')&&!Q('.mp-fantasma')&&!vis(Q('#mpbandeja')));
+    // una ficha que falla al pintarse: las demás siguen, y se dice cuál
+    {const real=MapasTacticos.verNombre;MapasTacticos.verNombre=(m,c,x)=>{if(c.id==='a4')throw new Error('rota');return real(m,c,x);};
+      const a=state.active;state.active=true;render();
+      ok('una ficha falla: las otras siguen en el tablero, la fase se pone al día y se avisa',!ficha('a4')&&!!ficha('a1')&&/ronda/.test(Q('#mpfase').textContent)&&/Ogro/.test(Q('#toast').textContent),Q('#mpfase').textContent+' / '+Q('#toast').textContent);
+      MapasTacticos.verNombre=real;state.active=a;render();ok('(arreglada, vuelve)',!!ficha('a4'));}
 
     /* ---- la imagen: una nota de la campaña (la Galería) */
     const nota=Notas.nuevo('handout','Mapa de la taberna');nota.img=png(700,420,'#204060');CP.push(nota);
@@ -255,7 +268,7 @@ const TAIL=`<script>
       menuDe();
       await cuando('con dos capas, el menú ofrece «Mover a otra capa…»',()=>!Q('#mtmenu').hidden&&/Mover a otra capa/.test(Q('#mtmenu').textContent));
       Q('#mtmenu [data-tac=menucancel]').click();
-      ok('«Capas (2)» con su espacio, y la ayuda plegada en «Cómo se usa»',/^Capas \\(2\\)$/.test(Q('#mpcapas>summary').textContent.trim())&&parseFloat(getComputedStyle(Q('#mpcapasn')).marginLeft)>0&&QA('#mappanel .mp-ayuda').length===2&&QA('#mappanel .mp-ayuda').every(d=>!d.open&&d.querySelector('summary').textContent==='Cómo se usa'&&!d.querySelector('.hint').checkVisibility()),JSON.stringify([Q('#mpcapas>summary').textContent,getComputedStyle(Q('#mpcapasn')).marginLeft,QA('#mappanel .mp-ayuda').map(d=>d.open+':'+d.querySelector('.hint').checkVisibility())]));
+      ok('«Capas (2)» con su espacio, y la ayuda plegada en «Cómo se usa»',/^Capas \\(2\\)$/.test(Q('#mpcapas>summary').textContent.trim())&&parseFloat(getComputedStyle(Q('#mpcapasn')).marginLeft)>0&&QA('#mappanel .mp-ayuda').length===3&&QA('#mappanel .mp-ayuda').every(d=>!d.open&&d.querySelector('summary').textContent==='Cómo se usa'&&!d.querySelector('.hint').checkVisibility()),JSON.stringify([Q('#mpcapas>summary').textContent,getComputedStyle(Q('#mpcapasn')).marginLeft,QA('#mappanel .mp-ayuda').map(d=>d.open+':'+d.querySelector('.hint').checkVisibility())]));
       // otro cono casi encima en «Conjuros» (una casilla a la derecha, lejos de las asas del primero): las dos etiquetas, en placas dentro del tablero y sin pisarse, del mismo tamaño en pantalla con cualquier zoom
       Q('#mpmedir [data-forma=cono]').click();
       {const [x0,y0]=pm(4.7,4.4),[x1,y1]=pm(10.6,4.5),s=Q('#mpsobre');pe(s,'pointerdown',x0,y0);pe(document,'pointermove',x0+12,y0);pe(document,'pointermove',x1,y1);pe(document,'pointerup',x1,y1);}

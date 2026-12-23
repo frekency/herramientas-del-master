@@ -49,7 +49,8 @@ test('el aspecto de una chincheta solo guarda valores válidos y distintos de lo
 const MT=new Function('window',read('js/combate/mapas-tacticos-core.js')+';return window.MapasTacticos;')({});
 test('la cuadrícula de un lugar se normaliza con las mismas unidades, límites y significado que el mapa táctico, y sin ella el campo no existe',()=>{
   const c=v=>Notas.norm({id:'a',tipo:'lugar',nombre:'A',campos:{combate:true,cuadricula:v}}).campos.cuadricula;
-  assert.deepEqual(c({w:1600,h:1000,casilla:66.66,offx:300,offy:-5,cuad:false}),{w:1600,h:1000,casilla:66.7,offx:33.2,offy:61.7,cuad:false},'un decimal, desplazamientos dentro de una casilla');
+  assert.deepEqual(c({w:1600,h:1000,casilla:66.66,offx:300,offy:-5,cuad:false}),{w:1600,h:1000,casilla:66.66,offx:33.36,offy:61.66,cuad:false},'dos decimales, desplazamientos dentro de una casilla');
+  assert.equal(c({w:9,h:9,propia:true}).propia,true);assert.equal('propia' in c({w:9,h:9,propia:'si'}),false,'la del dibujo solo se guarda si lo es');
   assert.deepEqual(c({w:1600,h:1000}),{w:1600,h:1000,casilla:70,offx:0,offy:0,cuad:true},'por defecto, la casilla del mapa táctico y visible');
   assert.equal(c({w:1600,h:1000,casilla:2}).casilla,8);assert.equal(c({w:1600,h:1000,casilla:9999}).casilla,400);assert.equal(c({w:1600,h:1000,casilla:'x'}).casilla,70);
   assert.equal(c({w:99999,h:12.9,casilla:50}).w,8192);assert.equal(c({w:99999,h:12.9,casilla:50}).h,12);
@@ -323,7 +324,7 @@ const TAIL=`<script>
       ok('«+» y «−» ajustan con pasos finos (0,5 px) y los controles de la misma fila siguen al valor',G().offy===1&&G().casilla===50&&document.querySelector('#view-mapa .mp-cuadr [data-mpg="offy"][type="number"]').value==='1');
       ent2('casilla','66.66','number');ent2('offx','300','number');
       {const r=MapasTacticos.normMapa({w:1600,h:1000,casilla:66.66,offx:300,offy:1});
-        ok('escribir el número exacto vale igual: un decimal en la casilla y el desplazamiento dentro de una casilla, como en el mapa táctico',G().casilla===66.7&&G().offx===r.offx&&r.offx===33.2&&G().offy===1&&['casilla','offx','offy','cuad'].every(k=>JSON.stringify(Notas.norm(costa).campos.cuadricula[k])===JSON.stringify(MapasTacticos.normMapa({...G()})[k])));}
+        ok('escribir el número exacto vale igual: dos decimales en la casilla y el desplazamiento dentro de una casilla, como en el mapa táctico',G().casilla===66.66&&G().offx===r.offx&&r.offx===33.36&&G().offy===1&&['casilla','offx','offy','cuad'].every(k=>JSON.stringify(Notas.norm(costa).campos.cuadricula[k])===JSON.stringify(MapasTacticos.normMapa({...G()})[k])));}
       ent2('casilla','50');ent2('offx','20');ent2('offy','10');
       ok('se dibuja tras la lámina y bajo recorrido (1), anotaciones (1) y chinchetas (2), sin captar el puntero; solo el máster tiene el SVG con líneas',zi(rej())===0&&zi($m('.mp-ruta'))===1&&zi($m('.mp-an'))===1&&zi($m('.mp-pins'))===2&&!!($m('.mp-lams').compareDocumentPosition(rej())&4)&&getComputedStyle(rej()).pointerEvents==='none'&&getComputedStyle(rej().querySelector('path.l')).vectorEffect==='non-scaling-stroke');
       {const d0=dr('s'),t0=rej().firstChild.getAttribute('transform');await pulsa('[data-mp="mas"]');

@@ -1,4 +1,4 @@
-import '../mapas/gestor-mapas.js';   // cadena de evaluación (js/main.js): va tras la sección «Mapas»
+import '../generadores/generador-pnj.js';   // cadena de evaluación (js/main.js): va tras el Generador de PNJ
 import {lkActivo,lkBloquear} from './descansos-bloqueo-y-aspecto.js';
 import {acBloqueado} from '../cuenta/campanas-cuentas-y-sincronizacion.js';
 import {toast} from '../combate/combate.js';

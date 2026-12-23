@@ -103,7 +103,12 @@ function cbVeTurno(){
   sc.scrollTop=Math.max(0,top);   /* sin animación: se pasa turno a menudo */
 }
 /* ---------- render ---------- */
+/* si algo falla a mitad, el mapa y las páginas del libro se ponen al día igualmente (sin esto se quedaban como estaban); el error sigue saliendo como tal */
 function render(){
+  try{renderTodo();}
+  catch(e){try{if(ganchos.pinta)ganchos.pinta();cbPinta();}catch(x){console.warn('render',x);}reportError(e);}
+}
+function renderTodo(){
   try{navCombat();}catch{}
   try{mtTira();}catch(e){console.warn('mtTira',e);}
   try{cbSync();}catch(e){console.warn('cbSync',e);}
@@ -139,13 +144,13 @@ function render(){
   /* ficha de la página derecha (#curpanel): en el libro, la de la criatura desplegada (state.expanded) y, si no hay ninguna, la del turno; en una columna
      (móvil, hasta 680 px, fuera del libro) solo la del turno, y el statblock de la desplegada sigue dentro de su fila (rowHTML/detHTML) */
   const selC=cbOn&&s.expanded?get(s.expanded):null,fc=selC||cur,esT=fc===cur;
-  const m=fc&&cTpl(fc);
+  const mf=fc&&cTpl(fc),m=mf&&!mf.sinFicha?mf:null;   // sinFicha: una montura propia o un transporte, sin características
   $('#curpanel').hidden=!fc;try{$('#curpanel').classList.toggle('folded',Store.get('combat-sheet-folded')==='1');}catch(e){}$('#gosheet').hidden=!(cur&&cTpl(cur));
   if(m){$('#curtitle').textContent=`${esT?T('Ficha del turno'):T('Ficha')} · ${fc.name}`;$('#cursb').innerHTML=sbHTML(m,fc,{compact:true});}
   else if(fc){/* sin ficha: lo esencial de la criatura */
     let nx=null;if(esT)for(let k=1;k<n&&!nx;k++){const c=get(s.order[(s.turnIdx+k)%n]);if(c&&!skipped(c)&&c!==fc)nx=c;}
     $('#curtitle').textContent=`${esT?T('En turno'):T('Ficha')} · ${fc.name}`;
-    $('#cursb').innerHTML=`<div class="nostat">${safe()&&!isPC(fc)?'':`<div><span>${T('CA')}</span><b>${fc.ac??'–'}</b></div><div><span>${T('PG')}</span><b>${fc.hp}/${fc.maxHp}${fc.temp?` +${fc.temp}`:''}</b></div>`}<div><span>${T('Condiciones')}</span><b>${fc.conds.length?fc.conds.map(x=>esc(x.key==='agotamiento'?`${T('Agotamiento')} ${x.lvl||1}`:(CLABEL[x.key]||x.label))).join(', '):T('Sin condiciones')}</b></div>${esT?`<div><span>${T('Siguiente')}</span><b>${nx?esc(nx.name):'–'}</b></div>`:`<div><span>${T('Iniciativa')}</span><b>${fc.init??'–'}</b></div>`}</div>`;}
+    $('#cursb').innerHTML=`<div class="nostat">${safe()&&!isPC(fc)?'':`<div><span>${T('CA')}</span><b>${fc.ac??'–'}</b></div><div><span>${T('PG')}</span><b>${fc.hp}/${fc.maxHp}${fc.temp?` +${fc.temp}`:''}</b></div>`}${mf&&mf.sp?`<div><span>Velocidad</span><b>${esc(mf.sp)}</b></div>`:''}<div><span>${T('Condiciones')}</span><b>${fc.conds.length?fc.conds.map(x=>esc(x.key==='agotamiento'?`${T('Agotamiento')} ${x.lvl||1}`:(CLABEL[x.key]||x.label))).join(', '):T('Sin condiciones')}</b></div>${esT?`<div><span>${T('Siguiente')}</span><b>${nx?esc(nx.name):'–'}</b></div>`:`<div><span>${T('Iniciativa')}</span><b>${fc.init??'–'}</b></div>`}</div>`;}
   {const k=fc?fc.id:null;if(cbOn&&k!==cbFichaId){const sd=$('.side');if(sd)sd.scrollTop=0;}cbFichaId=k;}   /* otra criatura en la página derecha: se vuelve a su principio */
 
   selSync();   /* modo «Quitar varias»: sale si cambió el mapa táctico o se vació la lista, y poda lo marcado que ya no exista */

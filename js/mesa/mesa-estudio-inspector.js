@@ -2,7 +2,7 @@ import './mesa-estudio.js';
 import {mesaMedida} from './mesa-envio.js';
 import {$,esc,ic} from '../nucleo/utilidades-iniciales.js';
 import {getAny,toast} from '../combate/combate.js';
-import {TAC,tacCaja,mesaTactiza,msMapaDe,msMarcaMapa,msTactizable,tacId,MS,MS_DEF,msApp,msCambio,msCombate,msCuenta,msEj,msEstado,msEstV,msGrupoResumen,msId,msLoad,msNom,msNorm,msNormTok,msNum,msPlSel,msPrev,msSelC,msSrc,msVer} from './mesa-estudio.js';
+import {mesaSonidoGen,msNotaPublica,msSonidoHTML,TAC,tacCaja,mesaTactiza,msMapaDe,msMarcaMapa,msTactizable,tacId,MS,MS_DEF,msApp,msCambio,msCombate,msCuenta,msEj,msEstado,msEstV,msGrupoResumen,msId,msLoad,msNom,msNorm,msNormTok,msNum,msPlSel,msPrev,msSelC,msSrc,msVer} from './mesa-estudio.js';
 import {state} from '../combate/estado-combate.js';
 import {mtCrear,mtD,mtExiste,mtNombre} from '../combate/mapas-tacticos.js';
 import {mpColocarLibres,mpPonerImagen,mpPonerPlantilla} from '../combate/mapa-tactico.js';
@@ -12,12 +12,12 @@ import {evFmt} from '../campana/eventos.js';
 import {cpImage} from '../campana/sesion-en-juego.js';
 import {audCarga,IMGIDX} from '../cuenta/copias.js';
 /* La página «Pantalla del máster» es un libro a dos páginas a todo lo ancho:
-   - izquierda, la escena que se prepara: el nombre y dos renglones plegados (#ms-bar: «Ajustes de la escena», con su resumen, y «Plantillas») y tres apartados: Escena (#ms-add
-     para añadir, #ms-insp con las capas y las propiedades de la elegida), Imágenes (#ms-lib) y Dados (#ms-dadosp). En una página ancha se ven los tres a la vez; si no, por pestañas (msTab).
+   - izquierda, la escena que se prepara: el nombre y dos renglones plegados (#ms-bar: «Ajustes de la escena», con su resumen, y «Plantillas») y cuatro apartados: Escena (#ms-add
+     para añadir, #ms-insp con las capas y las propiedades de la elegida), Imágenes (#ms-lib), Dados (#ms-dadosp) y Tablas (#ms-tablasp). En una página ancha se ven todos a la vez; si no, por pestañas (msTab).
    - derecha, la ventana elegida: sus pestañas (#ms-vents), la vista previa con el manejo directo (.ms-stage; #ms-ver cambia entre lo que se prepara y lo que ven los jugadores, msVer), las acciones de la capa elegida (#ms-selb) y las de la ventana (#ms-under).
    MS.det recuerda qué renglones están abiertos (se repintan a menudo); de los dos de arriba, solo uno a la vez (name). */
 const MS_FUND=[[0,'Corte seco'],[400,'Fundido rápido'],[1000,'Fundido suave'],[2000,'Fundido lento']];
-const MS_IC={imagen:'image',texto:'scroll',iniciativa:'sword',grupo:'people',cuentas:'hourglass',mapa:'map',ambiente:'wind',dados:'d20'};
+const MS_IC={imagen:'image',texto:'scroll',iniciativa:'sword',grupo:'people',cuentas:'hourglass',mapa:'map',ambiente:'wind',dados:'d20',nota:'book',retrato:'user',turno:'next',tiradas:'list'};
 const msDet=(k,tit,cuerpo,res='')=>'<details class="ms-det" data-msdet="'+k+'"'+(res?' name="ms-bar"':'')+(MS.det[k]?' open':'')+'><summary><span class="ms-det-t">'+esc(T(tit))+'</span>'+res+'</summary><div class="ms-det-c">'+cuerpo+'</div></details>';
 /* lo que se lee con los ajustes plegados: el fondo (con su muestra), la proporción y la transición */
 function msResumen(){
@@ -27,7 +27,7 @@ function msResumen(){
 }
 function msResPon(){const e=$('#ms-res');if(e)e.innerHTML=msResumen();}
 function msTab(t){
-  MS.tab=['escena','imagenes','dados'].includes(t)?t:'escena';const p=$('#ms-izq');if(!p)return;
+  MS.tab=['escena','imagenes','dados','tablas'].includes(t)?t:'escena';const p=$('#ms-izq');if(!p)return;
   p.dataset.tab=MS.tab;p.querySelectorAll('#ms-tabs [data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===MS.tab)));
 }
 /* ir a elegir una imagen para lo que está elegido; al pulsarla se vuelve a la escena (msPonerImagen) */
@@ -35,8 +35,12 @@ function msElegirImg(){MS.vuelve=true;msTab('imagenes');const q=document.querySe
 /* elegir un mapa (modo: 'normal', 'tac' o 'fondo', el del mapa suelto) deja en la lista solo los mapas (msMapaDe); MS.pickTodo, «Ver toda la Galería», enseña también las demás imágenes.
    Se acaba al elegirlo, al cancelar o al cambiar de capa (msInsp), y la Galería vuelve entera */
 const msPickMapa=()=>['normal','tac','fondo'].includes(MS.pick);
-function msPick(modo){MS.pick=modo;MS.pickC=MS.sel;MS.pickTodo=false;MS.q='';msBiblio();msElegirImg();}
-function msPickFin(){if(!MS.pick)return;const m=msPickMapa();MS.pick='';MS.vuelve=false;if(m){MS.q='';msBiblio();}}
+function msPick(modo){MS.pick=modo;MS.pickC=MS.sel;MS.pickTodo=false;MS.q='';MS.libT='todo';msBiblio();msElegirImg();}
+function msPickFin(){if(!MS.pick)return;const m=msPickMapa()||MS.pick==='nota';MS.pick='';MS.vuelve=false;if(m){MS.q='';MS.libT='todo';msBiblio();}}
+/* el filtro de la lista: qué arte de la campaña se enseña. Al elegir una nota, por tipo de nota */
+const MS_LIBT=[['todo','Todo'],['npc','PNJ'],['lugar','Lugares'],['tienda','Objetos y tiendas'],['mapas','Mapas'],['handout','Documentos'],['criaturas','Criaturas']];
+const msEsObjeto=i=>i.tipo==='handout'&&/objeto|arma|tesoro|reliquia/i.test(i.campos.doc||'');
+const msLibCabe=(i,t)=>t==='todo'||(t==='mapas'?!!msMapaDe(i):t==='tienda'?i.tipo==='tienda'||msEsObjeto(i):t==='handout'?i.tipo==='handout'&&!msMapaDe(i)&&!msEsObjeto(i):i.tipo===t);
 function msBarra(){
   const op=(L,v)=>L.map(o=>'<option value="'+o[0]+'"'+(v===o[0]?' selected':'')+'>'+esc(T(o[1]))+'</option>').join('');
   $('#ms-bar').innerHTML='<label class="f ms-nombre">'+esc(T('Nombre de la escena'))+'<input type="text" data-msg="nombre" maxlength="80" value="'+esc(MS.nombre)+'" placeholder="'+esc(T('Ej.: La taberna del Dragón'))+'"></label>'
@@ -67,11 +71,12 @@ function msBarra(){
   msEstado();
 }
 function msBiblio(){
-  const q=MS.q.trim().toLowerCase(),pm=msPickMapa(),tac=pm&&MS.pick!=='normal',todo=!pm||MS.pickTodo,lm=i=>pm?!!msMapaDe(i,tac):msCombate(i),im=i=>lm(i)?i.tipo==='lugar'?i.mapa:i.img:i.img;
+  if(MS.pick==='nota'){msBiblioNotas();return;}
+  const q=MS.q.trim().toLowerCase(),pm=msPickMapa(),lt=pm?'todo':MS.libT||'todo',tac=pm&&MS.pick!=='normal',todo=!pm||MS.pickTodo,lm=i=>pm?!!msMapaDe(i,tac):msCombate(i),im=i=>lt==='mapas'||lm(i)?i.tipo==='lugar'?i.mapa:i.img:i.img;
   msLibCab(pm);
-  const L=CP.filter(i=>!i.id.startsWith('pub_')&&(lm(i)||todo&&(pm?(tac?msTactizable({nid:i.id}):i.img):i.img||i.tipo==='handout'&&i.texto))&&(!q||(cpName(i)+' '+(i.texto||'')).toLowerCase().includes(q))).sort((a,b)=>(pm?lm(b)-lm(a)||(b.tipo==='lugar')-(a.tipo==='lugar'):(b.tipo==='handout')-(a.tipo==='handout'))||cpName(a).localeCompare(cpName(b),'es')).slice(0,120);
-  $('#ms-docs').innerHTML=L.length?L.map(i=>'<li><button type="button" data-ms="img" data-id="'+esc(i.id)+'">'+(im(i)?'<img src="'+im(i)+'" alt="" loading="lazy">':'<span class="ph">'+ic('scroll')+'</span>')+'<span class="nm">'+esc(cpName(i))+'</span><small>'+esc(i.tipo==='handout'?(i.img?'':T('Documento')):(Notas.SING?T(Notas.SING[i.tipo]||''):''))+'</small></button><button type="button" class="ib ms-ren" data-ms="imgtitulo" data-id="'+esc(i.id)+'" title="'+esc(T('Poner título o texto para encontrarla'))+'" aria-label="'+esc(T('Poner título o texto para encontrarla'))+'">'+ic('pencil')+'</button></li>').join('')
-    :'<li class="empty">'+esc(q?T(todo?'Nada coincide':'Ningún mapa coincide'):!todo?T('Aún no hay mapas. Sube uno, o pulsa «Ver toda la Galería» si ya lo tienes entre las imágenes.'):T('Aún no hay imágenes. Añádelas en Campaña → Galería, o como imagen de un PNJ o lugar.'))+'</li>';
+  const L=CP.filter(i=>!i.id.startsWith('pub_')&&msLibCabe(i,lt)&&(lt==='mapas'||lm(i)||todo&&(pm?(tac?msTactizable({nid:i.id}):i.img):i.img||i.tipo==='handout'&&i.texto))&&(!q||(cpName(i)+' '+(i.texto||'')).toLowerCase().includes(q))).sort((a,b)=>(pm?lm(b)-lm(a)||(b.tipo==='lugar')-(a.tipo==='lugar'):(b.tipo==='handout')-(a.tipo==='handout'))||cpName(a).localeCompare(cpName(b),'es')).slice(0,120);
+  $('#ms-docs').innerHTML=lt==='criaturas'?'':L.length?L.map(i=>'<li><button type="button" data-ms="img" data-id="'+esc(i.id)+'">'+(im(i)?'<img src="'+im(i)+'" alt="" loading="lazy">':'<span class="ph">'+ic('scroll')+'</span>')+'<span class="nm">'+esc(cpName(i))+'</span><small>'+esc(i.tipo==='handout'?(i.img?'':T('Documento')):(Notas.SING?T(Notas.SING[i.tipo]||''):''))+'</small></button><button type="button" class="ib ms-ren" data-ms="imgtitulo" data-id="'+esc(i.id)+'" title="'+esc(T('Poner título o texto para encontrarla'))+'" aria-label="'+esc(T('Poner título o texto para encontrarla'))+'">'+ic('pencil')+'</button></li>').join('')
+    :'<li class="empty">'+esc(q?T(todo?'Nada coincide':'Ningún mapa coincide'):lt!=='todo'?T('Aún no hay nada de este tipo con imagen en la campaña.'):!todo?T('Aún no hay mapas. Sube uno, o pulsa «Ver toda la Galería» si ya lo tienes entre las imágenes.'):T('Aún no hay imágenes. Añádelas en Campaña → Galería, o como imagen de un PNJ o lugar.'))+'</li>';
   /* los mapas de la propia app, al elegir el del mapa táctico: van los primeros */
   if(MS.pick==='tac'){
     const P=PlantillasMapa.LISTA.filter(p=>!q||('plantilla '+p.n+' '+p.d).toLowerCase().includes(q));
@@ -79,17 +84,31 @@ function msBiblio(){
   }
   /* arte de criaturas (carpeta de imágenes del bestiario): se escribe el nombre y se importa a la Galería al elegirla */
   MS.crL=[];
-  if(!pm&&q.length>=2&&typeof IMGIDX!=='undefined'&&IMGIDX){
-    MS.crL=MODCR.filter(m=>m.img&&(m.n+' '+(m.en||'')).toLowerCase().includes(q)).slice(0,12);
-    if(MS.crL.length)$('#ms-docs').insertAdjacentHTML('beforeend','<li class="sep">'+esc(T('Arte de criaturas'))+'</li>'+MS.crL.map((m,k)=>'<li><button type="button" data-ms="crimg" data-k="'+k+'"><img src="'+esc(m.img)+'" alt="" loading="lazy"><span class="nm">'+esc(m.n)+'</span><small>'+esc(T('Criatura'))+'</small></button></li>').join(''));
+  const crT=lt==='criaturas',hayCr=typeof IMGIDX!=='undefined'&&!!IMGIDX;
+  if(crT&&!hayCr)$('#ms-docs').innerHTML='<li class="empty">'+esc(T('El arte de las criaturas sale de la carpeta de imágenes del bestiario: elígela en Módulos.'))+'</li>';
+  if(!pm&&hayCr&&(crT||lt==='todo'&&q.length>=2)){   // con su filtro se hojean sin escribir, de 60 en 60 («Ver más»)
+    const C=MODCR.filter(m=>m.img&&(m.n+' '+(m.en||'')).toLowerCase().includes(q));if(crT)C.sort((a,b)=>a.n.localeCompare(b.n,'es'));if(MS.crQ!==q){MS.crQ=q;MS.crN=60;}
+    MS.crL=C.slice(0,crT?MS.crN:12);
+    if(crT&&!C.length)$('#ms-docs').innerHTML='<li class="empty">'+esc(T(q?'Nada coincide':'No hay criaturas con imagen'))+'</li>';
+    if(MS.crL.length)$('#ms-docs').insertAdjacentHTML('beforeend','<li class="sep">'+esc(T('Arte de criaturas'))+'</li>'+MS.crL.map((m,k)=>'<li><button type="button" data-ms="crimg" data-k="'+k+'"><img src="'+esc(m.img)+'" alt="" loading="lazy"><span class="nm">'+esc(m.n)+'</span><small>'+esc(T('Criatura'))+'</small></button></li>').join('')+(crT&&C.length>MS.crL.length?'<li class="sep"><button type="button" class="btn sm" data-ms="crmas">'+esc(T('Ver más')+' ('+(C.length-MS.crL.length)+')')+'</button></li>':''));
   }
 }
-/* la cabecera de la lista: imágenes y documentos, o mapas cuando se está eligiendo uno */
-function msLibCab(pm){
-  $('#ms-libt').textContent=T(pm?'Elige un mapa':'Imágenes y documentos');
-  const i=document.querySelector('#ms-lib [data-msq]');i.placeholder=T(pm?'Buscar un mapa…':'Buscar…');i.setAttribute('aria-label',T(pm?'Buscar mapas':'Buscar imágenes'));if(i.value!==MS.q)i.value=MS.q;
+/* elegir la nota de una capa «nota»: todas las de la campaña, tengan imagen o no, y cuáles no han visto aún los jugadores */
+function msBiblioNotas(){
+  const q=MS.q.trim().toLowerCase(),t=MS.libT||'todo',A=CP.filter(i=>!i.id.startsWith('pub_')),ti=Object.fromEntries(Notas.TIPOS.map(x=>[x[0],x]));
+  msLibCab(false,[['todo','Todo'],...Notas.TIPOS.filter(x=>A.some(i=>i.tipo===x[0]))]);
+  const L=A.filter(i=>(t==='todo'||i.tipo===t)&&(!q||(cpName(i)+' '+(i.texto||'')).toLowerCase().includes(q))).sort((a,b)=>cpName(a).localeCompare(cpName(b),'es')).slice(0,120);
+  $('#ms-docs').innerHTML=L.length?L.map(i=>'<li><button type="button" data-ms="img" data-id="'+esc(i.id)+'">'+(i.img?'<img src="'+i.img+'" alt="" loading="lazy">':'<span class="ph">'+ic((ti[i.tipo]||[])[2]||'scroll')+'</span>')+'<span class="nm">'+esc(cpName(i))+'</span><small>'+esc(T(Notas.SING[i.tipo]||'')+(msNotaPublica(i)?'':' · '+T('sin publicar')))+'</small></button></li>').join('')
+    :'<li class="empty">'+esc(T(q||t!=='todo'?'Nada coincide':'Aún no hay notas en la campaña'))+'</li>';
+}
+/* la cabecera de la lista: imágenes y documentos, o mapas o notas cuando se está eligiendo uno; tipos: los del filtro */
+function msLibCab(pm,tipos=MS_LIBT){
+  const nota=MS.pick==='nota',F=$('#ms-libf'),h=pm?'':tipos.map(x=>'<button type="button" class="btn sm" data-ms="libt" data-t="'+x[0]+'" aria-pressed="'+(x[0]===(MS.libT||'todo'))+'">'+esc(T(x[1]))+'</button>').join('');
+  F.hidden=pm;if(F.dataset.h!==h){const f=F.contains(document.activeElement)&&document.activeElement.dataset.t;F.innerHTML=h;F.dataset.h=h;if(f){const b=F.querySelector('[data-t="'+f+'"]');if(b)b.focus();}}
+  $('#ms-libt').textContent=T(pm?'Elige un mapa':nota?'Elige una nota o un documento':'Imágenes y documentos');
+  const i=document.querySelector('#ms-lib [data-msq]');i.placeholder=T(pm?'Buscar un mapa…':'Buscar…');i.setAttribute('aria-label',T(pm?'Buscar mapas':nota?'Buscar notas':'Buscar imágenes'));if(i.value!==MS.q)i.value=MS.q;
   $('#ms-lib [data-msupt]').textContent=T(pm?'Subir un mapa':'Subir una imagen');
-  $('#ms-libh').hidden=pm;$('#ms-libm').hidden=!pm;$('#ms-libm [data-ms=picktodo]').setAttribute('aria-pressed',String(!!MS.pickTodo));
+  $('#ms-libh').hidden=pm||nota;$('#ms-libm').hidden=!pm&&!nota;$('#ms-libm [data-ms=picktodo]').hidden=nota;$('#ms-libm [data-ms=picktodo]').setAttribute('aria-pressed',String(!!MS.pickTodo));
 }
 async function msCriatura(k){
   const m=(MS.crL||[])[k];if(!m)return;
@@ -123,21 +142,23 @@ function msLibHTML(){
   const an=(t,n,tit)=>'<button type="button" class="btn sm" data-ms="add" data-t="'+t+'" title="'+esc(T(tit))+'">'+ic(MS_IC[t])+'<span>'+esc(T(n))+'</span></button>';
   $('#ms-add').innerHTML='<h4>'+esc(T('Añadir a la escena'))+'</h4><div class="ms-add">'
    +an('imagen','Imagen','Zona de imágenes')+an('texto','Texto','Un texto o un título')+an('iniciativa','Iniciativa','Orden de iniciativa del combate')+an('grupo','Grupo','Resumen del grupo: vida, espacios y recursos')
-   +'<button type="button" class="btn sm" data-ms="mapael" id="ms-mapab" aria-expanded="'+MS.mapaEl+'" aria-controls="ms-mapael" title="'+esc(T('Un mapa normal o el mapa táctico del combate'))+'">'+ic(MS_IC.mapa)+'<span>'+esc(T('Mapa'))+'</span></button>'+an('cuentas','Cuenta atrás','Una cuenta atrás: trampa, puzle…')+an('ambiente','Ambiente','Vídeo y sonido de ambiente')+an('dados','Dados','Bandeja de dados')+'</div><div id="ms-mapael" class="ms-mapael"'+(MS.mapaEl?'':' hidden')+'></div>';
+   +'<button type="button" class="btn sm" data-ms="mapael" id="ms-mapab" aria-expanded="'+MS.mapaEl+'" aria-controls="ms-mapael" title="'+esc(T('Un mapa normal o el mapa táctico del combate'))+'">'+ic(MS_IC.mapa)+'<span>'+esc(T('Mapa'))+'</span></button>'+an('cuentas','Cuenta atrás','Una cuenta atrás: trampa, puzle…')+an('ambiente','Ambiente','Vídeo y sonido de ambiente')+an('dados','Dados','Bandeja de dados')
+   +an('nota','Nota','El texto de una nota o un documento de la campaña')+an('retrato','Retrato','Un PNJ, un lugar o cualquier imagen, con su nombre si quieres')+an('turno','Turno','De quién es el turno y quién va después')+an('tiradas','Tiradas','Las últimas tiradas públicas')+'</div><div id="ms-mapael" class="ms-mapael"'+(MS.mapaEl?'':' hidden')+'></div>';
   msMapaEl(MS.mapaEl);
   $('#ms-lib').innerHTML='<h4 id="ms-libt"></h4><div class="ms-busca"><input type="search" data-msq value="'+esc(MS.q)+'"><label class="btn sm">'+ic('image')+' <span data-msupt></span><input type="file" accept="image/*" data-msup hidden></label></div>'
-   +'<div class="ms-acts" id="ms-libm" hidden><button type="button" class="btn sm" data-ms="picktodo">'+esc(T('Ver toda la Galería'))+'</button><button type="button" class="btn sm ghost" data-ms="pickno">'+esc(T('Cancelar'))+'</button></div>'
+   +'<div class="ms-acts ms-libf" id="ms-libf" role="group" aria-label="'+esc(T('Qué se enseña'))+'"></div><div class="ms-acts" id="ms-libm" hidden><button type="button" class="btn sm" data-ms="picktodo">'+esc(T('Ver toda la Galería'))+'</button><button type="button" class="btn sm ghost" data-ms="pickno">'+esc(T('Cancelar'))+'</button></div>'
    +'<p class="hint" id="ms-libh">'+esc(T('Pulsa una para ponerla en la zona elegida; si no hay zona elegida, se crea una nueva.'))+'</p><ul class="ms-docs" id="ms-docs"></ul>';
   $('#ms-dadosp').innerHTML='<h4>'+esc(T('Tirar en la bandeja'))+'</h4><div class="ms-dados"><input type="text" id="ms-dn" maxlength="60" value="'+esc(MS.dn||'1d20')+'" aria-label="'+esc(T('Tirada, por ejemplo 2d6+3'))+'" placeholder="2d6+3" autocomplete="off" spellcheck="false">'
    +'<button type="button" class="btn sm ghost" data-ms="dborrar" title="'+esc(T('Vaciar la tirada'))+'">'+esc(T('Vaciar'))+'</button><button type="button" class="btn sm" data-ms="probar" title="'+esc(T('Tira aquí, en la vista previa, sin enviar nada a la mesa'))+'">'+esc(T('Probar'))+'</button><button type="button" class="btn sm primary" data-ms="tirar" title="'+esc(T('Tira en la ventana de la mesa'))+'">'+ic('d20')+' '+esc(T('Tirar'))+'</button></div>'
    +'<div class="ms-dd">'+['2','4','6','8','10','12','20','100'].map(d=>'<button type="button" class="btn sm ghost" data-ms="dadd" data-d="'+d+'" title="'+esc(T('Añadir un dado')+' d'+d)+'">d'+d+'</button>').join('')+'</div>'
    +'<p class="hint" id="ms-dres">'+esc(T('Los dados se tiran en la bandeja de la mesa: la escena enviada debe tener una.'))+'</p>';
-  msBiblio();msTab(MS.tab);
+  msBiblio();document.dispatchEvent(new CustomEvent('ms-pinta'));   // la pestaña «Tablas» la pinta js/generadores/tirar-tabla.js, que se carga después
+  msTab(MS.tab);
 }
 /* capa de edición sobre la vista previa: cajas que se arrastran y se redimensionan */
 function msBox(c){
   const sel=c.id===MS.sel;
-  return '<div class="msb t-'+c.tipo+(sel?' sel':'')+(c.tipo==='imagen'&&!msSrc(c.nid)?' vacia':'')+'" data-id="'+esc(c.id)+'" tabindex="0" role="button" aria-label="'+esc(msNom(c))+'" style="'+msPos(c)+'">'
+  return '<div class="msb t-'+c.tipo+(sel?' sel':'')+(c.tipo==='imagen'&&!msSrc(c.nid)||(c.tipo==='nota'||c.tipo==='retrato')&&!cpGet(c.nid)?' vacia':'')+'" data-id="'+esc(c.id)+'" tabindex="0" role="button" aria-label="'+esc(msNom(c))+'" style="'+msPos(c)+'">'
    +'<span class="msb-tag">'+esc(msNom(c))+'</span>'+['nw','ne','sw','se'].map(h=>'<i class="msb-h '+h+'" data-h="'+h+'"></i>').join('')+'</div>';
 }
 const msPos=c=>'left:'+c.x+'%;top:'+c.y+'%;width:'+c.w+'%;height:'+c.h+'%';
@@ -190,6 +211,12 @@ function msInsp(){
       +ck('pg',T('Vida'))+ck('esp',T('Espacios de conjuro'))+ck('rec',T('Recursos (furia, puntos de ki…)'))+ck('ca',T('Clase de armadura'))
       +sl('cols',T('Columnas'),[[0,T('Automático')],[1,'1'],[2,'2'],[3,'3'],[4,'4']])
       +'<p class="hint">'+esc(msGrupoResumen())+'</p>';
+    if(c.tipo==='nota')p+=msNotaInsp(c,n,sl,ck);
+    if(c.tipo==='retrato')p+=msRetInsp(c,sl,ck);
+    if(c.tipo==='turno')p+='<p class="hint">'+esc(T('Quién juega ahora y quién va después, según el combate en curso. Nunca enseña PG ni CA, y una criatura oculta sale como «Enemigo oculto». Sin combate, los jugadores no ven nada.'))+'</p>'
+      +sl('sig',T('Quién va después'),[[0,T('No enseñarlo')],[1,T('El siguiente')],[2,T('Los 2 siguientes')],[3,T('Los 3 siguientes')]])+ck('tokens',T('Mostrar los tokens'))+ck('ronda',T('Mostrar la ronda'));
+    if(c.tipo==='tiradas')p+='<p class="hint">'+esc(T('Solo salen tus tiradas públicas, la más nueva arriba. Se hacen públicas en el Historial de tiradas, una a una o todas las nuevas.'))+'</p>'
+      +n('n',T('Cuántas'),1,10)+ck('det',T('Con el desglose de los dados'))+'<div class="ms-acts"><a class="btn sm" href="#mesa-master/historial">'+esc(T('Abrir el historial'))+'</a></div>';
     if(c.tipo==='mapa')p+=c.mt?msTacInsp(c):msMapaInsp(c,n,sl,ck);
     if(c.tipo==='ambiente')p+='<p class="hint">'+esc(T('Un vídeo o una imagen animada en bucle sobre la escena y, aparte, un sonido. Ponlo a pantalla completa o solo en una zona, y guarda cada ambiente cuando lo tengas a tu gusto.'))+'</p>'
       +msAmbLibHTML(c)
@@ -204,6 +231,7 @@ function msInsp(){
         +msAudioInsp(c)
         +'<div class="ms-acts"><button type="button" class="btn sm" data-ms="ambprueba" aria-pressed="'+!!MS.ambOn+'">'+esc(MS.ambOn?T('Parar la prueba'):T('Probar el sonido aquí'))+'</button></div>'
         +'<p class="hint">'+esc(T('Se silencia con el telón bajado.'))+'</p>':'')
+      +msSonidoHTML()
       +'<div class="ms-acts"><a class="btn sm noi18n" href="https://tabletopaudio.com/" target="_blank" rel="noopener noreferrer">♪ Tabletop Audio</a>'
         +audCarga().slice(0,12).map(a=>'<a class="btn sm noi18n" href="'+esc(a.u)+'" target="_blank" rel="noopener noreferrer">♪ '+esc(a.n)+'</a>').join('')
         +'<button type="button" class="btn sm" data-act="audopen">'+esc(T('Mis enlaces de audio'))+'</button></div>'
@@ -232,6 +260,27 @@ function msInsp(){
   msMarco();
   if(MS.ambOn&&!(c&&c.tipo==='ambiente'&&c.sonido))ambPrueba(false);
 }
+/* aviso de que los jugadores no ven aún esa nota, y la decisión de enseñarla de todos modos (priv) */
+const msPrivHTML=(c,it,q,ck)=>msNotaPublica(it)?'':'<div class="ms-aviso" role="note"><p>'+esc(q)+'</p>'+ck('priv',T(c.tipo==='nota'?'Enseñarla de todos modos':'Enseñar su nombre de todos modos'))+'</div>';
+const msAbreNota=it=>'<a class="btn sm ghost" href="'+esc(Notas.href(it))+'">'+esc(T('Abrir la nota'))+'</a>';
+function msNotaInsp(c,n,sl,ck){
+  const it=c.nid&&cpGet(c.nid);
+  return '<p class="hint">'+esc(T('El texto de una nota tal como lo ven los jugadores: si la cambias en la campaña, cambia aquí. Tus notas de máster no salen nunca.'))+'</p>'
+    +'<div class="ms-acts"><button type="button" class="btn sm'+(it?'':' primary')+'" data-ms="elnota">'+ic('book')+' '+esc(it?T('Cambiar la nota'):T('Elegir la nota'))+'</button>'+(it?msAbreNota(it):'')+'</div>'
+    +(it?msPrivHTML(c,it,['handout','nota','diario'].includes(it.tipo)?T('Los jugadores todavía no ven esta nota: no sale en la mesa. Compártela en su ficha o enséñala solo aquí.'):T('Aún no hay nada publicado de esta ficha: no sale en la mesa. Rellena «Lo que ven los jugadores» o enseña solo su nombre y su imagen.'),ck):'')
+    +ck('titulo',T('Con su título'))+ck('img',T('Con su imagen'))
+    +sl('fondo',T('Fondo'),[['papel',T('Papel')],['oscuro',T('Oscuro')],['ninguno',T('Ninguno')]])
+    +'<div class="ms-geo">'+n('tam',T('Tamaño de letra'),2,20,0.5)+'<label class="f">'+esc(T('Color'))+'<input type="color" data-msf="color" value="'+esc(c.color||(c.fondo==='papel'?'#3b2a14':'#f3e6c8'))+'"></label></div>'
+    +'<p class="hint">'+esc(T('Si el texto no cabe, la letra se encoge hasta la mitad; si aun así sobra, se corta al final.'))+'</p>';
+}
+function msRetInsp(c,sl,ck){
+  const it=c.nid&&cpGet(c.nid);
+  return '<div class="ms-acts"><button type="button" class="btn sm'+(it?'':' primary')+'" data-ms="irimg">'+ic('image')+' '+esc(it?T('Cambiar la imagen'):T('Elegir una imagen'))+'</button>'+(it?msAbreNota(it):'')+'</div>'
+    +sl('forma',T('Forma'),[['marco',T('Con marco')],['redondo',T('Redondo')],['libre',T('Sin marco')]])+sl('ajuste',T('Ajuste'),[['cubrir',T('Rellenar (recorta)')],['contener',T('Entera (sin recortar)')]])
+    +ck('nombre',T('Placa con el nombre'))
+    +(c.nombre?'<label class="f">'+esc(T('Texto de la placa'))+'<input type="text" data-msf="rot" maxlength="80" value="'+esc(c.rot)+'" placeholder="'+esc(it&&(c.priv||msNotaPublica(it))?cpName(it):T('Un desconocido…'))+'"></label>'
+      +(it&&!c.rot?msPrivHTML(c,it,T('Los jugadores todavía no conocen este nombre: la placa no sale. Escribe otro texto o enséñalo de todos modos.'),ck):''):'');
+}
 /* inspector del mapa táctico enlazado: qué mapa es, ir a gestionarlo y lo que cambia cómo se ve en la mesa (se guarda en el mapa: vale igual desde Combate) */
 function msTacInsp(c){
   const id=tacId(c),ok=mtExiste(id),d=ok&&mtD(id),m=d&&d.mapa,t=state.mapasTacticos.find(x=>x.id===id)||{},med=mesaMedida(MS.vent),f=state.mapaFoco;
@@ -245,7 +294,7 @@ function msTacInsp(c){
      +'<p class="hint">'+esc(d.creatures.length?T('Arrastra las fichas en la vista previa, en la propia ventana o en Combate: es lo mismo. Las ocultas no las ven los jugadores.'):T('En cuanto añadas criaturas en Combate, sus fichas salen aquí.'))+'</p>'
      +ck('real',T('Tamaño real: cada casilla, 2,5 cm'),real,!(med&&med.cm))+(med&&med.cm?'':'<p class="hint">'+esc(T('Se sabrá al abrir la ventana en un monitor; mientras tanto el mapa se ajusta a su sitio.'))+'</p>')
      +(real&&TAC.zona&&(TAC.zona(id,m,tacCaja(c,MS.vent,MS)).enc)?'<div class="ms-acts ms-zona" role="group" aria-label="'+esc(T('Mover la zona que se ve'))+'"><span>'+esc(T('El mapa no cabe entero: mover la zona'))+'</span>'+[['←',-3,0,'Izquierda'],['↑',0,-3,'Arriba'],['↓',0,3,'Abajo'],['→',3,0,'Derecha']].map(z=>'<button type="button" class="btn sm" data-ms="taczona" data-x="'+z[1]+'" data-y="'+z[2]+'" aria-label="'+esc(T(z[3]))+'">'+z[0]+'</button>').join('')+'</div>':'')
-     +ck('zoom',T('La mesa sigue mi zoom en Combate'),t.mesaZoom!==false,real&&!!(med&&med.cm))+ck('cuad',T('Mostrar la cuadrícula'),m.cuad)+ck('hueco',T('Personajes: solo el hueco, para su miniatura'),t.mesaPJ!==true)+ck('nombre',T('Mostrar el nombre del mapa'),t.mesaNombre===true)
+     +ck('zoom',T('La mesa sigue mi zoom en Combate'),t.mesaZoom!==false,real&&!!(med&&med.cm))+ck('cuad',T(m.propia?'Mostrar también la cuadrícula de la app':'Mostrar la cuadrícula'),m.cuad&&!m.propia)+ck('hueco',T('Personajes: solo el hueco, para su miniatura'),t.mesaPJ!==true)+ck('nombre',T('Mostrar el nombre del mapa'),t.mesaNombre===true)
      +'<p class="hint">'+esc(T('El tamaño de la casilla sobre la imagen se ajusta en Combate, en la página Mapa, «Cuadrícula».'))+'</p>');
 }
 /* inspector del mapa suelto (escenas de antes): calibración de la cuadrícula en centímetros y fichas */
@@ -289,7 +338,7 @@ async function msATactico(c){
   mesaTactiza(nid,id);mpColocarLibres(null,id);toast(T('Ahora es el mapa táctico')+' «'+mtNombre(id)+'»: '+T('se gestiona aquí y en Combate'),6000);
 }
 /* prueba del sonido en la vista previa (nunca en la ventana de los jugadores) */
-function ambPrueba(on){MS.ambOn=!!on;const f=$('#ms-prev');if(f&&f.contentWindow&&MS.listo)f.contentWindow.postMessage({tipo:'ambprueba',on:MS.ambOn},location.origin);}
+function ambPrueba(on){MS.ambOn=!!on;const f=$('#ms-prev');if(f&&f.contentWindow&&MS.listo)f.contentWindow.postMessage({tipo:'sonidogen',...mesaSonidoGen()},location.origin);if(f&&f.contentWindow&&MS.listo)f.contentWindow.postMessage({tipo:'ambprueba',on:MS.ambOn},location.origin);}
 window.addEventListener('hashchange',()=>{const en=location.hash==='#mesa-master/pantalla'||location.hash==='#mesa';if(MS.ambOn&&!en){ambPrueba(false);}if(!en)msWebParar();});   // la Pantalla del máster es una página del libro Mesa del máster (#mesa lleva a ella)
 /* buscar sonidos en Freesound y Jamendo (con la clave del propio usuario, que guarda la app y no la página) */
 const MS_WEB_N={freesound:'Freesound',jamendo:'Jamendo'},MS_WEB_PEDIR={freesound:'https://freesound.org/apiv2/apply/',jamendo:'https://devportal.jamendo.com/'};
@@ -396,14 +445,16 @@ async function msSubir(file){
 }
 function msPonerImagen(id){
   const it=cpGet(id);if(!it)return;
-  if(MS.vuelve){MS.vuelve=false;msTab('escena');}
+  const deMapas=MS.libT==='mapas';if(MS.vuelve){MS.vuelve=false;msTab('escena');}
   if(MS.pick){const m=msSelC(),modo=MS.pick;if(modo==='normal'||modo==='fondo')msMarcaMapa(id);msPickFin();
+    if(modo==='nota'){if(m&&m.tipo==='nota'){m.nid=id;m.priv=false;msOv();msInsp();msCambio();}return;}
     if(modo==='tac'){if(m&&m.mt){const k=tacId(m);mpPonerImagen({nid:id,url:null},k).then(ok=>{if(ok)mpColocarLibres(null,k);});}return;}
     if(modo==='normal'&&m&&m.tipo==='imagen'){m.nid=id;m.mapa=true;msOv();msInsp();msCambio();return;}
     if(m&&m.tipo==='mapa'){if(modo==='token')msTokNuevos(m,[{nid:id,n:cpName(it).slice(0,40)}]);else{m.nid=id;msInsp();msCambio();}return;}}
   let c=msSelC();
+  if(c&&c.tipo==='retrato'){c.nid=id;c.nombre=!!msNotaPublica(it);c.rot='';c.priv=false;msOv();msInsp();msCambio();return;}   // sin publicar, nace sin nombre
   if(!c||c.tipo!=='imagen'){c=msAnade('imagen');if(!c)return;}
-  c.nid=id;delete c.mapa;if(!c.titulo)c.titulo='';
+  c.nid=id;delete c.mapa;if(deMapas&&it.tipo==='lugar')c.mapa=true;if(!c.titulo)c.titulo='';
   msOv();msInsp();msCambio();
 }
 /* una plantilla elegida para el mapa táctico de la capa */

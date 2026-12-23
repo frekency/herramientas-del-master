@@ -76,6 +76,21 @@
 .pjmdat label,.pjmdesc{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);min-width:0}
 .pjmdat input,.pjmdat select{color:var(--fg)}
 .pjmcap{font-size:18px;color:var(--fg);padding:4px 0}
+.pjmperf{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px 12px;align-items:start;margin-top:10px}
+.pjmperf>label,.pjmpg{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);min-width:0}
+.pjmperf>label>:is(input,select){width:100%;min-width:0;color:var(--fg)}
+.pjmpg,.pjmperf>.pjmtam{grid-column:span 2}.pjmpg .pjrow{flex-wrap:nowrap;align-items:center;gap:6px}.pjmpg input{flex:1 1 60px;width:auto;min-width:0;color:var(--fg)}
+/* «Visión y sentidos» (visCamposHTML, ficha-criatura.js): en la hoja, las monturas y los editores. Con el campo vacío se ve la nota de lo automático; con algo escrito, «Puesto a mano» */
+.viscs{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px 16px;align-items:start}
+.visc{display:flex;flex-direction:column;gap:4px;min-width:0}
+.visc label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+.visn{display:flex;align-items:center;gap:6px}
+.visc :is(input,select){width:100%;min-width:0;min-height:38px;font:inherit;font-size:15px;color:var(--fg);background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:6px 9px}
+.visc small{font-size:12px;color:var(--muted)}
+.vismano{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px}
+.visc:has(input:placeholder-shown) .vismano,.visc:has(input:not(:placeholder-shown)) .visaut{display:none}
+.visform{border:1px solid var(--line);border-radius:10px;padding:8px 12px 12px;margin:0;min-width:0}
+.visform legend{font-size:13px;color:var(--muted);padding:0 4px}
 .pjmgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
 .pjmcol{display:flex;flex-direction:column;gap:6px;min-width:0}
 .pjmrow .pjitq{width:56px}

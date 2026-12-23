@@ -15,7 +15,7 @@ import {fichaFind} from '../nucleo/jugador.js';
 import {Indice} from '../nucleo/paleta-comandos.js';
 import '../cuenta/campanas-cuentas-y-sincronizacion.js';
 /* ---------- tablas aleatorias ---------- */
-// Tabla: {id,n,rows,mode:'col'|'row',fmt,cols:[{id,n}],cells:{colId:[texto por fila]}}. Las filas que sobran al reducir se conservan.
+// Tabla: {id,n,rows,mode:'col'|'row',fmt,cols:[{id,n}],cells:{colId:[texto por fila]}, tema?: categoría (TablasCat, js/generadores/tablas-core.js); sin ella, sale del nombre}. Las filas que sobran al reducir se conservan.
 const TKEY='combat-tables-v1';
 let TABLES=cleanList(lsGet(TKEY),false),tbSel=TABLES[0]?.id||null,tbHist=[],tbT;
 /* D6: «+ Nueva tabla» abre un borrador (tbBorr): fuera de TABLES (ni lista, ni lo guardado, ni el índice) hasta el primer cambio de nombre,
@@ -77,7 +77,7 @@ function tbEntrada(el,slug){
   const mod=!!tb._mod,nc=tb.cols.length;
   el.innerHTML=`<div class="bactions">${mod?`<button type="button" class="btn" data-act="tbdup" title="Duplicar para editarla" aria-label="Duplicar para editarla">${btAcc('copy','Duplicar para editarla')}</button>`
       :`<button type="button" class="btn" data-act="tbdup" title="Duplicar" aria-label="Duplicar">${btAcc('copy','Duplicar')}</button><button type="button" class="btn danger" data-act="tbdel" data-confirm title="Borrar tabla" aria-label="Borrar tabla">${btAcc('trash','Borrar tabla')}</button>`}</div>`
-    +`<div class="sb tbent"><h3>${esc(tb.n)}</h3><div class="sub">${mod?'Tabla de '+esc(tb._mod):'Tabla propia'} · d${tb.rows} · ${nc} columna${nc>1?'s':''}</div><hr>`
+    +`<div class="sb tbent"><h3>${esc(tb.n)}</h3><div class="sub">${mod?'Tabla de '+esc(tb._mod):'Tabla propia'} · ${esc(TablasCat.nombre(tb))} · d${tb.rows} · ${nc} columna${nc>1?'s':''}</div><hr>`
     +`${mod&&x&&x.pend?pendBar('tablas',x):''}<div id="tb-main" class="tbmain"></div>${mod&&x?`<p class="cmsrc">Fuente: ${esc(x._full)}</p>`:''}</div>`;
   tbPintaMain(tb);
   if(tbFoco&&!mod){tbFoco=false;const n=$('#tb-n');if(n){n.focus({preventScroll:true});n.select();}}
@@ -110,6 +110,7 @@ function tbPintaMain(tb){
       <label class="f wide">Nombre de la tabla<input id="tb-n" value="${esc(tb.n)}"></label>
       <label class="f">Filas = dado (d${tb.rows})<input id="tb-rows" type="number" min="1" max="1000" value="${tb.rows}"></label>
       <label class="f">Tirada<select id="tb-mode"><option value="col"${tb.mode!=='row'?' selected':''}>Una por columna</option><option value="row"${tb.mode==='row'?' selected':''}>Una para toda la fila</option></select></label>
+      <label class="f wide">Categoría<select id="tb-tema"><option value="">Según el nombre: ${esc(TablasCat.NOMBRE[TablasCat.auto(tb.n)]||'Otras')}</option>${TablasCat.CATS.map(([k,t])=>`<option value="${k}"${tb.tema===k?' selected':''}>${esc(t)}</option>`).join('')}</select></label>
       <label class="f wide">Formato de salida<input id="tb-fmt" value="${esc(tb.fmt)}" placeholder="${esc(ph)}"></label>
       <div class="tbchips">Insertar: ${tb.cols.map(c=>`<button type="button" class="chip" data-act="tbchip" data-v="{${esc(c.n)}}">{${esc(c.n)}}</button>`).join('')}<button type="button" class="chip" data-act="tbchip" data-v="{1d4}">{1d4}</button><button type="button" class="chip" data-act="tbchip" data-v="{@}">{@tabla}</button></div>
       <p class="hint wide" style="display:block;margin:0">Pon <code>{Columna}</code> donde quieras el resultado de esa columna (si lo dejas vacío se unen con espacios). En las celdas y en el formato, <code>{1d4}</code> se tira al salir (<code>{2d6} po</code> → «7 po») y <code>{@Nombre de otra tabla}</code> tira en esa tabla.</p>
@@ -141,7 +142,7 @@ function tbAct(act,b){
     case 'tbchip':{const f=$('#tb-fmt'),v=b.dataset.v,s=f.selectionStart??f.value.length,e2=f.selectionEnd??s;f.value=f.value.slice(0,s)+v+f.value.slice(e2);tb.fmt=f.value;saveTables();f.focus();const at=v==='{@}'?s+2:s+v.length;f.setSelectionRange(at,at);return;}
     case 'tbaddcol':{const c={id:uid(),n:'Columna '+(tb.cols.length+1)};tb.cols.push(c);tb.cells[c.id]=Array(tb.rows).fill('');break;}
     case 'tbdelcol':{tb.cols=tb.cols.filter(c=>c.id!==b.dataset.id);delete tb.cells[b.dataset.id];break;}
-    case 'tbdup':{const d=JSON.parse(JSON.stringify(tb));delete d._mod;d.id=uid();d.n=tbNomLibre(tb.n+' (copia)');campMarca(d);TABLES.push(d);tbSel=d.id;tbHist=[];break;}
+    case 'tbdup':{const d=JSON.parse(JSON.stringify(tb));delete d._mod;d.id=uid();d.n=tbNomLibre(tb.n+' (copia)');if(!d.tema)d.tema=TablasCat.de(tb);campMarca(d);TABLES.push(d);tbSel=d.id;tbHist=[];break;}
     case 'tbdel':{TABLES=TABLES.filter(x=>x.id!==tb.id);tbSel=null;tbHist=[];toast(`«${tb.n}» borrada`);break;}   // D8: el libro vuelve a su portadilla
     case 'tbfill':{const lines=$('#tbf-text').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);if(!lines.length){toast('Pega al menos un valor');return;}
       const cid=$('#tbf-col').value;if($('#tbf-fit').checked)tbSetRows(tb,lines.length);else tbSetRows(tb,Math.max(tb.rows,lines.length));
@@ -164,6 +165,7 @@ document.addEventListener('change',e=>{
     if(tb.fmt&&old!==c.n)tb.fmt=tb.fmt.split('{'+old+'}').join('{'+c.n+'}');saveTables();renderTables();}
   else if(el.id==='tb-rows'){tbSetRows(tb,+el.value);saveTables();renderTables();}
   else if(el.id==='tb-mode'){tb.mode=el.value;saveTables();}
+  else if(el.id==='tb-tema'){if(el.value)tb.tema=el.value;else delete tb.tema;saveTables();renderTables();}   // la categoría: los generadores y «Tirar en una tabla» reparten por ella
   else if(el.id==='tb-n'){let n=el.value.trim()||'Sin nombre';if(slugOf(n)!==route().slug){const l=tbNomLibre(n,tb);if(l!==n)toast(`Ya hay una tabla con ese nombre: se queda en «${l}»`);n=l;}tb.n=n;saveTables();renderTables();}   // D8: el nombre es su ruta en el libro, sin repetir
 });
 // Intro en una celda baja a la fila siguiente (para escribir listas largas de corrido)

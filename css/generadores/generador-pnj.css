@@ -1,0 +1,62 @@
+/* ===== Libro «Generador de PNJ» (#view-generador-pnj, solo máster): lo suyo. La tela, las páginas y los controles son los del Generador de mapas (css/mapas/generador-mapas.css);
+   aquí van las opciones en dos columnas, los datos con sus tablas y, a la derecha, el PNJ: cada dato en su renglón, con el dado y el candado al lado ===== */
+@media screen{
+#view-generador-pnj .gp-ops{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,134px),1fr));gap:10px 12px}
+#view-generador-pnj .gm-campo input{min-height:40px;box-sizing:border-box;width:100%;padding:0 10px;border:1px solid var(--gk-control);border-radius:8px;background:color-mix(in srgb,var(--gk-papel) 70%,#000);color:var(--gk-tinta);font:400 15px var(--gk-sans,system-ui,sans-serif)}
+#view-generador-pnj .gm-campo input::placeholder{color:var(--gk-tinta-suave);opacity:1}
+#view-generador-pnj .gm-campo input:focus-visible{outline:2px solid var(--gk-acento);outline-offset:1px;border-color:var(--gk-acento)}
+#view-generador-pnj .gm-nota{margin-top:2px}
+#view-generador-pnj .gm-nota a,#view-generador-pnj .gp-dato a{color:var(--gk-acento)}
+/* un dato: su casilla y, a la derecha, las tablas de las que sale */
+#view-generador-pnj .gp-dato{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;column-gap:10px;border-bottom:1px solid var(--gk-linea)}
+#view-generador-pnj .gp-dato>details{display:contents}
+#view-generador-pnj .gp-dato summary{display:flex;align-items:center;gap:8px;min-height:36px;padding:0 4px;font-size:13px;color:var(--gk-tinta-suave);list-style:none;cursor:pointer;font-variant-numeric:tabular-nums}
+#view-generador-pnj .gp-dato summary::-webkit-details-marker{display:none}
+#view-generador-pnj .gp-dato summary::after{content:"";width:7px;height:7px;margin:-3px 3px 0 0;border:solid var(--gk-acento);border-width:0 2px 2px 0;rotate:45deg}
+#view-generador-pnj .gp-dato details[open]>summary::after{rotate:225deg;margin-top:4px}
+#view-generador-pnj .gp-dato summary:hover{color:var(--gk-tinta)}
+#view-generador-pnj .gp-dato summary:focus-visible{outline:2px solid var(--gk-acento);outline-offset:-1px;border-radius:4px}
+#view-generador-pnj .gp-dato details::details-content{grid-column:1/-1}
+#view-generador-pnj .gp-dato ul{grid-column:1/-1;margin:0;padding:0 0 8px 14px;list-style:none}
+#view-generador-pnj .gp-dato li{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+#view-generador-pnj .gp-dato li .gm-chk{flex:1;min-width:0;min-height:30px;font-size:13.5px}
+#view-generador-pnj .gp-dato li .gm-chk input{width:17px;height:17px}
+#view-generador-pnj .gp-dato li small{flex:0 1 auto;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--gk-tinta-suave)}
+/* —— el PNJ —— */
+#view-generador-pnj .gp-ficha{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:2px 6px 12px 2px;font-family:var(--gk-sans,system-ui,sans-serif);color:var(--gk-tinta);scrollbar-width:thin;scrollbar-color:var(--gk-linea) transparent}
+#view-generador-pnj .gp-nom,#view-generador-pnj .gp-quien{display:flex;align-items:center;gap:8px}
+#view-generador-pnj .gp-nombre{flex:1;min-width:0;padding:2px 4px;margin-left:-4px;border:0;border-bottom:1px solid transparent;border-radius:4px 4px 0 0;background:none;color:var(--gk-acento);font:700 clamp(23px,2.1vw,31px)/1.25 var(--gr-serif,Georgia,serif)}
+#view-generador-pnj .gp-quien{padding-bottom:8px;border-bottom:3px double color-mix(in srgb,var(--gk-metal-pag) 70%,transparent)}
+#view-generador-pnj .gp-quien p{flex:1;margin:0;font-family:var(--gr-serif,Georgia,serif);font-style:italic;font-size:16px;color:var(--gk-tinta-suave)}
+#view-generador-pnj .gp-fila{display:grid;grid-template-columns:124px minmax(0,1fr) auto;align-items:start;gap:4px 10px;padding:7px 0;border-bottom:1px solid var(--gk-linea)}
+#view-generador-pnj .gp-fila>label{padding-top:7px;font-size:13px;font-weight:600;line-height:1.3;color:var(--gk-tinta-suave)}
+#view-generador-pnj .gp-fila :is(textarea,select){width:100%;min-height:34px;box-sizing:border-box;padding:5px 8px;border:1px solid transparent;border-radius:6px;background:none;color:var(--gk-tinta);font:400 15.5px/1.45 var(--gk-sans,system-ui,sans-serif)}
+#view-generador-pnj .gp-fila textarea{display:block;field-sizing:content;resize:none;overflow-wrap:anywhere}
+#view-generador-pnj .gp-fila select{border-color:var(--gk-control);background:color-mix(in srgb,var(--gk-papel) 70%,#000)}
+#view-generador-pnj .gp-nombre:hover{border-bottom-color:var(--gk-control)}
+#view-generador-pnj .gp-fila textarea:hover{border-color:var(--gk-control)}
+#view-generador-pnj :is(.gp-nombre,.gp-fila textarea,.gp-fila select):focus-visible{outline:2px solid var(--gk-acento);outline-offset:0;background:color-mix(in srgb,var(--gk-papel) 70%,#000)}
+#view-generador-pnj .gp-mandos{flex:none;display:flex;gap:2px}
+#view-generador-pnj .gp-b{display:grid;place-items:center;width:34px;height:34px;padding:0;border:1px solid transparent;border-radius:8px;background:none;color:var(--gk-tinta-suave);cursor:pointer}
+#view-generador-pnj .gp-b .ic{width:19px;height:19px}
+#view-generador-pnj .gp-b:hover{border-color:var(--gk-control);color:var(--gk-acento)}
+#view-generador-pnj .gp-b:focus-visible{outline:2px solid var(--gk-acento);outline-offset:0}
+#view-generador-pnj .gp-b[aria-pressed="true"]{border-color:var(--gk-acento);background:var(--gk-acento);color:var(--gk-acento-on)}
+#view-generador-pnj .gp-antes{padding-top:14px}
+#view-generador-pnj .gp-antes .gm-h{margin-bottom:8px;font-size:15px}
+#view-generador-pnj .gp-antes>div{display:flex;flex-wrap:wrap;gap:6px}
+#view-generador-pnj .gp-chip{min-height:34px;padding:0 12px;border:1px solid var(--gk-control);border-radius:17px;background:none;color:var(--gk-tinta);font:400 14px var(--gr-serif,Georgia,serif);cursor:pointer}
+#view-generador-pnj .gp-chip:hover{border-color:var(--gk-acento);color:var(--gk-acento)}
+#view-generador-pnj .gp-chip:focus-visible{outline:2px solid var(--gk-acento);outline-offset:1px}
+#view-generador-pnj .gp-pie{flex-wrap:nowrap}
+#view-generador-pnj .gp-pie .gm-prim{flex:2 1 0}
+#view-generador-pnj .gm-prim .ic{color:inherit}
+}
+@media screen and (max-width:1199px){
+#view-generador-pnj .gp-fila{grid-template-columns:minmax(0,1fr) auto}
+#view-generador-pnj .gp-fila>label{padding-top:8px}
+#view-generador-pnj .gp-fila>:is(textarea,select){grid-column:1/-1;grid-row:2}
+}
+@media screen and (max-width:899px){#view-generador-pnj .gp-ficha{overflow:visible}}
+@media (pointer:coarse){#view-generador-pnj :is(.gp-b,.gp-chip){min-width:44px;min-height:44px}#view-generador-pnj .gp-dato summary{min-height:44px}}
+@media print{#view-generador-pnj :is(.gk-izq,.gp-mandos,.gp-antes){display:none}}
