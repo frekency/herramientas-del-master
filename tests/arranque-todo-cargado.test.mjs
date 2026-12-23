@@ -35,7 +35,7 @@ test('al abrirse la sesión, el arranque guarda las promesas de dmCarga y de la 
 test('los módulos de solo-app (tablero, barra baja) se registran y se pueden esperar',()=>{
   assert.match(UTIL,/const soloAppListo=\(\)=>Promise\.allSettled\(Object\.values\(SOLO_APP\)\)/);
   assert.match(UTIL,/export \{[^}]*soloAppListo/);
-  assert.match(ARR,/cargaSoloApp\('tablero'/);assert.match(ARR,/cargaSoloApp\('barra-baja'/);
+  assert.match(ARR,/cargaSoloApp\('tablero'/);assert.match(ARR,/cargaSoloApp\('barra-baja'/);assert.match(ARR,/cargaSoloApp\('ventanas-mesa'/);
 });
 
 test('el arranque se mide: marcas hdm-* en la entrada y en cada parte, y el resumen sale en Preferencias',()=>{

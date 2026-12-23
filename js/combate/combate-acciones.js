@@ -2,7 +2,7 @@ import '../compendio/editor-criatura.js';
 import {$,CLABEL,esc,ic,tr,TYPE,uid} from '../nucleo/utilidades-iniciales.js';
 import {_set_MY,cleanList,cTpl,laMax,lrMax,MY,normItem,saveBest,searchBest,tkey,tpl} from '../compendio/bestiario-datos.js';
 import {_set_state,save,state,undoStack} from './estado-combate.js';
-import {applyHP,askSorpresa,esPer,ganchos,muereAviso,salvMuerte,cmpInit,commit,d20,esPNJ,fac,fixOrder,get,hpDados,hpFrom,hpModo,isPC,log,next,prev,roll,sortInto,tiraCriaturas,tiraIniciativas,tiraLote,toast,todasCriaturas,undoLbls} from './combate.js';
+import {applyHP,askSorpresa,fueraCb,tiraIniPNJ,esPer,ganchos,muereAviso,salvMuerte,cmpInit,commit,d20,esPNJ,fac,fixOrder,get,hpDados,hpFrom,hpModo,isPC,log,next,prev,roll,sortInto,tiraCriaturas,tiraIniciativas,toast,todasCriaturas,undoLbls} from './combate.js';
 import {doRoll,histAbre,histBorra,histCierra} from '../dados/historial-tiradas.js';
 import {dadosExpr} from '../dados/dados-bandeja.js';
 import {cbIr,cbOn,cbPag,cbPagsVis,render} from './combate-render.js';
@@ -10,6 +10,7 @@ import {condAbierto,mkSummary,MOB,selAtajo,selIds,selMarca,selModoSet,selActivo,
 import {_set_bSel,_set_bTy,bSel,bTy,renderBest} from '../compendio/bestiario.js';
 import {addFromTpl,closeModals,openBest,syncModalOpen} from '../compendio/compendio-dar.js';
 import {openEditor} from '../compendio/editor-criatura.js';
+import {crCampBorra,crDeCamp,crPropia} from '../compendio/modulo-campana.js';
 import {mtEncElegir,mtNombre,mtRetomarElegir} from './mapas-tacticos.js';
 import {cbCronicaAlTerminar,cbCronicaAntesDeLimpiar,cbCronicaGuardar,cbCronicaQuitar,cbCronicaTrasDeshacer,cbCronicaVer} from './combate-cronica.js';
 import {cleanMods,mods,refreshMods,saveMods} from '../compendio/modulos.js';
@@ -67,6 +68,13 @@ function nextName(base){
   const re=new RegExp('^'+base.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+' (\\d+)$');
   return Math.max(state.creatures.some(c=>c.name===base)?1:0,...state.creatures.map(c=>{const m=c.name.match(re);return m?+m[1]:0;}))+1;   /* el «Goblin» sin número cuenta como el 1 */
 }
+/* pone o quita un estado de una criatura (el agotamiento sube un nivel); d: rondas que dura, o null. Un paso de deshacer */
+function condAlterna(c,k,d=null){
+  commit(()=>{const ex=c.conds.find(x=>x.key===k);
+      if(k==='agotamiento'){if(ex)ex.lvl=Math.min(6,(ex.lvl||1)+1);else c.conds.push({key:k,lvl:1,rounds:null});log(`${c.name}: agotamiento ${ex?ex.lvl:1}`);}
+      else if(ex){c.conds=c.conds.filter(x=>x!==ex);log(`${c.name} deja de estar ${CLABEL[k].toLowerCase()}`);}
+      else{c.conds.push({key:k,rounds:d});log(`${c.name} queda ${CLABEL[k].toLowerCase()}${d==null?'':` (${d} rondas)`}`);}});
+}
 function sbCreature(b){const sb=b.closest('.sb');return sb&&sb.dataset.cid?get(sb.dataset.cid):null;}
 
 document.addEventListener('click',e=>{
@@ -78,10 +86,7 @@ document.addEventListener('click',e=>{
     case 'toggle':state.expanded=state.expanded===c.id?null:c.id;save();render();break;
     case 'dmg':case 'heal':case 'temp':applyHP(c,act,$('#amt-'+c.id).value);break;
     case 'rmcond':commit(()=>{const i=+b.dataset.i,x=c.conds[i];if(x.key==='agotamiento'&&(x.lvl||1)>1){x.lvl--;log(`${c.name}: agotamiento ${x.lvl}`);}else{c.conds.splice(i,1);log(`${c.name} deja de estar ${(CLABEL[x.key]||x.label).toLowerCase()}`);}});break;
-    case 'cond':{const k=b.dataset.k,d=parseInt($('#dur-'+c.id).value,10);if(!e.shiftKey)condAbierto.delete(c.id);commit(()=>{const ex=c.conds.find(x=>x.key===k);
-      if(k==='agotamiento'){if(ex)ex.lvl=Math.min(6,(ex.lvl||1)+1);else c.conds.push({key:k,lvl:1,rounds:null});log(`${c.name}: agotamiento ${ex?ex.lvl:1}`);}
-      else if(ex){c.conds=c.conds.filter(x=>x!==ex);log(`${c.name} deja de estar ${CLABEL[k].toLowerCase()}`);}
-      else{c.conds.push({key:k,rounds:isNaN(d)?null:d});log(`${c.name} queda ${CLABEL[k].toLowerCase()}${isNaN(d)?'':` (${d} rondas)`}`);}});break;}
+    case 'cond':{const k=b.dataset.k,d=parseInt($('#dur-'+c.id).value,10);if(!e.shiftKey)condAbierto.delete(c.id);condAlterna(c,k,isNaN(d)?null:d);break;}
     case 'ccond':{const t=$('#cc-'+c.id).value.trim();if(!t)return;const d=parseInt($('#dur-'+c.id).value,10);if(!e.shiftKey)condAbierto.delete(c.id);commit(()=>{c.conds.push({key:'x'+uid(),label:t,rounds:isNaN(d)?null:d});log(`${c.name}: ${t}${isNaN(d)?'':` (${d} rondas)`}`);});break;}
     case 'condtog':{const on=!condAbierto.has(c.id);if(on)condAbierto.add(c.id);else condAbierto.delete(c.id);   /* sin repintar: solo se abre o se pliega el panel de estados de esta criatura */
       b.setAttribute('aria-expanded',on);const car=b.querySelector('.condcar'),cuerpo=b.parentElement.querySelector('.condbody');if(car)car.textContent=on?'▴':'▾';if(cuerpo)cuerpo.hidden=!on;break;}
@@ -111,32 +116,23 @@ document.addEventListener('click',e=>{
       toast(n===1?`${r.quitadas[0].name} sale del combate`:`${n} criaturas salen del combate`,6000,true);break;}
     case 'rollnpc':{
       /* solo a las criaturas (no jugadores) que aún no tienen iniciativa; la casilla del diálogo «Volver a tirar también a las que ya la tienen» las incluye (la tirada de una sola criatura es «Repetir iniciativa») */
-      const todos=state.creatures.filter(esPNJ),pend=todos.filter(x=>x.init==null);
+      const todos=state.creatures.filter(x=>esPNJ(x)&&!fueraCb(x)),pend=todos.filter(x=>x.init==null);
       if(!todos.length){toast(T('No hay criaturas (que no sean jugadores) a las que tirar la iniciativa'));break;}
       if(!pend.length)toast(T('Todas las criaturas ya tienen iniciativa: puedes volver a tirarla para todas desde el diálogo'),5000);
       askSorpresa({pendientes:pend.length,total:todos.length}).then(r=>{if(!r)return;
-      const ids=r.ids,mode=state.iniMode||'tirada',porTipo=new Map(),sor=new Set(ids),slots=[],destino=r.repetir?todos:pend;   /* slots: lo que tira un d20 (o 2 con desventaja) y las criaturas que lo comparten */
+      const ids=r.ids,mode=state.iniMode||'tirada',destino=r.repetir?todos:pend;
       if(!destino.length){toast(T('Nada que tirar: todas tienen ya su iniciativa'));return;}
-      for(const x of destino){
-        const des=sor.has(x.factionId);
-        if(mode==='grupo'){const key=(x.tpl||x.name.replace(/ \d+$/,''))+'|'+(des?'d':'n');let sl=porTipo.get(key);if(!sl){sl={des,ids:[]};porTipo.set(key,sl);slots.push(sl);}sl.ids.push(x.id);}
-        else slots.push({des,ids:[x.id]});}
-      const fin=rs=>commit(()=>{
-        let k=0,s=0;
-        slots.forEach((sl,i)=>{for(const id of sl.ids){const x=get(id);if(!x)continue;x.init=rs[i]+(x.initBonus||0);k++;if(sl.des)s++;}});
+      tiraIniPNJ(destino,ids,{boton:b},(v,s)=>commit(()=>{
+        for(const [id,n] of v)get(id).init=n;
         const nom=ids.map(id=>fac(id).name).join(', ');
-        log(`Iniciativa ${mode==='fija'?'fija':mode==='grupo'?'por tipo':'tirada'} para ${k} PNJ`+(ids.length?` · sorpresa: ${nom}${s?` (${s} PNJ con desventaja)`:''}`:' · sin sorpresa')+(r.repetir&&destino.length>pend.length?' · repetida a las que ya tenían':''));
+        log(`Iniciativa ${mode==='fija'?'fija':mode==='grupo'?'por tipo':'tirada'} para ${v.size} PNJ`+(ids.length?` · sorpresa: ${nom}${s?` (${s} PNJ con desventaja)`:''}`:' · sin sorpresa')+(r.repetir&&destino.length>pend.length?' · repetida a las que ya tenían':''));
         if(ids.some(id=>fac(id).pc))toast(T('Los jugadores han sido sorprendidos: tiran su iniciativa con desventaja'),6000);
-        sortInto(state);});
-      /* 'fija': sin dados (5 con sorpresa, 10 si no). Con dados: todos los d20 juntos en UNA tirada de la bandeja y un solo paso de deshacer; si se cancela, no cambia nada.
-         El cartel enseña a cada criatura (o tipo) con su resultado, en el orden de iniciativa, sin sumar los dados */
-      if(mode==='fija')fin(slots.map(sl=>sl.des?5:10));
-      else{const prim=sl=>get(sl.ids[0]),nom=sl=>{const x=prim(sl);return sl.ids.length>1?x.name.replace(/ \d+$/,'')+' ×'+sl.ids.length:x.name;};
-        tiraIniciativas(slots.map(sl=>sl.des),{quien:T('PNJ'),boton:b,nombres:slots.map(nom),bonos:slots.map(sl=>prim(sl).initBonus||0)},fin);}});break;}
+        sortInto(state);}));});break;}
+    case 'entracb':if(ganchos.entra)ganchos.entra([c.id]);break;
     case 'sort':commit(()=>{sortInto(state);},T('Ordenar'));break;
     case 'encpick':mtEncElegir(b);break;
     case 'retomar':mtRetomarElegir(b);break;   // combates sin terminar (partida-encuentro.js): una, se retoma; varias, menú
-    case 'end':if(esPer()&&ganchos.terminar&&ganchos.terminar())break;commit(()=>{state.summary=mkSummary();state.active=false;state.turnIdx=0;log(`Fin del combate tras ${state.round} rondas`);},T('Terminar combate'));cbCronicaAlTerminar();toast(T('Combate terminado'),6000,true);break;
+    case 'end':if(esPer()&&ganchos.terminar&&ganchos.terminar())break;commit(()=>{state.summary=mkSummary();state.active=false;for(const x of state.creatures)delete x.fuera;state.turnIdx=0;log(`Fin del combate tras ${state.round} rondas`);},T('Terminar combate'));cbCronicaAlTerminar();toast(T('Combate terminado'),6000,true);break;
     case 'cbcronquita':cbCronicaQuitar();break;
     case 'cbcronguarda':cbCronicaGuardar();break;
     case 'cbcronver':e.preventDefault();cbCronicaVer();break;
@@ -153,7 +149,7 @@ document.addEventListener('click',e=>{
     case 'editfromrow':{if(c.fid){location.hash='personajes/'+c.fid;break;}if(c.pcId){openPC(c.pcId);break;}
       const m=tpl(c.tpl),same=state.creatures.filter(x=>x.tpl===c.tpl).map(x=>x.id);
       if(!m)break;
-      if(m.id)openEditor(m);else openEditor(m,{asNew:true,relink:same});break;}
+      if(crPropia(m))openEditor(m);else openEditor(m,{asNew:true,relink:same});break;}
     case 'editinst':{const m=cTpl(c);if(m)openEditor(structuredClone(m),{inst:c.id});break;}
     case 'resetinst':{const m=tpl(c.tpl);commit(()=>{delete c.sb;if(m){c.ac=m.ac;c.initBonus=m.in??c.initBonus;if(m.hp!=null){c.maxHp=m.hp;c.hp=Math.min(c.hp,c.maxHp);}c.la=laMax(m);c.lr=lrMax(m);}log(`${c.name}: vuelve a su ficha original`);});break;}
     case 'mkfromrow':openEditor({n:c.name.replace(/ \d+$/,''),sz:'Medium',ty:'Humanoid',ac:c.ac,hp:c.maxHp,in:c.initBonus,ab:[10,10,10,10,10,10]},{asNew:true,relink:[c.id]});break;
@@ -172,7 +168,7 @@ document.addEventListener('click',e=>{
     case 'badd':{const bar=b.closest('.bactions'),m=tpl(bar.dataset.k);const q=Math.max(1,Math.min(20,parseInt(bar.querySelector('.bv-qty').value,10)||1));addFromTpl(m,bar.querySelector('.bv-fac').value,q);toast(`${q>1?q+'× ':''}${m.n} añadido al combate`);break;}
     case 'bclone':openEditor(tpl(b.closest('.bactions')?.dataset.k||bSel),{asNew:true});break;
     case 'bedit':openEditor(tpl(b.closest('.bactions')?.dataset.k||bSel));break;
-    case 'bdel':{const m=tpl(b.closest('.bactions')?.dataset.k||bSel);_set_MY(MY.filter(x=>x!==m));saveBest();_set_bSel(null);renderBest();if(curView()==='ficha')location.hash='#compendio/criaturas';else if(curView()==='criaturas'&&gkTab('criaturas')){renderCreatureView();if(route().slug)location.hash='#compendio/criaturas';}toast(`«${m.n}» borrada del bestiario`);break;}
+    case 'bdel':{const m=tpl(b.closest('.bactions')?.dataset.k||bSel);if(!m)break;if(m.id){_set_MY(MY.filter(x=>x!==m));saveBest();}else if(crDeCamp(m))crCampBorra(m);else break;_set_bSel(null);renderBest();if(curView()==='ficha')location.hash='#compendio/criaturas';else if(curView()==='criaturas'&&gkTab('criaturas')){renderCreatureView();if(route().slug)location.hash='#compendio/criaturas';}toast(`«${m.n}» borrada`);break;}
     case 'newtpl':openEditor(null,{asNew:true});break;
     case 'closeedit':$('#editmodal').hidden=true;if($('#bestmodal').hidden)document.body.classList.remove('modal-open');break;
     case 'openio':$('#io-text').value=JSON.stringify(backupData(),null,1);$('#iomodal').hidden=false;imPrefs();syncModalOpen();break;
@@ -272,7 +268,7 @@ document.addEventListener('keydown',e=>{
   if(document.body.classList.contains('modal-open'))return;
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!e.target.matches('input,select,textarea')){e.preventDefault();undo();return;}
   if(e.target.matches('input,select,textarea,button'))return;
-  const enCombate=document.documentElement.dataset.page==='combate';   // los atajos de turno, solo en la pantalla de combate (en La Crónica u otro libro, → no arranca el combate ni abre «¿Entran los PNJ que acompañan?»)
+  const enCombate=document.documentElement.dataset.page==='combate'&&MapasTacticos.modo(state)==='combate';   // los atajos de turno, solo en la pantalla de combate (en La Crónica u otro libro, → no arranca el combate ni abre «¿Entran los PNJ que acompañan?»)
   if(enCombate&&(e.key==='ArrowRight'||e.key===' '||e.key==='n')){e.preventDefault();next();}
   if(enCombate&&(e.key==='ArrowLeft'||e.key==='p')){e.preventDefault();prev();}
   if(e.key==='b'){e.preventDefault();openBest();}
@@ -310,4 +306,4 @@ $('#addform').addEventListener('submit',e=>{
 // deshacer devuelve el foco al mapa táctico donde se hizo el cambio (va en la instantánea); con más de uno, el aviso lo nombra
 function undo(){if(!undoStack.length)return;const cb0=state.summary&&state.summary.cb;_set_state(MapasTacticos.norm(JSON.parse(undoStack.pop())));const l=undoLbls.pop();fixOrder();save();render();cbCronicaTrasDeshacer(cb0);
   const mt=state.mapasTacticos.length>1?mtNombre(state.mapaFoco):'';toast((l?`${T('Deshecho')}: ${l}`:T('Deshecho'))+(mt?` en «${mt}»`:''));}
-export {armed,cpBtn,confirmPop,cpClose,addCreature,nextName,nombreUnico,sbCreature,formTpl,suggIdx,suggRes,renderLinked,pickSugg,undo};
+export {condAlterna,armed,cpBtn,confirmPop,cpClose,addCreature,nextName,nombreUnico,sbCreature,formTpl,suggIdx,suggRes,renderLinked,pickSugg,undo};

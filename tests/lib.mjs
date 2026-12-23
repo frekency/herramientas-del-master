@@ -27,7 +27,7 @@ export function grafoModulos(f){
 }
 /* ¿Es un módulo de la interfaz (los de las zonas js/<zona>/)? No lo son las plantillas de HTML (js/plantillas/ y js/<zona>/plantilla-*.js) ni solo-app. */
 export const esModuloUI=f=>/^js\/[a-z-]+\//.test(f)&&!/^js\/(plantillas|solo-app)\//.test(f)&&!/\/plantilla[-.][^/]*$/.test(f);
-// Código de la interfaz (los 81 módulos de las zonas js/<zona>/) concatenado tal cual, en el orden de js/main.js: para los tests de texto
+// Código de la interfaz (los 85 módulos de las zonas js/<zona>/) concatenado tal cual, en el orden de js/main.js: para los tests de texto
 export const UI_MODULOS=grafoModulos('js/main.js').filter(esModuloUI);
 export const UI_TEXTO=UI_MODULOS.map(read).join('');
 /* La página «re-incrustada»: cada <link rel="stylesheet" href="css/…"> pasa a <style>CONTENIDO</style> y cada <script … src="js/…"></script> clásico

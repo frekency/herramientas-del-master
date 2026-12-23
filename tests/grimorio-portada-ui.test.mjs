@@ -15,6 +15,7 @@ import {execFile} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import {ROOT,mime,paginaTest,PAGE,testNav,ACCESO_JS} from './lib.mjs';
+import {execEdge} from './edge-compartido.mjs';   // un solo Edge para la suite (ver el archivo)
 
 const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe',
   '/usr/bin/google-chrome','/usr/bin/chromium','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
@@ -88,9 +89,9 @@ const TAIL=`<script>
     // (la revisión, solo con pendientes; la pantalla completa, solo en móvil y tablet: ver js/pwa.js)
     // Mesa del máster (tandas 1-3): combate, la Pantalla del máster (su página del grupo Sesión) y dados; luego sus páginas por los grupos de su índice:
     // Revisar (Cambios de jugadores, Módulos, Revisión), Registro (Historial de tiradas, Novedades) y Cuenta y ajustes (Cuenta y preferencias, una sola página desde la tanda 3b; Efectos); la paleta, al final
-    ok('la mesa, en orden: Mapa táctico, Generador de mapas, Pantalla del máster, Dados rápidos, Cambios de jugadores, Módulos…, Historial de tiradas, Novedades, Cuenta y preferencias, Efectos, Paleta de comandos',
-      rens('[data-cat-id]').map(r=>r.dataset.catId).filter(k=>k!=='revision'&&k!=='pantcomp').join()==='pantalla,generador,ventana,dados,cambios,modulos,historial,novedades,cuenta,efectos,paleta'
-      &&tits().slice(0,4).join('|')==='Mapa táctico|Generador de mapas|Pantalla del máster|Dados rápidos');
+    ok('la mesa, en orden: Mapa táctico, Mapas, Generador de mapas, Pantalla del máster, Dados rápidos, Cambios de jugadores, Módulos…, Historial de tiradas, Novedades, Cuenta y preferencias, Efectos, Paleta de comandos',
+      rens('[data-cat-id]').map(r=>r.dataset.catId).filter(k=>k!=='revision'&&k!=='pantcomp').join()==='pantalla,mapas,generador,ventana,dados,cambios,modulos,historial,novedades,cuenta,efectos,paleta'
+      &&tits().slice(0,5).join('|')==='Mapa táctico|Mapas|Generador de mapas|Pantalla del máster|Dados rápidos');
     catElige('cambios',false);
     ok('«Cambios de jugadores» sin propuestas: sin chapita, las cartas con la marca y «Revisar» a su página',ren('[data-cat-id="cambios"]').getAttribute('href')==='#mesa-master/cambios-jugadores'
       &&!ren('[data-cat-id="cambios"] .cat-chapita')&&ren('[data-cat-id="cambios"]').querySelector('.cat-dato').textContent==='nada pendiente'
@@ -362,7 +363,7 @@ function corre(nombre,cola,ancho,minimo,exacto){
     await new Promise(ok=>srv.listen(0,'127.0.0.1',ok));
     const port=srv.address().port,prof=mkdtempSync(path.join(os.tmpdir(),'hdm-portada-'));
     try{
-      const dom=await new Promise((ok,ko)=>execFile(BROWSER,['--headless','--disable-gpu','--no-first-run','--no-default-browser-check',
+      const dom=await new Promise((ok,ko)=>execEdge(['--headless','--disable-gpu','--no-first-run','--no-default-browser-check',
         `--user-data-dir=${prof}`,`--window-size=${ancho},900`,'--virtual-time-budget=60000','--dump-dom',`http://127.0.0.1:${port}/${nombre}`],{maxBuffer:64<<20,timeout:110000},(e,out)=>e&&!out?ko(e):ok(out)));
       const m=dom.match(/<pre id="__res">([\s\S]*?)<\/pre>/);
       assert.ok(m,'la página no terminó el flujo: '+dom.slice(-300));

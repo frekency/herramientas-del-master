@@ -6,8 +6,8 @@ import {tiradaDeDados} from '../dados/historial-tiradas.js';
 import {MODTB} from '../compendio/modulos.js';
 import {_set_tbHist,_set_tbSel,renderTables,TABLES,tbRoll} from '../compendio/tablas.js';
 import {_set_catSec,_set_catVista} from './portada-estanteria.js';
-import {catCambiaSec,catDadosCampo,catTira} from './portada-catalogo.js';
-import {curView,fichaHref} from '../compendio/compendio-rutas.js';
+import {catDadosCampo,catTira} from './portada-catalogo.js';
+import {fichaHref} from '../compendio/compendio-rutas.js';
 import {esJug,JUG_NO} from '../nucleo/jugador.js';
 import {fondoEfectos,grEfectosPon,PREFS} from '../nucleo/descansos-bloqueo-y-aspecto.js';
 /* La barra de arriba (estilo base, en todas las páginas): el CSS restila la .bar real como la placa de cuero del

@@ -1,5 +1,6 @@
 import {esc} from '../nucleo/utilidades-iniciales.js';
 import {CP} from '../campana/campana-datos.js';
+import {PARTY} from '../compendio/conjuros-datos.js';
 import {Indice} from '../nucleo/paleta-comandos.js';
 import {PJ,PJC,pjCargado,pjLoad} from '../personajes/personajes-motor.js';
 import {esJug,pjEsMio} from '../nucleo/jugador.js';
@@ -14,6 +15,8 @@ let G=null,firma='';const HREF=new Map();
 function datos(){
   const jug=esJug();let pjs=[];
   try{if(!pjCargado)pjLoad();pjs=(jug?PJC.filter(pjEsMio):[...PJC,...PJ]).filter(f=>f&&f.id!=null&&f.nombre);}catch{}
+  /* un jugador que aún solo tiene su tarjeta del grupo (sin ficha con ese nombre) también es un personaje con el que se relacionan las notas */
+  if(!jug){const con=new Set(pjs.map(f=>Relaciones.fold(f.nombre)));for(const p of PARTY)if(p&&p.id&&p.n&&!p.ex&&!con.has(Relaciones.fold(p.n)))pjs.push({id:'tarjeta:'+p.id,nombre:p.n,tarjeta:true});}
   let comp=[];try{comp=Indice.lista().filter(e=>!jug||Indice.veJug(e));}catch{}
   const notas=jug?CP.filter(i=>String(i.id).startsWith('pub_')):CP;
   return {jug,pjs,comp,notas};
@@ -25,7 +28,7 @@ function relGrafo(){
   if(d.jug)for(const n of nodos)if(n.ambito==='nota')n.vis='jugadores';   // las copias «pub_» son públicas por definición
   HREF.clear();
   for(const i of d.notas)HREF.set('nota:'+i.id,Notas.href(i));
-  for(const p of d.pjs)HREF.set('pj:'+p.id,'#personajes/'+encodeURIComponent(p.id));
+  for(const p of d.pjs)HREF.set('pj:'+p.id,p.tarjeta?'#jugadores':'#personajes/'+encodeURIComponent(p.id));
   for(const e of d.comp)HREF.set(e.ruta,e.href);
   G=Relaciones.construir(nodos,{rol:d.jug?'jugador':'dm'});firma=f;return G;
 }

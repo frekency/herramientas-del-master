@@ -11,6 +11,7 @@ import {execFile} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import {ROOT,mime,paginaTest,testNav,ACCESO_JS} from './lib.mjs';
+import {execEdge} from './edge-compartido.mjs';   // un solo Edge para la suite (ver el archivo)
 
 const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe',
   '/usr/bin/google-chrome','/usr/bin/chromium','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
@@ -203,7 +204,7 @@ async function recorre(tail,args,n){
   await new Promise(ok=>srv.listen(0,'127.0.0.1',ok));
   const port=srv.address().port,prof=mkdtempSync(path.join(os.tmpdir(),'hdm-cronica-jug-'));
   try{
-    const dom=await new Promise((ok,ko)=>execFile(BROWSER,['--headless','--disable-gpu','--no-first-run','--no-default-browser-check',...args,
+    const dom=await new Promise((ok,ko)=>execEdge(['--headless','--disable-gpu','--no-first-run','--no-default-browser-check',...args,
       `--user-data-dir=${prof}`,'--window-size=1440,900','--virtual-time-budget=60000','--dump-dom',`http://127.0.0.1:${port}/__cronica-jugador.html`],{maxBuffer:64<<20,timeout:110000},(e,out)=>e&&!out?ko(e):ok(out)));
     const m=dom.match(/<pre id="__res">([\s\S]*?)<\/pre>/);
     assert.ok(m,'la página no terminó el flujo: '+dom.slice(-300));

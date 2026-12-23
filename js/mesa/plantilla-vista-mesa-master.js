@@ -5,8 +5,8 @@ export default String.raw`
   <!-- Libro «Mesa del máster» («Mi mesa» para el jugador; tandas 1 y 2): la carcasa común de los libros del compendio (clases gk-) con su tela
        ([data-gklibro="mesa"], css/mesa/libro-mesa-master.css). Ruta #mesa-master[/<página>] (js/mesa/mesa-master.js). Página izquierda = índice
        por grupos ([data-mmindice]); derecha = la página elegida, con los nodos e ids de siempre:
-       Sesión (solo máster; tanda 3): Pantalla del máster (lo que era #view-mesa, el estudio de la ventana de mesa: #ms-web, #ms-app…), en
-       página ancha sin pliegue ([data-mmancha] en el libro: sin índice, la hoja entera);
+       Sesión (solo máster; tanda 3): Pantalla del máster (lo que era #view-mesa, el estudio de la ventana de mesa: #ms-web, #ms-app…), a
+       todo lo ancho y con sus propias dos páginas ([data-mmancha] en el libro: izquierda, la escena; derecha, la ventana elegida);
        Revisar (solo máster): Cambios de jugadores (lo que era #view-cambios-jugadores), Módulos (#view-modulos) y Revisión (#view-revision);
        Registro: Historial de tiradas (lo que era #histmodal) y Novedades (#view-cambios, con #changelog-full);
        Cuenta y ajustes: Cuenta y preferencias (el panel «me» que vivía en #acctmodal y, debajo, lo que era el diálogo #prefmodal). Las cintas ([data-mmcintas]) son una por página, por el
@@ -26,17 +26,25 @@ export default String.raw`
           <div class="gk-portadilla" data-mmporta><span class="gk-emblema gk-emblema-g"><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg></span><p class="gk-rotulo">Sobre la mesa</p><h3 class="gk-portit" data-mmportit>Mesa del máster</h3><p class="gk-lema" data-mmlema>Tu cuenta, tus tiradas y lo nuevo de la app</p><p class="gk-ayuda">Elige una página en el índice o en las cintas.</p></div>
           <section class="mm-pag mm-ancha" id="mm-pantalla" data-mm="pantalla" aria-labelledby="mm-pt-h" hidden>
             <div class="mm-cabfila"><h3 class="mm-h" id="mm-pt-h">Pantalla del máster</h3><a class="btn sm mm-alindice" href="#mesa-master">← Índice</a></div>
-            <p class="pcsub mm-sub">Prepara la escena y envíala a los jugadores (la ventana de mesa)</p>
             <p class="empty" id="ms-web" hidden>La ventana de mesa es una pantalla aparte para los jugadores (un monitor o una tele) y solo existe en la app de escritorio. Aquí podrás preparar escenas con imágenes, textos, el orden de iniciativa y cuentas atrás, y enviarlas con un botón.</p>
             <div class="ms" id="ms-app">
-              <div class="ms-bar" id="ms-bar"></div>
-              <div class="ms-main">
-                <aside class="ms-lib" id="ms-lib" aria-label="Biblioteca"></aside>
-                <div class="ms-center">
-                  <div class="ms-stage"><iframe id="ms-prev" title="Vista previa de la mesa" tabindex="-1"></iframe><div class="ms-ov" id="ms-ov"></div></div>
-                  <div class="ms-under" id="ms-under"></div>
+              <div class="ms-izq" id="ms-izq" data-tab="escena" role="region" aria-label="La escena">
+                <div class="ms-bar" id="ms-bar"></div>
+                <div class="ms-tabs" id="ms-tabs" role="group" aria-label="Qué se ve en esta página">
+                  <button type="button" data-ms="tab" data-tab="escena" aria-pressed="true">Escena</button><button type="button" data-ms="tab" data-tab="imagenes" aria-pressed="false">Imágenes</button><button type="button" data-ms="tab" data-tab="dados" aria-pressed="false">Dados</button>
                 </div>
-                <aside class="ms-insp" id="ms-insp" aria-label="Capas y propiedades"></aside>
+                <div class="ms-panes">
+                  <div class="ms-p ms-p-escena"><div id="ms-add"></div><div class="ms-insp" id="ms-insp"></div></div>
+                  <div class="ms-p ms-p-imagenes" id="ms-lib"></div>
+                  <div class="ms-p ms-p-dados" id="ms-dadosp"></div>
+                </div>
+              </div>
+              <div class="ms-der" role="region" aria-label="La ventana elegida">
+                <div class="ms-vents" id="ms-vents" role="group" aria-label="Ventanas de la mesa"></div>
+                <div class="ms-modo"><div class="ms-ver" id="ms-ver" role="group" aria-label="Qué enseña la vista previa"><button type="button" data-ms="ver" data-v="borrador" aria-pressed="true">Lo que preparo</button><button type="button" data-ms="ver" data-v="viva" aria-pressed="false">Lo que ven los jugadores</button></div><span class="ms-st" id="ms-st" role="status"></span></div>
+                <div class="ms-hueco"><div class="ms-stage"><iframe id="ms-prev" title="Vista previa de la mesa" tabindex="-1"></iframe><div class="ms-ov" id="ms-ov"></div></div></div>
+                <div class="ms-selb" id="ms-selb"></div>
+                <div class="ms-under" id="ms-under"></div>
               </div>
             </div>
           </section>
@@ -57,6 +65,7 @@ export default String.raw`
           <section class="mm-pag" id="mm-modulos" data-mm="modulos" aria-labelledby="mm-md-h" hidden>
   <h3 class="mm-h" id="mm-md-h">Módulos</h3><p class="pcsub mm-sub" id="md-count"></p>
   <p class="hint" style="display:block">Los módulos añaden contenido a la herramienta: criaturas, conjuros, tablas, objetos, dotes, clases, especies y trasfondos. Los eliges tú. Se guardan en tu cuenta.</p>
+  <p class="hint" style="display:block">Tus jugadores solo ven los módulos que marques con «Lo ven los jugadores»; si no tocas nada, solo el Manual del Jugador. De esos módulos nunca les llegan las estadísticas de las criaturas, los objetos mágicos ni las tablas.</p>
   <div class="mdcamp" id="md-camp"></div>
   <h3 class="mdh">Oficiales · trae tu copia</h3>
   <p class="hint" style="display:block">Estos manuales no se pueden alojar aquí. Si tienes el tuyo, añade tu copia (un JSON con el formato de módulo o el CSV de tu hoja de conjuros): se guarda solo para ti y sustituye a las entradas equivalentes.</p>
@@ -186,7 +195,7 @@ export default String.raw`
               <div class="pf-izq">
               <div id="upd-box" style="display:grid;gap:8px">
                 <h4>Actualizaciones de la app</h4>
-                <p class="pf-nov">Novedades · <a href="#cambios" class="navver" title="Historial de cambios">v1.164</a></p>
+                <p class="pf-nov">Novedades · <a href="#cambios" class="navver" title="Historial de cambios">v1.165</a></p>
                 <p class="pcsub" id="pf-arranque" hidden></p>
                 <p class="pcsub" id="upd-solo" hidden><b>Solo disponible en la app de escritorio.</b> Aquí se ve, pero está bloqueado.</p>
                 <p class="pcsub" id="upd-msg"></p>
@@ -244,6 +253,14 @@ export default String.raw`
             <h3 class="mm-h" id="mm-novedades-h">Novedades</h3>
             <p class="pcsub mm-sub" id="cl-count"></p>
   <ol class="changelog" id="changelog-full">
+    <li><h3>v1.165 <span>23 dic 2026</span></h3><ul>
+      <li><b>Mapas.</b> Un libro nuevo en la Mesa del máster con todos los mapas de la campaña: tráelos del ordenador, de internet, de la app o del generador, y ponles habitaciones, paredes, puertas, ventanas, luces y objetos.</li>
+      <li><b>Paredes y luz de verdad.</b> Las paredes y las puertas cerradas no se cruzan ni dejan ver; cada personaje ve según la luz, su visión en la oscuridad y la antorcha que lleve.</li>
+      <li><b>Explorar.</b> Una pantalla sin turnos, con niebla de guerra. Si salta un combate, entran las criaturas que elijas y al acabar se vuelve donde se estaba. Los mapas se eligen al planificar cada escena.</li>
+      <li><b>La Pantalla del máster, a dos páginas.</b> La app abre la ventana de mesa en el segundo monitor, los mapas salen con casillas de 2,5 cm reales y las ventanas abiertas se manejan desde cualquier pantalla.</li>
+      <li><b>Ventanas en el móvil o el iPad.</b> Con un código QR, un dispositivo enseña la mesa a los jugadores o te deja llevar el combate, el grupo y el sonido.</li>
+      <li><b>Importar y exportar campañas.</b> En Opciones de la campaña, en un archivo .json. Lo que creas con una campaña abierta queda en su propio módulo.</li>
+    </ul></li>
     <li><h3>v1.164 <span>22 dic 2026</span></h3><ul>
       <li><b>Generador de mapas.</b> Un libro nuevo en la Mesa del máster: mazmorras (construidas o cuevas), aldeas, pueblos y ciudades (esquemáticas o ilustradas) y campamentos con la hoguera en el centro. Todo en metros, con casillas de 1,5 m; la misma semilla da el mismo mapa. Se guarda como lugar listo para el combate o se exporta en SVG y PNG.</li>
       <li><b>Medir áreas en el combate.</b> Cuadrado, círculo, cono, línea y triángulo sobre el tablero, en metros y con las casillas que cubren; magnético, color, duración y clic derecho para editarlas. Se organizan en capas y salen también en la mesa.</li>

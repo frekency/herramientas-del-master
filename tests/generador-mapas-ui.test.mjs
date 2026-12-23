@@ -9,6 +9,7 @@ import {execFile} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import {ROOT,mime,paginaTest,read,testNav} from './lib.mjs';
+import {execEdge} from './edge-compartido.mjs';   // un solo Edge para la suite (ver el archivo)
 
 const Notas=new Function('window',read('js/notas/notas-core.js')+';return window.Notas;')({});
 const gen=v=>Notas.norm({id:'a',tipo:'lugar',nombre:'A',campos:{generado:v}}).campos.generado;
@@ -121,10 +122,10 @@ const TAIL=`<script>
     if(d)boton(d,'Seguir aquí').click();await wait(200);
     ok('lo guardado sobrevive a normalizarlo otra vez',Notas.norm(JSON.parse(JSON.stringify(it))).campos.generado.semilla==='puerto');
 
-    // ---- el catálogo: en la cinta de la mesa, justo tras el Mapa táctico
+    // ---- el catálogo: en la cinta de la mesa, tras el Mapa táctico y Mapas
     location.hash='#inicio';await wait(500);document.querySelector('.cat-cinta[data-cat-sec="mesa"]')?.click();await wait(700);
     {const ids=[...document.querySelectorAll('[data-cat-id]')].map(e=>e.dataset.catId);
-      ok('el catálogo lo pone justo después del Mapa táctico',ids.indexOf('generador')===ids.indexOf('pantalla')+1&&ids.indexOf('pantalla')>=0);}
+      ok('el catálogo lo pone después del Mapa táctico y de Mapas',ids.indexOf('pantalla')>=0&&ids[ids.indexOf('pantalla')+1]==='mapas'&&ids[ids.indexOf('pantalla')+2]==='generador');}
 
     // ---- la paleta de comandos (Ctrl K): «Generador de mapas» lleva al libro
     const paleta=async t=>{closeModals();await wait(150);document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'k',ctrlKey:true,bubbles:true,cancelable:true}));await wait(200);
@@ -159,7 +160,7 @@ testNav('generador de mapas: libro, vista previa, guardar como lugar y jugador',
   await new Promise(ok=>srv.listen(0,'127.0.0.1',ok));
   const prof=mkdtempSync(path.join(os.tmpdir(),'hdm-gen-'));
   try{
-    const dom=await new Promise((ok,ko)=>execFile(BROWSER,['--headless','--disable-gpu','--no-first-run','--no-default-browser-check',
+    const dom=await new Promise((ok,ko)=>execEdge(['--headless','--disable-gpu','--no-first-run','--no-default-browser-check',
       `--user-data-dir=${prof}`,'--window-size=1440,900','--virtual-time-budget=150000','--dump-dom',`http://127.0.0.1:${srv.address().port}/__gen.html`],{maxBuffer:64<<20,timeout:140000},(e,out)=>e&&!out?ko(e):ok(out)));
     const m=dom.match(/<pre id="__res">([\s\S]*?)<\/pre>/);assert.ok(m,'la página no terminó el flujo: '+dom.slice(-300));
     const R=JSON.parse(m[1].replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&'));

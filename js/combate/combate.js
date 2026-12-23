@@ -16,7 +16,7 @@ const get=id=>state.creatures.find(c=>c.id===id);
    al evaluarse; lo que está antes en la cadena (render, acciones, mapas tácticos) los llama sin importarlo. Sin persecución cargada, todos son null. */
 const tipoFoco=()=>{const m=state&&Array.isArray(state.mapasTacticos)?state.mapasTacticos.find(x=>x.id===state.mapaFoco):null;return m?m.tipo:'combate';};
 const esPer=()=>tipoFoco()==='persecucion';
-const ganchos={pinta:null,cabecera:null,rail:null,siguiente:null,terminar:null,railgo:null,quita:null};
+const ganchos={pinta:null,cabecera:null,rail:null,siguiente:null,terminar:null,railgo:null,quita:null,empezar:null,entra:null,libro:null,vuelta:null,explorarNuevo:null};
 // la criatura en cualquier mapa táctico (primero el que está en foco): las fichas del mapa de la mesa la siguen aunque esté en otro
 const getAny=id=>get(id)||mtDatos().map(d=>(d.creatures||[]).find(c=>c.id===id)).find(Boolean);
 // «Hay un combate en curso» en cualquier mapa táctico: n = mapas tácticos activos; ronda = la del que está en foco si está activo, si no la del primero activo
@@ -29,17 +29,18 @@ const isPC=c=>fac(c.factionId).pc;
    con 3 fallos (sin llegar a 3 éxitos) están muertos: no reciben turno y se marcan como muertos. Los enemigos y demás mueren a 0 PG, como siempre */
 const esAliada=c=>{const f=fac(c.factionId);return !!(f.pc||f.aliado||f.id==='al');};
 const muerta=c=>esAliada(c)&&c.hp<=0&&(c.df||0)>=3&&(c.ds||0)<3;
-const skipped=c=>muerta(c)||(state.skipDead&&c.hp<=0&&!esAliada(c));
+const fueraCb=c=>!!(state.active&&c.fuera);   // está en el mapa, pero no en el combate que hay en marcha
+const skipped=c=>fueraCb(c)||muerta(c)||(state.skipDead&&c.hp<=0&&!esAliada(c));
 function fixOrder(){
   const ids=new Set(state.creatures.map(c=>c.id));
   state.order=state.order.filter(id=>ids.has(id));
   for(const c of state.creatures) if(!state.order.includes(c.id)) state.order.push(c.id);
   if(state.turnIdx>=state.order.length) state.turnIdx=Math.max(0,state.order.length-1);
 }
-function cmpInit(a,b){return (b.init??-99)-(a.init??-99)||(b.initBonus||0)-(a.initBonus||0)||(fac(b.factionId).pc-fac(a.factionId).pc)}
+function cmpInit(a,b){return (a.fuera?1:0)-(b.fuera?1:0)||(b.init??-99)-(a.init??-99)||(b.initBonus||0)-(a.initBonus||0)||(fac(b.factionId).pc-fac(a.factionId).pc)}
 function sortInto(s){
   const st=state; _set_state(s);
-  const curId=s.active?s.order[s.turnIdx]:null;
+  const curId=s.active?s.order[s.turnIdx]:null;if(!s.active)for(const c of s.creatures)delete c.fuera;
   s.order=[...s.creatures].sort(cmpInit).map(c=>c.id);
   if(curId) s.turnIdx=s.order.indexOf(curId);
   _set_state(st??s);
@@ -132,6 +133,7 @@ function hpFrom(m,rs){
 /* ---------- turnos ---------- */
 function beginTurn(c){
   if(!c) return;
+  if(c.pos)c._ini={...c.pos};else delete c._ini;   // de dónde sale en este turno: el alcance de su movimiento se mide desde ahí
   log(`Turno de ${c.name}`);
   if(state.tickDur){
     const expired=[];
@@ -205,17 +207,17 @@ const esPNJ=c=>!c.pcId&&(!isPC(c)||(!!c.tpl&&!/^pc:/.test(c.tpl))||!!c.fid);
 /* ¿Quién lleva la sorpresa? Nadie, los jugadores o una o varias bandas. Resuelve con {ids (los ids de banda), repetir (casilla «Volver a tirar también a las que ya
    tienen iniciativa»)} o null si se cancela. opc.pendientes / opc.total: las criaturas sin iniciativa y las que son «no jugadores»; la casilla solo sale si alguna ya
    la tiene, desmarcada, salvo que no quede ninguna pendiente (entonces sale marcada y el diálogo lo dice) */
-function askSorpresa({pendientes=null,total=null}={}){
+function askSorpresa({pendientes=null,total=null,texto='',bandos=null}={}){   // texto y bandos (ids): los de un combate que empieza en el mapa, solo con algunas criaturas
   return new Promise(res=>{
     const d=document.createElement('dialog');d.className='ask';d.setAttribute('aria-labelledby','sor-t');
     const f=document.createElement('form'),p=document.createElement('p');p.id='sor-t';p.className='askt';
     const ya=total!=null&&pendientes!=null&&total>pendientes,ninguna=ya&&pendientes===0;
-    p.textContent=ninguna?T('Todas las criaturas (no jugadores) ya tienen iniciativa. Para tirarla otra vez, deja marcada la casilla de abajo. ¿Quién lleva la sorpresa? Quien la sufre tira con desventaja.')
+    p.textContent=texto?texto:ninguna?T('Todas las criaturas (no jugadores) ya tienen iniciativa. Para tirarla otra vez, deja marcada la casilla de abajo. ¿Quién lleva la sorpresa? Quien la sufre tira con desventaja.')
       :ya?T('Tirar la iniciativa de las criaturas (no jugadores) que aún no la tienen')+` (${pendientes} ${T('de')} ${total}). `+T('¿Quién lleva la sorpresa? Quien la sufre tira con desventaja.')
       :T('Tirar la iniciativa de todas las criaturas (no jugadores). ¿Quién lleva la sorpresa? Quien la sufre tira con desventaja.');f.append(p);
     const lista=document.createElement('div');lista.style.cssText='display:flex;flex-direction:column;gap:6px;margin:8px 0';
     const nadie=document.createElement('label');nadie.className='chk';nadie.innerHTML='<input type="checkbox" checked data-nadie> '+esc(T('Nadie'));lista.append(nadie);
-    for(const fa of state.factions){const l=document.createElement('label');l.className='chk';l.innerHTML='<input type="checkbox" data-fid="'+esc(fa.id)+'"> <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:'+esc(fa.color)+'"></span> '+esc(fa.pc?T('Jugadores')+(fa.name&&fa.name!==T('Jugadores')?' ('+fa.name+')':''):fa.name);lista.append(l);}
+    for(const fa of state.factions){if(bandos&&!bandos.includes(fa.id))continue;const l=document.createElement('label');l.className='chk';l.innerHTML='<input type="checkbox" data-fid="'+esc(fa.id)+'"> <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:'+esc(fa.color)+'"></span> '+esc(fa.pc?T('Jugadores')+(fa.name&&fa.name!==T('Jugadores')?' ('+fa.name+')':''):fa.name);lista.append(l);}
     f.append(lista);
     if(ya){const rp=document.createElement('label');rp.className='chk';rp.innerHTML='<input type="checkbox" data-repetir'+(ninguna?' checked':'')+'> '+esc(T('Volver a tirar también a las que ya tienen iniciativa'));f.append(rp);}
     lista.addEventListener('change',e=>{const t=e.target;if(t.dataset.nadie!==undefined){if(t.checked)lista.querySelectorAll('[data-fid]').forEach(c=>c.checked=false);else t.checked=true;}
@@ -230,6 +232,20 @@ function askSorpresa({pendientes=null,total=null}={}){
     document.body.append(d);try{d.showModal();}catch{fin(false);}
   });
 }
+/* La iniciativa de las criaturas que lleva el máster, según «Iniciativa de los PNJ» (una a una, por tipo o fija) y con desventaja para los bandos sorprendidos (`ids`).
+   Los d20 van juntos en UNA tirada de la bandeja; 'fija', sin dados (5 con sorpresa, 10 si no). El cartel enseña a cada criatura (o tipo) con su resultado, sin sumar los dados.
+   fin(valores, sorprendidas): valores, un Map id → iniciativa; no cambia nada por su cuenta. Si se cancela, no se llama a fin sino a cancela */
+function tiraIniPNJ(destino,ids,{boton=null}={},fin,cancela){
+  const mode=state.iniMode||'tirada',porTipo=new Map(),sor=new Set(ids),slots=[];   // slots: lo que tira un d20 (o 2 con desventaja) y las criaturas que lo comparten
+  for(const x of destino){
+    const des=sor.has(x.factionId);
+    if(mode==='grupo'){const key=(x.tpl||x.name.replace(/ \d+$/,''))+'|'+(des?'d':'n');let sl=porTipo.get(key);if(!sl){sl={des,ids:[]};porTipo.set(key,sl);slots.push(sl);}sl.ids.push(x.id);}
+    else slots.push({des,ids:[x.id]});}
+  const da=rs=>{const v=new Map();let s=0;slots.forEach((sl,i)=>{for(const id of sl.ids){const x=get(id);if(!x)continue;v.set(id,rs[i]+(x.initBonus||0));if(sl.des)s++;}});fin(v,s);};
+  if(!slots.length||mode==='fija'){da(slots.map(sl=>sl.des?5:10));return;}
+  const prim=sl=>get(sl.ids[0]),nom=sl=>{const x=prim(sl);return sl.ids.length>1?x.name.replace(/ \d+$/,'')+' ×'+sl.ids.length:x.name;};
+  tiraIniciativas(slots.map(sl=>sl.des),{quien:T('PNJ'),boton,nombres:slots.map(nom),bonos:slots.map(sl=>prim(sl).initBonus||0)},da,cancela);
+}
 let arrancando=false;   /* mientras ruedan los dados de las iniciativas que faltan, otro «Empezar» no hace nada */
 function arrancar(){
   if(!state.order.length){toast('Añade criaturas antes de empezar');return;}
@@ -238,7 +254,7 @@ function arrancar(){
   arrancando=true;
   tiraIniciativas(sin.map(()=>false),{quien:T('Combate'),nombres:sin.map(c=>c.name),bonos:sin.map(c=>c.initBonus||0)},rs=>{
     arrancando=false;const v=new Map(sin.map((c,i)=>[c.id,rs[i]]));
-    commit(()=>{state.summary=null;
+    commit(()=>{state.summary=null;for(const c of state.creatures)delete c.fuera;   // «Empezar» mete a todas las del mapa
       for(const c of state.creatures) if(c.init==null){const r=v.get(c.id)??d20();c.init=r+(c.initBonus||0);log(`${c.name} tira iniciativa: ${r}${c.initBonus?sgn(c.initBonus):''} = ${c.init}`);}
       sortInto(state);state.active=true;state.round=1;state.total=1;
       state.turnIdx=firstAlive(0,1);log('Ronda 1',true);beginTurn(get(state.order[state.turnIdx]));
@@ -247,7 +263,7 @@ function arrancar(){
 }
 function next(){
   if(esPer()&&ganchos.siguiente)return ganchos.siguiente();   // una persecución en foco: «Empezar» y «Siguiente» son los suyos
-  if(!state.active) return start();
+  if(!state.active) return ganchos.empezar&&ganchos.empezar()?undefined:start();   // en la página «Mapa», un combate puede empezar solo con las que se ven o se eligen (mapa-exploracion.js)
   const n=state.order.length;if(!n)return;
   commit(()=>{
     let i=state.turnIdx;
@@ -324,4 +340,4 @@ function aplicaHP(c,kind,raw,r){
   });
 }
 
-export {tipoFoco,esPer,ganchos,mtDatos,todasCriaturas,get,getAny,combateEnCurso,combateEnCursoTxt,fac,isPC,esAliada,muerta,muereAviso,salvMuerteRes,salvMuerte,skipped,fixOrder,cmpInit,sortInto,roll,d20,tiraLote,tiraCriaturas,tiraIniciativas,log,undoLbls,commit,toastT,toast,hpModo,hpDados,hpFrom,beginTurn,firstAlive,acompPend,acompAdd,startAsk,start,esPNJ,askSorpresa,arrancar,next,prev,applyHP};
+export {tipoFoco,esPer,ganchos,mtDatos,todasCriaturas,get,getAny,combateEnCurso,combateEnCursoTxt,fac,isPC,esAliada,muerta,fueraCb,muereAviso,salvMuerteRes,salvMuerte,skipped,fixOrder,cmpInit,sortInto,roll,d20,tiraLote,tiraCriaturas,tiraIniciativas,log,undoLbls,commit,toastT,toast,hpModo,hpDados,hpFrom,beginTurn,firstAlive,acompPend,acompAdd,startAsk,start,esPNJ,askSorpresa,tiraIniPNJ,arrancar,next,prev,applyHP};

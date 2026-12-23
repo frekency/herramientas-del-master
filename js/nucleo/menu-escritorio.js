@@ -1,12 +1,13 @@
-import '../mapas/generador-mapas.js';   // cadena de evaluación (js/main.js): va tras el Generador de mapas
+import '../mapas/gestor-mapas.js';   // cadena de evaluación (js/main.js): va tras la sección «Mapas»
 import {lkActivo,lkBloquear} from './descansos-bloqueo-y-aspecto.js';
 import {acBloqueado} from '../cuenta/campanas-cuentas-y-sincronizacion.js';
 import {toast} from '../combate/combate.js';
 import {esJug} from './jugador.js';
 import {sesAbre,simHTML,simImporta} from '../campana/sesiones-y-reloj.js';
+import {cioAbre,cioRevisa} from '../campana/campana-io.js';
 /* ---------- menú de la app de escritorio (Esc) ----------
    La app va a pantalla completa y sin barra de título, así que no hay una «X» que pulsar: Esc abre este menú con lo básico (volver, bloquear, pantalla
-   completa o ventana, tamaño de la interfaz, pantalla encendida y cerrar la app). Solo existe en la app de escritorio (window.__AppShell); en la web, Esc se queda como estaba.
+   completa o ventana, tamaño de la interfaz, pantalla encendida, ventana de mesa al iniciar y cerrar la app). Solo existe en la app de escritorio (window.__AppShell); en la web, Esc se queda como estaba.
    Esc ya lo usan casi todas las capas de la interfaz (cerrar un modal, la búsqueda, un libro, la bandeja de dados…) y cada una lo resuelve por su cuenta, sin
    avisar. Por eso el menú sale solo cuando NINGUNA reaccionó: ni había un diálogo o una confirmación abierta, ni nadie llamó a preventDefault, ni cambió nada de
    la página en ese mismo pulso (MutationObserver; el fondo animado no cuenta). Así, Esc sigue cerrando lo que había y, con la pantalla «limpia», abre el menú.
@@ -23,6 +24,7 @@ const opciones=(full,aj)=>[
   ...(S.ajustes?[
     {tipo:'zoom',txt:'Tamaño de la interfaz',tecla:'Ctrl + / −',valor:aj.zoom},
     {tipo:'interruptor',txt:'Mantener la pantalla encendida',valor:aj.despierto,alterna:v=>S.ajustes.despierto(v)},
+    {tipo:'interruptor',txt:'Abrir la ventana de mesa al iniciar',valor:aj.mesa,alterna:v=>S.ajustes.mesa(v)},
   ]:[]),
   {txt:'Cerrar la aplicación',tecla:'Ctrl+Q',peligro:true,run:()=>{try{S.salir();}catch{}}},
 ];
@@ -32,7 +34,7 @@ const boton=(txt,cls)=>{const b=el('button','btn'+(cls?' '+cls:''));b.type='butt
 const tecla=t=>{const k=el('span','me-tecla noi18n',t);k.setAttribute('aria-hidden','true');return k;};
 async function abre(){
   if(vivo())return;
-  let full=true,aj={zoom:1,despierto:false};
+  let full=true,aj={zoom:1,despierto:false,mesa:true};
   try{full=!!(await S.pantalla.estado());}catch{}
   try{if(S.ajustes)aj=(await S.ajustes.leer())||aj;}catch{}
   if(vivo())return;
@@ -109,22 +111,23 @@ if(S&&S.pantalla&&S.salir){
 }
 /* ---------- soltar archivos sobre la app (solo escritorio) ----------
    Un .json de sesión (formato hdm-sesion) soltado en cualquier parte abre el diálogo de importar con el archivo ya puesto y lo importa, igual que «Importar sesión
-   desde un archivo». Sin esto, Electron intentaría navegar al archivo. Lo que ya gestione su propio soltar (por ejemplo, las imágenes de la mesa) no se toca.
+   desde un archivo»; uno de campaña (hdm-campana) abre el suyo y enseña qué entraría. Sin esto, Electron intentaría navegar al archivo. Lo que ya gestione su propio soltar (por ejemplo, las imágenes de la mesa) no se toca.
    Solo el máster y con la pantalla desbloqueada; cualquier otro archivo se ignora con un aviso. */
 if(S){
   const conArchivos=e=>!!(e.dataTransfer&&[...(e.dataTransfer.types||[])].includes('Files'));
   window.addEventListener('dragover',e=>{if(conArchivos(e)&&!e.defaultPrevented)e.preventDefault();});
-  window.addEventListener('drop',e=>{
+  window.addEventListener('drop',async e=>{
     if(!conArchivos(e)||e.defaultPrevented)return;
     e.preventDefault();
     if(lkActivo()||document.querySelector('dialog[open]:not(#sesmodal)'))return;
     const f=[...e.dataTransfer.files].find(x=>/\.json$/i.test(x.name)||x.type==='application/json');
-    if(!f){toast('Solo se pueden soltar sesiones en formato .json');return;}
-    if(esJug()){toast('Importar sesiones es cosa del máster');return;}
-    sesAbre('Importar sesión',simHTML());
-    const fi=document.getElementById('sim-file');
+    if(!f){toast('Solo se pueden soltar sesiones o campañas en formato .json');return;}
+    if(esJug()){toast('Importar es cosa del máster');return;}
+    let camp=false;try{camp=/"formato"\s*:\s*"hdm-campana"/.test(await f.slice(0,4000).text());}catch{}   // el formato va al principio del archivo
+    if(camp)cioAbre();else sesAbre('Importar sesión',simHTML());
+    const fi=document.getElementById(camp?'cio-file':'sim-file');
     try{const dt=new DataTransfer();dt.items.add(f);fi.files=dt.files;}catch{toast('No se ha podido leer el archivo');return;}
-    simImporta();
+    if(camp)cioRevisa();else simImporta();
   });
 }
 export {abre as menuEscritorioAbre};

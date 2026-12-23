@@ -10,6 +10,7 @@ import {refreshCompData} from './compendio.js';
 import {navRev,refreshCompView} from '../nucleo/jugador.js';
 import {Indice} from '../nucleo/paleta-comandos.js';
 import {pjCfgSet} from '../personajes/personajes.js';
+import {cioAbre,cioEs} from '../campana/campana-io.js';
 import {imApply} from '../cuenta/copias.js';
 import {mcCompartidos,mdbSubirPronto} from '../cuenta/campanas-cuentas-y-sincronizacion.js';
 /* ---------- grupo, encuentros y conjuros ---------- */
@@ -42,17 +43,27 @@ function loadMods(){
 function cleanMods(list){return cleanList(list).map(md=>{for(const[k] of MOD_TYPES)if(k in md)md[k]=cleanList(md[k]).map(x=>normItem(k,x));return md;});}
 const mods=()=>MODS||(MODS=loadMods());
 const modOnG=id=>id in mods().on?!!mods().on[id]:!!mods().list.find(m=>m.id===id)?.on;   // activado en tu cuenta
+/* El módulo propio de la campaña abierta va aparte (modulo-campana.js): el suyo vale siempre y el de otra campaña, nunca. */
 /* Manuales por campaña: la configuración de la campaña guarda qué manuales (de los activados en la cuenta) se aplican a ella. Sin ajuste valen todos. Viaja con la campaña. */
-let _mc={raw:null,l:null};
+let _mc={raw:null,l:null,m:''};
+function mcLee(){
+  const raw=Store.get('camp-config-v1');if(raw===_mc.raw)return;_mc.raw=raw;_mc.l=null;_mc.m='';
+  try{const o=JSON.parse(raw||'{}');_mc.l=Array.isArray(o.manuales)?o.manuales:null;_mc.m=typeof o.modulo==='string'?o.modulo:'';}catch{}
+}
+function campModId(){try{mcLee();return _mc.m;}catch{return '';}}   // id del módulo de la campaña abierta ('' si aún no tiene)
 function campMan(id){
-  let raw=null;try{raw=Store.get('camp-config-v1');}catch{return true;}
-  if(raw!==_mc.raw){_mc.raw=raw;try{const l=JSON.parse(raw||'{}').manuales;_mc.l=Array.isArray(l)?l:null;}catch{_mc.l=null;}}
+  try{mcLee();}catch{return true;}
+  if(_mc.m===id)return true;
+  if((mods().list.find(m=>m.id===id)||{}).camp)return false;
   return !_mc.l||_mc.l.includes(id);
 }
 const modOn=id=>modOnG(id)&&campMan(id);
+/* Qué módulos ven los jugadores: lo decide el DM módulo a módulo (mods().jug, viaja con la cuenta). Si no ha dicho nada, solo el Manual del Jugador. */
+const esManualJug=md=>md.ref==='mdj'||md.id==='mdj'||fold(String(md.n||'')).includes('manual del jugador');
+const modJugG=md=>{if(md.camp)return false;const j=mods().jug;return j&&typeof j==='object'&&md.id in j?!!j[md.id]:esManualJug(md);};
 const activeModsG=()=>mods().list.filter(m=>m.on);
 const activeMods=()=>activeModsG().filter(m=>campMan(m.id));
-const manDisponibles=()=>mods().list.filter(x=>modOnG(x.id));
+const manDisponibles=()=>mods().list.filter(x=>modOnG(x.id)&&!x.camp);
 function manSet(id,on){
   let l;
   try{const c=JSON.parse(Store.get('camp-config-v1')||'{}');l=Array.isArray(c.manuales)?c.manuales.slice():manDisponibles().map(x=>x.id);}catch{l=manDisponibles().map(x=>x.id);}
@@ -121,11 +132,12 @@ const tableToMod=tb=>({n:tb.n,formato:tb.fmt,modo:tb.mode==='row'?'fila':'column
 function refreshMods(){
   for(const md of mods().list){const o=OFFICIAL_BYO.find(x=>x.id===md.id);if(o&&md.ab!==o.ab)md.ab=o.ab;}   // abreviaturas antiguas (MdM, MM2024, GXT…) a las de 5etools
   // con las de los módulos de la casa del máster (mcCompartidos): reducidas y marcadas _cen, se ven censuradas
-  MODCR=[...activeMods(),...(()=>{try{return mcCompartidos();}catch{return [];}})()].flatMap(md=>(md.criaturas||[]).filter(c=>c&&c.n).map(c=>({...c,id:undefined,tok:c.tok||TOKC.get(tokKey(md,c)),src:md.n,_mk:'mod:'+md.id+':'+(c.en||c.n)})));
-  {const mia=new Set(MY.map(x=>fold(x.n)));MODCR=MODCR.filter(c=>!mia.has(fold(c.n)));
+  MODCR=[...activeMods(),...(()=>{try{return mcCompartidos();}catch{return [];}})()].flatMap(md=>(md.criaturas||[]).filter(c=>c&&c.n).map(c=>({...c,id:undefined,tok:c.tok||TOKC.get(tokKey(md,c)),src:md.n,_mk:'mod:'+md.id+':'+(c.cid||c.en||c.n)})));
+  {const mia=new Set(MY.map(x=>fold(x.n)));const deCamp=c=>!!campModId()&&c._mk.startsWith('mod:'+campModId()+':');
+   MODCR=MODCR.filter(c=>deCamp(c)||!mia.has(fold(c.n)));
    const abOf=c=>{const md=mods().list.find(x=>x.id===String(c._mk).split(':')[1]);return (md&&(md.ab||md.n))||c.src;};
    // la misma criatura en varios manuales: manda la ya revisada (después, la primera) y las demás solo dan su etiqueta
-   {const ord=[...MODCR.filter(c=>!c.pend),...MODCR.filter(c=>c.pend)],keep=new Map(),out=new Set();
+   {const ord=[...MODCR.filter(deCamp),...MODCR.filter(c=>!c.pend&&!deCamp(c)),...MODCR.filter(c=>c.pend&&!deCamp(c))],keep=new Map(),out=new Set();
     for(const c of ord){const ks=[fold(c.n),c.en&&fold(c.en)].filter(Boolean),w=ks.map(k=>keep.get(k)).find(Boolean);
       if(w){w._also=[...new Set([...(w._also||[]),abOf(c)])];for(const f of ['tok','img'])if(!w[f]&&c[f])w[f]=c[f];continue;}
       c._also=[];for(const k of ks)keep.set(k,c);out.add(c);}
@@ -162,6 +174,7 @@ function parseModule(text,fileName,ref=''){
   return cleanMods(out);
 }
 function importModule(text,fileName,ref=''){
+  if(cioEs(text)){if(ref)throw new Error('es una campaña, no un manual');cioAbre(text);return [];}   // una campaña es un módulo: se carga desde aquí igual, con su vista previa
   const add=parseModule(text,fileName,ref),M=mods();
   for(let j=0;j<add.length;j++){const md=add[j],i=M.list.findIndex(x=>x.id===md.id);if(i>=0){add[j]=modFusionar(M.list[i],md);M.list[i]=add[j];}else M.list.push(md);}
   const pend=tokExtraer(add),guardado=saveMods();
@@ -177,4 +190,4 @@ const modCounts=md=>{const c=[];
     const n=(md[k]||[]).length;if(n)c.push(`${n} ${n===1?one:k}`);}
   return c.join(' · ');};
 export function _set_MODS(v){return MODS=v;}
-export {PKEY,EKEY,SKEY,LBKEY,SCHOOLS,lsGet,lsSet,MKEY,MOD_TYPES,offFold,OFFICIAL_BYO,MODS,MODCR,MODTB,loadMods,cleanMods,mods,modOnG,_mc,campMan,modOn,activeModsG,activeMods,manDisponibles,manSet,modSlug,modAbbr,saveMods,TOKC,tokKey,imgKey,tokDB,tokExtraer,tokGuardar,tokBoot,CLASE_MEC,modClaseMec,modFusionar,modTable,tableToMod,refreshMods,parseModule,importModule,modCounts};
+export {PKEY,EKEY,SKEY,LBKEY,SCHOOLS,lsGet,lsSet,MKEY,MOD_TYPES,offFold,OFFICIAL_BYO,MODS,MODCR,MODTB,loadMods,cleanMods,mods,modOnG,esManualJug,modJugG,_mc,campMan,campModId,modOn,activeModsG,activeMods,manDisponibles,manSet,modSlug,modAbbr,saveMods,TOKC,tokKey,imgKey,tokDB,tokExtraer,tokGuardar,tokBoot,CLASE_MEC,modClaseMec,modFusionar,modTable,tableToMod,refreshMods,parseModule,importModule,modCounts};

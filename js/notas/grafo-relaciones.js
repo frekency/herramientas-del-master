@@ -52,7 +52,7 @@ function fisicaPaso(nodos,aristas,alpha){
 }
 
 /* ---- la ventana ---- */
-let dlg=null,svg=null,M=null,vis=[],edg=[],sel=null,hov=null,q='',vb={x:-300,y:-200,w:600,h:400},alpha=0,raf=0,ver=0;
+let dlg=null,svg=null,M=null,vis=[],edg=[],sel=null,hov=null,q='',vb={x:-300,y:-200,w:600,h:400},alpha=0,raf=0;
 const R=n=>5+Math.min(9,Math.sqrt(n.gr)*2);
 const svgEl=(t,a)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in a)e.setAttribute(k,a[k]);return e;};
 

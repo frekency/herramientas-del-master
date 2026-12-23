@@ -236,8 +236,8 @@ function catMetal(k){return ['guerrero','paladin','barbaro','picaro','monje','ex
 /* tanda 4: la cinta de la mesa, por los grupos del índice del libro Mesa del máster, con su rótulo (como los capítulos del compendio); la paleta y la
    pantalla completa, con los ajustes */
 const CAT_MESA_GRUPOS=[['sesion','Sesión'],['revisar','Revisar'],['registro','Registro'],['ajustes','Cuenta y ajustes']];
-const CAT_MESA_G={pantalla:'sesion',generador:'sesion',ventana:'sesion',dados:'sesion',cambios:'revisar',modulos:'revisar',revision:'revisar',historial:'registro',novedades:'registro',cuenta:'ajustes',efectos:'ajustes',paleta:'ajustes',pantcomp:'ajustes'};
-const CAT_MESA_ORDEN=['pantalla','generador','ventana','dados','cambios','modulos','revision','historial','novedades','cuenta','efectos','paleta','pantcomp'];   // la cinta de la mesa (catLibros, al final)
+const CAT_MESA_G={pantalla:'sesion',mapas:'sesion',generador:'sesion',ventana:'sesion',dados:'sesion',cambios:'revisar',modulos:'revisar',revision:'revisar',historial:'registro',novedades:'registro',cuenta:'ajustes',efectos:'ajustes',paleta:'ajustes',pantcomp:'ajustes'};
+const CAT_MESA_ORDEN=['pantalla','mapas','generador','ventana','dados','cambios','modulos','revision','historial','novedades','cuenta','efectos','paleta','pantcomp'];   // la cinta de la mesa (catLibros, al final)
 function catLibros(){
   const jug=esJug(),C=Store.campaigns,act=C.active(),ve=h=>!(jug&&JUG_NO.includes(h)),L=[];
   const sinPj=jug&&jugSinPj();   // B6: el jugador sin personaje unido a la campaña activa: de ella solo el nombre y «Unir personaje»
@@ -315,6 +315,10 @@ function catLibros(){
   if(ve('combate'))L.push({id:'pantalla',s:'mesa',obj:'combate',em:'espadas',t:'Mapa táctico',d:cb.n>1?cb.n+' combates':cb.n?'ronda '+cb.ronda:'iniciativa y turnos',dl:cb.n?combateEnCursoTxt():'iniciativa y turnos',rot,
     desc:'Iniciativa, puntos de golpe, estados y turnos de todos, a la vista solo de ti.',n:cb.n?combateEnCursoTxt(' · '):'',
     el:{href:'#combate',attrs:' data-grobj="pantalla"'},abrir:cb.n?'Seguir el combate':'Abrir el mapa táctico',pantalla:true});
+  // la sección «Mapas» (#mapas, js/mapas/gestor-mapas.js): solo del máster
+  if(ve('mapas'))L.push({id:'mapas',s:'mesa',obj:'mapas',em:'mapa',t:'Mapas',d:'todos los de la campaña',dl:'paredes, puertas, luces y objetos',rot,
+    desc:'Todos los mapas de la campaña, para explorar y para el combate. Súbelos del ordenador o de internet y define sus habitaciones, paredes, puertas, ventanas, luces y objetos.',
+    el:{href:'#mapas',attrs:' data-grobj="mapas"'},abrir:'Abrir los mapas'});
   // el Generador de mapas (#generador, js/mapas/generador-mapas.js): solo del máster, como el combate
   if(ve('generador'))L.push({id:'generador',s:'mesa',obj:'generador',em:'mapa',t:'Generador de mapas',d:'mazmorras y pueblos',dl:'mapas tácticos con cuadrícula de 1,5 m',rot,
     desc:'Mazmorras, cuevas, aldeas, pueblos, ciudades y campamentos con cuadrícula de 1,5 m: misma semilla, mismo mapa. Se guardan como lugar de la campaña y se usan en el combate.',

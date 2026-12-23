@@ -30,7 +30,7 @@ export default String.raw`
 
   <aside class="side">
     <button type="button" class="btn sm mp-ficha-x" data-mpf="cerrar" aria-label="Cerrar la ficha" title="Cerrar la ficha: vuelve el mapa entero">✕</button>
-    <div class="cb-portada cb-solo"><span class="cb-emblema" aria-hidden="true"><svg class="ic"><use href="#i-sword"/></svg></span><h3 class="noi18n" id="cbptit"></h3><p class="cb-lema" id="cbplema"></p><p id="cbptxt"></p><div id="cbpenc" hidden><button type="button" class="btn" data-act="addquick" title="Empieza este mapa táctico vacío y añade sus criaturas en la página «Añadir criatura»"><svg class="ic" aria-hidden="true"><use href="#i-plusc"/></svg> Crear encuentro</button><button type="button" class="btn" data-tac="perqui" title="Convierte este mapa táctico vacío en una persecución (reglas del DMG 2024): presas, perseguidores, distancia y complicaciones"><svg class="ic" aria-hidden="true"><use href="#i-wind"/></svg> Crear persecución</button><button type="button" class="btn primary" data-act="encpick" aria-haspopup="dialog" title="Cargar un encuentro guardado en este mapa táctico"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg> Cargar encuentro</button><button type="button" class="btn" id="cbpret" data-act="retomar" hidden><svg class="ic" aria-hidden="true"><use href="#i-next"/></svg> <span class="noi18n" id="cbpretl">Retomar</span></button></div><div class="inline"><button type="button" class="btn" data-act="rollnpc" title="Tira d20 + bonificador para las criaturas que no son jugadores y aún no tienen iniciativa (las que ya la tienen se respetan; el diálogo permite volver a tirarla para todas)"><svg class="ic" aria-hidden="true"><use href="#i-d20"/></svg> Tirar iniciativa PNJ</button></div></div>
+    <div class="cb-portada cb-solo"><span class="cb-emblema" aria-hidden="true"><svg class="ic"><use href="#i-sword"/></svg></span><h3 class="noi18n" id="cbptit"></h3><p class="cb-lema" id="cbplema"></p><p id="cbptxt"></p><div class="xe-mapas" id="xe-mapas" hidden></div><div id="cbpenc" hidden><button type="button" class="btn" data-act="addquick" title="Empieza este mapa táctico vacío y añade sus criaturas en la página «Añadir criatura»"><svg class="ic" aria-hidden="true"><use href="#i-plusc"/></svg> Crear encuentro</button><button type="button" class="btn" data-tac="perqui" title="Convierte este mapa táctico vacío en una persecución (reglas del DMG 2024): presas, perseguidores, distancia y complicaciones"><svg class="ic" aria-hidden="true"><use href="#i-wind"/></svg> Crear persecución</button><button type="button" class="btn primary" data-act="encpick" aria-haspopup="dialog" title="Cargar un encuentro guardado en este mapa táctico"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg> Cargar encuentro</button><button type="button" class="btn" id="cbpret" data-act="retomar" hidden><svg class="ic" aria-hidden="true"><use href="#i-next"/></svg> <span class="noi18n" id="cbpretl">Retomar</span></button></div><div class="inline"><button type="button" class="btn" data-act="rollnpc" title="Tira d20 + bonificador para las criaturas que no son jugadores y aún no tienen iniciativa (las que ya la tienen se respetan; el diálogo permite volver a tirarla para todas)"><svg class="ic" aria-hidden="true"><use href="#i-d20"/></svg> Tirar iniciativa PNJ</button></div></div>
     <div class="panel per-lado" id="perlado" hidden></div>
     <div class="panel" id="curpanel" hidden>
       <h2 id="curtitle" data-act="sheetfold">Ficha del turno</h2>
@@ -67,26 +67,48 @@ export default String.raw`
       <h2>Mapa</h2>
       <div class="mp-cuerpo">
       <div class="mp-franja">
-      <p class="hint mp-vacio" id="mpvacio">Este mapa táctico no tiene mapa todavía. Sube una imagen (o pega un enlace, o elige una de la campaña) y las criaturas se colocan en su cuadrícula; o usa solo la cuadrícula, sin imagen.</p>
+      <p class="hint mp-vacio" id="mpvacio">Este mapa táctico no tiene mapa todavía. Sube una imagen (o pega un enlace, o elige una de la campaña) y las criaturas se colocan en su cuadrícula; usa una plantilla de la app (ajedrez, cuadrícula en blanco, hierba…), o solo la cuadrícula, sin imagen.</p>
       <div class="mp-acts" id="mpacts">
         <button type="button" class="btn" data-mpa="subir" title="Sube una imagen: se guarda en la Galería de la campaña y el mapa la usa"><svg class="ic" aria-hidden="true"><use href="#i-image"/></svg> <span data-mpt="subir">Subir imagen</span></button>
         <button type="button" class="btn" data-mpa="enlace" title="Usa una imagen de internet por su enlace https"><svg class="ic" aria-hidden="true"><use href="#i-chain"/></svg> Enlace</button>
-        <button type="button" class="btn" data-mpa="campana" title="Elige una imagen de la Galería o el mapa de un lugar «Apto como mapa de combate»"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg> De la campaña</button>
+        <button type="button" class="btn" data-mpa="campana" title="Elige un mapa de la Galería o el de un lugar «Apto como mapa de combate»"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg> De la campaña</button>
+        <button type="button" class="btn" data-mpa="plantillas" id="mp-plantillas" title="Mapas de la propia app: tablero de ajedrez, cuadrícula en blanco y suelos genéricos">Plantillas</button>
+        <button type="button" class="btn" data-mpa="traer" id="mp-traer" hidden title="La imagen que ya tienes puesta o preparada en una ventana de mesa pasa a ser el mapa de este combate, y los dos quedan enlazados">Usar el de la mesa</button>
         <button type="button" class="btn" data-mpa="sinimg" id="mp-sinimg" title="Un tablero en blanco con su cuadrícula">Solo cuadrícula</button>
         <button type="button" class="btn ghost" data-mpa="quitaimg" id="mp-quitaimg" hidden>Quitar la imagen</button>
         <button type="button" class="btn ghost danger" data-mpa="quitar" id="mp-quitar" hidden>Quitar el mapa</button>
         <input type="file" id="mp-file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" hidden>
       </div>
+      <p class="hint mp-lugar" id="xe-escena" hidden>Escena <a class="noi18n" href="#campana"></a></p>
       <p class="hint mp-lugar" id="mplugar" hidden>Imagen del lugar <b class="noi18n"></b>. <a href="#mapa">Ver en Consultar mapa</a></p>
       <div class="mp-tools" id="mptools" role="group" aria-label="Herramientas del mapa" hidden>
+        <span class="mp-fase" id="mpfase" title="Explorar y combatir son dos momentos del mismo mapa"></span>
+        <button type="button" class="btn sm primary" data-mpx="inicia" id="mp-inicia" title="Empieza el combate con las fichas elegidas o, sin elegir ninguna, con las que se ven. Elige varias arrastrando sobre el fondo, o con Mayús y clic">Iniciar combate</button>
+        <button type="button" class="btn sm primary" data-xe="vuelve" id="xe-vuelve" hidden></button>
+        <button type="button" class="btn sm" data-xe="explora" id="xe-explora" hidden title="Pasa este mapa a Exploración: sin iniciativa ni turnos, hasta que salte un combate">Explorar este mapa</button>
+        <button type="button" class="btn sm" data-xe="grupo" id="xe-grupo" hidden title="Trae a este mapa a los personajes del grupo">Traer al grupo</button>
+        <button type="button" class="btn sm" data-xe="encuentros" id="xe-encs" aria-haspopup="dialog" hidden title="Los encuentros de la escena: sus enemigos entran en este mapa, o el grupo pasa al mapa donde ocurren">Encuentro…</button>
         <button type="button" class="btn sm" data-mpa="zmenos" aria-label="Alejar" title="Alejar">−</button>
         <button type="button" class="btn sm" data-mpa="zajusta" title="Ajustar el mapa a la vista (a doble página, entero a lo ancho y a lo alto)"><span id="mpzoom">100 %</span></button>
         <button type="button" class="btn sm" data-mpa="zmas" aria-label="Acercar" title="Acercar">+</button>
         <button type="button" class="btn sm" data-mpa="colocar" id="mp-colocar" title="Pone a las criaturas sin casilla en las primeras casillas libres">Colocar a todas</button>
+        <button type="button" class="btn sm" data-mpx="niebla" id="mp-niebla" aria-pressed="false" aria-controls="mpniebla" title="Niebla de guerra: los jugadores solo ven lo que descubren sus personajes o lo que tú destapas">Niebla</button>
+        <button type="button" class="btn sm" data-mpx="plano" id="mp-planob" title="Abre este mapa en la sección «Mapas» para cambiar sus habitaciones, paredes, puertas, ventanas, luces y objetos">Paredes y luces</button>
+        <button type="button" class="btn sm" data-mpx="oculta" id="mp-oculta" aria-pressed="false" title="Oculta a los jugadores las fichas elegidas, o las vuelve a mostrar. Tú las sigues viendo, medio transparentes y con un ojo tachado">Ocultar</button>
+        <button type="button" class="btn sm" data-mpx="nombres" id="mp-nombres" aria-haspopup="dialog" title="Qué fichas llevan su nombre debajo, aquí y en la ventana de la mesa">Nombres</button>
+        <button type="button" class="btn sm" data-mpx="rango" id="mp-rangob" aria-pressed="true" title="Con una ficha elegida, hasta dónde llega con su velocidad y con la acción de Correr. Solo lo ves tú">Alcance</button>
         <button type="button" class="btn sm" data-mpa="medir" id="mp-medir" aria-pressed="false" aria-controls="mpmedir" title="Mide ataques y conjuros sobre el tablero: cuadrado, círculo, cono, línea y triángulo">Medir áreas</button>
         <button type="button" class="btn sm" data-mpa="mesa" id="mp-mesa" aria-pressed="false" hidden title="Enseña este mapa en la ventana de mesa de los jugadores: solo las fichas visibles y las mediciones de las capas visibles">Mostrar en la mesa</button>
+        <button type="button" class="btn sm" data-mpa="real" id="mp-real" aria-pressed="false" hidden title="Cada casilla mide 2,5 cm en la ventana de mesa, para poner miniaturas encima. Quítalo para que el mapa se ajuste a la ventana y siga tu zoom">Tamaño real</button>
         <button type="button" class="btn sm mp-pliego-solo" data-mpa="lado" id="mp-lado" aria-pressed="true" aria-controls="mplado" title="Enseña u oculta el panel de la derecha (medidas, capas, cuadrícula y salidas): oculto, el tablero ocupa todo el ancho">Panel</button>
         <button type="button" class="btn sm mp-pliego-solo" data-mpa="ficha" id="mp-ficha" aria-pressed="false" title="Abre la ficha de la criatura elegida en el tablero (o, si no hay ninguna, la del turno) sobre el lado derecho del mapa">Ficha</button>
+      </div>
+      <div class="mp-tools mp-nieblas nou" id="mpniebla" role="group" aria-label="Niebla de guerra" hidden>
+        <button type="button" class="btn sm" data-mpx="herr" data-h="destapa" aria-pressed="false" title="Arrastra un rectángulo sobre el mapa para enseñar esa zona. Esc o clic derecho, dejarlo">Destapar zona</button>
+        <button type="button" class="btn sm" data-mpx="herr" data-h="tapa" aria-pressed="false" title="Arrastra un rectángulo sobre el mapa para volver a taparlo. Esc o clic derecho, dejarlo">Tapar zona</button>
+        <button type="button" class="btn sm ghost" data-mpx="todo">Destapar todo</button>
+        <button type="button" class="btn sm ghost" data-mpx="nada">Tapar todo</button>
+        <label class="mp-vision">Cada personaje descubre<select id="mp-vision">${[0,1,2,3,4,6,8,12,16,24,200].map(n=>`<option value="${n}">${n===200?'Todo lo que alcance la vista':n?`${String(n*1.5).replace('.',',')} m`:'Nada, lo hago yo'}</option>`).join('')}</select></label>
       </div>
       <div class="mp-medir nou" id="mpmedir" role="group" aria-label="Medir áreas: forma" hidden>
         <div class="mp-formas" role="group" aria-label="Elige una forma y pulsa en el tablero">
@@ -145,7 +167,7 @@ export default String.raw`
           <label class="f">Filas<input type="number" data-mpc="filas" min="1" max="200" step="1" inputmode="numeric"></label>
         </div>
         <label class="chk"><input type="checkbox" data-mpc="cuad"> Mostrar la cuadrícula</label>
-        <p class="hint" id="mpmedidas"></p>
+        <p class="hint nou" id="mpmedidas"></p>
       </details>
       <details class="mp-cfg mp-sal" id="mpsal" hidden>
         <summary>Salidas <span id="mpsaln"></span></summary>

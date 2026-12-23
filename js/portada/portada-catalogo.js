@@ -129,6 +129,11 @@ function catObjeto(l){
         +`<rect x="88" y="74" width="174" height="174" rx="4" fill="#eadcb8"/><rect x="128" y="50" width="94" height="16" rx="4" fill="#c9a54e" stroke="#6b5630" stroke-width="1.5"/>`
         +`<path d="M84 96h14l-5 8 5 8H84z" fill="#a82626"/>`+fila(104,'#2f6b9a',18,96)+fila(146,'#a82626',15,80)+fila(188,'#6a3d78',12,104)+fila(230,'#a82626',7,70)
         +espada(-38)+espada(38)+`</svg></div>`;}
+    case 'mapas':   // «Mapas»: una caja de cuero con mapas enrollados y uno abierto con sus paredes, su puerta y su luz
+      return `<div class="cat-obj cat-o-generador" role="img" aria-label="Mapas: varios mapas enrollados y uno abierto con sus paredes, una puerta y una antorcha"><span class="cat-sombra"></span>`
+        +`<svg viewBox="0 0 400 300" aria-hidden="true">${[[40,-7],[66,3],[92,-3]].map(([y,r])=>`<g transform="translate(200 ${y}) rotate(${r})"><rect x="-140" y="-13" width="280" height="26" rx="13" fill="#d8c393" stroke="#8a7040" stroke-width="2"/><rect x="-12" y="-14" width="24" height="28" fill="#a82626"/><circle cx="-140" cy="0" r="11" fill="#b89d63" stroke="#8a7040" stroke-width="2"/></g>`).join('')}`
+        +`<path d="M66 104h268l6 166H60z" fill="#eadcb8" stroke="#8a7040" stroke-width="2"/><circle cx="146" cy="186" r="52" fill="#f2b63c" opacity=".35"/><circle cx="146" cy="186" r="28" fill="#f2b63c" opacity=".45"/>`
+        +`<path d="M98 132h112v32M210 206v36H98V132M210 148h92v78h-92" fill="none" stroke="#3b2a1a" stroke-width="8" stroke-linecap="square"/><path d="M210 166l30 26" stroke="#8a5a2a" stroke-width="7"/><path d="M146 172c8 10 8 22 0 26-8-4-8-16 0-26z" fill="#a82626"/></svg></div>`;
     case 'generador':{   // Generador de mapas: una hoja de pergamino con cuadrícula, una mazmorra a tinta, la rosa de los vientos y un compás de latón
       const sala=(x,y,w,h)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#f6ecd2" stroke="#3b2a1a" stroke-width="3"/>`;
       let rej='';for(let k=1;k<12;k++)rej+=`M${84+k*19} 46v208M84 ${46+k*17.3}h228`;

@@ -8,6 +8,7 @@ import {execFile} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import {ROOT,mime,paginaTest} from './lib.mjs';
+import {execEdge} from './edge-compartido.mjs';   // un solo Edge para la suite (ver el archivo)
 import {testNav} from './lib.mjs';
 
 const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe',
@@ -69,6 +70,9 @@ const TAIL=`<script>
     ok('la pestaña de criaturas sigue y la de tablas desaparece',ctabs().some(x=>x[0]==='criaturas')&&!ctabs().some(x=>x[0]==='tablas'));
     ok('una criatura reducida de los módulos del máster siempre sale censurada',crCensurada({n:'X',_cen:1})&&crCensuraHTML({n:'Lobo',ty:'Beast',sz:'Medium',ac:13,hp:11}).includes('Contenido censurado')&&!/13|11/.test(crCensuraHTML({n:'Lobo',ty:'Beast',sz:'Medium',ac:13,hp:11})));
     ok('solo módulos del Manual del Jugador',modVeJug({ref:'mdj'})&&modVeJug({n:'Manual del Jugador 2024'})&&!modVeJug({ref:'gdm',n:'Guía del Máster 2024'})&&!modVeJug({n:'Mi módulo',mine:true}));
+    {const M=mods(),j0=M.jug;M.jug={gdm:true,mdj:false};
+     ok('el DM decide qué módulos ven sus jugadores (puede enseñar la Guía y esconder el Manual)',modVeJug({id:'gdm',ref:'gdm',n:'Guía del Máster 2024'})&&!modVeJug({id:'mdj',ref:'mdj',n:'Manual del Jugador 2024'})&&!modVeJug({id:'hb-x',n:'Mi módulo'}));
+     M.jug=j0;}
     ok('sin objetos mágicos',compList('objetos').every(x=>x.k!=='magico'));
     ok('la búsqueda devuelve criaturas, sin su VD',!allBest().length||searchAll('todo','a').some(x=>x.ty==='criaturas')&&searchAll('todo','a').filter(x=>x.ty==='criaturas').every(x=>x.cr===undefined));
     // ---- ver como jugador
@@ -105,7 +109,7 @@ function serve(){
 testNav('el DM ve los cambios de los jugadores y el jugador no ve combate ni las estadísticas de las criaturas',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},async()=>{
   const srv=await serve(),port=srv.address().port,prof=mkdtempSync(path.join(os.tmpdir(),'hdm-jug-'));
   try{
-    const dom=await new Promise((ok,ko)=>execFile(BROWSER,['--headless','--disable-gpu','--no-first-run','--no-default-browser-check',
+    const dom=await new Promise((ok,ko)=>execEdge(['--headless','--disable-gpu','--no-first-run','--no-default-browser-check',
       `--user-data-dir=${prof}`,'--virtual-time-budget=60000','--dump-dom',`http://127.0.0.1:${port}/__jugador.html`],{maxBuffer:64<<20,timeout:110000},(e,out)=>e&&!out?ko(e):ok(out)));
     const m=dom.match(/<pre id="__res">([\s\S]*?)<\/pre>/);
     assert.ok(m,'la página no terminó el flujo: '+dom.slice(-300));

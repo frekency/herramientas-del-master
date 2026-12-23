@@ -77,7 +77,7 @@ app.whenReady().then(async () => {
       state.creatures=[mk('Goblin',en,{n:'Goblin',tok:PNG,sz:'Small'}),mk('Ogro',en,{n:'Ogro',sz:'Large'}),mk('Lyra',pj)];
       sortInto(state);state.active=true;state.round=1;state.turnIdx=0;render();
       MS.capas=[];
-      const m=msAnade('mapa');m.pantalla=100;m.celda=2.5;msTokNuevos(m,state.creatures.map(c=>({cid:c.id,n:c.name,color:fac(c.factionId).color,tam:c.name==='Ogro'?2:1})));
+      const m=msAnade('mapa');m.auto=false;m.pantalla=100;m.celda=2.5;msTokNuevos(m,state.creatures.map(c=>({cid:c.id,n:c.name,color:fac(c.factionId).color,tam:c.name==='Ogro'?2:1})));
       msAnade('iniciativa',{x:2,y:76,w:96,h:22,orient:'h'});
       msAnade('dados',{x:60,y:8,w:38,h:50,fondo:''});
       MS.aspecto='auto';MS.fundido=0;
@@ -97,6 +97,29 @@ app.whenReady().then(async () => {
     await ev(master, 'mesaTelon(1)');
     ok('subir el telón lo quita', await until(() => ev(w1, 'getComputedStyle(document.getElementById("telon")).visibility==="hidden"')));
     ok('el orden en horizontal lleva a los tres combatientes', await until(() => ev(w1, 'document.querySelectorAll(".capa.iniciativa .hc").length===3')));
+
+    // manejar la mesa desde su propia ventana: la barra que sale al mover el ratón, las fichas y el modo «Mover»
+    const real = (x, y, type, o = {}) => w1.webContents.sendInputEvent({ type, x: Math.round(x), y: Math.round(y), button: 'left', clickCount: 1, ...o });
+    const caja = s => ev(w1, `(()=>{const r=document.querySelector(${JSON.stringify(s)}).getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2,w:r.width};})()`);
+    const pulsa = async s => { const c = await caja(s); real(c.x, c.y, 'mouseMove'); real(c.x, c.y, 'mouseDown'); real(c.x, c.y, 'mouseUp'); };
+    real(200, 200, 'mouseMove'); await wait(100); real(220, 210, 'mouseMove');
+    ok('mover el ratón enseña la barra', await until(() => ev(w1, 'getComputedStyle(document.getElementById("mbar")).visibility==="visible"'), 4000)); await wait(400);
+    await pulsa('#mbar [data-d="1"]');
+    ok('siguiente turno desde la ventana de mesa', await until(() => ev(master, 'state.turnIdx===1'), 5000));
+    ok('y la ventana lo enseña', await until(() => ev(w1, '(document.querySelector(".hc.actual")||{}).textContent===(document.querySelectorAll(".hc")[1]||{}).textContent'), 5000));
+    const t0 = await ev(master, '(()=>{const t=mesaViva1(1).capas.find(c=>c.tipo==="mapa").tokens[0];return {x:t.x,y:t.y,id:t.id};})()');
+    const q = '.mtok[data-id="' + t0.id + '"]', c0 = await caja(q);
+    real(c0.x, c0.y, 'mouseDown'); for (let i = 1; i <= 6; i++) { real(c0.x + i * c0.w / 2, c0.y + i * c0.w / 3, 'mouseMove', { modifiers: ['leftButtonDown'] }); await wait(30); } real(c0.x + 3 * c0.w, c0.y + 2 * c0.w, 'mouseUp');
+    ok('arrastrar una ficha en la ventana la mueve en la app', await until(() => ev(master, `(()=>{const t=mesaViva1(1).capas.find(c=>c.tipo==="mapa").tokens[0];return t.x!==${t0.x};})()`), 5000));
+    await pulsa('#mbar [data-m="mover"]');
+    ok('modo mover', await until(() => ev(w1, 'document.querySelectorAll(".mv").length===3'), 4000));
+    await ev(w1, 'document.querySelectorAll(".mv button")[1].click()');
+    ok('la × quita un elemento de la vista', await until(() => ev(master, 'mesaViva1(1).capas.some(c=>c.tipo==="iniciativa"&&!c.visible)'), 5000));
+    await pulsa('#mbar [data-m="mover"]'); await pulsa('#mbar [data-m="telon"]');
+    ok('bajar el telón desde la ventana', await until(() => ev(w1, 'document.getElementById("telon").classList.contains("on")'), 5000));
+    await pulsa('#mbar [data-m="telon"]'); await until(() => ev(w1, '!document.getElementById("telon").classList.contains("on")'), 5000);
+    await ev(master, '(()=>{mesaVivaEdita(1,L=>{L.find(c=>c.tipo==="iniciativa").visible=true;});prev();return true;})()');
+    ok('y todo vuelve a como estaba', await until(() => ev(w1, 'document.querySelectorAll(".capa.iniciativa .hc").length===3'), 5000));
 
     // datos que no deben llegar: criatura oculta con PG, CA y debilidades inventados
     await ev(master, `window.__AppShell.mesa.enviar({tipo:'iniciativa',abrir:false,activo:true,ronda:2,lista:[
@@ -172,6 +195,19 @@ app.whenReady().then(async () => {
     ok('y no pisa el de la 2', !(await verIni(w2, 'Comun')) && await verIni(w2, 'FijoDos'));
     await ini('Comun2', {});
     ok('sin ventana ni excepto sigue llegando a todas', await until(() => verIni(w1, 'Comun2')) && await until(() => verIni(w2, 'Comun2')));
+
+    // el mapa táctico de Combate en la mesa: un solo mapa. Y las ventanas abiertas, a mano fuera de la Pantalla del máster
+    await ev(master, '(()=>{const f=state.mapaFoco;commit(()=>{MapasTacticos.ponerMapa(state,f,{cols:20,filas:12});state.creatures.forEach((c,i)=>MapasTacticos.colocar(state,f,c.id,i*3,1,1));},"x");mpIrAlMapa();return true;})()');
+    await ev(master, 'mesaVivaEdita(1,null,{aspecto:"auto",capas:[{tipo:"mapa",mt:"foco",x:0,y:0,w:100,h:100}]},{telon:false})');
+    ok('el mapa táctico de Combate sale en la ventana con sus fichas', await until(() => ev(w1, 'document.querySelectorAll(".tab .mtok").length>0')));
+    await ev(master, 'mpColocarEn(state.creatures.find(c=>c.pos&&!c.oculto).id,9,5);true');
+    const id9 = await ev(master, 'state.creatures.find(c=>c.pos&&!c.oculto).id'), lado = '(()=>{const k=document.querySelector(".mtok[data-id=\'' + id9 + '\']"),t=document.querySelector(".tab");const a=k.getBoundingClientRect(),b=t.getBoundingClientRect();return [Math.round((a.x-b.x)/b.width*20),Math.round((a.y-b.y)/b.height*12)].join();})()';
+    ok('mover la ficha en Combate la mueve en la ventana', await until(async () => await ev(w1, lado) === '9,5'));
+    await ev(w1, 'window.__Mesa.accion({k:"ficha",capa:document.querySelector(".tab").closest(".capa").dataset.id,id:"' + id9 + '",x:4,y:7});true');
+    ok('y moverla en la ventana mueve a la criatura del combate', await until(() => ev(master, '(p=>p.x===4&&p.y===7)(state.creatures.find(c=>c.id==="' + id9 + '").pos)')));
+    ok('la tira enseña las dos ventanas abiertas', await until(() => ev(master, '!document.getElementById("mesatira").hidden&&document.querySelectorAll("#mesatira [data-vt]").length===3')));
+    await ev(master, 'document.querySelector("#mesatira [data-vt=\'1\']").click()');
+    ok('su vista flotante enseña lo mismo sin cambiar de página', await until(() => ev(master, 'location.hash==="#combate"&&document.querySelector("#mesaflota iframe").contentDocument.querySelectorAll(".tab .mtok").length>0')));
 
     // cerrar una ventana desde el máster
     await ev(master, 'window.__AppShell.mesa.cerrar(2)');

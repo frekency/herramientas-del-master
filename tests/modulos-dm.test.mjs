@@ -85,7 +85,8 @@ test('cliente: el DM sube en trozos separados por nivel y retira lo que sobra; s
   assert.match(SYNC,/if\(n>1400000\)\{console\.warn\([^\n]*continue;\}/,'un elemento que no cabe en un trozo se omite con aviso');
   // lo público: los tipos de MC_TIPOS sin objetos mágicos y las criaturas reducidas; lo demás, para el DM
   assert.match(SYNC,/const MC_TIPOS=\['conjuros','objetos','clases','rasgos','especies','dotes','trasfondos','reglas'\];/);
-  assert.match(SYNC,/if\(!ofi\)\{pon\('dm',/,'lo que no es oficial no sale del DM');
+  assert.match(SYNC,/const vis=modJugG\(md\);/,'el DM decide módulo a módulo qué ven sus jugadores');
+  assert.match(SYNC,/if\(!vis\)\{pon\('dm',/,'lo que el DM no deja ver no sale de su cuenta');
   assert.match(SYNC,/pon\('publico',md,t,items\.filter\(x=>x\.k!=='magico'\)/);
   assert.match(SYNC,/pon\('publico',md,t,items\.map\(x=>mdmReducida\(/);
   assert.match(SYNC,/pon\(MC_TIPOS\.includes\(t\)\?'publico':'dm'/,'tablas y tipos nuevos: solo para el DM');

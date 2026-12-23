@@ -9,6 +9,7 @@ import {_set_epEvHits,_set_epHits,cpRenderList,encSum,epDraft,epEvHits,epGen,epG
 import {cpRenderDet,imgComprimir} from './sesion-en-juego.js';
 import {sesRender} from './sesiones-y-reloj.js';
 import {esJug} from '../nucleo/jugador.js';
+import {xeEscDonde,xeEscMapas} from '../combate/exploracion.js';   // va después en la cadena: solo se usa al pintar
 import {fondoAviso} from '../nucleo/descansos-bloqueo-y-aspecto.js';
 /* ---------- campaña: sesiones, diario, PNJ, lugares, tiendas, misiones y notas ---------- */
 let campDelPend=null;
@@ -85,7 +86,7 @@ function cpFmLee(fs){
 function cpEscEncs(it,e,n){
   const ids=e.enc||[],libres=PRESETS.filter(p=>!ids.includes(p.id));
   return `<div class="escenc"><h5>${T('Encuentros')}</h5>${ids.map((id,j)=>{const p=PRESETS.find(x=>x.id===id);
-    return `<div class="cprow cpenc"><span class="cpencn">${p?`<b>${esc(p.n)}</b><small>${esc(encSum(p))}</small>`:`<i>${T('Encuentro borrado')}</i>`}</span>${p?`<button type="button" class="btn sm primary" data-act="cpencload" data-id="${esc(id)}">${T('Cargar en el combate')}</button>`:''}<button type="button" class="btn sm ghost" data-act="cpescencrm" data-i="${n}" data-id="${esc(e.id||'')}" data-j="${j}" aria-label="${esc(T('Quitar'))}">✕</button></div>`;}).join('')}
+    return `<div class="cprow cpenc"><span class="cpencn">${p?`<b>${esc(p.n)}</b><small>${esc(encSum(p))}</small>`:`<i>${T('Encuentro borrado')}</i>`}</span>${p?`${xeEscDonde(e,id,n)}<button type="button" class="btn sm primary" data-xe="encuentro" data-s="${esc(it.id)}" data-e="${esc(e.id||'')}" data-p="${esc(id)}" title="Prepara el encuentro en el mapa donde ocurre">Preparar</button>`:''}<button type="button" class="btn sm ghost" data-act="cpescencrm" data-i="${n}" data-id="${esc(e.id||'')}" data-j="${j}" aria-label="${esc(T('Quitar'))}">✕</button></div>`;}).join('')}
     ${libres.length?`<select data-cpescenc="${n}" aria-label="${esc(T('Añadir encuentro…'))}"><option value="">${T('Añadir encuentro…')}</option>${libres.map(p=>`<option value="${esc(p.id)}">${esc(p.n)}</option>`).join('')}</select>`:(ids.length?'':`<p class="hint">${T('Aún no hay encuentros guardados. Guárdalos desde Combate.')}</p>`)}</div>`;
 }
 /* Escena de un combate terminado (js/combate/combate-cronica.js): solo para el máster. Lleva su resumen y el registro del combate para editarlos; no tiene nada para los jugadores */
@@ -126,6 +127,7 @@ function cpEscenas(it){
         <label class="f">${T('Plan de la escena')} <small>${T('(solo máster)')}</small><textarea rows="4" ${k('d')} placeholder="${esc(T('Qué ocurre, qué se descubre, cómo se resuelve…'))}">${esc(e.d||'')}</textarea></label>
         <label class="f">${T('Resumen para los jugadores')}<textarea rows="2" ${k('r')} placeholder="${esc(T('Lo que saben o han vivido los jugadores en esta escena'))}">${esc(e.r||'')}</textarea></label>
         <div data-cplugaviso>${cpLugAviso([e.lugar])}</div>
+        ${xeEscMapas(it,e,n)}
         ${cpEscEncs(it,e,n)}
         <div class="escact"><label class="chk"><input type="checkbox" ${k('pub')}${e.pub?' checked':''}> ${T('Mostrar el resumen a los jugadores')}</label>
           <button type="button" class="btn sm" data-act="cpescev" data-i="${n}" title="${esc(T('Un hito de la Crónica con la fecha del mundo de la sesión, enlazado a esta escena. Nace privado.'))}">${e.t&&CP.some(x=>x.tipo==='evento'&&x.campos.sesion===it.id&&x.campos.escena===e.t)?T('Editar evento'):T('Marcar como evento')}</button>

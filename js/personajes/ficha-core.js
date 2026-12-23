@@ -282,7 +282,7 @@ function rasgosNivel(f,datos,textos){
    La hoja no sabe nada de cada clase: para una clase nueva basta añadirla a esos datos. Subir de nivel es como crear un personaje: todo lo que pide el nivel hay que decidirlo antes de confirmar. */
 const vdTxt=v=>v>0&&v<1?'1/'+Math.round(1/v):String(v||0);   // 0.25 → «1/4»
 const crNum=v=>{const s=String(v==null?'':v).trim();if(s.includes('/')){const [a,b]=s.split('/');return (+a)/(+b)||0;}return +s||0;};
-const INVOCADAS=new Set(['bestia de la tierra','bestia del mar','bestia del cielo','insecto gigante','espiritu bestial']);   // invocaciones que el compendio marca como «Bestia» pero no son bestias normales
+const INVOCADAS=new Set(['bestia de la tierra','bestia del mar','bestia de tierra firme','bestia de los mares','bestia del cielo','insecto gigante','espiritu bestial']);   // invocaciones que el compendio marca como «Bestia» pero no son bestias normales
 /* ¿vale esta criatura como forma de Forma salvaje? Bestias (no invocaciones ni enjambres) con VD hasta tope.vd y, salvo que tope.vuelo, sin velocidad de vuelo. */
 function formaValida(c,tope){
   if(!c||!/^(beast|bestia)$/i.test(String(c.ty||'').trim()))return false;
@@ -1067,7 +1067,12 @@ function pesoKg(v){v=Number(v);return Number.isFinite(v)?Math.round(Math.min(999
 function ubInv(i){return i.ub==='equipado'||i.ub==='mochila'?i.ub:i.eq?'equipado':'mochila';}
 function invAnadir(f,x){const g=copia(f),n=txt(x&&x.n,80);if(!n)return no('vacio');if(g.inventario.length>=200)return no('demasiados');
   const lib=!!x.lib,e=lib?null:g.inventario.find(i=>!i.lib&&i.n.toLowerCase()===n.toLowerCase());const q=lib?1:int(x.q,1,99999,1);   // un libro (lib) es un ejemplar propio, con su texto: nunca se suma a otro del mismo nombre
-  if(e){e.q=Math.min(99999,e.q+q);if(!e.peso&&x.peso!=null)e.peso=pesoKg(x.peso);}else g.inventario.push({id:'i'+Math.random().toString(36).slice(2,8),n,q,nota:txt(x.nota,200),peso:pesoKg(x.peso),ub:ubInv(x),eq:ubInv(x)==='equipado',sint:!!x.sint,uso:int(x.uso,0,999,0),ug:0,rec:['alba','corto','largo'].includes(x.rec)?x.rec:'',mun:!!x.mun,...(lib?{lib:true}:{})});return ok(g);}
+  if(e){e.q=Math.min(99999,e.q+q);if(!e.peso&&x.peso!=null)e.peso=pesoKg(x.peso);}else g.inventario.push({id:'i'+Math.random().toString(36).slice(2,8),n,q,nota:txt(x.nota,200),peso:pesoKg(x.peso),ub:ubInv(x),eq:ubInv(x)==='equipado',sint:!!x.sint,uso:int(x.uso,0,999,0),ug:0,rec:['alba','corto','largo'].includes(x.rec)?x.rec:'',mun:!!x.mun,...(lib?{lib:true}:{})});
+  const pag=lib&&Array.isArray(x.pag)?x.pag:[];   // un libro que llega ya escrito (Mi contenido): cada ejemplar lleva su copia del texto
+  if(pag.length){if(Object.keys(g.libros).length>=MAX_LIBROS)return no('demasiados');
+    g.libros[g.inventario[g.inventario.length-1].id]=pag.slice(0,MAX_ENT_LIBRO).map((e,i)=>({id:'e'+i,t:txt(e&&e.t,80),x:sinCtl(e&&e.x,MAX_X_LIBRO)}));
+    if(textoLibros(g.libros)>MAX_TEXTO_LIBROS)return no('libros_llenos');}
+  return ok(g);}
 /* usos (cargas) y munición: «delta» gasta (+) o recupera (−) usos; en munición gasta cantidad sin quitar el objeto */
 function invUsar(f,id,delta){const g=copia(f),e=g.inventario.find(i=>i.id===id);if(!e)return no('no_existe');delta=int(delta,-999,999,0);
   if(e.mun){e.q=Math.max(0,Math.min(99999,e.q-delta));return ok(g);}

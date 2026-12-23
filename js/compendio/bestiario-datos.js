@@ -21,6 +21,7 @@ function normItem(k,x){
     const nn=(v,a,b)=>{v=Number(v);return v!==null&&v!==''&&Number.isFinite(v)?Math.min(b,Math.max(a,v)):null;};
     for(const [f,a,b] of [['uso',1,999],['cap',0,99999],['red',0,100]])if(f in x){const v=nn(x[f],a,b);if(v==null)delete x[f];else x[f]=f==='uso'?Math.round(v):v;}
     if('cons' in x)x.cons=!!x.cons;
+    if('pag' in x){const l=(Array.isArray(x.pag)?x.pag:[]).slice(0,100).filter(e=>e&&typeof e==='object').map(e=>({t:String(e.t??'').slice(0,80),x:String(e.x??'').slice(0,6000)})).filter(e=>e.t||e.x);if(l.length&&x.k==='libro')x.pag=l;else delete x.pag;}   // libro ya escrito: sus páginas {t título, x texto} pasan al ejemplar que se da (Ficha.invAnadir)
     if('rec' in x&&!(['alba','corto','largo'].includes(x.rec)&&x.uso>0))delete x.rec;
     if('arm' in x){const r=x.arm;if(r&&typeof r==='object'&&!Array.isArray(r)&&['ligera','media','pesada','escudo'].includes(r.tipo)){
       if(r.tipo==='escudo')x.arm={tipo:'escudo',bono:Math.round(nn(r.bono,0,10)??2)};

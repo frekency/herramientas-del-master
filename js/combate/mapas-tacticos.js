@@ -7,10 +7,11 @@ import {mesaEst,mesaIni,mesaIniData,mesaVent} from '../mesa/mesa-estudio.js';
 import {armed,undo} from './combate-acciones.js';
 import {esJug} from '../nucleo/jugador.js';
 import {PRESETS,presetsIndividuales} from '../compendio/conjuros-datos.js';
-import {cTpl} from '../compendio/bestiario-datos.js';
+import {cTpl,safe} from '../compendio/bestiario-datos.js';
 import {cpRenderTabs,epRender} from '../campana/campana.js';   // va después en la cadena: solo se usa al retomar
 import {loadEncounter} from '../campana/grupos-campana.js';
 import {partidasPendientes,partidaRetomar} from './partida-encuentro.js';   // va después en la cadena (js/main.js), pero ya está en la pila al evaluar este: solo se usa al pulsar o pintar
+import {mesaEnvia,mesaMedida} from '../mesa/mesa-envio.js';
 /* ---------- varios mapas tácticos (A2: sin interfaz todavía; la tira de pestañas de A3 usa estas funciones) ----------
    Enfocar no es un paso deshacible; crear, renombrar, mover y cerrar pasan por commit (un movimiento entre mapas tácticos se deshace entero). */
 const mtExiste=id=>state.mapasTacticos.some(m=>m.id===id);
@@ -74,22 +75,22 @@ function mesaFijaEnvia(id,abrir,forzar){
   if(!abrir&&!forzar&&mesaFijaUlt[n]===j)return false;
   mesaFijaUlt[n]=j;
   if(abrir){v.que='iniciativa';if(n===1)mesaEst.congelado=false;}
-  S.mesa.enviar(msg);return true;
+  mesaEnvia(msg);return true;
 }
 /* suelta una ventana que ya no tiene mapa fijo: si enseñaba su orden, se limpia solo ella (salvo la 1 cuando «Mesa» sigue al foco: ese orden vuelve a ser el del foco) */
 function mtMesaSuelta(n){
-  const S=window.__AppShell,v=mesaVent(n);delete mesaFijaUlt[n];
-  if(v.abierta&&v.que==='iniciativa'&&!(n===1&&mesaIni)){v.que='nada';S.mesa.enviar({tipo:'limpiar',ventana:n});}
+  const v=mesaVent(n);delete mesaFijaUlt[n];
+  if(v.abierta&&v.que==='iniciativa'&&!(n===1&&mesaIni)){v.que='nada';mesaEnvia({tipo:'limpiar',ventana:n});}
 }
 /* pone al día todas las ventanas fijas: orden de cada mapa fijo (en foco o dormido), limpieza al terminar su combate y liberación de las que ya no tienen mapa */
 function mtMesaSync(){
   if(!mtMesaOk())return;
-  const S=window.__AppShell,fj=state.mapasTacticos.filter(m=>m.mesa==='fija');
+  const fj=state.mapasTacticos.filter(m=>m.mesa==='fija');
   for(const k of Object.keys(mesaFija)){const n=+k;if(!fj.some(m=>m.ventana===n&&m.id===mesaFija[k].id)){delete mesaFija[k];mtMesaSuelta(n);}}
   for(const m of fj){
     const n=m.ventana,act=!!mtD(m.id).active,prev=mesaFija[n],v=mesaVent(n);
     mesaFija[n]={id:m.id,act};
-    if(prev&&prev.id===m.id&&prev.act&&!act&&v.que==='iniciativa'){v.que='nada';delete mesaFijaUlt[n];S.mesa.enviar({tipo:'limpiar',ventana:n});continue;}   /* terminó su combate: se limpia solo su ventana */
+    if(prev&&prev.id===m.id&&prev.act&&!act&&v.que==='iniciativa'){v.que='nada';delete mesaFijaUlt[n];mesaEnvia({tipo:'limpiar',ventana:n});continue;}   /* terminó su combate: se limpia solo su ventana */
     mesaFijaEnvia(m.id,false);
   }
 }
@@ -122,7 +123,7 @@ function mtMesaHaz(id,mesa,ventana){
 }
 function mtMesaVista(id,op){
   const nom=mtNombre(id);
-  commit(()=>{MapasTacticos.ajustarMesaVista(state,id,op);},'nombre' in op?(op.nombre?`La mesa enseña el nombre de «${nom}»`:`La mesa no enseña el nombre de «${nom}»`):(op.zoom?`La mesa sigue el zoom en «${nom}»`:`La mesa enseña «${nom}» entero`));
+  commit(()=>{MapasTacticos.ajustarMesaVista(state,id,op);},'nombre' in op?(op.nombre?`La mesa enseña el nombre de «${nom}»`:`La mesa no enseña el nombre de «${nom}»`):'hueco' in op?(op.hueco?`En la mesa, los personajes de «${nom}» son solo su hueco`:`La mesa enseña las fichas de los personajes de «${nom}»`):'real' in op?(op.real?`«${nom}» a tamaño real en la mesa`:`«${nom}» ajustado a la ventana de mesa`):(op.zoom?`La mesa sigue el zoom en «${nom}»`:`La mesa enseña «${nom}» entero`));
 }
 function mtMesaUI(an){
   const id=state.mapaFoco,m=state.mapasTacticos.find(x=>x.id===id);if(!m)return;
@@ -132,9 +133,10 @@ function mtMesaUI(an){
     const o=state.mapasTacticos.find(x=>x.id!==id&&x.mesa==='fija'&&x.ventana===n),es=m.mesa==='fija'&&m.ventana===n;
     items.push({t:`${es?'● ':''}Fija en la ventana ${n}${ab.includes(n)?' (abierta)':''}${o?` · fijada por «${o.nombre}»`:''}`,off:!!o,titulo:o?`La ventana ${n} ya la tiene fijada «${o.nombre}»: suéltala primero en ese mapa`:'',fn:()=>mtMesaHaz(id,'fija',n)});}
   // y lo que enseña la mesa con «Mostrar en la mesa» de la página «Mapa»: el nombre (por defecto, no) y la zona del zoom del máster (por defecto, sí)
-  const nom=m.mesaNombre===true,zm=m.mesaZoom!==false;
+  const nom=m.mesaNombre===true,zm=m.mesaZoom!==false,md=mesaMedida(m.mesa==='fija'?m.ventana:1),real=m.mesaReal!==false&&!!(md&&md.cm);
   items.push({t:`${nom?'☑':'☐'} Mostrar el nombre en la mesa`,marcado:nom,titulo:'Encima del mapa, el rótulo «Mapa táctico: nombre»',fn:()=>mtMesaVista(id,{nombre:!nom})},
-    {t:`${zm?'☑':'☐'} La mesa sigue mi zoom`,marcado:zm,titulo:'Con zoom, la mesa enseña la zona del mapa que ves en tu tablero; sin él, el mapa entero',fn:()=>mtMesaVista(id,{zoom:!zm})});
+    {t:`${zm?'☑':'☐'} La mesa sigue mi zoom`,marcado:zm,off:real,titulo:real?'A tamaño real la zona se elige con el marco del tablero':'Con zoom, la mesa enseña la zona del mapa que ves en tu tablero; sin él, el mapa entero',fn:()=>mtMesaVista(id,{zoom:!zm})},
+    {t:`${m.mesaPJ!==true?'☑':'☐'} Personajes: solo el hueco de su miniatura`,marcado:m.mesaPJ!==true,titulo:'En la mesa, el sitio de cada personaje queda libre para su miniatura; aquí sigues viendo y moviendo su ficha',fn:()=>mtMesaVista(id,{hueco:m.mesaPJ===true})});
   mtMenuAbre(an,`Mesa de «${m.nombre}»: «sigue» enseña el combate en foco; «fija» ata este mapa a una ventana`,items);
 }
 function mtMesaBtn(m){
@@ -145,7 +147,7 @@ function mtMesaBtn(m){
 /* ---------- tira de mapas tácticos (A3, provisional: L la sustituye por las cintas del libro del combate) ----------
    Pestañas (role=tablist), «+ Combate», renombrar, cerrar y mover criaturas. Solo para el máster. Usa mtEnfocar, mtCrear, mtRenombrar, mtMover y mtCerrar. */
 let mtTiraH='',mtEditando=null,mtMenuFn=[],mtMenuAn=null,mtMenuRef=null;
-const mtEstado=m=>m.tipo==='persecucion'?(m.fase==='turnos'||m.fase==='cuenta0'?`Ronda ${m.ronda}`:m.fase==='alcanzada'?'Alcanzada':m.fase==='terminada'?'Terminada':'Sin empezar'):m.activo?`Ronda ${m.ronda}`:'Sin empezar';
+const mtEstado=m=>m.tipo==='persecucion'?(m.fase==='turnos'||m.fase==='cuenta0'?`Ronda ${m.ronda}`:m.fase==='alcanzada'?'Alcanzada':m.fase==='terminada'?'Terminada':'Sin empezar'):m.activo?`Ronda ${m.ronda}`:(mtD(m.id)||{}).summary?'Terminado':'Sin empezar';
 const mtTab=id=>document.getElementById('mt-t-'+id);
 const mtPlural=n=>`${n} ${n===1?'criatura':'criaturas'}`;
 function mtFocoTab(){const t=mtTab(state.mapaFoco);if(t)t.focus({preventScroll:true});}
@@ -162,11 +164,13 @@ function mtTira(){
   if(jug){mtTiraH='';lista.innerHTML='';return;}
   if(mtEditando&&mtExiste(mtEditando))return;   /* renombrando: no se repinta, se perdería lo escrito */
   mtEditando=null;
-  const res=MapasTacticos.resumen(state),multi=res.length>1,lleno=res.length>=MapasTacticos.MAX_MAPAS,nb=$('#mtnew'),np=$('#mtnewp');
-  nb.disabled=lleno;nb.title=lleno?`Ya hay ${res.length} mapas tácticos, que es el máximo`:'Crea otro mapa táctico (otro combate a la vez) y lo pone en foco';
-  np.disabled=lleno;np.title=lleno?`Ya hay ${res.length} mapas tácticos, que es el máximo`:'Crea una persecución (reglas del DMG 2024) en otro mapa táctico y la pone en foco';
-  const h=res.map(m=>{const mm=state.mapasTacticos.find(x=>x.id===m.id)||{},e=mtEstado(m)+(mm.mesa==='fija'?` · Ventana ${mm.ventana}`:'');
-    return `<span class="mtt${m.enFoco?' on':''}" role="presentation" data-tipo="${m.tipo}"><button type="button" role="tab" id="mt-t-${m.id}" data-tac="tab" data-id="${m.id}" aria-selected="${m.enFoco}" tabindex="${m.enFoco?0:-1}" title="${esc(`${m.nombre} · ${e} · ${mtPlural(m.n)}`)}"><b class="noi18n">${esc(m.nombre)}</b><small>${e}</small></button>`
+  const todos=MapasTacticos.resumen(state),md=MapasTacticos.modo(state),exp=md==='explorar',res=todos.filter(m=>MapasTacticos.modo(state,m.id)===md);   // explorando, las pestañas de los mapas que se exploran; en Combate, las demás
+  const multi=todos.length>1,lleno=todos.length>=MapasTacticos.MAX_MAPAS,nb=$('#mtnew'),np=$('#mtnewp');
+  {const t=nb.querySelector('.mtnw'),x=exp?'Exploración':'Combate';if(t.textContent!==x)t.textContent=x;np.hidden=exp;}
+  nb.disabled=lleno;nb.title=lleno?`Ya hay ${todos.length} mapas tácticos, que es el máximo`:exp?'Otro mapa para explorar':'Crea otro mapa táctico (otro combate a la vez) y lo pone en foco';
+  np.disabled=lleno;np.title=lleno?`Ya hay ${todos.length} mapas tácticos, que es el máximo`:'Crea una persecución (reglas del DMG 2024) en otro mapa táctico y la pone en foco';
+  const h=res.map(m=>{const mm=state.mapasTacticos.find(x=>x.id===m.id)||{},e=(exp?mtPlural(m.n):mtEstado(m))+(mm.mesa==='fija'?` · Ventana ${mm.ventana}`:'');
+    return `<span class="mtt${m.enFoco?' on':''}" role="presentation" data-tipo="${m.tipo}"><button type="button" role="tab" id="mt-t-${m.id}" data-tac="tab" data-id="${m.id}" aria-selected="${m.enFoco}" tabindex="${m.enFoco?0:-1}" title="${esc(`${m.nombre} · ${e}${exp?'':' · '+mtPlural(m.n)}`)}"><b class="noi18n">${esc(m.nombre)}</b><small>${e}</small></button>`
       +(m.enFoco?`<button type="button" class="mtx" data-tac="ren" aria-label="Renombrar «${esc(m.nombre)}»" title="Renombrar (doble clic, F2 o Intro sobre la pestaña)">${ic('pencil')}</button>`
         +(multi&&m.tipo!=='persecucion'?mtMesaBtn(mm):'')
         +(multi?`<button type="button" class="mtx" data-tac="cerrar" aria-label="Cerrar «${esc(m.nombre)}»" title="Cerrar este mapa táctico">✕</button>`:''):'')+'</span>';}).join('');
@@ -192,7 +196,7 @@ function mtMenuAbre(an,titulo,items,opc={}){
   mtMenuCierra(false);
   mtMenuAn=an;mtMenuRef=an?{tac:an.dataset.tac,act:an.dataset.tac?'':an.dataset.act||'',el:an,rowId:(an.closest('.row')||{dataset:{}}).dataset.id||''}:null;
   mtMenuFn=items.map(x=>x.fn);m.setAttribute('aria-label',titulo);
-  m.innerHTML=`<p class="mtq">${esc(titulo)}</p>`+items.map((x,i)=>`<button type="button" class="btn${x.peligro?' danger':''}" data-tac="op" data-i="${i}"${x.confirmar?' data-confirm':''}${x.off?' disabled':''}${x.marcado!=null?` aria-pressed="${!!x.marcado}"`:''}${x.titulo?` title="${esc(x.titulo)}"`:''}>${esc(x.t)}</button>`).join('')+`<button type="button" class="btn ghost" data-tac="menucancel">${esc(opc.cancelar||'Cancelar')}</button>`;
+  m.innerHTML=`<p class="mtq">${esc(titulo)}</p>`+items.map((x,i)=>`<button type="button" class="btn${x.peligro?' danger':''}" data-tac="op" data-i="${i}"${x.confirmar?' data-confirm':''}${x.off?' disabled':''}${x.marcado!=null?` aria-pressed="${!!x.marcado}"`:''}${x.titulo?` title="${esc(x.titulo)}"`:''}>${x.img?`<img src="${esc(x.img)}" alt="">`:''}${esc(x.t)}</button>`).join('')+`<button type="button" class="btn ghost" data-tac="menucancel">${esc(opc.cancelar||'Cancelar')}</button>`;
   m.hidden=false;
   const w=m.offsetWidth,h=m.offsetHeight;
   if(an){const r=an.getBoundingClientRect();
@@ -257,6 +261,7 @@ function mtEncElegir(an,{nuevo=false}={}){
 }
 function mtNuevoUI(){
   if(state.mapasTacticos.length>=MapasTacticos.MAX_MAPAS){toast(`Ya hay ${state.mapasTacticos.length} mapas tácticos, que es el máximo`);return;}
+  if(MapasTacticos.modo(state)==='explorar'){if(ganchos.explorarNuevo)ganchos.explorarNuevo();return;}
   const r=mtCrear(mtNombreLibre());if(!r.ok){toast('No se ha podido crear otro mapa táctico');return;}
   mtEnfocar(r.id);mtFocoTab();mtAnuncia(`Mapa táctico «${mtNombre(r.id)}» creado y en foco`);
   toast(`«${mtNombre(r.id)}» creado`,6000,true);
@@ -328,10 +333,11 @@ function mtMoverMenu(an,ids,titulo){
    como «mover» (PG, estados, iniciativa y su orden relativo) y las coloca en su cuadrícula. Cada acción es un solo paso de deshacer; todo pasa por MapasTacticos (puro). */
 const TAM_CAS={Tiny:1,Small:1,Medium:1,Large:2,Huge:3,Gargantuan:4,T:1,S:1,M:1,L:2,H:3,G:4};   // huella en casillas por tamaño de la criatura
 const mtTam=c=>{const m=cTpl(c);return TAM_CAS[m&&m.sz]||1;};
+/* ¿lleva su nombre debajo la ficha de `c` en el mapa `m`? En el tablero y en la mesa vale lo mismo; con el modo seguro, solo los personajes */
+const mtVeNombre=(m,c)=>(!safe()||isPC(c))&&MapasTacticos.verNombre(m,c,isPC(c));
 const colLetra=n=>{let s='';for(n++;n>0;n=Math.floor((n-1)/26))s=String.fromCharCode(65+(n-1)%26)+s;return s;};
 const mtCoord=(x,y)=>colLetra(x)+(y+1);   // la casilla (0, 0) es «A1»
 const mtSalidas=()=>(state.mapa&&state.mapa.salidas)||[];
-const mtOtrosConCriaturas=()=>MapasTacticos.criaturas(state).some(x=>x.mapa!==state.mapaFoco);
 function mtHuir(ids){
   if(esJug()||esPer())return {ok:false};
   const cs=state.creatures.filter(c=>ids.includes(c.id));if(!cs.length)return {ok:false};
@@ -464,4 +470,4 @@ $('#view').addEventListener('change',e=>{const v=e.target.value;if(v)document.do
 $('#cfgbtn').addEventListener('click',e=>{if(cbOn){cbIr(cbPag==='opciones'?'iniciativa':'opciones');return;}   /* en el libro, «Ajustes» pasa a la página «Opciones» (y vuelve a la de Iniciativa); el aria-expanded lo pone cbPinta */
   const r=document.documentElement,on=r.dataset.cfg!=='1';if(on)r.dataset.cfg='1';else delete r.dataset.cfg;e.currentTarget.setAttribute('aria-expanded',on);if(on&&!document.documentElement.hasAttribute('data-mesa'))document.querySelector('.cfg').scrollIntoView({behavior:'smooth',block:'start'});});
 
-export {mtTam,mtCoord,mtSalidas,mtHuir,mtPasar,mtSeguirMenu,mtSalidaMenu,mtReaparecer,mtHuidaMenu,mtHuidaDescartar,mtNuevoPerUI,mtPerAqui,mtEsPer,mtEncElegir,mtPartidas,mtPartidaNom,mtPartidaTxt,mtRetomar,mtRetomarElegir,mtExiste,mtNombre,mtD,mtLog,mtEnfocar,mtCrear,mtRenombrar,mtMover,mtCerrar,MT_SIN_MESA,mesaFija,mesaFijaUlt,mtMesaOk,mtFijaDe,mtFijaId,mtVentanasFijas,mtFocoFijo,mesaFijaEnvia,mtMesaSuelta,mtMesaSync,mtMesaEstado,mtMesaAjusta,mtMesaHaz,mtMesaUI,mtMesaBtn,mtTiraH,mtEditando,mtMenuFn,mtMenuAn,mtMenuRef,mtEstado,mtTab,mtPlural,mtFocoTab,mtAnuncia,mtNombreLibre,mtTira,mtMenuCierra,mtMenuAbre,mtNuevoUI,mtRenombrarUI,mtCerrarHaz,mtCerrarUI,mtMoverHaz,mtMoverMenu};
+export {mtTam,mtVeNombre,mtCoord,mtSalidas,mtHuir,mtPasar,mtSeguirMenu,mtSalidaMenu,mtReaparecer,mtHuidaMenu,mtHuidaDescartar,mtNuevoPerUI,mtPerAqui,mtEsPer,mtEncElegir,mtPartidas,mtPartidaNom,mtPartidaTxt,mtRetomar,mtRetomarElegir,mtExiste,mtMesaVista,mtNombre,mtD,mtLog,mtEnfocar,mtCrear,mtRenombrar,mtMover,mtCerrar,MT_SIN_MESA,mesaFija,mesaFijaUlt,mtMesaOk,mtFijaDe,mtFijaId,mtVentanasFijas,mtFocoFijo,mesaFijaEnvia,mtMesaSuelta,mtMesaSync,mtMesaEstado,mtMesaAjusta,mtMesaHaz,mtMesaUI,mtMesaBtn,mtTiraH,mtEditando,mtMenuFn,mtMenuAn,mtMenuRef,mtEstado,mtTab,mtPlural,mtFocoTab,mtAnuncia,mtNombreLibre,mtTira,mtMenuCierra,mtMenuAbre,mtNuevoUI,mtRenombrarUI,mtCerrarHaz,mtCerrarUI,mtMoverHaz,mtMoverMenu};

@@ -18,6 +18,7 @@ import {execFile} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import {ROOT,mime,paginaTest,testNav,ACCESO_JS} from './lib.mjs';
+import {execEdge} from './edge-compartido.mjs';   // un solo Edge para la suite (ver el archivo)
 
 const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe',
   '/usr/bin/google-chrome','/usr/bin/chromium','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
@@ -200,7 +201,7 @@ const TAIL=`<script>
     relPon(Harptos.nuevo(1491,3,21,14));CP=CP.filter(i=>!['mx','nx'].includes(i.id));{const s=CP.find(i=>i.id==='s1');s.campos.inicio='';s.campos.fin='';}cpDirty=true;cpFlush();
     // A6: la cinta Opciones (solo el máster) lleva lo que antes era la franja de sesión; dentro del libro la franja no se pinta
     await go('#campana/opciones');
-    ok('Opciones: ruta propia, su cinta elegida y su índice (Sesión, Descansos, Reloj, Estado y, aparte, Borrar)',location.hash==='#campana/opciones'&&cintasDe('view-campana').includes('Opciones*')&&qa('#cp-items .cpit').map(a=>a.querySelector('.nm').textContent).join()==='Sesión,Descansos,Reloj,Estado,Borrar'&&!!q('#cp-items .gc-opc-peligro')&&q('.cpbar').hidden);
+    ok('Opciones: ruta propia, su cinta elegida y su índice (Sesión, Descansos, Reloj, Estado, Importar y exportar y, aparte, Borrar)',location.hash==='#campana/opciones'&&cintasDe('view-campana').includes('Opciones*')&&qa('#cp-items .cpit').map(a=>a.querySelector('.nm').textContent).join()==='Sesión,Descansos,Reloj,Estado,Importar y exportar,Borrar'&&!!q('#cp-items .gc-opc-peligro')&&q('.cpbar').hidden);
     ok('Opciones › Sesión sin sesión en curso: «Sin sesión activa» e «Iniciar sesión», sin franja',/Sin sesión activa/.test(W('cp-det').textContent)&&!!W('cp-det').querySelector('[data-act="sesstart"]')&&W('sesbar').hidden);
     W('cp-det').querySelector('[data-act="sesstart"]').click();await wait(200);document.querySelector('#ses-body [data-act="sesgo"]').click();await wait(900);
     ok('iniciar desde Opciones abre la sesión, sin franja encima del libro y con el punto «en curso» en la cinta',!!Notas.activa(CP)&&location.hash===Notas.href(Notas.activa(CP))&&W('sesbar').hidden&&vis(q('[data-gcencurso]'))&&!!q('#cp-items .cpit[data-gcest="en-curso"]'));
@@ -264,7 +265,7 @@ const pasada=(nombre,ancho,busca,cuantas)=>testNav(nombre,{skip:!BROWSER&&'no ha
   await new Promise(ok=>srv.listen(0,'127.0.0.1',ok));
   const port=srv.address().port,prof=mkdtempSync(path.join(os.tmpdir(),'hdm-libro-'));
   try{
-    const dom=await new Promise((ok,ko)=>execFile(BROWSER,['--headless','--disable-gpu','--no-first-run','--no-default-browser-check',
+    const dom=await new Promise((ok,ko)=>execEdge(['--headless','--disable-gpu','--no-first-run','--no-default-browser-check',
       `--user-data-dir=${prof}`,`--window-size=${ancho},${ancho===1024?768:ancho===1440?900:1000}`,'--virtual-time-budget=90000','--dump-dom',`http://127.0.0.1:${port}/__libro.html${busca}`],{maxBuffer:64<<20,timeout:110000},(e,out)=>e&&!out?ko(e):ok(out)));
     const m=dom.match(/<pre id="__res">([\s\S]*?)<\/pre>/);
     assert.ok(m,'la página no terminó el flujo: '+dom.slice(-300));

@@ -14,6 +14,9 @@ html,body{height:100%;margin:0;background:radial-gradient(ellipse at 50% 0,rgb(2
 #nada{height:100%}
 #img{height:100%;display:none;align-items:center;justify-content:center;position:relative}
 #img img{max-width:100%;max-height:100%;object-fit:contain}
+/* a tamaño real: --cm es lo que mide un centímetro en este monitor (lo pone la app cuando lo sabe); sin él, todo se ajusta a la ventana como siempre */
+#regla{position:fixed;inset:0;z-index:60;display:grid;place-content:center;justify-items:center;gap:24px;background:rgb(0 0 0/.88);color:#fff;font-size:20px;text-align:center}#regla[hidden]{display:none}
+#regla .b{box-sizing:border-box;width:calc(var(--cm)*10);height:calc(var(--cm)*1.5);background:repeating-linear-gradient(90deg,#fff 0 calc(var(--cm) - 2px),#b3262d calc(var(--cm) - 2px) var(--cm))}#regla .q{width:calc(var(--cm)*2.5);height:calc(var(--cm)*2.5);background:#fff}
 #img .cap{position:absolute;left:0;right:0;bottom:0;padding:18px 28px;background:linear-gradient(transparent,rgb(0 0 0/.75));font-size:clamp(18px,2.6vw,36px);font-weight:600;text-align:center}
 #img .cap:empty{display:none}
 #ini{height:100%;display:none;flex-direction:column;padding:clamp(16px,3vw,48px);gap:clamp(10px,1.6vw,22px)}
@@ -103,13 +106,22 @@ body.solo .cu .t{font-size:clamp(64px,16vw,260px)}body.solo .cu .n{font-size:cla
 /* ambiente: vídeo o imagen animada encima de la escena (no recibe clics) */
 .capa.ambiente{overflow:hidden;pointer-events:none}
 .capa.ambiente .vm{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.capa.mapa .mtok.alfondo b{top:auto;bottom:100%;margin:0 0 .15em}
 /* mapa de combate: cuadrícula calibrada a centímetros de la pantalla; las fichas van sobre ella */
 .capa.mapa{overflow:hidden}
 .capa.mapa .mg{position:absolute;inset:0;pointer-events:none}
-.capa.mapa .mtok{position:absolute;border-radius:50%;background:#2a241c center/cover no-repeat;border:max(2px,.25cqw) solid var(--c,#888);box-sizing:border-box;box-shadow:0 .3cqw .9cqw #000a;display:grid;place-items:center;color:#fff;font-weight:800}
+.capa.mapa .mtok{position:absolute;border-radius:50%;background:#2a241c center/cover no-repeat;border:max(2px,.25cqw) solid var(--c,#888);box-sizing:border-box;box-shadow:0 .3cqw .9cqw #000a;display:grid;place-items:center;color:#fff;font-weight:800;font-size:calc(var(--cel)*.4)}
 .capa.mapa .mtok b{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:.15em;white-space:nowrap;font-size:calc(var(--cel)*.26);font-weight:700;color:#fff;text-shadow:0 0 .5em #000,0 0 .15em #000;pointer-events:none;max-width:calc(var(--cel)*4);overflow:hidden;text-overflow:ellipsis}
+.capa.mapa .tab{position:absolute;width:calc(var(--u)*var(--w));height:calc(var(--u)*var(--h));--cel:calc(var(--u)*var(--cas))}
+.capa.mapa .tab>:is(img,svg){position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.capa.mapa .tab path{fill:none;vector-effect:non-scaling-stroke;stroke:rgb(0 0 0/.35);stroke-width:3}.capa.mapa .tab path+path{stroke:rgb(255 255 255/.5);stroke-width:1.4}
+.capa.mapa .mtok.caido{opacity:.55}.capa.mapa .mtok.caido::after{content:"✕";position:absolute;inset:0;display:grid;place-items:center;color:#e8584b;font-size:calc(var(--cel)*.6)}
+.capa.mapa .mtok.turno{border-color:#ffd24a;box-shadow:0 0 0 max(3px,calc(var(--cel)*.06)) #ffd24a,0 .3cqw .9cqw #000a;z-index:2}
+.capa.mapa .rot{position:absolute;left:0;right:0;bottom:0;padding:.5em 1em;background:linear-gradient(transparent,#000b);color:#fff;font-size:3cqh;font-weight:600;text-align:center;pointer-events:none}
+.capa.mapa .mtok.hueco{background:rgb(0 0 0/.28);border-style:dashed;box-shadow:none}.capa.mapa .mtok.hueco.turno{box-shadow:0 0 0 max(3px,calc(var(--cel)*.06)) #ffd24a}
+.capa.mapa .niebla{position:absolute;inset:0;overflow:hidden;pointer-events:none}.capa.mapa .niebla canvas{position:absolute;image-rendering:pixelated;filter:blur(calc(var(--cel)*.09))}
 .capa.mapa .mtok.oc{opacity:.45;border-style:dashed}
-body.previa .capa.mapa .mtok{cursor:grab;touch-action:none}body.previa .capa.mapa .mtok.arr{cursor:grabbing;z-index:5}
+body:is(.previa,.manda) .capa.mapa .mtok{cursor:grab;touch-action:none}body:is(.previa,.manda) .capa.mapa .mtok.arr{cursor:grabbing;z-index:5}
 #lienzo.auto{aspect-ratio:auto;width:100vw;height:100vh}
 
 .capa .ih{display:flex;align-items:baseline;gap:2cqw;font-size:calc(100cqh/(var(--n) + 2)*.46);font-weight:700;color:var(--ac)}
@@ -142,6 +154,24 @@ body.previa .capa.mapa .mtok{cursor:grab;touch-action:none}body.previa .capa.map
 #telon p{margin:0;max-width:80vw;text-align:center;font-size:clamp(22px,5vmin,56px);font-weight:600;color:var(--fg);letter-spacing:.03em}
 @keyframes giro{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){#telon svg{animation:none}}
+/* manejo desde la propia ventana: una barra que aparece al mover el ratón (o al tocar) y se esconde sola, para no estorbar a los jugadores */
+#mbar{position:fixed;left:50%;bottom:18px;transform:translate(-50%,16px);z-index:70;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;width:max-content;max-width:calc(100vw - 24px);padding:8px;background:rgb(20 15 12/.92);border:1px solid var(--row-linea);border-radius:12px;opacity:0;visibility:hidden;transition:opacity .2s,transform .2s,visibility 0s .2s}
+body.toca #mbar{opacity:1;visibility:visible;transform:translate(-50%,0);transition:opacity .2s,transform .2s}
+#mbar button,#mpj button{min-height:44px;min-width:44px;padding:0 14px;border:1px solid var(--row-linea);border-radius:8px;background:var(--row);color:var(--fg);font-family:inherit;font-size:15px;font-weight:600;cursor:pointer}
+#mbar button:hover,#mpj button:hover{border-color:var(--ac)}#mbar button[aria-pressed=true]{background:var(--ac);color:#1d1813}
+#mbar button:focus-visible,#mpj button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+#mbar [hidden]{display:none}
+#mpj{position:fixed;z-index:71;width:min(340px,calc(100vw - 24px));padding:12px;background:var(--row);border:1px solid var(--ac);border-radius:12px;box-shadow:0 10px 40px #000a}
+#mpj[hidden]{display:none}
+#mpj h2{margin:0 0 8px;font-size:17px;display:flex;justify-content:space-between;gap:10px}
+#mpj .g{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:6px}#mpj .g button{padding:0}
+body.manda .capa.grupo .pjc,body.manda .capa.cuentas .cc{cursor:pointer}
+/* modo «Mover»: una caja sobre cada elemento de la escena */
+.mvs{position:absolute;inset:0;z-index:6}
+.mv{position:absolute;box-sizing:border-box;border:2px dashed var(--ac);cursor:move;touch-action:none}
+.mv i{position:absolute;right:-2px;bottom:-2px;width:34px;height:34px;background:linear-gradient(135deg,transparent 50%,var(--ac) 50%);cursor:nwse-resize;touch-action:none}
+.mv button{position:absolute;right:4px;top:4px;width:44px;height:44px;border:0;border-radius:8px;background:rgb(0 0 0/.75);color:#fff;font-size:20px;cursor:pointer}
+body.mando .mv button{display:none}body.mando .mv i{width:24px;height:24px}   /* en el dispositivo, cada elemento ya tiene al lado su botón «Visible» */
 body.previa{cursor:default}body.previa #aviso{display:none!important}
 
 </style>
@@ -155,12 +185,28 @@ body.previa{cursor:default}body.previa #aviso{display:none!important}
 <div id="telon" role="status" aria-live="polite"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z"/><path d="M12 7.5l-5 8.5h10z"/><path d="M12 2.5v5M3.5 7.3L7 16M20.5 7.3L17 16M7 16l5 5.5 5-5.5"/></svg><p id="telont"></p></div>
 <div id="dhost"><div id="dres" aria-live="polite"></div></div>
 <div id="cuentas" aria-live="polite"></div>
+<div id="mbar" role="toolbar" aria-label="Manejar la mesa">
+  <button type="button" data-m="turno" data-d="-1" title="Turno anterior">◀ Anterior</button><button type="button" data-m="turno" data-d="1" title="Turno siguiente">Siguiente ▶</button>
+  <button type="button" data-m="mover" aria-pressed="false">Mover elementos</button><button type="button" data-m="telon">Bajar el telón</button><button type="button" data-m="limpiar">Limpiar</button><button type="button" data-m="pantalla">Pantalla completa</button></div>
+<div id="mpj" role="dialog" aria-label="Vida del personaje" hidden></div>
+<div id="regla" hidden><div class="b"></div><div>La barra tiene que medir 10 cm justos</div><div class="q"></div><div>y el cuadrado, 2,5 cm de lado: una casilla</div></div>
 <div id="aviso">F11 o doble clic: pantalla completa</div>
 <script>
 const $=s=>document.querySelector(s),vistas=['#nada','#img','#ini','#avi','#esc'];
 const P=window.__Mesa||(()=>{/* dentro del estudio la propia página hace de vista previa: recibe las escenas por postMessage */
   const o=location.origin;document.addEventListener('DOMContentLoaded',()=>document.body.classList.add('previa'));
-  return {onMostrar:cb=>addEventListener('message',e=>{if(e.source===parent&&e.origin===o&&e.data&&typeof e.data==='object')cb(e.data);}),listo:()=>parent.postMessage({mesaListo:1},o),pantallaCompleta(){}};})();
+  return {onMostrar:cb=>addEventListener('message',e=>{if(e.source===parent&&e.origin===o&&e.data&&typeof e.data==='object')cb(e.data);}),listo:()=>parent.postMessage({mesaListo:1},o),pantallaCompleta(){},
+    onMedida:cb=>{let cm=0;const f=()=>cb(cm?innerWidth*devicePixelRatio/cm:0);addEventListener('resize',f);   // la vista previa es el monitor en pequeño: los centímetros, a su escala
+      addEventListener('message',e=>{if(e.source===parent&&e.origin===o&&e.data&&e.data.tipo==='medida'){cm=Number(e.data.cm)||0;f();}});}};})();
+/* Quién puede manejar esta página: la ventana de la mesa (REAL) y el dispositivo del máster (mando.html la carga con ?mando=1). La vista previa del estudio, no */
+const QMANDO=window.__Mesa?null:new URLSearchParams(location.search).get('mando'),MANDO=QMANDO==='1';   // «ver»: el dispositivo de los jugadores, que solo mira
+const accion=window.__Mesa?(P.accion?a=>P.accion(a):null):MANDO?a=>parent.postMessage({mesaAccion:a},location.origin):null;
+if(!P.resultado&&QMANDO)P.resultado=r=>parent.postMessage({mesaResultado:r},location.origin);
+{let ppcm=0;const R=document.documentElement,pon=()=>{R.classList.toggle('medido',ppcm>0);if(ppcm)R.style.setProperty('--cm',ppcm/devicePixelRatio+'px');else R.style.removeProperty('--cm');};
+  if(P.onMedida)P.onMedida(v=>{ppcm=v;pon();});
+  addEventListener('resize',pon);   // cambia de monitor o de escala
+  let t=0;if(P.onRegla)P.onRegla(()=>{const r=$('#regla');r.hidden=!r.hidden;clearTimeout(t);t=setTimeout(()=>{r.hidden=true;},120000);});}
+let mover=false;
 let modo='legacy',escena=null,iniData=null,cuData=null,grDat=null;
 const REAL=!!window.__Mesa;   // solo la ventana de la mesa tira de verdad; el marco de vista previa del estudio solo enseña dónde estará la bandeja
 function ver(v){document.body.classList.toggle('solo',v==='#nada');for(const s of vistas)$(s).style.display=s===v?(s==='#esc'||s==='#ini'||s==='#img'||s==='#avi'?'flex':'grid'):'none';$('#aviso').style.display=v==='#nada'?'block':'none';}
@@ -232,7 +278,7 @@ function pintaGrupo(d,c){
   d.style.setProperty('--uw',Math.max(1.2,Math.min(3.2,92/cols/13)).toFixed(2));
   const pips=(max,libres,cl)=>{const f=document.createDocumentFragment();for(let i=0;i<max;i++)f.append(el('i','pip'+(cl?' '+cl:'')+(i<libres?' on':'')));return f;};
   for(const j of L){
-    const k=el('div','pjc'+(j.max&&j.pg<=0?' caido':''));if(j.col)k.style.setProperty('--c',j.col);
+    const k=el('div','pjc'+(j.max&&j.pg<=0?' caido':''));if(j.id)k.dataset.pj=j.id;if(j.col)k.style.setProperty('--c',j.col);
     const nm=el('div','nm');nm.append(el('b','',j.n||'?'));
     const ex=[];if(c.ca&&j.ca)ex.push('CA '+j.ca);if(j.agot)ex.push('Agotamiento '+j.agot);
     if(ex.length)nm.append(el('small','',ex.join(' · ')));
@@ -254,7 +300,8 @@ function pintaGrupo(d,c){
 }
 /* mapa de combate: color base o imagen, cuadrícula con casillas del tamaño real elegido y fichas colocadas en casillas */
 function pintaMapa(d,c){
-  const cel=(c.celda/c.pantalla*100)+'cqw';
+  if(c.tac){pintaTac(d,c);return;}
+  const cel=c.auto?'calc(var(--cm,calc(100cqw/'+c.pantalla+'))*'+c.celda+')':(c.celda/c.pantalla*100)+'cqw';   // con la medida del monitor, centímetros de verdad
   d.style.setProperty('--cel',cel);d.style.background=c.fondo;
   if(c.src){d.style.backgroundImage='url("'+c.src+'")';d.style.backgroundSize=c.ajuste==='contener'?'contain':'cover';d.style.backgroundPosition='center';d.style.backgroundRepeat='no-repeat';}
   if(c.cuad){const g=el('div','mg'),col='color-mix(in srgb,'+c.cuadColor+' '+Math.round(c.cuadOp*100)+'%,transparent)';
@@ -265,20 +312,65 @@ function pintaMapa(d,c){
     k.style.left='calc(var(--cel)*'+t.x+')';k.style.top='calc(var(--cel)*'+t.y+')';k.style.width=k.style.height='calc(var(--cel)*'+t.tam+')';
     if(t.src)k.style.backgroundImage='url("'+t.src+'")';else k.textContent=(t.n||'?').slice(0,2).toUpperCase();
     if(t.n)k.append(el('b','',t.n));
-    if(!REAL)arrastraToken(k,d,c,t);
+    if(accion||(!REAL&&!QMANDO))arrastraToken(k,d,c,t);
     d.append(k);}
 }
-/* solo en la vista previa del estudio: el máster arrastra las fichas y el estudio guarda la nueva casilla */
-function arrastraToken(k,capa,c,t){
+/* la luz de cada casilla: penumbra, a oscuras o explorado que ahora no mira nadie (dos bits por casilla) */
+function pintaSombra(z){
+  const d=el('div','niebla'),cv=document.createElement('canvas'),g=cv.getContext('2d'),s=atob(z.sombra);cv.width=z.cols;cv.height=z.filas;
+  for(let i=0;i<z.cols*z.filas;i++){const v=(s.charCodeAt(i>>2)||0)>>(i&3)*2&3;if(v){g.fillStyle='rgb(6 8 20/'+[0,.34,.8,.6][v]+')';g.fillRect(i%z.cols,Math.floor(i/z.cols),1,1);}}
+  cv.style.cssText='left:calc(var(--u)*'+z.ox+');top:calc(var(--u)*'+z.oy+');width:calc(var(--cel)*'+z.cols+');height:calc(var(--cel)*'+z.filas+')';
+  d.append(cv);return d;
+}
+/* la niebla de guerra: opaca, un píxel del lienzo por casilla y una casilla más por cada lado (lo que sobra de la imagen fuera de la cuadrícula tampoco se ve) */
+function pintaNiebla(z){
+  const d=el('div','niebla'),cv=document.createElement('canvas'),W=cv.width=z.cols+2,H=cv.height=z.filas+2,g=cv.getContext('2d'),s=atob(z.niebla);
+  g.fillStyle='#0d0c0a';g.fillRect(0,0,W,H);
+  for(let y=0;y<z.filas;y++)for(let x=0;x<z.cols;x++){const i=y*z.cols+x;if((s.charCodeAt(i>>3)||0)&(1<<(i&7)))g.clearRect(x+1,y+1,1,1);}
+  cv.style.cssText='left:calc(var(--u)*'+(z.ox-z.casilla)+');top:calc(var(--u)*'+(z.oy-z.casilla)+');width:calc(var(--cel)*'+W+');height:calc(var(--cel)*'+H+')';
+  d.append(cv);return d;
+}
+/* el mapa táctico de Combate: el tablero entero en píxeles de su imagen (--u es lo que mide uno), centrado en la zona que toca. A tamaño real, --u sale de los centímetros del
+   monitor (casilla = 2,5 cm); si no, la zona ocupa la capa entera sin recortarse. Las fichas son las del combate: al soltarlas, la app mueve la criatura */
+function pintaTac(d,c){
+  const z=c.tac,ew=(z.x1-z.x0)*z.w,eh=(z.y1-z.y0)*z.h,b=el('div','tab'),pone=(k,v)=>b.style.setProperty(k,v);
+  d.style.background=c.fondo;
+  pone('--u',z.real?'calc(var(--cm,calc(100cqw/'+c.pantalla+'))*'+2.5/z.casilla+')':'min('+c.w/ew+'cqw,'+c.h/eh+'cqh)');
+  pone('--w',z.w);pone('--h',z.h);pone('--cas',z.casilla);
+  b.style.left='calc(50% - var(--u)*'+(z.x0+z.x1)/2*z.w+')';b.style.top='calc(50% - var(--u)*'+(z.y0+z.y1)/2*z.h+')';
+  if(c.src){const im=new Image();im.alt='';im.src=c.src;b.append(im);}
+  if(c.cuad){const N='http://www.w3.org/2000/svg',s=document.createElementNS(N,'svg'),X=z.ox+z.cols*z.casilla,Y=z.oy+z.filas*z.casilla;let p='';
+    for(let i=0;i<=z.cols;i++)p+='M'+(z.ox+i*z.casilla)+' '+z.oy+'V'+Y;
+    for(let j=0;j<=z.filas;j++)p+='M'+z.ox+' '+(z.oy+j*z.casilla)+'H'+X;
+    s.setAttribute('viewBox','0 0 '+z.w+' '+z.h);s.setAttribute('preserveAspectRatio','none');
+    for(let i=0;i<2;i++){const l=document.createElementNS(N,'path');l.setAttribute('d',p);s.append(l);}b.append(s);}
+  if(c.areas){const im=new Image();im.alt='';im.src=c.areas;b.append(im);}
+  if(z.sombra)b.append(pintaSombra(z));
+  if(z.niebla)b.append(pintaNiebla(z));
+  const g={base:b,cols:z.cols,filas:z.filas,ox:z.ox/z.casilla,oy:z.oy/z.casilla};
+  for(const t of c.tokens||[]){
+    const k=el('div','mtok'+(t.oculto?' oc':'')+(t.hueco?' hueco':'')+(t.caido?' caido':'')+(t.turno?' turno':'')+(t.y+t.tam>=z.filas?' alfondo':''));k.dataset.id=t.id;k.style.setProperty('--c',t.color);
+    k.style.left='calc(var(--cel)*'+(g.ox+t.x)+')';k.style.top='calc(var(--cel)*'+(g.oy+t.y)+')';k.style.width=k.style.height='calc(var(--cel)*'+t.tam+')';
+    if(!t.hueco){if(t.src)k.style.backgroundImage='url("'+t.src+'")';else{k.textContent=t.ini||'?';k.style.backgroundColor=t.color;}}   // hueco: aquí va la miniatura del jugador, solo el aro y el nombre
+    if(t.n)k.append(el('b','',t.n));
+    if(accion||(!REAL&&!QMANDO))arrastraToken(k,d,c,t,g);
+    b.append(k);}
+  d.append(b);if(c.titulo)d.append(el('div','rot',c.titulo));
+}
+/* el máster arrastra las fichas (en la vista previa del estudio, en la propia ventana o en su dispositivo) y la app guarda la nueva casilla */
+/* g: en el mapa táctico, el tablero, dónde empieza su cuadrícula (en casillas) y cuántas tiene: siempre a casillas enteras y sin salirse */
+function arrastraToken(k,capa,c,t,g){
   k.addEventListener('pointerdown',ev=>{
     ev.preventDefault();k.setPointerCapture(ev.pointerId);k.classList.add('arr');
-    const kr=k.getBoundingClientRect(),cel=kr.width/t.tam,dx=ev.clientX-kr.left,dy=ev.clientY-kr.top;
+    const kr=k.getBoundingClientRect(),cel=kr.width/t.tam,ox=g?g.ox:0,oy=g?g.oy:0,dx=ev.clientX-kr.left,dy=ev.clientY-kr.top;
     let nx=t.x,ny=t.y;
-    const mueve=e=>{const r=capa.getBoundingClientRect();let x=(e.clientX-dx-r.left)/cel,y=(e.clientY-dy-r.top)/cel;
-      if(!e.shiftKey){x=Math.round(x);y=Math.round(y);}else{x=Math.round(x*10)/10;y=Math.round(y*10)/10;}
-      nx=x;ny=y;k.style.left='calc(var(--cel)*'+x+')';k.style.top='calc(var(--cel)*'+y+')';};
+    const mueve=e=>{const r=(g?g.base:capa).getBoundingClientRect();let x=(e.clientX-dx-r.left)/cel-ox,y=(e.clientY-dy-r.top)/cel-oy;
+      if(g){x=Math.max(0,Math.min(g.cols-t.tam,Math.round(x)));y=Math.max(0,Math.min(g.filas-t.tam,Math.round(y)));}
+      else if(!e.shiftKey){x=Math.round(x);y=Math.round(y);}else{x=Math.round(x*10)/10;y=Math.round(y*10)/10;}
+      nx=x;ny=y;k.style.left='calc(var(--cel)*'+(x+ox)+')';k.style.top='calc(var(--cel)*'+(y+oy)+')';};
     const fin=e=>{k.releasePointerCapture(ev.pointerId);k.removeEventListener('pointermove',mueve);k.removeEventListener('pointerup',fin);k.removeEventListener('pointercancel',fin);k.classList.remove('arr');
-      if(nx!==t.x||ny!==t.y)parent.postMessage({mesaToken:{capa:c.id,id:t.id,x:nx,y:ny}},location.origin);};
+      if(nx===t.x&&ny===t.y)return;t.x=nx;t.y=ny;
+      if(accion)accion({k:'ficha',capa:c.id,id:t.id,x:nx,y:ny});else parent.postMessage({mesaToken:{capa:c.id,id:t.id,x:nx,y:ny}},location.origin);};
     k.addEventListener('pointermove',mueve);k.addEventListener('pointerup',fin);k.addEventListener('pointercancel',fin);
   });
 }
@@ -289,7 +381,7 @@ function pintaCuentas(c){
     L=L.filter(q=>q.id===cid);c.classList.toggle('fuera',!!(L[0]&&L[0].fin&&c.dataset.fin==='quitar'));}
   if(!L.length){c.style.setProperty('--n',2);c.append(el('div','vacio','Sin cuentas atrás'));return;}
   c.style.setProperty('--n',L.length);
-  for(const q of L){const b=el('div','cc'+(q.pausa?' pausa':'')+(q.fin?' fin':''));b.append(el('div','nn',q.n),el('div','t',(q.fin?'':q.pausa?'⏸ ':'')+mmss(q.seg)));c.append(b);}
+  for(const q of L){const b=el('div','cc'+(q.pausa?' pausa':'')+(q.fin?' fin':''));b.dataset.cu=q.id||'';b.append(el('div','nn',q.n),el('div','t',(q.fin?'':q.pausa?'⏸ ':'')+mmss(q.seg)));c.append(b);}
 }
 /* fondo de la escena: color liso o degradado, con una imagen opcional debajo de todo */
 function fondoCSS(L,p){
@@ -313,7 +405,7 @@ function construir(p){
     else if(c.tipo==='texto'){d.classList.add(c.alin==='izq'?'izq':c.alin==='der'?'der':'cen',c.fuente);if(c.negrita)d.classList.add('negrita');
       d.style.setProperty('--tam',c.tam);d.style.color=c.color;if(c.fondo)d.style.background=c.fondo;
       const t=el('div','',c.t);t.style.textAlign=c.alin==='izq'?'left':c.alin==='der'?'right':'center';d.append(t);}
-    else if(c.tipo==='dados'){if(c.fondo)d.style.background=c.fondo;else d.classList.add('libre');d.append(el('div','dlabel',REAL?'':'🎲 Bandeja de dados'));}
+    else if(c.tipo==='dados'){if(c.fondo)d.style.background=c.fondo;else d.classList.add('libre');d.append(el('div','dlabel',REAL||QMANDO?'':'🎲 Bandeja de dados'));}
     else if(c.tipo==='iniciativa'){d.dataset.orient=c.orient||'v';d.dataset.tokens=c.tokens===false?'0':'1';pintaIni(d);}
     else if(c.tipo==='grupo'){d._cfg=c;pintaGrupo(d,c);}
     else if(c.tipo==='mapa')pintaMapa(d,c);
@@ -402,6 +494,7 @@ async function ponerEscena(p){
   if(ms){nuevo.getBoundingClientRect();nuevo.style.opacity=1;}
   if(viejo){viejo.id='';setTimeout(()=>viejo.remove(),ms+60);}
   {const usados=new Set(p.capas.filter(c=>c.tipo==='ambiente'&&c.vsrc).map(c=>c.vsrc));for(const [k,v] of VID)if(!usados.has(k)){v.pause();VID.delete(k);}}   /* vídeos que ya no se usan */
+  pintaMover();
   actualizaVivas();posicionaDados();   /* los datos del combate pueden haber llegado mientras se preparaba la escena */
 }
 function quitaEscena(){escena=null;anterior=null;for(const v of VID.values())v.pause();VID.clear();escTok++;const v=$('#lienzo');if(v)v.remove();posicionaDados();ambActualiza();}
@@ -417,7 +510,8 @@ function actualizaOverlay(){
 function mostrar(p){
   if(!p)return;
   if(p.tipo==='dados'){tirar(p);return;}
-  if(p.tipo==='telon'){$('#telont').textContent=p.texto||'Empezamos enseguida';$('#telon').classList.toggle('on',!!p.activo);ambActualiza();return;}
+  if(p.tipo==='mover'){ponMover(!!p.on);return;}   /* solo el dispositivo del máster: la ventana real lo descarta al validar */
+  if(p.tipo==='telon'){botonTelon(!!p.activo);$('#telont').textContent=p.texto||'Empezamos enseguida';$('#telon').classList.toggle('on',!!p.activo);ambActualiza();return;}
   if(p.tipo==='ambprueba'){AMB.prueba=!!p.on;ambActualiza();return;}   /* solo la vista previa del estudio: la ventana real lo descarta al validar */
   if(p.tipo==='escena'){modo='escena';escena=p;ver('#esc');ponerEscena(p);ambActualiza();return;}
   if(p.tipo==='cuentas'){
@@ -429,7 +523,7 @@ function mostrar(p){
       d.append(n,t);C.append(d);}
     actualizaVivas();
     return;}
-  if(p.tipo==='grupo'){grDat=p;actualizaVivas();return;}
+  if(p.tipo==='grupo'){grDat=p;actualizaVivas();pintaPj();return;}
   if(p.tipo==='limpiar'){modo='legacy';quitaEscena();ver('#nada');actualizaOverlay();return;}
   if(p.tipo==='imagen'){
     modo='legacy';quitaEscena();actualizaOverlay();
@@ -460,9 +554,57 @@ function mostrar(p){
     ver('#ini');
   }
 }
+/* ---- manejo desde la propia ventana ---- */
+const MB=$('#mbar'),MP=$('#mpj');let tocaT=0,telonOn=false,pjSel='';
+function botonTelon(on){telonOn=on;MB.querySelector('[data-m=telon]').textContent=on?'Subir el telón':'Bajar el telón';}
+function ponMover(on){mover=on&&!!accion;const b=MB.querySelector('[data-m=mover]');b.setAttribute('aria-pressed',mover);b.textContent=mover?'Terminar':'Mover elementos';pintaMover();}
+/* cajas del modo «Mover», aparte de las capas (que se repintan solas): arrastrar mueve, la esquina cambia el tamaño y × quita el elemento de la vista */
+function pintaMover(){
+  const L=$('#lienzo');document.querySelectorAll('.mvs').forEach(x=>x.remove());if(!mover||!L||!escena)return;
+  const M=el('div','mvs');
+  for(const c of escena.capas){if(!c.visible)continue;
+    const m=el('div','mv'),i=el('i'),q=el('button','','×');q.type='button';q.title='Quitar de la vista';q.setAttribute('aria-label','Quitar de la vista');
+    const pon=()=>{const d=L.querySelector('.capa[data-id="'+c.id+'"]');for(const e of [m,d])if(e){e.style.left=c.x+'%';e.style.top=c.y+'%';e.style.width=c.w+'%';e.style.height=c.h+'%';}};
+    pon();m.append(i,q);M.append(m);
+    q.addEventListener('click',e=>{e.stopPropagation();accion({k:'ver',id:c.id,on:false});});
+    m.addEventListener('pointerdown',e=>{
+      if(e.target===q||e.button)return;e.preventDefault();m.setPointerCapture(e.pointerId);
+      const r=L.getBoundingClientRect(),o={x:c.x,y:c.y,w:c.w,h:c.h},tam=e.target===i,re=v=>Math.round(v*10)/10;
+      const mv=v=>{const dx=(v.clientX-e.clientX)/r.width*100,dy=(v.clientY-e.clientY)/r.height*100;
+        if(tam){c.w=re(Math.max(3,o.w+dx));c.h=re(Math.max(3,o.h+dy));}else{c.x=re(Math.min(150-c.w,Math.max(-50,o.x+dx)));c.y=re(Math.min(150-c.h,Math.max(-50,o.y+dy)));}
+        pon();posicionaDados();};
+      const fin=()=>{m.removeEventListener('pointermove',mv);m.removeEventListener('pointerup',fin);m.removeEventListener('pointercancel',fin);
+        if(c.x!==o.x||c.y!==o.y||c.w!==o.w||c.h!==o.h)accion({k:'capa',id:c.id,x:c.x,y:c.y,w:c.w,h:c.h});};
+      m.addEventListener('pointermove',mv);m.addEventListener('pointerup',fin);m.addEventListener('pointercancel',fin);});
+  }
+  L.append(M);
+}
+/* la vida de un personaje, al pulsar su tarjeta en el resumen del grupo */
+function pintaPj(){
+  if(MP.hidden)return;const j=((grDat&&grDat.lista)||[]).find(x=>x.id===pjSel);if(!j){MP.hidden=true;return;}
+  MP.textContent='';const h=el('h2','',j.n);h.append(el('span','',j.pg+' / '+j.max+(j.tmp?' +'+j.tmp:'')));MP.append(h);
+  for(const [m,s] of [['dmg','−'],['heal','+']]){const g=el('div','g');for(const n of [1,5,10,20]){const b=el('button','',s+n);b.type='button';b.setAttribute('aria-label',(m==='dmg'?'Daño ':'Curar ')+n);b.onclick=()=>accion({k:'pj',id:j.id,m,n});g.append(b);}MP.append(g);}
+}
+if(accion){
+  document.body.classList.add('manda');if(MANDO)document.body.classList.add('mando');
+  if(REAL){const ve=()=>{document.body.classList.add('toca');clearTimeout(tocaT);tocaT=setTimeout(()=>{if(!mover&&!MB.matches(':hover,:focus-within'))document.body.classList.remove('toca');},2600);};
+    addEventListener('pointermove',ve);addEventListener('pointerdown',ve);addEventListener('keydown',ve);}
+  MB.addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;const m=b.dataset.m;
+    if(m==='turno')accion({k:'turno',d:+b.dataset.d});else if(m==='mover')ponMover(!mover);else if(m==='telon')accion({k:'telon'});else if(m==='limpiar')accion({k:'limpiar'});else P.pantallaCompleta();});
+  document.addEventListener('click',e=>{
+    if(e.target.closest('#mbar,#mpj,.mvs'))return;
+    const c=e.target.closest('[data-cu]'),k=e.target.closest('[data-pj]');
+    if(c&&c.dataset.cu){accion({k:'cuenta',id:c.dataset.cu,m:'play'});return;}
+    if(!k){MP.hidden=true;return;}
+    pjSel=k.dataset.pj;MP.hidden=false;pintaPj();
+    const r=k.getBoundingClientRect(),w=MP.offsetWidth,h=MP.offsetHeight;
+    MP.style.left=Math.max(12,Math.min(r.left,innerWidth-w-12))+'px';MP.style.top=Math.max(12,Math.min(r.bottom+8,innerHeight-h-12))+'px';});
+  addEventListener('keydown',e=>{if(e.key==='Escape'){MP.hidden=true;if(mover)ponMover(false);}});
+}
 P.onMostrar(mostrar);
 P.listo();
-addEventListener('dblclick',()=>P.pantallaCompleta());
+addEventListener('dblclick',e=>{if(!e.target.closest('#mbar,#mpj,.mvs,.mtok,[data-cu],[data-pj]'))P.pantallaCompleta();});
+{const f=()=>{$('#aviso').style.visibility=innerHeight>=screen.height?'hidden':'';};f();addEventListener('resize',f);}   // a pantalla completa ya no hace falta decir cómo ponerla
 addEventListener('keydown',e=>{if(e.key==='F11'){e.preventDefault();P.pantallaCompleta();}});
 </script>
 </body>

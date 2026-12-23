@@ -5,11 +5,14 @@
    sobre ella), el tablero y los avisos que flotan abajo. */
 html.barra-baja{--bb-alto:56px}
 html.barra-baja.bb-oculta{--bb-alto:0px}
+/* con ventanas de mesa abiertas, su tira (ventanas-mesa.css, 34 px) va pegada encima de la barra y cuenta como parte de lo que ocupa: nada queda tapado */
+html.barra-baja.vt-on{--bb-alto:90px}
+html.barra-baja.bb-oculta.vt-on{--bb-alto:34px}
 .bb-sec,.bb-rap,.bb-ocultar,.bb-pestana{display:none}
 @media screen and (min-width:900px){
 /* —— la barra: pegada abajo, de lado a lado —— */
 html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar,html[data-base="cuero"][data-page].libro-placa.barra-baja:root body.en-portada>header.bar{
-  position:fixed;top:auto;bottom:0;left:0;right:0;translate:none;width:100%;height:var(--bb-alto);
+  position:fixed;top:auto;bottom:0;left:0;right:0;translate:none;width:100%;height:56px;
   transition:translate .26s cubic-bezier(.2,.8,.2,1),visibility 0s}
 html[data-base="cuero"][data-page].libro-placa.barra-baja.bb-oculta:root header.bar{translate:0 100%;visibility:hidden;transition:translate .26s cubic-bezier(.2,.8,.2,1),visibility 0s .26s}
 html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bar-in{
@@ -74,12 +77,18 @@ html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-ra
 html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-cb.vivo{background:linear-gradient(#7a2a22,#4a1410);border-color:rgb(40 10 8/.9);color:#ffe9d2}
 html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-d{min-height:34px;min-width:38px;padding:0 8px;font-size:12.5px;background:linear-gradient(#3a2c20,#241a12)}
 html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-d20{padding:0 11px;font-size:14px}
+/* las ventanas de mesa: monitor y móvil con su número; siempre con las cifras, también en pantallas justas */
+html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-b.bb-mesas{gap:5px;padding:0 10px;font-variant-numeric:tabular-nums}
+html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-b.bb-mesas .bb-n{display:inline}
+html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-b.bb-mesas .bb-n+.ic{margin-left:5px}
+html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-b.bb-mesas .apagado{opacity:.5}
 /* ocultar: un cuadrado con la flecha, al final */
 html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-ocultar{display:inline-flex;min-width:40px;padding:0}
 html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar :focus-visible{outline:3px solid #3d2a0e;outline-offset:2px}
 /* —— la pestaña: con la barra oculta, un asa de latón en el borde de abajo, al centro —— */
 html.libro-placa.barra-baja.bb-oculta .bb-pestana{display:flex;align-items:center;justify-content:center;position:fixed;left:50%;bottom:0;translate:-50% 0;z-index:2147483001;width:92px;height:20px;padding:0;
   border:1px solid rgb(40 28 12/.85);border-bottom:0;border-radius:10px 10px 0 0;background:linear-gradient(#ecd596,#b8954a);color:#2a1f14;cursor:pointer;box-shadow:0 -2px 8px rgb(0 0 0/.45),inset 0 1px 0 rgb(255 255 255/.55);transition:height .15s}
+html.libro-placa.barra-baja.bb-oculta.vt-on .bb-pestana{bottom:34px}
 html.libro-placa.barra-baja.bb-oculta .bb-pestana:hover,html.libro-placa.barra-baja.bb-oculta .bb-pestana:focus-visible{height:28px;outline:0}
 html.libro-placa.barra-baja.bb-oculta .bb-pestana .ic{width:16px;height:16px}
 html.libro-placa.barra-baja.bb-oculta body.modal-open .bb-pestana{z-index:6}
@@ -87,6 +96,7 @@ html.libro-placa.barra-baja.bb-oculta body.modal-open .bb-pestana{z-index:6}
 html.libro-placa.barra-baja:not(.bb-oculta) .histfab,html.libro-placa.barra-baja:not(.bb-oculta) .histfab.pantcomp{display:none!important}
 html.libro-placa.barra-baja .toast{bottom:calc(var(--bb-alto) + 20px + env(safe-area-inset-bottom,0px))}
 html.libro-placa.barra-baja .sinc-aviso{bottom:calc(var(--bb-alto) + 12px + env(safe-area-inset-bottom,0px))}
+html.barra-baja .mesapanel{left:auto;right:16px;bottom:calc(var(--bb-alto) + 12px);width:380px;max-height:calc(100dvh - var(--bb-alto) - 24px);z-index:2147483001}
 html.libro-placa.barra-baja .tab-bandeja{bottom:calc(var(--bb-alto) + 10px)}
 /* en pantallas justas: solo los iconos */
 @media (max-width:1499px){

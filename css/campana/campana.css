@@ -22,6 +22,7 @@
 .mtmenu[hidden]{display:none}
 .mtmenu .mtq{margin:0 0 2px;font-size:14px;line-height:1.35;overflow-wrap:anywhere}
 .mtmenu .btn{min-height:44px;justify-content:flex-start;text-align:left;overflow-wrap:anywhere}
+.mtmenu .btn img{width:64px;height:48px;object-fit:cover;border-radius:4px;flex:none;margin-right:10px}
 .evcard{border:1px solid var(--accent);border-radius:12px;background:color-mix(in srgb,var(--accent) 12%,var(--surface));padding:10px 12px;display:flex;flex-direction:column;gap:6px}
 .evcard h4{margin:0;font-size:15px}
 .evcard p{margin:0;font-size:14px}

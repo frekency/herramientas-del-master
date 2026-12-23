@@ -7,6 +7,7 @@ import {execFile} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import {ROOT,mime,paginaTest} from './lib.mjs';
+import {execEdge} from './edge-compartido.mjs';   // un solo Edge para la suite (ver el archivo)
 import {testNav} from './lib.mjs';
 
 const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe',
@@ -105,7 +106,7 @@ const TAIL_ANCHO=`<script>
 for(const ancho of [390,1440])testNav('barra a '+ancho+' px: '+(ancho<=680?'móvil':'placa')+': cabecera con píldora, aviso y cuenta; navegación en cuatro bloques',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},async()=>{
   const srv=await serve(TAIL_ANCHO),port=srv.address().port,prof=mkdtempSync(path.join(os.tmpdir(),'hdm-navw-'));
   try{
-    const dom=await new Promise((ok,ko)=>execFile(BROWSER,['--headless','--disable-gpu','--no-first-run','--no-default-browser-check',
+    const dom=await new Promise((ok,ko)=>execEdge(['--headless','--disable-gpu','--no-first-run','--no-default-browser-check',
       `--user-data-dir=${prof}`,`--window-size=${ancho},900`,'--virtual-time-budget=60000','--dump-dom',`http://127.0.0.1:${port}/__navegacion.html`],{maxBuffer:64<<20,timeout:110000},(e,out)=>e&&!out?ko(e):ok(out)));
     const m=dom.match(/<pre id="__res">([\s\S]*?)<\/pre>/);
     assert.ok(m,'la página no terminó el flujo: '+dom.slice(-300));

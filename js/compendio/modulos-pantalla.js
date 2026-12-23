@@ -6,14 +6,15 @@ import {sbHTML} from './ficha-criatura.js';
 import {render} from '../combate/combate-render.js';
 import {renderBest} from './bestiario.js';
 import {openEditor} from './editor-criatura.js';
-import {activeModsG,campMan,manDisponibles,manSet,MOD_TYPES,modAbbr,modCounts,MODCR,modOnG,mods,modSlug,OFFICIAL_BYO,refreshMods,saveMods,tableToMod} from './modulos.js';
+import {activeModsG,campMan,manDisponibles,manSet,MOD_TYPES,modAbbr,modCounts,MODCR,modJugG,modOnG,mods,modSlug,OFFICIAL_BYO,refreshMods,saveMods,tableToMod} from './modulos.js';
 import {fold,pgNum,spellBody} from './conjuros-datos.js';
 import {_set_mdRef,TABLES} from './tablas.js';
 import {cmBody} from './compendio.js';
 import {renderHome} from '../nucleo/paginas.js';
-import {curView} from './compendio-rutas.js';
-import {refreshCompView} from '../nucleo/jugador.js';
-import {myMod} from './crear-contenido.js';
+import './compendio-rutas.js';
+import {esJug,refreshCompView} from '../nucleo/jugador.js';
+import {campModSuelta,esCampMod,modsMios} from './modulo-campana.js';
+import {cioModuloHTML} from '../campana/campana-io.js';
 import {bkBajar} from '../cuenta/copias.js';
 import {nombreCampVisible,SB,SB_NAME,SB_USER} from '../cuenta/campanas-cuentas-y-sincronizacion.js';
 import {renderCatalog} from '../cuenta/catalogo-comunidad.js';
@@ -37,6 +38,7 @@ function mdCard(o,md,kind){
   if(o.soon)btns='<span class="mdst">Próximamente</span>';
   else if(kind==='byo'&&!md)btns=`<span class="mdst">No disponible</span><button type="button" class="btn sm primary" data-act="mdbyo" data-ref="${o.id}">Añadir mi copia</button>`;
   else btns=`<button type="button" class="btn sm${on?'':' primary'}" data-act="mdtoggle" data-id="${esc(o.id)}">${on?'✓ Activado · Desactivar':'Activar'}</button>`
+    +(on&&!esJug()?(vis=>`<button type="button" class="btn sm" data-act="mdjug" data-id="${esc(o.id)}" aria-pressed="${vis}" title="${vis?'Tus jugadores ven este módulo en su compendio (sin criaturas completas, objetos mágicos ni tablas). Pulsa para que sea solo para ti':'Solo lo ves tú. Pulsa para que tus jugadores lo vean en su compendio'}">${vis?'👁 Lo ven los jugadores':'🔒 Solo para ti'}</button>`)(modJugG(md)):'')
     +(kind==='byo'?`<button type="button" class="btn sm" data-act="mdbyo" data-ref="${o.id}">Actualizar copia</button>`:'')
     +(kind==='hb'&&SB_USER&&!md.pub?`<button type="button" class="btn sm" data-act="catpubmd" data-id="${esc(o.id)}">Publicar</button>`:'')
     +`<button type="button" class="btn sm danger" data-act="mddel" data-id="${esc(o.id)}" data-confirm>Quitar</button>`;
@@ -47,16 +49,17 @@ function mdCard(o,md,kind){
 function renderMdCamp(){
   const el=$('#md-camp');if(!el)return;
   const L=manDisponibles(),jug=Store.campaigns.rol()==='jugador';
-  el.innerHTML='<h3 class="mdh">Manuales de esta campaña <span class="pcsub noi18n">'+esc(nombreCampVisible()||T('Sin campaña'))+'</span></h3>'
+  el.innerHTML=(jug?'':cioModuloHTML())+'<h3 class="mdh">Manuales de esta campaña <span class="pcsub noi18n">'+esc(nombreCampVisible()||T('Sin campaña'))+'</span></h3>'
     +'<p class="hint" style="display:block">'+esc(T(jug?'Estos son los manuales que el DM aplica a la campaña. Solo el DM puede cambiarlos.':'Elige qué manuales se aplican a esta campaña: lo que no marques no saldrá en sus criaturas, conjuros, compendio, referencia ni buscador. Los jugadores usan la misma selección. Solo salen los activados en tu cuenta (más abajo).'))+'</p>'
     +'<div class="mdcamplist">'+L.map(x=>'<label class="mdcampit"><input type="checkbox" data-man="'+esc(x.id)+'"'+(campMan(x.id)?' checked':'')+(jug?' disabled':'')+'> <span class="noi18n">'+esc(x.n)+'</span></label>').join('')+'</div>';
 }
 function renderMods(){
   if(!$('#md-byo'))return;const M=mods();renderMdCamp();
   $('#md-byo').innerHTML=OFFICIAL_BYO.map(o=>mdCard(o,M.list.find(m=>m.ref===o.id),'byo')).join('');
-  const hb=M.list.filter(m=>!m.ref);
-  $('#md-hb').innerHTML=hb.map(m=>mdCard({id:m.id,n:m.n,ab:m.ab},m,'hb')).join('')||'<p class="hint" style="display:block">Aún no has añadido ningún módulo homebrew.</p>';
-  const n=activeModsG().length;
+  const hb=M.list.filter(m=>!m.ref&&!m.camp),otras=M.list.filter(m=>m.camp&&!esCampMod(m));
+  $('#md-hb').innerHTML=(hb.map(m=>mdCard({id:m.id,n:m.n,ab:m.ab},m,'hb')).join('')||'<p class="hint" style="display:block">Aún no has añadido ningún módulo homebrew.</p>')
+    +otras.map(m=>`<div class="mdcard"><div class="mdt noi18n">${esc(m.n)} <span class="tag">${esc(m.ab||'')}</span></div><p class="mdc">${esc(T('Módulo de otra campaña: solo se usa con ella abierta.'))}</p><p class="mdc">${esc(modCounts(m)||T('Vacío'))}</p><div class="inline"><button type="button" class="btn sm" data-act="mdsuelta" data-id="${esc(m.id)}" data-confirm>${esc(T('Usar en todas mis campañas'))}</button></div></div>`).join('');
+  const n=activeModsG().filter(m=>!m.camp||esCampMod(m)).length;
   $('#md-count').textContent=n?`${n} activado${n>1?'s':''}`:'Ninguno activado';
   const pick=(title,k,list,lab)=>`<fieldset><legend>${title} (${list.length})</legend>${list.length?list.map((x,i)=>`<label><input type="checkbox" data-mx="${k}" value="${i}" checked> ${esc(lab(x))}</label>`).join(''):'<span class="pcsub">No tienes</span>'}</fieldset>`;
   if($('#mx-pub'))$('#mx-pub').hidden=!SB;renderCatalog();
@@ -74,12 +77,12 @@ const PEND_TIT={criaturas:'Criaturas',conjuros:'Conjuros',objetos:'Objetos',clas
 /* una criatura de un manual que otro manual ya trae revisada se da por revisada */
 const enOtroManual=x=>mods().list.some(md=>(md.criaturas||[]).some(y=>y!==x&&!y.pend&&(fold(y.n)===fold(x.n)||(y.en&&x.en&&fold(y.en)===fold(x.en)))));
 function pendAll(){
-  const own=new Set(),mine=myMod(false);
-  if(mine)for(const k of PEND_TYPES)for(const x of mine[k]||[])own.add(k+':'+fold(x.n));
+  const own=new Set();
+  for(const mine of modsMios())for(const k of PEND_TYPES)for(const x of mine[k]||[])own.add(k+':'+fold(x.n));
   for(const x of MY)own.add('criaturas:'+fold(x.n));
   for(const t of TABLES)own.add('tablas:'+fold(t.n));   // una tabla corregida (copia propia) ya no está pendiente
   const out=[];
-  for(const md of mods().list){if(md.mine)continue;for(const k of PEND_TYPES)for(const x of md[k]||[])if(x&&x.pend&&x.n&&!own.has(k+':'+fold(x.n))&&!(k==='criaturas'&&enOtroManual(x)))out.push({ty:k,md,x});}
+  for(const md of mods().list){if(md.mine||md.camp)continue;for(const k of PEND_TYPES)for(const x of md[k]||[])if(x&&x.pend&&x.n&&!own.has(k+':'+fold(x.n))&&!(k==='criaturas'&&enOtroManual(x)))out.push({ty:k,md,x});}
   return out;
 }
 const pendKey=p=>p.ty+'|'+p.md.id+'|'+fold(p.x.n);
@@ -134,10 +137,10 @@ function revCard(p){
 function renderRev(){
   if(!$('#rv-list'))return;
   const sel=$('#rv-ty');
-  const {todo,pool,byK}=revRefresh();
+  const {todo,byK}=revRefresh();
   const cnt={};for(const p of todo)cnt[p.ty]=(cnt[p.ty]||0)+1;
   if(sel){const cur=sel.value;sel.innerHTML='<option value="">Todos ('+todo.length+')</option>'+Object.keys(cnt).map(k=>'<option value="'+k+'"'+(k===cur?' selected':'')+'>'+esc(PEND_TIT[k]||k)+' ('+cnt[k]+')</option>').join('');}
-  {const ms=$('#rv-mod');if(ms){const cur=ms.value,l=mods().list.filter(m=>!m.mine&&PEND_TYPES.some(k=>(m[k]||[]).length));ms.innerHTML=l.map(m=>'<option value="'+esc(m.id)+'"'+(m.id===cur?' selected':'')+'>'+esc(m.n)+'</option>').join('');ms.closest('.rvexp').hidden=!l.length;}}
+  {const ms=$('#rv-mod');if(ms){const cur=ms.value,l=mods().list.filter(m=>!m.mine&&!m.camp&&PEND_TYPES.some(k=>(m[k]||[]).length));ms.innerHTML=l.map(m=>'<option value="'+esc(m.id)+'"'+(m.id===cur?' selected':'')+'>'+esc(m.n)+'</option>').join('');ms.closest('.rvexp').hidden=!l.length;}}
   $('#rv-count').textContent=todo.length?todo.length+' pendientes':'';
   $('#rv-list').innerHTML=RVSEL.length?RVSEL.map(k=>revCard(byK.get(k))).join(''):'<div class="empty">'+(todo.length?'Nada con ese filtro.':'No hay nada pendiente de revisar. Lo que importes de un manual y venga marcado aparecerá aquí.')+'</div>';
 }
@@ -165,6 +168,11 @@ function mdAct(act,b){
     case 'mdtoggle':{if(id in M.on)M.on[id]=!M.on[id];else{const m=M.list.find(x=>x.id===id);if(m)m.on=!m.on;}
       saveMods();refreshMods();render();renderMods();if(location.hash==='#inicio'||!location.hash)renderHome();
       const nm=M.list.find(x=>x.id===id)?.n;toast(`«${nm}» ${modOnG(id)?'activado':'desactivado'}`);break;}
+    case 'mdjug':{const md=M.list.find(x=>x.id===id);if(!md||esJug())break;   // qué módulos ven sus jugadores: viaja con la cuenta y saveMods lo sube a modulos_dm
+      const vis=!modJugG(md);M.jug={...(M.jug||{}),[id]:vis};
+      saveMods();refreshMods();renderMods();refreshCompView();
+      toast(vis?`Tus jugadores ya ven «${md.n}»`:`«${md.n}» ya solo lo ves tú`);break;}
+    case 'mdsuelta':if(campModSuelta(id)){render();renderMods();toast(T('Ya es un módulo normal: actívalo o desactívalo como los demás'));}break;
     case 'mdbyo':_set_mdRef(b.dataset.ref);$('#md-byofile').click();break;
     case 'mddel':{const m=M.list.find(x=>x.id===id);M.list=M.list.filter(x=>x.id!==id);saveMods();refreshMods();render();renderMods();if(m)toast(`«${m.n}» quitado`);break;}
     case 'mdexport':{const out=buildExport();if(!out)return;const n=out.modulo,{criaturas,tablas}=out;

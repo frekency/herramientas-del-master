@@ -7,6 +7,7 @@ import {execFile} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import {ROOT,mime,paginaTest,testNav} from './lib.mjs';
+import {execEdge} from './edge-compartido.mjs';   // un solo Edge para la suite (ver el archivo)
 
 const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe',
   '/usr/bin/google-chrome','/usr/bin/chromium','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
@@ -29,8 +30,23 @@ const TAIL=`<script>
     state.creatures=[mk('Goblin',enF,null,{n:'Goblin',tok:PNG,sz:'Small'}),mk('Ogro',enF,null,{n:'Ogro',sz:'Large'}),mk('Lyra',pjF,null)];
     sortInto(state);render();await wait(200);
     location.hash='#mesa';await wait(900);
-    // capa de mapa
-    await click('[data-ms="add"][data-t="mapa"]');
+    // «Mapa» pregunta cuál: normal (una imagen) o el táctico de Combate
+    await click('[data-ms="mapael"]');
+    ok('«Mapa» ofrece el mapa normal y los mapas tácticos',!q('#ms-mapael').hidden&&!!q('[data-ms="mapapon"][data-v="normal"]')&&!!q('[data-ms="mapapon"][data-v="foco"]')&&!!q('[data-ms="mapapon"][data-v="nuevo"]'));
+    await click('[data-ms="mapapon"][data-v="normal"]');
+    ok('el normal es una imagen a pantalla completa, y lleva a elegirla',MS.capas.length===1&&MS.capas[0].tipo==='imagen'&&MS.capas[0].w===100&&MS.tab==='imagenes'&&MS.pick==='normal');
+    MS.pick='';msTab('escena');await click('[data-ms="del"]');
+    await click('[data-ms="mapael"]');await click('[data-ms="mapapon"][data-v="foco"]');
+    ok('el táctico se enlaza con el combate y no guarda fichas propias',MS.capas[0].mt==='foco'&&MS.capas[0].tokens.length===0&&!msEscena(false).capas.length);
+    await click('[data-ms="taccuad"]');await wait(300);
+    {const c=msEscena(false).capas[0];
+      ok('«Solo cuadrícula» crea el mapa en Combate y las fichas son las del combate',!!state.mapa&&!!c.tac&&c.tokens.length===3&&c.tokens.find(t=>t.n==='Ogro').tam===2,JSON.stringify(c&&c.tokens));
+      ok('en lo que viaja, ni PG ni CA',!/"hp"|"ac"|maxHp/.test(JSON.stringify(c)));
+      const g=state.creatures.find(x=>x.name==='Lyra');mesaFichaMueve(1,{capa:MS.capas[0].id,id:g.id,x:5,y:6},MS);
+      ok('mover la ficha en la mesa mueve a la criatura del combate',g.pos.x===5&&g.pos.y===6,JSON.stringify(g.pos));}
+    await click('[data-ms="del"]');commit(()=>{MapasTacticos.quitarMapa(state,state.mapaFoco);},'x');
+    // un mapa suelto (escenas guardadas antes de enlazarlo con Combate)
+    msAnade('mapa');await wait(100);
     const m=MS.capas[0];
     ok('el mapa se añade a pantalla completa con casilla de 2,5 cm y tele de 55"',m.tipo==='mapa'&&m.w===100&&m.h===100&&m.celda===2.5&&m.pantalla===122&&m.cuad===true);
     ok('mientras el mapa está elegido, la vista previa deja arrastrar las fichas',q('.ms-stage').classList.contains('mapasel'));
@@ -86,8 +102,16 @@ const TAIL=`<script>
     ok('si la criatura ya no está en el combate, su ficha no se envía',!msEscena(false).capas[0].tokens.some(t=>t.id===g.id));
     // mapa de fondo desde la galería
     const h=Notas.nuevo('handout','Mazmorra');h.img=PNG;CP.push(h);cpDirty=true;cpFlush();msBiblio();
-    await click('[data-ms="mapick"][data-modo="fondo"]');await click('#ms-docs button[data-id="'+h.id+'"]');
+    const h2=Notas.nuevo('handout','Mapa del puerto');h2.img=PNG;CP.push(h2);const pj=Notas.nuevo('npc','Mapache');pj.img=PNG;CP.push(pj);msBiblio();
+    const sale=i=>!!q('#ms-docs button[data-ms="img"][data-id="'+i.id+'"]');
+    ok('sin elegir un mapa, la lista enseña toda la Galería',sale(h)&&sale(h2)&&sale(pj)&&q('#ms-libm').hidden);
+    await click('[data-ms="mapick"][data-modo="fondo"]');
+    ok('al elegir un mapa solo salen los mapas',!sale(h)&&sale(h2)&&!sale(pj)&&!q('#ms-libm').hidden);
+    await click('[data-ms="pickno"]');ok('«Cancelar» devuelve la Galería entera',MS.pick===''&&sale(h)&&sale(pj));
+    await click('[data-ms="mapick"][data-modo="fondo"]');await click('[data-ms="picktodo"]');ok('«Ver toda la Galería» enseña las demás imágenes',sale(h)&&sale(pj));
+    await click('#ms-docs button[data-id="'+h.id+'"]');
     ok('elegir mapa de la galería lo pone de fondo y no crea otra capa',m.nid===h.id&&MS.capas.length===1&&msEscena(false).capas[0].src===PNG);
+    ok('la imagen usada como mapa queda apuntada como mapa y la lista vuelve entera',h.campos.doc==='Mapa'&&MS.pick===''&&sale(pj)&&msMapaDe(h)===PNG);
     await click('[data-ms="mapick"][data-modo="token"]');await click('#ms-docs button[data-id="'+h.id+'"]');
     ok('elegir ficha de la galería añade una ficha con su imagen',m.tokens.some(t=>t.nid===h.id)&&msEscena(false).capas[0].tokens.some(t=>t.src===PNG&&t.n==='Mazmorra'));
     // proporción de la pantalla
@@ -212,7 +236,7 @@ function serve(){
 testNav('estudio de la mesa: mapa de combate, fichas y criaturas ocultas',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},async()=>{
   const srv=await serve(),port=srv.address().port,prof=mkdtempSync(path.join(os.tmpdir(),'hdm-mapaui-'));
   try{
-    const dom=await new Promise((ok,ko)=>execFile(BROWSER,['--headless','--disable-gpu','--no-first-run','--no-default-browser-check',
+    const dom=await new Promise((ok,ko)=>execEdge(['--headless','--disable-gpu','--no-first-run','--no-default-browser-check',
       `--user-data-dir=${prof}`,'--virtual-time-budget=60000','--dump-dom',`http://127.0.0.1:${port}/__mapaui.html`],{maxBuffer:64<<20,timeout:110000},(e,out)=>e&&!out?ko(e):ok(out)));
     const m=dom.match(/<pre id="__res">([\s\S]*?)<\/pre>/);
     assert.ok(m,'la página no terminó el flujo: '+dom.slice(-300));

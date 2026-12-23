@@ -8,6 +8,7 @@ import {execFile} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import {ROOT,mime,paginaTest} from './lib.mjs';
+import {execEdge} from './edge-compartido.mjs';   // un solo Edge para la suite (ver el archivo)
 import {testNav} from './lib.mjs';
 
 const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe',
@@ -22,6 +23,9 @@ const head=`<script>window.__err=[];addEventListener('error',e=>__err.push(e.mes
 const TAIL=`<script>
 (async()=>{
   const R={c:[]},wait=ms=>new Promise(r=>setTimeout(r,ms)),ok=(n,v)=>R.c.push([n,!!v]);
+  // IndexedDB responde en tiempo real y el reloj virtual no lo espera: con una petición pendiente al servidor del test (un 404 rápido) el reloj se detiene
+  // mientras tanto, y el presupuesto no se agota con la máquina cargada
+  const sujeta=pr=>{let sigue=true;(async()=>{while(sigue)await fetch('/__espera').catch(()=>{});})();return pr.finally(()=>{sigue=false;});};
   const TEXTO=${JSON.stringify(MOD)};
   try{
     await wait(1200);
@@ -30,7 +34,7 @@ const TAIL=`<script>
     ok('el módulo se importó con sus 2 criaturas',md&&md.criaturas.length===2);
     ok('las imágenes salen del módulo guardado',md.criaturas.every(c=>!c.tok)&&!localStorage.getItem('combat-modules-v1').includes('data:image'));
     ok('pero se siguen viendo en la criatura',MODCR.filter(c=>c.src==='Libro de prueba').every(c=>c.tok&&c.tok.startsWith('data:image')));
-    const db=await tokDB(),v=await new Promise(res=>{const q=db.transaction('t').objectStore('t').get(tokKey(md,md.criaturas[0]));q.onsuccess=()=>res(q.result);q.onerror=()=>res(null);});
+    const db=await sujeta(tokDB()),v=await sujeta(new Promise(res=>{const q=db.transaction('t').objectStore('t').get(tokKey(md,md.criaturas[0]));q.onsuccess=()=>res(q.result);q.onerror=()=>res(null);}));
     ok('la imagen está en IndexedDB',typeof v==='string'&&v.startsWith('data:image'));
     // revisar una y volver a importar: no se pierde lo revisado
     revMark('criaturas',md.id,'Bicho Uno');
@@ -73,7 +77,7 @@ function serve(){
 testNav('módulos: las imágenes van aparte, reimportar no pisa lo revisado y la cuenta no los sustituye',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},async()=>{
   const srv=await serve(),port=srv.address().port,prof=mkdtempSync(path.join(os.tmpdir(),'hdm-mods-'));
   try{
-    const dom=await new Promise((ok,ko)=>execFile(BROWSER,['--headless','--disable-gpu','--no-first-run','--no-default-browser-check',
+    const dom=await new Promise((ok,ko)=>execEdge(['--headless','--disable-gpu','--no-first-run','--no-default-browser-check',
       `--user-data-dir=${prof}`,'--virtual-time-budget=60000','--dump-dom',`http://127.0.0.1:${port}/__mods.html`],{maxBuffer:64<<20,timeout:110000},(e,out)=>e&&!out?ko(e):ok(out)));
     const m=dom.match(/<pre id="__res">([\s\S]*?)<\/pre>/);
     assert.ok(m,'la página no terminó el flujo: '+dom.slice(-300));

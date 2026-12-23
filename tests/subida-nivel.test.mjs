@@ -26,7 +26,7 @@ test('Druida 2: da Forma salvaje y Encontrar familiar, y pide cuatro formas de b
 test('formas: solo bestias, sin invocaciones ni enjambres, sin vuelo salvo desde el nivel 8',()=>{
   const l=bestias(0.25,0);assert.ok(l.length>20);
   for(const c of l){assert.ok(/beast|bestia/i.test(c.ty));assert.ok(F.crNum(c.cr)<=0.25);assert.ok(!/volar|fly/i.test(c.sp||''),c.n);}
-  for(const n of ['Bestia de la tierra','Bestia del mar','Bestia del cielo','Insecto gigante','Espíritu bestial'])assert.ok(!l.some(c=>c.n===n),n);
+  for(const n of ['Bestia de tierra firme','Bestia de los mares','Bestia del cielo','Insecto gigante','Espíritu bestial'])assert.ok(!l.some(c=>c.n===n),n);
   assert.ok(bestias(1,1).some(c=>/volar/.test(c.sp||'')),'con vuelo permitido entran las voladoras');
   assert.ok(!bestias(1,0).some(c=>/volar/.test(c.sp||'')));
 });

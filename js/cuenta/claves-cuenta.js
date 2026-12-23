@@ -12,4 +12,6 @@ const SPKEY='combat-sync-v2';
 const SB_CFG=(typeof window!=='undefined'&&window.APP_CONFIG)||{};
 const SB_URL=SB_CFG.supabaseUrl||'https://mjzolxysvxoauvaxuqcq.supabase.co',SB_KEY=SB_CFG.supabaseKey||'sb_publishable_CwYkw5WqYN5mkgW1zjuGsQ_qE0RyJXD';
 
-export {SYNC_KEYS,SPKEY,SB_URL,SB_KEY};
+// La web publicada: a ella lleva el código QR de los dispositivos (mando.html). Para usar otra, window.APP_CONFIG={webUrl}
+const WEB_URL=(SB_CFG.webUrl||'https://herramientas-del-master.sotoaeduardo.workers.dev').replace(/\/+$/,'');
+export {SYNC_KEYS,SPKEY,SB_URL,SB_KEY,WEB_URL};

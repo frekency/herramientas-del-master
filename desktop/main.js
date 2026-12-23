@@ -3,16 +3,18 @@ const path = require('node:path');
 const fs = require('node:fs');
 const { Readable } = require('node:stream');
 const { pathToFileURL } = require('node:url');
-const { validar } = require('./mesa');
+const { validar, validarAccion } = require('./mesa');
 const auth = require('./auth');
 const actualizador = require('./updater');
 const ajustes = require('./ajustes');
 const menus = require('./menus');
+const monitores = require('./monitores');
 
 const APP_DIR = path.join(__dirname, 'app');
 const imagenes = require('./imagenes');
 const audios = require('./audios');
 const sonidosWeb = require('./sonidos-web');
+const bajarMapa = require('./bajar-mapa');
 
 // Protocolo propio: permite fetch() de los JSON y un origen estable
 protocol.registerSchemesAsPrivileged([
@@ -38,6 +40,7 @@ function crearVentana() {
       contextIsolation: true,
       sandbox: true,
       nodeIntegration: false,
+      backgroundThrottling: false,   // minimizada o tapada sigue al ritmo normal: los dispositivos (código QR) dependen de ella
     },
   });
   master = win;
@@ -48,6 +51,7 @@ function crearVentana() {
     else { const z = menus.teclaZoom(input); if (z !== null) { e.preventDefault(); cambiarZoom(z); } }   // Ctrl/Cmd + «+», «-», «0»: tamaño de la interfaz
   });
   win.webContents.on('did-finish-load', aplicarZoom);   // el zoom guardado se vuelve a poner en cada carga
+  win.on('closed', () => { for (const i of abiertas()) mesas.get(i).win.close(); });   // sin el máster, las ventanas de mesa no se quedan solas tapando el otro monitor
   // Clic derecho: corrector y portapapeles en los campos de texto, copiar lo seleccionado y enlaces. Sobre el resto de la página no sale nada (lo usan los menús de la propia página)
   win.webContents.on('context-menu', (_e, p) => {
     const t = menus.plantillaContextual(p, {
@@ -130,6 +134,13 @@ ipcMain.handle('shell:despierto', (e, v) => {
   return ajustesApp.despierto;
 });
 
+ipcMain.handle('shell:mesa', (e, v) => {
+  if (!delMaster(e)) return ajustesApp.mesa;
+  ajustesApp.mesa = v === true;
+  ajustes.guardar(cfgAjustes(), ajustesApp);
+  return ajustesApp.mesa;
+});
+
 // Ventanas de la mesa: las que ven los jugadores (hasta 8, cada una con su escena y su telón). Las abre el máster.
 const MAX_VENTANAS = 8;
 const mesas = new Map();   // id → { win, lista, ultimoMesa, ultimoTelon, ultimoIni }
@@ -140,7 +151,20 @@ const viva = m => !!(m && m.win && !m.win.isDestroyed());
 // ultimoIni: el último orden de iniciativa dirigido a esa ventana concreta (mapa táctico fijo en ella); sobrevive al cierre y la reapertura de la ventana
 const nuevaMesa = previa => ({ win: null, lista: false, ultimoMesa: { tipo: 'limpiar' }, ultimoTelon: TELON_OFF, ultimoIni: (previa && previa.ultimoIni) || null });
 const abiertas = () => [...mesas.entries()].filter(([, m]) => viva(m)).map(([i]) => i).sort((a, b) => a - b);
+// Lo que mide de verdad el monitor de cada ventana: a la ventana, sus píxeles por centímetro; a la página del máster, la medida entera (para componer el mapa a escala y enseñarla)
+let fichas = [];   // las de los monitores conocidos por el sistema; se leen al arrancar
+function medidaDe(m) {
+  try { return monitores.medida(screen.getDisplayMatching(m.win.isMinimized() ? m.win.getNormalBounds() : m.win.getBounds()), fichas, ajustesApp.anchos); } catch { return null; }
+}
+function avisarMedidas() {
+  const o = {};
+  for (const i of abiertas()) { const m = mesas.get(i), x = medidaDe(m); if (!x) continue; o[i] = x; if (m.lista) m.win.webContents.send('mesa:medida', x.cm ? x.w / x.cm : 0); }
+  if (master && !master.isDestroyed()) master.webContents.send('mesa:medidas', o);
+}
+let medidasT = null;
+const medidasLuego = () => { clearTimeout(medidasT); medidasT = setTimeout(avisarMedidas, 300); };
 const avisarMesa = () => {
+  avisarMedidas();
   if (master && !master.isDestroyed()) master.webContents.send('mesa:estado', abiertas());
 };
 const delMaster = e => e.senderFrame && e.senderFrame.url.startsWith('app://local/index.html');
@@ -155,14 +179,25 @@ function pantallaDeMesa() {
     return todas.find(d => d.id !== mia.id) || null;
   } catch { return null; }
 }
-function abrirMesa(id) {
+// La lleva a pantalla completa al otro monitor, sin quitarle el foco al máster
+function aOtroMonitor(w) {
+  const otra = pantallaDeMesa();
+  if (!otra) return;
+  if (w.isMinimized()) w.restore();
+  w.setPosition(otra.workArea.x + 40, otra.workArea.y + 40);
+  w.setFullScreen(true);
+  w.showInactive();
+  if (w.isFocused()) master.focus();
+}
+// sola: la ventana por defecto que se abre al iniciar; con dos monitores va a pantalla completa en el otro y con uno queda minimizada, lista para sacarla
+function abrirMesa(id, sola = false) {
   let m = mesas.get(id);
   if (viva(m)) { if (m.win.isMinimized()) m.win.restore(); m.win.show(); m.win.focus(); return; }
   m = nuevaMesa(m);
   mesas.set(id, m);
   const desp = (id - 1) * 32;
   m.win = new BrowserWindow({
-    width: 1280, height: 720, title: 'Mesa ' + id, backgroundColor: '#0b0a09', autoHideMenuBar: true,
+    width: 1280, height: 720, title: 'Mesa ' + id, backgroundColor: '#0b0a09', autoHideMenuBar: true, show: !sola,
     icon: path.join(__dirname, 'build', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'mesa-preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, autoplayPolicy: 'no-user-gesture-required' },   // el sonido de ambiente arranca solo con la escena
   });
@@ -170,17 +205,49 @@ function abrirMesa(id) {
   if (otra) m.win.setPosition(otra.workArea.x + 40 + desp, otra.workArea.y + 40 + desp);   // con dos monitores, la mesa se abre en el otro (el de los jugadores o el proyector)
   else if (desp) { const [x, y] = m.win.getPosition(); m.win.setPosition(x + desp, y + desp); }
   m.win.setMenu(null);
+  if (sola && otra) aOtroMonitor(m.win);
+  else if (sola) m.win.minimize();
   m.win.loadURL('app://local/mesa.html');
+  m.win.on('move', medidasLuego);   // puede haber cambiado de monitor
   m.win.on('closed', () => { m.win = null; m.lista = false; m.ultimoTelon = TELON_OFF; avisarMesa(); });
   avisarMesa();
 }
+let autoMesa = 0;   // la ventana que se abrió sola: una vez por arranque: si el máster la cierra, no vuelve a salir sola al cambiar de campaña
 function registrarMesa() {
+  // al iniciar, la página del máster lo pide cuando ya sabe quién es (js/solo-app/mandos.js)
+  ipcMain.on('mesa:auto', (e, n) => {
+    if (!delMaster(e) || autoMesa) return;
+    autoMesa = idVentana(n);
+    if (ajustesApp.mesa && !abiertas().length) abrirMesa(autoMesa, true);
+  });
+  ipcMain.on('mesa:ancho', (e, n, cm) => {
+    const m = mesas.get(idVentana(n)), x = delMaster(e) && viva(m) ? medidaDe(m) : null;
+    if (!x) return;
+    if (Number.isFinite(cm) && cm >= 10 && cm <= 600) ajustesApp.anchos[x.clave] = Math.round(cm * 100) / 100; else delete ajustesApp.anchos[x.clave];
+    ajustes.guardar(cfgAjustes(), ajustesApp);
+    avisarMedidas();
+  });
+  ipcMain.on('mesa:regla', (e, n) => { const m = mesas.get(idVentana(n)); if (delMaster(e) && viva(m)) m.win.webContents.send('mesa:regla'); });
+  screen.on('display-metrics-changed', medidasLuego);
+  ipcMain.on('mesa:pide', e => { if (delMaster(e) && abiertas().length) avisarMesa(); });
+  // se conecta la tele con la app ya abierta: la ventana por defecto, si seguía minimizada, pasa a ella
+  screen.on('display-added', () => setTimeout(() => {
+    const m = mesas.get(autoMesa);
+    if (viva(m) && m.win.isMinimized()) aOtroMonitor(m.win);
+  }, 800));
+  // si se desconecta el monitor de la mesa, el sistema la pasa al del máster: deja la pantalla completa para no taparlo
+  screen.on('display-removed', () => setTimeout(() => {
+    if (!master || master.isDestroyed()) return;
+    const mia = screen.getDisplayMatching(master.getBounds()).id;
+    for (const i of abiertas()) { const w = mesas.get(i).win; if (w.isFullScreen() && screen.getDisplayMatching(w.getBounds()).id === mia) { w.setFullScreen(false); master.focus(); } }
+  }, 800));
   ipcMain.on('mesa:abrir', (e, n) => { if (delMaster(e)) abrirMesa(idVentana(n)); });
   ipcMain.on('mesa:cerrar', (e, n) => {
     if (!delMaster(e)) return;
     const ids = n === 'todas' ? abiertas() : [idVentana(n)];
     for (const i of ids) { const m = mesas.get(i); if (viva(m)) m.win.close(); }
   });
+  ipcMain.handle('mesa:valida', (e, p) => (delMaster(e) ? validar(p) : null));   // lo mismo que recibiría la ventana, para enseñarlo en la vista previa del máster
   ipcMain.on('mesa:enviar', (e, p) => {
     if (!delMaster(e)) return;
     const v = validar(p);
@@ -262,11 +329,17 @@ function registrarMesa() {
     if (!r || typeof r !== 'object' || !Number.isFinite(r.total) || !Array.isArray(r.dados)) return;
     master.webContents.send('mesa:resultado', { ventana: d[0], notacion: String(r.notacion || '').slice(0, 60), total: Math.trunc(r.total), dados: r.dados.slice(0, 20).map(Number).filter(Number.isFinite), mod: Number.isFinite(r.mod) ? Math.trunc(r.mod) : 0 });
   });
+  // lo que se toca en la propia ventana (pasar turno, mover una ficha…) lo aplica la página del máster, que es la que tiene los datos
+  ipcMain.on('mesa:accion', (e, a) => {
+    const d = dePagina(e.sender), v = validarAccion(a);
+    if (d && v && master && !master.isDestroyed()) master.webContents.send('mesa:accion', { ventana: d[0], accion: v });
+  });
   ipcMain.on('mesa:listo', e => {
     const d = dePagina(e.sender);
     if (!d) return;
     const m = d[1];
     m.lista = true;
+    avisarMedidas();
     mandar(m, m.ultimoMesa);
     const ini = m.ultimoIni || ultimaIni;
     if (ini && m.ultimoMesa.tipo === 'escena') mandar(m, ini);
@@ -322,6 +395,10 @@ function registrarSonidosWeb() {
     return sonidosWeb.buscar(String(prov), consulta, sonidosWeb.leerClaves(cfgClaves())[prov], { soloCC0: !op || op.soloCC0 !== false }, (u, o) => net.fetch(u, o));
   });
 }
+// Un mapa de internet para la sección «Mapas»
+function registrarMapas() {
+  ipcMain.handle('mapas:bajar', (e, url) => (delMaster(e) ? bajarMapa.bajar(url, fetch) : { ok: false, error: 'origen' }));
+}
 const TIPOS_AUDIO = { '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.oga': 'audio/ogg', '.opus': 'audio/ogg', '.wav': 'audio/wav', '.m4a': 'audio/mp4', '.aac': 'audio/aac', '.flac': 'audio/flac',
   '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.webm': 'video/webm', '.ogv': 'video/ogg', '.gif': 'image/gif', '.webp': 'image/webp', '.png': 'image/png', '.apng': 'image/apng', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.avif': 'image/avif' };
 // Sirve un audio con soporte de rangos (el reproductor salta al principio para repetir en bucle)
@@ -348,7 +425,7 @@ app.whenReady().then(() => {
   registrarMesa();
   registrarImagenes();
   registrarAudios();
-  registrarSonidosWeb();
+  registrarSonidosWeb(); registrarMapas();
 
   protocol.handle('app', async req => {
     const { pathname } = new URL(req.url);
@@ -371,6 +448,7 @@ app.whenReady().then(() => {
 
   ajustesApp = ajustes.leer(cfgAjustes());
   aplicarDespierto();
+  monitores.leerMonitores().then(l => { fichas = l; avisarMedidas(); });
   // Corrector en español donde el sistema lo ofrezca (en macOS lo decide el sistema)
   try { const s = session.defaultSession; if (s.availableSpellCheckerLanguages.includes('es-ES')) s.setSpellCheckerLanguages(['es-ES']); } catch { /* sin corrector */ }
   // En Windows y Linux la app va sin barra de menús; en macOS la barra del sistema es obligatoria: Edición (Cmd+C, Cmd+V…), Ver (tamaño, pantalla completa) y Ventana
@@ -388,8 +466,8 @@ let retornoPendiente = null;
 function procesarRetorno(url) {
   const r = auth.leerRetorno(url);
   if (!r) return;
-  const w = BrowserWindow.getAllWindows().find(x => x !== mesa) || BrowserWindow.getAllWindows()[0];
-  if (w && !w.isDestroyed() && !w.webContents.isLoading()) { w.webContents.send('auth:retorno', r); retornoPendiente = null; } else retornoPendiente = r;
+  const w = master && !master.isDestroyed() ? master : null;
+  if (w && !w.webContents.isLoading()) { w.webContents.send('auth:retorno', r); retornoPendiente = null; } else retornoPendiente = r;
   if (w) { if (w.isMinimized()) w.restore(); w.focus(); }
 }
 if (process.defaultApp) { if (process.argv.length >= 2) app.setAsDefaultProtocolClient(auth.PROTOCOLO, process.execPath, [path.resolve(process.argv[1])]); }
@@ -404,7 +482,7 @@ ipcMain.handle('auth:pendiente', e => { if (!delMaster(e)) return null; const r 
 app.on('second-instance', (_e, argv) => {
   const u = auth.urlDeArgv(argv);
   if (u) { procesarRetorno(u); return; }
-  const w = BrowserWindow.getAllWindows()[0];
+  const w = master && !master.isDestroyed() ? master : null;   // nunca una ventana de mesa
   if (w) { if (w.isMinimized()) w.restore(); w.focus(); }
 });
 

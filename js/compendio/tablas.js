@@ -10,6 +10,7 @@ import {cmTab,cmTb,renderCompendio} from './compendio.js';
 import {gkEntrada} from './compendio-libros.js';
 import {_set_grDadosUlt} from '../portada/portada-barra-y-vida.js';
 import {fichaHref,route,slugOf} from './compendio-rutas.js';
+import {campMarca} from './modulo-campana.js';
 import {fichaFind} from '../nucleo/jugador.js';
 import {Indice} from '../nucleo/paleta-comandos.js';
 import '../cuenta/campanas-cuentas-y-sincronizacion.js';
@@ -22,7 +23,7 @@ let TABLES=cleanList(lsGet(TKEY),false),tbSel=TABLES[0]?.id||null,tbHist=[],tbT;
 let tbBorr=null,tbVer=null,tbFoco=false;   // D8: tbVer, la tabla que enseña la página derecha del libro (#compendio/tablas/<slug>); tbFoco, llevar el foco al nombre al abrirla
 /* D8: en el libro las tablas se abren por el slug de su nombre; un nombre libre (también frente a las de módulo, para que ninguna se tape en el índice) */
 const tbNomLibre=(n,yo)=>{const usa=k=>!slugOf(k)||[...TABLES,...MODTB].some(t=>t!==yo&&slugOf(t.n)===slugOf(k));if(!usa(n))return n;let i=2;while(usa(n+' '+i))i++;return n+' '+i;};
-function tbBorrPersiste(){const b=tbBorr;if(!b||JSON.stringify(b.t)===b.ini)return;tbBorr=null;if(!TABLES.includes(b.t))TABLES.push(b.t);try{tbPintaLista();}catch{}}
+function tbBorrPersiste(){const b=tbBorr;if(!b||JSON.stringify(b.t)===b.ini)return;tbBorr=null;if(!TABLES.includes(b.t))TABLES.push(campMarca(b.t));try{tbPintaLista();}catch{}}
 const saveTables=()=>{clearTimeout(tbT);tbBorrPersiste();try{Indice.invalida();}catch{}if(!lsSet(TKEY,TABLES))toast('No se han podido guardar las tablas');};
 const saveTablesSoon=()=>{tbBorrPersiste();clearTimeout(tbT);tbT=setTimeout(saveTables,300);};
 const curTable=()=>TABLES.find(x=>x.id===tbSel)||MODTB.find(x=>x.id===tbSel)||(tbBorr&&tbBorr.t.id===tbSel?tbBorr.t:undefined)||(tbVer&&tbVer.id===tbSel?tbVer:undefined);
@@ -140,7 +141,7 @@ function tbAct(act,b){
     case 'tbchip':{const f=$('#tb-fmt'),v=b.dataset.v,s=f.selectionStart??f.value.length,e2=f.selectionEnd??s;f.value=f.value.slice(0,s)+v+f.value.slice(e2);tb.fmt=f.value;saveTables();f.focus();const at=v==='{@}'?s+2:s+v.length;f.setSelectionRange(at,at);return;}
     case 'tbaddcol':{const c={id:uid(),n:'Columna '+(tb.cols.length+1)};tb.cols.push(c);tb.cells[c.id]=Array(tb.rows).fill('');break;}
     case 'tbdelcol':{tb.cols=tb.cols.filter(c=>c.id!==b.dataset.id);delete tb.cells[b.dataset.id];break;}
-    case 'tbdup':{const d=JSON.parse(JSON.stringify(tb));delete d._mod;d.id=uid();d.n=tbNomLibre(tb.n+' (copia)');TABLES.push(d);tbSel=d.id;tbHist=[];break;}
+    case 'tbdup':{const d=JSON.parse(JSON.stringify(tb));delete d._mod;d.id=uid();d.n=tbNomLibre(tb.n+' (copia)');campMarca(d);TABLES.push(d);tbSel=d.id;tbHist=[];break;}
     case 'tbdel':{TABLES=TABLES.filter(x=>x.id!==tb.id);tbSel=null;tbHist=[];toast(`«${tb.n}» borrada`);break;}   // D8: el libro vuelve a su portadilla
     case 'tbfill':{const lines=$('#tbf-text').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);if(!lines.length){toast('Pega al menos un valor');return;}
       const cid=$('#tbf-col').value;if($('#tbf-fit').checked)tbSetRows(tb,lines.length);else tbSetRows(tb,Math.max(tb.rows,lines.length));

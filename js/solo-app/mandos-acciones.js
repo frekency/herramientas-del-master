@@ -1,0 +1,99 @@
+/* ===== Lo que se puede hacer desde fuera de la app (SOLO la app de escritorio) =====
+   Una acción es un objeto pequeño {k:'turno',…} que llega de un dispositivo (código QR: js/solo-app/mandos.js) o de una ventana de mesa que se está tocando
+   (desktop/mesa.html → main.js → preload). Aquí se comprueba y se hace con las MISMAS funciones que usa la app (next, applyHP, pjCommit, cuentaAct…): se
+   deshace igual, se apunta en el registro igual y la app se repinta sola. ejecuta(a) devuelve {ok, txt}: txt es lo que se enseña en el dispositivo.
+   Nada de lo que llega se da por bueno: los ids tienen que existir, los números se acotan y una acción desconocida no hace nada. */
+import {CLABEL} from '../nucleo/utilidades-iniciales.js';
+import {state} from '../combate/estado-combate.js';
+import {applyHP,commit,get,log,next,prev} from '../combate/combate.js';
+import {condAlterna,undo} from '../combate/combate-acciones.js';
+import {_set_mesaIni,cuentaAct,CUL,mesaEst,mesaFichaMueve,mesaPanelRender,mesaTelon,mesaVent,mesaViva1,mesaVivaEdita,MS,MS_DEF,msEstado,msId,msNorm} from '../mesa/mesa-estudio.js';
+import {AMB_CAMPOS} from '../mesa/mesa-estudio-inspector.js';
+import {mesaEnvia} from '../mesa/mesa-envio.js';
+import {PJERR} from '../personajes/personajes-motor.js';
+import {pjCommit,pjCtx,pjGet} from '../personajes/personajes.js';
+import {dadosBandeja,dadosBandejaOn,dadosCuenta} from '../dados/dados-bandeja.js';
+import {tiradaDeDados} from '../dados/historial-tiradas.js';
+
+const NO=txt=>({ok:false,txt}),SI=(txt='')=>({ok:true,txt});
+const num=(v,a,b)=>{const n=Number(v);return Number.isFinite(n)?Math.min(b,Math.max(a,n)):null;};
+const ent=(v,a,b)=>{const n=num(v,a,b);return n===null?null:Math.trunc(n);};
+const vent=a=>{const n=ent(a.v,1,8);return n||1;};
+const crea=(a,f)=>{const c=typeof a.id==='string'&&get(a.id);return c?f(c):NO('Esa criatura ya no está en el combate');};
+/* un cambio en la ficha de un personaje: hacer(f, ctx) devuelve el resultado de Ficha.* */
+function pj(a,hacer){
+  const s=typeof a.id==='string'?pjGet(a.id):null;if(!s)return NO('Ese personaje ya no está en la campaña');
+  const r=hacer(s.f,pjCtx());if(!r.ok)return NO(PJERR[r.error]||'No se ha podido');
+  return pjCommit(r,s)?SI():NO('No se ha podido guardar');
+}
+/* un cambio en un elemento de la escena puesta en una ventana */
+function capa(a,fn){
+  if(!mesaViva1(vent(a)))return NO('Esa ventana no tiene ninguna escena puesta');
+  return mesaVivaEdita(vent(a),L=>{const c=L.find(x=>x.id===a.id);return c?fn(c):false;})?SI():NO('Ese elemento ya no está en la escena');
+}
+/* «2d6+3», «1d20+5»: en la bandeja de la app, como cualquier otra tirada */
+async function tira(a){
+  const m=/^(\d{0,2})d(4|6|8|10|12|20|100)([+-]\d{1,3})?$/.exec(String(a.ex||'').replace(/\s/g,''));if(!m)return NO('Tirada no válida');
+  const n=Math.min(40,Math.max(1,+(m[1]||1))),d=+m[2],d20=d===20&&n===1,adv=d20?ent(a.adv,-1,1)||0:0,elige=adv>0?'max':adv<0?'min':'';
+  const p={mod:+(m[3]||0),pen:d20?Math.min(0,ent(a.pen,-20,0)||0):0,elige,quien:String(a.quien||'').slice(0,60),etq:String(a.etq||'').slice(0,60),tipo:d20?'d20':a.dano?'daño':'otra'},g=[{qty:elige?2:n,sides:d}];
+  let R;
+  if(dadosBandejaOn())R=await dadosBandeja({...p,grupos:g});
+  else{R=dadosCuenta(p,g,[Array.from({length:g[0].qty},()=>1+Math.floor(Math.random()*d))]);tiradaDeDados(p,g,R);}
+  if(!R)return NO('Tirada cancelada');
+  if(!d20)commit(()=>{state.lastRoll={v:R.total,txt:(p.etq?p.etq+': ':'')+R.total};});   // como el daño tirado desde una ficha: el botón «Daño» de la app lo recoge
+  return {ok:true,txt:(p.etq?p.etq+': ':'')+R.total+(R.nat20?' · ¡20 natural!':R.nat1?' · 1 natural':''),total:R.total};
+}
+const HAZ={
+  /* ---- combate ---- */
+  turno:a=>{(a.d<0?prev:next)();return SI();},
+  deshacer:()=>{undo();return SI('Deshecho');},
+  pg:a=>crea(a,c=>{const n=ent(a.n,1,9999);if(!n||!['dmg','heal','temp'].includes(a.m))return NO('Cantidad no válida');applyHP(c,a.m,String(n));return SI();}),
+  cond:a=>crea(a,c=>{if(!Object.hasOwn(CLABEL,a.c))return NO('Estado no válido');
+    const x=c.conds.find(k=>k.key===a.c);
+    if(a.c==='agotamiento'&&a.d<0){if(x)commit(()=>{if((x.lvl||1)>1)x.lvl--;else c.conds=c.conds.filter(k=>k!==x);log(`${c.name}: agotamiento ${x.lvl>1?x.lvl:''}`.trim());});return SI();}
+    condAlterna(c,a.c);return SI();}),
+  quitacond:a=>crea(a,c=>{const x=c.conds.find(k=>k.key===a.c);if(x)commit(()=>{c.conds=c.conds.filter(k=>k!==x);log(`${c.name} deja de estar ${(CLABEL[x.key]||x.label||'').toLowerCase()}`);});return SI();}),
+  oculto:a=>crea(a,c=>{commit(()=>{c.oculto=!c.oculto;log(c.oculto?`${c.name} se oculta a los jugadores`:`${c.name} se muestra a los jugadores`);});return SI();}),
+  muerte:a=>crea(a,c=>{const k=a.q==='ds'?'ds':'df',n=ent(a.n,0,3);commit(()=>{c[k]=n;log(`${c.name}: ${n} ${k==='ds'?'éxitos':'fallos'} de salvación contra muerte`);});return SI();}),
+  legend:a=>crea(a,c=>{const k=a.q==='lr'?'lr':'la',n=ent(a.n,0,20);commit(()=>{const antes=c[k];c[k]=n;if(n<antes)log(k==='lr'?`${c.name} usa Resistencia legendaria (${n} restantes)`:`${c.name} usa una acción legendaria (${n} restantes)`);});return SI();}),
+  recarga:a=>crea(a,c=>{const n=String(a.a||'').slice(0,120);if(!n)return NO('');commit(()=>{if(c.used[n]){delete c.used[n];log(`${c.name}: ${n} recargada a mano`);}else{c.used[n]=true;log(`${c.name} usa ${n}`);}});return SI();}),
+  usodia:a=>crea(a,c=>{const n=String(a.a||'').slice(0,120),v=ent(a.n,0,20);if(!n||v===null)return NO('');commit(()=>{c.uses[n]=v;});return SI();}),
+  tira,
+  /* ---- personajes ---- */
+  pj:a=>pj(a,(f,x)=>{const n=ent(a.n,1,9999)||0;return a.m==='dmg'?Ficha.dano(f,n,x):a.m==='heal'?Ficha.curar(f,n,x):a.m==='temp'?Ficha.temporales(f,n,x):{ok:false,error:'invalido'};}),
+  pjslot:a=>pj(a,(f,x)=>a.d>0?Ficha.usarSlot(f,ent(a.lv,1,9),x):Ficha.devolverSlot(f,ent(a.lv,1,9),x)),
+  pjpact:a=>pj(a,(f,x)=>a.d>0?Ficha.usarPact(f,x):Ficha.devolverPact(f,x)),
+  pjrec:a=>pj(a,(f,x)=>a.d>0?Ficha.usarRecurso(f,a.r,x):Ficha.devolverRecurso(f,a.r,x)),
+  /* ---- la mesa: v es la ventana ---- */
+  telon:a=>{const n=vent(a),v=mesaVent(n);if(!v.abierta)return NO('Esa ventana está cerrada');if(typeof a.on!=='boolean'||!!v.telon!==a.on)mesaTelon(n);return SI();},
+  limpiar:a=>{const n=vent(a),v=mesaVent(n);if(n===1){_set_mesaIni(false);mesaEst.congelado=false;}v.que='nada';v.titulo='';mesaEnvia({tipo:'limpiar',ventana:n});msEstado();mesaPanelRender();return SI();},
+  capa:a=>capa(a,c=>{for(const [k,min,max] of [['x',-50,150],['y',-50,150],['w',1,200],['h',1,200]]){const n=num(a[k],min,max);if(n!==null)c[k]=n;}}),
+  ver:a=>capa(a,c=>{c.visible=a.on===true;}),
+  ficha:a=>{const x=num(a.x,-10,400),y=num(a.y,-10,400);if(x===null||y===null)return NO('');
+    return mesaFichaMueve(vent(a),{capa:a.capa,id:a.id,x,y})?SI():NO('Esa ficha ya no está en el mapa');},
+  son:a=>capa(a,c=>{if(c.tipo!=='ambiente')return false;c.sonido=a.on===true;}),
+  vol:a=>{const n=num(a.n,0,100);return n===null?NO(''):capa(a,c=>{if(c.tipo!=='ambiente')return false;c.volumen=n;});},
+  amb:a=>{const p=(MS.amb||[]).find(x=>x.id===a.id),n=vent(a);if(!p)return NO('Ese ambiente ya no está guardado');
+    if(!mesaViva1(n))return NO('Esa ventana no tiene ninguna escena puesta');
+    const cam=Object.fromEntries(AMB_CAMPOS.map(k=>[k,p[k]])),id=msId();
+    const nueva=!mesaViva1(n).capas.some(c=>c.tipo==='ambiente');
+    return mesaVivaEdita(n,L=>{const c=L.find(x=>x.tipo==='ambiente');if(c)Object.assign(c,msNorm({...c,...cam}));else if(nueva&&L.length<40&&L===mesaViva1(n)?.capas)L.push(msNorm({tipo:'ambiente',id,...MS_DEF.ambiente,...cam}));})?SI(p.n):NO('No se ha podido');},
+  cuenta:a=>{if(!CUL.some(c=>c.id===a.id))return NO('Esa cuenta atrás ya no está');cuentaAct(a.m==='reset'?'creset':'cplay',a.id);return SI();},
+  plantilla:a=>{const p=MS.pl.find(x=>x.id===a.id),n=vent(a);if(!p)return NO('Esa plantilla ya no está guardada');if(!mesaVent(n).abierta)return NO('Esa ventana está cerrada');
+    return mesaVivaEdita(n,null,{...p.esc,nombre:p.esc.nombre||p.nombre})?SI(p.nombre):NO('No se ha podido');},
+  borrador:a=>{const n=vent(a),b=n===MS.vent?MS:MS.otros[n];if(!b||!b.capas.length)return NO('No hay ninguna escena preparada para esa ventana');if(!mesaVent(n).abierta)return NO('Esa ventana está cerrada');
+    return mesaVivaEdita(n,null,JSON.parse(JSON.stringify({nombre:b.nombre,fondo:b.fondo,fondo2:b.fondo2,ang:b.ang,fnid:b.fnid,fajuste:b.fajuste,aspecto:b.aspecto,fundido:b.fundido,capas:b.capas})))?SI():NO('No se ha podido');},
+  /* ---- una pregunta abierta en la app («¿Entran también en el combate?»): sus botones ---- */
+  dlg:a=>{const d=dialogo();if(!d||!d.bot.length)return NO('La app ya no pregunta nada');const b=d.el[ent(a.n,0,9)];if(!b)return NO('');b.click();return SI();},
+};
+/* la pregunta que tiene abierta la app: con botones si se puede responder desde fuera; si pide escribir o elegir algo, solo el aviso */
+function dialogo(){
+  const d=[...document.querySelectorAll('dialog.ask[open]')].filter(x=>!x.classList.contains('mando-dlg')).pop();if(!d)return null;
+  const el=d.querySelector('input,select,textarea')?[]:[...d.querySelectorAll('button')].slice(0,4);
+  return {txt:((d.querySelector('.askt,p')||d).textContent||'').trim().slice(0,300),bot:el.map(b=>b.textContent.trim().slice(0,40)),el};
+}
+async function ejecuta(a){
+  if(!a||typeof a!=='object'||typeof a.k!=='string'||!Object.hasOwn(HAZ,a.k))return NO('Acción desconocida');
+  try{return await HAZ[a.k](a)||SI();}catch(e){console.warn('mando: acción',a.k,e);return NO('No se ha podido hacer');}
+}
+export {ejecuta,dialogo};

@@ -4,6 +4,20 @@ Todas las versiones de «Herramientas del Máster». El formato sigue [Keep a Ch
 
 Artifact publicado: https://claude.ai/artifact/N4KWLLNZUVYXCYNriSYwtP
 
+## [1.165.0] - 2026-12-23
+### Añadido
+- **Mapas (`#mapas`, solo máster):** libro para gestionar todos los mapas de la campaña. Se traen del ordenador (también arrastrando o pegando), de internet, de la app o del generador; se abren, duplican y borran. Editor de habitaciones, paredes, puertas (cerradas, abiertas, con llave o secretas), ventanas, luces, objetos y cuadrícula, con deshacer y guardado automático.
+- **Visión, luz y paso en el mapa táctico:** paredes y puertas cerradas cortan la vista y el movimiento; zonas a oscuras o en penumbra, antorchas y otras luces, visión en la oscuridad de cada criatura. Las correcciones de un mapa llegan al que se está jugando. Las trampas, las puertas secretas cerradas y las criaturas que nadie ve no salen en la mesa.
+- **Explorar (`#explorar`):** exploración sin turnos con niebla de guerra y alcance de movimiento; «Iniciar combate» con las criaturas elegidas y vuelta al mapa al terminar. Los mapas y el lugar de cada encuentro se eligen al planificar la escena.
+- **Mapas de la propia app:** tablero de ajedrez, cuadrículas en blanco y oscura, hierba, losas, madera y arena.
+- **Ventanas en dispositivos:** un código QR abre una ventana de mesa en un móvil o una tableta (`mando.html`), para los jugadores o para que el máster lleve combate, grupo, ficha, escena y sonido.
+- **Mesa en el segundo monitor:** la app abre la ventana al iniciar y muestra los mapas a tamaño real (casillas de 2,5 cm). Las ventanas abiertas se ven y se manejan desde la barra baja.
+- **Importar y exportar campaña** en un archivo `.json` (formato en `FORMATO-CAMPANA.md`). Cada campaña tiene su propio módulo de contenido.
+### Cambiado
+- La Pantalla del máster ocupa un libro a dos páginas.
+- La mesa y Combate comparten un único mapa táctico, no una copia.
+- El generador guarda los mapas con sus paredes, puertas y salas.
+
 ## [1.164.0] - 2026-12-22
 ### Añadido
 - **Generador de mapas (`#generador`, cinta Mesa, solo máster):** libro con mazmorras (construidas o cuevas), aldeas, pueblos y ciudades (estilo esquemático o ilustrado) y campamentos con la hoguera siempre en el centro. Todo en metros y con cuadrícula de 1,5 m (o 3 y 6 m); la misma semilla da el mismo mapa. «Guardar como lugar» crea un lugar con la imagen, la cuadrícula y los datos para rehacerlo, listo para «Usar en el combate»; también exporta SVG y PNG. Lo elegido se conserva en las preferencias de la cuenta. Entrada en la paleta de comandos.

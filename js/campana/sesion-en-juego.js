@@ -9,11 +9,12 @@ import {toast} from '../combate/combate.js';
 import {rich} from '../compendio/ficha-criatura.js';
 import {PRESETS} from '../compendio/conjuros-datos.js';
 import {esJug} from '../nucleo/jugador.js';
-import {cpLugAviso,_set_cpDirty,_set_cpFocus,_set_cpPinArm,_set_cpQ,CP,cpCap,cpEdit,cpEscAb,cpEscKey,CP_PLAN,cpPlanP,cpEscenas,CPF,cpFlush,cpFocus,cpGet,cpHandout,CPIMG,CPLISTS,cpMapa,cpMapImage,cpMeta,cpMigas,cpName,cpPinArm,PUBF,cpPubBloque,cpPubVista,cpQ,cpSel,cpSoon,cpTab,cpTipo,cpToday,escTipoL,cpFmCampo,cpFmLee,evTipoL} from './campana-datos.js';
+import {cpLugAviso,_set_cpDirty,_set_cpFocus,_set_cpPinArm,_set_cpQ,CP,cpCap,cpEdit,cpEscAb,cpEscIds,cpEscKey,CP_PLAN,cpPlanP,cpEscenas,CPF,cpFlush,cpFocus,cpGet,cpHandout,CPIMG,CPLISTS,cpMapa,cpMapImage,cpMeta,cpMigas,cpName,cpPinArm,PUBF,cpPubBloque,cpPubVista,cpQ,cpSel,cpSoon,cpTab,cpTipo,cpToday,escTipoL,cpFmCampo,cpFmLee,evTipoL} from './campana-datos.js';
 import {cambiosPuerta,PJC,pjCargado,PJERR,pjLoad,PJROL} from '../personajes/personajes-motor.js';
 import {pjCtx} from '../personajes/personajes.js';
 import {_set_pjTab} from '../personajes/ficha-completa.js';
 import {cpChecks,cpCreature,cpDescEstado,cpEncs,cpField,cpInv,cpRef,cpRefSb,cpRenderList,cpRenderTabs,cpStats,cpTabsBar,cpTabsInit,encSum,gcOpcRender,gcResRender} from './campana.js';
+import {xeEscCambia,xeJuegoDonde,xeJuegoMapas} from '../combate/exploracion.js';   // va después en la cadena: solo se usa al pintar
 import {GC_NUEVO,sesMundo} from './sesiones-y-reloj.js';
 import {desPJ} from '../nucleo/descansos-bloqueo-y-aspecto.js';
 import {scPubCtx,scPubVista,scReservables} from '../cuenta/campanas-cuentas-y-sincronizacion.js';
@@ -37,6 +38,7 @@ function juegoLugarAviso(it,sc){
     +' <button type="button" class="btn sm" data-act="jlugno" data-k="'+esc(k)+'">No</button></div>';
 }
 function cpJuego(it){
+  if(cpEscIds(it))cpSoon();   // las escenas antiguas reciben su id: sus mapas y encuentros se abren por él
   const pasos=juegoPasos(it),i=juegoPaso(it),p=pasos[i],c=it.campos,sc=(c.escenas||[])[+p.k];
   const nav='<div class="juegonav"><button type="button" class="btn" data-act="jprev"'+(i===0?' disabled':'')+'>← '+esc(T('Atrás'))+'</button>'
     +'<span class="pcsub">'+esc(T(p.t))+' · '+(i+1)+'/'+pasos.length+'</span>'
@@ -48,10 +50,11 @@ function cpJuego(it){
   else if(p.k==='l')cuerpo='<h3>'+esc(T('Modo libre'))+'</h3><p class="hint" style="display:block">'+esc(T('Fuera de la planificación: los jugadores han tomado otro camino. Añade lo que haga falta con los botones de abajo; todo queda guardado como notas y enlazado a esta sesión.'))+'</p>';
   else if(sc){
     const encs=(sc.enc||[]).map(id=>PRESETS.find(x=>x.id===id)).filter(Boolean);
-    cuerpo='<h3>'+esc(sc.t||T('Escena'))+'</h3><p class="pcsub">'+[sc.tipo&&T(cpCap(sc.tipo)),sc.lugar,sc.pnj].filter(Boolean).map(esc).join(' · ')+'</p>'+juegoLugarAviso(it,sc)+juegoLeer(sc.l)
+    cuerpo='<h3>'+esc(sc.t||T('Escena'))+'</h3><p class="pcsub">'+[sc.tipo&&escTipoL(sc.tipo),sc.lugar,sc.pnj].filter(Boolean).map(esc).join(' · ')+'</p>'+juegoLugarAviso(it,sc)+juegoLeer(sc.l)
       +(sc.d&&sc.d.trim()?'<div class="juegotxt">'+rich(sc.d)+'</div>':'<p class="hint" style="display:block">'+esc(T('Esta escena no tiene plan escrito.'))+'</p>')
       +(sc.r&&sc.r.trim()?'<details><summary>'+esc(T('Resumen para los jugadores'))+'</summary><div class="juegotxt">'+rich(sc.r)+'</div></details>':'')
-      +encs.map(e=>'<div class="cprow cpenc"><span class="cpencn"><b>'+esc(e.n)+'</b><small>'+esc(encSum(e))+'</small></span><button type="button" class="btn sm primary" data-act="cpencload" data-id="'+esc(e.id)+'">'+esc(T('Cargar en el combate'))+'</button></div>').join('')
+      +xeJuegoMapas(it,sc)
+      +encs.map(e=>'<div class="cprow cpenc"><span class="cpencn"><b>'+esc(e.n)+'</b><small>'+esc([encSum(e),xeJuegoDonde(sc,e.id)].filter(Boolean).join(' · '))+'</small></span><button type="button" class="btn sm primary" data-xe="encuentro" data-juega="1" data-s="'+esc(it.id)+'" data-e="'+esc(sc.id||'')+'" data-p="'+esc(e.id)+'" title="El grupo pasa al mapa donde ocurre, con los enemigos listos para colocar">Empezar el encuentro</button></div>').join('')
       +'<label class="chk"><input type="checkbox" data-jhecha="'+p.k+'"'+(sc.ok?' checked':'')+'> '+esc(T('Escena hecha'))+'</label>';
   }
   const ex=(c.extras||[]).map(id=>CP.find(x=>x.id===id)).filter(Boolean);
@@ -451,6 +454,7 @@ function cpImage(file,it,hecho){
     else if(t.id==='cp-encsel'&&t.value){(it.campos.encuentros=it.campos.encuentros||[]).push(t.value);it.editado=Date.now();_set_cpDirty(true);cpFlush();cpRenderDet();}
     else if((t.dataset.cpesc||'').endsWith(':lugar')){const av=t.closest('.escbody').querySelector('[data-cplugaviso]');if(av)av.innerHTML=cpLugAviso([t.value]);}
     else if(t.dataset.cpescenc&&t.value){const e=it.campos.escenas[+t.dataset.cpescenc];if(e){(e.enc=e.enc||[]).push(t.value);cpEscAb.add(cpEscKey(it,e));it.editado=Date.now();_set_cpDirty(true);cpFlush();cpRenderDet();}}
+    else if(xeEscCambia(t,it)){it.editado=Date.now();_set_cpDirty(true);cpFlush();cpRenderDet();}   // los mapas de la escena y dónde ocurre cada encuentro
     else if(t.dataset.cpimp&&t.value&&it.tipo==='sesion'){const k=t.dataset.cpimp;if(k!=='pnj'&&k!=='lugares')return;   // Implicados: PNJ y lugares de la sesión (ids de nota)
       const l=it.campos[k]=Array.isArray(it.campos[k])?it.campos[k]:[];if(!l.includes(t.value))l.push(t.value);
       it.editado=Date.now();_set_cpDirty(true);cpFlush();cpRenderDet();const s=det.querySelector('[data-cpimp="'+k+'"]');if(s)try{s.focus();}catch{}}

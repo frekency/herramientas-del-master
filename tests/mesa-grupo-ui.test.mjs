@@ -7,6 +7,7 @@ import {execFile} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import {ROOT,mime,paginaTest,testNav} from './lib.mjs';
+import {execEdge} from './edge-compartido.mjs';   // un solo Edge para la suite (ver el archivo)
 
 const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe',
   '/usr/bin/google-chrome','/usr/bin/chromium','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
@@ -28,7 +29,7 @@ const TAIL=`<script>
     const d=mesaGrupoData();
     ok('el dato lleva al personaje',d.tipo==='grupo'&&d.lista.length===1&&d.lista[0].n==='Brakka');
     ok('vida actual y máxima',d.lista[0].pg===11&&d.lista[0].max===Ficha.hpMax(f)&&d.lista[0].tmp===3);
-    ok('la furia como recurso',JSON.stringify(d.lista[0].rec)===JSON.stringify([{n:'Furia',max:3,uso:1}]));
+    ok('la furia como recurso',JSON.stringify(d.lista[0].rec)===JSON.stringify([{id:'r1',n:'Furia',max:3,uso:1}]));
     ok('sin secretos del máster',!('notas' in d.lista[0])&&!('dm' in d.lista[0])&&!('registro' in d.lista[0]));
     ok('un retirado no sale',(()=>{PJC.push(Ficha.norm({id:'p2',nombre:'Fuera',origen:'campana',estado:'retirado',niveles:[{c:'mago',hp:6}],car:{fue:8,des:10,con:10,int:16,sab:10,car:10}}));return mesaGrupoData().lista.length===1;})());
     location.hash='#mesa';await wait(900);
@@ -68,7 +69,7 @@ function serve(){
 testNav('resumen del grupo en la mesa: capa, dato y envío',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},async()=>{
   const srv=await serve(),port=srv.address().port,prof=mkdtempSync(path.join(os.tmpdir(),'hdm-grp-'));
   try{
-    const dom=await new Promise((ok,ko)=>execFile(BROWSER,['--headless','--disable-gpu','--no-first-run','--no-default-browser-check',
+    const dom=await new Promise((ok,ko)=>execEdge(['--headless','--disable-gpu','--no-first-run','--no-default-browser-check',
       `--user-data-dir=${prof}`,'--virtual-time-budget=30000','--dump-dom',`http://127.0.0.1:${port}/__grupo.html`],{maxBuffer:64<<20,timeout:110000},(e,out)=>e&&!out?ko(e):ok(out)));
     const m=dom.match(/<pre id="__res">([\s\S]*?)<\/pre>/);
     assert.ok(m,'la página no terminó el flujo: '+dom.slice(-300));

@@ -114,7 +114,7 @@ function addFromTpl(m,fid,qty){
   tiraCriaturas(Array.from({length:qty},(_,i)=>({ini:rueda?false:null,hp:xh,nom:n0?`${m.n} ${n0+i}`:m.n,bono:m.in??0})),{quien:m.n},rs=>{
   commit(()=>{
     state.example&&(state.example=false);
-    const isPCf=fac(fid).pc, base=m.n;
+    const base=m.n;
     const startN=qty>1||state.creatures.some(c=>c.name===base)?nextName(base):0;
     for(let i=0;i<qty;i++){
       const hp=hpFrom(m,rs[i].hp);

@@ -1,0 +1,266 @@
+/* ===== Ventanas en un dispositivo: código QR (SOLO la app de escritorio; la pide js/nucleo/arranque.js con cargaSoloApp('mandos',{css:true})) =====
+   Una ventana de mesa (1 a 8) puede abrirse en un móvil o un iPad en vez de en un monitor: se escanea el QR y se abre mando.html (js/mando/mando.js), sin cuenta ni instalación.
+   Dos clases: «master» (lo maneja el máster: combate, grupo, fichas, escenas y sonido) y «ver» (para los jugadores: solo lo que enseña esa ventana, sin tocar nada).
+   - La app manda: tiene los datos, los enseña y hace los cambios (js/solo-app/mandos-acciones.js). El dispositivo solo pide. Si la app se cierra, el dispositivo no ve nada.
+   - En vivo en los dos sentidos: cada CADA ms se compara lo que ve cada dispositivo con lo de ahora y se manda solo la parte que ha cambiado (también lo que
+     cambia porque otra persona ha tocado la campaña); lo que se pulsa fuera llega como acción y la app se repinta como si se hubiera pulsado en ella.
+   - El canal va cifrado y la clave solo está en el QR (js/mando/canal.js). Los enlaces se guardan en este equipo (localStorage, no en la cuenta) y valen hasta que se quitan o se renuevan. */
+import {$,AB,CLABEL,ic,mod,SECS,SIZE,sgn,tr,TYPE} from '../nucleo/utilidades-iniciales.js';
+import {cTpl,laMax,lrMax,vars} from '../compendio/bestiario-datos.js';
+import {state,undoStack} from '../combate/estado-combate.js';
+import {esPer,fac,fueraCb,get,muerta,toast} from '../combate/combate.js';
+import {CUL,mesaEst,mesaGrupoData,mesaPanelRender,mesaVent,mesaViva1,MS,msEstado,msGrupoOn,msLoad,msNom,msVentana,msVentLista,msVentTabs} from '../mesa/mesa-estudio.js';
+import {ambLibCarga} from '../mesa/mesa-estudio-inspector.js';
+import {mesaResultado} from '../mesa/mesa-estudio-acciones.js';
+import {mesaAlDado,mesaDispPon,mesaEsDisp,mesaEsMonitor,mesaUltimo,mesaVersion} from '../mesa/mesa-envio.js';
+import {pjStatM} from '../personajes/personajes-motor.js';
+import {pjGet} from '../personajes/personajes.js';
+import {esJug} from '../nucleo/jugador.js';
+import {nombreCampVisible,SB,SB_USER} from '../cuenta/campanas-cuentas-y-sincronizacion.js';
+import {WEB_URL} from '../cuenta/claves-cuenta.js';
+import {abreCanal,nuevoId,nuevoSecreto,valeSecreto} from '../mando/canal.js';
+import {dialogo,ejecuta} from './mandos-acciones.js';
+import qrcode from '../../vendor/qrcode-generator/qrcode.js';
+
+const CLAVE='hdm-mandos-v1',CADA=250,LATIDO=5000,VIDA=26000,MAX_CLI=6;
+const SES=nuevoId();   // esta sesión de la app: una orden de otra sesión no vale
+let L=[];   // {id, vent, nombre, modo, secreto, canal, cli: Map(dispositivo → {…}), dado}
+const enlace=m=>WEB_URL+'/mando.html#k='+m.secreto;
+const guarda=()=>{try{localStorage.setItem(CLAVE,JSON.stringify(L.map(({id,vent,nombre,modo,secreto})=>({id,vent,nombre,modo,secreto}))));}catch{}};
+const lee=()=>{try{const l=JSON.parse(localStorage.getItem(CLAVE)||'[]'),v=new Set();
+  return (Array.isArray(l)?l:[]).filter(m=>m&&valeSecreto(m.secreto)&&Number.isInteger(m.vent)&&m.vent>=1&&m.vent<=8&&!v.has(m.vent)&&v.add(m.vent)).map(m=>nuevo(m.vent,m));}catch{return [];}};
+const nuevo=(vent,o={})=>({id:String(o.id||nuevoId(6)).slice(0,20),vent,nombre:String(o.nombre||'').slice(0,40),modo:o.modo==='ver'?'ver':'master',secreto:o.secreto||nuevoSecreto(),canal:null,cli:new Map(),dado:null});
+const de=n=>L.find(m=>m.vent===n)||null;
+const vivos=m=>[...m.cli.values()];
+
+/* ---------- lo que se ve: un trozo de estado por página ---------- */
+const pausado=()=>esJug()?'La app está en la vista de jugador.':!$('#lockscr').hidden?'La app está bloqueada. Desbloquéala para seguir.':'';
+const conds=c=>(c.conds||[]).map(x=>({k:x.key,t:(CLABEL[x.key]||x.label||'')+(x.lvl?' '+x.lvl:''),r:x.rounds??null}));
+function pCombate(){
+  const d=dialogo();
+  return {act:!!state.active,ronda:state.round,turno:state.active?state.order[state.turnIdx]||'':'',des:undoStack.length>0,per:esPer(),dlg:d?{txt:d.txt,bot:d.bot}:null,
+    lista:state.order.map(id=>{const c=get(id);if(!c||fueraCb(c))return null;const m=c.fid?null:cTpl(c);
+      return {id,n:c.name,pg:c.hp,max:c.maxHp,tmp:c.temp||0,ca:c.ac??null,ini:c.init??null,col:fac(c.factionId).color,oc:!!c.oculto,cae:c.hp<=0,mu:muerta(c),con:conds(c),pj:!!(c.fid||c.pcId),ds:c.ds||0,df:c.df||0,la:m&&laMax(m)?[c.la,laMax(m)]:null};}).filter(Boolean)};
+}
+function pGrupo(){
+  const L0=mesaGrupoData().lista;
+  return {lista:L0.map(j=>{const c=state.creatures.find(x=>x.fid===j.id);return {...j,con:c?conds(c):[]};})};
+}
+function pFicha(id){
+  const c=get(id&&id!=='turno'?id:state.active?state.order[state.turnIdx]:state.order[0]);if(!c)return {vacia:true};
+  let m=null;if(c.fid){const s=pjGet(c.fid);m=s?pjStatM(s.f):null;}else m=cTpl(c);
+  const o={id:c.id,n:c.name,pg:c.hp,max:c.maxHp,tmp:c.temp||0,con:conds(c)};
+  if(!m)return {...o,sin:true,ca:c.ac??null,notas:String(c.notes||'').slice(0,1500)};
+  const lin=(l,v)=>v||v===0?[[l,String(v)]]:[];
+  return {...o,m:m.n,sub:m.tyl||[tr(TYPE,m.ty||''),tr(SIZE,m.sz||'').toLowerCase(),m.al||''].filter(Boolean).join(' · '),ca:String(m.ac??c.ac??'–'),vel:m.sp||'',ini:sgn(m.in??c.initBonus??0),pen:m.pen||0,
+    ab:(m.ab||[10,10,10,10,10,10]).map((v,i)=>[AB[i],v,mod(v),m.sv?m.sv[i]:mod(v)]),
+    lin:[...lin('Habilidades',m.sk),...lin('Vulnerabilidades',m.vu),...lin('Resistencias',m.re),...lin('Inmunidades',m.im),...lin('Sentidos',[m.se,m.pp!=null?'Percepción pasiva '+m.pp:''].filter(Boolean).join('; ')),...lin('Idiomas',m.la),...lin('VD',m.cr)],
+    la:laMax(m)?[c.la,laMax(m)]:null,lr:lrMax(m)?[c.lr,lrMax(m)]:null,
+    sec:SECS.map(([k,t])=>[t,(m[k]||[]).map(a=>{const tag=String(a[2]||''),dia=/(\d+)\/(?:Day|día)/i.exec(tag);
+      return {n:a[0],t:String(vars(a[1],m)||''),tag:tag.replace('Recharge','Recarga'),dia:dia?[c.uses[a[0]]||0,+dia[1]]:null,gas:tag&&!dia?!!c.used[a[0]]:null};})]).filter(s=>s[1].length),
+    spc:m.spc?{cd:m.spc.dc??null,atk:m.spc.atk??null,l:(m.spc.list||[]).slice(0,80)}:null};
+}
+const QUE={escena:'Escena',nada:'Vacía',iniciativa:'Orden de iniciativa',imagen:'Imagen',aviso:'Aviso'};
+const ventanas=()=>(mesaEst.abiertas||[]).map(n=>{const v=mesaVent(n);return {n,t:v.que==='escena'||v.que==='imagen'?v.titulo||QUE[v.que]:QUE[v.que]||'',telon:!!v.telon,disp:mesaEsDisp(n)};});
+function pEscena(v){
+  const e=mesaViva1(v),b=v===MS.vent?MS:MS.otros[v];
+  return {v,vents:ventanas(),capas:e?[...e.capas].reverse().map(c=>({id:c.id,tipo:c.tipo,n:msNom(c),on:c.visible})):[],
+    cu:CUL.map(c=>({id:c.id,n:c.n,corre:!!c.corre})),pl:MS.pl.map(p=>({id:p.id,n:p.nombre})),bor:!!(b&&b.capas.length)};
+}
+function pSonido(){
+  return {vents:ventanas().filter(x=>mesaEsMonitor(x.n)).map(x=>{const e=mesaViva1(x.n);return {n:x.n,t:x.t,telon:x.telon,esc:!!e,capas:e?e.capas.filter(c=>c.tipo==='ambiente').map(c=>({id:c.id,on:c.sonido,vis:c.visible,vol:c.volumen,f:c.fuente==='archivo'?c.archivo:c.credito||c.url})):[]};}),
+    amb:(MS.amb||[]).filter(a=>a.sonido||a.visual).map(a=>({id:a.id,n:a.n}))};
+}
+
+/* ---------- lo que enseña una ventana, listo para salir de la app: sin nada oculto y con las imágenes aparte ----------
+   Las imágenes no van en el mensaje: van sus nombres y el dispositivo pide, reducidas, las que no tiene (IMGS) */
+const IMGS=new Map(),REFS=new Map();let nImg=0;
+function ref(src,max){
+  if(typeof src!=='string'||!/^data:image\//.test(src))return '';
+  const k=max+'|'+src;let id=REFS.get(k);
+  if(!id){id='i'+(++nImg);REFS.set(k,id);IMGS.set(id,{src,max,k});
+    if(IMGS.size>120){const [v,x]=IMGS.entries().next().value;IMGS.delete(v);REFS.delete(x.k);}}
+  return id;
+}
+const listaIni=p=>({...p,lista:(p.lista||[]).map(e=>e.oculto?{n:'Enemigo oculto',actual:e.actual,caido:false,color:'#888888',tok:'',oculto:true}:{...e,tok:ref(e.tok,96)})});
+const HTTPS=/^https:\/\/[^\s"'<>\\]{4,480}$/,ES_IMG=/\.(?:gif|webp|png|jpe?g|avif|apng)(?:[?#].*)?$/i;
+function limpia(p){
+  if(p.tipo==='imagen')return {tipo:'imagen',titulo:p.titulo||'',src:ref(p.src,1400)};
+  if(p.tipo==='iniciativa')return listaIni(p);
+  if(p.tipo!=='escena')return p;
+  return {...p,fsrc:ref(p.fsrc,1400),capas:p.capas.filter(c=>c.visible!==false).map(c=>{
+    if(c.tipo==='imagen')return {...c,src:ref(c.src,1400)};
+    if(c.tipo==='mapa')return {...c,src:c.tac&&HTTPS.test(c.src||'')?c.src:ref(c.src,1400),...(c.areas?{areas:ref(c.areas,1400)}:{}),tokens:(c.tokens||[]).filter(t=>!t.oculto).map(t=>({...t,src:ref(t.src,96)}))};
+    if(c.tipo==='ambiente'){const u=c.visual==='url'&&HTTPS.test(c.vurl||'')?c.vurl:'';return {tipo:c.tipo,id:c.id,x:c.x,y:c.y,w:c.w,h:c.h,op:c.op,visible:true,mezcla:c.mezcla,vsrc:u,vtipo:ES_IMG.test(u)?'imagen':'video'};}   // el sonido suena en la mesa, no en el dispositivo
+    return c;})};
+}
+const LIM=new Map();   // lo limpio de cada ventana, mientras no cambie nada en la mesa
+function pMesa(v){
+  const ver=mesaVersion(),x=LIM.get(v);if(x&&x.ver===ver)return x.r;
+  const u=mesaUltimo(v),r={mesa:JSON.stringify(limpia(u.mesa)),ini:u.ini?JSON.stringify({...listaIni(u.ini),abrir:false}):'null',cu:JSON.stringify(u.cuentas||null),telon:JSON.stringify(u.telon||null)};
+  LIM.set(v,{ver,r});return r;
+}
+async function reducida(x){
+  if(x.mini)return x.mini;
+  try{const im=new Image();im.src=x.src;await im.decode();
+    const f=Math.min(1,x.max/Math.max(im.naturalWidth,im.naturalHeight));
+    if(f===1&&x.src.length<150000)return x.mini=x.src;
+    const c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*f));c.height=Math.max(1,Math.round(im.naturalHeight*f));c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    return x.mini=c.toDataURL('image/webp',.78);
+  }catch{return '';}
+}
+
+const CAT=JSON.stringify(Object.entries(CLABEL));   // los estados que se pueden poner
+/* ---------- partes de cada dispositivo y envío de lo que cambia ---------- */
+function partes(m,c){
+  const off=pausado();if(off)return {off:JSON.stringify(off)};
+  const p={off:'""'};
+  const v=m.modo==='ver'?m.vent:c.v||m.vent,mesa=()=>{Object.assign(p,pMesa(v));p.grp=msGrupoOn()?JSON.stringify({tipo:'grupo',lista:mesaGrupoData().lista}):'null';p.dado=JSON.stringify(m.dado);};
+  if(m.modo==='ver'){mesa();return p;}
+  p.cat=CAT;
+  if(c.pag==='combate')p.combate=JSON.stringify(pCombate());
+  else if(c.pag==='grupo')p.grupo=JSON.stringify(pGrupo());
+  else if(c.pag==='sonido')p.sonido=JSON.stringify(pSonido());
+  else if(c.pag==='escena'){p.escena=JSON.stringify(pEscena(v));mesa();}
+  if(c.pag==='ficha'||c.ancho&&c.pag==='combate')p.ficha=JSON.stringify(pFicha(c.ficha));   // en una pantalla ancha, la ficha va al lado del orden
+  if(c.pag==='ficha')p.combate=JSON.stringify(pCombate());   // para elegir de quién
+  return p;
+}
+function pone(m,c,todo){
+  if(!m.canal||!m.canal.vivo()||m.canal.cola()>6)return;   // si la red va lenta no se amontona: se manda lo último cuando haya hueco
+  const P=partes(m,c),d={};let n=0;
+  for(const k in P)if(todo||c.env[k]!==P[k]){d[k]=JSON.parse(P[k]);c.env[k]=P[k];n++;}
+  const ya=Date.now();
+  if(n)c.n++;else if(ya-c.lat<LATIDO)return;
+  c.lat=ya;m.canal.manda({t:'est',para:c.id,s:SES,n:c.n,todo:!!todo,modo:m.modo,vent:m.vent,nombre:m.nombre,p:d});
+}
+function tic(){
+  const ya=Date.now();
+  for(const m of L){
+    for(const c of vivos(m))if(ya-c.visto>VIDA){m.cli.delete(c.id);cambiaCli();}
+    for(const c of vivos(m))try{pone(m,c);}catch(e){console.warn('mando',e);}
+  }
+}
+const txt=(v,n)=>typeof v==='string'?v.replace(/[\u0000-\u001f<>]/g,' ').trim().slice(0,n):'';
+const PAGS=['combate','grupo','ficha','escena','sonido'];
+async function llega(m,o){
+  if(typeof o.c!=='string'||!/^[\w-]{6,24}$/.test(o.c))return;
+  let c=m.cli.get(o.c);
+  if(o.t==='adios'){if(c){m.cli.delete(o.c);cambiaCli();}return;}
+  if(o.t==='hola'){
+    const nue=!c;
+    if(nue){if(m.cli.size>=MAX_CLI)return;c={id:o.c,n:0,env:{},lat:0,hechas:new Map()};m.cli.set(o.c,c);}
+    c.visto=Date.now();c.nom=txt(o.nom,30)||'Dispositivo';c.pag=PAGS.includes(o.pag)?o.pag:'combate';c.ficha=txt(o.ficha,60);c.ancho=o.ancho===true;c.v=Number.isInteger(o.v)&&o.v>=1&&o.v<=8?o.v:0;
+    if(nue){toast(c.nom+' conectado a la ventana '+m.vent,4000);cambiaCli();}
+    pone(m,c,nue||o.todo===true||o.s!==SES);return;
+  }
+  if(!c||o.s!==SES)return;   // de otra sesión de la app: el dispositivo volverá a saludar
+  c.visto=Date.now();
+  if(o.t==='img'){
+    for(const id of (Array.isArray(o.ids)?o.ids:[]).slice(0,40)){const x=IMGS.get(id);if(x)m.canal.manda({t:'img',para:c.id,s:SES,id,src:await reducida(x)});}
+    return;}
+  if(o.t==='dado'){   // los dados han caído en la pantalla del dispositivo: cuenta el primero que contesta
+    if(m.dado&&o.id===m.dado.id&&!m.dado.hecho&&o.r&&Number.isFinite(o.r.total)&&Array.isArray(o.r.dados)){Object.defineProperty(m.dado,'hecho',{value:true});
+      mesaResultado({ventana:m.vent,notacion:m.dado.notacion,total:Math.trunc(o.r.total),dados:o.r.dados.slice(0,20).map(Number).filter(Number.isFinite),mod:Number.isFinite(o.r.mod)?Math.trunc(o.r.mod):0});}
+    return;}
+  if(o.t!=='acc'||typeof o.id!=='string'||o.id.length>24)return;
+  /* una orden puede llegar dos veces (el dispositivo insiste si no le contestan): se hace una y se repite la respuesta */
+  if(c.hechas.has(o.id)){const r=c.hechas.get(o.id);if(r)m.canal.manda(r);return;}
+  c.hechas.set(o.id,null);if(c.hechas.size>200)c.hechas.delete(c.hechas.keys().next().value);
+  const veto=m.modo==='ver'?'Este dispositivo solo puede mirar':pausado();
+  m.canal.manda({t:'rec',para:c.id,s:SES,id:o.id});   // recibida: una tirada puede tardar en caer
+  const r=veto?{ok:false,txt:veto}:await ejecuta(o.a&&typeof o.a==='object'?{...o.a,v:o.a.v??(c.v||m.vent)}:null);
+  const res={t:'res',para:c.id,s:SES,id:o.id,ok:r.ok,txt:r.txt||''};c.hechas.set(o.id,res);m.canal.manda(res);
+  for(const x of L)for(const y of vivos(x))pone(x,y);   // el cambio, sin esperar al siguiente repaso
+}
+
+/* ---------- alta, baja y diálogo del QR ---------- */
+async function conecta(m){
+  if(m.canal||!SB)return;
+  const s=m.secreto;m.canal={vivo:()=>false,cola:()=>0,manda(){},cierra(){}};   // mientras se abre
+  const c=await abreCanal(SB,s,{soy:'app',alLlegar:o=>{if(m.secreto===s)llega(m,o);},alEstado:()=>cambiaCli()});
+  if(m.secreto!==s||!L.includes(m))c.cierra();else m.canal=c;
+}
+function corta(m){const c=m.canal;m.canal=null;m.cli.clear();if(c){Promise.resolve(c.manda({t:'fin'})).finally(()=>setTimeout(()=>c.cierra(),400));}}
+function crea(){
+  if(!MS_CARGADO)carga();
+  const oc=new Set(msVentLista());for(const m of L)oc.add(m.vent);
+  let n=2;while(oc.has(n))n++;
+  if(n>8){toast('Ya hay ocho ventanas: quita una para añadir un dispositivo',5000);return;}
+  const m=nuevo(n);L.push(m);guarda();mesaDispPon(n,true);conecta(m);
+  if(document.documentElement.classList.contains('mm-pantalla')&&$('#ms-bar').innerHTML)msVentana(n);
+  abreDlg(m);
+}
+function quita(n){
+  const m=de(n);if(!m)return;
+  L=L.filter(x=>x!==m);corta(m);guarda();mesaDispPon(n,false);if(DLG&&DLG.m===m)DLG.d.close();
+  msEstado();msVentTabs();mesaPanelRender();toast('La ventana '+n+' ya no se ve en ningún dispositivo: su código QR deja de valer',5000);
+}
+let MS_CARGADO=false;
+function carga(){MS_CARGADO=true;if(!$('#ms-bar').innerHTML){msLoad();ambLibCarga();}}   // el estudio solo lee sus escenas y plantillas al abrir su página
+let DLG=null;
+function qrSVG(t){
+  const q=qrcode(0,'M');q.addData(t);q.make();const n=q.getModuleCount(),b=4;let d='';
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))d+='M'+(x+b)+' '+(y+b)+'h1v1h-1z';
+  return '<svg viewBox="0 0 '+(n+b*2)+' '+(n+b*2)+'" role="img" aria-label="Código QR del enlace" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="'+d+'" fill="#000"/></svg>';
+}
+function abreDlg(m){
+  if(DLG)DLG.d.close();
+  const d=document.createElement('dialog');d.className='ask mando-dlg';d.setAttribute('aria-labelledby','mando-t');DLG={d,m};
+  d.innerHTML='<h3 id="mando-t">'+ic('movil')+' Ventana '+m.vent+' en un dispositivo</h3><div class="mando-cols"><div class="mando-qr" data-q></div><div class="mando-ops">'
+    +'<p>Escanea el código con la cámara del móvil o del iPad. No hace falta cuenta ni instalar nada.</p>'
+    +'<label class="f">Nombre<input type="text" maxlength="40" data-nom placeholder="Ej.: Mi iPad"></label>'
+    +'<fieldset><legend>Quién lo usa</legend><label class="chk"><input type="radio" name="mando-m" value="master"> <span><b>Yo, para manejar la partida</b><small>Turnos, vida, fichas, escenas y sonido. Enseña datos del máster.</small></span></label>'
+    +'<label class="chk"><input type="radio" name="mando-m" value="ver"> <span><b>Los jugadores, solo para mirar</b><small>Solo lo que envíes a esta ventana. No puede tocar nada.</small></span></label></fieldset>'
+    +'<p class="mando-est" data-est role="status"></p></div></div>'
+    +'<p class="hint">Quien tenga este código puede entrar mientras la app esté abierta. Si lo ha visto quien no debe, cámbialo.</p>'
+    +'<div class="inline askrow"><button type="button" class="btn sm ghost danger" data-x="quita">Quitar el dispositivo</button><button type="button" class="btn sm" data-x="renueva">Cambiar el código</button><button type="button" class="btn sm" data-x="copia">Copiar el enlace</button><button type="button" class="btn primary" data-x="cierra">Listo</button></div>';
+  const pinta=()=>{d.querySelector('[data-q]').innerHTML=qrSVG(enlace(m));};pinta();
+  d.querySelector('[data-nom]').value=m.nombre;d.querySelector('[value="'+m.modo+'"]').checked=true;
+  d.addEventListener('input',e=>{if(e.target.dataset.nom!==undefined){m.nombre=e.target.value.slice(0,40);guarda();}});
+  d.addEventListener('change',e=>{if(e.target.name==='mando-m'){m.modo=e.target.value==='ver'?'ver':'master';guarda();for(const c of vivos(m)){c.env={};pone(m,c,true);}}});
+  d.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;const a=b.dataset.x;
+    if(a==='cierra')d.close();else if(a==='quita')quita(m.vent);
+    else if(a==='copia')navigator.clipboard.writeText(enlace(m)).then(()=>toast('Enlace copiado'),()=>toast('No se ha podido copiar'));
+    else{corta(m);m.secreto=nuevoSecreto();guarda();conecta(m);pinta();cambiaCli();toast('Código nuevo: el anterior ya no vale');}});
+  d.addEventListener('close',()=>{d.remove();if(DLG&&DLG.d===d)DLG=null;});
+  document.body.append(d);d.showModal();cambiaCli();
+}
+/* lo que sabe de la ventana n el panel de ventanas (js/mesa/mesa-estudio.js): su nombre, para quién es y qué dispositivos hay conectados */
+const info=n=>{const m=de(n);return m?{nombre:m.nombre,modo:m.modo,con:vivos(m).map(c=>c.nom)}:null;};
+function cambiaCli(){
+  mesaPanelRender();   // y el recuento de la barra baja
+  if(!DLG)return;const {d,m}=DLG,n=vivos(m).map(c=>c.nom),e=d.querySelector('[data-est]'),con=m.canal&&m.canal.vivo();
+  e.classList.toggle('ok',n.length>0);
+  e.textContent=n.length?'Conectado: '+n.join(', '):con?'Esperando a que escanees el código…':'Conectando con el servidor…';
+}
+/* La ventana de mesa por defecto: al iniciar la app, con la sesión abierta y la carga terminada, y solo para el máster de la campaña. El proceso principal la abre
+   una vez por arranque (a pantalla completa en el segundo monitor; con uno solo, minimizada), si el ajuste del menú de Esc está puesto. Va a la primera ventana que no sea un dispositivo. */
+function porDefecto(){
+  const S=window.__AppShell.mesa;if(!S.auto)return;
+  const t=setInterval(()=>{
+    if(!SB_USER||document.getElementById('loading'))return;
+    clearInterval(t);
+    const n=[1,2,3,4,5,6,7,8].find(x=>!mesaEsDisp(x));
+    if(n&&!esJug()&&nombreCampVisible())S.auto(n);
+  },500);
+}
+/* lo llama arranque.js con la interfaz ya evaluada */
+let iniciado=false;
+function inicia(){
+  if(iniciado||!window.__AppShell||!window.__AppShell.mesa)return;iniciado=true;
+  L=lee();
+  if(L.length)carga();
+  for(const m of L)mesaDispPon(m.vent,true);
+  document.addEventListener('hdm-mando-nuevo',crea);
+  document.addEventListener('hdm-mando-qr',e=>{const m=de(e.detail);if(m)abreDlg(m);});
+  document.addEventListener('hdm-mando-quita',e=>quita(e.detail));
+  mesaAlDado((n,p)=>{const m=de(n);if(!m)return;if(!m.cli.size){toast('No hay ningún dispositivo conectado a la ventana '+n,4000);return;}m.dado={id:nuevoId(6),notacion:p.notacion};});
+  porDefecto();
+  const S=window.__AppShell.mesa;
+  if(S.onAccion)S.onAccion(async x=>{if(!x||!x.accion||pausado())return;if(!MS_CARGADO)carga();const r=await ejecuta({...x.accion,v:x.ventana});if(!r.ok&&r.txt)toast(r.txt,4000);});   // lo que se toca en una ventana de un monitor
+  setInterval(()=>{if(L.length){for(const m of L)if(!m.canal)conecta(m);tic();}},CADA);
+  addEventListener('pagehide',()=>{for(const m of L)if(m.canal)m.canal.manda({t:'pausa'});});
+  window.__Mandos={info,carga,lista:()=>L,abre:n=>{const m=de(n);if(m)abreDlg(m);},enlace:n=>{const m=de(n);return m?enlace(m):'';}};
+}
+export {inicia};

@@ -16,5 +16,7 @@ let grEntra=false;try{grEntra=grIrCampana();}catch(e){console.warn('grIrCampana'
 showView();
 cargaSoloApp('tablero',{css:true}).then(m=>m&&m.inicia());   // el tablero del máster: solo la app (js/solo-app/); en la web no hace nada
 cargaSoloApp('barra-baja',{css:true}).then(m=>m&&m.inicia());   // la placa de latón abajo del todo, al 100 % y ocultable, con accesos rápidos: solo la app (js/solo-app/barra-baja.js)
+cargaSoloApp('ventanas-mesa',{css:true}).then(m=>m&&m.inicia());   // la tira de ventanas de mesa abiertas, en todas las pantallas, y la ventana flotante que las maneja: solo la app
+cargaSoloApp('mandos',{css:true}).then(m=>m&&m.inicia());   // ventanas de mesa en un móvil o un iPad (código QR) y lo que se toca en la propia ventana: solo la app
 if(grEntra)requestAnimationFrame(()=>{try{libroAbre();}catch(e){console.warn('libroAbre',e);}});   // y su tapa se abre (la del libro de antes se cerró al recargar)
 export {grEntra};

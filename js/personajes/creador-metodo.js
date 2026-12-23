@@ -72,7 +72,7 @@ function pjwPrefab(i){const w=pjwPrefabW(i);if(w)pjwGenera(w,'prefab');}
 /* Vista previa de un prefabricado: su hoja completa, de solo lectura, antes de reclamarlo. */
 let PJV=null,pjTabAntes='';
 function pjVistaPinta(){
-  const m=$('#pjvmodal'),b=$('#pjv-body');if(!PJV)return;
+  const b=$('#pjv-body');if(!PJV)return;
   b.innerHTML='<p class="hint" role="status">'+esc(T('Vista previa: así queda la hoja. Puedes mirar las pestañas, pero no se cambia nada hasta que reclames el personaje.'))+'</p>'+pjSheetHTML(PJV.f,'libre');
   for(const e of b.querySelectorAll('input,select,textarea,button'))if(!e.matches('[data-act="pjtab"]'))e.disabled=true;
    // los enlaces se conservan (de ellos salen las fichas emergentes al pasar el ratón); el clic se bloquea más abajo

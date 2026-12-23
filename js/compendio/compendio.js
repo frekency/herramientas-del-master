@@ -17,7 +17,8 @@ import {Indice} from '../nucleo/paleta-comandos.js';
 import {cambiosPuerta,pjCargado,pjEdit,pjSel,pjSyncRec} from '../personajes/personajes-motor.js';
 import {pjCfg,pjCfgSet,pjRender} from '../personajes/personajes.js';
 import {ruleLinks,ruleSum} from './reglas.js';
-import {IT_NEW,myMod} from './crear-contenido.js';
+import {IT_NEW} from './crear-contenido.js';
+import {modPesoMio,modsMios} from './modulo-campana.js';
 import {mcCompartidos} from '../cuenta/campanas-cuentas-y-sincronizacion.js';
 /* ---------- compendio: objetos, dotes, clases, especies y trasfondos ---------- */
 // Lo que traigan los módulos activos. Como en conjuros, una entrada de un módulo sustituye a la de otro con el mismo nombre.
@@ -85,14 +86,14 @@ function hbcSave(l){try{Store.set(HBKEY,JSON.stringify(l));}catch{}try{Indice.in
 const hbSlug=n=>'hb:'+String(n).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,70);
 function hbOn(n){const l=pjCfg().hbOn;return !Array.isArray(l)||l.some(k=>fold(k)===fold(n));}
 function hbSet(n,on){
-  const mine=((myMod(false)||{}).reglas||[]).map(x=>x.n);let l=Array.isArray(pjCfg().hbOn)?pjCfg().hbOn.slice():mine;
+  const mine=modsMios().flatMap(m=>m.reglas||[]).map(x=>x.n);let l=Array.isArray(pjCfg().hbOn)?pjCfg().hbOn.slice():mine;
   l=l.filter(k=>fold(k)!==fold(n));if(on)l.push(n);pjCfgSet({hbOn:l});
 }
 function compList(tab,todas){
   if(tab==='subclases')return compList('rasgos',todas).filter(x=>x.tipo==='Subclase').sort((a,b)=>fold(a.cls).localeCompare(fold(b.cls))||fold(a.sub||a.n).localeCompare(fold(b.sub||b.n)));   // vista de los rasgos de tipo Subclase
   const camp=tab==='reglas'&&!todas?hbcLoad().map(x=>({n:String(x.n),cat:String(x.cat||'Homebrew'),tag:String(x.tag||''),d:String(x.d).slice(0,20000),ref:x.ref!==false,_src:'Homebrew de la campaña',_full:'Homebrew de la campaña',_camp:true})):[];
   const hbt=tab==='tablas'&&!todas?TABLES.map(tb=>({n:tb.n,cat:'Homebrew',_src:'Homebrew',_full:'Homebrew (tus tablas)',_camp:true,_hbt:tb})):[];
-  const mod=[...activeMods().filter(modVeJug),...mcCompartidos()].sort((a,b)=>!!a.mine-!!b.mine).flatMap(md=>(md[tab]||[]).filter(x=>x&&x.n).map(x=>({...x,n:String(x.n),_src:md.ab||md.n,_full:`${md.n}${pgNum(x.pg)?`, p. ${pgNum(x.pg)}`:''}`,_book:md.n,_mid:md.id,_mine:!!md.mine,img:IMG_TYPES.includes(tab)?(x.img||TOKC.get(imgKey(md,tab,x))):undefined})));   // un módulo nunca se pinta como HTML de confianza
+  const mod=[...activeMods().filter(modVeJug),...mcCompartidos()].sort((a,b)=>modPesoMio(a)-modPesoMio(b)).flatMap(md=>(md[tab]||[]).filter(x=>x&&x.n).map(x=>({...x,n:String(x.n),_src:md.ab||md.n,_full:`${md.n}${pgNum(x.pg)?`, p. ${pgNum(x.pg)}`:''}`,_book:md.n,_mid:md.id,_mine:!!modPesoMio(md),img:IMG_TYPES.includes(tab)?(x.img||TOKC.get(imgKey(md,tab,x))):undefined})));   // un módulo nunca se pinta como HTML de confianza
   // mismo nombre en varias fuentes: gana lo revisado (o lo propio); lo pendiente no pisa a lo anterior y solo le añade su etiqueta
   const imgDe=new Map();for(const x of mod)if(x.img&&!imgDe.has(fold(x.n)))imgDe.set(fold(x.n),x.img);   // la ilustración de un módulo no se pierde si manda la ficha de otro módulo
   const by=new Map();for(const x of [...mod,...camp,...hbt]){const k=fold(x.n),e=by.get(k);
@@ -214,6 +215,7 @@ function cmBody(x,tab=cmTab){
   const head=tab==='objetos'&&x.k==='magico'?[x.t,x.r].filter(Boolean).join(', ')+(x.s?` (${x.s})`:''):tab==='dotes'?(x.cat?`Dote ${fold(x.cat)==='origen'?'de origen':x.cat.toLowerCase()}`:'')+(x.req?` (requisitos: ${x.req})`:''):tab==='reglas'&&(x._mine||x._camp)?'Regla homebrew':'';
   const facts=tab==='subclases'?[['Clase',x.cls]]:tab==='especies'?[['Tipo de criatura',x.tipo],['Tamaño',x.tam],['Velocidad',x.vel]]:tab==='clases'?Object.entries(x.info||{}):tab==='rasgos'?[['Clase',x.cls],['Subclase',x.sub],['Nivel',x.nv]]:[];
   const body=cmDesc(x)
+    +(tab==='objetos'&&Array.isArray(x.pag)&&x.pag.length&&!esJug()?`<details class="cmpag"><summary>Lo que lleva escrito (${x.pag.length} ${x.pag.length===1?'página':'páginas'}; solo lo ves tú hasta que lo des)</summary>${x.pag.map(e=>`<h4 class="noi18n">${esc(e.t)}</h4><p class="noi18n" style="white-space:pre-wrap">${esc(e.x)}</p>`).join('')}</details>`:'')
     +(tab==='subclases'?subRasgos(x).map(r=>`<h4>${r.nv?'Nivel '+esc(r.nv)+' · ':''}${esc(r.base||r.n)}</h4>`+cmDesc(r)).join(''):'')
     +(tab==='clases'?(()=>{const l=compList('rasgos').filter(r=>r.tipo==='Subclase'&&fold(r.cls)===fold(x.n));return l.length?`<p><b>Subclases de manuales:</b> ${l.map(r=>esc(r.sub||r.base)+' <span class="tag">'+esc(r._src||'')+'</span>').join(', ')}</p>`:'';})():'');
   return `<div class="cmbody">${revBar(x)}${pendBar(tab==='subclases'?'rasgos':tab,x)}${head?`<p class="cmhead">${esc(head)}</p>`:''}${(fs=>fs.length?`<div class="cmfacts">${fs.map(([l,v])=>`<p><b>${esc(l)}:</b> ${esc(v)}</p>`).join('')}</div>`:'')(facts.filter(f=>f[1]))}<div class="cmwrap">${x.img&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(x.img)?`<img class="cmimg" src="${x.img}" alt="" loading="lazy">`:''}${body}</div>${relTablas(tab,x)}<p class="cmsrc">Fuente: ${esc(x._full)}</p></div>`;

@@ -1,3 +1,4 @@
+import '../combate/exploracion.js';
 import {mpUsarLugar} from '../combate/mapa-tactico.js';   // cadena de evaluación (js/main.js): va tras el mapa táctico y antes de menu-escritorio
 import {$,esc} from '../nucleo/utilidades-iniciales.js';
 import {toast} from '../combate/combate.js';
@@ -374,6 +375,7 @@ function cuadHTML(l,it){
 function cuadCambia(c,luego){
   const m=cpGet(V.en);if(!m||!dm()||!lam||!m.mapa||!m.campos.combate)return;
   const r=MapasTacticos.normMapa({...(cuadV(m)||{...cuadBase(),cuad:true}),...c,w:Mw(),h:Mh()});
+  if(m.campos.plano)m.campos.plano=Plano.reescala(m.campos.plano,cuadV(m)||r,r);   // las paredes (sección «Mapas») siguen sobre el dibujo
   m.campos.cuadricula={w:r.w,h:r.h,casilla:r.casilla,offx:r.offx,offy:r.offy,cuad:r.cuad};guarda(m,luego);rejilla();cuadPanel();
 }
 /* pone en los controles lo que vale ahora (sin tocar el que se está usando) y cuántas casillas salen */
@@ -633,7 +635,7 @@ const A={
   quitamapa:async()=>{
     const id=V.sel,it=cpGet(id);if(!it||!it.mapa)return;const n=(it.campos.pines||[]).length,na=dm()?anGet(id).length:0,qu=[n&&'sus chinchetas',na&&(na===1?'su anotación':'sus '+na+' anotaciones')].filter(Boolean);
     if(!await Dlg.si('¿Quitar el mapa de '+cpName(it)+'?'+(qu.length?' Se quitan también '+qu.join(' y ')+(n?'; los lugares se conservan':'')+'.':''),{aceptar:'Quitar',peligro:true}))return;
-    const o=cpGet(id);if(!o)return;if(V.an&&V.an.lu===id)V.an=null;delete o.mapa;delete o.campos.cuadricula;delete o.campos.generado;o.campos.pines=[];o.campos.vermapa=o.campos.principal=false;anQuita(id);guarda(o);refresca();},
+    const o=cpGet(id);if(!o)return;if(V.an&&V.an.lu===id)V.an=null;delete o.mapa;delete o.campos.cuadricula;delete o.campos.plano;delete o.campos.generado;o.campos.pines=[];o.campos.vermapa=o.campos.principal=false;anQuita(id);guarda(o);refresca();},
   /* anotaciones (solo máster): color y tamaño de la que se escribe, borrarla, cerrar el editor, ocultarlas todas y «Anotación aquí» del cuadro del clic derecho */
   ancol:b=>anAj({c:b.dataset.v}),ans:b=>{const a=V.an&&anIt(V.an.id,V.an.lu);if(a)anAj({s:anSz(a,+b.dataset.d)});},
   anok:()=>anCierra(false,true),
@@ -682,7 +684,7 @@ function monta(){
     if(t.dataset.mpg&&t.type==='number'){if(t.value.trim()===''||!Number.isFinite(+t.value))cuadPanel();else cuadCambia({[t.dataset.mpg]:+t.value});return;}
     if(!t.matches('.mp-file')||!t.files[0])return;
     const id=t.dataset.id,it=cpGet(id),nuevo=it&&!it.mapa;if(!it)return;
-    cpMapImage(t.files[0],it,()=>{if(it.campos.cuadricula){delete it.campos.cuadricula;guarda(it);}modelo();V.edit=false;entra(id,{otra:true});if(nuevo)toast(Notas.lugarConocido(it)&&it.visibilidad!=='dm'?'Mapa añadido':'Mapa añadido, de momento solo para ti. Pulsa «Colocar» para poner sus lugares');});});
+    cpMapImage(t.files[0],it,()=>{if(it.campos.cuadricula){delete it.campos.cuadricula;delete it.campos.plano;guarda(it);}modelo();V.edit=false;entra(id,{otra:true});if(nuevo)toast(Notas.lugarConocido(it)&&it.visibilidad!=='dm'?'Mapa añadido':'Mapa añadido, de momento solo para ti. Pulsa «Colocar» para poner sus lugares');});});
   R.addEventListener('submit',e=>{
     e.preventDefault();const f=e.target,n=String(f.elements.n.value||'').trim();if(!n)return;
     if(f.matches('.mp-primero')){const l=porNombre(n)||cpNew('lugar',n);eligeImagen(l.id);return;}

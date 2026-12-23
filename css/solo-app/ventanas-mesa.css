@@ -1,0 +1,29 @@
+/* ===== Ventanas de mesa abiertas: la tira y la ventana flotante (SOLO la app; js/solo-app/ventanas-mesa.js) ===== */
+.mesatira{position:fixed;left:0;right:0;bottom:0;z-index:2147483000;display:flex;align-items:center;gap:6px;height:34px;padding:0 14px;box-sizing:border-box;overflow:auto hidden;scrollbar-width:none;
+  background:#241a12;border-top:1px solid #a8873a;color:#f3e6c8;font:14px/1.2 var(--f-body,Inter,system-ui,sans-serif)}
+.mesatira[hidden],.mesaflota[hidden]{display:none}
+html.libro-placa.barra-baja:not(.bb-oculta) .mesatira{bottom:56px}
+.vt-t{flex:none;color:#cdb98f;margin-right:4px}
+.vt-b{display:flex;align-items:center;gap:7px;flex:0 1 auto;min-width:0;max-width:340px;height:28px;padding:0 11px;border:1px solid #6d5734;border-radius:6px;background:#3a2a1d;color:#f3e6c8;font:inherit;cursor:pointer;white-space:nowrap}
+.vt-b .ic{flex:none;width:15px;height:15px}
+.vt-b b{flex:none;font-weight:700}
+.vt-b span{overflow:hidden;text-overflow:ellipsis;color:#dccba4}
+.vt-b:hover{background:#4d3827}
+.vt-b[aria-pressed=true]{background:#d6b560;border-color:#f6e6b0;color:#2a1f14}
+.vt-b[aria-pressed=true] span{color:#3d2a0e}
+.vt-b:focus-visible{outline:2px solid #f6e6b0;outline-offset:1px}
+.vt-mas{flex:none}
+.mesaflota{position:fixed;left:14px;top:14px;z-index:2147483001;width:clamp(340px,30vw,480px);max-width:calc(100vw - 16px);display:flex;flex-direction:column;overflow:hidden;box-sizing:border-box;background:var(--surface);color:var(--fg);border:1px solid var(--base-control,var(--line));border-radius:10px;box-shadow:0 12px 34px rgb(0 0 0/.5)}
+.mf-cab{display:flex;align-items:center;gap:9px;padding:4px 4px 4px 13px;cursor:move;touch-action:none;user-select:none}
+.mf-n{flex:none}
+.mf-q{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:14px}
+.mf-x{flex:none;width:40px;height:36px;border:0;border-radius:6px;background:none;color:inherit;font:16px/1 system-ui,sans-serif;cursor:pointer}
+.mf-x:hover{background:color-mix(in srgb,var(--fg) 12%,transparent)}
+.mf-x:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.mf-ver{aspect-ratio:16/9;background:#000}
+.mf-ver iframe{display:block;width:100%;height:100%;border:0}
+.mesaflota.arr iframe{pointer-events:none}
+.mf-act{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px 12px}
+.mf-act select{flex:1 1 100%;min-width:0}
+body.modal-open :is(.mesatira,.mesaflota){z-index:6}
+@media print{.mesatira,.mesaflota{display:none!important}}

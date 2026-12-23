@@ -27,6 +27,7 @@ const ALIN = ['izq', 'centro', 'der'];
 const MAX_CAPAS = 40;
 const MAX_ESCENA_IMG = 24_000_000;
 const num = (v, min, max, def) => { const n = Number(v); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : def; };
+const idDe = v => (typeof v === 'string' && /^[\w-]{1,60}$/.test(v) ? { id: v } : {});   // para mandar cambios desde la propia ventana (mesa:accion)
 const txt = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
 
 function validarCapa(c, i) {
@@ -87,13 +88,28 @@ function validarCapa(c, i) {
     o.cuadOp = num(c.cuadOp, 0.05, 1, 0.3);
     o.celda = num(c.celda, 0.5, 20, 2.5);        // cm de una casilla sobre la pantalla (2,5 cm = 1 pulgada)
     o.pantalla = num(c.pantalla, 15, 600, 122);  // cm de ancho real de la pantalla (una tele de 55" mide unos 122 cm)
+    o.auto = c.auto === true;   // la medida la da el monitor en el que está la ventana; `pantalla` queda para la vista previa y para cuando no se sabe
     o.offx = num(c.offx, 0, 1, 0); o.offy = num(c.offy, 0, 1, 0);   // desplazamiento de la cuadrícula, en fracción de casilla
+    // el mapa táctico de Combate: el tablero en píxeles de su imagen, la zona que se ve y si cada casilla mide 2,5 cm de verdad
+    const z = c.tac && typeof c.tac === 'object' ? c.tac : null;
+    if (z) {
+      const w = num(z.w, 1, 20000, 1), h = num(z.h, 1, 20000, 1);
+      o.tac = { w, h, casilla: num(z.casilla, 1, 5000, 70), ox: num(z.ox, 0, 5000, 0), oy: num(z.oy, 0, 5000, 0), cols: Math.trunc(num(z.cols, 1, 400, 1)), filas: Math.trunc(num(z.filas, 1, 400, 1)),
+        x0: num(z.x0, 0, 1, 0), y0: num(z.y0, 0, 1, 0), x1: num(z.x1, 0, 1, 1), y1: num(z.y1, 0, 1, 1), real: z.real === true,
+        ...(typeof z.niebla === 'string' && z.niebla.length <= 8000 && /^[A-Za-z0-9+/]*={0,2}$/.test(z.niebla) ? { niebla: z.niebla } : {}),   // lo descubierto: un bit por casilla (js/combate/niebla-core.js)
+        ...(typeof z.sombra === 'string' && z.sombra && z.sombra.length <= 16000 && /^[A-Za-z0-9+/]*={0,2}$/.test(z.sombra) ? { sombra: z.sombra } : {}) };   // la luz: dos bits por casilla (tacSombra, js/mesa/mesa-estudio.js)
+      if (!(o.tac.x1 > o.tac.x0 && o.tac.y1 > o.tac.y0)) Object.assign(o.tac, { x0: 0, y0: 0, x1: 1, y1: 1 });
+      if (!o.src && typeof c.src === 'string' && URL_AUDIO.test(c.src)) o.src = c.src;   // un mapa por enlace https
+      o.areas = typeof c.areas === 'string' && c.areas.length <= MAX_IMG && IMG.test(c.areas) ? c.areas : '';
+      o.titulo = txt(c.titulo, 200);
+    }
     o.tokens = (Array.isArray(c.tokens) ? c.tokens : []).filter(t => t && typeof t === 'object' && !t.oculto).slice(0, MAX_TOKENS_MAPA).map((t, k) => ({
       id: typeof t.id === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(t.id) ? t.id : 't' + k,
       x: num(t.x, -10, 400, 0), y: num(t.y, -10, 400, 0), tam: num(t.tam, 0.5, 8, 1),
       n: txt(t.n, 40),
       color: typeof t.color === 'string' && COLOR.test(t.color) ? t.color : '#888888',
       src: typeof t.src === 'string' && t.src.length <= MAX_TOK && IMG.test(t.src) ? t.src : '',
+      ...(z ? { ini: txt(t.ini, 3), hueco: t.hueco === true, caido: t.caido === true, turno: t.turno === true } : {}),
     }));   // las fichas ocultas no llegan nunca a la ventana de los jugadores
     return o;
   }
@@ -127,7 +143,7 @@ function validarEscena(p) {
     const v = validarCapa(c, capas.length);
     if (!v) continue;
     if (v.src) { bytes += v.src.length; if (bytes > MAX_ESCENA_IMG) return null; }
-    if (v.tipo === 'mapa') { for (const t of v.tokens) bytes += t.src.length; if (bytes > MAX_ESCENA_IMG) return null; }
+    if (v.tipo === 'mapa') { bytes += (v.areas || '').length; for (const t of v.tokens) bytes += t.src.length; if (bytes > MAX_ESCENA_IMG) return null; }
     if (capas.some(x => x.id === v.id)) v.id = v.id + '_' + capas.length;
     capas.push(v);
   }
@@ -174,11 +190,11 @@ function validar(p) {
     const lista = (Array.isArray(p.lista) ? p.lista : []).slice(0, 8).map(j => {
       j = j && typeof j === 'object' ? j : {};
       return {
-        n: txt(j.n, 40), cls: txt(j.cls, 60), col: typeof j.col === 'string' && COLOR.test(j.col) ? j.col : '',
+        ...idDe(j.id), n: txt(j.n, 40), cls: txt(j.cls, 60), col: typeof j.col === 'string' && COLOR.test(j.col) ? j.col : '',
         pg: ent(j.pg, 0, 9999), max: ent(j.max, 0, 9999), tmp: ent(j.tmp, 0, 9999), ca: ent(j.ca, 0, 99), agot: ent(j.agot, 0, 6),
         esp: (Array.isArray(j.esp) ? j.esp : []).slice(0, 9).map(e => ({ lv: ent(e && e.lv, 1, 9), max: ent(e && e.max, 0, 9), uso: ent(e && e.uso, 0, 9) })).filter(e => e.max > 0),
         pacto: j.pacto && typeof j.pacto === 'object' ? { nivel: ent(j.pacto.nivel, 1, 9), max: ent(j.pacto.max, 0, 9), uso: ent(j.pacto.uso, 0, 9) } : null,
-        rec: (Array.isArray(j.rec) ? j.rec : []).slice(0, 8).map(r => ({ n: txt(r && r.n, 30), max: ent(r && r.max, 0, 99), uso: ent(r && r.uso, 0, 99) })).filter(r => r.n && r.max > 0),
+        rec: (Array.isArray(j.rec) ? j.rec : []).slice(0, 8).map(r => ({ ...idDe(r && r.id), n: txt(r && r.n, 30), max: ent(r && r.max, 0, 99), uso: ent(r && r.uso, 0, 99) })).filter(r => r.n && r.max > 0),
       };
     });
     return { tipo: 'grupo', lista };
@@ -214,4 +230,18 @@ function validar(p) {
   return null;
 }
 
-module.exports = { validar, notacionValida };
+// Lo que se toca en una ventana de mesa (pasar turno, mover una ficha o una capa, la vida de un personaje…). Aquí solo se comprueba la forma: un objeto plano y
+// corto, con una acción de la lista; quién es quién y si se puede lo decide la página del máster (js/solo-app/mandos-acciones.js).
+const ACCIONES = ['turno', 'telon', 'limpiar', 'capa', 'ver', 'ficha', 'cuenta', 'pj', 'pjslot', 'pjpact', 'pjrec'];
+function validarAccion(a) {
+  if (!a || typeof a !== 'object' || !ACCIONES.includes(a.k)) return null;
+  const o = {};
+  for (const [k, v] of Object.entries(a).slice(0, 12)) {
+    if (!/^[a-z]{1,8}$/.test(k)) continue;
+    if (typeof v === 'string') o[k] = v.slice(0, 60);
+    else if (typeof v === 'boolean' || Number.isFinite(v)) o[k] = v;
+  }
+  return o;
+}
+
+module.exports = { validar, notacionValida, validarAccion };

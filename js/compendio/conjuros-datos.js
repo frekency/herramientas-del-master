@@ -6,6 +6,7 @@ import {rich} from './ficha-criatura.js';
 import {activeMods,EKEY,importModule,LBKEY,lsGet,lsSet,mods,offFold,PKEY,SCHOOLS,SKEY} from './modulos.js';
 import {GRP,grpSync} from '../campana/grupos-campana.js';
 import {mdRef,TABLES} from './tablas.js';
+import {modPesoMio} from './modulo-campana.js';
 import {pendBar} from './modulos-pantalla.js';
 import {modVeJug,refreshCompView} from '../nucleo/jugador.js';
 import {CP,cpLoad} from '../campana/campana-datos.js';
@@ -91,7 +92,7 @@ function setSpells(arr){
 }
 function mergeSpells(){
   const by=new Map();
-  const lib=[...activeMods().filter(modVeJug),...mcCompartidos()].sort((a,b)=>!!a.mine-!!b.mine).flatMap(md=>(md.conjuros||[]).map(s=>({...s,book:md.n,ab:md.ab,_mid:md.id,_mine:!!md.mine})));
+  const lib=[...activeMods().filter(modVeJug),...mcCompartidos()].sort((a,b)=>modPesoMio(a)-modPesoMio(b)).flatMap(md=>(md.conjuros||[]).map(s=>({...s,book:md.n,ab:md.ab,_mid:md.id,_mine:!!modPesoMio(md)})));
   for(const s of lib){
     const b={...s,src:'lib'};
     by.set(fold(b.n),b);

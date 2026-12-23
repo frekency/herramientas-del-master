@@ -5,7 +5,7 @@
    constantes usadas antes de existir). Por eso cada archivo importa primero al anterior («cadena») y aquí se empieza por el ÚLTIMO:
    el recorrido baja por la cadena hasta el primero y se evalúan exactamente en el orden de antes (utilidades-iniciales … arranque).
    Las demás líneas ya no evalúan nada (están hechos) y dejan a la vista el orden. Si añades un archivo: va en la cadena (importa al
-   anterior y el siguiente lo importa a él), aquí en su sitio y en JS_PRECARGA de sw.js. */
+   anterior y el siguiente lo importa a él), aquí en su sitio y ejecuta «npm run precarga» (regenera la precarga de sw.js). */
 import './plantillas/inyectar.js';   // PRIMERO: rellena el HTML de las vistas, el combate y las ventanas (index.html solo trae sus etiquetas vacías)
 import './nucleo/arranque.js';   // arranque de la cadena (ver arriba)
 import './nucleo/utilidades-iniciales.js';
@@ -62,9 +62,11 @@ import './campana/campana.js';
 import './campana/sesion-en-juego.js';
 import './compendio/reglas.js';
 import './compendio/crear-contenido.js';
+import './compendio/modulo-campana.js';   // el módulo propio de cada campaña
 import './nucleo/impresion.js';
 import './cuenta/copias.js';
 import './campana/sesiones-y-reloj.js';
+import './campana/campana-io.js';
 import './nucleo/descansos-bloqueo-y-aspecto.js';
 import './personajes/grimorio-ficha.js';
 import './cuenta/claves-cuenta.js';   // hoja de literales, fuera de la cadena (sin dependencias): la importa antes js/entrada.js
@@ -80,8 +82,11 @@ import './combate/combate-cronica.js';
 import './combate/partida-encuentro.js';
 import './combate/persecucion.js';   // la pantalla de la persecución (rellena `ganchos` de combate.js)
 import './combate/mapa-tactico.js';   // el mapa propio de cada mapa táctico (página «Mapa» del libro): la última de las del combate
+import './combate/mapa-exploracion.js';   // explorar y combatir en el mismo mapa: niebla, selección, alcance e «Iniciar combate»
+import './combate/exploracion.js';   // la pantalla de exploración (#explorar) y los mapas de las escenas de la sesión
 import './mapas/consultar-mapa.js';   // Consultar mapa (#mapa): los lugares de la campaña y sus mapas anidados
 import './mapas/generador-mapas.js';   // el Generador de mapas (#generador, solo máster): un libro a todo lo ancho
+import './mapas/gestor-mapas.js';   // la sección «Mapas» (#mapas, solo máster): todos los mapas de la campaña, con sus paredes, puertas, luces y objetos
 import './nucleo/menu-escritorio.js';   // Esc abre el menú de la app de escritorio (cerrar, bloquear, pantalla completa)
 import './nucleo/menu-contextual.js';   // clic derecho del juego (criatura del combate, Bestiario) en la app de escritorio
 import './mesa/mesa-master.js';   // el libro «Mesa del máster» («Mi mesa» para el jugador): cuenta, historial de tiradas y novedades

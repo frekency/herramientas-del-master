@@ -13,9 +13,10 @@ import {compFind,objPeso} from '../compendio/bestiario.js';
 import {addFromTpl,gvAct,syncModalOpen} from '../compendio/compendio-dar.js';
 import {undo} from '../combate/combate-acciones.js';
 import {mesaFijaEnvia,mtFijaDe,mtRetomar} from '../combate/mapas-tacticos.js';
+import {xeAsegura} from '../combate/exploracion.js';
 import {mods,modTable} from '../compendio/modulos.js';
 import {_set_PARTY,fold,PARTY,PRESETS,presetsIndividuales,saveParty,savePresets,SPELLS} from '../compendio/conjuros-datos.js';
-import {_set_GRP,addPC,addPcInv,addPcSpell,GRP,grpAct,grpSave,loadEncounter,openJug,pcInv,pcSpells,renderEnc,renderParty,renderPcInv,renderPcSpells,saveEncounter} from '../campana/grupos-campana.js';
+import {_set_GRP,addPC,addPcInv,addPcSpell,grpAct,loadEncounter,openJug,pcInv,pcSpells,renderEnc,renderParty,renderPcInv,renderPcSpells,saveEncounter} from '../campana/grupos-campana.js';
 import {_set_tbSel,saveTables,TABLES,tbAct,tbRoll} from '../compendio/tablas.js';
 import {mdAct,renderRev,rvAct} from '../compendio/modulos-pantalla.js';
 import {cmTb,compList} from '../compendio/compendio.js';
@@ -39,9 +40,11 @@ import {_set_epDraft,_set_epEvHits,_set_epSel,cpRenderList,epAddMon,epDraft,epEv
 import {cpEvDesdeEscena,cpFmQuita,cpFmReloj,cpNew,cpRenderDet,juegoAct,juegoNotaPJ} from '../campana/sesion-en-juego.js';
 import {hbAct} from '../compendio/reglas.js';
 import {itAct} from '../compendio/crear-contenido.js';
+import {campMarca,campModDe,campModSuelta} from '../compendio/modulo-campana.js';
 import {prtGen,prtHoja,prtImprimir,prtOpciones,prtSesion,prtVista,prtVistaCierra} from './impresion.js';
-import {audAnadir,audCarga,audGuarda,audRender,bkBajar,updRefresca} from '../cuenta/copias.js';
+import {audAnadir,audCarga,audGuarda,audRender,bkBajar} from '../cuenta/copias.js';
 import {cpSesNuevaHTML,pjRelojPregunta,sesMundo,sesAbre,sesActuar,sesCierra,simCopia,simHTML,simImporta} from '../campana/sesiones-y-reloj.js';
+import {cioAct} from '../campana/campana-io.js';
 import {grEfecto,grEfectosPon,grFichaOn,lkBloquear,lkGuardar,lkGuardarPin,lkPrefs,PREFS,relActuar} from './descansos-bloqueo-y-aspecto.js';
 import {_set_grPgVa,grIrClave,grPasaTab,grReparte,grVista,grVistaAbre,grVistaCierra,grVistaPuede,grVistaSale} from '../personajes/grimorio-ficha.js';
 import {acOpen,campCerrar,campOpen,pzHash,pzNorm,renderCamps,SB,SB_USER,scRun,scSoltar,scVincular} from '../cuenta/campanas-cuentas-y-sincronizacion.js';
@@ -51,6 +54,7 @@ import {catAct} from '../cuenta/catalogo-comunidad.js';
 import {grEstanteria} from '../portada/portada-estanteria.js';
 import {PJS,pjsCargar} from '../personajes/personajes-sync.js';
 import {partidasPendientes} from '../combate/partida-encuentro.js';   // va después en la cadena (js/main.js), pero ya está en la pila al evaluar este: solo se usa al pulsar
+import {mesaEnvia} from '../mesa/mesa-envio.js';
 /* Borrar una campaña: el personaje de un jugador que en la cuenta vuelve a él (ni es mío ni lo creé yo) sale de este dispositivo en vez de quedarse
    aquí como libre (el máster deja de poder leerlo). Misma regla que la sincronización de personajes para no borrar de la cuenta lo ajeno. */
 function campPjAjeno(f){
@@ -111,7 +115,7 @@ function extraAct(act,b,c,e){
       o.textContent=r+' → '+(res||'(sin resultado)');break;}
     case 'cmtbroll':{const x=compList('tablas').find(t=>t.n===b.dataset.n);if(!x)break;const r=tbRoll(cmTb(x)),o=b.parentElement.querySelector('.cmtbres');if(o)o.textContent=r.text||'(vacío)';break;}
     case 'cmtbclone':{const md=mods().list.find(m=>m.id===b.dataset.mid),x=md&&(md.tablas||[]).find(t=>String(t.n)===b.dataset.n);if(!x)break;
-      const tb=modTable(x,0,null);if(!tb)break;tb.id=uid();delete tb._mod;TABLES.push(tb);saveTables();_set_tbSel(tb.id);
+      const tb=modTable(x,0,null);if(!tb)break;tb.id=uid();delete tb._mod;TABLES.push(campMarca(tb));saveTables();_set_tbSel(tb.id);
       toast(T('Copia propia creada en Tablas: corrígela allí y la del libro dejará de salir pendiente'));try{renderRev();}catch{}try{refreshCompView();}catch{}break;}
     case 'openparty':location.hash='jugadores';break;
     // el renglón «Efectos» del catálogo: lo mismo que el interruptor de la cabecera (grEfectosPon) y repinta la portada con el estado nuevo
@@ -128,6 +132,7 @@ function extraAct(act,b,c,e){
     case 'sesclose':sesCierra();break;
     case 'sesimport':if(!esJug())sesAbre('Importar sesión',simHTML());break;
     case 'simgo':simImporta();break;
+    case 'cioexporta':case 'cioabre':case 'ciorevisa':case 'cioimporta':cioAct(act);break;   // importar y exportar la campaña (campana-io.js)
     case 'simcopia':simCopia();break;
     case 'simej':bkBajar(JSON.stringify(SesionIO.ejemplo(),null,2),'sesion-ejemplo.json');break;
     case 'simabrir':{sesCierra();location.hash=Notas.href({tipo:'sesion',id:b.dataset.id});break;}
@@ -164,12 +169,12 @@ function extraAct(act,b,c,e){
     case 'cpnew':{if(cpTipo==='sesion'){if(!esJug())sesAbre('Nueva sesión',cpSesNuevaHTML());break;}   // A7: la sesión nueva pide su fecha
       const it=Notas.nuevo(cpTipo,'');if(!it)break;if(cpTipo==='diario')it.campos.fecha=cpToday();if(cpTipo==='evento')it.campos.fecha=sesMundo();_set_cpBorr({it,ini:cpFirma(it)});   // el evento nuevo empieza en la fecha del reloj (si lo hay)   // D6: borrador hasta que se escriba algo
       _set_cpFocus(true);_set_cpEdit(true);location.hash=Notas.href(it);break;}
-    case 'cpencload':{const p=PRESETS.find(x=>x.id===b.dataset.id);if(p)loadEncounter(p);break;}
-    case 'cpencloadind':{if(esJug())break;const p=presetsIndividuales().find(x=>x.id===b.dataset.id);if(p)loadEncounter(p);break;}   // un encuentro individual (de «local») desde Encuentros
+    case 'cpencload':{const p=PRESETS.find(x=>x.id===b.dataset.id);if(p){xeAsegura('combate');loadEncounter(p);}break;}
+    case 'cpencloadind':{if(esJug())break;const p=presetsIndividuales().find(x=>x.id===b.dataset.id);if(p){xeAsegura('combate');loadEncounter(p);}break;}   // un encuentro individual (de «local») desde Encuentros
     // retomar el combate sin terminar de un encuentro (de la campaña o individual): los mismos avisos que «Retomar» del combate; si sale, al combate
     case 'retomarid':{if(esJug())break;const x=partidasPendientes().find(y=>y.preset.id===b.dataset.id);
       if(!x){toast('Esa partida ya no existe',5000);break;}
-      const r=mtRetomar(x);if(r.ok&&curView()!=='combate')location.hash='combate';break;}
+      const r=mtRetomar(x);if(r.ok&&curView()!=='combate')location.hash=MapasTacticos.modo(state);break;}
     case 'epplantilla':{if(esJug())break;const p=PRESETS.find(x=>x.id===b.dataset.id);if(!p||!p.auto)break;   // el temporal se queda como encuentro a mano (con su partida, si la tiene)
       delete p.auto;savePresets();epRender();toast('«'+p.n+'» guardado como plantilla');break;}
     case 'mesaini':{if(!window.__AppShell)break;
@@ -178,8 +183,8 @@ function extraAct(act,b,c,e){
         const o=mtFijaDe(1);if(o){toast(`La ventana 1 la tiene fijada «${o.nombre}»: cambia su ajuste de mesa o fija este mapa en otra ventana`,6000);break;}}
       _set_mesaIni(true);mesaEst.que='iniciativa';mesaEst.congelado=false;mesaSendIni(true);toast('Orden de iniciativa en la mesa');break;}
     case 'cpzoom':{const it=cpGet(cpSel);if(it&&it.img)cpZoom(it);break;}
-    case 'cpmesa':{const it=cpGet(cpSel),src=it&&(it.img||(it.tipo==='handout'&&it.texto?cpCartaImg(it):''));if(!window.__AppShell||!src)break;_set_mesaIni(false);mesaEst.que='imagen';mesaEst.titulo=it.nombre;mesaEst.congelado=false;window.__AppShell.mesa.enviar({tipo:'imagen',src,titulo:it.nombre});toast('Mostrado en la mesa');break;}
-    case 'cpmesaclear':{if(!window.__AppShell)break;_set_mesaIni(false);mesaEst.que='nada';mesaEst.congelado=false;window.__AppShell.mesa.enviar({tipo:'limpiar'});toast('Mesa limpia');break;}
+    case 'cpmesa':{const it=cpGet(cpSel),src=it&&(it.img||(it.tipo==='handout'&&it.texto?cpCartaImg(it):''));if(!window.__AppShell||!src)break;_set_mesaIni(false);mesaEst.que='imagen';mesaEst.titulo=it.nombre;mesaEst.congelado=false;mesaEnvia({tipo:'imagen',src,titulo:it.nombre});toast('Mostrado en la mesa');break;}
+    case 'cpmesaclear':{if(!window.__AppShell)break;_set_mesaIni(false);mesaEst.que='nada';mesaEst.congelado=false;mesaEnvia({tipo:'limpiar'});toast('Mesa limpia');break;}
     case 'encnew':location.hash='campana/encuentros';_set_epDraft({id:null,n:'',rows:[],eventos:[]});_set_epSel(null);epRender();break;
     case 'epadd':{const m=epHits[+b.dataset.i];if(m)epAddMon(m);break;}
     case 'eprm':epDraft.rows.splice(+b.dataset.i,1);epRenderDet();break;
@@ -314,7 +319,7 @@ function extraAct(act,b,c,e){
     case 'pjinvcomp':{const s=pjGet(pjSel),c=$('#pji-c');if(!s||!c)break;const x=compFind('objetos',c.value);if(!x){toast(T('No está en el compendio'));break;}
       const mu=/munici/i.test((x.t||'')+' '+x.n)||/^(flecha|virote)$/i.test(x.n),cg=/(\d+)\s+cargas/i.exec(String(x.d||'').replace(/<[^>]+>/g,' '));
       const q0=Math.max(1,Math.min(99999,Math.floor(+$('#pji-q')?.value)||1));   // cantidad que se da (una bomba suele venir en varias)
-      const ya=s.f.inventario.some(i=>i.n.toLowerCase()===String(x.n).toLowerCase()),r=Ficha.invAnadir(s.f,{n:x.n,q:q0,nota:[x.t,x.r].filter(Boolean).join(', ').slice(0,200),peso:objPeso(x)||0,sint:!!x.s,uso:x.uso!=null&&+x.uso>0?Math.min(999,+x.uso):cg?+cg[1]:0,rec:x.rec,mun:mu||!!x.cons,lib:objEsLibro(x)});   // un libro es un ejemplar propio con su texto: nunca se suma a otro igual
+      const ya=s.f.inventario.some(i=>i.n.toLowerCase()===String(x.n).toLowerCase()),r=Ficha.invAnadir(s.f,{n:x.n,q:q0,nota:[x.t,x.r].filter(Boolean).join(', ').slice(0,200),peso:objPeso(x)||0,sint:!!x.s,uso:x.uso!=null&&+x.uso>0?Math.min(999,+x.uso):cg?+cg[1]:0,rec:x.rec,mun:mu||!!x.cons,lib:objEsLibro(x),pag:x.pag});   // un libro es un ejemplar propio con su texto: nunca se suma a otro igual
       if(r.ok&&!ya&&Array.isArray(x.cont)&&x.cont.length&&q0===1)r.f=pjLlenaCont(r.f,x);   // un contenedor nuevo llega con lo que lleva dentro
       if(pjCommit(r,s))toast(T('Añadido')+': '+x.n);break;}
     case 'pjlibabrir':case 'pjlibsel':case 'pjlibnueva':case 'pjlibeditar':case 'pjlibcancelar':case 'pjlibpreborrar':case 'pjlibborrar':case 'pjlibguardar':pjLibroAcc(act,b);break;   // libros del inventario (ficha-libro.js)
@@ -382,7 +387,7 @@ function extraAct(act,b,c,e){
       it.campos.stats={ca:nu(m.ac),pg:nu(m.hp),bi:nu(m.in),vel:String(m.sp||''),ab:(m.ab||[]).slice(0,6).map(nu),ataques:(m.a||[]).map(a=>lim(a[0])+'. '+lim(a[1])).join('\n'),notas:[m.re&&'Resistencias: '+m.re,m.im&&'Inmunidades: '+m.im].filter(Boolean).join('. ')};
       it.editado=Date.now();_set_cpDirty(true);cpFlush();cpRenderDet();toast(T('Estadísticas copiadas. Ajústalas a tu PNJ'));break;}
     case 'cpcrunlink':{const it=cpGet(cpSel);if(!it)break;it.campos.criatura='';it.editado=Date.now();_set_cpDirty(true);cpFlush();cpRenderDet();break;}
-    case 'cpmaprm':{const it=cpGet(cpSel);if(!it)break;delete it.mapa;it.campos.pines=[];it.editado=Date.now();_set_cpDirty(true);cpFlush();_set_cpPinArm('');cpRenderDet();break;}
+    case 'cpmaprm':{const it=cpGet(cpSel);if(!it)break;delete it.mapa;delete it.campos.plano;it.campos.pines=[];it.editado=Date.now();_set_cpDirty(true);cpFlush();_set_cpPinArm('');cpRenderDet();break;}
     case 'cplugconoce':{   // «Ya lo conocen» del aviso «Lugar desconocido» (escenas de una sesión)
       const ids=String(b.dataset.ids||'').split(' ');for(const l of CP)if(l.tipo==='lugar'&&ids.includes(l.id)){l.campos.conocido=true;l.editado=Date.now();}
       _set_cpDirty(true);cpFlush();cpRenderDet();toast('Los jugadores ya conocen '+(ids.length>1?'esos lugares':'ese lugar'));break;}
@@ -415,7 +420,7 @@ function extraAct(act,b,c,e){
     case 'delcancel':$('#delmodal').hidden=true;_set_campDelPend(null);syncModalOpen();break;
     case 'delok':{const p=campDelPend;if(!p||$('#del-in').value.trim()!==p.nombre.trim())break;
       const C=Store.campaigns;$('#del-ok').disabled=true;
-      const fin=()=>{const was=C.active()===p.id;$('#delmodal').hidden=true;_set_campDelPend(null);syncModalOpen();
+      const fin=()=>{const was=C.active()===p.id,mdc=p.borra?campModDe(p.id):'';if(mdc)campModSuelta(mdc);$('#delmodal').hidden=true;_set_campDelPend(null);syncModalOpen();
         if(p.borra){try{const n=pjLiberarDeCampana(p.id,{ajeno:p.propia?campPjAjeno:null});if(n)toast(n===1?T('1 personaje ha pasado a Mis personajes, sin campaña'):n+' '+T('personajes han pasado a Mis personajes, sin campaña'),5000);}catch(e){console.error(e);}}   // los personajes nunca se borran con la campaña
         if(was&&location.hash.startsWith('#campana'))try{history.replaceState(null,'',location.pathname+location.search);}catch{}   // tras recargar, al inicio (el libro de esa campaña ya no existe)
         if(p.id===C.BASE){C.vaciar(p.id);toast(T('Campaña borrada'));recarga();return;}   // la local no sale de la lista: se queda vacía y sin nombre («Sin campaña» al recargar)

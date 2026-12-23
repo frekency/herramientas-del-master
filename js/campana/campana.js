@@ -7,6 +7,7 @@ import {syncModalOpen} from '../compendio/compendio-dar.js';
 import {lsGet} from '../compendio/modulos.js';
 import {PARTY,PRESETS,presetsIndividuales,savePresets,SPELLS} from '../compendio/conjuros-datos.js';
 import {addPC,GRP,grpSync,loadEncounter} from './grupos-campana.js';
+import {xeAsegura} from '../combate/exploracion.js';   // va después en la cadena: solo se usa al lanzar
 import {compList} from '../compendio/compendio.js';
 import {VT_TIPOS} from '../compendio/compendio-libros.js';
 import {grMovOn} from '../portada/portada-barra-y-vida.js';
@@ -21,6 +22,7 @@ import {gdEsDueno,gdNombreLibro} from '../diario/diario-libro.js';
 import {pjwHabKey} from '../personajes/creador-personaje.js';
 import {cpEvEstado,cpRenderDet} from './sesion-en-juego.js';
 import {gcAnillo,gcFechaCorta,gcResumen,relLoad,sesAhora,sesDur} from './sesiones-y-reloj.js';
+import {cioOpcHTML} from './campana-io.js';
 import {campSoloLectura,nombreCampVisible,scPub,scPubCtx} from '../cuenta/campanas-cuentas-y-sincronizacion.js';
 /* ---------- planificador de encuentros (dentro de la Campaña; el combate solo los usa) ---------- */
 var epSel=null,epDraft=null,epHits=[],epGen={dif:'moderado',max:6,variedad:3,tipo:''};
@@ -61,7 +63,7 @@ function epRoute(slug){
 }
 function epRender(){
   if(PRESETS.some(p=>!p.id)){PRESETS.forEach(p=>{p.id=p.id||uid();});savePresets();}
-  const niv=epNiveles().niveles,pres=Encuentros.presupuesto(niv),ind=epIndividuales();
+  const niv=epNiveles().niveles,ind=epIndividuales();
   // el individual abierto ya no lo es (adoptado al retomarlo, o borrado): pasa a ser el de la campaña con ese id o se suelta
   if(epEsInd()&&!ind.some(x=>x.id===epInd)){const p=PRESETS.find(x=>x.id===epInd);if(p)epAbre(p);else{epSel=epInd=null;epDraft={id:null,n:'',rows:[],eventos:[]};}}
   const enInd=epEsInd();
@@ -184,6 +186,7 @@ function epLanzar(guardar){
 }
 function epLanzarYa(guardar,ids){
   const d=epDraft;if(guardar)epGuardar(true);
+  xeAsegura('combate');   // si se está explorando un mapa, el encuentro va a uno de combate
   if(ids.length)commit(()=>{for(const id of ids){const p=PARTY.find(x=>x.id===id);if(p)addPC(p);}});
   loadEncounter({items:epToItems(d.rows),eventos:Eventos.normLista(d.eventos)});location.hash='combate';
 }
@@ -271,7 +274,7 @@ function cpRenderList(){
    Página izquierda: el índice de apartados (Sesión · Descansos · Reloj) como filas de la lista; derecha: el apartado elegido
    (#campana/opciones/<apartado>). Solo presentación: los botones llevan los mismos data-act que la franja y el reloj (sesstart, sesjuego,
    sesend, relcorto, rellargo, relabrir), así que hacen lo mismo (sesActuar, relActuar → descAbre). */
-const GC_OPC=[['sesion','Sesión'],['descansos','Descansos'],['reloj','Reloj'],['estado','Estado'],['borrar','Borrar']];   // Estado: cerrar o reabrir la campaña o el one-shot. Borrar: al final y aparte (acción destructiva)
+const GC_OPC=[['sesion','Sesión'],['descansos','Descansos'],['reloj','Reloj'],['estado','Estado'],['archivo','Importar y exportar'],['borrar','Borrar']];   // Estado: cerrar o reabrir la campaña o el one-shot. Borrar: al final y aparte (acción destructiva)
 function gcOpcRender(){
   const det=$('#cp-det'),ul=$('#cp-items');if(!det||!ul||esJug())return;
   const C=Store.campaigns,opc=GC_OPC.filter(x=>x[0]!=='borrar'||!(C.active()===C.BASE&&C.sinNombre()));   // «Sin campaña» no es una campaña: no hay nada que borrar
@@ -281,7 +284,7 @@ function gcOpcRender(){
   const one=Store.campaigns.tipo()==='oneshot',cerr=Store.campaigns.cerrada();
   const pausa=!!a&&Notas.enPausa(a);
   const meta={sesion:a?T(pausa?'En pausa':'En curso')+' · '+cpName(a):T('Sin sesión activa'),descansos:desc,reloj:rl?Harptos.texto(Harptos.fecha(Math.floor(rl.min/1440)))+' · '+Harptos.hora(rl.min):T('Sin configurar'),
-    estado:T(one?'One-shot':'Campaña')+' · '+T(cerr?(one?'terminado':'cerrada'):(one?'abierto':'abierta')),borrar:T('Los personajes se conservan')};
+    estado:T(one?'One-shot':'Campaña')+' · '+T(cerr?(one?'terminado':'cerrada'):(one?'abierto':'abierta')),archivo:T('La campaña en un archivo .json'),borrar:T('Los personajes se conservan')};
   ul.innerHTML=opc.map(([q,l])=>`<li${q==='borrar'?' class="gc-opc-peligro"':''}><a class="cpit${q===k?' on':''}" href="#campana/opciones/${q}" data-gctipo="opciones"${q==='sesion'&&a?` data-gcest="${pausa?'en-pausa':'en-curso'}"`:''}><span class="nm">${esc(T(l))}</span><small class="noi18n">${esc(meta[q])}</small></a></li>`).join('');
   gcPagina();
   let h='<div class="cpopc"><h2 class="cpopct">'+esc(T(k==='borrar'?(one?'Borrar one-shot':'Borrar campaña'):(GC_OPC.find(x=>x[0]===k)||GC_OPC[0])[1]))+'</h2>';
@@ -303,6 +306,7 @@ function gcOpcRender(){
     h+='<p class="cpopcest"><span class="cpopcpunto'+(cerr?'':' on')+'" aria-hidden="true"></span><span><b>'+esc(T(one?'One-shot':'Campaña'))+'</b> · '+esc(T(cerr?(one?'Terminado':'Cerrada'):(one?'Abierto':'Abierta')))+'</span></p>'
       +'<p class="pcsub">'+esc(T(cerr?'Los jugadores solo pueden leerla: no escriben en su diario ni en sus fichas, y nadie nuevo puede unirse. Tú sigues pudiendo escribir (por ejemplo, el resumen final).':(one?'Un one-shot es una campaña de una sola sesión. Al terminarla, ciérralo: los jugadores podrán leerlo todo, pero no escribir en su diario ni en sus fichas, y nadie nuevo podrá unirse. Se puede reabrir.':'Al cerrarla, los jugadores podrán leerla, pero no escribir en su diario ni en sus fichas, y nadie nuevo podrá unirse. Se puede reabrir.')))+'</p>'
       +'<div class="cpopcbot">'+(cerr?'<button type="button" class="btn primary" data-act="campreabrir">'+esc(T('Reabrir'))+'</button>':'<button type="button" class="btn" data-act="campcerrar">'+esc(T(one?'Cerrar one-shot':'Cerrar campaña'))+'</button>')+'</div>';
+  }else if(k==='archivo'){h+=cioOpcHTML();
   }else if(k==='borrar'){
     /* solo el máster (esta cinta no la ve el jugador): abre el diálogo de siempre (#delmodal, data-act campdel), que enseña qué se pierde y pide el nombre */
     h+='<div class="cpopcpeligro"><p class="pcsub">'+esc(T(one?'Borra el one-shot con sus sesiones, encuentros, grupo, notas y combate.':'Borra la campaña con sus sesiones, encuentros, grupo, notas y combate.'))+'</p>'
@@ -459,7 +463,7 @@ document.addEventListener('keydown',e=>{
 },true);
 function cpField(i,[k,lbl0,kind]){
   const mh=/^(.*?)\s*\((.*)\)\s*$/.exec(lbl0),lbl=mh?mh[1]:lbl0,ph=mh?mh[2]:'',pha=ph?` placeholder="${esc(T(ph))}"`:'';
-  const v=i.campos[k]||'',id='cpf-'+k;
+  const v=i.campos[k]||'';
   if(kind==='sel')return `<label class="f">${T(lbl)}<select data-cpf="campos.${k}">${Notas.ESTADOS[i.tipo].map(o=>`<option value="${o}"${o===v?' selected':''}>${esc(T(cpCap(o)))}</option>`).join('')}</select></label>`;
   if(kind==='act')return `<label class="f">${T(lbl)}<select data-cpf="campos.${k}"><option value="">—</option>${CP_ACT.map(o=>`<option value="${o}"${o===v?' selected':''}>${esc(T(o))}</option>`).join('')}</select></label>`;
   if(kind==='gest')return `<label class="f">${T(lbl)}<select data-cpf="campos.${k}"><option value="">—</option>${Notas.GRP_EST.map(o=>`<option value="${o}"${o===v?' selected':''}>${esc(T(cpCap(o)))}</option>`).join('')}</select></label>`;   // estado del grupo (Notas.GRP_EST)

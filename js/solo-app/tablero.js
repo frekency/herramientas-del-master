@@ -6,6 +6,7 @@
    · Cómo se reparte el sitio: con el tablero a la vista (aunque no haya notas), el libro (o la página) va SIEMPRE pegado a la izquierda y la pizarra queda a su derecha, vacía y con su letrero (libroTableroPon, en
      portada-estanteria.js). Modo «Auto»: si a la derecha del libro sobra una columna entera (MIN_COL) la pizarra se ACOPLA ahí; si no, las notas se SUPERPONEN al libro.
      «Acoplado» obliga a hacerle sitio (el libro encoge); «Superpuesto», a flotar siempre. Con el tablero oculto (tecla T) el libro vuelve al centro.
+     En la Pantalla del máster (libro al 100 %) sale oculto hasta que se pide, y esa elección es aparte (D.ocultaMesa).
    · Qué se guarda: dentro de las preferencias de la cuenta (PREFS.tablero), así que viaja con ella: las notas a la vista (con su sitio), las listas y notas propias,
      los vínculos, las disposiciones guardadas y los ajustes. Las fichas del compendio y de los personajes no se copian: se pintan al momento (siempre al día).
    · Cómo se llega: Mayús+Intro en la paleta (Ctrl+K), «Fijar» en una ventana flotante, o «＋» en la bandeja del propio tablero.
@@ -32,7 +33,7 @@ const COL={nota:'var(--accent)',criaturas:'var(--crit)',conjuros:'#8f73d6',objet
 const KN={lista:'Lista',nota:'Nota',mesa:'Mesa'};
 
 /* ---------- datos ---------- */
-const vacio=()=>({v:1,notas:[],libres:{},enl:[],disp:{},modo:'auto',oculta:false,aten:false,lazos:true,z:10});
+const vacio=()=>({v:1,notas:[],libres:{},enl:[],disp:{},modo:'auto',oculta:false,ocultaMesa:true,aten:false,lazos:true,z:10});
 let D=vacio();
 const llave=n=>n.k==='ficha'?n.tab+':'+n.slug:n.k==='libre'?'l:'+n.ref:n.k==='nota'?'nota:'+n.ref:'mesa';
 const llaveDe=d=>llave({k:d.k,tab:d.tab,slug:d.slug,ref:d.ref});
@@ -52,12 +53,16 @@ function carga(){
   D.notas=D.notas.filter(n=>n.k!=='libre'||D.libres[n.ref]);
   D.enl=(Array.isArray(t.enl)?t.enl:[]).filter(p=>Array.isArray(p)&&p.length===2&&typeof p[0]==='string'&&typeof p[1]==='string'&&p[0]!==p[1]);
   D.disp=t.disp&&typeof t.disp==='object'?t.disp:{};
-  D.modo=['auto','sup','aco'].includes(t.modo)?t.modo:'auto';D.oculta=!!t.oculta;D.aten=!!t.aten;D.lazos=t.lazos!==false;D.z=num(t.z,10);
+  D.modo=['auto','sup','aco'].includes(t.modo)?t.modo:'auto';D.oculta=!!t.oculta;D.ocultaMesa=t.ocultaMesa!==false;D.aten=!!t.aten;D.lazos=t.lazos!==false;D.z=num(t.z,10);
 }
-let tg=0,escribiendo=false;
+let tg=0;
 function guarda(){   // las preferencias van a la cuenta; se escribe al dejar de mover (no en cada fotograma)
-  clearTimeout(tg);tg=setTimeout(()=>{escribiendo=true;try{PREFS.tablero=D;Store.set(PREFKEY,JSON.stringify(PREFS));}catch(e){console.warn('tablero: no se pudo guardar',e);}finally{escribiendo=false;}},500);
+  clearTimeout(tg);tg=setTimeout(()=>{try{PREFS.tablero=D;Store.set(PREFKEY,JSON.stringify(PREFS));}catch(e){console.warn('tablero: no se pudo guardar',e);}},500);
 }
+/* a la vista u oculto: una sola elección para todas las pantallas, menos la Pantalla del máster, que lleva la suya y nace oculta (su libro va al 100 % y ya trae la vista previa) */
+const enPantalla=()=>document.documentElement.classList.contains('mm-pantalla');
+const oculto=()=>enPantalla()?D.ocultaMesa:D.oculta;
+const ocultoPon=v=>{if(enPantalla())D.ocultaMesa=v;else D.oculta=v;};
 /* vínculos: pares de llaves, iguales en los dos sentidos */
 const hayVinc=(a,b)=>D.enl.some(p=>(p[0]===a&&p[1]===b)||(p[0]===b&&p[1]===a));
 const vinculos=k=>D.enl.map(p=>p[0]===k?p[1]:p[1]===k?p[0]:null).filter(Boolean);
@@ -97,14 +102,14 @@ function mide(){
   const vale=esApp()&&(PAGS.includes(pag)||(pag==='mesa-master'&&R.classList.contains('mm-pantalla')))&&innerWidth>=ANCHO_MIN&&!bloqueada();   // la ventana de mesa es la página «Pantalla del máster» del libro Mesa del máster (clase mm-pantalla en <html>)
   root.hidden=!vale;
   if(!vale){G=null;cierraPop();libroTableroPon({izq:false,reserva:0,pag});R.classList.remove('tab-on','tab-aco');R.style.removeProperty('--tab-ancho');return;}
-  const hay=!D.oculta,L=libroActual();   // aunque no haya notas, el libro se aparta y la pizarra queda reservada (con su letrero); solo la tecla T la oculta
+  const hay=!oculto(),L=libroActual();   // aunque no haya notas, el libro se aparta y la pizarra queda reservada (con su letrero); solo la tecla T la oculta
   let aco=false,zx=0,zw=0;
   if(!hay)libroTableroPon({izq:false,reserva:0,pag});
   else if(L){
     if(!libroTableroPon({izq:true,reserva:0,pag}))libroMide();
     let g=sitioLibre();
-    // «Acoplado» siempre le hace sitio (el libro encoge lo que haga falta); «Auto» solo si basta con encogerlo un poco (SE_ENCOGE del ancho)
-    if(g.libre<MIN_COL&&(D.modo==='aco'||(D.modo==='auto'&&MIN_COL-g.libre<=g.w*SE_ENCOGE))){if(!libroTableroPon({izq:true,reserva:MIN_COL+GAP,pag}))libroMide();g=sitioLibre();}
+    // «Acoplado» siempre le hace sitio (el libro encoge lo que haga falta); «Auto» solo si basta con encogerlo un poco (SE_ENCOGE del ancho) o si es un libro a todo lo ancho
+    if(g.libre<MIN_COL&&(D.modo==='aco'||(D.modo==='auto'&&(L.hasAttribute('data-libro-pleno')||MIN_COL-g.libre<=g.w*SE_ENCOGE)))){if(!libroTableroPon({izq:true,reserva:MIN_COL+GAP,pag}))libroMide();g=sitioLibre();}
     aco=D.modo!=='sup'&&g.libre>=MIN_COL-1;zx=g.zx;zw=g.libre;
   }else{   // una página sin libro (la ventana de mesa): la pizarra a la derecha, estrecha, y la página con su margen
     libroTableroPon({izq:false,reserva:0,pag});
@@ -113,7 +118,8 @@ function mide(){
   aco=aco&&hay;
   R.classList.toggle('tab-on',hay);R.classList.toggle('tab-aco',aco);
   R.style.setProperty('--tab-ancho',aco&&!L?(zw+GAP*2)+'px':'0px');
-  root.classList.toggle('tab-off',D.oculta);root.classList.toggle('tab-vacia',!D.notas.length);root.classList.toggle('tab-aten',D.aten);root.classList.toggle('tab-acop',aco);
+  {const b=bandeja.querySelector('[data-b="ocultar"]'),t=oculto()?'Mostrar (T)':'Ocultar (T)';if(b&&b.textContent!==t){b.textContent=t;b.setAttribute('aria-pressed',String(oculto()));}}   // al cambiar de pantalla puede cambiar la elección
+  root.classList.toggle('tab-off',oculto());root.classList.toggle('tab-vacia',!D.notas.length);root.classList.toggle('tab-aten',D.aten);root.classList.toggle('tab-acop',aco);
   const top=arriba();G={W:innerWidth,H:innerHeight,top,aco,zx,zw,L:!!L};
   Object.assign(bandeja.style,aco?{left:zx+'px',right:'auto',width:Math.max(180,zw-120)+'px',maxWidth:'none',justifyContent:'flex-start'}:{left:'',right:'',width:'',maxWidth:'',justifyContent:''});
   Object.assign(zona.style,{left:zx+'px',top:top+'px',width:Math.max(0,zw)+'px',height:Math.max(0,innerHeight-top-bajo()-4)+'px',display:aco?'':'none'});
@@ -204,7 +210,7 @@ function abre(def,desde){
   if(!G)mide();   // por si la página acaba de cambiar y la medida aún no se hizo
   if(!G)return null;
   const k=llaveDe(def),ya=D.notas.find(n=>llave(n)===k);
-  if(D.oculta){D.oculta=false;mide();}
+  if(oculto()){ocultoPon(false);mide();}
   if(ya){ya.fold=false;aplica(ya);sube(ya);const el=els.get(ya.id);if(el)el.querySelector('.tn-bar').focus();guarda();pintaBandeja();return ya;}
   if(def.k==='ficha'&&!Flota.meta(def.tab,def.slug))return null;
   if(def.k==='libre'&&!D.libres[def.ref])return null;
@@ -223,7 +229,7 @@ function abre(def,desde){
 }
 function quita(n,sinMas){
   const el=els.get(n.id);if(el){el.remove();els.delete(n.id);}
-  D.notas.splice(D.notas.indexOf(n),1);if(!D.notas.length)D.oculta=false;
+  D.notas.splice(D.notas.indexOf(n),1);if(!D.notas.length)ocultoPon(false);
   if(!sinMas){refrescaRel();pintaBandeja();mide();guarda();}
 }
 /* fijar una ficha del compendio o un personaje (lo que llama la paleta y las ventanas flotantes) */
@@ -308,7 +314,7 @@ function arrastra(n,el,bar,e){
 /* ---------- vínculos a la vista: líneas punteadas entre las notas enlazadas que están sobre la pizarra ---------- */
 function pintaLazos(){
   if(!lazosSvg)return;
-  if(!D.lazos||D.oculta||!G){lazosSvg.innerHTML='';return;}
+  if(!D.lazos||oculto()||!G){lazosSvg.innerHTML='';return;}
   const P=[],ya=new Set(),l=D.notas.filter(n=>els.has(n.id));
   for(const a of l)for(const b of l){
     if(a===b)continue;const ka=llave(a),kb=llave(b),k=[ka,kb].sort().join('|');if(ya.has(k)||!hayVinc(ka,kb))continue;ya.add(k);
@@ -427,10 +433,10 @@ function pintaBandeja(){
   const l=D.notas;
   bandeja.innerHTML=(l.length?l.map(n=>{const e=etiqueta(n);return `<button type="button" class="tn-ch" style="--kc:${e.c}" data-id="${n.id}" title="${esc(e.t)}">${esc(e.t)}</button>`;}).join('')+'<span class="tn-sep"></span>':'')
     +'<button type="button" data-b="fijar" title="Fijar una ficha o una nota (Mayús+Intro en la paleta)">＋ Fijar</button><button type="button" data-b="lista">Lista</button><button type="button" data-b="nota">Nota</button>'
-    +`<button type="button" data-b="menu" title="Opciones, disposiciones y mis notas" aria-haspopup="dialog">⋯</button><button type="button" data-b="ocultar" aria-pressed="${D.oculta}" title="Ocultar o mostrar el tablero (T)">${D.oculta?'Mostrar (T)':'Ocultar (T)'}</button>`;
+    +`<button type="button" data-b="menu" title="Opciones, disposiciones y mis notas" aria-haspopup="dialog">⋯</button><button type="button" data-b="ocultar" aria-pressed="${oculto()}" title="Ocultar o mostrar el tablero (T)">${oculto()?'Mostrar (T)':'Ocultar (T)'}</button>`;
   if(root&&!root.hidden)luego();
 }
-function alternaOculta(){if(!G)return;D.oculta=!D.oculta;if(D.oculta)cierraPop();mide();pintaBandeja();guarda();}
+function alternaOculta(){if(!G)return;ocultoPon(!oculto());if(oculto())cierraPop();mide();pintaBandeja();guarda();}
 
 /* ---------- arranque ---------- */
 function monta(){
@@ -438,7 +444,7 @@ function monta(){
   repintaTodo();
   bandeja.addEventListener('click',e=>{
     const ch=e.target.closest('.tn-ch');
-    if(ch){const n=D.notas.find(x=>x.id===ch.dataset.id);if(!n)return;if(D.oculta){D.oculta=false;mide();pintaBandeja();}n.fold=false;aplica(n);sube(n);pintaLazos();const el=els.get(n.id);if(el)el.querySelector('.tn-bar').focus();guarda();return;}
+    if(ch){const n=D.notas.find(x=>x.id===ch.dataset.id);if(!n)return;if(oculto()){ocultoPon(false);mide();pintaBandeja();}n.fold=false;aplica(n);sube(n);pintaLazos();const el=els.get(n.id);if(el)el.querySelector('.tn-bar').focus();guarda();return;}
     const b=e.target.closest('[data-b]');if(!b)return;
     if(b.dataset.b==='fijar')buscador(b,d=>{abre(d);});
     else if(b.dataset.b==='nota'&&!esJug())notaNueva();
@@ -456,7 +462,7 @@ function monta(){
   addEventListener('resize',luego);
   new MutationObserver(luego).observe(document.documentElement,{attributes:true,attributeFilter:['data-page','class','data-base']});
   try{new MutationObserver(luego).observe($('#lockscr'),{attributes:true,attributeFilter:['hidden']});}catch{}
-  document.addEventListener('hdm-mesa',()=>{D.notas.filter(n=>n.k==='mesa').forEach(n=>{const el=els.get(n.id);if(el&&!(el.contains(document.activeElement)&&document.activeElement.matches('input,textarea')))cuerpo(n,el);});});
+  document.addEventListener('hdm-mesa',()=>{D.notas.filter(n=>n.k==='mesa').forEach(n=>{const el=els.get(n.id);if(el&&!(el.contains(document.activeElement)&&document.activeElement.matches('input,textarea,select')))cuerpo(n,el);});});
   // las preferencias que llegan de la cuenta (otro equipo) sin recargar: el tablero se rehace con lo nuevo
   document.addEventListener('hdm-campana',()=>{if(D.notas.some(n=>n.k==='nota')){repintaTodo();mide();}});
   document.addEventListener('hdm-prefs',()=>{if(PREFS.tablero&&PREFS.tablero!==D){carga();repintaTodo();mide();}});
@@ -468,7 +474,7 @@ function inicia(){
   window.__Tablero={fija,disponible,mide,   // mide: para que las pruebas no dependan del fotograma (requestAnimationFrame) bajo carga
     
     nueva:(tipo,t)=>{const n=abre({k:'libre',ref:nuevaLibre(tipo,t)});return n?llave(n):null;},nota:t=>{if(esJug())return null;const n=abre({k:'nota',ref:cpNew('nota',t).id,edit:true});return n?llave(n):null;},mesa:()=>{const n=abre({k:'mesa'});return n?llave(n):null;},
-    enlaza:(a,b)=>{enlaza(a,b);refrescaRel();},abre:(tab,slug)=>fija(tab,slug),oculta:alternaOculta,estado:()=>({notas:D.notas.length,oculta:D.oculta,modo:D.modo,aco:!!(G&&G.aco),visible:!!G,zona:G?{x:G.zx,w:G.zw,top:G.top}:null,notasEn:D.notas.map(n=>({k:llave(n),x:n.x,y:n.y,w:n.w,h:n.h,fold:n.fold}))})};
+    enlaza:(a,b)=>{enlaza(a,b);refrescaRel();},abre:(tab,slug)=>fija(tab,slug),oculta:alternaOculta,estado:()=>({notas:D.notas.length,oculta:oculto(),modo:D.modo,aco:!!(G&&G.aco),visible:!!G,zona:G?{x:G.zx,w:G.zw,top:G.top}:null,notasEn:D.notas.map(n=>({k:llave(n),x:n.x,y:n.y,w:n.w,h:n.h,fold:n.fold}))})};
   monta();
   menuNota();
 }

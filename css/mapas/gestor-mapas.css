@@ -1,0 +1,70 @@
+/* ===== La sección «Mapas» (solo máster) — #view-mapas (js/mapas/gestor-mapas.js, plantilla js/mapas/plantilla-vista-mapas.js). La tela, las páginas y los controles son los del Generador de
+   mapas (css/mapas/generador-mapas.css, clases gm-); aquí, la lista y el editor (clases gs-). Las paredes y los objetos (pl-) llevan su propio estilo: Plano.CSS, en js/combate/plano-core.js */
+@media screen{
+#view-mapas .gs-alta{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#view-mapas :is(.gs-busca,.gs-nombre,.gs-num,.gs-salas :is(input,select),.gs-op :is(select,input:not([type=checkbox]))){box-sizing:border-box;min-width:0;min-height:40px;padding:0 10px;border:1px solid var(--gk-control);border-radius:8px;
+  background:color-mix(in srgb,var(--gk-papel) 70%,#000);color:var(--gk-tinta);font:400 15px var(--gk-sans,system-ui,sans-serif)}
+#view-mapas :is(input,select):focus-visible{outline:2px solid var(--gk-acento);outline-offset:1px}
+#view-mapas .gs-lista{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+#view-mapas .gs-lista>li{display:flex;gap:6px;align-items:stretch}
+#view-mapas .gs-mapa{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:6px;border:1px solid var(--gk-linea);border-radius:8px;background:color-mix(in srgb,var(--gk-papel) 70%,#000);color:var(--gk-tinta);font:400 14px var(--gk-sans,system-ui,sans-serif);text-align:left;cursor:pointer}
+#view-mapas .gs-mapa:hover{border-color:var(--gk-acento)}
+#view-mapas .gs-mapa:focus-visible{outline:2px solid var(--gk-acento);outline-offset:2px}
+#view-mapas .gs-mapa img{flex:none;width:84px;height:60px;object-fit:cover;border-radius:4px;background:#1a150e}
+#view-mapas .gs-mapa span{min-width:0;display:flex;flex-direction:column;gap:3px}
+#view-mapas .gs-mapa b{overflow-wrap:anywhere;font-size:15px;line-height:1.25}
+#view-mapas .gs-mapa small{font-size:12.5px;line-height:1.35;color:var(--gk-tinta-suave)}
+#view-mapas .gs-mas{padding:0;font-size:20px}
+#view-mapas .gs-vuelve{align-self:flex-start}
+#view-mapas .gm-pie:empty{display:none}
+#view-mapas .gs-salas{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+#view-mapas .gs-salas li:not(.gm-nota){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr) 44px;gap:6px}
+#view-mapas .gs-salas .gm-b{padding:0}
+#view-mapas .gs-num{width:100%}
+#view-mapas .gm-nota .gs-num{width:64px;min-height:32px}
+#view-mapas .gm-nota{margin:0}
+#view-mapas .gs-tres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end}
+#view-mapas .gs-vacio{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:24px;border:2px dashed var(--gk-control);border-radius:8px;text-align:center;font:400 16px/1.5 var(--gk-sans,system-ui,sans-serif);color:var(--gk-tinta-suave)}
+#view-mapas .gs-vacio p{margin:0;max-width:46ch}
+/* —— las herramientas y sus opciones —— */
+#view-mapas .gs-barra{flex:none;display:flex;flex-wrap:wrap;gap:6px}
+#view-mapas .gs-h{flex:1 1 auto;gap:6px;padding:0 7px;font-size:13px}
+#view-mapas .gm-zoom [data-gs="ajusta"]{font-size:14px}
+#view-mapas .gs-h svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#view-mapas .gm-b[aria-pressed="true"]{border-color:var(--gk-acento);background:var(--gk-acento);color:var(--gk-acento-on)}
+#view-mapas .gm-b[aria-pressed="true"] .ic{color:inherit}
+#view-mapas .gs-re .ic{transform:scaleX(-1)}
+#view-mapas .gs-op{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;min-height:40px;font:400 14px/1.35 var(--gk-sans,system-ui,sans-serif);color:var(--gk-tinta)}
+#view-mapas .gs-op p{margin:0;flex:1 1 220px;color:var(--gk-tinta-suave)}
+#view-mapas .gs-op label{display:inline-flex;align-items:center;gap:7px}
+#view-mapas .gs-op input[type=number]{width:72px}
+#view-mapas .gs-op input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:var(--gk-acento)}
+#view-mapas .gm-bajo .gm-chk{gap:7px}
+#view-mapas .gm-bajo .gm-medidas{flex:1 1 260px}
+/* —— el lienzo —— */
+#view-mapas .gs-lienzo:not([data-h="mano"]){cursor:crosshair}
+#view-mapas .gs-hoja{position:absolute;left:0;top:0;transform-origin:0 0}
+#view-mapas .gs-hoja>img{display:block;width:100%;height:100%;max-width:none;pointer-events:none}
+#view-mapas .gs-luz{position:absolute;image-rendering:pixelated;pointer-events:none}
+#view-mapas .gs-cuad>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#view-mapas .gs-plano{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+#view-mapas .gs-z rect{fill:rgb(242 196 110/.1);stroke:none}
+#view-mapas .gs-z.l0 rect{fill:rgb(70 60 150/.22)}
+#view-mapas .gs-z.l1 rect{fill:rgb(110 120 180/.18)}
+#view-mapas .gs-z text,#view-mapas .gs-cota{fill:#fff;stroke:#000;stroke-width:.07;paint-order:stroke;font-family:Georgia,serif;font-weight:700;text-anchor:middle;dominant-baseline:central}
+#view-mapas .gs-l{fill:#ffcf5c;stroke:#201400;stroke-width:.07}
+#view-mapas .gs-l.off{fill:#5c5548}
+#view-mapas .gs-l.osc{fill:#3a1a5e;stroke:#d9b8ff}
+#view-mapas .gs-r1,#view-mapas .gs-r2{fill:none;stroke:#ffcf5c;stroke-width:2;vector-effect:non-scaling-stroke}
+#view-mapas .gs-r2{stroke-dasharray:7 6}
+#view-mapas .gs-pre{fill:rgb(255 255 255/.18);stroke:#fff;stroke-width:2.5;vector-effect:non-scaling-stroke;stroke-dasharray:8 5}
+#view-mapas path.gs-pre{fill:none}
+#view-mapas .gs-pre.f{stroke-width:1;stroke-dasharray:none}
+#view-mapas .gs-fant{opacity:.75}
+#view-mapas .gs-sel{fill:none;stroke:#fff;stroke-width:2;stroke-dasharray:6 4;vector-effect:non-scaling-stroke}
+#view-mapas .gs-ancla{position:absolute;width:1px;height:1px;pointer-events:none}
+}
+/* escritorio estrecho: las herramientas, solo con su dibujo (el nombre sigue en el título) */
+@media screen and (min-width:900px) and (max-width:1499px){
+#view-mapas .gs-h span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}

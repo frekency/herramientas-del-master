@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld('__AppShell', {
     leer: () => ipcRenderer.invoke('shell:ajustes'),
     zoom: dir => ipcRenderer.invoke('shell:zoom', dir === 0 ? 0 : dir > 0 ? 1 : -1),
     despierto: v => ipcRenderer.invoke('shell:despierto', v === true),
+    mesa: v => ipcRenderer.invoke('shell:mesa', v === true),   // abrir la ventana de mesa al iniciar
     rendimiento: () => ipcRenderer.invoke('shell:rendimiento'),
     onZoom: cb => ipcRenderer.on('shell:zoom-cambiado', (_e, z) => cb(Number(z))),
   },
@@ -25,6 +26,8 @@ contextBridge.exposeInMainWorld('__AppShell', {
     carpeta: () => ipcRenderer.invoke('imagenes:carpeta'),
     elegir: () => ipcRenderer.invoke('imagenes:elegir'),
   },
+  // Una imagen de internet para la sección «Mapas»: {ok, tipo, datos: ArrayBuffer} o {ok: false, error}. La página no puede leerla sola: casi ningún sitio lo permite
+  mapas: { bajar: url => ipcRenderer.invoke('mapas:bajar', String(url)) },
   // Carpeta de sonidos del usuario (sonido de ambiente de la mesa)
   audios: {
     carpeta: () => ipcRenderer.invoke('audios:carpeta'),
@@ -54,9 +57,15 @@ contextBridge.exposeInMainWorld('__AppShell', {
   // Ventana de la mesa (la que ven los jugadores)
   mesa: {
     abrir: n => ipcRenderer.send('mesa:abrir', n),
+    auto: n => ipcRenderer.send('mesa:auto', n),   // la ventana por defecto, al iniciar y con el máster ya dentro
     cerrar: n => ipcRenderer.send('mesa:cerrar', n),
     enviar: x => ipcRenderer.send('mesa:enviar', x),
-    onEstado: cb => ipcRenderer.on('mesa:estado', (_e, v) => cb(Array.isArray(v) ? v.filter(Number.isInteger) : [])),
+    valida: x => ipcRenderer.invoke('mesa:valida', x),   // x tal como la recibiría la ventana (sin lo oculto y con las direcciones de la carpeta de ambientes), sin enviarla
+    onMedidas: cb => ipcRenderer.on('mesa:medidas', (_e, o) => cb(o && typeof o === 'object' ? o : {})),   // lo que mide de verdad el monitor de cada ventana
+    ancho: (n, cm) => ipcRenderer.send('mesa:ancho', n, Number(cm) || 0),   // corregirlo a mano (0 = lo que diga el monitor)
+    regla: n => ipcRenderer.send('mesa:regla', n),
+    onEstado: cb => { ipcRenderer.on('mesa:estado', (_e, v) => cb(Array.isArray(v) ? v.filter(Number.isInteger) : [])); ipcRenderer.send('mesa:pide'); },   // al recargarse la página (cambio de campaña) pregunta qué ventanas siguen abiertas
     onResultado: cb => ipcRenderer.on('mesa:resultado', (_e, r) => cb(r)),
+    onAccion: cb => ipcRenderer.on('mesa:accion', (_e, x) => cb(x)),   // lo que se toca en la propia ventana
   },
 });

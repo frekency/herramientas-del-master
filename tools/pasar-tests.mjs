@@ -6,6 +6,10 @@
 import {spawn} from 'node:child_process';
 import {readdirSync,readFileSync} from 'node:fs';
 import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+
+// un solo Edge para toda la pasada (tests/preparar-navegador.mjs y tests/edge-compartido.mjs): arrancar uno por test era la fase más lenta con carga
+const PREPARAR='--test-global-setup='+fileURLToPath(new URL('../tests/preparar-navegador.mjs',import.meta.url));
 
 const DIR=process.argv[2]||'tests/';
 const corre=(args,tope=0)=>new Promise(ok=>{
@@ -16,7 +20,7 @@ const corre=(args,tope=0)=>new Promise(ok=>{
   p.on('close',c=>{clearTimeout(tm);ok({c:vencio?1:c,out,tope:vencio});});
 });
 
-const a=await corre(['--test','--test-concurrency=4',DIR]);
+const a=await corre(['--test','--test-concurrency=4',PREPARAR,DIR]);
 if(a.c===0)process.exit(0);
 
 // los nombres de las pruebas de primer nivel que fallaron (sin sangría: «✖ nombre (123.4ms)»), sin repetir
@@ -31,7 +35,7 @@ for(const n of nombres){const trozo=n.slice(0,40),hay=archivos.filter(([,t])=>t.
 if(sinArchivo.length){console.log('\nNo encuentro el archivo de: '+sinArchivo.join(' | ')+'\nNo se sube nada.');process.exit(1);}
 console.log('\n── Volviendo a pasar en solitario lo que falló con carga ('+nombres.length+' prueba(s) en '+lista.size+' archivo(s)) ──');
 for(const n of nombres)console.log('   · '+n);
-const b=await corre(['--test','--test-concurrency=1',...lista],10*60*1000);
+const b=await corre(['--test','--test-concurrency=1',PREPARAR,...lista],10*60*1000);
 if(b.c===0){
   console.log('\n⚠ Pasaron en solitario (intermitentes con carga, no fallos del cambio):');for(const n of nombres)console.log('   · '+n);
   process.exit(0);

@@ -4,7 +4,8 @@ window.MapasTacticos=(()=>{
    El estado raíz `s` es el mapa EN FOCO con su forma de siempre (creatures, order, active, turnIdx…). En la raíz se añaden:
    mapasTacticos: [{id,nombre,tipo:'combate'|'persecucion',mesa:'sigue'|'fija',ventana:1..8,capa,encId}] en orden de pestaña (incluye el que está en foco).
    Opcionales, solo si no son los de por defecto: mesaNombre:true (la mesa enseña el nombre del mapa; por defecto no) y mesaZoom:false (la mesa enseña el mapa entero
-   aunque el máster haga zoom; por defecto lo sigue). Los cambia ajustarMesaVista.
+   aunque el máster haga zoom; por defecto lo sigue), mesaReal:false (sin tamaño real) y mesaPJ:true (la mesa enseña la ficha de los personajes; por defecto solo su
+   hueco, porque su miniatura está encima). Los cambia ajustarMesaVista.
    encId: id del encuentro guardado (PRESETS) donde se guarda su partida sin terminar (js/combate/partida-encuentro.js), o null
    mapaFoco: id del mapa en foco · mapasDormidos: {[id]:{creatures,order,active,turnIdx,round,total,log,summary,ev,expanded}} de los demás.
    Lo compartido (factions, skipDead, hpMode…) queda en la raíz. Invariante: cada criatura (id) y cada personaje (fid) en un solo mapa.
@@ -13,6 +14,11 @@ window.MapasTacticos=(()=>{
    Un mapa de tipo 'persecucion' lleva, además, el campo OPCIONAL `persecucion` (el estado de js/combate/persecucion-core.js, o null mientras no lo tenga): solo existe en ese tipo
    (un combate no lo tiene, así su forma guardada no cambia) y viaja con enfocar como los demás datos del mapa. Sus criaturas siguen en `creatures` (una sola ubicación) y la
    persecución solo las referencia por id. `active` queda en false en una persecución: «en marcha» lo dice su fase (resumen().fase).
+   EXPLORACIÓN Y COMBATE son dos momentos del mismo mapa: sin `active` se explora (nadie tiene turno) y con `active` hay combate. Un combate puede empezar solo con algunas de las
+   criaturas del mapa: las demás llevan `fuera:true` (están en el tablero, pero sin turno y al final del orden) y la marca se borra al terminar.
+   Un mapa de EXPLORACIÓN lleva en su pestaña `explora:true` (js/combate/exploracion.js lo enseña en #explorar): `modo` dice en cuál de las dos pantallas toca verlo. Otros opcionales de la
+   pestaña: `escena` {s,e,m,enc} (la sesión, la escena y el mapa o el encuentro de esa escena del que salió, para volver a él en vez de abrir otro), `vuelta` (el mapa de exploración al que se
+   vuelve cuando acabe este combate) y `sitios` {[id de criatura]:{x,y}} (en uno de exploración, las casillas de quienes se fueron a un combate en otro mapa: `llevar` las repone al volver).
    Cualquier mapa (combate o persecución) puede llevar, además, el campo OPCIONAL `mapa` (tanda M): SU PROPIO mapa, con la imagen de fondo, la cuadrícula y las salidas. Solo existe
    cuando se le ha puesto uno (sin él, la forma guardada es la de siempre) y viaja con enfocar y con la partida. La imagen NO va dentro: el mapa guarda solo su referencia (`nid`, una nota
    de la campaña con imagen: galería o lugar con mapa, que ya se sincroniza por elementos y con su tope de tamaño; o `url`, un enlace https) más las dimensiones en píxeles que midió
@@ -55,7 +61,14 @@ function nuevoId(usados){let id;do id='m'+Math.random().toString(36).slice(2,9);
 const usadosDe=s=>new Set([...(Array.isArray(s.mapasTacticos)?s.mapasTacticos.map(m=>m&&m.id):[]),...Object.keys(obj(s.mapasDormidos)?s.mapasDormidos:{})]);
 const meta=(id,m={})=>({id,nombre:txt(m.nombre,60)||nombreDe(TIPOS.includes(m.tipo)?m.tipo:'combate'),tipo:TIPOS.includes(m.tipo)?m.tipo:'combate',
   mesa:MESAS.includes(m.mesa)?m.mesa:'sigue',ventana:int(m.ventana,1,8,1),capa:txt(m.capa,60)||null,encId:idOk(m.encId)?m.encId:null,
-  ...(m.mesaNombre===true?{mesaNombre:true}:{}),...(m.mesaZoom===false?{mesaZoom:false}:{})});
+  ...(m.mesaNombre===true?{mesaNombre:true}:{}),...(m.mesaZoom===false?{mesaZoom:false}:{}),...(m.mesaReal===false?{mesaReal:false}:{}),...(m.mesaPJ===true?{mesaPJ:true}:{}),
+  ...(m.explora===true&&m.tipo!=='persecucion'?{explora:true}:{}),...escenaDe(m.escena),...(idOk(m.vuelta)&&m.vuelta!==id?{vuelta:m.vuelta}:{}),...sitiosDe(m.sitios)});
+const refOk=x=>typeof x==='string'&&/^[\w-]{1,80}$/.test(x);
+function escenaDe(e){return obj(e)&&refOk(e.s)&&refOk(e.e)&&(refOk(e.m)||refOk(e.enc))?{escena:{s:e.s,e:e.e,...(refOk(e.m)?{m:e.m}:{enc:e.enc})}}:{};}
+function sitiosDe(o){
+  const r={};if(obj(o))for(const [k,p] of Object.entries(o).slice(0,200))if(refOk(k)&&obj(p)&&Number.isFinite(p.x)&&Number.isFinite(p.y))r[k]={x:int(p.x,0,199),y:int(p.y,0,199)};
+  return Object.keys(r).length?{sitios:r}:{};
+}
 // cada campo que falta o no encaja vuelve al valor de un mapa vacío (mismo criterio que load() de la app)
 function rellenar(d){
   const e=vacio();
@@ -64,6 +77,9 @@ function rellenar(d){
   return d;
 }
 const datos=(s,id)=>id===s.mapaFoco?s:(obj(s.mapasDormidos)&&obj(s.mapasDormidos[id])?s.mapasDormidos[id]:null);
+const fichaDe=(s,id)=>s.mapasTacticos.find(m=>m.id===id);
+// la pantalla en que toca ver un mapa: 'explorar' (el suyo, mientras no haya combate ni un final sin cerrar) o 'combate'
+function modo(s,id=s.mapaFoco){asegurar(s);const m=fichaDe(s,id),d=m&&datos(s,id);return m&&m.explora&&!d.active&&!d.summary?'explorar':'combate';}
 const existe=(s,id)=>Array.isArray(s.mapasTacticos)&&s.mapasTacticos.some(m=>m.id===id);
 const asegurar=s=>{if(!Array.isArray(s.mapasTacticos)||!existe(s,s.mapaFoco)||!obj(s.mapasDormidos))norm(s);};
 // orden sin repetidos ni ausentes, conservando a quien tiene el turno (como fixOrder)
@@ -77,11 +93,12 @@ function arreglarOrden(d){
 // mismo criterio que cmpInit de la app; los bandos son los de la raíz (comunes a todos los mapas)
 function comparador(s){
   const fac=id=>(Array.isArray(s.factions)?s.factions:[]).find(f=>f&&f.id===id)||{pc:false};
-  return (a,b)=>(b.init??-99)-(a.init??-99)||(b.initBonus||0)-(a.initBonus||0)||(fac(b.factionId).pc-fac(a.factionId).pc);
+  return (a,b)=>(a.fuera?1:0)-(b.fuera?1:0)||(b.init??-99)-(a.init??-99)||(b.initBonus||0)-(a.initBonus||0)||(fac(b.factionId).pc-fac(a.factionId).pc);
 }
 
 /* ---------- mapa propio de un mapa táctico (tanda M) ----------
-   {v:1, nid|null, url|null, w, h, casilla, offx, offy, cuad, cols, filas, salidas}. nid (nota de la campaña con imagen) manda sobre url (https). w y h son los píxeles de la imagen
+   {v:1, nid|null, url|null, w, h, casilla, offx, offy, cuad, cols, filas, salidas, niebla?, plant?}. `plant` (opcional): un mapa de la propia app (js/combate/plantillas-mapa-core.js) en lugar de una imagen; si es de tamaño fijo, manda en la cuadrícula. `niebla` (opcional): la niebla de guerra (js/combate/niebla-core.js). nid (nota de la campaña con imagen) manda sobre url (https). w y h son los píxeles de la imagen
+   `plano` (opcional): sus paredes, puertas, ventanas, habitaciones y luz (js/combate/plano-core.js).
    (0 y 0 si no hay imagen o aún no se midió). La cuadrícula parte del píxel (offx, offy) de la imagen y cada casilla mide `casilla` px; con imagen, cols y filas salen de ella
    (las casillas enteras que caben); sin imagen se eligen (el tablero mide cols×casilla por filas×casilla). `cuad`: si se dibuja la cuadrícula.
    `salidas` (tanda D): [{id,x,y,w?,h?,destino,nombre}], solo con destino en otro mapa que exista. (x,y) es la esquina de la casilla o de la zona; w y h (casillas, 1 si faltan: no se guardan)
@@ -94,6 +111,7 @@ const dec=v=>Math.round(v*10)/10;
 function normMapa(m,op={}){
   if(!obj(m))return null;
   const nid=nidOk(m.nid)?m.nid:null,url=!nid&&urlOk(m.url)?m.url:null;
+  const plant=!nid&&!url&&window.PlantillasMapa?PlantillasMapa.de(m.plant):null;if(plant)m={...m,w:0,h:0,offx:0,offy:0,...plant.fija};
   let w=int(m.w,0,MAPA.pxMax,0),h=int(m.h,0,MAPA.pxMax,0);if(!(w&&h)){w=0;h=0;}
   const casilla=dec(num(m.casilla,MAPA.casilla.min,MAPA.casilla.max,MAPA.casilla.def));
   const off=v=>{v=Number(v);if(!Number.isFinite(v))return 0;const r=dec(((v%casilla)+casilla)%casilla);return r>=casilla?0:r;};
@@ -109,8 +127,13 @@ function normMapa(m,op={}){
     const sw=int(x.w,1,cols,1),sh=int(x.h,1,filas,1),e={id,x:int(x.x,0,cols-sw,0),y:int(x.y,0,filas-sh,0),destino:x.destino,nombre:txt(x.nombre,40)};
     if(sw>1)e.w=sw;if(sh>1)e.h=sh;
     salidas.push(e);}
-  return {v:1,nid,url,w,h,casilla,offx,offy,cuad:m.cuad!==false,cols,filas,salidas};
+  const niebla=obj(m.niebla)&&window.Niebla?Niebla.norm(m.niebla,cols,filas):null;
+  const plano=obj(m.plano)&&window.Plano?Plano.norm(m.plano):null;
+  return {v:1,nid,url,w,h,casilla,offx,offy,cuad:m.cuad!==false,cols,filas,salidas,...(plant?{plant:plant.id}:{}),...(niebla?{niebla}:{}),...(plano?{plano}:{}),...(NOMBRES.includes(m.nombres)?{nombres:m.nombres}:{})};
 }
+/* ¿lleva su nombre debajo la ficha de `c`? Manda lo elegido para ella (`c.nomb`, true o false); si no, lo del mapa: todas (sin `nombres`), solo los personajes ('pj') o ninguna ('no') */
+const NOMBRES=['pj','no'];
+const verNombre=(m,c,pj)=>typeof c.nomb==='boolean'?c.nomb:m&&m.nombres==='no'?false:m&&m.nombres==='pj'?!!pj:true;
 const anchoPx=m=>m.w||m.cols*m.casilla,altoPx=m=>m.h||m.filas*m.casilla;
 // dónde empieza la cuadrícula en el tablero: el desplazamiento solo cuenta con imagen (sin ella el tablero mide justo cols×filas casillas)
 const origen=m=>({x:m.w?m.offx:0,y:m.h?m.offy:0});
@@ -126,7 +149,7 @@ function limitarPos(d){
     if(!('pos' in c))continue;
     if(obj(d.mapa)&&posOk(c.pos))c.pos=limitar(d.mapa,Math.trunc(c.pos.x),Math.trunc(c.pos.y));else delete c.pos;}
 }
-/* Pone o cambia el mapa de un mapa táctico (`cambios` se fusiona con el que tenía). Dar `nid` quita `url` y al revés; cambiar de imagen sin dar `w` y `h` los pone a 0
+/* Pone o cambia el mapa de un mapa táctico (`cambios` se fusiona con el que tenía). Dar `nid`, `url` o `plant` quita los otros dos; cambiar de imagen sin dar `w` y `h` los pone a 0
    (la interfaz los mide al cargarla). Recorta las posiciones al tablero nuevo. */
 function ponerMapa(s,id,cambios){
   asegurar(s);
@@ -134,9 +157,12 @@ function ponerMapa(s,id,cambios){
   if(!obj(cambios))return {ok:false,error:'sin cambios'};
   const d=datos(s,id),prev=obj(d.mapa)?d.mapa:{};
   const q={...prev,...cambios};
-  if(cambios.nid)q.url=null;else if(cambios.url)q.nid=null;
+  if(cambios.nid)q.url=q.plant=null;else if(cambios.url)q.nid=q.plant=null;else if(cambios.plant)q.nid=q.url=null;
+  if(prev.plant&&!q.plant)Object.assign(q,{offx:0,offy:0,cuad:true},cambios);   // lo que venga después no hereda el marco de la plantilla ni su cuadrícula oculta
   if(('nid' in cambios||'url' in cambios)&&!('w' in cambios)&&(q.nid!==(prev.nid||null)||q.url!==(prev.url||null))){q.w=0;q.h=0;}
+  if(prev.plano&&!('plano' in cambios)&&(prev.nid||prev.url||prev.plant)&&['nid','url','plant'].some(k=>(q[k]||null)!==(prev[k]||null))&&!(q.w&&q.w===prev.w&&q.h===prev.h))delete q.plano;   // las paredes eran del dibujo que se va (con las mismas medidas vale: es otra versión del mismo mapa)
   const m=normMapa(q,{ids:new Set(s.mapasTacticos.map(x=>x.id)),aqui:id});
+  if(m.plano&&prev.plano&&!('plano' in cambios)&&prev.w&&m.w===prev.w&&m.h===prev.h)m.plano=Plano.reescala(m.plano,prev,m);   // se ajusta la cuadrícula: las paredes siguen sobre el dibujo
   d.mapa=m;limitarPos(d);return {ok:true,mapa:m};
 }
 // quita el mapa de un mapa táctico y las casillas de sus criaturas
@@ -145,13 +171,61 @@ function quitarMapa(s,id){
   if(!existe(s,id))return {ok:false,error:'mapa inexistente'};
   const d=datos(s,id);delete d.mapa;limitarPos(d);return {ok:true};
 }
+/* el personaje de un jugador despeja la niebla que tiene alrededor al llegar a una casilla (cualquier camino pasa por colocar o autoColocar) */
+const esJugador=(s,c)=>(Array.isArray(s.factions)?s.factions:[]).some(f=>f&&f.id===c.factionId&&f.pc);
+function despeja(s,d,c,tam,desde){
+  const m=d.mapa,n=m.niebla;if(!n||!n.on||!n.r||!c.pos)return;
+  if(m.plano&&window.Plano){   // con plano: lo que ven de verdad todos los personajes (quien se mueve puede llevar la antorcha de otro), también por el camino
+    const t=int(tam,1,8,1),ruta=desde&&esJugador(s,c)?Plano.camino(Plano.distancias(m.plano,m.cols,m.filas,{x:desde.x,y:desde.y,tam:t,max:60}),m.cols,c.pos.x,c.pos.y):null,fin=c.pos;
+    if(ruta)for(const p of ruta.slice(0,-1)){c.pos=p;mira(s,d,[c]);}
+    c.pos=fin;mira(s,d);return;}
+  if(esJugador(s,c))m.niebla=Niebla.circulo(n,c.pos.x,c.pos.y,int(tam,1,8,1));
+}
+/* ---------- quién ve qué, con el plano del mapa ----------
+   `sentidos(criatura)` → {tam, osc, ciega} en casillas (visión en la oscuridad; ciega o verdadera): lo pone la interfaz (js/combate/mapa-exploracion.js), que es quien conoce las fichas.
+   La luz que lleva una criatura va en su campo opcional `luz` (el id de Plano.FUENTES). */
+const GANCHO={sentidos:()=>({tam:1,osc:0,ciega:0})};
+const lucesDe=d=>d.creatures.filter(c=>c.luz&&posOk(c.pos)&&Plano.fuente(c.luz)).map(c=>{const t=GANCHO.sentidos(c).tam;return {x:c.pos.x+t/2,y:c.pos.y+t/2,k:c.luz};});
+const nivelesDe=d=>Plano.niveles(d.mapa.plano,d.mapa.cols,d.mapa.filas,lucesDe(d));
+// lo que ve una criatura ahora mismo (Uint8Array, una por casilla). r: hasta dónde, si hay un tope
+const veDe=(d,c,niv=nivelesDe(d),r)=>{const z=GANCHO.sentidos(c);return Plano.vista(d.mapa.plano,d.mapa.cols,d.mapa.filas,{x:c.pos.x,y:c.pos.y,...z,...(r?{r}:{})},niv);};
+// descubre lo que ven ahora los personajes (o solo `quienes`): al moverse, al abrir una puerta, al encender una luz
+function mira(s,d,quienes){
+  const m=d.mapa,n=m&&m.niebla;if(!n||!n.on||!n.r||!m.plano)return;
+  const niv=nivelesDe(d);let q=null;
+  for(const c of quienes||d.creatures)if(posOk(c.pos)&&esJugador(s,c)){const v=veDe(d,c,niv,n.r);if(!q)q=v;else for(let i=0;i<v.length;i++)if(v[i])q[i]=1;}
+  if(q)m.niebla=Niebla.suma(n,q);
+}
+/* lo que los personajes ven AHORA entre todos: {ve: Uint8Array o null (sin plano, sin niebla o sin personajes puestos: cuenta solo lo descubierto), niv: los niveles de luz, o null}. Se guarda
+   mientras nada cambie: se pregunta por cada ficha */
+const VISTAS=new WeakMap();
+function vista(s,d){
+  const m=d&&d.mapa;if(!m||!m.plano||!window.Plano)return {ve:null,niv:null};
+  const n=m.niebla&&m.niebla.on?m.niebla:null,pj=n&&n.r&&m.plano.viva!==false?d.creatures.filter(c=>posOk(c.pos)&&esJugador(s,c)):[];
+  const f=JSON.stringify([m.cols,m.filas,n?n.r:0,lucesDe(d),pj.map(c=>[c.pos.x,c.pos.y,GANCHO.sentidos(c)])]),a=VISTAS.get(m.plano);if(a&&a.f===f)return a.v;
+  const niv=nivelesDe(d);let ve=null;for(const c of pj){const v=veDe(d,c,niv,n.r);if(!ve)ve=v;else for(let i=0;i<v.length;i++)if(v[i])ve[i]=1;}
+  const v={ve,niv};VISTAS.set(m.plano,{f,v});return v;
+}
+/* ¿los jugadores no ven esta huella? Está entera bajo la niebla o, con plano, en un sitio que ahora no mira ninguno de sus personajes */
+function tapada(s,d,c,tam=1){
+  const m=d&&d.mapa;if(!m||!posOk(c.pos))return false;if(Niebla.tapada(m.niebla,c.pos.x,c.pos.y,tam))return true;
+  const {ve}=vista(s,d);if(!ve)return false;
+  for(let j=0;j<tam;j++)for(let i=0;i<tam;i++){const x=c.pos.x+i,y=c.pos.y+j;if(x<m.cols&&y<m.filas&&ve[y*m.cols+x]&&Niebla.visto(m.niebla,x,y))return false;}
+  return true;
+}
+/* cambia el plano del mapa táctico `id` (`f(plano)` devuelve otro) y descubre lo que eso deja ver */
+function cambiaPlano(s,id,f){
+  asegurar(s);const d=existe(s,id)?datos(s,id):null;if(!d||!obj(d.mapa)||!window.Plano)return {ok:false,error:'el mapa no tiene mapa'};
+  const p=Plano.norm(f(d.mapa.plano||Plano.vacio()));if(p)d.mapa.plano=p;else delete d.mapa.plano;
+  mira(s,d);return {ok:true};
+}
 // pone una criatura en una casilla (recortada para que quepa su huella `tam`)
 function colocar(s,id,idCriatura,x,y,tam=1){
   asegurar(s);
   if(!existe(s,id))return {ok:false,error:'mapa inexistente'};
   const d=datos(s,id);if(!obj(d.mapa))return {ok:false,error:'el mapa no tiene mapa'};
   const c=d.creatures.find(k=>k.id===idCriatura);if(!c)return {ok:false,error:'criatura inexistente'};
-  c.pos=limitar(d.mapa,x,y,tam);return {ok:true,pos:{...c.pos}};
+  const antes=posOk(c.pos)?c.pos:null;c.pos=limitar(d.mapa,x,y,tam);despeja(s,d,c,tam,antes);return {ok:true,pos:{...c.pos}};
 }
 function quitarPos(s,id,ids){
   asegurar(s);
@@ -187,7 +261,7 @@ function autoColocar(s,id,tamDe,solo,cerca){
       if(!near){sitio={x,y};continue;}
       const dx=Math.abs(x-cerca.x),dy=Math.abs(y-cerca.y),p=Math.max(dx,dy)*1000+dx+dy;
       if(p<mejor){mejor=p;sitio={x,y};}}
-    if(sitio){for(let i=0;i<k;i++)for(let j=0;j<k;j++)ocu.add((sitio.x+i)+','+(sitio.y+j));c.pos=sitio;}
+    if(sitio){for(let i=0;i<k;i++)for(let j=0;j<k;j++)ocu.add((sitio.x+i)+','+(sitio.y+j));c.pos=sitio;despeja(s,d,c,k);}
     (sitio?colocadas:sinSitio).push(cid);}
   return {ok:true,colocadas,sinSitio};
 }
@@ -216,7 +290,7 @@ function norm(s){
   // el campo `persecucion` solo existe en las persecuciones (null o un objeto); un combate no lo lleva
   for(const m of lista){const d=datos(s,m.id);if(m.tipo==='persecucion'){if(!obj(d.persecucion))d.persecucion=null;}else for(const k of SOLO_PER)delete d[k];}
   // el campo `mapa` (el mapa propio) existe solo si se le puso uno y es válido; las salidas a un mapa que no existe se quitan
-  {const todos=new Set(lista.map(m=>m.id));for(const m of lista){const d=datos(s,m.id);if('mapa' in d){const q=normMapa(d.mapa,{ids:todos,aqui:m.id});if(q)d.mapa=q;else delete d.mapa;}}}
+  {const todos=new Set(lista.map(m=>m.id));for(const m of lista){if(m.vuelta&&!todos.has(m.vuelta))delete m.vuelta;const d=datos(s,m.id);if('mapa' in d){const q=normMapa(d.mapa,{ids:todos,aqui:m.id});if(q)d.mapa=q;else delete d.mapa;}}}
   // unicidad de criaturas (id) y personajes (fid) entre mapas
   const ids=new Set(),fids=new Set();
   for(const id of [s.mapaFoco,...lista.map(m=>m.id).filter(x=>x!==s.mapaFoco)]){
@@ -224,6 +298,7 @@ function norm(s){
     d.creatures=d.creatures.filter(c=>{
       if(!obj(c)||ids.has(c.id)||(c.fid!=null&&fids.has(c.fid)))return false;
       ids.add(c.id);if(c.fid!=null)fidsAqui.add(c.fid);
+      if('fuera' in c&&(!d.active||c.fuera!==true))delete c.fuera;
       if('origen' in c){const o=normOrigen(c.origen,id);if(o)c.origen=o;else delete c.origen;}
       return true;});
     // las que huyeron (solo un combate las tiene): también cuentan para la unicidad; sin casilla, con su marca y sin orden de iniciativa
@@ -243,14 +318,44 @@ function norm(s){
 }
 // la marca de una criatura que huyó: cuándo (hora) y en qué ronda del combate (0 si aún no había empezado)
 const normHuyo=h=>({ts:obj(h)?int(h.ts,0,8.64e15,0):0,r:obj(h)?int(h.r,0,1e6,0):0});
-function crear(s,{tipo='combate',nombre}={}){
+function crear(s,{tipo='combate',nombre,explora,escena}={}){
   asegurar(s);
   if(!TIPOS.includes(tipo))return {ok:false,error:'tipo no válido'};
   if(s.mapasTacticos.length>=MAX_MAPAS)return {ok:false,error:'demasiados mapas'};
   const id=nuevoId(usadosDe(s)),n=s.mapasTacticos.filter(m=>m.tipo===tipo).length;
-  s.mapasTacticos.push(meta(id,{tipo,nombre:txt(nombre,60)||(nombreDe(tipo)+(n?' '+(n+1):''))}));
+  s.mapasTacticos.push(meta(id,{tipo,explora,escena,nombre:txt(nombre,60)||(explora?nombreExp(s):nombreDe(tipo)+(n?' '+(n+1):''))}));
   s.mapasDormidos[id]=vacio(tipo);
   return {ok:true,id};
+}
+// «Exploración», «Exploración 2»…: el primero libre
+function nombreExp(s){const u=new Set(s.mapasTacticos.map(m=>m.nombre.toLowerCase()));let n='Exploración';for(let k=2;u.has(n.toLowerCase());k++)n='Exploración '+k;return n;}
+/* Marca un mapa como de exploración, o le quita la marca. Un nombre genérico cambia con él; uno puesto a mano se conserva */
+function explorar(s,id,on=true){
+  asegurar(s);const m=fichaDe(s,id);
+  if(!m)return {ok:false,error:'mapa inexistente'};
+  if(m.tipo==='persecucion')return {ok:false,error:'una persecución no se explora'};
+  if(!!m.explora===!!on)return {ok:true,cambiado:false};
+  if(on){m.explora=true;if(/^combate(\s+\d+)?$/i.test(m.nombre))m.nombre=nombreExp(s);}
+  else{delete m.explora;if(/^exploraci[oó]n(\s+\d+)?$/i.test(m.nombre)){const u=new Set(s.mapasTacticos.map(x=>x.nombre.toLowerCase()));let n='Combate';for(let k=2;u.has(n.toLowerCase());k++)n='Combate '+k;m.nombre=n;}}
+  return {ok:true,cambiado:true};
+}
+/* `mover` entre la exploración y un combate en otro mapa: de un mapa de exploración, apunta la casilla de cada una en sus `sitios`; al volver a él las deja donde estaban, y a las que
+   llegan sin sitio las coloca junto a las demás (si el mapa tiene cuadrícula). {ok, movidos, ignorados, sinSitio} */
+function llevar(s,{desde,hasta,ids,tamDe,ahora}={}){
+  asegurar(s);
+  if(!existe(s,desde)||!existe(s,hasta)||desde===hasta)return {ok:false,error:'mapa no válido'};
+  if(!Array.isArray(ids))return {ok:false,error:'sin criaturas'};
+  const mo=fichaDe(s,desde),md=fichaDe(s,hasta),o=datos(s,desde);
+  if(mo.explora)for(const c of o.creatures)if(ids.includes(c.id)&&posOk(c.pos))(mo.sitios??={})[c.id]={x:c.pos.x,y:c.pos.y};
+  const r=mover(s,{desde,hasta,ids,ahora});if(!r.ok)return r;
+  const d=datos(s,hasta),sit=md.sitios||{};let sinSitio=[];
+  if(obj(d.mapa)){
+    for(const id of r.movidos)if(sit[id])colocar(s,hasta,id,sit[id].x,sit[id].y,typeof tamDe==='function'?tamDe(d.creatures.find(c=>c.id===id)):1);
+    const ya=d.creatures.find(c=>r.movidos.includes(c.id)&&posOk(c.pos));
+    sinSitio=autoColocar(s,hasta,tamDe,r.movidos,ya&&ya.pos).sinSitio;}
+  for(const id of r.movidos)delete sit[id];
+  if(md.sitios&&!Object.keys(md.sitios).length)delete md.sitios;
+  return {...r,sinSitio};
 }
 /* Cambia el tipo de un mapa VACÍO (sin criaturas): «Crear persecución» desde la entrada del mapa vacío del libro. Un nombre genérico («Combate», «Combate 2») pasa al del tipo nuevo
    («Persecución»…); uno puesto a mano se conserva. El campo `persecucion` se pone o se quita según el tipo. */
@@ -261,8 +366,8 @@ function cambiarTipo(s,id,tipo){
   if(m.tipo===tipo)return {ok:true,cambiado:false};
   const d=datos(s,id);
   if(d.creatures.length||d.active||(Array.isArray(d.huidas)&&d.huidas.length))return {ok:false,error:'el mapa no está vacío'};
-  const generico=/^(combate|persecuci[oó]n|mapa)(\s+\d+)?$/i.test(m.nombre);
-  m.tipo=tipo;
+  const generico=/^(combate|exploraci[oó]n|persecuci[oó]n|mapa)(\s+\d+)?$/i.test(m.nombre);
+  m.tipo=tipo;if(tipo==='persecucion')delete m.explora;
   if(tipo==='persecucion'){if(!obj(d.persecucion))d.persecucion=null;}else for(const k of SOLO_PER)delete d[k];
   if(generico){const n=s.mapasTacticos.filter(x=>x!==m&&x.tipo===tipo).length;m.nombre=nombreDe(tipo)+(n?' '+(n+1):'');}
   return {ok:true,cambiado:true};
@@ -287,13 +392,16 @@ function ajustarMesa(s,id,{mesa,ventana}={}){
   m.mesa='fija';m.ventana=n;return {ok:true};
 }
 /* Lo que enseña la mesa de un mapa: nombre (el rótulo con el nombre del mapa; por defecto, no) y zoom (la mesa enseña la zona que el máster ve en su tablero; por
-   defecto, sí). Solo cambia lo que llega como booleano; lo que queda como por defecto no se guarda (el campo desaparece). */
-function ajustarMesaVista(s,id,{nombre,zoom}={}){
+   defecto, sí) y real (cada casilla mide 2,5 cm en el monitor, si se sabe lo que mide; por defecto, sí, y entonces manda sobre el zoom) y hueco (de los personajes de los jugadores, solo
+   el hueco donde va su miniatura; por defecto, sí). Solo cambia lo que llega como booleano; lo que queda como por defecto no se guarda (el campo desaparece). */
+function ajustarMesaVista(s,id,{nombre,zoom,real,hueco}={}){
   asegurar(s);const m=s.mapasTacticos.find(x=>x.id===id);
   if(!m)return {ok:false,error:'mapa inexistente'};
   if(typeof nombre==='boolean'){if(nombre)m.mesaNombre=true;else delete m.mesaNombre;}
   if(typeof zoom==='boolean'){if(zoom)delete m.mesaZoom;else m.mesaZoom=false;}
-  return {ok:true,nombre:m.mesaNombre===true,zoom:m.mesaZoom!==false};
+  if(typeof real==='boolean'){if(real)delete m.mesaReal;else m.mesaReal=false;}
+  if(typeof hueco==='boolean'){if(hueco)delete m.mesaPJ;else m.mesaPJ=true;}
+  return {ok:true,nombre:m.mesaNombre===true,zoom:m.mesaZoom!==false,real:m.mesaReal!==false,hueco:m.mesaPJ!==true};
 }
 // intercambia los campos del mapa en foco con los del elegido (se mueven referencias, no se copian listas)
 function enfocar(s,id){
@@ -328,7 +436,7 @@ function mover(s,{desde,hasta,ids,ahora}={}){
     // entra en el destino, con la marca de de dónde viene (o sin ella si vuelve al mapa del que venía)
     if(c.origen&&c.origen.tipo==='mapa'&&c.origen.id===hasta)delete c.origen;
     else c.origen={tipo:'mapa',id:desde,nombre:nomDesde,ts};
-    delete c.pos;   // la casilla era de la cuadrícula del mapa del que sale
+    delete c.pos;delete c._ini;delete c.fuera;   // la casilla era de la cuadrícula del mapa del que sale, y su combate también
     entra(d,c,cmp);
     movidos.push(cid);}
   if(movidos.length&&!d.active)d.order=[...d.creatures].sort(cmp).map(c=>c.id);
@@ -358,7 +466,7 @@ function huir(s,{mapa,ids,ahora}={}){
   const r=quitarCriaturas(d,estan),ts=int(ahora??Date.now(),0,8.64e15,0),ronda=d.active?int(d.round,0,1e6,0):0;
   d.creatures=r.creatures;d.order=r.order;d.turnIdx=r.turnIdx;d.expanded=r.expanded;
   if(!Array.isArray(d.huidas))d.huidas=[];
-  for(const c of r.quitadas){delete c.pos;c.huyo={ts,r:ronda};d.huidas.push(c);}
+  for(const c of r.quitadas){delete c.pos;delete c._ini;delete c.fuera;c.huyo={ts,r:ronda};d.huidas.push(c);}
   return {ok:true,huidos:r.quitadas.map(c=>c.id),ignorados:pedidas.filter(id=>!estan.includes(id))};
 }
 /* `reaparecer`: las criaturas de `desde` (o todas) que huyeron vuelven: a la iniciativa del mismo combate (`hasta` igual a `desde` o sin dar) o a otro mapa (con su marca de origen y sin casilla,
@@ -502,6 +610,7 @@ function cerrar(s,id,{destino}={}){
       dd.huidas=[...(Array.isArray(dd.huidas)?dd.huidas:[]),...hu];huyeron=hu.map(c=>c.id);}}
   if(id===s.mapaFoco){const l=s.mapasTacticos,i=l.findIndex(m=>m.id===id);enfocar(s,destino??(l[i+1]||l[i-1]).id);}
   delete s.mapasDormidos[id];s.mapasTacticos=s.mapasTacticos.filter(m=>m.id!==id);
+  for(const m of s.mapasTacticos)if(m.vuelta===id)delete m.vuelta;
   // ninguna salida lleva ya a un mapa que no existe
   for(const m of s.mapasTacticos){const d=datos(s,m.id);if(obj(d.mapa)&&Array.isArray(d.mapa.salidas)&&d.mapa.salidas.some(x=>x.destino===id))d.mapa.salidas=d.mapa.salidas.filter(x=>x.destino!==id);}
   return {ok:true,foco:s.mapaFoco,movidos,...(huyeron.length?{huyeron}:{})};
@@ -565,5 +674,5 @@ function verificar(s){
     if(obj(d.mapa)&&Array.isArray(d.mapa.salidas))for(const e of d.mapa.salidas)if(!obj(e)||e.destino===id||!vistos.has(e.destino))p.push(`salida a un mapa que no existe o a sí mismo: ${id}`);}
   return p;
 }
-return {CAMPOS,OPCIONALES,TIPOS,MAX_MAPAS,ORIGENES,MAPA,normMapa,anchoPx,altoPx,origen,celdaEn,limitar,ponerMapa,quitarMapa,colocar,quitarPos,sinColocar,autoColocar,salidaPoner,salidaQuitar,enSalida,vacio,norm,crear,cambiarTipo,renombrar,ajustarMesa,ajustarMesaVista,enfocar,cerrar,mover,pasar,huir,reaparecer,descartarHuidas,huidas,buscarHuida,quitarCriaturas,quitarOrigen,nombreOrigen,criaturas,buscar,activos,hayActivo,resumen,verificar};
+return {GANCHO,veDe,nivelesDe,mira,vista,tapada,cambiaPlano,CAMPOS,OPCIONALES,TIPOS,MAX_MAPAS,ORIGENES,MAPA,normMapa,verNombre,anchoPx,altoPx,origen,celdaEn,limitar,ponerMapa,quitarMapa,colocar,quitarPos,sinColocar,autoColocar,salidaPoner,salidaQuitar,enSalida,vacio,norm,modo,explorar,llevar,crear,cambiarTipo,renombrar,ajustarMesa,ajustarMesaVista,enfocar,cerrar,mover,pasar,huir,reaparecer,descartarHuidas,huidas,buscarHuida,quitarCriaturas,quitarOrigen,nombreOrigen,criaturas,buscar,activos,hayActivo,resumen,verificar};
 })();

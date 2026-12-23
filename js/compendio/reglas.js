@@ -8,7 +8,7 @@ import {fold} from './conjuros-datos.js';
 import {cmBody,cmNomF,compList,hbOn,hbSet,LIBROS_CM} from './compendio.js';
 import {_set_HB_ALL,_set_HB_RES,_set_QR_ALL,_set_QR_RES,cmIr,GK,gkBusca,gkCintas,gkGrupo,gkIni,gkMarcadas,gkRepinta,gkSep,gkTab,gkTrasLista,gkTxtF,HB_ALL,HB_RES,QR_ALL,QR_RES} from './compendio-libros.js';
 import {curView,fichaHref,goP,slugOf} from './compendio-rutas.js';
-import {myMod} from './crear-contenido.js';
+import {modDe} from './modulo-campana.js';
 /* ---------- reglas y referencia rápida ---------- */
 const RSUM=new Map();
 // Resumen de una regla: su primera frase; si es «…los siguientes efectos:», la lista de efectos en cursiva
@@ -94,7 +94,7 @@ function hbAct(act,b){
   const lib=!!b.closest('#gk-ent-homebrew'),foco=()=>{const e=lib&&$('#gk-ent-homebrew [data-act="'+act+'"]');if(e)e.focus();};   // en el libro, el botón repintado conserva el foco
   if(act==='hbcamp'){const n=b.dataset.n,on=!hbOn(n);hbSet(n,on);gkRepinta('homebrew');foco();toast(on?'«'+n+'» activada en esta campaña':'«'+n+'» desactivada en esta campaña');return;}
   if(act!=='hbref')return;
-  const md=myMod(false),x=md&&(md.reglas||[]).find(y=>fold(y.n)===fold(b.dataset.n));if(!x)return;
+  const md=modDe('reglas',b.dataset.n),x=md&&(md.reglas||[]).find(y=>fold(y.n)===fold(b.dataset.n));if(!x)return;
   x.ref=x.ref===false;saveMods();refreshMods();gkRepinta('homebrew');foco();toast(x.ref?'«'+x.n+'» sale ahora en la referencia rápida':'«'+x.n+'» ya no sale en la referencia rápida');
 }
 /* en el libro (C5), una fila del índice de Referencia u Homebrew abre su regla en la página derecha (cmIr, con el giro de página); Enter o

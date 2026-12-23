@@ -19,6 +19,8 @@
 .mp-cuad .s{stroke:rgb(0 0 0/.35);stroke-width:2px}
 .mp-cuad .l{stroke:rgb(255 255 255/.5);stroke-width:1px}
 .mp-fichas{position:absolute;inset:0}
+.mp-marco{position:absolute;box-sizing:border-box;pointer-events:none;border:3px solid #fff;outline:2px solid #000;z-index:39}
+.mp-marco button{position:absolute;left:50%;top:0;translate:-50% 0;min-height:32px;padding:0 12px;border:0;border-radius:0 0 8px 8px;background:#fff;color:#000;font:700 14px/1 var(--f-body,system-ui,sans-serif);cursor:move;pointer-events:auto;touch-action:none}
 .mp-destino{position:absolute;box-sizing:border-box;pointer-events:none;border:2px dashed var(--cb-foco,var(--accent));background:color-mix(in srgb,var(--cb-foco,var(--accent)) 22%,transparent);z-index:40}
 /* una ficha: círculo del color del bando con su token (o las iniciales); el aro dice el estado, y el color nunca va solo (iniciales, aro doble en turno, tachada si cae) */
 .mtk{position:absolute;box-sizing:border-box;display:grid;place-items:center;margin:0;padding:0;border:max(2px,.35cqw) solid #fff;border-radius:50%;background:var(--fc,#888) center/cover no-repeat;
@@ -27,10 +29,16 @@
 .mtk:not(.pj){border-radius:20%}
 .mtk.turno{border-color:#ffd24a;box-shadow:0 0 0 max(2px,.3cqw) rgb(0 0 0/.55),0 0 0 max(4px,.6cqw) #ffd24a}
 .mtk.sel{outline:3px solid var(--cb-foco,var(--accent));outline-offset:2px}
-.mtk.sel::after{content:attr(data-n);position:absolute;top:100%;left:50%;translate:-50% 3px;max-width:14em;padding:1px 6px;border-radius:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:600 11px/1.3 var(--f-body,system-ui,sans-serif);background:rgb(0 0 0/.8);color:#fff;pointer-events:none}
+.mtk:is(.sel,.connom)::after{content:attr(data-n);position:absolute;top:100%;left:50%;translate:-50% 3px;max-width:14em;padding:1px 6px;border-radius:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:600 max(11px,.55em)/1.3 var(--f-body,system-ui,sans-serif);background:rgb(0 0 0/.8);color:#fff;pointer-events:none}
 .mtk.caido{opacity:.5;filter:grayscale(.7)}
 .mtk.caido::before{content:"✕";position:absolute;inset:0;display:grid;place-items:center;font-size:1.3em;color:#ff6a5c;text-shadow:0 0 3px #000}
-.mtk.oculto{border-style:dashed;opacity:.65}
+/* sin elegirla, el nombre largo se recorta para no tapar el de al lado; en la última fila va encima de la ficha, que debajo no hay sitio */
+.mtk.connom:not(.sel,:hover)::after{max-width:max(170%,4.5em)}
+.mtk.alfondo::after{top:auto;bottom:100%;translate:-50% -3px}
+/* oculta a los jugadores: medio transparente, borde de rayas y un ojo tachado en la esquina */
+.mtk.oculto{border-style:dashed;opacity:.5}
+.mtk.oculto.sel{opacity:.7}
+.mtk.oculto:not(.caido)::before{content:"";position:absolute;top:-12%;right:-12%;width:44%;height:44%;min-width:14px;min-height:14px;border-radius:50%;background:#14110d url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12zM4 20 20 4'/%3E%3C/svg%3E") center/78% no-repeat}
 .mtk.arr{cursor:grabbing;opacity:.85;z-index:50!important;transition:none}
 /* las que aún no tienen casilla */
 .mp-bandeja{display:flex;flex-direction:column;gap:6px}
@@ -175,3 +183,64 @@ html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap[data-cbpa
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap[data-cbpag="mapa"]:has(#mpvista:not([hidden])) .mp-capas-lista{margin-bottom:6px}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap[data-cbpag="mapa"]:has(#mpvista:not([hidden])) .mp-cfg>summary{min-height:40px}
 }
+/* explorar y combatir en el mismo mapa (js/combate/mapa-exploracion.js): la fase, la niebla de guerra, elegir varias fichas y el alcance del movimiento */
+.mp-fase{display:inline-flex;align-items:center;min-height:32px;padding:0 4px;font-size:14px;font-weight:700;color:var(--fg);white-space:nowrap}
+.mp-fase.luchando{color:var(--accent)}
+.mp-vision{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--fg)}
+.mp-vision select{width:auto;min-height:44px}
+.mp-niebla{position:absolute;image-rendering:pixelated;opacity:.62;pointer-events:none;z-index:7}   /* el máster ve lo que hay debajo; en la mesa es opaca */
+.mp-rangos{position:absolute;inset:0;pointer-events:none;z-index:9}
+.mp-rango{position:absolute;box-sizing:border-box;border-radius:4px}
+.mp-rango.anda{border:2px solid #fff;outline:1px solid rgb(0 0 0/.7);background:color-mix(in srgb,var(--fc,#4a90d9) 30%,transparent)}
+.mp-rango.corre{border:2px dashed rgb(255 255 255/.85);background:color-mix(in srgb,var(--fc,#4a90d9) 10%,transparent)}
+/* con paredes, las casillas a las que se llega de verdad */
+.mp-rango-r svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.mp-rango-r path{fill:color-mix(in srgb,var(--fc,#4a90d9) 34%,transparent)}
+.mp-rango-r path.corre{fill:color-mix(in srgb,var(--fc,#4a90d9) 15%,transparent)}
+/* el plano del mapa (js/combate/plano-core.js; sus trazos, en Plano.CSS): solo reciben el puntero las puertas, las ventanas y las luces */
+.mp-plano{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:8}
+.mp-plano .pl-h{fill:none;stroke:transparent;stroke-width:.55;pointer-events:stroke;cursor:pointer}
+.mp-plano .pl-h:hover{stroke:rgb(255 255 255/.3)}
+.mp-luz{fill:#ffcf5c;stroke:#201400;stroke-width:.07;pointer-events:all;cursor:pointer}
+.mp-luz.off{fill:#5c5548}
+.conniebla .mp-plano :is(.pl-h,.mp-luz){pointer-events:none}
+.mp-sombra{position:absolute;image-rendering:pixelated;pointer-events:none;z-index:5}
+.mp-rango span{position:absolute;left:0;top:0;padding:1px 6px;border-radius:2px 0 4px 0;background:rgb(0 0 0/.78);color:#fff;font:600 12px/1.4 var(--f-body,system-ui,sans-serif);white-space:nowrap}
+.mp-destino{display:grid;place-items:center;color:#fff;font:700 13px/1 var(--f-body,system-ui,sans-serif);text-shadow:0 0 3px #000,0 1px 2px #000;white-space:nowrap}
+.mp-destino[hidden]{display:none}
+.mp-destino.corre{border-color:#ffd24a;background:rgb(255 210 74/.25)}
+.mp-destino.lejos{border-color:#ff6a5c;background:rgb(255 106 92/.3)}
+.mp-caja{position:absolute;box-sizing:border-box;pointer-events:none;z-index:45;border:2px solid #fff;outline:1px solid #000;background:rgb(255 255 255/.14)}
+.mp-caja.destapa{background:rgb(255 244 200/.4)}
+.mp-caja.tapa{background:rgb(0 0 0/.6)}
+.mp-tab.conniebla,.mp-tab.conniebla .mtk{cursor:crosshair}
+.mp-tab.conniebla{touch-action:none}
+.mtk.marca{outline:3px solid #fff;outline-offset:1px;box-shadow:0 0 0 max(6px,.8cqw) rgb(0 0 0/.65)}
+.mtk.tapada{opacity:.7}
+.mtk.fuera{filter:saturate(.35) brightness(.8)}
+.row.fuera{opacity:.7}
+.row.fuera .meta button.chip{cursor:pointer;opacity:1}
+.mp-inis-l{display:grid;gap:8px;margin:0 0 12px;max-height:50vh;overflow:auto}
+.mp-inis-l label{display:grid;grid-template-columns:1fr 84px;align-items:center;gap:2px 12px;font-weight:600}
+.mp-inis-l small{grid-column:1;font-weight:400;font-size:13px;color:var(--muted)}
+.mp-inis-l input{grid-column:2;grid-row:1/span 2;min-height:44px;box-sizing:border-box;width:100%;font-size:18px;text-align:center}
+/* la exploración aparte del combate (#explorar, js/combate/exploracion.js): el mismo libro sin turnos ni iniciativa */
+main.wrap[data-modo="explorar"] :is(.cb-banda,#prev,#next,#endbtn,[data-act="rollnpc"],[data-act="encpick"],[data-act="sort"],[data-act="reroll"],[data-tac="huye"],.c-init){display:none!important}
+.mp-tools .btn[hidden]{display:none}
+.mp-lugar[hidden],.xe-mapas[hidden]{display:none}
+.xe-mapas{display:grid;gap:8px;width:min(100%,420px);margin:12px auto 0}
+.btn.xe-abre{display:flex;align-items:center;justify-content:flex-start;gap:12px;min-height:56px;padding:6px 12px 6px 6px;text-align:left;white-space:normal}
+.xe-abre>span:last-child{display:grid;min-width:0;overflow-wrap:anywhere}
+.xe-abre small{font-weight:400;opacity:.85}
+.xe-mini{flex:none;display:inline-block;width:64px;height:44px;object-fit:cover;border-radius:4px;background:color-mix(in srgb,var(--fg) 12%,transparent)}
+/* los mapas de la escena, al planificar y en la sesión en juego */
+.xe-esc{display:grid;gap:6px;justify-items:stretch}
+.xe-esc :is(h4,h5){margin:0}
+.juegocuerpo .xe-esc{margin:14px 0 12px}
+.juegocuerpo .xe-esc h4{color:var(--accent)}
+.juegocuerpo>.cpenc+.cpenc{margin-top:8px}
+.cpencn.xe-nom{flex-direction:row;align-items:center;gap:10px;min-width:180px}
+.xe-nom b{min-width:0;overflow-wrap:anywhere}
+.escenc .cpenc:has(>.xe-donde){padding-bottom:10px}
+.xe-donde{order:9;flex:1 0 100%;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--fg)}
+.xe-donde select{width:auto;max-width:240px;margin:0}

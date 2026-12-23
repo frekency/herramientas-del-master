@@ -24,6 +24,7 @@ export default String.raw`
       </div>
       <div class="sec-label" style="margin-top:12px">Imágenes</div>
       <div id="ed-imgs" class="edimgs"></div>
+      <div id="ed-dest-caja"></div>
       <div class="sec-label" style="margin-top:12px">Características y salvaciones</div>
       <div class="egrid" id="ed-ab"></div>
       <div class="egrid" style="margin-top:8px">
@@ -45,6 +46,6 @@ export default String.raw`
         <label class="f">Usos de acciones legendarias<input id="ed-lu" type="number" min="0" max="9" placeholder="3"></label>
       </div>
     </div>
-    <div class="mfoot"><button type="button" class="btn" data-act="closeedit">Cancelar</button><button class="btn primary" type="submit">Guardar en el bestiario</button></div>
+    <div class="mfoot"><button type="button" class="btn" data-act="closeedit">Cancelar</button><button class="btn primary" type="submit">Guardar</button></div>
   </form>
 `;

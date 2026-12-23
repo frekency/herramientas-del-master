@@ -12,6 +12,7 @@ import {execFile} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import {ROOT,mime,paginaTest,PAGE,SCRIPTS,testNav} from './lib.mjs';
+import {execEdge} from './edge-compartido.mjs';   // un solo Edge para la suite (ver el archivo)
 
 const ARRANQUE=SCRIPTS.find(s=>s.includes("dataset.skin='limpio'"));
 function arranca(prefs,tema){
@@ -152,7 +153,7 @@ testNav('Estilo base: la carta de fondo, papel en el contenido, placa en todas l
   await new Promise(ok=>srv.listen(0,'127.0.0.1',ok));
   const port=srv.address().port,prof=mkdtempSync(path.join(os.tmpdir(),'hdm-base-'));
   try{
-    const dom=await new Promise((ok,ko)=>execFile(BROWSER,['--headless','--disable-gpu','--no-first-run','--no-default-browser-check',
+    const dom=await new Promise((ok,ko)=>execEdge(['--headless','--disable-gpu','--no-first-run','--no-default-browser-check',
       `--user-data-dir=${prof}`,'--window-size=1280,900','--virtual-time-budget=60000','--dump-dom',`http://127.0.0.1:${port}/__base.html`],{maxBuffer:64<<20,timeout:110000},(e,out)=>e&&!out?ko(e):ok(out)));
     const m=dom.match(/<pre id="__res">([\s\S]*?)<\/pre>/);
     assert.ok(m,'la página no terminó el flujo: '+dom.slice(-300));

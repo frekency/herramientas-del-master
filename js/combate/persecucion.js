@@ -31,7 +31,7 @@ const casM=n=>`${cas(n)} (${Persecucion.aMetros(n)} m)`;
 const rolTxt=r=>r==='presa'?'Presa':'Perseguidor';
 const part=(s,id)=>s.participantes.find(p=>p.id===id)||null;
 const ini=n=>n.split(/\s+/).filter(w=>/^[\p{Lu}\d]/u.test(w)).map(w=>w[0]).join('').slice(0,2)||n.slice(0,1).toUpperCase();
-let perDist=DIST_ENTRADA,perDash=0,perAv='',perClave='',perTbSig='',perAnun='',perVista='';
+let perDist=DIST_ENTRADA,perDash=0,perAv='',perClave='',perTbSig='',perAnun='';
 const perAbre=new Set(),perElige={};   // fichas de participante desplegadas · característica elegida por tirada pendiente
 
 /* ---------- datos de un participante a partir de su criatura (o de la ficha de su personaje) ---------- */
@@ -189,7 +189,6 @@ function carPend(pd,p){   // la característica elegida (por defecto, la de mejo
   if(perElige[pd.id]&&l.includes(perElige[pd.id]))return perElige[pd.id];
   return l.map(c=>[c,bonoPend(pd,p,c)]).sort((a,b)=>b[1]-a[1])[0][0];
 }
-const etqPend=(pd,p)=>`${TIT[pd.motivo]||'Tirada'} de ${p.nombre}`;
 function perResuelve(id,datos){return perAccion('Tirada de la persecución',t=>Persecucion.resolver(t,{id,...datos}));}
 function perTiraUna(id,btn){
   const s=P(),pd=s&&s.pendientes.find(x=>x.id===id),p=pd&&part(s,pd.para);if(!pd||!p)return;

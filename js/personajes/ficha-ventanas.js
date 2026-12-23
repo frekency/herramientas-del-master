@@ -117,7 +117,7 @@ function pjLvTruco(f,tipo){
 /* candidatos de cada petición: los que cumplen las condiciones y aún no tiene el personaje */
 function pjLvCand(f,p){
   const L=pjLvl,tiene=new Set([...f.conjuros,...f.formas,...f.dotes].map(fold));
-  if(p.desde==='libro'){const sp=new Set(f.magia.prep.map(fold)),ya=new Set(((L.pick||{})[p.id]||[]).map(fold)),lv=n=>(SPELLS[String(n).toLowerCase()]||{}).lv||f.magia.niv[n]||0,pool=[...f.conjuros,...Object.entries(L.pick||{}).filter(([k])=>k.startsWith('libro')).flatMap(([,l])=>l)].filter(Boolean);
+  if(p.desde==='libro'){const sp=new Set(f.magia.prep.map(fold)),lv=n=>(SPELLS[String(n).toLowerCase()]||{}).lv||f.magia.niv[n]||0,pool=[...f.conjuros,...Object.entries(L.pick||{}).filter(([k])=>k.startsWith('libro')).flatMap(([,l])=>l)].filter(Boolean);
     return [...new Set(pool)].filter(n=>lv(n)>0&&lv(n)<=(p.nivelMax||9)&&!sp.has(fold(n))).map(n=>({v:n,n,x:T('Nivel')+' '+lv(n)}));}
   if(p.t==='truco'||p.t==='conjuro'||p.t==='libro'||p.t==='arcanum')return SPELL_LIST.filter(x=>(p.t==='truco'?!x.lv:p.t==='arcanum'?x.lv===p.nivel:x.lv>0&&x.lv<=(p.nivelMax||9))&&(!p.esc||[].concat(p.esc).some(e=>fold(x.sch||'')===fold(e)))&&(!p.rit||x.rit)&&(p.cls==='*'||!x.cls||!x.cls.length||x.cls.some(c=>[].concat(p.cls).some(k=>fold(c)===fold(k))))&&(p.desde==='libro'||!tiene.has(fold(x.n)))).map(x=>({v:x.n,n:x.n,x:x.lv?T('Nivel')+' '+x.lv:''}));
   if(p.t==='habilidad')return Ficha.HABIL.filter(([k])=>!f.habil[k]&&(!p.de||p.de.includes(k))).map(([k])=>({v:k,n:T(Ficha.HAB_NOM[k]),x:''}));

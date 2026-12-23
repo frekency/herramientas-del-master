@@ -9,7 +9,7 @@ import {MS_WEB_N,MS_WEB_PEDIR,msWebEstado} from '../mesa/mesa-estudio-inspector.
 import {mesaResultado} from '../mesa/mesa-estudio-acciones.js';
 import {openBest,syncModalOpen} from '../compendio/compendio-dar.js';
 import {mtMesaEstado} from '../combate/mapas-tacticos.js';
-import {_set_MODS,activeMods,activeModsG,cleanMods,imgKey,MKEY,mods,OFFICIAL_BYO,refreshMods,TOKC,tokDB,tokExtraer,tokGuardar,tokKey} from '../compendio/modulos.js';
+import {_set_MODS,activeMods,activeModsG,cleanMods,imgKey,MKEY,modJugG,mods,OFFICIAL_BYO,refreshMods,TOKC,tokDB,tokExtraer,tokGuardar,tokKey} from '../compendio/modulos.js';
 import {mergeSpells,PARTY,PRESETS,saveParty,savePresets} from '../compendio/conjuros-datos.js';
 import {_set_GRP,GRP,grpPersonas,grpSave,grpSync,renderEnc,renderParty} from '../campana/grupos-campana.js';
 import {renderMods} from '../compendio/modulos-pantalla.js';
@@ -28,7 +28,7 @@ import {crAlLlegar} from '../cronica/cronica.js';
 import {mapaAlLlegar} from '../mapas/consultar-mapa.js';
 import {pjRender} from '../personajes/personajes.js';
 import {_set_cpLoaded,cpDescActivo,cpLoaded,epRender,renderCampana} from '../campana/campana.js';
-import {myMod} from '../compendio/crear-contenido.js';
+import {campModNombre,modsMios} from '../compendio/modulo-campana.js';
 import {_set_REL,REL,RELKEY,relLoad,relRender} from '../campana/sesiones-y-reloj.js';
 import {fondoAviso,PREFS,unitsIn} from '../nucleo/descansos-bloqueo-y-aspecto.js';
 import {scVcPinta} from './control-versiones.js';
@@ -38,6 +38,7 @@ import {loadCatalog} from './catalogo-comunidad.js';
 import {pjsRun} from '../personajes/personajes-sync.js';
 import {tiradaPubPon} from '../dados/historial-tiradas.js';
 import {SB_KEY,SB_URL,SYNC_KEYS} from './claves-cuenta.js';   // hoja de literales: también la usa js/entrada.js (se reexportan)
+import {mesaAlEstado} from '../mesa/mesa-envio.js';
 // Estado de la cuenta: declarado antes de boot() porque las vistas lo consultan al pintar
 let SB_DM=null;   // true/false una vez comprobado en la cuenta; null = no se sabe (sin sesión): no se esconde nada, la base de datos ya decide
 let SB=null,SB_USER=null,SB_NAME='',CAT=null;
@@ -143,7 +144,7 @@ if(window.__AppShell){/* modo app: título con la campaña y color de los botone
   /* ventana de mesa (lo que ven los jugadores): botón de orden en el combate */
   if(S.mesa){
     if(S.mesa.onResultado)S.mesa.onResultado(mesaResultado);
-    if(S.mesa.onEstado)S.mesa.onEstado(ids=>{
+    mesaAlEstado(ids=>{
       const antes=mesaEst.abiertas||[];mesaEst.abiertas=ids;mesaEst.abierta=ids.includes(1);
       if(ids.some(i=>!antes.includes(i)))setTimeout(cuentasMesa,600);
       mtMesaEstado(antes,ids);
@@ -168,7 +169,7 @@ if(window.__AppShell){/* modo app: título con la campaña y color de los botone
   const tb=()=>{try{const c=getComputedStyle(R);S.titlebar(c.getPropertyValue('--surface').trim(),c.getPropertyValue('--fg').trim());}catch(e){}};
   tb();new MutationObserver(tb).observe(R,{attributes:true,attributeFilter:['data-skin']});   // el tema es oscuro y único: la barra toma el papel y la tinta oscuros
 }
-$('#camp-list').addEventListener('change',e=>{const i=e.target.closest('[data-camp]');if(!i)return;if(!Store.campaigns.rename(i.dataset.camp,i.value))toast('Pon un nombre a la campaña');renderCamps();});
+$('#camp-list').addEventListener('change',e=>{const i=e.target.closest('[data-camp]');if(!i)return;if(!Store.campaigns.rename(i.dataset.camp,i.value))toast('Pon un nombre a la campaña');campModNombre();renderCamps();});
 /* Descarga de la app de escritorio: solo en la web; elige el archivo según el sistema desde la última versión publicada en GitHub */
 (()=>{
   const b=$('#hs-app');if(!b||window.__AppShell)return;
@@ -481,7 +482,7 @@ function renderAcct(){
   b.innerHTML=ic(vv?'eye':'user')+' '+(SB_USER?esc(vv?(vv.n||T('Jugador')):SB_NAME||T('Mi cuenta')):T('Entrar'));
   b.title=vv?T('Viendo como')+' '+(vv.n||T('un jugador'))+' · '+T('Tu cuenta')+': '+(SB_NAME||''):'';
   $('#ac-user').textContent=SB_NAME||'—';
-  {const pr=SB_USER&&SB_USER.app_metadata&&SB_USER.app_metadata.provider;$('#ac-via').textContent=!SB_USER?'':(SB_USER.email||'');}
+  {$('#ac-via').textContent=!SB_USER?'':(SB_USER.email||'');}
 }
 const acStatus=t=>{$('#ac-sync').textContent=t;};
 async function sbInit(){
@@ -676,7 +677,7 @@ function scSnapshot(){
   try{const c=Store.get(PJCFG);if(c){const o=JSON.parse(c);if(o&&typeof o==='object')m['cfg:permisos']=o;}}catch{}
   if(Store.campaigns.rol()!=='jugador'&&relLoad())m['cfg:reloj']=relLoad();   // el reloj lo mueve el máster; los jugadores lo leen   // qué puede tocar cada jugador
   if(Store.campaigns.rol()==='jugador'){for(const [k,it] of Object.entries((SC.l&&SC.l.items)||{}))if((k.startsWith('hb:')||k.startsWith('pubj:')||k==='pub:tiradas')&&!it.del&&it.valor)m[k]=it.valor;}   // copia de solo lectura de las reglas homebrew del máster, de sus tiradas públicas y de lo que se le reserva a este jugador
-  else for(const x of ((myMod(false)||{}).reglas||[]))if(x&&x.n&&hbOn(x.n))m[hbSlug(x.n)]={n:x.n,cat:x.cat||'Homebrew',tag:x.tag||'',d:String(x.d||''),ref:x.ref!==false};   // las activas en esta campaña
+  else for(const x of [...modsMios()].reverse().flatMap(q=>q.reglas||[]))if(x&&x.n&&hbOn(x.n))m[hbSlug(x.n)]={n:x.n,cat:x.cat||'Homebrew',tag:x.tag||'',d:String(x.d||''),ref:x.ref!==false};   // las activas en esta campaña
   /* tiradas públicas del máster: salen de su historial personal (las que marcó como públicas, las últimas 100). No se emite nada mientras este dispositivo no haya bajado
      y fundido el historial de la cuenta en esta sesión (SP.bajada): un bloque local desfasado publicaría una lista vieja. Tampoco con nada de esta campaña en el historial.
      Sin emitir, scDetect no toca «pub:tiradas» (no la borra por ausencia): se conserva lo ya publicado. El jugador la recibe de solo lectura (arriba) */
@@ -778,8 +779,8 @@ const scDisparador=e=>/l[ií]mite/i.test(String(e&&e.message||''))?{ok:false,gra
    tamaño de la fila, que la base mide en bytes del jsonb) → grande. Ninguno debe cortar la pasada entera */
 const scErr=e=>e&&e.code==='42501'?{ok:false,rls:true}:e&&e.code==='P0001'?scDisparador(e):e&&e.code==='23514'?{ok:false,grande:true}:null;
 /* ---------- módulos de la casa por DM (tabla modulos_dm, supabase/modulos-dm.sql) ----------
-   Lo que un DM tiene activado en su cuenta lo ven todos sus jugadores sin hacer nada: los que creó él (jugadores_dm) y los de sus
-   campañas. El DM lo sube troceado (menos de 1,4 MB por trozo) y separado por nivel:
+   De lo que un DM tiene activado en su cuenta, sus jugadores (los que creó él, jugadores_dm, y los de sus campañas) solo ven los módulos
+   que él marca «Lo ven los jugadores» (modJugG; por defecto, solo el Manual del Jugador). Lo demás sube entero como 'dm': no sale de su cuenta. El DM lo sube troceado (menos de 1,4 MB por trozo) y separado por nivel:
    · 'publico' (p.…): lo que un jugador puede ver de los módulos oficiales: los tipos de MC_TIPOS (sin objetos mágicos) y las criaturas
      REDUCIDAS (mdmReducida: nombre, nombre en inglés, tipo, tamaño, token y página; nada de estadísticas, acciones, CA, PG ni VD).
    · 'dm' (d.…): todo lo demás: criaturas completas, objetos mágicos, tablas y los módulos que no son oficiales (homebrew).
@@ -855,13 +856,13 @@ function mdmFilas(){
   };
   const limpio=(md,t,x)=>{const y={...mdbConImg(md,t,x)};delete y.dudas;delete y.img;return y;};
   for(const md of activeModsG()){
-    const ofi=mdmOficial(md);
+    const vis=modJugG(md);   // oficial u homebrew: lo decide el DM; de lo que deja ver, igualmente solo sube como 'publico' lo de MC_TIPOS y las criaturas reducidas
     for(const [t,v] of Object.entries(md)){
       if(!Array.isArray(v)||!/^[a-z]+$/.test(t))continue;
       const items=v.filter(x=>x&&typeof x==='object'&&x.n);if(!items.length)continue;
-      if(!ofi){pon('dm',md,t,items.map(x=>limpio(md,t,x)));continue;}   // homebrew y módulos que no son oficiales: solo para el DM
+      if(!vis){pon('dm',md,t,items.map(x=>limpio(md,t,x)));continue;}   // lo que el DM no deja ver a sus jugadores: solo para él
       if(t==='criaturas'){pon('publico',md,t,items.map(x=>mdmReducida(mdbConImg(md,t,x))));pon('dm',md,t,items.map(x=>limpio(md,t,x)));}
-      else if(t==='objetos'){pon('publico',md,t,items.filter(x=>x.k!=='magico').map(x=>limpio(md,t,x)));pon('dm',md,t,items.filter(x=>x.k==='magico').map(x=>limpio(md,t,x)));}
+      else if(t==='objetos'){pon('publico',md,t,items.filter(x=>x.k!=='magico').map(x=>{const y=limpio(md,t,x);delete y.pag;return y;}));pon('dm',md,t,items.filter(x=>x.k==='magico').map(x=>limpio(md,t,x)));}
       else pon(MC_TIPOS.includes(t)?'publico':'dm',md,t,items.map(x=>limpio(md,t,x)));   // tablas y cualquier tipo nuevo: solo para el DM
     }
   }
@@ -943,7 +944,7 @@ addEventListener('visibilitychange',()=>{if(MARCAS.ok)return;if(!document.hidden
 var MDB={listo:false,hash:{},t:null,avisado:false,v:0,ocupado:false};
 const mdbOn=()=>!!(SB&&SB_USER);
 const mdbSlug=id=>mcSlug(id).slice(0,24)+'-'+Math.abs(parseInt(mcHash(String(id)).split(':')[1])||0).toString(36);
-const mdbCfg=m=>({on:m.on||{},orden:m.list.map(x=>x.id)});
+const mdbCfg=m=>({on:m.on||{},jug:m.jug||{},orden:m.list.map(x=>x.id)});   // jug: qué módulos ven sus jugadores (modJugG)
 const mdbConImg=(md,t,x)=>{   // las ilustraciones viven aparte en este dispositivo: a la cuenta se suben dentro de cada ficha
   if(!x||typeof x!=='object')return x;
   if(t==='criaturas'){if(!x.tok){const g=TOKC.get(tokKey(md,x));if(g)return {...x,tok:g};}}
@@ -993,7 +994,7 @@ async function mdbBajar(){
       const e=por[p[1]]||(por[p[1]]={meta:null,partes:[]});if(r.valor&&r.valor.meta)e.meta=r.valor.meta;else if(r.valor&&Array.isArray(r.valor.items))e.partes.push([r.valor.t,+p[3],r.valor.items]);}
     let list=[];
     for(const e of Object.values(por)){if(!e.meta||!e.meta.id)continue;const md={...e.meta};
-      for(const [t,i,items] of e.partes.sort((a,b)=>a[1]-b[1]))md[t]=(md[t]||[]).concat(items);list.push(md);}
+      for(const [t,,items] of e.partes.sort((a,b)=>a[1]-b[1]))md[t]=(md[t]||[]).concat(items);list.push(md);}
     const orden=cfg&&cfg.valor&&Array.isArray(cfg.valor.orden)?cfg.valor.orden:[];
     list.sort((a,b)=>(orden.indexOf(a.id)+1||999)-(orden.indexOf(b.id)+1||999));
     let on=(cfg&&cfg.valor&&cfg.valor.on)||{},subir=false;
@@ -1006,7 +1007,8 @@ async function mdbBajar(){
     }
     const pend=tokExtraer(list);   // las ilustraciones vienen dentro de las fichas: se guardan en este dispositivo y la ficha queda ligera
     await Promise.race([tokGuardar(pend),new Promise(r=>setTimeout(r,8000))]);   // si el almacén de imágenes se atasca, la sincronización no se queda parada
-    Store.sinAviso(()=>Store.root.set(MKEY,JSON.stringify({on,list})));_set_MODS(null);   // lo bajado: sin aviso de cambio
+    const jug=(cfg&&cfg.valor&&cfg.valor.jug)||mods().jug||{};
+    Store.sinAviso(()=>Store.root.set(MKEY,JSON.stringify({on,jug,list})));_set_MODS(null);   // lo bajado: sin aviso de cambio
     MDB.hash=hash;MDB.v=(cfg&&cfg.valor&&cfg.valor.v)||0;MDB.listo=true;
     try{const h=mdbFilas();for(const k of Object.keys(h))if(k in hash||k==='cfg')MDB.hash[k]=mcHash(JSON.stringify(h[k]));}catch{}   // lo que se sube se compara con lo que se vería aquí, no con el orden de las claves de la nube
     if(subir){delete MDB.hash.cfg;mdbSubirPronto();}else mdmSubirPronto();   // el DM, con la cuenta ya bajada, pone al día lo que ven sus jugadores

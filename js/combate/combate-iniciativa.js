@@ -2,7 +2,7 @@ import '../mesa/mesa-estudio-acciones.js';
 import {CLABEL,COND,esc,ic,sgn} from '../nucleo/utilidades-iniciales.js';
 import {cTpl,safe,tpl} from '../compendio/bestiario-datos.js';
 import {state} from './estado-combate.js';
-import {esAliada,esPer,fac,isPC,muerta} from './combate.js';
+import {esAliada,esPer,fac,ganchos,isPC,muerta} from './combate.js';
 import {sbHTML} from '../compendio/ficha-criatura.js';
 import {cbOn,render} from './combate-render.js';
 import {esJug} from '../nucleo/jugador.js';
@@ -23,7 +23,7 @@ function origenInfo(s,c){
    todas van juntas y centradas */
 function railHTML(s){
   const cur=s.active?s.order[s.turnIdx]:null;
-  const ids=s.order.filter(id=>s.creatures.some(x=>x.id===id));
+  const ids=s.order.filter(id=>s.creatures.some(x=>x.id===id&&!(s.active&&x.fuera)));
   const tok=(id,k)=>{const c=s.creatures.find(x=>x.id===id);
     const f=fac(c.factionId),pc=c.maxHp?c.hp/c.maxHp:0,col=c.hp<=0||pc<=.25?'var(--crit)':pc<=.5?'var(--warn)':'var(--ok)';
     const ini=c.name.split(/\s+/).filter(w=>/^[\p{Lu}\d]/u.test(w)).map(w=>w[0]).join('').slice(0,2)||c.name.slice(0,1);
@@ -57,13 +57,15 @@ function railImgs(r){
   r.querySelectorAll('.disc img.dimg').forEach(i=>{if(i.complete&&!i.naturalWidth)quita(i);else i.addEventListener('error',()=>quita(i),{once:true});});
 }
 function mkSummary(){
-  const cs=state.creatures,np=cs.filter(c=>!isPC(c));
+  const cs=state.creatures.filter(c=>!c.fuera),np=cs.filter(c=>!isPC(c));
   const r={r:state.round,t:state.total,fallen:np.filter(c=>c.hp<=0).map(c=>c.name),standing:np.filter(c=>c.hp>0).map(c=>({n:c.name,f:fac(c.factionId).color})),
     pcs:cs.filter(isPC).map(c=>({n:c.name,hp:c.hp,max:c.maxHp,f:fac(c.factionId).color}))};
   if(Array.isArray(state.huidas)&&state.huidas.length)r.huyeron=state.huidas.map(c=>c.name);   // quien huyó no es caído ni sigue en pie (solo si hubo alguna: el resumen de siempre no cambia)
+  if(cs.length<state.creatures.length)r.fuera=state.creatures.filter(c=>c.fuera).map(c=>c.id);   // las que estaban en el mapa sin entrar en el combate: tampoco salen en La Crónica
   return r;
 }
 function sumHTML(x){
+  const vu=ganchos.vuelta?ganchos.vuelta():'';   // «Volver a la exploración»: el botón principal, si se venía de explorar
   const pl=(n,a,b)=>`<span>${n} ${T(n===1?a:b)}</span>`,list=a=>a.length?a.map(esc).join(', '):`<i>${T('Nadie')}</i>`;
   return `<div class="sb endsum" role="status">
     <div class="eshead"><h3>${T('Fin del combate')}</h3><button type="button" class="qclose" data-act="sumclose" title="${T('Cerrar')}" aria-label="${T('Cerrar')}">✕</button></div>
@@ -74,9 +76,9 @@ function sumHTML(x){
     ${x.pcs.length?`<div class="espcs">${x.pcs.map(p=>{const pc=p.max?p.hp/p.max:0,col=p.hp<=0||pc<=.25?'var(--crit)':pc<=.5?'var(--warn)':'var(--ok)';
       return `<div class="espc" style="--fc:${p.f}"><span class="dot"></span><b>${esc(p.n)}</b><span class="num">${p.hp}/${p.max} ${T('PG')}</span><span class="hpbar"><i style="width:${Math.max(0,Math.min(100,pc*100))}%;background:${col}"></i></span></div>`;}).join('')}</div>`:''}
     ${cbCronicaHTML(x.cb)}
-    <div class="inline esact">
+    <div class="inline esact">${vu}
       ${x.pcs.length?`<button type="button" class="btn" data-act="longrest" data-confirm>${ic('moon')} ${T('Descanso largo')}</button>`:''}
-      <button type="button" class="btn primary" data-act="newenc" data-confirm>${T('Nuevo encuentro')}</button>
+      <button type="button" class="btn${vu?'':' primary'}" data-act="newenc" data-confirm>${T('Nuevo encuentro')}</button>
     </div>
   </div>`;
 }
@@ -150,13 +152,14 @@ function rowHTML(c,idx,isCur){
   /* chip «De: mapa» de la criatura que viene de otro mapa táctico (con × para quitar la marca) */
   const og=origenInfo(state,c),ochip=og?`<span class="chip ochip" title="${esc(og.t)}">${ic('move')}<span class="otxt">De: <b class="noi18n">${esc(og.n)}</b></span>${esJug()?'':`<button type="button" class="ox" data-act="origenx" aria-label="Quitar la marca de origen" title="Quitar la marca de origen">×</button>`}</span>`:'';
   const msel=selModo,sel=msel&&selQuitar.has(c.id);   /* modo «Quitar varias»: casilla al principio de la fila */
-  return `<li class="row ${isCur?'cur':''} ${down&&!esAliada(c)||dead?'down':''}${dead?' muerta':''}${msel?' selrow':''}${sel?' sel':''}" style="--fc:${f.color}" data-id="${c.id}">
+  const fu=!!(state.active&&c.fuera);   // en el mapa, pero no en este combate
+  return `<li class="row${fu?' fuera':''} ${isCur?'cur':''} ${down&&!esAliada(c)||dead?'down':''}${dead?' muerta':''}${msel?' selrow':''}${sel?' sel':''}" style="--fc:${f.color}" data-id="${c.id}">
   <div class="rmain">
     ${msel?`<label class="c-sel" title="Seleccionar ${esc(c.name)}"><input type="checkbox" data-selq aria-label="Seleccionar ${esc(c.name)}"${sel?' checked':''}></label>`:''}
     <div class="c-init"><input id="init-${c.id}" data-field="init" value="${c.init??''}" inputmode="numeric" aria-label="Iniciativa" title="Iniciativa (bonif. ${sgn(c.initBonus||0)})"></div>
     <div class="c-name" data-act="toggle">
       <div class="name">${esc(c.name)}${m&&m.n!==c.name&&!c.name.startsWith(m.n)?`<span class="book">· ${esc(m.n)}</span>`:''}</div>
-      <div class="meta">${isCur?'<span class="turnflag">En turno</span>':''}${c.oculto?`<span class="chip" title="${esc(T('Los jugadores la ven como «Enemigo oculto»'))}">${ic('eyeoff')} ${esc(T('Oculta'))}</span>`:''}<span class="chip fchip" style="border-color:color-mix(in srgb,${f.color} 50%,var(--line))"><span class="dot" style="--fc:${f.color}"></span>${esc(f.name)}</span>${ochip}${m?`<span class="chip bchip" title="Tiene ficha">${ic('book')}</span>`:''}${chips}${dead?`<span class="chip chip-muerta" title="${esc(T('Tres fallos de salvación contra muerte: no recibe turno'))}">† ${esc(T('Muerta'))}</span>`:esAliada(c)&&down||c.ds||c.df?`<span class="chip">Salv. ✓${c.ds} ✗${c.df}</span>`:''}</div>
+      <div class="meta">${isCur?'<span class="turnflag">En turno</span>':''}${fu?'<button type="button" class="chip" data-act="entracb" title="Está en el mapa, pero no en este combate. Púlsalo para que tire su iniciativa y entre">Fuera del combate: entrar</button>':''}${c.oculto?`<span class="chip" title="${esc(T('Los jugadores la ven como «Enemigo oculto»'))}">${ic('eyeoff')} ${esc(T('Oculta'))}</span>`:''}<span class="chip fchip" style="border-color:color-mix(in srgb,${f.color} 50%,var(--line))"><span class="dot" style="--fc:${f.color}"></span>${esc(f.name)}</span>${ochip}${m?`<span class="chip bchip" title="Tiene ficha">${ic('book')}</span>`:''}${chips}${dead?`<span class="chip chip-muerta" title="${esc(T('Tres fallos de salvación contra muerte: no recibe turno'))}">† ${esc(T('Muerta'))}</span>`:esAliada(c)&&down||c.ds||c.df?`<span class="chip">Salv. ✓${c.ds} ✗${c.df}</span>`:''}</div>
     </div>
     <div class="c-hp${ani?' con-anillo':''}">${ani?anillo(c.hp,c.maxHp,{etiqueta:T('Puntos de golpe')+' · '+c.name,cls:c.hp<=0||pct<=.25?'crit':pct<=.5?'warn':'ok',texto:String(Math.round(Math.min(1,Math.max(0,pct))*100)),tam:'p',valuetext:c.hp+' de '+c.maxHp+' puntos de golpe'+(c.temp?', '+c.temp+' temporales':'')}):''}
       <div class="hptext">${hid?`<span><b>${c.hp<=0?T('Caído'):pct<=.5?T('Maltrecho'):T('Ileso')}</b></span>`:`<span>${(c.hph||[]).map(v=>`<s class="hph">${v}</s>`).join('')}<b>${c.hp}</b> / ${c.maxHp} PG${c.hp>0&&pct<=.5?`<span class="hpst" style="--hc:${col}">${T('Maltrecho')}</span>`:''}</span>${c.temp?`<span class="tmp">+${c.temp} temp</span>`:''}`}</div>

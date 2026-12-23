@@ -37,7 +37,8 @@ import {lkPrefs,PREFS} from '../nucleo/descansos-bloqueo-y-aspecto.js';
      Tanda 3, solo del máster (grupo Sesión):
        pantalla           la Pantalla del máster: lo que era #view-mesa (el estudio de la ventana de mesa: #ms-web, #ms-app, #ms-bar, #ms-lib,
                           #ms-prev, #ms-ov, #ms-under, #ms-insp; sus oyentes cuelgan ahora de #mm-pantalla). msRender al abrirla. #mesa lleva
-                          aquí. En la app es una página ancha: [data-mmancha] en el libro quita el índice y el pliego (la hoja entera) y <html>
+                          aquí. En la app es una página ancha: [data-mmancha] en el libro quita el índice y las cintas, el libro va al 100 % y la página trae las
+                          suyas (izquierda, la escena que se prepara; derecha, la ventana elegida; ver msBarra en mesa-estudio-inspector.js), y <html>
                           lleva la clase mm-pantalla (el tablero y la paleta la tratan como antes data-page="mesa"). En la web, el aviso
                           #ms-web en una página normal (sale en el índice, como antes salía la ruta con el aviso).
      Tanda 2, solo del máster (grupo Revisar):
@@ -53,7 +54,7 @@ import {lkPrefs,PREFS} from '../nucleo/descansos-bloqueo-y-aspecto.js';
    solo con algo pendiente, como antes): aunque no salga, su ruta se puede abrir (no desaparece la página mientras se está en ella) */
 const MM_GRUPOS=[{id:'sesion',t:'Sesión',tela:'#6b1f1f'},{id:'revisar',t:'Revisar',tela:'#2e4a5c'},{id:'registro',t:'Registro',tela:'#5b2f1d'},{id:'ajustes',t:'Cuenta y ajustes',tela:'#7a4f0c'}];
 const MM_PAGINAS=[
-  // ancha: la página ocupa la hoja entera, sin pliegue ni índice ([data-mmancha]); la Pantalla del máster solo en la app (en la web, el aviso #ms-web en una página normal)
+  // ancha: la página ocupa el pliego entero, con sus dos páginas y sin el índice ([data-mmancha]); la Pantalla del máster solo en la app (en la web, el aviso #ms-web en una página normal)
   {id:'pantalla',g:'sesion',t:'Pantalla del máster',cinta:'Pantalla',ic:'image',d:'La ventana de mesa: prepara la escena y envíala a los jugadores',jug:false,ancha:()=>mmEnApp()},
   {id:'cambios-jugadores',g:'revisar',t:'Cambios de jugadores',cinta:'Cambios',ic:'people',d:'Lo que los jugadores han cambiado en sus fichas',jug:false},
   {id:'modulos',g:'revisar',t:'Módulos',cinta:'Módulos',ic:'box',d:'Manuales, homebrew y el catálogo de la comunidad',jug:false},
@@ -150,9 +151,9 @@ function mmRuta(slug){
   MM.pag=p?p.id:'';
   mmCabecera(L);mmIndice(L,mmVisibles());
   L.toggleAttribute('data-gkent',!!p);   // en estrecho: el índice se pliega y queda «Volver al índice» (como la entrada del compendio)
-  // página ancha (la Pantalla del máster en la app): la hoja entera, sin pliegue ni índice. La clase de <html> avisa al tablero de la app y a la
+  // página ancha (la Pantalla del máster en la app): el libro a todo lo ancho ([data-libro-pleno]: libroMide), sin índice ni cintas, con sus propias dos páginas. La clase de <html> avisa al tablero de la app y a la
   // paleta (antes miraban data-page="mesa"); el tablero ya escucha los cambios de clase de <html>
-  {const an=mmAncha(p);L.toggleAttribute('data-mmancha',an);document.documentElement.classList.toggle('mm-pantalla',!!p&&p.id==='pantalla');}
+  {const an=mmAncha(p);L.toggleAttribute('data-mmancha',an);L.toggleAttribute('data-libro-pleno',an);document.documentElement.classList.toggle('mm-pantalla',!!p&&p.id==='pantalla');}
   for(const s of L.querySelectorAll('.mm-pag'))s.hidden=!p||s.dataset.mm!==p.id;
   {const po=L.querySelector('[data-mmporta]');if(po)po.hidden=!!p;}
   {const d=L.querySelector('[data-mmder]');if(d)d.setAttribute('aria-label',p?p.t:'Portadilla');}

@@ -6,8 +6,9 @@ export default String.raw`
     <div class="mbody">
       <div class="egrid"><label class="f w2">Nombre<input id="it-n" required></label><span id="it-fields" style="display:contents"></span></div>
       <label class="f" style="margin-top:10px">Descripción<textarea id="it-d" rows="14"></textarea></label>
+      <div id="it-dest-caja"></div>
       <p class="hint" style="display:block;margin-top:6px">Escribe <b>**negrita**</b>, <i>*cursiva*</i>, listas con «- » y tablas con «| a | b |». Los dados (2d6 + 3) y las medidas (9 m, 30 pies) se reconocen solos. <span id="it-note"></span></p>
     </div>
-    <div class="mfoot"><button type="button" class="btn" data-act="itclose">Cancelar</button><button class="btn primary" type="submit">Guardar en Mi contenido</button></div>
+    <div class="mfoot"><button type="button" class="btn" data-act="itclose">Cancelar</button><button class="btn primary" type="submit">Guardar</button></div>
   </form>
 `;

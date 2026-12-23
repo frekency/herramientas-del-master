@@ -137,7 +137,6 @@ function cuentaBase(m){
 function pcCardHTML(p,m){
   if(!pjCargado)pjLoad();
   const f=m?pjDeMiembro(m,true):null,y=f&&f.estado==='activo'?pjProy(f.id):null;
-  const inC=todasCriaturas().some(c=>c.pcId===p.id);
   if(y)p={...p,n:y.n,hp:y.hp,cur:y.cur,temp:y.temp,ac:y.ac,in:y.in,spc:y.spc,tyl:y.tyl,inv:null};   // con personaje, la tarjeta enseña su ficha
   const pct=p.hp?(p.cur??p.hp)/p.hp:0,col=pct<=.25?'var(--crit)':pct<=.5?'var(--warn)':'var(--ok)';
   const sl=(p.spc?.slots||[]).map((n,i)=>n?`${i+1}:${n-(p.spc.used?.[i]||0)}/${n}`:'').filter(Boolean).join(' ');
@@ -499,7 +498,8 @@ function saveEncounter(){
 /* opc.replace fuerza «reemplazar» o «añadir» (si no, lo que diga la casilla del panel); opc.fin se llama al terminar de cargar */
 function loadEncounter(p,opc={}){
   const replace=opc.replace??$('#enc-replace').checked;
-  tiraIniciativas(p.items.map(()=>false),{quien:p.n,nombres:p.items.map(it=>it.name),bonos:p.items.map(it=>it.initBonus||0)},rs=>{   /* los d20 de todas las criaturas del encuentro, juntos en una sola tirada de la bandeja */
+  const tira=opc.sinIni?(n,d,f)=>f(null):tiraIniciativas;   // sinIni: llegan sin iniciativa (el combate empieza en el mapa y la pide entonces); marca: el id del encuentro, en cada criatura
+  tira(p.items.map(()=>false),{quien:p.n,nombres:p.items.map(it=>it.name),bonos:p.items.map(it=>it.initBonus||0)},rs=>{   /* los d20 de todas las criaturas del encuentro, juntos en una sola tirada de la bandeja */
   commit(()=>{
     {const ya=replace?[]:state.ev.lista,nuevos=Eventos.normLista(p.eventos).filter(e=>!ya.some(y=>y.id===e.id));
      state.ev=Eventos.crear([...ya,...nuevos]);}
@@ -509,8 +509,8 @@ function loadEncounter(p,opc={}){
       let f=state.factions.find(x=>x.name===it.fname);
       if(!f){f={id:uid(),name:it.fname||'Enemigos',color:it.fcolor||'#d0453c',pc:false};state.factions.push(f);}
       const m=tpl(it.tpl);
-      const c={id:uid(),name:it.name,factionId:f.id,init:(rs[i]??d20())+(it.initBonus||0),initBonus:it.initBonus||0,hp:it.maxHp,maxHp:it.maxHp,temp:0,ac:it.ac,conds:[],notes:it.notes||'',ds:0,df:0,
-        tpl:m?it.tpl:null,used:{},uses:{},la:m?laMax(m):0,lr:m?lrMax(m):0};
+      const c={id:uid(),name:it.name,factionId:f.id,init:rs?(rs[i]??d20())+(it.initBonus||0):null,initBonus:it.initBonus||0,hp:it.maxHp,maxHp:it.maxHp,temp:0,ac:it.ac,conds:[],notes:it.notes||'',ds:0,df:0,
+        tpl:m?it.tpl:null,used:{},uses:{},la:m?laMax(m):0,lr:m?lrMax(m):0,...(opc.marca?{encDe:opc.marca}:{})};
       addCreature(c);
     });
     if(!state.active)sortInto(state);

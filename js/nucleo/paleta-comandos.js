@@ -9,6 +9,7 @@ import {bOtherView,cmSub,TY_ONE} from '../compendio/bestiario.js';
 import {btAcc,openBest,syncModalOpen} from '../compendio/compendio-dar.js';
 import {undo} from '../combate/combate-acciones.js';
 import {SCHOOLS} from '../compendio/modulos.js';
+import {crPropia} from '../compendio/modulo-campana.js';
 import {fold,SPELL_LIST,spLevel} from '../compendio/conjuros-datos.js';
 import {_set_CM_ALL,CM_TABS,compList} from '../compendio/compendio.js';
 import {CTABS,fichaHref,hvDef,hvHTML,hvOf,hvSubraya,slugOf} from '../compendio/compendio-rutas.js';
@@ -184,7 +185,7 @@ function muestra(tab,ref){
   return Flota.enSesion()&&Flota.abre(tab,ref);
 }
 const Paleta=(()=>{
-  const MAX=50,VISTAS=[['combate','Combate'],['campana','Campaña'],['personajes','Personajes'],['compendio','Compendio'],['generador','Generador de mapas']];   // el Generador, solo el máster (JUG_NO); tanda 4: sin «Utilidades» (ya no es una pantalla; la Mesa del máster y sus páginas salen con mmPaleta)
+  const MAX=50,VISTAS=[['combate','Combate'],['explorar','Exploración: el mapa sin combate'],['campana','Campaña'],['personajes','Personajes'],['compendio','Compendio'],['mapas','Mapas: paredes, puertas, luces y objetos'],['generador','Generador de mapas']];   // el Generador, solo el máster (JUG_NO); tanda 4: sin «Utilidades» (ya no es una pantalla; la Mesa del máster y sus páginas salen con mmPaleta)
   const VERBO={dano:'dmg',danar:'dmg',curar:'heal',cura:'heal',temporales:'temp',temp:'temp'},ETQ={dmg:'Daño',heal:'Curar',temp:'PG temporales'};
   const sinPG=s=>String(s||'').replace(/\s*\(\d+ a PG temporales\)/g,'').replace(/\s*→\s*\d+\/\d+/g,'');   // modo seguro: sin los PG que deja el registro
   let items=[],act=-1,tmr=0;
@@ -241,7 +242,7 @@ const Paleta=(()=>{
   function seleccionaCriatura(id){
     if(!get(id))return;
     state.expanded=id;save();
-    if(document.documentElement.dataset.page!=='combate')location.hash='#combate';
+    if(document.documentElement.dataset.page!=='combate')location.hash='#'+MapasTacticos.modo(state);
     render();
     setTimeout(()=>{if(cbOn&&cbPag!=='iniciativa')cbIr('iniciativa');const el=document.querySelector(`.row[data-id="${id}"]`);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');}},80);   // tras el cambio de página
   }
@@ -307,7 +308,7 @@ function crActions(m){
       <label class="f">Cantidad<input class="bv-qty" title="Cantidad" type="number" min="1" max="20" value="1"></label>
       <button class="btn primary" data-act="badd" title="Añadir al combate" aria-label="Añadir al combate">${btAcc('sword','Añadir al combate')}</button>
       <button class="btn" data-act="bclone" title="Clonar y editar" aria-label="Clonar y editar">${btAcc('copy','Clonar y editar')}</button>
-      ${m.id?`<button class="btn" data-act="bedit" title="Editar" aria-label="Editar">${btAcc('pencil','Editar')}</button><button class="btn danger" data-act="bdel" data-confirm title="Borrar" aria-label="Borrar">${btAcc('trash','Borrar')}</button>`:''}
+      ${crPropia(m)?`<button class="btn" data-act="bedit" title="Editar" aria-label="Editar">${btAcc('pencil','Editar')}</button><button class="btn danger" data-act="bdel" data-confirm title="Borrar" aria-label="Borrar">${btAcc('trash','Borrar')}</button>`:''}
     </div>`;
 }
 function renderFicha(tab,slug,el=$('#fc-body'),migas=$('#fc-crumbs'),rel=true){   // el libro del compendio la pinta en su página derecha (#gk-ent), sin migas

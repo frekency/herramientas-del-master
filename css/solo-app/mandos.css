@@ -1,0 +1,16 @@
+/* Diálogo del código QR de una ventana en un dispositivo (js/solo-app/mandos.js) */
+dialog.ask.mando-dlg{width:min(700px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto}
+.mando-dlg h3{display:flex;align-items:center;gap:8px;margin:0 0 12px}
+.mando-cols{display:grid;grid-template-columns:260px minmax(0,1fr);gap:20px;align-items:start}
+.mando-qr svg{display:block;width:100%;height:auto;border-radius:6px}
+.mando-ops{display:grid;gap:12px}
+.mando-ops p{margin:0}
+.mando-ops fieldset{border:0;margin:0;padding:0;display:grid;gap:8px}
+.mando-ops legend{padding:0 0 6px;font-weight:600}
+.mando-ops .chk{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:start}
+.mando-ops .chk small{display:block;color:var(--muted)}
+.mando-est{color:var(--muted)}
+.mando-est.ok{color:var(--fg);font-weight:600}
+.mando-dlg .askrow{flex-wrap:wrap;margin-top:12px}
+.mando-dlg .askrow [data-x="quita"]{margin-right:auto}
+@media (max-width:640px){.mando-cols{grid-template-columns:minmax(0,1fr)}.mando-qr{max-width:260px;margin:auto;width:100%}}

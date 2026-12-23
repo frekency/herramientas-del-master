@@ -1,4 +1,4 @@
-// Ajustes de la app de escritorio (zoom y pantalla encendida): límites del zoom, normalización y lectura/escritura en disco.
+// Ajustes de la app de escritorio (zoom, pantalla encendida y ventana de mesa al iniciar): límites del zoom, normalización y lectura/escritura en disco.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -16,16 +16,16 @@ test('el zoom sube y baja de 10 en 10, vuelve al 100 % y no sale de sus límites
   assert.equal(A.pasoZoom(0.7+0.1,1),0.9,'sin errores de coma flotante');
 });
 test('normaliza ajustes dañados o ajenos a los valores por defecto',()=>{
-  assert.deepEqual(A.normaliza(null),{zoom:1,despierto:false});
-  assert.deepEqual(A.normaliza({zoom:'x',despierto:1}),{zoom:1,despierto:false});
-  assert.deepEqual(A.normaliza({zoom:9,despierto:true}),{zoom:A.ZOOM_MAX,despierto:true});
+  assert.deepEqual(A.normaliza(null),{zoom:1,despierto:false,mesa:true,anchos:{}});
+  assert.deepEqual(A.normaliza({zoom:'x',despierto:1}),{zoom:1,despierto:false,mesa:true,anchos:{}});
+  assert.deepEqual(A.normaliza({zoom:9,despierto:true,mesa:false,anchos:{'A|1x1':54.4,b:'x',c:9999}}),{zoom:A.ZOOM_MAX,despierto:true,mesa:false,anchos:{'A|1x1':54.4}});
 });
 test('guarda y lee el archivo; sin archivo o roto, valores por defecto',()=>{
   const d=fs.mkdtempSync(path.join(os.tmpdir(),'hdm-aj-')),f=path.join(d,'ajustes.json');
   try{
     assert.deepEqual(A.leer(f),A.DEFECTO);
-    A.guardar(f,{zoom:1.3,despierto:true});
-    assert.deepEqual(A.leer(f),{zoom:1.3,despierto:true});
+    A.guardar(f,{zoom:1.3,despierto:true,mesa:false});
+    assert.deepEqual(A.leer(f),{zoom:1.3,despierto:true,mesa:false,anchos:{}});
     fs.writeFileSync(f,'{roto');
     assert.deepEqual(A.leer(f),A.DEFECTO);
   }finally{fs.rmSync(d,{recursive:true,force:true});}

@@ -8,6 +8,7 @@ import {addCreature} from '../combate/combate-acciones.js';
 import {mtFocoFijo} from '../combate/mapas-tacticos.js';
 import {CP} from './campana-datos.js';
 import {epToItems} from './campana.js';
+import {mesaEnvia} from '../mesa/mesa-envio.js';
 /* ---------- eventos del combate (tarjetas, reloj y efectos; el máster decide siempre) ---------- */
 const evFmt=s=>{s=Math.max(0,Math.floor(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');};
 function evCheck(){
@@ -67,8 +68,8 @@ function evAplicar(id,op){
   const S=window.__AppShell;
   if(S&&S.mesa){
     const nota=op.imagen&&e.imagen?CP.find(x=>x.id===e.imagen&&x.img):null;
-    if(nota){_set_mesaIni(false);mesaEst.que='imagen';mesaEst.titulo=op.mesa&&e.aviso.texto?e.aviso.texto:nota.nombre;mesaEst.congelado=false;S.mesa.enviar({tipo:'imagen',src:nota.img,titulo:mesaEst.titulo});}
-    else if(op.mesa&&e.aviso.texto){_set_mesaIni(false);mesaEst.que='aviso';mesaEst.titulo=e.n;mesaEst.congelado=false;S.mesa.enviar({tipo:'aviso',titulo:e.n,texto:e.aviso.texto});}
+    if(nota){_set_mesaIni(false);mesaEst.que='imagen';mesaEst.titulo=op.mesa&&e.aviso.texto?e.aviso.texto:nota.nombre;mesaEst.congelado=false;mesaEnvia({tipo:'imagen',src:nota.img,titulo:mesaEst.titulo});}
+    else if(op.mesa&&e.aviso.texto){_set_mesaIni(false);mesaEst.que='aviso';mesaEst.titulo=e.n;mesaEst.congelado=false;mesaEnvia({tipo:'aviso',titulo:e.n,texto:e.aviso.texto});}
   }
   });
 }

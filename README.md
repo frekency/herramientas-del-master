@@ -1,6 +1,6 @@
 # Herramientas del Máster
 
-Herramientas para dirigir partidas de D&D 2024: tracker de combate, gestión de jugadores, bestiario y conjuros. Es una sola página HTML, sin dependencias ni compilación.
+Herramientas para dirigir partidas de D&D 2024: combate, campaña, personajes, compendio, mapas y La Crónica. Una sola base de código para la web y la app de escritorio (Electron, en `desktop/`), sin framework: HTML, CSS y JavaScript repartidos por zonas.
 
 - **Versión personal:** https://claude.ai/artifact/N4KWLLNZUVYXCYNriSYwtP
 - **Versión:** ver `VERSION` y `CHANGELOG.md`.
@@ -8,7 +8,11 @@ Herramientas para dirigir partidas de D&D 2024: tracker de combate, gestión de 
 ## Archivos
 | Archivo | Qué es |
 |---|---|
-| `index.html` | La aplicación completa (HTML + CSS + JS). |
+| `index.html` | El esqueleto de la página: enlaza los `css/` y los núcleos clásicos y entra por `js/entrada.js`. |
+| `js/`, `css/` | El código, una carpeta por zona (combate, campaña, personajes…). Mapa y reglas para añadir archivos en `js/LEEME.md`. |
+| `sw.js` | Service worker de la web. Sus listas de precarga las genera `npm run precarga`. |
+| `desktop/` | La app de escritorio (Electron). |
+| `supabase/` | Esquema, permisos (RLS) y funciones de la cuenta. |
 | `datos/privado/libros/` | Tus libros en JSON listos para importar (p. ej. `manual-del-jugador-2024.json`, que reúne todo el Manual del Jugador 2024: clases, especies, trasfondos, dotes, objetos, conjuros y reglas). **Uso personal**: ignorado por git; no se publica ni se empaqueta. |
 | `datos/privado/conjuros.json` | Conjuros generados a partir del CSV personal (manuales). **Uso personal**: no se publica en abierto ni se sube al repositorio (la carpeta `datos/privado/` está en `.gitignore`). |
 | `tools/build_spells.py` | Convierte el CSV de conjuros a `datos/privado/conjuros.json`. |
@@ -27,12 +31,14 @@ Una sola base de código y dos versiones: la **app de escritorio** es la complet
 
 ## Probarlo en local
 ```
-python -m http.server 8000
+npm run servir
 ```
-y abre http://localhost:8000. Los datos (combate, grupo, encuentros, criaturas propias) se guardan en el navegador.
+(o doble clic en `iniciar-app.bat`). Hace falta una cuenta: los datos viven en ella, no en el navegador.
 
 ## Tests
-Sin dependencias: usan el ejecutor de tests de Node (`node --test`). Se lanzan con `npm test` o `node --test tests/`.
+Usan el ejecutor de tests de Node (`node --test`). Se lanzan con `npm test` o `npm run test:directo`. Los de navegador comparten un solo Edge abierto (`tests/edge-compartido.mjs`, que abre `tests/preparar-navegador.mjs` con `--test-global-setup`); cada test tiene su contexto aislado. Un archivo suelto (`node --test tests/x.test.mjs`) abre su propio Edge. Con `HDM_EDGE_PROPIO=1` se vuelve a un Edge por test. Antes, `npm install` (esbuild para minificar, ESLint para el linter).
+
+`npm run lint` pasa ESLint por los módulos de `js/` (variables e importaciones sin usar, claves duplicadas, código inalcanzable…) y comprueba que la precarga de `sw.js` está al día.
 
 | Archivo | Qué comprueba |
 |---|---|

@@ -1,14 +1,16 @@
 import './persecucion.js';   // cadena de evaluación (js/main.js): el mapa propio de cada mapa táctico va tras la persecución (encadena `ganchos.pinta`)
 import {$,esc} from '../nucleo/utilidades-iniciales.js';
-import {cTpl,safe} from '../compendio/bestiario-datos.js';
+import {cTpl} from '../compendio/bestiario-datos.js';
 import {save,state} from './estado-combate.js';
-import {commit,fac,ganchos,get,isPC,toast} from './combate.js';
+import {commit,fac,ganchos,get,getAny,isPC,toast} from './combate.js';
 import {cbIr,render} from './combate-render.js';
-import {mtCoord,mtD,mtEnfocar,mtFijaDe,mtMenuAbre,mtNombre,mtNombreLibre,mtPasar,mtTam} from './mapas-tacticos.js';
+import {mtCoord,mtD,mtEnfocar,mtFijaDe,mtMenuAbre,mtMesaVista,mtNombre,mtNombreLibre,mtPasar,mtTam,mtVeNombre} from './mapas-tacticos.js';
 import {esJug} from '../nucleo/jugador.js';
-import {_set_mesaIni,mesaEst,mesaVent,msCombate,msSrc} from '../mesa/mesa-estudio.js';
+import {TAC,mesaImagenes,mesaPanelRender,mesaTacDe,mesaTacRefresca,mesaTacRepite,mesaTactiza,mesaVent,mesaViva1,mesaVivaEdita,msCombate,msMapaDe,msMarcaMapa,msSrc,tacCaja,tacCajaDe} from '../mesa/mesa-estudio.js';
 import {_set_cpDirty,CP,cpFlush,cpGet,cpName} from '../campana/campana-datos.js';
 import {cpImage} from '../campana/sesion-en-juego.js';
+import {mesaEnvia as mesaManda,mesaMedida} from '../mesa/mesa-envio.js';
+import {xpClic,xpDestino,xpLlega,xpMarcada,xpMueve,xpPinta,xpRango,xpTapada} from './mapa-exploracion.js';   // va después en la cadena: solo se usa al pintar y al mover
 /* ---------- El mapa propio de cada mapa táctico (tanda M): página «Mapa» del libro del combate (#mappanel) ----------
    Datos y reglas: MapasTacticos (js/combate/mapas-tacticos-core.js): `state.mapa` = {nid|url, w, h, casilla, offx, offy, cuad, cols, filas, salidas} y `pos` {x,y} en cada criatura.
    Aquí solo la interfaz: la imagen con su cuadrícula, las fichas (arrastrar, flechas del teclado, clic para abrir su ficha), las que aún no tienen casilla y la cuadrícula.
@@ -18,23 +20,25 @@ import {cpImage} from '../campana/sesion-en-juego.js';
    Cada cambio pasa por commit (se deshace). Solo el máster; el jugador no ve el combate.
    Salidas (tanda D): el panel «Salidas» define las del mapa ({nombre, casilla o zona, mapa al que llevan}); se dibujan sobre el tablero (solo para el máster: nunca van a la mesa) y
    «Pasar por aquí…» lleva criaturas al mapa de destino (MapasTacticos.pasar, vía mtPasar de mapas-tacticos.js). «Un mapa táctico nuevo» como destino lo crea en el mismo paso.
-   «Mostrar en la mesa» (solo en la app de escritorio) dibuja el mapa con su cuadrícula y las fichas VISIBLES en una imagen (nunca PG ni CA; las criaturas ocultas no salen; con el
-   modo seguro los enemigos van sin nombre) y la manda por el canal de siempre (`tipo:'imagen'`, ya validado); mientras sea lo que enseña esa ventana se renueva sola al mover fichas
-   o pasar turno. Un mapa táctico de mesa «fija» lo enseña en su ventana; si no, en la 1 (y sigue al foco).
-   Con zoom, la mesa enseña la zona del mapa que el máster ve en su tablero (compuesta a más escala) y se renueva al acercar o desplazarse; al 100 %, el mapa entero.
+   «Mostrar en la mesa» (solo en la app de escritorio) pone este mapa en una ventana como una capa «mapa» enlazada (js/mesa/mesa-estudio.js, «UN solo mapa»): la misma que añade la Pantalla
+   del máster. Solo salen las fichas VISIBLES (nunca PG ni CA; con el modo seguro los enemigos van sin nombre), se renueva sola al mover fichas o pasar turno, y una ficha que se mueve en
+   la mesa se mueve aquí. Un mapa táctico de mesa «fija» lo enseña en su ventana; si no, en la 1 (y sigue al foco). «Usar el de la mesa» hace lo contrario: trae aquí la imagen ya puesta.
+   A tamaño real (por defecto, si se sabe lo que mide el monitor: desktop/monitores.js) cada casilla mide 2,5 cm en la ventana. Si el mapa no cabe, el marco «Mesa» del tablero dice qué zona
+   se ve; se arrastra de casilla en casilla y NO sigue al zoom ni al turno, para que las miniaturas puestas encima no se queden descolocadas. Sin tamaño real, lo de siempre:
+   Con zoom, la mesa enseña la zona del mapa que el máster ve en su tablero y se renueva al acercar o desplazarse; al 100 %, el mapa entero.
    Su ajuste de mesa (el menú del ojo de la cinta) decide si la sigue («La mesa sigue mi zoom», por defecto sí) y si lleva el rótulo con el nombre (por defecto no).
-   Mediciones de áreas y capas («Medir áreas» y el panel «Capas»): de la sesión de mesa, sin guardar; la imagen de la mesa lleva también las de las capas visibles. Ver su sección.
+   Mediciones de áreas y capas («Medir áreas» y el panel «Capas»): de la sesión de mesa, sin guardar; la mesa lleva también las de las capas visibles. Ver su sección.
    En el libro a dos páginas (desde 900 px) y con mapa, el tablero ocupa el pliego entero (libro-mapa.css): los mandos en una franja arriba y el panel (medidas, capas,
-   cuadrícula, salidas) a la derecha, plegable con «Panel». La página derecha (la ficha) se abre como un cajón sobre el lado derecho del mapa con «Ficha» o al pulsar una ficha. */
-const ZOOMS=[.5,.75,1,1.5,2,3,4],MESA_TIT='Mapa táctico';
+   cuadrícula, salidas) a la derecha, plegable con «Panel». La página derecha (la ficha) se abre como un cajón sobre el lado derecho del mapa con «Ficha» o con doble clic en una ficha.
+   La niebla de guerra, elegir varias fichas, el alcance del movimiento, los menús del clic derecho y el paso de explorar a combatir están en mapa-exploracion.js. */
+const ZOOMS=[.5,.75,1,1.5,2,3,4];
 const tamDe=mtTam,coord=mtCoord;   // la huella en casillas y el nombre de una casilla («B3») viven en mapas-tacticos.js (también los usan la huida y las salidas)
 const pc=(v,t)=>Math.round(v/t*1e4)/100;
 const coma=n=>String(Math.round(n*10)/10).replace('.',',');
 const iniciales=n=>String(n).split(/\s+/).filter(Boolean).map(w=>/^\d/.test(w)?w:w[0].toUpperCase()).join('').slice(0,3)||'?';
-const fuente=m=>m.nid?(msSrc(m.nid)||''):(m.url||'');
+const fuente=m=>m.nid?(msSrc(m.nid)||''):(m.url||PlantillasMapa.src(m));   // la imagen, el enlace o el mapa de la propia app
 const app=()=>!!(window.__AppShell&&window.__AppShell.mesa);
 let zoom=1,firmaL='',firmaT='',firmaB='',firmaS='',fichas=new Map(),arrastre=null,fantasma=null;
-let mesaMapa=null,mesaT=0,mesaFirma='';
 const vistaEnc=new Map();   // por mapa táctico: la zona del tablero que ve el máster con zoom ({x0,y0,x1,y1}, fracciones del tablero); sin entrada, el mapa entero
 let ladoVisto=true,fichaVista=false;   // el panel de la derecha y el cajón de la ficha (solo cuentan con el mapa a doble página)
 /* las mediciones de áreas y las capas del tablero (ver «mediciones de áreas y capas», abajo): un almacén por mapa táctico, en memoria, y lo que se está haciendo con ellas */
@@ -50,7 +54,7 @@ function svgCuad(m,W,H){
 // la imagen ya cargada dice sus píxeles de verdad: si no coinciden con los guardados (la nota cambió de imagen), se corrigen sin más
 function medidaReal(im,src){
   const m=state.mapa,nw=im.naturalWidth,nh=im.naturalHeight,L=MapasTacticos.MAPA.pxMax;
-  if(!m||fuente(m)!==src||!nw||!nh||nw>L||nh>L||(nw===m.w&&nh===m.h))return;
+  if(!m||m.plant||fuente(m)!==src||!nw||!nh||nw>L||nh>L||(nw===m.w&&nh===m.h))return;
   MapasTacticos.ponerMapa(state,state.mapaFoco,{w:nw,h:nh});save();render();
 }
 // las salidas del mapa, dibujadas sobre el tablero (rectángulos de una casilla o de una zona con su nombre)
@@ -69,7 +73,7 @@ function construye(m,W,H,src){
   if(m.salidas.length)t.insertAdjacentHTML('beforeend',htmlSalidas(m,W,H));
   const vm=vbMetros(m),vb=`${vm.x} ${vm.y} ${vm.w} ${vm.h}`;   // las mediciones, en metros desde la esquina de A1: bajo las fichas; las asas y la vista previa, encima
   t.insertAdjacentHTML('beforeend',`<svg class="mp-areas nou" id="mpareas" viewBox="${vb}" preserveAspectRatio="none" aria-hidden="true"></svg>`);
-  const d=document.createElement('div');d.className='mp-destino';d.id='mpdestino';d.hidden=true;t.append(d);
+  const d=document.createElement('div');d.className='mp-destino nou';d.id='mpdestino';d.hidden=true;t.append(d);
   const capa=document.createElement('div');capa.className='mp-fichas';capa.id='mpfichas';t.append(capa);
   t.insertAdjacentHTML('beforeend',`<svg class="mp-sobre nou" id="mpsobre" viewBox="${vb}" preserveAspectRatio="none" aria-hidden="true"></svg>`);
   v.replaceChildren(t);fichas=new Map();firmaT='';
@@ -81,7 +85,7 @@ function pintaFichas(datos,m,W,H){
     vistos.add(d.id);
     let el=fichas.get(d.id);
     if(!el){el=document.createElement('button');el.type='button';el.dataset.id=d.id;capa.append(el);fichas.set(d.id,el);}
-    el.className='mtk'+(d.pj?' pj':'')+(d.caido?' caido':'')+(d.oculto?' oculto':'')+(d.turno?' turno':'')+(d.sel?' sel':'');
+    el.className='mtk'+(d.pj?' pj':'')+(d.caido?' caido':'')+(d.oculto?' oculto':'')+(d.turno?' turno':'')+(d.sel?' sel':'')+(d.marca?' marca':'')+(d.fuera?' fuera':'')+(d.tapada?' tapada':'')+(d.nom?' connom':'')+(d.y+d.t>=m.filas?' alfondo':'');
     el.style.left=pc(o.x+d.x*cs,W)+'%';el.style.top=pc(o.y+d.y*cs,H)+'%';
     el.style.width=pc(d.t*cs,W)+'%';el.style.height=pc(d.t*cs,H)+'%';
     el.style.fontSize=`max(8px,${(d.t*cs/W*34).toFixed(2)}cqw)`;
@@ -89,15 +93,16 @@ function pintaFichas(datos,m,W,H){
     el.style.setProperty('--fc',d.col);
     el.dataset.n=d.n;
     el.title=`${d.n} · ${coord(d.x,d.y)}`;
-    el.setAttribute('aria-label',`${d.n}${d.oculto?' (oculta a los jugadores)':''}${d.caido?', caída':''}${d.turno?', en turno':''}, casilla ${coord(d.x,d.y)}`);
+    el.setAttribute('aria-label',`${d.n}${d.oculto?' (oculta a los jugadores)':''}${d.tapada?' (bajo la niebla)':''}${d.fuera?', fuera del combate':''}${d.marca?', seleccionada':''}${d.caido?', caída':''}${d.turno?', en turno':''}, casilla ${coord(d.x,d.y)}`);
     if(el._tok!==d.tok||el._ini!==d.ini){el._tok=d.tok;el._ini=d.ini;el.style.backgroundImage=d.tok?`url("${d.tok}")`:'';el.textContent=d.tok?'':d.ini;}
   }
   for(const [id,el] of fichas)if(!vistos.has(id)){el.remove();fichas.delete(id);}
 }
-function pinta(){
+function pinta(otra){   // otra: vuelve a poner las fichas en su sitio aunque nada haya cambiado (una que se soltó donde estaba)
+  if(otra===true)firmaT='';
   const p=$('#mappanel');if(!p||esJug())return;
   if(arrastre&&arrastre.mov)return;   // arrastrando: no se repinta por debajo de la ficha
-  const m=state.mapa||null,conImg=!!(m&&(m.nid||m.url));
+  const m=state.mapa||null,conImg=!!(m&&(m.nid||m.url||m.plant)),fijo=!!(m&&m.plant&&PlantillasMapa.de(m.plant).fija);
   $('#mpvacio').hidden=!!m;$('#mp-sinimg').hidden=!!m;$('#mp-quitar').hidden=!m;$('#mp-quitaimg').hidden=!conImg;
   {const t=p.querySelector('[data-mpt="subir"]'),x=conImg?'Cambiar la imagen':'Subir imagen';if(t.textContent!==x)t.textContent=x;}
   {const lu=m&&m.nid&&cpGet(m.nid),e=$('#mplugar'),ok=!!lu&&lu.tipo==='lugar';e.hidden=!ok;   // la imagen es el mapa de un lugar: enlace a Consultar mapa
@@ -107,16 +112,16 @@ function pinta(){
   $('#mpmedir').hidden=$('#mpmedirop').hidden=!(m&&med.on);$('#mpcapas').hidden=!m;$('#mp-medir').setAttribute('aria-pressed',String(!!(m&&med.on)));
   if(!m){
     if(firmaL){$('#mpvista').replaceChildren();fichas=new Map();firmaL=firmaT=firmaB=firmaS='';}
-    $('#mpbandeja').hidden=true;mesaViva();return;
+    $('#mpbandeja').hidden=true;xpPinta();mesaBoton();mesaViva();return;
   }
   const W=MapasTacticos.anchoPx(m),H=MapasTacticos.altoPx(m),src=fuente(m);
-  const fl=[state.mapaFoco,m.nid||'',m.url||'',src.length+':'+src.slice(-16),W,H,m.cols,m.filas,m.casilla,m.offx,m.offy,m.cuad,zoom,m.salidas.map(e=>[e.id,e.x,e.y,e.w||1,e.h||1,e.nombre,mtNombre(e.destino)].join(',')).join(';')].join('|');
+  const fl=[state.mapaFoco,m.nid||'',m.url||'',m.plant||'',src.length+':'+src.slice(-16),W,H,m.cols,m.filas,m.casilla,m.offx,m.offy,m.cuad,zoom,m.salidas.map(e=>[e.id,e.x,e.y,e.w||1,e.h||1,e.nombre,mtNombre(e.destino)].join(',')).join(';')].join('|');
   if(fl!==firmaL){firmaL=fl;construye(m,W,H,src);pintaAreas();listaCapas();}
   // fichas con casilla
   const cur=state.active?state.order[state.turnIdx]:null;
   const datos=state.creatures.filter(c=>c.pos).map(c=>{const mm=cTpl(c);
     return {id:c.id,x:c.pos.x,y:c.pos.y,t:tamDe(c),n:c.name,col:fac(c.factionId).color,tok:mm&&typeof mm.tok==='string'?mm.tok:'',
-      caido:c.hp<=0,oculto:!!c.oculto,turno:c.id===cur,sel:c.id===state.expanded,ini:iniciales(c.name),pj:isPC(c)};});
+      caido:c.hp<=0,oculto:!!c.oculto,turno:c.id===cur,sel:c.id===state.expanded,ini:iniciales(c.name),pj:isPC(c),marca:xpMarcada(c.id),nom:mtVeNombre(m,c),fuera:!!(state.active&&c.fuera),tapada:xpTapada(c)};});
   const ft=JSON.stringify(datos.map(({tok,...r})=>({...r,k:tok.length})));
   if(ft!==firmaT){firmaT=ft;pintaFichas(datos,m,W,H);}
   // las que aún no tienen casilla
@@ -129,32 +134,42 @@ function pinta(){
   for(const i of p.querySelectorAll('[data-mpc]')){const k=i.dataset.mpc;
     if(i.type==='checkbox')i.checked=!!m[k];
     else if(document.activeElement!==i)i.value=m[k];
-    if(k==='offx'||k==='offy')i.disabled=!m.w;
+    if(k==='offx'||k==='offy')i.disabled=!m.w||fijo;if(k==='casilla')i.disabled=!!m.plant;
     if(k==='cols'||k==='filas')i.disabled=!!m.w;}
   {const M=MapasTacticos.MAPA,pies=M.pies,x=m.cols*pies,y=m.filas*pies;
     $('#mpmedidas').textContent=`1 casilla = ${pies} pies (${coma(M.metros)} m). El tablero mide ${m.cols} × ${m.filas} casillas: ${x} × ${y} pies (${coma(m.cols*M.metros)} × ${coma(m.filas*M.metros)} m).`
-      +(m.w?` Con imagen, las columnas y las filas salen de sus píxeles (${m.w} × ${m.h}).`:' Sin imagen, eliges las columnas y las filas.');}
+      +(m.plant?` Es un mapa de la app, «${PlantillasMapa.de(m.plant).n}»: `+(fijo?'trae sus propias casillas.':'elige las columnas y las filas que quieras.'):m.w?` Con imagen, las columnas y las filas salen de sus píxeles (${m.w} × ${m.h}).`:' Sin imagen, eliges las columnas y las filas.');}
   salidasPinta(m);
   leeEncuadre();
   $('#mpzoom').textContent=Math.round(zoom*100)+' %';
-  {const b=$('#mp-mesa'),on=!!(mesaMapa&&mesaMapa.id===state.mapaFoco);b.setAttribute('aria-pressed',on);const t=on?'En la mesa: quitar':'Mostrar en la mesa';if(b.textContent!==t)b.textContent=t;}
+  mesaBoton();
+  marcoPinta();
+  xpPinta();
   mesaViva();
 }
-/* ---------- colocar fichas ---------- */
-function colocarEn(id,x,y){
-  const c=get(id),m=state.mapa;if(!c||!m)return;
-  const n=MapasTacticos.limitar(m,x,y,tamDe(c));
-  if(c.pos&&c.pos.x===n.x&&c.pos.y===n.y){firmaT='';pinta();return;}   // la misma casilla: la ficha vuelve a su sitio
-  commit(()=>{MapasTacticos.colocar(state,state.mapaFoco,id,n.x,n.y,tamDe(c));},`${c.name} ${c.pos?'se mueve a':'se coloca en'} ${coord(n.x,n.y)}`);
+function mesaBoton(){
+  $('#mp-traer').hidden=!!(state.mapa&&(state.mapa.nid||state.mapa.url||state.mapa.plant))||!app()||!mesaImagenes().length;
+  {const b=$('#mp-mesa'),en=mesaTacDe(state.mapaFoco),on=!!en;b.setAttribute('aria-pressed',on);const t=on?`En la mesa${en.n>1?` (ventana ${en.n})`:''}: quitar`:'Mostrar en la mesa';if(b.textContent!==t)b.textContent=t;}
 }
-function colocarLibres(ids){
-  const lista=ids||MapasTacticos.sinColocar(state,state.mapaFoco);if(!lista.length)return;
-  let r=null;
-  commit(()=>{r=MapasTacticos.autoColocar(state,state.mapaFoco,tamDe,lista);},lista.length===1?`${(get(lista[0])||{}).name||'La criatura'} se coloca en el mapa`:'Colocar a las criaturas en el mapa');
+document.addEventListener('hdm-mesa',()=>{const p=$('#mappanel');if(p&&p.getClientRects().length&&!esJug()){mesaBoton();marcoPinta();}});   // la mesa cambió desde otro sitio (su ventana, un dispositivo, la tira de ventanas)
+/* ---------- colocar fichas ---------- */
+function colocarEn(id,x,y,mapa=state.mapaFoco){   // devuelve si la ficha existe
+  const d=mtD(mapa),c=d&&d.creatures.find(k=>k.id===id),m=d&&d.mapa;if(!c||!m||esJug())return false;
+  const n=MapasTacticos.limitar(m,x,y,tamDe(c));
+  if(c.pos&&c.pos.x===n.x&&c.pos.y===n.y){firmaT='';pinta();return true;}   // la misma casilla: la ficha vuelve a su sitio
+  commit(()=>{MapasTacticos.colocar(state,mapa,id,n.x,n.y,tamDe(c));},`${c.name} ${c.pos?'se mueve a':'se coloca en'} ${coord(n.x,n.y)}`);
+  return true;
+}
+function colocarLibres(ids,mapa=state.mapaFoco){
+  const lista=ids||MapasTacticos.sinColocar(state,mapa);if(!lista.length)return;
+  let r=null;const m=mtD(mapa).mapa,z=mesaReal(mapa,m,tacCajaDe(mapa)),o=MapasTacticos.origen(m),   // con el mapa a tamaño real en la mesa, cerca del centro de lo que se ve: si no, caerían fuera
+    cerca=z&&z.enc?{x:Math.floor(((z.enc.x0+z.enc.x1)/2*MapasTacticos.anchoPx(m)-o.x)/m.casilla),y:Math.floor(((z.enc.y0+z.enc.y1)/2*MapasTacticos.altoPx(m)-o.y)/m.casilla)}:undefined;
+  commit(()=>{r=MapasTacticos.autoColocar(state,mapa,tamDe,lista,cerca);},lista.length===1?`${(getAny(lista[0])||{}).name||'La criatura'} se coloca en el mapa`:'Colocar a las criaturas en el mapa');
   if(r&&r.sinSitio&&r.sinSitio.length)toast(r.sinSitio.length===1?'No queda sitio libre en el mapa para una criatura':`No queda sitio libre en el mapa para ${r.sinSitio.length} criaturas`,6000,true);
 }
-// abrir (o cerrar) su ficha al pulsar una ficha: es la que se enseña en la página de la derecha
-function selecciona(id){state.expanded=state.expanded===id?null:id;if(state.expanded)ponFicha(true);save();render();}
+// pulsar una ficha la elige (o la suelta): se ve su alcance y es la que enseña la página de la derecha. Esa página no se abre sola, que taparía medio mapa: con doble clic, «Ficha» o su menú
+function selecciona(id){state.expanded=state.expanded===id?null:id;save();render();}
+function abreFicha(id){state.expanded=id;ponFicha(true);save();render();}
 /* a doble página: el panel de la derecha (plegable) y el cajón con la página derecha del libro (la ficha); fuera del pliego las clases no hacen nada */
 function ponLado(on){ladoVisto=on;const p=$('#mappanel');if(p)p.classList.toggle('mp-sin-lado',!on);const b=$('#mp-lado');if(b)b.setAttribute('aria-pressed',String(on));}
 function ponFicha(on){fichaVista=on;const w=$('main.wrap');if(w)w.classList.toggle('mp-ficha',on);const b=$('#mp-ficha');if(b)b.setAttribute('aria-pressed',String(on));}
@@ -171,6 +186,7 @@ function marcaDestino(cel){
   if(!cel||!cel.dentro){d.hidden=true;return;}
   const W=MapasTacticos.anchoPx(m),H=MapasTacticos.altoPx(m),o=MapasTacticos.origen(m),t=arrastre?arrastre.t:1;
   d.style.left=pc(o.x+cel.x*m.casilla,W)+'%';d.style.top=pc(o.y+cel.y*m.casilla,H)+'%';d.style.width=pc(t*m.casilla,W)+'%';d.style.height=pc(t*m.casilla,H)+'%';d.hidden=false;
+  const q=arrastre&&!arrastre.desdeBandeja?xpDestino(arrastre.id,cel):null;d.className='mp-destino nou'+(q&&q.pasa?' '+q.pasa:'');d.textContent=q?q.txt:'';
 }
 function finArrastre(){
   if(fantasma){fantasma.remove();fantasma=null;}
@@ -194,6 +210,7 @@ document.addEventListener('pointermove',e=>{
     a.mov=true;a.el.classList.add('arr');
     if(a.desdeBandeja){fantasma=a.el.cloneNode(true);fantasma.className='mp-chip mp-fantasma';fantasma.removeAttribute('data-id');document.body.append(fantasma);}}
   const cel=celdaBajo(e),m=state.mapa,tab=$('#mptab');if(!m||!tab)return;
+  if(!a.desdeBandeja&&!a.rango){a.rango=true;xpRango(a.id);}
   if(fantasma){fantasma.style.left=e.clientX+'px';fantasma.style.top=e.clientY+'px';}
   else{const r=tab.getBoundingClientRect(),W=MapasTacticos.anchoPx(m),H=MapasTacticos.altoPx(m);   // la ficha sigue al puntero sin ajustarse; el recuadro marca la casilla de destino
     a.el.style.left=pc((e.clientX-r.left-a.gx)/r.width*W,W)+'%';a.el.style.top=pc((e.clientY-r.top-a.gy)/r.height*H,H)+'%';}
@@ -203,23 +220,23 @@ document.addEventListener('pointerup',e=>{
   const a=arrastre;if(!a||e.pointerId!==a.pid)return;
   const cel=a.mov&&state.mapa&&$('#mptab')?celdaBajo(e):null;
   finArrastre();
-  if(!a.mov){if(a.desdeBandeja)colocarLibres([a.id]);else selecciona(a.id);return;}
+  if(!a.mov){if(a.desdeBandeja)colocarLibres([a.id]);else if(!xpClic(a.id,e))selecciona(a.id);return;}
   if(!cel||(a.desdeBandeja&&!cel.dentro)){firmaT='';pinta();return;}   // soltada fuera del tablero: nada cambia
-  colocarEn(a.id,cel.x,cel.y);
+  xpMueve(a.id,cel.x,cel.y,e.shiftKey||a.desdeBandeja);
 });
 document.addEventListener('pointercancel',e=>{const a=arrastre;if(!a||e.pointerId!==a.pid)return;finArrastre();firmaT='';pinta();});
 document.addEventListener('keydown',e=>{
   const k=e.target.closest&&e.target.closest('#mpfichas .mtk');if(!k||esJug()||e.altKey||e.ctrlKey||e.metaKey)return;
   const c=get(k.dataset.id);if(!c||!c.pos)return;
   const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
-  if(d){e.preventDefault();colocarEn(c.id,c.pos.x+d[0],c.pos.y+d[1]);return;}
+  if(d){e.preventDefault();xpMueve(c.id,c.pos.x+d[0],c.pos.y+d[1],e.shiftKey);return;}
   if(e.key==='Enter'||e.key===' '){e.preventDefault();selecciona(c.id);}
 });
 /* ---------- la imagen: subir, enlace, de la campaña ---------- */
 function medir(src){return new Promise(res=>{const im=new Image();im.onload=()=>res({w:im.naturalWidth,h:im.naturalHeight});im.onerror=()=>res(null);im.src=src;});}
-/* la cuadrícula que el máster dejó puesta en el mapa de un lugar (Consultar mapa: campos.cuadricula), si es de esta misma imagen (mismos píxeles); si no, nada: queda la de siempre.
+/* la cuadrícula y las paredes que el máster dejó puestas en ese mapa (la sección «Mapas», y la cuadrícula también en Consultar mapa), si son de esta misma imagen (mismos píxeles); si no, nada: queda la de siempre.
    Siempre a la vista: ocultarla en Consultar mapa es para ver el mapa limpio allí. Los cambios de cuadrícula que se hagan aquí en el combate no vuelven al lugar */
-const cuadDe=(nid,dim)=>{const it=nid&&cpGet(nid),g=it&&it.tipo==='lugar'&&it.campos.cuadricula;return g&&g.w===dim.w&&g.h===dim.h?{casilla:g.casilla,offx:g.offx,offy:g.offy,cuad:true}:{};};
+const cuadDe=(nid,dim)=>{const it=nid&&cpGet(nid),g=it&&it.campos.cuadricula;return g&&g.w===dim.w&&g.h===dim.h?{casilla:g.casilla,offx:g.offx,offy:g.offy,cuad:true,plano:it.campos.plano||null}:{plano:null};};
 // la imagen medida, con lo que hay que cambiar en el mapa (null y un aviso si no se puede)
 async function imagenLista(c){
   const src=c.nid?msSrc(c.nid):c.url||'';
@@ -229,24 +246,23 @@ async function imagenLista(c){
   if(dim.w>L||dim.h>L){toast(`La imagen es demasiado grande (más de ${L} píxeles de lado)`);return null;}
   return {...c,w:dim.w,h:dim.h,...cuadDe(c.nid,dim)};
 }
-async function ponerImagen(c){
-  const q=await imagenLista(c);if(!q)return;
-  const id=state.mapaFoco;
-  commit(()=>{MapasTacticos.ponerMapa(state,id,q);},'Imagen del mapa');
+async function ponerImagen(c,id=state.mapaFoco){
+  const q=await imagenLista(c);if(!q||!mtD(id))return false;
+  commit(()=>{MapasTacticos.ponerMapa(state,id,q);},'Imagen del mapa');msMarcaMapa(c.nid);return true;
 }
 /* «Usar en el combate» de Consultar mapa (solo máster): el mapa del lugar `id` (marcado «Sirve como mapa de combate») pasa al combate con su cuadrícula y lleva a la página «Mapa».
    Si algún mapa táctico ya usa ese lugar, va a él sin tocar nada; si el que está en foco no tiene imagen, la recibe; si ya tiene otra, se pregunta si se cambia o se abre otro mapa táctico.
    No toca iniciativa, criaturas ni rondas, y todo es un solo paso de deshacer. Las chinchetas y anotaciones del lugar no vienen: el combate solo guarda la imagen y la cuadrícula. */
-const irAlMapa=()=>{cbIr('mapa');location.hash='#combate';};
-async function usarLugar(id){
+const irAlMapa=()=>{cbIr('mapa');location.hash='#'+MapasTacticos.modo(state);};   // #explorar o #combate, según el mapa en foco
+async function usarLugar(id,{explora}={}){   // desde la sección «Mapas» vale también una imagen de la Galería, y `explora` abre el mapa nuevo en Exploración
   if(esJug())return {ok:false};
   const it=cpGet(id);
-  if(!it||it.tipo!=='lugar'||!it.mapa||!it.campos.combate){toast('Marca el lugar como «Sirve como mapa de combate» para usarlo en el combate');return {ok:false};}
+  if(!it||!(it.tipo==='handout'?it.img:it.tipo==='lugar'&&it.mapa&&it.campos.combate)){toast('Marca el lugar como «Sirve como mapa de combate» para usarlo en el combate');return {ok:false};}
   const ya=state.mapasTacticos.find(m=>{const d=mtD(m.id);return d&&d.mapa&&d.mapa.nid===id;});
   if(ya){const f=ya.id===state.mapaFoco||mtEnfocar(ya.id);if(f){irAlMapa();toast(`«${cpName(it)}» ya está en «${ya.nombre}»`);}return {ok:!!f,ya:ya.id};}
   const q=await imagenLista({nid:id,url:null});if(!q)return {ok:false};
   let nuevo=false;
-  if(state.mapa&&(state.mapa.nid||state.mapa.url)){
+  if(state.mapa&&(state.mapa.nid||state.mapa.url||state.mapa.plant)){
     const lleno=state.mapasTacticos.length>=MapasTacticos.MAX_MAPAS;
     const r=await Dlg.elige(`«${mtNombre(state.mapaFoco)}» ya tiene un mapa. ¿Qué hago con «${cpName(it)}»?`,[{t:'Cambiar el mapa actual'},{t:'Abrir un mapa táctico nuevo',off:lleno,titulo:lleno?`Ya hay ${state.mapasTacticos.length} mapas tácticos, que es el máximo`:''}]);
     if(r===null)return {ok:false,cancelado:true};
@@ -254,10 +270,11 @@ async function usarLugar(id){
   }
   const nom=cpName(it);let nid='';
   if(nuevo){
-    commit(()=>{const c=MapasTacticos.crear(state,{tipo:'combate',nombre:mtNombreLibre()});if(!c.ok)return;nid=c.id;MapasTacticos.ponerMapa(state,c.id,q);},`«${nom}» en un mapa táctico nuevo`);
+    commit(()=>{const c=MapasTacticos.crear(state,{tipo:'combate',nombre:explora?nom:mtNombreLibre(),explora:!!explora});if(!c.ok)return;nid=c.id;MapasTacticos.ponerMapa(state,c.id,q);},`«${nom}» en un mapa táctico nuevo`);
     if(!nid){toast('No se ha podido abrir otro mapa táctico');return {ok:false};}
     mtEnfocar(nid);
-  }else{const f=state.mapaFoco;commit(()=>{MapasTacticos.ponerMapa(state,f,q);},`«${nom}» en el mapa del combate`);nid=f;}
+  }else{const f=state.mapaFoco;commit(()=>{MapasTacticos.ponerMapa(state,f,q);if(explora&&!state.active&&!state.summary)MapasTacticos.explorar(state,f,true);},`«${nom}» en el mapa del combate`);nid=f;}
+  msMarcaMapa(id);
   irAlMapa();toast(`«${nom}» está en «${mtNombre(nid)}», con su cuadrícula`,6000,true);
   return {ok:true,mapa:nid,nuevo};
 }
@@ -273,12 +290,26 @@ async function pedirEnlace(){
   if(!q||!q.url){toast('Pega un enlace que empiece por https://');return;}
   ponerImagen({url:q.url,nid:null});
 }
-function menuCampana(an){
-  const L=CP.filter(i=>i&&typeof i.id==='string'&&!i.id.startsWith('pub_')&&(msCombate(i)||i.img))
+/* «De la campaña»: solo mapas (msMapaDe); la última opción enseña también las demás imágenes */
+function menuCampana(an,todo){
+  const sirve=i=>i&&typeof i.id==='string'&&!i.id.startsWith('pub_')&&(msCombate(i)||i.img),L=CP.filter(i=>sirve(i)&&(todo||msMapaDe(i,true)))
     .sort((a,b)=>msCombate(b)-msCombate(a)||cpName(a).localeCompare(cpName(b),'es')).slice(0,24);
-  if(!L.length){toast('La campaña no tiene imágenes: sube una, o marca el mapa de un lugar como «Apto como mapa de combate»',7000);return;}
-  mtMenuAbre(an,'¿Qué imagen usa este mapa?',L.map(i=>({t:`${msCombate(i)?'Lugar':'Imagen'} · ${cpName(i)}`.slice(0,70),fn:()=>ponerImagen({nid:i.id,url:null})})));
+  const mas=!todo&&CP.some(i=>sirve(i)&&!msMapaDe(i,true));
+  if(!L.length&&!mas){toast('La campaña no tiene mapas: sube uno, o marca el mapa de un lugar como «Apto como mapa de combate»',7000);return;}
+  mtMenuAbre(an,L.length?'¿Qué imagen usa este mapa?':'Aún no hay mapas en la campaña',L.map(i=>({t:`${msCombate(i)?'Lugar':'Imagen'} · ${cpName(i)}`.slice(0,70),fn:()=>ponerImagen({nid:i.id,url:null})})).concat(mas?[{t:'Ver toda la Galería…',fn:()=>menuCampana(an,true)}]:[]));
 }
+/* «Plantillas»: los mapas de la propia app (js/combate/plantillas-mapa-core.js). Las que no tienen un tamaño fijo se ponen con las casillas de 2,5 cm que caben enteras en la ventana de
+   mesa del mapa, si se sabe lo que mide; si no, con las de siempre. Una ficha que se quedaría fuera del tablero nuevo vuelve a la lista de «Sin casilla», en vez de amontonarse en el borde */
+function ponerPlantilla(plant,id=state.mapaFoco){
+  const p=PlantillasMapa.de(plant),d=mtD(id);if(!p||!d)return false;
+  const cj=tacCajaDe(id)||mesaMedida(mesaVentana(id)),M=MapasTacticos.MAPA,cabe=cm=>Math.max(1,Math.min(M.lado.max,Math.floor(cm/CASILLA_CM+.01)));
+  const t=cj&&cj.cm&&cj.alto?{cols:cabe(cj.cm),filas:cabe(cj.alto)}:{cols:M.colsDef,filas:M.filasDef};
+  commit(()=>{const antes=d.creatures.filter(c=>c.pos).map(c=>[c.id,c.pos.x,c.pos.y,tamDe(c)]);
+    MapasTacticos.ponerMapa(state,id,{plant,cuad:p.cuad,casilla:M.casilla.def,...t});
+    const m=mtD(id).mapa;for(const [k,x,y,n] of antes)if(x+n>m.cols||y+n>m.filas)MapasTacticos.quitarPos(state,id,[k]);},`Mapa: ${p.n}`);
+  return true;
+}
+const menuPlantillas=an=>mtMenuAbre(an,'Mapas de la app',PlantillasMapa.LISTA.map(p=>({t:p.n,titulo:p.d,img:PlantillasMapa.mini(p.id),marcado:state.mapa?state.mapa.plant===p.id:null,fn:()=>ponerPlantilla(p.id)})));
 /* ---------- las salidas (tanda D): lista editable, nueva y «Pasar por aquí…» ---------- */
 function filaSalida(m,e,otros){
   const f=k=>`${e.id}-${k}`,num=(k,et,v,max)=>`<label class="f">${et}<input type="number" min="1" max="${max}" step="1" inputmode="numeric" data-sal="${k}" data-fk="${f(k)}" value="${v}"></label>`;
@@ -341,8 +372,9 @@ document.addEventListener('click',async e=>{
     case 'subir':$('#mp-file').click();break;
     case 'enlace':pedirEnlace();break;
     case 'campana':menuCampana(b);break;
+    case 'plantillas':menuPlantillas(b);break;
     case 'sinimg':commit(()=>{MapasTacticos.ponerMapa(state,id,{});},'Mapa sin imagen');break;
-    case 'quitaimg':commit(()=>{MapasTacticos.ponerMapa(state,id,{nid:null,url:null,w:0,h:0});},'Quitar la imagen del mapa');break;
+    case 'quitaimg':commit(()=>{MapasTacticos.ponerMapa(state,id,{nid:null,url:null,plant:null,w:0,h:0});},'Quitar la imagen del mapa');break;
     case 'quitar':
       if(await Dlg.si(`¿Quitar el mapa de «${mtNombre(id)}»? Las criaturas pierden su casilla (la imagen sigue en la Galería).`,{aceptar:'Quitar el mapa',peligro:true}))
         commit(()=>{MapasTacticos.quitarMapa(state,id);},'Quitar el mapa');
@@ -351,7 +383,9 @@ document.addEventListener('click',async e=>{
     case 'zmas':cambiaZoom(1);break;
     case 'zajusta':zoom=1;pinta();break;
     case 'colocar':colocarLibres();break;
-    case 'mesa':mesaMostrar();break;
+    case 'mesa':mesaMostrar(id);break;
+    case 'traer':mesaTraer(b);break;
+    case 'real':{const t=state.mapasTacticos.find(x=>x.id===state.mapaFoco);if(t)mtMesaVista(t.id,{real:t.mesaReal===false});break;}
     case 'medir':ponMedir(!med.on);break;
     case 'lado':ponLado(!ladoVisto);break;
     case 'ficha':ponFicha(!fichaVista);break;
@@ -617,7 +651,7 @@ document.addEventListener('pointercancel',e=>finGestoA(e,true));
 window.addEventListener('click',e=>{if(anulaClic&&Date.now()-anulaClic<800&&!(e.target.closest&&e.target.closest('#mtmenu'))){e.stopPropagation();e.preventDefault();}anulaClic=0;},true);
 document.addEventListener('contextmenu',e=>{
   if(esJug()||!state.mapa)return;
-  const forma=e.target.closest&&e.target.closest('#mptab #mpareas .mp-area');if(!forma)return;   // fuera de las formas, el menú del navegador
+  const forma=e.target.closest&&e.target.closest('#mptab #mpareas .mp-area');if(!forma)return;   // fuera de las formas, los menús de mapa-exploracion.js
   const f=almacen().E.forma(forma.dataset.id);if(!editable(f))return;
   e.preventDefault();
   if(Date.now()-menuA<1000)return;   // la pulsación larga ya lo abrió
@@ -754,7 +788,7 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('focusout',e=>{if(e.target.classList&&e.target.classList.contains('mp-renombre'))terminaRenombre(true);});
 document.addEventListener('click',e=>{
   const b=e.target.closest&&e.target.closest('#mpcapas [data-accion],#mpcapas [data-mpk]');if(!b||esJug()||!state.mapa)return;
-  const {C,E}=almacen();
+  const {C}=almacen();
   if(b.dataset.mpk==='nueva'){const c=C.nuevaCapa(`Capa ${C.capas().length+1}`);med.renombrando=c.id;listaCapas();cambioA();return;}
   const id=b.closest('[data-capa]').dataset.capa;
   if(b.dataset.accion==='mas'){menuCapa(b,id);return;}
@@ -800,13 +834,12 @@ function areasFirma(id){
   const C=a.C;
   return C.capas().filter(c=>c.visible).map(c=>[c.id,C.lista(c.id).filter(e=>e.visible).map(e=>[e.id,e.tipo,e.datos])]).filter(x=>x[1].length);
 }
-async function areasEnLienzo(g,id,m,cw,ch,enc=null){
-  const a=almacenes.get(id);if(!a)return;
-  a.E.purga();
-  const t=vbMetros(m),v=enc?{x:t.x+enc.x0*t.w,y:t.y+enc.y0*t.h,w:(enc.x1-enc.x0)*t.w,h:(enc.y1-enc.y0)*t.h}:t,R=rej(m),u=v.w/cw*1.3,capas=a.C.dibuja({R,u,etiquetas:false}).filter(r=>r.visible&&r.svg);
-  if(!capas.length)return;
-  const s=`<svg xmlns="http://www.w3.org/2000/svg" width="${cw}" height="${ch}" viewBox="${v.x} ${v.y} ${v.w} ${v.h}" preserveAspectRatio="none">${capas.map(r=>r.svg).join('')}${AreasTablero.placasCapas(a.C,R,{u,limites:v})}</svg>`;
-  const im=await cargaImg('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s),false);
+async function areasEnLienzo(g,id,m,cw,ch){
+  const a=almacenes.get(id),pl=planoMesa(m);if(!a&&!pl)return;if(a)a.E.purga();
+  const v=vbMetros(m),R=rej(m),u=v.w/cw*1.3,capas=a?a.C.dibuja({R,u,etiquetas:false}).filter(r=>r.visible&&r.svg):[];
+  if(!capas.length&&!pl)return;
+  const s=`<svg xmlns="http://www.w3.org/2000/svg" width="${cw}" height="${ch}" viewBox="${v.x} ${v.y} ${v.w} ${v.h}" preserveAspectRatio="none">${pl?`<style>${Plano.CSS}</style><g transform="scale(${AreasTablero.aMetros(1,1)})">${pl}</g>`:''}${capas.map(r=>r.svg).join('')}${capas.length?AreasTablero.placasCapas(a.C,R,{u,limites:v}):''}</svg>`;
+  const im=await cargaImg('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s));
   if(im)g.drawImage(im,0,0,cw,ch);
 }
 /* ---- la zona del tablero que ve el máster (para que la mesa siga su zoom): la parte de #mptab que cabe en #mpvista, en fracciones del tablero y redondeada (que un
@@ -824,96 +857,92 @@ function leeEncuadre(){
 $('#mpvista').addEventListener('scroll',()=>{leeEncuadre();mesaViva();},{passive:true});
 // la zona que enseña la mesa de un mapa: la del zoom del máster, salvo que su ajuste diga «el mapa entero» (mesaZoom:false)
 const mesaEncuadre=id=>{const m=state.mapasTacticos.find(x=>x.id===id);return m&&m.mesaZoom===false?null:vistaEnc.get(id)||null;};
-/* ---------- la mesa: el mapa con sus fichas visibles, como imagen ---------- */
-const cargaImg=(src,cors)=>new Promise(res=>{const im=new Image();if(cors)im.crossOrigin='anonymous';im.onload=()=>res(im);im.onerror=()=>res(null);im.src=src;});
-/* Dibuja el mapa de `d` (los datos de un mapa táctico) en un lienzo de hasta 2048 px y devuelve {src, sinImg}: src es un data URL (WebP, o JPEG si el navegador no tiene WebP) o ''
-   si no se pudo (un enlace sin permiso CORS ensucia el lienzo); sinImg, que la imagen no cargó y solo salen la cuadrícula y las fichas. Solo fichas visibles; nunca PG, CA ni notas.
-   Con `id` (el del mapa táctico), también las mediciones de sus capas visibles, bajo las fichas (las de las capas ocultas, no).
-   Con `enc` ({x0,y0,x1,y1}, fracciones del tablero: la zona que ve el máster con zoom), solo esa zona, compuesta a más escala (hasta 2048 px por el lado mayor y
-   8 veces el tamaño de la imagen) para que se vea nítida, con su cuadrícula, sus fichas y sus mediciones. Sin él, el mapa entero (nunca más grande que la imagen). */
-async function mpComponer(d,id,enc=null){
-  const m=d.mapa;if(!m)return {src:'',sinImg:false};
-  const W=MapasTacticos.anchoPx(m),H=MapasTacticos.altoPx(m),sx=enc?enc.x0*W:0,sy=enc?enc.y0*H:0,sw=enc?(enc.x1-enc.x0)*W:W,sh=enc?(enc.y1-enc.y0)*H:H;
-  const k=Math.min(enc?8:1,2048/Math.max(sw,sh)),cw=Math.max(1,Math.round(sw*k)),ch=Math.max(1,Math.round(sh*k)),X=x=>(x-sx)*k,Y=y=>(y-sy)*k;   // de píxeles de la imagen a los del lienzo
-  const cv=document.createElement('canvas');cv.width=cw;cv.height=ch;const g=cv.getContext('2d');
-  g.fillStyle='#2b2f26';g.fillRect(0,0,cw,ch);
-  let sinImg=false;const src=fuente(m);
-  if(src){const im=await cargaImg(src,!!m.url);if(im)g.drawImage(im,X(0),Y(0),W*k,H*k);else sinImg=true;}
-  const o=MapasTacticos.origen(m),cs=m.casilla*k;
-  if(m.cuad){
-    const x0=X(o.x),y0=Y(o.y),x1=x0+m.cols*cs,y1=y0+m.filas*cs;g.beginPath();
-    for(let i=0;i<=m.cols;i++){g.moveTo(x0+i*cs,y0);g.lineTo(x0+i*cs,y1);}
-    for(let j=0;j<=m.filas;j++){g.moveTo(x0,y0+j*cs);g.lineTo(x1,y0+j*cs);}
-    g.lineWidth=Math.max(2,cs*.05);g.strokeStyle='rgba(0,0,0,.35)';g.stroke();
-    g.lineWidth=Math.max(1,cs*.025);g.strokeStyle='rgba(255,255,255,.5)';g.stroke();}
-  if(id)await areasEnLienzo(g,id,m,cw,ch,enc);
-  const cur=d.active?d.order[d.turnIdx]:null,seguro=safe();
-  for(const c of d.creatures){
-    if(!c.pos||c.oculto)continue;   // las ocultas no llegan nunca a los jugadores
-    const t=tamDe(c),px=X(o.x+c.pos.x*m.casilla),py=Y(o.y+c.pos.y*m.casilla),s=t*cs,col=fac(c.factionId).color;
-    g.save();g.globalAlpha=c.hp<=0?.45:1;
-    g.beginPath();g.arc(px+s/2,py+s/2,s/2*.92,0,Math.PI*2);g.fillStyle=col;g.fill();
-    const mm=cTpl(c),tok=mm&&typeof mm.tok==='string'&&mm.tok?await cargaImg(mm.tok,false):null;
-    if(tok){g.save();g.clip();g.drawImage(tok,px,py,s,s);g.restore();}
-    else{g.fillStyle='#fff';g.font=`700 ${Math.max(9,s*.4)}px sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(iniciales(c.name),px+s/2,py+s/2);}
-    g.beginPath();g.arc(px+s/2,py+s/2,s/2*.92,0,Math.PI*2);g.lineWidth=Math.max(2,s*.07);g.strokeStyle=c.id===cur?'#ffd24a':'#fff';g.stroke();
-    if(c.hp<=0){g.beginPath();g.moveTo(px+s*.25,py+s*.25);g.lineTo(px+s*.75,py+s*.75);g.moveTo(px+s*.75,py+s*.25);g.lineTo(px+s*.25,py+s*.75);g.lineWidth=Math.max(2,s*.08);g.strokeStyle='#e8584b';g.stroke();}
-    g.restore();
-    if(!(seguro&&!isPC(c))){   // con el modo seguro, los enemigos van sin nombre
-      const fs=Math.max(10,Math.min(s*.28,cs*.3));g.font=`700 ${fs}px sans-serif`;g.textAlign='center';g.textBaseline='top';
-      g.lineWidth=Math.max(2,fs*.22);g.strokeStyle='rgba(0,0,0,.75)';g.strokeText(c.name,px+s/2,py+s+2);g.fillStyle='#fff';g.fillText(c.name,px+s/2,py+s+2);}
-  }
-  let out='';
-  try{out=cv.toDataURL('image/webp',.86);if(!out.startsWith('data:image/webp'))out=cv.toDataURL('image/jpeg',.86);}catch{return {src:'',sinImg};}
-  return {src:out,sinImg};
+/* ---------- la mesa: qué zona enseña y sus mediciones (el mapa y las fichas los pone js/mesa/mesa-estudio.js, tacCapa) ---------- */
+const cargaImg=src=>new Promise(res=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>res(null);im.src=src;});
+/* las mediciones de las capas visibles, como una imagen transparente del tablero entero. Se dibuja aparte: mientras tanto vale la anterior y, al acabar, la mesa se renueva */
+const areasMesa=new Map();   // por mapa táctico: {f: lo dibujado (o dibujándose), src}
+/* lo que ven los jugadores del plano: puertas, ventanas y objetos (los que no son solo del máster), y las paredes si el dibujo no las trae (`dib`, en la sección «Mapas»). Con niebla, solo lo que
+   toca una casilla descubierta: ni una puerta sin descubrir sale de la app */
+function planoMesa(m){
+  const p=m.plano;if(!p)return '';const n=m.niebla&&m.niebla.on?m.niebla:null,visto=n?(x,y)=>Niebla.visto(n,x,y):null;
+  return Plano.svgCosas(p,{visto})+Plano.svg(Plano.publico(p,visto).filter(s=>p.dib||s[0]!=='m'));
 }
-// lo que cambia lo que ve la mesa (si no cambia, no se vuelve a mandar nada)
-function mpFirmaMesa(d,id,enc=null){
-  const m=d.mapa;if(!m)return '';const cur=d.active?d.order[d.turnIdx]:null;
-  return JSON.stringify([m,enc,fuente(m).length,safe(),id?areasFirma(id):'',d.creatures.filter(c=>c.pos&&!c.oculto).map(c=>{const mm=cTpl(c);return [c.id,c.name,c.pos.x,c.pos.y,c.hp<=0,fac(c.factionId).color,c.id===cur,mm&&mm.tok?mm.tok.length:0,isPC(c)];})]);
+function mesaAreas(id,m){
+  const F=areasFirma(id),pl=planoMesa(m);if(!(F&&F.length)&&!pl){areasMesa.delete(id);return '';}
+  const f=JSON.stringify([F,pl,m.w,m.h,m.casilla,m.offx,m.offy,m.cols,m.filas]),a=areasMesa.get(id);if(a&&a.f===f)return a.src;
+  const n={f,src:a?a.src:''};areasMesa.set(id,n);
+  (async()=>{const W=MapasTacticos.anchoPx(m),H=MapasTacticos.altoPx(m),k=2048/Math.max(W,H),cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(W*k));cv.height=Math.max(1,Math.round(H*k));
+    await areasEnLienzo(cv.getContext('2d'),id,m,cv.width,cv.height);if(areasMesa.get(id)!==n)return;
+    n.src=cv.toDataURL('image/webp',.9);if(!n.src.startsWith('data:image/webp'))n.src=cv.toDataURL('image/png');mesaViva();})().catch(e=>console.warn('mediciones en la mesa',e));
+  return n.src;
 }
+/* ---- a tamaño real: la parte del mapa que cabe en la mesa con casillas de 2,5 cm. cj: lo que mide la capa en el monitor (tacCaja). {real, enc: la zona (null: cabe entero)}, o null si no se
+   sabe lo que mide el monitor o el mapa lo tiene quitado. La esquina de la zona (en píxeles de la imagen) se recuerda por mapa; de partida, el centro */
+const CASILLA_CM=2.5,zonas=new Map();
+function mesaReal(id,m,cj){
+  const t=state.mapasTacticos.find(x=>x.id===id);if(!m||!cj||t&&t.mesaReal===false)return null;
+  const W=MapasTacticos.anchoPx(m),H=MapasTacticos.altoPx(m),cs=m.casilla,o=MapasTacticos.origen(m),w=Math.min(W,cj.cm/CASILLA_CM*cs),h=Math.min(H,cj.alto/CASILLA_CM*cs);
+  const z=zonas.get(id)||{x:(W-w)/2,y:(H-h)/2},enc0=(v,o0,tope)=>Math.min(tope,Math.max(0,o0+Math.round((v-o0)/cs)*cs));   // de casilla en casilla, sin salirse
+  const x=enc0(z.x,o.x,W-w),y=enc0(z.y,o.y,H-h);
+  return {real:true,enc:w<W||h<H?{x0:x/W,y0:y/H,x1:(x+w)/W,y1:(y+h)/H}:null};
+}
+TAC.zona=(id,m,cj)=>mesaReal(id,m,cj)||{real:false,enc:mesaEncuadre(id)};
+TAC.mueve=(id,dx,dy,cj)=>{const m=mtD(id).mapa,z=mesaReal(id,m,cj);if(!z||!z.enc)return;zonas.set(id,{x:z.enc.x0*MapasTacticos.anchoPx(m)+dx*m.casilla,y:z.enc.y0*MapasTacticos.altoPx(m)+dy*m.casilla});marcoPinta();mesaViva();};
+TAC.areas=mesaAreas;
+/* una ficha soltada en la propia ventana de mesa (o en un dispositivo): lo mismo que en este tablero. Si hay una pared en medio, vuelve a su sitio */
+TAC.coloca=(mapa,id,x,y)=>{
+  const d=mtD(mapa),c=d&&d.creatures.find(k=>k.id===id),m=d&&d.mapa,n=c&&m&&MapasTacticos.limitar(m,Math.round(x),Math.round(y),tamDe(c));
+  if(n&&!xpLlega(c,n.x,n.y,m)){toast(`${c.name}: hay una pared o una puerta cerrada en medio`,5000);mesaTacRepite();return false;}
+  return colocarEn(id,x,y,mapa);
+};
+/* el marco del tablero: qué zona ve la mesa. Se mueve arrastrando su etiqueta o con las flechas */
+const mesaCaja=()=>{const en=state.mapa&&mesaTacDe(state.mapaFoco);return en?tacCaja(en.c,en.n,en.E):null;};   // lo que mide en el monitor el sitio del mapa en foco, si está puesto
+function marcoPinta(){
+  {const b=$('#mp-real'),t=state.mapasTacticos.find(x=>x.id===state.mapaFoco),cj=mesaCaja();b.hidden=!cj;b.setAttribute('aria-pressed',String(!(t&&t.mesaReal===false)));}
+  const tab=$('#mptab');let f=$('#mpmarco');
+  const r=tab&&state.mapa?mesaReal(state.mapaFoco,state.mapa,mesaCaja()):null;
+  if(!r||!r.enc){if(f)f.remove();return;}
+  if(!f){f=document.createElement('div');f.id='mpmarco';f.className='mp-marco';f.innerHTML='<button type="button" title="Lo que se ve en la mesa a tamaño real. Arrástralo, o muévelo con las flechas, para enseñar otra zona">✥ Mesa</button>';tab.append(f);marcoMueve(f.firstChild);}
+  const e=r.enc,p=v=>Math.round(v*1e4)/100+'%';f.style.left=p(e.x0);f.style.top=p(e.y0);f.style.width=p(e.x1-e.x0);f.style.height=p(e.y1-e.y0);
+}
+function marcoMueve(b){
+  const pone=(dx,dy,z)=>{zonas.set(state.mapaFoco,{x:z.x+dx,y:z.y+dy});marcoPinta();},ahora=()=>{const e=(mesaReal(state.mapaFoco,state.mapa,mesaCaja())||{}).enc||{x0:0,y0:0},W=MapasTacticos.anchoPx(state.mapa),H=MapasTacticos.altoPx(state.mapa);return {x:e.x0*W,y:e.y0*H};};
+  let a=null;
+  b.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();e.stopPropagation();b.focus({preventScroll:true});a={x:e.clientX,y:e.clientY,z:ahora()};try{b.setPointerCapture(e.pointerId);}catch{}});
+  b.addEventListener('pointermove',e=>{if(!a)return;const r=$('#mptab').getBoundingClientRect();pone((e.clientX-a.x)/r.width*MapasTacticos.anchoPx(state.mapa),(e.clientY-a.y)/r.height*MapasTacticos.altoPx(state.mapa),a.z);});
+  const fin=()=>{if(!a)return;a=null;mesaViva();};b.addEventListener('pointerup',fin);b.addEventListener('pointercancel',fin);
+  b.addEventListener('click',e=>e.stopPropagation());
+  b.addEventListener('keydown',e=>{const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!d)return;e.preventDefault();e.stopPropagation();const cs=state.mapa.casilla;pone(d[0]*cs,d[1]*cs,ahora());mesaViva();});
+}
+document.addEventListener('hdm-mesa-medida',()=>{marcoPinta();mesaViva();});   // se abrió la ventana, cambió de monitor o se corrigió su medida
 const mesaVentana=id=>{const m=state.mapasTacticos.find(x=>x.id===id);return m&&m.mesa==='fija'?m.ventana:1;};
-async function mesaEnvia(forzar){
-  const S=window.__AppShell;if(!mesaMapa||!S||!S.mesa)return;
-  const {id,n}=mesaMapa,d=mtD(id);if(!d||!d.mapa){mesaMapa=null;return;}
-  const t=state.mapasTacticos.find(x=>x.id===id),nom=mtNombre(id),tit=`${MESA_TIT}: ${nom}`.slice(0,200),rotulo=t&&t.mesaNombre===true?tit:'',enc=mesaEncuadre(id);
-  const f=mpFirmaMesa(d,id,enc)+rotulo;if(!forzar&&f===mesaFirma)return;
-  mesaFirma=f;
-  const r=await mpComponer(d,id,enc);
-  if(!mesaMapa||mesaMapa.id!==id)return;   // mientras se dibujaba, se quitó o cambió
-  if(!r.src){mesaMapa=null;toast('No se ha podido preparar el mapa para la mesa: el enlace de la imagen no permite copiarla. Sube la imagen en vez de usar el enlace.',9000);pinta();return;}
-  if(r.sinImg&&forzar)toast('No se ha podido cargar la imagen: en la mesa salen solo la cuadrícula y las fichas',7000);
-  // el rótulo de la ventana es opcional (titulo vacío: la mesa no lo pinta); lo que se apunta de la ventana lleva siempre el título, que es como mesaViva la reconoce
-  S.mesa.enviar({tipo:'imagen',src:r.src,titulo:rotulo,ventana:n});
-  const v=mesaVent(n);v.que='imagen';v.titulo=tit;
-  mesaMapa.enviado=true;
-  if(n===1){_set_mesaIni(false);mesaEst.congelado=false;}
-  if(forzar)toast(`«${nom}» en la mesa`+(n>1?` (ventana ${n})`:''),4000);
-  pinta();
-}
-function mesaMostrar(){
+/* «Mostrar en la mesa»: el mapa en foco va a su ventana. Si la escena puesta ya tiene un sitio para el mapa táctico (preparada en la Pantalla del máster), usa ese y respeta el resto;
+   si no, una escena solo con él. Otra vez, lo quita */
+function mesaMostrar(id=state.mapaFoco){
   if(!app()){toast('La ventana de mesa solo existe en la app de escritorio');return;}
-  const id=state.mapaFoco,S=window.__AppShell;
-  if(!state.mapa){toast('Este mapa táctico no tiene mapa');return;}
-  if(mesaMapa&&mesaMapa.id===id){   // ya se enseña: se quita de la ventana
-    const n=mesaMapa.n;mesaMapa=null;mesaFirma='';S.mesa.enviar({tipo:'limpiar',ventana:n});const v=mesaVent(n);v.que='nada';pinta();return;}
-  const n=mesaVentana(id),o=mtFijaDe(1);
+  const nom=mtNombre(id),en=mesaTacDe(id);
+  if(!mtD(id).mapa){toast('Este mapa táctico no tiene mapa');return;}
+  if(en){
+    if(en.E.capas.filter(c=>c.visible).length>1)mesaVivaEdita(en.n,L=>{const c=L.find(x=>x.id===en.c.id);if(!c)return false;c.visible=false;});
+    else{const v=mesaVent(en.n);v.que='nada';v.titulo='';mesaManda({tipo:'limpiar',ventana:en.n});mesaPanelRender();}
+    pinta();return;}
+  const n=mesaVentana(id),o=mtFijaDe(1),m=state.mapasTacticos.find(x=>x.id===id),mt=m&&m.mesa==='fija'?id:'foco';
   if(n===1&&o&&o.id!==id){toast(`La ventana 1 la tiene fijada «${o.nombre}»: cambia su ajuste de mesa o fija este mapa en otra ventana`,6000);return;}
-  const m=state.mapasTacticos.find(x=>x.id===id);
-  mesaMapa={id,n,sigue:!m||m.mesa!=='fija',visto:false,enviado:false};mesaFirma='';
-  mesaEnvia(true);
+  const v=mesaViva1(n),c=v&&v.capas.find(x=>x.tipo==='mapa'&&x.mt);
+  if(c)mesaVivaEdita(n,L=>{const x=L.find(k=>k.id===c.id);if(!x)return false;x.mt=mt;x.visible=true;});
+  else mesaVivaEdita(n,null,{aspecto:'auto',fondo:'#2b2f26',capas:[{tipo:'mapa',mt,x:0,y:0,w:100,h:100}]},{telon:false});
+  toast(`«${nom}» en la mesa`+(n>1?` (ventana ${n})`:''),4000);pinta();
 }
-// al día mientras sea lo que enseña la ventana: si alguien la cambió (otra imagen, limpiar) se deja; con el mapa «sigue», va al mapa que tenga el foco
-function mesaViva(){
-  if(!mesaMapa||!mesaMapa.enviado)return;   // mientras se prepara la primera imagen, la ventana aún no tiene nada que comparar: un repintado no debe soltar el mapa
-  const v=mesaVent(mesaMapa.n),ab=(mesaEst.abiertas||[]).includes(mesaMapa.n);
-  if(ab)mesaMapa.visto=true;
-  if(v.que!=='imagen'||!String(v.titulo||'').startsWith(MESA_TIT)||(mesaMapa.visto&&!ab)){mesaMapa=null;return;}
-  if(mesaMapa.sigue&&mesaMapa.n===1&&state.mapa&&mesaMapa.id!==state.mapaFoco){
-    const f=state.mapasTacticos.find(x=>x.id===state.mapaFoco);if(f&&f.mesa!=='fija')mesaMapa.id=state.mapaFoco;}
-  clearTimeout(mesaT);mesaT=setTimeout(()=>{mesaEnvia(false).catch(e=>console.warn('mesa mapa',e));},350);
+const mesaViva=mesaTacRefresca;   // al día: la mesa enseña este mismo mapa y se renueva sola con cada cambio
+/* «Usar el de la mesa»: la imagen que ya está puesta (o preparada) en una ventana pasa a ser el mapa de este combate, y en la mesa queda enlazada con él */
+function mesaTraer(an){
+  const id=state.mapaFoco,L=mesaImagenes(),usa=async x=>{if(await ponerImagen({nid:x.nid,url:null},id)){mesaTactiza(x.nid,id);toast('La mesa y el combate enseñan ya el mismo mapa: lo que muevas en uno se mueve en el otro',7000);}};
+  if(!L.length){toast('No hay ninguna imagen en las ventanas de mesa que sirva de mapa');return;}
+  if(L.length===1){usa(L[0]);return;}
+  mtMenuAbre(an,'¿Cuál uso de mapa?',L.map(x=>({t:`${cpName(cpGet(x.nid))} · ventana ${x.n}`.slice(0,70),fn:()=>usa(x)})));
 }
 // chaining: persecucion.js ya rellenó ganchos.pinta; el mapa se pinta después de él
 {const antes=ganchos.pinta;ganchos.pinta=()=>{if(antes)antes();try{pinta();}catch(e){console.warn('mapa táctico',e);}};}
 
-export {tamDe as mpTamDe,coord as mpCoord,svgCuad as mpSvgCuad,pinta as mpPinta,colocarEn as mpColocarEn,colocarLibres as mpColocarLibres,mpComponer,mpFirmaMesa,mesaMostrar as mpMesaMostrar,ponerImagen as mpPonerImagen,usarLugar as mpUsarLugar};
+const colocando=()=>med.colocando;
+export {anclaEn as mpAnclaEn,abreFicha as mpFicha,colocando as mpColocando,ponFicha as mpPonFicha,imagenLista as mpImagenLista,tamDe as mpTamDe,coord as mpCoord,svgCuad as mpSvgCuad,pinta as mpPinta,colocarEn as mpColocarEn,colocarLibres as mpColocarLibres,irAlMapa as mpIrAlMapa,mesaMostrar as mpMesaMostrar,ponerImagen as mpPonerImagen,ponerPlantilla as mpPonerPlantilla,usarLugar as mpUsarLugar};

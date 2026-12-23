@@ -26,7 +26,7 @@ html[data-estilo~="grimorio-compendio"] #view-mesa-master .gk-libro[data-gklibro
 /* —— páginas (derecha) —— */
 #view-mesa-master .mm-pag[hidden],#view-mesa-master [data-mmporta][hidden]{display:none}
 #view-mesa-master .mm-pag{display:flex;flex-direction:column;gap:12px;padding-bottom:16px}
-#view-mesa-master .mm-pag>h3.mm-h{margin:0;font-family:var(--gr-serif,Georgia,serif);font-size:24px;font-weight:700;line-height:1.2;color:var(--gk-acento,#f2c46e)}
+#view-mesa-master :is(.mm-pag>h3.mm-h,#mm-pt-h){margin:0;font-family:var(--gr-serif,Georgia,serif);font-size:24px;font-weight:700;line-height:1.2;color:var(--gk-acento,#f2c46e)}
 #view-mesa-master .mm-sub{margin:0}
 #view-mesa-master .mm-pag .btn:not(.sm){min-height:44px}   /* los .btn.sm de las tarjetas de Módulos y Revisión, como estaban */
 #view-mesa-master .mm-cabfila{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}   /* Revisión: la cuenta y «Otra muestra» */
@@ -63,28 +63,39 @@ html.web-nube #mm-cuenta [data-act="acsync"]{display:none}   /* como en #acctmod
 html[data-estilo~="grimorio-compendio"] #view-mesa-master a.gk-cinta{text-decoration:none}
 html[data-estilo~="grimorio-compendio"] #view-mesa-master .gk-cinta[aria-current="page"] .gk-tela{font-weight:800;box-shadow:inset 0 0 0 2px rgb(255 255 255/.5)}
 }
-/* —— página ancha (tanda 3, la Pantalla del máster en la app: [data-mmancha]): el estudio de la ventana de mesa son tres columnas y no cabe en
-   media página. La hoja entera, sin pliegue (ni canal ni índice; quedan las cintas y «← Índice»); la página no es contenedor (sin contención:
-   nada del estudio queda atrapado) y se desplaza también a lo ancho si el estudio no cabe. El estudio por dentro, como siempre —— */
+/* —— la Pantalla del máster en la app ([data-mmancha]): el libro al 100 % ([data-libro-pleno], libroMide), sin índice ni cintas (queda «← Índice»), con sus dos páginas: la
+   escena que se prepara, a la izquierda, y la ventana elegida, más ancha, a la derecha. El pliego reparte las columnas (--mm-cols) y pone el canal de latón; .gk-der lo cruza
+   entero, sin papel, y #mm-pantalla repite el reparto y pinta las dos hojas (::before y ::after). Nada se desplaza salvo los apartados de la izquierda —— */
 #view-mesa-master .mm-alindice{display:none}
 @media screen and (min-width:900px){
-html[data-estilo~="grimorio-compendio"] #view-mesa-master .gk-libro[data-mmancha] .gk-izq{display:none}
-html[data-estilo~="grimorio-compendio"] #view-mesa-master .gk-libro[data-mmancha] .gk-pliego{grid-template-columns:minmax(0,1fr)}
-html[data-base="cuero"][data-estilo~="grimorio-compendio"] #view-mesa-master .gk-libro[data-mmancha] .gk-pliego::before{display:none}
-html[data-estilo~="grimorio-compendio"] #view-mesa-master .gk-libro[data-mmancha] .gk-der{grid-column:1/-1;border-radius:8px;padding-left:24px;container-type:normal}
-html[data-estilo~="grimorio-compendio"] #view-mesa-master .gk-libro[data-mmancha] .gk-der>.gk-scroll{overflow-x:auto}
+html[data-estilo~="grimorio-compendio"] #view-mesa-master .gk-libro[data-mmancha] :is(.gk-izq,.gk-cintas,.gk-esquina){display:none}
+html[data-estilo~="grimorio-compendio"] #view-mesa-master .gk-libro[data-mmancha] .gk-pliego{--mm-cols:minmax(370px,2fr) 16px minmax(0,3fr);grid-template-columns:var(--mm-cols)}
+html[data-estilo~="grimorio-compendio"] #view-mesa-master .gk-libro[data-mmancha] .gk-pliego::before{grid-row:1}
+html[data-estilo~="grimorio-compendio"] #view-mesa-master .gk-libro[data-mmancha] .gk-der{grid-area:1/1/2/-1;padding:0;background:none;box-shadow:none;container-type:normal}
+html[data-estilo~="grimorio-compendio"] #view-mesa-master .gk-libro[data-mmancha] .gk-der>.gk-scroll{height:100%;margin:0;padding:0;overflow:hidden;mask-image:none}
 html[data-estilo~="grimorio-compendio"] #view-mesa-master .gk-libro[data-mmancha] .mm-alindice{display:inline-flex}
-html[data-estilo~="grimorio-compendio"] #view-mesa-master .gk-libro[data-mmancha] #mm-pantalla{container:mm-pantalla/inline-size}
+html[data-estilo~="grimorio-compendio"] #view-mesa-master .gk-libro[data-mmancha] #mm-pantalla{display:grid;grid-template-columns:var(--mm-cols);grid-template-rows:auto minmax(0,1fr);gap:0;height:100%;padding:0}
+html[data-estilo~="grimorio-compendio"] #view-mesa-master .gk-libro[data-mmancha] #mm-pantalla[hidden]{display:none}
+html[data-estilo~="grimorio-compendio"] #view-mesa-master .gk-libro[data-mmancha] #mm-pantalla::before,html[data-estilo~="grimorio-compendio"] #view-mesa-master .gk-libro[data-mmancha] #mm-pantalla::after{content:"";grid-row:1/-1;background:var(--lb-marco),var(--gk-papel-fondo);box-shadow:0 1px 0 var(--gk-canto-1),0 2px 0 var(--gk-canto-2),0 3px 0 var(--gk-canto-3),0 4px 0 var(--gk-canto-4),0 6px 10px rgb(0 0 0/.35)}
+html[data-estilo~="grimorio-compendio"] #view-mesa-master .gk-libro[data-mmancha] #mm-pantalla::before{grid-column:1;border-radius:8px 0 0 8px}
+html[data-estilo~="grimorio-compendio"] #view-mesa-master .gk-libro[data-mmancha] #mm-pantalla::after{grid-column:3;border-radius:0 8px 8px 0;order:-1}
+html[data-estilo~="grimorio-compendio"] #view-mesa-master .gk-libro[data-mmancha] #mm-pantalla>.mm-cabfila{grid-area:1/1;position:relative;padding:20px 30px 14px 24px}
+html[data-estilo~="grimorio-compendio"] #view-mesa-master .gk-libro[data-mmancha] #ms-app{display:contents}
+html[data-estilo~="grimorio-compendio"] #view-mesa-master .gk-libro[data-mmancha] .ms-izq{grid-area:2/1;position:relative;min-height:0;margin:0 26px 20px 24px}
+html[data-estilo~="grimorio-compendio"] #view-mesa-master .gk-libro[data-mmancha] .ms-der{grid-area:1/3/3/4;order:0;position:relative;min-height:0;padding:20px 24px 20px 30px}
+html[data-estilo~="grimorio-compendio"] #view-mesa-master .gk-libro[data-mmancha] .ms-izq :is(.ms-bar,.ms-tabs){flex:none}
+html[data-estilo~="grimorio-compendio"] #view-mesa-master .gk-libro[data-mmancha] .ms-bar:has(>.ms-det[open]){max-height:60%;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--gk-linea) transparent}
+html[data-estilo~="grimorio-compendio"] #view-mesa-master .gk-libro[data-mmancha] .ms-panes{flex:1 1 0}
+html[data-estilo~="grimorio-compendio"] #view-mesa-master .gk-libro[data-mmancha] .ms-p{min-height:0;height:100%;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;padding:2px 6px 10px 2px;scrollbar-width:thin;scrollbar-color:var(--gk-linea) transparent}
+html[data-estilo~="grimorio-compendio"] #view-mesa-master .gk-libro[data-mmancha] .ms-p-dados{height:auto}
+/* la vista previa, lo más grande que quepa en su hueco sin perder la proporción (--ms-asp, msMarco) */
+html[data-estilo~="grimorio-compendio"] #view-mesa-master .gk-libro[data-mmancha] .ms-hueco{flex:1 1 0;min-height:140px;container-type:size;display:grid;place-items:center}
+html[data-estilo~="grimorio-compendio"] #view-mesa-master .gk-libro[data-mmancha] .ms-stage{width:min(100cqw,100cqh*var(--ms-asp,1.7778))}
 }
-/* el estudio ya se reparte en dos columnas cuando la ventana mide menos de 1100 px (estudio-mesa.css); dentro del libro manda el ancho de la
-   página, no el de la ventana: la misma regla, medida en la página (así la vista previa no se queda en un sello entre la biblioteca y el inspector) */
-@container mm-pantalla (max-width:1100px){
-#mm-pantalla .ms-main{grid-template-columns:minmax(0,1fr) 240px}
-#mm-pantalla .ms-lib{grid-column:1/-1;max-height:none;order:3}
-}
-@container mm-pantalla (max-width:760px){
-#mm-pantalla .ms-main{grid-template-columns:minmax(0,1fr)}
-#mm-pantalla .ms-insp{max-height:none}
+@media screen and (min-width:900px) and (max-height:820px){
+html[data-estilo~="grimorio-compendio"] #view-mesa-master .gk-libro[data-mmancha] #mm-pantalla>.mm-cabfila{padding-top:14px}
+html[data-estilo~="grimorio-compendio"] #view-mesa-master .gk-libro[data-mmancha] .ms-der{padding-block:14px;gap:9px}
+html[data-estilo~="grimorio-compendio"] #view-mesa-master .gk-libro[data-mmancha] .ms-izq{gap:8px;margin-bottom:14px}
 }
 @media screen and (min-width:900px){
 html[data-estilo~="grimorio-compendio"] #view-mesa-master .gk-libro[data-gklibro="mesa"]:not([data-gkfila]) .gk-cintas{right:-92px;width:132px}

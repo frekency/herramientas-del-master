@@ -8,6 +8,7 @@ import {execFile} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import {ROOT,mime,paginaTest,ACCESO_JS} from './lib.mjs';
+import {execEdge} from './edge-compartido.mjs';   // un solo Edge para la suite (ver el archivo)
 import {testNav} from './lib.mjs';
 
 const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe',
@@ -131,7 +132,7 @@ testNav('el bloqueo de pantalla pide PIN, recuerda el estado y se bloquea solo; 
     // El PIN se calcula en tiempo real y el navegador sin cabeza a veces vuelca la página antes de acabar el flujo (sobre todo con otros tests en paralelo): se reintenta
     let dom='',m=null;
     for(let intento=0;intento<3&&!m;intento++){
-      dom=await new Promise((ok,ko)=>execFile(BROWSER,['--headless','--disable-gpu','--no-first-run','--no-default-browser-check',
+      dom=await new Promise((ok,ko)=>execEdge(['--headless','--disable-gpu','--no-first-run','--no-default-browser-check',
         `--user-data-dir=${prof}-${intento}`,'--virtual-time-budget=900000','--dump-dom',`http://127.0.0.1:${port}/__bloqueo.html`],{maxBuffer:64<<20,timeout:110000},(e,out)=>e&&!out?ko(e):ok(out)));
       m=dom.match(/<pre id="__res">([\s\S]*?)<\/pre>/);
     }

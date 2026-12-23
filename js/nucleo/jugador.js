@@ -3,7 +3,8 @@ import {$,esc} from './utilidades-iniciales.js';
 import {allBest} from '../compendio/bestiario-datos.js';
 import {state} from '../combate/estado-combate.js';
 import {combateEnCurso} from '../combate/combate.js';
-import {fold,PARTY,SPELL_LIST} from '../compendio/conjuros-datos.js';
+import {PARTY,SPELL_LIST} from '../compendio/conjuros-datos.js';
+import {modJugG} from '../compendio/modulos.js';
 import {pendAll} from '../compendio/modulos-pantalla.js';
 import {compList,LIBROS_CM,renderCompendio} from '../compendio/compendio.js';
 import {gkRender,gkTab} from '../compendio/compendio-libros.js';
@@ -20,14 +21,15 @@ import {nombreCampVisible,SB_USER} from '../cuenta/campanas-cuentas-y-sincroniza
 import {showView} from './paginas.js';
 /* ---- quien es jugador en la campaña: solo ve lo suyo y lo que no es spoiler (esto esconde y redirige; no es una barrera contra quien sepa abrir las herramientas del navegador) ---- */
 function esJug(){return Store.campaigns.rol()==='jugador';}
-/* Un jugador solo ve lo que viene en el Manual del Jugador (sin criaturas ni objetos mágicos): lo de la Guía del Máster, otros manuales o módulos del DM no. */
-function modVeJug(md){return !esJug()||md.ref==='mdj'||md.id==='mdj'||fold(String(md.n||'')).includes('manual del jugador');}
-const BLOQUE={campana:'campana',jugadores:'campana',encuentros:'campana',combate:'campana',personajes:'personajes',compendio:'compendio',armas:'compendio',criaturas:'compendio',conjuros:'compendio',ficha:'compendio',referencia:'compendio',homebrew:'compendio','mesa-master':'utilidades',diario:'personajes',cronica:'campana',mapa:'campana',generador:'utilidades'};   // a qué bloque de la barra pertenece cada pantalla (la ventana de mesa, Módulos, Revisión y Cambios de jugadores son páginas de 'mesa-master')
+/* Un jugador solo ve los módulos que su DM le deja ver (modJugG; si no ha dicho nada, solo el Manual del Jugador) y sin criaturas
+   ni objetos mágicos. En «ver como jugador» el DM ve justo lo que ha dejado ver. */
+function modVeJug(md){return !esJug()||modJugG(md);}
+const BLOQUE={campana:'campana',jugadores:'campana',encuentros:'campana',combate:'campana',explorar:'campana',personajes:'personajes',compendio:'compendio',armas:'compendio',criaturas:'compendio',conjuros:'compendio',ficha:'compendio',referencia:'compendio',homebrew:'compendio','mesa-master':'utilidades',diario:'personajes',cronica:'campana',mapa:'campana',generador:'utilidades',mapas:'utilidades'};   // a qué bloque de la barra pertenece cada pantalla (la ventana de mesa, Módulos, Revisión y Cambios de jugadores son páginas de 'mesa-master')
 function navCombat(){const d=$('#nav-cbpill');if(!d)return;const w=$('main.wrap'),cb=combateEnCurso(),en=cb.n&&w&&w.hidden&&!esJug();   // el jugador no ve el combate: sin píldora
   // con un solo combate en curso, como siempre (la criatura en turno solo si es el mapa táctico en foco); con dos o más, cuántos
   // tanda 5: la píldora va en la cabecera (la placa de latón desde 900 px, también en el móvil), ya no en la barra de secciones ni con el punto rojo
   d.hidden=!en;if(en){const c=state.active?state.creatures[state.turnIdx]:null;d.textContent=cb.n>1?cb.n+' combates en curso':T('Combate')+' · '+T('R')+cb.ronda+(c?' · '+c.name:'');d.title=T('Volver al combate')+' (C)';}}
-const JUG_NO=['combate','encuentros','mesa','tablas','modulos','revision','cambios-jugadores','generador'];   // pantallas que no son para el jugador (mesa, modulos, revision y cambios-jugadores ya son páginas del libro Mesa del máster: siguen aquí para esconderle sus enlaces y su ruta vieja)
+const JUG_NO=['combate','explorar','encuentros','mesa','tablas','modulos','revision','cambios-jugadores','generador','mapas'];   // pantallas que no son para el jugador (mesa, modulos, revision y cambios-jugadores ya son páginas del libro Mesa del máster: siguen aquí para esconderle sus enlaces y su ruta vieja)
 const ctabs=()=>esJug()?CTABS.filter(x=>x[0]!=='tablas'):CTABS;   // el jugador ve Criaturas (la ficha, censurada: crCensurada) pero no Tablas
 function jugNav(){   // tanda 5: sin la barra de secciones, lo que depende del rol en la cabecera es la píldora del combate (y los avisos, navRev)
   try{navCombat();}catch{}   // la píldora del combate tampoco es para el jugador

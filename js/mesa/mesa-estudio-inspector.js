@@ -1,50 +1,95 @@
 import './mesa-estudio.js';
+import {mesaMedida} from './mesa-envio.js';
 import {$,esc,ic} from '../nucleo/utilidades-iniciales.js';
 import {getAny,toast} from '../combate/combate.js';
-import {MS,MS_DEF,msApp,msCambio,msCombate,msCuenta,msEstado,msEstV,msGrupoResumen,msId,msLoad,msNom,msNorm,msNormTok,msNum,msPlSel,msPrev,msSelC,msSrc,msVentTabs} from './mesa-estudio.js';
+import {TAC,tacCaja,mesaTactiza,msMapaDe,msMarcaMapa,msTactizable,tacId,MS,MS_DEF,msApp,msCambio,msCombate,msCuenta,msEj,msEstado,msEstV,msGrupoResumen,msId,msLoad,msNom,msNorm,msNormTok,msNum,msPlSel,msPrev,msSelC,msSrc,msVer} from './mesa-estudio.js';
+import {state} from '../combate/estado-combate.js';
+import {mtCrear,mtD,mtExiste,mtNombre} from '../combate/mapas-tacticos.js';
+import {mpColocarLibres,mpPonerImagen,mpPonerPlantilla} from '../combate/mapa-tactico.js';
 import {MODCR} from '../compendio/modulos.js';
 import {_set_cpDirty,CP,cpFlush,cpGet,cpName} from '../campana/campana-datos.js';
 import {evFmt} from '../campana/eventos.js';
 import {cpImage} from '../campana/sesion-en-juego.js';
 import {audCarga,IMGIDX} from '../cuenta/copias.js';
+/* La página «Pantalla del máster» es un libro a dos páginas a todo lo ancho:
+   - izquierda, la escena que se prepara: el nombre y dos renglones plegados (#ms-bar: «Ajustes de la escena», con su resumen, y «Plantillas») y tres apartados: Escena (#ms-add
+     para añadir, #ms-insp con las capas y las propiedades de la elegida), Imágenes (#ms-lib) y Dados (#ms-dadosp). En una página ancha se ven los tres a la vez; si no, por pestañas (msTab).
+   - derecha, la ventana elegida: sus pestañas (#ms-vents), la vista previa con el manejo directo (.ms-stage; #ms-ver cambia entre lo que se prepara y lo que ven los jugadores, msVer), las acciones de la capa elegida (#ms-selb) y las de la ventana (#ms-under).
+   MS.det recuerda qué renglones están abiertos (se repintan a menudo); de los dos de arriba, solo uno a la vez (name). */
+const MS_FUND=[[0,'Corte seco'],[400,'Fundido rápido'],[1000,'Fundido suave'],[2000,'Fundido lento']];
+const MS_IC={imagen:'image',texto:'scroll',iniciativa:'sword',grupo:'people',cuentas:'hourglass',mapa:'map',ambiente:'wind',dados:'d20'};
+const msDet=(k,tit,cuerpo,res='')=>'<details class="ms-det" data-msdet="'+k+'"'+(res?' name="ms-bar"':'')+(MS.det[k]?' open':'')+'><summary><span class="ms-det-t">'+esc(T(tit))+'</span>'+res+'</summary><div class="ms-det-c">'+cuerpo+'</div></details>';
+/* lo que se lee con los ajustes plegados: el fondo (con su muestra), la proporción y la transición */
+function msResumen(){
+  const it=MS.fnid&&cpGet(MS.fnid),f=MS_FUND.find(o=>o[0]===MS.fundido);
+  return '<i class="ms-muestra" style="background:'+esc(MS.fondo2?'linear-gradient('+MS.ang+'deg,'+MS.fondo+','+MS.fondo2+')':MS.fondo)+'"></i>'
+    +esc([it?cpName(it):MS.fondo2?T('Degradado'):T('Color liso'),MS.aspecto==='auto'?T('Toda la ventana'):MS.aspecto,f?T(f[1]):MS.fundido+' ms'].join(' · '));
+}
+function msResPon(){const e=$('#ms-res');if(e)e.innerHTML=msResumen();}
+function msTab(t){
+  MS.tab=['escena','imagenes','dados'].includes(t)?t:'escena';const p=$('#ms-izq');if(!p)return;
+  p.dataset.tab=MS.tab;p.querySelectorAll('#ms-tabs [data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===MS.tab)));
+}
+/* ir a elegir una imagen para lo que está elegido; al pulsarla se vuelve a la escena (msPonerImagen) */
+function msElegirImg(){MS.vuelve=true;msTab('imagenes');const q=document.querySelector('#ms-lib [data-msq]');if(q)q.focus();}
+/* elegir un mapa (modo: 'normal', 'tac' o 'fondo', el del mapa suelto) deja en la lista solo los mapas (msMapaDe); MS.pickTodo, «Ver toda la Galería», enseña también las demás imágenes.
+   Se acaba al elegirlo, al cancelar o al cambiar de capa (msInsp), y la Galería vuelve entera */
+const msPickMapa=()=>['normal','tac','fondo'].includes(MS.pick);
+function msPick(modo){MS.pick=modo;MS.pickC=MS.sel;MS.pickTodo=false;MS.q='';msBiblio();msElegirImg();}
+function msPickFin(){if(!MS.pick)return;const m=msPickMapa();MS.pick='';MS.vuelve=false;if(m){MS.q='';msBiblio();}}
 function msBarra(){
-  const sel=(v,l)=>'<option value="'+v+'"'+(MS.fundido===v?' selected':'')+'>'+esc(l)+'</option>';
-  $('#ms-bar').innerHTML='<div class="ms-vents" id="ms-vents" role="group" aria-label="'+esc(T('Ventanas de la mesa'))+'"></div><label class="f ms-nombre">'+esc(T('Nombre de la escena'))+'<input type="text" data-msg="nombre" maxlength="80" value="'+esc(MS.nombre)+'" placeholder="'+esc(T('Ej.: La taberna del Dragón'))+'"></label>'
-   +'<label class="f">'+esc(T('Fondo'))+'<select data-msg="ftipo"><option value="liso"'+(MS.fondo2?'':' selected')+'>'+esc(T('Color liso'))+'</option><option value="degradado"'+(MS.fondo2?' selected':'')+'>'+esc(T('Degradado'))+'</option></select></label>'
-   +'<label class="f">'+esc(MS.fondo2?T('Color 1'):T('Color'))+'<input type="color" data-msg="fondo" value="'+esc(MS.fondo)+'"></label>'
-   +(MS.fondo2?'<label class="f">'+esc(T('Color 2'))+'<input type="color" data-msg="fondo2" value="'+esc(MS.fondo2)+'"></label><label class="f">'+esc(T('Ángulo'))+'<input type="number" data-msg="ang" min="0" max="360" step="15" value="'+MS.ang+'" style="width:70px"></label>':'')
-   +'<label class="f">'+esc(T('Imagen de fondo'))+'<select data-msg="fnid"><option value="">'+esc(T('Ninguna'))+'</option>'+CP.filter(i=>!i.id.startsWith('pub_')&&i.img).slice(0,150).map(i=>'<option value="'+esc(i.id)+'"'+(MS.fnid===i.id?' selected':'')+'>'+esc(cpName(i).slice(0,40))+'</option>').join('')+'</select></label>'
-   +(MS.fnid?'<label class="f">'+esc(T('Ajuste del fondo'))+'<select data-msg="fajuste"><option value="cubrir"'+(MS.fajuste==='cubrir'?' selected':'')+'>'+esc(T('Rellenar'))+'</option><option value="contener"'+(MS.fajuste==='contener'?' selected':'')+'>'+esc(T('Entera'))+'</option></select></label>':'')
-   +'<label class="f">'+esc(T('Transición'))+'<select data-msg="fundido">'+sel(0,T('Corte seco'))+sel(400,T('Fundido rápido'))+sel(1000,T('Fundido suave'))+sel(2000,T('Fundido lento'))+'</select></label>'
-   +'<label class="f">'+esc(T('Proporción de la pantalla'))+'<select data-msg="aspecto">'+[['16:9',T('16:9 (monitor o tele)')],['auto',T('Toda la ventana (se adapta a cualquier pantalla)')],['21:9',T('21:9 (panorámica)')],['16:10','16:10'],['4:3','4:3']].map(o=>'<option value="'+o[0]+'"'+(MS.aspecto===o[0]?' selected':'')+'>'+esc(o[1])+'</option>').join('')+'</select></label>'
-   +'<span class="ms-sep"></span>'
-   +'<label class="f">'+esc(T('Plantilla'))+'<select id="ms-pl"></select></label>'
-   +'<button type="button" class="btn sm" data-ms="plcargar">'+esc(T('Cargar'))+'</button>'
-   +'<button type="button" class="btn sm" data-ms="plguardar">'+esc(T('Guardar como plantilla'))+'</button>'
-   +'<button type="button" class="btn sm ghost" data-ms="plborrar">'+esc(T('Borrar plantilla'))+'</button>'
-   +'<button type="button" class="btn sm ghost" data-ms="nueva">'+esc(T('Escena nueva'))+'</button>'
-   +'<label class="f ms-telont">'+esc(T('Texto del telón'))+'<input id="mp-tt" maxlength="80" value="'+esc((()=>{try{return Store.get('mesa-telon-t')||'';}catch{return '';}})())+'" placeholder="'+esc(T('Empezamos enseguida'))+'"></label>'
-   +'<button type="button" class="btn sm ghost" data-ms="telontodas" title="'+esc(T('Baja o sube el telón en todas las ventanas abiertas'))+'">'+esc(T('Telón en todas'))+'</button>'
-   +'<button type="button" class="btn sm" data-ms="telon" aria-pressed=""'+!!msEstV().telon+'" title="'+esc(T('Tapa la mesa con un mensaje mientras cambias cosas'))+'">'+esc(msEstV().telon?T('Subir el telón'):T('Bajar el telón'))+'</button>';
-  msPlSel();msVentTabs();
-  $('#ms-under').innerHTML='<button type="button" class="btn primary ms-enviar" data-ms="enviar" title="Ctrl+Intro">'+ic('eye')+' '+esc(T('Enviar a la mesa'))+'</button>'
-   +'<button type="button" class="btn" id="ms-limpiar" data-ms="limpiar">'+esc(T('Limpiar la mesa'))+'</button>'
-   +'<label class="chk"><input type="checkbox" data-msg="live"'+(MS.live?' checked':'')+'> '+esc(T('En vivo: los cambios llegan solos'))+'</label>'
-   +'<span class="ms-st" id="ms-st" role="status"></span>'
-   +'<button type="button" class="btn sm" id="ms-win" data-ms="cerrarwin" hidden>'+esc(T('Cerrar mesa'))+'</button>';
+  const op=(L,v)=>L.map(o=>'<option value="'+o[0]+'"'+(v===o[0]?' selected':'')+'>'+esc(T(o[1]))+'</option>').join('');
+  $('#ms-bar').innerHTML='<label class="f ms-nombre">'+esc(T('Nombre de la escena'))+'<input type="text" data-msg="nombre" maxlength="80" value="'+esc(MS.nombre)+'" placeholder="'+esc(T('Ej.: La taberna del Dragón'))+'"></label>'
+   +'<button type="button" class="btn sm" data-ms="nueva">'+esc(T('Escena nueva'))+'</button>'
+   +msDet('ajustes','Ajustes de la escena',
+     '<label class="f">'+esc(T('Fondo'))+'<select data-msg="ftipo">'+op([['liso','Color liso'],['degradado','Degradado']],MS.fondo2?'degradado':'liso')+'</select></label>'
+     +'<label class="f">'+esc(MS.fondo2?T('Color 1'):T('Color'))+'<input type="color" data-msg="fondo" value="'+esc(MS.fondo)+'"></label>'
+     +(MS.fondo2?'<label class="f">'+esc(T('Color 2'))+'<input type="color" data-msg="fondo2" value="'+esc(MS.fondo2)+'"></label><label class="f">'+esc(T('Ángulo'))+'<input type="number" data-msg="ang" min="0" max="360" step="15" value="'+MS.ang+'"></label>':'')
+     +'<label class="f">'+esc(T('Imagen de fondo'))+'<select data-msg="fnid"><option value="">'+esc(T('Ninguna'))+'</option>'+CP.filter(i=>!i.id.startsWith('pub_')&&i.img).slice(0,150).map(i=>'<option value="'+esc(i.id)+'"'+(MS.fnid===i.id?' selected':'')+'>'+esc(cpName(i).slice(0,40))+'</option>').join('')+'</select></label>'
+     +(MS.fnid?'<label class="f">'+esc(T('Ajuste del fondo'))+'<select data-msg="fajuste">'+op([['cubrir','Rellenar'],['contener','Entera']],MS.fajuste)+'</select></label>':'')
+     +'<label class="f">'+esc(T('Transición'))+'<select data-msg="fundido">'+op(MS_FUND,MS.fundido)+'</select></label>'
+     +'<label class="f">'+esc(T('Proporción de la pantalla'))+'<select data-msg="aspecto">'+op([['16:9','16:9 (monitor o tele)'],['auto','Toda la ventana (se adapta)'],['21:9','21:9 (panorámica)'],['16:10','16:10'],['4:3','4:3']],MS.aspecto)+'</select></label>',
+     '<span class="ms-res" id="ms-res">'+msResumen()+'</span>')
+   +msDet('plantillas','Plantillas',
+     '<label class="f ms-ancho">'+esc(T('Plantilla'))+'<select id="ms-pl"></select></label><div class="ms-acts ms-ancho"><button type="button" class="btn sm primary" data-ms="plcargar">'+esc(T('Cargar'))+'</button>'
+     +'<button type="button" class="btn sm" data-ms="plguardar">'+esc(T('Guardar esta escena como plantilla'))+'</button><button type="button" class="btn sm ghost" data-ms="plborrar">'+esc(T('Borrar plantilla'))+'</button></div>',
+     '<span class="ms-res">'+esc(MS.pl.length?MS.pl.length+' '+T(MS.pl.length===1?'guardada':'guardadas'):T('Guarda y reutiliza escenas'))+'</span>');
+  msPlSel();
+  const tl=!!msEstV().telon;
+  $('#ms-under').innerHTML='<div class="ms-fila"><button type="button" class="btn primary ms-enviar" data-ms="enviar" title="Ctrl+Intro">'+ic('eye')+' '+esc(T('Enviar a la mesa'))+'</button>'
+   +'<label class="chk" title="'+esc(T('Cada cambio de la escena llega a la ventana sin pulsar «Enviar»'))+'"><input type="checkbox" data-msg="live"'+(MS.live?' checked':'')+'> '+esc(T('En vivo'))+'</label></div>'
+   +'<div class="ms-fila"><button type="button" class="btn sm" data-ms="telon" aria-pressed="'+tl+'" title="'+esc(T('Tapa la mesa con un mensaje mientras cambias cosas'))+'">'+esc(tl?T('Subir el telón'):T('Bajar el telón'))+'</button>'
+   +'<input class="ms-telont" id="mp-tt" maxlength="80" aria-label="'+esc(T('Texto del telón'))+'" value="'+esc((()=>{try{return Store.get('mesa-telon-t')||'';}catch{return '';}})())+'" placeholder="'+esc(T('Texto del telón: Empezamos enseguida'))+'">'
+   +'<button type="button" class="btn sm ghost" id="ms-teltodas" data-ms="telontodas" title="'+esc(T('Baja o sube el telón en todas las ventanas abiertas'))+'" hidden>'+esc(T('Telón en todas'))+'</button>'
+   +'<span class="ms-hue"></span><button type="button" class="btn sm" id="ms-limpiar" data-ms="limpiar">'+esc(T('Limpiar la mesa'))+'</button>'
+   +'<button type="button" class="btn sm" id="ms-qr" data-ms="qr" hidden>'+esc(T('Ver el QR'))+'</button>'
+   +'<button type="button" class="btn sm" id="ms-win" data-ms="abrirwin"></button></div>';
   msEstado();
 }
 function msBiblio(){
-  const q=MS.q.trim().toLowerCase();
-  const L=CP.filter(i=>!i.id.startsWith('pub_')&&(i.img||msCombate(i)||(i.tipo==='handout'&&i.texto))&&(!q||(cpName(i)+' '+(i.texto||'')).toLowerCase().includes(q))).sort((a,b)=>(b.tipo==='handout')-(a.tipo==='handout')||cpName(a).localeCompare(cpName(b),'es')).slice(0,120);
-  $('#ms-docs').innerHTML=L.length?L.map(i=>'<li><button type="button" data-ms="img" data-id="'+esc(i.id)+'">'+(msCombate(i)||i.img?'<img src="'+(msCombate(i)?i.mapa:i.img)+'" alt="" loading="lazy">':'<span class="ph">'+ic('scroll')+'</span>')+'<span class="nm">'+esc(cpName(i))+'</span><small>'+esc(i.tipo==='handout'?(i.img?'':T('Documento')):(Notas.SING?T(Notas.SING[i.tipo]||''):''))+'</small></button><button type="button" class="ib ms-ren" data-ms="imgtitulo" data-id="'+esc(i.id)+'" title="'+esc(T('Poner título o texto para encontrarla'))+'" aria-label="'+esc(T('Poner título o texto para encontrarla'))+'">✎</button></li>').join('')
-    :'<li class="empty">'+esc(q?T('Nada coincide'):T('Aún no hay imágenes. Añádelas en Campaña → Galería, o como imagen de un PNJ o lugar.'))+'</li>';
+  const q=MS.q.trim().toLowerCase(),pm=msPickMapa(),tac=pm&&MS.pick!=='normal',todo=!pm||MS.pickTodo,lm=i=>pm?!!msMapaDe(i,tac):msCombate(i),im=i=>lm(i)?i.tipo==='lugar'?i.mapa:i.img:i.img;
+  msLibCab(pm);
+  const L=CP.filter(i=>!i.id.startsWith('pub_')&&(lm(i)||todo&&(pm?(tac?msTactizable({nid:i.id}):i.img):i.img||i.tipo==='handout'&&i.texto))&&(!q||(cpName(i)+' '+(i.texto||'')).toLowerCase().includes(q))).sort((a,b)=>(pm?lm(b)-lm(a)||(b.tipo==='lugar')-(a.tipo==='lugar'):(b.tipo==='handout')-(a.tipo==='handout'))||cpName(a).localeCompare(cpName(b),'es')).slice(0,120);
+  $('#ms-docs').innerHTML=L.length?L.map(i=>'<li><button type="button" data-ms="img" data-id="'+esc(i.id)+'">'+(im(i)?'<img src="'+im(i)+'" alt="" loading="lazy">':'<span class="ph">'+ic('scroll')+'</span>')+'<span class="nm">'+esc(cpName(i))+'</span><small>'+esc(i.tipo==='handout'?(i.img?'':T('Documento')):(Notas.SING?T(Notas.SING[i.tipo]||''):''))+'</small></button><button type="button" class="ib ms-ren" data-ms="imgtitulo" data-id="'+esc(i.id)+'" title="'+esc(T('Poner título o texto para encontrarla'))+'" aria-label="'+esc(T('Poner título o texto para encontrarla'))+'">'+ic('pencil')+'</button></li>').join('')
+    :'<li class="empty">'+esc(q?T(todo?'Nada coincide':'Ningún mapa coincide'):!todo?T('Aún no hay mapas. Sube uno, o pulsa «Ver toda la Galería» si ya lo tienes entre las imágenes.'):T('Aún no hay imágenes. Añádelas en Campaña → Galería, o como imagen de un PNJ o lugar.'))+'</li>';
+  /* los mapas de la propia app, al elegir el del mapa táctico: van los primeros */
+  if(MS.pick==='tac'){
+    const P=PlantillasMapa.LISTA.filter(p=>!q||('plantilla '+p.n+' '+p.d).toLowerCase().includes(q));
+    if(P.length){if(!L.length)$('#ms-docs').innerHTML='';$('#ms-docs').insertAdjacentHTML('afterbegin','<li class="sep">'+esc(T('Mapas de la app'))+'</li>'+P.map(p=>'<li><button type="button" data-ms="plantmapa" data-k="'+p.id+'" title="'+esc(T(p.d))+'"><img src="'+PlantillasMapa.mini(p.id)+'" alt=""><span class="nm">'+esc(T(p.n))+'</span></button></li>').join('')+(L.length?'<li class="sep">'+esc(T('De la campaña'))+'</li>':''));}
+  }
   /* arte de criaturas (carpeta de imágenes del bestiario): se escribe el nombre y se importa a la Galería al elegirla */
   MS.crL=[];
-  if(q.length>=2&&typeof IMGIDX!=='undefined'&&IMGIDX){
+  if(!pm&&q.length>=2&&typeof IMGIDX!=='undefined'&&IMGIDX){
     MS.crL=MODCR.filter(m=>m.img&&(m.n+' '+(m.en||'')).toLowerCase().includes(q)).slice(0,12);
     if(MS.crL.length)$('#ms-docs').insertAdjacentHTML('beforeend','<li class="sep">'+esc(T('Arte de criaturas'))+'</li>'+MS.crL.map((m,k)=>'<li><button type="button" data-ms="crimg" data-k="'+k+'"><img src="'+esc(m.img)+'" alt="" loading="lazy"><span class="nm">'+esc(m.n)+'</span><small>'+esc(T('Criatura'))+'</small></button></li>').join(''));
   }
+}
+/* la cabecera de la lista: imágenes y documentos, o mapas cuando se está eligiendo uno */
+function msLibCab(pm){
+  $('#ms-libt').textContent=T(pm?'Elige un mapa':'Imágenes y documentos');
+  const i=document.querySelector('#ms-lib [data-msq]');i.placeholder=T(pm?'Buscar un mapa…':'Buscar…');i.setAttribute('aria-label',T(pm?'Buscar mapas':'Buscar imágenes'));if(i.value!==MS.q)i.value=MS.q;
+  $('#ms-lib [data-msupt]').textContent=T(pm?'Subir un mapa':'Subir una imagen');
+  $('#ms-libh').hidden=pm;$('#ms-libm').hidden=!pm;$('#ms-libm [data-ms=picktodo]').setAttribute('aria-pressed',String(!!MS.pickTodo));
 }
 async function msCriatura(k){
   const m=(MS.crL||[])[k];if(!m)return;
@@ -64,23 +109,30 @@ async function msTituloImg(id){
   if(t===null)return;
   it.nombre=t.trim().slice(0,80);_set_cpDirty(true);cpFlush();msBiblio();msOv();msInsp();msCambio();
 }
+/* «Mapa» pregunta cuál: una imagen sin más, o el mapa táctico de Combate (cuadrícula, fichas y turnos). Se abre bajo los botones */
+function msMapaEl(on){
+  MS.mapaEl=on;const e=$('#ms-mapael'),b=$('#ms-mapab');if(!e)return;e.hidden=!on;b.setAttribute('aria-expanded',String(on));if(!on){e.innerHTML='';return;}
+  const op=(v,n,d)=>'<button type="button" class="ms-mop" data-ms="mapapon" data-v="'+esc(v)+'"><b>'+esc(n)+'</b><small>'+esc(d)+'</small></button>',T2=state.mapasTacticos,f=state.mapaFoco,
+    que=id=>{const d=mtD(id),m=d&&d.mapa;return (m?(m.nid||m.url?T('con imagen'):m.plant?PlantillasMapa.de(m.plant).n:T('solo cuadrícula')):T('sin mapa todavía'))+' · '+d.creatures.length+' '+T(d.creatures.length===1?'criatura':'criaturas')+(d.active?' · '+T('Ronda')+' '+d.round:'');};
+  e.innerHTML='<div><h5>'+esc(T('Mapa normal'))+'</h5><p class="hint">'+esc(T('Una imagen: región, ciudad o mazmorra. Sin cuadrícula ni fichas.'))+'</p>'+op('normal',T('Elegir la imagen…'),T('De tus lugares o de la Galería'))+'</div>'
+    +'<div><h5>'+esc(T('Mapa táctico'))+'</h5><p class="hint">'+esc(T('El de Combate, con su cuadrícula y sus fichas. Es el mismo mapa: lo que muevas aquí se mueve allí, y al revés.'))+'</p>'
+    +op('foco',T('El combate activo')+': '+mtNombre(f),que(f))+T2.filter(m=>m.id!==f).map(m=>op(m.id,m.nombre,que(m.id))).join('')
+    +(T2.length<MapasTacticos.MAX_MAPAS?op('nuevo',T('Uno nuevo…'),T('Prepáralo aquí con una imagen y úsalo luego en Combate')):'')+'</div>';
+}
 function msLibHTML(){
-  $('#ms-lib').innerHTML='<h3>'+esc(T('Añadir a la escena'))+'</h3><div class="ms-add">'
-   +'<button type="button" class="btn sm" data-ms="add" data-t="imagen">'+ic('image')+' '+esc(T('Zona de imágenes'))+'</button>'
-   +'<button type="button" class="btn sm" data-ms="add" data-t="texto">'+ic('scroll')+' '+esc(T('Texto'))+'</button>'
-   +'<button type="button" class="btn sm" data-ms="add" data-t="iniciativa">'+ic('sword')+' '+esc(T('Orden de iniciativa'))+'</button>'
-   +'<button type="button" class="btn sm" data-ms="add" data-t="grupo">'+ic('people')+' '+esc(T('Resumen del grupo'))+'</button>'
-   +'<button type="button" class="btn sm" data-ms="add" data-t="cuentas">'+ic('hourglass')+' '+esc(T('Cuentas atrás'))+'</button>'
-   +'<button type="button" class="btn sm" data-ms="add" data-t="mapa">'+ic('map')+' '+esc(T('Mapa de combate'))+'</button>'
-   +'<button type="button" class="btn sm" data-ms="add" data-t="ambiente">'+ic('wind')+' '+esc(T('Ambiente (vídeo y sonido)'))+'</button>'
-   +'<button type="button" class="btn sm" data-ms="add" data-t="dados">'+ic('d20')+' '+esc(T('Bandeja de dados'))+'</button></div>'
-   +'<h3>'+esc(T('Tirar en la bandeja'))+'</h3><div class="ms-dados"><input type="text" id="ms-dn" maxlength="60" value="'+esc(MS.dn||'1d20')+'" aria-label="'+esc(T('Tirada, por ejemplo 2d6+3'))+'" placeholder="2d6+3" autocomplete="off" spellcheck="false">'
-   +'<button type="button" class="btn sm" data-ms="probar" title="'+esc(T('Tira aquí, en la vista previa, sin enviar nada a la mesa'))+'">'+esc(T('Probar'))+'</button><button type="button" class="btn sm primary" data-ms="tirar" title="'+esc(T('Tira en la ventana de la mesa'))+'">'+ic('d20')+' '+esc(T('Tirar'))+'</button></div>'
-   +'<div class="ms-add dd">'+['2','4','6','8','10','12','20','100'].map(d=>'<button type="button" class="btn sm ghost" data-ms="dadd" data-d="'+d+'" title="'+esc(T('Añadir un dado')+' d'+d)+'">d'+d+'</button>').join('')+'<button type="button" class="btn sm ghost" data-ms="dborrar" title="'+esc(T('Vaciar la tirada'))+'">✕</button></div>'
-   +'<p class="hint" id="ms-dres">'+esc(T('Los dados se tiran en la bandeja de la mesa: la escena enviada debe tener una.'))+'</p>'
-   +'<h3>'+esc(T('Imágenes y documentos'))+'</h3><label class="btn sm">'+ic('image')+' '+esc(T('Subir una imagen'))+'<input type="file" accept="image/*" data-msup hidden></label><p class="hint">'+esc(T('Pulsa una para ponerla en la zona elegida; si no hay zona elegida, se crea una nueva.'))+'</p>'
-   +'<input type="search" data-msq placeholder="'+esc(T('Buscar…'))+'" aria-label="'+esc(T('Buscar imágenes'))+'" value="'+esc(MS.q)+'"><ul class="ms-docs" id="ms-docs"></ul>';
-  msBiblio();
+  const an=(t,n,tit)=>'<button type="button" class="btn sm" data-ms="add" data-t="'+t+'" title="'+esc(T(tit))+'">'+ic(MS_IC[t])+'<span>'+esc(T(n))+'</span></button>';
+  $('#ms-add').innerHTML='<h4>'+esc(T('Añadir a la escena'))+'</h4><div class="ms-add">'
+   +an('imagen','Imagen','Zona de imágenes')+an('texto','Texto','Un texto o un título')+an('iniciativa','Iniciativa','Orden de iniciativa del combate')+an('grupo','Grupo','Resumen del grupo: vida, espacios y recursos')
+   +'<button type="button" class="btn sm" data-ms="mapael" id="ms-mapab" aria-expanded="'+MS.mapaEl+'" aria-controls="ms-mapael" title="'+esc(T('Un mapa normal o el mapa táctico del combate'))+'">'+ic(MS_IC.mapa)+'<span>'+esc(T('Mapa'))+'</span></button>'+an('cuentas','Cuenta atrás','Una cuenta atrás: trampa, puzle…')+an('ambiente','Ambiente','Vídeo y sonido de ambiente')+an('dados','Dados','Bandeja de dados')+'</div><div id="ms-mapael" class="ms-mapael"'+(MS.mapaEl?'':' hidden')+'></div>';
+  msMapaEl(MS.mapaEl);
+  $('#ms-lib').innerHTML='<h4 id="ms-libt"></h4><div class="ms-busca"><input type="search" data-msq value="'+esc(MS.q)+'"><label class="btn sm">'+ic('image')+' <span data-msupt></span><input type="file" accept="image/*" data-msup hidden></label></div>'
+   +'<div class="ms-acts" id="ms-libm" hidden><button type="button" class="btn sm" data-ms="picktodo">'+esc(T('Ver toda la Galería'))+'</button><button type="button" class="btn sm ghost" data-ms="pickno">'+esc(T('Cancelar'))+'</button></div>'
+   +'<p class="hint" id="ms-libh">'+esc(T('Pulsa una para ponerla en la zona elegida; si no hay zona elegida, se crea una nueva.'))+'</p><ul class="ms-docs" id="ms-docs"></ul>';
+  $('#ms-dadosp').innerHTML='<h4>'+esc(T('Tirar en la bandeja'))+'</h4><div class="ms-dados"><input type="text" id="ms-dn" maxlength="60" value="'+esc(MS.dn||'1d20')+'" aria-label="'+esc(T('Tirada, por ejemplo 2d6+3'))+'" placeholder="2d6+3" autocomplete="off" spellcheck="false">'
+   +'<button type="button" class="btn sm ghost" data-ms="dborrar" title="'+esc(T('Vaciar la tirada'))+'">'+esc(T('Vaciar'))+'</button><button type="button" class="btn sm" data-ms="probar" title="'+esc(T('Tira aquí, en la vista previa, sin enviar nada a la mesa'))+'">'+esc(T('Probar'))+'</button><button type="button" class="btn sm primary" data-ms="tirar" title="'+esc(T('Tira en la ventana de la mesa'))+'">'+ic('d20')+' '+esc(T('Tirar'))+'</button></div>'
+   +'<div class="ms-dd">'+['2','4','6','8','10','12','20','100'].map(d=>'<button type="button" class="btn sm ghost" data-ms="dadd" data-d="'+d+'" title="'+esc(T('Añadir un dado')+' d'+d)+'">d'+d+'</button>').join('')+'</div>'
+   +'<p class="hint" id="ms-dres">'+esc(T('Los dados se tiran en la bandeja de la mesa: la escena enviada debe tener una.'))+'</p>';
+  msBiblio();msTab(MS.tab);
 }
 /* capa de edición sobre la vista previa: cajas que se arrastran y se redimensionan */
 function msBox(c){
@@ -89,7 +141,17 @@ function msBox(c){
    +'<span class="msb-tag">'+esc(msNom(c))+'</span>'+['nw','ne','sw','se'].map(h=>'<i class="msb-h '+h+'" data-h="'+h+'"></i>').join('')+'</div>';
 }
 const msPos=c=>'left:'+c.x+'%;top:'+c.y+'%;width:'+c.w+'%;height:'+c.h+'%';
-function msOv(){$('#ms-ov').innerHTML=MS.capas.filter(c=>c.visible).map(msBox).join('');}
+/* sin capas, la vista previa ofrece por dónde empezar: los ejemplos y las últimas plantillas guardadas (data-ms="plrapida") */
+function msOv(){
+  const O=$('#ms-ov');
+  if(MS.ver==='viva'){   // lo que ven los jugadores: solo se mira; con la ventana cerrada se dice
+    const h=msEstV().abierta?'':'<div class="ms-vacia ms-cerrada"><p>'+esc(T('La ventana está cerrada'))+'</p><p class="ms-vacia-s">'+esc(T('Ahora mismo los jugadores no ven nada en ella.'))+'</p><div><button type="button" class="btn sm" data-ms="abrirwin">'+esc(T('Abrir la ventana'))+'</button></div></div>';
+    if(O.dataset.h!==h){O.innerHTML=h;O.dataset.h=h;}return;}
+  delete O.dataset.h;
+  const b=(v,n)=>'<button type="button" class="btn sm" data-ms="plrapida" data-v="'+esc(v)+'">'+esc(n)+'</button>';
+  O.innerHTML=MS.capas.length?MS.capas.filter(c=>c.visible).map(msBox).join('')
+    :'<div class="ms-vacia"><p>'+esc(T('La escena está vacía'))+'</p><p class="ms-vacia-s">'+esc(T('Empieza con una de estas o añade elementos desde la página izquierda.'))+'</p><div>'+MS.pl.slice(0,4).map(p=>b('u:'+p.id,p.nombre)).join('')+msEj().map((x,i)=>b('e:'+i,x[0])).join('')+'</div></div>';
+}
 function msSelecciona(id,enfoca){
   MS.sel=id;
   document.querySelectorAll('#ms-ov .msb').forEach(b=>b.classList.toggle('sel',b.dataset.id===id));
@@ -101,22 +163,21 @@ function msGeo(c){
   if(c.id===MS.sel)for(const k of ['x','y','w','h']){const i=document.querySelector('#ms-insp [data-msf="'+k+'"]');if(i&&document.activeElement!==i)i.value=Math.round(c[k]*10)/10;}
 }
 function msInsp(){
-  const L=[...MS.capas].reverse().map(c=>'<li class="'+(c.id===MS.sel?'on':'')+(c.visible?'':' off')+'"><button type="button" class="nm" data-ms="sel" data-id="'+esc(c.id)+'"><span class="tt">'+esc(c.tipo==='imagen'?T('Imagen'):c.tipo==='texto'?T('Texto'):c.tipo==='iniciativa'?T('Iniciativa'):c.tipo==='dados'?T('Dados'):c.tipo==='mapa'?T('Mapa'):c.tipo==='ambiente'?T('Ambiente'):T('Cuentas'))+'</span> '+esc(msNom(c))+'</button>'
-    +'<button type="button" class="ib" data-ms="vis" data-id="'+esc(c.id)+'" aria-pressed="'+c.visible+'" aria-label="'+esc(T('Mostrar u ocultar'))+'" title="'+esc(T('Mostrar u ocultar'))+'">'+ic('eye')+'</button>'
-    +'<button type="button" class="ib" data-ms="subir" data-id="'+esc(c.id)+'" aria-label="'+esc(T('Subir una capa'))+'" title="'+esc(T('Subir una capa'))+'">▲</button>'
-    +'<button type="button" class="ib" data-ms="bajar" data-id="'+esc(c.id)+'" aria-label="'+esc(T('Bajar una capa'))+'" title="'+esc(T('Bajar una capa'))+'">▼</button></li>').join('');
+  if(MS.pick&&MS.pickC!==MS.sel)msPickFin();
+  const L=[...MS.capas].reverse().map(c=>'<li class="'+(c.id===MS.sel?'on':'')+(c.visible?'':' off')+'"><button type="button" class="nm" data-ms="sel" data-id="'+esc(c.id)+'" aria-pressed="'+(c.id===MS.sel)+'">'+ic(MS_IC[c.tipo])+'<span>'+esc(msNom(c))+'</span></button>'
+    +'<button type="button" class="ib" data-ms="vis" data-id="'+esc(c.id)+'" aria-pressed="'+c.visible+'" aria-label="'+esc(T('Mostrar u ocultar'))+'" title="'+esc(T('Mostrar u ocultar'))+'">'+ic(c.visible?'eye':'eyeoff')+'</button>'
+    +'<button type="button" class="ib" data-ms="subir" data-id="'+esc(c.id)+'" aria-label="'+esc(T('Subir una capa'))+'" title="'+esc(T('Subir una capa'))+'">'+ic('up')+'</button>'
+    +'<button type="button" class="ib" data-ms="bajar" data-id="'+esc(c.id)+'" aria-label="'+esc(T('Bajar una capa'))+'" title="'+esc(T('Bajar una capa'))+'">'+ic('down')+'</button></li>').join('');
   const c=msSelC();let p='';
   if(c){
     const n=(k,l,mn,mx,st)=>'<label class="f">'+esc(l)+'<input type="number" data-msf="'+k+'" data-t="n" min="'+mn+'" max="'+mx+'" step="'+(st||1)+'" value="'+Math.round(c[k]*10)/10+'"></label>';
     const sl=(k,l,opts)=>'<label class="f">'+esc(l)+'<select data-msf="'+k+'">'+opts.map(o=>'<option value="'+o[0]+'"'+(c[k]===o[0]?' selected':'')+'>'+esc(o[1])+'</option>').join('')+'</select></label>';
     const ck=(k,l)=>'<label class="chk"><input type="checkbox" data-msf="'+k+'" data-t="b"'+(c[k]?' checked':'')+'> '+esc(l)+'</label>';
-    p='<h3>'+esc(msNom(c))+'</h3><div class="ms-geo">'+n('x','X %',-50,150)+n('y','Y %',-50,150)+n('w',T('Ancho')+' %',1,200)+n('h',T('Alto')+' %',1,200)+'</div>'
-     +'<label class="chk"><input type="checkbox" data-msg="prop"'+(MS.prop?' checked':'')+'> '+esc(T('Mantener la proporción al cambiar el tamaño (Mayús: libre)'))+'</label>'
-     +'<label class="f">'+esc(T('Opacidad'))+'<input type="range" data-msf="op" data-t="n" min="0" max="1" step="0.05" value="'+c.op+'"></label>';
-    if(c.tipo==='imagen')p+='<p class="hint">'+esc(c.nid&&cpGet(c.nid)?T('Imagen')+': '+cpName(cpGet(c.nid)):T('Zona vacía: elige una imagen de la lista de la izquierda.'))+'</p>'
+    p='<h4>'+esc(msNom(c))+'</h4>';
+    if(c.tipo==='imagen')p+='<div class="ms-acts"><button type="button" class="btn sm'+(c.nid?'':' primary')+'" data-ms="irimg">'+ic('image')+' '+esc(c.nid?T('Cambiar la imagen'):T('Elegir una imagen'))+'</button>'+(c.nid?'<button type="button" class="btn sm ghost" data-ms="quitaimg">'+esc(T('Vaciar la zona'))+'</button>':'')
+        +(msTactizable(c)?'<button type="button" class="btn sm ghost" data-ms="atactico" title="'+esc(T('Pasa a ser un mapa táctico de Combate: con cuadrícula, fichas y turnos'))+'">'+esc(T('Usar como mapa táctico'))+'</button>':'')+'</div>'
       +sl('ajuste',T('Ajuste'),[['contener',T('Entera (sin recortar)')],['cubrir',T('Rellenar (recorta)')]])+ck('marco',T('Marco de fotografía'))
-      +'<label class="f">'+esc(T('Pie de imagen'))+'<input type="text" data-msf="titulo" maxlength="200" value="'+esc(c.titulo)+'"></label>'
-      +(c.nid?'<button type="button" class="btn sm ghost" data-ms="quitaimg">'+esc(T('Vaciar la zona'))+'</button>':'');
+      +'<label class="f">'+esc(T('Pie de imagen'))+'<input type="text" data-msf="titulo" maxlength="200" value="'+esc(c.titulo)+'"></label>';
     if(c.tipo==='texto')p+='<label class="f">'+esc(T('Texto'))+'<textarea data-msf="t" maxlength="2000" rows="4">'+esc(c.t)+'</textarea></label>'
       +'<div class="ms-geo">'+n('tam',T('Tamaño'),1,60)+'<label class="f">'+esc(T('Color'))+'<input type="color" data-msf="color" value="'+esc(c.color)+'"></label></div>'
       +sl('fuente',T('Letra'),[['sans',T('Sin serifa')],['serif',T('Con serifa')],['manuscrita',T('Manuscrita')]])+sl('alin',T('Alineación'),[['izq',T('Izquierda')],['centro',T('Centro')],['der',T('Derecha')]])
@@ -129,14 +190,14 @@ function msInsp(){
       +ck('pg',T('Vida'))+ck('esp',T('Espacios de conjuro'))+ck('rec',T('Recursos (furia, puntos de ki…)'))+ck('ca',T('Clase de armadura'))
       +sl('cols',T('Columnas'),[[0,T('Automático')],[1,'1'],[2,'2'],[3,'3'],[4,'4']])
       +'<p class="hint">'+esc(msGrupoResumen())+'</p>';
-    if(c.tipo==='mapa')p+=msMapaInsp(c,n,sl,ck);
+    if(c.tipo==='mapa')p+=c.mt?msTacInsp(c):msMapaInsp(c,n,sl,ck);
     if(c.tipo==='ambiente')p+='<p class="hint">'+esc(T('Un vídeo o una imagen animada en bucle sobre la escena y, aparte, un sonido. Ponlo a pantalla completa o solo en una zona, y guarda cada ambiente cuando lo tengas a tu gusto.'))+'</p>'
       +msAmbLibHTML(c)
-      +'<h3>'+esc(T('Imagen o vídeo'))+'</h3>'
+      +'<h4>'+esc(T('Imagen o vídeo'))+'</h4>'
       +sl('visual',T('Origen'),[['',T('Ninguno')],['url',T('Enlace https (mp4, webm, gif, webp…)')]].concat(window.__AppShell&&window.__AppShell.audios?[['archivo',T('Mi carpeta de ambientes')]]:[]))
       +msVisualInsp(c)
       +(c.visual?sl('mezcla',T('Mezcla con la escena'),[['normal',T('Normal (respeta la transparencia del vídeo)')],['pantalla',T('Pantalla: aclara, para luces y brillos')]]):'')
-      +'<h3>'+esc(T('Sonido'))+'</h3>'
+      +'<h4>'+esc(T('Sonido'))+'</h4>'
       +ck('sonido',T('Con sonido de ambiente (opcional)'))
       +(c.sonido?'<label class="f">'+esc(T('Volumen'))+'<input type="range" data-msf="volumen" data-t="n" min="0" max="100" step="5" value="'+c.volumen+'"></label>'
         +sl('fuente',T('Origen del sonido'),[['url',T('Enlace: mp3 o radio en directo')]].concat(window.__AppShell&&window.__AppShell.audios?[['archivo',T('Mi carpeta de ambientes')]]:[]))
@@ -160,33 +221,55 @@ function msInsp(){
         +'<button type="button" class="btn sm primary" data-ms="cuplay">'+esc(q&&q.corre?T('Pausar'):T('Iniciar'))+'</button>'
         +'<button type="button" class="btn sm ghost" data-ms="cureset">'+esc(T('Reiniciar'))+'</button></div>'
         +'<p class="hint">'+esc(T('Pruébala aquí: la vista previa cuenta igual que la mesa.'))+'</p>';}
-    p+='<div class="ms-acts"><button type="button" class="btn sm" data-ms="centrar">'+esc(T('Centrar'))+'</button><button type="button" class="btn sm" data-ms="llenar">'+esc(T('Pantalla completa'))+'</button>'
-      +'<button type="button" class="btn sm" data-ms="dup">'+esc(T('Duplicar'))+'</button><button type="button" class="btn sm danger" data-ms="del">'+esc(T('Quitar de la escena'))+'</button></div>';
-  }else p='<p class="hint">'+esc(MS.capas.length?T('Elige una capa para editarla.'):T('La escena está vacía. Añade una zona de imágenes, un texto o el orden de iniciativa desde la izquierda.'))+'</p>';
-  $('#ms-insp').innerHTML='<h3>'+esc(T('Capas'))+'</h3><ol class="ms-capas">'+(L||'')+'</ol>'+p;
+    p+=msDet('geo','Posición, tamaño y opacidad','<div class="ms-geo cuatro ms-ancho">'+n('x','X %',-50,150)+n('y','Y %',-50,150)+n('w',T('Ancho')+' %',1,200)+n('h',T('Alto')+' %',1,200)+'</div>'
+     +'<label class="chk ms-ancho"><input type="checkbox" data-msg="prop"'+(MS.prop?' checked':'')+'> '+esc(T('Mantener la proporción al cambiar el tamaño (Mayús: libre)'))+'</label>'
+     +'<label class="f ms-ancho">'+esc(T('Opacidad'))+'<input type="range" data-msf="op" data-t="n" min="0" max="1" step="0.05" value="'+c.op+'"></label>');
+  }
+  $('#ms-insp').innerHTML='<h4>'+esc(T('Capas'))+'</h4>'+(L?'<ol class="ms-capas">'+L+'</ol>':'<p class="hint">'+esc(T('Lo que añadas a la escena sale aquí, de delante atrás.'))+'</p>')+p;
+  const sa=(a,t,i)=>'<button type="button" class="btn sm'+(a==='del'?' danger':'')+'" data-ms="'+a+'">'+ic(i)+' '+esc(T(t))+'</button>';
+  $('#ms-selb').innerHTML=MS.ver==='viva'?'<p class="hint">'+esc(T('Solo se mira. Al cambiar algo de la escena se vuelve a «Lo que preparo».'))+'</p>':c?'<b>'+ic(MS_IC[c.tipo])+'<span>'+esc(msNom(c))+'</span></b>'+sa('centrar','Centrar','target')+sa('llenar','Pantalla completa','focus')+sa('dup','Duplicar','copy')+sa('del','Quitar','trash')
+    :'<p class="hint">'+esc(MS.capas.length?T('Pulsa un elemento para moverlo, cambiar su tamaño o editarlo.'):T('Aquí ves la ventana tal como la verán los jugadores.'))+'</p>';
   msMarco();
   if(MS.ambOn&&!(c&&c.tipo==='ambiente'&&c.sonido))ambPrueba(false);
 }
-/* inspector del mapa de combate: calibración de la cuadrícula en centímetros y fichas */
+/* inspector del mapa táctico enlazado: qué mapa es, ir a gestionarlo y lo que cambia cómo se ve en la mesa (se guarda en el mapa: vale igual desde Combate) */
+function msTacInsp(c){
+  const id=tacId(c),ok=mtExiste(id),d=ok&&mtD(id),m=d&&d.mapa,t=state.mapasTacticos.find(x=>x.id===id)||{},med=mesaMedida(MS.vent),f=state.mapaFoco;
+  const ck=(k,l,on,off)=>'<label class="chk"><input type="checkbox" data-ms="tacver" data-k="'+k+'"'+(on?' checked':'')+(off?' disabled':'')+'> '+esc(l)+'</label>',bt=(a,l,p)=>'<button type="button" class="btn sm'+(p?' primary':'')+'" data-ms="'+a+'">'+esc(l)+'</button>';
+  const sin=m?MapasTacticos.sinColocar(state,id).length:0,real=t.mesaReal!==false;
+  return '<label class="f">'+esc(T('Qué mapa'))+'<select data-ms="tacmt"><option value="foco"'+(c.mt==='foco'?' selected':'')+'>'+esc(T('El combate activo')+' (ahora, '+mtNombre(f)+')')+'</option>'
+    +state.mapasTacticos.map(x=>'<option value="'+esc(x.id)+'"'+(c.mt===x.id?' selected':'')+'>'+esc(T('Siempre')+' '+x.nombre)+'</option>').join('')+(c.mt!=='foco'&&!ok?'<option selected disabled>'+esc(T('Un mapa que ya no está'))+'</option>':'')+'</select></label>'
+   +(!ok?'<p class="hint">'+esc(T('Ese mapa táctico se cerró en Combate: elige otro.'))+'</p>'
+    :!m?'<p class="hint">'+esc(T('Este mapa táctico aún no tiene mapa: ponle una imagen, una plantilla de la app o solo la cuadrícula.'))+'</p><div class="ms-acts">'+bt('tacimg',T('Elegir el mapa'),1)+bt('taccuad',T('Solo cuadrícula'))+'</div>'
+    :'<div class="ms-acts">'+bt('tacir',T('Gestionar en Combate'),1)+bt('tacimg',T(m.nid||m.url||m.plant?'Cambiar el mapa':'Elegir el mapa'))+(sin?bt('taccoloca',T('Colocar las que faltan')+' ('+sin+')'):'')+'</div>'
+     +'<p class="hint">'+esc(d.creatures.length?T('Arrastra las fichas en la vista previa, en la propia ventana o en Combate: es lo mismo. Las ocultas no las ven los jugadores.'):T('En cuanto añadas criaturas en Combate, sus fichas salen aquí.'))+'</p>'
+     +ck('real',T('Tamaño real: cada casilla, 2,5 cm'),real,!(med&&med.cm))+(med&&med.cm?'':'<p class="hint">'+esc(T('Se sabrá al abrir la ventana en un monitor; mientras tanto el mapa se ajusta a su sitio.'))+'</p>')
+     +(real&&TAC.zona&&(TAC.zona(id,m,tacCaja(c,MS.vent,MS)).enc)?'<div class="ms-acts ms-zona" role="group" aria-label="'+esc(T('Mover la zona que se ve'))+'"><span>'+esc(T('El mapa no cabe entero: mover la zona'))+'</span>'+[['←',-3,0,'Izquierda'],['↑',0,-3,'Arriba'],['↓',0,3,'Abajo'],['→',3,0,'Derecha']].map(z=>'<button type="button" class="btn sm" data-ms="taczona" data-x="'+z[1]+'" data-y="'+z[2]+'" aria-label="'+esc(T(z[3]))+'">'+z[0]+'</button>').join('')+'</div>':'')
+     +ck('zoom',T('La mesa sigue mi zoom en Combate'),t.mesaZoom!==false,real&&!!(med&&med.cm))+ck('cuad',T('Mostrar la cuadrícula'),m.cuad)+ck('hueco',T('Personajes: solo el hueco, para su miniatura'),t.mesaPJ!==true)+ck('nombre',T('Mostrar el nombre del mapa'),t.mesaNombre===true)
+     +'<p class="hint">'+esc(T('El tamaño de la casilla sobre la imagen se ajusta en Combate, en la página Mapa, «Cuadrícula».'))+'</p>');
+}
+/* inspector del mapa suelto (escenas de antes): calibración de la cuadrícula en centímetros y fichas */
 const MS_PANT=[[53,'Monitor 24" · 53 cm'],[60,'Monitor 27" · 60 cm'],[71,'Monitor 32" · 71 cm'],[95,'Tele 43" · 95 cm'],[111,'Tele 50" · 111 cm'],[122,'Tele 55" · 122 cm'],[144,'Tele 65" · 144 cm'],[166,'Tele 75" · 166 cm']];
 function msMapaInsp(c,n,sl,ck){
-  const tp=MS_PANT.some(o=>o[0]===c.pantalla);
-  let p='<p class="hint">'+esc(T('Calibra la cuadrícula: indica lo que mide la pantalla de ancho y lo que quieres que mida una casilla (2,5 cm = 1 pulgada, para poner miniaturas encima).'))+'</p>'
-   +'<label class="f">'+esc(T('Pantalla'))+'<select data-ms="mpant">'+MS_PANT.map(o=>'<option value="'+o[0]+'"'+(o[0]===c.pantalla?' selected':'')+'>'+esc(o[1])+'</option>').join('')+'<option value="otra"'+(tp?'':' selected')+'>'+esc(T('Otra medida…'))+'</option></select></label>'
-   +'<div class="ms-geo">'+n('pantalla',T('Ancho de la pantalla (cm)'),15,600)+n('celda',T('Casilla (cm)'),0.5,20,0.5)+'</div>'
+  const tp=MS_PANT.some(o=>o[0]===c.pantalla),med=mesaMedida(MS.vent),auto=c.auto&&!!(med&&med.cm);
+  let p='<p class="hint">'+esc(T('Lo que mide una casilla en la pantalla: 2,5 cm = 1 pulgada, para poner miniaturas encima.'))+'</p>'
+   +ck('auto',T('Usar la medida del monitor'))+(c.auto?'<p class="hint">'+esc(auto?(med.nombre||T('Monitor'))+': '+String(med.cm).replace('.',',')+' cm '+T('de ancho. Se corrige en «Ventanas», en la barra de abajo.'):T('Se sabrá al abrir la ventana en un monitor; mientras tanto vale la medida de aquí.'))+'</p>':'')
+   +(auto?'':'<label class="f">'+esc(T('Pantalla'))+'<select data-ms="mpant">'+MS_PANT.map(o=>'<option value="'+o[0]+'"'+(o[0]===c.pantalla?' selected':'')+'>'+esc(o[1])+'</option>').join('')+'<option value="otra"'+(tp?'':' selected')+'>'+esc(T('Otra medida…'))+'</option></select></label>')
+   +'<div class="ms-geo">'+(auto?'':n('pantalla',T('Ancho de la pantalla (cm)'),15,600))+n('celda',T('Casilla (cm)'),0.5,20,0.5)+'</div>'
    +ck('cuad',T('Mostrar la cuadrícula'))
    +'<div class="ms-geo"><label class="f">'+esc(T('Color de fondo'))+'<input type="color" data-msf="fondo" value="'+esc(c.fondo)+'"></label><label class="f">'+esc(T('Color de la cuadrícula'))+'<input type="color" data-msf="cuadColor" value="'+esc(c.cuadColor)+'"></label></div>'
    +n('cuadOp',T('Intensidad de la cuadrícula'),0.05,1,0.05)+'<div class="ms-geo">'+n('offx',T('Mover la cuadrícula ←→ (casilla)'),0,1,0.05)+n('offy',T('Mover la cuadrícula ↑↓ (casilla)'),0,1,0.05)+'</div>'
    +'<p class="hint">'+esc(c.nid&&cpGet(c.nid)?T('Mapa de fondo')+': '+cpName(cpGet(c.nid)):T('Sin imagen de mapa: solo el color de fondo y la cuadrícula.'))+'</p>'
-   +'<div class="ms-acts"><button type="button" class="btn sm" data-ms="mapick" data-modo="fondo">'+esc(T('Elegir mapa de la galería'))+'</button>'+(c.nid?'<button type="button" class="btn sm ghost" data-ms="mapquita">'+esc(T('Quitar el mapa'))+'</button>':'')+'</div>'
+   +'<div class="ms-acts"><button type="button" class="btn sm" data-ms="mapick" data-modo="fondo">'+esc(T('Elegir mapa de la galería'))+'</button>'+(c.nid?'<button type="button" class="btn sm ghost" data-ms="mapquita">'+esc(T('Quitar el mapa'))+'</button>':'')+(msTactizable(c)?'<button type="button" class="btn sm primary" data-ms="atactico" title="'+esc(T('Este mapa es suelto: no sigue al combate. Al pasarlo a Combate, las fichas y los turnos son los de allí'))+'">'+esc(T('Pasarlo a Combate'))+'</button>':'')+'</div>'
    +(c.nid?sl('ajuste',T('Ajuste del mapa'),[['cubrir',T('Rellenar (recorta)')],['contener',T('Entero')]]):'')
-   +'<h3>'+esc(T('Fichas'))+' ('+c.tokens.length+')</h3><div class="ms-acts"><button type="button" class="btn sm" data-ms="mtokcombate" title="'+esc(T('Pone una ficha por cada criatura del combate; las ocultas no se ven en la mesa'))+'">'+esc(T('Fichas del combate'))+'</button>'
+   +'<h4>'+esc(T('Fichas'))+' ('+c.tokens.length+')</h4><div class="ms-acts"><button type="button" class="btn sm" data-ms="mtokcombate" title="'+esc(T('Pone una ficha por cada criatura del combate; las ocultas no se ven en la mesa'))+'">'+esc(T('Fichas del combate'))+'</button>'
    +'<button type="button" class="btn sm" data-ms="mapick" data-modo="token">'+esc(T('Ficha desde la galería'))+'</button><button type="button" class="btn sm" data-ms="mtokvacio">'+esc(T('Ficha en blanco'))+'</button></div>'
    +'<p class="hint">'+esc(T('Arrastra las fichas en la vista previa (con Mayús, sin ajustar a la casilla). Con el mapa elegido, las demás capas se eligen desde la lista.'))+'</p>';
   p+='<ul class="ms-toks">'+c.tokens.map(t=>{const k=t.cid&&getAny(t.cid),oc=k?!!k.oculto:t.oculto;
     return '<li><input type="text" data-mt="n" data-tid="'+esc(t.id)+'" maxlength="40" value="'+esc(k?k.name:t.n)+'"'+(k?' disabled':'')+' aria-label="'+esc(T('Nombre de la ficha'))+'">'
      +'<input type="number" data-mt="x" data-tid="'+esc(t.id)+'" step="1" value="'+t.x+'" aria-label="X"><input type="number" data-mt="y" data-tid="'+esc(t.id)+'" step="1" value="'+t.y+'" aria-label="Y">'
      +'<select data-mt="tam" data-tid="'+esc(t.id)+'" aria-label="'+esc(T('Tamaño'))+'">'+[['0.5',T('Mini (½ casilla)')],['1',T('1 casilla')],['2',T('2 casillas (Grande)')],['3',T('3 casillas (Enorme)')],['4',T('4 casillas (Gargantuesca)')]].map(o=>'<option value="'+o[0]+'"'+(+o[0]===t.tam?' selected':'')+'>'+esc(o[1])+'</option>').join('')+'</select>'
+     +'<button type="button" class="ib" data-ms="mtoknom" data-tid="'+esc(t.id)+'" aria-pressed="'+!t.sinNom+'" aria-label="'+esc(T('Nombre debajo de la ficha'))+'" title="'+esc(t.sinNom?T('Sin nombre: pulsa para enseñarlo'):T('Con su nombre debajo: pulsa para quitarlo'))+'"><span aria-hidden="true"'+(t.sinNom?' style="opacity:.45;text-decoration:line-through"':'')+'>Aa</span></button>'
      +(k?'<span class="ib" title="'+esc(T('Sigue al combate'))+'">'+(oc?ic('eyeoff'):ic('eye'))+'</span>':'<button type="button" class="ib" data-ms="mtokvis" data-tid="'+esc(t.id)+'" aria-pressed="'+!oc+'" title="'+esc(T('Mostrar u ocultar a los jugadores'))+'">'+(oc?ic('eyeoff'):ic('eye'))+'</button>')
      +'<button type="button" class="ib" data-ms="mtokdel" data-tid="'+esc(t.id)+'" aria-label="'+esc(T('Quitar la ficha'))+'" title="'+esc(T('Quitar la ficha'))+'">✕</button></li>';}).join('')+'</ul>';
   return p;
@@ -194,8 +277,16 @@ function msMapaInsp(c,n,sl,ck){
 /* el marco de la vista previa sigue la proporción elegida; con un mapa elegido se pueden arrastrar sus fichas en la vista previa */
 function msMarco(){
   const s=document.querySelector('.ms-stage');if(!s)return;
-  s.style.aspectRatio={'21:9':'21/9','16:10':'16/10','4:3':'4/3'}[MS.aspecto]||'16/9';
-  const c=msSelC();s.classList.toggle('mapasel',!!(c&&c.tipo==='mapa'));
+  const viva=MS.ver==='viva',md=viva||MS.aspecto==='auto'?mesaMedida(MS.vent):null,a=!viva&&{'21:9':[21,9],'16:10':[16,10],'4:3':[4,3]}[MS.aspecto]||(md&&md.w&&md.h?[md.w,md.h]:[16,9]);   // «toda la ventana» y lo que ven los jugadores: la proporción del monitor donde está
+  s.style.aspectRatio=a.join('/');s.style.setProperty('--ms-asp',String(a[0]/a[1]));
+  const c=msSelC();s.classList.toggle('viva',viva);s.classList.toggle('mapasel',!viva&&!!(c&&c.tipo==='mapa'));
+}
+/* una imagen de la escena (o un mapa suelto) pasa a ser un mapa táctico: el del combate activo si aún no tiene, o uno nuevo */
+async function msATactico(c){
+  const nid=c.nid;let id=state.mapaFoco;
+  if(state.mapa){const r=mtCrear(cpName(cpGet(nid)).slice(0,60));if(!r||!r.ok){toast(T('No caben más mapas tácticos: cierra alguno en Combate'),5000);return;}id=r.id;}
+  if(!await mpPonerImagen({nid,url:null},id))return;
+  mesaTactiza(nid,id);mpColocarLibres(null,id);toast(T('Ahora es el mapa táctico')+' «'+mtNombre(id)+'»: '+T('se gestiona aquí y en Combate'),6000);
 }
 /* prueba del sonido en la vista previa (nunca en la ventana de los jugadores) */
 function ambPrueba(on){MS.ambOn=!!on;const f=$('#ms-prev');if(f&&f.contentWindow&&MS.listo)f.contentWindow.postMessage({tipo:'ambprueba',on:MS.ambOn},location.origin);}
@@ -210,7 +301,7 @@ async function msWebEstado(){
 function msWebInsp(){
   const S=window.__AppShell&&window.__AppShell.sonidosWeb;if(!S)return '';
   const W=MS.web,N=MS_WEB_N[W.prov];
-  let h='<h3>'+esc(T('Buscar sonidos'))+'</h3><div class="ms-acts">'+Object.keys(MS_WEB_N).map(p=>'<button type="button" class="btn sm'+(W.prov===p?' primary':' ghost')+'" data-ms="webprov" data-p="'+p+'" aria-pressed="'+(W.prov===p)+'">'+MS_WEB_N[p]+'</button>').join('')+'</div>';
+  let h='<h4>'+esc(T('Buscar sonidos'))+'</h4><div class="ms-acts">'+Object.keys(MS_WEB_N).map(p=>'<button type="button" class="btn sm'+(W.prov===p?' primary':' ghost')+'" data-ms="webprov" data-p="'+p+'" aria-pressed="'+(W.prov===p)+'">'+MS_WEB_N[p]+'</button>').join('')+'</div>';
   if(!W.claves[W.prov])return h+'<p class="hint">'+esc(T('Hace falta tu propia clave de'))+' '+N+' '+esc(T('(gratis). Pídela en su web y pégala en Cuenta → APIs; se guarda solo en este equipo.'))+' <a class="noi18n" href="'+MS_WEB_PEDIR[W.prov]+'" target="_blank" rel="noopener noreferrer">'+esc(MS_WEB_PEDIR[W.prov].replace('https://',''))+'</a></p>'
     +'<div class="ms-acts"><button type="button" class="btn sm primary" data-act="msapis">'+esc(T('Poner la clave en Cuenta → APIs'))+'</button></div>';
   h+='<div class="ms-acts"><input type="search" data-web="q" maxlength="60" value="'+esc(W.q)+'" placeholder="'+esc(T('lluvia, bosque, taberna…'))+'" aria-label="'+esc(T('Buscar sonidos'))+'"><button type="button" class="btn sm primary" data-ms="websearch"'+(W.cargando?' disabled':'')+'>'+esc(W.cargando?T('Buscando…'):T('Buscar'))+'</button></div>';
@@ -243,7 +334,7 @@ function ambLibCarga(){try{const l=JSON.parse(Store.get(AMB_KEY)||'[]');MS.amb=(
 function ambLibGuarda(){try{Store.set(AMB_KEY,JSON.stringify(MS.amb.map(a=>({id:a.id,n:a.n,...Object.fromEntries(AMB_CAMPOS.map(k=>[k,a[k]]))}))));}catch{toast(T('No se pudo guardar'));}}
 function msAmbLibHTML(c){
   const L=MS.amb||[];
-  return '<h3>'+esc(T('Ambientes guardados'))+'</h3>'
+  return '<h4>'+esc(T('Ambientes guardados'))+'</h4>'
     +(L.length?'<ul class="ms-amb">'+L.map(a=>'<li><span class="nm">'+esc(a.n)+'</span><button type="button" class="btn sm" data-ms="ambusa" data-id="'+esc(a.id)+'">'+esc(T('Usar'))+'</button><button type="button" class="btn sm ghost danger" data-ms="ambborra" data-id="'+esc(a.id)+'" aria-label="'+esc(T('Borrar')+' '+a.n)+'">✕</button></li>').join('')+'</ul>'
       :'<p class="hint">'+esc(T('Aún no hay ninguno. Prepara uno abajo y guárdalo con un nombre.'))+'</p>')
     +'<div class="ms-acts"><input type="text" id="ms-amb-n" maxlength="60" placeholder="'+esc(T('Nombre (Lluvia, Taberna…)'))+'" aria-label="'+esc(T('Nombre del ambiente'))+'"><button type="button" class="btn sm primary" data-ms="ambguarda">'+esc(T('Guardar este ambiente'))+'</button></div>';
@@ -287,7 +378,7 @@ function msRender(){
   const app=msApp();
   $('#ms-web').hidden=app;$('#ms-app').hidden=!app;
   if(!app)return;
-  msLoad();ambLibCarga();msBarra();msLibHTML();msOv();msInsp();msMarco();msWebEstado();
+  msLoad();ambLibCarga();msVer('borrador');msBarra();msLibHTML();msOv();msInsp();msMarco();msWebEstado();
   const f=$('#ms-prev');if(f&&!f.getAttribute('src')){MS.listo=false;f.setAttribute('src','mesa.html');}else msPrev();
 }
 function msAnade(tipo,extra){
@@ -305,11 +396,19 @@ async function msSubir(file){
 }
 function msPonerImagen(id){
   const it=cpGet(id);if(!it)return;
-  if(MS.pick){const m=msSelC(),modo=MS.pick;MS.pick='';
+  if(MS.vuelve){MS.vuelve=false;msTab('escena');}
+  if(MS.pick){const m=msSelC(),modo=MS.pick;if(modo==='normal'||modo==='fondo')msMarcaMapa(id);msPickFin();
+    if(modo==='tac'){if(m&&m.mt){const k=tacId(m);mpPonerImagen({nid:id,url:null},k).then(ok=>{if(ok)mpColocarLibres(null,k);});}return;}
+    if(modo==='normal'&&m&&m.tipo==='imagen'){m.nid=id;m.mapa=true;msOv();msInsp();msCambio();return;}
     if(m&&m.tipo==='mapa'){if(modo==='token')msTokNuevos(m,[{nid:id,n:cpName(it).slice(0,40)}]);else{m.nid=id;msInsp();msCambio();}return;}}
   let c=msSelC();
   if(!c||c.tipo!=='imagen'){c=msAnade('imagen');if(!c)return;}
-  c.nid=id;if(!c.titulo)c.titulo='';
+  c.nid=id;delete c.mapa;if(!c.titulo)c.titulo='';
   msOv();msInsp();msCambio();
 }
-export {msBarra,msBiblio,msCriatura,msTituloImg,msLibHTML,msBox,msPos,msOv,msSelecciona,msGeo,msInsp,MS_PANT,msMapaInsp,msMarco,ambPrueba,MS_WEB_N,MS_WEB_PEDIR,msWebEstado,msWebInsp,msWebParar,msWebBuscar,MS_RADIOS,msAudiosCarga,AMB_KEY,AMB_CAMPOS,ambLibCarga,ambLibGuarda,msAmbLibHTML,MS_EXT_AUD,msVisualInsp,msAudioInsp,msTokCampo,msTokNuevos,msRender,msAnade,msSubir,msPonerImagen};
+/* una plantilla elegida para el mapa táctico de la capa */
+function msPonerPlantilla(k){
+  const m=msSelC();msTab('escena');msPickFin();
+  if(m&&m.mt){const id=tacId(m);if(mpPonerPlantilla(k,id))mpColocarLibres(null,id);}
+}
+export {msPonerPlantilla,msMapaEl,msATactico,msResPon,msTab,msElegirImg,msPick,msPickFin,msBarra,msBiblio,msCriatura,msTituloImg,msLibHTML,msBox,msPos,msOv,msSelecciona,msGeo,msInsp,MS_PANT,msMapaInsp,msMarco,ambPrueba,MS_WEB_N,MS_WEB_PEDIR,msWebEstado,msWebInsp,msWebParar,msWebBuscar,MS_RADIOS,msAudiosCarga,AMB_KEY,AMB_CAMPOS,ambLibCarga,ambLibGuarda,msAmbLibHTML,MS_EXT_AUD,msVisualInsp,msAudioInsp,msTokCampo,msTokNuevos,msRender,msAnade,msSubir,msPonerImagen};

@@ -1,7 +1,7 @@
-import '../campana/sesiones-y-reloj.js';
+import '../campana/campana-io.js';
 import {$,esc,uid} from './utilidades-iniciales.js';
 import {toast} from '../combate/combate.js';
-import {syncModalOpen} from '../compendio/compendio-dar.js';
+import '../compendio/compendio-dar.js';
 import {lsGet,lsSet} from '../compendio/modulos.js';
 import {fold} from '../compendio/conjuros-datos.js';
 import {VT_TIPOS} from '../compendio/compendio-libros.js';

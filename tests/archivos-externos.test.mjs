@@ -12,6 +12,8 @@ import {execFile} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import {ROOT,MIME,mime,PAGE_RAW,read,testNav,grafoModulos,esModuloUI} from './lib.mjs';
+import {execEdge} from './edge-compartido.mjs';   // un solo Edge para la suite (ver el archivo)
+import {listaPrecarga,swAlDia} from '../tools/precarga-sw.mjs';
 
 // Archivos que index.html enlaza, en orden: href de <link rel="stylesheet"> y src de <script>, solo los de css/ y js/
 const CSS=[...PAGE_RAW.matchAll(/<link\b[^>]*>/g)].map(m=>m[0]).filter(t=>/\brel="stylesheet"/.test(t)).map(t=>/\bhref="(css\/[^"]+)"/.exec(t)).filter(Boolean).map(m=>m[1]);
@@ -34,7 +36,7 @@ test('cada archivo de css/ y js/ que enlaza index.html existe y no se enlaza dos
   assert.deepEqual(MODULOS,['js/entrada.js'],'la app entra por un solo <script type="module" src="js/entrada.js">');
   assert.ok(!JS.includes('js/idioma.js')&&!JS.includes('js/main.js'),'idioma.js y js/main.js los carga js/entrada.js, no index.html');
   {const e=read('js/entrada.js');assert.match(e,/new URL\('\.\/idioma\.js',import\.meta\.url\)/,'la entrada no carga idioma.js');assert.match(e,/await import\('\.\/main\.js'\)/,'la entrada no carga js/main.js');}
-  assert.equal(GRAFO.filter(esModuloUI).length,82,'la entrada y main.js no llegan a los 82 módulos de la interfaz (js/<zona>/)');
+  assert.equal(GRAFO.filter(esModuloUI).length,88,'la entrada y main.js no llegan a los 88 módulos de la interfaz (js/<zona>/)');
   assert.deepEqual([...MODULOS.flatMap(grafoModulos),...grafoModulos('js/main.js')].filter(f=>JS.includes(f)||/^js\/(idioma|pwa)\.js$/.test(f)),[],'un script clásico se importa como módulo');
 });
 
@@ -45,6 +47,8 @@ test('el service worker guarda para abrir sin conexión todos los archivos de cs
   const pre=[...lista('CSS_PRECARGA'),...lista('JS_PRECARGA')];
   assert.deepEqual(TODOS.filter(f=>!pre.includes(f)),[],'faltan en la precarga de sw.js');
   assert.deepEqual(pre.filter(f=>!TODOS.includes(f)),[],'sw.js precarga archivos que index.html ya no enlaza');
+  // las listas las genera tools/precarga-sw.mjs: sw.js debe ser exactamente su salida (si falla: npm run precarga)
+  assert.equal(swAlDia(sw,listaPrecarga(ROOT)),sw,'la precarga de sw.js no es la que genera tools/precarga-sw.mjs: ejecuta «npm run precarga»');
 });
 
 // ---------- en el navegador ----------
@@ -87,7 +91,7 @@ testNav('index.html con sus css/ y js/ externos (sin incrustar): se sirven todos
   await new Promise(ok=>srv.listen(0,'127.0.0.1',ok));
   const port=srv.address().port,prof=mkdtempSync(path.join(os.tmpdir(),'hdm-externos-'));
   try{
-    const dom=await new Promise((ok,ko)=>execFile(BROWSER,['--headless','--disable-gpu','--no-first-run','--no-default-browser-check',
+    const dom=await new Promise((ok,ko)=>execEdge(['--headless','--disable-gpu','--no-first-run','--no-default-browser-check',
       `--user-data-dir=${prof}`,'--window-size=1280,900','--virtual-time-budget=60000','--dump-dom',`http://127.0.0.1:${port}/__externos.html`],{maxBuffer:64<<20,timeout:110000},(e,out)=>e&&!out?ko(e):ok(out)));
     const m=dom.match(/<pre id="__res">([\s\S]*?)<\/pre>/);
     assert.ok(m,'la página no terminó de arrancar: '+dom.slice(-300));

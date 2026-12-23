@@ -64,7 +64,7 @@ function pjAtqHTML(f){
   /* Ataques por defecto: los de las armas que lleva encima (equipadas), calculados igual que en el statblock, más los que añada el máster. */
   let auto=[];try{auto=Ficha.statblock(f,pjDatosClase()||{},pjEq,()=>null).autos||[];}catch{}
   // con un bono de Furia (a.ext), el botón tira el daño sin él (a.danoB) y lo suma aparte con su origen (data-ext): «d12: 5 + 5 + 2 (Furia)»; la etiqueta enseña el total
-  const lia=a=>{const fijo=/^\d+$/.test(String(a.dano)),ext=a.ext&&a.ext.length&&a.danoB!=null&&PJ_DADO.test(a.danoB)?a.ext:null,
+  const lia=a=>{const ext=a.ext&&a.ext.length&&a.danoB!=null&&PJ_DADO.test(a.danoB)?a.ext:null,
     dd=PJ_DADO.test(a.dano)?'<button type="button" class="rl" data-roll="dmg" data-ex="'+esc(String(ext?a.danoB:a.dano).replace(/\s/g,''))+'" data-ty="'+esc(String(a.tipo||'').toLowerCase())+'" title="'+esc(T('Tirar daño'))+'"'+(ext?' data-ext="'+esc(JSON.stringify(ext))+'"':'')+'>'+esc(a.dano)+'</button>':'<b>'+esc(a.dano)+'</b>';
     return '<li class="act pjauto" data-n="'+esc(a.n)+'"><span class="noi18n pjatn"><b>'+esc(a.n)+'</b>'+(a.props.length||a.alc?'<small class="pcsub">'+esc([a.alc].concat(a.props).concat(a.mae?['maestría '+a.mae]:[]).filter(Boolean).join(' · '))+(a.sinComp?' · sin competencia':'')+'</small>':'')+'</span>'
      +(a.sv?'<span class="pjatt"><small>'+esc(T('Salvación del objetivo'))+'</small><b class="noi18n">'+esc(String(a.sv).toUpperCase())+' CD '+esc(String(a.cd))+'</b></span>'
@@ -374,7 +374,7 @@ function pjSheetHTML(f,lista){
   const camp=f.origen==='campana',N=Ficha.nivel(f),mx=Ficha.hpMax(f),pb=Ficha.prof(f),pct=mx?Math.round(100*f.hp/mx):0,col=pjCol(f),gr=grFichaOn();
   const inc=pjInconscPagina(f);   // a 0 PG sin estabilizar: la página de salvaciones contra muerte sustituye a la hoja (misma columna izquierda, sin cintas activas ni paginador); al salir se vuelve a la pestaña en la que estaba (pjTab no cambia)
   const gv=gr&&!inc&&grVista&&grVista.id===f.id&&!Ficha.muerto(f)?grVista:null;   // Grimorio (encargo G): descanso o subida de nivel como página propia del libro
-  const saves=Ficha.salvas(f),dg=Ficha.dg(f),esp=Ficha.espacios(f);
+  const dg=Ficha.dg(f),esp=Ficha.espacios(f);
   const inp=(c,v,ty,ex)=>'<input data-pjf="'+c+'" '+(ty==='number'?'type="number" ':'')+'value="'+esc(v)+'"'+(ex||'')+'>';
   const rt=Ficha.retratoActual(f),foto=rt.img||rt.tok;
   const dots=(n,u)=>'<span class="pjdots" aria-hidden="true">'+'◆'.repeat(Math.max(0,n-u))+'<i>'+'◆'.repeat(Math.min(n,u))+'</i></span>';
@@ -416,7 +416,7 @@ function pjSheetHTML(f,lista){
   // ---- franja de datos fijos
   const cc=pjCA(f),st=(l,v,u)=>'<div class="pjst"><span class="pjstl">'+esc(T(l))+'</span><b class="pjstv">'+(String(v).startsWith('<button')?v:esc(v))+(u?'<small>'+esc(u)+'</small>':'')+'</b></div>',vm=/^([\d.,]+)\s*(.*)$/.exec(String(cc.vel||f.vel).trim());
   const franja='<div class="pjstrip">'+st('CA',cc.v)+st('Velocidad',vm?vm[1]:cc.vel,vm?vm[2]:'')+st('Iniciativa',pjTir(Ficha.iniciativa(f),T('Iniciativa'),f,'iniciativa'))+st('Competencia',pjSgn(pb))+st('Percepción pasiva',Ficha.pasiva(f,'percepcion'))+(f.agot>0?st('Cansancio','−'+(2*f.agot)):'')+'</div>';
-  const abs='<div class="pjabs">'+Ficha.AB.map(a=>{const v=f.car[a],m=Ficha.mod(v),sv=Ficha.salvBonus(f,a);
+  const abs='<div class="pjabs">'+Ficha.AB.map(a=>{const v=f.car[a],m=Ficha.mod(v);
     return '<div class="pjab"><span class="k">'+esc(T(ABK[a]))+'</span><span class="m">'+pjTir(m,T('Prueba de')+' '+T(ABN[a]),f,'prueba:'+a)+'</span>'+'<span class="lk" title="'+esc(T('Cambia solo al subir de nivel'))+'">'+v+'</span>'
      +'</div>';}).join('')+'</div>';
   // ---- paneles (con el Grimorio de la ficha, encargo H: los mismos bloques repartidos en páginas interiores, grPaneles)

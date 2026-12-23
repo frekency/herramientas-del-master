@@ -5,15 +5,16 @@ Cada zona tiene su `js/<zona>/` y, si la necesita, su `css/<zona>/`. Dentro de `
 
 | Zona | Qué es |
 |---|---|
-| `combate/` | El combate: mapas tácticos, iniciativa, acciones, partida de encuentro, persecuciones, mapa propio con cuadrícula, registro para La Crónica |
-| `campana/` | Campaña: Jugar, Grupo, Encuentros, planificador, sesión en juego, eventos y reloj |
-| `compendio/` | Compendio y bestiario: criaturas, conjuros, reglas, tablas, módulos, crear contenido |
+| `combate/` | El combate: mapas tácticos, iniciativa, acciones, partida de encuentro, persecuciones, mapa propio con cuadrícula, explorar y combatir en él (`mapa-exploracion.js`, `plano-core.js`, `window.Plano`: paredes, puertas, ventanas, luces y objetos, y qué dejan ver y cruzar; `niebla-core.js`: niebla de guerra, selección, alcance, «Iniciar combate», ocultar fichas y sus nombres), la exploración aparte y los mapas de las escenas (`exploracion.js`, ruta `#explorar`), los mapas de la propia app (`plantillas-mapa-core.js`: ajedrez, cuadrícula en blanco, suelos), registro para La Crónica |
+| `campana/` | Campaña: Jugar, Grupo, Encuentros, planificador, sesión en juego, eventos, reloj e importar/exportar la campaña (`campana-io*.js`, formato en `FORMATO-CAMPANA.md`) |
+| `compendio/` | Compendio y bestiario: criaturas, conjuros, reglas, tablas, módulos (el de cada campaña, `modulo-campana.js`), crear contenido |
 | `personajes/` | Personajes: hoja, ficha completa, inventario, creador, sincronización |
 | `diario/` | El diario del personaje (libro) |
 | `notas/` | Notas y relaciones entre ellas (`[[ ]]`, grafo) |
 | `cronica/` | La Crónica de la campaña |
-| `mapas/` | Consultar mapa: los lugares de la campaña y sus mapas anidados. Generador de mapas procedurales (`generador-mapas-*-core.js`, `window.GenMapas`; API en la cabecera de `generador-mapas-core.js`) y su libro del máster (`generador-mapas.js`, ruta `#generador`) |
-| `mesa/` | El libro «Mesa del máster» y la ventana de mesa (Pantalla del máster) |
+| `mapas/` | Consultar mapa: los lugares de la campaña y sus mapas anidados. Generador de mapas procedurales (`generador-mapas-*-core.js`, `window.GenMapas`; API en la cabecera de `generador-mapas-core.js`) y su libro del máster (`generador-mapas.js`, ruta `#generador`). Mapas: todos los de la campaña en un sitio, traerlos del ordenador, de internet o de la app y editar su plano (`gestor-mapas.js`, ruta `#mapas`) |
+| `mesa/` | El libro «Mesa del máster» y la ventana de mesa (Pantalla del máster). Todo lo que va a una ventana, esté en un monitor o en un dispositivo, pasa por `mesa-envio.js`. El mapa táctico de la mesa es el de Combate (capa `mapa` con `mt`: `tacCapa` y `mesaFichaMueve` en `mesa-estudio.js`); no se copia |
+| `mando/` | La página de los dispositivos (`mando.html`, fuera de `index.html`): lo que se abre en un móvil o un iPad al escanear el código QR de una ventana de mesa. `canal.js` (cifrado y transporte) lo comparte con la app (`solo-app/mandos.js`) |
 | `dados/` | Bandeja de dados, historial de tiradas |
 | `portada/` | El catálogo (portada), su barra y la estantería |
 | `libro/` | La carcasa común de los libros (transiciones, hoja, placa) |
@@ -27,7 +28,7 @@ Fuera de las zonas: `entrada.js`, `main.js` (la cadena de importaciones), `puent
 ## Añadir un archivo
 1. Créalo en la carpeta de su zona (`js/<zona>/` o `css/<zona>/`).
 2. Enlázalo: un `.css` o un núcleo clásico, en `index.html`; un módulo ES, en la cadena de `js/main.js` (importa al anterior y el siguiente lo importa a él).
-3. Anótalo en `CSS_PRECARGA` / `JS_PRECARGA` de `sw.js` (el test `archivos-externos` lo exige).
+3. Ejecuta `npm run precarga`: regenera `CSS_PRECARGA` / `JS_PRECARGA` de `sw.js` a partir de `index.html` y `js/main.js` (el test `archivos-externos` comprueba que está al día).
 4. Una vista o ventana nueva con HTML: `js/<zona>/plantilla-<nombre>.js`, su import y entrada en `js/plantillas/inyectar.js` y la etiqueta con `data-plantilla` en `index.html`.
 
 El HTML de las vistas, del combate y de las ventanas ya no está en `index.html`: está en esas plantillas.

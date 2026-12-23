@@ -8,6 +8,7 @@ import {execFile} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import {ROOT,mime,paginaTest,read,testNav} from './lib.mjs';
+import {execEdge} from './edge-compartido.mjs';   // un solo Edge para la suite (ver el archivo)
 
 const Notas=new Function('window',read('js/notas/notas-core.js')+';return window.Notas;')({});
 const L=(id,nombre,campos={},mas={})=>Notas.norm({id,tipo:'lugar',nombre,campos,...mas});
@@ -577,7 +578,7 @@ testNav('consultar mapa: navegar, colocar, publicar y lo que ve un jugador',{ski
   await new Promise(ok=>srv.listen(0,'127.0.0.1',ok));
   const prof=mkdtempSync(path.join(os.tmpdir(),'hdm-mapa-'));
   try{
-    const dom=await new Promise((ok,ko)=>execFile(BROWSER,['--headless','--disable-gpu','--no-first-run','--no-default-browser-check',
+    const dom=await new Promise((ok,ko)=>execEdge(['--headless','--disable-gpu','--no-first-run','--no-default-browser-check',
       `--user-data-dir=${prof}`,'--window-size=1400,900','--virtual-time-budget=150000','--dump-dom',`http://127.0.0.1:${srv.address().port}/__mapa.html`],{maxBuffer:64<<20,timeout:110000},(e,out)=>e&&!out?ko(e):ok(out)));
     const m=dom.match(/<pre id="__res">([\s\S]*?)<\/pre>/);assert.ok(m,'la página no terminó el flujo: '+dom.slice(-300));
     const R=JSON.parse(m[1].replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&'));

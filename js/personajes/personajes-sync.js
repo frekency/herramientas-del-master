@@ -280,7 +280,7 @@ async function pjsRun(manual,agrupa){
 /* ---- compañeros: lo reducido que la vista personajes_companeros deja ver ---- */
 const pjsTxt=(v,n)=>typeof v==='string'?v.slice(0,n):'';
 const pjsInt=(v,lo,hi)=>{const n=Math.trunc(+v);return Number.isFinite(n)?Math.min(hi,Math.max(lo,n)):lo;};
-const pjsImg=v=>typeof v==='string'&&/^data:image\/(webp|png|jpeg|gif);base64,/.test(v)?v:'';
+const pjsImg=v=>typeof v==='string'&&/^data:image\/(webp|png|jpeg|gif);base64,[A-Za-z0-9+/=]+$/.test(v)?v:'';
 function pjsResumen(r){
   const o=r&&typeof r==='object'?r:{},ret=o.ret&&typeof o.ret==='object'?o.ret:{},pg=o.pg&&typeof o.pg==='object'?o.pg:{},clases={};
   if(o.clases&&typeof o.clases==='object')for(const [c,n] of Object.entries(o.clases))if(Ficha.CLASES[c])clases[c]=pjsInt(n,1,20);

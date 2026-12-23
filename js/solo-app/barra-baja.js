@@ -4,7 +4,7 @@
    le añaden los accesos rápidos y el botón de ocultar. El CSS (css/solo-app/barra-baja.css) la coloca; libroMide (portada-estanteria.js) sube el libro al
    quedar libre el borde de arriba y le deja a la barra su sitio (--bb-alto, 0 con la barra oculta).
    Accesos rápidos: las cuatro secciones (resaltada la actual), Combate (con la ronda cuando hay uno en curso), dados sueltos (d20 y los demás, a la bandeja de
-   dados de siempre), historial de tiradas, paleta de comandos (Ctrl K) y tablero del máster (tecla T). No toma ninguna tecla nueva.
+   dados de siempre), ventanas de mesa abiertas (cuántas hay en un monitor y en un dispositivo, y su panel para manejarlas sin salir de donde se está), historial de tiradas, paleta de comandos (Ctrl K) y tablero del máster (tecla T). No toma ninguna tecla nueva.
    Los dados: el d20 siempre a mano y una flecha que despliega hacia arriba el resto (d4 a d100, y los botones − y + del número de dados). En la misma
    barra: el interruptor de visibilidad de las tiradas (solo el máster de una campaña de la cuenta: «Privadas» o «Públicas», el mismo modo que el historial),
    el selector Desv. · Normal · Vent. (solo vale para un d20 suelto: tira 2d20 y se queda con el menor o el mayor) y el indicador del número de dados
@@ -12,6 +12,8 @@
    Solo se ve donde ya se veía la placa (≥ 900 px y con un libro abierto); fuera de eso la cabecera sigue como estaba. */
 import {$,esApp} from '../nucleo/utilidades-iniciales.js';
 import {dadosBandeja} from '../dados/dados-bandeja.js';
+import {mesaEst,mesaPanelToggle,mesaVent} from '../mesa/mesa-estudio.js';
+import {mesaEsDisp} from '../mesa/mesa-envio.js';
 import {histEsDM,histPublicasOn,histModo} from '../dados/historial-tiradas.js';
 
 const KEY='hdm-barra-baja-oculta';
@@ -45,6 +47,7 @@ function monta(){
   const rap=document.createElement('div');rap.className='bb-rap';rap.setAttribute('role','toolbar');rap.setAttribute('aria-label','Accesos rápidos');rap.setAttribute('data-solo-app','');
   rap.innerHTML=
     `<a class="bb-b bb-cb" id="bb-cb" href="#combate" title="Ir al combate (C)">${svg('#i-sword')}<span>Combate</span></a>`
+    +`<a class="bb-b" id="bb-xe" href="#explorar" title="Explorar un mapa, sin turnos ni iniciativa">${svg('#i-map')}<span>Explorar</span></a>`
     +`<div class="bb-dados" id="bb-dados" role="group" aria-label="Dados">`
       +`<button type="button" class="bb-b bb-d bb-vis" id="bb-vis" data-bb="vis" aria-pressed="false" hidden>${svg('#i-lock')}<span>Privadas</span></button>`
       +`<span class="bb-adv" id="bb-adv" role="group" aria-label="Ventaja del d20">`
@@ -57,6 +60,7 @@ function monta(){
         +`<span class="bb-fila">`+DADOS.map(d=>dado(d)).join('')+`</span>`
         +`<span class="bb-paso" role="group" aria-label="Número de dados"><span class="bb-paso-t">Dados</span><button type="button" data-bb="menos" aria-label="Un dado menos">−</button><output id="bb-paso-n" aria-live="polite">${cant}</output><button type="button" data-bb="masuno" aria-label="Un dado más">+</button></span>`
       +`</div></div>`
+    +`<button type="button" class="bb-b bb-mesas" id="bb-mesas" data-bb="mesas" aria-haspopup="dialog" hidden></button>`
     +`<button type="button" class="bb-b" data-act="histopen" title="Historial de tiradas">${svg('#i-list')}<span>Historial</span></button>`
     +`<button type="button" class="bb-b" id="bb-tab" data-bb="tablero" title="Mostrar u ocultar el tablero del máster (T)" hidden>${svg('#i-scroll')}<span>Tablero</span></button>`
     +`<button type="button" class="bb-b" data-act="openpal" title="Paleta de comandos: ir a una página, abrir una ficha o aplicar daño (Ctrl+K)" aria-keyshortcuts="Control+K Meta+K">${svg('#i-bolt')}<span>Ctrl K</span></button>`;
@@ -95,16 +99,27 @@ function visPinta(){
   v.querySelector('use').setAttribute('href',pub?'#i-eye':'#i-lock');
   v.title=pub?'Tiradas públicas: tus jugadores ven las nuevas. Pulsa para hacerlas privadas.':'Tiradas privadas: solo las ves tú. Pulsa para hacerlas públicas.';
 }
+/* las ventanas de mesa abiertas: cuántas hay en un monitor y cuántas en un dispositivo (atenuado si no hay ninguno conectado) */
+function mesasPinta(){
+  const b=$('#bb-mesas');if(!b)return;
+  b.hidden=!(window.__AppShell&&window.__AppShell.mesa)||Store.campaigns.rol()==='jugador';if(b.hidden)return;
+  const ab=mesaEst.abiertas||[],mon=ab.filter(n=>!mesaEsDisp(n)),dis=ab.filter(mesaEsDisp),info=n=>window.__Mandos?window.__Mandos.info(n):null,con=dis.some(n=>{const i=info(n);return i&&i.con.length;});
+  const h=svg('#i-pantalla',mon.length?'':'apagado')+'<span class="bb-n">'+mon.length+'</span>'+(dis.length?svg('#i-movil',con?'':'apagado')+'<span class="bb-n'+(con?'':' apagado')+'">'+dis.length+'</span>':'');
+  if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h;}
+  b.classList.toggle('on',ab.length>0);
+  const t=ab.length?'Ventanas de mesa abiertas: '+ab.map(n=>{const i=mesaEsDisp(n)?info(n):null;return n+' ('+(mesaEsDisp(n)?(i&&i.con.length?i.con.join(', '):'dispositivo sin conectar'):'monitor')+(mesaVent(n).telon?', telón bajado':'')+')';}).join(' · '):'No hay ninguna ventana de mesa abierta';
+  b.title=t;b.setAttribute('aria-label',t);
+}
 function refresca(){
   if(!barra)return;
-  visPinta();
+  visPinta();mesasPinta();
   // la sección actual: <html data-blk> (la pone showView en paginas.js; antes, la marca de la barra de secciones, que ya no existe)
   const b=R.dataset.blk||'';
   barra.querySelectorAll('.bb-sec .bb-b').forEach(a=>{const es=a.dataset.bbBlk===b;a.classList.toggle('on',es);if(es)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
   // el combate: con uno en curso, la píldora de la cabecera (#nav-cbpill, jugador.js) lleva su texto; sin él, el acceso va igual a la pantalla de combate
   const pill=$('#nav-cbpill'),cb=$('#bb-cb'),vivo=!!pill&&!pill.hidden&&!!pill.textContent.trim();
   if(cb){cb.hidden=Store.campaigns.rol()==='jugador';   // el jugador (también el máster en «ver como jugador») no entra al combate
-    cb.classList.toggle('vivo',vivo);const t=cb.querySelector('span'),n=vivo?pill.textContent.trim():'Combate';if(t.textContent!==n)t.textContent=n;cb.classList.toggle('on',document.documentElement.dataset.page==='combate');}
+    cb.classList.toggle('vivo',vivo);const t=cb.querySelector('span'),n=vivo?pill.textContent.trim():'Combate';if(t.textContent!==n)t.textContent=n;const en=document.documentElement.dataset.page==='combate',xe=$('#bb-xe'),exp=en&&/^#explorar/.test(location.hash);cb.classList.toggle('on',en&&!exp);xe.classList.toggle('on',exp);xe.hidden=cb.hidden;}
   // el tablero: solo donde existe (Combate, Campaña y Pantalla del máster); resaltado si está a la vista
   const T=window.__Tablero,tb=$('#bb-tab');
   if(tb){let hay=false;try{hay=!!(T&&T.disponible());}catch{}tb.hidden=!hay;tb.classList.toggle('on',hay&&R.classList.contains('tab-on'));}
@@ -127,6 +142,7 @@ function inicia(){
     if(ms){const g=$('#bb-dados'),ab=!g.classList.contains('abierto');g.classList.toggle('abierto',ab);ms.setAttribute('aria-expanded',String(ab));return;}
     const t=e.target.closest('[data-bb="tablero"]');
     if(t){try{window.__Tablero&&window.__Tablero.oculta();}catch{}luego();return;}
+    if(e.target.closest('[data-bb="mesas"]')){mesaPanelToggle();return;}
     if(e.target.closest('#bb-ocultar'))oculta(true);
   });
   const ind=$('#bb-cant');
@@ -140,7 +156,7 @@ function inicia(){
   pestana.addEventListener('click',()=>{oculta(false);const b=$('#bb-ocultar');if(b)b.focus({preventScroll:true});});
   new MutationObserver(luego).observe(R,{attributes:true,attributeFilter:['data-page','data-blk','class']});
   const pill=$('#nav-cbpill');if(pill)new MutationObserver(luego).observe(pill,{attributes:true,attributeFilter:['hidden'],childList:true,characterData:true,subtree:true});
-  addEventListener('hashchange',luego);document.addEventListener('hdm-prefs',luego);
+  addEventListener('hashchange',luego);document.addEventListener('hdm-prefs',luego);document.addEventListener('hdm-mesa',mesasPinta);
   refresca();pintaDados();
   dispatchEvent(new Event('resize'));   // libroMide: ahora con la clase puesta, el libro sube y deja sitio abajo
 }

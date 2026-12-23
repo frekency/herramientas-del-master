@@ -7,6 +7,7 @@ import {execFile} from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import {ROOT,mime,paginaTest,testNav} from './lib.mjs';
+import {execEdge} from './edge-compartido.mjs';   // un solo Edge para la suite (ver el archivo)
 
 const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe',
   '/usr/bin/google-chrome','/usr/bin/chromium','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
@@ -32,6 +33,9 @@ const TAIL=`<script>
     ok('la vista cuenta en el bloque de la Mesa del máster',document.documentElement.dataset.blk==='utilidades');   // tanda 5: sin la barra de secciones
     ok('la biblioteca lista los documentos con imagen y los de solo texto',q('#ms-docs').querySelectorAll('[data-ms="img"]').length===2);
     // capas
+    ok('los ajustes de la escena y las plantillas nacen plegados, con su resumen',[...document.querySelectorAll('#ms-bar details')].length===2&&!q('#ms-bar details[open]')&&/16:9/.test(q('#ms-res').textContent));
+    ok('la escena vacía ofrece por dónde empezar',document.querySelectorAll('#ms-ov [data-ms="plrapida"]').length>=4);
+    await click('[data-ms="ver"][data-v="viva"]');ok('«Lo que ven los jugadores», con la ventana cerrada, lo dice',MS.ver==="viva"&&!!q("#ms-ov .ms-cerrada"));
     await click('[data-ms="add"][data-t="imagen"]');
     ok('se añade una zona de imágenes vacía y queda elegida',MS.capas.length===1&&MS.capas[0].tipo==='imagen'&&MS.sel===MS.capas[0].id&&!MS.capas[0].nid);
     ok('la caja de edición aparece sobre la vista previa',q('#ms-ov .msb.sel.vacia'));
@@ -177,7 +181,7 @@ function serve(){
 testNav('estudio de la mesa: capas, plantillas y envío',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},async()=>{
   const srv=await serve(),port=srv.address().port,prof=mkdtempSync(path.join(os.tmpdir(),'hdm-est-'));
   try{
-    const dom=await new Promise((ok,ko)=>execFile(BROWSER,['--headless','--disable-gpu','--no-first-run','--no-default-browser-check',
+    const dom=await new Promise((ok,ko)=>execEdge(['--headless','--disable-gpu','--no-first-run','--no-default-browser-check',
       `--user-data-dir=${prof}`,'--virtual-time-budget=60000','--dump-dom',`http://127.0.0.1:${port}/__estudio.html`],{maxBuffer:64<<20,timeout:110000},(e,out)=>e&&!out?ko(e):ok(out)));
     const m=dom.match(/<pre id="__res">([\s\S]*?)<\/pre>/);
     assert.ok(m,'la página no terminó el flujo: '+dom.slice(-300));

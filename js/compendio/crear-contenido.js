@@ -11,6 +11,7 @@ import {curView,fichaHref,route} from './compendio-rutas.js';
 import {refreshCompView} from '../nucleo/jugador.js';
 import {pjCfg} from '../personajes/personajes.js';
 import {QR_SECS,renderHB} from './reglas.js';
+import {campDest,campDestHTML,campMod,modDe} from './modulo-campana.js';
 import {SB_NAME} from '../cuenta/campanas-cuentas-y-sincronizacion.js';
 /* ---------- crear, clonar y editar contenido (módulo «Mi contenido») ---------- */
 const IT_NEW={objetos:'+ Nuevo objeto',dotes:'+ Nueva dote',clases:'+ Nueva clase',especies:'+ Nueva especie',trasfondos:'+ Nuevo trasfondo',reglas:'+ Nueva regla',conjuros:'+ Nuevo conjuro'};
@@ -22,7 +23,8 @@ const IT_FIELDS={
     ['atipo','Tipo de armadura',[['ligera','Ligera'],['media','Media'],['pesada','Pesada'],['escudo','Escudo']]],['aca','CA que da (escudo: lo que suma)','12'],
     ['ades','Modificador de Destreza',[['no','No lo suma'],['todo','Lo suma entero'],['max','Lo suma hasta un máximo']]],['admax','Máximo de Destreza','2'],['afue','Fuerza mínima (0 = ninguna)','0'],['asig','Desventaja en Sigilo','bool'],
     ['mag','Bono mágico',[['','Ninguno'],['1','+1'],['2','+2'],['3','+3']]],['bca','Bono a la CA al llevarlo puesto (anillo, capa…)','1'],['cdc','CD de sus conjuros','15'],['atc','Ataque de sus conjuros (bonificador)','7'],
-    ['cap','Contenedor: peso máximo que aguanta (kg)','15'],['red','Contenedor: reduce el peso de lo que lleva dentro (%)','50']],
+    ['cap','Contenedor: peso máximo que aguanta (kg)','15'],['red','Contenedor: reduce el peso de lo que lleva dentro (%)','50'],
+    ['escrito','Lo que ya lleva escrito (opcional). Cada página empieza con una línea «# Título»','area']],
   dotes:[['cat','Categoría',['Origen','General','Estilo de combate','Don épico'].map(c=>[c,c])],['req','Requisitos','nivel 4+']],
   conjuros:[['en','Nombre en inglés'],['lv','Nivel',[0,1,2,3,4,5,6,7,8,9].map(l=>[l,spLevel(l)])],['sch','Escuela',[['',''],...Object.entries(SCHOOLS)]],['ct','Lanzamiento','1 acción'],['rg','Alcance','45 m'],['dur','Duración','Instantáneo'],['comp','Componentes','V, S, M (…)'],['cls','Clases (con comas)','Mago, Hechicero'],['use','Cómo se usa','TdS DES · Ataque'],['conc','Concentración','bool'],['rit','Ritual','bool']],
   clases:[['sub','Subclases (con comas)'],['info','Atributos básicos (una línea por atributo: «Clave: valor»)','area']],
@@ -37,11 +39,13 @@ const IT_GRUPOS={objetos:[
   ['Ataque o efecto que obliga a tirar',['atq','dano','dtipo','alc','sav','cd','comp'],'Una bomba, un arma propia o un objeto que obliga al objetivo a tirar una salvación. Sale en los ataques de la ficha.',true],
   ['Armadura o escudo',['atipo','aca','ades','admax','afue','asig'],'La CA que da, cuánto de la Destreza se suma, la Fuerza que pide y si estorba al sigilo. Si la llevas equipada, la CA de la ficha se calcula con ella y avisa si el personaje no tiene competencia con ese tipo de armadura (la competencia sale de su clase).',false,'it-g-arm'],
   ['Propiedades mágicas',['mag','bca','cdc','atc'],'El bono mágico suma a la tirada de ataque y al daño de un arma, o a la CA de una armadura o un escudo. Si el objeto pide sintonización, solo cuenta con él sintonizado. Los conjuros se lanzan desde el inventario gastando cargas (ponlas en «Gasto»).',true,'it-g-mag'],
-  ['Contenedor',['cap','red'],'Una bolsa, una mochila o un pack: cuánto peso aguanta, qué porcentaje del peso de lo que lleva dentro se quita y qué objetos trae ya dentro.',true,'it-g-cont']]};   // este bloque solo sale con la categoría «Contenedor»
+  ['Contenedor',['cap','red'],'Una bolsa, una mochila o un pack: cuánto peso aguanta, qué porcentaje del peso de lo que lleva dentro se quita y qué objetos trae ya dentro.',true,'it-g-cont'],
+  ['Libro ya escrito',['escrito'],'Quien reciba el libro lo encuentra con estas páginas. Cada página admite hasta 6000 caracteres; si dejas el cuadro vacío, el libro llega en blanco.',false,'it-g-lib']]};   // este bloque solo sale con la categoría «Contenedor»
 /* Solo se enseñan los campos del ataque que hacen falta según «para acertar». */
 function itObjVis(){
   const ct=$('#it-g-cont'),k=$('#it-f-k');   // el bloque Contenedor se usa con Contenedor y Equipo de aventurero (mochilas, bolsas)
   if(ct&&k){const on=k.value==='contenedor'||k.value==='equipo';if(on&&ct.hidden)ct.open=true;ct.hidden=!on;}
+  const li=$('#it-g-lib');if(li&&k)li.hidden=k.value!=='libro';   // solo un libro llega escrito
   const mg=$('#it-g-mag');if(mg&&k)mg.hidden=!['magico','arma','armadura'].includes(k.value);   // propiedades mágicas: objetos mágicos, armas y armaduras
   const ar=$('#it-g-arm');if(ar&&k)ar.hidden=k.value!=='armadura';   // el bloque de armadura solo sale con la categoría Armadura
   const at=$('#it-f-atipo'),ad=$('#it-f-ades');
@@ -53,6 +57,10 @@ function itObjVis(){
 }
 document.addEventListener('change',e=>{if(['it-f-atq','it-f-k','it-f-atipo','it-f-ades','it-f-gasto'].includes(e.target.id))itObjVis();});
 let itTab='',itOld=null;
+/* Las páginas de un libro ya escrito ↔ el texto del formulario: «# Título» abre página; lo que haya antes de la primera va en una sin título */
+const itPagTxt=l=>(Array.isArray(l)?l:[]).map(e=>'# '+e.t+'\n'+e.x).join('\n\n');
+function itPagLee(s){const l=[];for(const r of String(s||'').replace(/\r/g,'').split('\n')){const m=/^#\s+(.+)$/.exec(r);if(m)l.push({t:m[1].trim().slice(0,80),x:''});else if(l.length)l[l.length-1].x+=r+'\n';else if(r.trim())l.push({t:'Sin título',x:r+'\n'});}
+  return l.slice(0,100).map(e=>({t:e.t,x:e.x.trim().slice(0,6000)}));}
 function myMod(make=true){
   const M=mods();let m=M.list.find(x=>x.mine);
   if(!m&&make){m={id:uid(),mine:true,n:'Mi contenido',ab:'Mío',autor:SB_NAME||'',version:'1.0',lic:'',desc:'Lo que creas o clonas desde el compendio. Se guarda en tu navegador y en tu cuenta.',on:true};M.list.push(m);}
@@ -95,11 +103,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-itcont]');
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='it-cont-n'||e.target.id==='it-conj-n')){e.preventDefault();e.target.id==='it-conj-n'?itConjAdd():itContAdd();}});
 function openItem(ty,x,mode){
   itTab=ty;itOld=mode==='edit'?x.n:null;
-  const one=IT_NEW[ty].replace(/^\+ Nuev[oa] /,'');
   $('#it-h').textContent=mode==='edit'?`Editar · ${x.n}`:x?`Clonar · ${x.n}`:IT_NEW[ty].slice(2);
   $('#it-n').value=x?x.n:'';
   const ARM_V={gasto:()=>x.gasto||(x.cons?'cant':x.uso?'carg':''),atipo:a=>a.tipo,aca:a=>a.tipo==='escudo'?a.bono:a.ca,ades:a=>!a.des?'no':a.desMax!=null?'max':'todo',admax:a=>a.desMax,afue:a=>a.fue||'',asig:a=>!!a.sig};
-  const val=k=>{if(!x)return ty==='objetos'&&k==='r'?'común':'';   // un objeto nuevo es de rareza común salvo que se diga otra
+  const val=k=>{if(k==='escrito')return itPagTxt(x&&x.pag);if(!x)return ty==='objetos'&&k==='r'?'común':'';   // un objeto nuevo es de rareza común salvo que se diga otra
   if(k==='gasto')return ARM_V.gasto();if(k in ARM_V)return x.arm?(ARM_V[k](x.arm)??''):'';const v=x[k];if(k==='cls'||k==='sub')return (v||[]).join(', ');if(k==='info')return Object.entries(v||{}).map(([a,b])=>`${a}: ${b}`).join('\n');return v??'';};
   const campo=([k,l,o])=>{
     if(o==='bool')return `<label class="f"><span>${l}</span><input type="checkbox" id="it-f-${k}" ${x&&(k==='asig'?val(k):x[k]||(k==='ref'&&x._mine&&x.ref===undefined))?'checked':''} style="width:auto"></label>`;
@@ -115,7 +122,8 @@ function openItem(ty,x,mode){
   $('#it-fields').classList.toggle('grupos',!!gr);
   if(ty==='objetos'){itConj=(x&&Array.isArray(x.conj)?x.conj:[]).map(c=>({n:c.n,c:c.c}));itConjRender();itCont=(x&&Array.isArray(x.cont)?x.cont:[]).map(c=>({n:c.n,q:c.q}));itContRender();itObjVis();}
   $('#it-d').value=!x?'':ty==='conjuros'?x.d||'':x.d||'';
-  $('#it-note').textContent=mode==='edit'?'':x?`Si mantienes el nombre, tu versión sustituye a la original de ${x._src||x.book||'su módulo'}; cámbialo para tener las dos.`:`Se guarda en tu módulo «Mi contenido»; desde 📦 Módulos puedes exportarlo o publicarlo.`;
+  $('#it-note').textContent=mode==='edit'?'':x?`Si mantienes el nombre, tu versión sustituye a la original de ${x._src||x.book||'su módulo'}; cámbialo para tener las dos.`:'';
+  $('#it-dest-caja').innerHTML=mode==='edit'?'':campDestHTML('it-dest','Mi contenido (todas mis campañas)');
   $('#itmodal').hidden=false;syncModalOpen();setTimeout(()=>$('#it-n').focus(),0);
 }
 $('#itform').addEventListener('submit',e=>{
@@ -152,6 +160,7 @@ $('#itform').addEventListener('submit',e=>{
       if(x.atq==='sv'){x.arma.sv=x.sav||'des';x.arma.cd=x.cd?Math.round(+x.cd):10;}}
     else delete x.arma;
     delete x.gasto;
+    {const pag=x.k==='libro'?itPagLee(x.escrito):[];delete x.escrito;if(pag.length)x.pag=pag;}
     if(!x.d){const p=[],a=x.arma;   // sin descripción escrita: se resume lo que se ha rellenado
       if(a)p.push('<b>Para acertar:</b> '+(a.sv?'salvación de '+a.sv.toUpperCase()+' CD '+a.cd:a.dist?'tirada de ataque a distancia':'tirada de ataque cuerpo a cuerpo')+(a.dano?'</p><p><b>Daño:</b> '+esc(a.dano)+(a.tipo?' '+esc(a.tipo):''):''));
       if(x.arm){const r=x.arm;p.push(r.tipo==='escudo'?'<b>Escudo:</b> suma '+r.bono+' a la CA':'<b>Armadura '+r.tipo+':</b> CA '+r.ca+(r.des?(r.desMax!=null?' + Des (máx. '+r.desMax+')':' + Des'):'')+(r.fue?' · Fuerza '+r.fue:'')+(r.sig?' · desventaja en Sigilo':''));}
@@ -166,13 +175,13 @@ $('#itform').addEventListener('submit',e=>{
   }
   if(ty==='conjuros'){x.cls=x.cls||[];x.en=x.en||'';x.lv=x.lv||0;}
   if(ty==='trasfondos'&&!x.d)x.d=IT_FIELDS.trasfondos.filter(([k])=>x[k]).map(([k,l])=>`**${l}:** ${x[k]}`).join('\n\n');
-  const md=myMod(),L=md[ty]=md[ty]||[];
+  const enCamp=!itOld&&campDest('it-dest'),md=itOld&&modDe(ty,itOld)||(enCamp?campMod(true):myMod()),L=md[ty]=md[ty]||[];
   if(itOld){const i=L.findIndex(y=>fold(y.n)===fold(itOld));if(i>=0)L.splice(i,1);}
   const j=L.findIndex(y=>fold(y.n)===fold(n));if(j>=0)L.splice(j,1,x);else L.push(x);
   md.on=true;saveMods();refreshMods();
   if(ty==='reglas'&&Array.isArray(pjCfg().hbOn)&&(!itOld||hbOn(itOld)))hbSet(n,true);   // la regla nueva (o renombrada) sigue activa donde ya lo estaba
   $('#itmodal').hidden=true;syncModalOpen();
-  toast(`«${n}» guardado en Mi contenido`);
+  toast(`«${n}» guardado en ${md.mine?'Mi contenido':'el módulo de la campaña'}`);
   if(curView()==='homebrew'){const h=fichaHref('homebrew',n);if(gkTab('homebrew')&&location.hash!==h){renderHB();location.hash=h;}else gkRepinta('homebrew');return;}   // en el libro (C5), la regla guardada se abre en la página derecha
   const h=fichaHref(ty==='objetos'&&route().tab==='armas'&&(x.k==='arma'||x.arma)?'armas':ty,n);if(!$('#bestmodal').hidden){_set_bSel(ty+':'+n);renderBest();}else if(location.hash!==h)location.hash=h;else refreshCompView();
 });
@@ -184,11 +193,11 @@ function itAct(act,b){
   if(act==='itclone')openItem(ty,x,'clone');
   if(act==='itedit')openItem(ty,x,'edit');
   if(act==='itdel'){
-    const md=myMod(false);if(!md)return;md[ty]=(md[ty]||[]).filter(y=>fold(y.n)!==fold(x.n));saveMods();refreshMods();
+    const md=modDe(ty,x.n);if(!md)return;md[ty]=(md[ty]||[]).filter(y=>fold(y.n)!==fold(x.n));saveMods();refreshMods();
     if(ty==='reglas'&&Array.isArray(pjCfg().hbOn))hbSet(x.n,false);
-    toast(`«${x.n}» borrado de Mi contenido`);
+    toast(`«${x.n}» borrado`);
     if(curView()==='homebrew'){renderHB();if(gkTab('homebrew')&&route().slug)location.hash='#homebrew';}else if(curView()==='ficha'||(route().page==='compendio'&&route().slug)){const o=itFind(ty,x.n);if(o)refreshCompView();else location.hash='#compendio/'+(ty==='objetos'&&route().tab==='armas'?'armas':ty);}else{refreshCompView();if(!$('#bestmodal').hidden)renderBest();}   // también con la entrada abierta en el libro
   }
 }
 
-export {IT_NEW,IT_FIELDS,IT_GRUPOS,itObjVis,itTab,itOld,myMod,itBar,itFind,itCont,itConj,itConjRender,itConjAdd,itContRender,itContAdd,openItem,itAct};
+export {itPagTxt,itPagLee,IT_NEW,IT_FIELDS,IT_GRUPOS,itObjVis,itTab,itOld,myMod,itBar,itFind,itCont,itConj,itConjRender,itConjAdd,itContRender,itContAdd,openItem,itAct};

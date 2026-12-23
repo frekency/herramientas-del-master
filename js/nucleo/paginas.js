@@ -1,33 +1,35 @@
 import './acciones.js';
-import {$,esc} from './utilidades-iniciales.js';
-import {allBest} from '../compendio/bestiario-datos.js';
-import {state} from '../combate/estado-combate.js';
-import {combateEnCurso,combateEnCursoTxt} from '../combate/combate.js';
+import {$} from './utilidades-iniciales.js';
+import '../compendio/bestiario-datos.js';
+import '../combate/estado-combate.js';
+import '../combate/combate.js';
 import '../mesa/mesa-estudio-inspector.js';   // (el orden de siempre; msRender lo llama ahora la página Pantalla del máster de mesa-master.js)
-import {activeMods,MODTB} from '../compendio/modulos.js';
-import {PARTY,SPELL_LIST} from '../compendio/conjuros-datos.js';
+import {MODTB} from '../compendio/modulos.js';
+import '../compendio/conjuros-datos.js';
 import {renderParty} from '../campana/grupos-campana.js';
 import {_set_tbBorr,TABLES} from '../compendio/tablas.js';
-import {pendAll} from '../compendio/modulos-pantalla.js';
-import {_set_cmTab,CM_TABS,cmTab,compList,LIBROS_CM} from '../compendio/compendio.js';
+import '../compendio/modulos-pantalla.js';
+import {_set_cmTab,CM_TABS,cmTab,LIBROS_CM} from '../compendio/compendio.js';
 import {GK,GK_PROPIAS,gkPropia,gkTab} from '../compendio/compendio-libros.js';
 import {_set_catSec,_set_catVista,grEstanteria,libroMide} from '../portada/portada-estanteria.js';
 import {grBarra} from '../portada/portada-barra-y-vida.js';
 import {fillSpellFilters} from '../compendio/compendio-conjuros.js';
 import {CTABS,route,slugOf,viewOf} from '../compendio/compendio-rutas.js';
 import {BLOQUE,esJug,JUG_CAMP,JUG_NO,jugSinPj,navCombat,navRev,refreshCompView} from './jugador.js';
-import {_set_cpBorr,CP,cpName} from '../campana/campana-datos.js';
-import {PJ,PJC,pjCargado,pjLoad} from '../personajes/personajes-motor.js';
+import {_set_cpBorr} from '../campana/campana-datos.js';
+import '../personajes/personajes-motor.js';
 import {gdRuta,gdSale} from '../diario/diario-libro.js';
 import {crRuta,crSale} from '../cronica/cronica.js';
 import {mapaRuta,mapaSale} from '../mapas/consultar-mapa.js';
+import {xeRuta} from '../combate/exploracion.js';
 import {genRuta,genSale} from '../mapas/generador-mapas.js';
+import {gesRuta,gesSale} from '../mapas/gestor-mapas.js';
 import {mmNombre,mmPuede,mmRuta,mmSale} from '../mesa/mesa-master.js';
 import {_set_pjAutoNuevo,pjRoute} from '../personajes/personajes.js';
 import {renderCampana} from '../campana/campana.js';
-import {sesHoy,sesRender,sesUsa} from '../campana/sesiones-y-reloj.js';
+import {sesRender} from '../campana/sesiones-y-reloj.js';
 import {fondoAviso} from './descansos-bloqueo-y-aspecto.js';
-import {campNoCrea,campPrimera,campVacia,mcCompartidos,nombreCampVisible} from '../cuenta/campanas-cuentas-y-sincronizacion.js';
+import {campPrimera} from '../cuenta/campanas-cuentas-y-sincronizacion.js';
 import '../cuenta/catalogo-comunidad.js';   // (el orden de evaluación de siempre; loadCatalog lo llama ahora la página Módulos de mesa-master.js)
 /* ---------- páginas: #inicio, #jugadores, #criaturas y #conjuros ---------- */
 function showView(){
@@ -64,7 +66,7 @@ function showView(){
   // B6: el jugador sin personaje unido a la campaña activa no ve Campaña, Jugar, Grupo, su diario ni La Crónica: va a Campañas del catálogo, donde su libro
   // lleva el aviso «une uno de tus personajes» (sin página aparte)
   if(JUG_CAMP.includes(v2)&&jugSinPj()){_set_catSec('camp');_set_catVista('indice');location.replace('#inicio');return;}
-  const pages=['inicio','campana','jugadores','encuentros','personajes','criaturas','conjuros','compendio','ficha','referencia','homebrew','armas','mesa-master','diario','cronica','mapa','generador'],isPage=pages.includes(v2);   // D8: sin 'tablas' (su pantalla es el libro de #view-compendio); sin 'cambios', 'modulos', 'revision', 'cambios-jugadores' ni 'mesa' (páginas de #view-mesa-master)
+  const pages=['inicio','campana','jugadores','encuentros','personajes','criaturas','conjuros','compendio','ficha','referencia','homebrew','armas','mesa-master','diario','cronica','mapa','generador','mapas'],isPage=pages.includes(v2);   // D8: sin 'tablas' (su pantalla es el libro de #view-compendio); sin 'cambios', 'modulos', 'revision', 'cambios-jugadores' ni 'mesa' (páginas de #view-mesa-master)
   for(const id of pages)$('#view-'+id).hidden=v2!==id;
   if(r.page==='campana')renderCampana();
   $('main.wrap').hidden=isPage;
@@ -89,6 +91,8 @@ function showView(){
   if(v2==='diario')gdRuta(r.slug);else gdSale();
   if(v2==='cronica')crRuta(r.slug);else crSale();   // La Crónica (tanda 4): el libro del jugador
   if(v2==='mapa')mapaRuta(r.slug);else mapaSale();   // Consultar mapa
+  if(v2==='explorar'||v2==='combate')xeRuta(v2);   // #explorar y #combate son el mismo libro: cada ruta enseña los mapas de su momento
+  if(v2==='mapas')gesRuta(r.slug);else gesSale();   // la sección «Mapas» (solo máster)
   if(v2==='generador')genRuta();else genSale();   // el Generador de mapas (solo máster: JUG_NO)
   if(r.page!=='campana')_set_cpBorr(null);if(!(r.page==='compendio'&&r.tab==='tablas'&&r.slug))_set_tbBorr(null);   // D6: los borradores de nota y de tabla no sobreviven a otra vista (D8: la de Tablas es su libro)
   if(r.page==='compendio'){if(v2==='conjuros')fillSpellFilters();refreshCompView(gkSigue);}
@@ -101,9 +105,9 @@ function showView(){
 /* el título de la vista en la barra de una fila (T4): el nombre de la pantalla; en el compendio, el del libro abierto */
 const BAR_TIT={inicio:'Inicio',campana:'Campaña',jugadores:'Grupo',encuentros:'Encuentros',personajes:'Personajes',compendio:'Compendio',
   ficha:'Compendio',referencia:'Referencia',homebrew:'Homebrew',
-  diario:'Diario',cronica:'La Crónica',mapa:'Mapa',generador:'Generador de mapas'};
+  diario:'Diario',cronica:'La Crónica',mapa:'Mapa',generador:'Generador de mapas',mapas:'Mapas'};
 function barTitulo(r,v2,isPage){
-  if(!isPage)return 'Combate';
+  if(!isPage)return v2==='explorar'?'Exploración':'Combate';
   if(v2==='mesa-master')return mmNombre();   // «Mesa del máster» o, para el jugador, «Mi mesa»
   if(r.page==='compendio'){const t=CTABS.find(x=>x[0]===r.tab);return t?t[1]:'Compendio';}
   return BAR_TIT[v2]||'';

@@ -35,7 +35,8 @@ function datos(){
   {const mt=state.mapasTacticos.find(x=>x.id===state.mapaFoco);if(mt&&mt.tipo==='persecucion')return datosPer(fecha,mapa);}
   // las que huyeron del combate (state.huidas) salen en su bando como «huyó»: ni caídas ni en pie
   const huidas=Array.isArray(state.huidas)?state.huidas:[];
-  const bandos=state.factions.map(f=>({nombre:f.name,criaturas:[...state.creatures.filter(c=>c.factionId===f.id).map(c=>({n:c.name,hp:c.hp,max:c.maxHp,estado:estadoDe(c)})),
+  const noFue=new Set(state.summary&&state.summary.fuera||[]);   // estaban en el mapa, pero no en este combate
+  const bandos=state.factions.map(f=>({nombre:f.name,criaturas:[...state.creatures.filter(c=>c.factionId===f.id&&!c.fuera&&!noFue.has(c.id)).map(c=>({n:c.name,hp:c.hp,max:c.maxHp,estado:estadoDe(c)})),
     ...huidas.filter(c=>c.factionId===f.id).map(c=>({n:c.name,hp:c.hp,max:c.maxHp,estado:'huyó'}))]})).filter(b=>b.criaturas.length);
   let reg=RegistroCombate.texto(RegistroCombate.comprimir(state.log));
   if(reg.length>MAX_REG)reg='… (se omiten las primeras líneas)\n'+reg.slice(reg.length-MAX_REG+40);

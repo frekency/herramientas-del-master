@@ -79,6 +79,7 @@ function atender(raiz, req, res) {
   // Se usa la ruta cruda: «..» (también codificado) se comprueba en resolver().
   let urlPath = (req.url || '/').split('?')[0].split('#')[0];
   if (urlPath === '/' || urlPath === '') urlPath = '/index.html';
+  if (urlPath === '/mesa.html') urlPath = '/desktop/mesa.html';   // en la web compilada está en la raíz (tools/compilar-web.mjs)
 
   const absoluta = resolver(raiz, urlPath);
   if (!absoluta) return texto(res, 403, 'Prohibido');

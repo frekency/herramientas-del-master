@@ -289,13 +289,14 @@ async function guarda(){
     if(!img){toast('El mapa es demasiado grande para guardarlo como imagen');return;}
     sesCarga();
     const it=Notas.norm({tipo:'lugar',nombre:String(nombre).trim()||def,mapa:img.mapa,campos:{clase:claseLugar(m),combate,...(combate?{cuadricula:{...img.cuadricula,cuad:true}}:{}),
-      generado:{tipo:m.tipo,semilla:G.semilla,parametros:G.P,casilla_m:L,estilo:estiloDibujo()}}});
+      generado:{tipo:m.tipo,semilla:G.semilla,parametros:G.P,casilla_m:L,estilo:estiloDibujo()},plano:combate?Plano.deGenerador(m,L):null}});
     if(!it||!it.mapa||(combate&&!it.campos.cuadricula)){toast('No se ha podido guardar el lugar');return;}
     CP.push(it);_set_cpDirty(true);cpFlush();
     const r=await enMetros(Dlg.elige(`«${it.nombre}» ya es un lugar de la campaña${combate?`, listo para el combate con casillas de ${coma(L)} m`:' (sin combate)'}.`,
-      [{t:'Verlo en Consultar mapa'},...(combate?[{t:'Usar en el combate'}]:[])],{cancelar:'Seguir aquí'}));
+      [{t:'Verlo en Consultar mapa'},...(combate?[{t:'Usar en el combate'},{t:'Sus paredes y luces'}]:[])],{cancelar:'Seguir aquí'}));
     if(r===0)location.hash='#mapa/'+encodeURIComponent(it.id);
     else if(r===1)mpUsarLugar(it.id);
+    else if(r===2)location.hash='#mapas/'+encodeURIComponent(it.id);   // la sección «Mapas»: ya lleva las paredes, las puertas y las salas del generador
   }catch(e){console.warn('guardar lugar',e);toast('No se ha podido guardar el lugar');}
   finally{G.ocupado=false;if(b){b.disabled=false;b.removeAttribute('aria-busy');}}
 }

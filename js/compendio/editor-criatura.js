@@ -6,12 +6,13 @@ import {commit,get,log,toast} from '../combate/combate.js';
 import {render} from '../combate/combate-render.js';
 import {_set_bSel,renderBest} from './bestiario.js';
 import {gkTab} from './compendio-libros.js';
+import {campDest,campDestHTML,crCampGuarda,crDeCamp} from './modulo-campana.js';
 import {crSrc,renderCreatureView} from './compendio-criaturas.js';
 import {curView,fichaHref,route} from './compendio-rutas.js';
 import {refreshCompView} from '../nucleo/jugador.js';
 import {imgReduce} from '../campana/sesion-en-juego.js';
 /* ---------- editor ---------- */
-let edKey=null, edRelink=null, edInst=null, edPrevHp=null;
+let edKey=null, edCid='', edRelink=null, edInst=null, edPrevHp=null;
 function secToText(arr){return (arr||[]).map(a=>`### ${a[0]}${a[2]?` (${a[2]})`:''}\n${a[1]}`).join('\n\n');}
 function textToSec(t){
   const out=[];let cur=null;
@@ -27,9 +28,11 @@ function textToSec(t){
   return out.filter(a=>a[0]||a[1]);
 }
 function openEditor(m,{asNew=false,relink=null,inst=null}={}){
-  edInst=inst;edKey=asNew||inst?null:(m&&m.id?m.id:null);edRelink=relink;
+  edInst=inst;edKey=asNew||inst?null:(m&&m.id?m.id:null);edCid=!asNew&&!inst&&!edKey&&crDeCamp(m)?m.cid:'';   // edCid: la criatura es del módulo de la campaña abierta
+  $('#ed-dest-caja').innerHTML=inst||edKey||edCid?'':campDestHTML('ed-dest','Mi bestiario (todas mis campañas)');
+  edRelink=relink;
   m=m||{n:'',sz:'Medium',ty:'Humanoid',ab:[10,10,10,10,10,10]};edPrevHp=m.hp??null;
-  $('#ed-h').textContent=inst?`Ficha en este encuentro · ${m.n}`:edKey?`Editar · ${m.n}`:(m.n?`Nueva a partir de ${m.n}`:'Nueva criatura');
+  $('#ed-h').textContent=inst?`Ficha en este encuentro · ${m.n}`:edKey||edCid?`Editar · ${m.n}`:(m.n?`Nueva a partir de ${m.n}`:'Nueva criatura');
   $('#ed-sz').innerHTML=Object.entries(SIZE).map(([k,v])=>`<option value="${k}" ${k===m.sz?'selected':''}>${v}</option>`).join('');
   const set=(id,v)=>$(id).value=v??'';
   set('#ed-n',asNew&&m.n&&!edRelink?`${m.n} (variante)`:m.n);set('#ed-ty',m.ty);set('#ed-al',m.al);set('#ed-cr',m.cr);set('#ed-xp',m.xp);set('#ed-ac',m.ac);set('#ed-hp',m.hp);set('#ed-hd',m.hd);set('#ed-in',m.in);set('#ed-sp',m.sp);set('#ed-src',crSrc(m));
@@ -58,7 +61,7 @@ function edCalcRender(){
 }
 $('#ed-calc').addEventListener('click',e=>{
   const k=e.target.dataset.edcalc;if(!k)return;
-  const v=edVals(),pb=profB({cr:v.cr}),set=(id,x)=>{$(id).value=x;};
+  const v=edVals(),set=(id,x)=>{$(id).value=x;};
   if(k==='hp'){const {n,die,con}=edDice(v),f=n*con;set('#ed-hd',`${n}d${die}${f?(f>0?'+':'')+f:''}`);set('#ed-hp',Math.max(1,Math.floor(n*(die+1)/2+f)));}
   else if(k==='in')set('#ed-in',mod(v.ab[1]));
   else if(k==='sv')AB.forEach((_,i)=>set('#ed-sv'+i,mod(v.ab[i])));
@@ -91,14 +94,15 @@ $('#editform').addEventListener('submit',e=>{
       c.la=laMax(m);c.lr=lrMax(m);log(`${c.name}: ficha editada en el encuentro`);});toast(`Ficha de «${c.name}» editada solo en este encuentro`);}
     return;
   }
-  const i=MY.findIndex(x=>x.id===m.id);if(i>=0)MY[i]=m;else MY.push(m);saveBest();
-  const key='my:'+m.id;
+  const enCamp=!edKey&&(!!edCid||campDest('ed-dest'));let key='my:'+m.id;
+  if(enCamp){if(edCid)m.cid=edCid;key=crCampGuarda(m);}
+  else{const i=MY.findIndex(x=>x.id===m.id);if(i>=0)MY[i]=m;else MY.push(m);saveBest();}
   if(edRelink)commit(()=>{for(const c of state.creatures)if(edRelink.includes(c.id)){c.tpl=key;c.la=laMax(m);c.lr=lrMax(m);}});
   $('#editmodal').hidden=true;
   if(!$('#bestmodal').hidden){_set_bSel(key);renderBest();}else document.body.classList.remove('modal-open');
   render();if(curView()==='ficha'&&route().tab==='criaturas'){const h=fichaHref('criaturas',m.n);if(location.hash!==h)location.hash=h;else refreshCompView();}
   else if(curView()==='criaturas'&&gkTab('criaturas')){renderCreatureView();const h=fichaHref('criaturas',m.n);if(route().slug&&location.hash!==h)location.hash=h;else refreshCompView();}   // Bestiario (C3): el índice con la criatura nueva y, si había una abierta, la guardada
-  toast(`«${m.n}» guardada en tu bestiario`);
+  toast(`«${m.n}» guardada en ${enCamp?'el módulo de la campaña':'tu bestiario'}`);
 });
 
 export {edKey,edRelink,edInst,edPrevHp,secToText,textToSec,openEditor,edVals,edDice,edCalcRender,edImg,edTok,edImgsRender};

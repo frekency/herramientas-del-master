@@ -16,6 +16,7 @@ import {esJug,navCombat,refreshCompView} from '../nucleo/jugador.js';
 import {pjRender} from '../personajes/personajes.js';
 import {evCheck,evRender} from '../campana/eventos.js';
 import {cpRenderTabs,epRender} from '../campana/campana.js';
+import {mesaEnvia} from '../mesa/mesa-envio.js';
 /* ---------- libro del combate (css/combate/libro-combate.css): desde 681 px, con el estilo de cuero, en #combate y fuera de la ficha a pantalla completa.
    Los nodos no se copian: cambian de contenedor (con una marca para volver a su sitio al salir del libro). La banda de turnos (#rail)
    cubre las dos páginas; el resumen del final (#endsum) pasa a la página derecha; Registro, Opciones, Bandos, Añadir criatura y Encuentros son
@@ -51,7 +52,9 @@ function cbSync(){   /* true si ha cambiado entre libro y una columna */
   cbPinta();return true;
 }
 /* las páginas que se ven: en la vista Minimalista, «Registro» (cinta y página) no sale hasta que tenga entradas (decisión del Sr. Soto, 2026-12-11) */
-const cbPagsVis=()=>CB_PAGS.filter(p=>(!esPer()||(p[0]!=='bandos'&&p[0]!=='encuentros'))&&(p[0]!=='registro'||document.documentElement.dataset.view!=='mini'||state.log.length>0));
+/* explorando (js/combate/exploracion.js) no hay bandos, encuentros ni opciones de combate, y la primera página es «Presentes» */
+const cbExp=()=>MapasTacticos.modo(state)==='explorar';
+const cbPagsVis=()=>CB_PAGS.filter(p=>(!cbExp()||!['bandos','encuentros','opciones'].includes(p[0]))&&(!esPer()||(p[0]!=='bandos'&&p[0]!=='encuentros'))&&(p[0]!=='registro'||document.documentElement.dataset.view!=='mini'||state.log.length>0));
 const cbPerSub=p=>!p?'Sin empezar':p.fase==='turnos'||p.fase==='cuenta0'?`Ronda ${p.ronda}`:p.fase==='alcanzada'?'Alcanzada':p.fase==='terminada'?'Terminada':'Sin empezar';   // el estado de una persecución, para la cabecera
 function cbIr(p,foco){
   if(!cbPagsVis().some(x=>x[0]===p))return;cbPag=p;cbPinta();
@@ -63,10 +66,10 @@ function cbPinta(){
   const W=$('main.wrap');if(!W)return;
   const V=cbPagsVis();if(!V.some(x=>x[0]===cbPag))cbPag='iniciativa';   /* la página en que se estaba ya no se ve (Registro en Minimalista): a la primera */
   W.dataset.cbpag=cbPag;
-  const i=V.findIndex(x=>x[0]===cbPag),s=state,per=esPer();
-  const P=per&&i===0?['iniciativa','Persecución','wind']:V[i];   // en una persecución, la primera página es «Persecución» (misma cinta, otro nombre e icono)
-  for(const [k,nm0] of CB_PAGS){const b=$('#cbp-'+k);if(b){const on=k===cbPag,nm=k==='iniciativa'&&per?'Persecución':nm0;b.hidden=!V.some(x=>x[0]===k);b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;if(b.title!==nm)b.title=nm;
-    if(k==='iniciativa'){const t=b.querySelector('.cb-tx'),u=b.querySelector('use'),h=per?'#i-wind':'#i-sword';if(t&&t.textContent!==nm)t.textContent=nm;if(u&&u.getAttribute('href')!==h)u.setAttribute('href',h);}}}
+  const i=V.findIndex(x=>x[0]===cbPag),s=state,per=esPer(),exp=cbExp();
+  const P0=per?['iniciativa','Persecución','wind']:exp?['iniciativa','Presentes','people']:CB_PAGS[0],P=i===0?P0:V[i];   // en una persecución, la primera página es «Persecución» (misma cinta, otro nombre e icono)
+  for(const [k,nm0] of CB_PAGS){const b=$('#cbp-'+k);if(b){const on=k===cbPag,nm=k==='iniciativa'?P0[1]:nm0;b.hidden=!V.some(x=>x[0]===k);b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;if(b.title!==nm)b.title=nm;
+    if(k==='iniciativa'){const t=b.querySelector('.cb-tx'),u=b.querySelector('use'),h='#i-'+P0[2];if(t&&t.textContent!==nm)t.textContent=nm;if(u&&u.getAttribute('href')!==h)u.setAttribute('href',h);}}}
   {const lg=$('.logpanel');if(lg)lg.toggleAttribute('data-sinlog',!s.log.length);}   /* en una columna (Minimalista), el panel del registro tampoco sale vacío */
   if(cbOn)$('#cbizq').setAttribute('aria-labelledby','cbp-'+cbPag);
   {const t=`página ${i+1} de ${V.length}`,e=$('#cbpn');if(e.textContent!==t)e.textContent=t;}   // aria-live: solo cuando cambia
@@ -75,6 +78,7 @@ function cbPinta(){
   const nom=mtNombre(s.mapaFoco)||T('Combate'),n=s.order.length;
   const sub=s.active?`${T('Ronda')} ${s.round} · ${T('turno')} ${$('#turn').textContent.replace('/',' de ')}`:s.summary?`Terminado en la ronda ${s.summary.r}`:T('Sin empezar');
   $('#cbrot').textContent=per?(i?nom:`Persecución · ${cbPerSub(s.persecucion)}`):i||s.active?(i?nom:'Mapa táctico'):`Mapa táctico · ${sub}`;   /* con el combate en marcha, ronda y turno van en la cabecera de «Turnos» (no se repiten aquí) */
+  if(exp)$('#cbrot').textContent=i?'Exploración · '+nom:'Exploración';
   $('#cbtit').textContent=i?P[1]:nom;
   $('#cbptit').textContent=nom;$('#cbplema').textContent=s.active?'':s.summary?'Terminado':T('Sin empezar');
   const nb=new Set(s.creatures.map(c=>c.factionId)).size,ent=!n&&!esJug(),pts=ent?mtPartidas():[];   /* la entrada del mapa vacío: Crear, Cargar y (si hay combates sin terminar) Retomar */
@@ -83,6 +87,7 @@ function cbPinta(){
   {const rb=$('#cbpret'),cb=$('#cbpenc [data-act="encpick"]');rb.hidden=!pts.length;rb.classList.toggle('primary',!!pts.length);if(cb)cb.classList.toggle('primary',!pts.length);   /* el destacado: Retomar si lo hay; si no, Cargar */
     if(pts.length){const hp=pts.some(mtEsPer),t=pts.length===1?`Retomar ${mtEsPer(pts[0])?'la persecución ':''}«${mtPartidaNom(pts[0])}» · ronda ${pts[0].resumen.ronda}`:`Retomar (${pts.length} ${hp?'partidas':'combates'} sin terminar)`,ti=pts.length===1?`Retoma ${mtPartidaTxt(pts[0])} donde se quedó`:`Elige qué ${hp?'partida':'combate'} sin terminar retomas`;
       if($('#cbpretl').textContent!==t)$('#cbpretl').textContent=t;if(rb.title!==ti)rb.title=ti;if(pts.length>1)rb.setAttribute('aria-haspopup','dialog');else rb.removeAttribute('aria-haspopup');}}
+  if(ganchos.libro)ganchos.libro(exp);   // la portada y los botones de la exploración
   if(cbOn)$('#cfgbtn').setAttribute('aria-expanded',cbPag==='opciones');   /* «Ajustes» de la vista Minimalista: abierto = la página de Opciones */
 }
 /* al entrar o salir del libro hay que repintar: el statblock de la criatura desplegada está en la página derecha (libro) o dentro de su fila (una columna) */
@@ -189,7 +194,7 @@ function render(){
   /* ventana de mesa: al empezar un combate el orden pasa a la mesa (si está abierta) y al terminarlo se limpia */
   if(window.__AppShell){
     if(!mtFocoFijo()){   /* con el foco en un mapa de mesa fija, las ventanas «sigue» se quedan como están: su orden lo lleva mtMesaSync */
-      if(!state.active&&mesaWasActive&&mesaIni){_set_mesaIni(false);if(!mtFijaDe(1)){mesaEst.que='nada';window.__AppShell.mesa.enviar({tipo:'limpiar'});}}   /* la ventana 1 de un mapa fijo no se limpia */
+      if(!state.active&&mesaWasActive&&mesaIni){_set_mesaIni(false);if(!mtFijaDe(1)){mesaEst.que='nada';mesaEnvia({tipo:'limpiar'});}}   /* la ventana 1 de un mapa fijo no se limpia */
       _set_mesaWasActive(!!state.active);
       if(mesaIni||mesaEscIniOn())mesaSendIni(false);
     }

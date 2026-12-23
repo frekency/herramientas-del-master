@@ -10,3 +10,6 @@ resultado-tests.txt
 supabase/.temp/
 
 node_modules/
+
+# prototipos y sus capturas (más de 1 GB): trabajo local, nunca al repositorio
+prototipos/

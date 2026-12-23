@@ -8,6 +8,7 @@ import {MS,msVivo} from '../mesa/mesa-estudio.js';
 import {pjSel} from '../personajes/personajes-motor.js';
 import {pjGet} from '../personajes/personajes.js';
 import {grEfecto} from '../nucleo/descansos-bloqueo-y-aspecto.js';
+import {mesaEnvia} from '../mesa/mesa-envio.js';
 /* ---------- historial de tiradas ----------
    Una entrada por tirada que hace el usuario: {id, t, quien, etq, det, total, nat20, nat1, tipo ('d20'|'daño'|'otra'), marcas, pub}. La forma, el recorte
    y la fusión son puros y viven en js/dados/tiradas-core.js (Tiradas). Todo va en la cuenta; no hay copia local (la web solo guarda la pestaña):
@@ -149,7 +150,7 @@ function pjTirar(b){
   const md=+b.dataset.mod||0,pn=Math.min(0,+b.dataset.pen||0),lbl=b.dataset.lbl||'',s=typeof pjGet==='function'?pjGet(pjSel):null,who=s?s.f.nombre:'';   // pn: cansancio, se aplica al final de la tirada
   const S=window.__AppShell,mt=md+pn,V=pjVentaja(s&&s.f,b.dataset.clave),dos=!!V.elige;   // V: ventaja del selector de la hoja y de la clase (no state.adv, que es del combate)
   // la mesa en vivo solo recibe tiradas normales: con ventaja o desventaja se tira aquí, en la bandeja local
-  if(!dos&&S&&S.mesa&&typeof msVivo==='function'&&msVivo()&&MS.capas.some(c=>c.visible&&c.tipo==='dados')){MS.etq=(who?who+' · ':'')+lbl;MS.tq={quien:who,etq:lbl,tipo:'d20',marcas:pn?['cansancio']:[]};S.mesa.enviar({tipo:'dados',notacion:'1d20'+(mt?(mt<0?'-':'+')+Math.abs(mt):''),ventana:MS.vent});toast(T('Tirando')+'… '+lbl,2500);return;}   // MS.tq: para el historial, al volver por mesaResultado
+  if(!dos&&S&&S.mesa&&typeof msVivo==='function'&&msVivo()&&MS.capas.some(c=>c.visible&&c.tipo==='dados')){MS.etq=(who?who+' · ':'')+lbl;MS.tq={quien:who,etq:lbl,tipo:'d20',marcas:pn?['cansancio']:[]};mesaEnvia({tipo:'dados',notacion:'1d20'+(mt?(mt<0?'-':'+')+Math.abs(mt):''),ventana:MS.vent});toast(T('Tirando')+'… '+lbl,2500);return;}   // MS.tq: para el historial, al volver por mesaResultado
   if(dadosBandejaOn()){dadosBandeja({grupos:[{qty:dos?2:1,sides:20}],elige:V.elige,mod:md,pen:pn,quien:who,etq:lbl,tipo:'d20',boton:b,hoja:true,...(V.notas.length?{cuenta:R=>({notas:[...V.notas,...R.notas]})}:{})});return;}   // la bandeja enseña el resultado
   const a=d20(),a2=dos?d20():a,nat=V.elige==='max'?Math.max(a,a2):V.elige==='min'?Math.min(a,a2):a,tot=nat+md+pn;
   const msg=(who?who+' · ':'')+lbl+': '+tot+' (d20 '+(dos?a+' / '+a2+' → '+nat:a)+' '+sgn(md)+(pn?' − '+(-pn)+' '+T('cansancio'):'')+')'+V.notas.map(n=>' · '+n).join('')+(nat===20?' · '+T('¡Natural 20!'):nat===1?' · '+T('pifia'):'');

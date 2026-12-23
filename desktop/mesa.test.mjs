@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import Module, { createRequire } from 'node:module';
-const { validar } = createRequire(import.meta.url)('./mesa.js');
+const { validar, validarAccion } = createRequire(import.meta.url)('./mesa.js');
 
 test('imagen: solo data: png/jpeg/webp', () => {
   assert.deepEqual(validar({ tipo: 'imagen', src: 'data:image/png;base64,AAAA', titulo: 'Mapa' }), { tipo: 'imagen', src: 'data:image/png;base64,AAAA', titulo: 'Mapa' });
@@ -94,6 +94,29 @@ test('mapa de combate: cuadrícula acotada, fichas validadas y las ocultas no ll
   assert.equal(validar({ tipo: 'escena', aspecto: 'raro', capas: [] }).aspecto, '16:9');
   const i = validar({ tipo: 'escena', capas: [{ tipo: 'iniciativa', orient: 'h', tokens: false }, { tipo: 'iniciativa', orient: 'x' }] }).capas;
   assert.deepEqual([i[0].orient, i[0].tokens, i[1].orient, i[1].tokens], ['h', false, 'v', true]);
+});
+
+test('mapa táctico de Combate: tablero acotado, enlace https, mediciones, turno y caído; las ocultas no llegan nunca', () => {
+  const tac = { w: 2800, h: 1960, casilla: 70, ox: 0, oy: 0, cols: 40, filas: 28, x0: .25, y0: .25, x1: .75, y1: .75, real: true };
+  const capa = c => validar({ tipo: 'escena', capas: [{ tipo: 'mapa', id: 'm', x: 0, y: 0, w: 100, h: 100, tac, ...c }] }).capas[0];
+  const m = capa({ src: 'https://x.y/a.png', areas: PNG, titulo: 'Cripta', tokens: [{ id: 'a', x: 1, y: 2, n: '', ini: 'GOBL', turno: true, caido: 1, hp: 9 }, { id: 'b', n: 'Secreto', oculto: true }] });
+  assert.deepEqual(m.tac, tac);
+  assert.deepEqual([m.src, m.areas, m.titulo], ['https://x.y/a.png', PNG, 'Cripta']);
+  assert.deepEqual([m.tokens.length, m.tokens[0].ini, m.tokens[0].turno, m.tokens[0].caido], [1, 'GOB', true, false]);
+  assert.ok(!JSON.stringify(m).includes('Secreto') && !JSON.stringify(m).includes('hp'));
+  assert.deepEqual((({ x0, y0, x1, y1 }) => [x0, y0, x1, y1])(capa({ tac: { ...tac, x0: .9, x1: .1 } }).tac), [0, 0, 1, 1], 'una zona imposible es el mapa entero');
+  assert.deepEqual([capa({ src: 'http://x.y/a.png' }).src, capa({ areas: 'https://x.y/a.png' }).areas], ['', '']);
+  assert.equal(capa({ tac: null, src: 'https://x.y/a.png' }).src, '', 'un mapa suelto solo admite imágenes incrustadas');
+});
+
+test('mapa táctico: la niebla solo entra en base64 acotada y el hueco de los personajes llega como sí o no', () => {
+  const tac = { w: 2800, h: 1960, casilla: 70, ox: 0, oy: 0, cols: 40, filas: 28, x0: 0, y0: 0, x1: 1, y1: 1, real: false };
+  const capa = (t, tokens = []) => validar({ tipo: 'escena', capas: [{ tipo: 'mapa', id: 'm', x: 0, y: 0, w: 100, h: 100, tac: { ...tac, ...t }, tokens }] }).capas[0];
+  assert.equal(capa({ niebla: 'AAD/+w==' }).tac.niebla, 'AAD/+w==');
+  for (const n of ['<img>', 'A'.repeat(8004), 5, null]) assert.ok(!('niebla' in capa({ niebla: n }).tac), String(n).slice(0, 9));
+  assert.equal(capa({ sombra: 'AAD/+w==' }).tac.sombra, 'AAD/+w==', 'la luz, igual');
+  for (const n of ['<img>', 'A'.repeat(16004), 5, null]) assert.ok(!('sombra' in capa({ sombra: n }).tac), String(n).slice(0, 9));
+  assert.deepEqual(capa({}, [{ id: 'a', hueco: true }, { id: 'b', hueco: 'si' }]).tokens.map(t => t.hueco), [true, false]);
 });
 
 test('iniciativa: tope de filas y ronda acotada', () => {
@@ -231,7 +254,7 @@ test('escena: la capa del resumen del grupo guarda qué se enseña y las columna
 // ===== iniciativa por ventana (mapas tácticos con la mesa «fija»): el reparto del proceso principal, con Electron simulado =====
 // Carga main.js de verdad con un «electron» de mentira: las ventanas son objetos que apuntan lo que reciben. Cada carga es un proceso principal nuevo.
 const requerir = createRequire(import.meta.url);
-function cargarMain() {
+function cargarMain(monitores = 1) {
   const canales = {}, ventanas = [];
   let arranque = null;
   class Ventana {
@@ -240,7 +263,8 @@ function cargarMain() {
       this.webContents = { send: (c, v) => this.recibido.push([c, v]), setWindowOpenHandler() {}, on() {}, isLoading: () => false };
       ventanas.push(this);
     }
-    loadURL() {} setMenu() {} getPosition() { return [0, 0]; } setPosition() {} isMinimized() { return false; } restore() {} show() {} focus() {}
+    loadURL() {} setMenu() {} getPosition() { return [0, 0]; } setPosition() {} isMinimized() { return !!this.min; } minimize() { this.min = true; } restore() { this.min = false; } show() {} focus() {} getBounds() { return {}; } showInactive() {} isFocused() { return false; }
+    setFullScreen(v) { this.completa = v; }
     isDestroyed() { return this.cerrada; }
     on(ev, f) { this.ev[ev] = f; }
     close() { this.cerrada = true; if (this.ev.closed) this.ev.closed(); }
@@ -250,6 +274,7 @@ function cargarMain() {
     app: { requestSingleInstanceLock: () => true, quit() {}, whenReady: () => ({ then: f => { arranque = f; } }), on() {}, setAsDefaultProtocolClient() {}, getPath: () => '.' },
     BrowserWindow: Ventana, protocol: { registerSchemesAsPrivileged() {}, handle() {} }, net: {}, shell: {}, Menu: { setApplicationMenu() {}, buildFromTemplate: t => ({ t, popup() {} }) }, dialog: {},   // buildFromTemplate: en macOS main.js monta la barra de menús del sistema
     ipcMain: { on: (c, f) => { canales[c] = f; }, handle() {} },
+    screen: { on() {}, getDisplayMatching: () => ({ id: 1 }), getAllDisplays: () => Array.from({ length: monitores }, (_, i) => ({ id: i + 1, workArea: { x: i * 1000, y: 0 } })) },
   };
   const original = Module._load;
   Module._load = function (peticion, padre, ...resto) {
@@ -272,6 +297,8 @@ function cargarMain() {
     enviar: p => canales['mesa:enviar'](delMaster, p),
     abrir: n => canales['mesa:abrir'](delMaster, n),
     cerrar: n => canales['mesa:cerrar'](delMaster, n),
+    auto: n => canales['mesa:auto'](delMaster, n),
+    cierraMaster: () => master.close(),
     listo: n => canales['mesa:listo']({ sender: de(n).webContents }),
     de,
     /* lo que ha recibido la ventana n desde la última vez que se miró (y lo vacía) */
@@ -416,4 +443,32 @@ test('el orden de iniciativa por ventana sigue pasando por la lista blanca: nada
   M.enviar({ ...ORDEN('Lyra', { ventana: 2 }), lista: [{ n: 'Lyra', hp: 12, ac: 15, notas: 'secreto' }], excepto: [3] });
   const [v] = M.recibido(2);
   assert.ok(!JSON.stringify(v).includes('secreto') && !('hp' in v.lista[0]) && !('ventana' in v) && !('excepto' in v));
+});
+
+test('acciones desde la ventana de la mesa: solo las conocidas y con datos con sentido', () => {
+  for (const a of [{ k: 'turno', d: 1 }, { k: 'telon' }, { k: 'limpiar' }, { k: 'ficha', capa: 'c1', id: 't1', x: 3, y: 4 }, { k: 'pj', id: 'p1', m: 'dmg', n: 5 }])
+    assert.equal(validarAccion(a)?.k, a.k, JSON.stringify(a));
+  for (const a of [null, 5, 'turno', {}, { k: 'borrarTodo' }, { k: 'tira', ex: '1d20' }, { k: 'constructor' }])
+    assert.equal(validarAccion(a), null, JSON.stringify(a));
+});
+
+test('al iniciar con dos monitores, la mesa se abre sola a pantalla completa, una sola vez', () => {
+  const M = cargarMain(2);
+  M.auto(1);
+  assert.equal(M.de(1).completa, true);
+  M.cerrar(1);
+  M.auto(1);
+  assert.equal(M.de(1), null, 'si el máster la cierra, no vuelve a salir sola');
+});
+test('al iniciar con un solo monitor queda abierta y minimizada, sin tapar la app', () => {
+  const M = cargarMain(1);
+  M.auto(1);
+  assert.equal(M.de(1).min, true);
+  assert.ok(!M.de(1).completa);
+});
+test('al cerrar la ventana del máster se cierran las de mesa', () => {
+  const M = cargarMain(2);
+  M.auto(1); M.abrir(2);
+  M.cierraMaster();
+  assert.equal(M.de(1), null); assert.equal(M.de(2), null);
 });

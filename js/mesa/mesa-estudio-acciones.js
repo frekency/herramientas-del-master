@@ -2,11 +2,14 @@ import './mesa-estudio-inspector.js';
 import {$} from '../nucleo/utilidades-iniciales.js';
 import {cTpl} from '../compendio/bestiario-datos.js';
 import {state} from '../combate/estado-combate.js';
-import {fac,toast} from '../combate/combate.js';
+import {commit,fac,toast} from '../combate/combate.js';
 import {tiradaRegistra} from '../dados/historial-tiradas.js';
-import {_set_CUL,_set_mesaIni,cuentaAct,cuentasMesa,CUL,cuSave,mesaEst,mesaTelon,mesaVent,MS,msCambio,msCapa,msCol,msCuenta,msCuentaSync,msEj,msEnviar,msEstado,msEstV,msId,msLimpiar,msNom,msNorm,msNormEsc,msNum,msPlSave,msPlSel,msQuitarVent,msSelC,msVentana,msVentLista,msVivo} from './mesa-estudio.js';
-import {AMB_CAMPOS,ambLibGuarda,ambPrueba,MS_WEB_N,msAnade,msAudiosCarga,msBarra,msBiblio,msCriatura,msGeo,msInsp,msMarco,msOv,msPonerImagen,msSelecciona,msSubir,msTituloImg,msTokCampo,msTokNuevos,msWebBuscar,msWebParar} from './mesa-estudio-inspector.js';
+import {TAC,tacCaja,tacId,_set_CUL,_set_mesaIni,cuentaAct,cuentasMesa,CUL,cuSave,mesaEst,mesaTelon,mesaVent,MS,msCambio,msCapa,msCol,msCuenta,msCuentaSync,msEj,msEnviar,msEstado,msEstV,msId,msLimpiar,msNom,msNorm,msNormEsc,msNum,msPlSave,msPlSel,msQuitarVent,msSelC,msSnap,msVentana,msVentLista,msVer,msVivas,msVivo} from './mesa-estudio.js';
+import {msATactico,msMapaEl,AMB_CAMPOS,ambLibGuarda,ambPrueba,MS_WEB_N,msAnade,msAudiosCarga,msBarra,msBiblio,msCriatura,msElegirImg,msPick,msPickFin,msGeo,msInsp,msMarco,msOv,msPonerImagen,msPonerPlantilla,msResPon,msSelecciona,msSubir,msTab,msTituloImg,msTokCampo,msTokNuevos,msWebBuscar,msWebParar} from './mesa-estudio-inspector.js';
 import {fold} from '../compendio/conjuros-datos.js';
+import {mesaAbre,mesaCierra,mesaEnvia} from './mesa-envio.js';
+import {mtCrear,mtEnfocar,mtMesaVista,mtNombreLibre} from '../combate/mapas-tacticos.js';
+import {mpColocarLibres,mpIrAlMapa} from '../combate/mapa-tactico.js';
 /* Tirada en la bandeja de dados de la mesa (solo escritorio): la física se calcula en la ventana de los jugadores y el resultado vuelve aquí */
 function msTirar(prueba){
   const S=window.__AppShell;if(!S||!S.mesa)return;
@@ -16,7 +19,7 @@ function msTirar(prueba){
     if(!MS.capas.some(c=>c.visible&&c.tipo==='dados')){toast(T('Añade una bandeja de dados a la escena para probarla'),4000);return;}
     if(f&&f.contentWindow&&MS.listo){f.contentWindow.postMessage({tipo:'dados',notacion:n},location.origin);i.value='';MS.dn='';}return;}
   if(!msVivo()||!MS.capas.some(c=>c.visible&&c.tipo==='dados')){toast(T('Envía a la mesa una escena con una bandeja de dados para poder tirar'),5000);return;}
-  S.mesa.enviar({tipo:'dados',notacion:n,ventana:MS.vent});i.value='';MS.dn='';
+  mesaEnvia({tipo:'dados',notacion:n,ventana:MS.vent});i.value='';MS.dn='';
   const r=$('#ms-dres');if(r)r.textContent=T('Tirando…');
 }
 function mesaResultado(r){
@@ -29,23 +32,46 @@ function mesaResultado(r){
   const e=$('#ms-dres');if(e)e.textContent=txt;
   toast(T('Dados')+': '+txt,5000);
 }
+/* un mapa a pantalla completa va al fondo, sobre lo que ya llene la escena: así no tapa el orden de iniciativa ni los textos */
+function msAlFondo(c){const L=MS.capas.filter(x=>x!==c);let i=0;L.forEach((x,k)=>{if(x.w>=90&&x.h>=90&&['imagen','mapa'].includes(x.tipo))i=k+1;});L.splice(i,0,c);MS.capas=L;msOv();msInsp();msCambio();}
 function msAct(a,b){
   const c=msSelC(),id=b.dataset.id;
   if(a==='enviar')msEnviar(false);
   else if(a==='limpiar')msLimpiar();
-  else if(a==='abrirwin'){window.__AppShell.mesa.abrir(MS.vent);}
-  else if(a==='cerrarwin'){window.__AppShell.mesa.cerrar(MS.vent);if(MS.vent===1){_set_mesaIni(false);mesaEscIni=false;mesaEst.congelado=false;}msEstV().que='nada';msEstado();}
+  else if(a==='abrirwin'){mesaAbre(MS.vent);}
+  else if(a==='cerrarwin'){mesaCierra(MS.vent);if(MS.vent===1){_set_mesaIni(false);mesaEscIni=false;mesaEst.congelado=false;}msEstV().que='nada';msEstado();}
+  else if(a==='ver')msVer(b.dataset.v);
+  else if(a==='tab')msTab(b.dataset.tab);
+  else if(a==='irimg'){if(c&&c.mapa)msPick('normal');else{msPickFin();msElegirImg();}}
+  else if(a==='picktodo'){MS.pickTodo=!MS.pickTodo;msBiblio();}
+  else if(a==='pickno'){msPickFin();msTab('escena');}
+  else if(a==='disp')document.dispatchEvent(new CustomEvent('hdm-mando-nuevo'));
+  else if(a==='qr')mesaAbre(MS.vent);
   else if(a==='vent')msVentana(+b.dataset.n);
   else if(a==='quitarwin')msQuitarVent();
   else if(a==='ventmas'){const L=msVentLista();let n=1;while(L.includes(n))n++;if(n<=8)msVentana(n);}
   else if(a==='add'){const t=b.dataset.t,n=msAnade(t,t==='texto'?{t:T('Escribe aquí el texto')}:t==='cuentas'?{nombre:T('Cuenta atrás'),min:5}:undefined);if(n&&t==='cuentas'){msCuenta(n);msCambio();cuentasMesa();msInsp();}}
+  else if(a==='mapael')msMapaEl(!MS.mapaEl);
+  else if(a==='mapapon'){   // qué mapa se añade
+    const v=b.dataset.v;let mt=v;msMapaEl(false);
+    if(v==='normal'){const n=msAnade('imagen',{x:0,y:0,w:100,h:100});if(n){msAlFondo(n);msPick('normal');}return;}
+    if(v==='nuevo'){const r=mtCrear(mtNombreLibre());if(!r||!r.ok){toast(T('No caben más mapas tácticos: cierra alguno en Combate'),5000);return;}mt=r.id;}
+    const n=msAnade('mapa',{mt});if(n){msAlFondo(n);if(v==='nuevo')msPick('tac');}}
+  else if(a==='atactico'&&c)msATactico(c);
+  else if(a==='tacmt'&&c&&c.mt){c.mt=b.value;msOv();msInsp();msCambio();}
+  else if(a==='tacimg'&&c&&c.mt)msPick('tac');
+  else if(a==='taccuad'&&c&&c.mt){const k=tacId(c);commit(()=>{MapasTacticos.ponerMapa(state,k,{});},'Mapa sin imagen');mpColocarLibres(null,k);}
+  else if(a==='taccoloca'&&c&&c.mt)mpColocarLibres(null,tacId(c));
+  else if(a==='taczona'&&c&&c.mt)TAC.mueve(tacId(c),+b.dataset.x,+b.dataset.y,tacCaja(c,MS.vent,MS));
+  else if(a==='tacir'&&c&&c.mt){mtEnfocar(tacId(c));mpIrAlMapa();}
+  else if(a==='tacver'&&c&&c.mt){const k=tacId(c),q=b.dataset.k;if(q==='cuad')commit(()=>{MapasTacticos.ponerMapa(state,k,{cuad:b.checked});},'Mapa: cuadrícula');else mtMesaVista(k,{[q]:b.checked});}
   else if((a==='cuplay'||a==='cureset')&&c&&c.tipo==='cuentas'){const q=msCuenta(c);if(q){cuentaAct(a==='cuplay'?'cplay':'creset',q.id);msInsp();}}
   else if(a==='telon')mesaTelon(MS.vent);
   else if(a==='telontodas')mesaTelon('todas');
   else if(a==='crimg')msCriatura(+b.dataset.k);
   else if(a==='imgtitulo')msTituloImg(b.dataset.id);
   else if(a==='mpant'){if(c&&c.tipo==='mapa'&&b.value!=='otra'){c.pantalla=+b.value;msInsp();msCambio();}}
-  else if(a==='mapick'){MS.pick=b.dataset.modo;toast(b.dataset.modo==='token'?T('Elige una imagen de la lista para la ficha'):T('Elige una imagen de la lista para el mapa'),4000);}
+  else if(a==='mapick'){msPick(b.dataset.modo);if(MS.pick==='token')toast(T('Elige una imagen de la lista para la ficha'),4000);}
   else if(a==='ambguarda'&&c&&c.tipo==='ambiente'){
     const i=document.getElementById('ms-amb-n'),n=((i&&i.value)||'').trim().slice(0,60);
     if(!n){toast(T('Ponle un nombre al ambiente'));return;}
@@ -71,6 +97,7 @@ function msAct(a,b){
     const L=state.creatures.filter(k=>!ya.has(k.id)).map(k=>{const m=cTpl(k);return {cid:k.id,n:k.name,color:fac(k.factionId).color,tam:tam[m&&m.sz]||1};});
     if(!L.length)toast(T('No hay criaturas nuevas en el combate'));else msTokNuevos(c,L);}
   else if(a==='mtokdel'&&c&&c.tipo==='mapa'){c.tokens=c.tokens.filter(t=>t.id!==b.dataset.tid);msInsp();msCambio();}
+  else if(a==='mtoknom'&&c&&c.tipo==='mapa'){const t=c.tokens.find(x=>x.id===b.dataset.tid);if(t){if(t.sinNom)delete t.sinNom;else t.sinNom=true;msInsp();msCambio();}}
   else if(a==='mtokvis'&&c&&c.tipo==='mapa'){const t=c.tokens.find(x=>x.id===b.dataset.tid);if(t){t.oculto=!t.oculto;msInsp();msCambio();}}
   else if(a==='tirar')msTirar();
   else if(a==='probar')msTirar(true);
@@ -78,6 +105,7 @@ function msAct(a,b){
     i.value=!t?'1d'+d:r.test(t)?t.replace(r,(m,pre,q)=>pre+Math.min(20,+q+1)+'d'+d):t+'+1d'+d;MS.dn=i.value;}
   else if(a==='dborrar'){$('#ms-dn').value='';MS.dn='';$('#ms-dn').focus();}
   else if(a==='img')msPonerImagen(id);
+  else if(a==='plantmapa')msPonerPlantilla(b.dataset.k);
   else if(a==='sel')msSelecciona(id);
   else if(a==='vis'){const x=msCapa(id);if(x){x.visible=!x.visible;if(!x.visible&&MS.sel===x.id)MS.sel=null;msOv();msInsp();msCambio();}}
   else if(a==='subir'||a==='bajar'){const i=MS.capas.findIndex(x=>x.id===id),j=a==='subir'?i+1:i-1;if(i>=0&&j>=0&&j<MS.capas.length){[MS.capas[i],MS.capas[j]]=[MS.capas[j],MS.capas[i]];msOv();msInsp();msCambio();}}
@@ -88,11 +116,11 @@ function msAct(a,b){
   else if(a==='quitaimg'&&c){c.nid='';msOv();msInsp();msCambio();}
   else if(a==='llena'&&c){c.x=0;c.y=0;c.w=100;c.h=100;msGeo(c);msInsp();msCambio();}
   else if(a==='confondo'&&c){c.fondo=b.checked?(c.tipo==='dados'?'#1d3a2b':'#000000'):'';msInsp();msCambio();}
-  else if(a==='nueva'){const vaciar=()=>{MS.nombre='';MS.fondo='#0b0a09';MS.fundido=400;MS.capas=[];MS.sel=null;msBarra();msOv();msInsp();msCambio();};if(!MS.capas.length)vaciar();else Dlg.si(T('¿Vaciar la escena actual? Las plantillas guardadas no se tocan.'),{peligro:true,aceptar:T('Vaciar')}).then(ok=>{if(ok)vaciar();});}
-  else if(a==='plcargar'){
-    const v=($('#ms-pl')||{}).value||'';let e=null;
+  else if(a==='nueva'){const vaciar=()=>{Object.assign(MS,msNormEsc({aspecto:MS.aspecto}),{sel:null});msBarra();msOv();msInsp();msCambio();};if(!MS.capas.length)vaciar();else Dlg.si(T('¿Vaciar la escena actual? Las plantillas guardadas no se tocan.'),{peligro:true,aceptar:T('Vaciar')}).then(ok=>{if(ok)vaciar();});}
+  else if(a==='plcargar'||a==='plrapida'){
+    const v=a==='plrapida'?b.dataset.v:($('#ms-pl')||{}).value||'';let e=null;
     if(v.startsWith('u:')){const p=MS.pl.find(x=>x.id===v.slice(2));e=p&&p.esc;if(p&&!e.nombre)e.nombre=p.nombre;}
-    else if(v.startsWith('e:')){const x=msEj()[+v.slice(2)];e=x&&{nombre:x[0],...x[1]};}
+    else if(v.startsWith('e:')){const x=msEj()[+v.slice(2)];e=x&&{nombre:x[0],aspecto:MS.aspecto,...x[1]};}   // la proporción es de la pantalla: un ejemplo no la cambia
     if(!e)return;
     const cargar=()=>{Object.assign(MS,msNormEsc(JSON.parse(JSON.stringify(e))));MS.sel=null;msBarra();msOv();msInsp();msCambio();toast(T('Plantilla cargada'));};
     if(!MS.capas.length)return cargar();
@@ -100,7 +128,7 @@ function msAct(a,b){
   }
   else if(a==='plguardar'){
     const nombre=MS.nombre.trim();if(!nombre){toast(T('Ponle un nombre a la escena para guardarla'));return;}
-    const esc=msNormEsc({nombre,fondo:MS.fondo,fundido:MS.fundido,capas:MS.capas});
+    const esc=msNormEsc({...msSnap(),nombre});
     const ya=MS.pl.find(x=>x.nombre.toLowerCase()===nombre.toLowerCase());
     if(ya){ya.esc=esc;ya.nombre=nombre;}else{if(MS.pl.length>=50){toast(T('Demasiadas plantillas'));return;}MS.pl.unshift({id:msId(),nombre,esc});}
     msPlSave();msPlSel();const s=$('#ms-pl');if(s)s.value='u:'+(ya||MS.pl[0]).id;toast(T('Plantilla guardada'));
@@ -120,7 +148,7 @@ function msAct(a,b){
   v.addEventListener('change',e=>{
     const t=e.target;
     if(t.dataset.msup!==undefined){msSubir(t.files[0]);t.value='';return;}
-    if(t.dataset.ms==='confondo')return msAct('confondo',t);
+    if(['confondo','tacmt','tacver'].includes(t.dataset.ms))return msAct(t.dataset.ms,t);
     if(t.dataset.ms==='mpant')return msAct('mpant',t);
     if(t.dataset.web==='solo0'){MS.web.solo0=t.checked;return;}
     if(t.dataset.msg==='live'){MS.live=t.checked;if(MS.live&&msVivo())msEnviar(true);return;}
@@ -129,14 +157,19 @@ function msAct(a,b){
   v.addEventListener('input',e=>{
     const t=e.target;
     if(t.id==='mp-tt'){try{Store.set('mesa-telon-t',t.value);}catch{}const S=window.__AppShell;
-      for(const n of (mesaEst.abiertas||[]))if(mesaVent(n).telon&&S&&S.mesa)S.mesa.enviar({tipo:'telon',activo:true,texto:t.value||T('Empezamos enseguida'),ventana:n});return;}
+      for(const n of (mesaEst.abiertas||[]))if(mesaVent(n).telon&&S&&S.mesa)mesaEnvia({tipo:'telon',activo:true,texto:t.value||T('Empezamos enseguida'),ventana:n});return;}
     if(t.dataset.mt){msTokCampo(t);return;}
     if(t.dataset.web==='q'){MS.web.q=t.value.slice(0,60);return;}
     if(t.dataset.msq!==undefined){MS.q=t.value;msBiblio();return;}
-    if(t.dataset.msg){const k=t.dataset.msg;if(k==='nombre')MS.nombre=t.value.slice(0,80);else if(k==='fondo')MS.fondo=msCol(t.value,'#0b0a09');else if(k==='fundido')MS.fundido=msNum(t.value,0,3000,400);else if(k==='fondo2')MS.fondo2=msCol(t.value,'#3a2a1a');else if(k==='ang')MS.ang=msNum(t.value,0,360,180);else if(k==='fnid'){MS.fnid=t.value;msBarra();}else if(k==='fajuste')MS.fajuste=t.value==='contener'?'contener':'cubrir';else if(k==='aspecto'){MS.aspecto=['16:9','auto','21:9','16:10','4:3'].includes(t.value)?t.value:'16:9';msMarco();}else if(k==='ftipo'){MS.fondo2=t.value==='degradado'?(MS.fondo2||'#3a2a1a'):'';msBarra();}else if(k==='prop')MS.prop=t.checked;if(k!=='live')msCambio();return;}
+    if(t.dataset.msg){const k=t.dataset.msg;if(k==='nombre')MS.nombre=t.value.slice(0,80);else if(k==='fondo')MS.fondo=msCol(t.value,'#0b0a09');else if(k==='fundido')MS.fundido=msNum(t.value,0,3000,400);else if(k==='fondo2')MS.fondo2=msCol(t.value,'#3a2a1a');else if(k==='ang')MS.ang=msNum(t.value,0,360,180);else if(k==='fnid'){MS.fnid=t.value;msBarra();}else if(k==='fajuste')MS.fajuste=t.value==='contener'?'contener':'cubrir';else if(k==='aspecto'){MS.aspecto=['16:9','auto','21:9','16:10','4:3'].includes(t.value)?t.value:'16:9';msMarco();}else if(k==='ftipo'){MS.fondo2=t.value==='degradado'?(MS.fondo2||'#3a2a1a'):'';msBarra();}else if(k==='prop')MS.prop=t.checked;if(k!=='live'){msResPon();msCambio();}return;}
     if(t.dataset.msf&&t.tagName!=='SELECT'&&t.type!=='checkbox'){const k0=t.dataset.msf,c0=msSelC();if(MS.prop&&c0&&(k0==='w'||k0==='h')){const r=c0.w/c0.h,v=msNum(t.value,1,200,c0[k0]),o=k0==='w'?'h':'w',nv=Math.round((k0==='w'?v/r:v*r)*10)/10;c0[o]=Math.min(200,Math.max(1,nv));const oi=document.querySelector('[data-msf="'+o+'"]');if(oi)oi.value=c0[o];}
       const c=msCampo(t);if(!c)return;if(c.tipo==='cuentas'&&(k0==='nombre'||k0==='min'))msCuentaSync(c,k0);if(['x','y','w','h'].includes(t.dataset.msf))msGeo(c);else if(t.dataset.msf==='titulo'||t.dataset.msf==='t'){const b=document.querySelector('#ms-ov .msb[data-id="'+c.id+'"] .msb-tag');if(b)b.textContent=msNom(c);}msCambio();}
   });
+  v.addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.msdet;if(k&&e.target.isConnected)MS.det[k]=e.target.open;},true);   // los renglones abiertos siguen así al repintar
+  /* mirando lo que ven los jugadores, tocar la escena (en la página izquierda) vuelve al borrador, para ver lo que se está cambiando */
+  {const izq=$('#ms-izq'),vuelve=e=>{if(MS.ver!=='viva'||!(e.target instanceof Element))return;const b=e.target.closest('[data-ms]'),d=e.target.dataset;
+    if(e.type==='input'?d.msf||d.msg||d.mt:b&&!['tab','dadd','dborrar','tirar'].includes(b.dataset.ms))msVer('borrador');};
+    izq.addEventListener('click',vuelve,true);izq.addEventListener('input',vuelve,true);}
   /* arrastrar y redimensionar con el puntero; con el teclado, las flechas mueven (Mayús: de 5 en 5) */
   let dr=null;
   const sn=(v,pts)=>{let m=0.5*Math.round(v*2),d=1.4;for(const p of pts){if(Math.abs(v-p)<d){d=Math.abs(v-p);m=p;}}return m;};
@@ -191,7 +224,7 @@ function msCampo(t){
 /* la iniciativa horizontal es una franja baja y ancha; la vertical, una columna */
 const MS_INI_H={arriba:{x:2,y:2,w:96,h:20},abajo:{x:2,y:78,w:96,h:20}},MS_INI_V={x:3,y:4,w:28,h:92};
 var mesaEscIni=false;
-const mesaEscIniOn=()=>mesaEscIni&&mesaEst.que==='escena';
+const mesaEscIniOn=()=>(mesaEscIni&&mesaEst.que==='escena')||msVivas().some(c=>c.visible&&c.tipo==='iniciativa');   // en la ventana 1 o en la escena de cualquier otra
 let lastTurnKey=null,lastTurnMapa=null;
 export function _set_lastTurnKey(v){return lastTurnKey=v;}
 export function _set_lastTurnMapa(v){return lastTurnMapa=v;}
