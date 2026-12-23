@@ -227,7 +227,7 @@ function herr(h){
     :h==='ventana'?sel('ventana.e',O.ventana.e,[[0,'Cerrada'],[1,'Abierta'],[2,'Con los postigos']],'Está')+sel('ventana.n',O.ventana.n,ANCHO,'Ancho')
     :h==='luz'?sel('luz.k',l.k,F.map(f=>[f.id,f.n+(f.id==='propia'?'…':f.p?` (${m(f.b)} + ${m(f.p)} m)`:` (${m(f.b)} m)`)]),'Qué es')+(l.k==='propia'?`<label>Luz<input type="number" data-go="luz.b" min="0" max="60" step="1.5" value="${l.b*1.5}">m</label><label>Penumbra<input type="number" data-go="luz.p" min="0" max="60" step="1.5" value="${l.p*1.5}">m más</label>`:'')
     :h==='cosa'?sel('cosa.k',O.cosa.k,Plano.ELEMENTOS.map(x=>[x.id,x.n]),'Qué es')+(O.cosa.k==='texto'?`<label>Texto<input type="text" class="noi18n" data-go="cosa.n" maxlength="40" value="${esc(O.cosa.n||'')}"></label>`:'')+sel('cosa.t',O.cosa.t,[.5,1,2,3,4].map(n=>[n,met(n)]),'Tamaño')+`<button type="button" class="gm-b" data-gs="gira">Girar</button><label><input type="checkbox" data-go="cosa.oc"${O.cosa.oc?' checked':''}>Solo lo veo yo</label>`:'');
-  pinta();
+  pinta();camara();   // las opciones cambian el alto del lienzo: se recoloca ya, sin esperar al ResizeObserver, para que el puntero siga cuadrando con el dibujo
 }
 /* ---------- la cámara ---------- */
 function camara(){
