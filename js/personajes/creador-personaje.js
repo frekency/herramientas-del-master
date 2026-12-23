@@ -2,7 +2,7 @@ import './personajes.js';
 import {esc} from '../nucleo/utilidades-iniciales.js';
 import {fold,SPELL_LIST} from '../compendio/conjuros-datos.js';
 import {compList} from '../compendio/compendio.js';
-import {_set_pjEdit,ABK,cambiosPuerta,CLSC,CLSN,PJ,PJC,pjDatosClase,pjRasgosNivel} from './personajes-motor.js';
+import {_set_pjEdit,ABK,cambiosPuerta,CLSC,CLSN,PJ,PJC,pjClasesElegibles,pjDatosClase,pjRasgosNivel} from './personajes-motor.js';
 import {diaSemilla} from '../diario/diario-datos.js';
 import {espChips,espOps} from './ficha-completa.js';
 import {pjCtx} from './personajes.js';
@@ -15,7 +15,7 @@ const PJW_PASOS=['Clase','Origen','Características','Detalles','Resumen'];
 const PJW_STD=[15,14,13,12,10,8],PJW_COSTE={8:0,9:1,10:2,11:3,12:4,13:5,14:7,15:9},PJW_PUNTOS=27;
 const PJW_NUM={una:1,uno:1,dos:2,tres:3,cuatro:4};
 /* «Conjunto estándar por clase» del Manual del Jugador 2024: los valores 15, 14, 13, 12, 10 y 8 ya repartidos según la característica principal de cada clase (Fue, Des, Con, Int, Sab, Car) */
-const PJW_TABLA={barbaro:[15,13,14,10,12,8],bardo:[8,14,12,13,10,15],brujo:[8,14,13,12,10,15],clerigo:[14,8,13,10,15,12],druida:[8,12,14,13,15,10],explorador:[12,15,13,8,14,10],
+const PJW_TABLA={artifice:[10,13,14,15,12,8],barbaro:[15,13,14,10,12,8],bardo:[8,14,12,13,10,15],brujo:[8,14,13,12,10,15],clerigo:[14,8,13,10,15,12],druida:[8,12,14,13,15,10],explorador:[12,15,13,8,14,10],
   guerrero:[15,14,13,8,10,12],hechicero:[10,13,14,8,12,15],mago:[8,12,13,15,14,10],monje:[12,15,13,10,14,8],paladin:[15,10,13,8,12,14],picaro:[12,15,13,14,10,8]};
 /* Idiomas del Manual del Jugador 2024: todos saben común y dos más de la tabla «Idiomas estándar»; los inusuales llegan por rasgos (druídico del druida, jerga de ladrones del pícaro, que además elige otro) */
 const PJW_IDI_STD=['Dracónico','Elfo','Enano','Gigante','Gnomo','Goblin','Lenguaje de signos común','Mediano','Orco'];
@@ -58,7 +58,7 @@ function pjwHabAjusta(w){   // quita lo elegido por la especie que ahora ya se t
 const pjwPend=(w,amb)=>pjwDefs(w,amb).filter(d=>!w.el[amb+':'+d.id]&&d.ops.some(o=>!o.ya));   // sin opciones elegibles (todas «elegidas antes») se ignora
 /* Conjuros de nivel 1 (Manual del Jugador 2024): cuántos trucos y conjuros se eligen sale de la fila de nivel 1 de la tabla de la clase (x.prog); si el compendio no la trae vale la tabla de reserva.
    Solo se ofrecen los de la lista de la clase y de los niveles que ya se pueden lanzar (trucos y nivel 1), nunca uno de nivel superior. El mago anota 6 conjuros en su libro y de ellos prepara los de la tabla. */
-const PJW_CJ_BASE={bardo:[2,4],brujo:[2,2],clerigo:[3,4],druida:[2,4],explorador:[0,2],hechicero:[4,2],mago:[3,4],paladin:[0,2]},PJW_LIBRO={mago:6};
+const PJW_CJ_BASE={artifice:[2,3],bardo:[2,4],brujo:[2,2],clerigo:[3,4],druida:[2,4],explorador:[0,2],hechicero:[4,2],mago:[3,4],paladin:[0,2]},PJW_LIBRO={mago:6};
 /* Lo que ya tienes por otra vía no se vuelve a ofrecer: una elección no puede repetir un conjuro de la especie, de la clase o de una dote (sería una elección perdida). */
 const PJW_MI={clerigo:'Clérigo',druida:'Druida',mago:'Mago'};
 function pjwCjEsp(w){   // trucos y conjuros de nivel 1 que da la especie sin elegirlos (linaje élfico, gnomo, infernal…)
@@ -83,7 +83,7 @@ function pjwMiFuentes(w){
   return out;
 }
 /* Aptitud mágica que ya elegiste antes (la de tu especie, como el linaje élfico) o la de tu clase si lanza conjuros: se propone en el Iniciado en la magia en vez de preguntarla otra vez; se puede cambiar. */
-const PJW_APT_CLASE={bardo:'car',brujo:'car',clerigo:'sab',druida:'sab',explorador:'sab',hechicero:'car',mago:'int',paladin:'car'};
+const PJW_APT_CLASE={artifice:'int',bardo:'car',brujo:'car',clerigo:'sab',druida:'sab',explorador:'sab',hechicero:'car',mago:'int',paladin:'car'};
 function pjwAptPrev(w){   // {v,de}: la aptitud y de dónde viene; vacío si aún no hay ninguna elegida
   const e=pjwComp('especies',w.esp);
   for(const d of Array.isArray(e&&e.el)?e.el:[])if(d.ef==='apt'&&PJW_APT.some(a=>a.v===w.el['e:'+d.id]))return {v:w.el['e:'+d.id],de:T('especie')+' '+w.esp};
@@ -145,7 +145,10 @@ function pjwCjAjusta(w){   // recorta lo elegido a lo que ahora cabe (cambio de 
   pjwMiAjusta(w);   // y lo de las dotes de origen (también depende de la especie y del trasfondo)
 }
 function pjwCjOk(w){const c=pjwCjCupo(w);return !c||(!!SPELL_LIST.length&&w.tr.length===c.tr&&w.cp.length===c.n1&&(!c.libro||w.pp.length===c.pr));}
-function pjwCjElegidos(w){const c=pjwCjCupo(w);return c?{tr:w.tr.slice(),cp:w.cp.slice(),prep:c.libro?w.pp.slice():w.cp.slice(),libro:!!c.libro}:{tr:[],cp:[],prep:[],libro:false};}
+/* Clases que preparan según su modificador (Artífice): la característica se decide después de los conjuros, así que se eligen los de un reparto normal y, si el modificador
+   final no da para todos, los que sobran quedan en la hoja sin preparar. */
+const pjwPrepTope=w=>{const v=Ficha.prepFormula({car:pjwFinal(w)},pjwClase(w.cls),1);return v===null?99:v;};
+function pjwCjElegidos(w){const c=pjwCjCupo(w);return c?{tr:w.tr.slice(),cp:w.cp.slice(),prep:c.libro?w.pp.slice():w.cp.slice(0,pjwPrepTope(w)),libro:!!c.libro}:{tr:[],cp:[],prep:[],libro:false};}
 function pjwCjHTML(w){
   const c=pjwCjCupo(w);if(!c)return '';
   const cab='<section class="pjw-cj"><h4>'+esc(T('Conjuros de nivel 1'))+'</h4>';
@@ -153,7 +156,7 @@ function pjwCjHTML(w){
   const grupo=(k,tit,pool,sel,n)=>n?'<h5>'+esc(T(tit))+': '+esc(T('elige'))+' '+n+' ('+sel.length+'/'+n+')</h5><div class="pjw-chips" role="group" aria-label="'+esc(T(tit))+'">'
     +pool.map(s=>'<label class="pjw-chip"'+(s.en?' title="'+esc(s.en)+'"':'')+'><input type="checkbox" data-pjw="'+k+'" value="'+esc(s.n)+'"'+(sel.includes(s.n)?' checked':'')+(!sel.includes(s.n)&&sel.length>=n?' disabled':'')+'> '+esc(s.n)+'</label>').join('')+'</div>':'';
   const p1=pjwCjPool(w,1);
-  return cab+'<p class="hint">'+esc(T('Solo se ofrecen trucos y conjuros de nivel 1 de la lista de')+' '+T(CLSN[w.cls])+': '+T('es lo que puedes lanzar ahora. Los de nivel superior llegan al subir de nivel.')+(w.cls==='druida'&&w.el['c:orden']==='naturalista'?' '+T('Incluye el truco adicional de la Orden primigenia.'):''))+'</p>'
+  return cab+'<p class="hint">'+esc(T('Solo se ofrecen trucos y conjuros de nivel 1 de la lista de')+' '+T(CLSN[w.cls])+': '+T('es lo que puedes lanzar ahora. Los de nivel superior llegan al subir de nivel.')+(w.cls==='druida'&&w.el['c:orden']==='naturalista'?' '+T('Incluye el truco adicional de la Orden primigenia.'):'')+(Ficha.prepFormula({car:{int:10,sab:10,car:10}},pjwClase(w.cls),1)!==null?' '+T('A nivel 1 preparas tantos como tu modificador de lanzamiento: si al repartir las características no llega para todos, el resto queda en la hoja sin preparar.'):''))+'</p>'
     +grupo('tr','Trucos',pjwCjPool(w,0),w.tr,c.tr)
     +(c.libro?grupo('cp','Libro de conjuros (nivel 1)',p1,w.cp,c.libro)+grupo('pp','Conjuros preparados de tu libro',p1.filter(s=>w.cp.includes(s.n)),w.pp,c.pr):grupo('cp','Conjuros preparados de nivel 1',p1,w.cp,c.pr))+'</section>';
 }
@@ -176,7 +179,7 @@ const pjwAbKey=s=>{const f=fold(s);return Ficha.AB.find(a=>fold(({fue:'Fuerza',d
 const pjwHabKey=s=>{const f=fold(s).replace(/^(conocimiento )?arcanos?$/,'conocimiento arcano');return Object.keys(Ficha.HAB_NOM).find(k=>fold(Ficha.HAB_NOM[k])===f)||'';};
 /* competencias en habilidades que da la clase: cuántas y entre cuáles (el compendio parte el texto de Bardo y Druida en dos filas) */
 /* Reserva con lo que dice el Manual del Jugador 2024 por clase: si el compendio cargado trae esa fila partida, en cifras o con otro formato y no se entiende, la clase no se queda sin elegir sus habilidades. */
-const PJW_HAB_PHB={barbaro:[2,'atletismo intimidacion naturaleza percepcion supervivencia animales'],bardo:[3,''],brujo:[2,'arcanos engano historia intimidacion investigacion naturaleza religion'],clerigo:[2,'historia medicina perspicacia persuasion religion'],
+const PJW_HAB_PHB={artifice:[2,'arcanos historia investigacion juego medicina naturaleza percepcion'],barbaro:[2,'atletismo intimidacion naturaleza percepcion supervivencia animales'],bardo:[3,''],brujo:[2,'arcanos engano historia intimidacion investigacion naturaleza religion'],clerigo:[2,'historia medicina perspicacia persuasion religion'],
   druida:[2,'arcanos medicina naturaleza percepcion perspicacia religion supervivencia animales'],explorador:[3,'atletismo investigacion naturaleza percepcion perspicacia sigilo supervivencia animales'],
   guerrero:[2,'acrobacias atletismo historia intimidacion percepcion perspicacia persuasion supervivencia animales'],hechicero:[2,'arcanos engano intimidacion perspicacia persuasion religion'],mago:[2,'arcanos historia investigacion medicina naturaleza perspicacia religion'],
   monje:[2,'acrobacias atletismo historia perspicacia religion sigilo'],paladin:[2,'atletismo intimidacion medicina perspicacia persuasion religion'],picaro:[4,'acrobacias atletismo engano intimidacion investigacion juego percepcion perspicacia persuasion sigilo']};
@@ -240,13 +243,13 @@ const PJW_HERR_CAT={
 function pjwHerrDe(txt,de,k){
   const t=String(txt||'').trim();if(!t)return {fijas:[],elec:null};
   const m=/elige\s+(una?|dos|tres|cuatro)\s+(?:tipos?\s+de\s+)?(instrumentos?\s+musical(?:es)?|juegos?|herramientas\s+de\s+artesano)/.exec(fold(t));
-  if(m)return {fijas:[],elec:{k,n:PJW_NUM[m[1]]||1,cat:/instrumento/.test(m[2])?'instrumento':/juego/.test(m[2])?'juego':'artesano',de}};
+  if(m)return {fijas:m.index?pjwHerrDe(t.slice(0,m.index).replace(/[\s,;]+(?:y\s*)?$/,''),de,k).fijas:[],elec:{k,n:PJW_NUM[m[1]]||1,cat:/instrumento/.test(m[2])?'instrumento':/juego/.test(m[2])?'juego':'artesano',de}};
   return {fijas:t.replace(/\s*\((?:consulta|ver)[^)]*\)/i,'').split(/,| y /).map(x=>x.trim()).filter(Boolean).map(x=>({n:x.charAt(0).toUpperCase()+x.slice(1),de,k})),elec:null};
 }
 function pjwHerr(w){
   const d=pjDatosClase(),i=(w.cls&&d&&d[w.cls]&&d[w.cls].info)||{},tf=pjwComp('trasfondos',w.tf);
   const c=pjwHerrDe(i['Competencias con herramientas'],T('clase')+' '+(CLSN[w.cls]||''),'hc'),t=pjwHerrDe(tf&&tf.herr,T('trasfondo')+' '+w.tf,'ht');
-  const elec=[c.elec,t.elec].filter(Boolean).map(e=>{const otra=w[e.k==='hc'?'ht':'hc']||[];return {...e,sel:w[e.k]||[],pool:PJW_HERR_CAT[e.cat].pool.filter(x=>!otra.includes(x)||(w[e.k]||[]).includes(x))};});
+  const elec=[c.elec,t.elec].filter(Boolean).map(e=>{const otra=w[e.k==='hc'?'ht':'hc']||[];return {...e,sel:w[e.k]||[],pool:PJW_HERR_CAT[e.cat].pool.filter(x=>(!otra.includes(x)||(w[e.k]||[]).includes(x))&&!(e.k==='hc'?c:t).fijas.some(q=>fold(q.n)===fold(x)))};});
   return {fijas:c.fijas.map(x=>({...x,k:'hc'})).concat(t.fijas.map(x=>({...x,k:'ht'}))),elec};
 }
 const pjwHerrOk=(w,k)=>{const e=pjwHerr(w).elec.find(x=>x.k===k);return !e||(e.sel.length===e.n&&e.sel.every(x=>e.pool.includes(x)));};
@@ -356,7 +359,7 @@ function pjwPaso(w){
   if(w.paso===0){
     const h=pjwHabClase(w.cls),L=[];
     L.push({id:'cls',t:'Clase',hecho:!!w.cls,res:w.cls?T(CLSN[w.cls])+(pjwFte(pjwClase(w.cls))?' · '+pjwFte(pjwClase(w.cls)):''):'',html:'<div class="pjw-grid">'
-      +Object.keys(CLSN).map(k=>'<button type="button" class="pjw-op pjw-cls'+(w.cls===k?' on':'')+'" style="--pj:'+CLSC[k]+'" data-act="pjw" data-w="cls" data-v="'+esc(k)+'" aria-pressed="'+(w.cls===k)+'"><svg class="ic" aria-hidden="true"><use href="#i-cls-'+k+'"/></svg><b>'+esc(T(CLSN[k]))+'</b>'+(pjwClsSub(k)?'<small>'+esc(pjwClsSub(k))+'</small>':'')+'<em class="pjw-fte'+(pjwEsBase(pjwClase(k))?'':' otro')+'">'+esc((pjwClase(k)&&pjwClase(k)._book)||PJW_BASE)+'</em>'+'</button>').join('')+'</div>'+(w.cls?pjwFuenteNota(w.cls):'')});
+      +pjClasesElegibles().map(k=>'<button type="button" class="pjw-op pjw-cls'+(w.cls===k?' on':'')+'" style="--pj:'+CLSC[k]+'" data-act="pjw" data-w="cls" data-v="'+esc(k)+'" aria-pressed="'+(w.cls===k)+'"><svg class="ic" aria-hidden="true"><use href="#i-cls-'+k+'"/></svg><b>'+esc(T(CLSN[k]))+'</b>'+(pjwClsSub(k)?'<small>'+esc(pjwClsSub(k))+'</small>':'')+'<em class="pjw-fte'+(pjwEsBase(pjwClase(k))?'':' otro')+'">'+esc((pjwClase(k)&&pjwClase(k)._book)||PJW_BASE)+'</em>'+'</button>').join('')+'</div>'+(w.cls?pjwFuenteNota(w.cls):'')});
     if(w.cls){
       L.push({id:'cm',t:'Competencias con armas y armaduras',hecho:true,res:pjwCm(w).map(x=>T(x.slice(2))).join(', '),html:pjwCmHTML(w)});
       if(h.n)L.push({id:'sk',t:'Habilidades de clase',hecho:w.sk.length===h.n,res:w.sk.map(k=>T(Ficha.HAB_NOM[k])).join(', '),html:'<p class="hint" role="status">'+esc(T('Elige')+' '+h.n+' · '+w.sk.length+' / '+h.n)+'</p><div class="pjw-chips">'
@@ -402,7 +405,7 @@ function pjwPaso(w){
       +[['std','Conjunto estándar','15, 14, 13, 12, 10 y 8: tú los repartes'],['dados','Tirar 4d6','Seis tiradas, se descarta el dado más bajo'],['compra','Compra de puntos','27 puntos para subir cada característica'],['tabla','Tabla predefinida de la clase','Ya repartido para tu clase']].map(([k,l,d])=>'<label class="pjw-mo'+(w.met===k?' on':'')+'"><input type="radio" name="pjw-met" data-pjw="met" value="'+k+'"'+(w.met===k?' checked':'')+'><b>'+esc(T(l))+'</b><small>'+esc(T(d))+'</small></label>').join('')
       +'</div>'+(w.met==='dados'?'<div class="pjw-acc"><button type="button" class="btn" data-act="pjw" data-w="tirar">'+esc(T('Volver a tirar'))+'</button></div>':'');
     if(w.met==='compra')s+='<p role="status"><b>'+esc(T('Puntos gastados'))+': '+pjwGastado(w)+' / '+PJW_PUNTOS+'</b></p>';
-    else if(w.met==='tabla')s+='<p class="hint">'+esc(T('Reparto recomendado por el Manual del Jugador para')+' '+T(CLSN[w.cls])+' ('+T('conjunto estándar por clase')+'): '+T('los valores más altos van a las características principales.'))+'</p><div class="pjw-acc"><button type="button" class="btn" data-act="pjw" data-w="ajustar">'+esc(T('Ajustarlo a mano'))+'</button></div>';
+    else if(w.met==='tabla')s+='<p class="hint">'+esc(T(pjwEsBase(pjwClase(w.cls))?'Reparto recomendado por el Manual del Jugador para':'Reparto recomendado para')+' '+T(CLSN[w.cls])+' ('+T('conjunto estándar por clase')+'): '+T('los valores más altos van a las características principales.'))+'</p><div class="pjw-acc"><button type="button" class="btn" data-act="pjw" data-w="ajustar">'+esc(T('Ajustarlo a mano'))+'</button></div>';
     else s+='<p class="hint">'+esc(T('Valores'))+': '+w.pool.slice().sort((x,y)=>y-x).join(', ')+'</p>';
     s+='<table class="pjw-car"><thead><tr><th>'+esc(T('Característica'))+'</th><th>'+esc(T('Base'))+'</th><th>'+esc(T('Trasfondo'))+'</th><th>'+esc(T('Total'))+'</th><th>'+esc(T('Mod.'))+'</th></tr></thead><tbody>'
       +Ficha.AB.map(a=>{
@@ -472,7 +475,7 @@ function pjwResumen(w){
     ['Conjuros de especie',cesp.map(x=>x.n).join(', ')],
     ['Iniciado en la magia',cmi.map(q=>q.lista+' ('+q.aptN+'): '+q.tr.concat(q.c?[q.c]:[]).join(', ')).join(' · ')],
     [cj.libro?'Libro de conjuros':'Conjuros de nivel 1',cj.cp.join(', ')],
-    ['Conjuros preparados',cj.libro?cj.prep.join(', '):''],
+    ['Conjuros preparados',cj.libro||cj.prep.length<cj.cp.length?cj.prep.join(', '):''],
     ['Salvaciones',C.sv.map(a=>T(PJW_ABN[a])).join(', ')],
     ['Idiomas',pjwIdiomas(w).fijos.concat(w.idi).map(T).join(', ')],
     ['Dotes y mejoras',tf&&tf.dote?T('Dote de origen')+' ('+T('trasfondo')+'): '+tf.dote:'—'],

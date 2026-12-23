@@ -103,7 +103,7 @@ async function tokBoot(){
   try{refreshMods();render();refreshCompView();}catch{}
 }
 /* Al importar de nuevo un manual no se pierde lo ya revisado ni lo que añadiste: gana la ficha revisada; lo nuevo se añade. */
-const CLASE_MEC=['prog','recursos','subrec','ef','subef','niv','subniv'];   // lo que la hoja calcula con cada clase: viene siempre del archivo importado
+const CLASE_MEC=['prog','conj','recursos','subrec','ef','subef','niv','subniv'];   // lo que la hoja calcula con cada clase: viene siempre del archivo importado
 function modClaseMec(e,x){const r={...e};for(const f of CLASE_MEC){if(f in x)r[f]=x[f];else delete r[f];}return r;}
 function modFusionar(viejo,nuevo){
   const r={...nuevo};
@@ -113,7 +113,7 @@ function modFusionar(viejo,nuevo){
     for(const x of b){const key=fold(x.en||x.n),e=por.get(key);visto.add(key);
       // lo revisado se conserva, pero los datos de mecánica de la especie (rasgos y elecciones) vienen del archivo nuevo: sin ellos el creador no ofrece la subespecie
       // y lo mismo con la mecánica de las clases (tabla, recursos de clase y de subclase, efectos y eventos de nivel): sin esto, reimportar el manual no actualizaba nada de lo que calcula la hoja
-      out.push(e&&!e.pend?(k==='especies'&&(x.rs||x.el)?{...e,...(x.rs?{rs:x.rs}:{}),...(x.el?{el:x.el}:{})}:k==='clases'?modClaseMec(e,x):e):x);}
+      out.push(e&&!e.pend?(k==='especies'&&(x.rs||x.el)?{...e,...(x.rs?{rs:x.rs}:{}),...(x.el?{el:x.el}:{})}:k==='clases'?modClaseMec(e,x):k==='rasgos'&&('mec' in x||'mec' in e)?{...e,mec:x.mec}:e):x);}   // rasgos: la mecánica de las subclases (mec), igual
     for(const e of a)if(!visto.has(fold(e.en||e.n)))out.push(e);
     r[k]=out;
   }

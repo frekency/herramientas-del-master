@@ -225,6 +225,18 @@
      }
     ]
    }
+  ],
+  "10": [
+   {
+    "da": [
+     {
+      "t": "cj",
+      "l": [
+       "Maleficio"
+      ]
+     }
+    ]
+   }
   ]
  },
  "Clérigo > Dominio de la guerra": {
@@ -578,6 +590,66 @@
       "t": "comp",
       "salvac": [
        "sab"
+      ]
+     }
+    ]
+   }
+  ],
+  "3": [
+   {
+    "da": [
+     {
+      "t": "cj",
+      "l": [
+       "Disfrazarse"
+      ]
+     }
+    ]
+   }
+  ],
+  "5": [
+   {
+    "da": [
+     {
+      "t": "cj",
+      "l": [
+       "Truco de la cuerda"
+      ]
+     }
+    ]
+   }
+  ],
+  "9": [
+   {
+    "da": [
+     {
+      "t": "cj",
+      "l": [
+       "Terror"
+      ]
+     }
+    ]
+   }
+  ],
+  "13": [
+   {
+    "da": [
+     {
+      "t": "cj",
+      "l": [
+       "Invisibilidad mejorada"
+      ]
+     }
+    ]
+   }
+  ],
+  "17": [
+   {
+    "da": [
+     {
+      "t": "cj",
+      "l": [
+       "Apariencia"
       ]
      }
     ]
@@ -1521,6 +1593,17 @@
       ]
      }
     ]
+   },
+   {
+    "da": [
+     {
+      "t": "cj",
+      "l": [
+       "Hablar con los animales",
+       "Sentidos de la bestia"
+      ]
+     }
+    ]
    }
   ],
   "6": [
@@ -1570,6 +1653,18 @@
         "v": "león",
         "n": "León"
        }
+      ]
+     }
+    ]
+   }
+  ],
+  "10": [
+   {
+    "da": [
+     {
+      "t": "cj",
+      "l": [
+       "Comunión con la naturaleza"
       ]
      }
     ]
@@ -3327,6 +3422,117 @@
      }
     ]
    }
+  ],
+  "5": [
+   {
+    "pide": [
+     {
+      "t": "libro",
+      "n": 1,
+      "cls": "Mago",
+      "esc": "Abjuración",
+      "id": "libro",
+      "tit": "Experto en abjuración"
+     }
+    ]
+   }
+  ],
+  "7": [
+   {
+    "pide": [
+     {
+      "t": "libro",
+      "n": 1,
+      "cls": "Mago",
+      "esc": "Abjuración",
+      "id": "libro",
+      "tit": "Experto en abjuración"
+     }
+    ]
+   }
+  ],
+  "9": [
+   {
+    "pide": [
+     {
+      "t": "libro",
+      "n": 1,
+      "cls": "Mago",
+      "esc": "Abjuración",
+      "id": "libro",
+      "tit": "Experto en abjuración"
+     }
+    ]
+   }
+  ],
+  "11": [
+   {
+    "pide": [
+     {
+      "t": "libro",
+      "n": 1,
+      "cls": "Mago",
+      "esc": "Abjuración",
+      "id": "libro",
+      "tit": "Experto en abjuración"
+     }
+    ]
+   }
+  ],
+  "13": [
+   {
+    "pide": [
+     {
+      "t": "libro",
+      "n": 1,
+      "cls": "Mago",
+      "esc": "Abjuración",
+      "id": "libro",
+      "tit": "Experto en abjuración"
+     }
+    ]
+   }
+  ],
+  "15": [
+   {
+    "pide": [
+     {
+      "t": "libro",
+      "n": 1,
+      "cls": "Mago",
+      "esc": "Abjuración",
+      "id": "libro",
+      "tit": "Experto en abjuración"
+     }
+    ]
+   }
+  ],
+  "17": [
+   {
+    "pide": [
+     {
+      "t": "libro",
+      "n": 1,
+      "cls": "Mago",
+      "esc": "Abjuración",
+      "id": "libro",
+      "tit": "Experto en abjuración"
+     }
+    ]
+   }
+  ],
+  "10": [
+   {
+    "da": [
+     {
+      "t": "cj",
+      "l": [
+       "Contrahechizo",
+       "Disipar magia"
+      ]
+     }
+    ]
+   }
   ]
  },
  "Mago > Adivino": {
@@ -3338,6 +3544,104 @@
       "n": 2,
       "cls": "Mago",
       "nivelMax": 2,
+      "esc": "Adivinación",
+      "id": "libro",
+      "tit": "Experto en adivinación"
+     }
+    ]
+   }
+  ],
+  "5": [
+   {
+    "pide": [
+     {
+      "t": "libro",
+      "n": 1,
+      "cls": "Mago",
+      "esc": "Adivinación",
+      "id": "libro",
+      "tit": "Experto en adivinación"
+     }
+    ]
+   }
+  ],
+  "7": [
+   {
+    "pide": [
+     {
+      "t": "libro",
+      "n": 1,
+      "cls": "Mago",
+      "esc": "Adivinación",
+      "id": "libro",
+      "tit": "Experto en adivinación"
+     }
+    ]
+   }
+  ],
+  "9": [
+   {
+    "pide": [
+     {
+      "t": "libro",
+      "n": 1,
+      "cls": "Mago",
+      "esc": "Adivinación",
+      "id": "libro",
+      "tit": "Experto en adivinación"
+     }
+    ]
+   }
+  ],
+  "11": [
+   {
+    "pide": [
+     {
+      "t": "libro",
+      "n": 1,
+      "cls": "Mago",
+      "esc": "Adivinación",
+      "id": "libro",
+      "tit": "Experto en adivinación"
+     }
+    ]
+   }
+  ],
+  "13": [
+   {
+    "pide": [
+     {
+      "t": "libro",
+      "n": 1,
+      "cls": "Mago",
+      "esc": "Adivinación",
+      "id": "libro",
+      "tit": "Experto en adivinación"
+     }
+    ]
+   }
+  ],
+  "15": [
+   {
+    "pide": [
+     {
+      "t": "libro",
+      "n": 1,
+      "cls": "Mago",
+      "esc": "Adivinación",
+      "id": "libro",
+      "tit": "Experto en adivinación"
+     }
+    ]
+   }
+  ],
+  "17": [
+   {
+    "pide": [
+     {
+      "t": "libro",
+      "n": 1,
+      "cls": "Mago",
       "esc": "Adivinación",
       "id": "libro",
       "tit": "Experto en adivinación"
@@ -3375,6 +3679,127 @@
       "esc": "Ilusionismo",
       "id": "libro",
       "tit": "Experto en ilusionismo"
+     }
+    ]
+   },
+   {
+    "da": [
+     {
+      "t": "cj",
+      "l": [
+       "Ilusión menor"
+      ]
+     }
+    ]
+   }
+  ],
+  "5": [
+   {
+    "pide": [
+     {
+      "t": "libro",
+      "n": 1,
+      "cls": "Mago",
+      "esc": "Ilusionismo",
+      "id": "libro",
+      "tit": "Experto en ilusionismo"
+     }
+    ]
+   }
+  ],
+  "7": [
+   {
+    "pide": [
+     {
+      "t": "libro",
+      "n": 1,
+      "cls": "Mago",
+      "esc": "Ilusionismo",
+      "id": "libro",
+      "tit": "Experto en ilusionismo"
+     }
+    ]
+   }
+  ],
+  "9": [
+   {
+    "pide": [
+     {
+      "t": "libro",
+      "n": 1,
+      "cls": "Mago",
+      "esc": "Ilusionismo",
+      "id": "libro",
+      "tit": "Experto en ilusionismo"
+     }
+    ]
+   }
+  ],
+  "11": [
+   {
+    "pide": [
+     {
+      "t": "libro",
+      "n": 1,
+      "cls": "Mago",
+      "esc": "Ilusionismo",
+      "id": "libro",
+      "tit": "Experto en ilusionismo"
+     }
+    ]
+   }
+  ],
+  "13": [
+   {
+    "pide": [
+     {
+      "t": "libro",
+      "n": 1,
+      "cls": "Mago",
+      "esc": "Ilusionismo",
+      "id": "libro",
+      "tit": "Experto en ilusionismo"
+     }
+    ]
+   }
+  ],
+  "15": [
+   {
+    "pide": [
+     {
+      "t": "libro",
+      "n": 1,
+      "cls": "Mago",
+      "esc": "Ilusionismo",
+      "id": "libro",
+      "tit": "Experto en ilusionismo"
+     }
+    ]
+   }
+  ],
+  "17": [
+   {
+    "pide": [
+     {
+      "t": "libro",
+      "n": 1,
+      "cls": "Mago",
+      "esc": "Ilusionismo",
+      "id": "libro",
+      "tit": "Experto en ilusionismo"
+     }
+    ]
+   }
+  ],
+  "6": [
+   {
+    "da": [
+     {
+      "t": "cj",
+      "l": [
+       "Invocar bestia",
+       "Invocar feérico"
+      ]
      }
     ]
    }
@@ -3488,6 +3913,90 @@
        "int",
        "sab",
        "car"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "Bardo > Colegio del glamour": {
+  "3": [
+   {
+    "da": [
+     {
+      "t": "cj",
+      "l": [
+       "Hechizar persona",
+       "Imagen múltiple"
+      ]
+     }
+    ]
+   }
+  ],
+  "6": [
+   {
+    "da": [
+     {
+      "t": "cj",
+      "l": [
+       "Orden imperiosa"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "Druida > Círculo de las estrellas": {
+  "3": [
+   {
+    "da": [
+     {
+      "t": "cj",
+      "l": [
+       "Guía",
+       "Saeta guía"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "Guerrero > Guerrero psiónico": {
+  "18": [
+   {
+    "da": [
+     {
+      "t": "cj",
+      "l": [
+       "Telequinesis"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "Monje > Guerrero de la sombra": {
+  "3": [
+   {
+    "da": [
+     {
+      "t": "cj",
+      "l": [
+       "Ilusión menor"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "Monje > Guerrero de los elementos": {
+  "3": [
+   {
+    "da": [
+     {
+      "t": "cj",
+      "l": [
+       "Elementalismo"
       ]
      }
     ]

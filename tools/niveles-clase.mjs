@@ -6,7 +6,7 @@
 //   r      rasgo de la tabla (o de la subclase) al que pertenece; se comprueba que existe
 //   da     lo que se aplica solo:  {t:'cj', l:[[nombre,nivel]…], via?}  conjuros siempre preparados (el script pone el nivel del conjuro)
 //          {t:'vdformas', div}                       el VD máximo de las formas sube a nivel/div (Círculo de la luna)
-//          {t:'comp', salvac?, habil?, otras?}       competencias fijas: salvaciones ['sab'], habilidades ['medicina'], otras {armas, armaduras, herramientas:[nombres]}
+//          {t:'comp', salvac?, habil?, otras?}       competencias fijas: salvaciones ['sab'], habilidades ['medicina'], otras {armas, armaduras, herramientas:[nombres]}, peri: habilidades con competencia doble
 //   pide   lo que hay que elegir antes de subir:
 //            {t:'formas', n, vd, vuelo}                formas de Forma salvaje (bestias de VD ≤ vd; vuelo 1 = se permiten voladoras)
 //            {t:'pericia', n}                          n habilidades en las que ya eres competente pasan a pericia
@@ -16,7 +16,7 @@
 //            {t:'herramienta', n, cat}                 n herramientas (cat: 'artesano' | 'instrumento' | 'juego')
 //            La maestría con armas NO se declara: la pide la columna «maestrias» de la tabla de la clase.
 //            {t:'opcion', id, n, et?, ops:[{v,n,d?}]}  una opción de rasgo (se guarda en f.eleg[id]; con et se añade el rasgo «et: opción»)
-//            {t:'lista', id, n, et, cls, meta?}        n opciones de clase del compendio (invocaciones, metamagia, maniobras…) como rasgos «et: nombre»; meta: {nombre:{min,req}}
+//            {t:'lista', id, n, et, cls, meta?}        n opciones de clase del compendio (invocaciones, metamagia, maniobras…) como rasgos «et: nombre»; meta: {nombre:{min,req}}; con comp:'armas' son armas del compendio y además dan su competencia (kensei)
 //            {t:'truco'|'conjuro'|'libro', n, cls (o lista de clases), nivelMax?, esc?}   conjuros elegidos de la lista de esa clase (esc = escuela)
 //            {t:'arcanum', n, nivel, cls}              conjuro de ese nivel exacto que se lanza una vez por descanso largo
 //   tit    título que se enseña en la ventana (opcional)

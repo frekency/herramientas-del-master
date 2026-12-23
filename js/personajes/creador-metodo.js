@@ -4,7 +4,7 @@ import {toast} from '../combate/combate.js';
 import {syncModalOpen} from '../compendio/compendio-dar.js';
 import {fold,SPELL_LIST} from '../compendio/conjuros-datos.js';
 import {compList} from '../compendio/compendio.js';
-import {ABK,CLSC,CLSN} from './personajes-motor.js';
+import {ABK,CLSC,CLSN,pjClasesElegibles} from './personajes-motor.js';
 import {pjRender} from './personajes.js';
 import {_set_PJW,PJW,PJW_ALIN,PJW_APT,PJW_COSTE,PJW_IDI_STD,PJW_MI,PJW_PASOS,PJW_PUNTOS,PJW_STD,PJW_TABLA,pjwCjAjusta,pjwCjCupo,pjwCjPool,pjwComp,pjwCrear,pjwDefs,pjwEqClave,pjwEqOps,pjwFalta,pjwFicha,pjwGastado,pjwHabAjusta,pjwHabClase,pjwHabKey,pjwHerr,pjwIdiomas,pjwMi,pjwMiCupo,pjwMiFuentes,pjwMiPool,pjwNuevo,pjwOpcTf,pjwPaso,pjwPend,pjwValido,pjwCampAct,pjDondeCampos,pjwResumen,pjwBase,pjwFinal,PJW_ABN} from './creador-personaje.js';
 import {_set_pjTab,pjSheetHTML,pjTab} from './ficha-completa.js';
@@ -28,7 +28,8 @@ const PJ_PREFAB=[
  {cls:'mago',nombre:'Orville Tintaprieta',esp:'Gnomo',tf:'Erudito',alin:'Neutral bueno',d:'Un erudito con grimorio, lleno de conjuros para cada ocasión.',sk:['Conocimiento arcano','Investigación'],tr:['Rayo de fuego','Mano de mago','Prestidigitación'],cp:['Proyectil mágico','Escudo','Dormir','Detectar magia','Armadura de mago','Identificar'],pp:['Proyectil mágico','Escudo','Dormir','Detectar magia'],personalidad:'Curioso hasta la imprudencia; lo anota todo.',ideales:'El conocimiento no es peligroso, la ignorancia sí.',vinculos:'La biblioteca de su academia, a la que quiere volver con nuevos hallazgos.',defectos:'Sacrifica la prudencia por una buena pregunta.',historia:'Pasó su juventud entre estantes y pergaminos hasta que una teoría lo echó al camino.'},
  {cls:'monje',nombre:'Liang Viento Quieto',esp:'Humano',tf:'Guía',alin:'Legal neutral',d:'Un artista marcial veloz que golpea con las manos y esquiva con la calma.',sk:['Acrobacias','Sigilo'],personalidad:'Sereno por fuera, con un humor seco por dentro.',ideales:'Dominarse a uno mismo es el primer combate.',vinculos:'Su monasterio de montaña y el maestro que lo guía.',defectos:'Le cuesta aceptar ayuda.',historia:'Creció guiando viajeros por pasos de montaña mientras aprendía de los monjes.'},
  {cls:'paladin',nombre:'Sir Aurelian Dalmar',esp:'Aasimar',tf:'Noble',alin:'Legal bueno',d:'Un caballero consagrado cuyo juramento le da golpes sagrados y curación.',sk:['Atletismo','Persuasión'],cp:['Curar heridas','Bendición'],personalidad:'Cortés incluso con enemigos; nunca rompe una promesa.',ideales:'El honor no se hereda, se demuestra.',vinculos:'Su casa familiar, a la que debe una promesa.',defectos:'Su orgullo le impide pedir auxilio.',historia:'Hijo de una casa noble, fue elegido por una luz que no sabe explicar.'},
- {cls:'picaro',nombre:'Nimble Tres-Dedos',esp:'Mediano',tf:'Criminal',alin:'Caótico neutral',d:'Un ladrón sigiloso que ataca desde las sombras y abre cualquier cerradura.',sk:['Sigilo','Juego de manos','Engaño','Percepción'],personalidad:'Ágil, bromista y siempre con una salida pensada.',ideales:'Si algo está bien guardado, es porque vale la pena.',vinculos:'Una deuda con el gremio que todavía no ha saldado.',defectos:'No resiste una cerradura difícil.',historia:'Creció entre callejones robando para el gremio hasta que un golpe salió mal.'}
+ {cls:'picaro',nombre:'Nimble Tres-Dedos',esp:'Mediano',tf:'Criminal',alin:'Caótico neutral',d:'Un ladrón sigiloso que ataca desde las sombras y abre cualquier cerradura.',sk:['Sigilo','Juego de manos','Engaño','Percepción'],personalidad:'Ágil, bromista y siempre con una salida pensada.',ideales:'Si algo está bien guardado, es porque vale la pena.',vinculos:'Una deuda con el gremio que todavía no ha saldado.',defectos:'No resiste una cerradura difícil.',historia:'Creció entre callejones robando para el gremio hasta que un golpe salió mal.'},
+ {cls:'artifice',nombre:'Nissa Engranaje',esp:'Gnomo',tf:'Artesano',alin:'Neutral bueno',d:'Una inventora que mete magia en cada tornillo y arregla lo que otros dan por perdido.',sk:['Investigación','Juego de manos'],tr:['Reparar','Descarga de fuego'],cp:['Curar heridas','Detectar magia','Grasa'],personalidad:'Habla con sus herramientas y desmonta lo que no entiende.',ideales:'Todo tiene arreglo si se mira con paciencia.',vinculos:'El taller de su abuela, al que manda parte de lo que gana.',defectos:'Prueba sus inventos en el peor momento.',historia:'Aprendió el oficio entre relojes y autómatas hasta que uno de ellos echó a andar solo.'}
 ];
 /* Rellena lo que el asistente pide con lo recomendado (p: preferencias del prefabricado) o con lo que salga al azar (rnd). */
 function pjwAuto(w,p,rnd){
@@ -49,7 +50,7 @@ function pjwAuto(w,p,rnd){
   if(SPELL_LIST.length){
     for(const x of pjwMiFuentes(w)){const m=pjwMi(w,x.k);   // Iniciado en la magia
       const lib=Object.keys(PJW_MI).filter(y=>!pjwMiFuentes(w).some(z=>z.k!==x.k&&pjwMi(w,z.k).l===y));m.l=x.fija||mez(lib)[0]||'';
-      m.a=({mago:'int',clerigo:'sab',druida:'sab'})[w.cls]||(m.l==='mago'?'int':m.l?'sab':'');if(w.cls==='bardo'||w.cls==='hechicero'||w.cls==='brujo'||w.cls==='paladin')m.a='car';
+      m.a=({artifice:'int',mago:'int',clerigo:'sab',druida:'sab'})[w.cls]||(m.l==='mago'?'int':m.l?'sab':'');if(w.cls==='bardo'||w.cls==='hechicero'||w.cls==='brujo'||w.cls==='paladin')m.a='car';
       m.tr=pick(null,pjwMiPool(w,x.k,0),pjwMiCupo(w,x.k).tr);m.c=pick(null,pjwMiPool(w,x.k,1),1)[0]||'';}
     const c=pjwCjCupo(w);
     if(c){w.tr=pick(p.tr,pjwCjPool(w,0),c.tr);w.cp=pick(p.cp,pjwCjPool(w,1),c.n1);w.pp=c.libro?pick((p.pp||[]).filter(n=>w.cp.includes(n)),w.cp,c.pr):[];}
@@ -63,6 +64,7 @@ function pjwGenera(w,metodo){
   if([0,1,2].every(i=>pjwValido(w,i))){_set_PJW(w);pjwCrear(w);toast(T('Personaje creado')+': '+(w.nombre||''));return true;}
   w.paso=[0,1,2].find(i=>!pjwValido(w,i));_set_PJW(w);pjMetodo='std';pjRender();toast(T('No se pudo completar todo solo: revisa lo que falta en el asistente'));return false;
 }
+const pjPrefabs=()=>{const ok=pjClasesElegibles();return PJ_PREFAB.map((p,i)=>[p,i]).filter(([p])=>ok.includes(p.cls));};   // sin los de una clase cuyo módulo no está activo (el índice es el de PJ_PREFAB)
 function pjwPrefabW(i){   // el estado del asistente con el prefabricado ya rellenado
   const p=PJ_PREFAB[i];if(!p)return null;const w=pjwNuevo();
   Object.assign(w,{cls:p.cls,esp:p.esp,tf:p.tf,nombre:p.nombre,alin:p.alin||'',personalidad:p.personalidad||'',ideales:p.ideales||'',vinculos:p.vinculos||'',defectos:p.defectos||'',historia:p.historia||''});
@@ -121,7 +123,7 @@ function pjMetodoHTML(){
     '<div class="pjban-grid">'
      +tj('std',ic('guerrero')+ic('mago')+ic('picaro'),'Paso a paso','Crea tu personaje desde cero siguiendo el Manual del Jugador: clase, origen, características y detalles.','Empezar')
      +tj('rapido','<b>⚡</b>','Constructor rápido','Responde tres preguntas (clase, especie y trasfondo) y se genera al azar un personaje de nivel 1 completo.','Empezar')
-     +tj('prefab',Object.keys(CLSC).map(ic).join(''),'Prefabricado','Explora una selección de personajes ya hechos y listos para jugar y reclama uno.','Ver personajes')
+     +tj('prefab',pjClasesElegibles().map(ic).join(''),'Prefabricado','Explora una selección de personajes ya hechos y listos para jugar y reclama uno.','Ver personajes')
      +'</div>',
     '<button type="button" class="btn ghost" data-act="pjcancel">'+esc(T('Cancelar'))+'</button>');
 }
@@ -130,14 +132,14 @@ function pjRapidoHTML(){
   return clMetHTML('cl-rapido','Constructor rápido','Tres preguntas',
     '<p class="hint">'+esc(T('Elige clase, especie y trasfondo: el resto del personaje de nivel 1 (habilidades, equipo, conjuros, idiomas…) se genera al azar y luego puedes editarlo.'))+'</p>',
     pjDondeHTML(),'Tres preguntas',
-    '<div class="pjmet-qs">'+sel('cls','1. Clase',Object.keys(CLSN).map(k=>[k,T(CLSN[k])]))+sel('esp','2. Especie',compList('especies').map(x=>[x.n,x.n]))+sel('tf','3. Trasfondo',compList('trasfondos').map(x=>[x.n,x.n]))+'</div>',
+    '<div class="pjmet-qs">'+sel('cls','1. Clase',pjClasesElegibles().map(k=>[k,T(CLSN[k])]))+sel('esp','2. Especie',compList('especies').map(x=>[x.n,x.n]))+sel('tf','3. Trasfondo',compList('trasfondos').map(x=>[x.n,x.n]))+'</div>',
     '<button type="button" class="btn ghost" data-act="pjmet" data-v="">← '+esc(T('Volver'))+'</button><button type="button" class="btn primary" id="pjm-go" data-act="pjmetgo"'+(PJM.cls&&PJM.esp&&PJM.tf?'':' disabled')+'>'+esc(T('Generar personaje'))+'</button>');
 }
 function pjPrefabHTML(){
   return clMetHTML('cl-prefab','Personajes prefabricados','Fichas de nivel 1 listas para jugar',
     '<p class="hint">'+esc(T('Reclama uno y se añade a tus personajes con su hoja completa; después puedes cambiarle el nombre y editarlo.'))+'</p>',
-    pjDondeHTML(),PJ_PREFAB.length+' '+T('personajes listos para jugar'),
-    '<div class="pjmet-grid pjmet-pre">'+PJ_PREFAB.map((p,i)=>'<article class="pjmet-card" style="--pj:'+(CLSC[p.cls]||'var(--accent)')+'"><svg class="ic" aria-hidden="true"><use href="#i-cls-'+p.cls+'"/></svg><b class="noi18n">'+esc(p.nombre)+'</b><small class="noi18n">'+esc(p.esp)+' · '+esc(T(CLSN[p.cls]))+' 1 · '+esc(p.tf)+'</small><span>'+esc(p.d)+'</span><span class="pjmet-bt"><button type="button" class="btn" data-act="pjvista" data-i="'+i+'">'+esc(T('Ver ficha'))+'</button><button type="button" class="btn primary" data-act="pjprefab" data-i="'+i+'">'+esc(T('Reclamar'))+'</button></span></article>').join('')+'</div>',
+    pjDondeHTML(),pjPrefabs().length+' '+T('personajes listos para jugar'),
+    '<div class="pjmet-grid pjmet-pre">'+pjPrefabs().map(([p,i])=>'<article class="pjmet-card" style="--pj:'+(CLSC[p.cls]||'var(--accent)')+'"><svg class="ic" aria-hidden="true"><use href="#i-cls-'+p.cls+'"/></svg><b class="noi18n">'+esc(p.nombre)+'</b><small class="noi18n">'+esc(p.esp)+' · '+esc(T(CLSN[p.cls]))+' 1 · '+esc(p.tf)+'</small><span>'+esc(p.d)+'</span><span class="pjmet-bt"><button type="button" class="btn" data-act="pjvista" data-i="'+i+'">'+esc(T('Ver ficha'))+'</button><button type="button" class="btn primary" data-act="pjprefab" data-i="'+i+'">'+esc(T('Reclamar'))+'</button></span></article>').join('')+'</div>',
     '<button type="button" class="btn ghost" data-act="pjmet" data-v="">← '+esc(T('Volver'))+'</button>');
 }
 document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.pjm;if(!k)return;PJM[k]=e.target.value;

@@ -4,7 +4,7 @@ import {toast} from '../combate/combate.js';
 import {mesaGrupoSend} from '../mesa/mesa-estudio.js';
 import {compFind} from '../compendio/bestiario.js';
 import {fold,SPELLS} from '../compendio/conjuros-datos.js';
-import {compList} from '../compendio/compendio.js';
+import {compList,compMods} from '../compendio/compendio.js';
 import {pjSyncDiario} from '../diario/diario-datos.js';
 import {pjAlCombate,pjCtx,pjPoliticas,pjRender} from './personajes.js';
 import {pjCompDeClase} from './creador-personaje.js';
@@ -13,8 +13,8 @@ import {pjDecRefrescar} from './ficha-ventanas.js';
 import {fondoAviso} from '../nucleo/descansos-bloqueo-y-aspecto.js';
 /* ---------- personajes (motor de ficha: una sola lógica para fichas libres y de campaña) ---------- */
 const PJKEY='fichas-v1',PJCKEY='camp-fichas-v1',PJCFG='camp-config-v1';
-const CLSN={barbaro:'Bárbaro',bardo:'Bardo',brujo:'Brujo',clerigo:'Clérigo',druida:'Druida',explorador:'Explorador',guerrero:'Guerrero',hechicero:'Hechicero',mago:'Mago',monje:'Monje',paladin:'Paladín',picaro:'Pícaro'};
-const CLSC={barbaro:'#d0453c',bardo:'#c15fa8',brujo:'#7a4bd0',clerigo:'#d9b24a',druida:'#4f9a5a',explorador:'#6f9a3a',guerrero:'#b07a45',hechicero:'#e0663f',mago:'#3d7bd9',monje:'#3aa3a3',paladin:'#e0c060',picaro:'#7c8798'};
+const CLSN={artifice:'Artífice',barbaro:'Bárbaro',bardo:'Bardo',brujo:'Brujo',clerigo:'Clérigo',druida:'Druida',explorador:'Explorador',guerrero:'Guerrero',hechicero:'Hechicero',mago:'Mago',monje:'Monje',paladin:'Paladín',picaro:'Pícaro'};
+const CLSC={artifice:'#4f93a6',barbaro:'#d0453c',bardo:'#c15fa8',brujo:'#7a4bd0',clerigo:'#d9b24a',druida:'#4f9a5a',explorador:'#6f9a3a',guerrero:'#b07a45',hechicero:'#e0663f',mago:'#3d7bd9',monje:'#3aa3a3',paladin:'#e0c060',picaro:'#7c8798'};
 const ABN={fue:'Fuerza',des:'Destreza',con:'Constitución',int:'Inteligencia',sab:'Sabiduría',car:'Carisma'};
 const ABK={fue:'FUE',des:'DES',con:'CON',int:'INT',sab:'SAB',car:'CAR'};
 const PJERR={dote_requisitos:'No cumples los requisitos de esa dote',montura_llena:'La montura no puede cargar tanto peso',contiene:'Saca antes lo que lleva dentro ese contenedor',invalido:'Dato no válido',demasiado_grande:'La imagen es demasiado grande',simbolico:'Es el diario del personaje: no se quita ni se cambia',sin_pluma:'Necesitas una pluma en tu inventario para escribir',sin_titulo:'Ponle un título a la entrada',libro:'Un libro con texto no se guarda en una montura',libros_llenos:'Los libros de este personaje no admiten más texto',sin_capacidad:'No cabe: el contenedor no aguanta tanto peso',ya_esta:'Ya tienes ese conjuro',nivel_superior:'Aún no puede lanzar conjuros de ese nivel',mae_bloqueada:'La maestría elegida solo se cambia tras un descanso largo',ya_activo:'Ya está activo',sin_espacio:'No quedan espacios de ese nivel',agotado:'Recurso agotado',sin_dados:'No quedan dados de golpe',dado_invalido:'Resultado de dado no válido',faltan_xp:'Aún no tiene la experiencia necesaria',sin_hito:'El máster aún no ha concedido la subida',nivel_maximo:'Ya es de nivel 20',falta_mejora:'Este nivel exige una mejora de característica o una dote',mejora_invalida:'La mejora no es válida',mejora_no_toca:'Este nivel no da mejora',tope_20:'Una característica no puede pasar de 20',bloqueado:'En un personaje de campaña eso solo cambia al subir de nivel',solo_dm:'Solo el máster puede hacerlo',hp_invalido:'El resultado de PG no es válido',clase_invalida:'Clase no válida',nada_que_devolver:'No hay nada que devolver',vacio:'Escribe algo primero',solo_campana:'Solo en personajes de campaña',sin_nombre:'Ponle un nombre',demasiados:'Hay demasiados',no_existe:'No existe',muerto:'El personaje está muerto: la ficha está bloqueada hasta que el máster lo devuelva a la vida',no_a_cero:'Solo se tira con 0 PG',no_muerto:'El personaje no está muerto',estable:'Ya está estable',otra_campana:'Este personaje ya está en otra campaña: quítalo de ella antes de unirlo a esta',sin_campana:'Elige una campaña'};
@@ -45,10 +45,23 @@ function pjLoad(){pjCargado=true;
   fondoAviso();   // las hojas de la carta del fondo, ahora que hay personajes cargados
 }
 /* recursos de clase: se crean y ajustan solos a partir de los datos del compendio (x.prog y x.recursos), sin programar nada por clase */
+/* Subclases que traen los módulos activos, por clase: [{sub, mec?}]. Se lee de los módulos y no de compList (no hacen falta copias ni orden) y se recuerda por lista de rasgos. */
+const SUBS_MOD=new WeakMap();
+function subsDeModulos(cls){
+  const out=[];
+  for(const md of compMods()){const R=md.rasgos;if(!Array.isArray(R))continue;
+    if(!SUBS_MOD.has(R))SUBS_MOD.set(R,R.filter(x=>x&&x.tipo==='Subclase'&&(x.sub||x.base)));
+    for(const x of SUBS_MOD.get(R))if(fold(x.cls||'')===fold(cls))out.push({sub:x.sub||x.base,mec:x.mec});}
+  return out;
+}
 function pjDatosClase(){
   const o={};for(const x of compList('clases')){const k=Object.keys(Ficha.CLASES).find(c=>fold(c)===fold(x.n));if(k&&x.prog&&!o[k])o[k]=x;}
+  for(const k of Object.keys(o)){const L=subsDeModulos(o[k].n);if(L.length)o[k]=Ficha.conSubclases(o[k],L);}   // subclases de otros manuales (Xanathar, Tasha…) con su mecánica
   return Object.keys(o).length?o:null;   // sin clases cargadas no hay nada que sincronizar (y no se da por hecha la ficha)
 }
+/* Clases que se pueden elegir al crear un personaje: las 12 del Manual del Jugador siempre, y las de otros manuales (Artífice) solo con su módulo activo, que trae su tabla. */
+const CLS_DE_MODULO=['artifice'];
+function pjClasesElegibles(){const d=pjDatosClase()||{};return Object.keys(CLSN).filter(k=>!CLS_DE_MODULO.includes(k)||d[k]);}
 /* añade a la ficha los rasgos de clase y subclase que le tocan por nivel (con su texto); sin datos del compendio la deja igual */
 function pjRasgosNivel(f){const dd=pjDatosClase();if(!dd)return f;try{return Ficha.rasgosNivel(f,dd,compList('rasgos',true));}catch{return f;}}
 const EF_EN={'salv:muerte':'salvaciones contra muerte','prueba:atletismo':'Atletismo','ataque':'tu siguiente ataque','salv:des':'salvaciones de Destreza','salv:fue':'salvaciones de Fuerza','prueba:fue':'pruebas de Fuerza','ataque:fue':'ataques con Fuerza','iniciativa':'iniciativa'};
@@ -116,7 +129,7 @@ function pjEstadosHTML(f){
 function pjEfectosHTML(f){
   const dd=pjDatosClase();if(!dd)return '';
   const d=Ficha.derivados(f,dd);
-  if(!d.estados.length&&!d.ca.length&&!d.vel.length&&!d.ventaja.length&&!d.ataques&&!d.avisos.length&&!d.inmune.length&&!d.cd.length&&d.critico>=20)return '';
+  if(!d.estados.length&&!d.ca.length&&!d.vel.length&&!d.ventaja.length&&!d.ataques&&!d.avisos.length&&!d.inmune.length&&!d.cd.length&&!d.cab.length&&!d.resiste.length&&d.critico>=20)return '';
   const chip=(t,o,c)=>'<span class="pjef'+(c?' '+c:'')+'" title="'+esc(o)+'">'+esc(t)+'</span>';
   let h='<div class="pjbox"><h3>'+esc(T('Efectos de clase'))+'</h3>';
   if(d.estados.length)h+='<div class="pjrow pjest">'+d.estados.map(e=>{
@@ -125,6 +138,7 @@ function pjEfectosHTML(f){
       :'<button type="button" class="btn sm" data-act="pjact" data-id="'+esc(e.id)+'"'+(sin?' disabled':'')+' title="'+esc(e.o+(e.cond?' — '+e.cond:'')+(e.dur?' · '+e.dur:''))+'">'+esc(T(e.inst?'Usar':'Activar'))+' '+esc(e.n.toLowerCase())+(q?' <small>('+(q.max-q.uso)+')</small>':'')+'</button>';}).join('')+'</div>';
   const w=[];
   for(const x of d.ca)w.push(chip('CA '+x.v+' '+T('sin armadura'),x.o+(x.cond?' — '+x.cond:'')));
+  for(const x of d.cab)w.push(chip('CA +'+x.v,x.o,'on'));
   for(const x of d.vel)w.push(chip('+'+x.v+' m '+T('velocidad'),x.o+(x.cond?' — '+x.cond:'')));
   if(d.ataques>1)w.push(chip(d.ataques+' '+T('ataques por acción de atacar'),'Ataque adicional'));
   for(const x of d.ventaja)w.push(chip(T('Ventaja')+': '+T(EF_EN[x.en]||x.en)+(x.estado?'':''),x.o+(x.cond?' — '+x.cond:''),x.estado?'on':''));
@@ -152,7 +166,7 @@ function pjStatM(f){
 function pjSyncRec(){
   let cambio=false,tx=null;try{cambio=pjSyncDiario();}catch{}
   const dd=pjDatosClase();if(!dd)return cambio;
-  for(const L of [PJ,PJC])for(let i=0;i<L.length;i++){const g=Ficha.sincRecursos(L[i],dd);if(JSON.stringify(g.recursos)!==JSON.stringify(L[i].recursos)){L[i]=g;cambio=true;}
+  for(const L of [PJ,PJC])for(let i=0;i<L.length;i++){const g=Ficha.sincRecursos(L[i],dd);if(JSON.stringify([g.recursos,g.bon])!==JSON.stringify([L[i].recursos,L[i].bon])){L[i]=g;cambio=true;}
     if(!L[i].otras.armas.length&&!L[i].otras.armaduras.length&&L[i].niveles[0]){const c=pjCompDeClase(L[i].niveles[0].c);if(c.armas.length||c.armaduras.length){L[i]={...L[i],otras:{...L[i].otras,armas:c.armas,armaduras:c.armaduras}};cambio=true;}}
     {const e=pjEspecieDe(L[i]);if(e){const g=Ficha.sincEspecie(L[i],e,n=>(SPELLS[String(n).toLowerCase()]||{}).lv);if(g!==L[i]&&JSON.stringify([g.rasgos,g.recursos,g.lin,g.pgn,g.defensas,g.conjuros,g.habil,g.dotes,g.vel,g.tamano,g.esinc,g.magia])!==JSON.stringify([L[i].rasgos,L[i].recursos,L[i].lin,L[i].pgn,L[i].defensas,L[i].conjuros,L[i].habil,L[i].dotes,L[i].vel,L[i].tamano,L[i].esinc,L[i].magia])){L[i]=g;cambio=true;}}}   // rasgos y recursos de la especie (también en fichas anteriores)
     if(L[i].rsinc!==L[i].niveles.length+'|'+(L[i].subclase||'')){tx=tx||compList('rasgos',true);const r=Ficha.rasgosNivel(L[i],dd,tx);if(r!==L[i]){L[i]=r;cambio=true;}}}   // fichas anteriores: se les ponen los rasgos que les tocan
@@ -180,4 +194,4 @@ export function _set_pjModo(v){return pjModo=v;}
 export function _set_pjRest(v){return pjRest=v;}
 export function _set_PJROL(v){return PJROL=v;}
 export function _set_pjSel(v){return pjSel=v;}
-export {PJKEY,PJCKEY,PJCFG,CLSN,CLSC,ABN,ABK,PJERR,PJROL,PJ,PJC,PJX,PJMAX,pjCampAct,pjBiblioteca,pjCargado,pjSel,pjEdit,pjRest,pjLvl,pjModo,pjLoad,pjDatosClase,pjRasgosNivel,EF_EN,pjEstadoLineas,pjMuerteAyuda,pjEstadosHTML,pjEfectosHTML,pjEq,pjStatM,pjSyncRec,CAMBIOS_PUERTA,cambiosPuerta};
+export {PJKEY,PJCKEY,PJCFG,CLSN,CLSC,ABN,ABK,PJERR,PJROL,PJ,PJC,PJX,PJMAX,pjCampAct,pjBiblioteca,pjCargado,pjSel,pjEdit,pjRest,pjLvl,pjModo,pjLoad,pjDatosClase,pjClasesElegibles,pjRasgosNivel,EF_EN,pjEstadoLineas,pjMuerteAyuda,pjEstadosHTML,pjEfectosHTML,pjEq,pjStatM,pjSyncRec,CAMBIOS_PUERTA,cambiosPuerta};

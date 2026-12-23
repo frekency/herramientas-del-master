@@ -292,7 +292,7 @@ function grVitHTML(f,mx,pct){
    desplazar y al cambiar el tamaño de la ventana. Los extremos llevan aria-disabled (el botón conserva el foco). */
 function grNom(f){const l=[...String(f.nombre||'')].length;return l>22?'xl':l>16?'l':l>12?'m':'';}   // nombres largos: letra a mano más pequeña para que quepan en la página
 /* lema de cada clase bajo el nombre (los mismos textos que --grl-lema en el CSS del libro): es lo que se ve mientras no haya título propio */
-const GR_LEMA={barbaro:'Crónica de la furia',bardo:'Cancionero de caminos',brujo:'Libro del pacto',clerigo:'Salterio de la fe',druida:'Herbario de lo salvaje',explorador:'Cuaderno de rastros',
+const GR_LEMA={artifice:'Planos de lo imposible',barbaro:'Crónica de la furia',bardo:'Cancionero de caminos',brujo:'Libro del pacto',clerigo:'Salterio de la fe',druida:'Herbario de lo salvaje',explorador:'Cuaderno de rastros',
   guerrero:'Armería y crónicas de guerra',hechicero:'Linaje de la chispa',mago:'Tomo del arcano',monje:'Sutras del camino',paladin:'Códice del juramento',picaro:'Diario de sombras'};
 /* título del personaje (decisión del Sr. Soto): sustituye al lema de la clase bajo el nombre. En campaña lo pone el máster (Configuración);
    en un personaje libre, su dueño (Notas › Identidad). Viaja en la ficha (tabla personajes), no en las notas del máster */

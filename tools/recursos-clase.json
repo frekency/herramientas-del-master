@@ -274,5 +274,561 @@
       "max": 1,
       "rec": "corto"
     }
+  ],
+  "Bardo > Colegio del glamour": [
+    {
+      "id": "cautivadora",
+      "n": "Magia cautivadora",
+      "nv": 3,
+      "max": 1,
+      "rec": "largo"
+    },
+    {
+      "id": "majestad",
+      "n": "Manto de majestad",
+      "nv": 6,
+      "max": 1,
+      "rec": "largo"
+    },
+    {
+      "id": "inquebrantable",
+      "n": "Majestad inquebrantable",
+      "nv": 14,
+      "max": 1,
+      "rec": "corto"
+    }
+  ],
+  "Brujo > Patrón celestial": [
+    {
+      "id": "luz",
+      "n": "Luz sanadora (d6)",
+      "nv": 3,
+      "max": {
+        "lv": {
+          "3": 4,
+          "4": 5,
+          "5": 6,
+          "6": 7,
+          "7": 8,
+          "8": 9,
+          "9": 10,
+          "10": 11,
+          "11": 12,
+          "12": 13,
+          "13": 14,
+          "14": 15,
+          "15": 16,
+          "16": 17,
+          "17": 18,
+          "18": 19,
+          "19": 20,
+          "20": 21
+        }
+      },
+      "rec": "largo"
+    },
+    {
+      "id": "venganza",
+      "n": "Venganza ardiente",
+      "nv": 14,
+      "max": 1,
+      "rec": "largo"
+    }
+  ],
+  "Brujo > Patrón feérico": [
+    {
+      "id": "pasos",
+      "n": "Pasos feéricos",
+      "nv": 3,
+      "max": {
+        "mod": "car",
+        "min": 1
+      },
+      "rec": "largo"
+    },
+    {
+      "id": "seductoras",
+      "n": "Defensas seductoras",
+      "nv": 10,
+      "max": 1,
+      "rec": "largo"
+    }
+  ],
+  "Brujo > Patrón primigenio": [
+    {
+      "id": "clarividente",
+      "n": "Combatiente clarividente",
+      "nv": 6,
+      "max": 1,
+      "rec": "corto"
+    }
+  ],
+  "Clérigo > Dominio de la guerra": [
+    {
+      "id": "sacerdote",
+      "n": "Sacerdote guerrero",
+      "nv": 3,
+      "max": {
+        "mod": "sab",
+        "min": 1
+      },
+      "rec": "corto"
+    }
+  ],
+  "Clérigo > Dominio de la luz": [
+    {
+      "id": "fulgor",
+      "n": "Fulgor protector",
+      "nv": 3,
+      "max": {
+        "mod": "sab",
+        "min": 1
+      },
+      "rec": "largo",
+      "recNv": {
+        "6": "corto"
+      }
+    },
+    {
+      "id": "halo_luz",
+      "n": "Halo de luz",
+      "nv": 17,
+      "max": {
+        "mod": "sab",
+        "min": 1
+      },
+      "rec": "largo"
+    }
+  ],
+  "Druida > Círculo de la luna": [
+    {
+      "id": "paso_lunar",
+      "n": "Paso de la luz lunar",
+      "nv": 10,
+      "max": {
+        "mod": "sab",
+        "min": 1
+      },
+      "rec": "largo"
+    }
+  ],
+  "Druida > Círculo de las estrellas": [
+    {
+      "id": "mapa",
+      "n": "Mapa estelar (saeta guía)",
+      "nv": 3,
+      "max": {
+        "mod": "sab",
+        "min": 1
+      },
+      "rec": "largo"
+    },
+    {
+      "id": "presagio",
+      "n": "Presagio cósmico",
+      "nv": 6,
+      "max": {
+        "mod": "sab",
+        "min": 1
+      },
+      "rec": "largo"
+    }
+  ],
+  "Explorador > Acechador en la penumbra": [
+    {
+      "id": "golpe_pavoroso",
+      "n": "Golpe pavoroso",
+      "nv": 3,
+      "max": {
+        "mod": "sab",
+        "min": 1
+      },
+      "rec": "largo"
+    }
+  ],
+  "Explorador > Errante feérico": [
+    {
+      "id": "feerico",
+      "n": "Invocar feérico sin espacio",
+      "nv": 11,
+      "max": 1,
+      "rec": "largo"
+    },
+    {
+      "id": "brumoso",
+      "n": "Paso brumoso sin espacio",
+      "nv": 15,
+      "max": {
+        "mod": "sab",
+        "min": 1
+      },
+      "rec": "largo"
+    }
+  ],
+  "Guerrero > Guerrero psiónico": [
+    {
+      "id": "energia",
+      "n": "Dados de energía psiónica",
+      "nv": 3,
+      "max": {
+        "lv": {
+          "3": 4,
+          "5": 6,
+          "9": 8,
+          "13": 10,
+          "17": 12
+        }
+      },
+      "rec": "largo",
+      "cor": 1
+    },
+    {
+      "id": "mov_tele",
+      "n": "Movimiento telequinético",
+      "nv": 3,
+      "max": 1,
+      "rec": "corto"
+    },
+    {
+      "id": "salto_psi",
+      "n": "Salto psiónico",
+      "nv": 7,
+      "max": 1,
+      "rec": "corto"
+    },
+    {
+      "id": "bastion",
+      "n": "Bastión de fuerza",
+      "nv": 15,
+      "max": 1,
+      "rec": "largo"
+    },
+    {
+      "id": "telequinesis",
+      "n": "Telequinesis sin espacio",
+      "nv": 18,
+      "max": 1,
+      "rec": "largo"
+    }
+  ],
+  "Guerrero > Maestro del combate": [
+    {
+      "id": "supremacia",
+      "n": "Dados de supremacía",
+      "nv": 3,
+      "max": {
+        "lv": {
+          "3": 4,
+          "7": 5,
+          "15": 6
+        }
+      },
+      "rec": "corto"
+    },
+    {
+      "id": "conoce",
+      "n": "Conoce a tu enemigo",
+      "nv": 7,
+      "max": 1,
+      "rec": "largo"
+    }
+  ],
+  "Hechicero > Hechicería aberrante": [
+    {
+      "id": "implosion",
+      "n": "Implosión deformadora",
+      "nv": 18,
+      "max": 1,
+      "rec": "largo"
+    }
+  ],
+  "Hechicero > Hechicería de magia salvaje": [
+    {
+      "id": "mareas",
+      "n": "Mareas del caos",
+      "nv": 3,
+      "max": 1,
+      "rec": "largo"
+    },
+    {
+      "id": "sobrecarga",
+      "n": "Sobrecarga domada",
+      "nv": 18,
+      "max": 1,
+      "rec": "largo"
+    }
+  ],
+  "Hechicero > Hechicería mecánica": [
+    {
+      "id": "equilibrio",
+      "n": "Restablecer equilibrio",
+      "nv": 3,
+      "max": {
+        "mod": "car",
+        "min": 1
+      },
+      "rec": "largo"
+    },
+    {
+      "id": "trance",
+      "n": "Trance de orden",
+      "nv": 14,
+      "max": 1,
+      "rec": "largo"
+    },
+    {
+      "id": "cabalgata",
+      "n": "Cabalgata mecánica",
+      "nv": 18,
+      "max": 1,
+      "rec": "largo"
+    }
+  ],
+  "Mago > Abjurador": [
+    {
+      "id": "salvaguarda",
+      "n": "Salvaguarda arcana (PG)",
+      "nv": 3,
+      "max": {
+        "f": "lv+lv+int"
+      },
+      "rec": "largo"
+    }
+  ],
+  "Mago > Adivino": [
+    {
+      "id": "presagio",
+      "n": "Presagio (d20)",
+      "nv": 3,
+      "max": {
+        "lv": {
+          "3": 2,
+          "14": 3
+        }
+      },
+      "rec": "largo"
+    },
+    {
+      "id": "tercer_ojo",
+      "n": "El tercer ojo",
+      "nv": 10,
+      "max": 1,
+      "rec": "corto"
+    }
+  ],
+  "Mago > Ilusionista": [
+    {
+      "id": "inv_bestia",
+      "n": "Invocar bestia sin espacio",
+      "nv": 6,
+      "max": 1,
+      "rec": "largo"
+    },
+    {
+      "id": "inv_feerico",
+      "n": "Invocar feérico sin espacio",
+      "nv": 6,
+      "max": 1,
+      "rec": "largo"
+    },
+    {
+      "id": "yo_ilusorio",
+      "n": "Yo ilusorio",
+      "nv": 10,
+      "max": 1,
+      "rec": "corto"
+    }
+  ],
+  "Monje > Guerrero de la misericordia": [
+    {
+      "id": "rafaga_curacion",
+      "n": "Ráfaga de curación y aflicción",
+      "nv": 11,
+      "max": {
+        "mod": "sab",
+        "min": 1
+      },
+      "rec": "largo"
+    },
+    {
+      "id": "suprema",
+      "n": "Mano de misericordia suprema",
+      "nv": 17,
+      "max": 1,
+      "rec": "largo"
+    }
+  ],
+  "Paladín > Juramento de gloria": [
+    {
+      "id": "defensa_gloriosa",
+      "n": "Defensa gloriosa",
+      "nv": 15,
+      "max": {
+        "mod": "car",
+        "min": 1
+      },
+      "rec": "largo"
+    },
+    {
+      "id": "leyenda",
+      "n": "Leyenda viviente",
+      "nv": 20,
+      "max": 1,
+      "rec": "largo"
+    }
+  ],
+  "Paladín > Juramento de los antiguos": [
+    {
+      "id": "centinela",
+      "n": "Centinela imperecedero",
+      "nv": 15,
+      "max": 1,
+      "rec": "largo"
+    },
+    {
+      "id": "campeon",
+      "n": "Campeón ancestral",
+      "nv": 20,
+      "max": 1,
+      "rec": "largo"
+    }
+  ],
+  "Paladín > Juramento de venganza": [
+    {
+      "id": "angel",
+      "n": "Ángel vengador",
+      "nv": 20,
+      "max": 1,
+      "rec": "largo"
+    }
+  ],
+  "Pícaro > Embaucador arcano": [
+    {
+      "id": "ladron_conj",
+      "n": "Ladrón de conjuros",
+      "nv": 17,
+      "max": 1,
+      "rec": "largo"
+    }
+  ],
+  "Pícaro > Rebanaalmas": [
+    {
+      "id": "energia",
+      "n": "Dados de energía psiónica",
+      "nv": 3,
+      "max": {
+        "lv": {
+          "3": 4,
+          "5": 6,
+          "9": 8,
+          "13": 10,
+          "17": 12
+        }
+      },
+      "rec": "largo",
+      "cor": 1
+    },
+    {
+      "id": "susurros_psi",
+      "n": "Susurros psíquicos gratis",
+      "nv": 3,
+      "max": 1,
+      "rec": "largo"
+    },
+    {
+      "id": "velo_psi",
+      "n": "Velo psíquico",
+      "nv": 13,
+      "max": 1,
+      "rec": "largo"
+    },
+    {
+      "id": "desgarro",
+      "n": "Desgarro mental",
+      "nv": 17,
+      "max": 1,
+      "rec": "largo"
+    }
+  ],
+  "Bárbaro > Senda del berserker": [
+    {
+      "id": "presencia",
+      "n": "Presencia intimidante",
+      "nv": 14,
+      "max": 1,
+      "rec": "largo"
+    }
+  ],
+  "Druida > Círculo de la tierra": [
+    {
+      "id": "recuperacion",
+      "n": "Recuperación natural (conjuro)",
+      "nv": 6,
+      "max": 1,
+      "rec": "largo"
+    },
+    {
+      "id": "recuperacion_esp",
+      "n": "Recuperación natural (espacios)",
+      "nv": 6,
+      "max": 1,
+      "rec": "largo"
+    }
+  ],
+  "Brujo > Patrón infernal": [
+    {
+      "id": "suerte",
+      "n": "La suerte del oscuro",
+      "nv": 6,
+      "max": {
+        "mod": "car",
+        "min": 1
+      },
+      "rec": "largo"
+    },
+    {
+      "id": "arrastrar",
+      "n": "Arrastrar por el infierno",
+      "nv": 14,
+      "max": 1,
+      "rec": "largo"
+    }
+  ],
+  "Hechicero > Hechicería dracónica": [
+    {
+      "id": "alas",
+      "n": "Alas de dragón",
+      "nv": 14,
+      "max": 1,
+      "rec": "largo"
+    },
+    {
+      "id": "companero",
+      "n": "Invocar dragón sin espacio",
+      "nv": 18,
+      "max": 1,
+      "rec": "largo"
+    }
+  ],
+  "Monje > Guerrero de la mano abierta": [
+    {
+      "id": "plenitud",
+      "n": "Plenitud de cuerpo",
+      "nv": 6,
+      "max": {
+        "mod": "sab",
+        "min": 1
+      },
+      "rec": "largo"
+    }
+  ],
+  "Paladín > Juramento de entrega": [
+    {
+      "id": "halo",
+      "n": "Halo sagrado",
+      "nv": 20,
+      "max": 1,
+      "rec": "largo"
+    }
   ]
 }

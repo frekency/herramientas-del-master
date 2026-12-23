@@ -261,7 +261,7 @@ language sql immutable set search_path = '' as $$
     from jsonb_array_elements(case when jsonb_typeof(v->'niveles') = 'array' then v->'niveles' else '[]'::jsonb end)
          with ordinality as e(x, i)
     where e.i <= 20
-      and e.x->>'c' in ('barbaro','bardo','brujo','clerigo','druida','explorador','guerrero','hechicero','mago','monje','paladin','picaro')
+      and e.x->>'c' in ('artifice','barbaro','bardo','brujo','clerigo','druida','explorador','guerrero','hechicero','mago','monje','paladin','picaro')
   ), dado as (
     select c, case when row_number() over (order by i) = 1 then d else public.pj_num(hp, 1, d, 1) end as hp from niv
   ), tot as (

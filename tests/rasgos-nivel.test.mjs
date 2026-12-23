@@ -43,11 +43,11 @@ test('sin datos de clase devuelve la ficha igual; el tope sube a 120',()=>{
   const f=F.norm({rasgos:Array.from({length:130},(_,i)=>({n:'r'+i}))});assert.equal(f.rasgos.length,120);
 });
 test('nivel 20 de cada clase cabe en el tope',()=>{
-  for(const c of Object.keys(F.CLASES)){const f=F.rasgosNivel(ficha(c,20),datos,textos);assert.ok(f.rasgos.length>5&&f.rasgos.length<=120,c+' '+f.rasgos.length);}
+  for(const c of Object.keys(F.CLASES).filter(c=>datos[c])){const f=F.rasgosNivel(ficha(c,20),datos,textos);assert.ok(f.rasgos.length>5&&f.rasgos.length<=120,c+' '+f.rasgos.length);}
 });
 test('casi todos los rasgos de la tabla de clase traen su texto',()=>{
   let vacios=[],tot=0;
-  for(const c of Object.keys(F.CLASES)){const f=F.rasgosNivel(ficha(c,20),datos,textos);tot+=f.rasgos.length;vacios.push(...f.rasgos.filter(r=>!r.txt).map(r=>c+':'+r.n));}
+  for(const c of Object.keys(F.CLASES).filter(c=>datos[c])){const f=F.rasgosNivel(ficha(c,20),datos,textos);tot+=f.rasgos.length;vacios.push(...f.rasgos.filter(r=>!r.txt).map(r=>c+':'+r.n));}
   console.log('sin texto',vacios.length,'de',tot,vacios.slice(0,15).join(' | '));
   assert.ok(vacios.length<tot*0.15);
 });

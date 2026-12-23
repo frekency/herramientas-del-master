@@ -29,18 +29,19 @@ const TAIL=`<script>
     document.querySelector('[data-act="pjnew"]').click();await wait(200);
     ok('Nuevo personaje ofrece tres métodos',document.querySelectorAll('.pjmet-op').length===3);
     document.querySelector('.pjmet-op[data-v="prefab"]').click();await wait(200);
-    ok('hay un prefabricado por clase',document.querySelectorAll('.pjmet-card').length===PJ_PREFAB.length&&PJ_PREFAB.length===12);
+    const elegibles=pjClasesElegibles(),prefabs=PJ_PREFAB.map((p,i)=>i).filter(i=>elegibles.includes(PJ_PREFAB[i].cls));
+    ok('hay un prefabricado por clase disponible (sin el Artífice, que necesita su módulo)',document.querySelectorAll('.pjmet-card').length===12&&prefabs.length===12&&PJ_PREFAB.length===Object.keys(CLSN).length&&!elegibles.includes('artifice'));
     const antes0=PJ.length+PJC.length;pjVista(7);await wait(200);
     ok('la vista previa enseña la hoja sin crear nada',!document.getElementById('pjvmodal').hidden&&document.getElementById('pjv-body').textContent.includes(PJ_PREFAB[7].nombre)&&PJ.length+PJC.length===antes0);
     ok('en la vista previa todo está desactivado salvo las pestañas',[...document.querySelectorAll('#pjv-body input,#pjv-body button')].every(e=>e.disabled||e.matches('[data-act="pjtab"]')));
     pjVistaCierra();ok('se cierra sin tocar la pestaña de la hoja',document.getElementById('pjvmodal').hidden);
-    for(let i=0;i<PJ_PREFAB.length;i++){
+    for(const i of prefabs){
       const antes=PJ.length+PJC.length;PJW=null;pjMetodo='prefab';pjEdit='new';pjwPrefab(i);await wait(100);
       const f=[...PJ,...PJC].slice(-1)[0],p=PJ_PREFAB[i];
       ok('el prefabricado '+p.nombre+' se crea completo',PJ.length+PJC.length===antes+1&&f.nombre===p.nombre&&f.metodo==='prefab'&&f.niveles.length===1&&f.inventario.some(x=>!x.dia));
       pjEdit='new';
     }
-    for(const k of Object.keys(CLSN)){
+    for(const k of elegibles){
       const antes=PJ.length+PJC.length,ids0=new Set([...PJ,...PJC].map(x=>x.id));PJW=null;pjMetodo='rapido';pjEdit='new';PJM.cls=k;PJM.esp=compList('especies')[0].n;PJM.tf=compList('trasfondos')[0].n;PJM.donde='libre';pjwRapido();await wait(100);
       const f=[...PJ,...PJC].find(x=>!ids0.has(x.id));   // la nueva (en libres o en campaña, no siempre la última)
       ok('el constructor rápido crea un '+k,PJ.length+PJC.length===antes+1&&f.metodo==='rapido'&&f.niveles[0].c===k);

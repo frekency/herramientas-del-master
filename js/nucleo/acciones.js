@@ -216,6 +216,7 @@ function extraAct(act,b,c,e){
       const sel={...pjLvSel(),lv:{}};for(const l of Object.values(sel.pick))for(const n of l){const q=SPELLS[String(n).toLowerCase()];if(q)sel.lv[n]=q.lv;}
       let dd=null,tx=[];try{dd=pjDatosClase();tx=compList('rasgos',true);}catch{}
       sel.txt={};for(const r of tx)if(r&&r.tipo==='Opción de clase')sel.txt[r.base||r.n]=r.d;
+      for(const p of nd?nd.pide:[])for(const o of p.mas||[])sel.txt[o.n]=o.d;
       const rs=Ficha.subirNivel(s.f,op,sel,dd,tx,s.lista==='campana'?{criterio:pjCriterio()}:null,pjCtx());
       if(!rs.ok&&rs.error==='faltan_elecciones'){toast(T('Faltan decisiones por completar'));break;}
       if(rs.ok&&(s.lista!=='campana'||PJROL==='dm'||pjPoliticas().datos!=='bloqueado')){rs.f=pjRasgosNivel(rs.f);const esp=pjEspecieDe(rs.f);if(esp)rs.f=Ficha.sincEspecie(rs.f,esp,n=>(SPELLS[String(n).toLowerCase()]||{}).lv);}   // los rasgos nuevos del nivel (no se añaden si el máster bloquea ese grupo al jugador: la subida no debe fallar)

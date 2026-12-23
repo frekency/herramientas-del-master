@@ -75,7 +75,7 @@ export function conProg(datos) {
       const cab = [...(x.d || '').matchAll(/<h[2-5][^>]*>Nivel (\d+): ([^<]*)<\/h[2-5]>/g)].map(m => m[1] + ':' + m[2].trim());
       if (!(x.sub || []).includes(sn)) throw new Error(`${x.n}: subclase «${sn}» desconocida`);
       subs[sn] = Object.entries(v).map(([n, r]) => {
-        if (!cab.includes(r.nv + ':' + n)) throw new Error(`${x.n} > ${sn}: «Nivel ${r.nv}: ${n}» no está en el texto`);
+        if (!cab.includes(r.nv + ':' + n) && !(datos.rasgos || []).some(q => q.tipo === 'Rasgo de subclase' && q.cls === x.n && q.sub === sn && +q.nv === r.nv && q.base === n)) throw new Error(`${x.n} > ${sn}: «Nivel ${r.nv}: ${n}» no está en el texto`);
         return { nv: r.nv, n, ef: r.ef };
       });
     }

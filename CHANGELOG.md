@@ -4,6 +4,15 @@ Todas las versiones de «Herramientas del Máster». El formato sigue [Keep a Ch
 
 Artifact publicado: https://claude.ai/artifact/N4KWLLNZUVYXCYNriSYwtP
 
+## [1.168.0] - 2026-12-24
+### Añadido
+- **Subclases con su mecánica en la hoja:** las 48 del Manual del Jugador y las que traigan los módulos importados dan solas sus recursos, conjuros, competencias, estados, ataques y bonos fijos (iniciativa, PG y habilidades). La subida de nivel ofrece también las subclases de los módulos.
+- **Artífice** como clase elegible si un módulo activo la trae: creación, prefabricado, subida de 1 a 20, infusiones y especialidades.
+- Un módulo puede traer la lista de conjuros de una clase y ampliar la de una subclase.
+### Cambiado
+- Los PG, la iniciativa y las habilidades de fichas ya creadas pueden cambiar: lo que da la subclase se suma solo.
+- Para tenerlo hay que quitar el módulo del Manual del Jugador e importarlo de nuevo. En Supabase, volver a ejecutar `resumen_companero` de `supabase/personajes.sql` para que los compañeros vean el nivel y los PG del Artífice.
+
 ## [1.167.0] - 2026-12-23
 ### Añadido
 - **Visión según hacia dónde mira cada ficha** en Explorar y Combate: 180° por defecto (se cambia por mapa o por ficha), se gira con un asa o con Q y E, y lo que nadie mira queda en niebla suave, también en la mesa. Las ventanas solo dejan ver de cerca y para abrir una puerta hay que estar al lado (con Mayús, igualmente).

@@ -92,9 +92,12 @@ function setSpells(arr){
 }
 function mergeSpells(){
   const by=new Map();
-  const lib=[...activeMods().filter(modVeJug),...mcCompartidos()].sort((a,b)=>modPesoMio(a)-modPesoMio(b)).flatMap(md=>(md.conjuros||[]).map(s=>({...s,book:md.n,ab:md.ab,_mid:md.id,_mine:!!modPesoMio(md)})));
+  const mds=[...activeMods().filter(modVeJug),...mcCompartidos()],
+    listas=mds.flatMap(md=>(md.clases||[]).filter(c=>c&&Array.isArray(c.conj)).map(c=>[c.n,new Set(c.conj.map(fold))]));   // clase de un módulo que trae su lista (x.conj): se añade a los conjuros de los demás manuales
+  const lib=mds.sort((a,b)=>modPesoMio(a)-modPesoMio(b)).flatMap(md=>(md.conjuros||[]).map(s=>({...s,book:md.n,ab:md.ab,_mid:md.id,_mine:!!modPesoMio(md)})));
   for(const s of lib){
     const b={...s,src:'lib'};
+    for(const [n,L] of listas)if(L.has(fold(b.n))&&!(b.cls||[]).some(c=>fold(c)===fold(n)))b.cls=[...(b.cls||[]),n];
     by.set(fold(b.n),b);
   }
   setSpells([...by.values()]);

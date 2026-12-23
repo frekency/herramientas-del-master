@@ -196,7 +196,7 @@ export default String.raw`
               <div class="pf-izq">
               <div id="upd-box" style="display:grid;gap:8px">
                 <h4>Actualizaciones de la app</h4>
-                <p class="pf-nov">Novedades · <a href="#cambios" class="navver" title="Historial de cambios">v1.167</a></p>
+                <p class="pf-nov">Novedades · <a href="#cambios" class="navver" title="Historial de cambios">v1.168</a></p>
                 <p class="pcsub" id="pf-arranque" hidden></p>
                 <p class="pcsub" id="upd-solo" hidden><b>Solo disponible en la app de escritorio.</b> Aquí se ve, pero está bloqueado.</p>
                 <p class="pcsub" id="upd-msg"></p>
@@ -254,6 +254,11 @@ export default String.raw`
             <h3 class="mm-h" id="mm-novedades-h">Novedades</h3>
             <p class="pcsub mm-sub" id="cl-count"></p>
   <ol class="changelog" id="changelog-full">
+    <li><h3>v1.168 <span>24 dic 2026</span></h3><ul>
+      <li><b>Subclases completas en la hoja.</b> Sus recursos, conjuros, estados, ataques y bonos salen solos, también en las subclases de tus módulos. Para verlo, quita el módulo del manual y vuelve a importarlo.</li>
+      <li><b>Artífice.</b> Si un módulo activo lo trae, se puede crear y subir de nivel como cualquier otra clase, con sus infusiones y especialidades.</li>
+      <li><b>Repasa tus fichas.</b> Los PG, la iniciativa y algunas habilidades suman ahora lo que da la subclase: si lo habías añadido a mano, quítalo.</li>
+    </ul></li>
     <li><h3>v1.167 <span>23 dic 2026</span></h3><ul>
       <li><b>Cada ficha ve hacia donde mira.</b> Gírala con su asa o con Q y E: lo que queda detrás se cubre de niebla. Una habitación cerrada no se ve hasta abrir la puerta o acercarse a una ventana.</li>
       <li><b>Visión y sentidos en las fichas.</b> Visión en la oscuridad, alcance y antorcha se ponen en el personaje o en la criatura, y salen ya puestos en el mapa.</li>

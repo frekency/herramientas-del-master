@@ -89,11 +89,12 @@ function hbSet(n,on){
   const mine=modsMios().flatMap(m=>m.reglas||[]).map(x=>x.n);let l=Array.isArray(pjCfg().hbOn)?pjCfg().hbOn.slice():mine;
   l=l.filter(k=>fold(k)!==fold(n));if(on)l.push(n);pjCfgSet({hbOn:l});
 }
+const compMods=()=>[...activeMods().filter(modVeJug),...mcCompartidos()].sort((a,b)=>modPesoMio(a)-modPesoMio(b));   // los módulos que cuentan ahora, los propios al final (mandan)
 function compList(tab,todas){
   if(tab==='subclases')return compList('rasgos',todas).filter(x=>x.tipo==='Subclase').sort((a,b)=>fold(a.cls).localeCompare(fold(b.cls))||fold(a.sub||a.n).localeCompare(fold(b.sub||b.n)));   // vista de los rasgos de tipo Subclase
   const camp=tab==='reglas'&&!todas?hbcLoad().map(x=>({n:String(x.n),cat:String(x.cat||'Homebrew'),tag:String(x.tag||''),d:String(x.d).slice(0,20000),ref:x.ref!==false,_src:'Homebrew de la campaña',_full:'Homebrew de la campaña',_camp:true})):[];
   const hbt=tab==='tablas'&&!todas?TABLES.map(tb=>({n:tb.n,cat:TablasCat.nombre(tb),_src:'Homebrew',_full:'Homebrew (tus tablas)',_camp:true,_hbt:tb})):[];
-  const mod=[...activeMods().filter(modVeJug),...mcCompartidos()].sort((a,b)=>modPesoMio(a)-modPesoMio(b)).flatMap(md=>(md[tab]||[]).filter(x=>x&&x.n).map(x=>({...x,n:String(x.n),...(tab==='tablas'?{cat:TablasCat.nombre(x)}:null),_src:md.ab||md.n,_full:`${md.n}${pgNum(x.pg)?`, p. ${pgNum(x.pg)}`:''}`,_book:md.n,_mid:md.id,_mine:!!modPesoMio(md),img:IMG_TYPES.includes(tab)?(x.img||TOKC.get(imgKey(md,tab,x))):undefined})));   // un módulo nunca se pinta como HTML de confianza
+  const mod=compMods().flatMap(md=>(md[tab]||[]).filter(x=>x&&x.n).map(x=>({...x,n:String(x.n),...(tab==='tablas'?{cat:TablasCat.nombre(x)}:null),_src:md.ab||md.n,_full:`${md.n}${pgNum(x.pg)?`, p. ${pgNum(x.pg)}`:''}`,_book:md.n,_mid:md.id,_mine:!!modPesoMio(md),img:IMG_TYPES.includes(tab)?(x.img||TOKC.get(imgKey(md,tab,x))):undefined})));   // un módulo nunca se pinta como HTML de confianza
   // mismo nombre en varias fuentes: gana lo revisado (o lo propio); lo pendiente no pisa a lo anterior y solo le añade su etiqueta
   const imgDe=new Map();for(const x of mod)if(x.img&&!imgDe.has(fold(x.n)))imgDe.set(fold(x.n),x.img);   // la ilustración de un módulo no se pierde si manda la ficha de otro módulo
   const by=new Map();for(const x of [...mod,...camp,...hbt]){const k=fold(x.n),e=by.get(k);
@@ -227,4 +228,4 @@ $('#cm-list').addEventListener('keydown',e=>hvKey(e,()=>cmTab,()=>CM_RES));
 
 export function _set_CM_ALL(v){return CM_ALL=v;}
 export function _set_cmTab(v){return cmTab=v;}
-export {CM_RES,cmTab,CM_TABS,LIBROS_CM,OBJ_KIND,RARITY,RAR_EN,rarKey,refreshCompData,HBKEY,hbcLoad,hbcSave,hbSlug,hbOn,hbSet,compList,cmTxt,CM_COLS,cmFilters,CM_ALL,CM_ALL_TAB,CM_NOMF,cmNomF,renderCompendio,cmTb,cmTbBody,relTablas,cmCards,tblRoll,cmDesc,CM_SUBN,subRasgosN,subRasgos,cmBody};
+export {CM_RES,cmTab,CM_TABS,LIBROS_CM,OBJ_KIND,RARITY,RAR_EN,rarKey,refreshCompData,HBKEY,hbcLoad,hbcSave,hbSlug,hbOn,hbSet,compMods,compList,cmTxt,CM_COLS,cmFilters,CM_ALL,CM_ALL_TAB,CM_NOMF,cmNomF,renderCompendio,cmTb,cmTbBody,relTablas,cmCards,tblRoll,cmDesc,CM_SUBN,subRasgosN,subRasgos,cmBody};

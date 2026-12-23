@@ -247,9 +247,9 @@ test('statblock: los conjuros salen como lista «puede lanzar»: trucos a volunt
 test('todas las clases: cada estado gasta un recurso que la clase declara, con acción válida; todos los niveles derivan sin fallar',()=>{
   for(const x of D.clases){
     const ids=new Set((x.recursos||[]).map(r=>r.id)),k=fold(x.n);
-    const todos=[...Object.values(x.ef||{}).flat(),...Object.values(x.subef||{}).flat().flatMap(r=>r.ef)];
-    for(const e of todos.filter(e=>e.t==='estado')){
-      if(e.gasta)assert.ok(ids.has(e.gasta),`${x.n}: ${e.id} gasta ${e.gasta}`);
+    const todos=[...Object.values(x.ef||{}).flat().map(e=>[e,'']),...Object.entries(x.subef||{}).flatMap(([s,l])=>l.flatMap(r=>r.ef.map(e=>[e,s])))];   // [efecto, subclase]
+    for(const [e,sb] of todos.filter(([e])=>e.t==='estado')){
+      if(e.gasta)assert.ok(ids.has(e.gasta)||(x.subrec?.[sb]||[]).some(r=>r.id===e.gasta),`${x.n} ${sb}: ${e.id} gasta ${e.gasta}`);   // de la clase o de la subclase
       assert.ok(['accion','adicional','reaccion','libre'].includes(e.acc),`${x.n}: ${e.id} sin acc`);
     }
     for(let n=1;n<=20;n++){
