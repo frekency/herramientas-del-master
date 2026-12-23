@@ -256,7 +256,7 @@ function construyeBloques(){
       bl.push({id:c.id+':p'+i,tipo:'p',ses:c.id,div:true,v:p.v==='cita'?'cita':'res',tk:p.tk,letrina:letra&&p.v==='p',primero:letra||i===0||(ps[i-1]&&ps[i-1].v!=='p')});
       letra=false;
     });
-    if(c.evs.length){bl.push({id:c.id+':evs',tipo:'evs',ses:c.id,evs:c.evs});for(const e of c.evs)EB[e.id]=c.id+':evs';}
+    for(const e of c.evs){const id=c.id+':evs:'+e.id;bl.push({id,tipo:'evs',ses:c.id,evs:[e]});EB[e.id]=id;}   // uno por bloque: así se reparten entre páginas sin dejar hueco
     if(c.escenas.length){
       bl.push({id:c.id+':escs',tipo:'escs',ses:c.id,keep:true,solo:!ps.length});
       c.escenas.forEach((e,j)=>{
@@ -269,7 +269,7 @@ function construyeBloques(){
     }
     prev=c;primero=false;
   }
-  bl.push({id:'final',tipo:'final',ses:null,nueva:true});
+  bl.push({id:'final',tipo:'final',ses:null});
   return bl;
 }
 
@@ -316,7 +316,7 @@ function htmlFrag(f){
         ?`<button type="button" class="cr-btn hecho" data-cr="verDiario" data-id="${esc(c.id)}" id="cr-dia-${esc(c.id)}">${svg('i-ok')}Ver en mi diario</button>`
         :`<button type="button" class="cr-btn" data-cr="aDiario" data-id="${esc(c.id)}" id="cr-dia-${esc(c.id)}">${svg('i-pluma')}Copiar a mi diario</button>`,
         map=M.mapa.has(c.id)?`<a class="cr-btn fino" href="#mapa/cronologia:${esc(c.id)}" id="cr-map-${esc(c.id)}">${svg('i-pin')}Ver en el mapa</a>`:'',acc=dia+map;
-      return `<header class="cr-b cr-cab${top}" id="cr-cap-${esc(c.id)}" style="--pt:26px"><span class="cr-nodo cr-nodo-cap" aria-hidden="true">${c.n}</span>
+      return `<header class="cr-b cr-cab${top}" id="cr-cap-${esc(c.id)}" style="--pt:16px"><span class="cr-nodo cr-nodo-cap" aria-hidden="true">${c.n}</span>
         <p class="cr-cab-rot">Sesión ${c.n}${et}</p><h2 class="cr-cab-tit">${esc(c.nombre)}</h2>
         <p class="cr-cab-fechas">${c.fecha?`<span>${svg('i-cal')}<span class="sr">En la mesa: </span>${esc(fLarga(c.fecha))}</span>`:''}${c.fm?`<span>${svg('i-mundo')}<span class="sr">En el mundo: </span>${esc(fmRango(c.fm,c.fmFin))}</span>`:''}</p>${acc?`<div class="cr-cab-acc">${acc}</div>`:''}${orla()}</header>`;
     }
@@ -416,7 +416,7 @@ function pagDeAncla(a){
   return ses in PG.capPag?PG.capPag[ses]:0;
 }
 const alinea=p=>dos()?p-(p%2):p;
-const capDePag=p=>{let c=null;for(let i=0;i<=p&&i<PG.pages.length;i++)for(const f of PG.pages[i]){if(f.b.tipo==='cab')c=f.b.c;if(f.b.tipo==='final')c=null;}return c;};
+const capDePag=p=>{let c=null;for(let i=0;i<=p&&i<PG.pages.length;i++)for(const f of PG.pages[i]){if(f.b.tipo==='cab')c=f.b.c;if(f.b.tipo==='final'&&f.top)c=null;}return c;};   // «Continuará…» solo manda si tiene la página para él
 function repagina(ancla){
   const a=ancla||V.ancla||(PG.pages.length?anclaDe(V.pag):null);
   if(pagina())V.pag=alinea(pagDeAncla(a));
@@ -494,9 +494,10 @@ const CINTAS=[['leer','Leer','var(--cr-cinta-leer)','i-libro'],['proximas','Pró
   ['indice','Índice','var(--cr-cinta-indice)','i-indice'],['tiempo','Línea del tiempo','var(--cr-cinta-tiempo)','i-hilo'],['eventos','Eventos','var(--cr-cinta-ev)','h-revelacion']];
 const CINTAS_K=CINTAS.map(c=>c[0]);
 const CORTA={tiempo:'Tiempo'};
+const CR_HERR=270;   // la plaquita de herramientas bajo las cintas (.cr-barra desde 900 px)
 function cintasCaben(){
   let max;
-  if(dos()){const h=q('#cr-libro').clientHeight;max=Math.max(3,Math.floor((h-40-16+10)/56));}
+  if(dos()){const h=q('#cr-libro').clientHeight;max=Math.max(3,Math.floor((h-40-CR_HERR+10)/56));}
   else max=estrecho.matches?5:6;
   return CINTAS.length<=max?{vis:CINTAS,mas:[]}:{vis:CINTAS.slice(0,max-1),mas:CINTAS.slice(max-1)};
 }
@@ -510,8 +511,8 @@ function marcaCinta(k){
 }
 function pintaCintas(){
   const {vis,mas}=cintasCaben(),enMas=mas.some(c=>c[0]===V.cinta),selMas=enMas?mas.find(c=>c[0]===V.cinta):null;
-  q('#cr-cintas').innerHTML=vis.map(([k,l,c,ic])=>`<button type="button" class="cr-cinta" role="tab" id="cr-tc-${k}" aria-controls="cr-pliego" aria-selected="${k===V.cinta}" tabindex="${k===V.cinta?0:-1}" data-cr="cinta" data-k="${k}" style="--tela:${c}"><span class="cr-tela">${svg(ic,'')}<span class="cr-l-largo">${l}</span><span class="cr-l-corto" aria-hidden="true">${CORTA[k]||l}</span>${marcaCinta(k)}</span></button>`).join('')
-    +(mas.length?`<button type="button" class="cr-cinta cr-mas" role="tab" id="cr-tc-mas" aria-haspopup="menu" aria-expanded="${!!V.masAb}" aria-controls="cr-menuMas" aria-selected="${enMas}" tabindex="${enMas?0:-1}" data-cr="cinta" data-k="mas" style="--tela:${selMas?selMas[2]:'var(--cr-cinta-mas)'}"><span class="cr-tela"><span>${selMas?(CORTA[selMas[0]]||selMas[1]):'Más'} ▾</span>${mas.map(c=>marcaCinta(c[0])).find(Boolean)&&!enMas?'<small aria-hidden="true">•</small>':''}</span><span class="sr">: ${mas.map(c=>c[1]).join(', ')}</span></button>`:'');
+  q('#cr-cintas').innerHTML=vis.map(([k,l,c,ic])=>`<button type="button" class="cr-cinta lgu" role="tab" id="cr-tc-${k}" aria-controls="cr-pliego" aria-selected="${k===V.cinta}" tabindex="${k===V.cinta?0:-1}" data-cr="cinta" data-k="${k}" style="--tela:${c}"><span class="cr-tela">${svg(ic,'')}<span class="cr-l-largo">${l}</span><span class="cr-l-corto" aria-hidden="true">${CORTA[k]||l}</span>${marcaCinta(k)}</span></button>`).join('')
+    +(mas.length?`<button type="button" class="cr-cinta cr-mas lgu" role="tab" id="cr-tc-mas" aria-haspopup="menu" aria-expanded="${!!V.masAb}" aria-controls="cr-menuMas" aria-selected="${enMas}" tabindex="${enMas?0:-1}" data-cr="cinta" data-k="mas" style="--tela:${selMas?selMas[2]:'var(--cr-cinta-mas)'}"><span class="cr-tela"><span>${selMas?(CORTA[selMas[0]]||selMas[1]):'Más'} ▾</span>${mas.map(c=>marcaCinta(c[0])).find(Boolean)&&!enMas?'<small aria-hidden="true">•</small>':''}</span><span class="sr">: ${mas.map(c=>c[1]).join(', ')}</span></button>`:'');
   const mn=q('#cr-menuMas');
   mn.hidden=!(V.masAb&&mas.length);
   mn.innerHTML=mas.map(([k,l,c,ic])=>`<button type="button" role="menuitem" class="cr-mi" data-cr="cinta" data-k="${k}" style="--tela:${c}"${k===V.cinta?' aria-current="true"':''}>${svg(ic)}<span>${l}</span>${marcaCinta(k)}</button>`).join('');
@@ -1016,7 +1017,7 @@ function crMonta(){
     <h2 class="cr-marca">${svg('i-emblema','')}<span>La Crónica <span class="cr-marca-camp noi18n" id="cr-bCamp"></span><small id="cr-bProg"></small></span></h2>
     <div class="cr-barra-herr">
       <span class="cr-dm" id="cr-bDm" hidden></span>
-      <label class="cr-busca cr-solo-ancho"><span class="sr">Buscar en la Crónica</span>${svg('i-lupa','')}<input type="search" id="cr-q" data-crc="q" placeholder="Buscar en la Crónica" autocomplete="off" enterkeyhint="search"></label>
+      <label class="cr-busca cr-solo-ancho"><span class="sr">Buscar en la Crónica</span>${svg('i-lupa','')}<input type="search" id="cr-q" data-crc="q" placeholder="Buscar…" autocomplete="off" enterkeyhint="search"></label>
       <button type="button" class="cr-btn cuero" id="cr-btnFiltros" data-cr="panel" aria-expanded="false" aria-controls="cr-panel">${svg('i-filtro')}<span class="cr-solo-ancho">Filtrar escenas</span><span class="sr cr-solo-movil">Buscar y filtrar</span><span class="cr-cnt" id="cr-nFiltros" hidden></span></button>
       <button type="button" class="cr-btn cuero" id="cr-btnSeguir" data-cr="seguir">${svg('i-marcador')}<span class="cr-solo-ancho">Continuar donde lo dejé</span><span class="sr cr-solo-movil">Continuar donde lo dejé</span></button>
       <button type="button" class="cr-btn cuero" id="cr-btnCerrar" data-cr="cerrar" aria-keyshortcuts="Escape">${svg('i-cerrar')}<span class="cr-solo-ancho">Cerrar</span><span class="sr cr-solo-movil">Cerrar el libro</span></button>
@@ -1024,7 +1025,7 @@ function crMonta(){
     <div class="cr-panel" id="cr-panel" role="dialog" aria-label="Buscar y filtrar escenas" hidden></div>
   </header>
   <div class="cr-libro" id="cr-libro" data-cinta="leer">
-    <div class="cr-cintas" role="tablist" aria-label="Secciones de la Crónica" id="cr-cintas"></div>
+    <div class="cr-cintas lgus" role="tablist" aria-label="Secciones de la Crónica" id="cr-cintas"></div>
     <div class="cr-menu-mas" id="cr-menuMas" role="menu" aria-label="Más secciones" hidden></div>
     <div class="cr-cuero" aria-hidden="true">${cant}</div>
     <div class="cr-pliego" id="cr-pliego" role="tabpanel">

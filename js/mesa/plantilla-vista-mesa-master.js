@@ -12,7 +12,7 @@ export default String.raw`
        Cuenta y ajustes: Cuenta y preferencias (el panel «me» que vivía en #acctmodal y, debajo, lo que era el diálogo #prefmodal). Las cintas ([data-mmcintas]) son una por página, por el
        borde derecho. El acceso con llave sigue en #acctmodal -->
   <div class="gk-libro mm-libro" data-gklibro="mesa">
-    <nav class="gk-cintas mm-cintas" aria-label="Páginas del libro" data-mmcintas></nav>
+    <nav class="gk-cintas mm-cintas lgus" aria-label="Páginas del libro" data-mmcintas></nav>
     <div class="gk-cuero" aria-hidden="true"><i class="gk-cantonera gk-c1"></i><i class="gk-cantonera gk-c2"></i><i class="gk-cantonera gk-c3"></i><i class="gk-cantonera gk-c4"></i></div>
     <div class="gk-lomo" aria-hidden="true"><span data-mmlomo>Mesa del máster</span></div>
     <div class="gk-pliego">
@@ -195,7 +195,7 @@ export default String.raw`
               <div class="pf-izq">
               <div id="upd-box" style="display:grid;gap:8px">
                 <h4>Actualizaciones de la app</h4>
-                <p class="pf-nov">Novedades · <a href="#cambios" class="navver" title="Historial de cambios">v1.165</a></p>
+                <p class="pf-nov">Novedades · <a href="#cambios" class="navver" title="Historial de cambios">v1.166</a></p>
                 <p class="pcsub" id="pf-arranque" hidden></p>
                 <p class="pcsub" id="upd-solo" hidden><b>Solo disponible en la app de escritorio.</b> Aquí se ve, pero está bloqueado.</p>
                 <p class="pcsub" id="upd-msg"></p>
@@ -253,6 +253,13 @@ export default String.raw`
             <h3 class="mm-h" id="mm-novedades-h">Novedades</h3>
             <p class="pcsub mm-sub" id="cl-count"></p>
   <ol class="changelog" id="changelog-full">
+    <li><h3>v1.166 <span>23 dic 2026</span></h3><ul>
+      <li><b>Pestañas nuevas.</b> Todos los libros llevan las mismas pestañas por la derecha, con su icono y el nombre completo de la página que abren.</li>
+      <li><b>Páginas a medida.</b> En el compendio, la campaña, la mesa, el combate y la ficha, el índice ocupa menos y deja más sitio al contenido. La Crónica aprovecha mejor cada página y necesita menos.</li>
+      <li><b>Barra inferior más clara.</b> A la vista queda lo de cada sesión; el resto está en la flecha del d20 y en «Más». En la app sale en todas las pantallas.</li>
+      <li><b>Combate más ancho.</b> Los encuentros guardados están debajo de «Añadir criatura» y los espacios de conjuro de la ficha se ven bien.</li>
+      <li><b>El tablero vacío no ocupa sitio.</b> El libro se aparta al fijar la primera nota.</li>
+    </ul></li>
     <li><h3>v1.165 <span>23 dic 2026</span></h3><ul>
       <li><b>Mapas.</b> Un libro nuevo en la Mesa del máster con todos los mapas de la campaña: tráelos del ordenador, de internet, de la app o del generador, y ponles habitaciones, paredes, puertas, ventanas, luces y objetos.</li>
       <li><b>Paredes y luz de verdad.</b> Las paredes y las puertas cerradas no se cruzan ni dejan ver; cada personaje ve según la luz, su visión en la oscuridad y la antorcha que lleve.</li>

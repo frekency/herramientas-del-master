@@ -51,6 +51,7 @@ function crearVentana() {
     else { const z = menus.teclaZoom(input); if (z !== null) { e.preventDefault(); cambiarZoom(z); } }   // Ctrl/Cmd + «+», «-», «0»: tamaño de la interfaz
   });
   win.webContents.on('did-finish-load', aplicarZoom);   // el zoom guardado se vuelve a poner en cada carga
+  win.on('resize', aplicarZoom);   // en una ventana estrecha, el zoom que cabe (ver ajustes.zoomQueCabe)
   win.on('closed', () => { for (const i of abiertas()) mesas.get(i).win.close(); });   // sin el máster, las ventanas de mesa no se quedan solas tapando el otro monitor
   // Clic derecho: corrector y portapapeles en los campos de texto, copiar lo seleccionado y enlaces. Sobre el resto de la página no sale nada (lo usan los menús de la propia página)
   win.webContents.on('context-menu', (_e, p) => {
@@ -104,20 +105,21 @@ ipcMain.handle('shell:pantalla', (e, alternar) => {
 // Ajustes propios de la app (no de la cuenta): tamaño de la interfaz y pantalla siempre encendida durante la partida
 const cfgAjustes = () => path.join(app.getPath('userData'), 'ajustes.json');
 let ajustesApp = { ...ajustes.DEFECTO }, bloqueoSuspension = null;   // se leen del disco al arrancar (whenReady)
-function aplicarZoom() { if (master && !master.isDestroyed()) master.webContents.setZoomFactor(ajustesApp.zoom); }
+const zoomVisible = () => (master && !master.isDestroyed() ? ajustes.zoomQueCabe(ajustesApp.zoom, master.getContentBounds().width) : ajustesApp.zoom);
+function aplicarZoom() { if (master && !master.isDestroyed()) master.webContents.setZoomFactor(zoomVisible()); }
 function cambiarZoom(dir) {
-  ajustesApp.zoom = ajustes.pasoZoom(ajustesApp.zoom, dir);
+  if (!(dir > 0 && zoomVisible() < ajustesApp.zoom)) ajustesApp.zoom = ajustes.pasoZoom(zoomVisible(), dir);   // al tope de lo que cabe, «+» no acumula pasos que no se ven
   ajustes.guardar(cfgAjustes(), ajustesApp);
   aplicarZoom();
-  if (master && !master.isDestroyed()) master.webContents.send('shell:zoom-cambiado', ajustesApp.zoom);
-  return ajustesApp.zoom;
+  if (master && !master.isDestroyed()) master.webContents.send('shell:zoom-cambiado', zoomVisible());
+  return zoomVisible();
 }
 function aplicarDespierto() {
   if (ajustesApp.despierto && bloqueoSuspension === null) bloqueoSuspension = powerSaveBlocker.start('prevent-display-sleep');
   else if (!ajustesApp.despierto && bloqueoSuspension !== null) { powerSaveBlocker.stop(bloqueoSuspension); bloqueoSuspension = null; }
 }
-ipcMain.handle('shell:ajustes', e => (delMaster(e) ? { ...ajustesApp } : null));
-ipcMain.handle('shell:zoom', (e, dir) => (delMaster(e) && [1, -1, 0].includes(dir) ? cambiarZoom(dir) : ajustesApp.zoom));
+ipcMain.handle('shell:ajustes', e => (delMaster(e) ? { ...ajustesApp, zoom: zoomVisible() } : null));
+ipcMain.handle('shell:zoom', (e, dir) => (delMaster(e) && [1, -1, 0].includes(dir) ? cambiarZoom(dir) : zoomVisible()));
 // Uso de la app (para la línea «Uso» del menú de Esc): memoria y CPU sumadas de todos los procesos de Electron. La CPU es la media desde la consulta anterior.
 ipcMain.handle('shell:rendimiento', e => {
   if (!delMaster(e)) return null;

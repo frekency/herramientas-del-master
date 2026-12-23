@@ -1,5 +1,5 @@
 import './eventos.js';
-import {$,AB,esc,ic,uid} from '../nucleo/utilidades-iniciales.js';
+import {$,AB,esc,ic,lgIco,uid} from '../nucleo/utilidades-iniciales.js';
 import {allBest,tkey,tpl} from '../compendio/bestiario-datos.js';
 import {commit,toast,todasCriaturas} from '../combate/combate.js';
 import {sbHTML} from '../compendio/ficha-criatura.js';
@@ -193,6 +193,7 @@ function epLanzarYa(guardar,ids){
 
 const CPTABS=()=>[['resumen','Resumen','hourglass'],...Notas.TIPOS.slice(0,2),['jugadores','Jugadores','shield'],...Notas.TIPOS.slice(2,6),['encuentros','Encuentros','d20'],...Notas.TIPOS.slice(6),['evento','Eventos','star'],['opciones','Opciones','sliders']];
 /* las pestañas de la campaña: cinco segmentos (Resumen, Jugar, Preparar, Grupo y Opciones, este solo del máster); el segmento elegido enseña solo sus pestañas */
+const GC_ICO={Resumen:'compass',Jugar:'d20',Preparar:'pencil',Grupo:'people',Opciones:'gear'};   // los iconos de las lengüetas del libro
 const CP_GRUPOS=[['Resumen',['resumen']],['Jugar',['sesion','diario','encuentros']],['Preparar',['npc','lugar','tienda','mision','puzzle','handout','nota','grupo','evento']],['Grupo',['jugadores']],['Opciones',['opciones']]];
 /* El jugador solo ve Resumen, Jugar y Grupo. En Jugar: sesiones, su diario y, si el máster ha enseñado algo de ese tipo (PNJ, lugares, misiones…), la pestaña correspondiente. */
 const cpGrupos=()=>esJug()?[['Resumen',['resumen']],['Jugar',['sesion','diario',...['npc','lugar','tienda','mision','puzzle','handout','grupo'].filter(k=>CP.some(x=>x.tipo===k))]],['Grupo',['jugadores']]]:CP_GRUPOS;
@@ -207,11 +208,11 @@ function cpRenderTabs(sel,q){
   /* Libro de campaña (A1): dentro del libro (#view-campana) los grupos son cintas (role=tab, con tabindex móvil y el mismo enlace) y las
      pestañas del grupo, apartados de la página izquierda; mismas clases (.cpseg, .cpsg, .cpt) y rutas. Fuera del libro, lo de siempre */
   const on=Math.max(0,cur[1].findIndex(t=>t[0]===sel&&!q));
-  const gcSeg=gs.length>1?'<div class="cpseg gc-cintas" role="tablist" aria-label="Secciones del libro de campaña">'+gs.map(([g,ts])=>`<a class="cpsg gc-cinta" data-gccinta="${esc(g.toLowerCase())}" href="#campana/${ts[0][0]}" role="tab" aria-selected="${g===cur[0]}" tabindex="${g===cur[0]?0:-1}"><span class="gc-tela"><span>${T(g)}</span>${g==='Opciones'?(Notas.activa(CP)?'<span class="gc-encurso" data-gcencurso><span class="sr-only">, sesión en curso</span></span>':'<span class="gc-encurso" data-gcencurso hidden></span>'):''}</span></a>`).join('')+'</div>':'';
+  const gcSeg=gs.length>1?'<div class="cpseg gc-cintas lgus" role="tablist" aria-label="Secciones del libro de campaña">'+gs.map(([g,ts])=>`<a class="cpsg gc-cinta lgu" data-gccinta="${esc(g.toLowerCase())}" href="#campana/${ts[0][0]}" role="tab" aria-selected="${g===cur[0]}" tabindex="${g===cur[0]?0:-1}"><span class="gc-tela">${lgIco(GC_ICO[g])}<span>${T(g)}</span>${g==='Opciones'?(Notas.activa(CP)?'<span class="gc-encurso" data-gcencurso><span class="sr-only">, sesión en curso</span></span>':'<span class="gc-encurso" data-gcencurso hidden></span>'):''}</span></a>`).join('')+'</div>':'';
   const gcTabs=cur[1].length>1?'<div class="cpt gc-apartados" role="tablist" aria-label="'+esc('Apartados de '+T(cur[0]))+'">'+cur[1].map((t,j)=>tab(t).replace('<a ',`<a tabindex="${j===on?0:-1}" `)).join('')+'</div>':'';
   /* A7: cabecera de la página izquierda, como la del prototipo: nombre de la campaña en versalitas y el título del apartado (en Grupo el
      título ya es el «Jugadores» de su cabecera de siempre) */
-  const tl=(all.find(t=>t[0]===sel)||[])[1]||cur[0],rot='<p class="gc-rotulo noi18n">'+esc(nombreCampVisible()||'Libro de campaña')+'</p>';
+  const tl=(all.find(t=>t[0]===sel)||[])[1]||cur[0],rot='<p class="gc-rotulo"><span class="noi18n">'+esc(nombreCampVisible()||'Libro de campaña')+'</span>'+(tl!==T(cur[0])&&cur[0]?' · '+esc(T(cur[0])):'')+'</p>';   // el grupo (la pestaña del libro) delante del título del apartado
   /* La Crónica (tanda 5): el jugador, en Jugar, tiene a mano su libro (fuera de las pestañas: no es un apartado). El máster ya la tiene en la
      estantería como vista previa */
   const crAcc=esJug()&&cur[0]==='Jugar'?'<p class="cp-cracceso"><a class="btn" href="#cronica" data-cpcronica>'+ic('scroll')+' Abrir la Crónica</a></p>':'';

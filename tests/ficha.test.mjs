@@ -227,7 +227,7 @@ test('nivel de conjuro más alto que puede lanzar: espacios, medios y terceros l
   assert.equal(F.nivelConjMax(pj('guerrero',2,{subclase:'Caballero arcano'})),0);
   assert.equal(F.nivelConjMax(pj('barbaro',5)),0,'sin espacios, tope 0');
   assert.equal(F.nivelConjMax(F.norm({id:'a',nombre:'X',niveles:[...Array(3)].map(()=>({c:'mago',hp:5})).concat([...Array(5)].map(()=>({c:'brujo',hp:5})))})),3,'multiclase: el mayor de espacios y pacto');
-  // añadir a mano (caja de la pestaña Configuración DM): solo hasta el tope; los trucos siempre; quien no lanza conjuros, sin tope
+  // añadir a mano (caja de la pestaña Configuración): solo hasta el tope; los trucos siempre; quien no lanza conjuros, sin tope
   assert.equal(F.conjuroTope(pj('druida',2)),1);assert.equal(F.conjuroTope(pj('barbaro',5)),null);
   assert.equal(F.conjuroAnadir(pj('druida',2),'Bola de fuego',3).error,'nivel_superior');
   assert.ok(F.conjuroAnadir(pj('druida',2),'Rayo guía',1).ok);assert.ok(F.conjuroAnadir(pj('druida',2),'Piedra mágica',0).ok);

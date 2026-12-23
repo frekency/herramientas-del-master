@@ -7,7 +7,7 @@ export default String.raw`
        siempre de esta vista (.bfilters con #vc-q y sus filtros, #vc-list), sin moverlos de vista. Los ids propios de la carcasa llevan
        «-criaturas» (#gk-indice-criaturas, #gk-ent-criaturas, #gk-libros-criaturas, #gk-az-criaturas, #gk-filtros-criaturas) -->
   <div class="gk-libro" data-gklibro="criaturas">
-    <div class="gk-cintas" role="tablist" aria-label="Índice alfabético" data-gkcintas></div>
+    <div class="gk-cintas lgus lgus-az" role="tablist" aria-label="Índice alfabético" data-gkcintas></div>
     <div class="gk-cuero" aria-hidden="true"><i class="gk-cantonera gk-c1"></i><i class="gk-cantonera gk-c2"></i><i class="gk-cantonera gk-c3"></i><i class="gk-cantonera gk-c4"></i></div>
     <div class="gk-lomo" aria-hidden="true"><span data-gklomo>Bestiario</span></div>
     <div class="gk-pliego">

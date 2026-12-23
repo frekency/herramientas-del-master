@@ -97,13 +97,6 @@ html[data-estilo~="grimorio-compendio"] #view-mesa-master .gk-libro[data-mmancha
 html[data-estilo~="grimorio-compendio"] #view-mesa-master .gk-libro[data-mmancha] .ms-der{padding-block:14px;gap:9px}
 html[data-estilo~="grimorio-compendio"] #view-mesa-master .gk-libro[data-mmancha] .ms-izq{gap:8px;margin-bottom:14px}
 }
-@media screen and (min-width:900px){
-html[data-estilo~="grimorio-compendio"] #view-mesa-master .gk-libro[data-gklibro="mesa"]:not([data-gkfila]) .gk-cintas{right:-92px;width:132px}
-html[data-estilo~="grimorio-compendio"] #view-mesa-master .gk-libro[data-gklibro="mesa"]:not([data-gkfila]) .gk-cinta{width:132px;height:30px}
-html[data-estilo~="grimorio-compendio"] #view-mesa-master .gk-libro[data-gklibro="mesa"]:not([data-gkfila]) .gk-tela{font-size:13px}
-html[data-estilo~="grimorio-compendio"] #view-mesa-master .gk-libro[data-gklibro="mesa"]:not([data-gkfila]) .gk-tela::after{inset:3px 12px 3px 44px}
-html[data-estilo~="grimorio-compendio"] #view-mesa-master .gk-libro[data-gklibro="mesa"]:not([data-gkfila]) .gk-cinta[aria-current="page"]{translate:10px 0}
-}
 /* el botón flotante del historial sobra en la propia página del historial */
 html[data-page="mesa-master"] body:has(#mm-historial:not([hidden])) #histfab{display:none}
 @media print{

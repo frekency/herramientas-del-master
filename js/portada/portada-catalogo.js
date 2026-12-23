@@ -228,9 +228,9 @@ function grEstanteriaHTML(){
   for(const s of CAT_SECC)catVis[s.id]=catElegido(s.id,L,jug);
   const sel=catVis[catSec],l=catPorId[sel];
   const cintas=CAT_SECC.map(s=>{const on=s.id===catSec,nom=catNombreSec(s,jug);
-    return `<button type="button" class="cat-cinta" role="tab" id="cat-cinta-${s.id}" data-cat-sec="${s.id}" aria-label="${esc(nom)}" aria-selected="${on}" aria-controls="cat-pag-izq" tabindex="${on?0:-1}" style="--cat-tela:${s.tela}">`
+    return `<button type="button" class="cat-cinta lgu" role="tab" id="cat-cinta-${s.id}" data-cat-sec="${s.id}" aria-label="${esc(nom)}" aria-selected="${on}" aria-controls="cat-pag-izq" tabindex="${on?0:-1}" style="--cat-tela:${s.tela}">`
       +`<span class="cat-tela">${catEm(s.ico)}<b><span class="cat-largo">${esc(nom)}</span>${s.corto?`<span class="cat-corto" aria-hidden="true">${esc(jug?nom:s.corto)}</span>`:''}</b></span></button>`;}).join('');
-  return `<div class="cat-libro" data-cat-sec="${catSec}"><div class="cat-cintas" role="tablist" aria-label="Secciones del catálogo" aria-orientation="vertical">${cintas}</div>`
+  return `<div class="cat-libro" data-cat-sec="${catSec}"><div class="cat-cintas lgus" role="tablist" aria-label="Secciones del catálogo" aria-orientation="vertical">${cintas}</div>`
     +'<div class="cat-cuero" aria-hidden="true"><i class="cat-cantonera cat-c1"></i><i class="cat-cantonera cat-c2"></i><i class="cat-cantonera cat-c3"></i><i class="cat-cantonera cat-c4"></i></div>'
     +'<div class="cat-lomo-grab" aria-hidden="true"><span>Catálogo de la biblioteca</span></div>'
     +`<div class="cat-pliego" data-cat-vista="${catVista==='libro'?'libro':'indice'}">`

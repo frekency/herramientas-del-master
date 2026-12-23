@@ -1,14 +1,14 @@
 /* ===== La barra baja (SOLO la app; la pide js/solo-app/barra-baja.js con cargaSoloApp) =====
    La placa de latón de css/libro/libro-placa.css (la propia header.bar) pasa al borde de abajo de la ventana, al 100 % del ancho, con accesos rápidos y un botón
-   para ocultarla (queda una pestaña de latón en el borde). Todo va bajo html.libro-placa.barra-baja: solo donde ya había placa (≥ 900 px y con un libro
-   abierto); en lo demás la cabecera sigue como estaba. --bb-alto es lo que ocupa abajo (0 con la barra oculta): lo lee libroMide (el libro sube y acaba
+   para ocultarla (queda una pestaña de latón en el borde). Todo va bajo html.libro-placa.barra-baja: en todas las pantallas de la app, con libro o sin él
+   (la ventana nunca baja de 900 px de página: desktop/ajustes.js, zoomQueCabe). --bb-alto es lo que ocupa abajo (0 con la barra oculta): lo lee libroMide (el libro sube y acaba
    sobre ella), el tablero y los avisos que flotan abajo. */
 html.barra-baja{--bb-alto:56px}
 html.barra-baja.bb-oculta{--bb-alto:0px}
 /* con ventanas de mesa abiertas, su tira (ventanas-mesa.css, 34 px) va pegada encima de la barra y cuenta como parte de lo que ocupa: nada queda tapado */
 html.barra-baja.vt-on{--bb-alto:90px}
 html.barra-baja.bb-oculta.vt-on{--bb-alto:34px}
-.bb-sec,.bb-rap,.bb-ocultar,.bb-pestana{display:none}
+.bb-sec,.bb-rap,.bb-pestana{display:none}
 @media screen and (min-width:900px){
 /* —— la barra: pegada abajo, de lado a lado —— */
 html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar,html[data-base="cuero"][data-page].libro-placa.barra-baja:root body.en-portada>header.bar{
@@ -22,7 +22,7 @@ html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bar-i
 html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bar-in::before{left:7px}
 html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bar-in::after{right:7px}
 /* el campo de búsqueda: ancho propio, no se estira de lado a lado */
-html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .placa-q{flex:1 1 220px;max-width:460px;min-width:130px}
+html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .placa-q{flex:1 1 220px;max-width:460px;min-width:170px}
 /* en el catálogo el campo es el #cat-q, colocado encima del hueco de la placa (placaCatalogo): sigue sirviendo en la barra baja */
 /* la píldora del combate (#nav-cbpill) no se repite: el acceso «Combate» de la barra ya lleva su texto («Combate · R3 …») y lleva al combate */
 html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bar-in .nav>#nav-cbpill:not([hidden]){display:none}
@@ -31,16 +31,27 @@ html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-se
 html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-rap{display:flex;align-items:center;gap:6px;flex:none;min-width:0}
 html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-rap{margin-left:auto}
 html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-dados{position:relative;display:flex;align-items:center;gap:3px;padding:3px;border-radius:9px;background:rgb(33 28 22/.3);box-shadow:inset 0 1px 3px rgb(0 0 0/.35)}
-/* los dados: [visibilidad] [Desv. · Normal · Vent.] [×n] [▲ y el desplegable] [d20]. El desplegable (d4 a d100 y el − / + del número de dados) sale hacia arriba */
-html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-otros{display:none;position:absolute;right:0;bottom:calc(100% + 14px);flex-direction:column;gap:6px;padding:6px;border-radius:10px;
+/* los dos desplegables, hacia arriba: el de los dados (junto al d20) y «Más» */
+html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar :is(.bb-otros,.bb-lista){display:none;position:absolute;right:0;bottom:calc(100% + 14px);flex-direction:column;gap:6px;padding:6px;border-radius:10px;
   background:linear-gradient(#ecd596,#b8954a);border:1px solid rgb(40 28 12/.85);box-shadow:0 6px 16px rgb(0 0 0/.55),inset 0 1px 0 rgb(255 255 255/.55)}
-html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-dados.abierto .bb-otros{display:flex}
+html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar :is(.bb-dados.abierto .bb-otros,.bb-menu.abierto .bb-lista){display:flex}
+html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar :is(.bb-otros,.bb-lista)>.bb-b:not([hidden]){display:flex;justify-content:flex-start;width:100%}
+html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-lista{min-width:250px}
+html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-menu{position:relative;display:flex}
+html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-lista .bb-n{margin-left:auto;font:700 13px/1 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-lista .bb-n:empty{display:none}
+html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-lista .bb-n+.ic{margin-left:6px}
+html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-lista .bb-n+.ic+.bb-n{margin-left:0}
+html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-lista kbd{margin-left:auto;padding:3px 7px;border:1px solid rgb(255 235 200/.35);border-radius:5px;background:none;box-shadow:none;color:inherit;font:600 11px/1 Inter,system-ui,sans-serif}
+html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-aviso{min-width:18px;padding:0 5px;border-radius:9px;background:#c03434;color:#fff;font:700 11px/18px Inter,system-ui,sans-serif;text-align:center}
+html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-aviso[hidden]{display:none}
+/* los avisos de la cabecera (cambios de jugadores, pendiente de revisar, «Ver como…») salen en «Más» (AVISOS de barra-baja.js) */
+html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bar-in .nav>:is(#nav-pjb,#nav-rv,#nav-vc):not([hidden]){display:none}
 html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-fila{display:flex;align-items:center;gap:3px}
 html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-paso{display:flex;align-items:center;gap:6px;padding:0 2px;color:#2a1f14;font:700 12px/1 Inter,system-ui,sans-serif}
-html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-paso-t{margin-right:auto;letter-spacing:.06em;text-transform:uppercase;font-size:11px}
+html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-paso-t{margin-right:auto;padding-right:10px;letter-spacing:.06em;text-transform:uppercase;font-size:11px}
 html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-paso button{min-width:34px;min-height:30px;padding:0;border:1px solid rgb(40 28 12/.85);border-radius:7px;background:linear-gradient(#4f3a29,#2c2016);color:#f3e6c8;font:700 17px/1 Inter,system-ui,sans-serif;cursor:pointer;box-shadow:inset 0 1px 0 rgb(255 235 200/.18)}
 html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-paso button:hover{background:linear-gradient(#634a35,#3a2a1d);color:#fff4dc}
-html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-paso output{min-width:30px;text-align:center;font-size:16px;font-variant-numeric:tabular-nums}
 html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-b.bb-mas{display:inline-flex;min-height:34px;min-width:30px;padding:0}
 html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-mas .ic{transition:rotate .15s}
 html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-dados.abierto .bb-mas .ic{rotate:180deg}
@@ -52,14 +63,15 @@ html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-ad
 html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-adv button.on{background:linear-gradient(#4f3a29,#2c2016);color:#f3e6c8;box-shadow:inset 0 0 0 1px rgb(255 240 190/.35)}
 html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-adv button.on[data-bb-adv="1"]{background:linear-gradient(#ecd596,#b8954a);color:#2a1f14;box-shadow:inset 0 1px 0 rgb(255 255 255/.5)}
 html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-adv button.on[data-bb-adv="-1"]{background:linear-gradient(#7a2a22,#4a1410);color:#ffe9d2;box-shadow:inset 0 1px 0 rgb(255 200 180/.25)}
-html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-adv .c{display:none}
 html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-adv.inerte{opacity:.5}
-/* el indicador del número de dados: rueda, ↑ ↓ o los botones del desplegable; con más de uno se enciende en latón */
-html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-cant{display:inline-flex;flex:none;align-items:center;justify-content:center;box-sizing:border-box;min-width:38px;height:32px;padding:0 8px;border-radius:8px;background:rgb(0 0 0/.35);box-shadow:inset 0 1px 3px rgb(0 0 0/.4);
-  color:#cdbf9f;font:700 14px/1 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;cursor:ns-resize;user-select:none}
+/* el número de dados: rueda, ↑ ↓ o sus botones; con más de uno se enciende en latón. El d20 toma el color de la ventaja o la desventaja elegida */
+html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-b.bb-d20.vent{background:linear-gradient(#f6e6b0,#cfae5c);color:#2a1f14}
+html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-b.bb-d20.desv{background:linear-gradient(#7a2a22,#4a1410);color:#ffe9d2}
+html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-cant{display:inline-flex;flex:none;align-items:center;justify-content:center;box-sizing:border-box;min-width:38px;height:32px;padding:0 8px;border-radius:8px;background:#241a12;box-shadow:inset 0 1px 3px rgb(0 0 0/.4);
+  color:#f3e6c8;font:700 14px/1 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;cursor:ns-resize;user-select:none}
 html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-cant.multi{background:linear-gradient(#ecd596,#b8954a);color:#2a1f14;box-shadow:inset 0 1px 0 rgb(255 255 255/.5)}
 /* la visibilidad de las tiradas (solo el máster de una campaña de la cuenta): privadas en cuero con candado; públicas con ojo y un filete crema */
-html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-vis{gap:6px}
+html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-b.bb-vis{gap:7px}
 html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-vis.pub{background:linear-gradient(#6b5030,#3d2c1a);color:#fff4dc;box-shadow:inset 0 1px 0 rgb(255 235 200/.18),0 0 0 2px rgb(255 240 190/.55)}
 /* el botón de latón sobre latón (las secciones, como «Inicio») y el de cuero oscuro (lo de la derecha, como la cuenta) */
 html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-b{
@@ -78,12 +90,8 @@ html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-cb
 html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-d{min-height:34px;min-width:38px;padding:0 8px;font-size:12.5px;background:linear-gradient(#3a2c20,#241a12)}
 html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-d20{padding:0 11px;font-size:14px}
 /* las ventanas de mesa: monitor y móvil con su número; siempre con las cifras, también en pantallas justas */
-html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-b.bb-mesas{gap:5px;padding:0 10px;font-variant-numeric:tabular-nums}
-html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-b.bb-mesas .bb-n{display:inline}
 html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-b.bb-mesas .bb-n+.ic{margin-left:5px}
 html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-b.bb-mesas .apagado{opacity:.5}
-/* ocultar: un cuadrado con la flecha, al final */
-html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-ocultar{display:inline-flex;min-width:40px;padding:0}
 html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar :focus-visible{outline:3px solid #3d2a0e;outline-offset:2px}
 /* —— la pestaña: con la barra oculta, un asa de latón en el borde de abajo, al centro —— */
 html.libro-placa.barra-baja.bb-oculta .bb-pestana{display:flex;align-items:center;justify-content:center;position:fixed;left:50%;bottom:0;translate:-50% 0;z-index:2147483001;width:92px;height:20px;padding:0;
@@ -94,32 +102,36 @@ html.libro-placa.barra-baja.bb-oculta .bb-pestana .ic{width:16px;height:16px}
 html.libro-placa.barra-baja.bb-oculta body.modal-open .bb-pestana{z-index:6}
 /* —— lo que flotaba abajo se sube sobre la barra; el historial y su «pantalla completa» salen de la barra, no flotan —— */
 html.libro-placa.barra-baja:not(.bb-oculta) .histfab,html.libro-placa.barra-baja:not(.bb-oculta) .histfab.pantcomp{display:none!important}
+/* las dos pantallas sin libro (el diario sin personaje y la ficha suelta de una criatura): el final de la página, por encima de la barra */
+html.libro-placa.barra-baja :is(#view-ficha,#view-diario:not(:has(.gd-libro:not([hidden])))).vpage{padding-bottom:calc(var(--bb-alto) + 24px)}
+html.libro-placa.barra-baja #view-diario:not(:has(.gd-libro:not([hidden])))>.vhead{display:none}   /* «Cerrar el libro»: sin libro no hay nada que cerrar («Ir a Personajes» ya está en el aviso) */
 html.libro-placa.barra-baja .toast{bottom:calc(var(--bb-alto) + 20px + env(safe-area-inset-bottom,0px))}
 html.libro-placa.barra-baja .sinc-aviso{bottom:calc(var(--bb-alto) + 12px + env(safe-area-inset-bottom,0px))}
 html.barra-baja .mesapanel{left:auto;right:16px;bottom:calc(var(--bb-alto) + 12px);width:380px;max-height:calc(100dvh - var(--bb-alto) - 24px);z-index:2147483001}
-html.libro-placa.barra-baja .tab-bandeja{bottom:calc(var(--bb-alto) + 10px)}
+/* los botones del tablero, en el margen de la derecha del libro (la reserva de las pestañas), nunca encima de la página ni de «Terminar»; con el tablero
+   oculto no hacen falta: «Tablero» está en la barra */
+html.libro-placa.barra-baja .tab-bandeja{right:8px;bottom:calc(var(--bb-alto) + 10px);box-sizing:border-box;max-width:calc(var(--libro-reserva,172px) - 16px);max-height:34vh;overflow:auto;justify-content:flex-start}
+html.libro-placa.barra-baja:not(.bb-oculta) .tab-off .tab-bandeja{display:none}
+html.libro-placa.barra-baja:not(.bb-oculta) .tab-bandeja [data-b="ocultar"]{display:none}   /* ya está en «Más» (y en la tecla T) */
+/* en el combate ese margen lo ocupan los mapas abiertos: sin acoplar, los botones van en el hueco libre de la barra del turno, junto a «Deshacer» */
+html.libro-placa.barra-baja[data-page="combate"]:not(.tab-aco) .tab-bandeja{left:calc(var(--libro-x) + 132px);right:auto;bottom:calc(var(--bb-alto) + 40px);flex-wrap:nowrap;width:max-content;max-width:calc(var(--libro-ancho)*.27);scrollbar-width:none;border:0;box-shadow:none;background:none}
+html.libro-placa.barra-baja[data-page="combate"]:not(.tab-aco) .tab-bandeja button{flex:none;min-height:32px}
+@media (max-width:1399px){   /* poco sitio: en la barra de turnos solo «Fijar» y el menú (Lista y Nota también se fijan desde la paleta) */
+html.libro-placa.barra-baja[data-page="combate"]:not(.tab-aco) .tab-bandeja{left:calc(var(--libro-x) + 118px);max-width:calc(var(--libro-ancho)*.17);padding:0;gap:2px}
+html.libro-placa.barra-baja[data-page="combate"]:not(.tab-aco) .tab-bandeja button{padding:3px 8px}
+html.libro-placa.barra-baja[data-page="combate"]:not(.tab-aco) .tab-bandeja :is([data-b="lista"],[data-b="nota"]){display:none}}
 /* en pantallas justas: solo los iconos */
-@media (max-width:1499px){
-  html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-rap .bb-b:not(.bb-d) span{display:none}
-  html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-rap .bb-b:not(.bb-d){padding:0;min-width:40px}
-  html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-cb.vivo span{display:inline}
-  html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-cb.vivo{padding:0 10px}
-  html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-vis span{display:none}
-  html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-vis{padding:0;min-width:34px}
-  html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-adv .l{display:none}
-  html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-adv .c{display:inline}
-  html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-adv button{padding:0 9px;min-width:28px}
-}
-@media (max-width:1279px){
+@media (max-width:1199px){
+  html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-rap>a.bb-b span{display:none}
+  html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-rap>a.bb-b{padding:0;min-width:40px}
+  html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-rap>a.bb-cb.vivo span{display:inline}
+  html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-rap>a.bb-cb.vivo{padding:0 10px}
   html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-sec .bb-b span{display:none}
   html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-sec .bb-b{padding:0;min-width:40px}
   html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bar-in{padding:0 16px;gap:8px}
-}
-@media (max-width:1099px){
   html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .brand a{font-size:0;gap:0;padding:0 9px}
   html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .placa-q kbd{display:none}
-  html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-rap{gap:4px}
 }
 }
-@media print{.bb-sec,.bb-rap,.bb-ocultar,.bb-pestana{display:none!important}}
+@media print{.bb-sec,.bb-rap,.bb-pestana{display:none!important}}
 @media (prefers-reduced-motion:reduce){html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar{transition:none!important}}

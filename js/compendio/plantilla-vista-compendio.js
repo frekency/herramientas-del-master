@@ -8,7 +8,7 @@ export default String.raw`
        .bfilters con #cm-q y los filtros, #cm-list) y derecha = la entrada abierta (#gk-ent, con bOtherView). Sin el estilo, las envolturas
        son display:contents y se ve la lista de siempre -->
   <div class="gk-libro" data-gklibro="">
-    <div class="gk-cintas" role="tablist" aria-label="Índice alfabético" data-gkcintas></div>
+    <div class="gk-cintas lgus lgus-az" role="tablist" aria-label="Índice alfabético" data-gkcintas></div>
     <div class="gk-cuero" aria-hidden="true"><i class="gk-cantonera gk-c1"></i><i class="gk-cantonera gk-c2"></i><i class="gk-cantonera gk-c3"></i><i class="gk-cantonera gk-c4"></i></div>
     <div class="gk-lomo" aria-hidden="true"><span data-gklomo>Compendio</span></div>
     <div class="gk-pliego">

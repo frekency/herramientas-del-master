@@ -247,8 +247,8 @@ function pjFormHTML(){
     +'<button type="button" class="btn primary" data-act="pjw" data-w="sig"'+(ok?'':' disabled')+'>'+esc(ult?T('Crear personaje'):T('Siguiente')+' →')+'</button></div>'
     +'<span class="cl-esquina" aria-hidden="true"></span></section>';
   return clLibroHTML({attrs:' data-paso="'+w.paso+'"',izq:pjwVivoHTML(w),der,
-    cintas:'<ol class="pjw-pasos cl-cintas" aria-label="'+esc(T('Pasos de la creación'))+'">'+PJW_PASOS.map((p,i)=>{const on=i===w.paso,he=i<w.paso,va2=llega(i);
-      return '<li><button type="button" data-act="pjw" data-w="ir" data-v="'+i+'" class="cl-cinta'+(on?' on':he?' hecho':'')+(va2?'':' cerrada')+'"'+(on?' aria-current="step"':'')+(va2?'':' aria-disabled="true"')+'><span class="cl-tela"><b class="cl-tela-n">'+(he?'✓':i+1)+'</b><i>'+esc(T(p))+'</i></span></button></li>';}).join('')+'</ol>'});
+    cintas:'<ol class="pjw-pasos cl-cintas lgus" aria-label="'+esc(T('Pasos de la creación'))+'">'+PJW_PASOS.map((p,i)=>{const on=i===w.paso,he=i<w.paso,va2=llega(i);
+      return '<li><button type="button" data-act="pjw" data-w="ir" data-v="'+i+'" class="cl-cinta lgu'+(on?' on':he?' hecho':'')+(va2?'':' cerrada')+'"'+(on?' aria-current="step"':'')+(va2?'':' aria-disabled="true"')+'><span class="cl-tela"><b class="cl-tela-n">'+(he?'✓':i+1)+'</b><i>'+esc(T(p))+'</i></span></button></li>';}).join('')+'</ol>'});
 }
 /* Las cintas del asistente con ←/→/↑/↓, Inicio y Fin (como las de la lista): pulsan la cinta de al lado (pjwAct decide si se puede ir) y el foco
    vuelve a la cinta del paso en que se queda */

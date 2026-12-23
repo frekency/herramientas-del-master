@@ -88,7 +88,7 @@ function gkCintas(all,g){
   const k=GK.tab+'|'+ls.join('');
   if(box.dataset.gkk!==k){   // cada libro guarda su juego de letras: solo se rehacen las cintas si cambia
     box.dataset.gkk=k;
-    box.innerHTML=['',...ls].map((l,i)=>`<button type="button" class="gk-cinta" role="tab" id="${gkCintaId(l)}" aria-controls="${gkIndice().id}" aria-selected="false" tabindex="-1" data-gkletra="${esc(l)}"${l==='#'?' aria-label="Cifras y signos"':''} style="--gk-tela:${g.cintas[i%g.cintas.length]}"><span class="gk-tela"><span>${l===''?'Todo':esc(l)}</span></span></button>`).join('');
+    box.innerHTML=['',...ls].map((l,i)=>`<button type="button" class="gk-cinta lgu" role="tab" id="${gkCintaId(l)}" aria-controls="${gkIndice().id}" aria-selected="false" tabindex="-1" data-gkletra="${esc(l)}"${l==='#'?' aria-label="Cifras y signos"':''} style="--gk-tela:${g.cintas[i%g.cintas.length]}"><span class="gk-tela"><span>${l===''?'Todo':esc(l)}</span></span></button>`).join('');
     box.setAttribute('aria-label','Índice alfabético de '+gkAp(GK.tab));
   }
   gkCintaSel();
@@ -252,7 +252,7 @@ function gkPortadilla(tab){
   const g=LIBROS_CM[tab],X=gkX(),tb=gkNoms(tab),n=X.tab===tab?X.all.length:0,p=n&&X.res.length;   // «Abrir al azar»: solo si el índice (con sus filtros) tiene entradas
   return `<div class="gk-portadilla"><span class="gk-emblema gk-emblema-g">${ic(g.ic)}</span><p class="gk-rotulo">${esc(g.rotulo)}</p><h3 class="gk-portit">${esc(g.titulo)}</h3>`
     +`<p class="gk-lema">${n?`${n} ${n===1?tb[0]:tb[1]} ${g.donde||'en tus módulos activos'}`:`Aún no hay ${tb[1]} ${g.donde||'en tus módulos activos'}`}</p>`
-    +(n?`<p class="gk-ayuda">${esc(g.ayuda||'Elige una entrada en el índice o una letra en las cintas.')}</p>`:g.vacio?`<p class="gk-ayuda">${esc(g.vacio)}</p>`:esJug()?'':`<p class="gk-ayuda">Actívalos en <a href="#modulos">${ic('box')} Módulos</a>.</p>`)
+    +(n?`<p class="gk-ayuda">${esc(g.ayuda||'Elige una entrada en el índice o una letra en el borde del libro.')}</p>`:g.vacio?`<p class="gk-ayuda">${esc(g.vacio)}</p>`:esJug()?'':`<p class="gk-ayuda">Actívalos en <a href="#modulos">${ic('box')} Módulos</a>.</p>`)
     +(p?`<p><button type="button" class="btn gk-primera" data-gkazar>${ic('d20')}Abrir al azar</button></p>`:'')+(tab==='tablas'?tbPortadilla():'')+'</div>';
 }
 /* página derecha: la entrada abierta (la ficha real, renderFicha) o, sin slug, la portadilla del libro */

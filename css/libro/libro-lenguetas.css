@@ -1,0 +1,64 @@
+/* ===== Las lengüetas de los libros (decisión del Sr. Soto, 2026-12-23: opción B) =====
+   Desde 900 px, las pestañas de TODOS los libros son lengüetas de cuero que asoman por el borde derecho de la cubierta, con icono y el nombre
+   entero de la página que abren; la elegida se mete por encima del cuero hasta la página, con su papel y un filete del color del libro. Antes
+   cada libro tenía sus cintas de tela, de un ancho, letra y color distintos. En estrecho (≤899 px) siguen las cintas de cada libro.
+   Marcado: .lgus en la tira y .lgu en cada pestaña (el contenido, en su span …-tela, que aquí no pinta nada: display:contents); lgIco(nombre)
+   pone el icono. La elegida: aria-selected, aria-current o .on. .lgu-sep deja un hueco antes (grupos). Las letras del Compendio (.lgus-az) son
+   las mismas en pequeño; si no caben, su libro las pasa a una fila arriba ([data-gkfila]) y aquí no entran.
+   Cada libro dice sus colores con --lg-cuero, --lg-papel, --lg-acento y --lg-borde (el cuero que hay entre la página y el borde de la cubierta).
+   :is(#lg#lg,…) solo da peso (gana a las cintas de cada libro sin repetir sus selectores). */
+.lgu-i{display:none}
+@media screen and (min-width:900px){
+.lgus,#mtbar{--lg-cuero:#4a3a30;--lg-papel:#2a241b;--lg-acento:#f0c27a;--lg-borde:24px}
+.cat-cintas{--lg-cuero:color-mix(in srgb,var(--cat-cuero-a) 70%,var(--cat-cuero-b));--lg-papel:var(--cat-papel-claro);--lg-borde:26px}
+.pl-cintas{--lg-papel:var(--pl-sup);--lg-acento:var(--pl-acento)}
+.cl-cintas{--lg-papel:var(--cl-sup);--lg-acento:var(--cl-acento)}
+.pjtabs{--lg-cuero:var(--gr-cuero,#4a3a30);--lg-papel:var(--gr-superficie,#1e2025);--lg-acento:var(--gr-acento,#9db8ff)}
+.gk-cintas{--lg-cuero:color-mix(in srgb,var(--gk-cuero-a) 75%,var(--gk-cuero-b));--lg-papel:var(--gk-superficie);--lg-acento:var(--gk-acento)}
+.gc-cintas{--lg-cuero:color-mix(in srgb,var(--gc-cuero-a) 75%,var(--gc-cuero-b));--lg-papel:var(--gc-superficie);--lg-acento:var(--gc-acento);--lg-borde:26px}
+.gd-cintas{--lg-cuero:color-mix(in srgb,var(--gd-cuero-a) 75%,var(--gd-cuero-b));--lg-papel:var(--gd-sup);--lg-acento:var(--gd-acento);--lg-borde:26px}
+.cr-cintas{--lg-cuero:var(--cr-cuero-a);--lg-papel:var(--cr-sup);--lg-acento:var(--cr-plata-brillo)}
+.cb-paginas,#mtbar{--lg-cuero:color-mix(in srgb,var(--cb-cuero-a) 75%,var(--cb-cuero-b));--lg-papel:var(--cb-superficie);--lg-acento:var(--cb-acento);--lg-borde:28px}
+
+/* la tira */
+:is(#lg#lg,.lgus):not([data-gkfila] *){position:absolute;z-index:2;inset:64px auto auto 100%;width:calc(var(--libro-reserva,172px) - 8px);height:auto;max-width:none;flex-direction:column;align-items:stretch;gap:6px;margin:0;padding:0;overflow:visible;clip-path:none;background:none;filter:none}
+:is(#lg#lg,.lgus)>li{flex:none}
+/* la lengüeta */
+:is(#lg#lg,.lgu):not([data-gkfila] *,[hidden]){position:relative;top:0;display:flex;flex:none;align-items:center;justify-content:flex-start;gap:9px;box-sizing:border-box;width:100%;min-width:0;height:auto;min-height:44px;margin:0;padding:5px 10px 5px 12px;
+  border:1px solid rgb(0 0 0/.6);border-left:0;border-radius:0 9px 9px 0;clip-path:none;translate:none;filter:none;cursor:pointer;
+  background:linear-gradient(90deg,rgb(0 0 0/.42),transparent 14px),linear-gradient(180deg,rgb(255 255 255/.07),transparent 45%),var(--lg-cuero);box-shadow:inset 0 1px 0 rgb(255 255 255/.12),2px 3px 6px rgb(0 0 0/.45);
+  color:#efe6d4;font:600 14.5px/1.12 Inter,"Segoe UI",system-ui,sans-serif;font-variant:normal;letter-spacing:0;text-align:left;text-decoration:none;text-shadow:none;text-transform:none;white-space:normal;transition:background-color .15s,color .15s}
+:is(#lg#lg,.lgu).lgu-sep:not([data-gkfila] *){margin-top:10px}
+:is(#lg#lg,.lgu):not([data-gkfila] *)::after{content:none}
+:is(#lg#lg,.lgu):not([data-gkfila] *)>[class*="-tela"]{display:contents;color:inherit;font:inherit;text-shadow:none}
+:is(#lg#lg,.lgu):not([data-gkfila] *)>[class*="-tela"]::after{content:none}
+:is(#lg#lg,.lgu):not([data-gkfila] *) svg{display:block;flex:none;width:18px;height:18px;color:var(--lg-acento)}
+:is(#lg#lg,.lgu):not([data-gkfila] *) :is(small,.gd-tela-c,.pl-tela-c){margin-left:auto}
+:is(#lg#lg,.lgu):not([data-gkfila] *):hover{color:#fff;background:linear-gradient(90deg,rgb(0 0 0/.42),transparent 14px),linear-gradient(180deg,rgb(255 255 255/.2),rgb(255 255 255/.1)),var(--lg-cuero)}
+/* la elegida: sigue la página por encima del cuero */
+:is(#lg#lg,.lgu):not([data-gkfila] *):is([aria-selected="true"],[aria-current],.on){z-index:1;width:calc(100% + var(--lg-borde));margin-left:calc(-1*var(--lg-borde));padding-left:calc(var(--lg-borde) + 12px);border:1.5px solid var(--lg-acento);border-left:0;background:var(--lg-papel);box-shadow:3px 3px 8px rgb(0 0 0/.5);color:var(--lg-acento);font-weight:700}
+:is(#lg#lg,.lgu):not([data-gkfila] *):focus-visible{outline:3px solid #ffe3a8;outline-offset:-4px}
+:is(#lg#lg,.lgu):not([data-gkfila] *):is(:disabled,.cerrada){color:#b3a892;cursor:not-allowed;background:linear-gradient(90deg,rgb(0 0 0/.42),transparent 14px),linear-gradient(rgb(0 0 0/.35),rgb(0 0 0/.35)),var(--lg-cuero)}
+/* las letras del Compendio */
+:is(#lg#lg,.lgus-az):not([data-gkfila] *){top:28px;width:46px;gap:2px}
+:is(#lg#lg,.lgus-az):not([data-gkfila] *)>.lgu{justify-content:center;min-height:24px;height:24px;padding:0;border-radius:0 6px 6px 0;font-size:13px;line-height:1}
+:is(#lg#lg,.lgus-az):not([data-gkfila] *)>.lgu[aria-selected="true"]{width:calc(100% + var(--lg-borde) + 8px);padding-left:var(--lg-borde)}
+/* en el combate empiezan bajo la banda de turnos: la elegida toca su página; en ventanas bajas, algo más juntas para dejar sitio a los mapas abiertos */
+:is(#lg#lg#lg,.cb-paginas){top:172px}
+@media (max-width:1199px){:is(#lg#lg,.lgus:not(.lgus-az))>.lgu:not([data-gkfila] *,[hidden]){gap:7px;padding-right:4px;font-size:13px}:is(#lg#lg,.lgus:not(.lgus-az))>.lgu:not([aria-selected="true"],[data-gkfila] *,[hidden]){padding-left:9px}}   /* con la reserva de 136 px, «Configuración» y «Persecución» enteras */
+@media (max-height:800px){:is(#lg#lg#lg,.cb-paginas){top:136px;gap:3px}}
+/* los mapas tácticos abiertos (#mtbar), debajo de las páginas del combate: el nombre y su estado; el que está en juego lleva renombrar, mesa y cerrar */
+:is(#lg#lg,#mtbar):not([hidden]){position:absolute;z-index:2;inset:auto auto 24px 100%;width:calc(var(--libro-reserva,172px) - 8px);height:auto;max-height:calc(100% - 450px);display:flex;flex-direction:column;align-items:stretch;gap:6px;margin:0;padding:0;filter:none}
+:is(#lg#lg,#mtlist){flex:0 1 auto;flex-direction:column;align-items:stretch;gap:6px;min-height:0;padding:0;overflow:hidden auto;scrollbar-width:thin;scrollbar-color:rgb(255 255 255/.35) transparent}
+:is(#lg#lg,.mtt){position:relative;display:flex;flex:none;flex-wrap:wrap;justify-content:flex-end;height:auto;border:1px solid rgb(0 0 0/.6);border-left:0;border-radius:0 9px 9px 0;filter:none;box-shadow:inset 0 1px 0 rgb(255 255 255/.12);text-shadow:none;background:linear-gradient(90deg,rgb(0 0 0/.42),transparent 14px),linear-gradient(180deg,rgb(255 255 255/.07),transparent 45%),var(--lg-cuero)}
+:is(#lg#lg,.mtt).on{border:1.5px solid var(--lg-acento);border-left:0;background:var(--lg-papel);box-shadow:none}
+:is(#lg#lg,.mtt)::after{content:none}
+:is(#lg#lg,.mtt)>[role="tab"]{display:grid;flex:1 1 100%;grid-template-columns:minmax(0,1fr);gap:2px;align-content:center;justify-content:stretch;justify-items:start;min-width:0;max-width:none;min-height:44px;padding:5px 10px 5px 12px;color:#efe6d4;text-align:left}
+:is(#lg#lg,.mtt)>[role="tab"] :is(b,small){max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+:is(#lg#lg,.mtt)>[role="tab"] b{font-size:14.5px}
+:is(#lg#lg,.mtt)>[role="tab"] small{font-size:12px;color:inherit}
+:is(#lg#lg,.mtt).on>[role="tab"] b{color:var(--lg-acento)}
+:is(#lg#lg,.mtt)>.mtx{flex:none;width:44px;height:44px;min-height:44px;border:0;border-radius:8px;color:#efe6d4}
+:is(#lg#lg,.mtt)>.mtin{flex:1 1 100%;width:auto;min-width:0;margin:5px 8px}
+:is(#lg#lg,#mtnew,#mtnewp):is(#mtnew,#mtnewp):not([hidden]){display:flex;flex:none;align-items:center;justify-content:flex-start;gap:6px;width:auto;height:44px;min-height:44px;margin:0;padding:0 10px 0 12px;border:1px dashed color-mix(in srgb,var(--lg-acento) 55%,transparent);border-left:0;border-radius:0 9px 9px 0;background:color-mix(in srgb,var(--lg-cuero) 80%,#000);color:#efe6d4;font:600 14px/1 Inter,"Segoe UI",system-ui,sans-serif;text-shadow:none}
+}

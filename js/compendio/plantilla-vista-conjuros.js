@@ -7,7 +7,7 @@ export default String.raw`
        de esta vista (.modline, .bfilters con #vs-q y sus filtros, #vs-list), sin moverlos de vista. Los ids propios de la carcasa llevan
        «-conjuros» (#gk-indice-conjuros, #gk-ent-conjuros, #gk-libros-conjuros); el JS los busca por su clase dentro del libro visible -->
   <div class="gk-libro" data-gklibro="conjuros">
-    <div class="gk-cintas" role="tablist" aria-label="Índice alfabético" data-gkcintas></div>
+    <div class="gk-cintas lgus lgus-az" role="tablist" aria-label="Índice alfabético" data-gkcintas></div>
     <div class="gk-cuero" aria-hidden="true"><i class="gk-cantonera gk-c1"></i><i class="gk-cantonera gk-c2"></i><i class="gk-cantonera gk-c3"></i><i class="gk-cantonera gk-c4"></i></div>
     <div class="gk-lomo" aria-hidden="true"><span data-gklomo>Libro de conjuros</span></div>
     <div class="gk-pliego">

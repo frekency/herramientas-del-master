@@ -12,6 +12,10 @@
    - Flecha de «hay más abajo» (.lb-desliza, la pone libroDesliza en libro-hoja.js): abajo y en el centro de la página que se desplaza, sobre
      un degradado del color del papel; solo mientras queda contenido por debajo; al pulsarla avanza un trozo ===== */
 @media screen{
+/* —— reparto de las dos páginas: iguales en los libros que se leen de seguido (Crónica, Diario, Catálogo); desde 1200 px, el índice (izquierda)
+   más estrecho (nunca menos de 412px: por debajo sus filas pierden datos) y la página de leer más ancha en el Compendio, la Mesa y la Campaña. La ficha lo lleva en --grl-izq y el combate en libro-combate.css —— */
+:root{--lb-cols:minmax(0,1fr) 16px minmax(0,1fr)}
+@media (min-width:1200px){.gk-libro,.gc-libro{--lb-cols:minmax(412px,38fr) 16px minmax(0,62fr)}}
 /* —— colores de cada libro —— */
 html[data-base="cuero"] #gr-estanteria{--lb-metal:var(--cat-laton);--lb-metal-os:var(--cat-laton-os);--lb-metal-brillo:var(--cat-laton-brillo);--lb-filete:#8a7440;--lb-linea:var(--cat-linea);--lb-papel:var(--cat-papel-claro)}
 html[data-base="cuero"] #view-personajes .pl-libro{--lb-metal:var(--pl-laton);--lb-metal-os:var(--pl-laton-os);--lb-metal-brillo:var(--pl-laton-brillo);--lb-filete:var(--pl-laton);--lb-linea:var(--pl-linea);--lb-papel:var(--pl-sup)}

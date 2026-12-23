@@ -10,6 +10,10 @@ const limitaZoom = z => (Number.isFinite(z) ? Math.min(ZOOM_MAX, Math.max(ZOOM_M
 // dir: +1 acerca, -1 aleja, 0 vuelve al 100 %
 const pasoZoom = (z, dir) => (dir === 0 ? 1 : limitaZoom(limitaZoom(z) + (dir > 0 ? PASO : -PASO)));
 
+// La página nunca por debajo de ANCHO_MIN px (con menos salen la cabecera de arriba y las medidas del móvil, que son de la web): el zoom que cabe en una ventana de ese ancho
+const ANCHO_MIN = 900;
+const zoomQueCabe = (z, ancho) => (ancho > 0 ? Math.max(ZOOM_MIN, Math.min(z, Math.floor(ancho / (ANCHO_MIN + 1) * 1000) / 1000)) : z);
+
 function normaliza(c) {
   const o = c && typeof c === 'object' ? c : {};
   return { zoom: limitaZoom(typeof o.zoom === 'number' ? o.zoom : 1), despierto: o.despierto === true, mesa: o.mesa !== false,
@@ -18,4 +22,4 @@ function normaliza(c) {
 function leer(f) { try { return normaliza(JSON.parse(fs.readFileSync(f, 'utf8'))); } catch { return normaliza(null); } }
 function guardar(f, c) { try { fs.writeFileSync(f, JSON.stringify(normaliza(c))); } catch { /* sin permiso de escritura: el ajuste vale solo esta vez */ } }
 
-module.exports = { ZOOM_MIN, ZOOM_MAX, PASO, DEFECTO, limitaZoom, pasoZoom, normaliza, leer, guardar };
+module.exports = { ZOOM_MIN, ZOOM_MAX, PASO, DEFECTO, limitaZoom, pasoZoom, zoomQueCabe, normaliza, leer, guardar };

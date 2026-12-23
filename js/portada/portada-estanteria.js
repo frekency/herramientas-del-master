@@ -66,6 +66,9 @@ const LIBRO_RATIO=1.414,LIBRO_RATIO_MIN=1.1,LIBRO_ANCHO_MIN=700;
 /* Un libro a todo lo ancho ([data-libro-pleno] en el libro: el Generador de mapas, js/mapas/generador-mapas.js): el mismo alto que los demás,
    pero sin la proporción 1:√2 ni las reservas de los lados (no lleva cintas ni marcas): el mismo margen a izquierda y derecha, hasta LIBRO_PLENO_MAX */
 const LIBRO_PLENO_MAX=2600;
+/* El combate (y Explorar) es más ancho que los demás libros si la ventana da para ello (decisión del Sr. Soto, 2026-12-23): la lista y la ficha del turno
+   se leen a la vez. Conserva las reservas de los lados (lengüetas) y, con el tablero acoplado, la de este */
+const LIBRO_RATIO_COMBATE=1.65;
 /* La placa de latón (tanda B1 de «el libro es la app»): desde 900 px, en las pantallas que son un libro (libroActual), la cabecera (header.bar)
    deja de ocupar sitio arriba y se pinta como una placa clavada en el borde superior de la cubierta, centrada: LIBRO_PLACA_ALTO de alto, algo
    más de la mitad (LIBRO_PLACA_ARRIBA) por encima de la cubierta. Siempre en el mismo sitio de la ventana (--placa-top: el hueco de arriba) */
@@ -112,7 +115,7 @@ function libroCabeceraRef(cab,placa){
 function libroMide(){
   const R=document.documentElement,B=document.body;if(!B)return;
   if(innerWidth<900){libroPlacaPon(false);placaCatalogo();return;}
-  const L=libroActual(),placa=!!L||R.dataset.page==='mapa';libroPlacaPon(placa);   // antes de medir: con la placa, la cabecera ya no cuenta arriba. «Consultar mapa» no es un libro, pero lleva la placa común (y, en la app, la barra baja)
+  const L=libroActual(),placa=!!L||R.dataset.page==='mapa'||R.classList.contains('barra-baja')&&!R.classList.contains('ficha-max');libroPlacaPon(placa);   // antes de medir: con la placa, la cabecera ya no cuenta arriba. «Consultar mapa» no es un libro, pero lleva la placa común. En la app la barra baja va en todas las pantallas, también en las que no tienen libro abierto (decisión del Sr. Soto): la cabecera de arriba es solo de la web
   const bs=getComputedStyle(B),pl=parseFloat(bs.paddingLeft)||0,br=B.getBoundingClientRect();
   const bl=parseFloat(bs.borderLeftWidth)||0,x0=br.left+scrollX+pl+bl,W=br.width-pl-bl-(parseFloat(bs.paddingRight)||0)-(parseFloat(bs.borderRightWidth)||0);
   // reservas laterales: a la izquierda, las marcas del diario (--gd-solapa + --gd-sal: 110+20 desde 1280, 76+10 de 900 a 1279) o el margen de siempre
@@ -133,7 +136,7 @@ function libroMide(){
   // la caja: el alto entero disponible, con la proporción entre LIBRO_RATIO_MIN y LIBRO_RATIO (ver el comentario de arriba)
   if(bbAlto>0)pie=bbAlto+LIBRO_BB_SEPARA-LIBRO_PIE;   // la barra baja sustituye al margen de abajo: el libro acaba LIBRO_BB_SEPARA px sobre ella
   const Hd=Math.max(LIBRO_MIN,Math.round(innerHeight-topRef-pie-LIBRO_PIE-app));
-  const w=pleno?Math.round(Math.min(LIBRO_PLENO_MAX,Wd)):Math.round(Math.max(Math.min(LIBRO_MAX,Wd,Hd*LIBRO_RATIO),Math.min(Wd,LIBRO_ANCHO_MIN)));
+  const w=pleno?Math.round(Math.min(LIBRO_PLENO_MAX,Wd)):Math.round(Math.max(Math.min(LIBRO_MAX,Wd,Hd*(R.dataset.page==='combate'?LIBRO_RATIO_COMBATE:LIBRO_RATIO)),Math.min(Wd,LIBRO_ANCHO_MIN)));
   let alto=Math.min(Hd,Math.round(w/LIBRO_RATIO_MIN));
   const x=Math.round(x0+ri+(tab?0:Math.max(0,(Wd-w)/2)));
   let ml=x-x0,mt=hueco+sobre;

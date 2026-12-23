@@ -7,7 +7,7 @@ export default String.raw`
        los filtros #inv-g, #inv-u, #inv-p, #inv-f, «Copiar tabla» y #inv-body con sus tablas por categoría), sin moverlos de vista. Los ids
        propios de la carcasa llevan «-armas» (#gk-indice-armas, #gk-ent-armas, #gk-libros-armas, #gk-az-armas, #gk-filtros-armas) -->
   <div class="gk-libro" data-gklibro="armas">
-    <div class="gk-cintas" role="tablist" aria-label="Índice alfabético" data-gkcintas></div>
+    <div class="gk-cintas lgus lgus-az" role="tablist" aria-label="Índice alfabético" data-gkcintas></div>
     <div class="gk-cuero" aria-hidden="true"><i class="gk-cantonera gk-c1"></i><i class="gk-cantonera gk-c2"></i><i class="gk-cantonera gk-c3"></i><i class="gk-cantonera gk-c4"></i></div>
     <div class="gk-lomo" aria-hidden="true"><span data-gklomo>Armería</span></div>
     <div class="gk-pliego">

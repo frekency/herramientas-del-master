@@ -19,12 +19,12 @@ import {cpRenderTabs,epRender} from '../campana/campana.js';
 import {mesaEnvia} from '../mesa/mesa-envio.js';
 /* ---------- libro del combate (css/combate/libro-combate.css): desde 681 px, con el estilo de cuero, en #combate y fuera de la ficha a pantalla completa.
    Los nodos no se copian: cambian de contenedor (con una marca para volver a su sitio al salir del libro). La banda de turnos (#rail)
-   cubre las dos páginas; el resumen del final (#endsum) pasa a la página derecha; Registro, Opciones, Bandos, Añadir criatura y Encuentros son
-   páginas finales de la izquierda (cintas por el borde derecho y paginador «página N de M»); la ficha de la derecha no cambia.
+   cubre las dos páginas; el resumen del final (#endsum) pasa a la página derecha; Registro, Opciones, Bandos y Añadir criatura (con los encuentros
+   guardados) son páginas finales de la izquierda (lengüetas por el borde derecho y paginador «página N de M»); la ficha de la derecha no cambia.
    Un mapa táctico de tipo PERSECUCIÓN (js/combate/persecucion.js, que rellena `ganchos` de combate.js) usa el mismo libro: la primera página («Iniciativa» en un combate) pasa a ser
    «Persecución» (pista y turno a la izquierda, participantes y complicaciones a la derecha, #perpag y #perlado), «Opciones» enseña las de la persecución (#peropc) y
-   «Bandos» y «Encuentros» no salen ---------- */
-const CB_PAGS=[['iniciativa','Iniciativa','sword'],['mapa','Mapa','map'],['registro','Registro','hourglass'],['opciones','Opciones','d20'],['bandos','Bandos','people'],['anadir','Añadir criatura','plusc'],['encuentros','Encuentros','book']];
+   «Bandos» no sale ---------- */
+const CB_PAGS=[['iniciativa','Iniciativa','sword'],['mapa','Mapa','map'],['registro','Registro','hourglass'],['opciones','Opciones','d20'],['bandos','Bandos','people'],['anadir','Añadir criatura','plusc']];
 let cbPag='iniciativa',cbOn=false,cbVer=true;   // cbVer: al entrar en el libro (o al cargar) se busca el turno una vez
 let cbFichaId=null;
 const cbMQ=matchMedia('screen and (min-width:681px)'),cbMarcas=new Map();
@@ -54,10 +54,11 @@ function cbSync(){   /* true si ha cambiado entre libro y una columna */
 /* las páginas que se ven: en la vista Minimalista, «Registro» (cinta y página) no sale hasta que tenga entradas (decisión del Sr. Soto, 2026-12-11) */
 /* explorando (js/combate/exploracion.js) no hay bandos, encuentros ni opciones de combate, y la primera página es «Presentes» */
 const cbExp=()=>MapasTacticos.modo(state)==='explorar';
-const cbPagsVis=()=>CB_PAGS.filter(p=>(!cbExp()||!['bandos','encuentros','opciones'].includes(p[0]))&&(!esPer()||(p[0]!=='bandos'&&p[0]!=='encuentros'))&&(p[0]!=='registro'||document.documentElement.dataset.view!=='mini'||state.log.length>0));
+/* «Añadir criatura» (con los encuentros guardados debajo del formulario) se abre con «+ Criatura»: su lengüeta y su página solo están mientras se está en ella */
+const cbPagsVis=(pag=cbPag)=>CB_PAGS.filter(p=>(!cbExp()||!['bandos','opciones'].includes(p[0]))&&(!esPer()||p[0]!=='bandos')&&(p[0]!=='anadir'||pag==='anadir')&&(p[0]!=='registro'||document.documentElement.dataset.view!=='mini'||state.log.length>0));
 const cbPerSub=p=>!p?'Sin empezar':p.fase==='turnos'||p.fase==='cuenta0'?`Ronda ${p.ronda}`:p.fase==='alcanzada'?'Alcanzada':p.fase==='terminada'?'Terminada':'Sin empezar';   // el estado de una persecución, para la cabecera
 function cbIr(p,foco){
-  if(!cbPagsVis().some(x=>x[0]===p))return;cbPag=p;cbPinta();
+  if(!cbPagsVis(p).some(x=>x[0]===p))return;cbPag=p;cbPinta();
   if(foco)$('#cbp-'+p)?.focus();
   const sc=$('#cbscroll');if(sc)sc.scrollTop=0;
 }
@@ -66,6 +67,7 @@ function cbPinta(){
   const W=$('main.wrap');if(!W)return;
   const V=cbPagsVis();if(!V.some(x=>x[0]===cbPag))cbPag='iniciativa';   /* la página en que se estaba ya no se ve (Registro en Minimalista): a la primera */
   W.dataset.cbpag=cbPag;
+  W.toggleAttribute('data-cbexp',cbExp());
   const i=V.findIndex(x=>x[0]===cbPag),s=state,per=esPer(),exp=cbExp();
   const P0=per?['iniciativa','Persecución','wind']:exp?['iniciativa','Presentes','people']:CB_PAGS[0],P=i===0?P0:V[i];   // en una persecución, la primera página es «Persecución» (misma cinta, otro nombre e icono)
   for(const [k,nm0] of CB_PAGS){const b=$('#cbp-'+k);if(b){const on=k===cbPag,nm=k==='iniciativa'?P0[1]:nm0;b.hidden=!V.some(x=>x[0]===k);b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;if(b.title!==nm)b.title=nm;
@@ -76,10 +78,10 @@ function cbPinta(){
   W.querySelectorAll('[data-act="cbpaso"]').forEach(b=>{const d=+b.dataset.d;b.setAttribute('aria-disabled',i+d<0||i+d>=V.length);});
   $('#cbemb').setAttribute('href','#i-'+P[2]);
   const nom=mtNombre(s.mapaFoco)||T('Combate'),n=s.order.length;
-  const sub=s.active?`${T('Ronda')} ${s.round} · ${T('turno')} ${$('#turn').textContent.replace('/',' de ')}`:s.summary?`Terminado en la ronda ${s.summary.r}`:T('Sin empezar');
-  $('#cbrot').textContent=per?(i?nom:`Persecución · ${cbPerSub(s.persecucion)}`):i||s.active?(i?nom:'Mapa táctico'):`Mapa táctico · ${sub}`;   /* con el combate en marcha, ronda y turno van en la cabecera de «Turnos» (no se repiten aquí) */
-  if(exp)$('#cbrot').textContent=i?'Exploración · '+nom:'Exploración';
-  $('#cbtit').textContent=i?P[1]:nom;
+  const sub=s.summary?`Terminado en la ronda ${s.summary.r}`:T('Sin empezar');
+  /* el título es el de la lengüeta; encima, de qué mapa táctico es y en qué está (el turno va en la cabecera de «Turnos») */
+  $('#cbrot').textContent=exp?'Exploración · '+nom:nom+' · '+(per?cbPerSub(s.persecucion):s.active?`${T('Ronda')} ${s.round}`:sub);
+  $('#cbtit').textContent=P[1];
   $('#cbptit').textContent=nom;$('#cbplema').textContent=s.active?'':s.summary?'Terminado':T('Sin empezar');
   const nb=new Set(s.creatures.map(c=>c.factionId)).size,ent=!n&&!esJug(),pts=ent?mtPartidas():[];   /* la entrada del mapa vacío: Crear, Cargar y (si hay combates sin terminar) Retomar */
   $('#cbptxt').textContent=n?`${n} ${n===1?'criatura':'criaturas'} en ${nb} ${nb===1?'bando':'bandos'}. Tira la iniciativa de los PNJ y pulsa «Empezar»; la ficha de quien tenga el turno aparecerá en esta página.`:`Sin criaturas todavía: crea el encuentro añadiéndolas desde la página «Añadir criatura» o con «Añadir el grupo», carga un encuentro guardado${pts.length?' o retoma un combate sin terminar':''}. También puedes crear una persecución.`;

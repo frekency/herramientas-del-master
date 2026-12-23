@@ -3,7 +3,7 @@
    del compendio, listas y notas propias y el panel de la ventana de mesa. Como en Obsidian, todo es una «nota» y las notas se enlazan entre sí (en los dos sentidos).
    · Dónde: en las pantallas de sesión (Combate, Campaña y su Grupo y Encuentros, y la Ventana de mesa); en el resto (compendio, crónica, ficha) solo hay las
      ventanas de consulta de la paleta. Desde 900 px de ancho; con menos no hay tablero.
-   · Cómo se reparte el sitio: con el tablero a la vista (aunque no haya notas), el libro (o la página) va SIEMPRE pegado a la izquierda y la pizarra queda a su derecha, vacía y con su letrero (libroTableroPon, en
+   · Cómo se reparte el sitio: con alguna nota en el tablero, el libro (o la página) va SIEMPRE pegado a la izquierda y la pizarra queda a su derecha; vacío se pliega: el libro usa todo el sitio y solo queda la bandeja (libroTableroPon, en
      portada-estanteria.js). Modo «Auto»: si a la derecha del libro sobra una columna entera (MIN_COL) la pizarra se ACOPLA ahí; si no, las notas se SUPERPONEN al libro.
      «Acoplado» obliga a hacerle sitio (el libro encoge); «Superpuesto», a flotar siempre. Con el tablero oculto (tecla T) el libro vuelve al centro.
      En la Pantalla del máster (libro al 100 %) sale oculto hasta que se pide, y esa elección es aparte (D.ocultaMesa).
@@ -102,7 +102,7 @@ function mide(){
   const vale=esApp()&&(PAGS.includes(pag)||(pag==='mesa-master'&&R.classList.contains('mm-pantalla')))&&innerWidth>=ANCHO_MIN&&!bloqueada();   // la ventana de mesa es la página «Pantalla del máster» del libro Mesa del máster (clase mm-pantalla en <html>)
   root.hidden=!vale;
   if(!vale){G=null;cierraPop();libroTableroPon({izq:false,reserva:0,pag});R.classList.remove('tab-on','tab-aco');R.style.removeProperty('--tab-ancho');return;}
-  const hay=!oculto(),L=libroActual();   // aunque no haya notas, el libro se aparta y la pizarra queda reservada (con su letrero); solo la tecla T la oculta
+  const hay=!oculto()&&D.notas.length>0,L=libroActual();   // sin notas no hay pizarra: el libro va como si estuviera oculta, y se aparta al fijar la primera
   let aco=false,zx=0,zw=0;
   if(!hay)libroTableroPon({izq:false,reserva:0,pag});
   else if(L){
@@ -119,7 +119,7 @@ function mide(){
   R.classList.toggle('tab-on',hay);R.classList.toggle('tab-aco',aco);
   R.style.setProperty('--tab-ancho',aco&&!L?(zw+GAP*2)+'px':'0px');
   {const b=bandeja.querySelector('[data-b="ocultar"]'),t=oculto()?'Mostrar (T)':'Ocultar (T)';if(b&&b.textContent!==t){b.textContent=t;b.setAttribute('aria-pressed',String(oculto()));}}   // al cambiar de pantalla puede cambiar la elección
-  root.classList.toggle('tab-off',oculto());root.classList.toggle('tab-vacia',!D.notas.length);root.classList.toggle('tab-aten',D.aten);root.classList.toggle('tab-acop',aco);
+  root.classList.toggle('tab-off',oculto());root.classList.toggle('tab-aten',D.aten);root.classList.toggle('tab-acop',aco);
   const top=arriba();G={W:innerWidth,H:innerHeight,top,aco,zx,zw,L:!!L};
   Object.assign(bandeja.style,aco?{left:zx+'px',right:'auto',width:Math.max(180,zw-120)+'px',maxWidth:'none',justifyContent:'flex-start'}:{left:'',right:'',width:'',maxWidth:'',justifyContent:''});
   Object.assign(zona.style,{left:zx+'px',top:top+'px',width:Math.max(0,zw)+'px',height:Math.max(0,innerHeight-top-bajo()-4)+'px',display:aco?'':'none'});

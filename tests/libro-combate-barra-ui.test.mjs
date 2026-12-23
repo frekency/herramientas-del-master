@@ -121,7 +121,7 @@ const TURNOS=`
  ok('la cabecera entera cabe dentro de la banda',caja(T).top>=caja(banda).top-1&&caja(T).bottom<=caja(banda).bottom+1,JSON.stringify([caja(T),caja(banda)]));
  ok('la tira de turnos sigue a su lado, centrada, con sitio para al menos tres fichas',vis(Q('#rail'))&&caja(Q('#rail')).width>=150&&QA('#rail .tok').length===N,String(caja(Q('#rail')).width));
  ok('«Total» solo con mucho sitio (≥1600 px de ventana)',innerWidth>=1600?vis(Q('#cbtot'))&&/^Total \\d+$/.test(Q('#cbtot').textContent):!vis(Q('#cbtot')));
- ok('en la página izquierda ya no se repite la ronda (queda «Mapa táctico»)',Q('#cbrot').textContent==='Mapa táctico',Q('#cbrot').textContent);
+ ok('la página izquierda se titula como su lengüeta, con el mapa y la ronda encima',Q('#cbtit').textContent==='Iniciativa'&&/ · Ronda 2$/.test(Q('#cbrot').textContent),Q('#cbrot').textContent);
  // al pasar turno, la cabecera se actualiza
  Q('#next').click();await cuando('al pasar turno cambia el nombre grande y la ronda/turno',()=>quien()===state.creatures.find(c=>c.id===state.order[2]).name&&Q('#cbronda').textContent==='Ronda 2 · Turno 3/'+N,()=>quien()+' '+Q('#cbronda').textContent);
  // de ronda

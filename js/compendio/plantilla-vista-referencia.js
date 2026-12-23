@@ -6,7 +6,7 @@ export default String.raw`
        vista (#qr-q, #qr-cat, la .modline y #qr-body), sin moverlos de vista. Ruta propia: #referencia y #referencia/<regla> (la página derecha,
        en vez del diálogo #qrmodal, que sigue para la vista sin libro). Los ids propios de la carcasa llevan «-referencia» -->
   <div class="gk-libro" data-gklibro="referencia">
-    <div class="gk-cintas" role="tablist" aria-label="Índice alfabético" data-gkcintas></div>
+    <div class="gk-cintas lgus lgus-az" role="tablist" aria-label="Índice alfabético" data-gkcintas></div>
     <div class="gk-cuero" aria-hidden="true"><i class="gk-cantonera gk-c1"></i><i class="gk-cantonera gk-c2"></i><i class="gk-cantonera gk-c3"></i><i class="gk-cantonera gk-c4"></i></div>
     <div class="gk-lomo" aria-hidden="true"><span data-gklomo>Referencia rápida</span></div>
     <div class="gk-pliego">

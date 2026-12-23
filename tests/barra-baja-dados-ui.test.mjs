@@ -47,11 +47,11 @@ const tail=`<script>
     const o=q('#bb-otros').getBoundingClientRect(),m=q('.bb-mas').getBoundingClientRect();
     ok('la flecha abre el desplegable por encima de la barra',q('#bb-dados').classList.contains('abierto')&&o.width>0&&o.bottom<=m.top&&q('.bb-mas').getAttribute('aria-expanded')==='true');
     q('[data-bb="masuno"]').click();q('[data-bb="masuno"]').click();
-    ok('el + del desplegable suma dados y cambia todos los botones',q('#bb-paso-n').textContent==='3'&&q('#bb-cant-n').textContent==='×3'&&q('.bb-fila [data-bb-dado]').textContent.trim()==='3d4');
+    ok('el + del desplegable suma dados y cambia todos los botones',q('#bb-cant-n').textContent==='×3'&&q('.bb-fila [data-bb-dado]').textContent.trim()==='3d4');
     q('[data-bb="menos"]').click();
-    ok('el − resta',q('#bb-paso-n').textContent==='2');
+    ok('el − resta',q('#bb-cant-n').textContent==='×2');
     q('[data-bb="menos"]').click();q('[data-bb="menos"]').click();
-    ok('nunca baja de un dado',q('#bb-paso-n').textContent==='1');
+    ok('nunca baja de un dado',q('#bb-cant-n').textContent==='×1');
     document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));await wait(100);
     ok('Esc cierra el desplegable',!q('#bb-dados').classList.contains('abierto'));
     // el selector de ventaja
@@ -64,11 +64,16 @@ const tail=`<script>
     Store.campaigns.setRemote(Store.campaigns.active(),'00000000-0000-4000-8000-000000000001');
     q('header.bar .bar-in').dispatchEvent(new Event('pointerenter'));await wait(100);
     const v=q('#bb-vis');
-    ok('con una campaña de la cuenta sale el botón, en «Privadas» (por defecto)',!v.hidden&&/Privadas/.test(v.textContent)&&v.getAttribute('aria-pressed')==='false'&&!v.classList.contains('pub'));
+    ok('con una campaña de la cuenta sale el botón, en «Privadas» (por defecto)',!v.hidden&&/privadas/.test(v.textContent)&&v.getAttribute('aria-pressed')==='false'&&!v.classList.contains('pub'));
     v.click();await wait(200);
-    ok('al pulsar pasa a «Públicas» y lo recuerda el historial',/Públicas/.test(v.textContent)&&v.getAttribute('aria-pressed')==='true'&&v.classList.contains('pub')&&histPublicasOn());
+    ok('al pulsar pasa a «Públicas» y lo recuerda el historial',/públicas/.test(v.textContent)&&v.getAttribute('aria-pressed')==='true'&&v.classList.contains('pub')&&histPublicasOn());
     v.click();await wait(200);
-    ok('y vuelve a «Privadas»',/Privadas/.test(v.textContent)&&!histPublicasOn());
+    ok('y vuelve a «Privadas»',/privadas/.test(v.textContent)&&!histPublicasOn());
+    // «Más»: lo que no se usa a cada momento
+    q('[data-bb="menu"]').click();await wait(150);
+    ok('«Más» abre su lista por encima de la barra, con «Ocultar la barra»',q('#bb-menu').classList.contains('abierto')&&ver(q('#bb-ocultar'))&&q('#bb-lista').getBoundingClientRect().bottom<=q('header.bar').getBoundingClientRect().top);
+    q('.bb-mas').click();ok('abrir los dados cierra «Más»',!q('#bb-menu').classList.contains('abierto')&&q('#bb-dados').classList.contains('abierto'));
+    ok('el historial está en el desplegable de los dados',q('#bb-otros').contains(q('.bb-rap [data-act="histopen"]')));
     // sin desbordes
     const bi=q('header.bar .bar-in');ok('la barra no se desborda',bi.scrollWidth<=bi.clientWidth+1);
   }catch(e){(window.__err=window.__err||[]).push('flujo: '+e+' '+String(e.stack).slice(0,200));}

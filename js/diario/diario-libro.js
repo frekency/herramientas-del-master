@@ -1,5 +1,5 @@
 import './diario-datos.js';
-import {$,esc} from '../nucleo/utilidades-iniciales.js';
+import {$,esc,lgIco} from '../nucleo/utilidades-iniciales.js';
 import {toast} from '../combate/combate.js';
 import {fold} from '../compendio/conjuros-datos.js';
 import {curView,fichaHref} from '../compendio/compendio-rutas.js';
@@ -12,7 +12,7 @@ import {relLoad} from '../campana/sesiones-y-reloj.js';
 import {relBox} from '../notas/relaciones.js';
 import {nombreCampVisible,scPub} from '../cuenta/campanas-cuentas-y-sincronizacion.js';
 const GD={id:'',vista:'diario',modo:'indice',sel:'',q:'',filtros:[],lado:'izq',menu:'',confE:'',confB:'',confM:'',editM:'',borrador:null,errM:'',pg:{},nueva:'',vuelta:''};
-const GD_GAP=40,GD_CINTAS=[['diario','Diario'],['pendientes','Pendientes'],['marcas','Marcas']],GD_NOTAS='Mis notas de la sesión';
+const GD_GAP=40,GD_CINTAS=[['diario','Diario','book'],['pendientes','Pendientes','list'],['marcas','Marcas','star']],GD_NOTAS='Mis notas de la sesión';
 const GD_ICO={'i-libro':'<path d="M6 3.5h14V20H6a3 3 0 0 1-3-3V6.5a3 3 0 0 1 3-3ZM3 16.8h17M7 3.5v13.3M12 4v7l2-1.5 2 1.5V4"/>','i-lupa':'<circle cx="10.2" cy="10.2" r="6.6"/><path d="m15 15 5.5 5.5"/>',
   'i-arriba':'<path d="M12 20V4m-6 6 6-6 6 6"/>','i-abajo':'<path d="M12 4v16m-6-6 6 6 6-6"/>','i-papelera':'<path d="M3 6h18M6 6l1 14h10l1-14M9 6V3.5h6V6M10 10v6m4-6v6"/>',
   'i-mas':'<path d="M12 4v16M4 12h16"/>','i-cerrar':'<path d="m5 5 14 14m0-14L5 19"/>','i-impreso':'<path d="M5 3h9l5 5v13H5V3Zm9 0v5h5M8 12h8m-8 4h6"/>',
@@ -143,7 +143,7 @@ function gdPinta(){
   GD.filtros=GD.filtros.filter(id=>d.mar.some(m=>m.id===id));
   const L=v.querySelector('.gd-libro');L.dataset.gdvista=GD.vista;L.dataset.gdmodo=GD.vista==='diario'?GD.modo:GD.vista;L.dataset.gdlado=GD.lado;
   const np=gdPend().n;   // el número de pendientes va en la cinta (y en la portadilla)
-  v.querySelector('[data-gdcintas]').innerHTML=GD_CINTAS.map(([k,l])=>'<button type="button" class="gd-cinta" role="tab" id="gd-tc-'+k+'" data-gdcinta="'+k+'" aria-controls="gd-pliego" aria-selected="'+(k===GD.vista)+'" tabindex="'+(k===GD.vista?0:-1)+'" data-gd="cinta" data-k="'+k+'"><span class="gd-tela"><span class="gd-tela-n">'+l+'</span>'+(k==='pendientes'&&np?'<small class="gd-tela-c" data-gdnpend>'+np+'<span class="sr-only"> '+(np===1?'pendiente':'pendientes')+'</span></small>':'')+'</span></button>').join('');
+  v.querySelector('[data-gdcintas]').innerHTML=GD_CINTAS.map(([k,l,ic])=>'<button type="button" class="gd-cinta lgu" role="tab" id="gd-tc-'+k+'" data-gdcinta="'+k+'" aria-controls="gd-pliego" aria-selected="'+(k===GD.vista)+'" tabindex="'+(k===GD.vista?0:-1)+'" data-gd="cinta" data-k="'+k+'"><span class="gd-tela">'+lgIco(ic)+'<span class="gd-tela-n">'+l+'</span>'+(k==='pendientes'&&np?'<small class="gd-tela-c" data-gdnpend>'+np+'<span class="sr-only"> '+(np===1?'pendiente':'pendientes')+'</span></small>':'')+'</span></button>').join('');
   $('#gd-pliego').setAttribute('aria-labelledby','gd-tc-'+GD.vista);
   v.querySelector('[data-gdsolapas]').innerHTML=gdSolapasHTML('gd-solapa');
   let izq,der,li,ld;

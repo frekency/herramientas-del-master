@@ -3,7 +3,7 @@
 export default String.raw`
   <div class="vhead"><h2 data-gdtit>Diario</h2><button type="button" class="gd-cerrar" data-gd="cerrar" id="gd-cerrar" aria-keyshortcuts="Escape">Cerrar el libro</button></div>
   <div class="gd-libro" data-gdvista="diario" data-gdmodo="indice" data-gdlado="izq">
-    <div class="gd-cintas" role="tablist" aria-label="Secciones del diario" data-gdcintas></div>
+    <div class="gd-cintas lgus" role="tablist" aria-label="Secciones del diario" data-gdcintas></div>
     <nav class="gd-solapas" aria-label="Marcas: filtrar el índice (se combinan)" data-gdsolapas></nav>
     <div class="gd-cuero" aria-hidden="true"><span class="gd-cantonera gd-c1"></span><span class="gd-cantonera gd-c2"></span><span class="gd-cantonera gd-c3"></span><span class="gd-cantonera gd-c4"></span></div>
     <div class="gd-pliego" id="gd-pliego" role="tabpanel">

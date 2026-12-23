@@ -143,7 +143,7 @@ function anillo(valor,max,{etiqueta='',cls='',texto,sub='',tam='',valuetext}={})
    - Marcado (grPaneles, solo con «grimorio-ficha»; apagado, el HTML es el de siempre). Cintas (GR_TABS): Hoja (nueva y la de entrada:
      características y combate, salvaciones y habilidades, competencias), Combate (ataques, efectos de clase, estados, resistencias y
      salvaciones contra muerte), Conjuros (una página por nivel y la de aptitud y espacios), Rasgos, Inventario, Monturas, Notas y, para el
-     máster, Configuración DM. Cada pestaña es una lista de páginas section.grsp [data-grpk: clave; data-titulo] con su subtítulo h3.grst y
+     máster, Configuración. Cada pestaña es una lista de páginas section.grsp [data-grpk: clave; data-titulo] con su subtítulo h3.grst y
      su cuerpo div.grcu (role=region, aria-labelledby al subtítulo, tabindex=0). Son los mismos bloques de siempre (mismos data-act, data-pj*,
      ids y manejadores), solo repartidos; lo plegable de las pestañas (<details> de Habilidades, Ataques, Retrato, Identidad…) pasa a ser una
      página con su título. La hoja lleva data-grpags (salvo con la página del encargo G abierta).
@@ -231,7 +231,7 @@ function grPaneles(f,o){
     +(D?pg('notas','dia',T('Diario'),D,{sinh3:1}):'')
     +pg('notas','dm',T('Solo para el máster'),o.pDmSolo)+pg('notas','ret',T('Retrato'),pjRetratosHTML(f))+pg('notas','ide',T('Identidad'),o.pIde+(o.camp?'':grTituloHTML(f)))
     +pg('notas','exp',T(o.pExpT),o.pExp)+pg('notas','per',T('Personalidad e historia'),pend('pers')+pjPersHTML(f))+pg('notas','acc',T('Campaña y borrado'),o.pAcc);
-  // Configuración DM: una página por sección
+  // Configuración: una página por sección
   let dm='';
   if(PJROL==='dm'){const reg=o.regL?'<div class="pjbox"><ul class="pjlist">'+o.regL+'</ul></div>':'<p class="pcsub">'+esc(T('Sin cambios anotados.'))+'</p>';
     dm=(o.camp?pg('dm','rel',T('Estado en la campaña'),o.rel)+pg('dm','tit',T('Título del personaje'),grTituloHTML(f)):'')+pjConfigDMHTML(f,o.pRecursosDM,reg,true).map(([k,t,h])=>pg('dm',k,k==='registro'?T('Registro de cambios')+' ('+f.registro.length+')':T(t),h)).join('');}

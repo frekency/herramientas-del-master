@@ -123,7 +123,7 @@ html[data-estilo~="grimorio-cronica"] #view-cronica .cr-cuerpo.cr-lee.cr-fin::be
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-cuerpo.cr-lee.cr-vacia::before { display: none; }
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-medidor { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; height: auto !important; contain: layout style; }
 /* ============================== EL TEXTO DE LA CRÓNICA ============================== */
-html[data-estilo~="grimorio-cronica"] #view-cronica .cr-flujo { font: 16.5px/1.62 var(--cr-serif); color: var(--cr-tinta); hyphens: auto; -webkit-hyphens: auto; overflow-wrap: break-word; }
+html[data-estilo~="grimorio-cronica"] #view-cronica .cr-flujo { font: 16.5px/1.5 var(--cr-serif); color: var(--cr-tinta); hyphens: auto; -webkit-hyphens: auto; overflow-wrap: break-word; }
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-b { position: relative; margin: 0; }
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-b.cr-tope { padding-top: 0; }
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-p { text-align: justify; text-indent: 1.3em; display: flow-root; }
@@ -144,7 +144,7 @@ html[data-estilo~="grimorio-cronica"] #view-cronica .cr-portadilla p { margin: 0
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-portadilla .cr-pt-dat { font: 13.5px/1.5 var(--cr-sans); font-style: normal; }
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-orla { width: 70%; max-width: 240px; height: 14px; color: var(--cr-filete); opacity: .8; }
 /* pausa entre capítulos: el tiempo que pasa, discreto */
-html[data-estilo~="grimorio-cronica"] #view-cronica .cr-pausa { padding-top: 16px; padding-bottom: 2px; text-align: center; font: italic 14px/1.4 var(--cr-serif); color: var(--cr-tinta-suave); }
+html[data-estilo~="grimorio-cronica"] #view-cronica .cr-pausa { padding-top: 12px; padding-bottom: 2px; text-align: center; font: italic 14px/1.4 var(--cr-serif); color: var(--cr-tinta-suave); }
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-pausa-t { position: relative; margin: 0; }
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-pausa.con-ev { text-align: left; }
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-pausa.con-ev .cr-pausa-t { text-align: center; }
@@ -159,7 +159,7 @@ html[data-estilo~="grimorio-cronica"] #view-cronica .cr-esc-ev { margin: 3px 0 0
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-esc-ev b { font: 700 14px/1.35 var(--cr-serif); color: var(--cr-titulo); }
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-pausa small { display: block; font: 12.5px/1.35 var(--cr-sans); font-style: normal; color: var(--cr-tinta-suave); }
 /* cabecera de capítulo */
-html[data-estilo~="grimorio-cronica"] #view-cronica .cr-cab { padding-top: 26px; padding-bottom: 10px; text-align: center; }
+html[data-estilo~="grimorio-cronica"] #view-cronica .cr-cab { padding-top: 16px; padding-bottom: 6px; text-align: center; }
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-cab-rot { margin: 0; font: 700 12px/1.4 var(--cr-sans); letter-spacing: .16em; text-transform: uppercase; color: var(--cr-rubrica); }
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-etq { display: inline-block; margin-left: 6px; padding: 2px 7px; border-radius: 99px; font: 700 11px/1.2 var(--cr-sans); letter-spacing: .04em; text-transform: none; vertical-align: 1px; color: #1b1a1e; background: var(--cr-nuevo); }
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-etq.leido { color: var(--cr-ok); background: transparent; border: 1px solid rgb(143 211 160 / .6); }
@@ -169,7 +169,7 @@ html[data-estilo~="grimorio-cronica"] #view-cronica .cr-cab-fechas span { displa
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-cab-acc { min-height: 44px; margin-top: 6px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 8px; }
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-cab-acc .cr-btn { min-height: 40px; height: 40px; font-size: 13px; padding: 0 12px; }
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-cab-acc .cr-btn.hecho { color: var(--cr-ok); border-color: rgb(143 211 160 / .55); background: transparent; box-shadow: none; }
-html[data-estilo~="grimorio-cronica"] #view-cronica .cr-cab .cr-orla { display: block; margin: 8px auto 0; }
+html[data-estilo~="grimorio-cronica"] #view-cronica .cr-cab .cr-orla { display: block; margin: 4px auto 0; }
 /* escenas */
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-sep-esc { padding-top: 16px; display: flex; align-items: center; gap: 10px; font: 700 11.5px/1.3 var(--cr-sans); letter-spacing: .14em; text-transform: uppercase; color: var(--cr-tinta-suave); }
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-sep-esc::before, html[data-estilo~="grimorio-cronica"] #view-cronica .cr-sep-esc::after { content: ""; flex: 1; height: 1px; background: var(--cr-linea); }
@@ -214,8 +214,9 @@ html[data-estilo~="grimorio-cronica"] #view-cronica .cr-sello { display: inline-
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-sello svg { width: 13px; height: 13px; }
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-esc.cr-con-hito .cr-esc-tit span { text-decoration: underline 2px color-mix(in srgb, var(--h) 70%, transparent); text-underline-offset: 3px; }
 /* hueco de la crónica (solo máster) */
-/* final: «Continuará…» */
-html[data-estilo~="grimorio-cronica"] #view-cronica .cr-final { height: calc(var(--cr-h) - 4px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 0 6px; }
+/* final: «Continuará…», a continuación del último texto; si no cabe y empieza página (.cr-tope), centrado en ella */
+html[data-estilo~="grimorio-cronica"] #view-cronica .cr-final { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 22px 6px 4px; }
+html[data-estilo~="grimorio-cronica"] #view-cronica .cr-final.cr-tope { height: calc(var(--cr-h) - 4px); padding-bottom: 0; }
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-final h2 { margin: 0; font: italic 600 clamp(28px, 3.4vw, 36px)/1.1 var(--cr-serif); color: var(--cr-titulo); }
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-final .cr-fin-tarj { max-width: 34ch; padding: 12px 14px; border: 1px solid var(--cr-linea); border-radius: 10px; background: rgb(0 0 0 / .12); font: 14px/1.5 var(--cr-sans); color: var(--cr-tinta); }
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-final .cr-fin-tarj b { display: block; font: 600 18px/1.3 var(--cr-serif); color: var(--cr-titulo); }
@@ -478,23 +479,32 @@ html[data-estilo~="grimorio-cronica"] #view-cronica .cr-plegable > div { padding
   html[data-estilo~="grimorio-cronica"] #view-cronica .cr-pag.der { display: flex; }
   html[data-estilo~="grimorio-cronica"] #view-cronica .cr-pag.izq { grid-column: 1; border-radius: 8px 0 0 8px; background: var(--cr-sup); }
   html[data-estilo~="grimorio-cronica"] #view-cronica .cr-pag.der { grid-column: 3; border-radius: 0 8px 8px 0; background: var(--cr-sup); }
-  html[data-estilo~="grimorio-cronica"] #view-cronica .cr-pag.izq .cr-int { padding: 12px 32px 6px 60px; /* mismo ancho útil en las dos páginas: la paginación mide una y pinta las dos */ }
-  html[data-estilo~="grimorio-cronica"] #view-cronica .cr-pag.der .cr-int { padding: 12px 60px 6px 32px; }
+  html[data-estilo~="grimorio-cronica"] #view-cronica .cr-pag.izq .cr-int { padding: 10px 26px 6px 44px; /* mismo ancho útil en las dos páginas: la paginación mide una y pinta las dos */ }
+  html[data-estilo~="grimorio-cronica"] #view-cronica .cr-pag.der .cr-int { padding: 10px 44px 6px 26px; }
   html[data-estilo~="grimorio-cronica"] #view-cronica .cr-esquina { width: 34px; height: 34px; }
-  html[data-estilo~="grimorio-cronica"] #view-cronica .cr-cintas { left: auto; right: calc(14px - var(--libro-reserva, 172px)); top: 40px; width: 168px; flex-direction: column; gap: 10px; filter: drop-shadow(3px 3px 3px rgb(0 0 0 / .45)); }
-  html[data-estilo~="grimorio-cronica"] #view-cronica .cr-cinta { flex: none; width: 168px; height: 46px; }
-  html[data-estilo~="grimorio-cronica"] #view-cronica .cr-tela { justify-content: flex-start; align-items: center; padding: 0 20px 0 22px; clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 50%, 100% 100%, 0 100%); }
-  html[data-estilo~="grimorio-cronica"] #view-cronica .cr-tela::after { inset: 3px 18px 3px 14px; }
-  html[data-estilo~="grimorio-cronica"] #view-cronica .cr-cinta[aria-selected="true"] { translate: 14px 0; }
-  html[data-estilo~="grimorio-cronica"] #view-cronica .cr-cinta:not([aria-selected="true"]):hover { translate: 5px 0; }
 }
 @media (min-width: 1280px) {
   html[data-estilo~="grimorio-cronica"] #view-cronica .cr-flujo { font-size: 17px; }
-  html[data-estilo~="grimorio-cronica"] #view-cronica .cr-pag.izq .cr-int { padding-left: 66px; padding-right: 36px; }
-  html[data-estilo~="grimorio-cronica"] #view-cronica .cr-pag.der .cr-int { padding-right: 66px; padding-left: 36px; }
+  html[data-estilo~="grimorio-cronica"] #view-cronica .cr-pag.izq .cr-int { padding-left: 48px; padding-right: 30px; }
+  html[data-estilo~="grimorio-cronica"] #view-cronica .cr-pag.der .cr-int { padding-right: 48px; padding-left: 30px; }
 }
-@media (max-height: 700px) and (min-width: 900px) {
-  html[data-estilo~="grimorio-cronica"] #view-cronica .cr-cab { padding-top: 18px; }
+/* desde 900 px las herramientas (buscar, filtrar, continuar, cerrar) van en una plaquita de cuero a la derecha del libro, bajo las cintas: la fila de
+   arriba quitaba 70 px de alto a las páginas. cintasCaben() le reserva el sitio (CR_HERR) */
+@media (min-width: 900px) {
+  html[data-estilo~="grimorio-cronica"] #view-cronica .cr-cuerpo { margin-top: 6px; }   /* lo primero de la página no roza el filete del título */
+  html[data-estilo~="grimorio-cronica"] #view-cronica .cr-barra { position: absolute; left: calc(100% + 8px); bottom: 0; box-sizing: border-box; width: calc(var(--libro-reserva, 172px) - 14px); flex-direction: column; align-items: stretch; gap: 6px; padding: 10px; border-radius: 10px; }
+  html[data-estilo~="grimorio-cronica"] #view-cronica .cr-barra .cr-marca { flex: none; }
+  html[data-estilo~="grimorio-cronica"] #view-cronica .cr-barra .cr-marca > svg { display: none; }
+  html[data-estilo~="grimorio-cronica"] #view-cronica .cr-barra .cr-marca > span, html[data-estilo~="grimorio-cronica"] #view-cronica .cr-barra .cr-marca-camp { font-size: 0; }
+  html[data-estilo~="grimorio-cronica"] #view-cronica .cr-barra .cr-marca small { font-size: 13px; white-space: normal; text-align: center; }
+  html[data-estilo~="grimorio-cronica"] #view-cronica .cr-barra .cr-barra-herr { flex-direction: column; align-items: stretch; gap: 6px; }
+  html[data-estilo~="grimorio-cronica"] #view-cronica .cr-barra .cr-dm { display: none; }   /* el máster ya lo lee en el renglón de arriba («Vista previa · N capítulos publicados») */
+  html[data-estilo~="grimorio-cronica"] #view-cronica .cr-barra .cr-busca { width: 100%; }
+  html[data-estilo~="grimorio-cronica"] #view-cronica .cr-barra .cr-barra-herr .cr-busca input { padding: 6px 8px 6px 34px; font-size: 14px; border-radius: 9px; }
+  html[data-estilo~="grimorio-cronica"] #view-cronica .cr-barra .cr-busca svg { left: 9px; }
+  html[data-estilo~="grimorio-cronica"] #view-cronica .cr-barra .cr-btn { justify-content: flex-start; padding: 0 10px; font-size: 13px; white-space: normal; text-align: left; border-radius: 9px; }
+  html[data-estilo~="grimorio-cronica"] #view-cronica .cr-barra .cr-panel { top: auto; bottom: 0; right: calc(100% + 14px); }
+  html[data-estilo~="grimorio-cronica"] #view-cronica .cr-barra .cr-panel .cr-btn { justify-content: center; }
 }
 @media (prefers-reduced-motion: reduce) {
   html[data-estilo~="grimorio-cronica"] #view-cronica *, html[data-estilo~="grimorio-cronica"] #view-cronica *::before, html[data-estilo~="grimorio-cronica"] #view-cronica *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }

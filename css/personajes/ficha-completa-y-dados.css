@@ -17,13 +17,16 @@ html.ficha-max #view-personajes>.vhead>:not(#pj-max){display:none}
 /* el libro de la ficha (desde 861 px) usa el alto ganado; desde 1200 px se coloca respecto al borde de esta vista, no al de la página */
 html.ficha-max[data-estilo~="grimorio-ficha"] #pj-body>.pjsheet{--grl-alto:clamp(520px,calc(100dvh - 120px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)),1240px);--grl-cub:auto;--grl-cubh:100dvh;--grl-ancho:auto;--grl-ml:0px;--grl-mt:0px;--grl-mb:0px;--grl-k:1;--grl-izq:290px}   /* --grl-izq: la columna fija de siempre (fuera de aquí, desde 900 px, es la mitad del libro) */
 @media (min-width:1200px){   /* a pantalla completa no manda la cubierta común de los libros: el ancho y el zoom de siempre */
-html.ficha-max[data-estilo~="grimorio-ficha"] #view-personajes #pj-body>.pjsheet{--grl-ancho:var(--grl-w);--grl-ml:calc(var(--grl-l) - var(--grl-x0));--grl-k:clamp(1,min(calc(1 + tan(atan2(100vw - 1500px,2000px))),calc(1 + tan(atan2(100dvh - 950px,500px)))),1.15);--grl-izq:350px}
+html.ficha-max[data-estilo~="grimorio-ficha"] #view-personajes #pj-body>.pjsheet{--grl-cintas:172px;--grl-ancho:var(--grl-w);--grl-ml:calc(var(--grl-l) - var(--grl-x0));--grl-k:clamp(1,min(calc(1 + tan(atan2(100vw - 1500px,2000px))),calc(1 + tan(atan2(100dvh - 950px,500px)))),1.15);--grl-izq:350px}
 }
 @media (min-width:1440px){
 html.ficha-max[data-estilo~="grimorio-ficha"] #view-personajes #pj-body>.pjsheet{--grl-izq:380px}
 }
 html.ficha-max[data-estilo~="grimorio-ficha"] #view-personajes #pj-body>.pjsheet{--grl-x0:max(16px,env(safe-area-inset-left,0px))}
-@media (min-width:861px) and (max-width:1199px){   /* aquí las cintas van en fila encima de la hoja */
+@media (min-width:900px) and (max-width:1199px){   /* las lengüetas, a la derecha de la hoja: le dejan su sitio */
+html.ficha-max[data-estilo~="grimorio-ficha"] #view-personajes #pj-body>.pjsheet{--libro-reserva:172px;--grl-ancho:calc(100vw - 204px)}
+}
+@media (min-width:861px) and (max-width:899px){   /* aquí las cintas van en fila encima de la hoja */
 html.ficha-max[data-estilo~="grimorio-ficha"] #view-personajes #pj-body>.pjsheet{--grl-alto:clamp(480px,calc(100dvh - 196px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)),1240px)}
 }
 }

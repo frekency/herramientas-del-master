@@ -4,6 +4,18 @@ Todas las versiones de «Herramientas del Máster». El formato sigue [Keep a Ch
 
 Artifact publicado: https://claude.ai/artifact/N4KWLLNZUVYXCYNriSYwtP
 
+## [1.166.0] - 2026-12-23
+### Cambiado
+- **Pestañas de los libros:** las mismas lengüetas en todos, por el borde derecho, con icono y el mismo texto que el título de su página. «Configuración DM» pasa a llamarse «Configuración». Por debajo de 900 px siguen las cintas en fila.
+- **Páginas desiguales** desde 1200 px: el índice es más estrecho que el contenido en Compendio, Campaña, Mesa del máster, Iniciativa y ficha del personaje.
+- **La Crónica** llena mejor cada página y necesita menos.
+- **Barra inferior de la app:** la mitad de controles a la vista; los demás, en el desplegable del d20 y en «Más». Sale en todas las pantallas, también en las que no tienen libro, y el zoom se limita a lo que cabe en la ventana.
+- **Combate:** libro más ancho; los encuentros guardados pasan debajo de «Añadir criatura» y dejan de tener página propia.
+- **Tablero del máster:** vacío no reserva sitio; el libro se aparta al fijar la primera nota.
+### Corregido
+- Los espacios de conjuro de la ficha del combate no se veían.
+- La ficha a pantalla completa se salía por la derecha en ventanas de 900 a 1300 px.
+
 ## [1.165.0] - 2026-12-23
 ### Añadido
 - **Mapas (`#mapas`, solo máster):** libro para gestionar todos los mapas de la campaña. Se traen del ordenador (también arrastrando o pegando), de internet, de la app o del generador; se abren, duplican y borran. Editor de habitaciones, paredes, puertas (cerradas, abiertas, con llave o secretas), ventanas, luces, objetos y cuadrícula, con deshacer y guardado automático.

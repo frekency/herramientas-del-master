@@ -436,11 +436,6 @@ html[data-estilo~="grimorio-diario"] #view-diario .gd-solapa[aria-pressed="true"
 html[data-estilo~="grimorio-diario"] #view-diario .gd-solapas[data-gdcompacta]{gap:3px}
 html[data-estilo~="grimorio-diario"] #view-diario .gd-solapas[data-gdcompacta] .gd-solapa{font-size:12px}
 html[data-estilo~="grimorio-diario"] #view-diario .gd-solapas[data-gdcompacta] .gd-sol-g{width:15px;height:15px}
-html[data-estilo~="grimorio-diario"] #view-diario .gd-cintas{left:auto;right:-122px;top:84px;width:164px;flex-direction:column;gap:14px;filter:drop-shadow(3px 3px 3px rgb(0 0 0/.45))}   /* 164: «Pendientes» y su número */
-html[data-estilo~="grimorio-diario"] #view-diario .gd-cinta{flex:none;width:164px;height:46px}
-html[data-estilo~="grimorio-diario"] #view-diario .gd-tela{justify-content:flex-start;align-items:center;padding:0 20px 0 48px;clip-path:polygon(0 0,100% 0,calc(100% - 16px) 50%,100% 100%,0 100%)}
-html[data-estilo~="grimorio-diario"] #view-diario .gd-tela::after{inset:3px 18px 3px 44px}
-html[data-estilo~="grimorio-diario"] #view-diario .gd-cinta[aria-selected="true"]{translate:16px 0}
 /* carcasa común (libro-carcasa.css): a la izquierda, el rótulo del lomo («Diario», el ::before del libro, junto a las marcas); las dos páginas
    del mismo ancho con el canal de latón en medio (el ::before del pliego) en vez de la sombra del pliegue, y las escuadras en las esquinas */
 html[data-estilo~="grimorio-diario"] #view-diario .gd-pliego{margin:26px 26px 26px 62px;height:calc(100% - 52px);grid-template-columns:minmax(0,1fr) 16px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}

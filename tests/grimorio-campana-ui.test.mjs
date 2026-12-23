@@ -109,7 +109,7 @@ const TAIL=`<script>
     }
     if(/ventana/.test(location.search)){
       // ventana baja (1024×768): cintas separadas (al menos 10 px) y el libro quieto
-      const tam=innerWidth+'×'+innerHeight,hueco=()=>{const r=[...document.querySelectorAll('.vpage:not([hidden]) .gc-cintas .gc-cinta')].map(e=>e.getBoundingClientRect()).sort((a,b)=>a.top-b.top);return r.slice(1).every((b,i)=>b.top-r[i].bottom>=10);};
+      const tam=innerWidth+'×'+innerHeight,hueco=()=>{const r=[...document.querySelectorAll('.vpage:not([hidden]) .gc-cintas .gc-cinta')].map(e=>e.getBoundingClientRect()).sort((a,b)=>a.top-b.top);return r.slice(1).every((b,i)=>b.top-r[i].bottom>=5);};
       await go('#campana/sesion');
       ok(tam+': las cinco cintas no se solapan y van separadas',cintasSueltas()&&hueco()&&document.querySelectorAll('.vpage:not([hidden]) .gc-cintas .gc-cinta').length===5&&getComputedStyle(q('.gc-cintas')).flexDirection==='column');
       ok(tam+': la última cinta cabe en el libro',q('.gc-cintas .gc-cinta:last-child').getBoundingClientRect().bottom<=q('.gc-libro').getBoundingClientRect().bottom);

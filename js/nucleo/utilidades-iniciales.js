@@ -10,6 +10,7 @@ const KEY='combat-tracker-v1', BKEY='combat-bestiary-v1';
 const $=s=>document.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,9);
 const ic=n=>`<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const lgIco=n=>`<svg class="ic lgu-i" aria-hidden="true"><use href="#i-${n}"/></svg>`;   // el icono de una lengüeta de libro (css/libro/libro-lenguetas.css); en estrecho no sale
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sgn=n=>(n>=0?'+':'')+n;
 const mod=s=>Math.floor((s-10)/2);
@@ -33,4 +34,4 @@ function cargaSoloApp(nombre,{css=false}={}){   // importa js/solo-app/<nombre>.
 /* los módulos de solo-app pedidos hasta ahora (y su inicia(), que corre en el .then de quien los pidió, antes que cualquier espera registrada después): el arranque tras entrar espera a que estén listos (acTodoCargado) */
 const soloAppListo=()=>Promise.allSettled(Object.values(SOLO_APP));
 
-export {COND,CLABEL,SIZE,TYPE,DMG,AB,SECS,KEY,BKEY,$,uid,ic,esc,sgn,mod,crNum,tr,esApp,cargaSoloApp,soloAppListo};
+export {COND,CLABEL,SIZE,TYPE,DMG,AB,SECS,KEY,BKEY,$,uid,ic,lgIco,esc,sgn,mod,crNum,tr,esApp,cargaSoloApp,soloAppListo};

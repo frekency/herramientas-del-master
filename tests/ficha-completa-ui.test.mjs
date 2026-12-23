@@ -42,7 +42,7 @@ const TAIL=`<script>
     ok('ataque añadido con sus botones de tirada',F().ataques.length===1&&!!body().querySelector('[data-pjdet="atq"] [data-roll="hit"]')&&!!body().querySelector('[data-pjdet="atq"] [data-roll="dmg"]'));
     // rasgos con usos
     ok('el registro de cambios está en la pestaña del máster y no en Notas',/Registro de cambios/.test(document.querySelector('.pjpan[data-p="dm"]').textContent)&&!/Registro de cambios/.test(document.querySelector('.pjpan[data-p="notas"]').textContent));
-    ok('el máster tiene la pestaña Configuración DM con los formularios de rasgos y recursos',!!document.querySelector('.pjtab[data-t="dm"]')&&!!document.querySelector('.pjpan[data-p="dm"] #pjg-n')&&!!document.querySelector('.pjpan[data-p="dm"] #pjr-n'));
+    ok('el máster tiene la pestaña Configuración con los formularios de rasgos y recursos',!!document.querySelector('.pjtab[data-t="dm"]')&&!!document.querySelector('.pjpan[data-p="dm"] #pjg-n')&&!!document.querySelector('.pjpan[data-p="dm"] #pjr-n'));
     document.getElementById('pjg-n').value='Recuperación arcana';document.getElementById('pjg-m').value='1';document.getElementById('pjg-t').value='Recupera espacios. **Una vez** al día.';
     await click('[data-act="pjrasadd"]');
     ok('rasgo con usos: crea el recurso y muestra su casilla en la columna izquierda (no en la lista de rasgos)',F().rasgos.length===1&&F().recursos.length===1&&!!body().querySelector('.pjres [data-act="pjrec"]')&&!body().querySelector('[data-pjdet="ras"] [data-act="pjrec"]'));

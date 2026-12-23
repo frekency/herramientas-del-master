@@ -1,5 +1,5 @@
 import './creador-metodo.js';
-import {DMG,esc} from '../nucleo/utilidades-iniciales.js';
+import {DMG,esc,lgIco} from '../nucleo/utilidades-iniciales.js';
 import {toast} from '../combate/combate.js';
 import {claveAttr,penAttr,pjAdvHTML,rich} from '../compendio/ficha-criatura.js';
 import {compFind} from '../compendio/bestiario.js';
@@ -242,10 +242,10 @@ function pjMagiaHTML(f,partes){
    Todos los paneles se pintan siempre y solo se ve el de la pestaña activa (data-tab del contenedor), así ningún control desaparece del DOM. */
 let pjTab='combate';
 const PJ_TABS=[['combate','Combate'],['rasgos','Rasgos'],['conjuros','Conjuros'],['inventario','Inventario'],['monturas','Monturas'],['notas','Notas']];
-/* La última pestaña, «Configuración DM», solo existe para el máster: el jugador ni la ve en pantalla ni la tiene en la página. */
-/* Un personaje muerto solo enseña el inventario (y, al máster, Configuración DM para devolverlo a la vida). */
+/* La última pestaña, «Configuración», solo existe para el máster: el jugador ni la ve en pantalla ni la tiene en la página. */
+/* Un personaje muerto solo enseña el inventario (y, al máster, Configuración para devolverlo a la vida). */
 /* Sin conjuros, sin espacios de conjuro y sin aptitud mágica (de clase, dote o especie) la pestaña Conjuros estaría vacía y no se enseña.
-   El máster sigue pudiendo añadir un conjuro desde Configuración DM; en cuanto lo hace, la pestaña aparece. */
+   El máster sigue pudiendo añadir un conjuro desde Configuración; en cuanto lo hace, la pestaña aparece. */
 const pjTieneMagia=f=>{const e=Ficha.espacios(f);return f.conjuros.length>0||e.nivelCaster>0||!!e.pact||!!Ficha.magia(f);};
 /* Con el Grimorio de la ficha (encargo H) las cintas son otras: Hoja (características, salvaciones, habilidades y competencias) es la nueva y la
    de entrada; Combate se queda con los ataques, los efectos de clase, los estados y las salvaciones contra muerte; Conjuros va antes que Rasgos. */
@@ -253,7 +253,8 @@ const GR_TABS=[['hoja','Hoja'],['combate','Combate'],['conjuros','Conjuros'],['r
 let grTabElegida=false;   // la cinta la elige la persona: desde entonces la hoja ya no se abre por la Hoja
 const pjTabs=f=>{const s=f?{f}:pjSel&&typeof pjGet==='function'?pjGet(pjSel):null,L=grFichaOn()?GR_TABS:PJ_TABS,
   b=s&&Ficha.muerto(s.f)?L.filter(x=>x[0]==='inventario'):s&&!pjTieneMagia(s.f)?L.filter(x=>x[0]!=='conjuros'):L;
-  return PJROL==='dm'?[...b,['dm','Configuración DM']]:b;};
+  return PJROL==='dm'?[...b,['dm','Configuración']]:b;};
+const PJ_TAB_ICO={hoja:'user',combate:'sword',conjuros:'book',rasgos:'star',inventario:'bag',monturas:'feather',notas:'scroll',dm:'gear'};   // los iconos de las lengüetas
 /* Subclases que se pueden elegir: las de la clase principal (de los módulos); se eligen del nivel 3 en adelante y no se escriben a mano. */
 function pjSubclases(f){
   const dd=pjDatosClase(),c=f.niveles[0]&&f.niveles[0].c,d=dd&&dd[c];if(!d)return [];
@@ -303,7 +304,7 @@ function pjSubSel(f){
 function pjCA(f){
   try{const s=Ficha.statblock(f,pjDatosClase()||{},pjEq,()=>null);return {v:s.ca.v,o:s.ca.o||'',vel:s.vel};}catch{return {v:f.ca,o:'',vel:f.vel};}
 }
-/* Pestaña «Configuración DM»: lo que solo toca el máster (añadir recursos y rasgos propios). */
+/* Pestaña «Configuración»: lo que solo toca el máster (añadir recursos y rasgos propios). */
 function pjConfigDMHTML(f,recursos,registro,partes){
   if(partes){const pm=Ficha.muerto(f),P=pjConfigDMHTML(f,recursos,'',false),i=P.indexOf('<div class="pjbox"><h3>'+esc(T('Añadir un rasgo'))+'</h3>');   // Grimorio (encargo H): una página por sección
     if(pm)return [['muerte','Ha muerto',pjNotaMuerteHTML(f)],['revivir','Devolver a la vida',pjRevivirHTML(f)],['muertes','Historial de muertes',pjMuertesHTML(f)],['registro','',registro]];
@@ -349,7 +350,7 @@ function pjMuertoBanner(f){
   return '<div class="pjmuertobox" role="alert"><h2>'+esc(T('Personaje muerto'))+'</h2><p><b class="noi18n">'+esc(f.nombre)+'</b> · <span class="noi18n">'+esc(causa)+'</span>'+(hay&&u.t?' · '+esc(pjFecha(u.t)):'')+'.</p>'
     +(hay&&u.nota?'<p class="pjmnota noi18n">'+esc(u.nota)+'</p>':'')
     +'<p>'+esc(T('La ficha está bloqueada: solo se puede ver el inventario. No admite daño, curación, descansos, tiradas ni cambios.'))+'</p>'
-    +'<p>'+esc(PJROL==='dm'?T('Para devolverlo a la vida, abre Configuración DM y elige un conjuro (Revivir, Alzar a los muertos, Resurrección…) o hazlo a mano.'):T('Solo el máster puede devolverlo a la vida.'))+'</p></div>';
+    +'<p>'+esc(PJROL==='dm'?T('Para devolverlo a la vida, abre Configuración y elige un conjuro (Revivir, Alzar a los muertos, Resurrección…) o hazlo a mano.'):T('Solo el máster puede devolverlo a la vida.'))+'</p></div>';
 }
 /* Historial de muertes: se conserva siempre, también después de revivir. */
 function pjMuertesHTML(f){
@@ -383,7 +384,7 @@ function pjSheetHTML(f,lista){
   if(!pjTabs(f).some(x=>x[0]===pjTab))pjTab=pjTabs(f)[0][0];
   // ---- avisos (campaña, propuestas)
   const dead=Ficha.muerto(f);
-  const rel=pjRelHTML(f);   // en campaña (franja del máster: estado, campaña, quién lo lleva) va dentro de Configuración DM; un personaje libre no tiene franja (sin copias)
+  const rel=pjRelHTML(f);   // en campaña (franja del máster: estado, campaña, quién lo lleva) va dentro de Configuración; un personaje libre no tiene franja (sin copias)
   let av=(dead?'':pjIncSaltaAviso(f))+(camp?'':rel)+pjPendientesHTML(f);
   // ---- resumen (columna izquierda)
   let r='<aside class="pjres"><div class="pjid"><div class="pjrethd"><button type="button" class="pjfoto'+(rt.estado?' est':'')+'" data-act="pjtab" data-t="notas" data-open="ret" title="'+esc(T('Cambiar retrato'))+'" aria-label="'+esc(T('Cambiar retrato'))+'">'+(foto?'<img src="'+foto+'" alt="">':'<span class="pjav pjico">'+pjClsIco(f)+'</span>')+'</button>'
@@ -461,7 +462,7 @@ function pjSheetHTML(f,lista){
   pan={combate:pCombate,rasgos:pRasgos,conjuros:pConjuros,inventario:pjInventarioHTML(f),monturas:pjMonturasHTML(f),notas:pNotas,dm:PJROL==='dm'?(camp?rel:'')+pjConfigDMHTML(f,pRecursosDM,pRegistro):''};
   }
   return '<div class="pjsheet pjrol'+(dead?' pjmuerto':'')+'" data-tab="'+pjTab+'"'+(gv?' data-grvista="'+gv.modo+'"':'')+(inc?' data-grinc':'')+(gr&&!gv&&!inc?' data-grpags':'')+(gr&&grClase(f)?' data-clase="'+grClase(f)+'"':'')+(gr&&grNom(f)?' data-grnom="'+grNom(f)+'"':'')+' style="--pj:'+col+'">'
-   +'<nav class="pjtabs" role="tablist" aria-label="'+esc(T('Secciones de la hoja'))+'">'+pjTabs(f).map(([k,n])=>'<button type="button" role="tab" class="pjtab" data-act="pjtab" data-t="'+k+'" aria-selected="'+(k===pjTab)+'"'+(inc?' disabled aria-disabled="true"':'')+'>'+esc(T(n))+'</button>').join('')+'</nav>'   // inconsciente: las cintas se ven, pero inertes
+   +'<nav class="pjtabs lgus" role="tablist" aria-label="'+esc(T('Secciones de la hoja'))+'">'+pjTabs(f).map(([k,n])=>'<button type="button" role="tab" class="pjtab lgu" data-act="pjtab" data-t="'+k+'" aria-selected="'+(k===pjTab)+'"'+(inc?' disabled aria-disabled="true"':'')+'>'+lgIco(PJ_TAB_ICO[k])+esc(T(n))+'</button>').join('')+'</nav>'   // inconsciente: las cintas se ven, pero inertes
    +'<div class="pjhoja">'+av+'<div class="pjlay">'+(inc?pjIncRes(r):r)+'<div class="pjmain">'+(inc?pjIncHTML(f):gv?grVistaHTML(f,dg):(gr?'':franja)+pjTabs(f).map(([k])=>'<section class="pjpan" data-p="'+k+'" role="tabpanel">'+pan[k]+'</section>').join(''))+'</div></div>'+(gr&&!inc?grPieHTML():'')+'</div></div>';
 }
 /* Orden de las listas del inventario: solo cambia cómo se ven (no toca la ficha) y se recuerda en este equipo. Lo que no tiene peso, precio o categoría va siempre al final. */

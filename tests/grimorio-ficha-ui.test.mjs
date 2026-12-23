@@ -247,12 +247,13 @@ const TAIL_LIBRO=`<script>
       ok('libro: rejilla de dos páginas (izquierda la columna fija, derecha la pestaña)',cs('.pjhoja').display==='grid'&&cs('.pjlay').display==='contents'&&a.right<b.left&&Math.abs(a.top-b.top)<200&&cs('.pjres').position==='sticky');
       ok('libro: lomo con el cuero entre las páginas, filetes y filigranas',/gradient/.test(cs('.pjhoja','::before').backgroundImage)&&/svg/.test(cs('.pjhoja','::after').maskImage)&&cs('.pjhoja','::before').display!=='none');
       ok('libro: escuadras de metal en la cubierta y la costura de siempre',/radial-gradient/.test(cs('.pjsheet','::after').backgroundImage)&&cs('.pjrol','::before').borderTopStyle==='dashed');}
-    // cintas: en vertical por el borde derecho, una por pestaña, la abierta sobresale; texto blanco ≥ 4,5:1 sobre la tela
-    {const tabs=[...body().querySelectorAll('.pjtab')],nav=q('.pjtabs').getBoundingClientRect(),hoja=q('.pjhoja').getBoundingClientRect();
-      ok('cintas: en columna, a la derecha de la página y fijas al bajar',cs('.pjtabs').flexDirection==='column'&&cs('.pjtabs').position==='sticky'&&nav.right>hoja.right);
-      ok('cintas: ≥ 44 px de alto, letra ≥ 11 px, un color por pestaña',tabs.every(b=>b.getBoundingClientRect().height>=44&&parseFloat(getComputedStyle(b).fontSize)>=11)&&new Set(tabs.map(b=>getComputedStyle(b).backgroundColor)).size===tabs.length);
-      ok('cintas: texto blanco ≥ 4,5:1 sobre cada tela',tabs.every(b=>ratio(rgb(getComputedStyle(b).color),rgb(getComputedStyle(b).backgroundColor))>=4.5));
-      ok('cintas: la abierta sobresale',getComputedStyle(q('.pjtab[aria-selected="true"]')).translate!==getComputedStyle(q('.pjtab[aria-selected="false"]')).translate);
+    // lengüetas (libro-lenguetas.css): en vertical por el borde derecho, una por pestaña, todas del cuero del libro; la abierta es del papel y entra en la página
+    {const px=c=>{const x=document.createElement('canvas').getContext('2d');x.fillStyle=c;x.fillRect(0,0,1,1);return [...x.getImageData(0,0,1,1).data];};   // cualquier forma de color (color-mix incluido)
+     const tabs=[...body().querySelectorAll('.pjtab')],nav=q('.pjtabs').getBoundingClientRect(),hoja=q('.pjhoja').getBoundingClientRect();
+      ok('cintas: en columna, a la derecha de la página y fijas al bajar',cs('.pjtabs').flexDirection==='column'&&cs('.pjtabs').position==='absolute'&&nav.right>hoja.right);
+      ok('cintas: ≥ 44 px de alto, letra ≥ 11 px, icono y nombre en cada una',tabs.every(b=>b.getBoundingClientRect().height>=44&&parseFloat(getComputedStyle(b).fontSize)>=11)&&tabs.every(b=>b.querySelector('svg')&&b.textContent.trim().length>3&&b.scrollWidth<=b.clientWidth+1));
+      ok('cintas: texto ≥ 4,5:1 sobre el cuero y sobre el papel',tabs.every(b=>{const s=getComputedStyle(b);return ratio(px(s.color),px(s.backgroundColor))>=4.5;}));
+      ok('cintas: la abierta entra en la página',q('.pjtab[aria-selected="true"]').getBoundingClientRect().left<q('.pjtab[aria-selected="false"]').getBoundingClientRect().left-10);
       ok('cintas: siguen siendo los mismos botones de pestaña',tabs.every(b=>b.tagName==='BUTTON'&&b.getAttribute('role')==='tab'&&b.dataset.act==='pjtab'&&b.tabIndex===0));}
     // página izquierda: anillo de PG y escudo de CA con los valores de la ficha; el número, la barra y la CA de la franja no se repiten
     {const f=pjGet(pjSel).f,p=q('.grpg-p');
@@ -269,12 +270,12 @@ const TAIL_LIBRO=`<script>
       {const t=q('.pjorg>.pjtag'),r=t.getBoundingClientRect(),pg=q('.pjres').getBoundingClientRect(),fo=q('.pjid .pjfoto').getBoundingClientRect(),ins=q('.pjres .pjinsp').getBoundingClientRect();
         ok('sello «De campaña» arriba a la izquierda ('+[Math.round(r.left-pg.left),Math.round(r.top-pg.top),Math.round(r.right),Math.round(fo.left)]+')',t.textContent==='De campaña'&&t.classList.contains('grsello-camp')
           &&r.left-pg.left<60&&r.top-pg.top<50&&r.right+3<=fo.left&&r.right<ins.left&&parseFloat(getComputedStyle(t).fontSize)>=11);}
-      // título del personaje (decisión del Sr. Soto): por defecto, el lema de la clase; el máster pone otro en Configuración DM y se ve en
+      // título del personaje (decisión del Sr. Soto): por defecto, el lema de la clase; el máster pone otro en Configuración y se ve en
       // su sitio; viaja en la ficha (tabla personajes) y no en «dmn:»; el jugador no lo cambia; «Restablecer» vuelve al lema
       {const lema=()=>getComputedStyle(q('.pjidtx'),'::after').content,s=()=>pjGet(pjSel),sh=()=>body().querySelector('.pjsheet'),deClase=()=>/Tomo del arcano/.test(getComputedStyle(sh()).getPropertyValue('--grl-lema'));   // (con 900 px de alto o menos el lema no se pinta: se mira su variable)
         ok('título: por defecto el lema de la clase ('+lema()+')',!q('.grtitulo')&&deClase()&&(innerHeight<=900||/Tomo del arcano/.test(lema())));
         await pestana('dm');const L=grPags(sh()),i=L.findIndex(x=>/Título del personaje/.test(x.querySelector('.grst').textContent));
-        ok('título: página propia en Configuración DM',i>=0);grMuestra(sh(),i);await wait(100);
+        ok('título: página propia en Configuración',i>=0);grMuestra(sh(),i);await wait(100);
         const inp=q('.grsp.on input[data-pjf="titulo"]');ok('título: campo con el lema como ejemplo y «Restablecer» apagado sin título',!!inp&&inp.placeholder==='Tomo del arcano'&&+inp.maxLength===40&&q('.grsp.on [data-act="pjtitrst"]').disabled);
         inp.value='Archimaga <i>de</i> Luskan';inp.dispatchEvent(new Event('change',{bubbles:true}));await wait(300);
         ok('título: se muestra en lugar del lema, como texto',s().f.titulo==='Archimaga <i>de</i> Luskan'&&q('.grtitulo').textContent==='Archimaga <i>de</i> Luskan'&&!q('.grtitulo i')&&lema()==='none');

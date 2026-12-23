@@ -51,7 +51,7 @@ const CUERPO=baja=>`
  // blancos táctiles: 44 px, o ~34 con ratón en la ventana baja
  const MIN=(GRUESO||!COMPACTO)?43.5:31.5,btns=[...QA('.listhead .tools .btn')].filter(vis),pie=QA('.cb-pie .btn');
  ok('herramientas y paginador: '+(MIN>40?'44 px':'al menos 32 px con ratón')+' y a la vista',btns.length===6&&btns.every(b=>caja(b).height>=MIN&&caja(b).width>=MIN)&&pie.length===2&&pie.every(b=>caja(b).height>=MIN&&caja(b).width>=MIN),JSON.stringify([btns,pie].map(l=>l.map(b=>[Math.round(caja(b).width),Math.round(caja(b).height)]))));
- ok('el paginador sigue funcionando',(()=>{Q('.cb-pie [data-d="1"]').click();const r=W.dataset.cbpag==='mapa'&&Q('#cbpn').textContent==='página 2 de 7';Q('#cbp-iniciativa').click();return r&&W.dataset.cbpag==='iniciativa';})());
+ ok('el paginador sigue funcionando',(()=>{Q('.cb-pie [data-d="1"]').click();const r=W.dataset.cbpag==='mapa'&&Q('#cbpn').textContent==='página 2 de 5';Q('#cbp-iniciativa').click();return r&&W.dataset.cbpag==='iniciativa';})());
  // modo «Quitar varias»: la barra no se va al desplazar la lista
  Q('[data-act=selmodo]').click();
  await cuando('el modo «Quitar varias» saca la barra de selección y las casillas',()=>vis(Q('#selbar'))&&QA('#list [data-selq]').length===9);

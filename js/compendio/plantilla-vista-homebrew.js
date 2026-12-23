@@ -7,7 +7,7 @@ export default String.raw`
        sus acciones de siempre (hbcamp, hbref, itedit, itdel). «+ Nueva regla» pasa de la cabecera (oculta en el libro) a la fila de búsqueda.
        Los ids propios de la carcasa llevan «-homebrew» -->
   <div class="gk-libro" data-gklibro="homebrew">
-    <div class="gk-cintas" role="tablist" aria-label="Índice alfabético" data-gkcintas></div>
+    <div class="gk-cintas lgus lgus-az" role="tablist" aria-label="Índice alfabético" data-gkcintas></div>
     <div class="gk-cuero" aria-hidden="true"><i class="gk-cantonera gk-c1"></i><i class="gk-cantonera gk-c2"></i><i class="gk-cantonera gk-c3"></i><i class="gk-cantonera gk-c4"></i></div>
     <div class="gk-lomo" aria-hidden="true"><span data-gklomo>Reglas de la casa</span></div>
     <div class="gk-pliego">

@@ -681,22 +681,11 @@ html[data-base="cuero"] .cat-o-perg .cat-nuevo{position:absolute;z-index:2;right
   html[data-base="cuero"] .cat-lomo-grab{display:grid;place-items:center;position:absolute;z-index:3;left:12px;top:26px;bottom:26px;width:42px;pointer-events:none;
     background:linear-gradient(#6b5630,#c9a54e 50%,#6b5630) 0 6%/100% 8px no-repeat,linear-gradient(#6b5630,#c9a54e 50%,#6b5630) 0 94%/100% 8px no-repeat,linear-gradient(#6b5630,#c9a54e 50%,#6b5630) 0 16%/100% 4px no-repeat,linear-gradient(#6b5630,#c9a54e 50%,#6b5630) 0 84%/100% 4px no-repeat}
   html[data-base="cuero"] .cat-lomo-grab span{writing-mode:vertical-rl;rotate:180deg;white-space:nowrap;letter-spacing:.24em;font:700 15px/1 var(--cat-serif);font-variant:small-caps;color:var(--cat-laton-brillo);text-shadow:0 -1px 0 rgb(0 0 0/.7),0 1px 0 rgb(255 240 190/.25)}
-  html[data-base="cuero"] .cat-cintas{right:-146px;top:96px;flex-direction:column;gap:12px;width:196px;filter:drop-shadow(3px 3px 3px rgb(0 0 0/.45))}
-  html[data-base="cuero"] .cat-cinta{width:196px;height:54px}
-  html[data-base="cuero"] .cat-tela{padding:0 20px 0 58px;clip-path:polygon(0 0,100% 0,calc(100% - 16px) 50%,100% 100%,0 100%)}
-  html[data-base="cuero"] .cat-tela::after{inset:3px 18px 3px 52px}
-  html[data-base="cuero"] .cat-cinta[aria-selected="true"]{translate:18px 0}
-  html[data-base="cuero"] .cat-cinta:not([aria-selected="true"]):hover{translate:6px 0}
 }
 @media (min-width:900px) and (max-width:1199px){
   html[data-base="cuero"] .cat-pliego{margin:18px 20px 20px 54px}
   html[data-base="cuero"] .cat-lomo-grab{left:8px;width:38px}
   html[data-base="cuero"] .cat-lomo-grab span{font-size:13px;letter-spacing:.2em}
-  html[data-base="cuero"] .cat-cintas{right:-112px;width:162px}
-  html[data-base="cuero"] .cat-cinta{width:162px}
-  html[data-base="cuero"] .cat-tela{padding-left:56px;font-size:13px}
-  html[data-base="cuero"] .cat-tela svg{display:none}
-  html[data-base="cuero"] .cat-tela::after{inset:3px 18px 3px 50px}
   html[data-base="cuero"] .cat-izq > .cat-int{padding:22px 32px 24px 20px}
   html[data-base="cuero"] .cat-der > .cat-int{padding:22px 22px 24px 32px}
   html[data-base="cuero"] .cat-tit{font-size:16px}

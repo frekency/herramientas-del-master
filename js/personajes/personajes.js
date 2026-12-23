@@ -1,5 +1,5 @@
 import '../diario/diario-acciones.js';
-import {$,esc,ic,KEY} from '../nucleo/utilidades-iniciales.js';
+import {$,esc,ic,lgIco,KEY} from '../nucleo/utilidades-iniciales.js';
 import {state} from '../combate/estado-combate.js';
 import {todasCriaturas,toast} from '../combate/combate.js';
 import {render} from '../combate/combate-render.js';
@@ -283,7 +283,7 @@ function pjCambiosHTML(){
    (vista previa de jugador, cambios de los jugadores y permisos). Sin personajes, el selector de método se abre solo (pjRoute) y, si se cancela,
    el libro sale vacío. Lo que se teclea en la búsqueda y la cinta abierta se recuerdan al repintar (pjlQ, pjlCinta) */
 let pjlCinta='resumen',pjlQ='',pjlBaja=false;
-const PJL_CINTAS=[['resumen','Resumen'],['master','Máster']];
+const PJL_CINTAS=[['resumen','Resumen','people'],['master','Máster','shield']];
 function pjListHTML(){
   grpSync();
   const vj=Store.campaigns.vista(),crit=pjCriterio(),activos=PJC.filter(f=>f.estado==='activo'&&(!vj||f.id===vj.pj)),baja=PJC.filter(f=>f.estado!=='activo');
@@ -318,7 +318,7 @@ function pjListHTML(){
   const cintas=PJL_CINTAS.filter(c=>c[0]!=='master'||!jug);
   const der='<section class="pl-pagina pl-der" id="pl-panel" role="tabpanel" aria-label="'+esc(T(PJL_CINTAS.find(c=>c[0]===pjlCinta)[1]))+'"><div class="pl-der-in">'+(pjlCinta==='master'&&!jug?master:resumen)+'</div><span class="pl-esquina" aria-hidden="true"></span></section>';
   return '<div class="pl-libro" data-pl-cinta="'+pjlCinta+'">'
-    +'<div class="pl-cintas" role="tablist" aria-label="'+esc(T('Secciones de la lista'))+'">'+cintas.map(c=>'<button type="button" class="pl-cinta" role="tab" id="pl-t-'+c[0]+'" data-plcinta="'+c[0]+'" aria-selected="'+(pjlCinta===c[0])+'" aria-controls="pl-panel" tabindex="'+(pjlCinta===c[0]?'0':'-1')+'"><span class="pl-tela">'+esc(T(c[1]))+(c[0]==='master'&&cj.pend?'<b class="pl-tela-c">'+cj.pend+'</b>':'')+'</span></button>').join('')+'</div>'
+    +'<div class="pl-cintas lgus" role="tablist" aria-label="'+esc(T('Secciones de la lista'))+'">'+cintas.map(c=>'<button type="button" class="pl-cinta lgu" role="tab" id="pl-t-'+c[0]+'" data-plcinta="'+c[0]+'" aria-selected="'+(pjlCinta===c[0])+'" aria-controls="pl-panel" tabindex="'+(pjlCinta===c[0]?'0':'-1')+'"><span class="pl-tela">'+lgIco(c[2])+esc(T(c[1]))+(c[0]==='master'&&cj.pend?'<b class="pl-tela-c">'+cj.pend+'</b>':'')+'</span></button>').join('')+'</div>'
     +'<div class="pl-cuero" aria-hidden="true"><i class="pl-cantonera pl-c1"></i><i class="pl-cantonera pl-c2"></i><i class="pl-cantonera pl-c3"></i><i class="pl-cantonera pl-c4"></i></div>'
     +'<div class="pl-lomo" aria-hidden="true"><span>'+esc(T('Personajes'))+'</span></div>'
     +'<div class="pl-pliego">'+izq+der+'</div></div>';

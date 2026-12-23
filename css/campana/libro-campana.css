@@ -1,7 +1,7 @@
 /* ===== Libro de campaña (A1) — fase 4a «libro de campaña», tanda A1: la maqueta de libro del prototipo (prototipos/grimorio-campana.html)
    sobre la vista real #view-campana. Solo presentación: mismos ids, data-*, rutas y permisos. Cuero verde bosque con costura, cuatro cantoneras
-   y lomo de latón con el nombre de la campaña (escritorio); las secciones Jugar · Preparar · Grupo son cintas de tela (en vertical por el
-   borde derecho desde 900 px; en fila por arriba en el móvil); dos páginas: la izquierda, el índice (cabecera con resumen, apartados, búsqueda y la
+   y lomo de latón con el nombre de la campaña (escritorio); las secciones Jugar · Preparar · Grupo son lengüetas por el borde
+   derecho desde 900 px (css/libro/libro-lenguetas.css) y cintas de tela en fila por arriba en el móvil; dos páginas: la izquierda, el índice (cabecera con resumen, apartados, búsqueda y la
    lista de 6 en 6 con su paginador) y la derecha, la entrada abierta con la esquina doblada, cada una con su scroll y bordes que se desvanecen.
    En el móvil y la tableta (hasta 899 px) las páginas se apilan y crecen con su contenido, sin scroll anidado. Paleta propia del libro (tokens --gc-*, solo en las vistas del libro (#view-campana, #view-jugadores, #view-encuentros), las barras de sesión y reloj y los diálogos de la campaña: no toca --gr-*, --base-* ni el
    resto de la app): el cuero, la costura, el metal y las cintas son los del prototipo; papel, superficie y tinta, los de su tema oscuro.
@@ -117,7 +117,7 @@ html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-en
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros)>.vhead h2{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 /* carcasa común (libro-carcasa.css): las dos páginas del mismo ancho con el canal de latón en medio (el ::before del pliego) y el marco interior
    en el fondo de cada página (--lb-marco) en vez del filete (outline) y de la sombra del pliegue */
-html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-pliego{margin:26px 26px 26px 62px;height:var(--gc-alto);grid-template-columns:minmax(0,1fr) 16px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-pliego{margin:26px 26px 26px 62px;height:var(--gc-alto);grid-template-columns:var(--lb-cols);grid-template-rows:minmax(0,1fr)}
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-izq,html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der{height:100%;min-height:0}
 /* en ventanas bajas la página izquierda (cabecera, apartados, búsqueda, lista y paginador) puede no caber en el libro: se desplaza dentro de
    su página en vez de asomar por debajo del libro (y alargar la vista, que haría saltar el libro al cambiar de cinta). Las cintas no se
@@ -129,11 +129,6 @@ html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-en
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-izq{grid-column:1;border-radius:8px 0 0 8px;padding-right:32px;background:var(--lb-marco),var(--gc-papel-fondo)}
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-der{grid-column:3;border-radius:0 8px 8px 0;padding-left:32px;background:var(--lb-marco),var(--gc-papel-fondo)}
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-esquina{width:36px;height:36px}
-html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-cintas{left:auto;right:-96px;top:70px;width:138px;flex-direction:column;gap:14px;filter:drop-shadow(3px 3px 3px rgb(0 0 0/.45))}
-html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-cinta{flex:none;width:138px;height:46px}
-html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-tela{justify-content:flex-start;align-items:center;padding:0 20px 0 48px;clip-path:polygon(0 0,100% 0,calc(100% - 16px) 50%,100% 100%,0 100%)}
-html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-tela::after{inset:3px 18px 3px 44px}
-html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-cinta[aria-selected="true"]{translate:16px 0}
 html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-encuentros) .gc-lomo{display:grid;place-items:center;position:absolute;z-index:1;left:12px;top:26px;bottom:26px;width:40px;overflow:hidden;pointer-events:none;
   background:linear-gradient(var(--gc-metal-os),var(--gc-metal) 50%,var(--gc-metal-os)) 0 6%/100% 8px no-repeat,linear-gradient(var(--gc-metal-os),var(--gc-metal) 50%,var(--gc-metal-os)) 0 94%/100% 8px no-repeat,
     linear-gradient(var(--gc-metal-os),var(--gc-metal) 50%,var(--gc-metal-os)) 0 16%/100% 4px no-repeat,linear-gradient(var(--gc-metal-os),var(--gc-metal) 50%,var(--gc-metal-os)) 0 84%/100% 4px no-repeat}

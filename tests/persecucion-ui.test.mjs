@@ -60,7 +60,7 @@ const TAIL=`<script>
       Q('#cbpenc [data-tac=perqui]').click();
       await cuando('el mapa vacío pasa a ser una persecución',()=>foco().tipo==='persecucion'&&!!P1()&&P1().fase==='preparada'&&Q('main.wrap').dataset.cbtipo==='persecucion',()=>JSON.stringify(foco()));
       ok('la página Persecución se ve y la lista de iniciativa, no',vis(Q('#perpag'))&&vis(Q('#perlado'))&&!vis(Q('#list'))&&!vis(Q('.listhead')));
-      ok('la cinta de la primera página dice «Persecución» con el icono del viento; Bandos y Encuentros no salen',Q('#cbp-iniciativa .cb-tx').textContent==='Persecución'&&Q('#cbp-iniciativa use').getAttribute('href')==='#i-wind'&&Q('#cbp-bandos').hidden&&Q('#cbp-encuentros').hidden&&QA('#cbpags [role=tab]:not([hidden])').length===5);
+      ok('la cinta de la primera página dice «Persecución» con el icono del viento; Bandos y «Añadir criatura» no salen',Q('#cbp-iniciativa .cb-tx').textContent==='Persecución'&&Q('#cbp-iniciativa use').getAttribute('href')==='#i-wind'&&Q('#cbp-bandos').hidden&&Q('#cbp-anadir').hidden&&QA('#cbpags [role=tab]:not([hidden])').length===4);
       ok('la cinta del mapa lo anuncia como persecución sin empezar',tabs()[0].closest('.mtt').dataset.tipo==='persecucion'&&/Sin empezar/.test(tabs()[0].textContent),tabs()[0].textContent);
       undo();
       await cuando('un solo Deshacer devuelve el mapa a combate, sin rastro de persecución',()=>foco().tipo==='combate'&&!('persecucion' in state)&&Q('main.wrap').dataset.cbtipo===undefined&&!vis(Q('#perpag')),()=>JSON.stringify(foco()));

@@ -1,5 +1,5 @@
 import '../nucleo/menu-contextual.js';   // cadena de evaluación (js/main.js): va tras menu-contextual y antes de arranque
-import {$,esc,ic} from '../nucleo/utilidades-iniciales.js';
+import {$,esc,ic,lgIco} from '../nucleo/utilidades-iniciales.js';
 import {histPinta} from '../dados/historial-tiradas.js';
 import {campNoCrea,renderAcct,renderCamps,SB_USER} from '../cuenta/campanas-cuentas-y-sincronizacion.js';
 import {esJug} from '../nucleo/jugador.js';
@@ -52,17 +52,17 @@ import {lkPrefs,PREFS} from '../nucleo/descansos-bloqueo-y-aspecto.js';
      si no, el enlace de siempre. En estrecho (≤899 px) el índice se pliega al abrir una página y queda «← Volver al índice» (data-gkent). */
 /* Orden del índice (tandas 2 y 3): Sesión (solo máster: la Pantalla del máster), Revisar, Registro, Cuenta y ajustes. Las páginas van en MM_PAGINAS en el orden en que se leen; ver (opcional) dice si sale en el índice y las cintas (la Revisión,
    solo con algo pendiente, como antes): aunque no salga, su ruta se puede abrir (no desaparece la página mientras se está en ella) */
-const MM_GRUPOS=[{id:'sesion',t:'Sesión',tela:'#6b1f1f'},{id:'revisar',t:'Revisar',tela:'#2e4a5c'},{id:'registro',t:'Registro',tela:'#5b2f1d'},{id:'ajustes',t:'Cuenta y ajustes',tela:'#7a4f0c'}];
+const MM_GRUPOS=[{id:'sesion',t:'Sesión'},{id:'revisar',t:'Revisar'},{id:'registro',t:'Registro'},{id:'ajustes',t:'Cuenta y ajustes'}];
 const MM_PAGINAS=[
   // ancha: la página ocupa el pliego entero, con sus dos páginas y sin el índice ([data-mmancha]); la Pantalla del máster solo en la app (en la web, el aviso #ms-web en una página normal)
-  {id:'pantalla',g:'sesion',t:'Pantalla del máster',cinta:'Pantalla',ic:'image',d:'La ventana de mesa: prepara la escena y envíala a los jugadores',jug:false,ancha:()=>mmEnApp()},
-  {id:'cambios-jugadores',g:'revisar',t:'Cambios de jugadores',cinta:'Cambios',ic:'people',d:'Lo que los jugadores han cambiado en sus fichas',jug:false},
-  {id:'modulos',g:'revisar',t:'Módulos',cinta:'Módulos',ic:'box',d:'Manuales, homebrew y el catálogo de la comunidad',jug:false},
-  {id:'revision',g:'revisar',t:'Revisión',cinta:'Revisión',ic:'eye',d:'Lo importado que está pendiente de comprobar',jug:false,ver:()=>{try{return pendAll().length>0;}catch{return false;}}},
-  {id:'historial',g:'registro',t:'Historial de tiradas',cinta:'Tiradas',ic:'d20',d:'Las tiradas de la campaña activa',jug:true},
-  {id:'novedades',g:'registro',t:'Novedades',cinta:'Novedades',ic:'scroll',d:'Lo que ha cambiado en cada versión',jug:true},
-  {id:'campanas',g:'ajustes',t:'Campañas',cinta:'Campañas',ic:'books',d:'Crear, renombrar, unirse con un código e invitar',jug:true},
-  {id:'cuenta',g:'ajustes',t:'Cuenta y preferencias',cinta:'Cuenta',ic:'user',d:'Sincronización, copias y preferencias',jug:true}];
+  {id:'pantalla',g:'sesion',t:'Pantalla del máster',ic:'image',d:'La ventana de mesa: prepara la escena y envíala a los jugadores',jug:false,ancha:()=>mmEnApp()},
+  {id:'cambios-jugadores',g:'revisar',t:'Cambios de jugadores',ic:'people',d:'Lo que los jugadores han cambiado en sus fichas',jug:false},
+  {id:'modulos',g:'revisar',t:'Módulos',ic:'box',d:'Manuales, homebrew y el catálogo de la comunidad',jug:false},
+  {id:'revision',g:'revisar',t:'Revisión',ic:'eye',d:'Lo importado que está pendiente de comprobar',jug:false,ver:()=>{try{return pendAll().length>0;}catch{return false;}}},
+  {id:'historial',g:'registro',t:'Historial de tiradas',ic:'d20',d:'Las tiradas de la campaña activa',jug:true},
+  {id:'novedades',g:'registro',t:'Novedades',ic:'scroll',d:'Lo que ha cambiado en cada versión',jug:true},
+  {id:'campanas',g:'ajustes',t:'Campañas',ic:'books',d:'Crear, renombrar, unirse con un código e invitar',jug:true},
+  {id:'cuenta',g:'ajustes',t:'Cuenta y preferencias',ic:'user',d:'Sincronización, copias y preferencias',jug:true}];
 const MM={pag:''};
 const mmEnApp=()=>!!(window.__AppShell&&window.__AppShell.mesa);   // la app de escritorio (la ventana de mesa existe): lo mismo que msApp del estudio
 const mmAncha=p=>!!(p&&p.ancha&&p.ancha());
@@ -94,8 +94,8 @@ function mmIndice(L,ps){
     return `<section class="mm-grupo" aria-labelledby="mm-g-${g.id}"><h3 class="mm-grupo-t" id="mm-g-${g.id}">${esc(g.t)}</h3><ul class="mm-lista">`
       +l.map(p=>`<li><a class="mm-ent" href="${mmHref(p.id)}"${p.id===MM.pag?' aria-current="page"':''}>${ic(p.ic)}<span class="mm-ent-tx"><span class="mm-ent-t">${esc(p.t)}</span><span class="mm-ent-d">${esc(p.d)}</span></span></a></li>`).join('')
       +'</ul></section>';}).join('');
-  if(ci)ci.innerHTML=ps.map(p=>{const g=MM_GRUPOS.find(x=>x.id===p.g)||MM_GRUPOS[0];
-    return `<a class="gk-cinta mm-cinta" href="${mmHref(p.id)}"${p.id===MM.pag?' aria-current="page"':''} aria-label="${esc(p.t)}" title="${esc(p.t)}" style="--gk-tela:${g.tela}"><span class="gk-tela"><span>${esc(p.cinta)}</span></span></a>`;}).join('');
+  if(ci)ci.innerHTML=ps.map((p,i)=>{const nuevo=i&&ps[i-1].g!==p.g;   // un hueco entre grupos, como en el índice
+    return `<a class="gk-cinta mm-cinta lgu${nuevo?' lgu-sep':''}" href="${mmHref(p.id)}"${p.id===MM.pag?' aria-current="page"':''}><span class="gk-tela">${lgIco(p.ic)}<span>${esc(p.t)}</span></span></a>`;}).join('');
   if(foco){const n=L.querySelector(donde+' a[href="'+foco+'"]');if(n)try{n.focus({preventScroll:true});}catch{}}
 }
 /* lo que pinta cada página al abrirse (los datos de siempre: renderAcct, histPinta y la cuenta de versiones) */
