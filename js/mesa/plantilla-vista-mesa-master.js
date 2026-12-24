@@ -196,7 +196,7 @@ export default String.raw`
               <div class="pf-izq">
               <div id="upd-box" style="display:grid;gap:8px">
                 <h4 data-solo-app>Actualizaciones de la app</h4>
-                <p class="pf-nov">Novedades · <a href="#cambios" class="navver" title="Historial de cambios">v1.171</a></p>
+                <p class="pf-nov">Novedades · <a href="#cambios" class="navver" title="Historial de cambios">v1.172</a></p>
                 <p class="pcsub" id="pf-arranque" hidden></p>
                 <p class="pcsub" id="upd-msg" data-solo-app></p>
                 <div class="inline" data-solo-app><button type="button" class="btn" data-act="updbuscar">Buscar actualizaciones</button><button type="button" class="btn primary" data-act="updinstalar" hidden>Reiniciar e instalar</button><button type="button" class="btn" data-act="updabrir" hidden>Ver la versión</button></div>
@@ -253,6 +253,11 @@ export default String.raw`
             <h3 class="mm-h" id="mm-novedades-h">Novedades</h3>
             <p class="pcsub mm-sub" id="cl-count"></p>
   <ol class="changelog" id="changelog-full">
+    <li><h3>v1.172 <span>24 dic 2026</span></h3><ul>
+      <li><b>Conjuros a nivel superior.</b> Pulsa «Lanzar» en la hoja o en el combate y elige el espacio: verás los dados de cada nivel y cuántos te quedan.</li>
+      <li><b>Curaciones con su tirada.</b> Los conjuros que curan ya tiran sus dados, con tu modificador.</li>
+      <li><b>Rituales.</b> Desde la hoja se lanzan sin gastar espacio.</li>
+    </ul></li>
     <li><h3>v1.171 <span>24 dic 2026</span></h3><ul>
       <li><b>Objetos que alumbran, estorban y suenan.</b> Pulsa un objeto del mapa y elige «Luz, obstáculo y sonido…». Lo que suena se oye en tu equipo, más alto cuanto más cerca está un personaje.</li>
       <li><b>Letras y números.</b> Marca las salas del mapa: al poner uno, pasa solo al siguiente.</li>

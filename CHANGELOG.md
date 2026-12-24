@@ -4,6 +4,16 @@ Todas las versiones de «Herramientas del Máster». El formato sigue [Keep a Ch
 
 Artifact publicado: https://claude.ai/artifact/N4KWLLNZUVYXCYNriSYwtP
 
+## [1.172.0] - 2026-12-24
+### Añadido
+- **Lanzar conjuros a nivel superior:** «Lanzar», en la hoja y en el combate, deja elegir el nivel del espacio, con los dados de cada uno y los espacios que quedan. Gasta ese espacio y los dados del conjuro pasan a ser los de ese nivel.
+- **Curaciones:** los conjuros que curan tienen su tirada, con el modificador por aptitud mágica.
+- **Rituales:** desde la hoja se pueden lanzar sin gastar espacio.
+### Cambiado
+- Proyectil mágico tira todos sus dardos juntos. En los conjuros de rayos se indica cuántos son; cada uno se tira por separado.
+### Corregido
+- «Tirar en una tabla»: al cerrar la ventana, desaparece en el acto.
+
 ## [1.171.0] - 2026-12-24
 ### Añadido
 - **Luz, obstáculo y sonido en los objetos de los mapas**, de la app o de internet: cada uno puede dar luz, cortar el paso, tapar la vista y sonar (fuego, agua, viento, goteo, zumbido, un enlace o un archivo de la carpeta de sonidos). El sonido sale en el equipo del máster y sube al acercarse un personaje; se calla con «Oír los objetos».
