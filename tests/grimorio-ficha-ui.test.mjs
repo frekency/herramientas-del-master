@@ -240,9 +240,7 @@ const TAIL_LIBRO=`<script>
     location.hash='#personajes/c1';await wait(500);
     {const s=document.getElementById('pj-rol');s.value='dm';s.dispatchEvent(new Event('change',{bubbles:true}));await wait(150);}
     ok('ventana de escritorio ('+innerWidth+' px)',innerWidth>=1200);
-    // se repinta la hoja una vez, como hacía antes el test al encender la zona: sin esto, en el primer pintado a 1280×800 la página 1 de Combate
-    // no cabe y «Fin» no llega a la última (pendiente de revisar en la app: ver el registro del recorte)
-    pjRender();await wait(250);fin();
+    await wait(250);fin();
     // dos páginas con lomo: la columna fija a la izquierda y la pestaña a la derecha, en la misma rejilla
     {const a=q('.pjres').getBoundingClientRect(),b=q('.pjmain').getBoundingClientRect();
       ok('libro: rejilla de dos páginas (izquierda la columna fija, derecha la pestaña)',cs('.pjhoja').display==='grid'&&cs('.pjlay').display==='contents'&&a.right<b.left&&Math.abs(a.top-b.top)<200&&cs('.pjres').position==='sticky');
