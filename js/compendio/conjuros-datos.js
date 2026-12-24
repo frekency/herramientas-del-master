@@ -149,6 +149,16 @@ function spellBody(s,dc){
     ${tds?`<span data-sp="ts"><b>Salvación</b> ${esc(tds[1])}${dc?` · <span class="dc">CD ${dc}</span>`:''}</span>`:''}</div>
     <div class="spdesc">${rich(s.d.replace(/\n+/g,'\n\n'))}</div>`;
 }
+/* Con qué espacio se lanzó el último conjuro de cada personaje: {id → {n, L}}. Mientras dura la sesión de la app, los dados de ese conjuro son los de su espacio, hasta que lance otro o recupere
+   el espacio en un descanso (usados: los gastados por nivel) */
+const LANZADO=new Map();
+const spLanzado=(id,n,usados)=>{const x=LANZADO.get(id);return x&&x.n===fold(n)&&(usados||[])[x.L-1]>0?x.L:0;};
+const spLanza=(id,n,L)=>{LANZADO.set(id,{n:fold(n),L});};
+/* lo que se puede elegir al lanzar uno: un renglón por nivel de espacio que quede, con sus dados. fn(L) */
+function spOpciones(sp,spc,lv,fn){
+  return Ficha.conjuroNiveles(spc,lv).map(({L,quedan})=>{const d=sp&&Ficha.conjuroDados(sp,{L,mod:spc.mod}),x=d&&(d.otro||d);
+    return {t:`Nivel ${L}`+(d&&d.sube?` · ${/rayo/.test(d.nota)?d.nota:x.dado}`:'')+` · ${quedan===1?'queda 1':'quedan '+quedan}`,fn:()=>fn(L)};});
+}
 function spellsHTML(p,c){
   const s=p.spc;if(!s)return '';
   const by={};for(const n of s.list||[]){const sp=SPELLS[n.toLowerCase()];(by[sp?sp.lv:'?']??=[]).push({n,sp});}
@@ -158,9 +168,10 @@ function spellsHTML(p,c){
   return `<div data-pc="${p.id}"><h4><span>${T('Conjuros')}${s.ab?` · ${esc(T(s.ab))}`:''}</span><span class="spmeta-h">${s.dc?`<span class="dc">CD ${s.dc}</span>`:''}${atk}</span></h4>
     ${slots?`<div class="slots">${slots}</div>`:''}
     ${lvls.map(lv=>`<div class="lvl">${lv==='?'?'Sin datos':spLevel(+lv)}</div>`+by[lv].map(({n,sp})=>{
-      const use=sp?.use||'';
+      const use=sp?.use||'',L=sp?spLanzado(p.id,sp.n,s.used):0,d=sp&&(sp.lv||s.nv)?Ficha.conjuroDados(sp,{L:L||sp.lv,nv:s.nv,mod:s.mod}):null;
+      const tira=(x,cura)=>`<button type="button" class="rl" data-roll="dmg" data-ex="${esc(x.dado)}" data-ty="${esc(cura?'curación':x.dmg.toLowerCase())}" data-lbl="${esc(sp.n)}"${cura?' data-cura':''} title="${cura?'Tirar curación':'Tirar daño'}${x.dmg?': '+esc(x.dmg):''}">${esc(x.dado)}</button>`;
       return `<details class="spell"><summary><b>${esc(sp?sp.n:n)}</b><span class="spm">${esc([sp?.ct,(sp?.rg||'').split(' / ')[0]].filter(Boolean).join(' · '))}</span>${sp?.conc?'<span class="tag" title="Concentración">C</span>':''}${sp?.rit?'<span class="tag" title="Ritual">R</span>':''}
-        ${/ata/i.test(use)&&atk?atk:''}${/TdS/i.test(use)&&s.dc?`<span class="dc">${esc(use.replace(/TdS\s*/i,'').replace(/\.$/,''))} CD ${s.dc}</span>`:''}
+        ${/ata/i.test(use)&&atk?atk:''}${/TdS/i.test(use)&&s.dc?`<span class="dc">${esc(use.replace(/TdS\s*/i,'').replace(/\.$/,''))} CD ${s.dc}</span>`:''}${d?tira(d,d.cura)+(d.otro?tira(d.otro):''):''}${d&&d.nota||L>sp?.lv?`<span class="spm">${esc([d&&d.nota,L>sp.lv?'espacio de nivel '+L:''].filter(Boolean).join(' · '))}</span>`:''}
         <button type="button" class="btn sm" data-act="cast" data-sp="${esc(sp?sp.n:n)}" data-lv="${sp?sp.lv:0}">Lanzar</button></summary>
         <div class="spbody">${spellBody(sp,s.dc)}</div></details>`;}).join('')).join('')}
   </div>`;
@@ -168,4 +179,4 @@ function spellsHTML(p,c){
 
 export function _set_PARTY(v){return PARTY=v;}
 export function _set_PRESETS(v){return PRESETS=v;}
-export {PARTY,PRESETS,SPELLS,SPELL_LIST,pcSub,saveParty,savePresets,presetsIndividuales,presetsIndividualesGuarda,backupData,parseCSV,spellsFromCSV,fold,KNOWN_BOOKS,bookAbbr,ABBR_BOOK,pgNum,spellSrcLabel,spellSrcFull,getBooks,saveBooks,setSpells,mergeSpells,SCH_KEY,yesNo,normSpell,parseBook,spLevel,spellBody,spellsHTML};
+export {PARTY,PRESETS,SPELLS,SPELL_LIST,pcSub,saveParty,savePresets,presetsIndividuales,presetsIndividualesGuarda,backupData,parseCSV,spellsFromCSV,fold,KNOWN_BOOKS,bookAbbr,ABBR_BOOK,pgNum,spellSrcLabel,spellSrcFull,getBooks,saveBooks,setSpells,mergeSpells,SCH_KEY,yesNo,normSpell,parseBook,spLevel,spellBody,spellsHTML,spLanzado,spLanza,spOpciones};

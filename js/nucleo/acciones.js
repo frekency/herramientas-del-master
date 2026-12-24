@@ -12,10 +12,10 @@ import {msInsp} from '../mesa/mesa-estudio-inspector.js';
 import {compFind,objPeso} from '../compendio/bestiario.js';
 import {addFromTpl,gvAct,syncModalOpen} from '../compendio/compendio-dar.js';
 import {undo} from '../combate/combate-acciones.js';
-import {mesaFijaEnvia,mtFijaDe,mtRetomar} from '../combate/mapas-tacticos.js';
+import {mesaFijaEnvia,mtFijaDe,mtMenuAbre,mtRetomar} from '../combate/mapas-tacticos.js';
 import {xeAsegura} from '../combate/exploracion.js';
 import {mods,modTable} from '../compendio/modulos.js';
-import {_set_PARTY,fold,PARTY,PRESETS,presetsIndividuales,saveParty,savePresets,SPELLS} from '../compendio/conjuros-datos.js';
+import {_set_PARTY,fold,PARTY,PRESETS,presetsIndividuales,saveParty,savePresets,spLanza,SPELLS,spOpciones} from '../compendio/conjuros-datos.js';
 import {_set_GRP,addPC,addPcInv,addPcSpell,grpAct,loadEncounter,openJug,pcInv,pcSpells,renderEnc,renderParty,renderPcInv,renderPcSpells,saveEncounter} from '../campana/grupos-campana.js';
 import {_set_tbSel,saveTables,TABLES,tbAct,tbRoll} from '../compendio/tablas.js';
 import {mdAct,renderRev,rvAct} from '../compendio/modulos-pantalla.js';
@@ -258,6 +258,13 @@ function extraAct(act,b,c,e){
         toast(g.nombre+' · '+T('salvación contra muerte')+': d20 '+a+(pen?' − '+(-pen)+' = '+(a+pen):'')+' · '+res+(g.hp>0?'':' ('+m.ex+'/3 '+T('éxitos')+', '+m.fa+'/3 '+T('fallos')+')')+(m.fa>=3?' · '+T('ha muerto'):m.ex>=3?' · '+T('queda estable'):''),6000);}
       break;}
     case 'pjslot':{const s=pjGet(pjSel);if(s&&b.dataset.on!=='1'){toast(T('Se recupera al hacer el descanso'));break;}if(s)pjCommit(b.dataset.on==='1'?Ficha.usarSlot(s.f,+b.dataset.lv,pjCtx()):Ficha.devolverSlot(s.f,+b.dataset.lv,pjCtx()),s);break;}
+    /* lanzar desde la hoja: se elige el espacio, se gasta y los dados del conjuro pasan a ser los de ese nivel */
+    case 'pjsplanza':{const s=pjGet(pjSel);if(!s||Ficha.muerto(s.f))break;const n=b.dataset.sp,lv=+b.dataset.lv,sp=SPELLS[n.toLowerCase()],spc=Ficha.comoCombatiente(s.f).spc;
+      const fin=L=>toast(s.f.nombre+' '+T('lanza')+' '+n+(L?' · '+T('espacio de nivel')+' '+L:' · '+T('como ritual'))+(sp&&sp.conc?' · '+T('concentración'):''));
+      const op=spOpciones(sp,spc,lv,L=>{const g=pjGet(pjSel);if(!g||g.f.id!==s.f.id)return;const r=Ficha.lanzar(g.f,L,pjCtx());if(!r.ok){toast(T('Ya no queda ese espacio'));return;}spLanza(g.f.id,n,r.nivel);if(pjCommit(r,g))fin(r.nivel);});
+      if(sp&&sp.rit)op.push({t:T('Como ritual, sin gastar espacio'),titulo:T('Tarda 10 minutos más'),fn:()=>fin(0)});
+      if(!op.length){toast(T('No quedan espacios de nivel')+' '+lv+' '+T('o superior'));break;}
+      mtMenuAbre(b,T('Lanzar')+' '+n,op);break;}
     case 'pjpact':{const s=pjGet(pjSel);if(s&&b.dataset.on!=='1'){toast(T('Se recupera al hacer el descanso'));break;}if(s)pjCommit(b.dataset.on==='1'?Ficha.usarPact(s.f,pjCtx()):Ficha.devolverPact(s.f,pjCtx()),s);break;}
     case 'pjrec':{const s=pjGet(pjSel);if(s&&b.dataset.on!=='1'&&pjRecBloq(s.f.recursos.find(x=>x.id===b.dataset.id))){toast(T('Se recupera al hacer el descanso'));break;}if(s)pjCommit(b.dataset.on==='1'?Ficha.usarRecurso(s.f,b.dataset.id,pjCtx()):Ficha.devolverRecurso(s.f,b.dataset.id,pjCtx()),s);break;}
     case 'pjrecdel':{const s=pjGet(pjSel);if(s)pjCommit(Ficha.quitarRecurso(s.f,b.dataset.id,pjCtx()),s);break;}
@@ -458,14 +465,17 @@ function extraAct(act,b,c,e){
       p.spc.used=p.spc.used||[];p.spc.used[i]=(p.spc.used[i]||0)===v?v-1:v;saveParty();render();break;}
     case 'cast':{e.preventDefault();const ref=b.closest('[data-pc]').dataset.pc,pf=PARTY.some(x=>x.id===ref)?null:PJC.find(x=>x.id===ref);
       const p=pf?{n:pf.nombre,spc:Ficha.comoCombatiente(pf).spc}:PARTY.find(x=>x.id===ref);if(!p?.spc)return;
-      const name=b.dataset.sp,lv=+b.dataset.lv,sp=SPELLS[name.toLowerCase()],s=p.spc;let L=0;
-      if(pf&&lv>0){const r=Ficha.lanzar(pf,lv,pjCtx());if(!r.ok){toast(`${p.n} no tiene espacios de nivel ${lv} o superior`);return;}L=r.nivel;PJC[PJC.indexOf(pf)]=r.f;cambiosPuerta().aplicar({yaPuesto:true,origen:'combate',efectos:['arreglo','persistir','mesa']});}
-      else if(lv>0){s.used=s.used||[];L=lv;while(L<=9&&!((s.slots[L-1]||0)>(s.used[L-1]||0)))L++;
-        if(L>9){toast(`${p.n} no tiene espacios de nivel ${lv} o superior`);return;}s.used[L-1]=(s.used[L-1]||0)+1;saveParty();}
+      const name=b.dataset.sp,lv=+b.dataset.lv,sp=SPELLS[name.toLowerCase()],s=p.spc;
+      const lanza=lvE=>{let L=0;   // lvE: el nivel del espacio elegido
+      if(pf&&lv>0){const fv=PJC.find(x=>x.id===ref),r=fv?Ficha.lanzar(fv,lvE,pjCtx()):{ok:false};if(!r.ok){toast(`${p.n} no tiene espacios de nivel ${lvE} o superior`);return;}L=r.nivel;PJC[PJC.indexOf(fv)]=r.f;cambiosPuerta().aplicar({yaPuesto:true,origen:'combate',efectos:['arreglo','persistir','mesa']});}
+      else if(lv>0){s.used=s.used||[];L=lvE;while(L<=9&&!((s.slots[L-1]||0)>(s.used[L-1]||0)))L++;
+        if(L>9){toast(`${p.n} no tiene espacios de nivel ${lvE} o superior`);return;}s.used[L-1]=(s.used[L-1]||0)+1;saveParty();}
+      if(L)spLanza(ref,name,L);
       commit(()=>{log(`${p.n} lanza ${name}${L?` (espacio de nivel ${L})`:''}`);
         if(sp?.conc&&c){const prev=c.conds.find(x=>x.key==='concentracion');c.conds=c.conds.filter(x=>x.key!=='concentracion');c.conds.push({key:'concentracion',rounds:null,sp:name});
           log(prev?.sp&&prev.sp!==name?`${p.n} deja de concentrarse en ${prev.sp} y se concentra en ${name}`:`${p.n} se concentra en ${name}`);}});
-      toast(`${p.n} lanza ${name}${L?` · espacio de nivel ${L}`:''}${sp?.conc?' · concentración':''}`);break;}
+      toast(`${p.n} lanza ${name}${L?` · espacio de nivel ${L}`:''}${sp?.conc?' · concentración':''}`);};
+      const op=spOpciones(sp,s,lv,lanza);if(op.length>1)mtMenuAbre(b,'Lanzar '+name,op);else lanza(lv);break;}   // con un solo nivel posible no hay nada que elegir
     case 'encsave':saveEncounter();break;
     case 'encload':loadEncounter(PRESETS[+b.dataset.i]);break;
     case 'encdel':{const p=PRESETS[+b.dataset.i];PRESETS.splice(+b.dataset.i,1);savePresets();renderEnc();toast(`«${p.n}» borrado`);break;}

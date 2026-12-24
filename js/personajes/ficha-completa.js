@@ -4,7 +4,7 @@ import {toast} from '../combate/combate.js';
 import {claveAttr,penAttr,pjAdvHTML,rich,visCamposHTML} from '../compendio/ficha-criatura.js';
 import {compFind} from '../compendio/bestiario.js';
 import {SCHOOLS} from '../compendio/modulos.js';
-import {fold,SPELL_LIST,SPELLS} from '../compendio/conjuros-datos.js';
+import {fold,SPELL_LIST,SPELLS,spLanzado} from '../compendio/conjuros-datos.js';
 import {compList} from '../compendio/compendio.js';
 import {ABK,ABN,CLSN,pjDatosClase,pjEfectosHTML,pjEq,pjEstadosHTML,pjMuerteAyuda,pjRest,PJROL,pjSel} from './personajes-motor.js';
 import {gdPuede} from '../diario/diario-libro.js';
@@ -30,34 +30,33 @@ function pjHabHTML(f){
    +'<h3>'+esc(T('Salvaciones competentes'))+'</h3><div class="pjrow">'+Ficha.AB.map(a=>'<span class="pjsvl"><span class="pjmk" aria-hidden="true">'+(sv.includes(a)?'◆':'◇')+'</span> '+esc(T(ABK[a]))+' '+pjTir(Ficha.salvBonus(f,a),T('Salvación')+' '+T(ABN[a]),f,'salv:'+a)+'</span>').join('')+'</div>';
 }
 /* Conjuros de ataque: de lo que la hoja tiene (trucos y conjuros preparados) salen los que hacen daño, con su tirada. El tipo de tirada viene en «use»
-   (ataque de conjuro, salvación o directo) y el daño del texto («1d8 de daño de frío»); los trucos suben de dado a nivel 5, 11 y 17. Subir el espacio de un conjuro queda pendiente. */
+   (ataque de conjuro, salvación o directo) y el daño del texto («1d8 de daño de frío»); los trucos suben de dado a nivel 5, 11 y 17 y los demás con el espacio
+   que se gasta (Ficha.conjuroDados): los del último conjuro lanzado son los de su espacio (spLanzado). */
+// los espacios gastados por nivel, con los de pacto en el suyo
+const pjUsados=f=>{const u=f.slotsUsados.slice(),p=Ficha.espacios(f).pact;if(p)u[p.nivel-1]+=f.pactUsados;return u;};
 function pjSpDatos(f,n,mg){
   const sp=SPELLS[String(n).toLowerCase()];if(!sp)return null;
-  const N=Ficha.nivel(f),tier=N>=17?4:N>=11?3:N>=5?2:1,lv=+sp.lv||0;
+  const lv=+sp.lv||0,L=spLanzado(f.id,sp.n,pjUsados(f));
   const u=fold(sp.use||''),txt=String(sp.d||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' '),ft=fold(txt);
   const tipo=/^d20/.test(u)?'hit':/^tds/.test(u)?'save':u==='directo'&&/aciertan? a la vez|automaticamente/.test(ft)?'auto':'';   // «Directo» a secas es casi todo lo demás: solo los dardos que aciertan solos
   const ab=tipo==='save'?(/\b(fue|des|con|int|sab|car)/.exec(u.replace(/^tds\s*/,''))||[])[1]||'':'';
-  const m=/(\d+)d(\d+)((?:\s*[+-]\s*\d+(?:d\d+)?)?)\s+de\s+dano(?:\s+(?:de|del))?\s+([a-z]+)/.exec(ft);
-  let dado='',dmg='',nota='';
-  if(m&&!/^(adicional|por|extra)$/.test(m[4])){   // el «daño adicional» de un efecto no es un ataque
-    const mejora=lv===0&&/mejora de truco/.test(ft),rayos=mejora&&/rayos a nivel/.test(ft);
-    dado=(mejora&&!rayos?(+m[1])*tier:+m[1])+'d'+m[2]+m[3].replace(/\s/g,'').replace(/(\d)d0/,'$10');   // «3d0» es un 30 mal escrito en el texto
-    dmg=m[4]==='tipo'?T('a elegir'):txt.slice(m.index+m[0].length-m[4].length,m.index+m[0].length);
-    nota=rayos?tier+' '+(tier===1?'rayo':'rayos'):'';}
-  return {sp,n:sp.n,lv,tipo,ab,dado,dmg,nota,rg:sp.rg||'',cd:mg?mg.cd:0,atq:mg?mg.atq:0};
+  const D=Ficha.conjuroDados(sp,{L:L||lv,nv:Ficha.nivel(f),mod:mg?Ficha.mod(f.car[mg.hab]):0})||{dado:'',dmg:'',nota:'',cura:false,otro:null};
+  return {sp,n:sp.n,lv,L,tipo,ab,dado:D.dado,dmg:D.cura?T('curación'):D.dmg,nota:D.nota,cura:D.cura,otro:D.otro,rg:sp.rg||'',cd:mg?mg.cd:0,atq:mg?mg.atq:0};
 }
 function pjAtqMagicos(f){
   const mg=Ficha.magia(f);if(!mg)return [];const out=[];
   for(const n of f.conjuros){const d=pjSpDatos(f,n,mg);if(!d||!d.tipo||!d.dado)continue;if(d.lv>0&&!f.magia.prep.includes(n))continue;out.push(d);}
   return out.sort((a,b)=>a.lv-b.lv||a.n.localeCompare(b.n,'es'));
 }
+// el segundo daño de un conjuro (Cuchillo de hielo), con su botón
+const pjDanoOtro=d=>d.otro?'<button type="button" class="rl" data-roll="dmg" data-ex="'+esc(d.otro.dado)+'" data-ty="'+esc(d.otro.dmg.toLowerCase())+'" title="'+esc(T('Tirar daño'))+'">'+esc(d.otro.dado)+'</button><small>'+esc(d.otro.dmg)+'</small>':'';
 function pjAtqMagicosHTML(f){
   const L=pjAtqMagicos(f);if(!L.length)return '';
-  const li=a=>'<li class="act pjauto" data-n="'+esc(a.n)+'"><span class="noi18n pjatn"><b'+pjHv('conjuros',a.n)+'>'+esc(a.n)+'</b><small class="pcsub">'+esc([a.lv?T('Nivel')+' '+a.lv:T('Truco'),a.rg,a.nota].filter(Boolean).join(' · '))+'</small></span>'
+  const li=a=>'<li class="act pjauto" data-n="'+esc(a.n)+'"><span class="noi18n pjatn"><b'+pjHv('conjuros',a.n)+'>'+esc(a.n)+'</b><small class="pcsub">'+esc([a.lv?T('Nivel')+' '+a.lv:T('Truco'),a.L>a.lv?T('con espacio de nivel')+' '+a.L:'',a.rg,a.nota].filter(Boolean).join(' · '))+'</small></span>'
    +'<span class="pjatt"><small>'+esc(a.tipo==='hit'?T('Para acertar'):a.tipo==='save'?T('Salvación'):T('Sin tirada'))+'</small>'
    +(a.tipo==='hit'?'<button type="button" class="rl" data-roll="hit" data-mod="'+a.atq+'"'+penAttr(f)+' data-lbl="'+esc(a.n)+'" title="'+esc(T('Tirar ataque'))+'"'+claveAttr('ataque')+'>1d20 '+pjSgn(a.atq)+'</button>'
      :a.tipo==='save'?'<b>'+esc(T('CD'))+' '+a.cd+(a.ab?' '+esc(a.ab.toUpperCase()):'')+'</b>':'<b>—</b>')+'</span>'
-   +'<span class="pjatt"><small>'+esc(T('Daño'))+(a.dmg?' · '+esc(a.dmg):'')+'</small><button type="button" class="rl" data-roll="dmg" data-ex="'+esc(a.dado)+'" data-ty="'+esc(a.dmg.toLowerCase())+'" title="'+esc(T('Tirar daño'))+'">'+esc(a.dado)+'</button></span></li>';
+   +'<span class="pjatt"><small>'+esc(T('Daño'))+(a.dmg?' · '+esc(a.dmg):'')+'</small><button type="button" class="rl" data-roll="dmg" data-ex="'+esc(a.dado)+'" data-ty="'+esc(a.dmg.toLowerCase())+'" title="'+esc(T('Tirar daño'))+'">'+esc(a.dado)+'</button>'+pjDanoOtro(a)+'</span></li>';
   return '<h4 class="pjsubt">'+esc(T('Automáticos mágicos'))+' <small>'+esc(T('trucos y conjuros preparados que hacen daño'))+'</small></h4><ul class="pjlist">'+L.map(li).join('')+'</ul>';
 }
 function pjAtqHTML(f){
@@ -218,13 +217,13 @@ function pjMagiaHTML(f,partes){
   const fila=(n,lv)=>{const d=pjSpDatos(f,n,mg),sp=d&&d.sp;
     const imp=d&&mg&&d.tipo==='hit'?'<button type="button" class="rl" data-roll="hit" data-mod="'+mg.atq+'"'+penAttr(f)+' data-lbl="'+esc(n)+'" title="'+esc(T('Tirar ataque'))+'"'+claveAttr('ataque')+'>'+pjSgn(mg.atq)+'</button><small>'+esc(T('Ataque'))+'</small>'
       :d&&mg&&d.tipo==='save'?'<b>'+esc(T('CD'))+' '+mg.cd+'</b>'+(d.ab?'<small>'+esc(d.ab.toUpperCase())+'</small>':''):'';
-    const dano=d&&d.dado?'<button type="button" class="rl" data-roll="dmg" data-ex="'+esc(d.dado)+'" data-ty="'+esc(d.dmg.toLowerCase())+'" title="'+esc(T('Tirar daño'))+'">'+esc(d.dado)+'</button>'+(d.dmg?'<small>'+esc(d.dmg)+'</small>':''):'';
+    const dano=d&&d.dado?'<button type="button" class="rl" data-roll="dmg" data-ex="'+esc(d.dado)+'" data-ty="'+esc(d.dmg.toLowerCase())+'" title="'+esc(T(d.cura?'Tirar curación':'Tirar daño'))+'"'+(d.cura?' data-cura':'')+'>'+esc(d.dado)+'</button><small>'+esc([d.dmg,d.nota].filter(Boolean).join(' · '))+'</small>'+pjDanoOtro(d)+(d.L>lv?'<small class="pjsp-esp">'+esc(T('Espacio de nivel')+' '+d.L)+'</small>':''):'';
     const siempre=(f.magia.sp||[]).includes(n),por=siempre?pjSpOrigen(f,n):'';
     const est=siempre?'':lv?'<label'+(fijo?' title="'+esc(T('Cambia al subir de nivel'))+'"':'')+'><input type="checkbox" data-pjspprep data-n="'+esc(n)+'"'+(f.magia.prep.includes(n)?' checked':'')+(fijo?' disabled':'')+'> '+esc(T('Preparado'))+'</label>':'';
     return '<li class="act" data-n="'+esc(n)+'">'
       +cel('Nombre','<b class="noi18n"'+pjHv('conjuros',n)+'>'+esc(n)+'</b>'+(sp&&SCHOOLS[sp.sch]?'<small>'+esc(SCHOOLS[sp.sch])+'</small>':'')+'','pjspn')
-      +cel('Alcance',sp?'<span title="'+esc(sp.rg||'')+'">'+esc(pjSpAlc(sp.rg))+'</span>':'')+cel('Imp. / CD',imp)+cel('Daño',dano)+cel('Notas',sp?pjSpNotas(sp):'')
-      +'<span class="pjspc ctl">'+est+'</span>'   // los conjuros no se borran desde la hoja: cambiarlos es una decisión (subida de nivel o descanso) con su propia pantalla
+      +cel('Alcance',sp?'<span title="'+esc(sp.rg||'')+'">'+esc(pjSpAlc(sp.rg))+'</span>':'')+cel('Imp. / CD',imp)+cel(d&&d.cura?'Cura':'Daño',dano)+cel('Notas',sp?pjSpNotas(sp):'')
+      +'<span class="pjspc ctl">'+est+(lv&&(siempre||f.magia.prep.includes(n))&&!Ficha.muerto(f)?'<button type="button" class="btn sm" data-act="pjsplanza" data-sp="'+esc(n)+'" data-lv="'+lv+'" aria-haspopup="dialog">'+esc(T('Lanzar'))+'</button>':'')+'</span>'   // los conjuros no se borran desde la hoja: cambiarlos es una decisión (subida de nivel o descanso) con su propia pantalla
       +(siempre?'<span class="pjsp-sub"><span class="pjtag pjsiempre">'+esc(T('Siempre preparado'))+'</span>'+(por?'<span class="noi18n">'+esc(T('por'))+' '+esc(por)+'</span>':'')+'</span>':'')+'</li>';};
   const niveles=Object.keys(grupos).map(Number).sort((x,y)=>x-y);
   /* La aptitud mágica sale de la clase (o de la dote/especie al crear el personaje) y no se elige en la hoja: aquí solo se resume. Si aún no hay ninguna y la ficha ya tiene conjuros, se deja fijar una vez. */

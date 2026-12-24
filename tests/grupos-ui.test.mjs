@@ -68,6 +68,7 @@ const TAIL=`<script>
     host.innerHTML=sbHTML(tpl(cm.tpl),cm);
     ok('el panel enseña los conjuros y espacios de la ficha',!!host.querySelector('[data-act="cast"][data-sp="Bola de fuego"]')&&host.querySelectorAll('[data-act="slot"]').length>=9);
     host.querySelector('[data-act="cast"][data-sp="Bola de fuego"]').click();await wait(200);
+    {const m=document.querySelector('#mtmenu'),o=m&&!m.hidden&&m.querySelector('[data-tac="op"]');if(o){o.click();await wait(200);}}   // con varios niveles de espacio, pregunta: el primero es el del conjuro
     ok('lanzar gasta un espacio de nivel 3 de la ficha',PJC.find(x=>x.id==='c3').slotsUsados[2]===1);
     host.remove();
     pjProy('c3');grpAct('grpmuere',{dataset:{id:m2.id}});await wait(100);

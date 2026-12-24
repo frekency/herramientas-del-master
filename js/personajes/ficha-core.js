@@ -1398,6 +1398,39 @@ function fijarPG(f,hp,temp){const g=copia(f);g.hp=int(hp,0,hpMax(g),g.hp);g.temp
 /* Marca como gastados exactamente n espacios del nivel lv (n=0 los devuelve todos): es lo que hacen las casillas del panel de turno. */
 function fijarEspacios(f,lv,n){const g=copia(f),e=espacios(g);lv=int(lv,1,9);const pa=e.pact&&e.pact.nivel===lv?e.pact.n:0,total=e.slots[lv-1]+pa;
   n=int(n,0,total);const normales=Math.min(n,e.slots[lv-1]);g.slotsUsados[lv-1]=normales;if(pa)g.pactUsados=Math.min(pa,n-normales);return ok(g);}
+/* ---------- los dados de un conjuro ----------
+   Salen de su texto: el daño («8d6 de daño de fuego») o la curación («recupera… 2d8 más tu modificador»), y lo que suben con un espacio mayor («aumenta en 1d6 por cada nivel por encima de 3»).
+   sp: el conjuro {lv, d}; o: {L: nivel del espacio, nv: nivel del personaje (los trucos), mod: su modificador por aptitud mágica}.
+   → {dado, dmg, cura, nota, otro, sube} o null si no hay nada que tirar. otro: {dado, dmg}, un segundo daño que es el que sube (Cuchillo de hielo); sube: si un espacio mayor cambia lo que se tira */
+const CONJ_CUANTOS={un:1,una:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6};
+function conjuroDados(sp,o={}){
+  const lv=+(sp&&sp.lv)||0,txt0=String(sp&&sp.d||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' '),t=fold(txt0),mas=lv?Math.max(0,int(o.L,lv,9,lv)-lv):0,nv=int(o.nv,1,20,1),tier=nv>=17?4:nv>=11?3:nv>=5?2:1;
+  const con=(n,c,k)=>n+'d'+c+(k?(k>0?'+':'-')+Math.abs(k):''),num=s=>+String(s||'').replace(/\s/g,'')||0,mod=int(o.mod,-10,20,0),llano=s=>/^[a-z]+$/.test(s)&&!/^(adicional|por|extra|al|a|y|inicial|igual)$/.test(s);
+  const up=lv?/(?:aument\w*(?: el dano)?(?: en)?|\()\s*(\d+)d(\d+)\b[^.]{0,60}?por (?:cada )?nivel\b/.exec(t):null;
+  // el daño: «8d6 de daño de fuego», «5d8 daño de fuego» o «daño de fuego igual a 3d6 más tu modificador por aptitud mágica»
+  let m=/(\d+)d(\d+)((?:\s*[+-]\s*\d+(?:d\d+)?)?)\s+(?:de\s+)?dano(?:\s+(?:de|del|por))?\s+([a-z]+)/.exec(t),n=0,c=0,k=0,cola='',tipo='',cura=false;
+  if(m&&!llano(m[4]))m=null;
+  if(m){n=+m[1];c=+m[2];const r=m[3].replace(/\s/g,'').replace(/(\d)d0$/,'$10');if(/d/.test(r))cola=r;else k=num(r);   // «3d0» es un 30 mal escrito en el texto
+    tipo=m[4]==='tipo'?'a elegir':txt0.slice(m.index+m[0].length-m[4].length,m.index+m[0].length);}
+  else if((m=/dano (?:de |por )?([a-z]+) igual a (\d+)d(\d+) (?:\+|mas) tu modificador/.exec(t))){n=+m[2];c=+m[3];k=mod;const i=m.index+m[0].indexOf(m[1]+' igual');tipo=txt0.slice(i,i+m[1].length);}
+  else if((m=/(?:recupera\w*|restaura\w*)[^.]{0,60}?(\d+)d(\d+)(?:\s*\+\s*(\d+))?(\s*(?:mas|\+) tu modificador)?/.exec(t))){n=+m[1];c=+m[2];k=num(m[3])+(m[4]?mod:0);cura=true;}
+  if(!n)return null;
+  let nota='',otro=null,sube=false;
+  if(!lv){if(/mejora de truco/.test(t)){if(/rayos a nivel/.test(t))nota=tier+(tier===1?' rayo':' rayos');else n*=tier;}}
+  else{
+    const p=/\b(dardo|rayo) adicional por cada nivel/.exec(t);
+    if(p){const b=new RegExp('\\b('+Object.keys(CONJ_CUANTOS).join('|')+'|\\d+) '+p[1]+'s?\\b').exec(t),x=(b?CONJ_CUANTOS[b[1]]||+b[1]:1)+mas;sube=true;nota=x+' '+p[1]+(x===1?'':'s');
+      if(/aciertan? a la vez|automaticamente/.test(t)){n*=x;k*=x;}}   // los dardos aciertan solos: van juntos en una tirada; cada rayo tiene su ataque y su daño
+    else if(up){sube=true;
+      if(+up[2]===c)n+=mas*up[1];
+      else{const q=new RegExp('(\\d+)d'+up[2]+'\\s+(?:de\\s+)?dano (?:de |por )?([a-z]+)').exec(t);
+        if(q)otro={dado:con(+q[1]+mas*up[1],up[2],0),dmg:txt0.slice(q.index+q[0].length-q[2].length,q.index+q[0].length)};else sube=false;}}
+    else if(cura){const f=/aumenta\w* en (\d+) por (?:cada )?nivel/.exec(t);if(f){sube=true;k+=mas*f[1];}}
+  }
+  return {dado:con(n,c,k)+cola,dmg:tipo,cura,nota,otro,sube};
+}
+/* Los niveles de espacio con los que se puede lanzar ahora un conjuro de nivel lv: [{L, quedan}]. spc: {slots, used}, como el de comoCombatiente (el pacto ya va sumado) */
+const conjuroNiveles=(spc,lv)=>lv<1?[]:(spc&&spc.slots||[]).map((n,i)=>({L:i+1,quedan:(+n||0)-(+(spc.used||[])[i]||0)})).filter(x=>x.L>=lv&&x.quedan>0);
 /* Gasta un espacio del nivel lv o, si no queda, del siguiente que tenga (también el de pacto). Devuelve el nivel usado. */
 function lanzar(f,lv,ctx){
   const g=copia(f),e=espacios(g);
@@ -1486,7 +1519,7 @@ function comoCombatiente(f){
   {const se=visTxt(visDe(f));if(se)o.se=se;if(f.vis)o.vis={...f.vis};}   // se: los sentidos que valen, como los de una criatura; vis: solo lo puesto a mano (manda sobre el texto)
   if(f.otras.idiomas.length)o.la=f.otras.idiomas.join(', ');
   if(f.ataques.length)o.a=f.ataques.map(a=>[a.n,'Ataque: '+(a.b>=0?'+':'')+a.b+(a.dano?'. Impacto: '+a.dano+(a.tipo?' de daño '+a.tipo:''):'')+(a.nota?'. '+a.nota:'')]);
-  if(lanza)o.spc={ab:hab?HAB_ES[hab]:'',dc:mg?mg.cd:null,atk:mg?mg.atq:null,slots,used:usados,list:f.conjuros.slice()};
+  if(lanza)o.spc={ab:hab?HAB_ES[hab]:'',dc:mg?mg.cd:null,atk:mg?mg.atq:null,slots,used:usados,list:f.conjuros.slice(),nv:nivel(f),mod:hab?mod(f.car[hab]):0};
   return o;
 }
 /* Un personaje se UNE a una campaña (o a un one-shot) SIN copiarse, y solo puede estar en una a la vez.
@@ -1531,5 +1564,5 @@ function sustituir(lista,idViejo,idNuevo,estadoViejo,ctx){
   const n2=copia(r2.f);n2.jugador=v.jugador;
   return {ok:true,lista:lista.map(x=>x.id===v.id?r1.f:x.id===n.id?n2:x)};
 }
-return {visNorm,visAuto,visDe,visTxt,monturaVis,monturaVisAuto,fijarPGMontura,MONTURAS,MAX_MONTURAS,monturaCarga,monturaAnadir,monturaEditar,monturaQuitar,monturaImg,monturaPasar,carga,sintonia,prepFormula,conSubclases,conjurosExtra,listasExtra,oroTotal,invUbicar,invPeso,pesoKg,desdeRoliando,conflictos,HAB_NOM,HABIL,PERS,OTRAS,DEFS,salvas,salvBonus,habBonus,pasiva,magia,habilidadSet,salvacionSet,ataqueAnadir,ataqueQuitar,rasgoAnadir,rasgoQuitar,retratoSet,retratoActual,conjuroNivel,conjuroPreparar,listaAnadir,listaQuitar,cambiar,vista,resolver,resolverTodos,retirar,invAnadir,invQuitar,invMarcar,invUsar,invRecargar,invCantidad,invContenido,maestriaCupo,maestriaSet,maestriaCambiar,sincDiario,libroEscribir,libroBorrar,tienePluma,MAX_LIBROS,MAX_ENT_LIBRO,MAX_X_LIBRO,MAX_TEXTO_LIBROS,invGuardar,decisiones,decisionCerrar,trucoLinaje,conjuroSustituir,normPoliticas,POLITICAS_DEFECTO,POLITICAS,GRUPO_DE,MON,unir,quitar,enCampana,cambiarEstado,sustituir,fijarPG,fijarEspacios,lanzar,conjuroAnadir,conjuroQuitar,comoCombatiente,AB,XP,CLASES,dmAnotar,dmQuitar,devolverSlot,devolverPact,devolverRecurso,nuevoRecurso,quitarRecurso,recursosClase,sincRecursos,rasgosNivel,iniciativa,velTxt,penTir,penVel,nivelDa,nivelFalta,subirNivel,doteLeer,doteOk,doteDa,dotesElegibles,formaValida,formasTope,formasCupo,formaAnadir,formaSustituir,crNum,vdTxt,espItems,sincEspecie,efectosClase,derivados,equipado,statblock,activar,desactivar,norm,mod,nivel,nivelClase,prof,clases,hpMax,dg,espacios,nivelConjMax,conjuroTope,dano,curar,salvMuerte,muerto,revivir,notaMuerte,temporales,usarSlot,usarPact,usarRecurso,descansoCorto,descansoLargo,puedeSubir,conceder,subir,bajar,editar,exportar,importar};
+return {conjuroDados,conjuroNiveles,visNorm,visAuto,visDe,visTxt,monturaVis,monturaVisAuto,fijarPGMontura,MONTURAS,MAX_MONTURAS,monturaCarga,monturaAnadir,monturaEditar,monturaQuitar,monturaImg,monturaPasar,carga,sintonia,prepFormula,conSubclases,conjurosExtra,listasExtra,oroTotal,invUbicar,invPeso,pesoKg,desdeRoliando,conflictos,HAB_NOM,HABIL,PERS,OTRAS,DEFS,salvas,salvBonus,habBonus,pasiva,magia,habilidadSet,salvacionSet,ataqueAnadir,ataqueQuitar,rasgoAnadir,rasgoQuitar,retratoSet,retratoActual,conjuroNivel,conjuroPreparar,listaAnadir,listaQuitar,cambiar,vista,resolver,resolverTodos,retirar,invAnadir,invQuitar,invMarcar,invUsar,invRecargar,invCantidad,invContenido,maestriaCupo,maestriaSet,maestriaCambiar,sincDiario,libroEscribir,libroBorrar,tienePluma,MAX_LIBROS,MAX_ENT_LIBRO,MAX_X_LIBRO,MAX_TEXTO_LIBROS,invGuardar,decisiones,decisionCerrar,trucoLinaje,conjuroSustituir,normPoliticas,POLITICAS_DEFECTO,POLITICAS,GRUPO_DE,MON,unir,quitar,enCampana,cambiarEstado,sustituir,fijarPG,fijarEspacios,lanzar,conjuroAnadir,conjuroQuitar,comoCombatiente,AB,XP,CLASES,dmAnotar,dmQuitar,devolverSlot,devolverPact,devolverRecurso,nuevoRecurso,quitarRecurso,recursosClase,sincRecursos,rasgosNivel,iniciativa,velTxt,penTir,penVel,nivelDa,nivelFalta,subirNivel,doteLeer,doteOk,doteDa,dotesElegibles,formaValida,formasTope,formasCupo,formaAnadir,formaSustituir,crNum,vdTxt,espItems,sincEspecie,efectosClase,derivados,equipado,statblock,activar,desactivar,norm,mod,nivel,nivelClase,prof,clases,hpMax,dg,espacios,nivelConjMax,conjuroTope,dano,curar,salvMuerte,muerto,revivir,notaMuerte,temporales,usarSlot,usarPact,usarRecurso,descansoCorto,descansoLargo,puedeSubir,conceder,subir,bajar,editar,exportar,importar};
 })();

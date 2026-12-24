@@ -197,11 +197,12 @@ function doRoll(b){
       cuenta:R=>{const ns=[...(V?V.notas:[]),...R.notas];if(k==='hit'&&R.nat20)ns.push(T('¡Crítico! El próximo daño dobla los dados'));const ci=ini?get(cid):null;if(ci)ns.push(T('fijada para')+' '+ci.name);return {notas:ns};}})
       .then(R=>{if(!R)return;const v=R.vals[0];sigue(v[0],v.length>1?v[1]:v[0],true);});
   }else{
-    const crit=critFor===who;critFor=null;
+    const cura=b.dataset.cura!=null,crit=!cura&&critFor===who;if(!cura)critFor=null;   // una curación no hereda el crítico de un ataque
     const ty=b.dataset.ty?tr(DMG,b.dataset.ty):'';
     const finDano=(r,bd)=>{
       const msg=`${who} · ${act}: ${r.v}${ty?' '+ty:''}${crit?' (crítico)':''} — ${r.txt}`;
       if(fi){if(!bd)toast(msg,4800);return;}   // en la hoja no hay objetivos: solo se calcula el daño, sin tocar el combate
+      if(cura){commit(()=>log(msg));toast(`${msg}. Escríbelo en la casilla de quien se cura y pulsa +`,4800);return;}
       commit(()=>{state.lastRoll={v:r.v,lbl:`${ty||'daño'} · ${who}`};log(msg);});
       toast(bd?T('Pulsa − en el objetivo para aplicarlo'):`${msg}. Pulsa − en el objetivo para aplicarlo`,bd?3200:4800);
     };
