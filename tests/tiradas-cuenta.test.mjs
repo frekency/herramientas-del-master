@@ -175,7 +175,7 @@ test('recorte: una pública no desaparece por las privadas posteriores; se conse
 
 // ---------- por texto ----------
 const SQL_CLAVES=f=>{const m=/clave in \(([^)]*)\)/.exec(read(f));assert.ok(m,'sin restricción de claves en '+f);return m[1].match(/\w+/g).sort();};
-const CLAVES9=['bestiario','encuentros','fichas','grupo','modulos','preferencias','tablas','tiradas','tracker'];
+const CLAVES9=['bestiario','encuentros','fichas','grupo','modulos','objetos','preferencias','tablas','tiradas','tracker'];
 
 test('clave nueva: SYNC_KEYS, restricción de datos_usuario (schema.sql y supabase/tiradas.sql, idempotente) y nombre legible',()=>{
   const hoja=read('js/cuenta/claves-cuenta.js');
@@ -183,6 +183,7 @@ test('clave nueva: SYNC_KEYS, restricción de datos_usuario (schema.sql y supaba
   assert.match(read('js/dados/historial-tiradas.js'),/const HISTKEY='combat-tiradas-v1'/);
   assert.deepEqual(SQL_CLAVES('supabase/schema.sql'),CLAVES9);
   assert.deepEqual(SQL_CLAVES('supabase/tiradas.sql'),CLAVES9);
+  assert.deepEqual(SQL_CLAVES('supabase/objetos.sql'),CLAVES9);
   const sql=read('supabase/tiradas.sql');
   assert.match(sql,/alter table public\.datos_usuario drop constraint if exists datos_usuario_clave;/);
   assert.match(sql,/alter table public\.datos_usuario add constraint datos_usuario_clave\s+check \(clave in \([^)]*'tiradas'\)\) not valid;/);

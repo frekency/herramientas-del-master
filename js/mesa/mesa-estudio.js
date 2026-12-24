@@ -407,7 +407,7 @@ if(msApp()&&(SON.mudo||SON.vol!==100))mesaEnvia({...sonidoMsg(),ventana:'todas'}
    Una capa «mapa» con `mt` no guarda ni imagen ni fichas: enseña el mapa táctico de Combate con ese id, o el que esté en foco ('foco'). Mover una ficha en Combate, en la vista previa, en la
    ventana o en un dispositivo es lo mismo (mesaFichaMueve → colocar): cambia la casilla de la criatura, y mesaTacRefresca vuelve a mandar el mapa a las ventanas que lo enseñan.
    La zona que se ve, las mediciones y el colocar los pone js/combate/mapa-tactico.js (TAC): va después en la cadena de evaluación. */
-const TAC={zona:null,mueve:null,areas:null,vivo:null,coloca:null},TAC_FOCO={},TAC_F={};
+const TAC={zona:null,mueve:null,areas:null,vivo:null,imgs:null,coloca:null},TAC_FOCO={},TAC_F={};
 /* el mapa táctico que enseña la capa c en la ventana n. «El que esté en foco» no salta a uno sin mapa ni a uno fijado en otra ventana: se queda con el último */
 function tacId(c,n=MS.vent){
   if(c.mt!=='foco')return c.mt;
@@ -500,7 +500,7 @@ function tacCapa(c,n,E){
   const id=tacId(c,n),t=state.mapasTacticos.find(x=>x.id===id),d=t&&mtD(id),m=d&&d.mapa;if(!m)return null;
   const g=MapasTacticos.origen(m),cj=tacCaja(c,n,E),z=TAC.zona?TAC.zona(id,m,cj):null,e=z&&z.enc||{x0:0,y0:0,x1:1,y1:1},cur=d.active?d.order[d.turnIdx]:null;
   return {tipo:'mapa',id:c.id,x:c.x,y:c.y,w:c.w,h:c.h,op:c.op,visible:true,fondo:c.fondo,cuad:m.cuad&&!m.propia,src:m.nid?msSrc(m.nid):m.url||PlantillasMapa.src(m),pantalla:cj?cj.lienzo:c.pantalla,titulo:t.mesaNombre===true?t.nombre:'',
-    tac:{w:MapasTacticos.anchoPx(m),h:MapasTacticos.altoPx(m),casilla:m.casilla,ox:g.x,oy:g.y,cols:m.cols,filas:m.filas,...e,real:!!(z&&z.real),...(m.niebla&&m.niebla.on?{niebla:m.niebla.v}:{}),...(m.plano?tacSombra(d):{sombra:''})},vivo:TAC.vivo?TAC.vivo(id,m):null,areas:TAC.areas?TAC.areas(id,m):'',leyenda:TAC.leyenda?TAC.leyenda(id,m):'',leyEn:m.plano?Plano.esquina(m.plano):'se',
+    tac:{w:MapasTacticos.anchoPx(m),h:MapasTacticos.altoPx(m),casilla:m.casilla,ox:g.x,oy:g.y,cols:m.cols,filas:m.filas,...e,real:!!(z&&z.real),...(m.niebla&&m.niebla.on?{niebla:m.niebla.v}:{}),...(m.plano?tacSombra(d):{sombra:''})},vivo:TAC.vivo?TAC.vivo(id,m):null,imgs:TAC.imgs?TAC.imgs(id,m):[],areas:TAC.areas?TAC.areas(id,m):'',leyenda:TAC.leyenda?TAC.leyenda(id,m):'',leyEn:m.plano?Plano.esquina(m.plano):'se',
     tokens:tacFichas(d,m,t.mesaPJ!==true,cur)};
 }
 const tacFirma=e=>JSON.stringify(e.capas.filter(c=>c.tac),(k,v)=>k==='src'||k==='areas'||k==='leyenda'?v.length+v.slice(-24):v);

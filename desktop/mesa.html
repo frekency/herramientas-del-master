@@ -127,6 +127,7 @@ body.solo .cu .t{font-size:clamp(64px,16vw,260px)}body.solo .cu .n{font-size:cla
 .capa.mapa .ley{position:absolute;max-width:45%;object-fit:contain;filter:drop-shadow(0 .4cqh 1cqh #000a);pointer-events:none}
 .capa.mapa .ley:is(.se,.so){bottom:1.5cqh}.capa.mapa .ley:is(.se,.so).con{bottom:7.5cqh}.capa.mapa .ley:is(.ne,.no){top:1.5cqh}.capa.mapa .ley:is(.se,.ne){right:1.5cqh}.capa.mapa .ley:is(.so,.no){left:1.5cqh}
 .capa.mapa .mtok.hueco{background:rgb(0 0 0/.28);border-style:dashed;box-shadow:none}.capa.mapa .mtok.hueco.turno{box-shadow:0 0 0 max(3px,calc(var(--cel)*.06)) #ffd24a}
+.capa.mapa .tab>img.obj{object-fit:contain}
 .capa.mapa .tab>canvas.vivo{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .capa.mapa .velo.lumbre{mix-blend-mode:screen}
 .capa.mapa .velo{position:absolute;inset:0;overflow:hidden;pointer-events:none}.capa.mapa .velo canvas{position:absolute}
@@ -485,6 +486,8 @@ function pintaTac(d,c){
     for(let i=0;i<2;i++){const l=document.createElementNS(N,'path');l.setAttribute('d',p);s.append(l);}b.append(s);}
   if(c.vivo&&window.MapaVivo){const cv=lienzoDe(1,1),k=z.casilla;cv.className='vivo';b.append(cv);   // los objetos y los efectos que se mueven, bajo las puertas y las mediciones
     MapaVivo.crea(cv).pon(c.vivo,{w:z.w/k,h:z.h/k,x:z.ox/k,y:z.oy/k,max:Math.min(2560,Math.max(innerWidth,innerHeight)*devicePixelRatio/Math.max(.25,Math.min(z.x1-z.x0,z.y1-z.y0)))});}
+  for(const i of c.imgs||[])for(const [x,y,t,gi] of i.o){const im=new Image();im.alt='';im.className='obj';im.referrerPolicy='no-referrer';im.onerror=()=>{im.onerror=null;if(window.ObjetosMapa)im.src=ObjetosMapa.REPUESTO;else im.remove();};im.src=i.src;   // los que son una imagen de internet; si no llega, un marco en su sitio
+    im.style.left='calc(var(--cel)*'+(z.ox/z.casilla+x-t/2)+')';im.style.top='calc(var(--cel)*'+(z.oy/z.casilla+y-t/2)+')';im.style.width=im.style.height='calc(var(--cel)*'+t+')';if(gi)im.style.transform='rotate('+gi+'deg)';b.append(im);}
   if(c.areas){const im=new Image();im.alt='';im.src=c.areas;b.append(im);}
   b.append(pintaSombra(z));
   // el resplandor de los fuegos, en tres grupos que laten cada uno a su aire

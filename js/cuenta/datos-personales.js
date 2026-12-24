@@ -20,7 +20,7 @@ import {histRepinta} from '../dados/historial-tiradas.js';
    la cuenta no se movió, y si se movieron los dos gana el último que guarda (lo de aquí se sube sobre la versión de la cuenta). Necesita
    supabase/versiones.sql; sin él no se sincronizan (se avisa). */
 // SPKEY ('combat-sync-v2'): en js/cuenta/claves-cuenta.js, porque js/entrada.js también escribe este registro
-const SP_NOM={tracker:'Combate en curso',bestiario:'Bestiario propio',grupo:'Grupo de personajes',encuentros:'Encuentros guardados',tablas:'Tablas',modulos:'Módulos',preferencias:'Preferencias',fichas:'Fichas libres',tiradas:'Historial de tiradas'};
+const SP_NOM={tracker:'Combate en curso',bestiario:'Bestiario propio',grupo:'Grupo de personajes',encuentros:'Encuentros guardados',tablas:'Tablas',modulos:'Módulos',preferencias:'Preferencias',fichas:'Fichas libres',tiradas:'Historial de tiradas',objetos:'Copias de objetos de mapa'};
 const SP={l:Sincro.vacio(),base:false,bajada:false,uid:'',v2:null,busy:false,disp:{},fallo:false,grandes:new Set()};   // bajada: en esta sesión ya se bajó y fundió lo de la cuenta (no se guarda; scSnapshot no publica «pub:tiradas» antes); fallo: la última pasada no pudo subirlo todo (js/cuenta/marcas.js lo usa para el aviso «No guardado»); uid: cuenta dueña del registro cargado; grandes: claves que no caben en la cuenta (no cuentan como pendientes)
 const spDisp=()=>window.__AppShell?'escritorio':'web';
 /* El registro lleva el uid de su cuenta (como PJSKEY/PJS.uid). Si es de otra (entró otra cuenta en esta pestaña sin cerrar sesión; sin uid = registro antiguo,
@@ -100,6 +100,7 @@ function spRehidratar(claves){
   }catch(e){console.warn('spRehidratar',cl,e);}}
   });
   if(claves.includes('preferencias'))document.dispatchEvent(new CustomEvent('hdm-prefs'));   // las preferencias nuevas ya están en memoria (el tablero de la app rehace sus notas)
+  if(claves.includes('objetos'))document.dispatchEvent(new CustomEvent('hdm-objetos'));   // las copias de los objetos de mapa
   if(claves.includes('tiradas'))try{histRepinta();}catch(e){console.warn('spRehidratar','tiradas',e);}   // el historial abierto y su insignia, aunque haya un campo en uso
   /* Repintado mínimo de la vista abierta. Con un campo en uso (editor de tabla, nombre, notas…) no se repinta nada: lo nuevo ya está en memoria
      y sale en el siguiente pintado. Tablas: solo el índice del libro (tbPintaLista no toca la página derecha, donde está el editor) */

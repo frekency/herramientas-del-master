@@ -1,8 +1,9 @@
-import './generador-mapas.js';   // cadena de evaluación (js/main.js): va tras el Generador de mapas y antes de menu-escritorio
+import './objetos-propios.js';   // cadena de evaluación (js/main.js): va tras los objetos propios y antes de menu-escritorio
 import {$,esc} from '../nucleo/utilidades-iniciales.js';
 import {save,state} from '../combate/estado-combate.js';
 import {toast} from '../combate/combate.js';
 import {render} from '../combate/combate-render.js';
+import {objetoPropio,objetosPropios} from './objetos-propios.js';
 import {mtD,mtMenuAbre} from '../combate/mapas-tacticos.js';
 import {mpIcono,mpSvgCuad,mpUsarLugar} from '../combate/mapa-tactico.js';
 import {msMapaDe} from '../mesa/mesa-estudio.js';
@@ -391,18 +392,20 @@ const sel=(k,v,L,et)=>`<label>${et}<select data-go="${k}">${L.map(([x,n])=>`<opt
 /* el catálogo de objetos: los dibujos por grupos, con el estilo del mapa, y un buscador. Un popover: Esc o pulsar fuera lo cierran */
 const muestra=k=>k==='texto'?'<span class="gs-aa" aria-hidden="true">Aa</span>':`<svg class="gs-mini" viewBox="-.56 -.56 1.12 1.12" aria-hidden="true">${Plano.icono(k,Plano.estilo(E.p),true)}</svg>`;
 function catalogo(b){
-  const c=q('.gs-cat'),r=b.getBoundingClientRect();
-  c.innerHTML=`<label class="gm-campo">Buscar un objeto<input type="search" class="gs-busca" data-gs-catb autocomplete="off"></label>`+ObjetosMapa.GRUPOS.map(g=>`<section><h4>${g}</h4><div>${Plano.ELEMENTOS.filter(x=>x.g===g).map(x=>`<button type="button" class="gs-ob" data-gs="ponob" data-k="${x.id}" data-t="${esc(sinAcentos(x.n))}" aria-pressed="${E.herr!=='efecto'&&x.id===O.cosa.k}"${x.s?' title="Macizo: tapa la vista y el paso"':x.oc?' title="Nace oculto a los jugadores: solo lo ves tú"':''}>${muestra(x.id)}${x.oc?`<i class="gs-oc">${mpIcono.oculto}</i>`:''}<span>${x.n}</span></button>`).join('')}</div></section>`).join('')+`<section><h4>Efectos en casillas</h4><div>${Plano.EFECTOS.map(x=>`<button type="button" class="gs-ob" data-gs="ponfx" data-k="${x.id}" data-t="efecto ${esc(sinAcentos(x.n))}" aria-pressed="${E.herr==='efecto'&&x.id===O.efecto.k}">${muestra(x.id)}<span>${x.n}</span></button>`).join('')}</div></section>`+'<p class="gm-nota" data-gs-catn hidden>Ningún objeto se llama así.</p>';
+  const c=q('.gs-cat'),r=b.getBoundingClientRect(),MIOS=objetosPropios();
+  c.innerHTML=`<label class="gm-campo">Buscar un objeto<input type="search" class="gs-busca" data-gs-catb autocomplete="off"></label><button type="button" class="gm-b gs-prop" data-gs="ponprop">Añadir de internet…</button>`+ObjetosMapa.GRUPOS.map(g=>`<section><h4>${g}</h4><div>${MIOS.filter(x=>x.g===g).map(x=>`<div class="gs-mio"><button type="button" class="gs-ob" data-gs="ponob" data-k="${x.id}" data-t="${esc(sinAcentos(x.n))}" aria-pressed="${E.herr!=='efecto'&&x.id===O.cosa.k}">${muestra(x.id)}<span class="noi18n">${esc(x.n)}</span></button><button type="button" class="gs-mio-c" data-gs="ponprop" data-k="${x.id}" aria-label="Cambiar o quitar: ${esc(x.n)}" title="Cambiar o quitar">⋯</button></div>`).join('')+Plano.ELEMENTOS.filter(x=>x.g===g).map(x=>`<button type="button" class="gs-ob" data-gs="ponob" data-k="${x.id}" data-t="${esc(sinAcentos(x.n))}" aria-pressed="${E.herr!=='efecto'&&x.id===O.cosa.k}"${x.s?' title="Macizo: tapa la vista y el paso"':x.oc?' title="Nace oculto a los jugadores: solo lo ves tú"':''}>${muestra(x.id)}${x.oc?`<i class="gs-oc">${mpIcono.oculto}</i>`:''}<span>${x.n}</span></button>`).join('')}</div></section>`).join('')+`<section><h4>Efectos en casillas</h4><div>${Plano.EFECTOS.map(x=>`<button type="button" class="gs-ob" data-gs="ponfx" data-k="${x.id}" data-t="efecto ${esc(sinAcentos(x.n))}" aria-pressed="${E.herr==='efecto'&&x.id===O.efecto.k}">${muestra(x.id)}<span>${x.n}</span></button>`).join('')}</div></section>`+'<p class="gm-nota" data-gs-catn hidden>Ningún objeto se llama así.</p>';
   c.showPopover();const w=c.offsetWidth;c.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left))+'px';c.style.top=r.bottom+6+'px';c.style.maxHeight=Math.max(240,innerHeight-r.bottom-90)+'px';
   c.querySelector('input').focus();
 }
 const sinAcentos=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 function filtraCat(v){
   const c=q('.gs-cat'),t=sinAcentos(v.trim());let n=0;
-  for(const s of c.querySelectorAll('section')){let k=0;for(const b of s.querySelectorAll('.gs-ob')){b.hidden=!b.dataset.t.includes(t);if(!b.hidden)k++;}s.hidden=!k;n+=k;}
+  for(const s of c.querySelectorAll('section')){let k=0;for(const b of s.querySelectorAll('.gs-ob')){b.hidden=!b.dataset.t.includes(t);const m=b.closest('.gs-mio');if(m)m.hidden=b.hidden;if(!b.hidden)k++;}s.hidden=!k;n+=k;}
   c.querySelector('[data-gs-catn]').hidden=!!n;
 }
 // el objeto elegido nace con su tamaño, derecho y, si es una trampa, solo para el máster
+// añade una imagen de internet al catálogo, o cambia una; la añadida queda elegida
+async function propio(b){const k=b.dataset.k;q('.gs-cat').hidePopover();const o=await objetoPropio(k);if(!E)return;if(o){eligeObjeto(o.id);pinta();}else if(k&&q('.gs-que'))catalogo(q('.gs-que'));}
 function eligeEfecto(k){O.efecto={k,modo:'pon'};q('.gs-cat').hidePopover();herr('efecto');q('.gs-lienzo').focus({preventScroll:true});}
 function eligeObjeto(k){const x=Plano.elemento(k);Object.assign(O.cosa,{k,t:x.t||1,g:0,oc:!!x.oc});q('.gs-cat').hidePopover();herr('cosa');q('.gs-lienzo').focus({preventScroll:true});}
 const ANCHO=[[1,met(1)],[2,met(2)],[3,met(3)]];
@@ -703,7 +706,7 @@ function menuMapa(b){
 const ACC={
   pc:()=>q('.gs-file').click(),web:pideUrl,app:b=>mtMenuAbre(b,'¿Qué suelo quieres?',PlantillasMapa.LISTA.map(p=>({t:p.n,img:PlantillasMapa.mini(p.id),fn:()=>deLaApp(p)}))),generar:()=>{location.hash='#generador';},menu:menuMapa,quitaluz:()=>{quitaElegido();q('.gs-lienzo').focus({preventScroll:true});},sincolor:()=>cambio(Plano.cambiaLuz(E.p,E.sel,{c:null})),quitaojo:()=>{E.ojo=null;if(E.herr==='ojo')herr('mano');else vivo();q('.gs-lienzo').focus({preventScroll:true});},gira:()=>{O.cosa.g=(O.cosa.g+45)%360;toast(`Girado ${O.cosa.g}°`);},
   pliega:b=>pasa(vis().pl,b.dataset.c),capave:b=>pasa(vis().no,b.dataset.c),capabl:b=>pasa(vis().bl,b.dataset.c),halla:b=>halla(b.dataset.c,b.dataset.k),jug:b=>jugadores(b.dataset.c,b.dataset.k),todo:()=>{vis().f=null;pinta();},
-  catalogo,ponob:b=>eligeObjeto(b.dataset.k),ponfx:b=>eligeEfecto(b.dataset.k),abre:b=>ve(b.dataset.id),cierra,h:b=>herr(E.herr===b.dataset.h?'mano':b.dataset.h),des:()=>deshace(),reh:()=>deshace(true),mas:()=>zoom(1.4),menos:()=>zoom(1/1.4),ajusta,detecta,
+  catalogo,ponob:b=>eligeObjeto(b.dataset.k),ponprop:propio,ponfx:b=>eligeEfecto(b.dataset.k),abre:b=>ve(b.dataset.id),cierra,h:b=>herr(E.herr===b.dataset.h?'mano':b.dataset.h),des:()=>deshace(),reh:()=>deshace(true),mas:()=>zoom(1.4),menos:()=>zoom(1/1.4),ajusta,detecta,
   quitasala:b=>cambio(Plano.quitaZona(E.p,+b.dataset.i)),explora:()=>usa(true),combate:()=>usa(false),
 };
 function opcion(t){

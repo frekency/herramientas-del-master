@@ -217,3 +217,23 @@ test('los efectos siguen sobre el dibujo al cambiar la cuadrícula',()=>{
   const p=P.ponEfecto(P.vacio(),'fuego',[[1,1]]),r=P.reescala(p,{casilla:50,offx:0,offy:0},{casilla:25,offx:0,offy:0});
   assert.deepEqual(plano(P.celdas(P.efectos(r)[0])).sort(),[[2,2],[2,3],[3,2],[3,3]]);
 });
+test('objetos de internet: el plano lleva lo suyo, solo entran enlaces https y a la mesa van aparte, sin lo oculto ni lo que tapa la niebla',()=>{
+  const O=W.ObjetosMapa,u='https://x.y/llama.gif?a=1&b=2',k=O.idDe(u),im={[k]:{n:'Llama <b>"azul"',g:'Exterior',t:3,u}},b={...P.vacio(),im};
+  assert.equal(P.cosas(P.norm({...P.vacio(),im:{'u-malo':{n:'x',u:'http://x.y/a.png'}},e:[{k:'u-malo',x:1,y:1}]})).length,0);
+  const p=P.norm({...b,e:[{k,x:1.5,y:1.5,t:3,g:90},{k,x:7.5,y:1.5},{k,x:2.5,y:2.5,oc:true},{k:'mesa',x:4,y:4}]});
+  assert.deepEqual(plano(p.im),{[k]:{n:'Llama b azul',g:'Exterior',t:3,u}});assert.deepEqual(plano(P.norm(p)),plano(p));
+  assert.deepEqual(plano(P.imagenes(p,x=>x<5)),[{src:u,o:[[1.5,1.5,3,90]]}]);
+  assert.deepEqual(plano(P.vivo(p,{}).ob.map(o=>o[0])),['mesa'],'los demás van al lienzo, debajo');
+  assert.ok(P.svgCosas(p,{todos:true}).includes('href="https://x.y/llama.gif?a=1&amp;b=2"'));assert.doesNotMatch(P.svgMesa(p),/https:/,'una imagen no puede cargar otra de fuera');
+  assert.equal('im' in P.norm({...p,e:p.e.filter(e=>e.k==='mesa')}),false,'sin usarla, el mapa la suelta');
+  assert.ok(P.capas(p).some(c=>c.id==='Exterior'&&c.n===3));assert.ok(P.leyenda(p).some(x=>x.n==='Llama b azul'));
+  // con copia en la cuenta, la copia; al quitarla del catálogo, el mapa sigue igual
+  const c='data:image/webp;base64,AAAA';O.cuenta([O.propioOk({id:k,n:'Llama',g:'Exterior',t:3,u})],{[k]:c});assert.equal(P.imagenes(p)[0].src,c);O.cuenta([]);assert.ok(P.imagenes(p).length);
+});
+test('WebP animado: junta fotogramas quietos con su duración y su transparencia',()=>{
+  const {webpAnimado}=new Function(read('js/mapas/webp-animado.js').replace(/^export .*$/m,'')+';return {webpAnimado};')();
+  const tr=(id,n)=>[...Buffer.from(id),n,0,0,0,...Array(n+(n&1)).fill(7)],cu=[...Buffer.from('WEBP'),...tr('VP8X',10),...tr('ALPH',3),...tr('VP8 ',6)],q=Uint8Array.from([...Buffer.from('RIFF'),cu.length,0,0,0,...cu]);
+  const b=Buffer.from(webpAnimado([{d:q,ms:90},{d:q,ms:5}],300,2)),F=[];assert.equal(b.readUInt32LE(4),b.length-8);assert.equal(b[20],0x12);assert.equal(b.readUIntLE(24,3),299);
+  for(let i=12;i<b.length;){const n=b.readUInt32LE(i+4);if(b.toString('latin1',i,i+4)==='ANMF')F.push([b.readUIntLE(i+20,3),b.toString('latin1',i+24,i+28),n]);i+=8+n+(n&1);}
+  assert.deepEqual(F,[[90,'ALPH',42],[20,'ALPH',42]]);assert.throws(()=>webpAnimado([{d:new Uint8Array(30),ms:1}],1,1));
+});

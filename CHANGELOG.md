@@ -4,6 +4,13 @@ Todas las versiones de «Herramientas del Máster». El formato sigue [Keep a Ch
 
 Artifact publicado: https://claude.ai/artifact/N4KWLLNZUVYXCYNriSYwtP
 
+## [1.170.0] - 2026-12-24
+### Añadido
+- **Objetos de internet en los mapas:** «Mapas» › «Objeto» › «Añadir de internet…». Se pega el enlace de un PNG, GIF o WebP y queda en el catálogo, en su categoría, para todas las campañas. Los GIF se mueven también en la mesa y en los dispositivos.
+- **Copia opcional** de cada uno en la cuenta, por si el enlace deja de funcionar. Hace falta ejecutar `supabase/objetos.sql`; los enlaces no necesitan nada.
+### Cambiado
+- Web y app tienen que ser de la misma versión: cambia lo que se envía a la mesa.
+
 ## [1.169.0] - 2026-12-24
 ### Añadido
 - **Mapas con movimiento:** hogueras, campamentos, braseros, forjas y velas arden, los árboles se mecen y la luz parpadea con las llamas; si se apaga la luz, se apaga la llama. Objeto nuevo, «Antorcha de pared». Se puede dejar quieto por mapa.

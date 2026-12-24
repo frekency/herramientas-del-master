@@ -140,7 +140,25 @@ function rayado({p},z,paso=.05){
     X.sort((u,v)=>u-v);for(let i=0;i+1<X.length;i+=2)d+=`M${r3(X[i])} ${r3(s-X[i])}L${r3(X[i+1])} ${r3(s-X[i+1])}`;}
   return d;
 }
-const HECHOS=new Map(),mapa=new Map(LISTA.map(e=>[e.id,e])),elemento=k=>mapa.get(k)||null;
+const HECHOS=new Map(),mapa=new Map(LISTA.map(e=>[e.id,e]));
+/* ---------- los que añade el máster ----------
+   Una imagen de internet: {id: 'u-…' (sale de su enlace), n, g, t, u: el enlace}. Se conocen por dos caminos: los de su catálogo (cuenta, js/mapas/objetos-propios.js), que mandan, y los que trae un
+   mapa (registra, al sanear su plano). elemento(id) los da como a los demás, con propio:true y, si hay copia guardada, c: esa imagen. No tienen dibujo por capas: son una imagen (fuente) */
+const ENLACE=/^https:\/\/[^\s"'<>\\]{4,480}$/,PROPIO=/^u-[a-z0-9]{1,16}$/,propios=new Map(),deMapas=new Map();
+const REPUESTO='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96"><rect x="8" y="14" width="80" height="68" rx="6" fill="#efe5ca" stroke="#22313d" stroke-width="5"/><circle cx="32" cy="37" r="8" fill="#22313d"/><path d="M14 74L42 48L56 62L68 50L82 66V76H14Z" fill="#22313d"/></svg>');
+const idDe=u=>{let a=5381,b=52711;for(let i=0;i<u.length;i++){const c=u.charCodeAt(i);a=Math.imul(a,33)^c;b=Math.imul(b,31)^c;}return 'u-'+(a>>>0).toString(36)+(b>>>0).toString(36);};
+function propioOk(o){
+  if(!o||typeof o!=='object'||!PROPIO.test(o.id)||typeof o.u!=='string'||!ENLACE.test(o.u))return null;const t=Number(o.t);
+  return {id:o.id,n:String(o.n??'').replace(/[\u0000-\u001f\u007f<>&"]/g,' ').replace(/\s+/g,' ').trim().slice(0,40)||'Objeto',g:GRUPOS.includes(o.g)?o.g:GRUPOS[0],t:t>=.25&&t<=12?t:1,u:o.u};
+}
+const vivoP=(o,c)=>({...o,propio:true,d:[],...(c?{c}:{})}),COPIA=/^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/=]+$/;
+function cuenta(L,copias={}){for(const [k,o] of propios)if(!deMapas.has(k))deMapas.set(k,o);propios.clear();   // el que se quita sigue valiendo para los mapas abiertos
+  for(const o of L){const c=copias[o.id];propios.set(o.id,vivoP(o,typeof c==='string'&&COPIA.test(c)?c:''));}}
+function registra(id,o){if(mapa.has(id))return;o=propioOk({...o,id});if(o)deMapas.set(id,vivoP(o));}
+const elemento=k=>mapa.get(k)||propios.get(k)||deMapas.get(k)||null;
+const fuente=x=>x.c||x.u,atr=s=>s.replace(/&/g,'&amp;');
+// la imagen de uno en SVG, en su cuadro de 1×1 y sin deformarla. x: más atributos
+const imagen=(e,x='')=>`<image class="pl-img" data-k="${e.id}" href="${atr(fuente(e))}" x="-.5" y="-.5" width="1" height="1"${x}/>`;
 /* el dibujo de un objeto en SVG, en su cuadro de 1×1: siempre el mismo para el mismo objeto y estilo. El color y el grosor los pone CSS. capas: '-o,l', sin esas clases; '+so', solo esas ('so', la
    sombra). Lo que queda no cambia de sitio: el dibujo se puede partir y mover por partes */
 function dibujo(id,est='tinta',capas=''){
@@ -158,5 +176,5 @@ function dibujo(id,est='tinta',capas=''){
 const CSS='.ob-color path,.ob-tinta path{stroke-linejoin:round;stroke-linecap:round}.ob-color path{stroke:#1d140a;stroke-width:.03}.ob-color .f{fill:#c08f55}.ob-color .p{fill:#b0a898}.ob-color .m{fill:#8f98a1}.ob-color .b{fill:#ece0c4}.ob-color .g{fill:#5b4630}.ob-color .v{fill:#6d9450}.ob-color .a{fill:#5f9dbd}'
   +'.ob-color .o{fill:#ec8a32}.ob-color .r{fill:#d9654f}.ob-color .k{fill:#1d140a;stroke-width:.01}.ob-color .l{fill:none;stroke-width:.022}'
   +'.ob-tinta path{stroke:#22313d;stroke-width:.032;fill:#fdfbf3}.ob-tinta .g{fill:#d5dce0}.ob-tinta .a{fill:#dfe8ec}.ob-tinta .k{fill:#22313d;stroke-width:.012}.ob-tinta .l{fill:none;stroke-width:.022}.ob-tinta .ra{fill:none;stroke-width:.017}.ob-tinta .so{fill:#22313d;fill-opacity:.34;stroke:none}';
-return {LISTA,GRUPOS,ESTILOS,elemento,dibujo,CSS};
+return {LISTA,GRUPOS,ESTILOS,elemento,dibujo,CSS,ENLACE,REPUESTO,idDe,propioOk,cuenta,registra,fuente,imagen};
 })();

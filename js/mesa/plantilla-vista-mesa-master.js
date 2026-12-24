@@ -196,7 +196,7 @@ export default String.raw`
               <div class="pf-izq">
               <div id="upd-box" style="display:grid;gap:8px">
                 <h4>Actualizaciones de la app</h4>
-                <p class="pf-nov">Novedades · <a href="#cambios" class="navver" title="Historial de cambios">v1.169</a></p>
+                <p class="pf-nov">Novedades · <a href="#cambios" class="navver" title="Historial de cambios">v1.170</a></p>
                 <p class="pcsub" id="pf-arranque" hidden></p>
                 <p class="pcsub" id="upd-solo" hidden><b>Solo disponible en la app de escritorio.</b> Aquí se ve, pero está bloqueado.</p>
                 <p class="pcsub" id="upd-msg"></p>
@@ -254,6 +254,11 @@ export default String.raw`
             <h3 class="mm-h" id="mm-novedades-h">Novedades</h3>
             <p class="pcsub mm-sub" id="cl-count"></p>
   <ol class="changelog" id="changelog-full">
+    <li><h3>v1.170 <span>24 dic 2026</span></h3><ul>
+      <li><b>Objetos de internet en tus mapas.</b> En «Mapas» › «Objeto» › «Añadir de internet…», pega el enlace de un PNG o un GIF. Queda en tu catálogo, en su categoría, para todas las campañas, y los GIF se mueven también en la mesa.</li>
+      <li><b>Copia opcional.</b> Guarda una versión reducida en tu cuenta por si el enlace deja de funcionar.</li>
+      <li><b>Actualiza la app.</b> La web y la app de escritorio tienen que ser de la misma versión para que la mesa se vea bien.</li>
+    </ul></li>
     <li><h3>v1.169 <span>24 dic 2026</span></h3><ul>
       <li><b>Mapas con movimiento.</b> Las hogueras y antorchas arden, los árboles se mecen y la luz parpadea con las llamas. Si prefieres un mapa quieto, se puede parar en cada uno.</li>
       <li><b>Efectos en casillas.</b> Fuego, humo, hielo, telarañas y más, con el botón «Efectos» o el clic derecho. Una zona medida también puede dejar un efecto en las casillas que toca.</li>

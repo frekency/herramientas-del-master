@@ -300,7 +300,7 @@ function conImagenes(p){
   let q=p;
   if(p.tipo==='imagen'){const s=src(p.src);q=s?{...p,src:s}:{tipo:'aviso',titulo:p.titulo||'',texto:IMG.has(p.src)?'No se ha podido cargar la imagen':'Cargando la imagen…'};}
   else if(p.tipo==='iniciativa')q={...p,lista:p.lista.map(e=>({...e,tok:src(e.tok)}))};
-  else if(p.tipo==='escena')q={...p,fsrc:src(p.fsrc),capas:p.capas.map(c=>c.tipo==='imagen'?{...c,src:src(c.src)}:c.tipo==='mapa'?{...c,src:/^https:/.test(c.src)?c.src:src(c.src),...(c.areas?{areas:src(c.areas)}:{}),tokens:c.tokens.map(t=>({...t,src:src(t.src)}))}:c.src?{...c,src:src(c.src)}:c).filter(c=>c.tipo!=='imagen'&&c.tipo!=='retrato'||c.src)};
+  else if(p.tipo==='escena')q={...p,fsrc:src(p.fsrc),capas:p.capas.map(c=>c.tipo==='imagen'?{...c,src:src(c.src)}:c.tipo==='mapa'?{...c,src:/^https:/.test(c.src)?c.src:src(c.src),...(c.areas?{areas:src(c.areas)}:{}),...(c.imgs?{imgs:c.imgs.map(i=>({...i,src:/^https:/.test(i.src)?i.src:src(i.src)})).filter(i=>i.src)}:{}),tokens:c.tokens.map(t=>({...t,src:src(t.src)}))}:c.src?{...c,src:src(c.src)}:c).filter(c=>c.tipo!=='imagen'&&c.tipo!=='retrato'||c.src)};
   pideImgs(falta);return q;
 }
 function alMarco(p){   // p: las partes que han cambiado; null, todas

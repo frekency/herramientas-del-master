@@ -17,7 +17,7 @@ test('SYNC_KEYS de la hoja coincide con las constantes de cada módulo y no llev
     tracker:k(['js/nucleo/utilidades-iniciales.js','KEY']),bestiario:k(['js/nucleo/utilidades-iniciales.js','BKEY']),
     grupo:k(['js/compendio/modulos.js','PKEY']),encuentros:k(['js/compendio/modulos.js','EKEY']),
     tablas:k(['js/compendio/tablas.js','TKEY']),preferencias:k(['js/nucleo/impresion.js','PREFKEY']),
-    tiradas:k(['js/dados/historial-tiradas.js','HISTKEY'])});   // el historial de tiradas es un bloque de la cuenta (supabase/tiradas.sql admite la clave)
+    tiradas:k(['js/dados/historial-tiradas.js','HISTKEY']),objetos:k(['js/mapas/objetos-propios.js','COPIASKEY'])});   // el historial de tiradas es un bloque de la cuenta (supabase/tiradas.sql admite la clave)
   // las dos que se quitan siguen siendo claves de sus módulos (la restricción de datos_usuario las admite)
   assert.match(HOJA,new RegExp("modulos:'"+cte('js/compendio/modulos.js','MKEY')+"'"));
   assert.match(HOJA,new RegExp("fichas:'"+cte('js/personajes/personajes-motor.js','PJKEY')+"'"));

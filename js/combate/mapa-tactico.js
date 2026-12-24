@@ -915,6 +915,7 @@ TAC.zona=(id,m,cj)=>mesaReal(id,m,cj)||{real:false,enc:mesaEncuadre(id)};
 TAC.mueve=(id,dx,dy,cj)=>{const m=mtD(id).mapa,z=mesaReal(id,m,cj);if(!z||!z.enc)return;zonas.set(id,{x:z.enc.x0*MapasTacticos.anchoPx(m)+dx*m.casilla,y:z.enc.y0*MapasTacticos.altoPx(m)+dy*m.casilla});marcoPinta();mesaViva();};
 TAC.areas=mesaAreas;
 TAC.vivo=(id,m)=>m.plano?Plano.vivo(m.plano,{visto:vistoDe(m)}):null;   // lo que se mueve: los objetos y los efectos que ya ven los jugadores; lo dibuja la propia mesa (MapaVivo)
+TAC.imgs=(id,m)=>m.plano?Plano.imagenes(m.plano,vistoDe(m)):[];   // los objetos que son una imagen de internet
 /* la leyenda de la mesa, como imagen: la del mapa, solo con lo que ya ven los jugadores. Igual que las mediciones: mientras se dibuja vale la anterior */
 const leyendas=new Map();   // por mapa táctico: {f: su dibujo, src}
 TAC.leyenda=(id,m)=>{

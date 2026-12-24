@@ -14,4 +14,4 @@
 
 alter table public.datos_usuario drop constraint if exists datos_usuario_clave;
 alter table public.datos_usuario add constraint datos_usuario_clave
-  check (clave in ('tracker','bestiario','grupo','encuentros','tablas','modulos','preferencias','fichas','tiradas')) not valid;
+  check (clave in ('tracker','bestiario','grupo','encuentros','tablas','modulos','preferencias','fichas','objetos','tiradas')) not valid;

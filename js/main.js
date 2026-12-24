@@ -89,6 +89,7 @@ import './combate/monturas-mapa.js';   // monturas y transportes en el mapa: sac
 import './combate/exploracion.js';   // la pantalla de exploración (#explorar) y los mapas de las escenas de la sesión
 import './mapas/consultar-mapa.js';   // Consultar mapa (#mapa): los lugares de la campaña y sus mapas anidados
 import './mapas/generador-mapas.js';   // el Generador de mapas (#generador, solo máster): un libro a todo lo ancho
+import './mapas/objetos-propios.js';   // los objetos de mapa del máster: imágenes de internet en su catálogo
 import './mapas/gestor-mapas.js';   // la sección «Mapas» (#mapas, solo máster): todos los mapas de la campaña, con sus paredes, puertas, luces y objetos
 import './generadores/tirar-tabla.js';   // «Tirar en una tabla»: las tablas aleatorias por categorías en la Pantalla del máster y en la campaña (botín, nombres, encuentros…)
 import './generadores/generador-pnj.js';   // el Generador de PNJ (#generador-pnj, solo máster)

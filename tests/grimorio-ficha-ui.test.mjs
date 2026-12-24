@@ -371,7 +371,7 @@ const TAIL_LIBRO=`<script>
         ok('F2: «Volver a la hoja» la pasa hacia atrás y no deja restos',v&&limpio()&&body().querySelector('.pjsheet').dataset.tab==='combate');}
       // respaldo: por debajo de 900 px (aquí, fingido para el script), la View Transition de siempre y ningún clon
       {const mm=window.matchMedia;window.matchMedia=x=>String(x).includes('min-width:900px')?{matches:false,media:x,onchange:null,addEventListener(){},removeEventListener(){},addListener(){},removeListener(){}}:mm.call(window,x);
-        try{const b=q('.pjtab[data-t="rasgos"]');b.focus();b.click();const vt=H.matches(':active-view-transition')&&!clones().length&&paginaTr===null;await wait(1000);for(let i=0;i<30&&H.matches(':active-view-transition');i++)await wait(100);   // con el tiempo virtual el giro a veces tarda más de 1 s en acabar
+        try{const b=q('.pjtab[data-t="rasgos"]');b.focus();b.click();const vt=H.matches(':active-view-transition')&&!clones().length&&paginaTr===null;await wait(1000);for(let i=0;i<30&&H.matches(':active-view-transition');i++){await fetch('/__pausa');await wait(100);}   // el tiempo virtual corre sin fotogramas y el giro puede quedarse en 0 ms: la pausa es de tiempo real
           ok('F2: por debajo de 900 px, la View Transition gr-pasa (sin clones) y, al acabar, nada vivo',vt&&limpio()&&!H.matches(':active-view-transition')&&body().querySelector('.pjsheet').dataset.tab==='rasgos'&&document.activeElement===q('.pjtab[data-t="rasgos"]')&&cs('.pjmain').viewTransitionName==='none');}
         finally{window.matchMedia=mm;}
         await pestana('combate');corta();}
@@ -478,6 +478,7 @@ function serve(){
   const srv=http.createServer((q,r)=>{
     const u=decodeURIComponent(new URL(q.url,'http://x').pathname);
     if(u==='/__grimorio-ficha.html'){r.writeHead(200,{'content-type':'text/html; charset=utf-8'});return r.end(paginaTest(head,TAIL));}
+    if(u==='/__pausa')return setTimeout(()=>{r.writeHead(204);r.end();},50);   // tiempo real para que el navegador pinte (el virtual se detiene mientras hay una petición)
     if(u==='/__grimorio-libro.html'){r.writeHead(200,{'content-type':'text/html; charset=utf-8'});return r.end(paginaTest(head,TAIL_LIBRO));}
     if(u==='/__grimorio-pagina.html'){r.writeHead(200,{'content-type':'text/html; charset=utf-8'});return r.end(paginaTest(head,TAIL_G));}
     const f=path.join(ROOT,path.normalize(u).replace(/^([/\\])+/,''));

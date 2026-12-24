@@ -150,6 +150,7 @@ function validarCapa(c, i) {
       if (!o.src && typeof c.src === 'string' && URL_AUDIO.test(c.src)) o.src = c.src;   // un mapa por enlace https
       o.areas = typeof c.areas === 'string' && c.areas.length <= MAX_IMG && IMG.test(c.areas) ? c.areas : '';
       const viv = validarVivo(c.vivo); if (viv) o.vivo = viv;
+      const ims = validarImgs(c.imgs); if (ims.length) o.imgs = ims;
       o.leyenda = typeof c.leyenda === 'string' && c.leyenda.length <= MAX_IMG && IMG.test(c.leyenda) ? c.leyenda : '';
       o.leyEn = ['se', 'so', 'ne', 'no'].includes(c.leyEn) ? c.leyEn : 'se';
       o.titulo = txt(c.titulo, 200);
@@ -199,6 +200,12 @@ function validarVivo(v) {
   return ob.length || fx.length ? { est: v.est === 'color' ? 'color' : 'tinta', ...(v.q ? { q: 1 } : {}), ob, fx } : null;
 }
 
+/* los objetos que son una imagen de internet (Plano.imagenes): cada imagen, por enlace https o incrustada, y dónde sale [x, y, tamaño, giro] */
+function validarImgs(L) {
+  return (Array.isArray(L) ? L : []).filter(i => i && typeof i === 'object' && typeof i.src === 'string' && (URL_AUDIO.test(i.src) || (i.src.length <= MAX_SOMBRA && IMG.test(i.src))) && Array.isArray(i.o)).slice(0, 100)
+    .map(i => ({ src: i.src, o: i.o.filter(Array.isArray).slice(0, 300).map(e => [num(e[0], -1, 401, 0), num(e[1], -1, 401, 0), num(e[2], 0.25, 12, 1), num(e[3], 0, 360, 0)]) })).filter(i => i.o.length);
+}
+
 function validarEscena(p) {
   if (!Array.isArray(p.capas)) return null;
   const capas = [];
@@ -207,7 +214,7 @@ function validarEscena(p) {
     const v = validarCapa(c, capas.length);
     if (!v) continue;
     if (v.src) { bytes += v.src.length; if (bytes > MAX_ESCENA_IMG) return null; }
-    if (v.tipo === 'mapa') { bytes += (v.areas || '').length + (v.leyenda || '').length; if (v.tac && v.tac.sombra) bytes += v.tac.sombra.length; if (v.tac && v.tac.lumbre) bytes += v.tac.lumbre.join('').length; for (const t of v.tokens) bytes += t.src.length; if (bytes > MAX_ESCENA_IMG) return null; }
+    if (v.tipo === 'mapa') { bytes += (v.areas || '').length + (v.leyenda || '').length; if (v.tac && v.tac.sombra) bytes += v.tac.sombra.length; for (const i of v.imgs || []) bytes += i.src.length; if (v.tac && v.tac.lumbre) bytes += v.tac.lumbre.join('').length; for (const t of v.tokens) bytes += t.src.length; if (bytes > MAX_ESCENA_IMG) return null; }
     if (capas.some(x => x.id === v.id)) v.id = v.id + '_' + capas.length;
     capas.push(v);
   }

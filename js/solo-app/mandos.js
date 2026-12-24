@@ -88,7 +88,7 @@ function limpia(p){
   if(p.tipo!=='escena')return p;
   return {...p,fsrc:ref(p.fsrc,1400),capas:p.capas.filter(c=>c.visible!==false).map(c=>{
     if(c.tipo==='imagen')return {...c,src:ref(c.src,1400)};
-    if(c.tipo==='mapa')return {...c,src:c.tac&&HTTPS.test(c.src||'')?c.src:ref(c.src,1400),...(c.areas?{areas:ref(c.areas,1400)}:{}),tokens:(c.tokens||[]).filter(t=>!t.oculto).map(t=>({...t,src:ref(t.src,96)}))};
+    if(c.tipo==='mapa')return {...c,src:c.tac&&HTTPS.test(c.src||'')?c.src:ref(c.src,1400),...(c.areas?{areas:ref(c.areas,1400)}:{}),...(c.imgs&&c.imgs.length?{imgs:c.imgs.map(i=>({...i,src:HTTPS.test(i.src)?i.src:ref(i.src,256)}))}:{}),tokens:(c.tokens||[]).filter(t=>!t.oculto).map(t=>({...t,src:ref(t.src,96)}))};
     if(esAmb(c)){const u=c.visual==='url'&&HTTPS.test(c.vurl||'')?c.vurl:'';return {tipo:c.tipo,id:c.id,x:c.x,y:c.y,w:c.w,h:c.h,op:c.op,visible:true,mezcla:c.mezcla,vsrc:u,vtipo:ES_IMG.test(u)?'imagen':'video',...(c.tipo==='carga'?{src:ref(c.src,1400),t:c.t,mov:c.mov,dado:c.dado}:{})};}   // el sonido suena en la mesa, no en el dispositivo
     return typeof c.src==='string'?{...c,src:ref(c.src,1400)}:c;})};
 }
