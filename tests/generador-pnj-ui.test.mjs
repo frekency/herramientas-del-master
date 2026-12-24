@@ -43,7 +43,7 @@ const TAIL=`<script>
     {const D=document.querySelector('.tt-dlg');ok('la ventana se abre por «Botín»',D&&D.open&&D.querySelector('[data-tt="cat"]').value==='botin');
       D.querySelector('[data-k="3"]').click();ok('tres tiradas, tres resultados',D.querySelectorAll('.tt-res>li').length===3);
       act(D,'guarda').click();ok('al inventario',cpGet(npc.id).campos.inventario.length===1&&cpGet(npc.id).campos.inventario[0].n);
-      act(D,'cierra').click();for(let i=0;i<40&&document.querySelector('.tt-dlg');i++)await wait(50);ok('se cierra',!document.querySelector('.tt-dlg'));}
+      act(D,'cierra').click();ok('se cierra',!document.querySelector('.tt-dlg'));}
     ok('el precio pasa a su casilla',ttObjeto({t:'Rubí (50 po)',n:'x'}).p==='50 po'&&ttObjeto({t:'Rubí (50 po)',n:'x'}).n==='Rubí'&&ttObjeto({t:'Cáliz',n:'Obras de arte de 25 po'}).p==='25 po');
 
     // ---- una fila que solo manda a otra tabla

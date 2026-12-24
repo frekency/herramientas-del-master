@@ -84,10 +84,12 @@ function ttEnsena(n,t){
 }
 const msCartel=c=>({visible:true,op:1,color:'#f1ece0',alin:'centro',negrita:false,...c});
 
+// cierra la ventana y la quita en el acto: el aviso «close» del navegador puede tardar, y hasta entonces habría dos si se abre otra
+const ttCierra=d=>{d.close();d.remove();};
 function ttAct(b){
   const a=b.dataset.tta,el=b.closest('.tt-panel'),c=el&&ttCtx.get(el)||{};
   if(a==='inv'||a==='ses'){const it=cpGet(b.dataset.id);if(it){if(a==='inv')TT.cat='botin';ttAbre({[a]:it.id},a==='inv'?'Botín para «'+cpName(it)+'»':'Tirar en una tabla');}return;}
-  if(a==='cierra'){b.closest('dialog').close();return;}
+  if(a==='cierra'){ttCierra(b.closest('dialog'));return;}
   if(a==='tira'){
     const L=ttDeCat(),t1=L.find(t=>t.id===TT.tabla);if(!L.length){toast('No hay tablas en esta categoría');return;}
     for(let i=0;i<(+b.dataset.k||1);i++){const t=t1||TablasCat.alguna(L);TT.res.unshift({i:++TT.n,...ttSaca(t)});}
@@ -107,7 +109,7 @@ function ttAct(b){
   ttRepinta();
 }
 document.addEventListener('click',e=>{const b=e.target instanceof Element&&e.target.closest('[data-tta]');if(b){ttAct(b);return;}
-  const a=e.target instanceof Element&&e.target.closest('.tt-dlg a[href]');if(a)a.closest('dialog').close();});   // un enlace de la ventana lleva a su página: la ventana sobra
+  const a=e.target instanceof Element&&e.target.closest('.tt-dlg a[href]');if(a)ttCierra(a.closest('dialog'));});   // un enlace de la ventana lleva a su página: la ventana sobra
 document.addEventListener('change',e=>{
   const s=e.target instanceof Element&&e.target.closest('select[data-tt]');if(!s)return;const k=s.dataset.tt;
   if(k==='vent'){TT.vent=+s.value;return;}
