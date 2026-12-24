@@ -81,6 +81,17 @@ test('ambiente: el vídeo o la imagen animada solo admiten enlaces https o archi
     assert.equal(f({ visual: 'archivo', varchivo: n }).visual, '', String(n));
 });
 
+test('pantalla de carga: imagen data:, texto acotado, movimiento conocido y el mismo filtro de vídeo y sonido que el ambiente', () => {
+  const f = o => validar({ tipo: 'escena', capas: [{ tipo: 'carga', ...o }] }).capas[0], P = 'data:image/png;base64,AAAA';
+  const v = f({});
+  assert.deepEqual([v.src, v.t, v.mov, v.dado, v.unavez, v.vsrc, v.sonido], ['', '', '', false, false, '', false]);
+  const c = f({ src: P, nid: 'secreto', t: 'x'.repeat(300), mov: 'izq', dado: true, unavez: true, visual: 'archivo', varchivo: 'hojas.webm', sonido: true, fuente: 'url', url: 'https://x.com/bosque.mp3' });
+  assert.deepEqual([c.src, c.t.length, c.mov, c.dado, c.unavez, c.vsrc, c.vtipo, c.audio, c.sonido], [P, 200, 'izq', true, true, 'app://local/__audios/hojas.webm', 'video', 'https://x.com/bosque.mp3', true]);
+  assert.ok(!('nid' in c));
+  const m = f({ src: 'https://x.com/a.png', mov: 'girar', visual: 'archivo', varchivo: '../a.mp4', sonido: true, fuente: 'url', url: 'http://x.com/a.mp3' });
+  assert.deepEqual([m.src, m.mov, m.vsrc, m.audio, m.sonido], ['', '', '', '', false]);
+});
+
 test('mapa de combate: cuadrícula acotada, fichas validadas y las ocultas no llegan nunca', () => {
   const e = validar({ tipo: 'escena', aspecto: 'auto', capas: [{ tipo: 'mapa', id: 'm', x: 0, y: 0, w: 100, h: 100, celda: 99, pantalla: 5, cuadOp: 9, fondo: 'verde',
     tokens: [{ id: 'a', x: 3, y: 4, tam: 2, n: 'Orco', color: '#d0453c', src: PNG, hp: 50 },
@@ -119,6 +130,17 @@ test('mapa táctico: la niebla solo entra en base64 acotada y el hueco de los pe
   for (const n of ['<img>', 'AAD/+w==', 'https://x.y/a.png', PNG + 'A'.repeat(600_001), '', 5, null]) assert.ok(!('sombra' in capa({ sombra: n }).tac), String(n).slice(0, 9));
   assert.deepEqual(capa({}, [{ id: 'a', hueco: true }, { id: 'b', hueco: 'si' }]).tokens.map(t => t.hueco), [true, false]);
   assert.deepEqual(capa({}, [{ id: 'a', dir: 450.2, mnt: 'm' }, { id: 'b', dir: 'x', mnt: 'coche' }, { id: 'c', dir: 90, oculto: true }]).tokens.map(t => [t.id, t.dir, t.mnt]), [['a', 90, 'm'], ['b', undefined, undefined]], 'hacia dónde mira, en grados, y si es montura; de una oculta, nada');
+});
+
+test('mapa táctico: lo que se mueve y su resplandor llegan acotados, y lo que no se entiende no entra', () => {
+  const tac = { w: 2800, h: 1960, casilla: 70, ox: 0, oy: 0, cols: 40, filas: 28, x0: 0, y0: 0, x1: 1, y1: 1, real: false };
+  const capa = (vivo, t = {}) => validar({ tipo: 'escena', capas: [{ tipo: 'mapa', id: 'm', x: 0, y: 0, w: 100, h: 100, tac: { ...tac, ...t }, tokens: [], vivo }] }).capas[0];
+  const v = { est: 'color', ob: [['hoguera', 2.5, 3.5, 1, 0, 1, 0]], fx: [['fuego', [1, 1, 2, 1]], ['zona', [4, 4], '#8e44ad']] };
+  assert.deepEqual(capa(v).vivo, v);
+  assert.deepEqual(capa({ ob: [['<img>', 1, 1], 5, ['arbol', 9999, 'x', 99, 0, 7, 'si']], fx: [['fuego', 'x'], ['zona', [1, 1], 'url(x)']] }).vivo, { est: 'tinta', ob: [['arbol', 401, 0, 12, 0, 1, 1]], fx: [['zona', [1, 1]]] });
+  for (const n of [null, 5, {}, { ob: 'x' }]) assert.ok(!('vivo' in capa(n)));
+  assert.deepEqual(capa(v, { lumbre: [PNG, '', 'https://x.y/a.png', PNG] }).tac.lumbre, [PNG, '', '']);
+  assert.ok(!('lumbre' in capa(v, { lumbre: ['', 5] }).tac));
 });
 
 test('iniciativa: tope de filas y ronda acotada', () => {

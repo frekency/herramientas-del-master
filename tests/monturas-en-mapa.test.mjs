@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {read} from './lib.mjs';
 
-const W={};for(const f of ['objetos-mapa-core','plano-core','niebla-core','mapas-tacticos-core','partida-core']){new Function('window',read(`js/combate/${f}.js`))(W);Object.assign(globalThis,W);}   // en la página, los núcleos se ven entre sí por window
+const W={};for(const f of ['objetos-mapa-core','mapa-vivo-core','plano-core','niebla-core','mapas-tacticos-core','partida-core']){new Function('window',read(`js/combate/${f}.js`))(W);Object.assign(globalThis,W);}   // en la página, los núcleos se ven entre sí por window
 const M=W.MapasTacticos;
 // dos personajes, un orco, un poni (2 × 2, una plaza) en (3, 3) y un carro (3 × 3, cuatro plazas) en (12, 3)
 const tam=c=>c.mnt?c.mnt.tam:1;

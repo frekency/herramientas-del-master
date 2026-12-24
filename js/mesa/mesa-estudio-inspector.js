@@ -2,7 +2,7 @@ import './mesa-estudio.js';
 import {mesaMedida} from './mesa-envio.js';
 import {$,esc,ic} from '../nucleo/utilidades-iniciales.js';
 import {getAny,toast} from '../combate/combate.js';
-import {mesaSonidoGen,msNotaPublica,msSonidoHTML,TAC,tacCaja,mesaTactiza,msMapaDe,msMarcaMapa,msTactizable,tacId,MS,MS_DEF,msApp,msCambio,msCombate,msCuenta,msEj,msEstado,msEstV,msGrupoResumen,msId,msLoad,msNom,msNorm,msNormTok,msNum,msPlSel,msPrev,msSelC,msSrc,msVer} from './mesa-estudio.js';
+import {esAmb,esCarga,mesaSonidoGen,msNotaPublica,msSonidoHTML,TAC,tacCaja,mesaTactiza,msMapaDe,msMarcaMapa,msTactizable,tacId,MS,MS_DEF,msApp,msCambio,msCombate,msCuenta,msEj,msEstado,msEstV,msGrupoResumen,msId,msLoad,msNom,msNorm,msNormTok,msNum,msPlSel,msPrev,msSelC,msSrc,msVer} from './mesa-estudio.js';
 import {state} from '../combate/estado-combate.js';
 import {mtCrear,mtD,mtExiste,mtNombre} from '../combate/mapas-tacticos.js';
 import {mpColocarLibres,mpPonerImagen,mpPonerPlantilla} from '../combate/mapa-tactico.js';
@@ -17,7 +17,7 @@ import {audCarga,IMGIDX} from '../cuenta/copias.js';
    - derecha, la ventana elegida: sus pestañas (#ms-vents), la vista previa con el manejo directo (.ms-stage; #ms-ver cambia entre lo que se prepara y lo que ven los jugadores, msVer), las acciones de la capa elegida (#ms-selb) y las de la ventana (#ms-under).
    MS.det recuerda qué renglones están abiertos (se repintan a menudo); de los dos de arriba, solo uno a la vez (name). */
 const MS_FUND=[[0,'Corte seco'],[400,'Fundido rápido'],[1000,'Fundido suave'],[2000,'Fundido lento']];
-const MS_IC={imagen:'image',texto:'scroll',iniciativa:'sword',grupo:'people',cuentas:'hourglass',mapa:'map',ambiente:'wind',dados:'d20',nota:'book',retrato:'user',turno:'next',tiradas:'list'};
+const MS_IC={imagen:'image',texto:'scroll',iniciativa:'sword',grupo:'people',cuentas:'hourglass',mapa:'map',ambiente:'wind',dados:'d20',nota:'book',retrato:'user',turno:'next',tiradas:'list',carga:'compass'};
 const msDet=(k,tit,cuerpo,res='')=>'<details class="ms-det" data-msdet="'+k+'"'+(res?' name="ms-bar"':'')+(MS.det[k]?' open':'')+'><summary><span class="ms-det-t">'+esc(T(tit))+'</span>'+res+'</summary><div class="ms-det-c">'+cuerpo+'</div></details>';
 /* lo que se lee con los ajustes plegados: el fondo (con su muestra), la proporción y la transición */
 function msResumen(){
@@ -143,7 +143,7 @@ function msLibHTML(){
   $('#ms-add').innerHTML='<h4>'+esc(T('Añadir a la escena'))+'</h4><div class="ms-add">'
    +an('imagen','Imagen','Zona de imágenes')+an('texto','Texto','Un texto o un título')+an('iniciativa','Iniciativa','Orden de iniciativa del combate')+an('grupo','Grupo','Resumen del grupo: vida, espacios y recursos')
    +'<button type="button" class="btn sm" data-ms="mapael" id="ms-mapab" aria-expanded="'+MS.mapaEl+'" aria-controls="ms-mapael" title="'+esc(T('Un mapa normal o el mapa táctico del combate'))+'">'+ic(MS_IC.mapa)+'<span>'+esc(T('Mapa'))+'</span></button>'+an('cuentas','Cuenta atrás','Una cuenta atrás: trampa, puzle…')+an('ambiente','Ambiente','Vídeo y sonido de ambiente')+an('dados','Dados','Bandeja de dados')
-   +an('nota','Nota','El texto de una nota o un documento de la campaña')+an('retrato','Retrato','Un PNJ, un lugar o cualquier imagen, con su nombre si quieres')+an('turno','Turno','De quién es el turno y quién va después')+an('tiradas','Tiradas','Las últimas tiradas públicas')+'</div><div id="ms-mapael" class="ms-mapael"'+(MS.mapaEl?'':' hidden')+'></div>';
+   +an('nota','Nota','El texto de una nota o un documento de la campaña')+an('retrato','Retrato','Un PNJ, un lugar o cualquier imagen, con su nombre si quieres')+an('turno','Turno','De quién es el turno y quién va después')+an('tiradas','Tiradas','Las últimas tiradas públicas')+an('carga','Pantalla de carga','Una imagen con texto, animación y sonido para narrar un viaje u otra transición')+'</div><div id="ms-mapael" class="ms-mapael"'+(MS.mapaEl?'':' hidden')+'></div>';
   msMapaEl(MS.mapaEl);
   $('#ms-lib').innerHTML='<h4 id="ms-libt"></h4><div class="ms-busca"><input type="search" data-msq value="'+esc(MS.q)+'"><label class="btn sm">'+ic('image')+' <span data-msupt></span><input type="file" accept="image/*" data-msup hidden></label></div>'
    +'<div class="ms-acts ms-libf" id="ms-libf" role="group" aria-label="'+esc(T('Qué se enseña'))+'"></div><div class="ms-acts" id="ms-libm" hidden><button type="button" class="btn sm" data-ms="picktodo">'+esc(T('Ver toda la Galería'))+'</button><button type="button" class="btn sm ghost" data-ms="pickno">'+esc(T('Cancelar'))+'</button></div>'
@@ -158,7 +158,7 @@ function msLibHTML(){
 /* capa de edición sobre la vista previa: cajas que se arrastran y se redimensionan */
 function msBox(c){
   const sel=c.id===MS.sel;
-  return '<div class="msb t-'+c.tipo+(sel?' sel':'')+(c.tipo==='imagen'&&!msSrc(c.nid)||(c.tipo==='nota'||c.tipo==='retrato')&&!cpGet(c.nid)?' vacia':'')+'" data-id="'+esc(c.id)+'" tabindex="0" role="button" aria-label="'+esc(msNom(c))+'" style="'+msPos(c)+'">'
+  return '<div class="msb t-'+c.tipo+(sel?' sel':'')+(c.tipo==='imagen'&&!msSrc(c.nid)||(c.tipo==='nota'||c.tipo==='retrato'||esCarga(c))&&!cpGet(c.nid)?' vacia':'')+'" data-id="'+esc(c.id)+'" tabindex="0" role="button" aria-label="'+esc(msNom(c))+'" style="'+msPos(c)+'">'
    +'<span class="msb-tag">'+esc(msNom(c))+'</span>'+['nw','ne','sw','se'].map(h=>'<i class="msb-h '+h+'" data-h="'+h+'"></i>').join('')+'</div>';
 }
 const msPos=c=>'left:'+c.x+'%;top:'+c.y+'%;width:'+c.w+'%;height:'+c.h+'%';
@@ -219,23 +219,12 @@ function msInsp(){
       +n('n',T('Cuántas'),1,10)+ck('det',T('Con el desglose de los dados'))+'<div class="ms-acts"><a class="btn sm" href="#mesa-master/historial">'+esc(T('Abrir el historial'))+'</a></div>';
     if(c.tipo==='mapa')p+=c.mt?msTacInsp(c):msMapaInsp(c,n,sl,ck);
     if(c.tipo==='ambiente')p+='<p class="hint">'+esc(T('Un vídeo o una imagen animada en bucle sobre la escena y, aparte, un sonido. Ponlo a pantalla completa o solo en una zona, y guarda cada ambiente cuando lo tengas a tu gusto.'))+'</p>'
-      +msAmbLibHTML(c)
-      +'<h4>'+esc(T('Imagen o vídeo'))+'</h4>'
-      +sl('visual',T('Origen'),[['',T('Ninguno')],['url',T('Enlace https (mp4, webm, gif, webp…)')]].concat(window.__AppShell&&window.__AppShell.audios?[['archivo',T('Mi carpeta de ambientes')]]:[]))
-      +msVisualInsp(c)
-      +(c.visual?sl('mezcla',T('Mezcla con la escena'),[['normal',T('Normal (respeta la transparencia del vídeo)')],['pantalla',T('Pantalla: aclara, para luces y brillos')]]):'')
-      +'<h4>'+esc(T('Sonido'))+'</h4>'
-      +ck('sonido',T('Con sonido de ambiente (opcional)'))
-      +(c.sonido?'<label class="f">'+esc(T('Volumen'))+'<input type="range" data-msf="volumen" data-t="n" min="0" max="100" step="5" value="'+c.volumen+'"></label>'
-        +sl('fuente',T('Origen del sonido'),[['url',T('Enlace: mp3 o radio en directo')]].concat(window.__AppShell&&window.__AppShell.audios?[['archivo',T('Mi carpeta de ambientes')]]:[]))
-        +msAudioInsp(c)
-        +'<div class="ms-acts"><button type="button" class="btn sm" data-ms="ambprueba" aria-pressed="'+!!MS.ambOn+'">'+esc(MS.ambOn?T('Parar la prueba'):T('Probar el sonido aquí'))+'</button></div>'
-        +'<p class="hint">'+esc(T('Se silencia con el telón bajado.'))+'</p>':'')
-      +msSonidoHTML()
+      +msAmbInsp(c,sl,ck)
       +'<div class="ms-acts"><a class="btn sm noi18n" href="https://tabletopaudio.com/" target="_blank" rel="noopener noreferrer">♪ Tabletop Audio</a>'
         +audCarga().slice(0,12).map(a=>'<a class="btn sm noi18n" href="'+esc(a.u)+'" target="_blank" rel="noopener noreferrer">♪ '+esc(a.n)+'</a>').join('')
         +'<button type="button" class="btn sm" data-act="audopen">'+esc(T('Mis enlaces de audio'))+'</button></div>'
       +'<p class="hint">'+esc(T('¿Prefieres grabaciones reales? Abre Tabletop Audio (ambientes pensados para rol, gratis) en el navegador y déjalo sonando por los altavoces. Desactiva aquí el sonido para que no se mezclen. No se puede incrustar en la mesa ni se silencia con el telón.'))+'</p>';
+    if(esCarga(c))p+=msCargaInsp(c,sl,ck);
     if(c.tipo==='dados')p+='<p class="hint">'+esc(T('Aquí caen los dados, con física real: no pueden salirse del recuadro. Tira desde «Tirar en la bandeja».'))+'</p>'
       +'<label class="chk"><input type="checkbox" data-ms="confondo"'+(c.fondo?' checked':'')+'> '+esc(T('Con tablero (si no, los dados caen sobre la escena)'))+'</label>'
       +'<div class="ms-geo">'+(c.fondo?'<label class="f">'+esc(T('Tablero'))+'<input type="color" data-msf="fondo" value="'+esc(c.fondo)+'"></label>':'')+'<label class="f">'+esc(T('Dados'))+'<input type="color" data-msf="color" value="'+esc(c.color)+'"></label></div>'
@@ -258,7 +247,32 @@ function msInsp(){
   $('#ms-selb').innerHTML=MS.ver==='viva'?'<p class="hint">'+esc(T('Solo se mira. Al cambiar algo de la escena se vuelve a «Lo que preparo».'))+'</p>':c?'<b>'+ic(MS_IC[c.tipo])+'<span>'+esc(msNom(c))+'</span></b>'+sa('centrar','Centrar','target')+sa('llenar','Pantalla completa','focus')+sa('dup','Duplicar','copy')+sa('del','Quitar','trash')
     :'<p class="hint">'+esc(MS.capas.length?T('Pulsa un elemento para moverlo, cambiar su tamaño o editarlo.'):T('Aquí ves la ventana tal como la verán los jugadores.'))+'</p>';
   msMarco();
-  if(MS.ambOn&&!(c&&c.tipo==='ambiente'&&c.sonido))ambPrueba(false);
+  if(MS.ambOn&&!(c&&esAmb(c)&&c.sonido))ambPrueba(false);
+}
+/* el vídeo o la imagen animada y el sonido de una capa de ambiente o de una pantalla de carga */
+function msAmbInsp(c,sl,ck){
+  return msAmbLibHTML(c)
+  +'<h4>'+esc(T(esCarga(c)?'Animación encima':'Imagen o vídeo'))+'</h4>'
+  +sl('visual',T('Origen'),[['',T('Ninguno')],['url',T('Enlace https (mp4, webm, gif, webp…)')]].concat(window.__AppShell&&window.__AppShell.audios?[['archivo',T('Mi carpeta de ambientes')]]:[]))
+  +msVisualInsp(c)
+  +(c.visual?sl('mezcla',T('Mezcla con la escena'),[['normal',T('Normal (respeta la transparencia del vídeo)')],['pantalla',T('Pantalla: aclara, para luces y brillos')]]):'')
+  +'<h4>'+esc(T('Sonido'))+'</h4>'
+  +ck('sonido',T(esCarga(c)?'Con sonido':'Con sonido de ambiente (opcional)'))
+  +(c.sonido?'<label class="f">'+esc(T('Volumen'))+'<input type="range" data-msf="volumen" data-t="n" min="0" max="100" step="5" value="'+c.volumen+'"></label>'
+      +(esCarga(c)?ck('unavez',T('Suena una sola vez, sin repetirse')):'')
+    +sl('fuente',T('Origen del sonido'),[['url',T('Enlace: mp3 o radio en directo')]].concat(window.__AppShell&&window.__AppShell.audios?[['archivo',T('Mi carpeta de ambientes')]]:[]))
+    +msAudioInsp(c)
+    +'<div class="ms-acts"><button type="button" class="btn sm" data-ms="ambprueba" aria-pressed="'+!!MS.ambOn+'">'+esc(MS.ambOn?T('Parar la prueba'):T('Probar el sonido aquí'))+'</button></div>'
+    +'<p class="hint">'+esc(T('Se silencia con el telón bajado.'))+'</p>':'')
+  +msSonidoHTML();
+}
+function msCargaInsp(c,sl,ck){
+  const it=c.nid&&cpGet(c.nid);
+  return '<p class="hint">'+esc(T('Para narrar un viaje u otra transición: tapa la escena y, al quitarla, vuelve lo que había. Se pone y se quita con el ojo de su capa o en «Ventanas», en la barra de abajo. Guarda la escena como plantilla y podrás ponerla sobre cualquier otra.'))+'</p>'
+    +'<div class="ms-acts"><button type="button" class="btn sm'+(it?'':' primary')+'" data-ms="irimg">'+ic('image')+' '+esc(it?T('Cambiar la imagen'):T('Elegir una imagen'))+'</button>'+(it?'<button type="button" class="btn sm ghost" data-ms="quitaimg">'+esc(T('Quitar la imagen'))+'</button>':'')+'</div>'
+    +'<label class="f">'+esc(T('Texto'))+'<input type="text" data-msf="t" maxlength="200" value="'+esc(c.t)+'" placeholder="'+esc(T('Os adentráis en el bosque…'))+'"></label>'
+    +sl('mov',T('Movimiento de la imagen'),[['acercar',T('Acercarse despacio')],['izq',T('Hacia la izquierda')],['der',T('Hacia la derecha')],['',T('Quieta')]])+ck('dado',T('Con el d20 girando en la esquina'))
+    +msAmbInsp(c,sl,ck);
 }
 /* aviso de que los jugadores no ven aún esa nota, y la decisión de enseñarla de todos modos (priv) */
 const msPrivHTML=(c,it,q,ck)=>msNotaPublica(it)?'':'<div class="ms-aviso" role="note"><p>'+esc(q)+'</p>'+ck('priv',T(c.tipo==='nota'?'Enseñarla de todos modos':'Enseñar su nombre de todos modos'))+'</div>';
@@ -345,7 +359,7 @@ const MS_WEB_N={freesound:'Freesound',jamendo:'Jamendo'},MS_WEB_PEDIR={freesound
 async function msWebEstado(){
   const S=window.__AppShell&&window.__AppShell.sonidosWeb;if(!S)return;
   try{MS.web.claves=await S.estado()||{};}catch{MS.web.claves={};}
-  const c=msSelC();if(c&&c.tipo==='ambiente'&&c.fuente==='url')msInsp();
+  const c=msSelC();if(c&&esAmb(c)&&c.fuente==='url')msInsp();
 }
 function msWebInsp(){
   const S=window.__AppShell&&window.__AppShell.sonidosWeb;if(!S)return '';
@@ -375,7 +389,7 @@ const MS_RADIOS=[['Drone Zone',"https://ice1.somafm.com/dronezone-128-mp3"],['Da
 async function msAudiosCarga(){
   const A=window.__AppShell&&window.__AppShell.audios;if(!A)return;
   try{MS.audCarpeta=await A.carpeta();MS.audList=MS.audCarpeta?await A.lista():[];}catch{MS.audList=[];}
-  const c=msSelC();if(c&&c.tipo==='ambiente')msInsp();
+  const c=msSelC();if(c&&esAmb(c))msInsp();
 }
 /* biblioteca de ambientes: cada uno guarda su vídeo o imagen, su sonido y su volumen (solo enlaces y nombres de archivo; nada de contenido) */
 const AMB_KEY='mesa-ambientes-v1',AMB_CAMPOS=['visual','vurl','varchivo','mezcla','sonido','volumen','fuente','url','archivo','credito'];
@@ -453,6 +467,7 @@ function msPonerImagen(id){
     if(m&&m.tipo==='mapa'){if(modo==='token')msTokNuevos(m,[{nid:id,n:cpName(it).slice(0,40)}]);else{m.nid=id;msInsp();msCambio();}return;}}
   let c=msSelC();
   if(c&&c.tipo==='retrato'){c.nid=id;c.nombre=!!msNotaPublica(it);c.rot='';c.priv=false;msOv();msInsp();msCambio();return;}   // sin publicar, nace sin nombre
+  if(c&&esCarga(c)){c.nid=id;msOv();msInsp();msCambio();return;}
   if(!c||c.tipo!=='imagen'){c=msAnade('imagen');if(!c)return;}
   c.nid=id;delete c.mapa;if(deMapas&&it.tipo==='lugar')c.mapa=true;if(!c.titulo)c.titulo='';
   msOv();msInsp();msCambio();

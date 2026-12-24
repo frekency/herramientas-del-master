@@ -225,6 +225,17 @@ const TAIL=`<script>
     ok('Intro también busca, en Jamendo',window.__bus.length===2&&window.__bus[1][0]==='jamendo'&&window.__bus[1][1]==='bosque');
     await click('[data-act="msapis"]');await wait(200);await click('[data-act="acapidel"][data-p="jamendo"]');await wait(200);acClose();await wait(150);
     ok('se puede borrar la clave desde Cuenta',!q('[data-web="q"]')&&window.__claves.includes('jamendo:')&&window.__cl.jamendo===false);
+    // pantalla de carga: se pone y se quita sobre lo que enseña la ventana, con fundido
+    MS.capas=[];MS.nombre='Viaje';mesaVent(1).abierta=true;await click('[data-ms="add"][data-t="texto"]');await click('[data-ms="add"][data-t="carga"]');
+    const kg=MS.capas[1];
+    ok('nace a pantalla completa y lleva a elegir la imagen',kg.tipo==='carga'&&kg.w===100&&kg.h===100&&kg.mov==='acercar'&&MS.tab==='imagenes');
+    msTab('escena');await typeIn('[data-msf="t"]','El bosque');msEnviar(false,false);
+    const ult=()=>window.__env.filter(x=>x.tipo==='escena').pop();
+    ok('viaja con su texto y sin el id de la nota',ult().capas[1].t==='El bosque'&&!('nid' in ult().capas[1])&&mesaQue(1)==='Pantalla de carga · El bosque');
+    msCargaVer(1,kg.id);
+    ok('al quitarla, con fundido, queda lo de debajo',ult().capas.length===1&&ult().fundido>=800&&!kg.visible);
+    msEnviar(true);ok('un cambio cualquiera sigue sin fundido',ult().fundido===0);
+    msCargaVer(1,kg.id);ok('y se vuelve a poner',ult().capas.length===2&&ult().fundido>=800);
     // una escena guardada de antes (sin estos campos) se sigue cargando
     Store.set('mesa-estudio-v1',JSON.stringify({fondo:'#102030',capas:[{tipo:'iniciativa',x:1,y:1,w:20,h:80}]}));msLoad();
     ok('las escenas antiguas se cargan con valores por defecto',MS.aspecto==='16:9'&&MS.capas[0].orient==='v'&&MS.capas[0].tokens===true);

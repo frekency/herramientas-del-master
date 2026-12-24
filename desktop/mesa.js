@@ -5,7 +5,7 @@ const COLOR = /^#[0-9a-f]{3,8}$/i;
 const MAX_IMG = 6_000_000;
 
 // ---- escenas: capas con posición y tamaño relativos (en %) sobre un lienzo 16:9 ----
-const CAPAS = ['imagen', 'texto', 'iniciativa', 'cuentas', 'dados', 'mapa', 'ambiente', 'grupo', 'nota', 'retrato', 'turno', 'tiradas'];
+const CAPAS = ['imagen', 'texto', 'iniciativa', 'cuentas', 'dados', 'mapa', 'ambiente', 'grupo', 'nota', 'retrato', 'turno', 'tiradas', 'carga'];
 // ambiente: vídeo o imagen animada en bucle y, aparte, un sonido; ambos de un enlace https o de la carpeta de ambientes del usuario
 const URL_AUDIO = /^https:\/\/[^\s"'<>\\]{4,480}$/;
 const ARCHIVO_AUDIO = /^[^\\/:*?"<>|\u0000-\u001f]{1,120}\.(?:mp3|ogg|oga|opus|wav|m4a|aac|flac)$/i;
@@ -31,6 +31,23 @@ const num = (v, min, max, def) => { const n = Number(v); return Number.isFinite(
 const idDe = v => (typeof v === 'string' && /^[\w-]{1,60}$/.test(v) ? { id: v } : {});   // para mandar cambios desde la propia ventana (mesa:accion)
 const txt = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
 
+// ambiente (también el de una pantalla de carga): rellena en `o` el vídeo o la imagen animada y el sonido de `c`
+function ambienteDe(c, o) {
+  const sano = n => typeof n === 'string' && !n.startsWith('.') && !n.includes('..');
+  const vu = c.visual === 'url' && typeof c.vurl === 'string' && URL_AUDIO.test(c.vurl);
+  const va = c.visual === 'archivo' && sano(c.varchivo) && ARCHIVO_VISUAL.test(c.varchivo);
+  o.visual = vu ? 'url' : va ? 'archivo' : '';
+  o.vsrc = vu ? c.vurl : va ? 'app://local/__audios/' + encodeURIComponent(c.varchivo) : '';
+  o.vtipo = ES_IMAGEN.test(o.vsrc) ? 'imagen' : 'video';
+  o.mezcla = c.mezcla === 'pantalla' ? 'pantalla' : 'normal';   // «pantalla» aclara lo que hay debajo: ideal para luces, luciérnagas y rayos de sol
+  const url = c.fuente === 'url' && typeof c.url === 'string' && URL_AUDIO.test(c.url);
+  const arch = c.fuente === 'archivo' && sano(c.archivo) && ARCHIVO_AUDIO.test(c.archivo);
+  o.fuente = url ? 'url' : arch ? 'archivo' : '';
+  o.audio = url ? c.url : arch ? 'app://local/__audios/' + encodeURIComponent(c.archivo) : '';
+  o.sonido = c.sonido === true && !!o.audio;
+  o.volumen = num(c.volumen, 0, 100, 40);
+}
+
 function validarCapa(c, i) {
   if (!c || typeof c !== 'object' || !CAPAS.includes(c.tipo)) return null;
   const o = {
@@ -49,20 +66,17 @@ function validarCapa(c, i) {
     return o;
   }
   if (c.tipo === 'ambiente') {
-    // ambiente: vídeo o imagen animada en bucle encima de la escena (sin sonido propio) y un sonido opcional en bucle
-    const sano = n => typeof n === 'string' && !n.startsWith('.') && !n.includes('..');
-    const vu = c.visual === 'url' && typeof c.vurl === 'string' && URL_AUDIO.test(c.vurl);
-    const va = c.visual === 'archivo' && sano(c.varchivo) && ARCHIVO_VISUAL.test(c.varchivo);
-    o.visual = vu ? 'url' : va ? 'archivo' : '';
-    o.vsrc = vu ? c.vurl : va ? 'app://local/__audios/' + encodeURIComponent(c.varchivo) : '';
-    o.vtipo = ES_IMAGEN.test(o.vsrc) ? 'imagen' : 'video';
-    o.mezcla = c.mezcla === 'pantalla' ? 'pantalla' : 'normal';   // «pantalla» aclara lo que hay debajo: ideal para luces, luciérnagas y rayos de sol
-    const url = c.fuente === 'url' && typeof c.url === 'string' && URL_AUDIO.test(c.url);
-    const arch = c.fuente === 'archivo' && sano(c.archivo) && ARCHIVO_AUDIO.test(c.archivo);
-    o.fuente = url ? 'url' : arch ? 'archivo' : '';
-    o.audio = url ? c.url : arch ? 'app://local/__audios/' + encodeURIComponent(c.archivo) : '';
-    o.sonido = c.sonido === true && !!o.audio;
-    o.volumen = num(c.volumen, 0, 100, 40);
+    ambienteDe(c, o);
+    return o;
+  }
+  if (c.tipo === 'carga') {
+    // pantalla de carga: lo que se ve mientras el máster narra una transición. Una imagen con un movimiento lento, un texto y, encima, un ambiente
+    ambienteDe(c, o);
+    o.src = typeof c.src === 'string' && c.src.length <= MAX_IMG && IMG.test(c.src) ? c.src : '';
+    o.t = txt(c.t, 200);
+    o.mov = ['acercar', 'izq', 'der'].includes(c.mov) ? c.mov : '';
+    o.dado = c.dado === true;
+    o.unavez = c.unavez === true;   // el sonido, sin repetirse
     return o;
   }
   if (c.tipo === 'grupo') {
@@ -130,10 +144,12 @@ function validarCapa(c, i) {
       o.tac = { w, h, casilla: num(z.casilla, 1, 5000, 70), ox: num(z.ox, 0, 5000, 0), oy: num(z.oy, 0, 5000, 0), cols: Math.trunc(num(z.cols, 1, 400, 1)), filas: Math.trunc(num(z.filas, 1, 400, 1)),
         x0: num(z.x0, 0, 1, 0), y0: num(z.y0, 0, 1, 0), x1: num(z.x1, 0, 1, 1), y1: num(z.y1, 0, 1, 1), real: z.real === true,
         ...(typeof z.niebla === 'string' && z.niebla.length <= 8000 && /^[A-Za-z0-9+/]*={0,2}$/.test(z.niebla) ? { niebla: z.niebla } : {}),   // lo descubierto: un bit por casilla (js/combate/niebla-core.js)
-        ...(typeof z.sombra === 'string' && z.sombra.length <= MAX_SOMBRA && IMG.test(z.sombra) ? { sombra: z.sombra } : {}) };   // la visión, la luz y su color: una imagen pequeña (tacSombra, js/mesa/mesa-estudio.js)
+        ...(typeof z.sombra === 'string' && z.sombra.length <= MAX_SOMBRA && IMG.test(z.sombra) ? { sombra: z.sombra } : {}),
+        ...(Array.isArray(z.lumbre) && z.lumbre.slice(0, 3).some(u => typeof u === 'string' && u.length <= MAX_SOMBRA && IMG.test(u)) ? { lumbre: z.lumbre.slice(0, 3).map(u => (typeof u === 'string' && u.length <= MAX_SOMBRA && IMG.test(u) ? u : '')) } : {}) };   // la visión, la luz y su color: una imagen pequeña (tacSombra, js/mesa/mesa-estudio.js)
       if (!(o.tac.x1 > o.tac.x0 && o.tac.y1 > o.tac.y0)) Object.assign(o.tac, { x0: 0, y0: 0, x1: 1, y1: 1 });
       if (!o.src && typeof c.src === 'string' && URL_AUDIO.test(c.src)) o.src = c.src;   // un mapa por enlace https
       o.areas = typeof c.areas === 'string' && c.areas.length <= MAX_IMG && IMG.test(c.areas) ? c.areas : '';
+      const viv = validarVivo(c.vivo); if (viv) o.vivo = viv;
       o.leyenda = typeof c.leyenda === 'string' && c.leyenda.length <= MAX_IMG && IMG.test(c.leyenda) ? c.leyenda : '';
       o.leyEn = ['se', 'so', 'ne', 'no'].includes(c.leyEn) ? c.leyEn : 'se';
       o.titulo = txt(c.titulo, 200);
@@ -172,6 +188,17 @@ function validarCapa(c, i) {
   return o;
 }
 
+/* lo que se mueve en el mapa táctico (Plano.vivo, js/combate/plano-core.js): los objetos [qué, x, y, tamaño, giro, opacidad, apagado] y las casillas con efecto [cuál, [x, y…], color]. La página dibuja lo que conoce */
+function validarVivo(v) {
+  if (!v || typeof v !== 'object') return null;
+  const id = k => typeof k === 'string' && /^[a-z]{1,20}$/.test(k);
+  const ob = (Array.isArray(v.ob) ? v.ob : []).filter(e => Array.isArray(e) && id(e[0])).slice(0, 300)
+    .map(e => [e[0], num(e[1], -1, 401, 0), num(e[2], -1, 401, 0), num(e[3], 0.25, 12, 1), num(e[4], 0, 360, 0), num(e[5], 0, 1, 1), e[6] ? 1 : 0]);
+  const fx = (Array.isArray(v.fx) ? v.fx : []).filter(e => Array.isArray(e) && id(e[0]) && Array.isArray(e[1])).slice(0, 60)
+    .map(e => [e[0], e[1].slice(0, 12000).map(n => Math.trunc(num(n, 0, 400, 0))), ...(typeof e[2] === 'string' && COLOR.test(e[2]) ? [e[2]] : [])]);
+  return ob.length || fx.length ? { est: v.est === 'color' ? 'color' : 'tinta', ...(v.q ? { q: 1 } : {}), ob, fx } : null;
+}
+
 function validarEscena(p) {
   if (!Array.isArray(p.capas)) return null;
   const capas = [];
@@ -180,7 +207,7 @@ function validarEscena(p) {
     const v = validarCapa(c, capas.length);
     if (!v) continue;
     if (v.src) { bytes += v.src.length; if (bytes > MAX_ESCENA_IMG) return null; }
-    if (v.tipo === 'mapa') { bytes += (v.areas || '').length + (v.leyenda || '').length; if (v.tac && v.tac.sombra) bytes += v.tac.sombra.length; for (const t of v.tokens) bytes += t.src.length; if (bytes > MAX_ESCENA_IMG) return null; }
+    if (v.tipo === 'mapa') { bytes += (v.areas || '').length + (v.leyenda || '').length; if (v.tac && v.tac.sombra) bytes += v.tac.sombra.length; if (v.tac && v.tac.lumbre) bytes += v.tac.lumbre.join('').length; for (const t of v.tokens) bytes += t.src.length; if (bytes > MAX_ESCENA_IMG) return null; }
     if (capas.some(x => x.id === v.id)) v.id = v.id + '_' + capas.length;
     capas.push(v);
   }

@@ -105,7 +105,13 @@ body.solo .cu .t{font-size:clamp(64px,16vw,260px)}body.solo .cu .n{font-size:cla
 .capa .fl.oculto .n,.capa .hc.oculto .nm{font-style:italic;color:var(--muted)}
 /* ambiente: vídeo o imagen animada encima de la escena (no recibe clics) */
 .capa.ambiente{overflow:hidden;pointer-events:none}
-.capa.ambiente .vm{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+/* pantalla de carga: la imagen con un movimiento lento, el ambiente encima, y el texto con el d20 que gira */
+.capa.carga{overflow:hidden;container-type:size;background:#0b0a09;color:var(--fg)}
+.capa.carga>:is(.cgi,.cga){position:absolute;inset:0}.capa.carga .cgi{width:100%;height:100%;object-fit:cover;display:block}
+.capa.carga .cgp{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:4cqw;padding:16cqh 5cqw 6cqh;background:linear-gradient(transparent,rgb(0 0 0/.8))}
+.capa.carga .cgp p{margin:0;flex:1;min-width:0;font:600 min(6cqh,5cqw)/1.25 Georgia,"Times New Roman",serif;text-wrap:balance;overflow-wrap:anywhere;text-shadow:0 .2cqh 1.2cqh #000}
+.capa.carga .cgp svg{flex:none;margin-left:auto;width:min(9cqh,12cqw);height:auto;fill:none;stroke:var(--ac);stroke-width:1.1;stroke-linecap:round;stroke-linejoin:round}
+.capa .vm{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .capa.mapa .mtok.alfondo b{top:auto;bottom:100%;margin:0 0 .15em}
 /* mapa de combate: cuadrícula calibrada a centímetros de la pantalla; las fichas van sobre ella */
 .capa.mapa{overflow:hidden}
@@ -121,6 +127,8 @@ body.solo .cu .t{font-size:clamp(64px,16vw,260px)}body.solo .cu .n{font-size:cla
 .capa.mapa .ley{position:absolute;max-width:45%;object-fit:contain;filter:drop-shadow(0 .4cqh 1cqh #000a);pointer-events:none}
 .capa.mapa .ley:is(.se,.so){bottom:1.5cqh}.capa.mapa .ley:is(.se,.so).con{bottom:7.5cqh}.capa.mapa .ley:is(.ne,.no){top:1.5cqh}.capa.mapa .ley:is(.se,.ne){right:1.5cqh}.capa.mapa .ley:is(.so,.no){left:1.5cqh}
 .capa.mapa .mtok.hueco{background:rgb(0 0 0/.28);border-style:dashed;box-shadow:none}.capa.mapa .mtok.hueco.turno{box-shadow:0 0 0 max(3px,calc(var(--cel)*.06)) #ffd24a}
+.capa.mapa .tab>canvas.vivo{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.capa.mapa .velo.lumbre{mix-blend-mode:screen}
 .capa.mapa .velo{position:absolute;inset:0;overflow:hidden;pointer-events:none}.capa.mapa .velo canvas{position:absolute}
 /* hacia dónde mira: una muesca en el borde, también en el hueco, para colocar la miniatura */
 .capa.mapa .mira{position:absolute;inset:calc(var(--b)*-1);pointer-events:none}.capa.mapa .mira::before{content:"";position:absolute;left:50%;bottom:calc(100% - var(--b)*.6);width:calc(var(--cel)*.38);height:calc(var(--cel)*.2);transform:translateX(-50%);background:#0b0a09;clip-path:polygon(50% 0,100% 100%,0 100%)}
@@ -236,6 +244,7 @@ body.previa{cursor:default}body.previa #aviso{display:none!important}
 <div id="mpj" role="dialog" aria-label="Vida del personaje" hidden></div>
 <div id="regla" hidden><div class="b"></div><div>La barra tiene que medir 10 cm justos</div><div class="q"></div><div>y el cuadrado, 2,5 cm de lado: una casilla</div></div>
 <div id="aviso">F11 o doble clic: pantalla completa</div>
+<script src="js/combate/objetos-mapa-core.js"></script><script src="js/combate/mapa-vivo-core.js"></script>
 <script>
 const $=s=>document.querySelector(s),vistas=['#nada','#img','#ini','#avi','#esc'];
 const P=window.__Mesa||(()=>{/* dentro del estudio la propia página hace de vista previa: recibe las escenas por postMessage */
@@ -336,16 +345,37 @@ function pintaAmbiente(d,c){
     v=document.createElement('video');v.className='vm';v.muted=true;v.defaultMuted=true;v.loop=true;v.autoplay=true;v.playsInline=true;v.src=c.vsrc;VID.set(c.vsrc,v);}
   d.append(v);v.play().catch(()=>{});
 }
+/* pantalla de carga. La cámara y el dado llevan la hora de cuando salió (CARGA_T): al repintar la escena siguen por donde iban */
+const CARGA_T=new Map();
+function pintaCarga(d,c){
+  const k=c.id+'|'+c.src.length+c.src.slice(-24)+'|'+c.mov;let t0=CARGA_T.get(k);if(t0===undefined){if(CARGA_T.size>20)CARGA_T.clear();CARGA_T.set(k,t0=performance.now());}
+  const anda=(e,f,o)=>{if(!quieto.matches)e.animate(f,{iterations:Infinity,...o}).startTime=t0;};
+  if(c.src){const im=new Image();im.className='cgi';im.alt='';im.src=c.src;d.append(im);
+    const M={acercar:['scale(1)','scale(1.16)'],izq:['scale(1.16) translateX(6.5%)','scale(1.16) translateX(-6.5%)'],der:['scale(1.16) translateX(-6.5%)','scale(1.16) translateX(6.5%)']}[c.mov];
+    if(M)anda(im,M.map(transform=>({transform})),{duration:45000,direction:'alternate',easing:'ease-in-out'});}
+  const a=el('div','cga');pintaAmbiente(a,c);d.append(a);
+  if(c.t||c.dado){const p=el('div','cgp');if(c.t)p.append(el('p','',c.t));
+    if(c.dado){const s=$('#telon svg').cloneNode(true);anda(s,[{transform:'rotate(0)'},{transform:'rotate(360deg)'}],{duration:6000});p.append(s);}
+    d.append(p);}
+}
 const AMB={key:'',cur:null,prueba:false,gen:1};   // gen: el volumen general de la mesa (0 a 1; en silencio, 0)
-function ambParar(){const c=AMB.cur;if(c&&c.el){try{c.el.pause();c.el.removeAttribute('src');c.el.load();}catch{}}AMB.cur=null;AMB.key='';}
-/* se llama cada vez que cambia la escena o el telón: arranca, cambia o para el sonido según la capa de ambiente con sonido */
+const ambPon=c=>{c.el.volume=c.vol*c.k;};
+/* sube o baja el sonido poco a poco (k, de 0 a 1), sobre el volumen que tenga en cada momento */
+function ambPasa(c,a,fin){
+  clearInterval(c.r);const de=c.k,t0=performance.now();
+  c.r=setInterval(()=>{const t=Math.min(1,(performance.now()-t0)/1500);c.k=de+(a-de)*t;ambPon(c);if(t===1){clearInterval(c.r);if(fin)fin();}},50);
+}
+const ambSuelta=c=>{clearInterval(c.r);try{c.el.pause();c.el.removeAttribute('src');c.el.load();}catch{}};
+function ambParar(suave){const c=AMB.cur;AMB.cur=null;AMB.key='';if(!c)return;if(suave&&c.vol)ambPasa(c,0,()=>ambSuelta(c));else ambSuelta(c);}
+/* el sonido de una pantalla de carga manda sobre el del ambiente, y entra y sale poco a poco */
 function ambActualiza(){
-  const cfg=escena&&escena.capas.find(c=>c.tipo==='ambiente'&&c.visible&&c.sonido&&c.audio);
-  if(!cfg||(!REAL&&!AMB.prueba)){ambParar();return;}
+  const L=escena?escena.capas.filter(c=>c.visible&&c.sonido&&c.audio):[],cfg=L.findLast(c=>c.tipo==='carga')||L.find(c=>c.tipo==='ambiente'),cg=!!cfg&&cfg.tipo==='carga',era=!!AMB.cur&&AMB.cur.carga;
+  if(!cfg||(!REAL&&!AMB.prueba)){ambParar(era&&!!escena);return;}
   const tapado=$('#telon').classList.contains('on');   // con el telón bajado, silencio
-  const key='audio|'+cfg.audio;
-  if(key!==AMB.key){ambParar();AMB.key=key;const a=new Audio();a.loop=true;a.preload='auto';a.src=cfg.audio;AMB.cur={el:a};a.play().catch(()=>{});}
-  AMB.cur.el.volume=tapado?0:Math.min(1,cfg.volumen/100*AMB.gen);
+  const key=(cg?'carga|'+cfg.id+'|'+cfg.unavez+'|':'audio|')+cfg.audio,nuevo=key!==AMB.key;
+  if(nuevo){ambParar(cg||era);AMB.key=key;const a=new Audio();a.loop=!(cg&&cfg.unavez);a.preload='auto';a.src=cfg.audio;AMB.cur={el:a,carga:cg,k:cg||era?0:1,vol:0,r:0};}
+  AMB.cur.vol=tapado?0:Math.min(1,cfg.volumen/100*AMB.gen);ambPon(AMB.cur);
+  if(nuevo){AMB.cur.el.play().catch(()=>{});if(AMB.cur.k<1)ambPasa(AMB.cur,1);}
 }
 /* resumen del grupo: la capa se repinta cada vez que llega el dato (vida o recursos cambiados en la ficha) */
 function pintaGrupo(d,c){
@@ -405,9 +435,9 @@ function velo(z,clase,fin,x0,y0,W,H){
   d.append(cv);return d;
 }
 /* lo que ahora no mira nadie, la penumbra, lo oscuro y el color de las luces: una imagen casi transparente que compone la app (tacSombra). Sin nada que ensombrecer, un velo vacío */
-function pintaSombra(z){
-  const im=z.sombra?new Image():null,d=velo(z,'sombra',lienzoDe(1,1),0,0,z.cols,z.filas),cv=d.firstChild;
-  if(im){im.src=z.sombra;cv._lista=im.decode().then(()=>{cv._fin=lienzoDe(cv.width=im.naturalWidth,cv.height=im.naturalHeight);cv._fin.getContext('2d').drawImage(im,0,0);}).catch(()=>{});}
+function pintaSombra(z,src=z.sombra,clase='sombra'){
+  const im=src?new Image():null,d=velo(z,clase,lienzoDe(1,1),0,0,z.cols,z.filas),cv=d.firstChild;
+  if(im){im.src=src;cv._lista=im.decode().then(()=>{cv._fin=lienzoDe(cv.width=im.naturalWidth,cv.height=im.naturalHeight);cv._fin.getContext('2d').drawImage(im,0,0);}).catch(()=>{});}
   return d;
 }
 /* la niebla de guerra: opaca en cada casilla sin descubrir, y una casilla más por cada lado (lo que sobra de la imagen fuera de la cuadrícula tampoco se ve). El borde se difumina hacia lo descubierto, nunca al revés */
@@ -453,8 +483,12 @@ function pintaTac(d,c){
     for(let j=0;j<=z.filas;j++)p+='M'+z.ox+' '+(z.oy+j*z.casilla)+'H'+X;
     s.setAttribute('viewBox','0 0 '+z.w+' '+z.h);s.setAttribute('preserveAspectRatio','none');
     for(let i=0;i<2;i++){const l=document.createElementNS(N,'path');l.setAttribute('d',p);s.append(l);}b.append(s);}
+  if(c.vivo&&window.MapaVivo){const cv=lienzoDe(1,1),k=z.casilla;cv.className='vivo';b.append(cv);   // los objetos y los efectos que se mueven, bajo las puertas y las mediciones
+    MapaVivo.crea(cv).pon(c.vivo,{w:z.w/k,h:z.h/k,x:z.ox/k,y:z.oy/k,max:Math.min(2560,Math.max(innerWidth,innerHeight)*devicePixelRatio/Math.max(.25,Math.min(z.x1-z.x0,z.y1-z.y0)))});}
   if(c.areas){const im=new Image();im.alt='';im.src=c.areas;b.append(im);}
   b.append(pintaSombra(z));
+  // el resplandor de los fuegos, en tres grupos que laten cada uno a su aire
+  (z.lumbre||[]).forEach((src,i)=>{const d=pintaSombra(z,src,'lumbre l'+i);b.append(d);if(src&&window.MapaVivo)MapaVivo.late(d,t=>{d.style.opacity=MapaVivo.brillo(i*.31+.1,t).toFixed(2);});});
   if(z.niebla)b.append(pintaNiebla(z));
   const g={base:b,cols:z.cols,filas:z.filas,ox:z.ox/z.casilla,oy:z.oy/z.casilla};
   for(const t of c.tokens||[]){
@@ -521,6 +555,7 @@ function construir(p){
     else if(c.tipo==='grupo'){d._cfg=c;pintaGrupo(d,c);}
     else if(c.tipo==='mapa')pintaMapa(d,c);
     else if(c.tipo==='ambiente')pintaAmbiente(d,c);
+    else if(c.tipo==='carga')pintaCarga(d,c);
     else if(c.tipo==='nota')pintaNota(d,c);
     else if(c.tipo==='retrato')pintaRetrato(d,c);
     else if(c.tipo==='turno'){d._cfg=c;pintaTurno(d);}
@@ -608,11 +643,12 @@ async function ponerEscena(p){
   E.append(nuevo);ajustaNotas();ponVelos(nuevo,misma?viejo:null);
   if(ms){nuevo.getBoundingClientRect();nuevo.style.opacity=1;}
   if(viejo){viejo.id='';setTimeout(()=>viejo.remove(),ms+60);}
-  {const usados=new Set(p.capas.filter(c=>c.tipo==='ambiente'&&c.vsrc).map(c=>c.vsrc));for(const [k,v] of VID)if(!usados.has(k)){v.pause();VID.delete(k);}}   /* vídeos que ya no se usan */
+  {const usados=new Set(p.capas.filter(c=>c.vsrc).map(c=>c.vsrc));for(const [k,v] of VID)if(!usados.has(k)){v.pause();VID.delete(k);}}   /* vídeos que ya no se usan */
+  for(const k of CARGA_T.keys())if(!p.capas.some(c=>c.visible&&c.tipo==='carga'&&k.startsWith(c.id+'|')))CARGA_T.delete(k);   /* la próxima vez, desde el principio */
   pintaMover();
   actualizaVivas();posicionaDados();   /* los datos del combate pueden haber llegado mientras se preparaba la escena */
 }
-function quitaEscena(){escena=null;anterior=null;for(const v of VID.values())v.pause();VID.clear();escTok++;const v=$('#lienzo');if(v)v.remove();posicionaDados();ambActualiza();}
+function quitaEscena(){escena=null;CARGA_T.clear();anterior=null;for(const v of VID.values())v.pause();VID.clear();escTok++;const v=$('#lienzo');if(v)v.remove();posicionaDados();ambActualiza();}
 function actualizaVivas(){
   const c=$('#lienzo');
   if(c){c.querySelectorAll('.capa.iniciativa').forEach(pintaIni);c.querySelectorAll('.capa.turno').forEach(pintaTurno);c.querySelectorAll('.capa.cuentas').forEach(pintaCuentas);c.querySelectorAll('.capa.grupo').forEach(g=>pintaGrupo(g));}

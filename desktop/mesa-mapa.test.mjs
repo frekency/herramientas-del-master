@@ -101,6 +101,15 @@ const PRUEBA = `<script>
     window.__cb({tipo:'telon',activo:false,texto:''});await wait(300);ok('y vuelve al subirlo',Math.abs(AMB.cur.el.volume-0.5)<0.01);
     window.__cb(ambA('/s.wav',20));await wait(300);ok('cambiar el volumen no reinicia el audio',AMB.key==='audio|/s.wav'&&Math.abs(AMB.cur.el.volume-0.2)<0.01);
     window.__cb({...base,capas:[]});await wait(300);ok('al quitar la capa el reproductor se libera',!AMB.cur&&!AMB.key);
+    // pantalla de carga: imagen que se mueve, texto y dado; su sonido manda sobre el del ambiente
+    const amS={tipo:'ambiente',id:'a',x:0,y:0,w:100,h:100,visible:true,op:1,sonido:true,volumen:40,audio:'/s.wav'},cg=(o)=>({...base,capas:[amS,{tipo:'carga',id:'k',x:0,y:0,w:100,h:100,visible:true,op:1,src:PNG,t:'El bosque',mov:'acercar',dado:true,vsrc:'',vtipo:'video',mezcla:'normal',sonido:true,volumen:60,audio:'/c.wav',unavez:true,...o}]});
+    window.__cb(cg());await until(()=>q('.capa.carga .cgi'));
+    ok('la pantalla de carga enseña imagen, texto y dado',q('.capa.carga .cgp p').textContent==='El bosque'&&!!q('.capa.carga .cgp svg'));
+    ok('suena lo suyo, una sola vez, en lugar del ambiente',AMB.key.startsWith('carga|k|')&&AMB.key.endsWith('/c.wav')&&AMB.cur.el.loop===false&&AMB.cur.vol===.6);
+    {const t0=CARGA_T.get([...CARGA_T.keys()][0]);window.__cb(cg({volumen:50}));await wait(300);ok('repintarla no la empieza de nuevo',CARGA_T.size===1&&[...CARGA_T.values()][0]===t0&&AMB.cur.vol===.5);}
+    window.__cb({...base,capas:[amS]});await wait(300);
+    ok('al quitarla vuelve lo que había, también su sonido',!q('.capa.carga')&&!!q('.capa.ambiente')&&AMB.key==='audio|/s.wav'&&CARGA_T.size===0);
+    window.__cb({...base,capas:[]});await wait(300);
     // «mostrar el orden» desde el combate abre una escena con su capa
     window.__cb({tipo:'limpiar'});await wait(200);
     window.__cb({tipo:'iniciativa',abrir:true,activo:true,ronda:1,lista,cuenta:null});

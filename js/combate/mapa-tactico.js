@@ -10,7 +10,7 @@ import {TAC,mesaImagenes,mesaPanelRender,mesaTacDe,mesaTacRefresca,mesaTacRepite
 import {_set_cpDirty,CP,cpFlush,cpGet,cpName} from '../campana/campana-datos.js';
 import {cpImage} from '../campana/sesion-en-juego.js';
 import {mesaEnvia as mesaManda,mesaMedida} from '../mesa/mesa-envio.js';
-import {xpClic,xpDestino,xpLlega,xpMarcada,xpMueve,xpPinta,xpRango,xpTapada} from './mapa-exploracion.js';   // van después en la cadena: solo se usan al pintar y al mover
+import {xpClic,xpDestino,xpEfectos,xpPonEfecto,xpLlega,xpMarcada,xpMueve,xpPinta,xpRango,xpTapada} from './mapa-exploracion.js';   // van después en la cadena: solo se usan al pintar y al mover
 import {xvRumbo} from './mapa-vision.js';
 /* ---------- El mapa propio de cada mapa táctico (tanda M): página «Mapa» del libro del combate (#mappanel) ----------
    Datos y reglas: MapasTacticos (js/combate/mapas-tacticos-core.js): `state.mapa` = {nid|url, w, h, casilla, offx, offy, cuad, cols, filas, salidas} y `pos` {x,y} en cada criatura.
@@ -522,7 +522,7 @@ function pintaEstado(){
   if(med.triangulo)x+=` · triángulo: faltan ${3-med.triangulo.length} vértices`;
   x+=`. Se colocan en la capa «${C.capa(C.activa()).nombre}».`;
   const e=$('#mpa-estado');if(e.textContent!==x)e.textContent=x;
-  $('#mpa-borrar').disabled=!editable(sel);$('#mpa-todas').disabled=!n;
+  $('#mpa-borrar').disabled=!editable(sel);$('#mpa-efecto').hidden=!sel;$('#mpa-todas').disabled=!n;
   $('#mpa-colocar').setAttribute('aria-pressed',String(med.colocando));
 }
 // tras cada cambio de las mediciones: se repintan y, si el mapa está en la mesa, se renueva
@@ -695,6 +695,12 @@ function anclaEn(cx,cy){
   const r=t.getBoundingClientRect();a.style.left=((cx-r.left)/r.width*100)+'%';a.style.top=((cy-r.top)/r.height*100)+'%';
   return a;
 }
+/* una medición pasa a ser un efecto del mapa (fuego, hielo, una zona marcada…) en las casillas que cubre: a diferencia de la medición, se guarda con el combate. La medición se va: ya no hace falta */
+function menuEfecto(an,id){
+  const f=almacen().E.forma(id);if(!f||!state.mapa)return;const C=AreasTablero.casillas(f,rej(state.mapa)).celdas.map(c=>[c.i,c.j]);
+  if(!C.length){toast('Esa forma no cubre ni media casilla: hazla más grande');return;}
+  mtMenuAbre(an,'Dejar un efecto en su área',xpEfectos().map(e=>({t:e.n,img:e.img,fn:()=>{if(!xpPonEfecto(e.id,C,e.id==='zona'?f.color:null))return;if(editable(almacen().E.forma(id)))borra(id);}})));
+}
 function ponDur(id,s){const f=almacen().E.cambiaDuracion(id,s);if(f&&med.sel===id)sincroniza(f);arranca();cambioA();}
 function abreMenuForma(id,cx,cy,vista='principal'){
   const {C,E}=almacen(),f=E.forma(id);if(!f||!$('#mptab'))return;
@@ -707,7 +713,7 @@ function abreMenuForma(id,cx,cy,vista='principal'){
       if(almacen().E.forma(id))ponDur(id,s);}},volver];
   else if(vista==='capa'){const mia=C.elemento(id).capa;items=[...C.capas().reverse().map(c=>({t:marca(c.id===mia,c.nombre),fn:()=>{C.mueveA(id,c.id);if(!editable(E.forma(id))&&med.sel===id)med.sel=null;cambioA();}})),volver];}
   else{
-    items=[{t:'Editar',fn:()=>edita(id)},{t:'Cambiar duración…',fn:()=>abreMenuForma(id,cx,cy,'duracion')}];
+    items=[{t:'Dejar un efecto en sus casillas…',fn:()=>menuEfecto(anclaEn(cx,cy),id)},{t:'Editar',fn:()=>edita(id)},{t:'Cambiar duración…',fn:()=>abreMenuForma(id,cx,cy,'duracion')}];
     if(C.capas().length>1)items.push({t:'Mover a otra capa…',fn:()=>abreMenuForma(id,cx,cy,'capa')});
     items.push({t:'Borrar',peligro:true,fn:()=>borra(id)});
   }
@@ -733,6 +739,7 @@ document.addEventListener('click',e=>{
     case 'colocar':ponColocar(!med.colocando);break;
     case 'listo':med.editando=null;muestraCampos();break;
     case 'borrar':borraElegida();break;
+    case 'efecto':if(sel)menuEfecto(b,sel.id);break;
     case 'todas':almacen().E.borraTodas();med.sel=med.editando=null;med.triangulo=null;muestraCampos();cambioA();break;
   }
 });
@@ -907,6 +914,7 @@ function mesaReal(id,m,cj){
 TAC.zona=(id,m,cj)=>mesaReal(id,m,cj)||{real:false,enc:mesaEncuadre(id)};
 TAC.mueve=(id,dx,dy,cj)=>{const m=mtD(id).mapa,z=mesaReal(id,m,cj);if(!z||!z.enc)return;zonas.set(id,{x:z.enc.x0*MapasTacticos.anchoPx(m)+dx*m.casilla,y:z.enc.y0*MapasTacticos.altoPx(m)+dy*m.casilla});marcoPinta();mesaViva();};
 TAC.areas=mesaAreas;
+TAC.vivo=(id,m)=>m.plano?Plano.vivo(m.plano,{visto:vistoDe(m)}):null;   // lo que se mueve: los objetos y los efectos que ya ven los jugadores; lo dibuja la propia mesa (MapaVivo)
 /* la leyenda de la mesa, como imagen: la del mapa, solo con lo que ya ven los jugadores. Igual que las mediciones: mientras se dibuja vale la anterior */
 const leyendas=new Map();   // por mapa táctico: {f: su dibujo, src}
 TAC.leyenda=(id,m)=>{

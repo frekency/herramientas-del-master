@@ -89,9 +89,25 @@ const MP_PON={orden:['Orden de iniciativa',()=>[{tipo:'iniciativa',x:15,y:4,w:70
   ambos:['Orden y grupo',()=>[{tipo:'iniciativa',x:2,y:4,w:30,h:92},{tipo:'grupo',x:34,y:4,w:64,h:92}]]};
 const mpPonHTML=n=>'<select data-mp-pon="'+n+'" aria-label="'+esc(T('Cambiar lo que enseña la ventana')+' '+n)+'"><option value="">'+esc(T('Cambiar lo que enseña…'))+'</option>'
   +Object.entries(MP_PON).map(([k,x])=>'<option value="'+k+'">'+esc(T(x[0]))+'</option>').join('')
-  +(MS.pl.length?'<optgroup label="'+esc(T('Tus escenas'))+'">'+MS.pl.map(p=>'<option value="u:'+esc(p.id)+'">'+esc(p.nombre)+'</option>').join('')+'</optgroup>':'')+'<option value="nada">'+esc(T('Nada (vacía)'))+'</option></select>';
+  +(MS.pl.length?'<optgroup label="'+esc(T('Tus escenas'))+'">'+MS.pl.map(p=>'<option value="u:'+esc(p.id)+'">'+esc(p.nombre)+'</option>').join('')+'</optgroup>':'')
+  +(L=>L.length?'<optgroup label="'+esc(T('Pantalla de carga, encima de lo que hay'))+'">'+L.map(p=>'<option value="c:'+esc(p.id)+'">'+esc(p.nombre)+'</option>').join('')+'</optgroup>':'')(MS.pl.filter(p=>p.esc.capas.some(esCarga)))+'<option value="nada">'+esc(T('Nada (vacía)'))+'</option></select>';
+/* ---- pantalla de carga: tapa la escena mientras el máster narra una transición y, al quitarla, vuelve lo que había ---- */
+const esCarga=c=>c.tipo==='carga',esAmb=c=>c.tipo==='ambiente'||esCarga(c);   // esAmb: las que llevan vídeo y sonido
+/* pone sobre lo que enseña la ventana n la pantalla de carga de una escena guardada; sin escena puesta, la escena guardada entera */
+function msCargaPon(n,id){
+  const p=MS.pl.find(x=>x.id===id),c=p&&p.esc.capas.findLast(esCarga);if(!c)return;
+  if(!mesaViva1(n)){mesaVivaEdita(n,null,{...JSON.parse(JSON.stringify(p.esc)),nombre:p.esc.nombre||p.nombre});return;}
+  const misma=msMisma(n),V=MESA_VIVA[n].capas;
+  mesaVivaEdita(n,L=>{const viva=L===V;if(!viva&&!misma)return;if(!L.some(x=>x.id===c.id)&&L.length>=40)return viva?false:undefined;
+    for(const x of L)if(esCarga(x))x.visible=false;
+    const i=L.findIndex(x=>x.id===c.id);if(i>=0)L.splice(i,1);L.push({...JSON.parse(JSON.stringify(c)),visible:true});});
+}
+/* las de la escena que enseña la ventana n: ponerlas y quitarlas sin tocar nada más. at(id): los atributos del botón */
+const msCargasHTML=(n,at)=>((mesaViva1(n)||{capas:[]}).capas).filter(esCarga).map(c=>'<button type="button" class="btn sm'+(c.visible?' primary':'')+'" '+at(c.id)+' aria-pressed="'+c.visible+'">'+ic('compass')+' '+esc((c.visible?T('Quitar'):T('Poner'))+' «'+msNom(c)+'»')+'</button>').join('');
+function msCargaVer(n,id){mesaVivaEdita(n,L=>{const c=L.find(x=>x.id===id);if(!c)return;const on=!c.visible;for(const x of L)if(esCarga(x))x.visible=false;c.visible=on;});mesaPanelRender();}
 function mpPon(n,v){
-  if(v==='nada'){const e=mesaVent(n);if(n===1){mesaIni=false;mesaEst.congelado=false;}e.que='nada';e.titulo='';mesaEnvia({tipo:'limpiar',ventana:n});_set_mesaEscIni(msIniOn());}
+  if(v.startsWith('c:'))msCargaPon(n,v.slice(2));
+  else if(v==='nada'){const e=mesaVent(n);if(n===1){mesaIni=false;mesaEst.congelado=false;}e.que='nada';e.titulo='';mesaEnvia({tipo:'limpiar',ventana:n});_set_mesaEscIni(msIniOn());}
   else{const p=v.startsWith('u:')?MS.pl.find(x=>x.id===v.slice(2)):null,x=MP_PON[v];
     if(p)mesaVivaEdita(n,null,{...JSON.parse(JSON.stringify(p.esc)),nombre:p.esc.nombre||p.nombre});else if(x)mesaVivaEdita(n,null,{nombre:T(x[0]),capas:x[1]()});}
   mesaPanelRender();
@@ -107,7 +123,7 @@ function mesaVentanasHTML(){
   return '<ul class="mpcu">'+ab.map(n=>{const v=mesaVent(n),d=mesaEsDisp(n),i=d&&window.__Mandos?window.__Mandos.info(n):null;
     return '<li><div class="mpcun"><b>'+ic(d?'movil':'pantalla')+' '+esc(T('Ventana')+' '+n+(i&&i.nombre?' · '+i.nombre:''))+'</b><span>'+esc(mesaQue(n))+'</span></div>'
      +(i?'<p class="mpcon'+(i.con.length?' ok':'')+'">'+esc(i.con.length?T('Conectado')+': '+i.con.join(', '):T('Sin ningún dispositivo conectado'))+(i.modo==='ver'?'':' · '+esc(T('lo manejas tú')))+'</p>':'')
-     +(d?'':mpMedHTML(n))+'<div class="mpbtns">'+mpPonHTML(n)
+     +(d?'':mpMedHTML(n))+'<div class="mpbtns">'+mpPonHTML(n)+msCargasHTML(n,id=>'data-mp="carga" data-id="'+n+':'+esc(id)+'"')
      +'<button type="button" class="btn sm'+(v.telon?' primary':'')+'" data-mp="telon" data-id="'+n+'" aria-pressed="'+!!v.telon+'">'+esc(v.telon?T('Subir el telón'):T('Bajar el telón'))+'</button>'
      +(mesaEsDisp(n)?'<button type="button" class="btn sm" data-mp="vabrir" data-id="'+n+'">'+esc(T('Ver el QR'))+'</button>':'<button type="button" class="btn sm" data-mp="vabrir" data-id="'+n+'">'+esc(T('Traer al frente'))+'</button>')
      +'<button type="button" class="btn sm ghost" data-mp="vcerrar" data-id="'+n+'">'+esc(T('Cerrar'))+'</button></div></li>';}).join('')+'</ul>';
@@ -119,6 +135,7 @@ function mesaPanelAct(a,id){
   else if(a==='abrir')mesaAbre();
   else if(a==='telon'){mesaTelon(id==='todas'?'todas':(+id||1));return;}
   else if(a==='disp')document.dispatchEvent(new CustomEvent('hdm-mando-nuevo'));
+  else if(a==='carga'){const i=id.indexOf(':');msCargaVer(+id.slice(0,i),id.slice(i+1));return;}
   else if(a==='regla'){if(S.mesa.regla)S.mesa.regla(+id||1);return;}
   else if(a==='vabrir'){mesaAbre(+id||1);}
   else if(a==='vcerrar'){mesaCierra(+id||1);if((+id||1)===1){mesaIni=false;E.que='nada';E.congelado=false;}else mesaVent(+id).que='nada';}
@@ -165,6 +182,8 @@ const msVivas=()=>Object.keys(MESA_VIVA).flatMap(n=>{const v=mesaVent(+n);return
 const mesaViva1=n=>{const v=mesaVent(n);return v.abierta&&v.que==='escena'&&MESA_VIVA[n]||null;};
 /* Cambia la escena puesta en la ventana n (desde un dispositivo o desde la propia ventana) sin enviar lo que el máster esté preparando: fn(capas) se aplica a lo
    que se ve y, si la capa sigue en el borrador, también a él (fn busca por id: si no está, no hace nada). esc: poner otra escena entera, sin tocar el borrador */
+/* lo que se prepara para la ventana n es la misma escena que la que enseña: lo que se añada a una va también a la otra (si no, el siguiente «Enviar» lo quitaría) */
+const msMisma=n=>{const b=n===MS.vent?MS:MS.otros[n],V=mesaViva1(n);return !!b&&!!V&&(b.capas.some(x=>V.capas.some(y=>y.id===x.id))||!b.capas.length&&!V.capas.length);};
 function mesaVivaEdita(n,fn,esc=null,{telon=true}={}){
   if(!esc&&!mesaViva1(n))return false;
   const viva=esc?msNormEsc(esc):MESA_VIVA[n],bor=n===MS.vent?MS:MS.otros[n];
@@ -196,7 +215,7 @@ function mesaSendIni(abrir){const S=window.__AppShell;if(!S||!S.mesa)return;
 /* ===== Estudio de la mesa: se prepara la escena (vista previa) y se envía a la ventana de los jugadores ===== */
 const MS={ver:'borrador',tab:'escena',vuelve:false,det:{},amb:[],web:{prov:'freesound',q:'',res:null,est:'',claves:{},solo0:true,cargando:false},webSuena:-1,vent:1,otros:{},mapaEl:false,nombre:'',fondo:'#0b0a09',fondo2:'',ang:180,fnid:'',fajuste:'cubrir',aspecto:'16:9',prop:true,fundido:400,capas:[],sel:null,live:false,pl:[],q:'',listo:false};
 const MS_DEF={imagen:{x:5,y:5,w:62,h:90},texto:{x:10,y:38,w:80,h:24},iniciativa:{x:70,y:5,w:27,h:90},mapa:{x:0,y:0,w:100,h:100},ambiente:{x:0,y:0,w:100,h:100},cuentas:{x:72,y:76,w:25,h:19},dados:{x:60,y:30,w:38,h:62},grupo:{x:2,y:4,w:96,h:92},
-  nota:{x:28,y:5,w:44,h:90},retrato:{x:34,y:8,w:32,h:80},turno:{x:24,y:80,w:52,h:17},tiradas:{x:72,y:52,w:26,h:44}};
+  nota:{x:28,y:5,w:44,h:90},retrato:{x:34,y:8,w:32,h:80},turno:{x:24,y:80,w:52,h:17},tiradas:{x:72,y:52,w:26,h:44},carga:{x:0,y:0,w:100,h:100}};
 const msId=()=>'c'+Math.random().toString(36).slice(2,9);
 const msNum=(v,a,b,d)=>{const n=Number(v);return Number.isFinite(n)?Math.min(b,Math.max(a,n)):d;};
 const msCol=(v,d)=>/^#[0-9a-f]{6}$/i.test(v||'')?v:d;
@@ -205,7 +224,8 @@ function msNorm(c){
   const d=MS_DEF[c.tipo],o={tipo:c.tipo,id:/^[\w-]{1,40}$/.test(c.id||'')?c.id:msId(),x:msNum(c.x,-50,150,d.x),y:msNum(c.y,-50,150,d.y),w:msNum(c.w,1,200,d.w),h:msNum(c.h,1,200,d.h),visible:c.visible!==false,op:msNum(c.op,0,1,1)};
   if(c.tipo==='imagen'){if(c.mapa===true)o.mapa=true;o.nid=typeof c.nid==='string'?c.nid.slice(0,80):'';o.ajuste=c.ajuste==='cubrir'?'cubrir':'contener';o.titulo=String(c.titulo||'').slice(0,200);o.marco=!!c.marco;}
   if(c.tipo==='texto'){o.t=String(c.t??'').slice(0,2000);o.tam=msNum(c.tam,1,60,6);o.color=msCol(c.color,'#f1ece0');o.fondo=msCol(c.fondo,'');o.alin=['izq','centro','der'].includes(c.alin)?c.alin:'centro';o.fuente=['sans','serif','manuscrita'].includes(c.fuente)?c.fuente:'sans';o.negrita=!!c.negrita;}
-  if(c.tipo==='ambiente'){const nm=s=>String(s||'').replace(/[\u0000-\u001f]/g,' ').slice(0,120),https=s=>/^https:\/\/[^\s"'<>\\]{4,480}$/.test(s||'')?s:'';
+  if(esCarga(c)){o.nid=typeof c.nid==='string'?c.nid.slice(0,80):'';o.t=String(c.t??'').replace(/[\u0000-\u001f]/g,' ').slice(0,200);o.mov=['','izq','der'].includes(c.mov)?c.mov:'acercar';o.dado=c.dado!==false;o.unavez=c.unavez===true;}
+  if(esAmb(c)){const nm=s=>String(s||'').replace(/[\u0000-\u001f]/g,' ').slice(0,120),https=s=>/^https:\/\/[^\s"'<>\\]{4,480}$/.test(s||'')?s:'';
     o.visual=['url','archivo'].includes(c.visual)?c.visual:'';o.vurl=https(c.vurl);o.varchivo=nm(c.varchivo);o.mezcla=c.mezcla==='pantalla'?'pantalla':'normal';   // vídeo o imagen animada en bucle
     o.sonido=c.sonido===true;o.volumen=msNum(c.volumen,0,100,40);
     o.fuente=c.fuente==='archivo'?'archivo':'url';o.url=https(c.url);o.archivo=nm(c.archivo);o.credito=String(c.credito||'').replace(/[\u0000-\u001f]/g,' ').slice(0,200);}
@@ -254,6 +274,7 @@ function msEj(){return [
   [T('Imagen con el orden de iniciativa'),{capas:[{tipo:'imagen',x:2,y:4,w:66,h:92},{tipo:'iniciativa',x:71,y:4,w:27,h:92}]}],
   [T('Cartel: título e imagen'),{capas:[{tipo:'texto',x:5,y:3,w:90,h:14,t:T('Título'),tam:9,fuente:'serif',negrita:true},{tipo:'imagen',x:15,y:20,w:70,h:76,marco:true}]}],
   [T('Texto sobre fondo liso'),{fondo:'#14110d',capas:[{tipo:'texto',x:10,y:20,w:80,h:60,t:T('Escribe aquí el texto'),tam:7,fuente:'serif'}]}],
+  [T('Pantalla de carga'),{fondo:'#000000',fundido:1000,capas:[{tipo:'carga',t:T('El viaje continúa…')}]}],
 ];}
 const msNom=c=>{
   if(c.tipo==='imagen'){const it=c.nid&&cpGet(c.nid);return c.titulo||(it?cpName(it):T('Zona de imágenes'));}
@@ -265,6 +286,7 @@ const msNom=c=>{
   if(c.tipo==='tiradas')return T('Últimas tiradas');
   if(c.tipo==='mapa')return c.mt?T('Mapa táctico')+(mtExiste(tacId(c))?' · '+mtNombre(tacId(c)):''):T('Mapa de combate');
   if(c.tipo==='ambiente')return T('Ambiente');
+  if(esCarga(c)){const it=c.nid&&cpGet(c.nid);const t=c.t.trim();return (t.length>30?t.slice(0,30).replace(/\s+\S*$/,'')+'…':t)||(it?cpName(it):T('Pantalla de carga'));}
   if(c.tipo==='cuentas')return c.nombre||T('Cuentas atrás');
   return c.tipo==='iniciativa'?T('Orden de iniciativa'):T('Cuentas atrás');
 };
@@ -286,6 +308,7 @@ function msEscena(prev,E=MS,n=MS.vent){
     const o={...c};
     if(c.tipo==='cuentas')msCuenta(c);
     if(c.tipo==='imagen'){delete o.nid;o.src=msSrc(c.nid,c.mapa);if(!o.src)continue;}
+    if(esCarga(c)){delete o.nid;const it=c.nid&&cpGet(c.nid);o.src=it?msRetSrc(it):'';}
     if(MS_VIVO.includes(c.tipo)){const v=msVivoRes(c);if(v)capas.push(v);continue;}
     if(c.tipo==='mapa'&&c.mt){const t=tacCapa(o,n,E);if(t)capas.push(t);continue;}
     if(c.tipo==='mapa'){o.src=c.nid?msSrc(c.nid):'';delete o.nid;o.tokens=c.tokens.map(msTokRes).filter(Boolean);const md=c.auto&&mesaMedida(n);if(md&&md.cm)o.pantalla=md.cm;}
@@ -356,8 +379,8 @@ function msPonerEnVentana(n,nid,{capa=false}={}){
   if(!img&&!msVivoRes(c))return false;
   let r;
   if(!capa||!V)r=mesaVivaEdita(n,null,{fondo:'#000000',aspecto:'auto',capas:[c]});
-  else{   // también en lo que se prepara, si es la misma escena: si no, el siguiente «Enviar» lo quitaría
-    const b=n===MS.vent?MS:MS.otros[n],misma=!!b&&(b.capas.some(x=>V.capas.some(y=>y.id===x.id))||!b.capas.length&&!V.capas.length),k=V.capas.filter(x=>x.tipo===c.tipo).length%5*4;
+  else{
+    const misma=msMisma(n),k=V.capas.filter(x=>x.tipo===c.tipo).length%5*4;
     c.x=Math.min(98-c.w,c.x+k);c.y=Math.min(98-c.h,c.y+k);
     r=mesaVivaEdita(n,L=>{const viva=L===V.capas;if(L.length>=40)return !viva&&undefined;if(viva||misma)L.push({...c});});}
   if(r)mesaPanelRender();return !!r;
@@ -384,7 +407,7 @@ if(msApp()&&(SON.mudo||SON.vol!==100))mesaEnvia({...sonidoMsg(),ventana:'todas'}
    Una capa «mapa» con `mt` no guarda ni imagen ni fichas: enseña el mapa táctico de Combate con ese id, o el que esté en foco ('foco'). Mover una ficha en Combate, en la vista previa, en la
    ventana o en un dispositivo es lo mismo (mesaFichaMueve → colocar): cambia la casilla de la criatura, y mesaTacRefresca vuelve a mandar el mapa a las ventanas que lo enseñan.
    La zona que se ve, las mediciones y el colocar los pone js/combate/mapa-tactico.js (TAC): va después en la cadena de evaluación. */
-const TAC={zona:null,mueve:null,areas:null,coloca:null},TAC_FOCO={},TAC_F={};
+const TAC={zona:null,mueve:null,areas:null,vivo:null,coloca:null},TAC_FOCO={},TAC_F={};
 /* el mapa táctico que enseña la capa c en la ventana n. «El que esté en foco» no salta a uno sin mapa ni a uno fijado en otra ventana: se queda con el último */
 function tacId(c,n=MS.vent){
   if(c.mt!=='foco')return c.mt;
@@ -411,18 +434,22 @@ const tacTapada=(d,k)=>!!(d.mapa&&k.pos&&esPNJ(k)&&!isPC(k)&&MapasTacticos.tapad
 const SOM_PX=10,SOM_MAX=720,SOM={fuera:.6,oscuro:.8,penumbra:.34},SOMBRAS=new WeakMap(),SOM_LUZ=new WeakMap();   // SOM_LUZ: lo que alumbra cada luz fija de un plano, que no cambia al mover las fichas
 const lienzoDe=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.pon=(op,f)=>{g.save();g.globalCompositeOperation=op;f(g);g.restore();return g;};return g;};
 function tacSombra(d){
-  const m=d.mapa,V=MapasTacticos.vista(state,d);if(!V.niv||!V.ve&&V.niv.every(n=>n===2)&&!m.plano.l.some(l=>l.c&&!l.off))return '';
-  const k=d.creatures.filter(c=>c.oculto&&c.luz).map(c=>c.id).join();let a=SOMBRAS.get(V);if(!a||a.k!==k)SOMBRAS.set(V,a={k,src:somPinta(d,V)});return a.src;   // la vista es la misma mientras no cambie nada de lo que cuenta
+  const NADA={sombra:'',lumbre:[]},m=d.mapa,V=MapasTacticos.vista(state,d);if(!V.niv)return NADA;
+  const clara=!V.ve&&V.niv.every(n=>n===2),arde=!m.plano.quieto&&(Plano.luces(m.plano).some(l=>!l.off&&Plano.flamea(l))||d.creatures.some(c=>c.luz&&Plano.flamea({k:c.luz})));if(clara&&!arde&&!m.plano.l.some(l=>l.c&&!l.off))return NADA;
+  const k=d.creatures.filter(c=>c.oculto&&c.luz).map(c=>c.id).join();let a=SOMBRAS.get(V);if(!a||a.k!==k)SOMBRAS.set(V,a={k,v:somPinta(d,V,clara&&!m.plano.l.some(l=>l.c&&!l.off))});return a.v;   // la vista es la misma mientras no cambie nada de lo que cuenta
 }
-function somPinta(d,{ve,niv}){
+/* {sombra, lumbre}. lumbre: el resplandor de los fuegos (antorchas, braseros, casillas que arden), que la mesa hace parpadear. Va en tres imágenes, y cada luz en una, para que no latan todas a la vez;
+   recortado como la sombra: a la ventana no le llega ninguna luz que los jugadores no vean. clara: no hay nada que ensombrecer */
+const LUMBRES=3;
+function somPinta(d,{ve,niv},clara){
   const m=d.mapa,p=m.plano,C=m.cols,F=m.filas,k=Math.min(SOM_PX,SOM_MAX/Math.max(C,F)),W=Math.max(1,Math.round(C*k)),H=Math.max(1,Math.round(F*k)),nuevo=()=>{const g=lienzoDe(W,H);g.setTransform(W/C,0,0,H/F,0,0);return g;};
   const camino=(g,L)=>{g.beginPath();L.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();},todo=g=>g.fillRect(0,0,C,F),copia=g=>q=>q.drawImage(g.canvas,0,0,C,F);
   // un disco que se desvanece en el último tramo (`fin` casillas), recortado por lo que tapan los muros. col: 'r g b'
   const foco=(g,L,x,y,r,col='0 0 0',a=1,fin=1)=>{if(!(r>0)||L.length<3)return;const q=g.createRadialGradient(x,y,Math.max(0,r-fin),x,y,r+.3);q.addColorStop(0,`rgb(${col}/${a})`);q.addColorStop(1,`rgb(${col}/0)`);g.fillStyle=q;camino(g,L);g.fill();};
   // las luces: las del plano y las que llevan las criaturas; la de una que el máster tiene oculta delataría dónde está
   let fijas=SOM_LUZ.get(p);if(!fijas||fijas.t!==C+'x'+F)SOM_LUZ.set(p,fijas={t:C+'x'+F,m:new Map()});
-  const luces=[...p.l.filter(l=>!l.off),...MapasTacticos.lucesDe({creatures:d.creatures.filter(c=>!c.oculto||isPC(c))})].map(l=>{const ya=fijas.m.get(l);if(ya)return ya;const R=Plano.radios(l),osc=!!Plano.fuente(l.k).osc,r=osc?R.b:R.b+R.p;
-    const o={...l,osc,r,br:R.b,P:Plano.poligono(p,C,F,{x:l.x,y:l.y,r:r+.3,luz:true,...(R.a<360?{dir:l.g||0,ang:R.a}:{})})};if(p.l.includes(l))fijas.m.set(l,o);return o;});
+  const luces=[...Plano.luces(p).filter(l=>!l.off),...MapasTacticos.lucesDe({creatures:d.creatures.filter(c=>!c.oculto||isPC(c))})].map(l=>{const ya=fijas.m.get(l);if(ya)return ya;const R=Plano.radios(l),osc=!!Plano.fuente(l.k).osc,r=osc?R.b:R.b+R.p;
+    const o={...l,osc,r,br:R.b,P:Plano.poligono(p,C,F,{x:l.x,y:l.y,r:r+.3,luz:true,...(R.a<360?{dir:l.g||0,ang:R.a}:{})})};if(Plano.luces(p).includes(l))fijas.m.set(l,o);return o;});
   const claro=nuevo(),lit=nuevo();   // con luz; con luz o penumbra
   for(const [g,n] of [[claro,2],[lit,1]]){if(p.amb>=n)todo(g);for(const z of p.z)if(z.luz!=='')g.pon(z.luz>=n?'source-over':'destination-out',q=>q.fillRect(z.x,z.y,z.w,z.h));}
   for(const l of luces)if(!l.osc){foco(claro,l.P,l.x,l.y,l.br);foco(lit,l.P,l.x,l.y,l.r);}
@@ -448,7 +475,10 @@ function somPinta(d,{ve,niv}){
   copia(ven)(pen);pen.pon('destination-out',copia(claro));pen.pon('source-in',g=>{g.fillStyle=tono(SOM.penumbra);todo(g);});s.pon('lighter',copia(pen));
   const col=luces.filter(l=>l.c&&!l.osc);
   if(col.length){const t=nuevo();for(const l of col)foco(t,l.P,l.x,l.y,l.r,[1,3,5].map(i=>parseInt(l.c.slice(i,i+2),16)).join(' '),.26,l.r);apaga(t);t.pon('destination-in',copia(ven));copia(t)(s);}
-  const u=s.canvas.toDataURL('image/webp',.85);return u.startsWith('data:image/webp')?u:s.canvas.toDataURL('image/png');
+  const url=g=>{const u=g.canvas.toDataURL('image/webp',.85);return u.startsWith('data:image/webp')?u:g.canvas.toDataURL('image/png');},G=Array.from({length:LUMBRES},()=>[]);
+  if(!p.quieto)for(const l of luces)if(Plano.flamea(l)&&l.r>0)G[Math.floor(MapaVivo.az(l.x,l.y)*LUMBRES)].push(l);
+  const lumbre=G.some(L=>L.length)?G.map(L=>{if(!L.length)return '';const t=nuevo();for(const l of L)foco(t,l.P,l.x,l.y,l.r,l.c?[1,3,5].map(i=>parseInt(l.c.slice(i,i+2),16)).join(' '):'255 158 66',p.amb===2?.26:.46,l.r);apaga(t);t.pon('destination-in',copia(ven));return url(t);}):[];
+  return {sombra:clara?'':url(s),lumbre};
 }
 const tacIni=n=>String(n).split(/\s+/).filter(Boolean).map(w=>/^\d/.test(w)?w:w[0].toUpperCase()).join('').slice(0,3);
 /* las fichas de la mesa: solo nombre, banda, token, turno, caído y hacia dónde miran (nunca PG, CA ni notas). Las ocultas no salen de la app (desktop/mesa.js y mandos.js), ni las que tapa la niebla, y de ellas no
@@ -470,7 +500,7 @@ function tacCapa(c,n,E){
   const id=tacId(c,n),t=state.mapasTacticos.find(x=>x.id===id),d=t&&mtD(id),m=d&&d.mapa;if(!m)return null;
   const g=MapasTacticos.origen(m),cj=tacCaja(c,n,E),z=TAC.zona?TAC.zona(id,m,cj):null,e=z&&z.enc||{x0:0,y0:0,x1:1,y1:1},cur=d.active?d.order[d.turnIdx]:null;
   return {tipo:'mapa',id:c.id,x:c.x,y:c.y,w:c.w,h:c.h,op:c.op,visible:true,fondo:c.fondo,cuad:m.cuad&&!m.propia,src:m.nid?msSrc(m.nid):m.url||PlantillasMapa.src(m),pantalla:cj?cj.lienzo:c.pantalla,titulo:t.mesaNombre===true?t.nombre:'',
-    tac:{w:MapasTacticos.anchoPx(m),h:MapasTacticos.altoPx(m),casilla:m.casilla,ox:g.x,oy:g.y,cols:m.cols,filas:m.filas,...e,real:!!(z&&z.real),...(m.niebla&&m.niebla.on?{niebla:m.niebla.v}:{}),sombra:m.plano?tacSombra(d):''},areas:TAC.areas?TAC.areas(id,m):'',leyenda:TAC.leyenda?TAC.leyenda(id,m):'',leyEn:m.plano?Plano.esquina(m.plano):'se',
+    tac:{w:MapasTacticos.anchoPx(m),h:MapasTacticos.altoPx(m),casilla:m.casilla,ox:g.x,oy:g.y,cols:m.cols,filas:m.filas,...e,real:!!(z&&z.real),...(m.niebla&&m.niebla.on?{niebla:m.niebla.v}:{}),...(m.plano?tacSombra(d):{sombra:''})},vivo:TAC.vivo?TAC.vivo(id,m):null,areas:TAC.areas?TAC.areas(id,m):'',leyenda:TAC.leyenda?TAC.leyenda(id,m):'',leyEn:m.plano?Plano.esquina(m.plano):'se',
     tokens:tacFichas(d,m,t.mesaPJ!==true,cur)};
 }
 const tacFirma=e=>JSON.stringify(e.capas.filter(c=>c.tac),(k,v)=>k==='src'||k==='areas'||k==='leyenda'?v.length+v.slice(-24):v);
@@ -533,8 +563,9 @@ function mesaTactiza(nid,id){
 function mesaQue(n){
   const v=mesaVent(n);if(v.que==='nada')return T('Vacía');
   if(v.que!=='escena')return v.que==='iniciativa'?T('Orden de iniciativa'):v.que==='imagen'?T('Imagen'):T('Aviso');
+  const E=mesaViva1(n),L=E?E.capas.filter(c=>c.visible):[],cg=L.findLast(esCarga);if(cg)return T('Pantalla de carga')+(msNom(cg)===T('Pantalla de carga')?'':' · '+msNom(cg));
   if(v.titulo)return v.titulo;
-  const E=mesaViva1(n),L=E?E.capas.filter(c=>c.visible):[],c=L.find(x=>x.tipo==='mapa'&&x.mt)||L[L.length-1];
+  const c=L.find(x=>x.tipo==='mapa'&&x.mt)||L[L.length-1];
   if(c&&c.mt)return T('Mapa')+' · '+mtNombre(tacId(c,n));
   return c?msNom(c):T('Escena sin nombre');
 }
@@ -562,9 +593,9 @@ function msPrev(){
   clearTimeout(msPT);const k=++msPN;
   if(MS.ver==='viva'){msPrevViva();return;}
   msPT=setTimeout(async()=>{
-    const e=msEscena(true),A=e.capas.filter(c=>c.tipo==='ambiente');
+    const e=msEscena(true),A=e.capas.filter(esAmb);
     if(A.length){   // el vídeo y el sonido salen de la app (enlace o carpeta): ella dice su dirección
-      try{const v=await msValida({tipo:'escena',capas:A});if(v)e.capas=e.capas.map(c=>c.tipo==='ambiente'&&v.capas.find(x=>x.id===c.id)||c);}catch(x){console.warn('vista previa',x);}
+      try{const v=await msValida({tipo:'escena',capas:A});if(v)e.capas=e.capas.map(c=>esAmb(c)&&v.capas.find(x=>x.id===c.id)||c);}catch(x){console.warn('vista previa',x);}
       if(k!==msPN||MS.ver==='viva')return;}
     const w=msMarcoW();if(!w)return;const o=location.origin;
     w.postMessage({tipo:'telon',activo:false},o);w.postMessage(e,o);msVivasPrev();},60);
@@ -611,7 +642,8 @@ window.addEventListener('message',e=>{const f=$('#ms-prev'),d=e.data&&e.data.mes
 /* envío a la mesa */
 function msEnviar(rapido,telon=true){   // telon:false, la ventana que se abre con este envío lo enseña sin más
   const S=window.__AppShell;if(!S||!S.mesa)return;
-  const e=msEscena(false);if(rapido)e.fundido=0;
+  const e=msEscena(false),cg=p=>(p&&p.capas||[]).filter(esCarga).map(c=>c.id).join();
+  if(rapido)e.fundido=cg(e)===cg(mesaUltimo(MS.vent).mesa)?0:Math.max(800,e.fundido);   // poner o quitar una pantalla de carga se funde siempre
   const estabaAbierta=!!msEstV().abierta;
   e.ventana=MS.vent;mesaEnvia(e);TAC_F[MS.vent]=tacFirma(e);VIVO_F[MS.vent]=vivoFirma(MS);
   if(!estabaAbierta&&telon){/* la ventana se abre con el telón bajado: los jugadores ven el mensaje hasta que lo subas */
@@ -687,4 +719,4 @@ function msPlSel(){
 export function _set_CUL(v){return CUL=v;}
 export function _set_mesaIni(v){return mesaIni=v;}
 export function _set_mesaWasActive(v){return mesaWasActive=v;}
-export {MS_VIVO,msNotaPublica,msEscenaDe,msPonerEnVentana,msSonidoHTML,mesaSonidoGen,mesaSonidoPon,TAC,tacCaja,tacCajaDe,tacId,mesaTacDe,mesaTacRefresca,mesaTacRepite,mesaFichaMueve,mesaImagenes,mesaTactiza,msTactizable,msMapaDe,msMarcaMapa,mesaQue,msEspejo,mpPonHTML,mesaWasActive,CUL,cuSave,mesaCuentasHTML,cuentaAct,cuVis,cuParaMesa,cuentasMesa,msCuenta,msCuentaSync,cuUlt,mesaPanelEl,mesaPanelToggle,mesaPanelRender,mesaPanelHTML,mesaVentanasHTML,mesaPanelAct,mesaIni,mesaIniData,mesaGrupoData,msGrupoResumen,msGrupoOn,mesaGrupoSend,mesaEst,mesaVent,msEstV,MESA_VIVA,msVivas,mesaViva1,mesaVivaEdita,mesaTelon,mesaSendIni,MS,MS_DEF,msId,msNum,msCol,msNorm,msNormTok,msNormEsc,msLoad,msSnap,msSave,msPlSave,msApp,msVivo,msCapa,msSelC,msEj,msNom,msCartas,msCombate,msSrc,msEscena,msTokRes,msMiniC,msMini,msMapaCombate,msPT,msPrev,msPrevViva,msVer,msVivasPrev,msEnviar,msLimpiar,msLT,msLive,msCambio,msVentana,msVentLista,msVentTabs,msQuitarVent,msEstado,msPlSel};
+export {esCarga,esAmb,msCargasHTML,msCargaVer,MS_VIVO,msNotaPublica,msEscenaDe,msPonerEnVentana,msSonidoHTML,mesaSonidoGen,mesaSonidoPon,TAC,tacCaja,tacCajaDe,tacId,mesaTacDe,mesaTacRefresca,mesaTacRepite,mesaFichaMueve,mesaImagenes,mesaTactiza,msTactizable,msMapaDe,msMarcaMapa,mesaQue,msEspejo,mpPonHTML,mesaWasActive,CUL,cuSave,mesaCuentasHTML,cuentaAct,cuVis,cuParaMesa,cuentasMesa,msCuenta,msCuentaSync,cuUlt,mesaPanelEl,mesaPanelToggle,mesaPanelRender,mesaPanelHTML,mesaVentanasHTML,mesaPanelAct,mesaIni,mesaIniData,mesaGrupoData,msGrupoResumen,msGrupoOn,mesaGrupoSend,mesaEst,mesaVent,msEstV,MESA_VIVA,msVivas,mesaViva1,mesaVivaEdita,mesaTelon,mesaSendIni,MS,MS_DEF,msId,msNum,msCol,msNorm,msNormTok,msNormEsc,msLoad,msSnap,msSave,msPlSave,msApp,msVivo,msCapa,msSelC,msEj,msNom,msCartas,msCombate,msSrc,msEscena,msTokRes,msMiniC,msMini,msMapaCombate,msPT,msPrev,msPrevViva,msVer,msVivasPrev,msEnviar,msLimpiar,msLT,msLive,msCambio,msVentana,msVentLista,msVentTabs,msQuitarVent,msEstado,msPlSel};

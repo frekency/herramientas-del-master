@@ -4,6 +4,15 @@ Todas las versiones de «Herramientas del Máster». El formato sigue [Keep a Ch
 
 Artifact publicado: https://claude.ai/artifact/N4KWLLNZUVYXCYNriSYwtP
 
+## [1.169.0] - 2026-12-24
+### Añadido
+- **Mapas con movimiento:** hogueras, campamentos, braseros, forjas y velas arden, los árboles se mecen y la luz parpadea con las llamas; si se apaga la luz, se apaga la llama. Objeto nuevo, «Antorcha de pared». Se puede dejar quieto por mapa.
+- **Efectos en casillas:** fuego, humo, nube venenosa, ácido, agua, hielo, electricidad, telarañas o zona marcada. En Combate y Explorar, con el botón «Efectos» o el clic derecho; en Mapas, dentro de «Objeto». El fuego alumbra.
+- **De la medición al efecto:** una forma medida puede dejar un efecto en las casillas que toca, y se le puede poner nombre (solo lo ve el máster).
+- **Pantalla de carga en la mesa:** elemento de escena para narrar un viaje u otra transición, con imagen en movimiento lento, texto, animación encima y sonido que entra y sale poco a poco. Tapa la escena y, al quitarla, vuelve lo que había. Guardada como plantilla, se puede poner sobre cualquier escena desde «Ventanas».
+### Cambiado
+- Web y app tienen que ser de la misma versión: cambia lo que se envía a la mesa.
+
 ## [1.168.0] - 2026-12-24
 ### Añadido
 - **Subclases con su mecánica en la hoja:** las 48 del Manual del Jugador y las que traigan los módulos importados dan solas sus recursos, conjuros, competencias, estados, ataques y bonos fijos (iniciativa, PG y habilidades). La subida de nivel ofrece también las subclases de los módulos.

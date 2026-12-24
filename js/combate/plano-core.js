@@ -3,7 +3,7 @@ window.Plano=(()=>{
    Se DEFINE en la sección «Mapas» (js/mapas/gestor-mapas.js) y se guarda con el mapa (campos.plano de su nota, ver Notas); al usar el mapa pasa al campo opcional `plano` del mapa táctico
    (js/combate/mapas-tacticos-core.js), que es el que cambia en la partida (puertas abiertas, luces apagadas). Las coordenadas van en CASILLAS desde la esquina de A1.
 
-   {m, z, l, e?, amb, vent?, cono?, dib?, viva?, est?, ley?, leyno?}
+   {m, z, l, e?, fx?, quieto?, amb, vent?, cono?, dib?, viva?, est?, ley?, leyno?}
      m: [[tipo, x1, y1, x2, y2, estado]…], los tramos. tipo: 'm' pared, 'p' puerta, 's' puerta secreta (los jugadores ven pared), 'v' ventana.
         estado (puertas y ventanas): 0 cerrada, 1 abierta, 2 con llave (puerta) o con los postigos echados (ventana). Una ventana cerrada deja ver y no pasar.
         estado (paredes; el 0 no se guarda): 1 traspasable (se cruza y no se ve al otro lado), 2 baja (se ve y no se cruza). PAREDES
@@ -11,13 +11,16 @@ window.Plano=(()=>{
      l: [{x, y, k, off?, b?, p?, a?, g?, c?, j?}], las luces: x, y su punto; k, qué es (FUENTES); b y p, el radio de luz y lo que añade de penumbra (si faltan, los de su fuente); a, su apertura en
         grados si alumbra en cono, y g, hacia dónde (0 arriba, 90 a la derecha); c, su color '#rrggbb'; j: puesta durante la partida. radios(l) da los que valen
      e: [{k, x, y, t, g?, oc?, n?}], los objetos dibujados encima (ELEMENTOS): x, y su centro; t, casillas de lado; g, el giro en grados; oc, solo lo ve el máster; n, el texto de un rótulo.
-        Los macizos (una columna, una estatua) tapan la vista y el paso como una pared
+        Los macizos (una columna, una estatua) tapan la vista y el paso como una pared. Los que tienen fuego (`luz`) se dibujan apagados si la luz que hay en su sitio está apagada (apagado)
+     fx: [{k, c, n?, col?}], los efectos en casillas (EFECTOS, js/combate/mapa-vivo-core.js): k, cuál; c, sus casillas, cada una y*LADO+x; n, de qué es (un conjuro, una habilidad); col, su color '#rrggbb'.
+        Solo se dibujan: ni cortan la vista ni el paso ni hacen daño. El fuego alumbra (luces)
+     quieto:true, nada se mueve: el dibujo de siempre
      amb: la luz del mapa, 0, 1 o 2 · vent: a cuántas casillas hay que estar de una ventana para ver por ella (VENT si falta; 0, desde cualquier sitio) · cono: los grados que abarca la vista de quien
      mira hacia un lado (CONO si falta; 360, alrededor) · dib:true: las paredes se dibujan también en la mesa (el dibujo del mapa no las trae) · est:'color': los objetos y, en la mesa, las paredes y las puertas se dibujan en color; sin él, a tinta (ESTILOS) · ley: la esquina de la leyenda, si no es la de abajo a la derecha (ESQUINAS) · leyno: quién NO la ve, 'yo' (el máster), 'mesa' (los jugadores) o 'todos' · viva:false: lo explorado se sigue viendo entero aunque ya no lo mire nadie
 
    QUIÉN VE QUÉ (vista): hace falta línea de visión (paredes, puertas cerradas y postigos la cortan, y las ventanas a quien está lejos), que quede delante, y además luz o penumbra, o visión en la oscuridad que llegue. La oscuridad mágica (el
    conjuro) solo la atraviesan la visión ciega y la verdadera, que tampoco dependen de hacia dónde se mire. La luz cruza las ventanas desde cualquier distancia. QUIÉN CRUZA QUÉ (distancias, camino): de casilla en casilla, sin atravesar tramos que no dejen pasar ni cortar sus esquinas. */
-const MAX={m:2500,z:120,l:80,e:300},LADO=200,E=1e-7,VENT=3,CONO=180;
+const MAX={m:2500,z:120,l:80,e:300,fx:60,c:6000},LADO=200,E=1e-7,VENT=3,CONO=180;
 const TIPOS=['m','p','s','v'],PUERTAS=['p','s'];
 const PAREDES=[{e:0,n:'Normal',d:'Ni se ve ni se pasa al otro lado'},{e:1,n:'Traspasable',d:'Se cruza, pero no se ve al otro lado: una cortina, follaje, un muro ilusorio'},{e:2,n:'Baja',d:'Se ve por encima, pero no se cruza: un murete, una verja, un barranco'}];
 /* radios en casillas de 1,5 m: b, luz brillante; p, la penumbra que añade; a, los grados que abarca si no alumbra alrededor */
@@ -27,6 +30,7 @@ const FUENTES=[
   {id:'oscuridad',n:'Oscuridad',b:3,p:0,c:true,osc:true},{id:'propia',n:'Otra luz',b:4,p:4}];
 /* los objetos y sus dibujos (js/combate/objetos-mapa-core.js, que se carga antes) */
 const {LISTA:ELEMENTOS,elemento,ESTILOS}=window.ObjetosMapa;
+const {EFECTOS,efecto,vive}=window.MapaVivo;   // js/combate/mapa-vivo-core.js, que también se carga antes
 const fuente=k=>FUENTES.find(f=>f.id===k)||null;
 const LUCES=['A oscuras','Penumbra','Luz'];
 const obj=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
@@ -53,25 +57,32 @@ function elemOk(e){
   if(!obj(e)||!elemento(e.k))return null;const x=num(e.x,-1,LADO+1),y=num(e.y,-1,LADO+1);if(x===null||y===null)return null;const n=e.k==='texto'?linea(e.n):'';if(e.k==='texto'&&!n)return null;
   const g=giro(e.g);return {k:e.k,x,y,t:num(e.t??1,.25,12)??1,...(g?{g}:{}),...(e.oc?{oc:true}:{}),...(n?{n}:{})};
 }
+// las zonas con efecto: casillas enteras, sin repetir y en orden
+function efectosOk(L){
+  const r=[];let n=0;for(const f of Array.isArray(L)?L:[]){if(r.length>=MAX.fx||n>=MAX.c)break;if(!obj(f)||!efecto(f.k)||!Array.isArray(f.c))continue;
+    const c=[...new Set(f.c.filter(v=>Number.isInteger(v)&&v>=0&&v<LADO*LADO))].sort((a,b)=>a-b).slice(0,MAX.c-n);if(!c.length)continue;n+=c.length;
+    const t=linea(f.n);r.push({k:f.k,c,...(t?{n:t}:{}),...(/^#[0-9a-f]{6}$/i.test(f.col)?{col:f.col.toLowerCase()}:{})});}
+  return r;
+}
 /* saneado, o null si no es un plano. Idempotente */
 function norm(p){
   if(!obj(p))return null;const L=v=>Array.isArray(v)?v:[];
   const z=[];for(const e of L(p.z)){if(z.length>=MAX.z)break;if(!obj(e))continue;const x=ent(e.x,0,LADO-1,0),y=ent(e.y,0,LADO-1,0);
     z.push({n:linea(e.n),x,y,w:ent(e.w,1,LADO-x,1),h:ent(e.h,1,LADO-y,1),luz:nivel(e.luz)?e.luz:''});}
-  const e=L(p.e).map(elemOk).filter(Boolean).slice(0,MAX.e),vent=dado(p.vent)?num(p.vent,0,40)??VENT:VENT,cono=dado(p.cono)?ent(p.cono,30,360,CONO):CONO;
-  return {m:L(p.m).map(tramo).filter(Boolean).slice(0,MAX.m),z,l:L(p.l).map(luzOk).filter(Boolean).slice(0,MAX.l),...(e.length?{e}:{}),amb:nivel(p.amb)?p.amb:2,...(vent!==VENT?{vent}:{}),...(cono!==CONO?{cono}:{}),...(p.dib===true?{dib:true}:{}),...(p.viva===false?{viva:false}:{}),...(p.est==='color'?{est:'color'}:{}),...(['so','ne','no'].includes(p.ley)?{ley:p.ley}:{}),...(['yo','mesa','todos'].includes(p.leyno)?{leyno:p.leyno}:{})};
+  const e=L(p.e).map(elemOk).filter(Boolean).slice(0,MAX.e),fx=efectosOk(p.fx),vent=dado(p.vent)?num(p.vent,0,40)??VENT:VENT,cono=dado(p.cono)?ent(p.cono,30,360,CONO):CONO;
+  return {m:L(p.m).map(tramo).filter(Boolean).slice(0,MAX.m),z,l:L(p.l).map(luzOk).filter(Boolean).slice(0,MAX.l),...(e.length?{e}:{}),...(fx.length?{fx}:{}),...(p.quieto===true?{quieto:true}:{}),amb:nivel(p.amb)?p.amb:2,...(vent!==VENT?{vent}:{}),...(cono!==CONO?{cono}:{}),...(p.dib===true?{dib:true}:{}),...(p.viva===false?{viva:false}:{}),...(p.est==='color'?{est:'color'}:{}),...(['so','ne','no'].includes(p.ley)?{ley:p.ley}:{}),...(['yo','mesa','todos'].includes(p.leyno)?{leyno:p.leyno}:{})};
 }
-const hay=p=>!!p&&(p.m.length>0||p.l.length>0||cosas(p).length>0||p.amb!==2||p.cono!=null||p.z.some(z=>z.luz!==''));   // ¿cambia algo respecto a un mapa sin plano?
-const cosas=p=>p.e||[];
+const hay=p=>!!p&&(p.m.length>0||p.l.length>0||cosas(p).length>0||efectos(p).length>0||p.amb!==2||p.cono!=null||p.z.some(z=>z.luz!==''));   // ¿cambia algo respecto a un mapa sin plano?
+const cosas=p=>p.e||[],efectos=p=>p.fx||[];
 /* ---------- las capas: lo que hay en el plano, por clases ---------- */
 /* Cada capa es una clase de elemento: las del plano y, de los objetos, una por grupo (ObjetosMapa.GRUPOS). No se guardan: salen de lo que hay, así que aparecen al poner lo primero y se van
    al quitar lo último. capas(p): [{id: su nombre, n: cuántos, oc: cuántos ocultos a los jugadores, ob: es de objetos, tipos: [{k, n: su nombre, L: sus índices, oc}]}] */
-const CAPAS=['Habitaciones','Paredes','Puertas','Ventanas','Luces',...window.ObjetosMapa.GRUPOS],TRAMO={m:['Paredes','Pared'],m1:['Paredes','Pared traspasable'],m2:['Paredes','Pared baja'],p:['Puertas','Puerta'],s:['Puertas','Puerta secreta'],v:['Ventanas','Ventana']};
+const CAPAS=['Habitaciones','Paredes','Puertas','Ventanas','Luces','Efectos',...window.ObjetosMapa.GRUPOS],TRAMO={m:['Paredes','Pared'],m1:['Paredes','Pared traspasable'],m2:['Paredes','Pared baja'],p:['Puertas','Puerta'],s:['Puertas','Puerta secreta'],v:['Ventanas','Ventana']};
 // el tipo de un tramo dentro de su capa (el `k` de capas): las paredes que no son normales, aparte
 const tipoT=s=>s[0]==='m'&&s[5]?'m'+s[5]:s[0],capaT=s=>TRAMO[s[0]][0],capaO=e=>elemento(e.k).g;
 function capas(p){
   const M=new Map(),mete=(id,k,n,i,ob,oc)=>{let c=M.get(id);if(!c)M.set(id,c={id,n:0,oc:0,ob,tipos:[]});let t=c.tipos.find(x=>x.k===k);if(!t)c.tipos.push(t={k,n,L:[],oc:0});c.n++;t.L.push(i);if(oc){c.oc++;t.oc++;}};
-  p.z.forEach((z,i)=>mete('Habitaciones','z','Habitación',i,false));p.m.forEach((s,i)=>mete(capaT(s),tipoT(s),TRAMO[tipoT(s)][1],i,false));p.l.forEach((l,i)=>mete('Luces',l.k,fuente(l.k).n,i,false));
+  p.z.forEach((z,i)=>mete('Habitaciones','z','Habitación',i,false));p.m.forEach((s,i)=>mete(capaT(s),tipoT(s),TRAMO[tipoT(s)][1],i,false));p.l.forEach((l,i)=>mete('Luces',l.k,fuente(l.k).n,i,false));efectos(p).forEach((f,i)=>mete('Efectos',f.k,efecto(f.k).n,i,false));
   cosas(p).forEach((e,i)=>mete(capaO(e),e.k,elemento(e.k).n,i,true,e.oc));
   return CAPAS.filter(c=>M.has(c)).map(c=>M.get(c));
 }
@@ -189,6 +200,34 @@ const quitaCosa=(p,i)=>norm({...p,e:cosas(p).filter((_,k)=>k!==i)});
 const mide=e=>e.k==='texto'?[Math.max(1,e.n.length*.52)*e.t*.5,e.t*.5]:[e.t,e.t];
 // el objeto que hay en (x, y), el último que se puso; -1 si no hay ninguno. `si(objeto)`, solo los que cumplan
 function cosaEn(p,x,y,si){const L=cosas(p);for(let i=L.length-1;i>=0;i--){if(si&&!si(L[i]))continue;const [w,h]=mide(L[i]);if(Math.abs(L[i].x-x)<=w/2&&Math.abs(L[i].y-y)<=h/2)return i;}return -1;}
+/* ---------- fuego y luz ---------- */
+// las luces que son fuego: parpadean
+const FLAMEA=new Set(['antorcha','vela','lampara','linterna','sorda','hoguera','llama']),flamea=l=>FLAMEA.has(l.k)||!!l.fx;
+// la luz puesta en el sitio de un objeto con fuego (su índice, o -1) y, al revés, el objeto con fuego en el que está una luz: van juntos
+const luzDe=(p,e)=>e&&elemento(e.k).luz?p.l.findIndex(l=>FLAMEA.has(l.k)&&Math.hypot(l.x-e.x,l.y-e.y)<.3):-1;
+const fuegoDe=(p,l)=>l&&FLAMEA.has(l.k)?cosas(p).findIndex(e=>elemento(e.k).luz&&Math.hypot(l.x-e.x,l.y-e.y)<.3):-1;
+const apagado=(p,e)=>{const i=luzDe(p,e);return i>=0&&!!p.l[i].off;};
+/* todas las luces del plano: las puestas y las de las zonas que arden, una cada pocas casillas. Las mismas mientras no cambien, que lo que alumbra cada una se guarda aparte */
+const ARDE=new WeakMap();
+function luces(p){
+  if(!p.fx)return p.l;let L=ARDE.get(p.fx);
+  if(!L){L=[];for(const f of p.fx)if(efecto(f.k).luz)for(const v of f.c){const x=v%LADO+.5,y=Math.floor(v/LADO)+.5;if(L.length<24&&!L.some(l=>Math.hypot(l.x-x,l.y-y)<3))L.push({x,y,k:'propia',b:3,p:3,c:null,fx:true});}ARDE.set(p.fx,L);}
+  return L.length?[...p.l,...L]:p.l;
+}
+/* ---------- los efectos en casillas ---------- */
+const celda=(x,y)=>Math.floor(y)*LADO+Math.floor(x),celdas=f=>f.c.map(v=>[v%LADO,Math.floor(v/LADO)]);
+/* pone un efecto en esas casillas [[x, y]…]. Sin nombre se suma a la zona del mismo efecto que toque (tampoco con nombre): pintando casilla a casilla sale una sola. o: {n, col, sola: siempre una zona nueva} */
+function ponEfecto(p,k,C,{n,col,sola}={}){
+  const c=C.filter(([x,y])=>x>=0&&y>=0&&x<LADO&&y<LADO).map(([x,y])=>celda(x,y));if(!efecto(k)||!c.length)return p;
+  const F=efectos(p),S=new Set(c.flatMap(v=>[v,v-1,v+1,v-LADO,v+LADO])),junta=f=>!sola&&!n&&!f.n&&f.k===k&&(f.col||'')===(col||'')&&f.c.some(v=>S.has(v)),J=F.filter(junta);
+  if(F.length-J.length>=MAX.fx||F.reduce((a,f)=>a+f.c.length,0)+c.length>MAX.c)return p;
+  return norm({...p,fx:[...F.filter(f=>!junta(f)),{k,c:[...J.flatMap(f=>f.c),...c],n,col}]});
+}
+// quita los efectos de esas casillas; una zona que se queda sin ninguna desaparece
+const borraEfecto=(p,C)=>{const S=new Set(C.map(([x,y])=>celda(x,y)));return efectos(p).some(f=>f.c.some(v=>S.has(v)))?norm({...p,fx:efectos(p).map(f=>({...f,c:f.c.filter(v=>!S.has(v))}))}):p;};
+const quitaEfecto=(p,i)=>norm({...p,fx:efectos(p).filter((_,k)=>k!==i)}),cambiaEfecto=(p,i,o)=>norm({...p,fx:efectos(p).map((f,k)=>k===i?{...f,...o}:f)});
+// la zona que hay en (x, y), la última que se puso; -1 si no hay ninguna
+const efectoEn=(p,x,y,si)=>{const v=celda(x,y),F=efectos(p);if(x<0||y<0||x>=LADO)return -1;for(let i=F.length-1;i>=0;i--)if((!si||si(F[i]))&&F[i].c.includes(v))return i;return -1;};
 // las cuatro caras de un objeto macizo, como paredes
 function caras(e){
   const s=elemento(e.k).s;if(!s)return [];const a=(e.g||0)*Math.PI/180,c=Math.cos(a),n=Math.sin(a),w=s[0]*e.t/2,h=s[1]*e.t/2,P=[[-w,-h],[w,-h],[w,h],[-w,h]].map(([u,v])=>[e.x+u*c-v*n,e.y+u*n+v*c]);
@@ -209,8 +248,8 @@ function hueco(p,x,y,n=1){
 }
 /* borra lo que haya en (x, y): una luz, un objeto, una puerta o una ventana (queda la pared) o, de una pared, el trozo de esa casilla (de una en diagonal o de un trazo, solo ese tramo). si(capa, tipo): solo lo que se pueda tocar */
 function borraEn(p,x,y,r=.35,si=()=>true){
-  const l=luzEn(p,x,y,r,a=>si('Luces',a.k));if(l>=0)return quitaLuz(p,l);const o=cosaEn(p,x,y,e=>si(capaO(e),e.k));if(o>=0)return quitaCosa(p,o);
-  const c=cerca(p,x,y,r,s=>si(capaT(s),tipoT(s)));if(!c)return p;const s=p.m[c.i];
+  const l=luzEn(p,x,y,r,a=>si('Luces',a.k));if(l>=0){const f=fuegoDe(p,p.l[l]),e=f>=0&&cosas(p)[f];return quitaLuz(e&&si(capaO(e),e.k)?quitaCosa(p,f):p,l);}const o=cosaEn(p,x,y,e=>si(capaO(e),e.k));if(o>=0){const i=luzDe(p,cosas(p)[o]);return i>=0?quitaLuz(quitaCosa(p,o),i):quitaCosa(p,o);}
+  const c=cerca(p,x,y,r,s=>si(capaT(s),tipoT(s)));if(!c)return efectoEn(p,x,y,f=>si('Efectos',f.k))>=0?borraEfecto(p,[[x,y]]):p;const s=p.m[c.i];
   if(s[0]!=='m')return tapia(p,c.i);
   if(s[1]!==s[3]&&s[2]!==s[4])return quita(p,c.i);
   const v=s[1]===s[3],q=Math.floor(v?y:x);return corta(p,v?['m',s[1],q,s[1],q+1]:['m',q,s[2],q+1,s[2]]);
@@ -219,7 +258,11 @@ function borraEn(p,x,y,r=.35,si=()=>true){
 function reescala(p,de,a){
   const g=o=>[Number(o.casilla)||1,Number(o.offx)||0,Number(o.offy)||0],[c0,x0,y0]=g(de),[c1,x1,y1]=g(a);if(c0===c1&&x0===x1&&y0===y1)return p;
   const X=v=>(v*c0+x0-x1)/c1,Y=v=>(v*c0+y0-y1)/c1,k=c0/c1;
-  return norm({...p,m:p.m.map(s=>[s[0],X(s[1]),Y(s[2]),X(s[3]),Y(s[4]),s[5]]),l:p.l.map(l=>({...l,x:X(l.x),y:Y(l.y)})),e:cosas(p).map(e=>({...e,x:X(e.x),y:Y(e.y),t:e.t*k})),
+  const fx=efectos(p).map(f=>{const S=new Set(f.c),c=[],x=celdas(f);   // cada casilla nueva cuyo centro cae en una de las suyas
+    const A=[Math.min(...x.map(q=>q[0])),Math.min(...x.map(q=>q[1])),Math.max(...x.map(q=>q[0]))+1,Math.max(...x.map(q=>q[1]))+1];
+    for(let j=Math.max(0,Math.floor(Y(A[1])));j<Math.min(LADO,Y(A[3]));j++)for(let i=Math.max(0,Math.floor(X(A[0])));i<Math.min(LADO,X(A[2]));i++){const u=((i+.5)*c1+x1-x0)/c0,v=((j+.5)*c1+y1-y0)/c0;if(u>=0&&v>=0&&u<LADO&&S.has(celda(u,v)))c.push(j*LADO+i);}
+    return {...f,c};});
+  return norm({...p,fx,m:p.m.map(s=>[s[0],X(s[1]),Y(s[2]),X(s[3]),Y(s[4]),s[5]]),l:p.l.map(l=>({...l,x:X(l.x),y:Y(l.y)})),e:cosas(p).map(e=>({...e,x:X(e.x),y:Y(e.y),t:e.t*k})),
     z:p.z.map(z=>{const x=Math.max(0,Math.round(X(z.x))),y=Math.max(0,Math.round(Y(z.y)));return {...z,x,y,w:Math.max(1,Math.round(z.w*k)),h:Math.max(1,Math.round(z.h*k))};})});
 }
 /* el plano que se acaba de corregir en la sección «Mapas», en un mapa que ya se está jugando: `vivo` conserva lo que pasó en la partida (puertas abiertas, paredes que cambiaron de estado, luces apagadas, las que se pusieron, trampas descubiertas)
@@ -228,9 +271,9 @@ function fusiona(nuevo,vivo,antes){
   if(!vivo)return nuevo;const ig=(a,b)=>(a[0]==='m')===(b[0]==='m')&&[1,2,3,4].every(i=>Math.abs(a[i]-b[i])<.02),est=a=>a[5]||0;
   // los tramos de un plano por la columna en que empiezan: una cueva trae miles
   const busca=p=>{const M=new Map();if(p)for(const a of p.m){const k=Math.floor(a[1]);if(M.has(k))M.get(k).push(a);else M.set(k,[a]);}
-    return s=>{for(const k of new Set([Math.floor(s[1]-.02),Math.floor(s[1]+.02)])){const a=(M.get(k)||[]).find(a=>ig(a,s));if(a)return a;}return null;};},enVivo=busca(vivo),enAntes=busca(antes),op=k=>antes&&antes[k]!==nuevo[k]?nuevo[k]:vivo[k];
+    return s=>{for(const k of new Set([Math.floor(s[1]-.02),Math.floor(s[1]+.02)])){const a=(M.get(k)||[]).find(a=>ig(a,s));if(a)return a;}return null;};},enVivo=busca(vivo),enAntes=busca(antes),op=k=>antes&&antes[k]!==nuevo[k]?nuevo[k]:vivo[k],igF=(a,b)=>JSON.stringify(efectos(a))===JSON.stringify(efectos(b));
   const igL=(a,b)=>a.k===b.k&&Math.hypot(a.x-b.x,a.y-b.y)<.02,luz=(p,l)=>p&&p.l.find(a=>!a.j&&igL(a,l)),cosa=(p,e)=>p&&cosas(p).find(a=>igL(a,e));
-  return norm({...nuevo,ley:op('ley'),leyno:op('leyno'),amb:op('amb'),vent:op('vent'),cono:op('cono'),
+  return norm({...nuevo,ley:op('ley'),leyno:op('leyno'),amb:op('amb'),vent:op('vent'),cono:op('cono'),quieto:op('quieto'),fx:antes&&!igF(antes,nuevo)?nuevo.fx:vivo.fx,   // los efectos de la partida siguen ahí, salvo que se cambien los del mapa
     m:nuevo.m.map(s=>{const v=enVivo(s),a=enAntes(s);return v&&(!a||est(a)===est(s))?[...s.slice(0,5),v[5]]:s;}),
     l:[...nuevo.l.map(l=>{const v=luz(vivo,l),a=luz(antes,l);return v&&(!a||!!a.off===!!l.off)?{...l,off:v.off}:l;}),...vivo.l.filter(l=>l.j)],
     e:cosas(nuevo).map(e=>{const v=cosa(vivo,e),a=cosa(antes,e);return v&&(!a||!!a.oc===!!e.oc)?{...e,oc:v.oc}:e;})});
@@ -324,7 +367,7 @@ function niveles(p,cols,filas,otras=[]){
   const alumbra=(n,L)=>{for(const l of L){const r=radios(l);cada(l,r.b+r.p,(i,d,ve)=>{const v=r.b&&d<=r.b+.3?2:1;if(n[i]<v&&ve())n[i]=v;});}return n;};
   if(!I.niv){I.niv=new Int8Array(cols*filas).fill(p.amb);   // lo que no cambia mientras las criaturas se mueven: se calcula una vez
     for(const z of p.z)if(z.luz!=='')for(let y=z.y;y<Math.min(filas,z.y+z.h);y++)for(let x=z.x;x<Math.min(cols,z.x+z.w);x++)I.niv[y*cols+x]=z.luz;
-    alumbra(I.niv,p.l.filter(l=>viva(l)&&!osc(l)));}
+    alumbra(I.niv,luces(p).filter(l=>viva(l)&&!osc(l)));}
   const O=otras.filter(viva),n=alumbra(I.niv.slice(),O.filter(l=>!osc(l)));
   for(const l of [...p.l.filter(viva),...O])if(osc(l))cada(l,radios(l).b,(i,d,ve)=>{if(ve())n[i]=-1;});
   return n;
@@ -419,22 +462,32 @@ function svg(m,{pulsa}={}){
   });
   return a+b+h;
 }
-/* los objetos en SVG, en casillas. todos:true, también los que solo ve el máster; visto(x, y), solo los de una casilla que ya conocen; como(objeto): 'no', no se dibuja; otro texto, su clase. Cada dibujo va una vez en <defs> y se repite con <use>. Los ocultos a los jugadores llevan un marco a rayas y un ojo tachado (data-ojo) */
+/* los objetos en SVG, en casillas. todos:true, también los que solo ve el máster; visto(x, y), solo los de una casilla que ya conocen; como(objeto): 'no', no se dibuja; otro texto, su clase. vivo:true, los dibuja el lienzo (vivo): aquí solo queda su sitio, para señalarlos. Cada dibujo va una vez en <defs> y se repite con <use>. Los ocultos a los jugadores llevan un marco a rayas y un ojo tachado (data-ojo) */
 const estilo=p=>p.est==='color'?'color':'tinta';
 const OJO='<circle r=".21"/><path d="M-.13 0Q0 -.13 .13 0Q0 .13 -.13 0M-.11 .11L.11 -.11"/>',ojo=(e,i)=>{const [w,h]=mide(e);return `<rect class="pl-oco" x="${r3(e.x-w/2)}" y="${r3(e.y-h/2)}" width="${r3(w)}" height="${r3(h)}"/><g class="pl-ojo" data-ojo="${i}" transform="translate(${r3(e.x+w/2-.1)} ${r3(e.y-h/2+.1)})">${OJO}</g>`;};
-function svgCosas(p,{todos,visto,como}={}){
-  const est=estilo(p),D=new Set(),o=cosas(p).map((e,i)=>{if(e.oc&&!todos||visto&&!visto(Math.floor(e.x),Math.floor(e.y)))return '';const cl=como?como(e):'';if(cl==='no')return '';const c='pl-o'+(e.oc?' oc':'')+(cl?' '+cl:''),fin=e.oc&&!cl?ojo(e,i):'';
+function svgCosas(p,{todos,visto,como,vivo:vv}={}){
+  const est=estilo(p),D=new Set(),o=cosas(p).map((e,i)=>{if(e.oc&&!todos||visto&&!visto(Math.floor(e.x),Math.floor(e.y)))return '';const cl=como?como(e):'';if(cl==='no')return '';const c='pl-o'+(e.oc?' oc':'')+(vv&&e.k!=='texto'?' pl-vv':'')+(cl?' '+cl:''),fin=e.oc&&!cl?ojo(e,i):'';
     if(e.k==='texto')return `<text class="${c} t-${est}" data-ob="${i}" x="${e.x}" y="${e.y}" font-size="${r3(e.t*.5)}">${e.n.replace(/[&<>"]/g,q=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[q])}</text>`+fin;
-    D.add(e.k);return `<use class="${c}" data-ob="${i}" href="#ob-${est}-${e.k}" transform="translate(${e.x} ${e.y})${e.g?` rotate(${e.g})`:''} scale(${e.t})"/>`+fin;}).join('');
-  return (D.size?`<defs>${[...D].map(k=>`<g id="ob-${est}-${k}" class="ob-${est}">${window.ObjetosMapa.dibujo(k,est)}</g>`).join('')}</defs>`:'')+o;
+    const k=e.k+(apagado(p,e)?'-x':'');D.add(k);return `<use class="${c}" data-ob="${i}" href="#ob-${est}-${k}" transform="translate(${e.x} ${e.y})${e.g?` rotate(${e.g})`:''} scale(${e.t})"/>`+fin;}).join('');
+  return (D.size?`<defs>${[...D].map(k=>`<g id="ob-${est}-${k}" class="ob-${est}">${window.ObjetosMapa.dibujo(...(k.endsWith('-x')?[k.slice(0,-2),est,'-o']:[k,est]))}</g>`).join('')}</defs>`:'')+o;
 }
-/* lo que llega a la mesa: los objetos y los tramos, con el estilo del plano. En la app, los tramos van siempre con sus colores de trabajo (svg), que se distinguen de un vistazo */
-function svgMesa(p,visto){const t=svg(publico(p,visto).filter(s=>p.dib||s[0]!=='m'));return svgCosas(p,{visto})+(t&&estilo(p)==='tinta'?`<g class="pl-tinta">${t}</g>`:t);}
+/* ¿hace falta el lienzo de lo que se mueve? Con él, todos los objetos van en el lienzo, también los quietos: así se tapan unos a otros en su orden */
+const anima=p=>efectos(p).length>0||!p.quieto&&cosas(p).some(e=>vive(e.k)&&!apagado(p,e));
+/* la escena para MapaVivo: los objetos y los efectos que tocan, o null. Mismas opciones que svgCosas. Lo que va a los jugadores no lleva los nombres de los efectos ni lo que tapa la niebla */
+function vivo(p,{todos,visto,como}={}){
+  if(!anima(p))return null;const S=x=>x&&x!=='no'?.3:1,ob=[],fx=[];
+  for(const e of cosas(p)){if(e.k==='texto'||e.oc&&!todos||visto&&!visto(Math.floor(e.x),Math.floor(e.y)))continue;const c=como?como(e):'';if(c!=='no')ob.push([e.k,e.x,e.y,e.t,e.g||0,S(c)*(e.oc?.75:1),apagado(p,e)?1:0]);}
+  for(const f of efectos(p)){const c=celdas(f).filter(q=>!visto||visto(...q)).flat();if(c.length)fx.push([f.k,c,...(f.col?[f.col]:[])]);}
+  return ob.length||fx.length?{est:estilo(p),...(p.quieto?{q:1}:{}),ob,fx}:null;
+}
+/* lo que llega a la mesa como imagen: los objetos (si alguno se mueve van aparte, en `vivo`) y los tramos, con el estilo del plano. En la app, los tramos van siempre con sus colores de trabajo (svg), que se distinguen de un vistazo */
+function svgMesa(p,visto){const t=svg(publico(p,visto).filter(s=>p.dib||s[0]!=='m'));return svgCosas(p,{visto,como:anima(p)?e=>e.k==='texto'?'':'no':null})+(t&&estilo(p)==='tinta'?`<g class="pl-tinta">${t}</g>`:t);}
 /* ---------- la leyenda ---------- */
 // el dibujo de un tipo de elemento (el `k` de capas), centrado en 0, 0 y de una casilla de lado. trabajo:true, las puertas y ventanas con los colores que tienen en la app (svg)
 function icono(k,est='tinta',trabajo){
   if(k==='z')return '<rect class="pl-iz" x="-.4" y="-.3" width=".8" height=".6"/>';
   if(TRAMO[k]){const t=svg([[k[0],-.45,0,.45,0,+k[1]||0]]);return est==='tinta'&&!trabajo?`<g class="pl-tinta">${t}</g>`:t;}
+  if(efecto(k))return efecto(k).i;
   if(!elemento(k))return `<circle class="pl-il${fuente(k).osc?' osc':''}" r=".3"/>`;
   return k==='texto'?`<text class="pl-o t-${est}" font-size=".7">Aa</text>`:`<g class="ob-${est}">${window.ObjetosMapa.dibujo(k,est)}</g>`;
 }
@@ -473,8 +526,8 @@ const CSS=`.pl-b,.pl-m,.pl-t,.pl-tb,.pl-w,.pl-wb,.pl-p,.pl-pb,.pl-s,.pl-sb,.pl-v
   +`.pl-p{stroke:#d9843b;stroke-width:.2;stroke-linecap:butt}.pl-p.ab,.pl-s.ab{stroke-width:.12;stroke:#8fd07a}.pl-s{stroke:#c79bf0;stroke-width:.2;stroke-linecap:butt;stroke-dasharray:.14 .1}.pl-v{stroke:#8fd3ff;stroke-width:.07}.pl-vp{stroke:#5c7f96;stroke-width:.2}.pl-j{stroke:#120d06;stroke-width:.09}.pl-k{fill:#ffe08a;stroke:#120d06;stroke-width:.05}`
   +`.pl-tinta .pl-b{stroke:#22313d;stroke-width:.26}.pl-tinta .pl-m{stroke:#aab5bf;stroke-width:.12}.pl-tinta :is(.pl-tb,.pl-wb){stroke:#22313d}.pl-tinta :is(.pl-t,.pl-w){stroke:#fdfbf3}.pl-tinta :is(.pl-pb,.pl-sb){stroke:#22313d;stroke-width:.34}.pl-tinta :is(.pl-p,.pl-s){stroke:#fdfbf3;stroke-width:.24;stroke-dasharray:none}.pl-tinta :is(.pl-p,.pl-s).ab{stroke:#22313d;stroke-width:.08}`
   +`.pl-tinta .pl-v{stroke:#22313d;stroke-width:.05}.pl-tinta .pl-vp,.pl-tinta .pl-j{stroke:#22313d}.pl-tinta .pl-k{fill:#22313d;stroke:none}`
-  +`.pl-o.oc{opacity:.75}.pl-oco{fill:none;stroke:#b3261e;stroke-width:.05;stroke-dasharray:.14 .1}.pl-ojo circle{fill:#b3261e;stroke:#fff;stroke-width:.03}.pl-ojo path{fill:none;stroke:#fff;stroke-width:.045;stroke-linecap:round}.pl-iz{fill:none;stroke:#22313d;stroke-width:.06;stroke-dasharray:.12 .08}.pl-il{fill:#ffcf5c;stroke:#22313d;stroke-width:.06}.pl-il.osc{fill:#3a1a5e}.pl-ley{font:26px Georgia,serif;fill:#22313d;dominant-baseline:central}`+window.ObjetosMapa.CSS
+  +`.pl-o.oc{opacity:.75}.pl-o.pl-vv{opacity:0}.pl-o.pl-vv.avisa{opacity:1}.pl-oco{fill:none;stroke:#b3261e;stroke-width:.05;stroke-dasharray:.14 .1}.pl-ojo circle{fill:#b3261e;stroke:#fff;stroke-width:.03}.pl-ojo path{fill:none;stroke:#fff;stroke-width:.045;stroke-linecap:round}.pl-iz{fill:none;stroke:#22313d;stroke-width:.06;stroke-dasharray:.12 .08}.pl-il{fill:#ffcf5c;stroke:#22313d;stroke-width:.06}.pl-il.osc{fill:#3a1a5e}.pl-ley{font:26px Georgia,serif;fill:#22313d;dominant-baseline:central}`+window.ObjetosMapa.CSS
   +`text.pl-o{font-family:Georgia,serif;font-weight:700;text-anchor:middle;dominant-baseline:central;fill:#fff8e6;stroke:#1d140a;stroke-width:.09;paint-order:stroke}text.pl-o.t-tinta{fill:#22313d;stroke:#fdfbf3}`;
-return {CSS,CAPAS,capas,capaT,tipoT,capaO,ocultaCosas,icono,leyenda,leyendaEn,svgLeyenda,ESQUINAS,esquina,veLeyenda,ponLeyenda,ELEMENTOS,ESTILOS,elemento,estilo,svgMesa,cosas,ponCosa,cambiaCosa,quitaCosa,cosaEn,mide,svgCosas,MAX,VENT,CONO,FUENTES,LUCES,PUERTAS,PAREDES,fuente,radios,vacio,norm,hay,dejaPasar,dejaVer,pon,trazo,parteEn,mueveVertice,vertices,corta,quita,tapia,cambia,habitacion,ponLuz,cambiaLuz,quitaLuz,cambiaZona,quitaZona,cerca,luzEn,lado,hueco,borraEn,
+return {EFECTOS,efecto,efectos,celdas,ponEfecto,borraEfecto,quitaEfecto,cambiaEfecto,efectoEn,flamea,luzDe,fuegoDe,luces,anima,vivo,CSS,CAPAS,capas,capaT,tipoT,capaO,ocultaCosas,icono,leyenda,leyendaEn,svgLeyenda,ESQUINAS,esquina,veLeyenda,ponLeyenda,ELEMENTOS,ESTILOS,elemento,estilo,svgMesa,cosas,ponCosa,cambiaCosa,quitaCosa,cosaEn,mide,svgCosas,MAX,VENT,CONO,FUENTES,LUCES,PUERTAS,PAREDES,fuente,radios,vacio,norm,hay,dejaPasar,dejaVer,pon,trazo,parteEn,mueveVertice,vertices,corta,quita,tapia,cambia,habitacion,ponLuz,cambiaLuz,quitaLuz,cambiaZona,quitaZona,cerca,luzEn,lado,hueco,borraEn,
   reescala,fusiona,deGenerador,niveles,vista,poligono,distancias,camino,publico,svg};
 })();

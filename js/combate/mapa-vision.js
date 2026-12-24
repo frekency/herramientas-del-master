@@ -7,11 +7,12 @@ import {mtD,mtMenuAbre,mtTam} from './mapas-tacticos.js';
 import {mpAnclaEn} from './mapa-tactico.js';
 import {xpCadaUna,xpElegidas,xpFuentes,xpMetros,xpPunto,xpSentidos,xpSitio} from './mapa-exploracion.js';
 import {esJug} from '../nucleo/jugador.js';
+import {PREFS} from '../nucleo/descansos-bloqueo-y-aspecto.js';
 /* ---------- Hacia dónde mira y qué ve cada ficha (página «Mapa»; solo el máster) ----------
    - GIRAR: la muesca del borde de cada ficha la pinta mapa-tactico.js; aquí, el asa de la elegida (#mpgira), las teclas Q y E y el menú. La dirección va en la criatura (`dir`); al mover la pone el núcleo.
    - VISIÓN («Visión», se recuerda en este navegador): lo que ve ahora la ficha elegida, con Plano.poligono: amarillo, con luz; malva, en penumbra; azul, a oscuras, solo por su visión en la oscuridad;
      verde, por su visión ciega. Es un dibujo suave: lo que cuenta (qué descubre, a quién ve) lo decide el núcleo casilla a casilla.
-   - LUCES: el resplandor de cada una con su color, sobre las sombras por casilla.
+   - LUCES: el resplandor de cada una con su color, sobre las sombras por casilla. Las de fuego parpadean (MapaVivo.brillo); las reglas no cambian: cada casilla sigue igual de iluminada.
    - Panel «Luz y visión» (#mpluv): el plano vacío que lo pone en marcha, el ángulo del mapa y los sentidos de la ficha elegida, de dónde sale cada uno y cómo cambiarlo solo en ese token. */
 const RUMBOS=['al norte','al noreste','al este','al sureste','al sur','al suroeste','al oeste','al noroeste'];
 const rumboTxt=d=>Number.isFinite(d)?RUMBOS[Math.round(d/45)%8]:'alrededor';
@@ -69,9 +70,9 @@ const LUMBRE='#ffb14a',FRIA='#bcd4ff';   // sin color propio: fuego, o magia
 const F=n=>Math.round(n*1000)/1000,trazo=P=>P.length>2?'M'+P.map(q=>F(q[0])+' '+F(q[1])).join('L')+'z':'';
 // las del mapa y las que llevan las criaturas (la elegida, hacia donde apunta el asa). quien: de quién es
 function luces(p){
-  const L=p.l.filter(l=>!l.off).map(l=>({...l}));
+  const L=Plano.luces(p).filter(l=>!l.off).map(l=>({...l}));
   for(const c of state.creatures)if(c.luz&&c.pos&&Plano.fuente(c.luz)){const q=centro(c),d=dirDe(c);L.push({x:q.x,y:q.y,k:c.luz,...(Number.isFinite(d)?{g:d}:{a:360})});}
-  return L.map(l=>{const r=Plano.radios(l),f=Plano.fuente(l.k);return {x:l.x,y:l.y,b:r.b,p:r.p,ang:r.a,dir:r.a<360?l.g||0:undefined,osc:!!f.osc,col:l.c||(f.c?FRIA:LUMBRE)};});
+  return L.map(l=>{const r=Plano.radios(l),f=Plano.fuente(l.k);return {x:l.x,y:l.y,b:r.b,p:r.p,ang:r.a,dir:r.a<360?l.g||0:undefined,osc:!!f.osc,fl:Plano.flamea(l),col:l.c||(f.c?FRIA:LUMBRE)};});
 }
 const alcanza=(p,m,l,r)=>trazo(Plano.poligono(p,m.cols,m.filas,{x:l.x,y:l.y,r,dir:l.dir,ang:l.ang,luz:true}));
 function caja(id,cls){
@@ -84,7 +85,9 @@ function lucesPinta(){
   const p=plano(),L=p?luces(p).filter(l=>!l.osc):[],s0=$('#mpluces');if(!L.length){if(s0)s0.remove();return;}
   const s=caja('mpluces','mp-luces nou'),m=state.mapa,f=JSON.stringify([m.cols,m.filas,L]);if(s._f===f&&lucesP===p)return;s._f=f;lucesP=p;
   s.classList.toggle('dia',p.amb===2);
-  s.innerHTML='<defs>'+L.map((l,i)=>`<radialGradient id="mpl${i}" gradientUnits="userSpaceOnUse" cx="${F(l.x)}" cy="${F(l.y)}" r="${F(l.b+l.p||1)}"><stop offset="0" stop-color="${esc(l.col)}" stop-opacity=".62"/><stop offset="${F(l.b/(l.b+l.p||1)*.95)}" stop-color="${esc(l.col)}" stop-opacity=".3"/><stop offset="1" stop-color="${esc(l.col)}" stop-opacity="0"/></radialGradient>`).join('')+'</defs>'+L.map((l,i)=>`<path fill="url(#mpl${i})" d="${alcanza(p,m,l,l.b+l.p)}"/>`).join('');
+  s.innerHTML='<defs>'+L.map((l,i)=>`<radialGradient id="mpl${i}" gradientUnits="userSpaceOnUse" cx="${F(l.x)}" cy="${F(l.y)}" r="${F(l.b+l.p||1)}"><stop offset="0" stop-color="${esc(l.col)}" stop-opacity=".62"/><stop offset="${F(l.b/(l.b+l.p||1)*.95)}" stop-color="${esc(l.col)}" stop-opacity=".3"/><stop offset="1" stop-color="${esc(l.col)}" stop-opacity="0"/></radialGradient>`).join('')+'</defs>'+L.map((l,i)=>`<path${l.fl?` data-fl="${F(MapaVivo.az(l.x,l.y))}"`:''} fill="url(#mpl${i})" d="${alcanza(p,m,l,l.b+l.p)}"/>`).join('');
+  // las de fuego parpadean, cada una a su aire
+  const L2=[...s.querySelectorAll('[data-fl]')];if(s._para)s._para();s._para=L2.length&&!p.quieto?MapaVivo.late(s,t=>{for(const e of L2)e.style.opacity=PREFS.efectos===false?'':MapaVivo.brillo(+e.dataset.fl,t).toFixed(2);}):null;
 }
 /* ---------- lo que ve la elegida ---------- */
 function visionPinta(){

@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {read} from './lib.mjs';
 
-const W={};for(const f of ['objetos-mapa-core','plano-core','sentidos-core'])new Function('window',read(`js/combate/${f}.js`))(W);
+const W={};for(const f of ['objetos-mapa-core','mapa-vivo-core','plano-core','sentidos-core'])new Function('window',read(`js/combate/${f}.js`))(W);
 const S=W.Sentidos,plano=x=>JSON.parse(JSON.stringify(x));   // lo que viene del contexto de la página, comparable con lo de aquí
 
 test('vis: se sanea, el 0 cuenta y lo vacío no se guarda',()=>{

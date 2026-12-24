@@ -7,7 +7,7 @@ import {CLABEL} from '../nucleo/utilidades-iniciales.js';
 import {state} from '../combate/estado-combate.js';
 import {applyHP,commit,get,log,next,prev} from '../combate/combate.js';
 import {condAlterna,undo} from '../combate/combate-acciones.js';
-import {_set_mesaIni,cuentaAct,CUL,mesaEst,mesaFichaMueve,mesaPanelRender,mesaTelon,mesaVent,mesaViva1,mesaVivaEdita,mesaSonidoGen,mesaSonidoPon,MS,MS_DEF,msEstado,msId,msNorm,msPonerEnVentana} from '../mesa/mesa-estudio.js';
+import {esAmb,_set_mesaIni,cuentaAct,CUL,mesaEst,mesaFichaMueve,mesaPanelRender,mesaTelon,mesaVent,mesaViva1,mesaVivaEdita,mesaSonidoGen,mesaSonidoPon,MS,MS_DEF,msEstado,msId,msNorm,msPonerEnVentana} from '../mesa/mesa-estudio.js';
 import {AMB_CAMPOS} from '../mesa/mesa-estudio-inspector.js';
 import {mesaEnvia} from '../mesa/mesa-envio.js';
 import {PJERR} from '../personajes/personajes-motor.js';
@@ -93,8 +93,8 @@ const HAZ={
   ver:a=>capa(a,c=>{c.visible=a.on===true;}),
   ficha:a=>{const x=num(a.x,-10,400),y=num(a.y,-10,400);if(x===null||y===null)return NO('');
     return mesaFichaMueve(vent(a),{capa:a.capa,id:a.id,x,y})?SI():NO('Esa ficha ya no está en el mapa');},
-  son:a=>capa(a,c=>{if(c.tipo!=='ambiente')return false;c.sonido=a.on===true;}),
-  vol:a=>{const n=num(a.n,0,100);return n===null?NO(''):capa(a,c=>{if(c.tipo!=='ambiente')return false;c.volumen=n;});},
+  son:a=>capa(a,c=>{if(!esAmb(c))return false;c.sonido=a.on===true;}),
+  vol:a=>{const n=num(a.n,0,100);return n===null?NO(''):capa(a,c=>{if(!esAmb(c))return false;c.volumen=n;});},
   amb:a=>{const p=(MS.amb||[]).find(x=>x.id===a.id),n=vent(a);if(!p)return NO('Ese ambiente ya no está guardado');
     if(!mesaViva1(n))return NO('Esa ventana no tiene ninguna escena puesta');
     const cam=Object.fromEntries(AMB_CAMPOS.map(k=>[k,p[k]])),id=msId();
@@ -103,8 +103,8 @@ const HAZ={
   volgen:a=>{const n=num(a.n,0,100);if(n===null)return NO('');mesaSonidoPon({...mesaSonidoGen(),vol:Math.round(n)});return SI();},
   mudo:a=>{mesaSonidoPon({...mesaSonidoGen(),mudo:a.on===true});return SI();},
   silencio:()=>{let k=0;   // para todos los ambientes, en todas las ventanas
-    for(let n=1;n<=8;n++){const E=mesaViva1(n);if(!E||!E.capas.some(c=>c.tipo==='ambiente'&&c.sonido))continue;
-      k++;mesaVivaEdita(n,L=>{for(const c of L)if(c.tipo==='ambiente')c.sonido=false;});}
+    for(let n=1;n<=8;n++){const E=mesaViva1(n);if(!E||!E.capas.some(c=>esAmb(c)&&c.sonido))continue;
+      k++;mesaVivaEdita(n,L=>{for(const c of L)if(esAmb(c))c.sonido=false;});}
     return SI(k?'':'No sonaba ningún ambiente');},
   /* ---- la campaña: buscar (la respuesta va en dat) y enseñar en una ventana ---- */
   busca:a=>({ok:true,dat:busca(a)}),

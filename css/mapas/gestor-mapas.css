@@ -81,7 +81,10 @@
 #view-mapas .gs-lienzo:not([data-h="mano"]){cursor:crosshair}
 #view-mapas .gs-hoja{position:absolute;left:0;top:0;transform-origin:0 0}
 #view-mapas .gs-hoja>img{display:block;width:100%;height:100%;max-width:none;pointer-events:none}
-#view-mapas .gs-luz{position:absolute;pointer-events:none}
+#view-mapas :is(.gs-luz,.gs-brillo){position:absolute;pointer-events:none}
+#view-mapas .gs-brillo{mix-blend-mode:screen}
+#view-mapas .gs-vivo{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#view-mapas .gs-l.ll:not(.off){fill-opacity:0;stroke:#ffcf5c;stroke-dasharray:.1 .08}   /* sobre su fuego: se ve la llama */
 #view-mapas .gs-cuad>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #view-mapas .gs-plano{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 #view-mapas .gs-z rect{fill:rgb(242 196 110/.1);stroke:none}

@@ -50,7 +50,7 @@ const TAIL=`<script>
     await herr('luz',{'luz.k':'antorcha'});await traza([4.5,4.5]);ok('una antorcha',G().plano.l.length===1&&G().plano.l[0].k==='antorcha');
     const objeto=async k=>{await herr('cosa');$g('.gs-que').click();await wait(60);$g('.gs-ob[data-k="'+k+'"]').click();await quieto();};
     await herr('cosa');$g('.gs-que').click();await wait(60);{const b=$g('[data-gs-catb]');b.value='sarcó';b.dispatchEvent(new Event('input',{bubbles:true}));
-      ok('el catálogo enseña el dibujo de cada objeto y se busca por su nombre, con o sin tildes',$$g('.gs-ob').length===Plano.ELEMENTOS.length&&$$g('.gs-ob').filter(x=>!x.hidden).map(x=>x.dataset.k).join()==='sarcofago'&&!!$g('.gs-ob[data-k="mesa"] svg path'));
+      ok('el catálogo enseña el dibujo de cada objeto y se busca por su nombre, con o sin tildes',$$g('.gs-ob[data-gs="ponob"]').length===Plano.ELEMENTOS.length&&$$g('.gs-ob[data-gs="ponfx"]').length===Plano.EFECTOS.length&&$$g('.gs-ob').filter(x=>!x.hidden).map(x=>x.dataset.k).join()==='sarcofago'&&!!$g('.gs-ob[data-k="mesa"] svg path'));
       b.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));ok('Esc lo cierra',!$g('.gs-cat').matches(':popover-open'));}
     await objeto('cofre');await traza([16.5,3.5]);await objeto('trampa');await traza([14.5,6.5]);
     ok('objetos; la trampa nace solo para el máster',G().plano.e.map(e=>e.k).join()==='cofre,trampa'&&G().plano.e[1].oc===true);

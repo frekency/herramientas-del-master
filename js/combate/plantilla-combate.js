@@ -93,6 +93,7 @@ export default String.raw`
         <button type="button" class="btn sm" data-mpa="zmas" aria-label="Acercar" title="Acercar">+</button>
         <button type="button" class="btn sm" data-mpa="colocar" id="mp-colocar" title="Pone a las criaturas sin casilla en las primeras casillas libres">Colocar a todas</button>
         <button type="button" class="btn sm" data-mpx="niebla" id="mp-niebla" aria-pressed="false" aria-controls="mpniebla" title="Niebla de guerra: los jugadores solo ven lo que descubren sus personajes o lo que tú destapas">Niebla</button>
+        <button type="button" class="btn sm" data-mpx="efectos" id="mp-efectos" aria-pressed="false" aria-controls="mpefec" title="Marca casillas que arden, con humo, hielo, telarañas… Los jugadores lo ven en la mesa">Efectos</button>
         <button type="button" class="btn sm" data-mpx="plano" id="mp-planob" title="Abre este mapa en la sección «Mapas» para cambiar sus habitaciones, paredes, puertas, ventanas, luces y objetos">Paredes y luces</button>
         <button type="button" class="btn sm" data-mpx="oculta" id="mp-oculta" aria-pressed="false" title="Oculta a los jugadores las fichas elegidas, o las vuelve a mostrar. Tú las sigues viendo, medio transparentes y con un ojo tachado">Ocultar</button>
         <button type="button" class="btn sm" data-mpx="nombres" id="mp-nombres" aria-haspopup="dialog" title="Qué fichas llevan su nombre debajo, aquí y en la ventana de la mesa">Nombres</button>
@@ -111,6 +112,14 @@ export default String.raw`
         <button type="button" class="btn sm ghost" data-mpx="todo">Destapar todo</button>
         <button type="button" class="btn sm ghost" data-mpx="nada">Tapar todo</button>
         <label class="mp-vision">Cada personaje descubre<select id="mp-vision">${[0,1,2,3,4,6,8,12,16,24,200].map(n=>`<option value="${n}">${n===200?'Todo lo que alcance la vista':n?`${String(n*1.5).replace('.',',')} m`:'Nada, lo hago yo'}</option>`).join('')}</select></label>
+      </div>
+      <div class="mp-tools mp-nieblas mp-efectos nou" id="mpefec" role="group" aria-label="Efectos en las casillas" hidden>
+        <div class="mp-paleta" role="group" aria-label="Elige un efecto y pulsa casillas, o arrastra un rectángulo">${window.MapaVivo.EFECTOS.map(e=>`<button type="button" class="btn sm" data-mpx="herr" data-h="fx-${e.id}" aria-pressed="false" aria-label="${e.n}" title="${e.n}: pulsa casillas o arrastra un rectángulo. Esc o clic derecho, dejarlo"><svg viewBox="-.5 -.5 1 1" aria-hidden="true">${e.i}</svg></button>`).join('')}</div>
+        <button type="button" class="btn sm" data-mpx="herr" data-h="fxborra" aria-pressed="false" title="Pulsa casillas o arrastra un rectángulo para quitarles los efectos">Quitar</button>
+        <details class="mp-fx-mas"><summary id="mpfxmas">Más</summary><div>
+          <ul class="mp-fx-lista" id="mpfxlista" aria-label="Los efectos de este mapa"></ul>
+          <label class="chk mp-anima"><input type="checkbox" id="mp-anima"> Animar el mapa</label>
+        </div></details>
       </div>
       <div class="mp-medir nou" id="mpmedir" role="group" aria-label="Medir áreas: forma" hidden>
         <div class="mp-formas" role="group" aria-label="Elige una forma y pulsa en el tablero">
@@ -147,10 +156,11 @@ export default String.raw`
           <label class="chk"><input type="checkbox" id="mpa-iman" checked> Magnético</label>
         </div>
         <div class="mp-acts">
+          <button type="button" class="btn sm" data-mpm="efecto" id="mpa-efecto" aria-haspopup="dialog" hidden title="Para lo que dura en el sitio: las casillas de la forma elegida quedan ardiendo, heladas, con humo… o solo marcadas, y se guardan con el combate">Dejar un efecto en sus casillas…</button>
           <button type="button" class="btn sm ghost" data-mpm="borrar" id="mpa-borrar" disabled>Borrar la elegida</button>
           <button type="button" class="btn sm ghost danger" data-mpm="todas" id="mpa-todas" disabled>Borrar todas</button>
         </div>
-        <details class="mp-ayuda"><summary>Cómo se usa</summary><p class="hint">Elige una forma sobre el tablero, pulsa para poner el origen y arrastra para darle dirección y tamaño (o suelta sin arrastrar y vale el tamaño escrito). Las asas de la elegida la mueven, la giran y la estiran. Clic derecho (o mantener pulsado) sobre una forma abre su menú; Supr la borra y Esc deja de colocar. Las mediciones son de esta sesión: no se guardan con el combate.</p></details>
+        <details class="mp-ayuda"><summary>Cómo se usa</summary><p class="hint">Elige una forma sobre el tablero, pulsa para poner el origen y arrastra para darle dirección y tamaño (o suelta sin arrastrar y vale el tamaño escrito). Las asas de la elegida la mueven, la giran y la estiran. Clic derecho (o mantener pulsado) sobre una forma abre su menú; Supr la borra y Esc deja de colocar. Las mediciones son de esta sesión: no se guardan con el combate. Si lo que mides se queda en el sitio (un muro de fuego, una telaraña), «Dejar un efecto en sus casillas» lo guarda.</p></details>
       </div>
       <div class="mp-bandeja" id="mpbandeja" hidden></div>
       <details class="mp-cfg mp-luv nou" id="mpluv" open hidden>

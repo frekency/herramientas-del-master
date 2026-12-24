@@ -2,8 +2,9 @@ window.ObjetosMapa=(()=>{
 /* Los objetos que se ponen encima de un mapa (js/combate/plano-core.js los coloca; se eligen en la sección «Mapas») y su dibujo en los dos temas de mapa. Puro: no toca el DOM ni el `state`.
    - tinta (tema Clásico): a pluma, como los mapas de los manuales antiguos: el trazo tiembla un poco, lo oscuro va rayado y el relleno es papel. Es el de siempre si el plano no dice otra cosa
    - color (tema Moderno): las mismas figuras, limpias y con relleno plano
-   LISTA: {id, n, g, d, t?, s?, oc?, plano?}
+   LISTA: {id, n, g, d, t?, s?, oc?, luz?, plano?}
      n, el nombre · g, su grupo (GRUPOS) · t, las casillas de lado con que nace (1) · s, [ancho, alto] de lo que tapa si es macizo (corta la vista y el paso) · oc, nace solo para el máster
+     luz, la fuente que alumbra con su fuego (Plano.FUENTES)
      plano:true, está en el suelo y no hace sombra
      d: capas [clase, ...figuras] en un cuadro de 1×1 con el centro en (0, 0), de abajo arriba. Una figura es {p: [[x, y]…], c: cerrada}. Clases: f madera · p piedra · m metal · b tela o papel ·
         v planta · a agua · o fuego · r aviso · g oscuro (rayado) · k tinta maciza · l línea sin relleno
@@ -29,7 +30,7 @@ const estrella=(n,R,r,x=0,y=0)=>({p:Array.from({length:n*2},(_,i)=>{const a=-T/4
 const azar=s=>{let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCodeAt(0),16777619);return ()=>{h=Math.imul(h^h>>>15,h|1);h^=h+Math.imul(h^h>>>7,h|61);return ((h^h>>>14)>>>0)/4294967296;};};
 // piedrecitas o motas: n manchas de lado r entre dos radios
 const motas=(s,n,r0,r1,r=.02)=>{const z=azar(s);return Array.from({length:n},()=>{const a=z()*T,d=r0+(r1-r0)*Math.sqrt(z()),q=r*(.5+z());return {p:[0,1,2,3,4].map(i=>[d*Math.cos(a)+q*Math.cos(T*i/5+z()*.7),d*Math.sin(a)+q*Math.sin(T*i/5+z()*.7)]),c:true};});};
-const llama=(x=0,y=0,k=1)=>mancha(x,y-.2*k,x+.1*k,y-.03*k,x+.1*k,y+.1*k,x,y+.16*k,x-.1*k,y+.1*k,x-.09*k,y-.04*k);
+const llama=(x=0,y=0,k=1)=>({...mancha(x,y-.2*k,x+.1*k,y-.03*k,x+.1*k,y+.1*k,x,y+.16*k,x-.1*k,y+.1*k,x-.09*k,y-.04*k),ll:[x,y,k]});   // ll: dónde arde, para animarla (js/combate/mapa-vivo-core.js)
 const tonel=(x,y,r)=>[['f',C(r,x,y)],['l',C(r*.72,x,y),L(x-r*.6,y,x+r*.6,y),L(x-r*.5,y-r*.34,x+r*.5,y-r*.34),L(x-r*.5,y+r*.34,x+r*.5,y+r*.34)]];
 const PI=Math.PI;
 /* ---------- los objetos ---------- */
@@ -49,9 +50,10 @@ const LISTA=[
     ['estanteria','Estantería',[['f',Q(.96,.34)],['b',...[-.4,-.33,-.25,-.06,.02,.09,.3,.38].map((x,i)=>Q(.055,.18+i%3*.03,x,.02))],['l',L(-.16,-.17,-.16,.17),L(.2,-.17,.2,.17),L(-.48,-.12,.48,-.12)]],{s:[.96,.34]}],
     ['trono','Trono',[['p',Q(.8,.8)],['f',Q(.5,.46,0,.06)],['g',Q(.6,.13,0,-.23),Q(.1,.4,-.28,.05),Q(.1,.4,.28,.05)],['l',estrella(4,.13,.05,0,.06)]]],
     ['tapiz','Tapiz o cortina',[['l',onda(-.5,0,-.4,-.08,-.3,0,-.2,.08,-.1,0,0,-.08,.1,0,.2,.08,.3,0,.4,-.08,.5,0),L(-.5,-.13,.5,-.13)],['k',C(.03,-.42,-.13),C(.03,0,-.13),C(.03,.42,-.13)]]],
-    ['hogar','Hogar o chimenea',[['p',P(-.46,-.26,.46,-.26,.46,.24,.28,.24,.28,-.08,-.28,-.08,-.28,.24,-.46,.24)],['l',L(-.46,-.05,-.28,-.05),L(.46,-.05,.28,-.05),L(-.2,-.26,-.2,-.08),L(.02,-.26,.02,-.08),L(.24,-.26,.24,-.08)],['g',Q(.56,.12,0,-.02)],['o',llama(-.08,.12,.6),llama(.09,.13,.5)]]],
+    ['hogar','Hogar o chimenea',[['p',P(-.46,-.26,.46,-.26,.46,.24,.28,.24,.28,-.08,-.28,-.08,-.28,.24,-.46,.24)],['l',L(-.46,-.05,-.28,-.05),L(.46,-.05,.28,-.05),L(-.2,-.26,-.2,-.08),L(.02,-.26,.02,-.08),L(.24,-.26,.24,-.08)],['g',Q(.56,.12,0,-.02)],['o',llama(-.08,.12,.6),llama(.09,.13,.5)]],{luz:'hoguera'}],
+    ['antorcha','Antorcha de pared',[['m',Q(.26,.09,0,-.45)],['f',P(-.055,-.42,.055,-.42,.04,-.02,-.04,-.02)],['g',P(-.1,-.1,.1,-.1,.07,.06,-.07,.06)],['o',llama(0,-.04,.85)]],{luz:'antorcha'}],
     ['estufa','Estufa',[['m',Q(.62,.54,0,.08)],['l',C(.12,-.14,.08),C(.12,.14,.08),C(.05,-.14,.08),C(.05,.14,.08)],['g',C(.1,0,-.28)]]],
-    ['forja','Forja',[['p',curva(true,-.46,.3,-.42,-.12,-.22,-.38,0,-.44,.22,-.38,.42,-.12,.46,.3,.2,.36,-.2,.36)],['l',L(-.42,-.1,-.24,-.02),L(-.21,-.37,-.13,-.2),L(.21,-.37,.13,-.2),L(.42,-.1,.24,-.02)],['g',C(.25,0,.04)],['o',llama(0,.05,.95)],['k',...motas('forja',14,.05,.2,.014)]]],
+    ['forja','Forja',[['p',curva(true,-.46,.3,-.42,-.12,-.22,-.38,0,-.44,.22,-.38,.42,-.12,.46,.3,.2,.36,-.2,.36)],['l',L(-.42,-.1,-.24,-.02),L(-.21,-.37,-.13,-.2),L(.21,-.37,.13,-.2),L(.42,-.1,.24,-.02)],['g',C(.25,0,.04)],['o',llama(0,.05,.95)],['k',...motas('forja',14,.05,.2,.014)]],{luz:'antorcha'}],
     ['yunque','Yunque',[['f',C(.36)],['l',C(.29)],['m',P(-.34,0,-.12,-.13,.26,-.13,.26,.13,-.12,.13)],['l',L(-.1,-.13,-.1,.13)],['k',C(.025,.18,0)]]],
     ['letrina','Letrina',[['f',Q(.74,.52)],['k',C(.14,0,.02)],['l',C(.19,0,.02),L(-.37,-.17,.37,-.17)]]]]),
   ...G('Construcción',[
@@ -96,8 +98,8 @@ const LISTA=[
     ['sarcofago','Sarcófago',[['p',P(-.23,-.46,.23,-.46,.29,-.24,.2,.46,-.2,.46,-.29,-.24)],['l',P(-.16,-.38,.16,-.38,.21,-.22,.13,.38,-.13,.38,-.21,-.22),C(.07,0,-.25),onda(-.13,.02,-.1,-.12,0,-.15,.1,-.12,.13,.02),L(-.08,-.02,-.05,.3,.05,.3,.08,-.02)]]],
     ['sepultura','Sepultura',[['b',mancha(-.24,-.2,0,-.28,.24,-.2,.27,.14,.2,.4,0,.45,-.2,.4,-.27,.14)],['p',{p:[[-.18,-.24],[-.18,-.38],...arco(.18,PI,T,0,-.38,.1).p,[.18,-.24]],c:true}],['l',L(-.12,0,-.04,.05),L(.06,-.06,.14,-.02),L(-.1,.2,0,.24),L(.05,.14,.14,.2),L(-.04,.36,.06,.33)]]],
     ['dolmen','Dolmen',[['g',mancha(-.44,-.18,-.3,-.26,-.2,-.1,-.24,.2,-.4,.22),mancha(.44,-.18,.3,-.26,.2,-.1,.24,.2,.4,.22)],['p',mancha(-.38,-.12,-.16,-.21,.16,-.19,.38,-.1,.37,.12,.1,.18,-.2,.17,-.37,.1)],['l',L(-.2,-.08,-.06,-.02,-.02,.1),L(.14,-.12,.2,0)]],{t:2,s:[.8,.36]}],
-    ['brasero','Brasero',[['m',C(.28)],['l',L(-.2,-.2,-.36,-.36),L(.2,-.2,.36,-.36),L(-.2,.2,-.36,.36),L(.2,.2,.36,.36)],['g',C(.21)],['o',llama(0,.02,.95)]]],
-    ['vela','Vela',[['b',C(.13)],['o',llama(0,-.02,.5)],['l',...radios(8,.2,.3,0,0,.2)]]],
+    ['brasero','Brasero',[['m',C(.28)],['l',L(-.2,-.2,-.36,-.36),L(.2,-.2,.36,-.36),L(-.2,.2,-.36,.36),L(.2,.2,.36,.36)],['g',C(.21)],['o',llama(0,.02,.95)]],{luz:'antorcha'}],
+    ['vela','Vela',[['b',C(.13)],['o',llama(0,-.02,.5)],['l',...radios(8,.2,.3,0,0,.2)]],{luz:'vela'}],
     ['circulo','Círculo mágico',[['b',C(.47)],['l',C(.4),C(.27),...Array.from({length:12},(_,i)=>{const a=T*i/12,x=.335*Math.cos(a),y=.335*Math.sin(a);return i%3===0?C(.03,x,y):i%3===1?L(x-.03,y-.03,x+.03,y+.03,x+.03,y-.03):L(x,y-.04,x,y+.04,x+.03,y);}),estrella(4,.24,.08)]],{t:2,plano:true}],
     ['pentaculo','Pentáculo',[['b',C(.46)],['l',C(.4),{p:[0,2,4,1,3].map(i=>[.4*Math.cos(-T/4+T*i/5),.4*Math.sin(-T/4+T*i/5)]),c:true}]],{t:2,plano:true}],
     ['triangulo','Triángulo taumatúrgico',[['b',C(.46)],['l',{p:[0,1,2].map(i=>[.45*Math.cos(-T/4+T*i/3),.45*Math.sin(-T/4+T*i/3)]),c:true},C(.12,0,.02)]],{t:2,plano:true}]]),
@@ -108,8 +110,8 @@ const LISTA=[
     ['arbusto','Arbusto',[['v',mancha(-.18,-.3,.04,-.36,.2,-.24,.36,-.12,.3,.1,.26,.26,.04,.3,-.18,.3,-.33,.14,-.34,-.1)],['l',onda(-.18,-.06,-.1,-.16,0,-.1),onda(.06,.06,.14,-.02,.22,.05),onda(-.12,.16,-.04,.09,.05,.16)]]],
     ['tocon','Tocón',[['f',mancha(-.24,-.12,-.08,-.27,.14,-.24,.27,-.06,.22,.17,.02,.27,-.19,.2)],['l',C(.15),C(.08),L(-.24,-.12,-.36,-.2),L(.22,.17,.34,.27),L(.02,.27,-.02,.38),L(.14,-.24,.22,-.34)],['k',C(.02)]]],
     ['roca','Roca',[['p',P(-.42,.1,-.26,-.3,.06,-.4,.38,-.18,.42,.2,.14,.4,-.24,.36)],['l',L(-.26,-.3,-.04,-.06,.38,-.18),L(-.04,-.06,.14,.4)],['g',P(-.04,-.06,.38,-.18,.42,.2,.14,.4)]],{s:[.64,.64]}],
-    ['hoguera','Hoguera',[['p',...Array.from({length:9},(_,i)=>C(.075+i%2*.012,.35*Math.cos(T*i/9),.35*Math.sin(T*i/9)))],['f',P(-.23,-.16,-.17,-.22,.23,.16,.17,.22),P(.23,-.16,.17,-.22,-.23,.16,-.17,.22)],['o',llama(0,-.01,1)]]],
-    ['campamento','Campamento',[['f',P(-.45,-.3,-.3,-.45,-.24,-.39,-.39,-.24),P(.42,-.36,.46,-.28,.22,-.17,.18,-.25),P(-.12,.4,.24,.38,.24,.46,-.12,.48)],['p',...Array.from({length:7},(_,i)=>C(.045,.16*Math.cos(T*i/7),.03+.16*Math.sin(T*i/7)))],['o',llama(0,.03,.55)],['b',P(-.46,.02,-.3,.06,-.38,.4,-.46,.38),P(.32,.02,.47,-.02,.47,.32,.36,.34)]],{t:2,plano:true}],
+    ['hoguera','Hoguera',[['p',...Array.from({length:9},(_,i)=>C(.075+i%2*.012,.35*Math.cos(T*i/9),.35*Math.sin(T*i/9)))],['f',P(-.23,-.16,-.17,-.22,.23,.16,.17,.22),P(.23,-.16,.17,-.22,-.23,.16,-.17,.22)],['o',llama(0,-.01,1)]],{luz:'hoguera'}],
+    ['campamento','Campamento',[['f',P(-.45,-.3,-.3,-.45,-.24,-.39,-.39,-.24),P(.42,-.36,.46,-.28,.22,-.17,.18,-.25),P(-.12,.4,.24,.38,.24,.46,-.12,.48)],['p',...Array.from({length:7},(_,i)=>C(.045,.16*Math.cos(T*i/7),.03+.16*Math.sin(T*i/7)))],['o',llama(0,.03,.55)],['b',P(-.46,.02,-.3,.06,-.38,.4,-.46,.38),P(.32,.02,.47,-.02,.47,.32,.36,.34)]],{t:2,plano:true,luz:'hoguera'}],
     ['tienda','Tienda de campaña',[['b',P(-.4,-.34,.4,-.34,.46,.36,-.46,.36)],['g',P(0,-.34,.4,-.34,.46,.36,0,.36)],['l',L(0,-.42,0,.42),L(-.4,-.34,-.48,-.44),L(.4,-.34,.48,-.44),L(-.46,.36,-.5,.46),L(.46,.36,.5,.46)],['k',P(-.07,.36,0,.1,.07,.36)]],{t:2}],
     ['puesto','Puesto de mercado',[['b',Q(.92,.56,0,-.08)],['g',Q(.13,.56,-.33,-.08),Q(.13,.56,-.07,-.08),Q(.13,.56,.19,-.08),Q(.08,.56,.42,-.08)],['f',Q(.84,.16,0,.3)],['l',C(.04,-.28,.3),C(.04,-.17,.3),Q(.12,.08,.06,.3),C(.04,.28,.3)]],{t:2}],
     ['carreta','Carreta',[['f',Q(.46,.62,0,.12)],['l',L(-.12,-.19,-.12,.43),L(0,-.19,0,.43),L(.12,-.19,.12,.43),L(-.16,-.19,-.07,-.48),L(.16,-.19,.07,-.48),L(-.1,-.44,.1,-.44)],['g',Q(.09,.32,-.3,.14),Q(.09,.32,.3,.14)]],{t:2}],
@@ -139,10 +141,11 @@ function rayado({p},z,paso=.05){
   return d;
 }
 const HECHOS=new Map(),mapa=new Map(LISTA.map(e=>[e.id,e])),elemento=k=>mapa.get(k)||null;
-/* el dibujo de un objeto en SVG, en su cuadro de 1×1: siempre el mismo para el mismo objeto y estilo. El color y el grosor los pone CSS */
-function dibujo(id,est='tinta'){
-  const k=est+id;if(HECHOS.has(k))return HECHOS.get(k);const e=elemento(id);if(!e)return '';
-  const z=azar(id),tra=(c,d)=>d?`<path class="${c}" d="${d}"/>`:'';let o='';
+/* el dibujo de un objeto en SVG, en su cuadro de 1×1: siempre el mismo para el mismo objeto y estilo. El color y el grosor los pone CSS. capas: '-o,l', sin esas clases; '+so', solo esas ('so', la
+   sombra). Lo que queda no cambia de sitio: el dibujo se puede partir y mover por partes */
+function dibujo(id,est='tinta',capas=''){
+  const k=est+id+capas;if(HECHOS.has(k))return HECHOS.get(k);const e=elemento(id);if(!e)return '';
+  const C=new Set(capas.slice(1).split(',')),si=c=>!capas||C.has(c)===(capas[0]==='+'),z=azar(id),tra=(c,d)=>d&&si(c==='ra'?'g':c)?`<path class="${c}" d="${d}"/>`:'';let o='';
   if(est==='color')o=e.d.map(([c,...F])=>tra(c,F.map(f=>camino(f.p,f.c)).join(''))).join('');
   else{
     const cuerpo=e.plano?null:e.d.find(([c])=>c!=='l'&&c!=='k');

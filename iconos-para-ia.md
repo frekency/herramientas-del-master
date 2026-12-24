@@ -316,7 +316,7 @@ Paleta de la marca: marrón cuero `#3a281f` / `#1c120d`, crema `#f1e6cd`, rojo l
 
 ---
 
-## 10. Objetos de los mapas (74, en dos temas)
+## 10. Objetos de los mapas (75, en dos temas)
 
 Se ponen encima de los mapas en la sección «Mapas» (`js/combate/objetos-mapa-core.js`). La app ya los dibuja todos en los dos temas de mapa, «Clásico» y «Moderno»; estas imágenes los sustituirían. El máster elige el tema de cada mapa.
 
@@ -353,6 +353,7 @@ Production notes:
 | `trono` | Trono | 1×1 | throne on a small stone dais, backrest at the top |
 | `tapiz` | Tapiz o cortina | 1×1 | wavy curtain hanging from a rod, thin strip, spans the full width |
 | `hogar` | Hogar o chimenea | 1×1 | stone fireplace set in a wall with a small fire, opening at the bottom |
+| `antorcha` | Antorcha de pared | 1×1 | wall torch in an iron bracket, fixed at the top edge, flame towards the centre |
 | `estufa` | Estufa | 1×1 | iron stove with two rings and a chimney pipe |
 | `forja` | Forja | 1×1 | blacksmith's stone forge with glowing coals |
 | `yunque` | Yunque | 1×1 | anvil on a round wooden block |

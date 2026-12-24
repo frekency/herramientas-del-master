@@ -4,7 +4,7 @@ import {cTpl} from '../compendio/bestiario-datos.js';
 import {state} from '../combate/estado-combate.js';
 import {commit,fac,toast} from '../combate/combate.js';
 import {tiradaRegistra} from '../dados/historial-tiradas.js';
-import {TAC,tacCaja,tacId,_set_CUL,_set_mesaIni,cuentaAct,cuentasMesa,CUL,cuSave,mesaEst,mesaTelon,mesaVent,MS,msCambio,msCapa,msCol,msCuenta,msCuentaSync,msEj,msEnviar,msEstado,msEstV,msId,msLimpiar,msNom,msNorm,msNormEsc,msNum,msPlSave,msPlSel,msQuitarVent,msSelC,msSnap,msVentana,msVentLista,msVer,msVivas,msVivo} from './mesa-estudio.js';
+import {esAmb,TAC,tacCaja,tacId,_set_CUL,_set_mesaIni,cuentaAct,cuentasMesa,CUL,cuSave,mesaEst,mesaTelon,mesaVent,MS,msCambio,msCapa,msCol,msCuenta,msCuentaSync,msEj,msEnviar,msEstado,msEstV,msId,msLimpiar,msNom,msNorm,msNormEsc,msNum,msPlSave,msPlSel,msQuitarVent,msSelC,msSnap,msVentana,msVentLista,msVer,msVivas,msVivo} from './mesa-estudio.js';
 import {msATactico,msMapaEl,AMB_CAMPOS,ambLibGuarda,ambPrueba,MS_WEB_N,msAnade,msAudiosCarga,msBarra,msBiblio,msCriatura,msElegirImg,msPick,msPickFin,msGeo,msInsp,msMarco,msOv,msPonerImagen,msPonerPlantilla,msResPon,msSelecciona,msSubir,msTab,msTituloImg,msTokCampo,msTokNuevos,msWebBuscar,msWebParar} from './mesa-estudio-inspector.js';
 import {fold} from '../compendio/conjuros-datos.js';
 import {mesaAbre,mesaCierra,mesaEnvia} from './mesa-envio.js';
@@ -50,7 +50,7 @@ function msAct(a,b){
   else if(a==='vent')msVentana(+b.dataset.n);
   else if(a==='quitarwin')msQuitarVent();
   else if(a==='ventmas'){const L=msVentLista();let n=1;while(L.includes(n))n++;if(n<=8)msVentana(n);}
-  else if(a==='add'){const t=b.dataset.t,n=msAnade(t,t==='texto'?{t:T('Escribe aquí el texto')}:t==='cuentas'?{nombre:T('Cuenta atrás'),min:5}:undefined);if(n&&t==='cuentas'){msCuenta(n);msCambio();cuentasMesa();msInsp();}else if(n&&t==='nota')msPick('nota');else if(n&&t==='retrato')msElegirImg();}
+  else if(a==='add'){const t=b.dataset.t,n=msAnade(t,t==='texto'?{t:T('Escribe aquí el texto')}:t==='cuentas'?{nombre:T('Cuenta atrás'),min:5}:undefined);if(n&&t==='cuentas'){msCuenta(n);msCambio();cuentasMesa();msInsp();}else if(n&&t==='nota')msPick('nota');else if(n&&(t==='retrato'||t==='carga'))msElegirImg();}
   else if(a==='elnota'&&c&&c.tipo==='nota')msPick('nota');
   else if(a==='crmas'){MS.crN+=60;msBiblio();}
   else if(a==='libt'){MS.libT=b.dataset.t;msBiblio();}
@@ -75,22 +75,22 @@ function msAct(a,b){
   else if(a==='imgtitulo')msTituloImg(b.dataset.id);
   else if(a==='mpant'){if(c&&c.tipo==='mapa'&&b.value!=='otra'){c.pantalla=+b.value;msInsp();msCambio();}}
   else if(a==='mapick'){msPick(b.dataset.modo);if(MS.pick==='token')toast(T('Elige una imagen de la lista para la ficha'),4000);}
-  else if(a==='ambguarda'&&c&&c.tipo==='ambiente'){
+  else if(a==='ambguarda'&&c&&esAmb(c)){
     const i=document.getElementById('ms-amb-n'),n=((i&&i.value)||'').trim().slice(0,60);
     if(!n){toast(T('Ponle un nombre al ambiente'));return;}
     if(!c.vsrc&&!c.visual&&!c.sonido){toast(T('El ambiente está vacío: elige una imagen, un vídeo o un sonido'));return;}
     const p={id:'a'+Date.now().toString(36),n,...Object.fromEntries(AMB_CAMPOS.map(k=>[k,c[k]]))},e=MS.amb.findIndex(x=>fold(x.n)===fold(n));
     if(e>=0){p.id=MS.amb[e].id;MS.amb[e]=p;}else if(MS.amb.length<100)MS.amb.push(p);
     ambLibGuarda();msInsp();toast(T('Ambiente guardado')+': '+n);}
-  else if(a==='ambusa'&&c&&c.tipo==='ambiente'){const p=(MS.amb||[]).find(x=>x.id===b.dataset.id);if(!p)return;Object.assign(c,msNorm({...c,...Object.fromEntries(AMB_CAMPOS.map(k=>[k,p[k]]))}));msInsp();msCambio();if(MS.ambOn)ambPrueba(true);}
+  else if(a==='ambusa'&&c&&esAmb(c)){const p=(MS.amb||[]).find(x=>x.id===b.dataset.id);if(!p)return;Object.assign(c,msNorm({...c,...Object.fromEntries(AMB_CAMPOS.map(k=>[k,p[k]]))}));msInsp();msCambio();if(MS.ambOn)ambPrueba(true);}
   else if(a==='ambborra'){MS.amb=(MS.amb||[]).filter(x=>x.id!==b.dataset.id);ambLibGuarda();msInsp();}
   else if(a==='ambprueba'){ambPrueba(!MS.ambOn);msInsp();}
   else if(a==='inipos'&&c&&c.tipo==='iniciativa'&&MS_INI_H[b.dataset.v]){Object.assign(c,MS_INI_H[b.dataset.v]);msInsp();msCambio();}
   else if(a==='webprov'){msWebParar();MS.web.prov=b.dataset.p;MS.web.res=null;MS.web.est='';msInsp();}
   else if(a==='websearch')msWebBuscar();
   else if(a==='webpre'){const r=(MS.web.res||[])[+b.dataset.i];if(!r)return;const i=+b.dataset.i,mismo=MS.webSuena===i;msWebParar();if(!mismo){const au=new Audio(r.url);au.volume=.6;au.play().catch(()=>{});au.onended=()=>{MS.webSuena=-1;msInsp();};MS.webAud=au;MS.webSuena=i;}msInsp();}
-  else if(a==='webusar'&&c&&c.tipo==='ambiente'){const r=(MS.web.res||[])[+b.dataset.i];if(!r)return;msWebParar();c.fuente='url';c.url=r.url;c.credito=(r.n+' — '+(r.autor||'?')+(r.licencia?' ('+r.licencia+')':'')+' · '+MS_WEB_N[MS.web.prov]).slice(0,200);msInsp();msCambio();toast(T('Sonido elegido')+(r.licencia&&r.licencia!=='CC0'?'. '+T('Cita al autor si lo publicas'):''),5000);}
-  else if(a==='audradio'&&c&&c.tipo==='ambiente'){c.url=b.dataset.u;msInsp();msCambio();if(MS.ambOn)ambPrueba(true);}
+  else if(a==='webusar'&&c&&esAmb(c)){const r=(MS.web.res||[])[+b.dataset.i];if(!r)return;msWebParar();c.fuente='url';c.url=r.url;c.credito=(r.n+' — '+(r.autor||'?')+(r.licencia?' ('+r.licencia+')':'')+' · '+MS_WEB_N[MS.web.prov]).slice(0,200);msInsp();msCambio();toast(T('Sonido elegido')+(r.licencia&&r.licencia!=='CC0'?'. '+T('Cita al autor si lo publicas'):''),5000);}
+  else if(a==='audradio'&&c&&esAmb(c)){c.url=b.dataset.u;msInsp();msCambio();if(MS.ambOn)ambPrueba(true);}
   else if(a==='audcarpeta'){window.__AppShell.audios.elegir().then(()=>msAudiosCarga());}
   else if(a==='audrecarga')msAudiosCarga();
   else if(a==='mapquita'&&c){c.nid='';msInsp();msCambio();}

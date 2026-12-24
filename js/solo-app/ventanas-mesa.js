@@ -5,7 +5,7 @@
    que se cierra. Las fichas del mapa se arrastran también en ella (mesaFichaMueve). El hueco de la tira lo reserva --bb-alto (barra-baja.css, html.vt-on). */
 import {esc,ic} from '../nucleo/utilidades-iniciales.js';
 import {esJug} from '../nucleo/jugador.js';
-import {mesaEst,mesaFichaMueve,mesaPanelToggle,mesaQue,mesaTelon,mesaVent,mpPonHTML,msEspejo,msVentana} from '../mesa/mesa-estudio.js';
+import {msCargasHTML,msCargaVer,mesaEst,mesaFichaMueve,mesaPanelToggle,mesaQue,mesaTelon,mesaVent,mpPonHTML,msEspejo,msVentana} from '../mesa/mesa-estudio.js';
 import {mesaAbre,mesaCierra,mesaEsDisp} from '../mesa/mesa-envio.js';
 
 const R=document.documentElement,espejo=msEspejo();
@@ -34,7 +34,7 @@ function monta(){
     +'<div class="mf-ver"><iframe title="Lo que ven los jugadores" tabindex="-1"></iframe></div><div class="mf-act"></div>';
   document.body.append(f);flota=f;
   f.addEventListener('mousedown',e=>{if(e.target.closest('button'))e.preventDefault();});   // el foco se queda donde estaba
-  f.addEventListener('click',e=>{const b=e.target.closest('[data-mf]');if(b)hace(b.dataset.mf);});
+  f.addEventListener('click',e=>{const b=e.target.closest('[data-mf]');if(b)hace(b.dataset.mf,b.dataset.id);});
   f.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();cierra();}});
   {const c=f.querySelector('.mf-cab');let a=null;   // moverla
     c.addEventListener('pointerdown',e=>{if(e.button||e.target.closest('button'))return;e.preventDefault();const r=f.getBoundingClientRect();a={x:e.clientX-r.left,y:e.clientY-r.top};c.setPointerCapture(e.pointerId);f.classList.add('arr');});
@@ -52,7 +52,7 @@ function pintaFlota(){
   const t=(v.telon?'Telón bajado · ':'')+mesaQue(n);if(q.textContent!==t)q.textContent=t;
   flota.setAttribute('aria-label',nombre(n)+': lo que ven los jugadores');
   const A=flota.querySelector('.mf-act');if(A.contains(document.activeElement))return;   // eligiendo en el desplegable
-  pon(A,mpPonHTML(n)+b('telon',v.telon?'Subir el telón':'Bajar el telón',!!v.telon)+b('frente',d?'Ver el QR':'Traer al frente')+b('prepara','Preparar la escena')+b('cierra','Cerrar la ventana'));
+  pon(A,mpPonHTML(n)+msCargasHTML(n,id=>'data-mf="carga" data-id="'+esc(id)+'"')+b('telon',v.telon?'Subir el telón':'Bajar el telón',!!v.telon)+b('frente',d?'Ver el QR':'Traer al frente')+b('prepara','Preparar la escena')+b('cierra','Cerrar la ventana'));
 }
 function abre(k){
   if(k===n){cierra();return;}
@@ -63,10 +63,11 @@ function abre(k){
   else{const r=flota.getBoundingClientRect();coloca(r.left,r.top);}
 }
 function cierra(){n=0;if(flota)flota.hidden=true;pinta();}
-function hace(a){
+function hace(a,id){
   const k=n;
   if(a==='x')cierra();
   else if(a==='telon')mesaTelon(k);
+  else if(a==='carga')msCargaVer(k,id);
   else if(a==='frente')mesaAbre(k);
   else if(a==='cierra')mesaCierra(k);
   else if(a==='prepara'){msVentana(k);location.hash='#mesa-master/pantalla';}

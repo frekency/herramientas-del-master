@@ -242,6 +242,27 @@ html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap[data-cbpa
 .mp-plano .pl-h:hover{stroke:rgb(255 255 255/.3)}
 .mp-luz{fill:#ffcf5c;stroke:#201400;stroke-width:.07;pointer-events:all;cursor:pointer}
 .mp-luz.off{fill:#5c5548}
+.mp-luz.ll:not(.off){fill-opacity:0;stroke:#ffcf5c;stroke-dasharray:.1 .08}   /* sobre su fuego: se ve la llama */
+/* lo que se mueve (js/combate/mapa-vivo-core.js), justo debajo del plano */
+.mp-vivo{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:8}
+.mp-plano .mp-fx-aqui{fill:rgb(255 255 255/.4);stroke:#fff;stroke-width:.08}
+.mp-caja.fx{background:rgb(255 178 92/.35)}
+.mp-paleta{display:flex;flex-wrap:wrap;gap:6px}
+.mp-paleta .btn{display:grid;place-items:center;padding:0 5px}
+.mp-fx-mas{flex:0 1 auto}
+.mp-fx-mas[open]{flex:1 1 100%}
+.mp-fx-mas>summary{display:inline-flex;align-items:center;min-height:32px;padding:0 6px;list-style:none;font-size:13px;color:var(--muted);cursor:pointer}
+.mp-fx-mas>summary::-webkit-details-marker{display:none}
+.mp-fx-mas>summary::before{content:"▸";margin-right:6px}
+.mp-fx-mas[open]>summary::before{content:"▾"}
+.mp-fx-mas>div{display:flex;flex-direction:column;gap:6px;padding:2px 0 4px;max-height:132px;overflow:auto}
+.mp-paleta svg,.mp-fx-ve svg{flex:none;width:26px;height:26px;border-radius:4px;background:#eee7d4}
+.mp-anima{display:inline-flex;align-items:center;gap:6px;min-height:32px}
+.mp-fx-lista{display:flex;flex-wrap:wrap;gap:6px 14px;list-style:none;margin:0;padding:0}
+.mp-fx-lista:empty{display:none}
+.mp-fx-lista li{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.mp-fx-lista input{width:170px;min-height:32px}
+.mp-fx-ve{display:grid;place-items:center;min-width:32px;min-height:32px;padding:0;border:0;background:none;cursor:pointer}
 .mp-plano .pl-ojo{pointer-events:all;cursor:pointer}
 .mp-plano .pl-ojo:hover circle{stroke-width:.06}
 .conniebla .mp-plano :is(.pl-h,.mp-luz,.pl-ojo){pointer-events:none}

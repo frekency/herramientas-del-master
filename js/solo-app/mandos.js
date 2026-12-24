@@ -11,7 +11,7 @@ import {$,AB,CLABEL,ic,mod,SECS,SIZE,sgn,tr,TYPE} from '../nucleo/utilidades-ini
 import {cTpl,laMax,lrMax,vars} from '../compendio/bestiario-datos.js';
 import {state,undoStack} from '../combate/estado-combate.js';
 import {esPer,fac,fueraCb,get,muerta,sinTurno,toast} from '../combate/combate.js';
-import {CUL,mesaEst,mesaGrupoData,mesaPanelRender,mesaVent,mesaIniData,mesaSonidoGen,mesaViva1,MS,msEscenaDe,msEstado,msGrupoOn,msLoad,msNom,msVentana,msVentLista,msVentTabs} from '../mesa/mesa-estudio.js';
+import {esAmb,CUL,mesaEst,mesaGrupoData,mesaPanelRender,mesaVent,mesaIniData,mesaSonidoGen,mesaViva1,MS,msEscenaDe,msEstado,msGrupoOn,msLoad,msNom,msVentana,msVentLista,msVentTabs} from '../mesa/mesa-estudio.js';
 import {ambLibCarga} from '../mesa/mesa-estudio-inspector.js';
 import {mesaResultado} from '../mesa/mesa-estudio-acciones.js';
 import {mesaAlDado,mesaDispPon,mesaEsDisp,mesaEsMonitor,mesaUltimo,mesaVersion} from '../mesa/mesa-envio.js';
@@ -74,7 +74,7 @@ function pEscena(v){
     cu:CUL.map(c=>({id:c.id,n:c.n,corre:!!c.corre})),pl:MS.pl.map(p=>({id:p.id,n:p.nombre})),bor:!!(b&&b.capas.length)};
 }
 function pSonido(){
-  return {vents:ventanas().filter(x=>mesaEsMonitor(x.n)).map(x=>{const e=mesaViva1(x.n);return {n:x.n,t:x.t,telon:x.telon,esc:!!e,capas:e?e.capas.filter(c=>c.tipo==='ambiente').map(c=>({id:c.id,on:c.sonido,vis:c.visible,vol:c.volumen,f:c.fuente==='archivo'?c.archivo:c.credito||c.url})):[]};}),
+  return {vents:ventanas().filter(x=>mesaEsMonitor(x.n)).map(x=>{const e=mesaViva1(x.n);return {n:x.n,t:x.t,telon:x.telon,esc:!!e,capas:e?e.capas.filter(esAmb).map(c=>({id:c.id,on:c.sonido,vis:c.visible,vol:c.volumen,f:c.fuente==='archivo'?c.archivo:c.credito||c.url})):[]};}),
     amb:(MS.amb||[]).filter(a=>a.sonido||a.visual).map(a=>({id:a.id,n:a.n})),gen:mesaSonidoGen()};
 }
 
@@ -89,7 +89,7 @@ function limpia(p){
   return {...p,fsrc:ref(p.fsrc,1400),capas:p.capas.filter(c=>c.visible!==false).map(c=>{
     if(c.tipo==='imagen')return {...c,src:ref(c.src,1400)};
     if(c.tipo==='mapa')return {...c,src:c.tac&&HTTPS.test(c.src||'')?c.src:ref(c.src,1400),...(c.areas?{areas:ref(c.areas,1400)}:{}),tokens:(c.tokens||[]).filter(t=>!t.oculto).map(t=>({...t,src:ref(t.src,96)}))};
-    if(c.tipo==='ambiente'){const u=c.visual==='url'&&HTTPS.test(c.vurl||'')?c.vurl:'';return {tipo:c.tipo,id:c.id,x:c.x,y:c.y,w:c.w,h:c.h,op:c.op,visible:true,mezcla:c.mezcla,vsrc:u,vtipo:ES_IMG.test(u)?'imagen':'video'};}   // el sonido suena en la mesa, no en el dispositivo
+    if(esAmb(c)){const u=c.visual==='url'&&HTTPS.test(c.vurl||'')?c.vurl:'';return {tipo:c.tipo,id:c.id,x:c.x,y:c.y,w:c.w,h:c.h,op:c.op,visible:true,mezcla:c.mezcla,vsrc:u,vtipo:ES_IMG.test(u)?'imagen':'video',...(c.tipo==='carga'?{src:ref(c.src,1400),t:c.t,mov:c.mov,dado:c.dado}:{})};}   // el sonido suena en la mesa, no en el dispositivo
     return typeof c.src==='string'?{...c,src:ref(c.src,1400)}:c;})};
 }
 const LIM=new Map();   // lo limpio de cada ventana, mientras no cambie nada en la mesa

@@ -5,7 +5,7 @@ import {read} from './lib.mjs';
 
 const W={};
 new Function('window',read('js/combate/objetos-mapa-core.js'))(W);
-new Function('window',read('js/combate/plano-core.js'))(W);globalThis.Plano=W.Plano;   // en la página, los núcleos se ven entre sí por window
+new Function('window',read('js/combate/mapa-vivo-core.js'))(W);new Function('window',read('js/combate/plano-core.js'))(W);globalThis.Plano=W.Plano;   // en la página, los núcleos se ven entre sí por window
 new Function('window',read('js/combate/niebla-core.js'))(W);globalThis.Niebla=W.Niebla;
 new Function('window',read('js/combate/mapas-tacticos-core.js'))(W);
 new Function('window',read('js/notas/notas-core.js'))(W);
@@ -190,4 +190,30 @@ test('las notas guardan el plano en lugares y documentos, y en ninguna más',()=
   assert.deepEqual(c('lugar',{plano:casa(0)}).plano,P.norm(casa(0)));
   assert.equal('plano' in c('lugar',{plano:{m:'x'}}),false,'un plano vacío no se guarda');assert.equal('plano' in c('npc',{plano:casa(0)}),false);
   const h=c('handout',{doc:'Mapa',plano:casa(0),cuadricula:cuad});assert.deepEqual(h.cuadricula,cuad);assert.ok(h.plano);
+});
+test('efectos en casillas: se unen, se pisan, se quitan y sanearlos otra vez no los cambia',()=>{
+  const p=P.ponEfecto(P.vacio(),'fuego',[[1,1],[2,1]]),n=p=>plano(P.efectos(p).map(f=>[f.k,f.c.length]));
+  assert.deepEqual(plano(P.celdas(P.efectos(p)[0])),[[1,1],[2,1]]);
+  assert.deepEqual(n(P.ponEfecto(p,'fuego',[[3,1]])),[['fuego',3]],'pegado y del mismo tipo: la misma zona');
+  assert.deepEqual(n(P.ponEfecto(p,'fuego',[[3,1]],{sola:true})),[['fuego',2],['fuego',1]],'desde una medición, zona propia');
+  const q=P.ponEfecto(p,'hielo',[[2,1],[3,1]],{n:'Muro de hielo'});
+  assert.deepEqual(plano(P.norm(q)),plano(q));assert.equal(P.efectos(q).find(f=>f.k==='hielo').n,'Muro de hielo');
+  assert.deepEqual(n(P.borraEfecto(p,[[1,1]])),[['fuego',1]]);assert.deepEqual(n(P.quitaEfecto(p,0)),[]);
+  assert.equal(P.efectos(P.cambiaEfecto(q,0,{k:'humo'}))[0].k,'humo');assert.deepEqual(n(P.norm({...P.vacio(),fx:[{k:'inventado',c:[1]},{k:'fuego',c:['x',-4]}]})),[]);
+});
+test('el fuego de las casillas alumbra, y apagar la luz de una antorcha apaga su llama',()=>{
+  assert.equal(P.luces(P.vacio()).length,0);assert.ok(P.luces(P.ponEfecto(P.vacio(),'fuego',[[2,2]])).length>0);assert.equal(P.luces(P.ponEfecto(P.vacio(),'hielo',[[2,2]])).length,0);
+  let p=P.ponLuz(P.ponCosa(P.vacio(),{k:'antorcha',x:2.5,y:2.5,t:1}),{x:2.5,y:2.5,k:'antorcha'});const i=P.luzDe(p,P.cosas(p)[0]);
+  assert.equal(i,0);assert.ok(!P.vivo(p,{todos:true}).ob[0][6]);p=P.cambiaLuz(p,0,{off:true});
+  assert.equal(P.vivo(p,{todos:true}),null,'nada se mueve: no hace falta el lienzo');assert.ok(P.svgCosas(p,{todos:true}).includes('antorcha-x'),'y se dibuja sin llama');
+  assert.equal(P.vivo(P.ponCosa(p,{k:'hoguera',x:6.5,y:2.5,t:1}),{todos:true}).ob[0][6],1);
+  const q=P.borraEn(p,2.5,2.5,.1);assert.deepEqual([P.cosas(q).length,q.l.length],[0,0],'al borrarla se va con su luz');
+});
+test('a los jugadores: solo los efectos que ven, y nunca su nombre',()=>{
+  const p=P.ponEfecto(P.ponEfecto(P.vacio(),'fuego',[[1,1],[6,1]],{n:'Muro de fuego'}),'zona',[[7,3]],{col:'#8e44ad'}),v=P.vivo(p,{visto:(x)=>x<5});
+  assert.ok(!JSON.stringify(P.vivo(p,{todos:true})).includes('Muro'));assert.deepEqual(plano(v.fx),[['fuego',[1,1]]]);
+});
+test('los efectos siguen sobre el dibujo al cambiar la cuadrícula',()=>{
+  const p=P.ponEfecto(P.vacio(),'fuego',[[1,1]]),r=P.reescala(p,{casilla:50,offx:0,offy:0},{casilla:25,offx:0,offy:0});
+  assert.deepEqual(plano(P.celdas(P.efectos(r)[0])).sort(),[[2,2],[2,3],[3,2],[3,3]]);
 });

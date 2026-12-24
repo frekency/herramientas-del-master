@@ -7,7 +7,7 @@ import {ROOT} from './lib.mjs';
 
 const W={},read=f=>readFileSync(path.join(ROOT,f),'utf8');
 new Function('window',read('js/combate/niebla-core.js'))(W);globalThis.Niebla=W.Niebla;   // en la página, los núcleos se ven entre sí por window
-new Function('window',read('js/combate/objetos-mapa-core.js'))(W);new Function('window',read('js/combate/plano-core.js'))(W);globalThis.Plano=W.Plano;
+new Function('window',read('js/combate/objetos-mapa-core.js'))(W);new Function('window',read('js/combate/mapa-vivo-core.js'))(W);new Function('window',read('js/combate/plano-core.js'))(W);globalThis.Plano=W.Plano;
 new Function('window',read('js/combate/mapas-tacticos-core.js'))(W);
 const N=W.Niebla,M=W.MapasTacticos;
 const estado=(cols=20,filas=15)=>{const s={factions:[{id:'p',pc:true},{id:'e'}],creatures:[{id:'pj',factionId:'p',init:3},{id:'orco',factionId:'e',init:18}],order:['orco','pj']};M.norm(s);M.ponerMapa(s,'m1',{cols,filas,niebla:N.nueva(cols,filas)});return s;};
