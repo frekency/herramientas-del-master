@@ -14,7 +14,7 @@ import path from 'node:path';
 import {ROOT,mime,paginaTest,PAGE,SCRIPTS,testNav} from './lib.mjs';
 import {execEdge} from './edge-compartido.mjs';   // un solo Edge para la suite (ver el archivo)
 
-const ARRANQUE=SCRIPTS.find(s=>s.includes("dataset.skin='limpio'"));
+const ARRANQUE=SCRIPTS.find(s=>s.includes("dataset.base='cuero'"));
 function arranca(prefs,tema){
   const m=new Map();if(prefs!==undefined)m.set('combat-prefs-v1',JSON.stringify(prefs));if(tema)m.set('combat-theme',tema);
   const html={dataset:{},lang:'',classList:{contains:()=>false}};

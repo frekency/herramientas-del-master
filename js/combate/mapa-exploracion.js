@@ -9,6 +9,9 @@ import {mpAnclaEn,mpColocarEn,mpColocando,mpFicha,mpIcono,mpPinta} from './mapa-
 import {xvAsa,xvItems,xvPinta} from './mapa-vision.js';   // van después en la cadena: solo se usan al pintar y al pulsar
 import {monBajo,monItems,monMenu,monOfrece,monSiguen} from './monturas-mapa.js';
 import {gesDesdeTablero} from '../mapas/gestor-mapas.js';   // va después en la cadena: solo se usa al pulsar
+import {pideHaceDe} from '../mapas/propiedades-objeto.js';
+import {sonidosMapa} from './sonidos-mapa.js';
+import {PREFKEY} from '../nucleo/impresion.js';
 import {esJug} from '../nucleo/jugador.js';
 import {PREFS} from '../nucleo/descansos-bloqueo-y-aspecto.js';
 /* ---------- Explorar y combatir en el mismo mapa (página «Mapa» del combate; solo el máster) ----------
@@ -162,7 +165,7 @@ function ponEfecto(k,C,col){
 }
 function efectosBarra(){
   const F=plano()?Plano.efectos(plano()):[],ul=$('#mpefec');ul.hidden=!verFx;$('#mp-efectos').setAttribute('aria-pressed',String(verFx));if(!verFx)return;
-  for(const x of ul.querySelectorAll('[data-h]'))x.setAttribute('aria-pressed',String(x.dataset.h===herr));$('#mp-anima').checked=!(plano()&&plano().quieto);
+  for(const x of ul.querySelectorAll('[data-h]'))x.setAttribute('aria-pressed',String(x.dataset.h===herr));$('#mp-anima').checked=!(plano()&&plano().quieto);$('#mp-suena').checked=!PREFS.mapaCallado;
   $('#mpfxmas').textContent=F.length?`En el mapa (${F.length})`:'Más';const l=$('#mpfxlista'),h=F.map((f,i)=>{const e=Plano.efecto(f.k);return `<li><button type="button" class="mp-fx-ve" data-fx="ve" data-i="${i}" title="Señalar en el mapa" aria-label="Señalar en el mapa: ${esc(f.n||e.n)}">${svgFx(e)}</button><input type="text" class="noi18n" data-i="${i}" maxlength="40" value="${esc(f.n||'')}" placeholder="${e.n}" aria-label="De qué es: el conjuro o la habilidad"><small>${enCas(f.c.length)}</small><button type="button" class="btn sm mp-ic" data-fx="quita" data-i="${i}" aria-label="Quitar: ${esc(f.n||e.n)}" title="Quitar">✕</button></li>`;}).join('');
   if(l._h===h)return;const a=document.activeElement,i=l.contains(a)&&a.matches('input')?a.dataset.i:null;l._h=h;l.innerHTML=h;if(i!==null){const x=l.querySelector(`input[data-i="${i}"]`);if(x)x.focus({preventScroll:true});}
 }
@@ -178,6 +181,7 @@ function senalaFx(i){
 document.addEventListener('click',e=>{const b=vivo()&&e.target.closest&&e.target.closest('#mpfxlista [data-fx]');if(b)(b.dataset.fx==='ve'?senalaFx:quitaFx)(+b.dataset.i);});
 document.addEventListener('change',e=>{const t=e.target;if(!vivo()||!t.closest)return;
   if(t.id==='mp-anima')cambiaP(p=>({...p,quieto:!t.checked}),t.checked?'Animar el mapa':'Dejar quieto el mapa');
+  else if(t.id==='mp-suena'){PREFS.mapaCallado=!t.checked;Store.set(PREFKEY,JSON.stringify(PREFS));sonidosMapa();}
   else if(t.closest('#mpfxlista'))cambiaP(p=>Plano.cambiaEfecto(p,+t.dataset.i,{n:t.value}),'Nombre del efecto');});
 /* ---------- el plano en el tablero: paredes, puertas, objetos y luz ---------- */
 let planoP=null,planoF='',verComo='',lienzoV=null;
@@ -228,7 +232,9 @@ function senala(k){
 const cosaBajo=ev=>{const p=plano();if(!p)return -1;const m=state.mapa,q=punto(ev),o=MapasTacticos.origen(m);return Plano.cosaEn(p,(q.x-o.x)/m.casilla,(q.y-o.y)/m.casilla);};
 const nomCosa=e=>e.n||Plano.elemento(e.k).n;
 const cosaItem=(i,con)=>{const e=Plano.cosas(plano())[i],n=nomCosa(e),t=VEN(!e.oc);return {t:con?`${n}: ${t.charAt(0).toLowerCase()+t.slice(1)}`:t,fn:()=>cambiaP(p=>Plano.cambiaCosa(p,i,{oc:!e.oc}),`${t}: ${n}`)};};
-const menuCosa=(i,x,y)=>{const e=plano()&&Plano.cosas(plano())[i];if(e)mtMenuAbre(mpAnclaEn(x,y),nomCosa(e)+(e.oc?': solo lo ves tú':''),[cosaItem(i)]);};
+// si corta el paso o la vista y su sonido; su luz se enciende, se apaga y se quita con el menú de las luces
+const cosaHace=i=>({t:'Obstáculo y sonido…',fn:async()=>{const n=nomCosa(Plano.cosas(plano())[i]),f=await pideHaceDe(plano(),i,{conLuz:false});if(f&&plano())cambiaP(f,`Obstáculo y sonido: ${n}`);}});
+const menuCosa=(i,x,y)=>{const e=plano()&&Plano.cosas(plano())[i];if(e)mtMenuAbre(mpAnclaEn(x,y),nomCosa(e)+(e.oc?': solo lo ves tú':''),[cosaItem(i),cosaHace(i)]);};
 const NOM_P=s=>s[0]==='v'?'ventana':'puerta';
 // ¿tiene ese tramo a una casilla o menos de su huella?
 function juntoA(c,s){
@@ -268,7 +274,7 @@ function pinta(){
   for(const id of [...marca]){const c=get(id);if(!c||!c.pos)marca.delete(id);}
   const t=$('#mptab'),n=state.mapa&&state.mapa.niebla;if((!n||!n.on)&&!deFx()||deFx()&&!verFx)herr='';
   if(!state.mapa){$('#mpniebla').hidden=$('#mpefec').hidden=true;xvPinta();return;}
-  barra();if(!t)return;
+  sonidosMapa();barra();if(!t)return;
   t.classList.toggle('conniebla',!!herr);
   planoPinta(t);
   let cv=$('#mpnieblac');
@@ -439,7 +445,7 @@ function menuFicha(id,x,y){
 }
 function menuTablero(x,y,ev){
   const T0=enTablero(),V=T0.filter(aLaVista),n=state.mapa.niebla,items=[],elige=L=>{marca.clear();L.forEach(c=>marca.add(c.id));mpPinta();},ob=cosaBajo(ev);
-  if(ob>=0)items.push(cosaItem(ob,true));
+  if(ob>=0){items.push(cosaItem(ob,true));if(!Plano.conTexto(Plano.cosas(plano())[ob].k))items.push(cosaHace(ob));}
   {const q=punto(ev),c=MapasTacticos.celdaEn(state.mapa,q.x,q.y),i=plano()?Plano.efectoEn(plano(),c.x,c.y):-1;if(i>=0){const f=Plano.efectos(plano())[i];items.push({t:`Efecto «${f.n||Plano.efecto(f.k).n}»…`,fn:()=>menuFx(i,x,y)});}}
   if(!state.active&&!esPer()&&V.length)items.push({t:`Iniciar combate con las que se ven (${V.length})`,fn:()=>iniciaCombate(V.map(c=>c.id))});
   if(!state.active&&!esPer()&&T0.length>V.length)items.push({t:`Iniciar combate con todas (${T0.length})`,fn:()=>iniciaCombate(T0.map(c=>c.id))});

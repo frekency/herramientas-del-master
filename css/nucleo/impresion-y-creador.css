@@ -193,13 +193,9 @@ html.printing #printdoc{display:block;font:10.5pt/1.35 Georgia,'Times New Roman'
 .pjtag-retirado{border-color:var(--muted);color:var(--muted)}
 .pjtag-activo{border-color:var(--ok)}
 .pjapagado{opacity:.7}
-.pjtags{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.pjnode{display:flex;flex-direction:column;gap:6px;min-width:0}
 .pjcopias{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-left:6px}
 .pjchip{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface-2);color:var(--fg);font-size:12px;text-decoration:none;cursor:pointer;font-family:inherit}
 .pjchip:hover{border-color:var(--pj,var(--accent,#c9a14a))}
-.pjbaja{margin-top:4px}
-.pjbaja summary{cursor:pointer;color:var(--muted);font-size:13px;margin-bottom:8px}
 .pjrel .pjrow{align-items:center;gap:10px;flex-wrap:wrap}
 .grp{--gc:#3d7bd9;border:1px solid var(--line);border-left:6px solid var(--gc);border-radius:12px;padding:12px;background:var(--surface);display:flex;flex-direction:column;gap:10px;min-width:0}
 .grph{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
@@ -296,7 +292,6 @@ html.printing #printdoc{display:block;font:10.5pt/1.35 Georgia,'Times New Roman'
 .pjw-cls.on,.pjw-cls:hover{opacity:1}
 .pjw-fijos{margin:4px 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .pjw-chip.fijo{background:var(--surface-2,transparent);border-color:var(--accent)}
-.pjw-ras{margin:12px 0}
 .pjw-rg{border:1px solid var(--line);border-radius:8px;margin:8px 0;padding:6px 12px}
 .pjw-rg.pend{border-color:var(--accent)}
 .pjw-rg summary{cursor:pointer;display:flex;gap:10px;align-items:baseline}
@@ -355,8 +350,8 @@ html.printing #printdoc{display:block;font:10.5pt/1.35 Georgia,'Times New Roman'
 .pjw .pjw-c textarea{resize:vertical;min-height:84px}
 .pjw-opc.ya{opacity:.55;cursor:not-allowed}
 .pjw .pjw-fijo{font-size:15px;font-weight:600;color:var(--fg);padding:8px 0;min-height:20px}   /* valor fijo con el mismo alto que un desplegable de al lado */
-.pjbox.pjw .pjw-c select{padding-right:30px;text-overflow:ellipsis}   /* hueco para la flecha: la skin limpio le quita el relleno y la flecha pisaba el texto */
-.pjw .pjw-c :is(input,textarea):not(:focus)::placeholder{color:var(--muted);opacity:.7}   /* al enfocar manda la regla de la skin (tinta sobre amarillo) */
+.pjbox.pjw .pjw-c select{padding-right:30px;text-overflow:ellipsis}   /* hueco para la flecha: la regla general le quita el relleno y la flecha pisaba el texto */
+.pjw .pjw-c :is(input,textarea):not(:focus)::placeholder{color:var(--muted);opacity:.7}   /* al enfocar manda la regla general (tinta sobre amarillo) */
 .pjw-res{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:0 28px;margin:10px 0}
 .pjw-res section{border-top:1px solid var(--line);padding:8px 0}
 .pjw-res h5{margin:0 0 3px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
@@ -386,9 +381,7 @@ html.printing #printdoc{display:block;font:10.5pt/1.35 Georgia,'Times New Roman'
 .pjban:hover .pjban-go{color:var(--fg)}
 .pjmet-op{display:flex;flex-direction:column;gap:6px;text-align:left;border:1px solid var(--line);background:var(--card,transparent);color:inherit;border-radius:12px;padding:16px;cursor:pointer;font:inherit}
 .pjmet-op:hover,.pjmet-op:focus-visible{border-color:var(--accent);outline:none}
-.pjmet-ico{font-size:28px;line-height:1}
 .pjmet-op small{color:var(--muted);font-size:13px;line-height:1.4}
-.pjmet-go{margin-top:auto;padding-top:8px;font-weight:700;font-size:13px;color:var(--accent)}
 .pjmet-card{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-top:4px solid var(--pj,var(--accent));border-radius:12px;padding:14px;background:var(--card,transparent)}
 .pjmet-card .ic{width:28px;height:28px;color:var(--pj,var(--accent))}
 .pjmet-card small{color:var(--muted)}
@@ -400,9 +393,8 @@ html.printing #printdoc{display:block;font:10.5pt/1.35 Georgia,'Times New Roman'
 .pjmet-donde{max-width:260px;margin-bottom:8px}
 .pjrow label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
 .pjbox input,.pjbox select,.pjbox textarea,.pjm input,.pjm select{background:var(--surface-2);border:1px solid var(--line);border-radius:7px;padding:6px 8px;color:var(--fg);min-width:0}
-.pjsec select,.pjbox select,.pjm select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 15px) 55%,calc(100% - 10px) 55%;background-size:5px 5px;background-repeat:no-repeat;padding-right:28px;cursor:pointer}
-.pjsec select{background-color:var(--surface-2);border:1px solid var(--line);border-radius:8px;color:var(--fg);padding:4px 28px 4px 8px}
-.pjbox input:focus-visible,.pjbox select:focus-visible,.pjbox textarea:focus-visible,.pjm input:focus-visible,.pjm select:focus-visible,.pjm textarea:focus-visible,.pjsec select:focus-visible,.pjab input:focus-visible{outline:2px solid var(--pj,var(--accent));outline-offset:1px}
+.pjbox select,.pjm select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 15px) 55%,calc(100% - 10px) 55%;background-size:5px 5px;background-repeat:no-repeat;padding-right:28px;cursor:pointer}
+.pjbox input:focus-visible,.pjbox select:focus-visible,.pjbox textarea:focus-visible,.pjm input:focus-visible,.pjm select:focus-visible,.pjm textarea:focus-visible,.pjab input:focus-visible{outline:2px solid var(--pj,var(--accent));outline-offset:1px}
 .pjbox input::placeholder,.pjbox textarea::placeholder{color:var(--muted);opacity:.7}
 .pjm input[type=file]{background:var(--surface-2);border:1px dashed var(--line);border-radius:10px;padding:10px;width:100%}
 .pjm input[type=file]::file-selector-button,.pjbox input[type=file]::file-selector-button{border:0;border-radius:7px;background:var(--pj,var(--accent));color:#111;font-weight:700;padding:5px 12px;margin-right:10px;cursor:pointer}
@@ -413,7 +405,6 @@ html.printing #printdoc{display:block;font:10.5pt/1.35 Georgia,'Times New Roman'
 .pjdm .pjtag{border-color:#8a5cd6}
 .pjdme{align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
 .pjdmi{font-size:20px;line-height:1.2}
-.pjhead input.pjname::placeholder{color:var(--muted)}
 .pjbox textarea{min-height:90px;width:100%;font:inherit}
 .pjhpnum{font-size:26px;font-weight:800}
 .pjstate{color:var(--muted);font-size:14px}

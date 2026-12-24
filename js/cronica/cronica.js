@@ -367,8 +367,33 @@ const textoBloque=(b,f)=>{
   }
 };
 
+/* las palabras de un párrafo ya pintado (htmlTokens desde la palabra w0): los nodos de texto y en qué letra empieza y acaba cada una */
+function letras(el,tk,w0){
+  const nodos=[],tw=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let t=0;
+  while(tw.nextNode()){const x=tw.currentNode;if(!x.length)continue;nodos.push({x,ini:t});t+=x.length;}
+  const ini=[],fin=[];t=0;
+  for(let i=w0;i<tk.length;i++){if(i>w0&&!tk[i].g)t++;ini.push(t);t+=tk[i].t.length;fin.push(t);}
+  const nodo=o=>{let a=0,b=nodos.length-1;while(a<b){const m=(a+b+1)>>1;if(nodos[m].ini<=o)a=m;else b=m-1;}return nodos[a];};
+  return {nodos,ini,fin,nodo};
+}
+/* lo que ocuparía el párrafo cortado tras la palabra w (sin volver a pintarlo): hasta la línea donde acaba esa palabra */
+function altoHasta(el,tk,w0){
+  const {ini,fin,nodo}=letras(el,tk,w0),cs=getComputedStyle(el),z=el.currentCSSZoom||1,arriba=el.getBoundingClientRect().top,r=document.createRange();
+  const linea=(parseFloat(cs.lineHeight)||26)*z,pie=(parseFloat(cs.paddingBottom)||0)*z;let letrina=0;
+  if(el.classList.contains('cr-letrina')){const l=getComputedStyle(el,'::first-letter');letrina=((parseFloat(cs.paddingTop)||0)+(parseFloat(l.lineHeight)||0)+(parseFloat(l.paddingTop)||0)+(parseFloat(l.paddingBottom)||0))*z+pie;}
+  return w=>{
+    const k=w-w0-1,a=nodo(ini[k]);r.setStart(a.x,ini[k]-a.ini);r.setEnd(a.x,fin[k]-a.ini);
+    const cs=r.getClientRects(),c=cs[cs.length-1];
+    return c?Math.max(letrina,(c.top+c.bottom)/2+linea/2-arriba+pie):Infinity;
+  };
+}
+/* quita del principio del párrafo las palabras de la a hasta la b (sin incluirla): solo cambia el texto, los elementos se quedan */
+function quitaPalabras(el,tk,a,b){
+  const {nodos,ini}=letras(el,tk,a),corte=ini[b-a];
+  for(const {x,ini:i} of nodos){if(i>=corte)break;x.deleteData(0,Math.min(x.length,corte-i));}
+}
 /* ---------- paginación real (como el prototipo): medidor invisible con el ancho y la letra de la página; un párrafo que no cabe se parte por
-   palabras (búsqueda binaria) con al menos dos líneas en cada página; las cabeceras («keep») no se quedan solas al pie ---------- */
+   palabras (búsqueda binaria sobre sus líneas) con al menos dos líneas en cada página; las cabeceras («keep») no se quedan solas al pie ---------- */
 function pagina(){
   const cuerpo=q('#cr-cIzq'),med=q('#cr-medidor');if(!cuerpo||!med)return false;
   const r=cuerpo.getBoundingClientRect(),H=Math.floor(r.height)-2,W=Math.floor(r.width);   // la caja, no clientWidth: en las cintas con scroll la barra lo cambiaría
@@ -377,27 +402,34 @@ function pagina(){
   if(firma===PG.firma)return false;
   med.style.width=W+'px';
   for(const el of [med,cuerpo,q('#cr-cDer')])if(el)el.style.setProperty('--cr-h',H+'px');
-  med.innerHTML='<p class="cr-b cr-p cr-res">x</p>';
-  const lh=parseFloat(getComputedStyle(med.firstElementChild).lineHeight)||26;
-  const cache=new Map();
-  const mide=f=>{med.innerHTML=htmlFrag(f);const el=med.firstElementChild;return el?el.getBoundingClientRect().height:0;};
-  const alto=(b,top)=>{const k=b.id+(top?'^':'');if(!cache.has(k))cache.set(k,mide({b,w0:0,w1:b.tk?b.tk.length:0,top}));return cache.get(k);};
-  const ptDe=b=>{med.innerHTML=htmlFrag({b,w0:0,w1:b.tk?Math.min(1,b.tk.length):0,top:false});const el=med.firstElementChild;return el?parseFloat(getComputedStyle(el).paddingTop)||0:0;};
-  const minimo=(i,top,prof=0)=>{const b=B[i];if(!b)return 0;if(b.div)return Math.min(alto(b,top),(top?0:ptDe(b))+2*lh+1);return alto(b,top)+(b.keep&&prof<6?minimo(i+1,false,prof+1):0);};
+  /* todo se mide de una vez: insertar un fragmento obliga a recalcular los estilos de la página (unos 6 ms cada uno), y con decenas de capítulos
+     eran miles. Cada bloque entra en tres versiones (normal, al principio de una página y, si se parte, la continuación); después solo se lee,
+     y a la continuación se le quitan las palabras ya colocadas sin tocar sus elementos */
+  const piezas=['<p class="cr-b cr-p cr-res">x</p>'],mete=f=>piezas.push(htmlFrag(f))-1;
+  const sitio=B.map(b=>{const n=b.tk?b.tk.length:0;return [mete({b,w0:0,w1:n,top:false}),mete({b,w0:0,w1:n,top:true}),b.div&&n>1?mete({b,w0:1,w1:n,top:true}):0];});
+  med.innerHTML=piezas.map(h=>'<div>'+h+'</div>').join('');
+  const els=[...med.children].map(d=>d.firstElementChild);
+  const lh=parseFloat(getComputedStyle(els[0]).lineHeight)||26;
+  const altoEl=el=>el?el.getBoundingClientRect().height:0;
+  const alto=(i,top)=>altoEl(els[sitio[i][top?1:0]]);
+  const ptDe=i=>{const el=els[sitio[i][0]];return el?parseFloat(getComputedStyle(el).paddingTop)||0:0;};
+  const minimo=(i,top,prof=0)=>{const b=B[i];if(!b)return 0;if(b.div)return Math.min(alto(i,top),(top?0:ptDe(i))+2*lh+1);return alto(i,top)+(b.keep&&prof<6?minimo(i+1,false,prof+1):0);};
   const pages=[];let cur=[],used=0;
   const cierra=()=>{if(cur.length){pages.push(cur);cur=[];used=0;}};
   for(let i=0;i<B.length;i++){
     const b=B[i];
     if(b.nueva&&cur.length)cierra();
     if(cur.length&&used+minimo(i,false)>H)cierra();
-    if(!b.div){const h=alto(b,!cur.length);cur.push({b,w0:0,w1:0,top:!cur.length});used+=h;if(b.tipo==='portadilla')cierra();continue;}
-    const n=b.tk.length;let w0=0,guarda=0;
+    if(!b.div){const h=alto(i,!cur.length);cur.push({b,w0:0,w1:0,top:!cur.length});used+=h;if(b.tipo==='portadilla')cierra();continue;}
+    const n=b.tk.length;let w0=0,quitadas=1,guarda=0;
     while(w0<n&&guarda++<400){
-      const top=!cur.length,hAll=mide({b,w0,w1:n,top});
+      const top=!cur.length,el=els[sitio[i][w0?2:top?1:0]];
+      if(w0>quitadas){quitaPalabras(el,b.tk,quitadas,w0);quitadas=w0;}
+      const hAll=altoEl(el);
       if(used+hAll<=H){cur.push({b,w0,w1:n,top});used+=hAll;break;}
-      const rem=H-used;let lo=w0+1,hi=n-1,best=w0;
-      while(lo<=hi){const mid=(lo+hi)>>1;if(mide({b,w0,w1:mid,top})<=rem){best=mid;lo=mid+1;}else hi=mid-1;}
-      const pt=top?0:ptDe(b),dosLineas=best>w0&&mide({b,w0,w1:best,top})-pt>=2*lh-2;
+      const rem=H-used,hasta=altoHasta(el,b.tk,w0);let lo=w0+1,hi=n-1,best=w0;
+      while(lo<=hi){const mid=(lo+hi)>>1;if(hasta(mid)<=rem){best=mid;lo=mid+1;}else hi=mid-1;}
+      const pt=top?0:ptDe(i),dosLineas=best>w0&&hasta(best)-pt>=2*lh-2;
       if(!dosLineas){if(cur.length){cierra();continue;}best=Math.max(best,w0+1);}   // página vacía y no cabe ni una línea: se fuerza
       cur.push({b,w0,w1:best,top});cierra();w0=best;
     }

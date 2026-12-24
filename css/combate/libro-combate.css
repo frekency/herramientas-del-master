@@ -444,12 +444,12 @@ html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>.side{gri
    con la página corriendo con normalidad. En el móvil (≤ 680 px) la barra de acciones fija abajo (vistas-y-movil.css, estilo-cuero.css) no tapa nada:
    el hueco que ella necesita es el margen de abajo de la cubierta, no un relleno dentro de ella —— */
 @media screen and (max-width:680px){
-html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap{position:relative;isolation:isolate;box-sizing:border-box;width:calc(100% - 20px);max-width:none;margin:58px auto 24px;
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap{position:relative;isolation:isolate;box-sizing:border-box;max-width:none;
   padding:12px max(12px,env(safe-area-inset-right,0px)) 14px max(12px,env(safe-area-inset-left,0px));display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:none;gap:12px;align-items:start;
   border-radius:14px;background:none;box-shadow:none;color:var(--cb-tinta)}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>.cb-cantonera{width:26px;height:26px}
-html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>:is(section,.side){box-sizing:border-box;min-width:0;padding:16px 16px 14px;border-radius:8px;color:var(--cb-tinta);background:var(--cb-papel-fondo);
-  box-shadow:0 1px 0 var(--cb-canto-1),0 2px 0 var(--cb-canto-2),0 3px 0 var(--cb-canto-3),0 5px 8px rgb(0 0 0/.35);outline:1.5px solid color-mix(in srgb,var(--cb-metal-pag) 55%,transparent);outline-offset:-7px}
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>:is(section,.side){box-sizing:border-box;min-width:0;border-radius:8px;color:var(--cb-tinta);background:var(--cb-papel-fondo);
+  box-shadow:0 1px 0 var(--cb-canto-1),0 2px 0 var(--cb-canto-2),0 3px 0 var(--cb-canto-3),0 5px 8px rgb(0 0 0/.35);outline:1.5px solid color-mix(in srgb,var(--cb-metal-pag) 55%,transparent);}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap>.side{gap:14px}
 html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap .listhead h2{padding:0;border:0;font-family:var(--gr-serif);font-size:calc(19px*var(--cb-z,1));font-weight:700;letter-spacing:0;color:var(--cb-tinta)}
 /* herramientas de la lista en UNA sola fila: solo icono (nombre en el title y para el lector); el título de la lista, a su lado mientras quepa (desde 480 px) */

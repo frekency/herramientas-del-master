@@ -25,23 +25,23 @@ export default String.raw`
             </div>
             <div class="gm-panel" data-gm-panel="mazmorra">
               <fieldset class="gm-seg"><legend class="gm-leyenda">Estilo</legend><label><input type="radio" name="estilo" value="construida" checked><span>Construida</span></label><label><input type="radio" name="estilo" value="cueva"><span>Cueva</span></label></fieldset>
-              <label class="gm-rango"><span>Ancho <small>(casillas de 1,5 m)</small></span><output></output><input type="range" name="ancho" min="16" max="160" step="1" value="48" data-metros></label>
-              <label class="gm-rango"><span>Alto <small>(casillas de 1,5 m)</small></span><output></output><input type="range" name="alto" min="12" max="120" step="1" value="36" data-metros></label>
-              <label class="gm-rango"><span data-gm-txt="salas">Salas</span><output></output><input type="range" name="salas" min="2" max="40" step="1" value="12"></label>
-              <label class="gm-rango"><span>Lado mínimo de sala <small>(casillas)</small></span><output></output><input type="range" name="tamMin" min="3" max="12" step="1" value="4"></label>
-              <label class="gm-rango"><span>Lado máximo de sala <small>(casillas)</small></span><output></output><input type="range" name="tamMax" min="3" max="16" step="1" value="9"></label>
-              <label class="gm-rango"><span>Bucles</span><output></output><input type="range" name="bucles" min="0" max="1" step="0.05" value="0.25" data-pct></label>
-              <label class="gm-rango" data-gm-solo="construida"><span>Puertas <small>(frente a arcos)</small></span><output></output><input type="range" name="puertas" min="0" max="1" step="0.05" value="0.7" data-pct></label>
-              <label class="gm-rango" data-gm-solo="construida"><span>Puertas secretas</span><output></output><input type="range" name="secretas" min="0" max="0.5" step="0.02" value="0.08" data-pct></label>
+              <label class="gm-rango"><span>Ancho <small>(casillas de 1,5 m)</small></span><input type="range" name="ancho" min="16" max="160" step="1" value="48" data-metros><output aria-hidden="true"></output></label>
+              <label class="gm-rango"><span>Alto <small>(casillas de 1,5 m)</small></span><input type="range" name="alto" min="12" max="120" step="1" value="36" data-metros><output aria-hidden="true"></output></label>
+              <label class="gm-rango"><span data-gm-txt="salas">Salas</span><input type="range" name="salas" min="2" max="40" step="1" value="12"><output aria-hidden="true"></output></label>
+              <label class="gm-rango"><span>Lado mínimo de sala <small>(casillas)</small></span><input type="range" name="tamMin" min="3" max="12" step="1" value="4"><output aria-hidden="true"></output></label>
+              <label class="gm-rango"><span>Lado máximo de sala <small>(casillas)</small></span><input type="range" name="tamMax" min="3" max="16" step="1" value="9"><output aria-hidden="true"></output></label>
+              <label class="gm-rango"><span>Bucles</span><input type="range" name="bucles" min="0" max="1" step="0.05" value="0.25" data-pct><output aria-hidden="true"></output></label>
+              <label class="gm-rango" data-gm-solo="construida"><span>Puertas <small>(frente a arcos)</small></span><input type="range" name="puertas" min="0" max="1" step="0.05" value="0.7" data-pct><output aria-hidden="true"></output></label>
+              <label class="gm-rango" data-gm-solo="construida"><span>Puertas secretas</span><input type="range" name="secretas" min="0" max="0.5" step="0.02" value="0.08" data-pct><output aria-hidden="true"></output></label>
               <label class="gm-chk"><input type="checkbox" name="columnas" checked><span data-gm-txt="columnas">Columnas</span></label>
             </div>
             <div class="gm-panel" data-gm-panel="asentamiento" hidden>
               <fieldset class="gm-seg"><legend class="gm-leyenda">Tamaño</legend><label><input type="radio" name="escala" value="aldea"><span>Aldea</span></label><label><input type="radio" name="escala" value="pueblo" checked><span>Pueblo</span></label><label><input type="radio" name="escala" value="ciudad"><span>Ciudad</span></label></fieldset>
               <label class="gm-campo"><span>Trama de las calles</span><select name="trama"><option value="organica">Orgánica</option><option value="cuadricula">En cuadrícula</option></select></label>
-              <label class="gm-rango"><span>Ancho <small>(casillas de 1,5 m)</small></span><output></output><input type="range" name="ancho" min="40" max="700" step="1" value="284" data-metros></label>
-              <label class="gm-rango"><span>Alto <small>(casillas de 1,5 m)</small></span><output></output><input type="range" name="alto" min="40" max="700" step="1" value="284" data-metros></label>
-              <label class="gm-rango"><span>Máximo de edificios</span><output></output><input type="range" name="edificios" min="5" max="2000" step="5" value="170"></label>
-              <label class="gm-rango"><span>Densidad</span><output></output><input type="range" name="densidad" min="0" max="1" step="0.01" value="0.62" data-pct></label>
+              <label class="gm-rango"><span>Ancho <small>(casillas de 1,5 m)</small></span><input type="range" name="ancho" min="40" max="700" step="1" value="284" data-metros><output aria-hidden="true"></output></label>
+              <label class="gm-rango"><span>Alto <small>(casillas de 1,5 m)</small></span><input type="range" name="alto" min="40" max="700" step="1" value="284" data-metros><output aria-hidden="true"></output></label>
+              <label class="gm-rango"><span>Máximo de edificios</span><input type="range" name="edificios" min="5" max="2000" step="5" value="170"><output aria-hidden="true"></output></label>
+              <label class="gm-rango"><span>Densidad</span><input type="range" name="densidad" min="0" max="1" step="0.01" value="0.62" data-pct><output aria-hidden="true"></output></label>
               <label class="gm-chk"><input type="checkbox" name="plaza" checked><span>Plaza central</span></label>
               <label class="gm-chk"><input type="checkbox" name="muralla"><span>Muralla o empalizada</span></label>
               <label class="gm-chk"><input type="checkbox" name="rio"><span>Río</span></label>
@@ -52,8 +52,8 @@ export default String.raw`
               <label class="gm-campo"><span>Alrededor</span><select name="alrededor"><option value="auto">Según la semilla</option><option value="bosque">Bosque denso</option><option value="parcial">Bosque en parte</option><option value="despejado">Despejado</option></select></label>
               <label class="gm-campo"><span>Río</span><select name="rio"><option value="auto">Según la semilla</option><option value="si">Sí</option><option value="no">No</option></select></label>
               <label class="gm-campo"><span>Tiendas</span><select name="tiendas"><option value="0">Según la semilla</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label>
-              <label class="gm-rango"><span>Ancho <small>(casillas de 1,5 m)</small></span><output></output><input type="range" name="ancho" min="15" max="151" step="2" value="49" data-metros></label>
-              <label class="gm-rango"><span>Alto <small>(casillas de 1,5 m)</small></span><output></output><input type="range" name="alto" min="15" max="151" step="2" value="49" data-metros></label>
+              <label class="gm-rango"><span>Ancho <small>(casillas de 1,5 m)</small></span><input type="range" name="ancho" min="15" max="151" step="2" value="49" data-metros><output aria-hidden="true"></output></label>
+              <label class="gm-rango"><span>Alto <small>(casillas de 1,5 m)</small></span><input type="range" name="alto" min="15" max="151" step="2" value="49" data-metros><output aria-hidden="true"></output></label>
             </div>
           </section>
           <section class="gm-sec" aria-labelledby="gm-h-dibujo">

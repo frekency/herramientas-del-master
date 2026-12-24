@@ -1,23 +1,27 @@
 /* Layout: barra de turno fija arriba; columna principal con el orden de iniciativa y lateral con la ficha del turno, alta de criaturas, bandos y registro. Bestiario y editor en ventanas superpuestas. */
+/* las variables de la app. Los colores de pantalla (madera, cuero y papel) están en estilo-cuero.css; aquí, lo que no depende del medio */
 :root{
-  --bg:#17181c; --surface:#1e2025; --surface-2:#282a31; --line:#3a3d47;
-  --fg:#ebe7dc; --muted:#a3a6b0; --accent:#9db8ff; --accent-fg:#10131c;
-  --sb:#202227; --sb-rule:#ff8a78;
-  --ok:#7fcf8f; --warn:#e6bb57; --crit:#ff7a6b;
-  --shadow:0 1px 2px rgb(0 0 0/.4),0 8px 24px rgb(0 0 0/.3);
   --f-display:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
   --f-body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
   --f-sb:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
   --f-num:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --t-xs:12px; --t-s:13px; --t-m:14px; --t-base:15px; --t-l:17px; --t-xl:20px;
+  --cuero:#2a211c; --cu-tape:rgb(214 196 140/.16);
+  --cu-shield:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 44' fill='none' stroke='%23d9d4c7' stroke-width='1.4' stroke-linejoin='round'%3E%3Cpath d='M20 3c5 2.5 10 3.5 16 3.8.3 13-3 26-16 34.5C7 32.8 3.6 19.8 4 6.8 10 6.5 15 5.5 20 3z'/%3E%3C/svg%3E");
   color-scheme:dark;
 }
 /* el tema es oscuro y único; impreso (la página, el cuaderno y la hoja PDF) sigue siendo tinta oscura sobre papel claro: los valores claros solo viven aquí */
-@media print{:root{
+@media print{
+:root{
   --bg:#fbf8ef; --surface:#fffdf7; --surface-2:#f1ece0; --line:#cfd4df;
   --fg:#1c2740; --muted:#566079; --accent:#2e4a8a; --accent-fg:#ffffff;
-  --sb:#fffdf8; --sb-rule:#b8342a;
+  --sb:#fffdf8; --sb-rule:#b8342a; --hl:#f0dc7c; --hl-solid:#9a5f00; --on-hl:#1c2740;
   --ok:#2f7d4a; --warn:#a0680a; --crit:#b8342a;
-  --shadow:0 2px 3px rgb(30 30 50/.08),0 12px 26px rgb(30 30 50/.09); color-scheme:light}}
+  --cu-rule:rgb(110 145 210/.45); --cu-marg:rgb(210 100 100/.5); --cu-tape:rgb(226 204 140/.55); --cu-edge:#e2dccd; --cu-hlrow:rgb(250 214 70/.12);
+  --cu-ring:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 46' fill='none' stroke='%232e4a8a' stroke-width='1.7' stroke-linecap='round'%3E%3Cpath d='M12 15C22 3 44 5 48 21S36 44 25 43 4 34 5 22 18 4 36 6'/%3E%3C/svg%3E"); --cu-ring-cur:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 46' fill='none' stroke='%23b8342a' stroke-width='2.3' stroke-linecap='round'%3E%3Cpath d='M12 15C22 3 44 5 48 21S36 44 25 43 4 34 5 22 18 4 36 6'/%3E%3C/svg%3E"); --cu-shield:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 44' fill='none' stroke='%231c2740' stroke-width='1.4' stroke-linejoin='round'%3E%3Cpath d='M20 3c5 2.5 10 3.5 16 3.8.3 13-3 26-16 34.5C7 32.8 3.6 19.8 4 6.8 10 6.5 15 5.5 20 3z'/%3E%3C/svg%3E");
+  --cuero:#4a3a30;
+  --shadow:0 2px 3px rgb(30 30 50/.08),0 12px 26px rgb(30 30 50/.09);
+  color-scheme:light}}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.4}
@@ -27,7 +31,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .num{font-family:var(--f-num);font-variant-numeric:tabular-nums}/* barra de turno */
-.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line);box-shadow:var(--shadow)}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);box-shadow:var(--shadow)}
 .bar-in{max-width:1320px;margin:0 auto;padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center}
 .brand{font-family:var(--f-display);font-weight:800;font-size:20px;letter-spacing:.02em;margin:0;white-space:nowrap}
 .brand a{color:inherit;text-decoration:none}/* fuera del tracker de combate la barra solo lleva el nombre y los ajustes de vista */
@@ -110,7 +114,7 @@ a.btn:not(.primary):not(.danger),a.btn:not(.primary):not(.danger):visited{color:
 .selacts{order:2;display:flex;gap:6px;margin-left:auto}
 .selacts .btn:disabled{opacity:.45;cursor:default}
 @media (pointer:coarse){.selbar .btn{min-height:44px}}
-.c-init input{width:100%;text-align:center;font-family:var(--f-num);font-weight:600;font-size:20px;background:var(--surface-2);border:1px solid transparent;border-radius:8px;padding:6px 0}
+.c-init input{text-align:center;font-family:var(--f-num);font-weight:600;font-size:20px;}
 .c-init input:hover{border-color:var(--line)}
 .c-name{min-width:0;cursor:pointer}
 .name{font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -168,8 +172,7 @@ label.f textarea{font-family:var(--f-num);font-size:12.5px;line-height:1.45;resi
 .condpan{display:grid;gap:8px}
 .condtog{justify-self:start;display:inline-flex;align-items:center;gap:6px}
 .condn{min-width:18px;padding:0 5px;border-radius:9px;background:var(--accent);color:#000;font-size:11px;font-weight:800;line-height:18px;text-align:center}
-.pips{display:inline-flex;gap:4px;vertical-align:middle}
-.pip{width:20px;height:20px;border-radius:50%;border:2px solid var(--line);background:transparent;padding:0}
+.pips{vertical-align:middle}
 .pip.s.on{background:var(--ok);border-color:var(--ok)}
 .pip.x.on{background:var(--crit);border-color:var(--crit)}
 .pip.u{width:16px;height:16px;border-color:var(--sb-rule)}
@@ -427,7 +430,6 @@ dialog::backdrop{background:transparent;overflow:hidden;overscroll-behavior:cont
 .gvbar{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin:0 0 10px}
 .gvbar label.f{width:auto}
 .spdet .gvbar{margin-top:4px}/* en la ficha desplegada los tres accesos (abrir su página, dar a un personaje, clonar) son botones pequeños arriba a la derecha */
-.spdet .vbody>.gvbar,.spdet .vbody>.golinkp{float:right;margin:0 0 6px 8px;gap:6px;align-items:center;flex-wrap:nowrap}
 .spdet .gvbar .btn{padding:3px 10px;font-size:13px;min-height:0;line-height:1.4;white-space:nowrap}
 .spdet .gvbar label.f{display:flex;flex-direction:row;align-items:center;gap:6px;font-size:13px;margin:0}
 .spdet .gvbar select{padding:2px 6px;font-size:13px;min-height:0;width:auto;max-width:150px}

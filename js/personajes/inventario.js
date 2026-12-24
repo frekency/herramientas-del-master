@@ -83,7 +83,7 @@ let INV_ALL=[],INV_RES=[];
 function renderInv(){
   const body=$('#inv-body');if(!body)return;
   const gk=gkTab('armas')&&curView()==='armas'?LIBROS_CM.armas:null;if(gk){GK.tab='armas';GK.ntxt=0;}
-  {const pf=$('#gk-filtros-armas'),fb=$('#view-armas [data-gkfiltros]');   // en el libro, el panel plegado salvo que se haya abierto (C6: sin estilo «limpio», ya no se despliega solo)
+  {const pf=$('#gk-filtros-armas'),fb=$('#view-armas [data-gkfiltros]');   // en el libro, el panel plegado salvo que se haya abierto
    if(pf&&fb&&gk&&fb.getAttribute('aria-expanded')!=='true')pf.hidden=true;}
   const todas=invArmas().map(invFila);INV_ALL=todas;
   const keep=(sel,html)=>{const v=sel.value;sel.innerHTML=html;sel.value=[...sel.options].some(o=>o.value===v)?v:'';};

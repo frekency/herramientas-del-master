@@ -73,16 +73,16 @@ html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-ca
 /* la visibilidad de las tiradas (solo el máster de una campaña de la cuenta): privadas en cuero con candado; públicas con ojo y un filete crema */
 html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-b.bb-vis{gap:7px}
 html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-vis.pub{background:linear-gradient(#6b5030,#3d2c1a);color:#fff4dc;box-shadow:inset 0 1px 0 rgb(255 235 200/.18),0 0 0 2px rgb(255 240 190/.55)}
-/* el botón de latón sobre latón (las secciones, como «Inicio») y el de cuero oscuro (lo de la derecha, como la cuenta) */
+/* el botón de latón sobre latón (los sitios: Inicio, las secciones, Combate y Explorar), oscuro solo en el que está abierto; y el de cuero oscuro (los dados y «Más») */
 html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-b{
   display:inline-flex;align-items:center;justify-content:center;gap:7px;box-sizing:border-box;flex:none;min-height:40px;margin:0;padding:0 12px;text-decoration:none;white-space:nowrap;cursor:pointer;
   border:1px solid rgb(40 28 12/.85);border-radius:8px;background:linear-gradient(#4f3a29,#2c2016);color:#f3e6c8;font:600 13.5px/1 Inter,system-ui,sans-serif;box-shadow:inset 0 1px 0 rgb(255 235 200/.18)}
 html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-b:hover{background:linear-gradient(#634a35,#3a2a1d);color:#fff4dc}
 html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-b[hidden]{display:none}
 html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-b .ic{flex:none;width:18px;height:18px}
-html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-sec .bb-b{border-color:rgb(80 56 10/.5);background:rgb(255 248 225/.2);color:#2a1f14;box-shadow:none;text-shadow:0 1px 0 rgb(255 245 210/.5)}
-html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-sec .bb-b:hover{border-color:#2a1f14;background:rgb(255 248 225/.42);color:#2a1f14}
-html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-sec .bb-b.on{background:linear-gradient(#4f3a29,#2c2016);border-color:rgb(40 28 12/.85);color:#f3e6c8;text-shadow:none;box-shadow:inset 0 1px 0 rgb(255 235 200/.18),0 0 0 2px rgb(255 240 190/.55)}
+html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar :is(.bb-sec,.bb-rap)>.bb-b:not(.vivo){border-color:rgb(80 56 10/.5);background:rgb(255 248 225/.2);color:#2a1f14;box-shadow:none;text-shadow:0 1px 0 rgb(255 245 210/.5)}
+html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar :is(.bb-sec,.bb-rap)>.bb-b:not(.vivo):hover{border-color:#2a1f14;background:rgb(255 248 225/.42);color:#2a1f14}
+html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar :is(.bb-sec,.bb-rap)>.bb-b.on:not(.vivo){background:linear-gradient(#4f3a29,#2c2016);border-color:rgb(40 28 12/.85);color:#f3e6c8;text-shadow:none;box-shadow:inset 0 1px 0 rgb(255 235 200/.18),0 0 0 2px rgb(255 240 190/.55)}
 /* la actual (la sección o el combate) y lo que está «encendido» (el tablero a la vista): un filete crema, sin cambiar de color */
 html[data-base="cuero"][data-page].libro-placa.barra-baja:root header.bar .bb-rap .bb-b.on{box-shadow:inset 0 1px 0 rgb(255 235 200/.18),0 0 0 2px rgb(255 240 190/.55)}
 /* el combate en curso: rojo oscuro con la ronda, para que se vea desde cualquier pantalla */
@@ -117,7 +117,7 @@ html.libro-placa.barra-baja:not(.bb-oculta) .tab-bandeja [data-b="ocultar"]{disp
 html.libro-placa.barra-baja[data-page="combate"]:not(.tab-aco) .tab-bandeja{left:calc(var(--libro-x) + 132px);right:auto;bottom:calc(var(--bb-alto) + 40px);flex-wrap:nowrap;width:max-content;max-width:calc(var(--libro-ancho)*.27);scrollbar-width:none;border:0;box-shadow:none;background:none}
 html.libro-placa.barra-baja[data-page="combate"]:not(.tab-aco) .tab-bandeja button{flex:none;min-height:32px}
 @media (max-width:1399px){   /* poco sitio: en la barra de turnos solo «Fijar» y el menú (Lista y Nota también se fijan desde la paleta) */
-html.libro-placa.barra-baja[data-page="combate"]:not(.tab-aco) .tab-bandeja{left:calc(var(--libro-x) + 118px);max-width:calc(var(--libro-ancho)*.17);padding:0;gap:2px}
+html.libro-placa.barra-baja[data-page="combate"]:not(.tab-aco) .tab-bandeja{left:calc(var(--libro-x) + 134px);max-width:calc(var(--libro-ancho)*.17);padding:0;gap:2px}
 html.libro-placa.barra-baja[data-page="combate"]:not(.tab-aco) .tab-bandeja button{padding:3px 8px}
 html.libro-placa.barra-baja[data-page="combate"]:not(.tab-aco) .tab-bandeja :is([data-b="lista"],[data-b="nota"]){display:none}}
 /* en pantallas justas: solo los iconos */

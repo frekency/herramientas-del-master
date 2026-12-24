@@ -101,7 +101,8 @@ function mide(){
   const R=document.documentElement,pag=R.dataset.page;
   const vale=esApp()&&(PAGS.includes(pag)||(pag==='mesa-master'&&R.classList.contains('mm-pantalla')))&&innerWidth>=ANCHO_MIN&&!bloqueada();   // la ventana de mesa es la página «Pantalla del máster» del libro Mesa del máster (clase mm-pantalla en <html>)
   root.hidden=!vale;
-  if(!vale){G=null;cierraPop();libroTableroPon({izq:false,reserva:0,pag});R.classList.remove('tab-on','tab-aco');R.style.removeProperty('--tab-ancho');return;}
+  if(!vale){G=null;cierraPop();libroTableroPon({izq:false,reserva:0,pag});for(const c of ['tab-on','tab-aco'])if(R.classList.contains(c))R.classList.remove(c);   // solo si están: remove() cuenta como cambio aunque no quite nada, y el observador de abajo volvería a medir en cada fotograma
+    R.style.removeProperty('--tab-ancho');return;}
   const hay=!oculto()&&D.notas.length>0,L=libroActual();   // sin notas no hay pizarra: el libro va como si estuviera oculta, y se aparta al fijar la primera
   let aco=false,zx=0,zw=0;
   if(!hay)libroTableroPon({izq:false,reserva:0,pag});

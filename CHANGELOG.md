@@ -4,6 +4,21 @@ Todas las versiones de «Herramientas del Máster». El formato sigue [Keep a Ch
 
 Artifact publicado: https://claude.ai/artifact/N4KWLLNZUVYXCYNriSYwtP
 
+## [1.171.0] - 2026-12-24
+### Añadido
+- **Luz, obstáculo y sonido en los objetos de los mapas**, de la app o de internet: cada uno puede dar luz, cortar el paso, tapar la vista y sonar (fuego, agua, viento, goteo, zumbido, un enlace o un archivo de la carpeta de sonidos). El sonido sale en el equipo del máster y sube al acercarse un personaje; se calla con «Oír los objetos».
+- **Letras y números** en un círculo para marcar el mapa: al ponerlos, pasan solos al siguiente.
+- **Ajuste del dibujo** en los objetos de internet: agrandarlo y centrarlo sin cambiar las casillas que ocupa.
+- **Quitar desde la lista del mapa:** uno o todos los de un tipo, y se puede deshacer.
+### Cambiado
+- **Mapas:** los ajustes de la página izquierda van en apartados plegables, con su resumen a la vista.
+- **Barra inferior:** solo la pantalla abierta va en cuero oscuro.
+- Al explorar, la cabecera dice qué mapa es en vez de «Combate sin empezar».
+- Web y app tienen que ser de la misma versión: cambia lo que se envía a la mesa.
+### Corregido
+- **La Crónica se abre mucho antes** con muchos capítulos, y el tablero de escritorio deja de medir sin parar.
+- Retoques de contraste, tamaños y accesibilidad en toda la app. Retirado el estilo antiguo «limpio».
+
 ## [1.170.0] - 2026-12-24
 ### Añadido
 - **Objetos de internet en los mapas:** «Mapas» › «Objeto» › «Añadir de internet…». Se pega el enlace de un PNG, GIF o WebP y queda en el catálogo, en su categoría, para todas las campañas. Los GIF se mueven también en la mesa y en los dispositivos.

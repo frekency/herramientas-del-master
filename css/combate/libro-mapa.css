@@ -302,6 +302,8 @@ html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap[data-cbpa
 .mp-inis-l small{grid-column:1;font-weight:400;font-size:13px;color:var(--muted)}
 .mp-inis-l input{grid-column:2;grid-row:1/span 2;min-height:44px;box-sizing:border-box;width:100%;font-size:18px;text-align:center}
 /* la exploración aparte del combate (#explorar, js/combate/exploracion.js): el mismo libro sin turnos ni iniciativa */
+/* en el móvil los botones de turno viven en la cabecera, fuera del libro */
+html[data-page="combate"] body:has(main.wrap[data-modo="explorar"]) header.bar :is(#prev,#next,#endbtn,.counter){display:none!important}
 main.wrap[data-modo="explorar"] :is(.cb-banda,#prev,#next,#endbtn,[data-act="rollnpc"],[data-act="encpick"],[data-act="sort"],[data-act="reroll"],[data-tac="huye"],.c-init){display:none!important}
 .mp-tools .btn[hidden]{display:none}
 .mp-lugar[hidden],.xe-mapas[hidden]{display:none}

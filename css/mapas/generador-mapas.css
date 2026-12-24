@@ -43,7 +43,7 @@ html[data-estilo~="grimorio-compendio"] :is(#view-generador,#view-mapas,#view-ge
 :is(#view-generador,#view-mapas,#view-generador-pnj) .gm-rango{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:2px 8px;font-size:13.5px;color:var(--gk-tinta)}
 :is(#view-generador,#view-mapas,#view-generador-pnj) .gm-rango small{font-size:12px;color:var(--gk-tinta-suave)}
 :is(#view-generador,#view-mapas,#view-generador-pnj) .gm-rango output{font-variant-numeric:tabular-nums;font-size:13px;font-weight:700;color:var(--gk-acento);white-space:nowrap}
-:is(#view-generador,#view-mapas,#view-generador-pnj) .gm-rango input{grid-column:1/-1;width:100%;height:24px;margin:0;accent-color:var(--gk-acento);cursor:pointer}
+:is(#view-generador,#view-mapas,#view-generador-pnj) .gm-rango input{order:1;grid-column:1/-1;width:100%;height:24px;margin:0;accent-color:var(--gk-acento);cursor:pointer}
 :is(#view-generador,#view-mapas,#view-generador-pnj) .gm-rango input:focus-visible{outline:2px solid var(--gk-acento);outline-offset:2px}
 :is(#view-generador,#view-mapas,#view-generador-pnj) .gm-chk{display:flex;align-items:center;gap:10px;min-height:34px;font-size:14px;color:var(--gk-tinta);cursor:pointer}
 :is(#view-generador,#view-mapas,#view-generador-pnj) .gm-chk input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--gk-acento);cursor:pointer}

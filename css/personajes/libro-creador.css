@@ -12,7 +12,7 @@ html[data-base="cuero"] #view-personajes .cl-libro{--cl-cuero-a:var(--base-cuero
   --cl-serif:var(--gr-serif,Palatino,Georgia,serif);--cl-sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --cl-fondo:radial-gradient(ellipse at 0 0,rgb(150 110 50/.06),transparent 45%),radial-gradient(ellipse at 100% 100%,rgb(150 110 50/.06),transparent 50%),var(--gr-grano) 0 0/240px 240px,var(--cl-sup);
   --cl-px:22px;--cl-py:20px;
-  /* las variables de «limpio» que usa el contenido del paso, y las del Grimorio que usan sus botones y campos: papel oscuro, tinta crema (12,9:1
+  /* las variables generales que usa el contenido del paso, y las del Grimorio que usan sus botones y campos: papel oscuro, tinta crema (12,9:1
      sobre --cl-sup; la suave, 9,2:1) y latón (9,4:1) */
   --bg:var(--cl-papel);--surface:var(--cl-sup);--surface-2:var(--cl-sup2);--card:transparent;--line:var(--cl-linea);--fg:var(--cl-tinta);--muted:var(--cl-suave);
   --accent:var(--cl-acento);--accent-fg:var(--cl-acento-on);--ok:var(--base-ok,#9cc27a);--warn:var(--base-aviso,#e3ad55);--crit:var(--base-peligro,#f2836f);

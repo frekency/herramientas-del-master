@@ -5,7 +5,7 @@
    de papel. Las variables --base-* de abajo son EL ÚNICO SITIO donde se cambian la madera, el cuero y el papel: los tokens de la app
    (--bg, --surface, --fg…) y los del Grimorio (--gr-mesa, --gr-madera, --gr-piel, --gr-cuero…) se apoyan en ellas. Todo lo decorativo va en
    @media screen: la impresión no cambia. Contraste ≥ 4,5:1 del texto (tinta sobre papel, crema sobre cuero y madera),
-   objetivos ≥ 44 px y foco visible. El CSS de «limpio» sigue debajo mientras dura la migración por capas (lista de lo que se retirará en DESIGN.md).
+   objetivos ≥ 44 px y foco visible. La tipografía y las piezas comunes están en tipografia-y-piezas.css.
    La portada es la estantería del prototipo (prototipos/grimorio-biblioteca.html): sustituye a las cuatro tarjetas (.bqs4, oculta, no
    borrada: renderHome sigue escribiendo en sus ids); es un mueble de cuero con costura y cantoneras doradas, interior de madera oscura,
    baldas de tablón y lomos de piel con dos bandas de metal, cada familia del compendio con su estilo; cada balda lleva solo sus lomos
@@ -38,37 +38,36 @@ html[data-base="cuero"] :is(#gr-estanteria,#grbar){display:none}
 #fondo{display:none}
 @media print{#fondo{display:none}}
 @media screen{
-/* los tokens de la app pasan a ser papel y tinta (:root sube la especificidad por encima de los de «limpio»);
+/* los colores de la app son papel y tinta (los de impresión, en base.css);
    acento, avisos y resaltado pasan al latón y a tonos cálidos (cifras junto a los --base-*). Solo en pantalla: la impresión no cambia */
-html[data-base="cuero"][data-skin]:root{--bg:var(--base-papel); --surface:var(--base-papel-claro); --surface-2:var(--base-papel-2); --line:var(--base-linea);
+html[data-base="cuero"]:root{--bg:var(--base-papel); --surface:var(--base-papel-claro); --surface-2:var(--base-papel-2); --line:var(--base-linea);
   --fg:var(--base-tinta); --muted:var(--base-tinta-suave); --sb:var(--base-papel-claro); --shadow:var(--base-sombra);
   --control-line:var(--base-control);
-  /* acento de latón, rúbrica terracota, avisos cálidos y resaltado de latón oscuro (con tinta clara encima: 5,65:1), en vez de los azules y rosas de «limpio» */
+  /* acento de latón, rúbrica terracota, avisos cálidos y resaltado de latón oscuro (con tinta clara encima: 5,65:1) */
   --accent:var(--base-laton); --accent-fg:var(--base-tinta-cuero); --sb-rule:var(--base-rubrica);
   --ok:var(--base-ok); --warn:var(--base-aviso); --crit:var(--base-peligro);
   --hl:var(--base-laton-os); --hl-solid:var(--base-laton); --on-hl:var(--base-tinta);
   --cu-rule:rgb(226 200 156/.2); --cu-hlrow:rgb(212 176 106/.1); --cu-marg:rgb(224 144 106/.3); --cu-edge:var(--base-linea);
   --cu-ring:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 46' fill='none' stroke='%23d4b06a' stroke-width='1.7' stroke-linecap='round'%3E%3Cpath d='M12 15C22 3 44 5 48 21S36 44 25 43 4 34 5 22 18 4 36 6'/%3E%3C/svg%3E");
   --cu-ring-cur:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 46' fill='none' stroke='%23e0906a' stroke-width='2.3' stroke-linecap='round'%3E%3Cpath d='M12 15C22 3 44 5 48 21S36 44 25 43 4 34 5 22 18 4 36 6'/%3E%3C/svg%3E")}
-html[data-base="cuero"] #gr-estanteria{display:block}
 /* —— controles sobre el papel: borde --base-control (≥ 3:1 sobre los tres papeles: 4,31 · 3,96 · 3,45) en reposo; --line (1,3-1,65:1) queda
    para separadores, paneles y filas. Los estados (:hover, :focus, seleccionado, primario, fantasma, armado) se excluyen con :where(:not(…)),
-   que no suma especificidad, y siguen con sus reglas. Los campos de línea inferior de «limpio» llevan su mismo selector, con html delante
-   para ganarles sin !important; las fichas de cinta (.chip) siguen sin borde, como en «limpio» —— */
+   que no suma especificidad, y siguen con sus reglas. Los campos de línea inferior (portada-trasera-y-movil.css) llevan su mismo selector, con html delante
+   para ganarles sin !important; las fichas de cinta (.chip) siguen sin borde —— */
 html[data-base="cuero"] .btn:where(:not(.primary,.ghost,[data-armed],:hover,.pjdesc .btn)),html[data-base="cuero"] .qb:where(:not(:hover)),
 html[data-base="cuero"] .cb:where(:not(.on)),html[data-base="cuero"] .cmtabs button:where(:not([aria-selected="true"])),html[data-base="cuero"] .pjchip:where(:not(:hover)),html[data-base="cuero"] .c-quick input:where(:not(:focus)),html[data-base="cuero"] .txt:where(:not(:focus)),
 html[data-base="cuero"] .optsel select:where(:not(:focus)),html[data-base="cuero"] .pjm textarea:where(:not(:focus)),html[data-base="cuero"] .tbfill textarea:where(:not(:focus)),
 html[data-base="cuero"] .epev textarea:where(:not(:focus)),html[data-base="cuero"] .pjab input:where(:not(:focus)),
-html[data-base="cuero"] label.f input:not([type=checkbox]):not([type=radio]):where(:not(:focus)),html[data-base="cuero"] label.f select:where(:not(:focus)),html[data-base="cuero"] label.f textarea:where(:not(:focus)),html[data-base="cuero"] .cptext:where(:not(:focus)),html[data-base="cuero"] .bfilters input:where(:not(:focus)),html[data-base="cuero"] .bfilters select:where(:not(:focus)),html[data-base="cuero"] .frow input[type=text]:where(:not(:focus)),html[data-base="cuero"] #md-url:where(:not(:focus)),html[data-base="cuero"] .books input[type=url]:where(:not(:focus)),html[data-base="cuero"] .vbody select:where(:not(:focus)),html[data-base="cuero"] .skin select:where(:not(:focus)),html[data-base="cuero"] .pjver select:where(:not(:focus)),html[data-base="cuero"] .pjpermg select:where(:not(:focus)),html[data-base="cuero"] .grprow select:where(:not(:focus)),html[data-base="cuero"] .grpmv select:where(:not(:focus)),html[data-base="cuero"] .pcpj select:where(:not(:focus)),html[data-base="cuero"] .grpadd select:where(:not(:focus)),html[data-base="cuero"] .grpadd input:where(:not(:focus)),html[data-base="cuero"] .grpnew input:where(:not(:focus)),html[data-base="cuero"] .grpnew select:where(:not(:focus)),html[data-base="cuero"] .pjbox input:not([type=checkbox]):not([type=file]):not([type=radio]):where(:not(:focus)),html[data-base="cuero"] .pjbox select:where(:not(:focus)),html[data-base="cuero"] .pjbox textarea:where(:not(:focus)),html[data-base="cuero"] .pjm input:not([type=checkbox]):not([type=file]):not([type=radio]):where(:not(:focus)),html[data-base="cuero"] .pjm select:where(:not(:focus)),html[data-base="cuero"] .pjsec select:where(:not(:focus)),html[data-base="cuero"] .eprow input:not([type=checkbox]):not([type=radio]):where(:not(:focus)),html[data-base="cuero"] .eprow select:where(:not(:focus)),html[data-base="cuero"] .epbox input:not([type=checkbox]):not([type=radio]):where(:not(:focus)),html[data-base="cuero"] .epbox select:where(:not(:focus)){border-color:var(--base-control)}
-/* la red de seguridad de «limpio» (cualquier campo sin estilo propio), con especificidad cero como ella: lo que tiene diseño propio no cambia */
+html[data-base="cuero"] label.f input:not([type=checkbox]):not([type=radio]):where(:not(:focus)),html[data-base="cuero"] label.f select:where(:not(:focus)),html[data-base="cuero"] label.f textarea:where(:not(:focus)),html[data-base="cuero"] .cptext:where(:not(:focus)),html[data-base="cuero"] .bfilters input:where(:not(:focus)),html[data-base="cuero"] .bfilters select:where(:not(:focus)),html[data-base="cuero"] .frow input[type=text]:where(:not(:focus)),html[data-base="cuero"] #md-url:where(:not(:focus)),html[data-base="cuero"] .books input[type=url]:where(:not(:focus)),html[data-base="cuero"] .skin select:where(:not(:focus)),html[data-base="cuero"] .pjver select:where(:not(:focus)),html[data-base="cuero"] .pjpermg select:where(:not(:focus)),html[data-base="cuero"] .grprow select:where(:not(:focus)),html[data-base="cuero"] .grpmv select:where(:not(:focus)),html[data-base="cuero"] .pcpj select:where(:not(:focus)),html[data-base="cuero"] .grpadd select:where(:not(:focus)),html[data-base="cuero"] .grpadd input:where(:not(:focus)),html[data-base="cuero"] .grpnew input:where(:not(:focus)),html[data-base="cuero"] .grpnew select:where(:not(:focus)),html[data-base="cuero"] .pjbox input:not([type=checkbox]):not([type=file]):not([type=radio]):where(:not(:focus)),html[data-base="cuero"] .pjbox select:where(:not(:focus)),html[data-base="cuero"] .pjbox textarea:where(:not(:focus)),html[data-base="cuero"] .pjm input:not([type=checkbox]):not([type=file]):not([type=radio]):where(:not(:focus)),html[data-base="cuero"] .pjm select:where(:not(:focus)),html[data-base="cuero"] .eprow input:not([type=checkbox]):not([type=radio]):where(:not(:focus)),html[data-base="cuero"] .eprow select:where(:not(:focus)),html[data-base="cuero"] .epbox input:not([type=checkbox]):not([type=radio]):where(:not(:focus)),html[data-base="cuero"] .epbox select:where(:not(:focus)){border-color:var(--base-control)}
+/* la red de seguridad (cualquier campo sin estilo propio), con especificidad cero como ella: lo que tiene diseño propio no cambia */
 :where(html[data-base="cuero"]) :where(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit],[type=reset],[type=image],[type=hidden]),select,textarea):where(:not(:focus)){border-color:var(--base-control)}
 /* campos de edición que en reposo parecen texto (celdas de las tablas aleatorias, nombre del personaje y del grupo): un subrayado de control */
-html[data-base="cuero"] .tbgrid input:where(:not(:hover,:focus)),html[data-base="cuero"] .pjhead input.pjname:where(:not(:hover,:focus)),html[data-base="cuero"] .grpname:where(:not(:hover,:focus)){border-bottom-color:var(--base-control)}
-/* foco: anillo de latón (8,22 · 7,56 · 6,58:1 sobre los papeles; 5,27:1 sobre el cuero) también en los campos, a los que «limpio» quitaba el
+html[data-base="cuero"] .tbgrid input:where(:not(:hover,:focus)),html[data-base="cuero"] .grpname:where(:not(:hover,:focus)){border-bottom-color:var(--base-control)}
+/* foco: anillo de latón (8,22 · 7,56 · 6,58:1 sobre los papeles; 5,27:1 sobre el cuero) también en los campos, a los que su regla quita el
    contorno al enfocarlos (sigue el resaltado de fondo). Mismo listado que su regla de foco, para ganarle; la barra y el bloqueo conservan el suyo.
    La hoja con el estilo opcional Grimorio (tonos fríos) queda fuera: conserva su foco propio */
-html[data-base="cuero"] :where(:not(html[data-estilo~="grimorio-ficha"] :is(.pjsheet,#pj-body>.pjw,#pj-body>.pjsec,#pjmodal .mbox) *)):is(label.f input:not([type=checkbox]):not([type=radio]),label.f select,label.f textarea,.cptext,.bfilters input,.bfilters select,.frow input[type=text],.books input[type=url],.vbody select,.skin select,.pjver select,.pjpermg select,.grprow select,.grpmv select,.pcpj select,.grpadd select,.grpadd input,.grpnew input,.grpnew select,.pjbox input:not([type=checkbox]):not([type=file]):not([type=radio]),.pjbox select,.pjbox textarea,.pjm input:not([type=checkbox]):not([type=file]):not([type=radio]),.pjm select,.pjsec select,.eprow input:not([type=checkbox]):not([type=radio]),.eprow select,.epbox input:not([type=checkbox]):not([type=radio]),.epbox select,.optsel select,input.txt,select.txt):focus-visible,
-html[data-base="cuero"] #md-url:focus-visible,html[data-base="cuero"] :where(:not(html[data-estilo~="grimorio-ficha"] :is(.pjsheet,#pj-body>.pjw,#pj-body>.pjsec,#pjmodal .mbox) *)):is(input,select,textarea):focus-visible{outline:2px solid var(--base-laton);outline-offset:2px}
+html[data-base="cuero"] :where(:not(html[data-estilo~="grimorio-ficha"] :is(.pjsheet,#pj-body>.pjw,#pjmodal .mbox) *)):is(label.f input:not([type=checkbox]):not([type=radio]),label.f select,label.f textarea,.cptext,.bfilters input,.bfilters select,.frow input[type=text],.books input[type=url],.skin select,.pjver select,.pjpermg select,.grprow select,.grpmv select,.pcpj select,.grpadd select,.grpadd input,.grpnew input,.grpnew select,.pjbox input:not([type=checkbox]):not([type=file]):not([type=radio]),.pjbox select,.pjbox textarea,.pjm input:not([type=checkbox]):not([type=file]):not([type=radio]),.pjm select,.eprow input:not([type=checkbox]):not([type=radio]),.eprow select,.epbox input:not([type=checkbox]):not([type=radio]),.epbox select,.optsel select,input.txt,select.txt):focus-visible,
+html[data-base="cuero"] #md-url:focus-visible,html[data-base="cuero"] :where(:not(html[data-estilo~="grimorio-ficha"] :is(.pjsheet,#pj-body>.pjw,#pjmodal .mbox) *)):is(input,select,textarea):focus-visible{outline:2px solid var(--base-laton);outline-offset:2px}
 /* placeholders legibles: tinta suave entera (≥ 6,5:1), sin la transparencia que los dejaba en 4:1; en el campo enfocado, sobre el latón oscuro, 4,8:1 */
 html[data-base="cuero"] :is(input,textarea)::placeholder,html[data-base="cuero"] .pjw .pjw-c :is(input,textarea)::placeholder{opacity:1}
 html[data-base="cuero"] :is(input,textarea):focus::placeholder{color:color-mix(in srgb,var(--on-hl) 88%,transparent)}
@@ -77,9 +76,9 @@ html[data-base="cuero"] .btn:disabled{opacity:.55}
 /* casillas, opciones y deslizadores en latón (especificidad cero: los que ya llevan el color del personaje lo conservan) */
 :where(html[data-base="cuero"]) :where(input[type=checkbox],input[type=radio],input[type=range],progress){accent-color:var(--accent)}
 /* —— tablas, combate, ficha/Markdown y mesa: lo que quedaba del estilo antiguo (solo en pantalla; la impresión no cambia) —— */
-/* barra de desplazamiento: latón apagado (--base-control) sobre pista transparente, en vez del gris azulado de «limpio»; el pulgar,
+/* barra de desplazamiento: latón apagado (--base-control) sobre pista transparente; el pulgar,
    4,31 · 3,96 · 3,45:1 sobre los papeles y 4,25:1 sobre la madera (antes 2,04 · 1,87 · 1,63). Se hereda; el Grimorio de la ficha conserva la suya */
-html[data-base="cuero"][data-skin]:root{scrollbar-color:var(--base-control) transparent}
+html[data-base="cuero"]:root{scrollbar-color:var(--base-control) transparent}
 /* enlaces sin color propio (migas y texto del compendio, reglas, fichas de criatura): latón (8,22:1) en vez del azul lila del navegador.
    Especificidad cero: los enlaces con estilo propio no cambian; el Grimorio de la ficha queda fuera */
 :where(html[data-base="cuero"] :is(.vpage,main.wrap,.mbody,.mfoot,.mesapanel) a:any-link:not(html[data-estilo~="grimorio-ficha"] :is(#pj-body,#pjmodal,#pjvmodal) a)){color:var(--accent)}
@@ -119,7 +118,6 @@ html[data-base="cuero"] :is(#sesbar,#relbar).on{background:linear-gradient(color
 }
 /* —— la portada: lo que queda sobre la madera, en crema con sombra o en su pieza de papel (≥ 4,5:1 sobre la madera) —— */
 html[data-base="cuero"][data-page="inicio"] #view-inicio .hoy{padding:14px 16px;border:0;border-radius:10px;background:var(--surface);box-shadow:0 6px 14px rgb(0 0 0/.4)}
-html[data-base="cuero"][data-page="inicio"] #view-inicio .mdbanner{padding:12px 16px;border-radius:10px;background:var(--surface);box-shadow:0 6px 14px rgb(0 0 0/.4)}
 /* —— la barra de arriba, en todas las páginas, como la del prototipo del catálogo: una placa de cuero con costura a todo el ancho de la
    ventana (con los 8 px de margen del body, 12 px de madera a los lados) y de una sola fila: «Inicio», el título de la vista y, a la derecha,
    la campaña, «Buscar · Ctrl K», los efectos y «Entrar» de latón (la cuenta va al final de las herramientas). En el móvil (≤ 680 px) la
@@ -142,7 +140,7 @@ html[data-base="cuero"]:root .bar-in::after{content:"";position:absolute;pointer
 html[data-base="cuero"]:root .bar-in::after{inset:4px;border-radius:9px}
 html[data-base="cuero"]:root .brand{position:relative;z-index:1;min-width:0;font-family:Georgia,Palatino,"Palatino Linotype",serif;font-size:19px;font-weight:600;line-height:1.1;letter-spacing:.06em;font-variant-caps:small-caps;color:var(--gr-metal-brillo);text-shadow:0 1px 0 rgb(0 0 0/.5)}
 html[data-base="cuero"]:root .brand a{display:inline-flex;align-items:center;gap:10px;min-height:44px;color:inherit}
-html[data-base="cuero"]:root .brand a::before{content:"";flex:none;width:28px;height:28px;background:currentColor;
+html[data-base="cuero"]:root .brand a::before{content:"";flex:none;background:currentColor;
   -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%23000' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M4 6c4-2 8-2 12 1 4-3 8-3 12-1v19c-4-2-8-2-12 1-4-3-8-3-12-1z'/%3E%3Cpath d='M16 7v19M20 12l5-1M20 16l5-1'/%3E%3C/svg%3E") center/contain no-repeat;
   mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%23000' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M4 6c4-2 8-2 12 1 4-3 8-3 12-1v19c-4-2-8-2-12 1-4-3-8-3-12-1z'/%3E%3Cpath d='M16 7v19M20 12l5-1M20 16l5-1'/%3E%3C/svg%3E") center/contain no-repeat}
 html[data-base="cuero"]:root .bar .nav{gap:8px}
@@ -298,7 +296,6 @@ html[data-base="cuero"] .libro-tapa-tit::before{content:"";position:absolute;ins
    mismos tiempos de antes (48 s, 16 s y 3,6 s). Solo se mueve con la pantalla bloqueada, cargando o en reposo (30 s sin tocar nada); sin foco, tapada o con «menos movimiento» queda quieta —— */
 html[data-base="cuero"] #fondo .fm-rosa{transform-box:fill-box;transform-origin:center}
 html[data-base="cuero"] #view-inicio{max-width:none;padding:0}
-html[data-base="cuero"] #view-inicio > :is(.mdbanner){box-sizing:border-box;width:calc(100% - 32px);max-width:1288px;margin:6px auto 0}
    /* la nota «Hoy» va en el libro */
    /* T4: el aviso «sin módulos» también va en el libro (catNoModsHTML), no bajo la barra */
 /* la descarga de la app de escritorio: una línea discreta bajo el libro (el libro le deja sitio con --cat-abajo); en < 900 px no cabe sin desplazar y se oculta */
@@ -778,7 +775,7 @@ html[data-base="cuero"] .modal:where(:not(html[data-estilo~="grimorio-ficha"] :i
 html[data-base="cuero"] .modal:where(:not(html[data-estilo~="grimorio-ficha"] :is(#pjmodal,#pjvmodal),html.gate-web:not(.con-sesion) #acctmodal)) .mfoot{border-radius:0 0 8px 8px}
 /* Preferencias (encargo E6, el diálogo #prefmodal): desde la tanda 3b son una sección de la página «Cuenta y preferencias» del libro Mesa del
    máster (#mm-prefs); su maqueta va en css/mesa/libro-mesa-master.css, medida por el ancho de la página y no por el de la ventana */
-/* los campos del PIN, desactivados en la web: sin la opacidad .55 de «limpio» (dejaba el subrayado en 2,15:1 y el texto borroso). Se leen como
+/* los campos del PIN, desactivados en la web: sin la opacidad .55 general (dejaba el subrayado en 2,15:1 y el texto borroso). Se leen como
    campos (fondo de papel algo más claro y subrayado --base-control, 3,45:1) y se distinguen de los activos por el trazo discontinuo y la tinta
    suave (≥ 6:1) */
 html[data-base="cuero"] #pf-lock label.f :is(input,select):disabled{opacity:1;color:var(--base-tinta-suave);background-color:var(--base-papel-2);border-bottom:1.5px dashed var(--base-control);padding-inline:6px;cursor:not-allowed}
@@ -796,6 +793,6 @@ html[data-base="cuero"] #lockscr #lk-err{color:#ffb4a6}
 html[data-base="cuero"] #lockscr input{position:relative;z-index:1;border-color:rgb(226 200 156/.6);background:var(--surface);color:var(--fg)}
 html[data-base="cuero"] #lockscr .btn{position:relative;z-index:1;min-height:44px;border-color:var(--base-crema);background:var(--base-crema);color:var(--base-tinta-cuero)}
 html[data-base="cuero"] #lockscr :focus-visible{outline:3px solid var(--base-foco-cuero);outline-offset:3px}
-/* el aviso (toast): etiqueta crema con tinta de cuero, en vez del amarillo de «limpio» */
+/* el aviso (toast): etiqueta crema con tinta de cuero */
 html[data-base="cuero"] .toast{background:var(--base-crema);color:var(--base-tinta-cuero)}
 }

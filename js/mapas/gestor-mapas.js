@@ -4,6 +4,7 @@ import {save,state} from '../combate/estado-combate.js';
 import {toast} from '../combate/combate.js';
 import {render} from '../combate/combate-render.js';
 import {objetoPropio,objetosPropios} from './objetos-propios.js';
+import {pideHace,pideHaceDe} from './propiedades-objeto.js';
 import {mtD,mtMenuAbre} from '../combate/mapas-tacticos.js';
 import {mpIcono,mpSvgCuad,mpUsarLugar} from '../combate/mapa-tactico.js';
 import {msMapaDe} from '../mesa/mesa-estudio.js';
@@ -24,7 +25,7 @@ import {sesCarga} from '../campana/sesiones-y-reloj.js';
      controles sobre el mapa. La luz se dibuja suave (Plano.poligono), pero lo que manda es la de cada casilla (Plano.niveles), que es lo que enseña «Probar la visión»: un ojo de quita y pon,
      que no se guarda.
    - Sus capas: cada clase de elemento es una (Plano.capas), y sale sola al poner lo primero. Ocultar o bloquear una y tocar solo un tipo son ayudas para trabajar (VISTA): no se guardan ni
-     cambian lo que ven los jugadores. Eso lo decide cada objeto (`oc`), de uno en uno o por tipos y capas enteras.
+     cambian lo que ven los jugadores. Eso lo decide cada objeto (`oc`), de uno en uno o por tipos y capas enteras. La papelera de cada tipo sí quita del mapa (quitaDe), y se deshace.
    - Lo que se mueve (fuego, árboles, agua, efectos en casillas) lo dibuja un lienzo debajo del plano (MapaVivo). Un objeto con fuego y la luz de su sitio van juntos: al ponerlo se pone su luz
      («Con su luz»), se mueven y se quitan a la vez, y si la luz se apaga, el fuego también.
    En Explorar y en Combate esto se usa (abrir puertas, encender luces, enseñar una trampa); se define aquí. */
@@ -32,9 +33,9 @@ const LADO=2048,LIM=880000,HIST=60;   // el tope de las imágenes de la Galería
 const V=()=>$('#view-mapas'),q=s=>V()&&V().querySelector(s),qa=s=>V()?[...V().querySelectorAll(s)]:[];
 const ic=i=>`<svg class="ic" aria-hidden="true"><use href="#i-${i}"/></svg>`;
 const coma=n=>String(Math.round(n*100)/100).replace('.',','),met=n=>coma(n*1.5)+' m';
-const O={sala:{luz:'',paredes:true},pared:{e:0,modo:'recta'},puerta:{t:'p',e:0,n:1},ventana:{e:0,n:1},luz:{k:'antorcha',b:4,p:4},cosa:{k:'mesa',t:1,oc:false,g:0,luz:true},efecto:{k:'fuego',modo:'pon'}};   // las opciones de cada herramienta
+const O={sala:{luz:'',paredes:true},pared:{e:0,modo:'recta'},puerta:{t:'p',e:0,n:1},ventana:{e:0,n:1},luz:{k:'antorcha',b:4,p:4},cosa:{k:'mesa',t:1,oc:false,g:0,luz:true,lz:'',b:0,so:null},efecto:{k:'fuego',modo:'pon'}};   // las opciones de cada herramienta
 let listo=false,pide='',busca='',E=null,g=null,tg=0,verLuz=true,verCuad=true;
-const VISTA=new Map();   // por mapa, mientras dura la sesión: {no: capas que no se ven, bl: bloqueadas, pl: plegadas o desplegadas al revés de como salen, f: lo único que se toca, [capa, tipo] ('' toda la capa) o null}
+const VISTA=new Map();   // por mapa, mientras dura la sesión: {no: capas que no se ven, bl: bloqueadas, pl: las desplegadas (salen todas plegadas), f: lo único que se toca, [capa, tipo] ('' toda la capa) o null}
 const vis=()=>{let v=VISTA.get(E.id);if(!v)VISTA.set(E.id,v={no:new Set(),bl:new Set(),pl:new Set(),f:null});return v;};
 const fuera=(c,k)=>{const f=vis().f;return !!f&&(f[0]!==c||!!f[1]&&f[1]!==k);},puede=(c,k)=>!vis().no.has(c)&&!vis().bl.has(c)&&!fuera(c,k);
 // lo que se acaba de poner se tiene que ver: su capa vuelve a la vista y deja de mandar el selector si es de otro tipo
@@ -199,22 +200,26 @@ function alTablero(it,antes){
   if(hay){save();render();}
 }
 /* ---------- pintar ---------- */
+/* los apartados de la página izquierda: uno abierto a la vez (name) y, a la derecha de su título, cómo está lo suyo (pinta). `abierta` se recuerda al cambiar de mapa */
+let abierta='mapa';
+const sec=(k,n,h)=>`<details class="gs-se" name="gs-se" data-gse="${k}"${abierta===k?' open':''}><summary>${ic('next')}<h3 class="gm-h">${n}</h3><span class="gs-sev" data-gsev="${k}"></span></summary><div class="gs-sec">${h}</div></details>`;
 function editor(){
   const it=cpGet(E.id);
   q('[data-gs-izq]').innerHTML=`<button type="button" class="gm-b gs-vuelve" data-gs="cierra">${ic('prev')}Todos los mapas</button>
     <label class="gm-campo">Nombre<input type="text" class="gs-nombre noi18n" maxlength="80" value="${esc(cpName(it))}"></label>
-    <section class="gm-sec"><h3 class="gm-h">Capas y leyenda</h3><label class="gm-campo">Tocar solo<select class="gs-tipo" data-gf></select></label><label class="gm-campo">Dónde va la leyenda<select class="gs-tipo" data-gl>${Plano.ESQUINAS.map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select></label><label class="gm-chk"><input type="checkbox" data-gley="yo">Ver la leyenda en mi mapa</label><label class="gm-chk"><input type="checkbox" data-gley="mesa">Los jugadores ven la leyenda</label><ul class="gs-capas"></ul><p class="gm-nota">«Lo ven» y «No lo ven» son los jugadores. El ojo y el candado solo son para trabajar aquí: apartan una capa de tu vista o impiden tocarla.</p></section>
-    <section class="gm-sec"><h3 class="gm-h">Luz del mapa</h3><fieldset class="gm-seg"><legend class="gm-sr">Luz del mapa</legend>${Plano.LUCES.map((n,i)=>`<label><input type="radio" name="gs-amb" value="${i}"><span>${n}</span></label>`).join('')}</fieldset>
-      <p class="gm-nota gs-ambn"></p><label class="gm-chk"><input type="checkbox" data-gp="dib">Dibujar las paredes en la mesa</label><p class="gm-nota">Quítalo si la imagen ya las trae: a los jugadores les sobran.</p></section>
-    <section class="gm-sec"><h3 class="gm-h">Visión</h3><label class="gm-campo">Cuánto abarca la vista<select class="gs-tipo" data-gvi="cono"></select></label><p class="gm-nota">Cada uno ve hacia donde mira; a su espalda queda la niebla. Una ficha puede tener su propio ángulo.</p>
-      <label class="gm-campo">Se ve por una ventana<select class="gs-tipo" data-gvi="vent"></select></label><p class="gm-nota">Hay que acercarse para mirar por ella. La luz la cruza siempre.</p></section>
-    <section class="gm-sec"><h3 class="gm-h">Tema del mapa</h3><fieldset class="gm-seg"><legend class="gm-sr">Tema del mapa</legend>${Plano.ESTILOS.map(s=>`<label><input type="radio" name="gs-est" value="${s.id}"><span>${s.n}</span></label>`).join('')}</fieldset><p class="gm-nota">Cómo se dibuja lo que pones encima: a pluma, como en los manuales antiguos, o a color. En la mesa vale también para las puertas y las paredes.</p><label class="gm-chk"><input type="checkbox" data-gp="anima">Animar el mapa</label><p class="gm-nota">El fuego, los árboles, el agua y los efectos se mueven, y la luz del fuego parpadea.</p></section>
-    <section class="gm-sec"><h3 class="gm-h">Habitaciones</h3><ul class="gs-salas"></ul></section>
-    <section class="gm-sec"><h3 class="gm-h">Cuadrícula</h3>
-      <p class="gm-nota">Si el dibujo ya trae cuadrícula, cada cuadro suyo será una casilla.</p>
+    <div class="gs-ses">${sec('mapa','En el mapa',`<label class="gm-campo">Tocar solo<select class="gs-tipo" data-gf></select></label><ul class="gs-capas"></ul><p class="gm-nota">«Lo ven» son los jugadores. El ojo y el candado son solo para ti: apartan una capa de tu vista o impiden tocarla.</p>`)
+    +sec('salas','Habitaciones',`<ul class="gs-salas"></ul>`)
+    +sec('luz','Luz y visión',`<fieldset class="gm-seg"><legend class="gm-sr">Luz del mapa</legend>${Plano.LUCES.map((n,i)=>`<label><input type="radio" name="gs-amb" value="${i}"><span>${n}</span></label>`).join('')}</fieldset><p class="gm-nota gs-ambn"></p>
+      <label class="gm-campo">Cuánto abarca la vista<select class="gs-tipo" data-gvi="cono"></select></label><p class="gm-nota">Cada uno ve hacia donde mira; a su espalda queda la niebla. Una ficha puede tener su propio ángulo.</p>
+      <label class="gm-campo">Se ve por una ventana<select class="gs-tipo" data-gvi="vent"></select></label><p class="gm-nota">Hay que acercarse para mirar por ella. La luz la cruza siempre.</p>`)
+    +sec('dib','Dibujo y leyenda',`<fieldset class="gm-seg"><legend class="gm-sr">Tema del mapa</legend>${Plano.ESTILOS.map(s=>`<label><input type="radio" name="gs-est" value="${s.id}"><span>${s.n}</span></label>`).join('')}</fieldset><p class="gm-nota">Cómo se dibuja lo que pones encima: a pluma, como en los manuales antiguos, o a color.</p>
+      <label class="gm-chk" title="El fuego, los árboles, el agua y los efectos se mueven, y la luz del fuego parpadea"><input type="checkbox" data-gp="anima">Animar el mapa</label><label class="gm-chk" title="Quítalo si la imagen ya las trae: a los jugadores les sobran"><input type="checkbox" data-gp="dib">Dibujar las paredes en la mesa</label><label class="gm-chk"><input type="checkbox" data-gley="mesa">Los jugadores ven la leyenda</label>
+      <label class="gm-campo">Dónde va la leyenda<select class="gs-tipo" data-gl>${Plano.ESQUINAS.map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select></label>`)
+    +sec('cuad','Cuadrícula',`<p class="gm-nota">Si el dibujo ya trae cuadrícula, cada cuadro suyo será una casilla.</p>
       <div class="gs-alta"><button type="button" class="gm-b" data-gs="detecta">${ic('search')}Detectar la del dibujo</button><button type="button" class="gm-b" data-gs="h" data-h="cuad" aria-pressed="false">${ic('area')}Marcar un cuadro a mano</button></div>
       <label class="gm-chk"><input type="checkbox" data-gc="propia">El dibujo ya trae su cuadrícula</label><p class="gm-nota">La de la app se ve muy suave aquí y en Combate, y nada en la mesa.</p>
-      <div class="gs-tres"><label class="gm-campo">Casillas a lo ancho<input type="number" class="gs-num" data-gc="cols" min="1" max="200" step="1"></label><label class="gm-campo">Desplazar →<input type="number" class="gs-num" data-gc="offx" step="1" min="0"></label><label class="gm-campo">Desplazar ↓<input type="number" class="gs-num" data-gc="offy" step="1" min="0"></label></div></section>`;
+      <div class="gs-tres"><label class="gm-campo">Casillas a lo ancho<input type="number" class="gs-num" data-gc="cols" min="1" max="200" step="1"></label><label class="gm-campo">Desplazar →<input type="number" class="gs-num" data-gc="offx" step="1" min="0"></label><label class="gm-campo">Desplazar ↓<input type="number" class="gs-num" data-gc="offy" step="1" min="0"></label></div>`)}</div>`;
+  for(const d of qa('.gs-se'))d.addEventListener('toggle',()=>{if(d.open)abierta=d.dataset.gse;else if(abierta===d.dataset.gse)abierta='';});
   q('[data-gs-pie]').innerHTML=`<button type="button" class="gm-b gm-prim" data-gs="explora">Explorar con este mapa</button><button type="button" class="gm-b" data-gs="combate">${ic('sword')}Usarlo en el combate</button>`;
   q('[data-gs-der]').innerHTML=`<div class="gs-barra" role="toolbar" aria-label="Herramientas del plano">${HERR.filter(x=>x[0]!=='efecto').map(([k,n,d,s],i)=>`<button type="button" class="gm-b gs-h" data-gs="h" data-h="${k}" aria-pressed="false" title="${esc(n+(i<9?' ('+(i+1)+')':'')+'. '+d)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${s}"/></svg><span>${n}</span></button>`).join('')}</div>
     <div class="gs-op"></div><div class="gs-cat" popover role="dialog" aria-label="Objetos y efectos"></div>
@@ -269,7 +274,8 @@ function parpadea(cv,L){
     for(const l of M){const r=Plano.radios(l),R=r.b+r.p;if(!R)continue;const g=x.createRadialGradient(l.x,l.y,0,l.x,l.y,R),c=l.c||'#ff9e42';g.addColorStop(0,c+'66');g.addColorStop(1,c+'00');x.fillStyle=g;x.fill(new Path2D(trazoDe(haz(l))));}}
 }
 // el recuadro del objeto elegido
-const marco=()=>{const o=E.ob>=0&&Plano.cosas(E.p)[E.ob];if(!o)return '';const [w,h]=Plano.mide(o);return `<rect class="gs-sel" x="${o.x-w/2}" y="${o.y-h/2}" width="${w}" height="${h}"/>`;};
+// y hasta dónde se oye, si suena
+const marco=()=>{const o=E.ob>=0&&Plano.cosas(E.p)[E.ob];if(!o)return '';const [w,h]=Plano.mide(o);return `<rect class="gs-sel" x="${o.x-w/2}" y="${o.y-h/2}" width="${w}" height="${h}"/>${o.so?`<circle class="gs-oye" cx="${o.x}" cy="${o.y}" r="${o.so.r+1}"/>`:''}`;};
 // cómo sale cada objeto: 'no', si su capa está apartada; atenuado, si ahora solo se toca otra cosa
 const como=e=>{const c=Plano.capaO(e);return vis().no.has(c)?'no':fuera(c,e.k)?'gs-flojo':'';};
 /* el lienzo de lo que se mueve: los objetos y los efectos de las capas a la vista. Devuelve si hace falta */
@@ -300,6 +306,8 @@ function pinta(){
   q('.gs-ambn').textContent=E.p.amb===2?'Se ve todo lo que no tapen las paredes. Cada habitación puede tener la suya.':E.p.amb===1?'Penumbra en todo el mapa, salvo donde haya luz.':'Quien no tenga visión en la oscuridad solo ve donde llegue una luz: la suya, la de otro o la del sitio.';
   for(const [k,v] of [['cols',m.cols],['offx',E.c.offx],['offy',E.c.offy]]){const i=q(`[data-gc="${k}"]`);if(document.activeElement!==i)i.value=v;}
   q('[data-gc="propia"]').checked=E.c.propia;
+  const nc=m.cols+' × '+m.filas,cono=E.p.cono??Plano.CONO,nl=E.p.l.length+E.p.z.length+E.p.m.length+Plano.cosas(E.p).length+Plano.efectos(E.p).length;
+  for(const [k,v] of [['mapa',nl||'Vacío'],['salas',E.p.z.length||'Ninguna'],['luz',Plano.LUCES[E.p.amb]+' · '+(cono===360?'Alrededor':cono+'°')],['dib',Plano.ESTILOS.find(x=>x.id===Plano.estilo(E.p)).n],['cuad',nc]])q(`[data-gsev="${k}"]`).textContent=v;
   salas();capas();
 }
 // lo que va encima del plano (las luces, lo elegido y lo que se va a poner), sin volver a dibujar el resto
@@ -338,12 +346,12 @@ function ponOjo(x,y){const m=tab();E.ojo={dir:90,osc:0,luz:'',...E.ojo,x:Math.ma
 /* ---- los controles de la luz elegida o del ojo, sobre una esquina del mapa. Mientras son los mismos solo cambian sus valores: el foco no se pierde */
 function panel(){
   const n=q('.gs-panel'),l=E.p.l[E.sel],o=l?null:E.ojo;n.hidden=!l&&!o;if(n.hidden){n._k='';return;}
-  const co=l&&enCono(l),k=l?'l'+E.sel+(co?'c':''):'ojo',op=(L,v)=>L.map(([x,t])=>`<option value="${x}">${t}</option>`).join('')+(L.some(x=>String(x[0])===String(v))?'':`<option value="${v}">${v}°</option>`),R=l&&Plano.radios(l),F=Plano.FUENTES,ab=[[360,'Alrededor'],...[30,45,60,90,120,180].map(a=>[a,`Cono de ${a}°`])];
+  const co=l&&enCono(l),ob=l?Plano.cosas(E.p)[Plano.fuegoDe(E.p,l)]:null,k=l?'l'+E.sel+(co?'c':'')+(ob?ob.k:''):'ojo',op=(L,v)=>L.map(([x,t])=>`<option value="${x}">${t}</option>`).join('')+(L.some(x=>String(x[0])===String(v))?'':`<option value="${v}">${v}°</option>`),R=l&&Plano.radios(l),F=Plano.FUENTES,ab=[[360,'Alrededor'],...[30,45,60,90,120,180].map(a=>[a,`Cono de ${a}°`])];
   const num=(c,t,un,mx,st)=>`<label>${t}<span><input type="number" data-gx="${c}" min="0" max="${mx}" step="${st}">${un}</span></label>`;
   if(n._k!==k||n._a!==(l&&R.a)){const f=n.contains(document.activeElement)&&document.activeElement.dataset.gx;n._k=k;n._a=l&&R.a;
     n.setAttribute('aria-label',l?'La luz elegida':'Probar la visión');
     n.innerHTML=l?`<h4>La luz elegida</h4><label class="gm-chk"><input type="checkbox" data-gx="on">Encendida</label><label>Qué es<select data-gx="k">${op(F.map(f=>[f.id,f.n]),l.k)}</select></label>${num('b','Luz','m',60,1.5)}${num('p','Penumbra','m más',60,1.5)}<label>Alumbra<select data-gx="a">${op(ab,R.a)}</select></label>${co?num('g','Hacia','°',359,5):''}
-        <label>Color<span><input type="color" data-gx="c"><button type="button" class="gm-b" data-gs="sincolor">El suyo</button></span></label><button type="button" class="gm-b" data-gs="quitaluz">${ic('trash')}Quitar</button>`
+        <label>Color<span><input type="color" data-gx="c"><button type="button" class="gm-b" data-gs="sincolor">El suyo</button></span></label>${ob?`<button type="button" class="gm-b" data-gs="suobjeto" title="Lo que se puede hacer con el objeto que da esta luz">Su objeto: <span class="noi18n">${esc(Plano.elemento(ob.k).n)}</span></button>`:''}<button type="button" class="gm-b" data-gs="quitaluz">${ic('trash')}Quitar</button>`
       :`<h4>Probar la visión</h4><label>Visión en la oscuridad<select data-gx="osc">${op([[0,'No tiene'],...[6,12,18,24].map(c=>[c,met(c)])],o.osc)}</select></label><label>Lleva<select data-gx="luz">${op([['','Ninguna luz'],...F.filter(f=>!f.osc&&f.id!=='propia').map(f=>[f.id,f.n])],o.luz)}</select></label>${num('g','Mira hacia','°',359,5)}<p class="gm-nota">0° es arriba y 90°, a la derecha.</p><button type="button" class="gm-b" data-gs="quitaojo">Terminar la prueba</button>`;
     if(f){const x=n.querySelector(`[data-gx="${f}"]`);if(x)x.focus({preventScroll:true});}}
   const V=l?{on:!l.off,k:l.k,b:F3(R.b*1.5),p:F3(R.p*1.5),a:R.a,g:l.g||0,c:l.c||'#ffbe5c'}:{osc:o.osc,luz:o.luz,g:o.dir};
@@ -359,12 +367,13 @@ function delPanel(t){
 /* las capas del mapa, que son también su leyenda: qué hay, cuánto y si los jugadores lo ven */
 function capas(){
   const u=q('.gs-capas'),v=vis(),L=Plano.capas(E.p),f=v.f;
+  const quitar=(c,t)=>{const no=v.no.has(c)||v.bl.has(c),tx=no?'Para quitar, la capa tiene que estar a la vista y sin bloquear':t.L.length>1?`Quitar: ${t.n} (${t.L.length})…`:`Quitar: ${t.n}`;return `<button type="button" class="gm-b" data-gs="quitatipo" data-c="${esc(c)}" data-k="${t.k}"${t.L.length>1?' aria-haspopup="dialog"':''}${no?' disabled':''} aria-label="${esc(tx)}" title="${esc(tx)}">${ic('trash')}</button>`;};
   if(f&&!L.some(c=>c.id===f[0]&&(!f[1]||c.tipos.some(t=>t.k===f[1])))){v.f=null;return pinta();}   // ya no queda ninguno: se vuelve a tocar todo
   const b=(a,c,x,on,tx,d)=>`<button type="button" class="gm-b" data-gs="${a}" data-c="${esc(c)}" aria-pressed="${on}" aria-label="${tx}" title="${tx}">${d}</button>`;
   const jug=(c,x,n,k,nom)=>{const e=!x.oc?'Lo ven':x.oc===n?'No lo ven':'En parte',tx=x.oc===n?'Mostrar a los jugadores':'Ocultar a los jugadores';return `<button type="button" class="gm-b gs-jug${x.oc?x.oc===n?' no':' parte':''}" data-gs="jug" data-c="${esc(c)}" data-k="${k}" aria-label="${esc(nom)}: los jugadores ${e.toLowerCase()}. ${tx}" title="${tx}">${e}</button>`;};
-  const h=L.map(c=>{const ab=c.ob!==v.pl.has(c.id),no=v.no.has(c.id),bl=v.bl.has(c.id);
+  const h=L.map(c=>{const ab=v.pl.has(c.id),no=v.no.has(c.id),bl=v.bl.has(c.id);
     return `<li${no?' class="no"':''}><div class="gs-capa"><button type="button" class="gs-nom" data-gs="pliega" data-c="${esc(c.id)}" aria-expanded="${ab}">${ic('next')}<b>${c.id}</b> <small>${c.n}</small></button>${c.ob?jug(c.id,c,c.n,'',c.id):''}${b('capave',c.id,0,no,`${no?'Volver a ver':'Dejar de ver'} aquí la capa ${c.id}. No cambia lo que ven los jugadores`,no?mpIcono.oculto:mpIcono.ojo)}${c.id==='Habitaciones'?'':b('capabl',c.id,0,bl,`${bl?'Desbloquear':'Bloquear, para no tocarla sin querer,'} la capa ${c.id}`,bl?mpIcono.cerrado:mpIcono.abierto)}</div>`
-      +(ab?`<ul>${c.tipos.map(t=>`<li><button type="button" class="gs-nom" data-gs="halla" data-c="${esc(c.id)}" data-k="${t.k}" title="Ir a él en el mapa${t.L.length>1?'; otra vez, al siguiente':''}">${muestra(t.k)}<span>${t.n}</span> <small>${t.L.length}</small></button>${c.ob?jug(c.id,t,t.L.length,t.k,t.n):''}</li>`).join('')}</ul>`:'')+'</li>';}).join('')
+      +(ab?`<ul>${c.tipos.map(t=>`<li><button type="button" class="gs-nom" data-gs="halla" data-c="${esc(c.id)}" data-k="${t.k}" title="Ir a él en el mapa${t.L.length>1?'; otra vez, al siguiente':''}">${muestra(t.k)}<span>${t.n}</span> <small>${t.L.length}</small></button>${c.ob?jug(c.id,t,t.L.length,t.k,t.n):''}${quitar(c.id,t)}</li>`).join('')}</ul>`:'')+'</li>';}).join('')
     ||'<li class="gm-nota">Aún no hay nada. Cada clase de elemento que pongas saldrá aquí, en su capa.</li>';
   if(u._h!==h){const a=document.activeElement,k=u.contains(a)&&[a.dataset.gs,a.dataset.c,a.dataset.k];u._h=h;u.innerHTML=h;if(k){const x=[...u.querySelectorAll('button')].find(z=>z.dataset.gs===k[0]&&z.dataset.c===k[1]&&z.dataset.k===k[2]);if(x)x.focus({preventScroll:true});}}
   const op=(c,k,n)=>`<option value="${esc(c+'|'+k)}">${n}</option>`,s=q('[data-gf]'),o='<option value="">Todo</option>'+L.map(c=>c.tipos.length>1?`<optgroup label="${esc(c.id)}">${op(c.id,'',`${c.id}: todo (${c.n})`)}${c.tipos.map(t=>op(c.id,t.k,`${t.n} (${t.L.length})`)).join('')}</optgroup>`:op(c.id,'',`${c.ob?c.tipos[0].n:c.id} (${c.n})`)).join('');
@@ -375,10 +384,18 @@ function capas(){
 let hallado={};
 function halla(c,k){
   const x=Plano.capas(E.p).find(a=>a.id===c),t=x&&x.tipos.find(a=>a.k===k);if(!t||!E.cam)return;
-  const n=hallado.c===c&&hallado.k===k?(hallado.n+1)%t.L.length:0,i=t.L[n];hallado={c,k,n};
+  const n=hallado.c===c&&hallado.k===k?(hallado.n+1)%t.L.length:0,i=t.L[n];hallado={c,k,n,p:E.p};
   const p=x.ob?Plano.cosas(E.p)[i]:c==='Luces'?E.p.l[i]:c==='Efectos'?{x:Plano.celdas(Plano.efectos(E.p)[i])[0][0]+.5,y:Plano.celdas(Plano.efectos(E.p)[i])[0][1]+.5}:c==='Habitaciones'?{x:E.p.z[i].x+E.p.z[i].w/2,y:E.p.z[i].y+E.p.z[i].h/2}:{x:(E.p.m[i][1]+E.p.m[i][3])/2,y:(E.p.m[i][2]+E.p.m[i][4])/2};
   vis().no.delete(c);if(E.herr!=='mano')herr('mano');
   E.cam.x=p.x*E.c.casilla+E.c.offx;E.cam.y=p.y*E.c.casilla+E.c.offy;E.cam.k=Math.max(E.cam.k,40/E.c.casilla);camara();elige(x.ob?{ob:i}:c==='Luces'?{luz:i}:c==='Habitaciones'||c==='Efectos'?null:{t:i});
+}
+/* quita desde la lista: si hay uno, ese; si hay varios, pregunta si solo el elegido (el que se pulsó en el mapa o al que se fue desde aquí; si no hay, el último que se puso) o todos */
+function quitaDe(b){
+  const {c,k}=b.dataset,x=Plano.capas(E.p).find(a=>a.id===c),t=x&&x.tipos.find(a=>a.k===k);if(!t)return;
+  const va=i=>{const n=i<0?t.L.length:1;E.sel=E.ob=-1;cambio(Plano.quitaTipo(E.p,c,k,i,(ca)=>!vis().no.has(ca)&&!vis().bl.has(ca)));toast(`Quitado: ${t.n}${n>1?` (${n})`:''}. Se puede deshacer`);q('.gs-lienzo').focus({preventScroll:true});};
+  if(t.L.length===1)return va(t.L[0]);
+  const el=x.ob?E.ob:c==='Luces'?E.sel:c==='Paredes'?E.t:hallado.c===c&&hallado.k===k&&hallado.p===E.p?t.L[hallado.n]:-1,suyo=t.L.includes(el),i=suyo?el:t.L[t.L.length-1],o=x.ob&&Plano.cosas(E.p)[i],nom=o&&o.n?` («${o.n}»)`:'';
+  mtMenuAbre(b,`${t.n} (${t.L.length})`,[{t:(suyo?'Quitar solo el elegido':'Quitar el último que se puso')+nom,fn:()=>va(i)},{t:`Quitar los ${t.L.length}`,peligro:true,fn:()=>va(-1)}]);
 }
 const pasa=(S,c)=>{if(!S.delete(c))S.add(c);E.sel=E.ob=E.t=-1;E.v=null;pinta();};
 function jugadores(c,k){const x=Plano.capas(E.p).find(a=>a.id===c),t=k?x.tipos.find(a=>a.k===k):x;cambio(Plano.ocultaCosas(E.p,e=>k?e.k===k:Plano.capaO(e)===c,t.oc!==(k?t.L.length:x.n)));}
@@ -403,11 +420,25 @@ function filtraCat(v){
   for(const s of c.querySelectorAll('section')){let k=0;for(const b of s.querySelectorAll('.gs-ob')){b.hidden=!b.dataset.t.includes(t);const m=b.closest('.gs-mio');if(m)m.hidden=b.hidden;if(!b.hidden)k++;}s.hidden=!k;n+=k;}
   c.querySelector('[data-gs-catn]').hidden=!!n;
 }
+// tras cambiar uno del catálogo: si el mapa lo usa, que guarde lo suyo al día (`im`). No es un paso que deshacer: el catálogo no se deshace
+function alDia(k){if(Plano.cosas(E.p).some(e=>e.k===k)){E.p=Plano.norm(E.p);tocado();}}
+async function ajustaDibujo(k){const o=await objetoPropio(k);if(o&&E)alDia(k);}
 // el objeto elegido nace con su tamaño, derecho y, si es una trampa, solo para el máster
 // añade una imagen de internet al catálogo, o cambia una; la añadida queda elegida
-async function propio(b){const k=b.dataset.k;q('.gs-cat').hidePopover();const o=await objetoPropio(k);if(!E)return;if(o){eligeObjeto(o.id);pinta();}else if(k&&q('.gs-que'))catalogo(q('.gs-que'));}
+async function propio(b){const k=b.dataset.k;q('.gs-cat').hidePopover();const o=await objetoPropio(k);if(!E)return;if(o){alDia(o.id);eligeObjeto(o.id);pinta();}else if(k&&q('.gs-que'))catalogo(q('.gs-que'));}
 function eligeEfecto(k){O.efecto={k,modo:'pon'};q('.gs-cat').hidePopover();herr('efecto');q('.gs-lienzo').focus({preventScroll:true});}
-function eligeObjeto(k){const x=Plano.elemento(k);Object.assign(O.cosa,{k,t:x.t||1,g:0,oc:!!x.oc});q('.gs-cat').hidePopover();herr('cosa');q('.gs-lienzo').focus({preventScroll:true});}
+function eligeObjeto(k){const x=Plano.elemento(k);if(k==='letra'&&(O.cosa.k!=='letra'||!O.cosa.n))O.cosa.n='1';else if(k==='texto'&&O.cosa.k==='letra')O.cosa.n='';
+  Object.assign(O.cosa,{k,t:x.t||1,g:0,oc:!!x.oc,lz:x.luz||x.lz||'',b:x.b??Plano.bloqueo({k}),so:x.so||null});q('.gs-cat').hidePopover();herr('cosa');q('.gs-lienzo').focus({preventScroll:true});}
+// con qué nacen los que se pongan ahora: su luz (la de un fuego se quita también con «Con su luz»), si cortan el paso o la vista y su sonido
+const suLuz=()=>Plano.elemento(O.cosa.k).luz&&!O.cosa.luz?'':O.cosa.lz;
+async function naceCon(){
+  const o=O.cosa,k=o.k,v=await pideHace(Plano.elemento(k).n+': luz, obstáculo y sonido',{luz:suLuz(),b:o.b,so:o.so});if(!v||!E||o.k!==k)return;
+  Object.assign(o,{b:v.b,so:v.so});if(!Plano.elemento(k).luz)o.lz=v.luz;else{o.luz=!!v.luz;if(v.luz)o.lz=v.luz;}herr('cosa');q('.gs-lienzo').focus({preventScroll:true});
+}
+// lo mismo, en uno que ya está
+async function haceDe(i){const f=await pideHaceDe(E.p,i);if(!f||!E)return;const n=f(E.p);cambio(n);elige({ob:i});if(n.l.length>=Plano.MAX.l)toast(`Como mucho ${Plano.MAX.l} luces por mapa: puede que alguno se haya quedado sin la suya`);}
+// la letra o el número que toca después: al ir poniéndolos, 1, 2, 3… o A, B, C…
+const siguiente=n=>/^\d+$/.test(n)&&+n<999?String(+n+1):/^[a-y]$/i.test(n)?String.fromCharCode(n.charCodeAt(0)+1):n;
 const ANCHO=[[1,met(1)],[2,met(2)],[3,met(3)]];
 function herr(h){
   if(!E)return;if(h!=='pared')acabaTrazo();E.herr=h;if(h!=='mano'){E.sel=E.ob=E.t=-1;E.v=null;}E.hv=null;
@@ -421,7 +452,7 @@ function herr(h){
     :h==='puerta'?sel('puerta.t',O.puerta.t,[['p','Normal'],['s','Secreta']],'Tipo')+sel('puerta.e',O.puerta.e,[[0,'Cerrada'],[1,'Abierta'],[2,'Con llave']],'Está')+sel('puerta.n',O.puerta.n,ANCHO,'Ancho')
     :h==='ventana'?sel('ventana.e',O.ventana.e,[[0,'Cerrada'],[1,'Abierta'],[2,'Con los postigos']],'Está')+sel('ventana.n',O.ventana.n,ANCHO,'Ancho')
     :h==='luz'?sel('luz.k',l.k,F.map(f=>[f.id,f.n+(f.id==='propia'?'…':f.p?` (${m(f.b)} + ${m(f.p)} m)`:` (${m(f.b)} m)`)]),'Qué es')+(l.k==='propia'?`<label>Luz<input type="number" data-go="luz.b" min="0" max="60" step="1.5" value="${l.b*1.5}">m</label><label>Penumbra<input type="number" data-go="luz.p" min="0" max="60" step="1.5" value="${l.p*1.5}">m más</label>`:'')
-    :h==='cosa'?`<button type="button" class="gm-b gs-que" data-gs="catalogo" aria-haspopup="dialog" title="Elegir otro objeto">${muestra(O.cosa.k)}<span>${Plano.elemento(O.cosa.k).n}</span></button>`+(O.cosa.k==='texto'?`<label>Texto<input type="text" class="noi18n" data-go="cosa.n" maxlength="40" value="${esc(O.cosa.n||'')}"></label>`:'')+sel('cosa.t',O.cosa.t,[.5,1,2,3,4].map(n=>[n,met(n)]),'Tamaño')+`<button type="button" class="gm-b" data-gs="gira">Girar</button>`+(Plano.elemento(O.cosa.k).luz?`<label title="Pone también la luz de su fuego. Van juntas: se mueven, se quitan y se apagan a la vez"><input type="checkbox" data-go="cosa.luz"${O.cosa.luz?' checked':''}>Con su luz</label>`:'')+`<label><input type="checkbox" data-go="cosa.oc"${O.cosa.oc?' checked':''}>Oculto a los jugadores</label>`:h==='efecto'?`<button type="button" class="gm-b gs-que" data-gs="catalogo" aria-haspopup="dialog" title="Elegir otro objeto o efecto">${muestra(O.efecto.k)}<span>${Plano.efecto(O.efecto.k).n}</span></button>`+sel('efecto.modo',O.efecto.modo,[['pon','Poner'],['quita','Quitar']],'Qué hago'):'');
+    :h==='cosa'?`<button type="button" class="gm-b gs-que" data-gs="catalogo" aria-haspopup="dialog" title="Elegir otro objeto">${muestra(O.cosa.k)}<span>${Plano.elemento(O.cosa.k).n}</span></button>`+(O.cosa.k==='texto'?`<label>Texto<input type="text" class="noi18n" data-go="cosa.n" maxlength="40" value="${esc(O.cosa.n||'')}"></label>`:O.cosa.k==='letra'?`<label title="Al ponerlo, pasa solo al siguiente">Letra o número<input type="text" class="noi18n gs-letra" data-go="cosa.n" maxlength="${Plano.LETRAS}" autocomplete="off" value="${esc(O.cosa.n||'')}"></label>`:'')+sel('cosa.t',O.cosa.t,[.5,1,2,3,4].map(n=>[n,met(n)]),'Tamaño')+(Plano.conTexto(O.cosa.k)?'':`<button type="button" class="gm-b" data-gs="gira">Girar</button>`)+(Plano.elemento(O.cosa.k).luz?`<label title="Pone también la luz de su fuego. Van juntas: se mueven, se quitan y se apagan a la vez"><input type="checkbox" data-go="cosa.luz"${O.cosa.luz?' checked':''}>Con su luz</label>`:'')+`<label><input type="checkbox" data-go="cosa.oc"${O.cosa.oc?' checked':''}>Oculto a los jugadores</label>`+(Plano.conTexto(O.cosa.k)?'':`<button type="button" class="gm-b" data-gs="nacecon" aria-haspopup="dialog" title="Si da luz, si corta el paso o la vista y si hace algún sonido">Luz, obstáculo y sonido…</button>`):h==='efecto'?`<button type="button" class="gm-b gs-que" data-gs="catalogo" aria-haspopup="dialog" title="Elegir otro objeto o efecto">${muestra(O.efecto.k)}<span>${Plano.efecto(O.efecto.k).n}</span></button>`+sel('efecto.modo',O.efecto.modo,[['pon','Poner'],['quita','Quitar']],'Qué hago'):'');
   pinta();camara();   // las opciones cambian el alto del lienzo: se recoloca ya, sin esperar al ResizeObserver, para que el puntero siga cuadrando con el dibujo
 }
 /* ---------- la cámara ---------- */
@@ -463,7 +494,7 @@ const caja=(a,b)=>{const m=tab(),X=v=>Math.max(0,Math.min(m.cols-1,Math.floor(v)
 const hueco=(p,h)=>{const o=O[h],s=Plano.hueco(E.p,p.x,p.y,+o.n);return [h==='ventana'?'v':o.t,...s,+o.e];};
 const luzNueva=(p,libre)=>({x:libre?p.x:Math.floor(p.x)+.5,y:libre?p.y:Math.floor(p.y)+.5,k:O.luz.k,...(O.luz.k==='propia'?{b:O.luz.b,p:O.luz.p}:{})});
 // un objeto se encaja en la cuadrícula según lo que mide: el de 2 casillas, con el centro en una esquina
-const cosaNueva=(p,libre)=>{const o=O.cosa,n=Math.round(o.t),en=v=>libre?v:n%2||o.t<1?Math.floor(v)+.5:Math.round(v);return {k:o.k,x:en(p.x),y:en(p.y),t:o.t,g:o.g,oc:o.oc,n:o.n};};
+const cosaNueva=(p,libre)=>{const o=O.cosa,n=Math.round(o.t),en=v=>libre?v:n%2||o.t<1?Math.floor(v)+.5:Math.round(v);return {k:o.k,x:en(p.x),y:en(p.y),t:o.t,g:o.g,oc:o.oc,n:o.n,b:o.b,so:o.so};};
 // lo que se va a poner, dibujado antes de soltar
 function previa(){
   const R=(x,y,w,h)=>`<rect class="gs-pre" x="${x}" y="${y}" width="${w}" height="${h}"/>`;
@@ -521,8 +552,8 @@ function ancla(e){const v=q('.gs-lienzo'),p=rel(e);let a=v.querySelector('.gs-an
 function menu(que,e){
   const an=ancla(e);
   if(que.ob!=null){const i=que.ob,c=Plano.cosas(E.p)[i],f=Plano.elemento(c.k),T=[.5,1,2,3,4,6,8],k=T.findIndex(t=>t>=c.t-.01),pon=o=>()=>{cambio(Plano.cambiaCosa(E.p,i,o));elige({ob:i});};
-    mtMenuAbre(an,c.n||f.n,[...(c.k==='texto'?[{t:'Cambiar el texto…',fn:async()=>{const v=await Dlg.texto('Texto del rótulo',{valor:c.n,aceptar:'Cambiar'});if(v&&v.trim())pon({n:v})();}}]:[{t:'Girar (R)',fn:pon({g:(c.g||0)+45})}]),
-      {t:'Más grande',off:k<0||k>=T.length-1,fn:pon({t:T[k+1]})},{t:'Más pequeño',off:k===0,fn:pon({t:T[k<0?T.length-1:k-1]})},{t:c.oc?'Mostrar a los jugadores':'Ocultar a los jugadores',fn:pon({oc:!c.oc})},{t:'Quitar',fn:()=>{E.ob=-1;cambio(sinCosa(i));}}]);return;}
+    mtMenuAbre(an,c.n||f.n,[...(Plano.conTexto(c.k)?[{t:c.k==='letra'?'Cambiar la letra o el número…':'Cambiar el texto…',fn:async()=>{const v=await Dlg.texto(c.k==='letra'?`Letra o número (hasta ${Plano.LETRAS})`:'Texto del rótulo',{valor:c.n,aceptar:'Cambiar'});if(v&&v.trim())pon({n:v})();}}]:[{t:'Girar (R)',fn:pon({g:(c.g||0)+45})},...(f.propio?[{t:'Ajustar el dibujo…',titulo:'Más grande, más pequeño o más centrado, sin cambiar las casillas que ocupa',fn:()=>ajustaDibujo(c.k)}]:[]),{t:'Luz, obstáculo y sonido…',titulo:'Si da luz, si corta el paso o la vista y si hace algún sonido',fn:()=>haceDe(i)}]),
+      {t:f.propio?'Que ocupe más':'Más grande',off:k<0||k>=T.length-1,fn:pon({t:T[k+1]})},{t:f.propio?'Que ocupe menos':'Más pequeño',off:k===0,fn:pon({t:T[k<0?T.length-1:k-1]})},{t:c.oc?'Mostrar a los jugadores':'Ocultar a los jugadores',fn:pon({oc:!c.oc})},{t:'Quitar',fn:()=>{E.ob=-1;cambio(sinCosa(i));}}]);return;}
   if(que.fx!=null){const i=que.fx,f=Plano.efectos(E.p)[i],n=Plano.efecto(f.k).n;
     mtMenuAbre(an,f.n||n,[{t:'Ponerle nombre…',fn:async()=>{const v=await Dlg.texto('De qué es: el conjuro, la habilidad…',{valor:f.n||'',aceptar:'Poner'});if(v!==null)cambio(Plano.cambiaEfecto(E.p,i,{n:v}));}},...Plano.EFECTOS.filter(x=>x.id!==f.k).map(x=>({t:`Cambiar a ${x.n.toLowerCase()}`,fn:()=>cambio(Plano.cambiaEfecto(E.p,i,{k:x.id}))})),{t:'Quitar',peligro:true,fn:()=>cambio(Plano.quitaEfecto(E.p,i))}]);return;}
   const i=que.t,s=E.p.m[i],pon=o=>()=>cambio(Plano.cambia(E.p,i,o));
@@ -601,7 +632,7 @@ function abreElegido(){
 function empieza(p,{libre,...o}){
   g={h:E.herr,a:p,libre,...o};
   if(g.h==='borra')borra(p);
-  else if(g.h==='cosa'){g=null;const c=cosaNueva(p,libre),n=Plano.ponCosa(E.p,c),luz=Plano.elemento(c.k).luz;if(n!==E.p){asoma(Plano.capaO(c),c.k);cambio(luz&&O.cosa.luz&&!c.oc&&Plano.luzDe(n,c)<0?Plano.ponLuz(n,{x:c.x,y:c.y,k:luz}):n);}else if(c.k==='texto'){toast('Escribe primero el texto del rótulo');const t=q('[data-go="cosa.n"]');if(t)t.focus();}else toast(`Como mucho ${Plano.MAX.e} objetos por mapa`);}
+  else if(g.h==='cosa'){g=null;const c=cosaNueva(p,libre),n=Plano.ponCosa(E.p,c),luz=suLuz();if(n!==E.p){asoma(Plano.capaO(c),c.k);cambio(luz&&!(Plano.elemento(c.k).luz&&c.oc)&&Plano.luzDe(n,c)<0?Plano.configura(n,Plano.cosas(n).length-1,{luz}):n);if(c.k==='letra'){O.cosa.n=siguiente(O.cosa.n.trim());herr('cosa');}}else if(Plano.conTexto(c.k)&&!String(c.n||'').trim()){toast(c.k==='letra'?'Escribe primero la letra o el número':'Escribe primero el texto del rótulo');const t=q('[data-go="cosa.n"]');if(t)t.focus();}else toast(`Como mucho ${Plano.MAX.e} objetos por mapa`);}
   else if(g.h==='puerta'||g.h==='ventana'){const s=hueco(p,g.h);g=null;asoma(Plano.capaT(s),s[0]);cambio(Plano.pon(E.p,s));}
   else if(g.h==='luz'){const l=luzNueva(p,libre);g=null;asoma('Luces',l.k);if(E.p.l.length>=Plano.MAX.l)toast(`Como mucho ${Plano.MAX.l} luces por mapa`);else cambio(Plano.ponLuz(E.p,l));}
   else if(g.h==='pared'&&O.pared.modo==='puntos'){g=null;otroPunto(p,libre);}
@@ -705,8 +736,8 @@ function menuMapa(b){
 }
 const ACC={
   pc:()=>q('.gs-file').click(),web:pideUrl,app:b=>mtMenuAbre(b,'¿Qué suelo quieres?',PlantillasMapa.LISTA.map(p=>({t:p.n,img:PlantillasMapa.mini(p.id),fn:()=>deLaApp(p)}))),generar:()=>{location.hash='#generador';},menu:menuMapa,quitaluz:()=>{quitaElegido();q('.gs-lienzo').focus({preventScroll:true});},sincolor:()=>cambio(Plano.cambiaLuz(E.p,E.sel,{c:null})),quitaojo:()=>{E.ojo=null;if(E.herr==='ojo')herr('mano');else vivo();q('.gs-lienzo').focus({preventScroll:true});},gira:()=>{O.cosa.g=(O.cosa.g+45)%360;toast(`Girado ${O.cosa.g}°`);},
-  pliega:b=>pasa(vis().pl,b.dataset.c),capave:b=>pasa(vis().no,b.dataset.c),capabl:b=>pasa(vis().bl,b.dataset.c),halla:b=>halla(b.dataset.c,b.dataset.k),jug:b=>jugadores(b.dataset.c,b.dataset.k),todo:()=>{vis().f=null;pinta();},
-  catalogo,ponob:b=>eligeObjeto(b.dataset.k),ponprop:propio,ponfx:b=>eligeEfecto(b.dataset.k),abre:b=>ve(b.dataset.id),cierra,h:b=>herr(E.herr===b.dataset.h?'mano':b.dataset.h),des:()=>deshace(),reh:()=>deshace(true),mas:()=>zoom(1.4),menos:()=>zoom(1/1.4),ajusta,detecta,
+  pliega:b=>pasa(vis().pl,b.dataset.c),capave:b=>pasa(vis().no,b.dataset.c),capabl:b=>pasa(vis().bl,b.dataset.c),halla:b=>halla(b.dataset.c,b.dataset.k),jug:b=>jugadores(b.dataset.c,b.dataset.k),quitatipo:quitaDe,todo:()=>{vis().f=null;pinta();},
+  catalogo,nacecon:naceCon,suobjeto:()=>{const i=Plano.fuegoDe(E.p,E.p.l[E.sel]),o=Plano.cosas(E.p)[i];if(o){elige({ob:i});setTimeout(()=>{if(E)menu({ob:i},enPantalla(o.x,o.y));});}},ponob:b=>eligeObjeto(b.dataset.k),ponprop:propio,ponfx:b=>eligeEfecto(b.dataset.k),abre:b=>ve(b.dataset.id),cierra,h:b=>herr(E.herr===b.dataset.h?'mano':b.dataset.h),des:()=>deshace(),reh:()=>deshace(true),mas:()=>zoom(1.4),menos:()=>zoom(1/1.4),ajusta,detecta,
   quitasala:b=>cambio(Plano.quitaZona(E.p,+b.dataset.i)),explora:()=>usa(true),combate:()=>usa(false),
 };
 function opcion(t){

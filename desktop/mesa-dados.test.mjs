@@ -94,7 +94,7 @@ test('mesa: la bandeja tira dados 3D con física real y enseña el resultado', {
     const res = await new Promise((ok, ko) => {
       const timer = setTimeout(() => ko(new Error('la página no terminó la prueba')), 120000);
       srv.once('res', b => { clearTimeout(timer); ok(b); });
-      proc = spawn(BROWSER, ['--headless=new', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-first-run',
+      proc = spawn(BROWSER, ['--headless=new', '--mute-audio', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-first-run',
         '--no-default-browser-check', `--user-data-dir=${prof}`, '--window-size=1200,800', `http://127.0.0.1:${srv.address().port}/mesa.html`], { stdio: 'ignore' });
     });
     const R = JSON.parse(res);

@@ -80,7 +80,7 @@ function cbPinta(){
   const nom=mtNombre(s.mapaFoco)||T('Combate'),n=s.order.length;
   const sub=s.summary?`Terminado en la ronda ${s.summary.r}`:T('Sin empezar');
   /* el título es el de la lengüeta; encima, de qué mapa táctico es y en qué está (el turno va en la cabecera de «Turnos») */
-  $('#cbrot').textContent=exp?'Exploración · '+nom:nom+' · '+(per?cbPerSub(s.persecucion):s.active?`${T('Ronda')} ${s.round}`:sub);
+  $('#cbrot').textContent=exp?(nom==='Exploración'?nom:'Exploración · '+nom):nom+' · '+(per?cbPerSub(s.persecucion):s.active?`${T('Ronda')} ${s.round}`:sub);
   $('#cbtit').textContent=P[1];
   $('#cbptit').textContent=nom;$('#cbplema').textContent=s.active?'':s.summary?'Terminado':T('Sin empezar');
   const nb=new Set(s.creatures.map(c=>c.factionId)).size,ent=!n&&!esJug(),pts=ent?mtPartidas():[];   /* la entrada del mapa vacío: Crear, Cargar y (si hay combates sin terminar) Retomar */
@@ -119,8 +119,9 @@ function renderTodo(){
   $('#round').textContent=s.active?s.round:'–';
   $('#turn').textContent=s.active?`${s.order.slice(0,s.turnIdx+1).filter(id=>!skipped(get(id))||id===s.order[s.turnIdx]).length}/${s.order.filter(id=>!skipped(get(id))).length}`:'–';
   $('#total').textContent=s.total||0;
-  $('#nowlbl').textContent=cur?`En turno · ${fac(cur.factionId).name}`:'Combate sin empezar';
-  $('#who').textContent=cur?cur.name:(n?'Pulsa «Empezar»':'Añade criaturas');
+  const exp=cbExp();   // explorando no hay turnos: la cabecera dice qué mapa es
+  $('#nowlbl').textContent=exp?'Explorando, sin turnos':cur?`En turno · ${fac(cur.factionId).name}`:'Combate sin empezar';
+  $('#who').textContent=exp?mtNombre(s.mapaFoco)||'Mapa':cur?cur.name:(n?'Pulsa «Empezar»':'Añade criaturas');
   if(cur){let i=s.turnIdx;let nx=null;for(let k=0;k<n;k++){i=(i+1)%n;if(!skipped(get(s.order[i]))){nx=get(s.order[i]);break;}}$('#nx').textContent=nx&&nx!==cur?`Siguiente: ${nx.name}`:'';}
   else $('#nx').textContent='';
   {/* cabecera de «Turnos» del libro: ronda, turno y total; quién tiene el turno (grande) y su bando y quién sigue (discreto) */

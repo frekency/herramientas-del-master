@@ -195,12 +195,11 @@ export default String.raw`
               <div class="pf-cols">
               <div class="pf-izq">
               <div id="upd-box" style="display:grid;gap:8px">
-                <h4>Actualizaciones de la app</h4>
-                <p class="pf-nov">Novedades · <a href="#cambios" class="navver" title="Historial de cambios">v1.170</a></p>
+                <h4 data-solo-app>Actualizaciones de la app</h4>
+                <p class="pf-nov">Novedades · <a href="#cambios" class="navver" title="Historial de cambios">v1.171</a></p>
                 <p class="pcsub" id="pf-arranque" hidden></p>
-                <p class="pcsub" id="upd-solo" hidden><b>Solo disponible en la app de escritorio.</b> Aquí se ve, pero está bloqueado.</p>
-                <p class="pcsub" id="upd-msg"></p>
-                <div class="inline"><button type="button" class="btn" data-act="updbuscar">Buscar actualizaciones</button><button type="button" class="btn primary" data-act="updinstalar" hidden>Reiniciar e instalar</button><button type="button" class="btn" data-act="updabrir" hidden>Ver la versión</button></div>
+                <p class="pcsub" id="upd-msg" data-solo-app></p>
+                <div class="inline" data-solo-app><button type="button" class="btn" data-act="updbuscar">Buscar actualizaciones</button><button type="button" class="btn primary" data-act="updinstalar" hidden>Reiniciar e instalar</button><button type="button" class="btn" data-act="updabrir" hidden>Ver la versión</button></div>
               </div>
               <div id="hs-app" hidden><div style="display:grid;gap:8px">
                 <h4>Aplicación de escritorio</h4>
@@ -254,6 +253,14 @@ export default String.raw`
             <h3 class="mm-h" id="mm-novedades-h">Novedades</h3>
             <p class="pcsub mm-sub" id="cl-count"></p>
   <ol class="changelog" id="changelog-full">
+    <li><h3>v1.171 <span>24 dic 2026</span></h3><ul>
+      <li><b>Objetos que alumbran, estorban y suenan.</b> Pulsa un objeto del mapa y elige «Luz, obstáculo y sonido…». Lo que suena se oye en tu equipo, más alto cuanto más cerca está un personaje.</li>
+      <li><b>Letras y números.</b> Marca las salas del mapa: al poner uno, pasa solo al siguiente.</li>
+      <li><b>Imágenes a tu medida.</b> Agranda y centra el dibujo de un objeto de internet sin cambiar las casillas que ocupa.</li>
+      <li><b>Mapas más ordenados.</b> Los ajustes van en apartados que se pliegan, y desde la lista puedes quitar uno o todos los de un tipo.</li>
+      <li><b>Más rápida.</b> La Crónica se abre mucho antes aunque tengas muchos capítulos.</li>
+      <li><b>Actualiza la app.</b> La web y la app de escritorio tienen que ser de la misma versión para que la mesa se vea bien.</li>
+    </ul></li>
     <li><h3>v1.170 <span>24 dic 2026</span></h3><ul>
       <li><b>Objetos de internet en tus mapas.</b> En «Mapas» › «Objeto» › «Añadir de internet…», pega el enlace de un PNG o un GIF. Queda en tu catálogo, en su categoría, para todas las campañas, y los GIF se mueven también en la mesa.</li>
       <li><b>Copia opcional.</b> Guarda una versión reducida en tu cuenta por si el enlace deja de funcionar.</li>

@@ -83,5 +83,5 @@ html[data-estilo~="grimorio-campana"] :is(#view-campana,#view-jugadores,#view-en
 .pjbox+.cprelbox,.pjpan .cprelbox{margin-top:10px}
 .cprelbox .relsug{display:inline-flex;align-items:center;gap:2px}
 .cprelbox .relsug>button.wl{background:none;border:0;padding:0;font:inherit;color:var(--muted);cursor:pointer;text-decoration:underline dashed}
-.cprelbox .relsug-x{background:none;border:0;padding:0 2px;color:var(--muted);cursor:pointer;font-size:11px;opacity:.6}
+.cprelbox .relsug-x{background:none;border:0;padding:0 2px;color:var(--muted);cursor:pointer;font-size:11px;opacity:.85}
 .cprelbox .relsug-x:hover{opacity:1}

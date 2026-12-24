@@ -61,7 +61,20 @@ const TAIL=`<script>
       capa('capabl','Muebles').click();await herr('borra');await traza([16.5,3.5]);ok('una capa bloqueada no se toca',n()===2);capa('capabl','Muebles').click();
       t.value='Luces|';t.dispatchEvent(new Event('change',{bubbles:true}));await traza([16.5,3.5]);ok('«Tocar solo» un tipo deja lo demás quieto',n()===2&&!$g('.gs-solo').hidden);$g('.gs-solo').click();
       capa('capave','Muebles').click();ok('el ojo aparta la capa de la vista del máster y no cambia el mapa',!$g('.gs-plano [data-ob="0"]')&&n()===2&&!G().plano.e[0].oc);capa('capave','Muebles').click();
+      ok('las capas salen plegadas y los apartados, de uno en uno',!capa('jug','Muebles','cofre')&&$$g('.gs-se').length===5&&$$g('.gs-se[open]').map(d=>d.dataset.gse).join()==='mapa');capa('pliega','Muebles').click();
       capa('jug','Muebles','cofre').click();await wait(80);ok('ocultar a los jugadores desde la leyenda, con su marca',G().plano.e[0].oc===true&&$$g('.gs-plano .pl-ojo[data-ojo]').length===2);capa('jug','Muebles','cofre').click();await wait(80);}
+    {const n=G().plano.e.length,b=k=>$$g('.gs-capas [data-gs="quitatipo"]').find(x=>x.dataset.k===k);await objeto('letra');await traza([13.5,3.5]);await traza([14.5,3.5]);$$g('.gs-capas [data-gs="pliega"]').find(x=>x.dataset.c==='Señales').click();
+      ok('letra o número: al ponerlos pasa al siguiente',G().plano.e.slice(n).map(e=>e.n).join()==='1,2'&&$g('[data-go="cosa.n"]').value==='3');
+      b('letra').click();await wait(80);const m=[...document.querySelectorAll('#mtmenu button')].find(x=>x.textContent.includes('Quitar los 2'));m.click();await wait(100);
+      ok('se quitan desde su capa, todos los de un tipo',G().plano.e.length===n&&!b('letra'));}
+    {const d=()=>document.querySelector('dialog.op-hace'),e=()=>d().querySelector('form').elements,pon=(k,v)=>{const x=e()[k];if(x.type==='checkbox')x.checked=v;else x.value=v;x.dispatchEvent(new Event('change',{bubbles:true}));},va=async()=>{d().querySelector('[type=submit]').click();await wait(120);},n=G().plano.e.length,l=G().plano.l.length;
+      await objeto('barril');$g('[data-gs="nacecon"]').click();await wait(80);ok('lo que hace un objeto: el sonido, plegado hasta elegirlo',!!d()&&!e().hp.checked&&d().querySelector('[data-h="suena"]').hidden);
+      pon('hl','vela');pon('hp',true);pon('hs','fuego');ok('al elegir un sonido salen su volumen y su alcance',!d().querySelector('[data-h="suena"]').hidden&&d().querySelector('[data-h="enlace"]').hidden);await va();await traza([12.5,3.5]);
+      {const o=G().plano.e[n];ok('nace con su luz, cortando el paso y con su sonido',o.k==='barril'&&o.b===1&&o.lz&&o.so.s==='fuego'&&G().plano.l.length===l+1&&G().plano.l[l].k==='vela');}
+      await herr('mano');await traza([12.5,3.5]);await wait(80);$g('[data-gs="suobjeto"]').click();await wait(80);menu().find(b=>/^Luz, obst/.test(b.textContent)).click();await wait(80);ok('uno ya puesto enseña lo suyo',e().hl.value==='vela'&&e().hp.checked&&!e().hv.checked);
+      pon('hl','');pon('hv',true);pon('hs','enlace');d().querySelector('[type=submit]').click();await wait(60);ok('sin la dirección del sonido no se guarda',!!d()&&!!d().querySelector('[data-hace-av]').textContent);
+      pon('hs','');await va();{const o=G().plano.e[n];ok('y se cambia: sin luz ni sonido y tapando también la vista',o.b===3&&!o.lz&&!o.so&&G().plano.l.length===l);}
+      await herr('borra');await traza([12.5,3.5]);ok('(quitado)',G().plano.e.length===n);}
     await herr('borra');await traza([16.5,3.5]);ok('se quitan con «Borrar»',G().plano.e.length===1);
     $g('[data-gs="des"]').click();await wait(100);ok('y se deshace',G().plano.e.length===2);
     await herr('mano');await traza([10,5.4]);await wait(100);

@@ -52,7 +52,7 @@ html[data-estilo~="grimorio-cronica"] #view-cronica .cr-cartela p { margin: 0; }
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-insignia { display: inline-block; padding: 2px 8px; border-radius: 99px; font: 700 12.5px/1.3 var(--cr-sans); color: #1b1a1e; background: var(--cr-nuevo); }
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-tapa-acc { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 4px; }
 /* ============================== VISTA DEL LIBRO ============================== */
-html[data-estilo~="grimorio-cronica"] #view-cronica .cr-vista { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 8px; position: relative; }
+html[data-estilo~="grimorio-cronica"] #view-cronica .cr-vista { flex: 1 1 auto; display: flex; flex-direction: column; gap: 8px; position: relative; }
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-barra { flex: none; position: relative; z-index: 6; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 12px; border-radius: 12px; color: var(--cr-crema); background: var(--cr-piel), linear-gradient(var(--cr-cuero-a), var(--cr-cuero-b)); background-blend-mode: multiply, normal; box-shadow: 0 6px 18px rgb(0 0 0 / .45), inset 0 1px 0 rgb(255 255 255 / .1); }
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-barra::after { content: ""; position: absolute; inset: 4px; border-radius: 9px; border: 1.5px dashed var(--cr-costura); pointer-events: none; }
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-marca { flex: 1 1 220px; min-width: 0; margin: 0; display: flex; align-items: center; gap: 10px; font: 600 19px/1.15 var(--cr-serif); font-variant: small-caps; letter-spacing: .05em; color: var(--cr-plata-brillo); text-shadow: 0 1px 0 rgb(0 0 0 / .6); }
@@ -300,7 +300,7 @@ html[data-estilo~="grimorio-cronica"] #view-cronica .cr-tl-hnodo svg { width: 14
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-tl-hcu { min-width: 0; display: grid; gap: 0; }
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-tl-hcu b { font: 600 14px/1.25 var(--cr-serif); color: var(--cr-titulo); overflow-wrap: anywhere; }
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-tl-hcu small { font: 700 11px/1.35 var(--cr-sans); letter-spacing: .08em; text-transform: uppercase; color: var(--h); }
-html[data-estilo~="grimorio-cronica"] #view-cronica .cr-tl-hito:is(.sinpub, .futuro, .anuncio) .cr-tl-hnodo { background: var(--cr-sup); color: var(--h); outline: 2px dashed var(--h); outline-offset: -2px; box-shadow: 0 0 0 3px var(--cr-sup); }
+html[data-estilo~="grimorio-cronica"] #view-cronica .cr-tl-hito:is( .futuro, .anuncio) .cr-tl-hnodo{ background: var(--cr-sup); color: var(--h); outline: 2px dashed var(--h); outline-offset: -2px; box-shadow: 0 0 0 3px var(--cr-sup); }
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-tl-hest { font: italic 12px/1.3 var(--cr-sans); color: var(--cr-aviso); }
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-tl-hito.anuncio .cr-tl-hest { color: var(--cr-tinta-suave); }
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-tl-hito[aria-pressed="true"] { border-color: var(--cr-plata); background: color-mix(in srgb, var(--cr-plata) 9%, transparent); }
@@ -318,7 +318,7 @@ html[data-estilo~="grimorio-cronica"] #view-cronica .cr-tl-ini::before, html[dat
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-tl-limite { color: var(--cr-aviso); background: rgb(230 184 102 / .08); border: 1px dashed rgb(230 184 102 / .5); }
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-tl-gl i.ev { border-radius: 50%; }
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-tl-nodo-g { font: 700 11.5px/1 var(--cr-sans); }
-html[data-estilo~="grimorio-cronica"] #view-cronica .cr-tl-gl i.ev:is(.sinpub, .futuro) { border-style: dashed; opacity: .8; }
+html[data-estilo~="grimorio-cronica"] #view-cronica .cr-tl-gl i.ev:is( .futuro){ border-style: dashed; opacity: .8; }
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-sec-p { margin: 12px 0 4px; font: 700 11.5px/1.3 var(--cr-sans); letter-spacing: .12em; text-transform: uppercase; color: var(--cr-tinta-suave); }
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-ev-det { margin: 0 0 8px; }
 /* sección Eventos (máster) */
@@ -328,7 +328,7 @@ html[data-estilo~="grimorio-cronica"] #view-cronica .cr-evfila:hover, html[data-
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-evfila.sel { background: color-mix(in srgb, var(--cr-plata) 9%, transparent); }
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-evest { font: 600 11.5px/1.2 var(--cr-sans); white-space: nowrap; padding: 3px 7px; border-radius: 99px; border: 1px solid var(--cr-linea); color: var(--cr-tinta-suave); }
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-evest.pub { color: var(--cr-ok); border-color: rgb(143 211 160 / .5); }
-html[data-estilo~="grimorio-cronica"] #view-cronica .cr-evest.sinpub, html[data-estilo~="grimorio-cronica"] #view-cronica .cr-evest.futuro { color: var(--cr-aviso); border-color: rgb(230 184 102 / .5); border-style: dashed; }
+ html[data-estilo~="grimorio-cronica"] #view-cronica .cr-evest.futuro{ color: var(--cr-aviso); border-color: rgb(230 184 102 / .5); border-style: dashed; }
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-hleyenda { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; font: 12.5px/1.4 var(--cr-sans); color: var(--cr-tinta-suave); }
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-hleyenda li { display: inline-flex; align-items: center; gap: 5px; }
 html[data-estilo~="grimorio-cronica"] #view-cronica .cr-hleyenda svg { width: 14px; height: 14px; color: var(--h); }
@@ -445,16 +445,14 @@ html[data-estilo~="grimorio-cronica"] #view-cronica .cr-plegable > div { padding
 @keyframes cr-desliza-entra-der {from { transform: translateX(100%) rotate(1.5deg); } }
 @keyframes cr-desliza-sale-der {to { transform: translateX(100%) rotate(1.5deg); } }
 @keyframes cr-desliza-entra-izq {from { transform: translateX(-24%) rotate(-2deg); opacity: 0; } }
-@media (prefers-reduced-motion: no-preference) {
-}
+
 /* ============================== RESPONSIVE ============================== */
 @media (max-width: 899px) {
   html[data-estilo~="grimorio-cronica"] #view-cronica .cr-solo-ancho { display: none !important; }
   html[data-estilo~="grimorio-cronica"] #view-cronica .cr-solo-movil { display: inline-grid !important; }
   html[data-estilo~="grimorio-cronica"] #view-cronica .cr-marca { font-size: 17px; flex-basis: 140px; }
 }
-@media (max-width: 899px) and (prefers-reduced-motion: no-preference) {
-}
+
 @media (max-width: 559px) {
   html[data-estilo~="grimorio-cronica"] #view-cronica .cr-tela svg, html[data-estilo~="grimorio-cronica"] #view-cronica .cr-l-largo { display: none; }
   html[data-estilo~="grimorio-cronica"] #view-cronica .cr-l-corto { display: inline; }
@@ -469,7 +467,7 @@ html[data-estilo~="grimorio-cronica"] #view-cronica .cr-plegable > div { padding
   html[data-estilo~="grimorio-cronica"] #view-cronica { --cr-hx: 26px; }
   html[data-estilo~="grimorio-cronica"] #view-cronica .cr-pliego { inset: 11px; }
   html[data-estilo~="grimorio-cronica"] #view-cronica .cr-marca small { white-space: normal; }
-  html[data-estilo~="grimorio-cronica"] #view-cronica .cr-tapa-in { padding: 26px 20px 22px 34px; gap: 8px; }
+  html[data-estilo~="grimorio-cronica"] #view-cronica .cr-tapa-in { flex: 1 0 auto; padding: 26px 20px 26px 34px; gap: 8px; }   /* la cubierta crece con lo que lleva: nada se corta */
 }
 @media (min-width: 900px) {
   html[data-estilo~="grimorio-cronica"] #view-cronica .cr-libro { margin: 0; }

@@ -57,12 +57,12 @@ function ponPanel(P,t){
   }
   salidas();
 }
-// el texto de cada deslizador: casillas y metros, porcentaje o número
+// el texto de cada deslizador: casillas y metros, porcentaje o número. El <output> va detrás del deslizador: delante, la etiqueta lo nombraría a él
 function salidas(){
   for(const r of qa('.gm-rango input[type=range]')){
     const o=r.parentElement.querySelector('output');if(!o)continue;const v=Number(r.value);
     const t=r.hasAttribute('data-metros')?`${v} · ${m1(v*1.5)} m`:r.hasAttribute('data-pct')?Math.round(v*100)+' %':String(v);
-    if(o.textContent!==t)o.textContent=t;
+    if(o.textContent!==t)o.textContent=t;r.setAttribute('aria-valuetext',t);
   }
   // en la cueva no hay puertas, y las salas son cámaras
   const cueva=G.tipo==='mazmorra'&&(q('[data-gm-panel="mazmorra"] [name=estilo]:checked')||{}).value==='cueva';

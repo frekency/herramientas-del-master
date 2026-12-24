@@ -5,8 +5,9 @@ import {PREFS} from '../nucleo/descansos-bloqueo-y-aspecto.js';
 import {PREFKEY} from '../nucleo/impresion.js';
 import {SB,SB_USER} from '../cuenta/campanas-cuentas-y-sincronizacion.js';
 import {webpAnimado} from './webp-animado.js';
+import {camposHace,mandosHace} from './propiedades-objeto.js';
 /* ---------- los objetos del máster: imágenes de internet (PNG, GIF, WebP) en el catálogo de objetos de los mapas ----------
-   - El catálogo (nombre, clase, tamaño y enlace) va en las preferencias de la cuenta (PREFS.objetos): sale en todas las campañas y dispositivos. Solo se guarda el enlace; la imagen la carga
+   - El catálogo (nombre, clase, casillas que ocupa, ajuste del dibujo dentro de ellas, enlace y con qué nace: luz, obstáculo y sonido) va en las preferencias de la cuenta (PREFS.objetos): sale en todas las campañas y dispositivos. Solo se guarda el enlace; la imagen la carga
      quien la enseña. Cada mapa lleva además lo suyo de los que usa (`im` del plano), así que quitar uno del catálogo no lo quita de los mapas.
    - «Guardar una copia» (opcional): la imagen reducida, por si el enlace deja de ir. Van aparte, en el bloque «objetos» de la cuenta ({id: data URL}; supabase/objetos.sql). Con copia, se usa la
      copia. Un GIF se convierte en un WebP animado: menos peso y se mueve igual en la mesa y en los dispositivos. No pasa de COPIA caracteres, que es lo que un dispositivo recibe sin volver a comprimir
@@ -71,34 +72,49 @@ function ponCopia(id,d){
 /* ---------- añadir y cambiar ---------- */
 const nombreDe=u=>{try{return decodeURIComponent(new URL(u).pathname.split('/').pop()).replace(/\.\w{2,5}$/,'').replace(/[-_+]+/g,' ').replace(/\s+/g,' ').trim();}catch{return '';}};
 const TAM=[[.5,'0,75 m'],[1,'1,5 m'],[2,'3 m'],[3,'4,5 m'],[4,'6 m'],[6,'9 m'],[8,'12 m']];
-/* la ventana para añadir uno (o cambiar el que se diga). Primero solo el enlace; lo demás sale cuando la imagen ha cargado. → el objeto, o null si se cancela o se quita */
+/* la ventana para añadir uno (o cambiar el que se diga). Primero solo el enlace; lo demás sale cuando la imagen ha cargado. En la vista previa, el recuadro es el hueco que ocupa:
+   la imagen se agranda con la barra (o la rueda) y se arrastra (o con las flechas) para que lo que se ve llene ese hueco aunque traiga bordes transparentes. Uno que solo está en un mapa vuelve al catálogo. → el objeto, o null si se cancela o se quita */
 function objetoPropio(id){
-  const x=id?lista().find(o=>o.id===id):null,C=copias();
+  const suyo=id&&lista().find(o=>o.id===id),x=suyo||(id?ObjetosMapa.elemento(id):null),C=copias(),A={z:x&&x.z||1,dx:x&&x.dx||0,dy:x&&x.dy||0};
   return new Promise(res=>{
     const d=document.createElement('dialog');d.className='ask op-dlg';d.setAttribute('aria-labelledby','op-t');
     d.innerHTML=`<form><p class="askt" id="op-t">${x?'Cambiar el objeto':'Añadir un objeto de internet'}</p>
       <label class="op-c">Dirección de la imagen (PNG, GIF o WebP)<input type="url" name="u" class="askin noi18n" maxlength="480" autocomplete="off" placeholder="https://…" value="${x?esc(x.u):''}"></label>
       <p class="hint" data-av role="status">Clic derecho sobre la imagen, «Copiar dirección de la imagen», y pégala aquí.</p>
-      <div class="op-mas" hidden><div class="op-ve"><img alt="Vista previa" referrerpolicy="no-referrer"></div><div class="op-ds">
+      <div class="op-mas" hidden><div class="op-pre"><div class="op-ve" tabindex="0" role="group" aria-label="Vista previa: arrastra o usa las flechas para mover el dibujo dentro del hueco"><img alt="" draggable="false" referrerpolicy="no-referrer"><i class="op-hueco"></i></div>
+        <label class="op-c"><span>Tamaño del dibujo <output data-z></output></span><input type="range" name="z" aria-label="Tamaño del dibujo, en tanto por ciento" min="25" max="${ObjetosMapa.ZOOM*100}" step="5"></label>
+        <p class="hint">El recuadro es lo que ocupa. Arrastra el dibujo para centrarlo.</p><button type="button" class="btn ghost" data-op="reaj">Volver al 100 %</button></div><div class="op-ds">
         <label class="op-c">Nombre<input type="text" name="n" class="askin noi18n" maxlength="40" autocomplete="off" value="${x?esc(x.n):''}"></label>
         <label class="op-c">Categoría<select name="g">${ObjetosMapa.GRUPOS.map(g=>`<option${x&&x.g===g?' selected':''}>${g}</option>`).join('')}</select></label>
-        <label class="op-c">Tamaño<select name="t">${TAM.map(([v,n])=>`<option value="${v}"${v===(x?x.t:1)?' selected':''}>${n}</option>`).join('')}</select></label>
-        <label class="chk" title="Una versión reducida en tu cuenta, por si el enlace deja de funcionar"><input type="checkbox" name="c"${x&&C[x.id]?' checked':''}> Guardar una copia</label></div></div>
-      <div class="inline askrow">${x?'<button type="button" class="btn ghost" data-op="quita">Quitar del catálogo</button>':''}<button type="button" class="btn ghost" data-op="no">Cancelar</button><button type="submit" class="btn primary" disabled>${x?'Guardar':'Añadir'}</button></div></form>`;
+        <label class="op-c">Espacio que ocupa<select name="t">${TAM.map(([v,n])=>`<option value="${v}"${v===(x?x.t:1)?' selected':''}>${n}</option>`).join('')}</select></label>
+        <label class="chk" title="Una versión reducida en tu cuenta, por si el enlace deja de funcionar"><input type="checkbox" name="c"${x&&C[x.id]?' checked':''}> Guardar una copia</label></div>
+        <details class="op-det"${x&&(x.b||x.lz||x.so)?' open':''}><summary>Luz, obstáculo y sonido</summary><div class="op-ds">${camposHace(x?{luz:x.lz,b:x.b,so:x.so}:{})}<p class="hint">Así nacen los que pongas desde ahora. Los que ya están en un mapa se cambian pulsándolos.</p></div></details></div>
+      <div class="inline askrow">${suyo?'<button type="button" class="btn ghost" data-op="quita">Quitar del catálogo</button>':''}<button type="button" class="btn ghost" data-op="no">Cancelar</button><button type="submit" class="btn primary" disabled>${x?'Guardar':'Añadir'}</button></div></form>`;
     const f=d.firstElementChild,e=f.elements,im=d.querySelector('img'),av=d.querySelector('[data-av]'),mas=d.querySelector('.op-mas'),si=d.querySelector('[type=submit]');
     let hecho=false,turno=0,url='',tocado=!!x,ocupado=false;
-    const fin=v=>{if(hecho)return;hecho=true;res(v);d.close();d.remove();};
+    // el ajuste del dibujo, sobre un hueco de la mitad de la vista
+    const ve=d.querySelector('.op-ve'),hu=d.querySelector('.op-hueco'),tope=(v,a,b)=>Math.round(Math.min(b,Math.max(a,v))*100)/100;
+    const ajusta=o=>{Object.assign(A,o);A.z=tope(A.z,.25,ObjetosMapa.ZOOM);A.dx=tope(A.dx,-2,2);A.dy=tope(A.dy,-2,2);const p=A.z*50;
+      im.style.cssText=`width:${p}%;height:${p}%;left:${50+A.dx*50-p/2}%;top:${50+A.dy*50-p/2}%`;e.z.value=A.z*100;d.querySelector('[data-z]').textContent=Math.round(A.z*100)+' %';
+      hu.style.setProperty('--n',Math.max(1,+e.t.value));d.querySelector('[data-op=reaj]').disabled=A.z===1&&!A.dx&&!A.dy;};
+    e.z.addEventListener('input',()=>ajusta({z:e.z.value/100}));e.t.addEventListener('change',()=>ajusta());
+    ve.addEventListener('wheel',ev=>{ev.preventDefault();ajusta({z:A.z+(ev.deltaY<0?.1:-.1)});},{passive:false});
+    ve.addEventListener('keydown',ev=>{const m={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[ev.key];if(m){ev.preventDefault();ajusta({dx:A.dx+m[0]*.05,dy:A.dy+m[1]*.05});}});
+    ve.addEventListener('pointerdown',ev=>{if(ev.button)return;ev.preventDefault();ve.focus();ve.setPointerCapture(ev.pointerId);const l=hu.offsetWidth,o={x:ev.clientX,y:ev.clientY,...A},mv=q=>ajusta({dx:o.dx+(q.clientX-o.x)/l,dy:o.dy+(q.clientY-o.y)/l}),ya=()=>{ve.removeEventListener('pointermove',mv);ve.removeEventListener('pointerup',ya);ve.removeEventListener('pointercancel',ya);};
+      ve.addEventListener('pointermove',mv);ve.addEventListener('pointerup',ya);ve.addEventListener('pointercancel',ya);});
+    ajusta();const H=mandosHace(f);
+    const fin=v=>{if(hecho)return;hecho=true;H.fin();res(v);d.close();d.remove();};
     const prueba=()=>{
       const u=e.u.value.trim(),t=++turno;url='';si.disabled=true;mas.hidden=true;if(!u){av.textContent='';return;}
       if(!ObjetosMapa.ENLACE.test(u)){av.textContent=ERR.url;return;}
       av.textContent='Cargando…';im.onload=()=>{if(t!==turno)return;url=u;av.textContent='';mas.hidden=false;si.disabled=false;if(!tocado)e.n.value=nombreDe(u).slice(0,40);};
       im.onerror=()=>{if(t===turno)av.textContent=navigator.onLine===false?'No hay conexión':'No se puede cargar: o es la dirección de una página y no de la imagen, o esa web no deja enlazarla';};im.src=u;};
     e.u.addEventListener('input',prueba);e.n.addEventListener('input',()=>{tocado=true;});
-    d.addEventListener('click',ev=>{const b=ev.target.closest('[data-op]');if(!b)return;if(b.dataset.op==='quita'){guarda(lista().filter(o=>o.id!==x.id));try{ponCopia(x.id,null);}catch{}toast(`«${x.n}» ya no está en el catálogo. Los mapas que lo usan lo conservan`);}fin(null);});
+    d.addEventListener('click',ev=>{const b=ev.target.closest('[data-op]');if(!b)return;if(b.dataset.op==='reaj'){ajusta({z:1,dx:0,dy:0});return;}if(b.dataset.op==='quita'){guarda(lista().filter(o=>o.id!==x.id));try{ponCopia(x.id,null);}catch{}toast(`«${x.n}» ya no está en el catálogo. Los mapas que lo usan lo conservan`);}fin(null);});
     d.addEventListener('cancel',()=>fin(null));d.addEventListener('close',()=>fin(null));
     f.addEventListener('submit',async ev=>{
-      ev.preventDefault();if(!url||ocupado)return;
-      const o=ObjetosMapa.propioOk({id:x?x.id:ObjetosMapa.idDe(url),n:e.n.value.trim()||'Objeto',g:e.g.value,t:+e.t.value,u:url}),L=lista(),i=L.findIndex(q=>q.id===o.id);
+      ev.preventDefault();if(!url||ocupado)return;const h=H.lee();if(!h){d.querySelector('.op-det').open=true;return;}
+      const o=ObjetosMapa.propioOk({id:x?x.id:ObjetosMapa.idDe(url),n:e.n.value.trim()||'Objeto',g:e.g.value,t:+e.t.value,u:url,...A,b:h.b,lz:h.luz,so:h.so}),L=lista(),i=L.findIndex(q=>q.id===o.id);
       if(i<0&&L.length>=MAX){av.textContent=`Como mucho, ${MAX} objetos`;return;}
       const quiere=e.c.checked,hay=!!C[o.id]&&!!x&&x.u===url;let copia=null,mal='';
       if(quiere&&!hay){ocupado=true;si.disabled=true;av.textContent='Haciendo la copia…';try{await admite();copia=await copiaDe(url);}catch(q){mal=q.message||ERR.red;}ocupado=false;if(hecho)return;}

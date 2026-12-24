@@ -136,7 +136,7 @@ test('mesa: mapa de combate calibrado, proporciones y orden de iniciativa con to
     const res = await new Promise((ok, ko) => {
       const timer = setTimeout(() => ko(new Error('la página no terminó la prueba')), 70000);
       srv.once('res', b => { clearTimeout(timer); ok(b); });
-      proc = spawn(BROWSER, ['--headless=new', '--no-first-run', '--no-default-browser-check', `--user-data-dir=${prof}`, '--window-size=1200,800',
+      proc = spawn(BROWSER, ['--headless=new', '--mute-audio', '--no-first-run', '--no-default-browser-check', `--user-data-dir=${prof}`, '--window-size=1200,800',
         `http://127.0.0.1:${srv.address().port}/mesa.html`], { stdio: 'ignore' });
     });
     const R = JSON.parse(res);

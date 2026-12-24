@@ -5,8 +5,8 @@
 <meta name="color-scheme" content="dark">
 <style>/* fondo desde el primer fotograma, antes de que cargue el resto: el tema es oscuro y único (el marrón de la mesa); impreso, papel claro */html{background:#251c19}@media print{html{background:#fbf8ef}}
 /* al enfocar, el campo se pinta de amarillo: el texto de ayuda pasa a tinta, no al gris, para que se lea sobre el resaltado */
-[data-skin="limpio"] :is(input,textarea):focus::placeholder{color:color-mix(in srgb,var(--on-hl) 65%,transparent);opacity:1}
-[data-skin="limpio"] :is(input,textarea):focus{caret-color:var(--on-hl)}
+:root :is(input,textarea):focus::placeholder{color:color-mix(in srgb,var(--on-hl) 65%,transparent);opacity:1}
+:root :is(input,textarea):focus{caret-color:var(--on-hl)}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#251c19">
@@ -65,9 +65,9 @@
 <script>try{const p=JSON.parse(Store.get('combat-prefs-v1')||'{}');if(p.lang)document.documentElement.lang=p.lang;
   /* zonas de estilo (Grimorio y anillos de recurso): siempre activas para todos, sin opción en Preferencias; van en html[data-estilo],
      en el orden de ESTILO_ZONAS, puestas aquí para que la página no parpadee. La preferencia antigua «estilo» ya no se lee (se queda guardada, sin uso).
-     El estilo base (madera, cuero y papel) es único y no tiene interruptor: html[data-base="cuero"] se pone siempre, junto a data-skin.
+     El estilo base (madera, cuero y papel) es único y no tiene interruptor: html[data-base="cuero"] se pone siempre.
      El tema es oscuro y único: no hay atributo de tema ni se lee la preferencia antigua del tema (se queda en el almacenamiento, sin uso) */
-}catch(e){}try{document.documentElement.dataset.estilo='grimorio-ficha grimorio-compendio grimorio-campana grimorio-diario anillos grimorio-cronica';}catch(e){}try{document.documentElement.dataset.skin='limpio';document.documentElement.dataset.base='cuero';const v=Store.get('combat-view');if(v)document.documentElement.dataset.view=v;}catch(e){}try{document.documentElement.classList.add('cargando');}catch(e){}</script>
+}catch(e){}try{document.documentElement.dataset.estilo='grimorio-ficha grimorio-compendio grimorio-campana grimorio-diario anillos grimorio-cronica';}catch(e){}try{document.documentElement.dataset.base='cuero';const v=Store.get('combat-view');if(v)document.documentElement.dataset.view=v;}catch(e){}try{document.documentElement.classList.add('cargando');}catch(e){}</script>
 <link rel="stylesheet" href="css/nucleo/base.css">
 <link rel="stylesheet" href="css/campana/grupos-encuentros.css">
 <link rel="stylesheet" href="css/nucleo/vistas-y-movil.css">
@@ -76,7 +76,7 @@
 <link rel="stylesheet" href="css/personajes/personaje.css">
 <link rel="stylesheet" href="css/mesa/estudio-mesa.css">
 <link rel="stylesheet" href="css/nucleo/modo-app.css">
-<link rel="stylesheet" href="css/nucleo/limpio-y-portada.css">
+<link rel="stylesheet" href="css/nucleo/tipografia-y-piezas.css">
 <link rel="stylesheet" href="css/nucleo/grimorio-anillos.css">
 <link rel="stylesheet" href="css/portada/portada-trasera-y-movil.css">
 <link rel="stylesheet" href="css/nucleo/estilo-cuero.css">

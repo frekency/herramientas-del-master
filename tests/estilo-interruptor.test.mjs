@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import {PAGE,SCRIPTS} from './lib.mjs';
 
 const ZONAS=['grimorio-ficha','grimorio-compendio','grimorio-campana','grimorio-diario','anillos','grimorio-cronica'];   // grimorio-diario: el libro del diario (D1)
-const ARRANQUE=SCRIPTS.find(s=>s.includes("dataset.skin='limpio'"));
+const ARRANQUE=SCRIPTS.find(s=>s.includes("dataset.base='cuero'"));
 // Ejecuta el script de arranque con unas preferencias guardadas y devuelve el dataset de <html>
 function arranca(prefs){
   const m=new Map();if(prefs!==undefined)m.set('combat-prefs-v1',typeof prefs==='string'?prefs:JSON.stringify(prefs));
@@ -26,7 +26,6 @@ test('el script de arranque pone siempre html[data-estilo] con las seis zonas, s
   for(const p of [undefined,{},'no es json',{estilo:[]},{estilo:['anillos']},{estilo:'mesa-arcana'},{estilo:['mesa-arcana','inventada','grimorio-ficha']},{estilo:['grimorio-portada']},{estilo:ZONAS}])
     assert.equal(arranca(p).estilo,TODAS,'preferencias '+JSON.stringify(p)+': las zonas no dependen de ellas');
   assert.ok(!/p\.estilo/.test(ARRANQUE),'el arranque ya no lee la preferencia «estilo»');
-  assert.equal(arranca({estilo:ZONAS}).skin,'limpio','el estilo se superpone a limpio, no lo cambia');
   assert.equal(arranca().base,'cuero','el estilo base se pone siempre, sin preferencias');
   assert.equal(arranca({estilo:[]}).base,'cuero','y también con una preferencia vieja');
 });

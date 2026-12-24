@@ -119,6 +119,7 @@ export default String.raw`
         <details class="mp-fx-mas"><summary id="mpfxmas">Más</summary><div>
           <ul class="mp-fx-lista" id="mpfxlista" aria-label="Los efectos de este mapa"></ul>
           <label class="chk mp-anima"><input type="checkbox" id="mp-anima"> Animar el mapa</label>
+          <label class="chk mp-anima" title="Los objetos con sonido se oyen en este equipo, más alto cuanto más cerca está un personaje"><input type="checkbox" id="mp-suena"> Oír los objetos</label>
         </div></details>
       </div>
       <div class="mp-medir nou" id="mpmedir" role="group" aria-label="Medir áreas: forma" hidden>

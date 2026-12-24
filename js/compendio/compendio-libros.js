@@ -17,7 +17,7 @@ import {toast} from '../combate/combate.js';
 import {PREFS} from '../nucleo/descansos-bloqueo-y-aspecto.js';
 import {PREFKEY} from '../nucleo/impresion.js';
 /* ---------- Libros del compendio (fase 3, tanda C1): la carcasa común sobre #view-compendio ----------
-   Solo presentación y navegación; ningún dato, clave ni permiso cambia. Con la zona «grimorio-compendio» (siempre activa; desde C6 sin estilo «limpio» de respaldo) cada apartado servido
+   Solo presentación y navegación; ningún dato, clave ni permiso cambia. Con la zona «grimorio-compendio» (siempre activa) cada apartado servido
    por #view-compendio (LIBROS_CM[..].vista==='compendio') es un libro: página izquierda = índice (los nodos de siempre: #cm-q, los filtros,
    #cm-list con sus tr.sprow), página derecha = la entrada abierta (#gk-ent, pintada por renderFicha → bOtherView, la misma ficha de siempre con
    sus barras giveBar/itBar). La ruta #compendio/<apartado>/<slug> abre la entrada en el mismo libro (viewOf devuelve 'compendio'); sin slug, la
@@ -46,7 +46,7 @@ const VT_TIPOS=!!document.startViewTransition&&!!(window.CSS&&CSS.supports&&CSS.
 const GK_INI=new Map(),GK_PASO=26,GK_VT=VT_TIPOS;
 const GK_VISTAS=['compendio','conjuros','criaturas','armas','referencia','homebrew'];   // vistas con la carcasa del libro
 const GK_PROPIAS=['conjuros','criaturas','armas','referencia','homebrew'];   // libros con vista propia: los ids de su carcasa llevan «-<libro>»
-const gkTab=tab=>!!LIBROS_CM[tab]&&GK_VISTAS.includes(LIBROS_CM[tab].vista);   // C6: sin estilo «limpio»: la zona está siempre activa
+const gkTab=tab=>!!LIBROS_CM[tab]&&GK_VISTAS.includes(LIBROS_CM[tab].vista);   // la zona está siempre activa
 /* Búsqueda por texto completo (C6, «nombre primero, texto después»): gkBusca(lista,q,nom,txt) parte la lista ya filtrada (en su orden) en las
    que coinciden por el nombre (nom: nombre, inglés…) y, detrás, las que solo coinciden en el cuerpo (txt). El cuerpo se normaliza (sin
    etiquetas, tildes ni mayúsculas) la primera vez que se busca y se guarda: por texto de origen (gkTxtF, para la descripción d, compartida por

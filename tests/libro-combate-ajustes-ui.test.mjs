@@ -174,8 +174,7 @@ const DOS_COLUMNAS=`
  ok('no hay «Después» ni hueco de ficha incrustada: la ficha del turno está en la página de la derecha, a la vista junto a la lista',!Q('#list li.nextup')&&!Q('#list li.sheetslot')&&side.contains(cp)&&vis(cp)&&caja(cp).top<innerHeight&&caja(cp).left>=caja(sec).right-1&&caja(cp).width>=230,JSON.stringify([caja(cp),caja(sec)]));
  ok('la lista y la ficha se ven a la vez (la fila del turno y el statblock, dentro de la ventana)',(()=>{const f=caja(Q('#list .row.cur')),s=caja(Q('#cursb .sb'));return f.top<innerHeight&&s.top<innerHeight&&s.left>=f.right-1;})());
 `;
-/* la ficha del turno en el libro no va dentro de una caja: ni el panel ni el statblock llevan fondo, borde, sombra, relleno propio ni giro.
-   (data-skin="limpio" se pone siempre al arrancar: la antigua segunda comprobación «estilo Limpio» repetía la primera) */
+/* la ficha del turno en el libro no va dentro de una caja: ni el panel ni el statblock llevan fondo, borde, sombra, relleno propio ni giro */
 const SIN_CAJA=`
  PREFS.efectos=false;PREFS.bandejaDados=false;
  const caja0=(t)=>{const p=Q('#curpanel'),s=Q('#cursb .sb');if(!p||!s){ok(t+': hay panel y statblock',false);return;}

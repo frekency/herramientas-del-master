@@ -31,7 +31,7 @@ function updPinta(x){
   m.textContent=T(UPD_TXT[x.estado]||UPD_TXT.inactivo)+(x.version?' ('+x.version+')':'');
   const i=$('[data-act="updinstalar"]'),a=$('[data-act="updabrir"]');if(i)i.hidden=x.estado!=='lista';if(a)a.hidden=x.estado!=='aviso';
 }
-function updRefresca(){const us=$('#upd-solo');if(!us)return;us.hidden=UPD;$('#upd-box').querySelectorAll('button').forEach(e=>{e.disabled=!UPD;});if(UPD)window.__AppShell.actualizar.estado().then(updPinta).catch(()=>{});else $('#upd-msg').textContent='';}
+function updRefresca(){const c=$('#upd-box');if(!c)return;c.querySelectorAll('button').forEach(e=>{e.disabled=!UPD;});if(UPD)window.__AppShell.actualizar.estado().then(updPinta).catch(()=>{});else $('#upd-msg').textContent='';}
 let updManual=false;
 if(UPD){window.__AppShell.actualizar.onEstado(x=>{updPinta(x);if(updManual&&['al-dia','sin-configurar','error'].includes(x.estado)){updManual=false;toast(T(UPD_TXT[x.estado]),5000);}if(x.estado==='lista')toast(T('Versión nueva descargada: se instalará al cerrar la app.'),7000);else if(x.estado==='aviso')toast(T('Hay una versión nueva. En este sistema se instala a mano desde la página de la versión.'),7000);});}
 /* carpeta de imágenes del escritorio: tokens (tok/) y ambientaciones (img/) a tamaño completo, por nombre en inglés */
@@ -51,8 +51,8 @@ async function imCarga(){
   imApply();try{render();}catch{}try{refreshCompView();}catch{}
 }
 async function imPrefs(){
-  const solo=$('#im-solo');if(!solo)return;solo.hidden=IMES;
-  $('#im-box').querySelectorAll('button').forEach(e=>{e.disabled=!IMES;});
+  const c0=$('#im-box');if(!c0)return;
+  c0.querySelectorAll('button').forEach(e=>{e.disabled=!IMES;});
   let c='';if(IMES){try{c=await window.__AppShell.imagenes.carpeta();}catch{}}
   $('#im-carpeta').textContent=IMES?(c?T('Carpeta')+': '+c+(IMGIDX?' · '+Object.keys(IMGIDX).length+' criaturas':''):T('Todavía no has elegido carpeta.')):'';
 }

@@ -47,9 +47,33 @@ test('objetos: los macizos tapan la vista y el paso; se ponen y se quitan, y los
   assert.equal(P.cosaEn(c,4.5,2.5),0);assert.equal(P.quitaCosa(c,0).e,undefined);
   assert.equal(P.ponCosa(P.vacio(),{k:'dragon',x:1,y:1}).e,undefined);
 });
+test('objetos: cada uno puede cortar el paso, la vista, las dos cosas o nada',()=>{
+  const con=(k,b)=>P.configura(P.ponCosa(P.vacio(),{k,x:4.5,y:2.5,t:1}),0,{b}),mira=p=>[va(p)[en(4,2)]<0,!ve(p)[en(7,2)]];
+  assert.deepEqual([0,1,2,3].map(b=>mira(con('mesa',b))),[[false,false],[true,false],[false,true],[true,true]]);assert.deepEqual(mira(con('columna',0)),[false,false]);
+  assert.equal(con('columna',3).e[0].b,undefined,'lo de su clase no se guarda');assert.equal(con('columna',0).e[0].b,0);assert.equal(P.norm({...P.vacio(),e:[{k:'mesa',x:1,y:1,b:9,so:{s:'http://x.y/a.mp3'}}]}).e[0].b,undefined);
+  const O=W.ObjetosMapa,u='https://x.y/roca.png',k=O.idDe(u),o=O.propioOk({id:k,n:'Roca',g:'Exterior',t:2,u,b:3,lz:'vela',so:{s:'agua',v:500,r:3}});assert.deepEqual(plano([o.b,o.lz,o.so]),[3,'vela',{s:'agua',v:100,r:3}]);
+  const p=P.norm({...P.vacio(),im:{[k]:{n:'Roca',g:'Exterior',t:2,u}},e:[{k,x:5,y:2,t:2,b:1}]}),d=va(p,{x:0,y:2});assert.deepEqual([d[en(4,1)],d[en(5,2)]],[-1,-1],'una imagen de internet ocupa su hueco entero');assert.ok(d[en(7,2)]>0);
+});
+test('objetos: cualquiera puede dar luz; es suya, no se queda encerrada y se quita sin quitarlo',()=>{
+  let p=P.configura(P.ponCosa({...P.vacio(),amb:0},{k:'columna',x:4.5,y:2.5,t:1}),0,{luz:'antorcha'});
+  assert.equal(P.luzDe(p,p.e[0]),0);assert.equal(P.fuegoDe(p,p.l[0]),0);assert.equal(niv(p)[en(7,2)],2,'una columna que brilla alumbra a su alrededor');
+  assert.ok(P.poligono(p,10,5,{x:4.5,y:2.5,r:4,luz:true}).some(([x])=>x>7));
+  p=P.configura(p,0,{luz:'vela'});assert.deepEqual([p.l.length,p.l[0].k],[1,'vela']);assert.equal(P.quitaTipo(p,'Luces','vela').e.length,1);
+  p=P.configura(p,0,{luz:''});assert.equal(p.l.length,0);assert.equal(p.e[0].lz,undefined);
+  const h=P.ponLuz(P.ponCosa(P.vacio(),{k:'mesa',x:1.5,y:1.5}),{x:1.5,y:1.5,k:'antorcha'});assert.equal(P.luzDe(h,h.e[0]),-1,'una luz puesta sobre una mesa no es de la mesa');
+});
+test('objetos: el sonido baja con la distancia, no se repite y un fuego apagado calla',()=>{
+  let p=P.vacio();for(const x of [2.5,8.5])p=P.ponCosa(p,{k:'hoguera',x,y:2.5,so:{s:'fuego',v:50,r:4}});const v=o=>(P.suenan(p,o)[0]||{}).v;
+  assert.equal(P.suenan(p,[]).length,1);assert.equal(v([]),.5);assert.equal(v([[2.5,2.5]]),.5);assert.equal(v([[2.5,5.5]]),.25);assert.equal(v([[30,30]]),undefined);
+  p=P.cambiaLuz(P.configura(P.quitaCosa(p,1),0,{luz:'hoguera'}),0,{off:true});assert.equal(v([]),undefined);
+});
+test('objetos: lo que hacen se conserva en la partida al corregir el mapa, salvo que se cambie a propósito',()=>{
+  const a=P.ponCosa(P.vacio(),{k:'mesa',x:3.5,y:2.5}),vivo=P.configura(a,0,{b:1,so:{s:'agua'}});
+  assert.equal(P.fusiona({...a,amb:1},vivo,a).e[0].b,1);assert.equal(P.fusiona({...a,amb:1},vivo,a).e[0].so.s,'agua');assert.equal(P.fusiona(P.configura(a,0,{b:2}),vivo,a).e[0].b,2);
+});
 test('objetos: todos tienen dibujo en los dos estilos, siempre el mismo, y están en el encargo para la IA de imágenes',()=>{
   const O=W.ObjetosMapa,doc=read('iconos-para-ia.md');assert.equal(new Set(O.LISTA.map(e=>e.id)).size,O.LISTA.length);
-  for(const e of O.LISTA){assert.ok(O.GRUPOS.includes(e.g),e.id);if(e.id==='texto')continue;
+  for(const e of O.LISTA){assert.ok(O.GRUPOS.includes(e.g),e.id);if(P.conTexto(e.id))continue;
     for(const {id} of O.ESTILOS){const d=O.dibujo(e.id,id);assert.match(d,/^<path/,e.id);assert.doesNotMatch(d,/NaN|undefined/,e.id);}
     assert.ok(doc.includes('| `'+e.id+'` | '+e.n+' |'),e.id+' falta en iconos-para-ia.md');}
   const p=P.ponCosa(P.ponCosa(P.vacio(),{k:'mesa',x:1,y:1}),{k:'mesa',x:3,y:3});
@@ -87,6 +111,19 @@ test('capas: salen de lo que hay, por clases y tipos, con los ocultos contados',
   assert.deepEqual(plano(c.find(x=>x.id==='Muebles').tipos.map(t=>[t.k,t.L])),[['mesa',[1]],['silla',[2,3]]]);
   const o=P.ocultaCosas(p,e=>e.k==='silla',true);assert.deepEqual(plano(o.e.map(e=>!!e.oc)),[true,false,true,true]);
   assert.equal(P.borraEn(p,3,3,.3,k=>k!=='Muebles'),p,'lo que no se puede tocar no se borra');assert.equal(P.borraEn(p,3,3,.3).e.length,3);
+});
+test('quitar desde las capas: uno o todos los de un tipo; el fuego con su luz, la puerta deja pared',()=>{
+  let p=casa(0);for(const e of [{k:'marca',x:1.5,y:1.5},{k:'marca',x:3.5,y:3.5},{k:'brasero',x:7.5,y:2.5}])p=P.ponCosa(p,e);p=P.ponLuz(p,{x:7.5,y:2.5,k:'antorcha'});
+  assert.deepEqual(plano(P.quitaTipo(p,'Señales','marca',0).e.map(e=>[e.k,e.x])),[['marca',3.5],['brasero',7.5]]);assert.deepEqual(plano(P.quitaTipo(p,'Señales','marca').e.map(e=>e.k)),['brasero']);
+  const f=P.quitaTipo(p,'Magia y culto','brasero');assert.equal(f.l.length,0);assert.equal(f.e.length,2);const l=P.quitaTipo(p,'Luces','antorcha');assert.equal(l.l.length,0);assert.equal(l.e.length,2);
+  assert.equal(P.quitaTipo(p,'Magia y culto','brasero',-1,c=>c!=='Luces').l.length,1,'una capa bloqueada no se toca');
+  const q=P.quitaTipo(p,'Puertas','p');assert.equal(puerta(q),-1);assert.ok(q.m.length);assert.equal(P.quitaTipo(p,'Paredes','m').m.filter(s=>s[0]==='m').length,0);
+  assert.equal(P.quitaTipo(p,'Muebles','mesa'),p);assert.equal(P.quitaTipo(p,'Señales','marca',2),p,'un índice de otro tipo no quita nada');
+});
+test('una letra o un número: corto, se dibuja en su círculo y no va en la leyenda ni al lienzo',()=>{
+  const p=P.ponCosa(P.vacio(),{k:'letra',x:1.5,y:1.5,n:' 12bis '});assert.equal(p.e[0].n,'12b');assert.equal(P.ponCosa(P.vacio(),{k:'letra',x:1,y:1,n:' '}).e,undefined);
+  assert.match(P.svgCosas(p),/pl-le.*>12b</);assert.match(P.svgCosas(P.ponCosa(P.vacio(),{k:'letra',x:1,y:1,n:'<'})),/&lt;/);assert.equal(P.leyenda(p).length,0);assert.deepEqual(P.norm(p),p);
+  assert.match(P.svgMesa(P.ponCosa(p,{k:'hoguera',x:5,y:5})),/pl-le/,'con algo en movimiento sigue en la imagen de la mesa');
 });
 test('la leyenda de los jugadores no nombra lo oculto, lo que tapa la niebla ni una puerta secreta',()=>{
   let p=casa(0);for(const e of [{k:'trampa',x:1.5,y:1.5,oc:true},{k:'mesa',x:3.5,y:3.5},{k:'altar',x:8.5,y:3.5},{k:'texto',x:2,y:2,n:'Aquí'}])p=P.ponCosa(p,e);p=P.pon(p,['s',2,0,3,0,0]);
@@ -229,6 +266,14 @@ test('objetos de internet: el plano lleva lo suyo, solo entran enlaces https y a
   assert.ok(P.capas(p).some(c=>c.id==='Exterior'&&c.n===3));assert.ok(P.leyenda(p).some(x=>x.n==='Llama b azul'));
   // con copia en la cuenta, la copia; al quitarla del catálogo, el mapa sigue igual
   const c='data:image/webp;base64,AAAA';O.cuenta([O.propioOk({id:k,n:'Llama',g:'Exterior',t:3,u})],{[k]:c});assert.equal(P.imagenes(p)[0].src,c);O.cuenta([]);assert.ok(P.imagenes(p).length);
+});
+test('objetos de internet: el ajuste del dibujo cambia lo que se ve, no las casillas que ocupa',()=>{
+  const O=W.ObjetosMapa,u='https://x.y/fuego.gif',k=O.idDe(u),q=o=>plano(O.propioOk({id:k,n:'Fuego',g:'Exterior',t:2,u,...o}));
+  assert.deepEqual(q({z:1,dx:0,dy:0}),q({}),'sin ajustar no se guarda nada');assert.deepEqual([q({z:99}).z,q({z:0}).z,q({dx:-9}).dx,q({z:'x'}).z],[4,.25,-2,undefined]);
+  const p=P.norm({...P.vacio(),im:{[k]:{n:'Fuego',g:'Exterior',t:2,u,z:2,dx:.5}},e:[{k,x:5,y:5,t:2},{k,x:9,y:9,t:2,g:90}]});
+  assert.deepEqual(plano(p.im[k]),{n:'Fuego',g:'Exterior',t:2,u,z:2,dx:.5});assert.deepEqual(plano(P.mide(p.e[0])),[2,2]);assert.equal(P.cosaEn(p,7,5),-1);
+  assert.deepEqual(plano(P.imagenes(p)[0].o),[[6,5,4,0],[9,10,4,90]],'a la mesa va la imagen ya ajustada, girada con su hueco');
+  assert.match(P.svgCosas(p),/x="-0.5" y="-1" width="2" height="2"/);assert.match(P.icono(k,'tinta',true),/x="-0.5" y="-0.5" width="1"/,'en el catálogo sale entera');
 });
 test('WebP animado: junta fotogramas quietos con su duración y su transparencia',()=>{
   const {webpAnimado}=new Function(read('js/mapas/webp-animado.js').replace(/^export .*$/m,'')+';return {webpAnimado};')();

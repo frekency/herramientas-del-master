@@ -7,10 +7,8 @@
 .pjhoja::before,.pjhoja::after{content:"";position:absolute;top:9px;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--pj) 65%,#fff) 0 25%,var(--pj) 60%,color-mix(in srgb,var(--pj) 55%,#000));box-shadow:1px 3px 4px rgb(0 0 0/.5)}   /* chinchetas del color de la clase */
 .pjhoja::before{left:22px}.pjhoja::after{right:22px}
 /* El color de la clase (--pj) solo toca unos detalles de la hoja: chinchetas, borde de las características, línea del nombre, pestaña activa y el icono del retrato. El resto sigue con la paleta clara/oscura de siempre. */
-.pjtab[aria-selected=true]{border-bottom-color:color-mix(in srgb,var(--pj) 75%,#000)}
-.pjrol .pjname{border-bottom-color:color-mix(in srgb,var(--pj) 85%,transparent)}
 .pjlay{display:grid;grid-template-columns:minmax(250px,310px) minmax(0,1fr);gap:22px;align-items:start}
-.pjres{display:flex;flex-direction:column;gap:12px;position:sticky;top:8px}
+.pjres{display:flex;flex-direction:column;position:sticky;}
 .pjrethd{display:flex;justify-content:space-between;align-items:flex-start}
 .pjfoto{width:128px;height:128px;padding:4px;border:0;cursor:pointer;background:#4a4f60;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);display:grid;place-items:center}
 @media print{.pjfoto{background:#1c2740}}
@@ -33,7 +31,6 @@
 .pjinsp:hover svg path{stroke:var(--fg)}
 .pjrol .pjmuerte{display:flex;flex-direction:column;align-items:stretch;margin-left:0;gap:0}
 .pjrol .pjmuerte .pjlbl{text-align:left;margin-bottom:2px}
-.pjcao{font-size:11px;color:var(--muted);letter-spacing:0;font-variant:normal;max-width:150px}
 .pjcirc.pjcans6{gap:7px}.pjcirc.pjcans6 .pjc{width:18px;height:18px}
 .pjmrow.cans .pjc.on{background:var(--warn);border-color:var(--warn)}
 .pjmrow{display:flex;justify-content:space-between;align-items:center;padding:5px 0}
@@ -196,7 +193,9 @@
 .pjrol .pjatt small{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .pjrol .pjauto .pjatt .rl,.pjrol .pjauto .pjatt>b{box-sizing:border-box;min-width:96px;text-align:center;line-height:1.5}
 .pjrol .pjauto .pjatt>b{padding:1px 8px;border:1px solid transparent;font-weight:600}
-@media (max-width:560px){.pjrol .pjauto{grid-template-columns:108px minmax(0,1fr)}.pjrol .pjauto .pjatn{grid-column:1/-1;margin-bottom:2px}}
+/* manda el ancho de la página del libro, no el de la ventana: en una página estrecha el nombre va arriba, a todo lo ancho */
+.pjrol .pjlist:has(>.pjauto){container-type:inline-size}
+@container (max-width:480px){.pjrol .pjauto{grid-template-columns:108px minmax(0,1fr)}.pjrol .pjauto .pjatn{grid-column:1/-1;margin-bottom:2px}}
 .pjrol .act .rl{text-decoration:none;font-size:15px;padding:1px 8px;border:1px solid var(--line);border-radius:8px;color:var(--fg);background:none;cursor:pointer}
 .pjrol .act .rl:hover{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
 .pjrol .rl.pjrl{text-decoration:none;font-size:15px;padding:1px 8px;min-width:42px;text-align:center;border-radius:8px;border:1px solid var(--line);background:var(--surface-2,transparent);color:var(--fg);cursor:pointer}
@@ -219,13 +218,12 @@
 .pjrol .pjsvl b{font-weight:600}
 .pjfijo{display:inline-block;padding:6px 0;border-bottom:1px solid var(--line);min-width:120px}
 .pjelige{display:flex;flex-direction:column;gap:4px;font-variant:small-caps;letter-spacing:.06em;color:var(--accent)}
-.pjw-opc .pjven{margin:4px 0;font-size:13px;color:var(--fg)}
 .pjlim{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:baseline;margin:4px 0 0;font-size:12px;color:var(--muted)}
 .pjw-opc .pjlim{grid-column:2}
 .pjtag.pend{border-color:var(--accent);color:var(--accent)}
 .pjelige select{font-variant:normal;letter-spacing:0}
 @media (max-width:1100px){.pjinvg{grid-template-columns:1fr}.pjinvg>.pjinvb{grid-column:1;grid-row:auto}}
-@media (max-width:860px){.pjlay{grid-template-columns:1fr}.pjres{position:static}.pjtabs{max-width:100%}.pjrol{padding:12px}}
+@media (max-width:860px){.pjlay{grid-template-columns:1fr}.pjres{position:static}.pjtabs{max-width:100%}}
 .pjlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .pjsplv{margin:14px 0 0}
 .pjsplv>h4{display:flex;align-items:baseline;gap:8px;margin:0 0 4px;padding-bottom:4px;border-bottom:1px solid var(--line);font-size:14px}
@@ -258,11 +256,8 @@
 .pjvuelto{margin:0;font-size:12px;line-height:1.4;color:var(--muted);text-wrap:pretty}
 .pjmnota{font-style:italic}
 .pjmhist .pjlist li{align-items:flex-start}
-.pjresmuerto{display:flex;flex-direction:column;gap:8px}
-.pjresmuerto .pjname{font-size:22px}
 .pjmuerto .pjfoto img,.pjmuerto .pjfoto .pjav{filter:grayscale(1)}
 .pjmuerto .pjpan:not([data-p="dm"]) :is(input,select,textarea,button){pointer-events:none;opacity:.7}
-.pjcard.pjmuertoc{filter:grayscale(.85);opacity:.8}
 .pjrevl{display:grid;gap:8px}
 .pjrevl .btn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;height:auto;padding:10px 14px}
 .pjrevl .btn small{color:var(--muted);font-weight:400}
@@ -320,8 +315,8 @@
 .pjlist li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
 /* filas con texto (rasgos, dotes, recursos): una línea fina entre cada una, el nombre arriba y la descripción debajo con aire, la × alineada con el nombre */
 .pjrol .pjfilas{gap:0}
-.pjrol .pjfilas>li{align-items:flex-start;padding:14px 0;border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
-.pjrol .pjfilas>li:first-child{border-top:0;padding-top:6px}
+.pjrol .pjfilas>li{align-items:flex-start;border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.pjrol .pjfilas>li:first-child{border-top:0;}
 .pjrgrp{margin-top:34px}.pjrgrp:first-child{margin-top:4px}
 .pjrol .pjrgrp>.pjsubt{margin:0 0 6px;padding-bottom:9px;border-bottom:2px solid var(--line);display:flex;align-items:baseline;gap:10px}
 .pjrol .pjrgrp>.pjsubt small{margin-left:auto}
@@ -425,6 +420,7 @@
 .epbox:first-child input{font-family:var(--f-display);font-size:22px;font-weight:700}
 .epbox h3{margin:0;font-family:var(--f-display);font-size:19px;font-weight:700;color:var(--accent)}
 .eprow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.eprow>[data-act="epgen"]{align-self:flex-end}
 .eprow label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
 .eprow input,.eprow select,.epbox input,.epbox select{background:var(--surface-2);border:1px solid var(--line);border-radius:7px;padding:6px 8px;color:var(--fg);min-width:0}
 .eprow input[type=number]{width:72px}
@@ -516,7 +512,7 @@
   .pjrol .pjtabs{width:100%;margin:0 0 6px;padding:10px 16px;scroll-snap-type:x proximity;scrollbar-width:none}
   .pjrol .pjtab{font-size:15px;padding:6px 8px;scroll-snap-align:center}
   .pjlay{display:flex;flex-direction:column;align-items:stretch;gap:12px}
-  .pjres:not(.pjresmuerto){display:contents}
+  .pjres{display:contents}
   .pjid{order:1}
   .pjidtx{gap:4px}
   .pjrol .pjid .pjname{font-size:26px}
@@ -539,8 +535,8 @@
   #pjm-body>.pjrow:has(>[data-act=pjlvgo]){position:sticky;bottom:-14px;z-index:2;margin:0 -14px;padding:10px 14px;background:var(--surface,var(--bg));border-top:1px solid var(--line)}   /* Subir de nivel: «Subir» y «Cancelar» siempre a la vista */
   .pjrol label:has(>[data-pjspprep]){min-height:44px;display:inline-flex;align-items:center;gap:8px}   /* «Preparado» con área de 44 px */   /* «Inteligencia» no cabe en un tercio y se pisaba con la CD: la aptitud ocupa su fila y CD y Ataque comparten la siguiente */
   /* Fuera de Combate la columna fija (espacios, descansos, muerte, cansancio y la franja de CA) tapaba más de dos pantallas antes del contenido: se queda lo esencial (identidad y PG) y las pestañas siguen a la vista */
-  .pjsheet:not([data-tab=combate]) .pjres:not(.pjresmuerto)>.pjfilas,.pjsheet:not([data-tab=combate]) .pjres:not(.pjresmuerto)>.pjdesc,.pjsheet:not([data-tab=combate]) .pjres:not(.pjresmuerto)>.pjbox,
-  .pjsheet:not([data-tab=combate]) .pjres:not(.pjresmuerto)>.pjmuerte,.pjsheet:not([data-tab=combate]) .pjmain>.pjstrip:first-child{display:none}
+  .pjsheet:not([data-tab=combate]) .pjres>.pjfilas,.pjsheet:not([data-tab=combate]) .pjres>.pjdesc,.pjsheet:not([data-tab=combate]) .pjres>.pjbox,
+  .pjsheet:not([data-tab=combate]) .pjres>.pjmuerte,.pjsheet:not([data-tab=combate]) .pjmain>.pjstrip:first-child{display:none}
   .pjsheet:not([data-tab=combate]) .pjtabs{position:sticky;top:calc(var(--barh,64px) + 2px);z-index:5}
   .pjrol .pjname,.pjrol select{min-height:44px}.pjrol .btn.sm{min-width:44px}
   .pjrol .rl.pjrl{min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}

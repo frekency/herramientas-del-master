@@ -146,7 +146,7 @@ test('mapa táctico: lo que se mueve y su resplandor llegan acotados, y lo que n
 test('mapa táctico: los objetos que son una imagen entran por enlace https o incrustados, y con sitio y tamaño acotados', () => {
   const tac = { w: 2800, h: 1960, casilla: 70, ox: 0, oy: 0, cols: 40, filas: 28, x0: 0, y0: 0, x1: 1, y1: 1, real: false };
   const capa = imgs => validar({ tipo: 'escena', capas: [{ tipo: 'mapa', id: 'm', x: 0, y: 0, w: 100, h: 100, tac, tokens: [], imgs }] }).capas[0];
-  assert.deepEqual(capa([{ src: 'https://x.y/a.gif', o: [[1.5, 2, 3, 90], 'x', [9999, 'x', 99, -5]], n: 'secreto' }, { src: PNG, o: [[1, 1, 1, 0]] }]).imgs, [{ src: 'https://x.y/a.gif', o: [[1.5, 2, 3, 90], [401, 0, 12, 0]] }, { src: PNG, o: [[1, 1, 1, 0]] }]);
+  assert.deepEqual(capa([{ src: 'https://x.y/a.gif', o: [[1.5, 2, 3, 90], 'x', [9999, 'x', 99, -5]], n: 'secreto' }, { src: PNG, o: [[1, 1, 1, 0]] }]).imgs, [{ src: 'https://x.y/a.gif', o: [[1.5, 2, 3, 90], [440, 0, 48, 0]] }, { src: PNG, o: [[1, 1, 1, 0]] }]);
   for (const src of ['http://x.y/a.gif', 'javascript:alert(1)', 'https://x.y/a"b', 'data:image/svg+xml;base64,AAAA', 5]) assert.ok(!('imgs' in capa([{ src, o: [[1, 1, 1, 0]] }])), String(src));
   assert.ok(!('imgs' in capa('x')));
 });

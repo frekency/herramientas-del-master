@@ -1,99 +1,83 @@
-/* ===== Portada: la trasera de la pantalla del máster (cuero con costuras y pliegues) ===== */
-:root[data-skin="limpio"]{--cuero:#2a211c;--cuero-2:#201915;--cuero-pliegue:rgb(0 0 0/.5);--cuero-costura:rgb(226 200 156/.3)}
-@media print{:root[data-skin="limpio"]{--cuero:#4a3a30;--cuero-2:#3a2d25;--cuero-costura:rgb(226 200 156/.42)}}
-
-/* chinchetas: cada nota va clavada al cuero */
-
-/* escrito a mano: las notas de la portada llevan letra de bolígrafo */
-
-/* esquina doblada: el pico inferior derecho está plegado y deja ver el cuero */
-/* un pliegue marcado en una nota, como papel que ha vivido en la mochila */
-
-/* cada nota es un papel distinto */
-/* Campaña: post-it amarillo, chincheta roja, esquina doblada abajo a la derecha (ya definido) */
-/* Personajes: nota rosa con pliegue; chincheta azul descentrada y esquina doblada a la izquierda */
-/* Compendio: hoja de cuaderno arrancada de la espiral, con renglones, margen rojo y cinta */
-/* Utilidades: ficha verde con cinta en la esquina y la marca de una taza de café */
-
+/* ===== Campos de formulario y móvil ===== */
 /* texto sobre el resaltado amarillo: tinta oscura en los dos modos */
-[data-skin="limpio"] .now .who,[data-skin="limpio"] .row.cur .name,[data-skin="limpio"] .dc,[data-skin="limpio"] .advsel button.on,[data-skin="limpio"] .qb:hover,[data-skin="limpio"] .rl:hover,[data-skin="limpio"] ::selection{color:var(--on-hl)}
+:root .now .who,:root .row.cur .name,:root .dc,:root .advsel button.on,:root .qb:hover,:root .rl:hover,:root ::selection{color:var(--on-hl)}
 
 /* campos de formulario: línea inferior, como rellenar un impreso; al escribir se resaltan en amarillo */
-[data-skin="limpio"] label.f input:not([type=checkbox]):not([type=radio]),[data-skin="limpio"] label.f select,[data-skin="limpio"] label.f textarea,[data-skin="limpio"] .cptext,[data-skin="limpio"] .bfilters input,[data-skin="limpio"] .bfilters select,[data-skin="limpio"] .frow input[type=text],[data-skin="limpio"] #md-url,[data-skin="limpio"] .books input[type=url],[data-skin="limpio"] .vbody select,[data-skin="limpio"] .skin select,[data-skin="limpio"] .pjver select,[data-skin="limpio"] .pjpermg select,[data-skin="limpio"] .grprow select,[data-skin="limpio"] .grpmv select,[data-skin="limpio"] .pcpj select,[data-skin="limpio"] .grpadd select,[data-skin="limpio"] .grpadd input,[data-skin="limpio"] .grpnew input,[data-skin="limpio"] .grpnew select,[data-skin="limpio"] .pjbox input:not([type=checkbox]):not([type=file]):not([type=radio]),[data-skin="limpio"] .pjbox select,[data-skin="limpio"] .pjbox textarea,[data-skin="limpio"] .pjm input:not([type=checkbox]):not([type=file]):not([type=radio]),[data-skin="limpio"] .pjm select,[data-skin="limpio"] .pjsec select,[data-skin="limpio"] .eprow input:not([type=checkbox]):not([type=radio]),[data-skin="limpio"] .eprow select,[data-skin="limpio"] .epbox input:not([type=checkbox]):not([type=radio]),[data-skin="limpio"] .epbox select{background-color:transparent;border:0;border-bottom:1.5px solid color-mix(in srgb,var(--fg) 45%,transparent);border-radius:0;box-shadow:none;min-height:38px;padding:6px 2px;color:var(--fg);font-size:var(--t-base)}
-[data-skin="limpio"] label.f input:not([type=checkbox]):not([type=radio]):focus,[data-skin="limpio"] label.f select:focus,[data-skin="limpio"] label.f textarea:focus,[data-skin="limpio"] .cptext:focus,[data-skin="limpio"] .bfilters input:focus,[data-skin="limpio"] .bfilters select:focus,[data-skin="limpio"] .frow input[type=text]:focus,[data-skin="limpio"] #md-url:focus,[data-skin="limpio"] .books input[type=url]:focus,[data-skin="limpio"] .vbody select:focus,[data-skin="limpio"] .skin select:focus,[data-skin="limpio"] .pjver select:focus,[data-skin="limpio"] .pjpermg select:focus,[data-skin="limpio"] .grprow select:focus,[data-skin="limpio"] .grpmv select:focus,[data-skin="limpio"] .pcpj select:focus,[data-skin="limpio"] .grpadd select:focus,[data-skin="limpio"] .grpadd input:focus,[data-skin="limpio"] .grpnew input:focus,[data-skin="limpio"] .grpnew select:focus,[data-skin="limpio"] .pjbox input:not([type=checkbox]):not([type=file]):not([type=radio]):focus,[data-skin="limpio"] .pjbox select:focus,[data-skin="limpio"] .pjbox textarea:focus,[data-skin="limpio"] .pjm input:not([type=checkbox]):not([type=file]):not([type=radio]):focus,[data-skin="limpio"] .pjm select:focus,[data-skin="limpio"] .pjsec select:focus,[data-skin="limpio"] .eprow input:not([type=checkbox]):not([type=radio]):focus,[data-skin="limpio"] .eprow select:focus,[data-skin="limpio"] .epbox input:not([type=checkbox]):not([type=radio]):focus,[data-skin="limpio"] .epbox select:focus{background-color:var(--hl);color:var(--on-hl);border-bottom-color:var(--fg);padding-left:6px;outline:0}
-[data-skin="limpio"] label.f input:not([type=checkbox]):not([type=radio]):disabled,[data-skin="limpio"] label.f select:disabled,[data-skin="limpio"] label.f textarea:disabled,[data-skin="limpio"] .cptext:disabled,[data-skin="limpio"] .bfilters input:disabled,[data-skin="limpio"] .bfilters select:disabled,[data-skin="limpio"] .frow input[type=text]:disabled,[data-skin="limpio"] #md-url:disabled,[data-skin="limpio"] .books input[type=url]:disabled,[data-skin="limpio"] .vbody select:disabled,[data-skin="limpio"] .skin select:disabled,[data-skin="limpio"] .pjver select:disabled,[data-skin="limpio"] .pjpermg select:disabled,[data-skin="limpio"] .grprow select:disabled,[data-skin="limpio"] .grpmv select:disabled,[data-skin="limpio"] .pcpj select:disabled,[data-skin="limpio"] .grpadd select:disabled,[data-skin="limpio"] .grpadd input:disabled,[data-skin="limpio"] .grpnew input:disabled,[data-skin="limpio"] .grpnew select:disabled,[data-skin="limpio"] .pjbox input:not([type=checkbox]):not([type=file]):not([type=radio]):disabled,[data-skin="limpio"] .pjbox select:disabled,[data-skin="limpio"] .pjbox textarea:disabled,[data-skin="limpio"] .pjm input:not([type=checkbox]):not([type=file]):not([type=radio]):disabled,[data-skin="limpio"] .pjm select:disabled,[data-skin="limpio"] .pjsec select:disabled,[data-skin="limpio"] .eprow input:not([type=checkbox]):not([type=radio]):disabled,[data-skin="limpio"] .eprow select:disabled,[data-skin="limpio"] .epbox input:not([type=checkbox]):not([type=radio]):disabled,[data-skin="limpio"] .epbox select:disabled{opacity:.55}
+:root label.f input:not([type=checkbox]):not([type=radio]),:root label.f select,:root label.f textarea,:root .cptext,:root .bfilters input,:root .bfilters select,:root .frow input[type=text],:root #md-url,:root .books input[type=url],:root .skin select,:root .pjver select,:root .pjpermg select,:root .grprow select,:root .grpmv select,:root .pcpj select,:root .grpadd select,:root .grpadd input,:root .grpnew input,:root .grpnew select,:root .pjbox input:not([type=checkbox]):not([type=file]):not([type=radio]),:root .pjbox select,:root .pjbox textarea,:root .pjm input:not([type=checkbox]):not([type=file]):not([type=radio]),:root .pjm select,:root .eprow input:not([type=checkbox]):not([type=radio]),:root .eprow select,:root .epbox input:not([type=checkbox]):not([type=radio]),:root .epbox select{background-color:transparent;border:0;border-bottom:1.5px solid color-mix(in srgb,var(--fg) 45%,transparent);border-radius:0;box-shadow:none;min-height:38px;padding:6px 2px;color:var(--fg);font-size:var(--t-base)}
+:root label.f input:not([type=checkbox]):not([type=radio]):focus,:root label.f select:focus,:root label.f textarea:focus,:root .cptext:focus,:root .bfilters input:focus,:root .bfilters select:focus,:root .frow input[type=text]:focus,:root #md-url:focus,:root .books input[type=url]:focus,:root .skin select:focus,:root .pjver select:focus,:root .pjpermg select:focus,:root .grprow select:focus,:root .grpmv select:focus,:root .pcpj select:focus,:root .grpadd select:focus,:root .grpadd input:focus,:root .grpnew input:focus,:root .grpnew select:focus,:root .pjbox input:not([type=checkbox]):not([type=file]):not([type=radio]):focus,:root .pjbox select:focus,:root .pjbox textarea:focus,:root .pjm input:not([type=checkbox]):not([type=file]):not([type=radio]):focus,:root .pjm select:focus,:root .eprow input:not([type=checkbox]):not([type=radio]):focus,:root .eprow select:focus,:root .epbox input:not([type=checkbox]):not([type=radio]):focus,:root .epbox select:focus{background-color:var(--hl);color:var(--on-hl);border-bottom-color:var(--fg);padding-left:6px;outline:0}
+:root label.f input:not([type=checkbox]):not([type=radio]):disabled,:root label.f select:disabled,:root label.f textarea:disabled,:root .cptext:disabled,:root .bfilters input:disabled,:root .bfilters select:disabled,:root .frow input[type=text]:disabled,:root #md-url:disabled,:root .books input[type=url]:disabled,:root .skin select:disabled,:root .pjver select:disabled,:root .pjpermg select:disabled,:root .grprow select:disabled,:root .grpmv select:disabled,:root .pcpj select:disabled,:root .grpadd select:disabled,:root .grpadd input:disabled,:root .grpnew input:disabled,:root .grpnew select:disabled,:root .pjbox input:not([type=checkbox]):not([type=file]):not([type=radio]):disabled,:root .pjbox select:disabled,:root .pjbox textarea:disabled,:root .pjm input:not([type=checkbox]):not([type=file]):not([type=radio]):disabled,:root .pjm select:disabled,:root .eprow input:not([type=checkbox]):not([type=radio]):disabled,:root .eprow select:disabled,:root .epbox input:not([type=checkbox]):not([type=radio]):disabled,:root .epbox select:disabled{opacity:.55}
 
 /* campos que faltaban: mismo estilo de línea */
-[data-skin="limpio"] .optsel select,[data-skin="limpio"] input.txt,[data-skin="limpio"] select.txt{background-color:transparent;border:0;border-bottom:1.5px solid color-mix(in srgb,var(--fg) 45%,transparent);border-radius:0;box-shadow:none;min-height:38px;padding:6px 2px;color:var(--fg);font-size:var(--t-base)}
-[data-skin="limpio"] .optsel select:focus,[data-skin="limpio"] input.txt:focus,[data-skin="limpio"] select.txt:focus{background-color:var(--hl);color:var(--on-hl);border-bottom-color:var(--fg);padding-left:6px;outline:0}
+:root .optsel select,:root input.txt,:root select.txt{background-color:transparent;border:0;border-bottom:1.5px solid color-mix(in srgb,var(--fg) 45%,transparent);border-radius:0;box-shadow:none;min-height:38px;padding:6px 2px;color:var(--fg);font-size:var(--t-base)}
+:root .optsel select:focus,:root input.txt:focus,:root select.txt:focus{background-color:var(--hl);color:var(--on-hl);border-bottom-color:var(--fg);padding-left:6px;outline:0}
 /* selectores con la flecha propia: la línea inferior les quita el relleno derecho y la flecha pisaba el texto («Nivel 1») */
-[data-skin="limpio"] :is(.pjbox,.pjm,.pjsec) select{padding-right:26px;text-overflow:ellipsis}
+:root :is(.pjbox,.pjm) select{padding-right:26px;text-overflow:ellipsis}
 /* red de seguridad: cualquier campo de texto, número, búsqueda o selector sin estilo propio usa la misma línea inferior (especificidad cero: lo que ya tiene diseño propio no cambia) */
-:where([data-skin="limpio"]) :where(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit],[type=reset],[type=image],[type=hidden]),select,textarea){background-color:transparent;border:0;border-bottom:1.5px solid color-mix(in srgb,var(--fg) 45%,transparent);border-radius:0;box-shadow:none;min-height:36px;padding:6px 2px;color:var(--fg);font:inherit;font-size:var(--t-base)}
-:where([data-skin="limpio"]) :where(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit],[type=reset],[type=image],[type=hidden]),select,textarea):focus{background-color:var(--hl);color:var(--on-hl);border-bottom-color:var(--fg);padding-left:6px;outline:0}
-:where([data-skin="limpio"]) :where(input,select,textarea):disabled{opacity:.5}
-[data-skin="limpio"] select option,[data-skin="limpio"] select optgroup{background-color:var(--surface);color:var(--fg)}/* la lista desplegada no hereda el amarillo del foco */
-[data-skin="limpio"] select option:disabled{color:var(--muted)}
+:where(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit],[type=reset],[type=image],[type=hidden]),select,textarea){background-color:transparent;border:0;border-bottom:1.5px solid color-mix(in srgb,var(--fg) 45%,transparent);border-radius:0;box-shadow:none;min-height:36px;padding:6px 2px;color:var(--fg);font:inherit;font-size:var(--t-base)}
+:where(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit],[type=reset],[type=image],[type=hidden]),select,textarea):focus{background-color:var(--hl);color:var(--on-hl);border-bottom-color:var(--fg);padding-left:6px;outline:0}
+:where(input,select,textarea):disabled{opacity:.5}
+:root select option,:root select optgroup{background-color:var(--surface);color:var(--fg)}/* la lista desplegada no hereda el amarillo del foco */
+:root select option:disabled{color:var(--muted)}
 
 /* ===== móvil: nada se pisa, nada se corta, todo se toca con el dedo ===== */
 @media (max-width:700px){
   /* objetivos táctiles de 44 px */
-  [data-skin="limpio"] label.f input:not([type=checkbox]):not([type=radio]),[data-skin="limpio"] label.f select,[data-skin="limpio"] label.f textarea,[data-skin="limpio"] .cptext,[data-skin="limpio"] .bfilters input,[data-skin="limpio"] .bfilters select,[data-skin="limpio"] .frow input[type=text],[data-skin="limpio"] #md-url,[data-skin="limpio"] .books input[type=url],[data-skin="limpio"] .vbody select,[data-skin="limpio"] .skin select,[data-skin="limpio"] .pjver select,[data-skin="limpio"] .pjpermg select,[data-skin="limpio"] .grprow select,[data-skin="limpio"] .grpmv select,[data-skin="limpio"] .pcpj select,[data-skin="limpio"] .grpadd select,[data-skin="limpio"] .grpadd input,[data-skin="limpio"] .grpnew input,[data-skin="limpio"] .grpnew select,[data-skin="limpio"] .pjbox input:not([type=checkbox]):not([type=file]):not([type=radio]),[data-skin="limpio"] .pjbox select,[data-skin="limpio"] .pjbox textarea,[data-skin="limpio"] .pjm input:not([type=checkbox]):not([type=file]):not([type=radio]),[data-skin="limpio"] .pjm select,[data-skin="limpio"] .pjsec select,[data-skin="limpio"] .eprow input:not([type=checkbox]):not([type=radio]),[data-skin="limpio"] .eprow select,[data-skin="limpio"] .epbox input:not([type=checkbox]):not([type=radio]),[data-skin="limpio"] .epbox select,[data-skin="limpio"] .optsel select,[data-skin="limpio"] input.txt,[data-skin="limpio"] select.txt{min-height:44px}
-  [data-skin="limpio"] .btn.sm,[data-skin="limpio"] summary.btn.sm,[data-skin="limpio"] .cmtabs button{min-height:44px}
-  [data-skin="limpio"] summary.btn.sm{min-width:44px}
-  [data-skin="limpio"] .cmtabs a{display:inline-flex;align-items:center;gap:6px;min-height:44px}
-  [data-skin="limpio"] input[type=color]{width:44px;height:44px}
-  [data-skin="limpio"] .sptable th button{display:block;padding:12px 4px;margin:-8px -4px}
-  [data-skin="limpio"] a.golink{padding:14px 12px;margin:-14px -6px}
-  [data-skin="limpio"] details>summary{min-height:44px;display:flex;align-items:center}
-  [data-skin="limpio"] .sptable td small{font-size:12px}
-  [data-skin="limpio"] .brand a{display:inline-flex;align-items:center;min-height:44px}
+  :root label.f input:not([type=checkbox]):not([type=radio]),:root label.f select,:root label.f textarea,:root .cptext,:root .bfilters input,:root .bfilters select,:root .frow input[type=text],:root #md-url,:root .books input[type=url],:root .skin select,:root .pjver select,:root .pjpermg select,:root .grprow select,:root .grpmv select,:root .pcpj select,:root .grpadd select,:root .grpadd input,:root .grpnew input,:root .grpnew select,:root .pjbox input:not([type=checkbox]):not([type=file]):not([type=radio]),:root .pjbox select,:root .pjbox textarea,:root .pjm input:not([type=checkbox]):not([type=file]):not([type=radio]),:root .pjm select,:root .eprow input:not([type=checkbox]):not([type=radio]),:root .eprow select,:root .epbox input:not([type=checkbox]):not([type=radio]),:root .epbox select,:root .optsel select,:root input.txt,:root select.txt{min-height:44px}
+  :root .btn.sm,:root summary.btn.sm,:root .cmtabs button{min-height:44px}
+  :root summary.btn.sm{min-width:44px}
+  :root .cmtabs a{display:inline-flex;align-items:center;gap:6px;min-height:44px}
+  :root input[type=color]{width:44px;height:44px}
+  :root .sptable th button{padding:12px 4px;}
+  :root a.golink{padding:14px 12px;}
+  :root details>summary{min-height:44px;display:flex;align-items:center}
+  :root .sptable td small{font-size:12px}
+  :root .brand a{display:inline-flex;align-items:center;min-height:44px}
   /* compendio: la tabla de criaturas enseña lo esencial (nombre, VD, CA, PG); tipo, tamaño y manual quedan en la ficha desplegable */
-  [data-skin="limpio"] .crtable thead th:nth-child(2),[data-skin="limpio"] .crtable thead th:nth-child(3),[data-skin="limpio"] .crtable thead th:last-child,
-  [data-skin="limpio"] .crtable tr.sprow td:nth-child(2),[data-skin="limpio"] .crtable tr.sprow td:nth-child(3),[data-skin="limpio"] .crtable tr.sprow td.src{display:none}
-  [data-skin="limpio"] .sptable th,[data-skin="limpio"] .sptable td{padding:8px 8px}
-  [data-skin="limpio"] .sptable tr.sprow td:first-child{min-width:0}
+  :root .crtable thead th:nth-child(2),:root .crtable thead th:nth-child(3),:root .crtable thead th:last-child,
+  :root .crtable tr.sprow td:nth-child(2),:root .crtable tr.sprow td:nth-child(3),:root .crtable tr.sprow td.src{display:none}
+  :root .sptable th,:root .sptable td{padding:8px 8px}
+  :root .sptable tr.sprow td:first-child{min-width:0}
   /* filtros: el buscador a todo el ancho y los selectores de dos en dos */
-  [data-skin="limpio"] .bfilters{display:flex;flex-wrap:wrap;gap:8px 12px}
-  [data-skin="limpio"] .bfilters input{flex:1 1 100%}
-  [data-skin="limpio"] .bfilters select{flex:1 1 calc(50% - 12px);min-width:0;max-width:none}
-  [data-skin="limpio"] .bfilters .btn{flex:1 1 100%}
+  :root .bfilters{display:flex;flex-wrap:wrap;gap:8px 12px}
+  :root .bfilters input{flex:1 1 100%}
+  :root .bfilters select{flex:1 1 calc(50% - 12px);min-width:0;max-width:none}
+  :root .bfilters .btn{flex:1 1 100%}
   /* opciones del combate: la etiqueta encima del selector, no aplastada a su lado */
-  [data-skin="limpio"] .opts label.optsel{flex-direction:column;align-items:stretch;gap:2px}
-  [data-skin="limpio"] .optsel select{width:100%}
+  :root .opts label.optsel{flex-direction:column;align-items:stretch;gap:2px}
+  :root .optsel select{width:100%}
   /* lista de campañas: el nombre a todo el ancho y las acciones debajo */
-  [data-skin="limpio"] .camprow{flex-wrap:wrap}
-  [data-skin="limpio"] .camprow .txt{flex:1 1 100%}
-  [data-skin="limpio"] .camprow .inline{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+  :root .camprow{flex-wrap:wrap}
+  :root .camprow .txt{flex:1 1 100%}
+  :root .camprow .inline{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 }
 
 /* ===== compendio en móvil: cada fila de la tabla pasa a ser una ficha (nombre grande y los datos debajo, con su etiqueta) ===== */
 @media (max-width:700px){
-  [data-skin="limpio"] .sptwrap:has(>.sptable:not(.tbgrid):not(.tbro):not(.crtable)){overflow-x:visible}
-  [data-skin="limpio"] .tbcard .inline{flex-wrap:wrap}
+  :root .sptwrap:has(>.sptable:not(.tbgrid):not(.tbro):not(.crtable)){overflow-x:visible}
+  :root .tbcard .inline{flex-wrap:wrap}
   /* columnas de las tablas aleatorias: caben más en pantalla estrecha y, si no caben, se ve que hay más a los lados */
-  [data-skin="limpio"] .tbgrid input{min-width:84px}
-  [data-skin="limpio"] .tbgrid td,[data-skin="limpio"] .tbgrid th{padding:3px 3px}
-  [data-skin="limpio"] .tbcolh{gap:0}
-  [data-skin="limpio"] .tbcolh .btn,[data-skin="limpio"] .tbcolh button{min-width:32px;padding:0 6px}
-  [data-skin="limpio"] .sptwrap:has(>.sptable.tbgrid),[data-skin="limpio"] .sptwrap:has(>.sptable.tbro){background:linear-gradient(to right,var(--surface) 30%,transparent) left center/36px 100% no-repeat local,linear-gradient(to left,var(--surface) 30%,transparent) right center/36px 100% no-repeat local,radial-gradient(farthest-side at 0 50%,rgb(0 0 0/.2),transparent) left center/12px 100% no-repeat scroll,radial-gradient(farthest-side at 100% 50%,rgb(0 0 0/.2),transparent) right center/12px 100% no-repeat scroll,var(--surface)}
-  [data-skin="limpio"] .tbcard .inline>.inline{flex-wrap:wrap}
-  [data-skin="limpio"] .sptable:not(.tbgrid):not(.tbro):not(.crtable),[data-skin="limpio"] .sptable:not(.tbgrid):not(.tbro):not(.crtable) tbody{display:block;width:100%}
-  [data-skin="limpio"] .sptable:not(.tbgrid):not(.tbro):not(.crtable) thead{display:none}
-  [data-skin="limpio"] .sptable:not(.tbgrid):not(.tbro):not(.crtable) tr.sprow{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px;padding:10px 12px;border-bottom:1px solid var(--line)}
-  [data-skin="limpio"] .sptable:not(.tbgrid):not(.tbro):not(.crtable) tr.sprow td{display:block;padding:0;border:0;white-space:normal;text-align:left;background:none}
-  [data-skin="limpio"] .sptable:not(.tbgrid):not(.tbro):not(.crtable) tr.sprow td:first-child{flex:1 1 100%;font-size:var(--t-l);font-weight:500;min-width:0}
-  [data-skin="limpio"] .sptable:not(.tbgrid):not(.tbro):not(.crtable) tr.sprow td:not(:first-child)::before{content:attr(data-l) ": ";color:var(--muted);font-size:var(--t-xs)}
-  [data-skin="limpio"] .sptable:not(.tbgrid):not(.tbro):not(.crtable) tr.sprow td:not(:first-child){font-size:var(--t-s)}
-  [data-skin="limpio"] .sptable:not(.tbgrid):not(.tbro):not(.crtable) tr.sprow td:empty,[data-skin="limpio"] .sptable:not(.tbgrid):not(.tbro):not(.crtable) tr.sprow td.c:not(:has(*)):empty{display:none}
-  [data-skin="limpio"] .sptable:not(.tbgrid):not(.tbro):not(.crtable) tr.sprow td.src{flex:1 1 100%;color:var(--muted);font-size:var(--t-xs)}
-  [data-skin="limpio"] .sptable:not(.tbgrid):not(.tbro):not(.crtable) tr.spdet,[data-skin="limpio"] .sptable:not(.tbgrid):not(.tbro):not(.crtable) tr.spdet>td{display:block;width:100%}
+  :root .tbgrid input{min-width:84px}
+  :root .tbgrid td,:root .tbgrid th{padding:3px 3px}
+  :root .tbcolh{gap:0}
+  :root .tbcolh .btn,:root .tbcolh button{min-width:32px;padding:0 6px}
+  :root .sptwrap:has(>.sptable.tbgrid),:root .sptwrap:has(>.sptable.tbro){background:linear-gradient(to right,var(--surface) 30%,transparent) left center/36px 100% no-repeat local,linear-gradient(to left,var(--surface) 30%,transparent) right center/36px 100% no-repeat local,radial-gradient(farthest-side at 0 50%,rgb(0 0 0/.2),transparent) left center/12px 100% no-repeat scroll,radial-gradient(farthest-side at 100% 50%,rgb(0 0 0/.2),transparent) right center/12px 100% no-repeat scroll,var(--surface)}
+  :root .tbcard .inline>.inline{flex-wrap:wrap}
+  :root .sptable:not(.tbgrid):not(.tbro):not(.crtable),:root .sptable:not(.tbgrid):not(.tbro):not(.crtable) tbody{display:block;width:100%}
+  :root .sptable:not(.tbgrid):not(.tbro):not(.crtable) thead{display:none}
+  :root .sptable:not(.tbgrid):not(.tbro):not(.crtable) tr.sprow{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px;padding:10px 12px;border-bottom:1px solid var(--line)}
+  :root .sptable:not(.tbgrid):not(.tbro):not(.crtable) tr.sprow td{display:block;padding:0;border:0;white-space:normal;text-align:left;background:none}
+  :root .sptable:not(.tbgrid):not(.tbro):not(.crtable) tr.sprow td:first-child{flex:1 1 100%;font-size:var(--t-l);font-weight:500;min-width:0}
+  :root .sptable:not(.tbgrid):not(.tbro):not(.crtable) tr.sprow td:not(:first-child)::before{content:attr(data-l) ": ";color:var(--muted);font-size:var(--t-xs)}
+  :root .sptable:not(.tbgrid):not(.tbro):not(.crtable) tr.sprow td:not(:first-child){font-size:var(--t-s)}
+  :root .sptable:not(.tbgrid):not(.tbro):not(.crtable) tr.sprow td:empty,:root .sptable:not(.tbgrid):not(.tbro):not(.crtable) tr.sprow td.c:not(:has(*)):empty{display:none}
+  :root .sptable:not(.tbgrid):not(.tbro):not(.crtable) tr.sprow td.src{flex:1 1 100%;color:var(--muted);font-size:var(--t-xs)}
+  :root .sptable:not(.tbgrid):not(.tbro):not(.crtable) tr.spdet,:root .sptable:not(.tbgrid):not(.tbro):not(.crtable) tr.spdet>td{display:block;width:100%}
 }
 
 @media (max-width:700px){
-  [data-skin="limpio"] .sptable tr.sprow td[data-e],[data-skin="limpio"] .sptable tr.sprow td:has(>.no:only-child){display:none!important}
-  [data-skin="limpio"] .sptable tr.sprow td[data-l="Nivel"]::before{content:none}
-  [data-skin="limpio"] .bfilters select{font-size:var(--t-m)}
+  :root .sptable tr.sprow td[data-e],:root .sptable tr.sprow td:has(>.no:only-child){display:none!important}
+  :root .sptable tr.sprow td[data-l="Nivel"]::before{content:none}
+  :root .bfilters select{font-size:var(--t-m)}
 }
 
 @media (max-width:700px){
@@ -105,29 +89,29 @@
 }
 
 @media (max-width:700px){
-  [data-skin="limpio"] .modline a,[data-skin="limpio"] #hs-app-otros,[data-skin="limpio"] .crumb a,[data-skin="limpio"] .pcsub a,[data-skin="limpio"] p.hint a,[data-skin="limpio"] #view-compendio p a,[data-skin="limpio"] #view-referencia p a{display:inline-flex;align-items:center;gap:4px;min-height:44px}
-  [data-skin="limpio"] .sptable th button{min-width:44px;min-height:44px;display:inline-flex;align-items:center;margin:-8px -4px}
+  :root .modline a,:root #hs-app-otros,:root .pcsub a,:root p.hint a,:root #view-compendio p a,:root #view-referencia p a{display:inline-flex;align-items:center;gap:4px;min-height:44px}
+  :root .sptable th button{min-width:44px;min-height:44px;display:inline-flex;align-items:center;margin:-8px -4px}
 }
-@media (max-width:700px){[data-skin="limpio"] a.golink{display:inline-flex;align-items:center;justify-content:center;min-width:44px;margin:-14px -10px -14px -6px}}
+@media (max-width:700px){:root a.golink{display:inline-flex;align-items:center;justify-content:center;min-width:44px;margin:-14px -10px -14px -6px}}
 
 /* ===== crítica 2026-11-25: costura con la portada, movimiento suave, estados vacíos y títulos a mano ===== */
 /* costura: la cabecera se cose al cuero de la portada */
-[data-skin="limpio"] .bar{border-bottom:4px solid var(--cuero,#4a3a30);box-shadow:0 2px 0 -1px color-mix(in srgb,var(--cuero,#4a3a30) 40%,transparent),var(--shadow)}
+:root .bar{border-bottom:4px solid var(--cuero,#4a3a30);box-shadow:0 2px 0 -1px color-mix(in srgb,var(--cuero,#4a3a30) 40%,transparent),var(--shadow)}
 /* títulos de cada pantalla, a mano y con subrayado de rotulador */
-[data-skin="limpio"] .vhead h2{font-family:'Kalam',var(--f-body,inherit),cursive;font-weight:700;font-size:30px;letter-spacing:0;line-height:1.1;display:inline-block;background:linear-gradient(transparent 62%,color-mix(in srgb,var(--hl) 80%,transparent) 62% 90%,transparent 90%);padding:0 6px;margin-left:-6px}
+:root .vhead h2{font-family:'Kalam',var(--f-body,inherit),cursive;font-weight:700;font-size:30px;letter-spacing:0;line-height:1.1;display:inline-block;background:linear-gradient(transparent 62%,color-mix(in srgb,var(--hl) 80%,transparent) 62% 90%,transparent 90%);padding:0 6px;margin-left:-6px}
 /* estados vacíos: un hueco para la nota, no una frase suelta */
-[data-skin="limpio"] .empty{border:2px dashed color-mix(in srgb,var(--fg) 28%,transparent);border-radius:6px;padding:28px 20px;margin:12px 0;font-family:'Kalam',var(--f-body,inherit),cursive;font-size:var(--t-l,17px);line-height:1.5;color:var(--muted)}
-[data-skin="limpio"] li.empty{list-style:none}
+:root .empty{border:2px dashed color-mix(in srgb,var(--fg) 28%,transparent);border-radius:6px;padding:28px 20px;margin:12px 0;font-family:'Kalam',var(--f-body,inherit),cursive;font-size:var(--t-l,17px);line-height:1.5;color:var(--muted)}
+:root li.empty{list-style:none}
 /* movimiento: las notas caen sobre el cuero una sola vez y se levantan al pasar el ratón */
 @media (prefers-reduced-motion:no-preference){
   @keyframes notaCae{from{opacity:0;translate:0 -26px;scale:1.06}60%{opacity:1}to{opacity:1;translate:0 0;scale:1}}
 }
-@media (max-width:700px){[data-skin="limpio"] .vhead h2{font-size:var(--t-xl,26px)}}
+@media (max-width:700px){:root .vhead h2{font-size:var(--t-xl,26px)}}
 
-[data-skin="limpio"] .chip .r{font-size:12px}
+:root .chip .r{font-size:12px}
 /* pulido: la franja «hoy» sin el doble filete rojo del skin antiguo; en móvil los botones a todo el ancho */
-[data-skin="limpio"] .hoy{border-top:1px solid var(--line);align-items:center}
-[data-skin="limpio"] .hoy b{font-weight:500;font-size:var(--t-xl)}
-@media (max-width:700px){[data-skin="limpio"] .hoy .btn{flex:1 1 100%;justify-content:center}}
+:root .hoy{border-top:1px solid var(--line);align-items:center}
+:root .hoy b{font-weight:500;font-size:var(--t-xl)}
+@media (max-width:700px){:root .hoy .btn{flex:1 1 100%;justify-content:center}}
 
 /* móvil: la cabecera ya no se queda fija tapando las pestañas (en combate sí, porque lleva el turno), y la pestaña activa se lee */

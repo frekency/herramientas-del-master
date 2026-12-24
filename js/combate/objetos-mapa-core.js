@@ -119,7 +119,7 @@ const LISTA=[
     ['vagoneta','Vagoneta minera',[['f',...[-.4,.4].map(x=>Q(.08,.56,x,0))],['m',Q(1,.05,0,-.17),Q(1,.05,0,.17),Q(.62,.5)],['g',Q(.48,.36)],['p',...motas('vagon',9,0,.15,.06)]]]]),
   ...G('Señales',[
     ['marca','Marca',[['r',P(-.34,-.2,-.2,-.34,0,-.14,.2,-.34,.34,-.2,.14,0,.34,.2,.2,.34,0,.14,-.2,.34,-.34,.2,-.14,0)]],{plano:true}],
-    ['texto','Rótulo',[]]])];
+    ['letra','Letra o número',[],{plano:true}],['texto','Rótulo',[]]])];   // sin figuras: los escribe Plano (conTexto)
 /* ---------- los estilos ---------- */
 const ESTILOS=[{id:'tinta',n:'Clásico'},{id:'color',n:'Moderno'}];
 const camino=(p,c)=>p.map(([x,y],i)=>(i?'L':'M')+r3(x)+' '+r3(y)).join('')+(c?'z':'');
@@ -142,14 +142,31 @@ function rayado({p},z,paso=.05){
 }
 const HECHOS=new Map(),mapa=new Map(LISTA.map(e=>[e.id,e]));
 /* ---------- los que añade el máster ----------
-   Una imagen de internet: {id: 'u-…' (sale de su enlace), n, g, t, u: el enlace}. Se conocen por dos caminos: los de su catálogo (cuenta, js/mapas/objetos-propios.js), que mandan, y los que trae un
+   Una imagen de internet: {id: 'u-…' (sale de su enlace), n, g, t, u: el enlace, z?, dx?, dy?}. `t` es lo que ocupa, como en los demás; z, dx y dy solo cambian lo que se ve: cuántas veces ese
+   hueco mide la imagen (1) y cuánto se aparta de su centro, en huecos (0). Se conocen por dos caminos: los de su catálogo (cuenta, js/mapas/objetos-propios.js), que mandan, y los que trae un
    mapa (registra, al sanear su plano). elemento(id) los da como a los demás, con propio:true y, si hay copia guardada, c: esa imagen. No tienen dibujo por capas: son una imagen (fuente) */
-const ENLACE=/^https:\/\/[^\s"'<>\\]{4,480}$/,PROPIO=/^u-[a-z0-9]{1,16}$/,propios=new Map(),deMapas=new Map();
+const ZOOM=4,ENLACE=/^https:\/\/[^\s"'<>\\]{4,480}$/,PROPIO=/^u-[a-z0-9]{1,16}$/,propios=new Map(),deMapas=new Map();
 const REPUESTO='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96"><rect x="8" y="14" width="80" height="68" rx="6" fill="#efe5ca" stroke="#22313d" stroke-width="5"/><circle cx="32" cy="37" r="8" fill="#22313d"/><path d="M14 74L42 48L56 62L68 50L82 66V76H14Z" fill="#22313d"/></svg>');
 const idDe=u=>{let a=5381,b=52711;for(let i=0;i<u.length;i++){const c=u.charCodeAt(i);a=Math.imul(a,33)^c;b=Math.imul(b,31)^c;}return 'u-'+(a>>>0).toString(36)+(b>>>0).toString(36);};
 function propioOk(o){
-  if(!o||typeof o!=='object'||!PROPIO.test(o.id)||typeof o.u!=='string'||!ENLACE.test(o.u))return null;const t=Number(o.t);
-  return {id:o.id,n:String(o.n??'').replace(/[\u0000-\u001f\u007f<>&"]/g,' ').replace(/\s+/g,' ').trim().slice(0,40)||'Objeto',g:GRUPOS.includes(o.g)?o.g:GRUPOS[0],t:t>=.25&&t<=12?t:1,u:o.u};
+  if(!o||typeof o!=='object'||!PROPIO.test(o.id)||typeof o.u!=='string'||!ENLACE.test(o.u))return null;const t=Number(o.t),en=(v,a,b,d)=>{v=Number(v??d);return Number.isFinite(v)?Math.round(Math.min(b,Math.max(a,v))*100)/100:d;},z=en(o.z,.25,ZOOM,1),dx=en(o.dx,-2,2,0),dy=en(o.dy,-2,2,0);
+  return {id:o.id,n:String(o.n??'').replace(/[\u0000-\u001f\u007f<>&"]/g,' ').replace(/\s+/g,' ').trim().slice(0,40)||'Objeto',g:GRUPOS.includes(o.g)?o.g:GRUPOS[0],t:t>=.25&&t<=12?t:1,u:o.u,...(z!==1?{z}:{}),...(dx?{dx}:{}),...(dy?{dy}:{}),...([1,2,3].includes(o.b)?{b:o.b}:{}),...(/^[a-z]{2,12}$/.test(o.lz)?{lz:o.lz}:{}),...(sonidoOk(o.so)?{so:sonidoOk(o.so)}:{})};
+}
+/* ---------- lo que hace un objeto, además de verse ----------
+   El sonido: {s, v, r}. s, de dónde sale: uno de SONIDOS (los hace la app, js/combate/sonidos-mapa.js), un enlace https o 'a:' y el nombre de un archivo de la carpeta de sonidos del equipo;
+   v, su volumen (5 a 100); r, a cuántas casillas se deja de oír. Uno del catálogo del máster guarda también con qué nace al ponerlo: b (qué corta: 0 nada, 1 el paso, 2 la vista, 3 las dos cosas),
+   lz (la luz que da, Plano.FUENTES) y so (su sonido). Los que ya están en un mapa llevan lo suyo */
+const SONIDOS=[{id:'fuego',n:'Fuego'},{id:'agua',n:'Agua que corre'},{id:'viento',n:'Viento'},{id:'goteo',n:'Goteo'},{id:'zumbido',n:'Zumbido mágico'}],ARCHIVO=/^a:[^\\/:*?"<>|\u0000-\u001f]{1,120}$/;
+function sonidoOk(o){
+  if(!o||typeof o!=='object'||typeof o.s!=='string'||!SONIDOS.some(x=>x.id===o.s)&&!ENLACE.test(o.s)&&!ARCHIVO.test(o.s))return null;
+  const en=(v,a,b,d)=>{v=Math.round(Number(v??d));return Number.isFinite(v)?Math.min(b,Math.max(a,v)):d;};return {s:o.s,v:en(o.v,5,100,60),r:en(o.r,1,60,6)};
+}
+// lo que mide lo que tapa uno que corta el paso o la vista, en su cuadro de 1×1: lo de su dibujo; una imagen de internet, su hueco entero
+const HUELLAS=new Map();
+function huella(e){
+  if(e.s)return e.s;if(e.propio||!e.d.length)return [.94,.94];let h=HUELLAS.get(e.id);
+  if(!h){let w=0,a=0;for(const [,...F] of e.d)for(const f of F)for(const [x,y] of f.p){w=Math.max(w,Math.abs(x));a=Math.max(a,Math.abs(y));}HUELLAS.set(e.id,h=[r3(Math.max(.1,w*2)),r3(Math.max(.1,a*2))]);}
+  return h;
 }
 const vivoP=(o,c)=>({...o,propio:true,d:[],...(c?{c}:{})}),COPIA=/^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/=]+$/;
 function cuenta(L,copias={}){for(const [k,o] of propios)if(!deMapas.has(k))deMapas.set(k,o);propios.clear();   // el que se quita sigue valiendo para los mapas abiertos
@@ -157,8 +174,8 @@ function cuenta(L,copias={}){for(const [k,o] of propios)if(!deMapas.has(k))deMap
 function registra(id,o){if(mapa.has(id))return;o=propioOk({...o,id});if(o)deMapas.set(id,vivoP(o));}
 const elemento=k=>mapa.get(k)||propios.get(k)||deMapas.get(k)||null;
 const fuente=x=>x.c||x.u,atr=s=>s.replace(/&/g,'&amp;');
-// la imagen de uno en SVG, en su cuadro de 1×1 y sin deformarla. x: más atributos
-const imagen=(e,x='')=>`<image class="pl-img" data-k="${e.id}" href="${atr(fuente(e))}" x="-.5" y="-.5" width="1" height="1"${x}/>`;
+// la imagen de uno en SVG, sin deformarla: en su cuadro de 1×1, o más grande o pequeña si se ha ajustado. entera:true, siempre en el cuadro (el catálogo y la leyenda)
+const imagen=(e,entera)=>{const z=entera?1:e.z||1,x=entera?0:e.dx||0,y=entera?0:e.dy||0;return `<image class="pl-img" data-k="${e.id}" href="${atr(fuente(e))}" x="${r3(x-z/2)}" y="${r3(y-z/2)}" width="${z}" height="${z}"/>`;};
 /* el dibujo de un objeto en SVG, en su cuadro de 1×1: siempre el mismo para el mismo objeto y estilo. El color y el grosor los pone CSS. capas: '-o,l', sin esas clases; '+so', solo esas ('so', la
    sombra). Lo que queda no cambia de sitio: el dibujo se puede partir y mover por partes */
 function dibujo(id,est='tinta',capas=''){
@@ -176,5 +193,5 @@ function dibujo(id,est='tinta',capas=''){
 const CSS='.ob-color path,.ob-tinta path{stroke-linejoin:round;stroke-linecap:round}.ob-color path{stroke:#1d140a;stroke-width:.03}.ob-color .f{fill:#c08f55}.ob-color .p{fill:#b0a898}.ob-color .m{fill:#8f98a1}.ob-color .b{fill:#ece0c4}.ob-color .g{fill:#5b4630}.ob-color .v{fill:#6d9450}.ob-color .a{fill:#5f9dbd}'
   +'.ob-color .o{fill:#ec8a32}.ob-color .r{fill:#d9654f}.ob-color .k{fill:#1d140a;stroke-width:.01}.ob-color .l{fill:none;stroke-width:.022}'
   +'.ob-tinta path{stroke:#22313d;stroke-width:.032;fill:#fdfbf3}.ob-tinta .g{fill:#d5dce0}.ob-tinta .a{fill:#dfe8ec}.ob-tinta .k{fill:#22313d;stroke-width:.012}.ob-tinta .l{fill:none;stroke-width:.022}.ob-tinta .ra{fill:none;stroke-width:.017}.ob-tinta .so{fill:#22313d;fill-opacity:.34;stroke:none}';
-return {LISTA,GRUPOS,ESTILOS,elemento,dibujo,CSS,ENLACE,REPUESTO,idDe,propioOk,cuenta,registra,fuente,imagen};
+return {SONIDOS,sonidoOk,huella,LISTA,GRUPOS,ESTILOS,elemento,dibujo,CSS,ZOOM,ENLACE,REPUESTO,idDe,propioOk,cuenta,registra,fuente,imagen};
 })();

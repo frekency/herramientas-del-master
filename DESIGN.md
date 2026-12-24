@@ -157,7 +157,7 @@ La app es el maletín de un máster sobre la mesa. **Estilo base único: madera,
 - **Grimorio** (consulta y gestión: ficha, compendio y campaña): libros de papel antiguo con lomo, cintas y lacre, serif de libro y letra a mano en lo escrito. Su pantalla de inicio es **el catálogo** (opción B de las alternativas a la home, `prototipos/home-catalogo.html`; sustituye a la estantería de lomos de 2026-12-03): un renglón por cada libro del compendio, por campaña y por personaje, con el libro elegido de frente.
 - **Libro del combate** (combate): el combate es un libro de cobalto y latón (`css/combate/libro-combate.css`, tokens `--cb-*`; ver «Libro del combate (cobalto y latón)»), con los anillos de recurso de las criaturas. Los tokens `--ma-*` y la zona `mesa-arcana` (HUD de cristal y obsidiana) son un resto del diseño anterior.
 
-El Grimorio, la Mesa arcana y los anillos van por **zonas siempre activas** (decisión del Sr. Soto, 2026-12-04): sin opción en Preferencias, el script de arranque pone siempre `html[data-estilo="grimorio-ficha grimorio-compendio grimorio-campana mesa-arcana anillos"]` (orden de `ESTILO_ZONAS`) y se **superponen** al estilo base sin cambiar `data-skin`. La preferencia antigua `estilo` (copias y cuentas de antes) se ignora. El CSS de cada zona sigue colgado de su `data-estilo`. La portada ya no es una zona: el catálogo es la portada por defecto del estilo base.
+El Grimorio, la Mesa arcana y los anillos van por **zonas siempre activas** (decisión del Sr. Soto, 2026-12-04): sin opción en Preferencias, el script de arranque pone siempre `html[data-estilo="grimorio-ficha grimorio-compendio grimorio-campana mesa-arcana anillos"]` (orden de `ESTILO_ZONAS`) y se **superponen** al estilo base. La preferencia antigua `estilo` (copias y cuentas de antes) se ignora. El CSS de cada zona sigue colgado de su `data-estilo`. La portada ya no es una zona: el catálogo es la portada por defecto del estilo base.
 
 **Key Characteristics:**
 - En el estilo base, una sola sans (Inter) con escala corta para el texto; la marca y los títulos de los diálogos van en la serif del libro (`--gr-serif`) sobre el cuero; la letra a mano del catálogo de la portada (nota «Hoy», recuentos y tiradas) es la del Grimorio (`--cat-mano`). El Grimorio y el HUD traen sus propias letras (ver Typography).
@@ -172,7 +172,7 @@ Madera de fondo, cuero marrón oscuro que enmarca y papel envejecido oscuro con 
 ### Un solo tema: oscuro
 - **Sin variantes**: los valores oscuros son los de base, sin condiciones; no hay `prefers-color-scheme`, ni atributo de tema en `<html>`, ni selector de tema en Preferencias, ni botón de tema en la placa. `:root` declara `color-scheme: dark` (y `<meta name="color-scheme" content="dark">`) para que barras de desplazamiento, desplegables y campos nativos salgan oscuros. `theme-color` y el manifest: #251c19 (la mesa).
 - **La preferencia antigua** (`combat-theme`) se queda en el almacenamiento del usuario pero no se lee; las copias completas no la escriben y, al restaurar una copia antigua que la traiga, se ignora sin error.
-- **Impresión en claro**: los valores claros (papel #fbf8ef, tinta #1c2740…) viven **solo en `@media print`** (`:root`, «limpio», la hoja `.pjhoja` y su retrato, el cuero de la portada y las etiquetas `.badge.pend`/`.hbtag`), con `color-scheme: light`; el documento de impresión propio (`#printdoc`: hoja PDF, cuaderno de sesión, fichas de criatura) sigue forzando negro sobre blanco. Lo impreso sale idéntico a antes en claro (comparado píxel a píxel).
+- **Impresión en claro**: los valores claros (papel #fbf8ef, tinta #1c2740…) viven **solo en `@media print`** (`:root`, la hoja `.pjhoja` y su retrato, el cuero de la portada y las etiquetas `.badge.pend`/`.hbtag`), con `color-scheme: light`; el documento de impresión propio (`#printdoc`: hoja PDF, cuaderno de sesión, fichas de criatura) sigue forzando negro sobre blanco. Lo impreso sale idéntico a antes en claro (comparado píxel a píxel).
 - **Contraste**: texto ≥ 4,5:1 y elementos de interfaz ≥ 3:1 en el único tema.
 
 
@@ -195,7 +195,7 @@ Acento, avisos y resaltado son los del tema oscuro de siempre y cumplen el contr
 - **Impreso**: papel #fbf8ef, tinta #1c2740, tinta apagada #566079 y línea #cfd4df (solo en `@media print`).
 
 ### Tertiary
-- **Cuero** (#4a3a30 → #3a2d25): el marco de la app (ver `--base-*`). El `--cuero` de la portada antigua de «limpio» es #2a211c → #201915.
+- **Cuero** (#4a3a30 → #3a2d25): el marco de la app (ver `--base-*`). El `--cuero` de la barra es #2a211c.
 - **Notas** (amarillo #f7ebaa, rosa #f5d5cd, azul #d3e3ef, verde #d8e8cd): solo las cuatro notas de las tarjetas antiguas (ocultas desde el catálogo); texto de nota siempre en tinta.
 - **Catálogo de la portada** (`--cat-*`, en `#gr-estanteria`): cuero marrón `--cat-cuero-a` #5b4333 → `--cat-cuero-b` #32241a con costura crema y cantoneras de latón (`--cat-laton` #d4b06a, oscuro #6b5630, brillo #f1deae); páginas de papel oscuro `--cat-papel` #211c16 / claro #29231c / hundido #352d24, tinta #efe6d3 y tinta suave #bfb39d (≥ 4,5:1 sobre el papel), líneas #4a3f32 y guía #75674f; rúbrica #e0906a (subrayado del renglón elegido y rótulos) y lacre #a82626 → #c03434 para lo activo. La nota «Hoy» es papel crema con tinta de cuero #2a1f14. Las **cintas** son telas de la sección: Campañas verde #2f5a3a, Personajes rojo #8e2a2a, Compendio azul #1d4a75, Mesa ocre #7a4f0c, con texto crema.
 
@@ -209,7 +209,7 @@ Existen bajo `html[data-estilo~="grimorio-…"]` y, siempre, bajo el estilo base
 - **Lacre** (#a82626) como sello con texto blanco; como texto, **lacre-tx** (#ff8a78, ≥ 4,5:1).
 - **Cintas** (rojo #8e2a2a, morado #6a3d78, azul #1d4a75, verde #2f5a3a, ocre #8a5a10, turquesa #1d5e66, pizarra #4a4458) con texto blanco (≥ 4,5:1 en todas): son la paleta de partida; cada libro elige la suya. Turquesa y pizarra las añadió el libro de la ficha, que necesita siete.
 
-Tokens que añadió el Grimorio de la ficha (fase 2); la hoja, el creador, la lista y los diálogos del personaje mapean a ellos sus variables de Limpio (`--bg`, `--fg`, `--accent`, `--ok`, `--warn`, `--crit`…):
+Tokens que añadió el Grimorio de la ficha (fase 2); la hoja, el creador, la lista y los diálogos del personaje mapean a ellos las variables generales (`--bg`, `--fg`, `--accent`, `--ok`, `--warn`, `--crit`…):
 - **Estado**: texto sobre el acento **acento-on** (#17181c), **aviso** (#e6bb57) y **peligro** (#ff8a78).
 - **Botón de papel**: degradado **btn-a** → **btn-b** (#2e3037 → #25272d) con borde **btn-bd** (tinta clara al 40 %). Los botones fantasma, los de descanso y el armado no llevan degradado.
 - **Canto de las páginas**: **canto-1** a **canto-4** (#34312b, #2a2824, #22211e, #1a1917), cuatro sombras sin desenfoque bajo la hoja y las tarjetas.
@@ -270,7 +270,7 @@ Contenedor fluido: cada página (menos la portada) y el combate son una hoja de 
 
 **Lengüetas** (mismo día; `css/libro/libro-lenguetas.css`, desde 900px). Todos los libros llevan las mismas pestañas por el borde derecho: `.lgus` (tira) y `.lgu` (pestaña con icono y texto completo, 44px), del cuero de cada libro (`--lg-cuero`); la abierta es del papel y entra en la página. Su texto es el mismo que el título de la página que abre. Las letras del compendio (`.lgus-az`) son la versión estrecha. Por debajo de 900px siguen las cintas en fila. Lo que esta guía dice más arriba o más abajo de cintas verticales de tela queda sustituido por esto.
 
-**Barra inferior de la app.** En la app de escritorio la barra de latón va siempre abajo, en todas las pantallas; la cabecera de arriba es solo de la web. A la vista: Inicio, secciones, buscador, Combate, Explorar, d20 y «Más»; lo demás, en los dos desplegables. Un control nuevo va a «Más» salvo que se use en cada sesión.
+**Barra inferior de la app.** En la app de escritorio la barra de latón va siempre abajo, en todas las pantallas; la cabecera de arriba es solo de la web. A la vista: Inicio, secciones, buscador, Combate, Explorar, d20 y «Más»; lo demás, en los dos desplegables. Un control nuevo va a «Más» salvo que se use en cada sesión. Los sitios (Inicio, secciones, Combate, Explorar) son de latón claro y solo el abierto va en cuero oscuro; un combate en curso, visto desde otra pantalla, en lacre.
 
 ## Elevation & Depth
 
@@ -568,9 +568,7 @@ Gobernada por el interruptor «Efectos» de la barra (`PREFS.efectos`) y `prefer
 - **Don't** sacar el verde del libro de campaña (`--gc-*`) de sus vistas, barras y diálogos, ni llevar el cuero marrón al libro de campaña.
 
 ## Pendiente de retirar (al terminar la migración por capas)
-Cuando las capas 4-8 estén hechas, el estilo base deja de apoyarse en «limpio» y se retira:
-- `data-skin="limpio"` del script de arranque y todos los selectores `[data-skin="limpio"]` (tokens, tipografía, adornos de Cuaderno, pulido y crítica de 2026-11-25), incluidos los dos de la primera hoja de estilo (`:focus::placeholder` y `caret-color`).
-- Los tokens de `:root` sin acotar que repiten los de «limpio» (y sus valores claros de `@media print`, que pasarían a un solo bloque de impresión) y el `--cuero` de «limpio».
+«Limpio» está retirado (2026-12-24): sin `data-skin`, con las variables en `css/nucleo/base.css` (impresión y tipografía) y `estilo-cuero.css` (colores de pantalla), y las piezas comunes en `tipografia-y-piezas.css`. Queda:
 - El `.modal{background:rgb(10 12 16/.55)}`, `dialog.ask::backdrop` y el `#lockscr` antiguo (fondo #0d0c0b, `color:inherit` que dejaba el título ilegible en claro).
 - La regla `.bar .nav [data-act="openpal"]{display:none}` por debajo de 1366px y el `.bar{position:sticky;background:var(--surface)}` de base, ya cubiertos por la placa.
 - Los estilos de las cuatro tarjetas `.bqs4` (ocultas) cuando `renderHome` deje de escribir en sus ids.

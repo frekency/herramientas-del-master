@@ -42,7 +42,6 @@ label.f.invchk{flex-direction:row;align-items:center;gap:6px;font-size:13px;colo
 label.f.invchk input{width:auto}
 #view-armas .bfilters input[type=search]{flex:1 1 220px;min-width:0}
 .un{font-family:var(--f-display);font-weight:700;font-size:19px}
-.us{color:var(--accent);font-size:13px;font-weight:600;text-align:right}
 .ud{grid-column:1/-1;color:var(--muted);font-size:14px}
 @media (max-width:680px){
 .cptabs a{min-height:44px}

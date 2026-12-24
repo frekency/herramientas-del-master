@@ -43,14 +43,11 @@
 .skin select{background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:6px 8px;color:var(--fg)}/* ===== Recursos de manual: rúbricas rojas, filetes y sello de iniciativa ===== */
 .brand::first-letter{color:var(--sb-rule)}
 .bar{border-bottom:3px double color-mix(in srgb,var(--sb-rule) 55%,var(--line))}
-.panel,.tool{position:relative}
-.panel::before,.tool::before{content:"";position:absolute;top:-1px;left:14px;right:14px;height:2px;background:var(--sb-rule);pointer-events:none}
+.panel{position:relative}
+.panel::before{content:"";position:absolute;top:-1px;left:14px;right:14px;height:2px;background:var(--sb-rule);pointer-events:none}
 .panel>h2,.panel>.inline>h2,.listhead h2,.vhead h2{color:var(--sb-rule)}
 .panel>h2{padding-bottom:6px;border-bottom:1px solid color-mix(in srgb,var(--sb-rule) 35%,transparent)}
 .c-init input{border-radius:50%;aspect-ratio:1;width:46px;max-width:100%;padding:0;margin:auto;display:block;border:1.5px solid color-mix(in srgb,var(--sb-rule) 55%,transparent);background:var(--surface-2)}
-.tool .tn{color:var(--sb-rule)}
-.rsep{color:var(--sb-rule)}
-.rsep::before,.rsep::after{background:color-mix(in srgb,var(--sb-rule) 40%,transparent)}
 ::selection{background:color-mix(in srgb,var(--accent) 35%,transparent);color:var(--fg)}/* ===== Estilo «Cuaderno»: libreta de hojas negras, bolígrafo de gel, boli rojo y fluorescente ===== */
 .hph{display:none}/* ===== Estilo «Pantalla del máster»: la pantalla plegable sobre la mesa, de noche; raíl de fichas ===== */
 .rail{display:none}
@@ -77,20 +74,15 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}/* estado 
 .srl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}/* iconos dibujados: un solo trazo para toda la app; cada estilo los tiñe */
 .ic{width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.2em;flex:none;overflow:visible}
 .btn .ic{opacity:.9}
-.tool .ti .ic{width:30px;height:30px;stroke-width:1.5;color:var(--sb-rule)}
 .toast.act{pointer-events:auto;display:flex;align-items:center;gap:12px;width:max-content}
 .tundo{border:none;background:none;color:inherit;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;padding:6px 4px;cursor:pointer;white-space:nowrap}
 @media (pointer:coarse){.tundo{min-height:40px}}/* separador de la lista rotatoria */
 .rsep{display:flex;align-items:center;gap:10px;margin:4px 0;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .rsep::before,.rsep::after{content:'';flex:1;height:1px;background:var(--line)}
 main.wrap .listhead{scroll-margin-top:100px}/* notas discretas: avisan sin quitarle el sitio a la partida */
-.quietnote{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:0 0 12px;padding:6px 4px 6px 12px;border-left:1px solid var(--line);font-size:13px;color:var(--muted);line-height:1.4}
-.quietnote b{color:var(--fg);font-weight:600}
-.linkbtn{border:none;background:none;padding:4px 2px;color:var(--accent);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-.linkbtn:hover{color:var(--fg)}
 .qclose{margin-left:auto;border:none;background:none;color:var(--muted);padding:4px 8px;border-radius:6px;font-size:13px;line-height:1;cursor:pointer}
 .qclose:hover{background:var(--surface-2);color:var(--fg)}
-@media (pointer:coarse){.linkbtn,.qclose{min-height:40px;min-width:40px}}/* modo mesa: combate en marcha → encuentros, bandos, opciones y textos de ayuda se pliegan */
+@media (pointer:coarse){.qclose{min-height:40px;min-width:40px}}/* modo mesa: combate en marcha → encuentros, bandos, opciones y textos de ayuda se pliegan */
 :root:not([data-mesa]) #endbtn,.mesatoggle{display:none}
 :root[data-mesa] .mesatoggle{display:inline-flex;justify-content:center}
 :root[data-mesa]:not([data-cfg="1"]) .cfg,:root[data-mesa] .wrap .hint{display:none}
@@ -112,7 +104,7 @@ main.wrap .listhead{scroll-margin-top:100px}/* notas discretas: avisan sin quita
 .nextup .nn.first{font-weight:700}
 .nextup .ar{color:var(--muted)}
 .sheetslot{list-style:none}/* con el combate en marcha, en el móvil solo queda lo de la mesa */
-:root[data-mesa] .wrap .quietnote,:root[data-mesa] .listhead .tools,:root[data-mesa] .now .nx{display:none}
+:root[data-mesa] .listhead .tools,:root[data-mesa] .now .nx{display:none}
 .sheetslot #curpanel{padding:12px}
 #curtitle{cursor:pointer;display:flex;align-items:center;gap:8px}
 #curtitle::after{content:'▾';margin-left:auto;color:var(--muted);font-size:14px}

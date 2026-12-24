@@ -128,11 +128,11 @@ function refresca(){
   {const av=$('#bb-aviso');av.hidden=!cj;av.textContent=cj||'';}   // solo los cambios de los jugadores avisan sin abrir «Más»: esperan respuesta
   // la sección actual: <html data-blk> (la pone showView en paginas.js; antes, la marca de la barra de secciones, que ya no existe)
   const b=R.dataset.blk||'';
-  barra.querySelectorAll('.bb-sec .bb-b').forEach(a=>{const es=a.dataset.bbBlk===b;a.classList.toggle('on',es);if(es)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
+  barra.querySelectorAll('.bb-sec .bb-b').forEach(a=>{const es=a.dataset.bbBlk===b&&document.documentElement.dataset.page!=='combate';a.classList.toggle('on',es);if(es)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
   // el combate: con uno en curso, la píldora de la cabecera (#nav-cbpill, jugador.js) lleva su texto; sin él, el acceso va igual a la pantalla de combate
   const pill=$('#nav-cbpill'),cb=$('#bb-cb'),vivo=!!pill&&!pill.hidden&&!!pill.textContent.trim();
   if(cb){cb.hidden=Store.campaigns.rol()==='jugador';   // el jugador (también el máster en «ver como jugador») no entra al combate
-    cb.classList.toggle('vivo',vivo);const t=cb.querySelector('span'),n=vivo?pill.textContent.trim():'Combate';if(t.textContent!==n)t.textContent=n;const en=document.documentElement.dataset.page==='combate',xe=$('#bb-xe'),exp=en&&/^#explorar/.test(location.hash);cb.classList.toggle('on',en&&!exp);xe.classList.toggle('on',exp);xe.hidden=cb.hidden;}
+    cb.classList.toggle('vivo',vivo);const t=cb.querySelector('span'),n=vivo?pill.textContent.trim():'Combate';if(t.textContent!==n)t.textContent=n;const en=document.documentElement.dataset.page==='combate',xe=$('#bb-xe'),exp=en&&/^#explorar/.test(location.hash);for(const [x,on] of [[cb,en&&!exp],[xe,exp]]){x.classList.toggle('on',on);if(on)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current');}xe.hidden=cb.hidden;}
   // el tablero: solo donde existe (Combate, Campaña y Pantalla del máster); resaltado si está a la vista
   const T=window.__Tablero,tb=$('#bb-tab');
   if(tb){let hay=false;try{hay=!!(T&&T.disponible());}catch{}tb.hidden=!hay;tb.classList.toggle('on',hay&&!T.estado().oculta);}

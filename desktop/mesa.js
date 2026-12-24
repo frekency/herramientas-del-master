@@ -203,7 +203,7 @@ function validarVivo(v) {
 /* los objetos que son una imagen de internet (Plano.imagenes): cada imagen, por enlace https o incrustada, y dónde sale [x, y, tamaño, giro] */
 function validarImgs(L) {
   return (Array.isArray(L) ? L : []).filter(i => i && typeof i === 'object' && typeof i.src === 'string' && (URL_AUDIO.test(i.src) || (i.src.length <= MAX_SOMBRA && IMG.test(i.src))) && Array.isArray(i.o)).slice(0, 100)
-    .map(i => ({ src: i.src, o: i.o.filter(Array.isArray).slice(0, 300).map(e => [num(e[0], -1, 401, 0), num(e[1], -1, 401, 0), num(e[2], 0.25, 12, 1), num(e[3], 0, 360, 0)]) })).filter(i => i.o.length);
+    .map(i => ({ src: i.src, o: i.o.filter(Array.isArray).slice(0, 300).map(e => [num(e[0], -40, 440, 0), num(e[1], -40, 440, 0), num(e[2], 0.05, 48, 1), num(e[3], 0, 360, 0)]) })).filter(i => i.o.length);
 }
 
 function validarEscena(p) {

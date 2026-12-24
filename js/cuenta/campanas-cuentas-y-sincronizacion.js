@@ -167,7 +167,7 @@ if(window.__AppShell){/* modo app: título con la campaña y color de los botone
   });
   const ct=$('#apptitle-c');if(ct){const n=nombreCampVisible();ct.textContent=n?'· '+n:'';}
   const tb=()=>{try{const c=getComputedStyle(R);S.titlebar(c.getPropertyValue('--surface').trim(),c.getPropertyValue('--fg').trim());}catch(e){}};
-  tb();new MutationObserver(tb).observe(R,{attributes:true,attributeFilter:['data-skin']});   // el tema es oscuro y único: la barra toma el papel y la tinta oscuros
+  tb();   // el tema es oscuro y único: la barra toma el papel y la tinta oscuros
 }
 $('#camp-list').addEventListener('change',e=>{const i=e.target.closest('[data-camp]');if(!i)return;if(!Store.campaigns.rename(i.dataset.camp,i.value))toast('Pon un nombre a la campaña');campModNombre();renderCamps();});
 /* Descarga de la app de escritorio: solo en la web; elige el archivo según el sistema desde la última versión publicada en GitHub */

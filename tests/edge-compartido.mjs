@@ -8,7 +8,7 @@
      --dump-dom                al cargar la página y agotar el presupuesto se devuelve el HTML (doctype + outerHTML)
      --window-size=A,H         tamaño de la ventana (sin él, 780×580: la página mide 756×488, igual que el Edge sin cabeza de la línea de órdenes)
      --hide-scrollbars         sin barras de desplazamiento
-   --headless, --disable-gpu, --no-first-run, --no-default-browser-check y --user-data-dir se aceptan y no hacen falta (el contexto ya es nuevo).
+   --headless, --mute-audio, --disable-gpu, --no-first-run, --no-default-browser-check y --user-data-dir se aceptan y no hacen falta (el contexto ya es nuevo).
    Con cualquier otra opción, sin --dump-dom o con HDM_EDGE_PROPIO=1, se lanza un Edge propio como antes.
 
    ¿Qué Edge? Con «node --test --test-global-setup=tests/preparar-navegador.mjs» (npm test y el hook de push), uno para toda la suite (HDM_CDP).
@@ -23,7 +23,7 @@ export const BROWSERS = [process.env.BROWSER, 'C:/Program Files (x86)/Microsoft/
 export const BROWSER = BROWSERS.find(b => existsSync(b));
 
 const espera = ms => new Promise(r => setTimeout(r, ms));
-const SIN_EFECTO = /^--(headless|disable-gpu|no-first-run|no-default-browser-check|dump-dom|hide-scrollbars|user-data-dir=.*|virtual-time-budget=\d+|window-size=\d+,\d+)$/;
+const SIN_EFECTO = /^--(headless|mute-audio|disable-gpu|no-first-run|no-default-browser-check|dump-dom|hide-scrollbars|user-data-dir=.*|virtual-time-budget=\d+|window-size=\d+,\d+)$/;
 
 /* Lanza un Edge sin cabeza con DevTools en un puerto libre; devuelve {proc, ws, dir}. */
 export async function lanzaEdge(navegador = BROWSER) {
@@ -122,7 +122,7 @@ export function execEdge(args, opts, cb) {
   opts = opts || {};
   const flags = args.filter(a => a.startsWith('--')), urls = args.filter(a => !a.startsWith('--'));
   if (process.env.HDM_EDGE_PROPIO === '1' || !flags.includes('--dump-dom') || urls.length !== 1 || flags.some(f => !SIN_EFECTO.test(f)))
-    return void execFile(BROWSER, args, opts, cb);
+    return void execFile(BROWSER, args.includes('--mute-audio') ? args : ['--mute-audio', ...args], opts, cb);   // sin sonido por los altavoces
   const val = n => { const f = flags.find(x => x.startsWith('--' + n + '=')); return f ? f.slice(n.length + 3) : null; };
   const tam = val('window-size'), [ancho, alto] = tam ? tam.split(',').map(Number) : [780, 580];
   const o = {presupuesto: +(val('virtual-time-budget') || 0) || 5000, ancho, alto, ocultarBarras: flags.includes('--hide-scrollbars')};
