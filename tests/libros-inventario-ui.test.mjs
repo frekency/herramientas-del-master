@@ -15,7 +15,8 @@ const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Appli
   '/usr/bin/google-chrome','/usr/bin/chromium','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
 const BROWSER=BROWSERS.find(b=>existsSync(b));
 
-const STORE={'camp-fichas-v1':[{v:1,id:'c1',nombre:'Lyra',origen:'campana',campana:'local',car:{fue:8,des:14,con:14,int:16,sab:10,car:10},niveles:[{c:'mago',hp:6}]}]};
+const STORE={'camp-fichas-v1':[{v:1,id:'c1',nombre:'Lyra',origen:'campana',campana:'local',car:{fue:8,des:14,con:14,int:16,sab:10,car:10},niveles:[{c:'mago',hp:6}]},
+  {v:1,id:'c2',nombre:'Bron',origen:'campana',campana:'local',niveles:[{c:'guerrero',hp:10}]}]};
 const head=`<script>window.__err=[];addEventListener('error',e=>__err.push(e.message));addEventListener('unhandledrejection',e=>__err.push(String(e.reason)));
 localStorage.clear();for(const[k,v]of Object.entries(${JSON.stringify(STORE)}))localStorage.setItem(k,JSON.stringify(v));</script>`;
 const TAIL=`<script>
@@ -66,6 +67,16 @@ const TAIL=`<script>
     ok('antes de quitarlo sale la confirmación y el libro sigue',!document.getElementById('cpop').hidden&&F().inventario.some(i=>i.id===id));
     await click('#cpop [data-cp="yes"]');await wait(200);
     ok('al quitarlo se va también su texto',!F().inventario.some(i=>i.id===id)&&!F().libros[id]);
+    // ejemplar único: se crea con la casilla, el primero se da sin preguntar y al segundo personaje se avisa de quién lo tiene
+    {const b=document.createElement('button');b.dataset.act='itnew';b.dataset.ty='objetos';document.body.append(b);b.click();b.remove();await wait(200);}
+    setv('#it-n','Cancionero de Lyra');setv('#it-f-k','libro');document.querySelector('#it-f-uni').checked=true;setv('#it-f-escrito','# Uno\\nla la');
+    document.querySelector('#itform').requestSubmit();await wait(400);
+    const tiene=id=>PJC.find(x=>x.id===id).inventario.filter(i=>i.n==='Cancionero de Lyra').length,dlg=()=>document.querySelector('dialog.ask');
+    const da=async id=>{location.hash='#personajes/'+id;await wait(800);setv('#pji-c','Cancionero de Lyra');await click('[data-act="pjinvcomp"]');};
+    await da('c1');ok('el primer ejemplar único se da sin preguntar',!dlg()&&tiene('c1')===1);
+    await da('c2');ok('al darlo a otro se avisa de quién lo tiene',!!dlg()&&/Lyra\\.? /.test(dlg().textContent.split('ya lo tiene')[1]||'')&&tiene('c2')===0);
+    await click('dialog.ask .btn.ghost');ok('si se cancela, no se da',!dlg()&&tiene('c2')===0);
+    await click('[data-act="pjinvcomp"]');await click('dialog.ask [type="submit"]');ok('si se confirma, se da',tiene('c2')===1);
   }catch(e){(window.__err=window.__err||[]).push('flujo: '+e+' '+(e.stack||'').split('\\n')[1]);}
   R.err=window.__err||[];
   const pre=document.createElement('pre');pre.id='__res';pre.textContent=JSON.stringify(R);document.body.append(pre);

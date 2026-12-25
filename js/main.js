@@ -59,6 +59,7 @@ import './personajes/ficha-inventario.js';
 import './personajes/ficha-ventanas.js';
 import './personajes/ficha-clase.js';
 import './personajes/ficha-libro.js';
+import './personajes/ejemplar-unico.js';
 import './campana/eventos.js';
 import './campana/campana.js';
 import './combate/monturas-datos.js';   // de dónde salen las monturas y los transportes del mapa y sus PG: antes de boot(), que pinta el combate guardado

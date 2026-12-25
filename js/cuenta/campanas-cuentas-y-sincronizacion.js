@@ -862,7 +862,7 @@ function mdmFilas(){
       const items=v.filter(x=>x&&typeof x==='object'&&x.n);if(!items.length)continue;
       if(!vis){pon('dm',md,t,items.map(x=>limpio(md,t,x)));continue;}   // lo que el DM no deja ver a sus jugadores: solo para él
       if(t==='criaturas'){pon('publico',md,t,items.map(x=>mdmReducida(mdbConImg(md,t,x))));pon('dm',md,t,items.map(x=>limpio(md,t,x)));}
-      else if(t==='objetos'){pon('publico',md,t,items.filter(x=>x.k!=='magico').map(x=>{const y=limpio(md,t,x);delete y.pag;return y;}));pon('dm',md,t,items.filter(x=>x.k==='magico').map(x=>limpio(md,t,x)));}
+      else if(t==='objetos'){pon('publico',md,t,items.filter(x=>x.k!=='magico').map(x=>{const y=limpio(md,t,x);delete y.pag;delete y.uni;return y;}));pon('dm',md,t,items.filter(x=>x.k==='magico').map(x=>limpio(md,t,x)));}
       else pon(MC_TIPOS.includes(t)?'publico':'dm',md,t,items.map(x=>limpio(md,t,x)));   // tablas y cualquier tipo nuevo: solo para el DM
     }
   }

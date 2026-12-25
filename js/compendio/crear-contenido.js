@@ -16,7 +16,7 @@ import {SB_NAME} from '../cuenta/campanas-cuentas-y-sincronizacion.js';
 /* ---------- crear, clonar y editar contenido (módulo «Mi contenido») ---------- */
 const IT_NEW={objetos:'+ Nuevo objeto',dotes:'+ Nueva dote',clases:'+ Nueva clase',especies:'+ Nueva especie',trasfondos:'+ Nuevo trasfondo',reglas:'+ Nueva regla',conjuros:'+ Nuevo conjuro'};
 const IT_FIELDS={
-  objetos:[['t','Tipo','Arma (espada larga)'],['k','Categoría',[['magico','Objeto mágico'],['arma','Arma'],['armadura','Armadura'],['herramienta','Herramienta'],['equipo','Equipo de aventurero'],['libro','Libro (se escribe y se consulta)'],['contenedor','Contenedor'],['otro','Otro']]],['r','Rareza',[['',''],...RARITY.map(r=>[r,r]),['variable','variable']]],['s','Sintonización','requiere sintonización'],['precio','Precio','50 po'],
+  objetos:[['t','Tipo','Arma (espada larga)'],['k','Categoría',[['magico','Objeto mágico'],['arma','Arma'],['armadura','Armadura'],['herramienta','Herramienta'],['equipo','Equipo de aventurero'],['libro','Libro (se escribe y se consulta)'],['contenedor','Contenedor'],['otro','Otro']]],['r','Rareza',[['',''],...RARITY.map(r=>[r,r]),['variable','variable']]],['s','Sintonización','requiere sintonización'],['precio','Precio','50 po'],['uni','Ejemplar único (te avisa si ya lo tiene alguien)','bool'],
     ['peso','Peso (kg)','0,5'],['uso','Cuántas cargas o usos tiene','3'],['rec','Se recarga con',[['','Nunca (cuando se acaban, se acaban)'],['alba','Al amanecer (pasado un día)'],['corto','Descanso corto'],['largo','Descanso largo']]],['gasto','Cómo se gasta',[['','No se gasta'],['cant','Por cantidad: cada uso quita una unidad (una bomba, una poción)'],['carg','Por cargas o usos: se recuperan con el tiempo (una varita, un bastón)']]],
     ['atq','Para acertar',[['','No ataca ni obliga a tirar'],['cc','Tirada de ataque cuerpo a cuerpo'],['dist','Tirada de ataque a distancia'],['sv','Salvación del objetivo']]],['dano','Tirada de daño','3d6'],['dtipo','Tipo de daño','fuego'],['alc','Alcance (m)','6/18'],
     ['sav','Salvación que tira el objetivo',[['',''],['fue','Fuerza'],['des','Destreza'],['con','Constitución'],['int','Inteligencia'],['sab','Sabiduría'],['car','Carisma']]],['cd','CD de esa salvación','12'],['comp','Suma tu competencia a la tirada de ataque','bool'],
@@ -34,7 +34,7 @@ const IT_FIELDS={
 };
 /* Cómo se agrupan los campos de un objeto: [título, campos, ayuda, plegable] */
 const IT_GRUPOS={objetos:[
-  ['Datos del objeto',['t','k','r','s','precio','peso']],
+  ['Datos del objeto',['t','k','r','s','precio','peso','uni']],
   ['Gasto',['gasto','uso','rec'],'Por cantidad, el objeto desaparece del inventario cuando se acaban las unidades (una bomba). Por cargas, el objeto se queda y sus cargas vuelven con el amanecer o con el descanso que elijas (los descansos del máster las recuperan solas).',true],
   ['Ataque o efecto que obliga a tirar',['atq','dano','dtipo','alc','sav','cd','comp'],'Una bomba, un arma propia o un objeto que obliga al objetivo a tirar una salvación. Sale en los ataques de la ficha.',true],
   ['Armadura o escudo',['atipo','aca','ades','admax','afue','asig'],'La CA que da, cuánto de la Destreza se suma, la Fuerza que pide y si estorba al sigilo. Si la llevas equipada, la CA de la ficha se calcula con ella y avisa si el personaje no tiene competencia con ese tipo de armadura (la competencia sale de su clase).',false,'it-g-arm'],

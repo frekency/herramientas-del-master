@@ -216,6 +216,7 @@ function cmBody(x,tab=cmTab){
   const head=tab==='objetos'&&x.k==='magico'?[x.t,x.r].filter(Boolean).join(', ')+(x.s?` (${x.s})`:''):tab==='dotes'?(x.cat?`Dote ${fold(x.cat)==='origen'?'de origen':x.cat.toLowerCase()}`:'')+(x.req?` (requisitos: ${x.req})`:''):tab==='reglas'&&(x._mine||x._camp)?'Regla homebrew':'';
   const facts=tab==='subclases'?[['Clase',x.cls]]:tab==='especies'?[['Tipo de criatura',x.tipo],['Tamaño',x.tam],['Velocidad',x.vel]]:tab==='clases'?Object.entries(x.info||{}):tab==='rasgos'?[['Clase',x.cls],['Subclase',x.sub],['Nivel',x.nv]]:[];
   const body=cmDesc(x)
+    +(tab==='objetos'&&x.uni&&!esJug()?`<p><b>${esc(T('Ejemplar único'))}</b></p>`:'')
     +(tab==='objetos'&&Array.isArray(x.pag)&&x.pag.length&&!esJug()?`<details class="cmpag"><summary>Lo que lleva escrito (${x.pag.length} ${x.pag.length===1?'página':'páginas'}; solo lo ves tú hasta que lo des)</summary>${x.pag.map(e=>`<h4 class="noi18n">${esc(e.t)}</h4><p class="noi18n" style="white-space:pre-wrap">${esc(e.x)}</p>`).join('')}${window.__Tomo?`<button type="button" class="btn sm" data-act="pjlibpdf" data-n="${esc(x.n)}">Guardar en PDF…</button>`:''}</details>`:'')
     +(tab==='subclases'?subRasgos(x).map(r=>`<h4>${r.nv?'Nivel '+esc(r.nv)+' · ':''}${esc(r.base||r.n)}</h4>`+cmDesc(r)).join(''):'')
     +(tab==='clases'?(()=>{const l=compList('rasgos').filter(r=>r.tipo==='Subclase'&&fold(r.cls)===fold(x.n));return l.length?`<p><b>Subclases de manuales:</b> ${l.map(r=>esc(r.sub||r.base)+' <span class="tag">'+esc(r._src||'')+'</span>').join(', ')}</p>`:'';})():'');

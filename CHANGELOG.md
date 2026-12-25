@@ -4,6 +4,10 @@ Todas las versiones de «Herramientas del Máster». El formato sigue [Keep a Ch
 
 Artifact publicado: https://claude.ai/artifact/N4KWLLNZUVYXCYNriSYwtP
 
+## [Sin publicar]
+### Añadido
+- **Ejemplar único:** casilla al crear un objeto propio. Si se da otra vez, la app avisa al máster de quién lo tiene ya.
+
 ## [1.174.0] - 2026-12-25
 ### Añadido
 - **Móviles de los jugadores:** con un código QR, cada uno ve su personaje en su móvil y recibe notas solo para él, que puede contestar en secreto.

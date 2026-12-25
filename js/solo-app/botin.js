@@ -14,6 +14,7 @@ import {grpNotasJugadores} from '../campana/grupos-campana.js';
 import {PJC,pjCargado,pjLoad} from '../personajes/personajes-motor.js';
 import {pjCol,pjCommit,pjGet} from '../personajes/personajes.js';
 import {pjMeteComp} from '../personajes/ficha-inventario.js';
+import {unicoAviso} from '../personajes/ejemplar-unico.js';
 import {ttSaca,ttTodas} from '../generadores/tirar-tabla.js';
 import {MESA_VIVA,mesaEst,mesaPanelRender,mesaTelon,mesaVent,mesaViva1,mesaVivaEdita,mpPon,MS,msMisma,msVivoRepasa} from '../mesa/mesa-estudio.js';
 import {msInsp,msOv} from '../mesa/mesa-estudio-inspector.js';
@@ -80,7 +81,9 @@ async function entrega(){
   const id=act().id,P=plan(act(),opciones());
   if(!P.de.size&&!P.grupos.size){toast('No hay nada que entregar: elige para quién es cada cosa',4000);return;}
   const li=[...P.de].map(([k,x])=>(quien(k)||{n:'Un personaje que ya no está'}).n+': '+linea(x)),lg=[...P.grupos].map(([k,x])=>(quien('g:'+k)||{n:'Un grupo que ya no está'}).n+': '+linea(x));
-  if(!await Dlg.si('¿Entregar esto?\n'+[...li,...lg].join('\n'),{aceptar:'Entregar'}))return;
+  const van=new Map();for(const x of [...P.de.values(),...P.grupos.values()])for(const o of x.obj)van.set(o.n,(van.get(o.n)||0)+o.q);
+  const uni=[...van].map(([n,q])=>unicoAviso(n,q)).filter(Boolean);   // ejemplares únicos que ya tiene alguien, o repetidos en este botín
+  if(!await Dlg.si('¿Entregar esto?\n'+[...li,...lg,...(uni.length?['',...uni]:[])].join('\n'),{aceptar:uni.length?'Entregar igualmente':'Entregar'}))return;
   const b=act();if(b.id!==id)return;
   let resto=P.resto;const mal=[],obj=new Map();   // obj: lo entregado de verdad → nombre de quien lo tiene
   for(const [k,x] of P.de){

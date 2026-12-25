@@ -34,6 +34,7 @@ import {_set_pjMetodo,pjMetodo,pjRecBloq,PJV,pjVista,pjVistaCierra,pjwAct,pjwPre
 import {_set_grTabElegida,_set_pjTab,PJ_ABIERTO,pjEspecieDe,pjFormasCupo,pjMaesCupo,pjPrepSoloNivel,pjTab,pjTabs} from '../personajes/ficha-completa.js';
 import {_set_pjMontSel,pjInvOrd,pjInvOrdSet,pjMeteComp,pjPesoDe} from '../personajes/ficha-inventario.js';
 import {pjLibroAcc} from '../personajes/ficha-libro.js';
+import {unicoDa} from '../personajes/ejemplar-unico.js';
 import {_set_pjIncSalta,pjCerrar,pjDecAbrir,pjDecTope,pjExp,pjExportHTML,pjFin,pjImportHTML,pjLevelAbrir,pjLevelHTML,pjLvCand,pjLvND,pjLvSel,pjModal,pjReplicaComunes,pjmPinta,pjNuevaCopia,pjFaltanPool,pjGuardaPool,pjListaPide,pjN1Faltan,PJ_DEC_LISTA,pjRecEspHTML} from '../personajes/ficha-ventanas.js';
 import {evCarta,evManual,evReloj} from '../campana/eventos.js';
 import {_set_epDraft,_set_epEvHits,_set_epSel,cpRenderList,epAddMon,epDraft,epEvHits,epEvNuevo,epGenerar,epGuardar,epHits,epLanzar,epLanzarYa,epRender,epRenderDet,epRowFromMon,epSel,lanzGuardar} from '../campana/campana.js';
@@ -108,6 +109,7 @@ function extraAct(act,b,c,e){
   if(act.startsWith('cat')){catAct(act,b);return;}
   if(act.startsWith('ac')){acAct(act,b);return;}
   if(act.startsWith('tb')){tbAct(act,b);return;}
+  if(act==='gvgive'&&b.dataset.ty==='objetos'){unicoDa(b.dataset.n,1,()=>gvAct(act,b));return;}   // un ejemplar único que ya tiene alguien: se pregunta antes
   if(act.startsWith('gv')){gvAct(act,b);return;}
   if(act.startsWith('grp')){grpAct(act,b);return;}
   if(act==='hbref'||act==='hbcamp'){hbAct(act,b);return;}
@@ -387,8 +389,8 @@ function extraAct(act,b,c,e){
       pjCommit(r,s);break;}
     case 'pjinvrec':{const s=pjGet(pjSel);if(s)pjCommit(Ficha.invRecargar(s.f,b.dataset.id),s);break;}
     case 'pjinvcomp':{const s=pjGet(pjSel),c=$('#pji-c');if(!s||!c)break;const x=compFind('objetos',c.value);if(!x){toast(T('No está en el compendio'));break;}
-      const r=pjMeteComp(s.f,x,Math.max(1,Math.min(99999,Math.floor(+$('#pji-q')?.value)||1)));   // la cantidad que se da (una bomba suele venir en varias)
-      if(pjCommit(r,s))toast(T('Añadido')+': '+x.n);break;}
+      const q=x.uni?1:Math.max(1,Math.min(99999,Math.floor(+$('#pji-q')?.value)||1)),id=pjSel;   // la cantidad que se da (una bomba suele venir en varias); de un ejemplar único, uno
+      unicoDa(x.n,q,()=>{const s=pjGet(id);if(s&&pjCommit(pjMeteComp(s.f,x,q),s))toast(T('Añadido')+': '+x.n);});break;}
     case 'pjlibpdf':case 'pjlibabrir':case 'pjlibsel':case 'pjlibnueva':case 'pjlibeditar':case 'pjlibcancelar':case 'pjlibpreborrar':case 'pjlibborrar':case 'pjlibguardar':pjLibroAcc(act,b);break;   // libros del inventario (ficha-libro.js)
     case 'diaabrir':{const id=b.dataset.id||pjSel;if(id)location.hash='#diario/'+encodeURIComponent(id);break;}   // el libro del diario (vista propia)
     case 'pjdmdel':{const s=pjGet(pjSel);if(s)pjCommit(Ficha.dmQuitar(s.f,b.dataset.id,pjCtx()),s);break;}
@@ -401,7 +403,7 @@ function extraAct(act,b,c,e){
     case 'pjrasdel':{const s=pjGet(pjSel);if(s)pjCommit(Ficha.rasgoQuitar(s.f,b.dataset.id),s);break;}
     case 'pjlistadd':{const s=pjGet(pjSel),i=$('#'+(b.dataset.i||'pjl-'+b.dataset.c+'-'+b.dataset.k));if(!s||!i||!i.value.trim())break;pjCommit(Ficha.listaAnadir(s.f,b.dataset.c,b.dataset.k,i.value),s);break;}
     case 'pjlistdel':{const s=pjGet(pjSel);if(s)pjCommit(Ficha.listaQuitar(s.f,b.dataset.c,b.dataset.k,b.dataset.v),s);break;}
-    case 'pjinvadd':{const s=pjGet(pjSel),n=$('#pji-n'),q=$('#pji-q');if(!s||!n)break;pjCommit(Ficha.invAnadir(s.f,{n:n.value,q:q.value}),s);break;}
+    case 'pjinvadd':{const s=pjGet(pjSel),n=$('#pji-n'),q=$('#pji-q');if(!s||!n)break;const x={n:n.value,q:q.value},id=pjSel;unicoDa(x.n,+x.q||1,()=>{const s=pjGet(id);if(s)pjCommit(Ficha.invAnadir(s.f,x),s);});break;}
     case 'pjinvdir':pjInvOrdSet(pjInvOrd.k,-pjInvOrd.d);pjRender();break;
     case 'pjinvstep':{const s=pjGet(pjSel);if(s){const it=s.f.inventario.find(x=>x.id===b.dataset.id);if(it)pjCommit(Ficha.invCantidad(s.f,b.dataset.id,it.q+Number(b.dataset.d)),s);}break;}
     case 'pjmaeadd':{const s=pjGet(pjSel),v=$('#'+(b.dataset.i||'pjmae-s'))?.value;if(!s||!v)break;if(!pjCommit(Ficha.maestriaSet(s.f,v,true,pjMaesCupo(s.f)),s))toast(T('Ya usas todas tus maestrías: solo se cambian una por otra tras un descanso largo'));break;}

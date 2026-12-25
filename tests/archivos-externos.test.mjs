@@ -36,7 +36,7 @@ test('cada archivo de css/ y js/ que enlaza index.html existe y no se enlaza dos
   assert.deepEqual(MODULOS,['js/entrada.js'],'la app entra por un solo <script type="module" src="js/entrada.js">');
   assert.ok(!JS.includes('js/idioma.js')&&!JS.includes('js/main.js'),'idioma.js y js/main.js los carga js/entrada.js, no index.html');
   {const e=read('js/entrada.js');assert.match(e,/new URL\('\.\/idioma\.js',import\.meta\.url\)/,'la entrada no carga idioma.js');assert.match(e,/await import\('\.\/main\.js'\)/,'la entrada no carga js/main.js');}
-  assert.equal(GRAFO.filter(esModuloUI).length,110,'la entrada y main.js no llegan a los 110 módulos de la interfaz (js/<zona>/)');
+  assert.equal(GRAFO.filter(esModuloUI).length,111,'la entrada y main.js no llegan a los 111 módulos de la interfaz (js/<zona>/)');
   assert.deepEqual([...MODULOS.flatMap(grafoModulos),...grafoModulos('js/main.js')].filter(f=>JS.includes(f)||/^js\/(idioma|pwa)\.js$/.test(f)),[],'un script clásico se importa como módulo');
 });
 
