@@ -201,7 +201,7 @@ export default String.raw`
               <div class="pf-izq">
               <div id="upd-box" style="display:grid;gap:8px">
                 <h4 data-solo-app>Actualizaciones de la app</h4>
-                <p class="pf-nov">Novedades · <a href="#cambios" class="navver" title="Historial de cambios">v1.174</a></p>
+                <p class="pf-nov">Novedades · <a href="#cambios" class="navver" title="Historial de cambios">v1.175</a></p>
                 <p class="pcsub" id="pf-arranque" hidden></p>
                 <p class="pcsub" id="upd-msg" data-solo-app></p>
                 <div class="inline" data-solo-app><button type="button" class="btn" data-act="updbuscar">Buscar actualizaciones</button><button type="button" class="btn primary" data-act="updinstalar" hidden>Reiniciar e instalar</button><button type="button" class="btn" data-act="updabrir" hidden>Ver la versión</button></div>
@@ -258,6 +258,10 @@ export default String.raw`
             <h3 class="mm-h" id="mm-novedades-h">Novedades</h3>
             <p class="pcsub mm-sub" id="cl-count"></p>
   <ol class="changelog" id="changelog-full">
+    <li><h3>v1.175 <span>25 dic 2026</span></h3><ul>
+      <li><b>Ejemplar único.</b> Marca la casilla al crear un objeto y la app te avisa si vas a darlo cuando ya lo tiene alguien.</li>
+      <li><b>Fondo sin parpadeos.</b> En iPhone, iPad y pantallas táctiles, el mapa del fondo se queda quieto.</li>
+    </ul></li>
     <li><h3>v1.174 <span>25 dic 2026</span></h3><ul>
       <li><b>Los jugadores, con su móvil.</b> Con un código QR cada uno ve su personaje y recibe notas solo para él.</li>
       <li><b>Pide tiradas y votos.</b> En la mesa, en su móvil o en secreto, y con relojes de progreso.</li>
