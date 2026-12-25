@@ -28,7 +28,7 @@ const TAIL=`<script>
     PJ.push(f);guarda();
     ${MANUAL_JS}
     await wait(400);
-    ok('el compendio trae la progresión y los recursos de las clases',compList('clases').every(c=>c.prog&&c.prog.filas.length===20)&&compList('clases').find(c=>c.n==='Bárbaro').recursos.length===1);
+    ok('el compendio trae la progresión y los recursos de las clases',compList('clases').every(c=>c.prog&&c.prog.filas.length===20)&&compList('clases').find(c=>c.n==='Bárbaro').recursos.length===2);
     const r=PJ[0].recursos.find(x=>x.a==='barbaro:furia');
     ok('al cargar el compendio la ficha recibe su furia sola',!!r&&r.max===3&&r.rec==='largo'&&r.cor===1);
     ok('se guardó',JSON.parse(Store.root.get(PJKEY)).find(x=>x.id==='p1').recursos.some(x=>x.a==='barbaro:furia'));

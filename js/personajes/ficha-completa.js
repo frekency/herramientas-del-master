@@ -11,6 +11,7 @@ import {gdPuede} from '../diario/diario-libro.js';
 import {pjCls,pjClsIco,pjCol,pjCriterio,pjDiaAccesoHTML,PJEST,pjEstado,pjGet,pjHpCls,pjPend,pjPendientesHTML,pjRelHTML,pjSgn,pjUnirHTML,pjEntregarHTML} from './personajes.js';
 import {PJ_ARMAS,PJ_ARMR,pjwPlano} from './creador-personaje.js';
 import {pjPips,pjRecBloq} from './creador-metodo.js';
+import {pjClaseSecs} from './ficha-clase.js';
 import {pjInventarioHTML,pjMonturasHTML,pjRestHTML} from './ficha-inventario.js';
 import {pjDecPend,pjIncHTML,pjInconscPagina,pjIncRes,pjIncSaltaAviso} from './ficha-ventanas.js';
 import {imgComprimir,imgReduce} from '../campana/sesion-en-juego.js';
@@ -40,7 +41,7 @@ function pjSpDatos(f,n,mg){
   const u=fold(sp.use||''),txt=String(sp.d||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' '),ft=fold(txt);
   const tipo=/^d20/.test(u)?'hit':/^tds/.test(u)?'save':u==='directo'&&/aciertan? a la vez|automaticamente/.test(ft)?'auto':'';   // «Directo» a secas es casi todo lo demás: solo los dardos que aciertan solos
   const ab=tipo==='save'?(/\b(fue|des|con|int|sab|car)/.exec(u.replace(/^tds\s*/,''))||[])[1]||'':'';
-  const D=Ficha.conjuroDados(sp,{L:L||lv,nv:Ficha.nivel(f),mod:mg?Ficha.mod(f.car[mg.hab]):0})||{dado:'',dmg:'',nota:'',cura:false,otro:null};
+  const D=Ficha.conjuroDados(sp,{L:L||lv,nv:Ficha.nivel(f),mod:mg?Ficha.mod(f.car[mg.hab]):0,trucos:Ficha.trucosMas(f)})||{dado:'',dmg:'',nota:'',cura:false,otro:null};
   return {sp,n:sp.n,lv,L,tipo,ab,dado:D.dado,dmg:D.cura?T('curación'):D.dmg,nota:D.nota,cura:D.cura,otro:D.otro,rg:sp.rg||'',cd:mg?mg.cd:0,atq:mg?mg.atq:0};
 }
 function pjAtqMagicos(f){
@@ -99,7 +100,7 @@ const pjSoloBarb=f=>!!f.niveles.length&&f.niveles.every(n=>fold(n.c)==='barbaro'
 /* En la hoja (suf vacío) solo se ven: no hay botones para quitar ni para elegir. Se eligen desde el arma del inventario o, con hueco libre o tras un descanso largo, en la ventana del asistente (suf '-a'), que además deja CAMBIAR una por otra. */
 function pjMaesResumen(f,suf){suf=suf||'';
   const n=pjMaesCupo(f);if(!n)return '';const l=f.maestrias||[],libre=l.length<n,sb=pjSoloBarb(f),sel=new Set(l.map(fold));
-  const op=[...new Map(compList('objetos').filter(x=>x.arma&&x.arma.mae&&!(sb&&x.arma.dist)&&!sel.has(fold(x.n))).map(x=>[fold(x.n),x.n])).values()].sort((a,b)=>a.localeCompare(b,'es'));
+  const dd=pjDatosClase()||{},op=[...new Map(compList('objetos').filter(x=>x.arma&&x.arma.mae&&Ficha.armaCompetente(f,dd,x.arma,x.n)&&!(sb&&x.arma.dist)&&!sel.has(fold(x.n))).map(x=>[fold(x.n),x.n])).values()].sort((a,b)=>a.localeCompare(b,'es'));
   const opts=op.map(o=>'<option>'+esc(o)+'</option>').join('');
   return '<div class="pjmaes noi18n"><div class="pjmaes-h"><b>'+esc(T('Maestrías elegidas'))+'</b><span class="pjmaes-n">'+Math.min(l.length,n)+'/'+n+'</span></div>'
     +'<div class="pjmaes-l">'+(l.length?l.map(m=>{const x=compFind('objetos',m);return '<span class="pjtag fija"><span>'+esc(m)+'</span>'+(x&&x.arma&&x.arma.mae?'<em>'+esc(x.arma.mae)+'</em>':'')+'</span>';}).join(''):'<span class="pcsub">'+esc(T('ninguna todavía'))+'</span>')+'</div>'
@@ -219,15 +220,17 @@ function pjMagiaHTML(f,partes){
       :d&&mg&&d.tipo==='save'?'<b>'+esc(T('CD'))+' '+mg.cd+'</b>'+(d.ab?'<small>'+esc(d.ab.toUpperCase())+'</small>':''):'';
     const dano=d&&d.dado?'<button type="button" class="rl" data-roll="dmg" data-ex="'+esc(d.dado)+'" data-ty="'+esc(d.dmg.toLowerCase())+'" title="'+esc(T(d.cura?'Tirar curación':'Tirar daño'))+'"'+(d.cura?' data-cura':'')+'>'+esc(d.dado)+'</button><small>'+esc([d.dmg,d.nota].filter(Boolean).join(' · '))+'</small>'+pjDanoOtro(d)+(d.L>lv?'<small class="pjsp-esp">'+esc(T('Espacio de nivel')+' '+d.L)+'</small>':''):'';
     const siempre=(f.magia.sp||[]).includes(n),por=siempre?pjSpOrigen(f,n):'';
-    const est=siempre?'':lv?'<label'+(fijo?' title="'+esc(T('Cambia al subir de nivel'))+'"':'')+'><input type="checkbox" data-pjspprep data-n="'+esc(n)+'"'+(f.magia.prep.includes(n)?' checked':'')+(fijo?' disabled':'')+'> '+esc(T('Preparado'))+'</label>':'';
+    const arc=!siempre&&lv>5&&(f.recursos||[]).find(r=>r.a==='brujo:arcanum_'+lv),soloRit=!siempre&&!arc&&lv&&!f.magia.prep.includes(n)&&sp&&sp.rit&&Ficha.nivelClase(f,'mago')>0;   // Arcanum místico: se conoce y se lanza una vez por descanso largo; el mago lanza los rituales de su libro sin prepararlos
+    const est=siempre?'':arc?'<span class="pjtag">'+esc(T('Arcanum'))+' '+(arc.max-arc.uso)+'/'+arc.max+'</span>':lv?'<label'+(fijo?' title="'+esc(T('Cambia al subir de nivel'))+'"':'')+'><input type="checkbox" data-pjspprep data-n="'+esc(n)+'"'+(f.magia.prep.includes(n)?' checked':'')+(fijo?' disabled':'')+'> '+esc(T('Preparado'))+'</label>':'';
     return '<li class="act" data-n="'+esc(n)+'">'
       +cel('Nombre','<b class="noi18n"'+pjHv('conjuros',n)+'>'+esc(n)+'</b>'+(sp&&SCHOOLS[sp.sch]?'<small>'+esc(SCHOOLS[sp.sch])+'</small>':'')+'','pjspn')
       +cel('Alcance',sp?'<span title="'+esc(sp.rg||'')+'">'+esc(pjSpAlc(sp.rg))+'</span>':'')+cel('Imp. / CD',imp)+cel(d&&d.cura?'Cura':'Daño',dano)+cel('Notas',sp?pjSpNotas(sp):'')
-      +'<span class="pjspc ctl">'+est+(lv&&(siempre||f.magia.prep.includes(n))&&!Ficha.muerto(f)?'<button type="button" class="btn sm" data-act="pjsplanza" data-sp="'+esc(n)+'" data-lv="'+lv+'" aria-haspopup="dialog">'+esc(T('Lanzar'))+'</button>':'')+'</span>'   // los conjuros no se borran desde la hoja: cambiarlos es una decisión (subida de nivel o descanso) con su propia pantalla
+      +'<span class="pjspc ctl">'+est+(lv&&(siempre||f.magia.prep.includes(n))&&!Ficha.muerto(f)?'<button type="button" class="btn sm" data-act="pjsplanza" data-sp="'+esc(n)+'" data-lv="'+lv+'" aria-haspopup="dialog">'+esc(T('Lanzar'))+'</button>':arc&&!Ficha.muerto(f)?'<button type="button" class="btn sm" data-act="pjarcanum" data-sp="'+esc(n)+'" data-lv="'+lv+'"'+(arc.uso<arc.max?'':' disabled')+'>'+esc(T('Lanzar'))+'</button>':soloRit&&!Ficha.muerto(f)?'<button type="button" class="btn sm ghost" data-act="pjsplanza" data-rit="1" data-sp="'+esc(n)+'" data-lv="'+lv+'" aria-haspopup="dialog">'+esc(T('Ritual'))+'</button>':'')+'</span>'   // los conjuros no se borran desde la hoja: cambiarlos es una decisión (subida de nivel o descanso) con su propia pantalla
       +(siempre?'<span class="pjsp-sub"><span class="pjtag pjsiempre">'+esc(T('Siempre preparado'))+'</span>'+(por?'<span class="noi18n">'+esc(T('por'))+' '+esc(por)+'</span>':'')+'</span>':'')+'</li>';};
   const niveles=Object.keys(grupos).map(Number).sort((x,y)=>x-y);
   /* La aptitud mágica sale de la clase (o de la dote/especie al crear el personaje) y no se elige en la hoja: aquí solo se resume. Si aún no hay ninguna y la ficha ya tiene conjuros, se deja fijar una vez. */
-  const res=mg?'<div class="pjstrip pjmgres">'+[['Aptitud mágica',T(ABN[mg.hab]),pjSgn(Ficha.mod(f.car[mg.hab]))],['CD de salvación',mg.cd,''],['Ataque',pjSgn(mg.atq),'']].map(([l,v,u])=>'<div class="pjst"><span class="pjstl">'+esc(T(l))+'</span><b class="pjstv">'+esc(v)+(u?'<small>'+esc(u)+'</small>':'')+'</b></div>').join('')+'</div>'
+  const pq=Ficha.preparadosCupo(f,pjDatosClase()||{});
+  const res=mg?'<div class="pjstrip pjmgres">'+[...(pq&&pq.n?[['Preparados',pq.hay+' / '+pq.n,'']]:[]),['Aptitud mágica',T(ABN[mg.hab]),pjSgn(Ficha.mod(f.car[mg.hab]))],['CD de salvación',mg.cd,''],['Ataque',pjSgn(mg.atq),'']].map(([l,v,u])=>'<div class="pjst"><span class="pjstl">'+esc(T(l))+'</span><b class="pjstv">'+esc(v)+(u?'<small>'+esc(u)+'</small>':'')+'</b></div>').join('')+'</div>'
     :f.conjuros.length?'<div class="pjrow"><label>'+esc(T('Aptitud mágica'))+' <small class="pcsub">'+esc(T('se fija una sola vez'))+'</small><select data-pjf="magia.hab"><option value="">'+esc(T('Elegir…'))+'</option>'+Ficha.AB.map(a=>'<option value="'+a+'">'+esc(T(ABN[a]))+'</option>').join('')+'</select></label></div>':'';
   const cab='<div class="pjspcab" aria-hidden="true">'+['Nombre','Alcance','Imp. / CD','Daño','Notas',''].map(x=>'<span>'+esc(T(x))+'</span>').join('')+'</div>';
   const sec=lv=>{const L=grupos[lv],n=lv>0?esp.slots[lv-1]||0:0;
@@ -264,11 +267,14 @@ function pjSubclases(f){
 }
 /* Elecciones de la especie en la hoja (linaje gigante, legado infernal, ancestro dracónico, tamaño…): cada opción muestra su ventaja y sus límites. */
 const pjEspecieDe=f=>{try{return f&&f.especie?compFind('especies',f.especie):null;}catch{return null;}};
-function espOps(e){   // las opciones de una elección: la lista de la especie o, en «Versátil», las dotes de origen de tus módulos
+function espOps(e,f){   // las opciones de una elección: la lista de la especie o, en «Versátil», las dotes de origen de tus módulos; f: el personaje, para las que piden requisitos
   if(e.ops==='dotes-origen'){let L=[];try{L=compList('dotes');}catch{}
-    return L.filter(x=>fold(x.cat||'')==='origen').map(x=>({v:x.n,n:x.n,d:pjwPlano(x.d).slice(0,200)})).sort((a,b)=>a.n.localeCompare(b.n,'es'));}
+    return dotesDe(L.filter(x=>fold(x.cat||'')==='origen'));}
+  if(e.ops==='dotes'){let L=[];try{L=compList('dotes');}catch{}   // Linaje personalizado: cualquier dote cuyos requisitos cumpla
+    return dotesDe(f?Ficha.dotesElegibles(f,L,pjDatosClase()||{},1):[],L);}
   return Array.isArray(e.ops)?e.ops:[];
 }
+const dotesDe=(L,cat)=>L.map(x=>({v:x.n,n:x.n,d:pjwPlano((cat?cat.find(y=>y.n===x.n)||x:x).d).slice(0,200)})).sort((a,b)=>a.n.localeCompare(b.n,'es'));
 /* los límites de una opción: cuándo se usa, cuántas veces, cada cuánto se recupera y lo que el texto restringe */
 function espChips(o,pb){
   const c=[],uso=q=>(q.max==='pb'?T('usos = competencia')+(pb?' (+'+pb+')':''):q.max+' '+T(+q.max===1?'uso':'usos'))+' · '+T(q.rec==='corto'?'recarga con descanso corto o largo':'recarga con descanso largo');
@@ -426,7 +432,7 @@ function pjSheetHTML(f,lista){
   const pRecursosDM='<div class="pjbox"><h3>'+esc(T('Recursos'))+'</h3>'+(f.recursos.length?'<ul class="pjlist pjfilas">'+f.recursos.map(q=>'<li><span><b>'+esc(q.n)+'</b> <small class="pcsub">'+esc(recarga(q))+(q.cor?' · '+esc(T('1 en descanso corto')):'')+(q.a?' · '+esc(T('de la clase')):'')+'</small></span><span class="pjrow">'+pjPips(q.max,q.uso,'pjrec',' data-id="'+esc(q.id)+'"',pjRecBloq(q),q.n)+(q.a?'':'<button type="button" class="btn sm ghost" data-act="pjrecdel" data-id="'+esc(q.id)+'" aria-label="'+esc(T('Quitar'))+'">×</button>')+'</span></li>').join('')+'</ul>':'<p class="pcsub">'+esc(T('Sin recursos: ira, puntos de ki, inspiración…'))+'</p>')
    +'<div class="pjrow"><input id="pjr-n" placeholder="'+esc(T('Nombre'))+'" aria-label="'+esc(T('Nombre del recurso'))+'" maxlength="60"><input id="pjr-m" type="number" min="1" max="99" value="1" aria-label="'+esc(T('Usos'))+'"><select id="pjr-r" aria-label="'+esc(T('Recarga'))+'"><option value="largo">'+esc(T('Descanso largo'))+'</option><option value="corto">'+esc(T('Descanso corto'))+'</option><option value="">'+esc(T('Sin recarga'))+'</option></select><button type="button" class="btn sm" data-act="pjrecnew">'+esc(T('Añadir'))+'</button></div></div>';
   const pRecursos=f.recursos.length?'<div class="pjbox"><h3>'+esc(T('Recursos'))+'</h3><ul class="pjlist pjfilas">'+f.recursos.map(q=>'<li><span><b>'+esc(q.n)+'</b> <small class="pcsub">'+esc(recarga(q))+(q.cor?' · '+esc(T('1 en descanso corto')):'')+'</small></span>'+pjPips(q.max,q.uso,'pjrec',' data-id="'+esc(q.id)+'"',pjRecBloq(q),q.n)+'</li>').join('')+'</ul></div>':'';
-  const pFormas=pjFormasHTML(f),crit=pjCriterio(),sig=N<20?Ficha.XP[N]:0;
+  const pFormas=pjFormasHTML(f),pClase=pjClaseSecs(f),crit=pjCriterio(),sig=N<20?Ficha.XP[N]:0;
   const pDupEsp=(esp.nivelCaster||esp.pact?'<div class="pjbox pjdupesp"><h3>'+esc(T('Espacios de conjuro'))+'</h3><ul class="pjlist">'
      +esp.slots.map((n,i)=>n?'<li><span>'+esc(T('Nivel'))+' '+(i+1)+'</span>'+pjPips(n,f.slotsUsados[i],'pjslot',' data-lv="'+(i+1)+'"',true,T('Espacios de nivel')+' '+(i+1))+'</li>':'').join('')
      +(esp.pact?'<li><span>'+esc(T('Magia de pacto'))+' ('+esc(T('nivel'))+' '+esp.pact.nivel+')</span>'+pjPips(esp.pact.n,f.pactUsados,'pjpact','',true,T('Espacios de pacto'))+'</li>':'')+'</ul></div>':'');
@@ -447,12 +453,12 @@ function pjSheetHTML(f,lista){
   const regL=f.registro.slice(-40).reverse().map(x=>'<li><small class="pcsub noi18n">'+esc(new Date(x.t).toLocaleString())+(x.por?' · '+esc(x.por):'')+'</small><span class="noi18n">'+esc(x.a+(x.d?': '+x.d:''))+'</span></li>').join('');
   const pRegistro='<details class="pjbox"><summary>'+esc(T('Registro de cambios'))+' ('+f.registro.length+')</summary><ul class="pjlist">'+regL+'</ul></details>';
   let pan;
-  if(gr)pan=grPaneles(f,{abs,st,visSt,cc,vm,pb,esp,camp,rel,pRecursosDM,pRecursos,pFormas,pDupEsp,pNotasCaja,pDmSolo,pIde,pExpT,pExp,pAcc,regL});
+  if(gr)pan=grPaneles(f,{abs,st,visSt,cc,vm,pb,esp,camp,rel,pRecursosDM,pRecursos,pFormas,pClase,pDupEsp,pNotasCaja,pDmSolo,pIde,pExpT,pExp,pAcc,regL});
   else{
   const pCombate=abs+pjMuerteAyuda(f)+pjEstadosHTML(f)+pjEfectosHTML(f)
    +pjDet('hab','Habilidades y salvaciones',pjHabHTML(f),pjPend(f,'habil','salvac'))+pjDet('atq','Ataques',pjAtqHTML(f),pjPend(f,'ataques'))
    +pjDet('def','Estados, resistencias y vulnerabilidades',pjListaHTML(f,'defensas',Ficha.DEFS),pjPend(f,'defensas'))+pjDet('vis','Visión y sentidos',pjVisHTML(f),pjPend(f,'vis'));
-  const pRasgos=pjDet('ras','Rasgos y características de clase',pjRasHTML(f),pjPend(f,'rasgos'))+pRecursos+(pFormas?'<div class="pjbox"><h3>'+esc(T('Forma salvaje'))+'</h3>'+pFormas+'</div>':'')
+  const pRasgos=pjDet('ras','Rasgos y características de clase',pjRasHTML(f),pjPend(f,'rasgos'))+pRecursos+(pFormas?'<div class="pjbox"><h3>'+esc(T('Forma salvaje'))+'</h3>'+pFormas+'</div>':'')+pClase.map(c=>'<div class="pjbox"><h3>'+esc(T(c.t))+'</h3>'+c.h+'</div>').join('')
    +'<div class="pjbox"><h3>'+esc(T('Dotes'))+'</h3>'+pjDotesHTML(f)+'</div>'
    +pjDet('otr','Idiomas y competencias',pjListaHTML(f,'otras',Ficha.OTRAS),pjPend(f,'otras'));
   const pConjuros=pDupEsp

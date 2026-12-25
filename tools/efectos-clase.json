@@ -1,5 +1,5 @@
 {
- "_": "Efectos de los rasgos de clase, por clase y nombre de rasgo tal como sale en la tabla de progresión. Vocabulario cerrado: ca {f:'10+des+con'} · vel {v:3} · ventaja {en:['salv:des','prueba:fue','ataque:fue','iniciativa']} · resiste {tipos:[]} · dano {v:{col}|número} · ataques {n} · aviso {txt} · estado {id,n,gasta:'recurso',cond,dur,ef:[…]} (se activa con un botón, gasta 1 uso del recurso y sus efectos solo valen mientras está activo). cond = condición que la hoja no comprueba y se enseña como nota. Un rasgo sin entrada aquí se enseña solo como texto. Más: bono {a:'ini'|'pg'|'hab',en?:[habilidades],f} (se suma solo) · cab {f,sin?:'media_escudo'|'no_pesada'} bono a la CA · atq {ab,sa?,mag?,no?:'dos_manos',alc?,tipo?} atacar con otra característica · arma {n,dano,tipo,ab,conj?,dist?,alc} ataque que da el rasgo · cd {n,f} · critico {v} · marciales {et} · eleg {id:valor} y rasgo como condiciones · v {x:{lv|f,por?,min?|col}} rellena {x} en txt, cond y dur.",
+ "_": "Efectos de los rasgos de clase, por clase y nombre de rasgo tal como sale en la tabla de progresión. Vocabulario cerrado: ca {f:'10+des+con'} · vel {v:3} · ventaja {en:['salv:des','prueba:fue','ataque:fue','iniciativa']} · resiste {tipos:[]} · dano {v:{col}|número} · ataques {n} · aviso {txt} · estado {id,n,gasta:'recurso',cond,dur,ef:[…]} (se activa con un botón, gasta 1 uso del recurso y sus efectos solo valen mientras está activo). cond = condición que la hoja no comprueba y se enseña como nota. Un rasgo sin entrada aquí se enseña solo como texto. Más: bono {a:'ini'|'pg'|'hab',en?:[habilidades],f} (se suma solo) · cab {f,sin?:'media_escudo'|'no_pesada'} bono a la CA · atq {ab,sa?,mag?,no?:'dos_manos',alc?,tipo?} atacar con otra característica · arma {n,dano,tipo,ab,conj?,dist?,alc} ataque que da el rasgo · cd {n,f} · critico {v} · marciales {et} · eleg {id:valor} y rasgo como condiciones · v {x:{lv|f,por?,min?|col}} rellena {x} en txt, cond y dur. · cambio {id,n,paga?:{esp:nivel mínimo}|{rec,por?},da:{rec}|{esp:nivel|0},gasta?,agotado?} intercambio entre usos de un rasgo y espacios de conjuro (botón): esp en paga = gasta un espacio de ese nivel o superior; rec con por = cada uso vale ese número de niveles y da esp:0 = un espacio de esa suma; gasta = recurso de un uso que lo limita; agotado = solo sin usos del recurso que devuelve.",
  "Bárbaro": {
   "Defensa sin armadura": [
    {
@@ -46,7 +46,8 @@
       "txt": "No puedes mantener la concentración ni lanzar conjuros"
      }
     ],
-    "acc": "adicional"
+    "acc": "adicional",
+    "sin": "pesada"
    }
   ],
   "Ataque temerario": [
@@ -107,10 +108,67 @@
     "txt": "En pruebas y salvaciones de Fuerza, si sacas menos que tu Fuerza, usa tu puntuación de Fuerza"
    }
   ],
-  "Campeón primordial": [
+  "Conocimiento primigenio": [
    {
     "t": "aviso",
-    "txt": "Tu Fuerza y tu Constitución aumentan en 4 (máximo 25): súmalo en las características"
+    "txt": "Haces con Fuerza las pruebas de Acrobacias, Intimidación, Percepción, Sigilo y Supervivencia",
+    "si": "furia"
+   }
+  ],
+  "Salto instintivo": [
+   {
+    "t": "aviso",
+    "txt": "Al enfurecerte puedes moverte hasta la mitad de tu velocidad"
+   }
+  ],
+  "Golpe brutal": [
+   {
+    "t": "aviso",
+    "txt": "Con Ataque temerario, renuncias a la ventaja en un ataque de Fuerza: si acierta, +{d} y {e}",
+    "v": {
+     "d": {
+      "lv": {
+       "9": "1d10",
+       "17": "2d10"
+      }
+     },
+     "e": {
+      "lv": {
+       "9": "un efecto de Golpe brutal",
+       "17": "dos efectos de Golpe brutal"
+      }
+     }
+    }
+   }
+  ],
+  "Furia implacable": [
+   {
+    "t": "aviso",
+    "txt": "Si caes a 0 PG sin morir: salvación de Constitución CD 10 (+5 cada vez, hasta un descanso) y te quedas con {v} PG",
+    "v": {
+     "v": {
+      "f": "lv",
+      "por": 2
+     }
+    },
+    "si": "furia"
+   }
+  ],
+  "Furia persistente": [
+   {
+    "t": "cambio",
+    "id": "furia_persistente",
+    "n": "Recuperar todas las furias",
+    "da": {
+     "rec": "furia",
+     "n": 99
+    },
+    "gasta": "persistente",
+    "cond": "al tirar iniciativa; una vez por descanso largo"
+   },
+   {
+    "t": "aviso",
+    "txt": "Tu furia dura 10 minutos sin tener que prolongarla"
    }
   ]
  },
@@ -134,14 +192,98 @@
   ],
   "Resurgimiento salvaje": [
    {
-    "t": "aviso",
-    "txt": "Sin usos de Forma salvaje, gasta un espacio de conjuro para recuperar uno; o gasta un uso para obtener un espacio de nivel 1 (una vez por descanso largo)"
+    "t": "cambio",
+    "id": "resurgir_uso",
+    "n": "Recuperar un uso de Forma salvaje",
+    "paga": {
+     "esp": 1
+    },
+    "da": {
+     "rec": "forma_salvaje"
+    },
+    "agotado": true,
+    "cond": "una vez en cada uno de tus turnos, si no te quedan usos; gasta un espacio de conjuro"
+   },
+   {
+    "t": "cambio",
+    "id": "resurgir_espacio",
+    "n": "Obtener un espacio de nivel 1",
+    "paga": {
+     "rec": "forma_salvaje"
+    },
+    "da": {
+     "esp": 1
+    },
+    "gasta": "resurgimiento",
+    "cond": "gasta un uso de Forma salvaje; una vez por descanso largo"
    }
   ],
   "Conjurar como bestia": [
    {
     "t": "aviso",
     "txt": "Puedes lanzar conjuros en Forma salvaje (sin componentes materiales con coste ni consumidos)"
+   }
+  ],
+  "Furia elemental": [
+   {
+    "t": "dano",
+    "v": {
+     "lv": {
+      "7": "1d8",
+      "15": "2d8"
+     }
+    },
+    "cond": "Golpe primordial: una vez por turno, al acertar con un arma o con el ataque de tu Forma salvaje; frío, fuego, relámpago o trueno",
+    "eleg": {
+     "furia_elemental": "golpe"
+    }
+   },
+   {
+    "t": "aviso",
+    "txt": "Lanzamiento potente: {s} más al daño de tus trucos de druida (ya sumado en la hoja)",
+    "v": {
+     "s": {
+      "f": "sab"
+     }
+    },
+    "eleg": {
+     "furia_elemental": "potente"
+    }
+   }
+  ],
+  "Furia elemental mejorada": [
+   {
+    "t": "aviso",
+    "txt": "Lanzamiento potente: tus trucos de druida con alcance de 3 m o más llegan 90 m más lejos",
+    "eleg": {
+     "furia_elemental": "potente"
+    }
+   }
+  ],
+  "Archidruida": [
+   {
+    "t": "cambio",
+    "id": "perenne",
+    "n": "Forma salvaje perenne",
+    "da": {
+     "rec": "forma_salvaje"
+    },
+    "agotado": true,
+    "cond": "al tirar iniciativa sin usos de Forma salvaje, recuperas uno"
+   },
+   {
+    "t": "cambio",
+    "id": "mago_naturaleza",
+    "n": "Mago de la naturaleza",
+    "paga": {
+     "rec": "forma_salvaje",
+     "por": 2
+    },
+    "da": {
+     "esp": 0
+    },
+    "gasta": "mago_naturaleza",
+    "cond": "conviertes usos de Forma salvaje en un espacio de conjuro, 2 niveles por uso; una vez por descanso largo"
    }
   ]
  },
@@ -163,7 +305,7 @@
   "Aprendiz de mucho": [
    {
     "t": "aviso",
-    "txt": "Suma la mitad de tu competencia (redondeando abajo) a pruebas de habilidad en las que no seas competente"
+    "txt": "Sumas la mitad de tu competencia en las pruebas en las que no seas competente (en las habilidades ya está sumada)"
    }
   ],
   "Contraencantamiento": [
@@ -175,8 +317,35 @@
   ],
   "Inspiración superior": [
    {
-    "t": "aviso",
-    "txt": "Al tirar iniciativa recuperas Inspiración bárdica hasta tener dos usos"
+    "t": "estado",
+    "id": "insp_superior",
+    "n": "Inspiración superior",
+    "inst": true,
+    "acc": "libre",
+    "cond": "al tirar iniciativa",
+    "dur": "instantáneo",
+    "txt": "recuperas Inspiración bárdica hasta tener dos usos",
+    "ef": [],
+    "recupera": [
+     {
+      "rec": "inspiracion",
+      "hasta": 2
+     }
+    ]
+   }
+  ],
+  "Fuente de inspiración": [
+   {
+    "t": "cambio",
+    "id": "fuente_inspiracion",
+    "n": "Recuperar una Inspiración bárdica",
+    "paga": {
+     "esp": 1
+    },
+    "da": {
+     "rec": "inspiracion"
+    },
+    "cond": "gastas un espacio de conjuro, sin acción"
    }
   ]
  },
@@ -227,7 +396,11 @@
      "dur": "1 minuto",
      "txt": "Salvación de Sabiduría o quedan asustadas",
      "ef": [],
-     "inst": true
+     "inst": true,
+     "alt": {
+      "gasta": "furia",
+      "coste": 1
+     }
     },
     {
      "t": "cd",
@@ -405,7 +578,13 @@
     "dur": "instantáneo",
     "ef": [],
     "txt": "recuperas 1d10 + tu nivel de guerrero en PG",
-    "acc": "adicional"
+    "acc": "adicional",
+    "cura": {
+     "dado": "1d10",
+     "mas": {
+      "f": "lv"
+     }
+    }
    }
   ],
   "Acción súbita (un uso)": [
@@ -587,7 +766,7 @@
      },
      {
       "t": "aviso",
-      "txt": "Tu velocidad es 0 hasta el final del turno"
+      "txt": "Tu velocidad es 0 hasta el final del turno (salvo el Asesino desde el nivel 9)"
      }
     ],
     "acc": "adicional"
@@ -597,6 +776,11 @@
    {
     "t": "aviso",
     "txt": "Al infligir Ataque furtivo, añade un efecto de Golpe astuto pagando su coste en dados de furtivo"
+   },
+   {
+    "t": "cd",
+    "n": "Golpe astuto",
+    "f": "8+des+pb"
    }
   ],
   "Esquiva asombrosa": [
@@ -710,13 +894,26 @@
     "inst": true,
     "cond": "rito de 1 minuto",
     "txt": "Recuperas espacios de Magia del pacto gastados hasta la mitad de tu máximo (redondeando arriba)",
-    "ef": []
+    "ef": [],
+    "recupera": [
+     {
+      "pacto": "mitad"
+     }
+    ]
    }
   ],
   "Contactar patrón": [
    {
-    "t": "aviso",
-    "txt": "Siempre tienes contactar con otro plano preparado y puedes lanzarlo sin espacio para contactar con tu patrón, superando la salvación automáticamente"
+    "t": "estado",
+    "id": "contactar",
+    "n": "Contactar patrón",
+    "inst": true,
+    "acc": "accion",
+    "gasta": "contactar",
+    "cond": "1 minuto",
+    "dur": "instantáneo",
+    "txt": "lanzas contactar con otro plano sin espacio para hablar con tu patrón y superas la salvación automáticamente",
+    "ef": []
    }
   ],
   "Arcanum místico (conjuro de nivel 6)": [
@@ -824,6 +1021,19 @@
      "dur": "instantáneo",
      "txt": "salvación de Carisma o pasa por los Planos Inferiores hasta el final de tu siguiente turno: 8d10 de daño psíquico si no es infernal e incapacitada",
      "ef": []
+    },
+    {
+     "t": "cambio",
+     "id": "arrastrar_esp",
+     "n": "Recuperar Arrastrar por el infierno",
+     "paga": {
+      "pacto": 1
+     },
+     "da": {
+      "rec": "arrastrar"
+     },
+     "agotado": true,
+     "cond": "gastas un espacio de Magia del pacto"
     }
    ]
   }
@@ -832,26 +1042,79 @@
   "Canalizar divinidad": [
    {
     "t": "estado",
-    "id": "canalizar",
-    "n": "Canalizar divinidad",
+    "id": "chispa",
+    "n": "Chispa divina",
+    "inst": true,
     "acc": "accion",
     "gasta": "canalizar",
+    "cond": "acción de magia; otra criatura a 9 m",
+    "dur": "instantáneo",
+    "txt": "{d} + {s}: la curas, o sufre ese daño necrótico o radiante (salvación de Constitución: la mitad)",
+    "ef": [],
+    "v": {
+     "d": {
+      "lv": {
+       "2": "1d8",
+       "7": "2d8",
+       "13": "3d8",
+       "18": "4d8"
+      }
+     },
+     "s": {
+      "f": "sab"
+     }
+    }
+   },
+   {
+    "t": "estado",
+    "id": "expulsar",
+    "n": "Expulsar muertos vivientes",
     "inst": true,
-    "cond": "acción de magia",
-    "txt": "Elige un efecto: Chispa divina o Expulsar muertos vivientes (CD de conjuros)",
+    "acc": "accion",
+    "gasta": "canalizar",
+    "cond": "acción de magia; muertos vivientes a 9 m",
+    "dur": "1 minuto",
+    "txt": "salvación de Sabiduría o quedan asustados e incapacitados y se alejan de ti; termina si sufren daño",
     "ef": []
    }
   ],
   "Abrasar muertos vivientes": [
    {
     "t": "aviso",
-    "txt": "Expulsar muertos vivientes: daño radiante extra de Sab d8 (mínimo 1d8)"
+    "txt": "Al usar Expulsar muertos vivientes, quienes fallen sufren {n}d8 de daño radiante, que no termina el efecto",
+    "v": {
+     "n": {
+      "f": "sab",
+      "min": 1
+     }
+    }
    }
   ],
   "Golpes benditos": [
    {
+    "t": "dano",
+    "v": {
+     "lv": {
+      "7": "1d8",
+      "14": "2d8"
+     }
+    },
+    "cond": "Golpe divino: una vez por turno, al acertar con un arma; necrótico o radiante",
+    "eleg": {
+     "golpes_benditos": "golpe"
+    }
+   },
+   {
     "t": "aviso",
-    "txt": "Golpe divino (+1d8 radiante una vez por turno) o Lanzamiento potente, según tu elección"
+    "txt": "Lanzamiento potente: {s} más al daño de tus trucos de clérigo (ya sumado en la hoja)",
+    "v": {
+     "s": {
+      "f": "sab"
+     }
+    },
+    "eleg": {
+     "golpes_benditos": "potente"
+    }
    }
   ],
   "Intercesión divina": [
@@ -870,7 +1133,16 @@
   "Golpes benditos mejorados": [
    {
     "t": "aviso",
-    "txt": "Golpe divino pasa a 2d8; Lanzamiento potente cura al lanzar trucos de daño"
+    "txt": "Lanzamiento potente: al dañar con un truco de clérigo, tú u otra criatura a 18 m gana {t} PG temporales",
+    "v": {
+     "t": {
+      "f": "sab",
+      "por": 2
+     }
+    },
+    "eleg": {
+     "golpes_benditos": "potente"
+    }
    }
   ],
   "Intercesión divina mayor": [
@@ -902,8 +1174,14 @@
      "inst": true,
      "cond": "acción de magia; criaturas a 9 m",
      "dur": "instantáneo",
-     "txt": "Curas hasta 5 × tu nivel de clérigo PG repartidos entre criaturas maltrechas (sin superar la mitad de sus PG)",
-     "ef": []
+     "txt": "curas hasta {n} PG repartidos entre criaturas maltrechas (sin superar la mitad de sus PG)",
+     "ef": [],
+     "v": {
+      "n": {
+       "f": "lv",
+       "por": 5
+      }
+     }
     }
    ]
   },
@@ -969,7 +1247,19 @@
     "cond": "acción de magia",
     "dur": "instantáneo",
     "txt": "Ganas 1d8 + Sab PG temporales",
-    "ef": []
+    "ef": [],
+    "cura": {
+     "dado": "1d8",
+     "mas": {
+      "f": "sab",
+      "min": 1
+     },
+     "temp": true
+    }
+   },
+   {
+    "t": "aviso",
+    "txt": "Cada descanso corto reduce en 1 tu cansancio"
    }
   ],
   "Cazador persistente": [
@@ -1026,7 +1316,17 @@
    "ef": [
     {
      "t": "aviso",
-     "txt": "Azote de colosos o Destructor de hordas, a tu elección tras un descanso"
+     "txt": "Azote de colosos: una vez por turno, +1d8 al daño del arma si al objetivo le faltan PG",
+     "eleg": {
+      "cazador_presa": "colosos"
+     }
+    },
+    {
+     "t": "aviso",
+     "txt": "Destructor de hordas: una vez por turno, otro ataque con la misma arma contra otra criatura a 1,5 m del objetivo",
+     "eleg": {
+      "cazador_presa": "hordas"
+     }
     }
    ]
   },
@@ -1035,7 +1335,17 @@
    "ef": [
     {
      "t": "aviso",
-     "txt": "Defensa contra ataques múltiples o Evasión, a tu elección tras un descanso"
+     "txt": "Escapar de la horda: los ataques de oportunidad contra ti tienen desventaja",
+     "eleg": {
+      "tacticas": "horda"
+     }
+    },
+    {
+     "t": "aviso",
+     "txt": "Defensa contra ataques múltiples: quien te acierta tiene desventaja en sus demás ataques contra ti ese turno",
+     "eleg": {
+      "tacticas": "multiples"
+     }
     }
    ]
   },
@@ -1072,31 +1382,107 @@
     "ef": [
      {
       "t": "aviso",
-      "txt": "La CD de tus conjuros de hechicero sube 1"
+      "txt": "La CD de tus conjuros de hechicero sube 1 (ya sumado en la hoja)"
      },
      {
       "t": "aviso",
       "txt": "Ventaja en tiradas de ataque de conjuros de hechicero"
      }
-    ]
+    ],
+    "alt": {
+     "gasta": "hechiceria",
+     "coste": 2,
+     "nv": 7
+    }
    }
   ],
   "Fuente de magia": [
    {
-    "t": "aviso",
-    "txt": "Puntos de hechicería: conviértelos en espacios de conjuro y viceversa"
+    "t": "cambio",
+    "id": "espacio_puntos",
+    "n": "Espacio → puntos de hechicería",
+    "paga": {
+     "esp": 1
+    },
+    "da": {
+     "rec": "hechiceria",
+     "n": "nivel"
+    },
+    "cond": "sin acción; ganas tantos puntos como el nivel del espacio"
+   },
+   {
+    "t": "cambio",
+    "id": "puntos_espacio",
+    "n": "Puntos de hechicería → espacio",
+    "paga": {
+     "rec": "hechiceria",
+     "tabla": [
+      [
+       1,
+       2,
+       2
+      ],
+      [
+       2,
+       3,
+       3
+      ],
+      [
+       3,
+       5,
+       5
+      ],
+      [
+       4,
+       6,
+       7
+      ],
+      [
+       5,
+       7,
+       9
+      ]
+     ]
+    },
+    "da": {
+     "esp": 0
+    },
+    "cond": "acción adicional; el espacio dura hasta el siguiente descanso largo"
    }
   ],
   "Recuperación mágica": [
    {
-    "t": "aviso",
-    "txt": "Tras un descanso corto recuperas puntos de hechicería hasta la mitad de tu nivel (una vez por descanso largo)"
+    "t": "estado",
+    "id": "recuperacion_magica",
+    "n": "Recuperación mágica",
+    "inst": true,
+    "acc": "libre",
+    "gasta": "recuperacion_magica",
+    "cond": "tras un descanso corto",
+    "dur": "instantáneo",
+    "txt": "recuperas {n} puntos de hechicería",
+    "ef": [],
+    "v": {
+     "n": {
+      "f": "lv",
+      "por": 0.5
+     }
+    },
+    "recupera": [
+     {
+      "rec": "hechiceria",
+      "n": {
+       "f": "lv",
+       "por": 0.5
+      }
+     }
+    ]
    }
   ],
   "Encarnación mágica": [
    {
     "t": "aviso",
-    "txt": "Sin usos de Hechicería innata, gasta 2 puntos para activarla; usas hasta dos opciones de metamagia por conjuro"
+    "txt": "Con Hechicería innata activa usas hasta dos opciones de metamagia por conjuro; sin usos, la activas con 2 puntos"
    }
   ],
   "Apoteosis arcana": [
@@ -1204,7 +1590,11 @@
        "t": "aviso",
        "txt": "Vuelas 18 m"
       }
-     ]
+     ],
+     "alt": {
+      "gasta": "hechiceria",
+      "coste": 3
+     }
     }
    ]
   },
@@ -1260,8 +1650,28 @@
   ],
   "Conjuros característicos": [
    {
-    "t": "aviso",
-    "txt": "Dos conjuros de nivel 3, cada uno una vez gratis por descanso"
+    "t": "estado",
+    "id": "caracteristico_1",
+    "n": "Conjuro característico 1",
+    "inst": true,
+    "acc": "accion",
+    "gasta": "caracteristico_1",
+    "cond": "el que elegiste en primer lugar",
+    "dur": "instantáneo",
+    "txt": "lo lanzas a nivel 3 sin espacio",
+    "ef": []
+   },
+   {
+    "t": "estado",
+    "id": "caracteristico_2",
+    "n": "Conjuro característico 2",
+    "inst": true,
+    "acc": "accion",
+    "gasta": "caracteristico_2",
+    "cond": "el que elegiste en segundo lugar",
+    "dur": "instantáneo",
+    "txt": "lo lanzas a nivel 3 sin espacio",
+    "ef": []
    }
   ]
  },
@@ -1309,7 +1719,9 @@
     "t": "artes",
     "v": {
      "col": "artes_marciales"
-    }
+    },
+    "sin": "armadura_escudo",
+    "armas": 1
    },
    {
     "t": "aviso",
@@ -1332,10 +1744,18 @@
     "acc": "adicional",
     "gasta": "concentracion",
     "inst": true,
-    "cond": "acción adicional; tras la acción de atacar",
+    "cond": "acción adicional; 1 punto",
     "dur": "instantáneo",
-    "txt": "Dos ataques sin armas",
-    "ef": []
+    "txt": "{d} ataques sin armas",
+    "ef": [],
+    "v": {
+     "d": {
+      "lv": {
+       "2": "dos",
+       "10": "tres"
+      }
+     }
+    }
    },
    {
     "t": "estado",
@@ -1344,10 +1764,18 @@
     "acc": "adicional",
     "gasta": "concentracion",
     "inst": true,
-    "cond": "acción adicional",
+    "cond": "acción adicional; 1 punto (gratis solo Retirarse)",
     "dur": "instantáneo",
-    "txt": "Esquivar; con 1 punto de concentración, también Retirarse",
-    "ef": []
+    "txt": "Retirarse y Esquivar a la vez{t}",
+    "ef": [],
+    "v": {
+     "t": {
+      "lv": {
+       "2": "",
+       "10": ", y ganas PG temporales iguales a dos tiradas de tu dado de Artes marciales"
+      }
+     }
+    }
    },
    {
     "t": "estado",
@@ -1356,10 +1784,28 @@
     "acc": "adicional",
     "gasta": "concentracion",
     "inst": true,
-    "cond": "acción adicional",
+    "cond": "acción adicional; 1 punto (gratis solo Correr)",
     "dur": "instantáneo",
-    "txt": "Correr; con 1 punto de concentración, también Retirarse y saltas el doble",
-    "ef": []
+    "txt": "Retirarse y Correr a la vez, y saltas el doble{t}",
+    "ef": [],
+    "v": {
+     "t": {
+      "lv": {
+       "2": "",
+       "10": "; puedes llevar contigo a una criatura voluntaria Grande o menor a 1,5 m"
+      }
+     }
+    }
+   },
+   {
+    "t": "aviso",
+    "txt": "Sin gastar puntos: Retirarse (Defensa paciente) o Correr (Paso del viento)",
+    "acc": "adicional"
+   },
+   {
+    "t": "cd",
+    "n": "Concentración de monje",
+    "f": "8+sab+pb"
    }
   ],
   "Metabolismo asombroso": [
@@ -1372,7 +1818,21 @@
     "inst": true,
     "cond": "al tirar iniciativa",
     "txt": "Recuperas todos los puntos de concentración y sanas dado de Artes marciales + nivel de monje PG",
-    "ef": []
+    "ef": [],
+    "recupera": [
+     {
+      "rec": "concentracion",
+      "n": "todo"
+     }
+    ],
+    "cura": {
+     "dado": {
+      "col": "artes_marciales"
+     },
+     "mas": {
+      "f": "lv"
+     }
+    }
    }
   ],
   "Movimiento sin armadura": [
@@ -1388,15 +1848,26 @@
   "Desviar ataques": [
    {
     "t": "aviso",
-    "txt": "Reacción: reduces el daño de un ataque en 1d10 + Des + nivel de monje (0 permite redirigirlo con 1 punto)",
-    "acc": "reaccion"
+    "txt": "Reduces el daño de un ataque en 1d10 + {n}; si queda en 0, con 1 punto lo rediriges",
+    "acc": "reaccion",
+    "v": {
+     "n": {
+      "f": "des+lv"
+     }
+    }
    }
   ],
   "Caída lenta": [
    {
     "t": "aviso",
-    "txt": "Reacción: reduces el daño de caída en 5 × tu nivel de monje",
-    "acc": "reaccion"
+    "txt": "Reduces el daño de caída en {n}",
+    "acc": "reaccion",
+    "v": {
+     "n": {
+      "f": "lv",
+      "por": 5
+     }
+    }
    }
   ],
   "Ataque adicional": [
@@ -1463,8 +1934,21 @@
   ],
   "Concentración perfecta": [
    {
-    "t": "aviso",
-    "txt": "Al tirar iniciativa recuperas puntos hasta tener 4 si te quedan 3 o menos"
+    "t": "estado",
+    "id": "conc_perfecta",
+    "n": "Concentración perfecta",
+    "inst": true,
+    "acc": "libre",
+    "cond": "al tirar iniciativa sin usar Metabolismo asombroso",
+    "dur": "instantáneo",
+    "txt": "recuperas puntos de concentración hasta tener 4",
+    "ef": [],
+    "recupera": [
+     {
+      "rec": "concentracion",
+      "hasta": 4
+     }
+    ]
    }
   ],
   "Defensa superior": [
@@ -1478,7 +1962,25 @@
     "cond": "al principio de tu turno",
     "dur": "1 minuto",
     "txt": "Resistencia a todo el daño salvo fuerza",
-    "ef": []
+    "ef": [
+     {
+      "t": "resiste",
+      "tipos": [
+       "ácido",
+       "contundente",
+       "cortante",
+       "frío",
+       "fuego",
+       "necrótico",
+       "perforante",
+       "psíquico",
+       "radiante",
+       "relámpago",
+       "trueno",
+       "veneno"
+      ]
+     }
+    ]
    }
   ]
  },
@@ -1508,6 +2010,14 @@
      "ef": [],
      "v": {
       "s": {
+       "f": "sab"
+      }
+     },
+     "cura": {
+      "dado": {
+       "col": "artes_marciales"
+      },
+      "mas": {
        "f": "sab"
       }
      }
@@ -1609,7 +2119,7 @@
    },
    {
     "t": "aviso",
-    "txt": "Emanación de 3 m: tú y tus aliados sumáis tu Carisma a las salvaciones (inactiva si estás incapacitado)"
+    "txt": "Emanación de 3 m: tú y tus aliados sumáis tu Carisma a las salvaciones (en la hoja ya está sumado; inactiva si estás incapacitado)"
    }
   ],
   "Abjurar de los enemigos": [
@@ -1725,6 +2235,19 @@
        "txt": "Tu aura es luz solar brillante"
       }
      ]
+    },
+    {
+     "t": "cambio",
+     "id": "halo_esp",
+     "n": "Recuperar Halo sagrado",
+     "paga": {
+      "esp": 5
+     },
+     "da": {
+      "rec": "halo"
+     },
+     "agotado": true,
+     "cond": "gastas un espacio de nivel 5 o superior"
     }
    ]
   }
@@ -1791,43 +2314,66 @@
    "nv": 3,
    "ef": [
     {
-     "t": "aviso",
-     "txt": "En furia, corres y te destrabas con la misma acción adicional",
-     "acc": "adicional",
-     "eleg": {
-      "furia_salvaje": "águila"
-     },
-     "si": "furia"
+     "t": "estado",
+     "id": "salvaje_aguila",
+     "n": "Furia de lo salvaje: Águila",
+     "acc": "libre",
+     "cond": "al enfurecerte, una opción",
+     "dur": "mientras dure la furia",
+     "txt": "",
+     "si": "furia",
+     "grupo": "furia_salvaje",
+     "ef": [
+      {
+       "t": "aviso",
+       "txt": "En furia, corres y te destrabas con la misma acción adicional",
+       "acc": "adicional"
+      }
+     ]
     },
     {
-     "t": "aviso",
-     "txt": "Tus aliados tienen ventaja al atacar a enemigos a 1,5 m de ti",
-     "eleg": {
-      "furia_salvaje": "lobo"
-     },
-     "si": "furia"
+     "t": "estado",
+     "id": "salvaje_lobo",
+     "n": "Furia de lo salvaje: Lobo",
+     "acc": "libre",
+     "cond": "al enfurecerte, una opción",
+     "dur": "mientras dure la furia",
+     "txt": "",
+     "si": "furia",
+     "grupo": "furia_salvaje",
+     "ef": [
+      {
+       "t": "aviso",
+       "txt": "Tus aliados tienen ventaja al atacar a enemigos a 1,5 m de ti"
+      }
+     ]
     },
     {
-     "t": "resiste",
-     "tipos": [
-      "ácido",
-      "contundente",
-      "cortante",
-      "frío",
-      "fuego",
-      "perforante",
-      "relámpago",
-      "trueno",
-      "veneno"
-     ],
-     "eleg": {
-      "furia_salvaje": "oso"
-     },
-     "si": "furia"
-    },
-    {
-     "t": "aviso",
-     "txt": "Eliges águila, lobo u oso cada vez que te enfureces; la hoja aplica la que elegiste al subir de nivel"
+     "t": "estado",
+     "id": "salvaje_oso",
+     "n": "Furia de lo salvaje: Oso",
+     "acc": "libre",
+     "cond": "al enfurecerte, una opción",
+     "dur": "mientras dure la furia",
+     "txt": "",
+     "si": "furia",
+     "grupo": "furia_salvaje",
+     "ef": [
+      {
+       "t": "resiste",
+       "tipos": [
+        "ácido",
+        "contundente",
+        "cortante",
+        "frío",
+        "fuego",
+        "perforante",
+        "relámpago",
+        "trueno",
+        "veneno"
+       ]
+      }
+     ]
     }
    ]
   },
@@ -1879,28 +2425,55 @@
    "nv": 14,
    "ef": [
     {
-     "t": "aviso",
-     "txt": "Al acertar cuerpo a cuerpo a una criatura Grande o menor, la derribas",
-     "eleg": {
-      "poder_salvaje": "carnero"
-     },
-     "si": "furia"
+     "t": "estado",
+     "id": "poder_carnero",
+     "n": "Poder de lo salvaje: Carnero",
+     "acc": "libre",
+     "cond": "al enfurecerte, una opción",
+     "dur": "mientras dure la furia",
+     "txt": "",
+     "si": "furia",
+     "grupo": "poder_salvaje",
+     "ef": [
+      {
+       "t": "aviso",
+       "txt": "Al acertar cuerpo a cuerpo a una criatura Grande o menor, la derribas"
+      }
+     ]
     },
     {
-     "t": "aviso",
-     "txt": "Vuelas a tu velocidad si no llevas armadura",
-     "eleg": {
-      "poder_salvaje": "halcón"
-     },
-     "si": "furia"
+     "t": "estado",
+     "id": "poder_halcon",
+     "n": "Poder de lo salvaje: Halcón",
+     "acc": "libre",
+     "cond": "al enfurecerte, una opción",
+     "dur": "mientras dure la furia",
+     "txt": "",
+     "si": "furia",
+     "grupo": "poder_salvaje",
+     "ef": [
+      {
+       "t": "aviso",
+       "txt": "Vuelas a tu velocidad si no llevas armadura"
+      }
+     ]
     },
     {
-     "t": "aviso",
-     "txt": "Los enemigos a 1,5 m tienen desventaja al atacar a otros",
-     "eleg": {
-      "poder_salvaje": "león"
-     },
-     "si": "furia"
+     "t": "estado",
+     "id": "poder_leon",
+     "n": "Poder de lo salvaje: León",
+     "acc": "libre",
+     "cond": "al enfurecerte, una opción",
+     "dur": "mientras dure la furia",
+     "txt": "",
+     "si": "furia",
+     "grupo": "poder_salvaje",
+     "ef": [
+      {
+       "t": "aviso",
+       "txt": "Los enemigos a 1,5 m tienen desventaja al atacar a otros"
+      }
+     ]
     }
    ]
   }
@@ -1962,7 +2535,11 @@
      "cond": "acción adicional; hasta diez criaturas a 18 m; sin usos, un uso de Furia",
      "dur": "hasta el principio de tu siguiente turno",
      "txt": "ventaja en ataques y salvaciones",
-     "ef": []
+     "ef": [],
+     "alt": {
+      "gasta": "furia",
+      "coste": 1
+     }
     }
    ]
   },
@@ -2019,7 +2596,8 @@
     {
      "t": "atq",
      "ab": "des",
-     "sa": 1
+     "sa": 1,
+     "sin": "armadura_escudo"
     },
     {
      "t": "ventaja",
@@ -2028,8 +2606,17 @@
      ]
     },
     {
-     "t": "aviso",
-     "txt": "Tu golpe sin armas puede hacer {inspiracion} + tu Destreza de daño contundente, sin gastar el dado"
+     "t": "artes",
+     "n": "Juego de pies deslumbrante",
+     "v": {
+      "lv": {
+       "3": "1d6",
+       "5": "1d8",
+       "10": "1d10",
+       "15": "1d12"
+      }
+     },
+     "sin": "armadura_escudo"
     },
     {
      "t": "aviso",
@@ -2095,7 +2682,11 @@
      "cond": "tras lanzar encantamiento o ilusionismo con un espacio; criatura a 18 m; sin usos, una Inspiración bárdica",
      "dur": "1 minuto",
      "txt": "salvación de Sabiduría o queda asustada o hechizada",
-     "ef": []
+     "ef": [],
+     "alt": {
+      "gasta": "inspiracion",
+      "coste": 1
+     }
     }
    ]
   },
@@ -2141,6 +2732,19 @@
        "acc": "adicional"
       }
      ]
+    },
+    {
+     "t": "cambio",
+     "id": "majestad_esp",
+     "n": "Recuperar Manto de majestad",
+     "paga": {
+      "esp": 3
+     },
+     "da": {
+      "rec": "majestad"
+     },
+     "agotado": true,
+     "cond": "gastas un espacio de nivel 3 o superior"
     }
    ]
   },
@@ -2347,6 +2951,19 @@
      "dur": "instantáneo",
      "txt": "recibes la mitad del daño; salvación de Sabiduría o el atacante sufre ese mismo daño psíquico",
      "ef": []
+    },
+    {
+     "t": "cambio",
+     "id": "seductoras_esp",
+     "n": "Recuperar Defensas seductoras",
+     "paga": {
+      "pacto": 1
+     },
+     "da": {
+      "rec": "seductoras"
+     },
+     "agotado": true,
+     "cond": "gastas un espacio de Magia del pacto"
     }
    ]
   },
@@ -2395,6 +3012,19 @@
      "dur": "mientras dure el enlace",
      "txt": "salvación de Sabiduría o tiene desventaja al atacarte y tú ventaja al atacarla",
      "ef": []
+    },
+    {
+     "t": "cambio",
+     "id": "clarividente_esp",
+     "n": "Recuperar Combatiente clarividente",
+     "paga": {
+      "pacto": 1
+     },
+     "da": {
+      "rec": "clarividente"
+     },
+     "agotado": true,
+     "cond": "gastas un espacio de Magia del pacto"
     }
    ]
   },
@@ -2712,6 +3342,18 @@
      "dur": "instantáneo",
      "txt": "te teletransportas 9 m y tienes ventaja en tu siguiente ataque de este turno",
      "ef": []
+    },
+    {
+     "t": "cambio",
+     "id": "paso_uso",
+     "n": "Recuperar un uso de Paso de la luz lunar",
+     "paga": {
+      "esp": 2
+     },
+     "da": {
+      "rec": "paso_lunar"
+     },
+     "cond": "gasta un espacio de nivel 2 o superior por cada uso"
     }
    ]
   },
@@ -2966,7 +3608,7 @@
    "ef": [
     {
      "t": "aviso",
-     "txt": "Si ya eras competente en salvaciones de Sabiduría, elige Inteligencia o Carisma y márcala en la hoja"
+     "txt": "Eres competente en las salvaciones de Sabiduría; si ya lo eras, en las de Inteligencia o Carisma"
     }
    ]
   },
@@ -3308,7 +3950,11 @@
      "cond": "acción de magia; objeto Grande o menor o criatura voluntaria a 9 m; sin usos, un dado de energía",
      "dur": "instantáneo",
      "txt": "lo mueves hasta 9 m",
-     "ef": []
+     "ef": [],
+     "alt": {
+      "gasta": "energia",
+      "coste": 1
+     }
     }
    ]
   },
@@ -3334,7 +3980,11 @@
      "cond": "acción adicional; sin usos, un dado de energía",
      "dur": "hasta el final del turno",
      "txt": "vuelas al doble de tu velocidad",
-     "ef": []
+     "ef": [],
+     "alt": {
+      "gasta": "energia",
+      "coste": 1
+     }
     }
    ]
   },
@@ -3380,6 +4030,10 @@
        "f": "int",
        "min": 1
       }
+     },
+     "alt": {
+      "gasta": "energia",
+      "coste": 1
      }
     }
    ]
@@ -3397,7 +4051,11 @@
      "cond": "acción; sin usos, un dado de energía",
      "dur": "concentración, 10 minutos",
      "txt": "la lanzas sin espacio ni componentes; mientras te concentras, un ataque con arma como acción adicional cada turno",
-     "ef": []
+     "ef": [],
+     "alt": {
+      "gasta": "energia",
+      "coste": 1
+     }
     }
    ]
   }
@@ -3452,7 +4110,11 @@
      "cond": "acción adicional; criatura a 9 m; sin usos, un dado de supremacía",
      "dur": "instantáneo",
      "txt": "sabes sus inmunidades, resistencias y vulnerabilidades",
-     "ef": []
+     "ef": [],
+     "alt": {
+      "gasta": "supremacia",
+      "coste": 1
+     }
     }
    ]
   },
@@ -3547,7 +4209,11 @@
      "cond": "acción de magia; sin usos, 5 puntos de hechicería",
      "dur": "instantáneo",
      "txt": "te teletransportas 36 m; a 9 m de donde estabas, salvación de Fuerza o 3d10 de daño de fuerza y arrastradas (la mitad si la superan)",
-     "ef": []
+     "ef": [],
+     "alt": {
+      "gasta": "hechiceria",
+      "coste": 5
+     }
     }
    ]
   }
@@ -3567,6 +4233,16 @@
      "dur": "instantáneo",
      "txt": "ventaja en esa tirada; ese conjuro desata una Sobrecarga de magia salvaje",
      "ef": []
+    },
+    {
+     "t": "cambio",
+     "id": "mareas_rec",
+     "n": "Recuperar Mareas del caos",
+     "da": {
+      "rec": "mareas"
+     },
+     "agotado": true,
+     "cond": "al lanzar un conjuro de hechicero con un espacio: tiras en Sobrecarga de magia salvaje"
     }
    ]
   },
@@ -3675,7 +4351,11 @@
        "t": "aviso",
        "txt": "Los ataques contra ti no tienen ventaja, y en tus d20 un 9 o menos cuenta como 10"
       }
-     ]
+     ],
+     "alt": {
+      "gasta": "hechiceria",
+      "coste": 5
+     }
     }
    ]
   },
@@ -3692,7 +4372,11 @@
      "cond": "acción de magia; cubo de 9 m; sin usos, 7 puntos de hechicería",
      "dur": "instantáneo",
      "txt": "repartes hasta 100 PG, reparas objetos y terminas conjuros de nivel 6 o menos",
-     "ef": []
+     "ef": [],
+     "alt": {
+      "gasta": "hechiceria",
+      "coste": 7
+     }
     }
    ]
   }
@@ -3871,6 +4555,19 @@
      "dur": "instantáneo",
      "txt": "el ataque falla",
      "ef": []
+    },
+    {
+     "t": "cambio",
+     "id": "yo_ilusorio_esp",
+     "n": "Recuperar Yo ilusorio",
+     "paga": {
+      "esp": 2
+     },
+     "da": {
+      "rec": "yo_ilusorio"
+     },
+     "agotado": true,
+     "cond": "gastas un espacio de nivel 2 o superior"
     }
    ]
   },
@@ -3966,6 +4663,10 @@
      "inst": true,
      "acc": "accion",
      "gasta": "suprema",
+     "ademas": {
+      "gasta": "concentracion",
+      "coste": 5
+     },
      "cond": "acción de magia; muerto hace menos de 24 horas; gasta también 5 puntos de concentración",
      "dur": "instantáneo",
      "txt": "revive con 4d10 + {s} PG",
@@ -4239,6 +4940,19 @@
        "acc": "reaccion"
       }
      ]
+    },
+    {
+     "t": "cambio",
+     "id": "leyenda_esp",
+     "n": "Recuperar Leyenda viviente",
+     "paga": {
+      "esp": 5
+     },
+     "da": {
+      "rec": "leyenda"
+     },
+     "agotado": true,
+     "cond": "gastas un espacio de nivel 5 o superior"
     }
    ]
   }
@@ -4327,6 +5041,19 @@
        "txt": "Los enemigos en tu aura tienen desventaja contra tus conjuros y tu Canalizar divinidad"
       }
      ]
+    },
+    {
+     "t": "cambio",
+     "id": "campeon_esp",
+     "n": "Recuperar Campeón ancestral",
+     "paga": {
+      "esp": 5
+     },
+     "da": {
+      "rec": "campeon"
+     },
+     "agotado": true,
+     "cond": "gastas un espacio de nivel 5 o superior"
     }
    ]
   }
@@ -4395,6 +5122,19 @@
        "txt": "Un enemigo que empiece su turno en tu aura: salvación de Sabiduría o queda asustado 1 minuto; los ataques contra él tienen ventaja"
       }
      ]
+    },
+    {
+     "t": "cambio",
+     "id": "angel_esp",
+     "n": "Recuperar Ángel vengador",
+     "paga": {
+      "esp": 5
+     },
+     "da": {
+      "rec": "angel"
+     },
+     "agotado": true,
+     "cond": "gastas un espacio de nivel 5 o superior"
     }
    ]
   }
@@ -4650,7 +5390,11 @@
        "t": "aviso",
        "txt": "Eres invisible"
       }
-     ]
+     ],
+     "alt": {
+      "gasta": "energia",
+      "coste": 1
+     }
     }
    ]
   },
@@ -4667,7 +5411,11 @@
      "cond": "al hacer Ataque furtivo con tus cuchillas; sin usos, 3 dados de energía",
      "dur": "1 minuto",
      "txt": "salvación de Sabiduría o queda aturdido",
-     "ef": []
+     "ef": [],
+     "alt": {
+      "gasta": "energia",
+      "coste": 3
+     }
     },
     {
      "t": "cd",

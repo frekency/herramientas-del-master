@@ -57,6 +57,6 @@ test('sin datos de la clase no toca nada; es idempotente',()=>{
 test('cada recurso declarado apunta a una columna que existe y da usos válidos en los 20 niveles',()=>{
   for(const [k,x] of Object.entries(datos))for(let n=1;n<=20;n++){
     const f=ficha(k,n,{car:14});
-    for(const r of F.recursosClase(f,datos)){assert.ok(r.max>=1&&r.max<=99,`${k} nv ${n} ${r.n} max ${r.max}`);assert.ok(['corto','largo'].includes(r.rec));}
+    for(const r of F.recursosClase(f,datos)){assert.ok(r.max>=1&&r.max<=100,`${k} nv ${n} ${r.n} max ${r.max}`);assert.ok(['corto','largo'].includes(r.rec));}
   }
 });

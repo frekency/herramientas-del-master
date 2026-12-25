@@ -168,7 +168,7 @@ function spellsHTML(p,c){
   return `<div data-pc="${p.id}"><h4><span>${T('Conjuros')}${s.ab?` · ${esc(T(s.ab))}`:''}</span><span class="spmeta-h">${s.dc?`<span class="dc">CD ${s.dc}</span>`:''}${atk}</span></h4>
     ${slots?`<div class="slots">${slots}</div>`:''}
     ${lvls.map(lv=>`<div class="lvl">${lv==='?'?'Sin datos':spLevel(+lv)}</div>`+by[lv].map(({n,sp})=>{
-      const use=sp?.use||'',L=sp?spLanzado(p.id,sp.n,s.used):0,d=sp&&(sp.lv||s.nv)?Ficha.conjuroDados(sp,{L:L||sp.lv,nv:s.nv,mod:s.mod}):null;
+      const use=sp?.use||'',L=sp?spLanzado(p.id,sp.n,s.used):0,d=sp&&(sp.lv||s.nv)?Ficha.conjuroDados(sp,{L:L||sp.lv,nv:s.nv,mod:s.mod,trucos:s.trucos}):null;
       const tira=(x,cura)=>`<button type="button" class="rl" data-roll="dmg" data-ex="${esc(x.dado)}" data-ty="${esc(cura?'curación':x.dmg.toLowerCase())}" data-lbl="${esc(sp.n)}"${cura?' data-cura':''} title="${cura?'Tirar curación':'Tirar daño'}${x.dmg?': '+esc(x.dmg):''}">${esc(x.dado)}</button>`;
       return `<details class="spell"><summary><b>${esc(sp?sp.n:n)}</b><span class="spm">${esc([sp?.ct,(sp?.rg||'').split(' / ')[0]].filter(Boolean).join(' · '))}</span>${sp?.conc?'<span class="tag" title="Concentración">C</span>':''}${sp?.rit?'<span class="tag" title="Ritual">R</span>':''}
         ${/ata/i.test(use)&&atk?atk:''}${/TdS/i.test(use)&&s.dc?`<span class="dc">${esc(use.replace(/TdS\s*/i,'').replace(/\.$/,''))} CD ${s.dc}</span>`:''}${d?tira(d,d.cura)+(d.otro?tira(d.otro):''):''}${d&&d.nota||L>sp?.lv?`<span class="spm">${esc([d&&d.nota,L>sp.lv?'espacio de nivel '+L:''].filter(Boolean).join(' · '))}</span>`:''}

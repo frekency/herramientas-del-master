@@ -44,8 +44,8 @@ function normItem(k,x){
       for(const f of ['n','act','lim','vel','s'])if(s(o[f],200))r[f]=s(o[f],f==='lim'?200:80);if(s(o.d,2000))r.d=s(o.d,2000);if(s(o.v,60))r.v=s(o.v,60);
       if(i(o.nv,1,20,1)>1)r.nv=i(o.nv,1,20,1);if(i(o.pgn,0,5,0))r.pgn=i(o.pgn,0,5,0);if(o.insp)r.insp=1;if(rec.length)r.rec=rec;if(ls(o.res,30,6).length)r.res=ls(o.res,30,6);if(cj.length)r.cj=cj;return r;};
     if('rs' in x)x.rs=(Array.isArray(x.rs)?x.rs:[]).slice(0,30).map(efe).filter(r=>r.n);
-    if('el' in x)x.el=(Array.isArray(x.el)?x.el:[]).slice(0,10).map(e=>{e=ob(e);return {id:/^[a-z0-9_]{1,24}$/.test(e.id)?e.id:'',n:s(e.n,80),d:s(e.d,2000),...(/^[a-z0-9_]{1,24}$/.test(e.req)?{req:e.req}:{}),...(['hab','tam','apt','dote'].includes(e.ef)?{ef:e.ef}:{}),
-      ops:e.ops==='dotes-origen'?'dotes-origen':(Array.isArray(e.ops)?e.ops:[]).slice(0,40).map(efe).filter(o=>o.v&&o.n)};}).filter(e=>e.id&&e.n);}
+    if('el' in x)x.el=(Array.isArray(x.el)?x.el:[]).slice(0,10).map(e=>{e=ob(e);return {id:/^[a-z0-9_]{1,24}$/.test(e.id)?e.id:'',n:s(e.n,80),d:s(e.d,2000),...(/^[a-z0-9_]{1,24}$/.test(e.req)?{req:e.req,...(s(e.reqv,60)?{reqv:s(e.reqv,60)}:{})}:{}),...(['hab','tam','apt','dote','car'].includes(e.ef)?{ef:e.ef}:{}),
+      ops:e.ops==='dotes-origen'||e.ops==='dotes'?e.ops:(Array.isArray(e.ops)?e.ops:[]).slice(0,40).map(efe).filter(o=>o.v&&o.n)};}).filter(e=>e.id&&e.n);}
   if(k==='conjuros'){x.cls=(Array.isArray(x.cls)?x.cls:x.cls?[x.cls]:[]).map(String);x.lv=Math.max(0,Math.min(9,parseInt(x.lv)||0));}
   if(k==='criaturas'){
     if('vis' in x){const v=Ficha.visNorm(x.vis);if(v)x.vis=v;else delete x.vis;}   // visión y sentidos puestos a mano

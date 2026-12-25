@@ -56,6 +56,7 @@ import './personajes/creador-metodo.js';
 import './personajes/ficha-completa.js';
 import './personajes/ficha-inventario.js';
 import './personajes/ficha-ventanas.js';
+import './personajes/ficha-clase.js';
 import './personajes/ficha-libro.js';
 import './campana/eventos.js';
 import './campana/campana.js';

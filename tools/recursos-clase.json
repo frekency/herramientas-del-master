@@ -9,6 +9,13 @@
       },
       "rec": "largo",
       "cor": 1
+    },
+    {
+      "id": "persistente",
+      "n": "Furia persistente",
+      "nv": 15,
+      "max": 1,
+      "rec": "largo"
     }
   ],
   "Bárbaro > Senda del fanático": [
@@ -90,6 +97,13 @@
       "nv": 17,
       "max": 1,
       "rec": "largo"
+    },
+    {
+      "id": "contactar",
+      "n": "Contactar patrón",
+      "nv": 9,
+      "max": 1,
+      "rec": "largo"
     }
   ],
   "Clérigo": [
@@ -121,6 +135,20 @@
       },
       "rec": "largo",
       "cor": 1
+    },
+    {
+      "id": "resurgimiento",
+      "n": "Resurgimiento salvaje",
+      "nv": 5,
+      "max": 1,
+      "rec": "largo"
+    },
+    {
+      "id": "mago_naturaleza",
+      "n": "Mago de la naturaleza",
+      "nv": 20,
+      "max": 1,
+      "rec": "largo"
     }
   ],
   "Explorador": [
@@ -204,6 +232,13 @@
         "col": "hechiceria"
       },
       "rec": "largo"
+    },
+    {
+      "id": "recuperacion_magica",
+      "n": "Recuperación mágica",
+      "nv": 5,
+      "max": 1,
+      "rec": "largo"
     }
   ],
   "Mago": [
@@ -212,6 +247,20 @@
       "n": "Recuperación arcana",
       "max": 1,
       "rec": "largo"
+    },
+    {
+      "id": "caracteristico_1",
+      "n": "Conjuro característico 1",
+      "nv": 20,
+      "max": 1,
+      "rec": "corto"
+    },
+    {
+      "id": "caracteristico_2",
+      "n": "Conjuro característico 2",
+      "nv": 20,
+      "max": 1,
+      "rec": "corto"
     }
   ],
   "Monje": [
@@ -592,6 +641,15 @@
       "max": {
         "f": "lv+lv+int"
       },
+      "rec": "largo"
+    }
+  ],
+  "Mago > Evocador": [
+    {
+      "id": "sobrecanalizar",
+      "n": "Sobrecanalizar sin sufrir daño",
+      "nv": 14,
+      "max": 1,
       "rec": "largo"
     }
   ],

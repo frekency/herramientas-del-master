@@ -32,7 +32,7 @@ function pjAlCombate(){
   monAlCombate();   // y sus monturas, si están en el mapa
 }
 /* La ficha con la forma de la tarjeta de combate, para el panel de turno y la lista de grupos. */
-function pjProy(id){if(!pjCargado)pjLoad();const f=PJC.find(x=>x.id===id);const rt=f?Ficha.retratoActual(f):null,tk=rt&&(rt.tok||rt.img);return f?{...Ficha.comoCombatiente(f),...(tk?{tok:tk}:{}),ac:pjCA(f).v,tyl:pjCls(f)+(f.especie?' · '+f.especie:''),pen:Ficha.penTir(f)||0}:null;}   // pen: cansancio para los botones de d20 de su tarjeta (sbHTML)
+function pjProy(id){if(!pjCargado)pjLoad();const f=PJC.find(x=>x.id===id);const rt=f?Ficha.retratoActual(f):null,tk=rt&&(rt.tok||rt.img);return f?{...Ficha.comoCombatiente(f),...(tk?{tok:tk}:{}),ac:pjCA(f).v,sp:pjCA(f).vel,tyl:pjCls(f)+(f.especie?' · '+f.especie:''),pen:Ficha.penTir(f)||0}:null;}   // pen: cansancio para los botones de d20 de su tarjeta (sbHTML)
 const pjCtx=()=>({rol:PJROL,quien:PJROL==='dm'?T('Máster'):T('Jugador'),ahora:Date.now()});
 const pjCfg=()=>{try{const o=JSON.parse(Store.get(PJCFG)||'{}');return o&&typeof o==='object'&&!Array.isArray(o)?o:{};}catch{return {};}};
 const pjCfgSet=patch=>{try{Store.set(PJCFG,JSON.stringify({...pjCfg(),...patch}));}catch{}try{Indice.invalida();}catch{}};
@@ -382,7 +382,7 @@ const CJ_CAMPO={hp:'PG',temp:'PG temporales',muertes:'Salvaciones de muerte',mue
   ataques:'Ataques',rasgos:'Rasgos',otras:'Otras competencias',xp:'Experiencia',concedidas:'Niveles concedidos',niveles:'Nivel',car:'Características',dotes:'Dotes',habil:'Habilidades',
   salvac:'Salvaciones',eleg:'Elecciones de clase',pgn:'PG por nivel',nombre:'Nombre',especie:'Especie',trasfondo:'Trasfondo',subclase:'Subclase',tamano:'Tamaño',lin:'Linaje',ret:'Retrato',
   mntImg:'Imagen de montura',libros:'Libros',notas:'Notas',pers:'Personalidad e historia',rsinc:'Notas',esinc:'Notas',inventario:'Inventario',mnt:'Monturas',mon:'Monedas',conjuros:'Conjuros',magia:'Magia',
-  dgUsados:'Dados de golpe gastados',slotsUsados:'Espacios de conjuro gastados',pactUsados:'Espacios de pacto gastados',recursos:'Recursos',activos:'Efectos activos',maestrias:'Maestrías con armas',
+  dgUsados:'Dados de golpe gastados',slotsUsados:'Espacios de conjuro gastados',slotsMas:'Espacios de conjuro creados',pactUsados:'Espacios de pacto gastados',recursos:'Recursos',activos:'Efectos activos',maestrias:'Maestrías con armas',
   maesCambio:'Cambio de maestría',formas:'Formas',dec:'Decisiones pendientes'};
 function cjFecha(t){
   const d=new Date(t),m=Math.max(0,Math.round((Date.now()-t)/60000)),p=n=>String(n).padStart(2,'0');

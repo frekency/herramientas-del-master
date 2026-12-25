@@ -126,7 +126,7 @@ function prtHoja(f){
     .concat(f.recursos.some(q=>!lig.has(q.id))?['<li class="hn-gh">'+esc(T('Recursos'))+'</li>'].concat(f.recursos.filter(q=>!lig.has(q.id)).map(q=>'<li><span>'+e(q.n)+'</span>'+cas(q)+'</li>')):[]).join(''):'';
   const rs=rO.filter(o=>o.r.txt);
   const rasgos=cx('Rasgos de clase','hn-ra','<ul class="hn-rn noi18n">'+rn+'</ul>'+(rs.length?'<p class="hn-nota">'+esc(T('Cada rasgo, explicado, en las últimas páginas.'))+'</p>':''));
-  h+='<div class="hn-rc"><div class="hn-4">'+stat('Iniciativa',f&&sg(P.iniciativa(f)))+stat('Velocidad',f&&P.velTxt(f),1)+stat('Tamaño',f&&f.tamano,1)+stat('Percepción pasiva',f&&P.pasiva(f,'percepcion'))+'</div>'+armas+rasgos
+  h+='<div class="hn-rc"><div class="hn-4">'+stat('Iniciativa',f&&sg(P.iniciativa(f)))+stat('Velocidad',f&&pjCA(f).vel,1)+stat('Tamaño',f&&f.tamano,1)+stat('Percepción pasiva',f&&P.pasiva(f,'percepcion'))+'</div>'+armas+rasgos
     +'<div class="hn-2b">'+cx('Atributos de especie','hn-do','<div class="hn-nt noi18n">'+(f&&f.especie?e(f.especie):'')+'</div>')+cx('Dotes','hn-do','<div class="hn-nt noi18n">'+(f?f.dotes.map(e).join('<br>'):'')+'</div>')+'</div></div></div></div></div>';
   /* ---------- página 2 ---------- */
   const lv=n=>f?(f.magia.niv[n]||0):0;

@@ -26,7 +26,7 @@ import {libroCierra} from '../libro/libro-transiciones.js';
 import {curView,safeApply} from '../compendio/compendio-rutas.js';
 import {esJug,PJ_VISTO,pjAvisos,refreshCompView} from './jugador.js';
 import {_set_campDelPend,_set_CP,anQuita,_set_cpBorr,_set_cpDirty,_set_cpEdit,_set_cpFocus,_set_cpPinArm,_set_cpTab,campDelPend,CP,cpCartaImg,cpEdit,cpEscAb,cpEscIdNuevo,cpEscKey,cpEscMueve,cpPlanVe,cpFirma,cpFlush,cpGet,cpPinArm,cpSel,cpSoon,cpTipo,cpToday,cpZoom} from '../campana/campana-datos.js';
-import {_set_pjEdit,_set_pjModo,_set_pjRest,cambiosPuerta,PJ,PJC,pjCargado,pjDatosClase,pjLoad,pjLvl,pjRasgosNivel,pjRest,PJROL,pjSel,pjStatM} from '../personajes/personajes-motor.js';
+import {_set_pjEdit,_set_pjModo,_set_pjRest,cambiosPuerta,PJ,PJC,pjCargado,pjDatosClase,pjLoad,pjLvl,pjRasgosNivel,pjRest,PJROL,pjSel,pjStatM,pjEq} from '../personajes/personajes-motor.js';
 import {pjInvCont,pjInvCqAct} from '../diario/diario-datos.js';
 import {cjRender,pjAbrirNuevo,pjCambiarEstado,pjCommit,pjCriterio,pjCtx,pjEntregar,pjGet,pjLiberarDeCampana,pjPoliticas,pjQuitar,pjRender,pjUnir} from '../personajes/personajes.js';
 import {_set_PJW,pjwNuevo} from '../personajes/creador-personaje.js';
@@ -34,7 +34,7 @@ import {_set_pjMetodo,pjMetodo,pjRecBloq,PJV,pjVista,pjVistaCierra,pjwAct,pjwPre
 import {_set_grTabElegida,_set_pjTab,PJ_ABIERTO,pjEspecieDe,pjFormasCupo,pjMaesCupo,pjPrepSoloNivel,pjTab,pjTabs} from '../personajes/ficha-completa.js';
 import {_set_pjMontSel,objEsLibro,pjInvOrd,pjInvOrdSet,pjLlenaCont,pjPesoDe} from '../personajes/ficha-inventario.js';
 import {pjLibroAcc} from '../personajes/ficha-libro.js';
-import {_set_pjIncSalta,pjCerrar,pjDecAbrir,pjDecTope,pjExp,pjExportHTML,pjFin,pjImportHTML,pjLevelAbrir,pjLevelHTML,pjLvCand,pjLvND,pjLvSel,pjModal,pjmPinta,pjNuevaCopia} from '../personajes/ficha-ventanas.js';
+import {_set_pjIncSalta,pjCerrar,pjDecAbrir,pjDecTope,pjExp,pjExportHTML,pjFin,pjImportHTML,pjLevelAbrir,pjLevelHTML,pjLvCand,pjLvND,pjLvSel,pjModal,pjReplicaComunes,pjmPinta,pjNuevaCopia,pjFaltanPool,pjGuardaPool,pjListaPide,pjN1Faltan,PJ_DEC_LISTA,pjRecEspHTML} from '../personajes/ficha-ventanas.js';
 import {evCarta,evManual,evReloj} from '../campana/eventos.js';
 import {_set_epDraft,_set_epEvHits,_set_epSel,cpRenderList,epAddMon,epDraft,epEvHits,epEvNuevo,epGenerar,epGuardar,epHits,epLanzar,epLanzarYa,epRender,epRenderDet,epRowFromMon,epSel,lanzGuardar} from '../campana/campana.js';
 import {cpEvDesdeEscena,cpFmQuita,cpFmReloj,cpNew,cpRenderDet,juegoAct,juegoNotaPJ} from '../campana/sesion-en-juego.js';
@@ -57,6 +57,13 @@ import {partidasPendientes} from '../combate/partida-encuentro.js';   // va desp
 import {mesaEnvia} from '../mesa/mesa-envio.js';
 /* Borrar una campaña: el personaje de un jugador que en la cuenta vuelve a él (ni es mío ni lo creé yo) sale de este dispositivo en vez de quedarse
    aquí como libre (el máster deja de poder leerlo). Misma regla que la sincronización de personajes para no borrar de la cuenta lo ajeno. */
+/* Tirada suelta de la hoja (elixir, curación de un rasgo…): por la bandeja, o al azar si está apagada. → total, o null si se cancela */
+function pjTiraDado(qty,caras,mod,quien,etq,boton){
+  if(!dadosBandejaOn()){let t=mod||0;for(let i=0;i<qty;i++)t+=1+Math.floor(Math.random()*caras);return Promise.resolve(t);}
+  return dadosBandeja({grupos:[{qty,sides:caras}],mod:mod||0,quien,etq,tipo:'otra',boton}).then(R=>R?R.vals[0].reduce((s,x)=>s+x,0)+(mod||0):null);
+}
+/* El texto de cada opción de clase del compendio (invocaciones, metamagia, infusiones…): {nombre: texto} */
+function pjOpcTxt(){const o={};try{for(const r of compList('rasgos',true))if(r&&r.tipo==='Opción de clase')o[r.base||r.n]=r.d||'';}catch{}for(const x of pjReplicaComunes())if(!o[x.n])o[x.n]=x.d||'';return o;}
 function campPjAjeno(f){
   const yo=SB_USER&&SB_USER.id;if(!yo||!f)return false;
   try{pjsCargar();}catch{return false;}
@@ -213,9 +220,8 @@ function extraAct(act,b,c,e){
     case 'pjlvgo':{const s=pjGet(pjSel);if(!s||!pjLvl)break;const L=pjLvl,op={c:L.c,hp:L.hp};
       const nd=pjLvND(),pide=nd?nd.pide.some(p=>p.t==='mejora'):([4,8,12,16,19].includes(Ficha.nivelClase(s.f,L.c)+1)||(Ficha.CLASES[L.c].mej||[]).includes(Ficha.nivelClase(s.f,L.c)+1));
       if(pide)op.mejora=L.modo==='dote'?{dote:L.dote}:L.modo==='2'?{[L.a1]:2}:(L.a1===L.a2?{[L.a1]:2}:{[L.a1]:1,[L.a2]:1});
-      const sel={...pjLvSel(),lv:{}};for(const l of Object.values(sel.pick))for(const n of l){const q=SPELLS[String(n).toLowerCase()];if(q)sel.lv[n]=q.lv;}
+      const sel={...pjLvSel(),lv:{},txt:pjOpcTxt()};for(const l of Object.values(sel.pick))for(const n of l){const q=SPELLS[String(n).toLowerCase()];if(q)sel.lv[n]=q.lv;}
       let dd=null,tx=[];try{dd=pjDatosClase();tx=compList('rasgos',true);}catch{}
-      sel.txt={};for(const r of tx)if(r&&r.tipo==='Opción de clase')sel.txt[r.base||r.n]=r.d;
       for(const p of nd?nd.pide:[])for(const o of p.mas||[])sel.txt[o.n]=o.d;
       const rs=Ficha.subirNivel(s.f,op,sel,dd,tx,s.lista==='campana'?{criterio:pjCriterio()}:null,pjCtx());
       if(!rs.ok&&rs.error==='faltan_elecciones'){toast(T('Faltan decisiones por completar'));break;}
@@ -260,10 +266,12 @@ function extraAct(act,b,c,e){
     case 'pjslot':{const s=pjGet(pjSel);if(s&&b.dataset.on!=='1'){toast(T('Se recupera al hacer el descanso'));break;}if(s)pjCommit(b.dataset.on==='1'?Ficha.usarSlot(s.f,+b.dataset.lv,pjCtx()):Ficha.devolverSlot(s.f,+b.dataset.lv,pjCtx()),s);break;}
     /* lanzar desde la hoja: se elige el espacio, se gasta y los dados del conjuro pasan a ser los de ese nivel */
     case 'pjsplanza':{const s=pjGet(pjSel);if(!s||Ficha.muerto(s.f))break;const n=b.dataset.sp,lv=+b.dataset.lv,sp=SPELLS[n.toLowerCase()],spc=Ficha.comoCombatiente(s.f).spc;
-      const fin=L=>toast(s.f.nombre+' '+T('lanza')+' '+n+(L?' · '+T('espacio de nivel')+' '+L:' · '+T('como ritual'))+(sp&&sp.conc?' · '+T('concentración'):''));
-      const op=spOpciones(sp,spc,lv,L=>{const g=pjGet(pjSel);if(!g||g.f.id!==s.f.id)return;const r=Ficha.lanzar(g.f,L,pjCtx());if(!r.ok){toast(T('Ya no queda ese espacio'));return;}spLanza(g.f.id,n,r.nivel);if(pjCommit(r,g))fin(r.nivel);});
+      const fin=(L,x)=>toast(s.f.nombre+' '+T('lanza')+' '+n+(x?' · '+T('sin gastar espacio'):L?' · '+T('espacio de nivel')+' '+L:' · '+T('como ritual'))+(sp&&sp.conc?' · '+T('concentración'):''));
+      const op=b.dataset.rit?[]:spOpciones(sp,spc,lv,L=>{const g=pjGet(pjSel);if(!g||g.f.id!==s.f.id)return;const r=Ficha.lanzar(g.f,L,pjCtx());if(!r.ok){toast(T('Ya no queda ese espacio'));return;}spLanza(g.f.id,n,r.nivel);if(pjCommit(r,g))fin(r.nivel);});
+      if(!b.dataset.rit)op.unshift(...Ficha.sinEspacio(s.f,n).filter(x=>!x.id||x.quedan>0).map(x=>({t:x.id?T('Sin gastar espacio')+' ('+x.quedan+'/'+x.max+')':T('A voluntad, sin gastar espacio'),titulo:x.n,fn:()=>{   // lo que dan la especie, una dote, la clase o una invocación
+        const g=pjGet(pjSel);if(!g||g.f.id!==s.f.id)return;if(!x.id){spLanza(g.f.id,n,lv);fin(lv,1);return;}const r=Ficha.usarRecurso(g.f,x.id,pjCtx());if(r.ok)spLanza(g.f.id,n,lv);if(pjCommit(r,g))fin(lv,1);}})));
       if(sp&&sp.rit)op.push({t:T('Como ritual, sin gastar espacio'),titulo:T('Tarda 10 minutos más'),fn:()=>fin(0)});
-      if(!op.length){toast(T('No quedan espacios de nivel')+' '+lv+' '+T('o superior'));break;}
+      if(!op.length){toast(Ficha.sinEspacio(s.f,n).length?T('Ya has gastado su uso; se recupera al descansar'):T('No quedan espacios de nivel')+' '+lv+' '+T('o superior'));break;}
       mtMenuAbre(b,T('Lanzar')+' '+n,op);break;}
     case 'pjpact':{const s=pjGet(pjSel);if(s&&b.dataset.on!=='1'){toast(T('Se recupera al hacer el descanso'));break;}if(s)pjCommit(b.dataset.on==='1'?Ficha.usarPact(s.f,pjCtx()):Ficha.devolverPact(s.f,pjCtx()),s);break;}
     case 'pjrec':{const s=pjGet(pjSel);if(s&&b.dataset.on!=='1'&&pjRecBloq(s.f.recursos.find(x=>x.id===b.dataset.id))){toast(T('Se recupera al hacer el descanso'));break;}if(s)pjCommit(b.dataset.on==='1'?Ficha.usarRecurso(s.f,b.dataset.id,pjCtx()):Ficha.devolverRecurso(s.f,b.dataset.id,pjCtx()),s);break;}
@@ -284,8 +292,25 @@ function extraAct(act,b,c,e){
     case 'pjagot':{const s=pjGet(pjSel);if(!s)break;const n=+b.dataset.n;pjCommit(Ficha.editar(s.f,'agot',s.f.agot===n?n-1:n,pjCtx()),s);break;}
     case 'pjrasadd':{const s=pjGet(pjSel),n=$('#pjg-n');if(!s||!n||!n.value.trim())break;pjCommit(Ficha.rasgoAnadir(s.f,{n:n.value,txt:$('#pjg-t').value,max:$('#pjg-m').value,rec:$('#pjg-r').value}),s);break;}
     case 'pjretrm':{const s=pjGet(pjSel);if(s)pjCommit(Ficha.retratoSet(s.f,b.dataset.k,b.dataset.t,''),s);break;}
-    case 'pjact':{const s=pjGet(pjSel);if(s)pjCommit(Ficha.activar(s.f,b.dataset.id,pjDatosClase(),pjCtx()),s);break;}
-    case 'pjdes':{const s=pjGet(pjSel);if(s)pjCommit(Ficha.desactivar(s.f,b.dataset.id,pjCtx()),s);break;}
+    case 'pjact':{const s=pjGet(pjSel);if(!s)break;const dd=pjDatosClase()||{},e=Ficha.derivados(s.f,dd).estados.find(x=>x.id===b.dataset.id);
+      if(!pjCommit(Ficha.activar(s.f,b.dataset.id,dd,pjCtx(),pjEq),s)||!e||!e.cura)break;
+      const m=/^(\d+)d(\d+)$/.exec(e.cura.dado),id=s.f.id,pon=n=>{const g=pjGet(pjSel);if(!g||g.f.id!==id)return;n=Math.max(1,n);if(pjCommit(e.cura.temp?Ficha.temporales(g.f,n,pjCtx()):Ficha.curar(g.f,n,pjCtx()),g))toast(e.n+': +'+n+' '+T(e.cura.temp?'PG temporales':'PG'));};   // los PG que da el rasgo, con su tirada
+      if(!m)pon(e.cura.mas);else pjTiraDado(+m[1],+m[2],e.cura.mas,s.f.nombre,e.n,b).then(n=>{if(n!=null)pon(n);});break;}
+    case 'pjcambio':{const s=pjGet(pjSel),x=s&&Ficha.derivados(s.f,pjDatosClase()).cambios.find(q=>q.id===b.dataset.id);if(!x)break;   // cambiar usos de un rasgo por espacios o al revés
+      const o=Ficha.cambioOpciones(s.f,x),hacer=v=>{const g=pjGet(pjSel);if(g&&g.f.id===s.f.id&&pjCommit(Ficha.intercambiar(g.f,x.id,v,pjDatosClase(),pjCtx()),g))toast(T(x.n));};
+      if(!o.ops.length){toast(T(o.no));break;}
+      if(o.ops[0]===0){hacer(0);break;}
+      mtMenuAbre(b,T(x.n),o.ops.map(v=>({t:x.paga.esp?T('Gastar un espacio de nivel')+' '+v:x.paga.tabla?T('Espacio de nivel')+' '+v+' ('+x.paga.tabla.find(q=>q[0]===v)[1]+' '+T('puntos')+')':v+' '+T(v===1?'uso':'usos')+' → '+T('espacio de nivel')+' '+v*x.paga.por,fn:()=>hacer(v)})));break;}
+    case 'pjrecesp':{const s=pjGet(pjSel);if(s)pjModal(T(b.dataset.id==='mago-recuperacion'?'Recuperación arcana':'Recuperación natural'),pjRecEspHTML(s.f,b.dataset.id));break;}
+    case 'pjrecespok':{const s=pjGet(pjSel);if(!s)break;const n=[0,0,0,0,0];(b.closest('.pjdec-sus')||document).querySelectorAll('[data-pjre]').forEach(x=>{n[+x.dataset.pjre-1]=+x.value||0;});
+      if(!n.some(Boolean)){toast(T('Elige qué espacios recuperas'));break;}
+      const suelta=!b.closest('.pjdec');if(pjCommit(Ficha.recuperarEspacios(s.f,b.dataset.id,n,pjCtx()),s)){toast(T('Espacios de conjuro recuperados'));if(suelta)pjCerrar();}break;}
+    case 'pjdcopc':{const s=pjGet(pjSel),v=($('#pjdo-'+b.dataset.id)||{}).value;if(!s||!v)break;let tx=[];try{tx=compList('rasgos',true);}catch{}
+      if(pjCommit(Ficha.opcionCambiar(s.f,b.dataset.id,v,pjDatosClase()||{},tx),s))toast(T('Cambiado'));break;}
+    case 'pjdcfalta':{const s=pjGet(pjSel),q=s&&Ficha.conjurosFaltan(s.f,pjDatosClase()||{});if(!q)break;const truco=b.dataset.k==='tr',v=($('#pjdf-'+b.dataset.k)?.value||'').trim(),sp=pjFaltanPool(s.f,q,truco).find(x=>fold(x.n)===fold(v));
+      if(!sp){toast(T('Elige un conjuro de la lista'));break;}
+      const r=Ficha.conjuroAnadir(s.f,sp.n,+sp.lv||0);if(r.ok&&!truco){const n=r.f.conjuros.find(x=>fold(x)===fold(sp.n));pjCommit(Ficha.conjuroPreparar(r.f,n,true),s);}else pjCommit(r,s);break;}
+    case 'pjdes':{const s=pjGet(pjSel);if(s)pjCommit(Ficha.desactivar(s.f,b.dataset.id,pjCtx(),pjDatosClase()),s);break;}
     case 'pjrecnew':{const s=pjGet(pjSel);if(s)pjCommit(Ficha.nuevoRecurso(s.f,{n:$('#pjr-n').value,max:$('#pjr-m').value,rec:$('#pjr-r').value},pjCtx()),s);break;}
     case 'pjshort':_set_pjRest({dados:[]});if(grVistaPuede())grVistaAbre('corto',T('Descanso corto'),T('Gasta dados de golpe para recuperar puntos de golpe'),'[data-act="pjshort"]');else pjRender();break;   // Grimorio (encargo G): página del libro
     case 'pjshortcancel':_set_pjRest(null);if(grVista&&grVista.modo==='corto')grVistaCierra();else pjRender();break;
@@ -293,13 +318,49 @@ function extraAct(act,b,c,e){
     case 'pjshortdone':{const s=pjGet(pjSel);if(!s||!pjRest)break;const d=pjRest.dados;if(pjCommit(Ficha.descansoCorto(s.f,d,pjCtx()),s)){_set_pjRest(null);if(grVista&&grVista.modo==='corto')grVistaCierra();else pjRender();toast(T('Descanso corto terminado'));pjRelojPregunta(s.f,'corto').then(()=>pjDecAbrir('corto'));}break;}
     case 'pjlong':{const s=pjGet(pjSel);if(s&&pjCommit(Ficha.descansoLargo(s.f,pjCtx()),s)){toast(T('Descanso largo terminado'));grEfecto('lacre');pjRelojPregunta(s.f,'largo').then(()=>pjDecAbrir('largo'));}break;}
     case 'pjdecopen':pjDecAbrir();break;
-    case 'pjdcsus':case 'pjdcadd':{const s=pjGet(pjSel);if(!s)break;const k=b.dataset.k,p=b.dataset.p,o=$('#pjdc-'+k+'-o')?.value,v=($('#pjdc-'+k+'-n')?.value||'').trim(),sus=act==='pjdcsus';
-      if((sus&&!o)||!v){toast(T(sus?'Elige el conjuro que sustituyes y el nuevo':'Escribe el conjuro'));break;}
+    case 'pjdcsus':{const s=pjGet(pjSel);if(!s)break;const k=b.dataset.k,p=b.dataset.p,o=$('#pjdc-'+k+'-o')?.value,v=($('#pjdc-'+k+'-n')?.value||'').trim();
+      if(!o||!v){toast(T('Elige el conjuro que sustituyes y el nuevo'));break;}
       const sp=SPELLS[v.toLowerCase()];if(!sp){toast(T('Elige un conjuro de la lista'));break;}
       if((p==='truco')!==!(+sp.lv)){toast(T(p==='truco'?'Tiene que ser un truco':'Tiene que ser un conjuro de nivel 1 o superior'));break;}
-      if(p!=='truco'){const tope=pjDecTope(s.f,k.slice(0,k.lastIndexOf('-')));   // no entra un conjuro de un nivel que aún no puede lanzar
+      if(p!=='truco'){const tope=pjDecTope(s.f);   // no entra un conjuro de un nivel que aún no puede lanzar
         if(+sp.lv>tope){toast(tope?T('Tu personaje solo puede lanzar conjuros hasta el nivel')+' '+tope:T('Tu personaje aún no puede lanzar conjuros de nivel 1 o superior'));break;}}
-      pjCommit(sus?Ficha.conjuroSustituir(s.f,o,sp.n,+sp.lv||0):Ficha.conjuroAnadir(s.f,sp.n,+sp.lv||0),s);break;}
+      pjCommit(Ficha.conjuroSustituir(s.f,o,sp.n,+sp.lv||0),s);break;}
+    // ---- decisiones con su propia pantalla (ficha-ventanas.js) y lo propio de cada clase (ficha-clase.js)
+    case 'pjdctf':{const s=pjGet(pjSel);if(s&&pjCommit(Ficha.trasfondoHab(s.f),s))toast(T('Habilidades anotadas'));break;}
+    case 'pjdcn1':{const s=pjGet(pjSel),p=s&&pjN1Faltan(s.f).find(x=>x.id===b.dataset.id),campos=[...(b.closest('[data-n1]')||document).querySelectorAll('[data-n1v]')],v=campos.map(x=>x.value);if(!p)break;
+      if(p.t==='grupo'){const pick={},lv={};for(const x of campos)(pick[x.dataset.n1v]=pick[x.dataset.n1v]||[]).push(x.value);for(const n of v){const q=SPELLS[String(n).toLowerCase()];if(q)lv[n]=q.lv;}
+        if(v.some(x=>!x)||Object.values(pick).some(l=>new Set(l).size<l.length)){toast(T(v.some(x=>!x)?'Elige una opción':'Has elegido dos veces lo mismo'));break;}
+        pjCommit(Ficha.doteElegir(s.f,p.id,{pick,lv},pjDatosClase()||{}),s,'subida');break;}
+      if(v.some(x=>!x)||new Set(v).size<v.length){toast(T(v.some(x=>!x)?'Elige una opción':'Has elegido dos veces lo mismo'));break;}
+      const lv={};for(const n of v){const q=SPELLS[String(n).toLowerCase()];if(q)lv[n]=q.lv;}
+      pjCommit(Ficha.elegir(s.f,{pide:[p],da:[]},p.t==='opcion'?{eleg:{[p.oid]:v[0]}}:{pick:{[p.id]:v},lv,txt:pjOpcTxt()},pjDatosClase()||{}),s,'subida');break;}
+    case 'pjdclista':{const s=pjGet(pjSel),id=b.dataset.id,et=PJ_DEC_LISTA[id],p=s&&pjListaPide(s.f,et),o=($('#pjds-'+id+'-o')||{}).value,n=($('#pjds-'+id+'-n')||{}).value;if(!p)break;if(!o||!n){toast(T('Elige la que sale y la que entra'));break;}
+      if(((p.meta||{})[n]||{}).req===o){toast(T('La nueva necesita la que quieres quitar'));break;}
+      const tx=pjOpcTxt(),mas=(p.mas||[]).find(x=>x.n===n);if(pjCommit(Ficha.opcionSustituir(s.f,et,o,n,mas?mas.d:tx[n]||tx[n.replace(/ \([^)]*\)$/,'')]||''),s,'subida'))toast(T('Cambiado'));break;}
+    case 'pjdcpericia':{const s=pjGet(pjSel),o=($('#pjds-bardo-pericia-o')||{}).value,n=($('#pjds-bardo-pericia-n')||{}).value;if(!s)break;if(!o||!n){toast(T('Elige la que sale y la que entra'));break;}if(pjCommit(Ficha.periciaCambiar(s.f,o,n),s,'subida'))toast(T('Cambiado'));break;}
+    case 'pjopcpon':{const s=pjGet(pjSel),v=($('#pjopc-n')||{}).value;if(!s)break;if(!v){toast(T('Elige una opción'));break;}const o=Ficha.opcionalesLibres(s.f,pjDatosClase()||{},compList('rasgos',true)).find(x=>x.n===v);if(o&&pjCommit(Ficha.opcionalPoner(s.f,o.n,o.d,pjDatosClase()||{}),s))toast(T('Añadido'));break;}
+    case 'pjopcquita':{const s=pjGet(pjSel);if(s&&pjCommit(Ficha.opcionalQuitar(s.f,b.dataset.n,pjDatosClase()||{}),s))toast(T('Quitado'));break;}
+    case 'pjarmapropia':{const s=pjGet(pjSel);if(s&&pjCommit(Ficha.armaPropia(s.f,($('#pjopc-arma')||{}).value||''),s))toast(T('Cambiado'));break;}
+    case 'pjdcestilo':{const s=pjGet(pjSel),o=($('#pjds-'+b.dataset.id+'-o')||{}).value,n=($('#pjds-'+b.dataset.id+'-n')||{}).value;if(!s)break;if(!o||!n){toast(T('Elige la que sale y la que entra'));break;}pjCommit(Ficha.estiloSustituir(s.f,o,n),s,'subida');break;}
+    case 'pjdcmem':{const s=pjGet(pjSel),o=($('#pjds-mago-memorizar-o')||{}).value,n=($('#pjds-mago-memorizar-n')||{}).value;if(!s)break;if(!o||!n){toast(T('Elige el conjuro que sustituyes y el nuevo'));break;}const r=Ficha.conjuroCambiarPrep(s.f,o,n);pjCommit(r.ok?Ficha.decisionCerrar(r.f,'mago-memorizar'):r,s);break;}
+    case 'pjdcguarda':{const s=pjGet(pjSel),{id,k}=b.dataset,v=($('#pjdg-'+k)?.value||'').trim(),n=s&&pjGuardaPool(s.f,id,k).find(x=>fold(x)===fold(v));if(!s)break;if(!n){toast(T('Elige un conjuro de la lista'));break;}
+      const sp=SPELLS[n.toLowerCase()];if(pjCommit(Ficha.conjuroCambiarElegido(s.f,id,k,n,sp?+sp.lv||0:0),s))toast(T('Cambiado'));break;}
+    case 'pjdcarcanum':{const s=pjGet(pjSel),n=($('#pjda-'+b.dataset.i)||{}).value,sp=n&&SPELLS[n.toLowerCase()];if(!s)break;if(!sp){toast(T('Elige un conjuro de la lista'));break;}const r=Ficha.conjuroSustituir(s.f,b.dataset.n,sp.n,+sp.lv);pjCommit(r.ok?Ficha.decisionCerrar(r.f,'brujo-arcanum'):r,s);break;}
+    case 'pjimbuir':{const s=pjGet(pjSel),i=b.dataset.i||'',v=($('#pjimb'+i)||{}).value||'',c=v.lastIndexOf('|');if(!s)break;if(c<0){toast(T('Elige la infusión y el objeto'));break;}
+      const inf=v.slice(0,c),d=v.slice(c+1),x={inf,res:($('#pjimbr'+i)||{}).value||''};if(d.startsWith('id:'))x.id=d.slice(3);else if(d.startsWith('parte:'))x.parte=d.slice(6);else if(d==='crear')x.crear=1;
+      else{const n=Ficha.imbuirEn(s.f,inf,pjEq).replica,o=compFind('objetos',n);x.replica=o?{n:o.n,s:o.s,peso:objPeso(o)}:{n};}
+      const r=Ficha.imbuir(s.f,x,pjDatosClase()||{},pjEq);if(pjCommit(r,s))toast(inf+': '+T('objeto imbuido'));break;}
+    case 'pjimbfin':{const s=pjGet(pjSel);if(s)pjCommit(Ficha.imbuirFin(s.f,b.dataset.id),s);break;}
+    case 'pjelixir':{const s=pjGet(pjSel);if(!s)break;const id=s.f.id;pjTiraDado(1,6,0,s.f.nombre,T('Elixir experimental'),b).then(n=>{const g=pjGet(pjSel);if(n==null||!g||g.f.id!==id)return;if(pjCommit(Ficha.elixirCrear(g.f,n-1,0,pjCtx()),g))toast(T('Elixir')+': '+Ficha.ELIXIRES[n-1][0]);});break;}
+    case 'pjelixesp':{const s=pjGet(pjSel);if(s)pjCommit(Ficha.elixirCrear(s.f,+($('#pjelix-k')||{}).value||0,+($('#pjelix-l')||{}).value||1,pjCtx()),s);break;}
+    case 'pjelixbebe':{const s=pjGet(pjSel),i=s&&s.f.inventario.find(x=>x.id===b.dataset.id);if(i&&pjCommit(Ficha.invCantidad(s.f,i.id,i.q-1),s))toast(i.n+': '+i.nota,5000);break;}
+    case 'pjalmacen':{const s=pjGet(pjSel),i=b.dataset.i||'',n=($('#pjalm-c'+i)||{}).value;if(!s)break;if(!n){toast(T('Elige un conjuro de la lista'));break;}if(pjCommit(Ficha.almacenar(s.f,n,($('#pjalm-o'+i)||{}).value||''),s))toast(T('Conjuro guardado'));break;}
+    case 'pjcompa':{const s=pjGet(pjSel),id=b.dataset.id;if(!s)break;let q=null;if(id==='familiar'){const c=compFind('criaturas',($('#pjfam')||{}).value||'');if(!c){toast(T('Elige una forma'));break;}q={n:c.n,ca:c.ac,pg:c.hp,vel:c.sp,tam:1};}
+      if(pjCommit(Ficha.companeroLlevar(s.f,id,q),s))toast(T('Está contigo: lo tienes también en Monturas'));break;}
+    case 'pjcanon':{const s=pjGet(pjSel);if(s&&pjCommit(Ficha.canonCrear(s.f,+b.dataset.lv||0,pjCtx()),s))toast(T('Cañón creado: dura una hora'));break;}
+    case 'pjpacto':{const s=pjGet(pjSel),v=b.dataset.fin?'':($('#pjpac')||{}).value||'',t=($('#pjpact')||{}).value||'';if(s)pjCommit(Ficha.pactoArma(s.f,v.startsWith('id:')?{id:v.slice(3),tipo:t}:v.startsWith('n:')?{n:v.slice(2),tipo:t}:{}),s);break;}
+    case 'pjarcanum':{const s=pjGet(pjSel),q=s&&s.f.recursos.find(r=>r.a==='brujo:arcanum_'+b.dataset.lv);if(!q)break;if(q.uso>=q.max){toast(T('Ya lo has usado: vuelve tras un descanso largo'));break;}
+      if(pjCommit(Ficha.usarRecurso(s.f,q.id,pjCtx()),s)){spLanza(s.f.id,b.dataset.sp,+b.dataset.lv);toast(s.f.nombre+' '+T('lanza')+' '+b.dataset.sp+' · '+T('Arcanum místico'));}break;}
     case 'pjdctl':{const s=pjGet(pjSel);if(!s)break;const v=($('#pjdc-'+b.dataset.k+'-n')?.value||'').trim(),sp=SPELLS[v.toLowerCase()];
       if(!v||!sp){toast(T('Elige un truco de la lista'));break;}
       if(+sp.lv||!(sp.cls||[]).some(c=>fold(c)==='mago')){toast(T('Tiene que ser un truco de mago'));break;}

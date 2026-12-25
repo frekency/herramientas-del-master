@@ -1,11 +1,12 @@
 import './personajes.js';
 import {esc} from '../nucleo/utilidades-iniciales.js';
-import {fold,SPELL_LIST} from '../compendio/conjuros-datos.js';
+import {fold,SPELL_LIST,SPELLS} from '../compendio/conjuros-datos.js';
 import {compList} from '../compendio/compendio.js';
-import {_set_pjEdit,ABK,cambiosPuerta,CLSC,CLSN,PJ,PJC,pjClasesElegibles,pjDatosClase,pjRasgosNivel} from './personajes-motor.js';
+import {_set_pjEdit,ABK,cambiosPuerta,CLSC,CLSN,PJ,PJC,pjClasesElegibles,pjDatosClase,pjEq,pjRasgosNivel} from './personajes-motor.js';
 import {diaSemilla} from '../diario/diario-datos.js';
 import {espChips,espOps} from './ficha-completa.js';
 import {pjCtx} from './personajes.js';
+import {pjLvCand,PJLV_TIT} from './ficha-ventanas.js';
 import {toast} from '../combate/combate.js';
 import {esJug} from '../nucleo/jugador.js';
 import {GKEY,jugadoresConCuenta} from '../campana/grupos-campana.js';
@@ -30,29 +31,36 @@ const pjwIdiOk=w=>{const I=pjwIdiomas(w);return w.idi.length===I.n&&w.idi.filter
 /* Rasgos con elecciones (clase y especie): cada elección se resuelve en el propio rasgo, queda pendiente («!») hasta entonces y deja su efecto en la hoja.
    Textos del Manual del Jugador 2024. ef = efecto: hab (competencia), vel (velocidad). Se amplía clase a clase y especie a especie. */
 const PJW_APT=[{v:'int',n:'Inteligencia'},{v:'sab',n:'Sabiduría'},{v:'car',n:'Carisma'}];
-const PJW_RASGOS={
-  clase:{druida:[{id:'orden',n:'Orden primigenia',txt:'Te has consagrado a una de las siguientes funciones sacras, a tu elección.',ops:[
-    {v:'guardian',n:'Guardián',d:'Te has entrenado para el combate y ganas competencia con armas marciales y entrenamiento con armaduras medias.'},
-    {v:'naturalista',n:'Naturalista',d:'Conoces un truco adicional de la lista de conjuros de druida. Además, ganas un bonificador a tus pruebas de Inteligencia (Conocimiento arcano y Naturaleza) igual a tu modificador por Sabiduría (mínimo +1).'}]}]}
-};
+const PJW_RASGOS={get clase(){return Object.fromEntries(Object.entries(Ficha.ORDENES).map(([c,o])=>[c,[o]]));}};   // las órdenes del clérigo y del druida (núcleo)
 /* Las elecciones de especie (linaje, tamaño, habilidad, dote…) salen de los datos de la especie en el compendio (x.el); las de clase siguen aquí. */
+const espEls=(w,e)=>{const L=Object.fromEntries(Object.entries(w.el).filter(([k])=>k[0]==='e').map(([k,v])=>[k.slice(2),v]));return (e&&Array.isArray(e.el)?e.el:[]).filter(d=>Ficha.espPide(d,L));};   // las que tocan con lo ya elegido
+/* la dote que se elige con la especie («Versátil» del humano, «Dote» del Linaje personalizado) → {n, de: nombre del rasgo} */
+const pjwDoteEsp=w=>{const d=espEls(w,pjwComp('especies',w.esp)).find(x=>x.ef==='dote'),n=d&&w.el['e:'+d.id];return n?{n,de:d.n}:null;};
 const pjwDefs=(w,amb)=>{
   if(amb==='c')return (PJW_RASGOS.clase[w.cls]||[]).filter(d=>!d.si||d.si(w));
   const e=pjwComp('especies',w.esp);
   const tomadas=pjwHabTomadas(w);   // de arriba abajo: lo ya elegido antes (clase, trasfondo u otra elección) sale marcado «elegida antes» y no se puede repetir; el resto sigue disponible
-  return (e&&Array.isArray(e.el)?e.el:[]).filter(d=>!d.req||w.el['e:'+d.req]).map(d=>({id:d.id,n:d.n,txt:d.d,ef:d.ef,ops:espOps(d).map(o=>d.ef==='hab'&&tomadas.has(o.v)&&w.el['e:'+d.id]!==o.v?{...o,ya:tomadas.get(o.v)}:o)}));
+  return espEls(w,e).map(d=>({id:d.id,n:d.n,txt:d.d,ef:d.ef,ops:espOps(d,d.ops==='dotes'?Ficha.norm({especie:w.esp,niveles:w.cls?[{c:w.cls}]:[],car:pjwFinal(w)}):null).map(o=>d.ef==='hab'&&tomadas.has(o.v)&&w.el['e:'+d.id]!==o.v?{...o,ya:tomadas.get(o.v)}:o)}));
 };
 /* Habilidades en las que ya eres competente antes de elegir una por la especie → de dónde vienen: la clase, el trasfondo u otra elección de habilidad. */
 function pjwHabTomadas(w){
   const t=new Map(),tf=pjwComp('trasfondos',w.tf),e=pjwComp('especies',w.esp);
   for(const k of w.sk)t.set(k,T('clase'));
-  for(const x of String(tf&&tf.hab||'').split(/,| y /)){const k=pjwHabKey(x.trim());if(k&&!t.has(k))t.set(k,T('trasfondo'));}
-  for(const d of Array.isArray(e&&e.el)?e.el:[])if(d.ef==='hab'&&w.el['e:'+d.id]&&!t.has(w.el['e:'+d.id]))t.set(w.el['e:'+d.id],T('especie'));
+  for(const x of String(tf&&tf.hab||'').split(/,| [ye] /)){const k=pjwHabKey(x.trim());if(k&&!t.has(k))t.set(k,T('trasfondo'));}
+  for(const d of espEls(w,e))if(d.ef==='hab'&&w.el['e:'+d.id]&&!t.has(w.el['e:'+d.id]))t.set(w.el['e:'+d.id],T('especie'));
   return t;
+}
+/* Habilidades de clase que el trasfondo también da: la competencia no se suma, así que se cambia la de la clase por otra de su lista. */
+const pjwHabTf=w=>{const tf=pjwComp('trasfondos',w.tf);return String(tf&&tf.hab||'').split(/,| [ye] /).map(x=>pjwHabKey(x.trim())).filter(Boolean);};
+const pjwHabRep=w=>{const t=pjwHabTf(w);return w.sk.filter(k=>t.includes(k));};
+function pjwHabRepHTML(w){
+  const t=pjwHabTomadas(w),op=pjwHabClase(w.cls).op.filter(k=>!t.has(k));
+  return '<p class="hint">'+esc(T('Tu trasfondo ya te da estas habilidades de clase. Elige otra de la lista de tu clase para no perder la competencia.'))+'</p><div class="pjrow">'
+    +pjwHabRep(w).map(k=>'<label class="pjw-c">'+esc(T('En vez de')+' '+T(Ficha.HAB_NOM[k]))+' <select data-pjw="skr" data-k="'+k+'"><option value="">'+esc(T('Elegir…'))+'</option>'+op.map(x=>'<option value="'+x+'">'+esc(T(Ficha.HAB_NOM[x]))+'</option>').join('')+'</select></label>').join('')+'</div>';
 }
 function pjwHabAjusta(w){   // quita lo elegido por la especie que ahora ya se tiene por otra vía (cambio de habilidades de clase o de trasfondo)
   const e=pjwComp('especies',w.esp),t=new Set(w.sk),tf=pjwComp('trasfondos',w.tf);
-  for(const x of String(tf&&tf.hab||'').split(/,| y /)){const k=pjwHabKey(x.trim());if(k)t.add(k);}
+  for(const x of String(tf&&tf.hab||'').split(/,| [ye] /)){const k=pjwHabKey(x.trim());if(k)t.add(k);}
   for(const d of Array.isArray(e&&e.el)?e.el:[])if(d.ef==='hab'&&t.has(w.el['e:'+d.id]))delete w.el['e:'+d.id];
 }
 const pjwPend=(w,amb)=>pjwDefs(w,amb).filter(d=>!w.el[amb+':'+d.id]&&d.ops.some(o=>!o.ya));   // sin opciones elegibles (todas «elegidas antes») se ignora
@@ -65,9 +73,10 @@ function pjwCjEsp(w){   // trucos y conjuros de nivel 1 que da la especie sin el
   const out=[];for(const {amb,d,op} of pjwElegidas(w)){if(amb!=='e')continue;for(const [n,nv] of op.cj||[])if((nv||1)<=1)out.push({n,de:d.n+': '+op.n});}
   return out;
 }
+const pjwCjClase=w=>{const c=pjwClase(w.cls);return ((c&&c.niv&&c.niv[1])||[]).flatMap(e=>e.da||[]).filter(x=>x.t==='cj').flatMap(x=>x.l.map(q=>q[0]));};   // los que la clase da siempre preparados a nivel 1 (Druídico, Enemigo predilecto)
 function pjwCjTomados(w,quien){   // quien: 'c' (clase), 'tf' o 've' (dote de origen); lo que eligen los demás y lo que da la especie
   const s=new Set(),add=L=>L.forEach(n=>n&&s.add(fold(n)));
-  add(pjwCjEsp(w).map(x=>x.n));
+  add(pjwCjEsp(w).map(x=>x.n));add(pjwCjClase(w));
   if(quien!=='c'){add(w.tr);add(w.cp);}
   for(const k of ['tf','ve'])if(quien!==k&&w.mi&&w.mi[k]){add(w.mi[k].tr);add([w.mi[k].c]);}
   return s;
@@ -79,7 +88,7 @@ const pjwCjPool=(w,lv)=>w.cls?pjwCjLista(w,CLSN[w.cls],lv,'c'):[];
 function pjwMiFuentes(w){
   const out=[],tf=pjwComp('trasfondos',w.tf),es=n=>fold(n||'').startsWith('iniciado en la magia');
   if(tf&&es(tf.dote)){const m=/\(([^)]+)\)/.exec(tf.dote);out.push({k:'tf',de:T('trasfondo')+' '+tf.n,fija:m?Object.keys(PJW_MI).find(x=>fold(PJW_MI[x])===fold(m[1]))||'':''});}
-  if(es(w.el['e:versatil']))out.push({k:'ve',de:T('especie')+' '+w.esp+' ('+T('Versátil')+')',fija:''});
+  {const v=pjwDoteEsp(w);if(v&&es(v.n))out.push({k:'ve',de:T('especie')+' '+w.esp+' ('+T(v.de)+')',fija:''});}
   return out;
 }
 /* Aptitud mágica que ya elegiste antes (la de tu especie, como el linaje élfico) o la de tu clase si lanza conjuros: se propone en el Iniciado en la magia en vez de preguntarla otra vez; se puede cambiar. */
@@ -129,11 +138,12 @@ function pjwMiHTML(w){
   }
   return s+'</section>';
 }
+const pjwOrdenTruco=w=>w.cls==='druida'&&w.el['c:orden']==='naturalista'||w.cls==='clerigo'&&w.el['c:orden']==='taumaturgo';
 function pjwCjCupo(w){   // null si la clase no lanza conjuros
   const C=w.cls&&Ficha.CLASES[w.cls];if(!C||!C.cast)return null;
   const c=pjwClase(w.cls),v=(c&&c.prog&&c.prog.filas&&c.prog.filas[0]&&c.prog.filas[0].v)||{},b=PJW_CJ_BASE[w.cls]||[0,0],n=(x,d)=>typeof x==='number'&&x>=0?x:d;
   const p1=pjwCjPool(w,1).length,libro=PJW_LIBRO[w.cls]?Math.min(PJW_LIBRO[w.cls],p1):0,pr=Math.min(n(v.preparados,b[1]),libro||p1);
-  return {tr:Math.min(n(v.trucos,b[0])+(w.cls==='druida'&&w.el['c:orden']==='naturalista'?1:0),pjwCjPool(w,0).length),pr,libro,n1:libro||pr};
+  return {tr:Math.min(n(v.trucos,b[0])+(pjwOrdenTruco(w)?1:0),pjwCjPool(w,0).length),pr,libro,n1:libro||pr};
 }
 function pjwCjAjusta(w){   // recorta lo elegido a lo que ahora cabe (cambio de clase u Orden primigenia)
   const c=pjwCjCupo(w);
@@ -156,7 +166,8 @@ function pjwCjHTML(w){
   const grupo=(k,tit,pool,sel,n)=>n?'<h5>'+esc(T(tit))+': '+esc(T('elige'))+' '+n+' ('+sel.length+'/'+n+')</h5><div class="pjw-chips" role="group" aria-label="'+esc(T(tit))+'">'
     +pool.map(s=>'<label class="pjw-chip"'+(s.en?' title="'+esc(s.en)+'"':'')+'><input type="checkbox" data-pjw="'+k+'" value="'+esc(s.n)+'"'+(sel.includes(s.n)?' checked':'')+(!sel.includes(s.n)&&sel.length>=n?' disabled':'')+'> '+esc(s.n)+'</label>').join('')+'</div>':'';
   const p1=pjwCjPool(w,1);
-  return cab+'<p class="hint">'+esc(T('Solo se ofrecen trucos y conjuros de nivel 1 de la lista de')+' '+T(CLSN[w.cls])+': '+T('es lo que puedes lanzar ahora. Los de nivel superior llegan al subir de nivel.')+(w.cls==='druida'&&w.el['c:orden']==='naturalista'?' '+T('Incluye el truco adicional de la Orden primigenia.'):'')+(Ficha.prepFormula({car:{int:10,sab:10,car:10}},pjwClase(w.cls),1)!==null?' '+T('A nivel 1 preparas tantos como tu modificador de lanzamiento: si al repartir las características no llega para todos, el resto queda en la hoja sin preparar.'):''))+'</p>'
+  const fijos=pjwCjClase(w);
+  return cab+(fijos.length?'<p class="hint">'+esc(T('Tu clase te da siempre preparado'))+': <b>'+esc(fijos.join(', '))+'</b>. '+esc(T('No cuenta entre los que eliges.'))+'</p>':'')+'<p class="hint">'+esc(T('Solo se ofrecen trucos y conjuros de nivel 1 de la lista de')+' '+T(CLSN[w.cls])+': '+T('es lo que puedes lanzar ahora. Los de nivel superior llegan al subir de nivel.')+(pjwOrdenTruco(w)?' '+T('Incluye el truco adicional de tu orden.'):'')+(Ficha.prepFormula({car:{int:10,sab:10,car:10}},pjwClase(w.cls),1)!==null?' '+T('A nivel 1 preparas tantos como tu modificador de lanzamiento: si al repartir las características no llega para todos, el resto queda en la hoja sin preparar.'):''))+'</p>'
     +grupo('tr','Trucos',pjwCjPool(w,0),w.tr,c.tr)
     +(c.libro?grupo('cp','Libro de conjuros (nivel 1)',p1,w.cp,c.libro)+grupo('pp','Conjuros preparados de tu libro',p1.filter(s=>w.cp.includes(s.n)),w.pp,c.pr):grupo('cp','Conjuros preparados de nivel 1',p1,w.cp,c.pr))+'</section>';
 }
@@ -172,7 +183,7 @@ function pjwRasgosHTML(w,amb){
 const PJW_ABN={fue:'Fuerza',des:'Destreza',con:'Constitución',int:'Inteligencia',sab:'Sabiduría',car:'Carisma'};
 const PJW_ALIN=['','Legal bueno','Neutral bueno','Caótico bueno','Legal neutral','Neutral','Caótico neutral','Legal malvado','Neutral malvado','Caótico malvado','Sin alineamiento'];
 let PJW=null;
-function pjwNuevo(){return {paso:0,act:'',ab:'',scr:false,eqc:'',eqt:'',cls:'',cm:null,hc:[],ht:[],sk:[],tr:[],cp:[],pp:[],mi:{},esp:'',tf:'',tfm:'21',tfa:['',''],met:'std',pool:PJW_STD.slice(),idi:[],el:{},asig:{},compra:{fue:8,des:8,con:8,int:8,sab:8,car:8},nombre:'',alin:'',lugar:'',personalidad:'',ideales:'',vinculos:'',defectos:'',historia:'',donde:'libre',para:''};}
+function pjwNuevo(){return {paso:0,act:'',ab:'',scr:false,eqc:'',eqt:'',arm:[],cls:'',cm:null,hc:[],ht:[],sk:[],tr:[],cp:[],pp:[],mi:{},pk:{},esp:'',tf:'',tfm:'21',tfa:['',''],met:'std',pool:PJW_STD.slice(),idi:[],el:{},asig:{},compra:{fue:8,des:8,con:8,int:8,sab:8,car:8},nombre:'',alin:'',lugar:'',personalidad:'',ideales:'',vinculos:'',defectos:'',historia:'',donde:'libre',para:''};}
 const pjwComp=(lista,n)=>compList(lista).find(x=>fold(x.n)===fold(n))||null;   // lo de tus módulos activos
 const pjwClase=k=>pjwComp('clases',CLSN[k]);
 const pjwAbKey=s=>{const f=fold(s);return Ficha.AB.find(a=>fold(({fue:'Fuerza',des:'Destreza',con:'Constitución',int:'Inteligencia',sab:'Sabiduría',car:'Carisma'})[a])===f)||'';};
@@ -197,7 +208,7 @@ function pjwHabClaseTxt(k){
   const op=s.replace(/^[^:]*:/,'').split(/,| o /).map(x=>pjwHabKey(x.trim().replace(/\.$/,''))).filter(Boolean);
   return {n,op:[...new Set(op)]};
 }
-const pjwOpcTf=tf=>String(tf&&tf.car||'').split(/,| o | y /).map(pjwAbKey).filter(Boolean);
+const pjwOpcTf=tf=>String(tf&&tf.car||'').split(/,| o | [ye] /).map(pjwAbKey).filter(Boolean);
 function pjwBono(w){
   const o={},tf=pjwComp('trasfondos',w.tf);if(!tf)return o;
   if(w.tfm==='111'){for(const a of pjwOpcTf(tf))o[a]=1;}else{if(w.tfa[0])o[w.tfa[0]]=2;if(w.tfa[1])o[w.tfa[1]]=(o[w.tfa[1]]||0)+1;}
@@ -209,10 +220,12 @@ function pjwBase(w){
   const b={};for(const a of Ficha.AB){const i=w.asig[a];b[a]=i!==undefined&&i>=0?w.pool[i]:0;}return b;
 }
 const pjwGastado=w=>Ficha.AB.reduce((s,a)=>s+PJW_COSTE[w.compra[a]],0);
-function pjwFinal(w){const b=pjwBase(w),n=pjwBono(w),o={};for(const a of Ficha.AB)o[a]=Math.min(20,(b[a]||0)+(n[a]||0));return o;}
+/* +2 de la especie (Linaje personalizado): la ficha lo suma con lo demás de la especie (Ficha.sincEspecie) */
+const pjwBonoEsp=w=>{const d=espEls(w,pjwComp('especies',w.esp)).find(x=>x.ef==='car'),a=d&&w.el['e:'+d.id];return Ficha.AB.includes(a)?{[a]:2}:{};};
+function pjwFinal(w,sinEsp){const b=pjwBase(w),n=pjwBono(w),e=sinEsp?{}:pjwBonoEsp(w),o={};for(const a of Ficha.AB)o[a]=Math.min(20,Math.min(20,(b[a]||0)+(n[a]||0))+(e[a]||0));return o;}
 function pjwValido(w,p){
   if(p===0){const h=pjwHabClase(w.cls);return !!w.cls&&(!h.n||w.sk.length===h.n)&&!pjwPend(w,'c').length&&pjwCjOk(w)&&pjwHerrOk(w,'hc')&&pjwEqOk(w,'c');}
-  if(p===1){const tf=pjwComp('trasfondos',w.tf);if(!w.esp||!tf||!pjwIdiOk(w)||pjwPend(w,'e').length||!pjwMiOk(w)||!pjwHerrOk(w,'ht')||!pjwEqOk(w,'t'))return false;return w.tfm==='111'||!!(w.tfa[0]&&w.tfa[1]&&w.tfa[0]!==w.tfa[1]);}
+  if(p===1){const tf=pjwComp('trasfondos',w.tf);if(!w.esp||!tf||pjwHabRep(w).length||!pjwIdiOk(w)||pjwPend(w,'e').length||!pjwMiOk(w)||!pjwHerrOk(w,'ht')||!pjwEqOk(w,'t')||!pjwPkOk(w))return false;return w.tfm==='111'||!!(w.tfa[0]&&w.tfa[1]&&w.tfa[0]!==w.tfa[1]);}
   if(p===2){if(w.met==='tabla')return !!PJW_TABLA[w.cls];if(w.met==='compra')return pjwGastado(w)<=PJW_PUNTOS;const u=Ficha.AB.map(a=>w.asig[a]);return u.every(i=>i!==undefined&&i>=0)&&new Set(u).size===6;}
   return true;
 }
@@ -222,16 +235,17 @@ const pjwPlano=h=>String(h||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim
 const PJ_ARMAS=['Sencillas','Marciales'],PJ_ARMR=['Ligeras','Medias','Pesadas','Escudos'];
 function pjCompDeClase(cls){
   const d=pjDatosClase(),i=(d&&d[cls]&&d[cls].info)||{},a=fold(i['Competencias con armas']||''),r=fold(i['Entrenamiento con armaduras']||'');
-  return {armas:PJ_ARMAS.filter(x=>a.includes(fold(x))),armaduras:PJ_ARMR.filter(x=>r.includes(fold(x)))};
+  const solo=[['ligera','ligeras'],['sutil','sutiles']].filter(([x])=>/marciales que/.test(a)&&a.includes(x)).map(x=>x[1]).join(' o ');   // monje y pícaro: solo algunas marciales
+  return {armas:PJ_ARMAS.filter(x=>a.includes(fold(x))||x==='Sencillas'&&/amas sencillas/.test(a)).map(x=>x==='Marciales'&&solo?x+' ('+solo+')':x),armaduras:PJ_ARMR.filter(x=>r.includes(fold(x)))};
 }
 function pjwCm(w){
   if(!Array.isArray(w.cm)){const c=pjCompDeClase(w.cls);w.cm=c.armas.map(x=>'a:'+x).concat(c.armaduras.map(x=>'r:'+x));}
-  const ex=w.cls==='druida'&&w.el['c:orden']==='guardian'?['a:Marciales','r:Medias']:[];   // lo que da la Orden primigenia: Guardián
+  const o=w.el['c:orden'],ex=w.cls==='druida'&&o==='guardian'?['a:Marciales','r:Medias']:w.cls==='clerigo'&&o==='protector'?['a:Marciales','r:Pesadas']:[];   // lo que da la orden: Guardián o Protector
   return [...new Set(w.cm.concat(ex))];
 }
 function pjwCmHTML(w){
-  const l=pjwCm(w),g=(t,pre,L)=>'<div class="pjw-chips"><b style="min-width:90px">'+esc(T(t))+'</b>'+L.map(x=>'<label class="pjw-chip"><input type="checkbox" data-pjw="cm" value="'+pre+':'+x+'"'+(l.includes(pre+':'+x)?' checked':'')+' disabled> '+esc(T(x))+'</label>').join('')+'</div>';
-  return '<h4>'+esc(T('Competencias con armas y armaduras'))+'</h4><p class="hint">'+esc(T('Vienen de la clase y de tus rasgos (como la Orden primigenia: Guardián) y no se pueden cambiar.'))+'</p>'+g('Armas','a',PJ_ARMAS)+g('Armaduras','r',PJ_ARMR);
+  const l=pjwCm(w),g=(t,pre,L0)=>{const L=L0.concat(l.filter(x=>x.startsWith(pre+':')&&!L0.includes(x.slice(2))).map(x=>x.slice(2)));return '<div class="pjw-chips"><b style="min-width:90px">'+esc(T(t))+'</b>'+L.map(x=>'<label class="pjw-chip"><input type="checkbox" data-pjw="cm" value="'+pre+':'+x+'"'+(l.includes(pre+':'+x)?' checked':'')+' disabled> '+esc(T(x))+'</label>').join('')+'</div>';};
+  return '<h4>'+esc(T('Competencias con armas y armaduras'))+'</h4><p class="hint">'+esc(T('Vienen de la clase y de tus rasgos (como la orden del clérigo o del druida) y no se pueden cambiar.'))+'</p>'+g('Armas','a',PJ_ARMAS)+g('Armaduras','r',PJ_ARMR);
 }
 /* Herramientas e instrumentos: la clase y el trasfondo dan competencias fijas («útiles de herborista») o piden elegir de una lista («elige tres instrumentos musicales»,
    «elige un tipo de juego»). Las fijas se muestran como las de armas y armaduras; las elecciones enseñan la lista y el cupo, y bloquean «Siguiente» hasta completarlas.
@@ -240,11 +254,13 @@ const PJW_HERR_CAT={
   instrumento:{n:'instrumento musical',pl:'instrumentos musicales',pool:['Chirimía','Cuerno','Dulcémele','Flauta','Flauta de pan','Gaita','Laúd','Lira','Tambor','Viola']},
   juego:{n:'juego',pl:'juegos',pool:['Ajedrez dragón','Apuesta de los tres dragones','Dados','Naipes']},
   artesano:{n:'herramientas de artesano',pl:'herramientas de artesano',pool:['Herramientas de albañil','Herramientas de alfarero','Herramientas de carpintero','Herramientas de cartógrafo','Herramientas de curtidor','Herramientas de ebanista','Herramientas de herrero','Herramientas de joyero','Herramientas de manitas','Herramientas de soplador de vidrio','Herramientas de tejedor','Herramientas de zapatero','Suministros de alquimista','Suministros de calígrafo','Suministros de cervecero','Suministros de pintor','Útiles de cocinero']}};
+PJW_HERR_CAT.fabricante={n:'herramientas de artesano',pl:'herramientas de artesano',pool:['albañil','alfarero','carpintero','curtidor','ebanista','herrero','manitas','tejedor'].map(x=>'Herramientas de '+x)};   // la dote Fabricante: solo las de la tabla «Fabricación rápida»
+PJW_HERR_CAT.artins={n:'herramientas de artesano o instrumento musical',pl:'herramientas de artesano o instrumento musical',pool:PJW_HERR_CAT.artesano.pool.concat(PJW_HERR_CAT.instrumento.pool)};   // el monje
 function pjwHerrDe(txt,de,k){
   const t=String(txt||'').trim();if(!t)return {fijas:[],elec:null};
-  const m=/elige\s+(una?|dos|tres|cuatro)\s+(?:tipos?\s+de\s+)?(instrumentos?\s+musical(?:es)?|juegos?|herramientas\s+de\s+artesano)/.exec(fold(t));
-  if(m)return {fijas:m.index?pjwHerrDe(t.slice(0,m.index).replace(/[\s,;]+(?:y\s*)?$/,''),de,k).fijas:[],elec:{k,n:PJW_NUM[m[1]]||1,cat:/instrumento/.test(m[2])?'instrumento':/juego/.test(m[2])?'juego':'artesano',de}};
-  return {fijas:t.replace(/\s*\((?:consulta|ver)[^)]*\)/i,'').split(/,| y /).map(x=>x.trim()).filter(Boolean).map(x=>({n:x.charAt(0).toUpperCase()+x.slice(1),de,k})),elec:null};
+  const m=/elige\s+(una?|dos|tres|cuatro)\s+(?:tipos?\s+de\s+)?(instrumentos?\s+musical(?:es)?|juegos?|herramientas\s+de\s+artesano(?:\s+o\s+instrumento\s+musical)?)/.exec(fold(t));
+  if(m)return {fijas:m.index?pjwHerrDe(t.slice(0,m.index).replace(/[\s,;]+(?:y\s*)?$/,''),de,k).fijas:[],elec:{k,n:PJW_NUM[m[1]]||1,cat:/artesano o/.test(m[2].replace(/\s+/g,' '))?'artins':/instrumento/.test(m[2])?'instrumento':/juego/.test(m[2])?'juego':'artesano',de}};
+  return {fijas:t.replace(/\s*\((?:consulta|ver)[^)]*\)/i,'').split(/,| [ye] /).map(x=>x.trim()).filter(Boolean).map(x=>({n:x.charAt(0).toUpperCase()+x.slice(1),de,k})),elec:null};
 }
 function pjwHerr(w){
   const d=pjDatosClase(),i=(w.cls&&d&&d[w.cls]&&d[w.cls].info)||{},tf=pjwComp('trasfondos',w.tf);
@@ -262,6 +278,39 @@ function pjwHerrHTML(w,k){
     s+='<p class="hint" role="status">'+esc(T('Elige')+' '+e.n+' '+T(e.n===1?'tipo de '+C.n:C.pl)+' · '+e.sel.length+' / '+e.n)+'</p>'
       +'<div class="pjw-chips" role="group" aria-label="'+esc(T(C.pl))+'">'+e.pool.map(x=>{const on=e.sel.includes(x);return '<label class="pjw-chip"><input type="checkbox" data-pjw="'+k+'" value="'+esc(x)+'"'+(on?' checked':'')+(!on&&lleno?' disabled':'')+'> '+esc(x)+'</label>';}).join('')+'</div>';}
   return s;
+}
+/* Elecciones de nivel 1 que no tienen bloque propio: lo que piden las dotes de origen (Habilidoso, Fabricante, Músico…) y la clase (estilo de combate, pericia, invocación…).
+   Son las mismas peticiones que las de subir de nivel, sobre la ficha tal como va quedando: w.pk = {fuente:{idDeLaPetición:[elegidos]}}; fuente: 'tf' (dote del trasfondo), 've' (dote de Versátil) o 'c' (clase).
+   → {L:[{k,de,p,cand,sel}], ok, f: la ficha con todo lo ya completo} */
+let pjwPkMemo={k:'',r:null};
+function pjwPk(w){
+  if(!w.cls||!w.esp||!pjwComp('trasfondos',w.tf))return {L:[],ok:false,f:null};
+  const clave=JSON.stringify([{...w,paso:0,act:'',ab:'',scr:false,historia:''},SPELL_LIST.length,!!pjDatosClase(),compList('dotes').length]);
+  if(pjwPkMemo.k===clave)return pjwPkMemo.r;
+  const L=[],dd=pjDatosClase()||{},cat=compList('dotes');let f=pjwFichaBase(w),ok=true;
+  const paso=(k,de,mk)=>{
+    const g=(w.pk||{})[k]||{},pick={},ctx={c:w.cls,pick},hechas=new Set();let nd=mk(pick);
+    for(let v=0;v<3;v++){   // lo marcado puede pedir más (los trucos de un estilo, el libro de las sombras)
+      for(const p of nd.pide)if(!hechas.has(p.id)){hechas.add(p.id);const cand=pjLvCand(f,p,ctx),en=new Set(cand.map(c=>c.v));p.n=Math.min(p.n,cand.length);pick[p.id]=(g[p.id]||[]).filter(x=>en.has(x)).slice(0,p.n);if(p.n)L.push({k,de,p,cand,sel:pick[p.id]});}
+      nd=mk(pick);Ficha.pideOpciones(nd,pick);
+    }
+    for(const p of nd.pide)p.n=Math.min(p.n,(L.find(x=>x.k===k&&x.p.id===p.id)||{p:{n:0}}).p.n);
+    nd.pide=nd.pide.filter(p=>p.n);if(!nd.pide.length&&!nd.da.length)return;
+    const sel={pick,lv:{},txt:{}};for(const n of Object.values(pick).flat()){const q=SPELLS[String(n).toLowerCase()];if(q)sel.lv[n]=q.lv;}
+    if(k==='c')for(const r of compList('rasgos',true))if(r&&r.tipo==='Opción de clase')sel.txt[r.base||r.n]=r.d||'';
+    const r=Ficha.elegir(f,nd,sel,dd);if(r.ok)f=r.f;else ok=false;
+  };
+  const tf=pjwComp('trasfondos',w.tf);
+  for(const [k,n,de] of [['tf',tf.dote,T('trasfondo')+' '+tf.n],['ve',(pjwDoteEsp(w)||{}).n,T('especie')+' '+w.esp]]){
+    const x=n&&!fold(n).startsWith('iniciado en la magia')&&cat.find(d=>fold(d.n)===fold(n));   // Iniciado en la magia tiene su propio apartado
+    if(x)paso(k,x.n+' · '+de,p=>Ficha.doteDa(f,x,1,p));}
+  paso('c',T('clase')+' '+T(CLSN[w.cls]),()=>({pide:Ficha.claseFalta(f,dd).filter(p=>p.t!=='opcion'&&p.t!=='grupo').map(p=>({...p})),da:[]}));   // la orden del clérigo y del druida ya está en los rasgos con elección
+  const r={L,ok,f};pjwPkMemo={k:clave,r};return r;
+}
+const pjwPkOk=w=>pjwPk(w).ok,pjwPkNom=(x,v)=>(x.cand.find(c=>c.v===v)||{n:v}).n;
+function pjwPkHTML(P){
+  return P.L.map(({k,de,p,cand,sel})=>'<h4>'+esc(T(p.tit||PJLV_TIT[p.t]||'Elección'))+' <small class="pcsub">('+esc(de)+')</small></h4><p class="hint" role="status">'+esc(T('Elige')+' '+p.n+' · '+sel.length+' / '+p.n)+'</p><div class="pjw-chips" role="group" aria-label="'+esc(T(p.tit||PJLV_TIT[p.t]||'Elección'))+'">'
+    +cand.map(c=>'<label class="pjw-chip"><input type="checkbox" data-pjw="pk" data-f="'+k+'" data-k="'+esc(p.id)+'" value="'+esc(c.v)+'"'+(sel.includes(c.v)?' checked':'')+(!sel.includes(c.v)&&sel.length>=p.n?' disabled':'')+'> '+esc(c.n)+(c.x?' <small class="pcsub">'+esc(c.x)+'</small>':'')+'</label>').join('')+'</div>').join('');
 }
 /* Flujo guiado: cada bloque se pliega al completarse y se abre el siguiente; solo se ven los bloques hasta el primero pendiente (que va siempre abierto).
    Los hechos se reabren pulsando su cabecera (w.ab). Al cambiar el bloque activo se marca w.scr para llevar la vista hasta él tras pintar. */
@@ -291,24 +340,31 @@ function pjwEqOps(w,k){
   if(k==='c'){const c=w.cls&&pjwClase(w.cls);return pjwEqOpc(c&&c.info&&c.info['Equipo inicial']);}
   const tf=pjwComp('trasfondos',w.tf);return pjwEqOpc(tf&&tf.equipo);
 }
-const pjwEqOk=(w,k)=>{const o=pjwEqOps(w,k);return !o.length||o.some(x=>x.k===w[pjwEqClave(k)]);};
+const pjwEqOk=(w,k)=>{const o=pjwEqOps(w,k),s=o.find(x=>x.k===w[pjwEqClave(k)]);return !o.length||!!s&&pjwArmasSel(w,s).every(Boolean);};
+const RE_ARMAS=/^(\d+) armas sencillas a elegir$/i,pjwArmasN=o=>o?o.items.reduce((s,x)=>s+(+(RE_ARMAS.exec(x)||[])[1]||0),0):0,pjwArmasSel=(w,o)=>Array.from({length:pjwArmasN(o)},(_,i)=>(w.arm||[])[i]||'');
 function pjwEqLista(w,o,k){
   const sel=((k==='c'?w.hc:w.ht)||[]).slice(0,1),out=[];
   for(const x of o.items){
+    if(RE_ARMAS.test(x)){for(const n of pjwArmasSel(w,o))if(n)out.push({n,q:1});continue;}   // «2 armas sencillas a elegir»
     if(/mism[oa]s? que arriba|de tu elecci[oó]n|que has elegido/i.test(x)){
       if(sel.length)out.push({n:sel[0],q:1});else out.push({n:pjwCap(x.replace(/\s*\([^)]*\)/,'')),q:1});continue;}
     const m=/^(\d+)\s+(.+)$/.exec(x);
-    out.push(m?{n:pjwCap(m[2]),q:+m[1]}:{n:pjwCap(x),q:1});
+    const n=pjwCap(m?m[2]:x),o1=pjEq(n);out.push({n:o1?o1.n:n,q:m?+m[1]:1});   // con el nombre del compendio: «2 dagas» son 2 × Daga
   }
   return out;
 }
 function pjwEqSel(w,k){const o=pjwEqOps(w,k).find(x=>x.k===w[pjwEqClave(k)]);return o?{k:o.k,items:pjwEqLista(w,o,k),po:o.po}:null;}
 const pjwEqTxt=(s)=>{const t=s.items.map(i=>(i.q>1?i.q+'× ':'')+i.n).join(', ');return t+(s.po?(t?' + ':'')+s.po+' po':'');};
 const pjwEqRes=(w,k)=>{const s=pjwEqSel(w,k);return s?T('Opción')+' '+s.k+(s.items.length?'':' · '+s.po+' po'):'';};
+/* las armas sencillas que se pueden elegir en el equipo inicial */
+const pjwArmasL=()=>[...new Set(compList('objetos').filter(x=>x.arma&&x.arma.cat==='sencilla'&&!x.r&&!x.arma.nat).map(x=>x.n))].sort((a,b)=>a.localeCompare(b,'es'));
 function pjwEqHTML(w,k){
   const O=pjwEqOps(w,k),sel=w[pjwEqClave(k)];
   return '<p class="hint">'+esc(T('Elige una de las opciones. Lo elegido se añade al inventario, y el oro a la bolsa, al crear el personaje.'))+'</p><div class="pjw-grid pjw-eqg" role="group" aria-label="'+esc(T('Equipo inicial'))+'">'
-    +O.map(o=>pjwTarj(pjwEqClave(k),o.k,sel===o.k,T('Opción')+' '+o.k+(o.items.length?'':' · '+T('solo oro')),o.items.length?pjwEqTxt({items:pjwEqLista(w,o,k),po:o.po}):o.po+' po '+T('para comprar tu equipo'))).join('')+'</div>';
+    +O.map(o=>pjwTarj(pjwEqClave(k),o.k,sel===o.k,T('Opción')+' '+o.k+(o.items.length?'':' · '+T('solo oro')),o.items.length?pjwEqTxt({items:pjwEqLista(w,o,k),po:o.po}):o.po+' po '+T('para comprar tu equipo'))).join('')+'</div>'
+    +(()=>{const s=O.find(o=>o.k===sel),A=s?pjwArmasSel(w,s):[];if(!A.length)return '';   // las armas que se eligen
+      const L=pjwArmasL();
+      return '<div class="pjrow">'+A.map((v,i)=>'<label class="pjw-c">'+esc(T('Arma sencilla'))+' '+(i+1)+' <select data-pjw="arm" data-i="'+i+'"><option value="">'+esc(T('Elegir…'))+'</option>'+L.map(n=>'<option'+(n===v?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select></label>').join('')+'</div>';})();
 }
 /* todo lo elegido (clase y trasfondo): objetos con su origen y el oro total */
 function pjwEqFinal(w){
@@ -344,11 +400,13 @@ function pjwFalta(w,p){
     if(!w.esp)f.push(T('Especie'));
     if(!w.tf)f.push(T('Trasfondo'));
     if(pjwPend(w,'e').length)f.push(T('Rasgos con elecciones'));
+    if(pjwHabRep(w).length)f.push(T('Habilidades repetidas'));
     if(w.tf&&w.tfm!=='111'&&!(w.tfa[0]&&w.tfa[1]&&w.tfa[0]!==w.tfa[1]))f.push(T('Puntos de característica del trasfondo'));
     if(w.tf&&!pjwHerrOk(w,'ht'))f.push(T('Herramienta del trasfondo'));
     if(!pjwIdiOk(w))f.push(T('Idiomas')+' ('+w.idi.length+'/'+pjwIdiomas(w).n+')');
     if(!pjwMiOk(w))f.push(T('Conjuros de tu origen'));
     if(w.tf&&!pjwEqOk(w,'t'))f.push(T('Equipo del trasfondo'));
+    if(!pjwPkOk(w))f.push(T('Elecciones de nivel 1'));
   }else if(p===2){
     if(w.met==='compra'){if(pjwGastado(w)>PJW_PUNTOS)f.push(T('Te pasas de puntos'));}
     else if(w.met!=='tabla'&&!(Ficha.AB.every(a=>w.asig[a]>=0)&&new Set(Ficha.AB.map(a=>w.asig[a])).size===6))f.push(T('Asigna un valor a cada característica'));
@@ -381,6 +439,7 @@ function pjwPaso(w){
       +(tf?'<div class="pjw-det"><h4>'+esc(tf.n)+'</h4><p><b>'+esc(T('Dote'))+':</b> '+esc(tf.dote)+' · <b>'+esc(T('Habilidades'))+':</b> '+esc(tf.hab)+' · <b>'+esc(T('Herramienta'))+':</b> '+esc(tf.herr)+'</p></div>':'')});
     if(tf){
       const op=pjwOpcTf(tf);
+      if(pjwHabRep(w).length)L.push({id:'skr',t:'Habilidades repetidas',hecho:false,res:'',html:pjwHabRepHTML(w)});
       L.push({id:'tfp',t:'Puntos de característica del trasfondo',hecho:w.tfm==='111'||!!(w.tfa[0]&&w.tfa[1]&&w.tfa[0]!==w.tfa[1]),res:w.tfm==='111'?'+1 '+T('a las tres'):w.tfa[0]&&w.tfa[1]?'+2 '+ABK[w.tfa[0]]+' · +1 '+ABK[w.tfa[1]]:'',html:'<p class="hint">'+esc(T('El trasfondo ofrece estas características. Reparte +2 y +1 entre ellas, o +1 a las tres.'))+'</p>'
         +'<div class="pjw-seg" role="group" aria-label="'+esc(T('Cómo repartir'))+'">'+[['21','+2 y +1'],['111','+1 a las tres']].map(([k,l])=>'<button type="button" class="btn sm'+(w.tfm===k?' primary':' ghost')+'" data-act="pjw" data-w="tfm" data-v="'+k+'" aria-pressed="'+(w.tfm===k)+'">'+esc(T(l))+'</button>').join('')+'</div>'
         +'<ul class="pjw-bono">'+op.map(a=>{
@@ -396,6 +455,7 @@ function pjwPaso(w){
         +'<p class="hint" role="status">'+w.idi.length+' / '+I.n+'</p>'});
       {const mh=pjwMiHTML(w);if(mh)L.push({id:'mi',t:'Conjuros de tu origen',hecho:pjwMiOk(w),res:pjwMiLista(w).map(q=>q.lista+': '+q.tr.concat(q.c?[q.c]:[]).join(', ')).join(' · ')||pjwCjEsp(w).map(x=>x.n).join(', '),html:mh});}
       if(pjwEqOps(w,'t').length)L.push({id:'eqt',t:'Equipo del trasfondo',hecho:pjwEqOk(w,'t'),res:pjwEqRes(w,'t'),html:pjwEqHTML(w,'t')});
+      {const P=pjwPk(w);if(P.L.length)L.push({id:'pk',t:'Elecciones de nivel 1',hecho:P.ok,res:P.L.flatMap(x=>x.sel.map(v=>pjwPkNom(x,v))).join(', '),html:pjwPkHTML(P)});}
     }
     return '<p class="hint">'+esc(T('Paso 2 del Manual del Jugador: determina tu origen. Elige la especie y el trasfondo; el resto se va abriendo según lo que elijas.'))+'</p>'+pjwBloques(w,L);
   }
@@ -436,11 +496,11 @@ function pjwPaso(w){
     +'<details class="pjw-orig"><summary>'+esc(T('De dónde sale cada cosa'))+'</summary><ul>'+R.origen.map(l=>'<li>'+esc(l)+'</li>').join('')+'</ul></details>';
 }
 /* la ficha que sale del asistente, con el desglose de dónde viene cada cosa (se guarda en el registro de la ficha) */
-function pjwResumen(w){
-  const C=Ficha.CLASES[w.cls],tf=pjwComp('trasfondos',w.tf),esp=pjwComp('especies',w.esp),b=pjwBase(w),n=pjwBono(w),fin=pjwFinal(w);
+function pjwResumen(w,base){   // base: sin las elecciones de pjwPk, que se calculan sobre ella
+  const C=Ficha.CLASES[w.cls],tf=pjwComp('trasfondos',w.tf),esp=pjwComp('especies',w.esp),b=pjwBase(w),n=pjwBono(w),ne=pjwBonoEsp(w),fin=pjwFinal(w);
   const hab={};const o=[];
   for(const k of w.sk){hab[k]=1;o.push(T('Competencia en')+' '+Ficha.HAB_NOM[k]+' ('+T('clase')+' '+CLSN[w.cls]+')');}
-  for(const x of String(tf&&tf.hab||'').split(/,| y /)){const k=pjwHabKey(x.trim());if(k){if(hab[k])o.push(T('Ya tenías')+' '+Ficha.HAB_NOM[k]+': '+T('elige otra habilidad en la hoja'));else{hab[k]=1;o.push(T('Competencia en')+' '+Ficha.HAB_NOM[k]+' ('+T('trasfondo')+' '+w.tf+')');}}}
+  for(const x of String(tf&&tf.hab||'').split(/,| [ye] /)){const k=pjwHabKey(x.trim());if(k&&!hab[k]){hab[k]=1;o.push(T('Competencia en')+' '+Ficha.HAB_NOM[k]+' ('+T('trasfondo')+' '+w.tf+')');}}
   const el=pjwElegidas(w),rasgos=[],horig={};
   for(const {amb,d,op} of el){
     const de=amb==='c'?T('clase')+' '+CLSN[w.cls]:T('especie')+' '+w.esp;
@@ -449,9 +509,10 @@ function pjwResumen(w){
     const hk=amb==='c'?op.ef&&op.ef.hab:d.ef==='hab'?op.v:op.hab;
     if(hk&&!hab[hk]){hab[hk]=1;horig[hk]=T('especie');}
   }
-  for(const a of Ficha.AB)o.push(ABK[a]+' '+fin[a]+' = '+b[a]+(n[a]?' + '+n[a]+' ('+T('trasfondo')+' '+w.tf+')':''));
+  for(const a of Ficha.AB)o.push(ABK[a]+' '+fin[a]+' = '+b[a]+(n[a]?' + '+n[a]+' ('+T('trasfondo')+' '+w.tf+')':'')+(ne[a]?' + '+ne[a]+' ('+T('especie')+' '+w.esp+')':''));
   o.push(T('Idiomas')+': '+pjwIdiomas(w).fijos.concat(w.idi).join(', ')+' ('+T('común, clase y tu elección')+')');
   const cj=pjwCjElegidos(w),deCl=' ('+T('clase')+' '+CLSN[w.cls]+')',cesp=pjwCjEsp(w),cmi=pjwMiLista(w);
+  for(const n of pjwCjClase(w))o.push(T('Conjuro')+': '+n+' ('+T('clase')+' '+CLSN[w.cls]+', '+T('siempre preparado')+')');
   for(const x of cesp)o.push(T('Conjuro')+': '+x.n+' ('+x.de+')');
   for(const q of cmi)o.push('Iniciado en la magia ('+q.lista+'): '+q.tr.concat(q.c?[q.c]:[]).join(', ')+' ('+q.de+')');
   if(cj.tr.length)o.push(T('Trucos')+': '+cj.tr.join(', ')+deCl);
@@ -468,7 +529,7 @@ function pjwResumen(w){
   if(esp)o.push(T('Especie')+' '+esp.n+': '+T('velocidad')+' '+esp.vel+' · '+String(esp.tam||'').split(' (')[0]);
   const nom=k=>T(Ficha.HAB_NOM[k]),delT=Object.keys(hab).filter(k=>!w.sk.includes(k)&&!horig[k]),delE=Object.keys(horig);
   const bloques=[
-    ['Características',Ficha.AB.map(a=>ABK[a]+' '+fin[a]+(n[a]?' (+'+n[a]+')':'')).join(' · ')],
+    ['Características',Ficha.AB.map(a=>ABK[a]+' '+fin[a]+(n[a]||ne[a]?' (+'+((n[a]||0)+(ne[a]||0))+')':'')).join(' · ')],
     ['Habilidades',w.sk.map(nom).join(', ')+(delT.length?' + '+delT.map(nom).join(', ')+' ('+T('trasfondo')+')':'')+(delE.length?' + '+delE.map(nom).join(', ')+' ('+T('especie')+')':'')],
     ['Rasgos elegidos',el.map(x=>x.d.n+': '+x.op.n).join(' · ')],
     ['Trucos',cj.tr.join(', ')],
@@ -484,28 +545,35 @@ function pjwResumen(w){
     ['Especie',esp?esp.n+' · '+T('velocidad')+' '+((el.find(x=>x.amb==='e'&&x.op.vel)||{op:{}}).op.vel||esp.vel)+' · '+String(esp.tam||'').split(' (')[0]:'—'],
     ['Puntos de golpe',T('Nivel 1')+': '+(Math.max(1,C.d+Math.floor((fin.con-10)/2))+duro)+' ('+T('dado de golpe')+' d'+C.d+(duro?' + 2 '+T('de Duro'):'')+')']
   ].filter(b=>b[1]);
+  if(!base){const P=pjwPk(w),g=P.L.filter(x=>x.sel.length);for(const x of g)o.push(T(x.p.tit||PJLV_TIT[x.p.t]||'Elección')+': '+x.sel.map(v=>pjwPkNom(x,v)).join(', ')+' ('+x.de+')');
+    if(g.length)bloques.push(['Elecciones de nivel 1',g.map(x=>T(x.p.tit||PJLV_TIT[x.p.t]||'Elección')+': '+x.sel.map(v=>pjwPkNom(x,v)).join(', ')).join(' · ')]);}
   const vel=(el.find(x=>x.amb==='e'&&x.op.vel)||{op:{}}).op.vel||'';
   return {origen:o,hab,horig,fin,bloques,rasgos,vel,cmi};
 }
 function pjwFicha(w){   // la ficha que saldría del asistente, sin guardarla
-  const R=pjwResumen(w),tf=pjwComp('trasfondos',w.tf),esp=pjwComp('especies',w.esp),C=Ficha.CLASES[w.cls];   // siempre libre: unirla a la campaña es cosa de pjwCrear (Ficha.unir, sin copia)
+  const P=pjwPk(w),t=Date.now(),registro=pjwResumen(w).origen.map(d=>({t,a:'creacion',d:d.slice(0,200),por:''}));
+  return Ficha.sincDiario(pjRasgosNivel(Ficha.norm({...(P.f||pjwFichaBase(w)),id:'',registro})));   // id nuevo cada vez
+}
+function pjwFichaBase(w){   // sin lo que se elige en «Elecciones de nivel 1»
+  const R=pjwResumen(w,true),tf=pjwComp('trasfondos',w.tf),esp=pjwComp('especies',w.esp),C=Ficha.CLASES[w.cls];   // siempre libre: unirla a la campaña es cosa de pjwCrear (Ficha.unir, sin copia)
   const tam=String(esp&&esp.tam||'').split(' (')[0].split(' ')[0];
   const ahora=Date.now();
   const lin=Object.fromEntries(Object.entries(w.el).filter(([k])=>k[0]==='e').map(([k,v])=>[k.slice(2),v]));
   const cj=pjwCjElegidos(w),cmi=R.cmi,miC=cmi.map(q=>q.c).filter(Boolean);   // trucos (sin nivel) y conjuros de nivel 1; prep = los preparados, que en el mago salen de su libro
   const hab=C.hab?'':(cmi[0]&&cmi[0].apt)||'';   // la clase que lanza conjuros ya trae su característica; sin ella, la aptitud del Iniciado en la magia
-  let f=pjRasgosNivel(Ficha.norm({nombre:w.nombre.trim()||T('Sin nombre'),especie:w.esp,trasfondo:w.tf,car:R.fin,niveles:[{c:w.cls,hp:C.d}],habil:Object.fromEntries(Object.entries(R.hab).filter(([k])=>!R.horig[k])),salvac:C.sv,lin:{v:lin},
+  let f=pjRasgosNivel(Ficha.norm({nombre:w.nombre.trim()||T('Sin nombre'),especie:w.esp,trasfondo:w.tf,car:pjwFinal(w,true),niveles:[{c:w.cls,hp:C.d}],habil:Object.fromEntries(Object.entries(R.hab).filter(([k])=>!R.horig[k])),salvac:C.sv,lin:{v:lin},
     dotes:tf&&tf.dote?[tf.dote]:[],conjuros:cj.tr.concat(cj.cp,cmi.flatMap(q=>q.tr),miC),magia:{hab,niv:Object.fromEntries(cj.cp.concat(miC).map(n=>[n,1])),prep:cj.prep.concat(miC),sp:miC},vel:esp&&esp.vel||'9 m',rasgos:R.rasgos,tamano:/^(Mediano|Pequeño)$/.test(tam)?tam:'',pers:{alineamiento:w.alin,lugar:w.lugar,personalidad:w.personalidad,ideales:w.ideales,vinculos:w.vinculos,defectos:w.defectos,historia:w.historia},
     otras:{armas:pjwCm(w).filter(x=>x[0]==='a').map(x=>x.slice(2)),armaduras:pjwCm(w).filter(x=>x[0]==='r').map(x=>x.slice(2)),herramientas:pjwHerrFinal(w),idiomas:pjwIdiomas(w).fijos.concat(w.idi)},origen:'libre',metodo:w.metodo||'',
     registro:R.origen.map(d=>({t:ahora,a:'creacion',d:d.slice(0,200),por:''}))}));
-  f=Ficha.sincEspecie(f,esp);   // rasgos fijos y elegidos de la especie, con sus recursos y efectos
+  f=Ficha.sincEspecie(f,esp,n=>(SPELLS[String(n).toLowerCase()]||{}).lv);   // rasgos fijos y elegidos de la especie, con sus recursos y efectos
   {const E=pjwEqFinal(w);   // equipo inicial elegido (clase y trasfondo): los objetos al inventario y el oro a la bolsa
-    for(const i of E.items){const r=Ficha.invAnadir(f,{n:i.n,q:i.q,nota:i.de});if(r.ok)f=r.f;}
+    const O=compList('objetos'),esArmadura=n=>{const x=O.find(o=>fold(o.n)===fold(n));return !!(x&&x.arm&&x.arm.tipo!=='escudo');},puesta=E.items.find(i=>esArmadura(i.n));   // la armadura sale puesta; el escudo y las armas van a la mochila: los equipa el jugador
+    for(const i of E.items){const r=Ficha.invAnadir(f,{n:i.n,q:i.q,nota:i.de,ub:i===puesta?'equipado':'mochila'});if(r.ok)f=r.f;}
     if(E.po)f.mon=Object.assign({},f.mon,{po:((f.mon&&f.mon.po)||0)+E.po});}
   for(const q of cmi){   // Iniciado en la magia: un rasgo con su texto y el uso diario del conjuro de nivel 1 como recurso
     const r=Ficha.rasgoAnadir(f,{n:'Iniciado en la magia ('+q.lista+')',txt:'Lista de conjuros: '+q.lista+'. Aptitud mágica: '+q.aptN+'. Trucos: '+q.tr.join(', ')+'.'+(q.c?' Conjuro de nivel 1: '+q.c+', siempre preparado; puedes lanzarlo una vez sin gastar espacio de conjuro y recuperas ese uso tras un descanso largo.':'')+' Al subir de nivel puedes cambiar uno de estos conjuros por otro del mismo nivel de la lista.',max:q.c?1:0,rec:'largo'});
     if(r.ok)f=r.f;}
-  return Ficha.sincDiario(f);
+  return f;
 }
 /* Dónde se guarda un personaje nuevo: siempre en la biblioteca («Solo en mis personajes») y, si se elige, unido a la campaña activa con Ficha.unir
    (mismo id, sin copia). Solo se ofrece si hay campaña activa con nombre (y, cuando las campañas tengan estado, si está abierta). */
@@ -549,4 +617,4 @@ function pjwCrear(w){
   f=u||f;cambiosPuerta().aplicar({yaPuesto:true,origen:'creacion',efectos:['arreglo','persistir','combate','mesa']});diaSemilla(f);_set_pjEdit(null);PJW=null;location.hash='personajes/'+f.id;
 }
 export function _set_PJW(v){return PJW=v;}
-export {PJW_PASOS,PJW_STD,PJW_COSTE,PJW_PUNTOS,PJW_NUM,PJW_TABLA,PJW_IDI_STD,PJW_IDI_RAROS,PJW_IDI_CLASE,pjwIdiomas,pjwIdiOk,PJW_APT,PJW_RASGOS,pjwDefs,pjwHabTomadas,pjwHabAjusta,pjwPend,PJW_CJ_BASE,PJW_LIBRO,PJW_MI,pjwCjEsp,pjwCjTomados,pjwCjLista,pjwCjPool,pjwMiFuentes,PJW_APT_CLASE,pjwAptPrev,pjwMiApt,pjwMi,pjwMiPool,pjwMiCupo,pjwMiOk,pjwMiLista,pjwMiAjusta,pjwMiHTML,pjwCjCupo,pjwCjAjusta,pjwCjOk,pjwCjElegidos,pjwCjHTML,pjwElegidas,pjwRasgosHTML,PJW_ABN,PJW_ALIN,PJW,pjwNuevo,pjwComp,pjwClase,pjwAbKey,pjwHabKey,PJW_HAB_PHB,pjwHabClase,pjwHabClaseTxt,pjwOpcTf,pjwBono,pjwBase,pjwGastado,pjwFinal,pjwValido,pjwTarj,pjwPlano,PJ_ARMAS,PJ_ARMR,pjCompDeClase,pjwCm,pjwCmHTML,PJW_HERR_CAT,pjwHerrDe,pjwHerr,pjwHerrOk,pjwHerrFinal,pjwHerrHTML,pjwBloques,pjwHerrRes,pjwCap,pjwEqOpc,pjwEqClave,pjwEqOps,pjwEqOk,pjwEqLista,pjwEqSel,pjwEqTxt,pjwEqRes,pjwEqHTML,pjwEqFinal,PJW_BASE,pjwEsBase,pjwFte,pjwFuenteNota,pjwClsSub,pjwFalta,pjwPaso,pjwResumen,pjwFicha,pjwCampAct,pjwEsDM,pjwParaOps,pjwMiUid,pjwDueno,pjDondeCampos,pjwCrear};
+export {PJW_PASOS,PJW_STD,PJW_COSTE,PJW_PUNTOS,PJW_NUM,PJW_TABLA,PJW_IDI_STD,PJW_IDI_RAROS,PJW_IDI_CLASE,pjwIdiomas,pjwIdiOk,PJW_APT,PJW_RASGOS,pjwDefs,pjwHabTomadas,pjwHabAjusta,pjwHabTf,pjwHabRep,pjwPend,PJW_CJ_BASE,PJW_LIBRO,PJW_MI,pjwCjEsp,pjwCjTomados,pjwCjLista,pjwCjPool,pjwMiFuentes,PJW_APT_CLASE,pjwAptPrev,pjwMiApt,pjwMi,pjwMiPool,pjwMiCupo,pjwMiOk,pjwMiLista,pjwMiAjusta,pjwMiHTML,pjwCjCupo,pjwCjAjusta,pjwCjOk,pjwCjElegidos,pjwCjHTML,pjwElegidas,pjwRasgosHTML,PJW_ABN,PJW_ALIN,PJW,pjwNuevo,pjwComp,pjwClase,pjwAbKey,pjwHabKey,PJW_HAB_PHB,pjwHabClase,pjwHabClaseTxt,pjwOpcTf,pjwBono,pjwBase,pjwGastado,pjwFinal,pjwValido,pjwTarj,pjwPlano,PJ_ARMAS,PJ_ARMR,pjCompDeClase,pjwCm,pjwCmHTML,PJW_HERR_CAT,pjwHerrDe,pjwHerr,pjwHerrOk,pjwHerrFinal,pjwHerrHTML,pjwPk,pjwPkOk,pjwPkHTML,pjwOrdenTruco,pjwBloques,pjwHerrRes,pjwCap,pjwEqOpc,pjwEqClave,pjwEqOps,pjwEqOk,pjwArmasSel,pjwArmasL,pjwEqLista,pjwEqSel,pjwEqTxt,pjwEqRes,pjwEqHTML,pjwEqFinal,PJW_BASE,pjwEsBase,pjwFte,pjwFuenteNota,pjwClsSub,pjwFalta,pjwPaso,pjwResumen,pjwFicha,pjwCampAct,pjwEsDM,pjwParaOps,pjwMiUid,pjwDueno,pjDondeCampos,pjwCrear};

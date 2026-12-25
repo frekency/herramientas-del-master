@@ -153,7 +153,7 @@ test('competencias fijas del nivel: salvaciones, habilidades, armas, armaduras y
 });
 test('brujo: las invocaciones que piden un truco que cause daño llevan la marca en los datos',()=>{
   const p=F.nivelDa(ficha('brujo',1),'brujo',datos,{},textos).pide.find(x=>x.t==='lista');
-  assert.equal(p.meta['Descarga agónica'].truco,'dano');assert.equal(p.meta['Descarga ahuyentadora'].truco,'ataque');assert.equal(p.meta['Lanza sobrenatural'].truco,'dano');
+  assert.equal(p.meta['Descarga agónica'].truco,'dano');assert.equal(p.meta['Descarga ahuyentadora'].truco,'ataque');assert.equal(p.meta['Lanza sobrenatural'].truco,'lejos');
 });
 test('dotes: requisitos y característica que sube salen del texto de la dote',()=>{
   const d=n=>D.dotes.find(x=>x.n===n);
@@ -165,7 +165,8 @@ test('dotes: requisitos y característica que sube salen del texto de la dote',(
   const el=(f,nv=4)=>F.dotesElegibles(f,D.dotes,datos,nv).map(x=>x.n);
   assert.ok(!el(guerrero).includes('Lanzador en combate')&&el(mago).includes('Lanzador en combate'),'pide lanzar conjuros');
   assert.ok(!el(mago).includes('Acechador')&&el(guerrero).includes('Acechador'),'Destreza 13');
-  assert.ok(!el(guerrero).includes('Alerta')&&!el(guerrero).includes('Don de la velocidad')&&!el(guerrero).includes('Mejora de característica'));
+  assert.ok(el(guerrero).includes('Alerta')&&!el(guerrero).includes('Don de la velocidad')&&!el(guerrero).includes('Mejora de característica'),'«u otra dote de tu elección»: también las de origen');
+  assert.ok(el(guerrero).includes('Defensa')&&!el(mago).includes('Defensa'),'las de estilo de combate, solo si la clase da ese rasgo');
   assert.ok(el(fuerte('guerrero',18),19).includes('Don de la velocidad'),'los dones épicos desde el 19');
   const r=F.subirNivel(mago,{c:'mago',hp:5,mejora:{dote:'Acechador'}},{dotes:D.dotes,pick:{}},datos,textos);
   assert.equal(r.error,'dote_requisitos');assert.deepEqual(r.faltan,['Destreza 13']);

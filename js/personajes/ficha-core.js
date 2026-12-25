@@ -25,7 +25,15 @@ const PERS=['alineamiento','lugar','edad','altura','peso','ojos','piel','pelo','
 const PERS_CORTO=['alineamiento','edad','altura','peso','ojos','piel','pelo'];
 const OTRAS=['idiomas','armas','armaduras','herramientas'];
 /* Competencias que da un rasgo con opción elegida (se anotan solas en «Idiomas y competencias»): [nombre del rasgo, lista, competencia]. */
-const EF_COMPETENCIA=[['orden primigenia: guardian','armas','Marciales'],['orden primigenia: guardian','armaduras','Medias']];   // listas libres
+const EF_COMPETENCIA=[['orden primigenia: guardian','armas','Marciales'],['orden primigenia: guardian','armaduras','Medias'],['orden divina: protector','armas','Marciales'],['orden divina: protector','armaduras','Pesadas']];   // listas libres
+/* La orden que eligen el clérigo y el druida a nivel 1 (la pide el creador; en las fichas que no la tienen, queda en «Decisiones»). */
+const ORDENES={
+  druida:{id:'orden',n:'Orden primigenia',txt:'Te has consagrado a una de las siguientes funciones sacras, a tu elección.',ops:[
+    {v:'guardian',n:'Guardián',d:'Te has entrenado para el combate y ganas competencia con armas marciales y entrenamiento con armaduras medias.'},
+    {v:'naturalista',n:'Naturalista',d:'Conoces un truco adicional de la lista de conjuros de druida. Además, ganas un bonificador a tus pruebas de Inteligencia (Conocimiento arcano y Naturaleza) igual a tu modificador por Sabiduría (mínimo +1).'}]},
+  clerigo:{id:'orden',n:'Orden divina',txt:'Te has consagrado a una de las siguientes funciones sacras, a tu elección.',ops:[
+    {v:'protector',n:'Protector',d:'Te has entrenado para la batalla y ganas competencia con armas marciales y entrenamiento con armaduras pesadas.'},
+    {v:'taumaturgo',n:'Taumaturgo',d:'Conoces un truco adicional de la lista de conjuros de clérigo. Además, ganas un bonificador a tus pruebas de Inteligencia (Conocimiento arcano y Religión) igual a tu modificador por Sabiduría (mínimo +1).'}]}};
 /* Lo mismo para las dotes: [nombre de la dote, lista, competencia]. */
 const EF_DOTE_COMP=[['chef','herramientas','Útiles de cocinero'],['envenenador','herramientas','Útiles de envenenador'],['entrenamiento con armas marciales','armas','Marciales']];
 const DEFS=['estados','res','inm','vul'];                     // estados activos, resistencias, inmunidades, vulnerabilidades
@@ -48,6 +56,7 @@ const nivelClase=(f,c)=>f.niveles.filter(n=>n.c===c).length;
 const prof=f=>2+Math.floor((Math.max(1,nivel(f))-1)/4);
 const clases=f=>{const o={};for(const n of f.niveles)o[n.c]=(o[n.c]||0)+1;return o;};
 const tieneDote=(f,n)=>f.dotes.some(d=>fold(d)===n);
+const conEstilo=(f,n)=>f.dotes.some(d=>fold(d).replace(/ \(20\d\d\)$/,'')===n);   // dote de estilo de combate, también la versión de otro manual («(2020)»)
 /* Bonos fijos que dan los rasgos de clase y subclase (efecto {t:'bono'}): los calcula sincRecursos y quedan en f.bon = {ini,pg,hab:{habilidad:n}}, así valen también donde no están los datos de las clases. */
 const bonoDe=(f,k,h)=>f.bon&&f.bon[k]?(h?f.bon[k][h]||0:f.bon[k]):0;
 function normBon(x){
@@ -56,21 +65,22 @@ function normBon(x){
   const h={};for(const [k,v] of Object.entries(x.hab&&typeof x.hab==='object'?x.hab:{}))if(Object.hasOwn(HAB_AB,k)&&n(v))h[k]=n(v);
   if(Object.keys(h).length)r.hab=h;return Object.keys(r).length?r:null;
 }
-const hpMax=f=>f.niveles.reduce((s,n)=>s+Math.max(1,n.hp+mod(f.car.con)),0)+(f.pgn||0)*f.niveles.length+(tieneDote(f,'duro')?2*f.niveles.length:0)+bonoDe(f,'pg');   // Duro: +2 PG por nivel   // pgn: PG extra por nivel que da la especie (Aguante enano)
+const hpMax=f=>f.niveles.reduce((s,n)=>s+Math.max(1,n.hp+mod(f.car.con)),0)+(f.pgn||0)*f.niveles.length+(tieneDote(f,'duro')?2*f.niveles.length:0)+(tieneDote(f,'don de la fortaleza')?40:0)+bonoDe(f,'pg');   // Duro: +2 PG por nivel   // pgn: PG extra por nivel que da la especie (Aguante enano)
 function dg(f){const o={};for(const [c,n] of Object.entries(clases(f)))o[c]={d:CLASES[c].d,total:n,usados:f.dgUsados[c]||0,quedan:n-(f.dgUsados[c]||0)};return o;}
 /* Subclases que dan lanzamiento de conjuros a una clase que no lo tiene (lanzadores de un tercio): {subclase sin tildes → {clase, tipo, aptitud}} */
-const SUB_CAST={'caballero arcano':{c:'guerrero',cast:'third',hab:'int'},'embaucador arcano':{c:'picaro',cast:'third',hab:'int'}};
+const SUB_CAST={'caballero arcano':{c:'guerrero',cast:'third',hab:'int'},'embaucador arcano':{c:'picaro',cast:'third',hab:'int'},
+  'guerrero de la sombra':{c:'monje',hab:'sab'},'guerrero de los elementos':{c:'monje',hab:'sab'}};   // estos dos lanzan algún conjuro con Sabiduría, sin espacios
 const subCast=(f,c)=>{const q=SUB_CAST[fold(f.subclase||'')];return q&&q.c===c?q:null;};
 const castDe=(f,c)=>CLASES[c].cast||(subCast(f,c)||{}).cast||'';
 function espacios(f){
   let lv=0,pact=null;
   for(const [c,n] of Object.entries(clases(f))){const k=castDe(f,c);if(k==='full')lv+=n;else if(k==='half')lv+=Math.ceil(n/2);else if(k==='third'&&n>=3)lv+=Math.ceil(n/3);else if(k==='pact'){const [q,l]=PACT[n-1];pact={n:q,nivel:l};}}
   const s=lv?FULL[Math.min(20,lv)-1].slice():[];while(s.length<9)s.push(0);
-  return {nivelCaster:lv,slots:s,pact};
+  return {nivelCaster:lv,slots:lv&&f.slotsMas?s.map((n,i)=>n+(f.slotsMas[i]||0)):s,base:s,pact};   // base: los de la tabla; slotsMas: los creados de más (Fuente de magia…), que duran hasta el siguiente descanso largo
 }
 /* nivel de conjuro más alto que puede lanzar: el de su último espacio (lanzadores, medios, terceros y subclases lanzadoras, también en multiclase)
    o el de sus espacios de pacto, el mayor de los dos; 0 si aún no tiene espacios (los trucos no dependen de esto) */
-function nivelConjMax(f){const e=espacios(f);let m=0;e.slots.forEach((n,i)=>{if(n>0)m=i+1;});return Math.max(m,e.pact?e.pact.nivel:0);}
+function nivelConjMax(f){const e=espacios(f);let m=0;e.base.forEach((n,i)=>{if(n>0)m=i+1;});return Math.max(m,e.pact?e.pact.nivel:0);}
 function norm(x){
   if(!x||typeof x!=='object')return null;
   const f={v:1,id:txt(x.id,40)||'f'+Math.random().toString(36).slice(2,10),nombre:txt(x.nombre)||'Sin nombre',
@@ -89,22 +99,24 @@ function norm(x){
   for(const n of Array.isArray(x.niveles)?x.niveles.slice(0,20):[])if(n&&Object.hasOwn(CLASES,n.c))f.niveles.push({c:n.c,hp:f.niveles.length?int(n.hp,1,CLASES[n.c].d,1):CLASES[n.c].d});
   const cl=clases(f);
   for(const c of Object.keys(cl))f.dgUsados[c]=int(x.dgUsados&&x.dgUsados[c],0,cl[c]);
+  {const l=Array.from({length:9},(_,i)=>int(Array.isArray(x.slotsMas)&&x.slotsMas[i],0,20));if(l.some(Boolean)&&espacios(f).nivelCaster)f.slotsMas=l;}
   const e=espacios(f);
   f.slotsUsados=f.slotsUsados.map((_,i)=>int(x.slotsUsados&&x.slotsUsados[i],0,e.slots[i]));
   f.pactUsados=int(x.pactUsados,0,e.pact?e.pact.n:0);
-  for(const r of Array.isArray(x.recursos)?x.recursos.slice(0,30):[]){if(!r||typeof r!=='object')continue;const max=int(r.max,0,99);
-    f.recursos.push({id:txt(r.id,20)||'r'+f.recursos.length,n:txt(r.n,60),max,uso:int(r.uso,0,max),rec:['corto','largo'].includes(r.rec)?r.rec:'',...(txt(r.a,40)?{a:txt(r.a,40),cor:int(r.cor,0,max)}:{})});}
+  for(const r of Array.isArray(x.recursos)?x.recursos.slice(0,30):[]){if(!r||typeof r!=='object')continue;const max=int(r.max,0,999);
+    f.recursos.push({id:txt(r.id,20)||'r'+f.recursos.length,n:txt(r.n,60),max,uso:int(r.uso,0,max),rec:['corto','largo'].includes(r.rec)?r.rec:'',...(txt(r.a,40)?{a:txt(r.a,40),cor:int(r.cor,0,max),...(int(r.tras,0,max)?{tras:int(r.tras,0,max)}:{})}:{})});}
   f.dotes=(Array.isArray(x.dotes)?x.dotes:[]).slice(0,30).map(d=>txt(d,60)).filter(Boolean);
   f.maestrias=(Array.isArray(x.maestrias)?x.maestrias:[]).slice(0,12).map(n=>txt(n,80)).filter(Boolean);   // tipos de arma elegidos para usar su propiedad de maestría
   f.dec={};for(const [k,v] of Object.entries(x.dec&&typeof x.dec==='object'&&!Array.isArray(x.dec)?x.dec:{}).slice(0,60))if(v&&/^[a-z0-9_-]{1,40}$/.test(k))f.dec[k]=1;   // decisiones pendientes del asistente (ver DEC_REGLAS)
   f.formas=[...new Set((Array.isArray(x.formas)?x.formas:[]).slice(0,30).map(n=>txt(n,80)).filter(Boolean))];   // formas de Forma salvaje que conoce el druida (nombres de bestias del compendio)
-  f.eleg={};for(const [k,v] of Object.entries(x.eleg&&typeof x.eleg==='object'&&!Array.isArray(x.eleg)?x.eleg:{}).slice(0,20))if(/^[a-z0-9_]{1,24}$/.test(k)&&txt(v,60))f.eleg[k]=txt(v,60);   // opciones de rasgo elegidas al subir de nivel {id:valor} (terreno del Círculo de la tierra…)
+  f.eleg={};for(const [k,v] of Object.entries(x.eleg&&typeof x.eleg==='object'&&!Array.isArray(x.eleg)?x.eleg:{}).slice(0,40))if(/^[a-z0-9_]{1,24}$/.test(k)&&txt(v,60))f.eleg[k]=txt(v,60);   // opciones de rasgo elegidas al subir de nivel {id:valor} (terreno del Círculo de la tierra…)
+  {const l=lista(x.dacj,60,120);if(l.length)f.dacj=l;}   // conjuros siempre preparados que la clase y la subclase ya le han dado (ver daFaltan)
   f.maesCambio=x.maesCambio?1:0;   // 1 = tras un descanso largo puede cambiar UNA maestría; mientras sea 0 las elegidas no se quitan
   {const vistos=new Set();f.conjuros=(Array.isArray(x.conjuros)?x.conjuros:[]).slice(0,200).map(d=>txt(d,60)).filter(d=>d&&!vistos.has(d.toLowerCase())&&vistos.add(d.toLowerCase()));}   // nombres de conjuros conocidos o preparados
   f.registro=(Array.isArray(x.registro)?x.registro:[]).slice(-200).filter(r=>r&&typeof r==='object').map(r=>({t:int(r.t,0,9e15),a:txt(r.a,30),d:txt(r.d,200),por:txt(r.por,40)}));
   if(f.origen==='campana')f.dm=(Array.isArray(x.dm)?x.dm:[]).slice(-300).filter(r=>r&&typeof r==='object'&&txt(r.txt,3000)).map((r,i)=>({id:txt(r.id,20)||'d'+i,t:int(r.t,0,9e15),tipo:['evento','nota','secreto'].includes(r.tipo)?r.tipo:'nota',txt:txt(r.txt,3000)}));
   for(const k of MON)f.mon[k]=int(x.mon&&x.mon[k],0,9999999);
-  f.inventario=(Array.isArray(x.inventario)?x.inventario:[]).slice(0,200).filter(i=>i&&typeof i==='object'&&txt(i.n,80)).map((i,k)=>({id:txt(i.id,20)||'i'+k,n:txt(i.n,80),q:int(i.q,0,99999,1),nota:txt(i.nota,200),eq:ubInv(i)==='equipado',ub:ubInv(i),peso:pesoKg(i.peso),sin:!!i.sin,sint:!!i.sint,uso:int(i.uso,0,999,0),ug:Math.min(int(i.ug,0,999,0),int(i.uso,0,999,0)),rec:['alba','corto','largo'].includes(i.rec)?i.rec:'',mun:!!i.mun,cq:i.cq==null?null:int(i.cq,0,99999,0),en:txt(i.en,20),dia:!!i.dia,...(i.lib&&!i.dia?{lib:true}:{})}));
+  f.inventario=(Array.isArray(x.inventario)?x.inventario:[]).slice(0,200).filter(i=>i&&typeof i==='object'&&txt(i.n,80)).map((i,k)=>({id:txt(i.id,20)||'i'+k,n:txt(i.n,80),q:int(i.q,0,99999,1),nota:txt(i.nota,200),eq:ubInv(i)==='equipado',ub:ubInv(i),peso:pesoKg(i.peso),sin:!!i.sin,sint:!!i.sint,uso:int(i.uso,0,999,0),ug:Math.min(int(i.ug,0,999,0),int(i.uso,0,999,0)),rec:['alba','corto','largo'].includes(i.rec)?i.rec:'',mun:!!i.mun,cq:i.cq==null?null:int(i.cq,0,99999,0),en:txt(i.en,20),dia:!!i.dia,...(i.lib&&!i.dia?{lib:true}:{}),...normObra(i)}));
   /* El diario del personaje es un objeto simbólico: uno solo, «Diario de <nombre>», sin peso ni precio, que no se quita, no se compra ni se vende. */
   {const u=f.inventario.find(i=>i.dia);if(u){f.inventario=f.inventario.filter(i=>!i.dia||i===u);Object.assign(u,{id:'dia',n:txt('Diario de '+f.nombre,80),q:1,nota:'',eq:false,ub:'mochila',peso:0,sin:false,sint:false,uso:0,ug:0,mun:false,cq:null,en:'',dia:true});}}
   {const ids=new Set(f.inventario.map(i=>i.id));for(const i of f.inventario)if(i.en&&(i.en===i.id||!ids.has(i.en)||i.dia))i.en='';   // «en» = id del contenedor donde se guarda; si ya no existe, sale a la mochila
@@ -136,6 +148,7 @@ function norm(x){
   f.ataques=(Array.isArray(x.ataques)?x.ataques:[]).slice(0,40).filter(a=>a&&typeof a==='object'&&txt(a.n,60)).map((a,k)=>({id:txt(a.id,20)||'a'+k,n:txt(a.n,60),b:int(a.b,-20,40,0),dano:txt(a.dano,40),tipo:txt(a.tipo,30),nota:txt(a.nota,200)}));
   f.rasgos=(Array.isArray(x.rasgos)?x.rasgos:[]).slice(0,MAX_RASGOS).filter(r=>r&&typeof r==='object'&&txt(r.n,80)).map((r,k)=>({id:txt(r.id,20)||'g'+k,n:txt(r.n,80),txt:sinCtl(r.txt,2000),r:f.recursos.some(q=>q.id===r.r)?txt(r.r,20):''}));   // r: recurso que cuenta sus usos
   f.rasgos=limpiaOrden(f.rasgos);
+  if(f.eleg.lecciones){const q=f.rasgos.find(y=>fold(y.n)==='invocacion: lecciones de los primeros');if(q){q.n=txt(q.n+' ('+f.eleg.lecciones+')',80);delete f.eleg.lecciones;}}   // fichas de cuando solo se podía elegir una vez
   {const m=x.magia&&typeof x.magia==='object'?x.magia:{};f.magia.hab=AB.includes(m.hab)?m.hab:'';
    for(const n of f.conjuros){const q=m.niv&&int(m.niv[n],0,9);if(q)f.magia.niv[n]=q;}
    f.magia.sp=f.conjuros.filter(n=>Array.isArray(m.sp)&&m.sp.includes(n));   // siempre preparados (de la especie, del Iniciado en la magia…): no se eligen ni cuentan para los preparados a elegir
@@ -143,7 +156,7 @@ function norm(x){
   for(const k of DEFS)f.defensas[k]=lista(x.defensas&&x.defensas[k],40,30);
   for(const k of OTRAS)f.otras[k]=lista(x.otras&&x.otras[k],60,40);
   for(const [rg,k,v] of EF_COMPETENCIA)if(f.rasgos.some(r=>fold(r.n)===rg)&&!f.otras[k].some(q=>fold(q)===fold(v)))f.otras[k].push(v);   // lo que da una opción elegida (Guardián: armas marciales y armaduras medias)
-  for(const [dt,k,v] of EF_DOTE_COMP)if(f.dotes.some(d=>fold(d)===dt)&&!f.otras[k].some(q=>fold(q)===fold(v)))f.otras[k].push(v);   // lo que dan las dotes (Chef, Envenenador, Entrenamiento con armas marciales)
+  for(const [dt,k,v] of EF_DOTE_COMP)if(f.dotes.some(d=>doteClave(d)===dt)&&!f.otras[k].some(q=>fold(q)===fold(v)))f.otras[k].push(v);   // lo que dan las dotes (Chef, Envenenador, Entrenamiento con armas marciales)
   for(const k of PERS)f.pers[k]=sinCtl(x.pers&&x.pers[k],PERS_CORTO.includes(k)?60:3000);
   /* elecciones de especie: v = lo elegido {id:valor} (se elige una vez y no cambia, como la subclase); insp = inspiración heroica tras el descanso largo (Ingenioso) */
   {const l=x.lin&&typeof x.lin==='object'?x.lin:{},v=l.v&&typeof l.v==='object'&&!Array.isArray(l.v)?l.v:{};
@@ -155,13 +168,18 @@ function norm(x){
 /* monturas (hasta 6): del Manual del Jugador (tipo = su nombre, capacidad fija) o propias (tipo '', capacidad a elección). Cada una lleva su propio inventario;
    la imagen va aparte, en mntImg, para no engordar las propuestas del máster. Para el mapa: ca, pg y pgMax, vel (texto en metros), tam (casillas), plazas y, si se le pone a mano, vis;
    las guardadas sin esos campos reciben los de su tipo. */
+/* Lo que un rasgo de clase le pone a un objeto del inventario: imb = la infusión del artífice que lleva, imbR = el tipo de daño elegido (Armadura resistente), parte = trozo de la Armadura arcana (botas, casco o arma),
+   pac = arma de pacto del brujo y pacT = el tipo de daño que ha elegido para ella, tmp = lo ha creado el rasgo y desaparece con él. */
+const PARTES={botas:'Botas de la Armadura arcana',casco:'Casco de la Armadura arcana',arma:'Arma de la Armadura arcana'};
+function normObra(i){const o={};if(i.dia)return o;const n=txt(i.imb,80);if(n){o.imb=n;const t=txt(i.imbR,20);if(t)o.imbR=t;if(Object.hasOwn(PARTES,i.parte||''))o.parte=i.parte;}
+  if(i.pac){o.pac=1;const t=txt(i.pacT,20);if(t)o.pacT=t;}if(i.tmp)o.tmp=1;return o;}
 function normMonturas(l){
   const vistos=new Set(),RECS=['alba','corto','largo'],num=(v,a,b,d)=>v==null||v===''?d:int(v,a,b,d);
   return (Array.isArray(l)?l:[]).slice(0,MAX_MONTURAS).filter(m=>m&&typeof m==='object').map((m,k)=>{
     let id=txt(m.id,20)||'m'+k;while(vistos.has(id))id=id.slice(0,18)+Math.random().toString(36).slice(2,4);vistos.add(id);
     const p=MONTURAS.find(q=>q[0]===m.tipo),d=p?p[3]:MONTURA_PROPIA,pgMax=num(m.pgMax,1,9999,d.pg),vis=visNorm(m.vis),vi=new Set();
     return {id,tipo:p?p[0]:'',nombre:txt(m.nombre,60)||(p?p[0]:'Montura'),cap:p?p[1]:pesoKg(m.cap),desc:sinCtl(m.desc,1000),
-      ca:num(m.ca,0,40,d.ca),pg:num(m.pg,0,pgMax,pgMax),pgMax,vel:txt(m.vel,30)||d.vel,tam:num(m.tam,1,6,d.tam),plazas:num(m.plazas,1,20,d.plazas),...(vis?{vis}:{}),
+      ca:num(m.ca,0,40,d.ca),pg:num(m.pg,0,pgMax,pgMax),pgMax,vel:txt(m.vel,30)||d.vel,tam:num(m.tam,1,6,d.tam),plazas:num(m.plazas,m.comp?0:1,20,m.comp?0:d.plazas),...(vis?{vis}:{}),...(/^[a-z_]{1,24}$/.test(m.comp||'')?{comp:m.comp}:{}),
       inv:(Array.isArray(m.inv)?m.inv:[]).slice(0,100).filter(i=>i&&typeof i==='object'&&txt(i.n,80)).map((i,j)=>{
         let iid=txt(i.id,20)||'i'+j;while(vi.has(iid))iid=iid.slice(0,18)+Math.random().toString(36).slice(2,4);vi.add(iid);
         return {id:iid,n:txt(i.n,80),q:int(i.q,1,99999,1),nota:txt(i.nota,200),peso:pesoKg(i.peso),sint:!!i.sint,uso:int(i.uso,0,999,0),ug:Math.min(int(i.ug,0,999,0),int(i.uso,0,999,0)),rec:RECS.includes(i.rec)?i.rec:'',mun:!!i.mun,cq:i.cq==null?null:int(i.cq,0,99999,0)};})};});
@@ -194,8 +212,9 @@ function visAuto(f){
   const r={osc:0,ciega:0,verd:0,de:{}},suma=[],pon=(k,v,de)=>{if(v>r[k]){r[k]=v;r.de[k]=de;}};
   for(const g of f.rasgos){
     const t=g.txt.replace(/\*{0,2}Sentidos:[^\n]*/gi,'');if(/elige un[oa]\b|a tu elecci[oó]n/i.test(t)&&!g.n.includes(': '))continue;
-    const n=fold(g.n),de=n==='vision en la oscuridad'||/^(linaje|legado|ascendencia)\b/.test(n)?'su especie':g.n,osc=VIS_TXT.osc(t),mas=/ya posees visi[oó]n en la oscuridad[^.]*?aumenta en (\d+)/i.exec(t);
+    const n=fold(g.n),de=n==='vision en la oscuridad'||/^(linaje|legado|ascendencia)\b/.test(n)?'su especie':g.n,osc=VIS_TXT.osc(t),mas=/ya (?:posees|te proporcionaba) visi[oó]n en la oscuridad[^.]*?aumenta en (\d+)/i.exec(t);
     if(osc&&mas)suma.push([osc,+mas[1],de]);else pon('osc',osc,de);
+    if(n.endsWith('vista del diablo'))pon('osc',36,g.n);   // su texto no habla de «visión en la oscuridad»
     pon('ciega',VIS_TXT.ciega(t),de);pon('verd',VIS_TXT.verd(t),de);}
   for(const [v,mas,de] of suma){if(r.osc){r.osc+=mas;r.de.osc+=' y '+de;}else pon('osc',v,de);}
   for(const d of f.dotes)for(const [k,v] of Object.entries(DOTE_VIS[fold(d)]||{}))pon(k,v,d);
@@ -251,6 +270,18 @@ function revivir(f,o,ctx){const g=copia(f);if(!muerto(g))return no('no_muerto');
 function temporales(f,n,ctx){if(muerto(f))return no('muerto');const g=copia(f);g.temp=Math.max(g.temp,int(n,0,999));return ok(anota(g,ctx,'temporales',String(g.temp)));}
 function usarSlot(f,lv,ctx){const g=copia(f),e=espacios(g);lv=int(lv,1,9);if(g.slotsUsados[lv-1]>=e.slots[lv-1])return no('sin_espacio');g.slotsUsados[lv-1]++;return ok(anota(g,ctx,'espacio','nivel '+lv));}
 function usarPact(f,ctx){const g=copia(f),e=espacios(g);if(!e.pact||g.pactUsados>=e.pact.n)return no('sin_espacio');g.pactUsados++;return ok(anota(g,ctx,'pacto','nivel '+e.pact.nivel));}
+/* Lanzar un conjuro sin gastar espacio: de qué recursos con usos puede salir y si se lanza a voluntad. → [{id,n,quedan,max}] (id '' = a voluntad) */
+const GRATIS_K={'explorador:enemigo_predilecto':'marca del cazador','paladin:castigo':'castigo divino','paladin:corcel':'hallar corcel','brujo:contactar':'contactar con otro plano'};
+const A_VOLUNTAD=Object.fromEntries(['armadura de sombras','mascara de los mil rostros','visiones brumosas','vigor infernal','salto sobrenatural','paso ascendente','maestro de las formas innumerables','uno con las sombras','sudario de sombras','susurros del sepulcro','visiones de reinos remotos','pacto de la cadena'].map(k=>[k,1]));
+function sinEspacio(f,conj){
+  const k=fold(conj),out=[],es=r=>{const n=fold(r.n);if(r.a&&(n===k||[' (',' sin espacio'].some(x=>n.startsWith(k+x))))return true;if(GRATIS_K[r.a]===k)return true;
+    if(/^mago:caracteristico_/.test(r.a||''))return fold(f.eleg['caracteristico'+r.a.slice(-1)]||'')===k;
+    const g=f.rasgos.find(x=>x.r===r.id&&/^iniciado en la magia/.test(fold(x.n)));return !!g&&fold((/Conjuro de nivel 1: ([^,.]*)/.exec(g.txt)||[])[1]||'')===k;};
+  for(const x of f.rasgos){const n=fold(x.n);if(n.startsWith('invocacion: ')){const c=opcClave(n.slice(12));if(A_VOLUNTAD[c]&&OPC_EF[c].da.some(d=>d.l.some(q=>fold(q[0])===k)))out.push({id:'',n:x.n.slice(12)});}}
+  if(['maestria1','maestria2'].some(e=>fold(f.eleg[e]||'')===k))out.push({id:'',n:'Maestría sobre conjuros'});
+  if(tieneDote(f,'alta magia drow')&&k==='detectar magia')out.push({id:'',n:'Alta magia drow'});
+  return out.concat(f.recursos.filter(es).map(r=>({id:r.id,n:r.n,quedan:r.max-r.uso,max:r.max})));
+}
 function usarRecurso(f,id,ctx){const g=copia(f),r=g.recursos.find(x=>x.id===id);if(!r)return no('no_existe');if(r.uso>=r.max)return no('agotado');r.uso++;return ok(anota(g,ctx,'recurso',r.n));}
 function devolverSlot(f,lv,ctx){const g=copia(f);lv=int(lv,1,9);if(g.slotsUsados[lv-1]<=0)return no('nada_que_devolver');g.slotsUsados[lv-1]--;return ok(anota(g,ctx,'espacio devuelto','nivel '+lv));}
 function devolverPact(f,ctx){const g=copia(f);if(g.pactUsados<=0)return no('nada_que_devolver');g.pactUsados--;return ok(anota(g,ctx,'pacto devuelto',''));}
@@ -302,34 +333,142 @@ function listasExtra(d,sub,el){
 const cumpleSi=(si,el)=>!si||!si.eleg||Object.entries(si.eleg).every(([a,v])=>(el||{})[a]===v);
 /* Condición de un recurso o de un efecto: eleg = opción de rasgo elegida {id:valor}; rasgo = tener ese rasgo en la hoja (una runa concreta). */
 const vale=(f,x)=>cumpleSi(x,f.eleg)&&(!x.rasgo||f.rasgos.some(r=>fold(r.n)===fold(x.rasgo)));
+/* ---- Rasgos opcionales de clase (El caldero de Tasha) ----
+   Los que el Manual de 2024 no da ya. El personaje los añade y los quita en su hoja; se guardan como rasgo «Rasgo opcional: nombre», y aquí está su mecánica, por clase y nombre sin tildes:
+   nv = nivel mínimo; rec y ef = recursos y efectos, con el mismo formato que los de las clases; cj = conjuros siempre preparados [nivel de clase, nombre, nivel del conjuro];
+   pide = lo que hay que elegir; quita = el rasgo de clase al que reemplaza. Los demás de ese libro (cambiar trucos, metamagia o arcanum al subir) ya los hace la clase. */
+const SERVIRSE=(n1,n2,n3)=>({nv:n1,rec:[{id:'servirse',n:'Servirse del poder divino',max:{lv:{[n1]:1,[n2]:2,[n3]:3}},rec:'largo'}],
+  ef:[{t:'cambio',id:'servirse',n:'Servirse del poder divino',paga:{rec:'canalizar',n:1},da:{gastado:true},gasta:'servirse',cond:'acción adicional; gastas un uso de Canalizar divinidad y recuperas un espacio gastado de nivel no superior a la mitad de tu competencia'}]});
+const OPCIONALES={
+  bardo:{'inspiracion magica':{nv:2,ef:[{t:'aviso',txt:'Quien tenga tu dado de Inspiración bárdica puede sumarlo a la curación o al daño de un conjuro suyo, a un solo objetivo'}]},'versatilidad bardica':{nv:4}},
+  clerigo:{'servirse del poder divino':SERVIRSE(2,6,18)},
+  explorador:{
+    'oponente predilecto':{nv:1,quita:'enemigo predilecto',rec:[{id:'oponente',n:'Oponente predilecto',max:{pb:1},rec:'largo'}],
+      ef:[{t:'estado',id:'oponente',n:'Oponente predilecto',gasta:'oponente',cond:'al impactar a una criatura; requiere concentración',dur:'1 minuto',txt:'+{d} de daño al oponente una vez por turno',v:{d:{lv:{1:'1d4',6:'1d6',14:'1d8'}}},ef:[{t:'dano',v:{lv:{1:'1d4',6:'1d6',14:'1d8'}},cond:'al oponente, una vez por turno'}]}]},
+    'canalizador magico':{nv:2,ef:[{t:'aviso',txt:'Puedes usar un canalizador druídico para tus conjuros de explorador'}]},
+    'conciencia primigenia':{nv:3,cj:[[3,'Hablar con los animales',1],[5,'Sentidos de la bestia',2],[9,'Hablar con las plantas',3],[13,'Localizar criatura',4],[17,'Comunión con la naturaleza',5]],
+      rec:[[3,'Hablar con los animales'],[5,'Sentidos de la bestia'],[9,'Hablar con las plantas'],[13,'Localizar criatura'],[17,'Comunión con la naturaleza']].map(([nv,n])=>({id:'conc_'+nv,n:n+' (Conciencia primigenia)',nv,max:1,rec:'largo'}))},
+    'versatilidad marcial':{nv:4}},
+  guerrero:{
+    'tecnica superior':{nv:1,pide:{id:'tecnica',t:'lista',n:1,et:'Maniobra',tit:'Técnica superior: maniobra'},rec:[{id:'tecnica',n:'Dado de Técnica superior (d6)',max:1,rec:'corto'}],
+      ef:[{t:'aviso',txt:'Técnica superior: un dado de supremacía 1d6; CD de tus maniobras {f} (Fue) o {d} (Des)',v:{f:{f:'8+pb+fue'},d:{f:'8+pb+des'}}}]},
+    'versatilidad marcial':{nv:4}},
+  hechicero:{'guia magica':{nv:5,ef:[{t:'estado',id:'guia_magica',n:'Guía mágica',inst:true,gasta:'hechiceria',cond:'fallas una prueba de característica',txt:'Repites el d20 y te quedas con la nueva tirada',ef:[]}]}},
+  monje:{
+    'arma propia':{nv:2,ef:[{t:'marciales',et:'Arma propia'}]},
+    'ataque potenciado con ki':{nv:3,ef:[{t:'aviso',txt:'Si gastas 1 punto de concentración o más en tu acción, puedes atacar sin armas o con un arma de monje como acción adicional',acc:'adicional'}]},
+    'curacion acelerada':{nv:4,ef:[{t:'estado',id:'curacion_acelerada',n:'Curación acelerada',inst:true,acc:'accion',gasta:'concentracion',coste:2,cond:'acción; 2 puntos de concentración',txt:'Recuperas tu dado de Artes marciales + tu competencia en PG',cura:{dado:{col:'artes_marciales'},mas:{f:'pb'}},ef:[]}]},
+    'golpes certeros':{nv:5,ef:[1,2,3].map(n=>({t:'estado',id:'certero_'+'abc'[n-1],n:'Golpe certero +'+n*2,inst:true,gasta:'concentracion',coste:n,cond:'fallas un ataque; '+n+(n===1?' punto':' puntos')+' de concentración',txt:'Sumas +'+n*2+' a esa tirada de ataque',ef:[]}))}},
+  paladin:{'servirse del poder divino':SERVIRSE(3,7,15),'versatilidad marcial':{nv:4}}};
+const OPCIONAL='Rasgo opcional: ',opcionalN=n=>fold(n).replace(/( \([^)]*\))+$/,'');   // «Guía mágica (nivel 5)» → «guia magica»
+function opcionalesDe(f){   // → [{c, lv, n, x}] los que tiene, con su nivel de clase
+  const L=f.rasgos.filter(r=>r.n.startsWith(OPCIONAL)).map(r=>r.n.slice(OPCIONAL.length));if(!L.length)return [];
+  return Object.entries(clases(f)).flatMap(([c,lv])=>L.map(n=>({c,lv,n,x:(OPCIONALES[c]||{})[opcionalN(n)]})).filter(o=>o.x&&lv>=o.x.nv));
+}
+const quitado=(f,rasgo)=>!!rasgo&&opcionalesDe(f).some(o=>o.x.quita===fold(rasgo));   // otro rasgo opcional lo reemplaza
+/* Los que puede añadir ahora; lista = compList('rasgos') → [{n, cls, d}] */
+function opcionalesLibres(f,datos,lista){
+  const hay=new Set(f.rasgos.filter(r=>r.n.startsWith(OPCIONAL)).map(r=>opcionalN(r.n.slice(OPCIONAL.length)))),out=new Map();
+  for(const [c,lv] of Object.entries(clases(f))){const T=OPCIONALES[c],dn=fold(datos&&datos[c]&&datos[c].n||c);if(!T)continue;
+    for(const r of Array.isArray(lista)?lista:[]){if(!r||r.tipo!=='Opción de clase'||fold(r.cls||'')!==dn)continue;const k=opcionalN(r.base||r.n),x=T[k];
+      if(x&&lv>=x.nv&&!hay.has(k)&&!out.has(k))out.set(k,{n:String(r.base||r.n).replace(/ \([^)]*\)$/,''),cls:r.cls,d:r.d||''});}}
+  return [...out.values()].sort((a,b)=>a.n.localeCompare(b.n,'es'));
+}
+function opcionalPoner(f,n,d,datos){
+  const k=opcionalN(n),x=Object.keys(clases(f)).map(c=>(OPCIONALES[c]||{})[k]&&nivelClase(f,c)>=OPCIONALES[c][k].nv?OPCIONALES[c][k]:null).find(Boolean);if(!x)return no('no_existe');
+  if(f.rasgos.some(r=>fold(r.n)===fold(OPCIONAL)+' '+k))return no('ya_esta');
+  const antes=daConjuros(f,datos).map(y=>fold(y[0])),r=rasgoAnadir(f,{n:OPCIONAL+n,txt:rasgoTxt(d)});if(!r.ok)return r;const g=r.f;
+  if(x.quita){g.rasgos=g.rasgos.filter(q=>fold(q.n)!==x.quita);conjurosFuera(g,antes,datos);}   // el rasgo que reemplaza se va, con sus conjuros
+  return ok(sincRecursos(daNiveles(g,datos),datos));
+}
+function opcionalQuitar(f,n,datos){
+  const g=copia(f),r=g.rasgos.find(q=>fold(q.n)===fold(OPCIONAL+n));if(!r)return no('no_existe');
+  const x=opcionalesDe(f).find(o=>fold(o.n)===fold(n)),antes=daConjuros(f,datos).map(y=>fold(y[0]));g.rasgos=g.rasgos.filter(q=>q!==r&&!(opcionalN(n)==='arma propia'&&fold(q.n).startsWith('arma propia: ')));
+  if(x&&x.x.pide&&g.eleg['op_'+x.x.pide.id]){const m=fold(x.x.pide.et+': '+g.eleg['op_'+x.x.pide.id]);g.rasgos=g.rasgos.filter(q=>fold(q.n)!==m);delete g.eleg['op_'+x.x.pide.id];}
+  conjurosFuera(g,antes,datos);if(x&&x.x.quita)g.rsinc='';   // vuelve el rasgo de clase que reemplazaba (rasgosNivel lo pone)
+  return ok(sincRecursos(daNiveles(g,datos),datos));
+}
+/* Quita los conjuros siempre preparados que daba lo de antes y ya no da nada (los de la especie y las dotes se quedan). */
+function conjurosFuera(g,antes,datos){
+  const son=new Set(daConjuros(g,datos).map(x=>fold(x[0]))),otra=conjurosAjenos(g),fuera=new Set(antes.filter(n=>!son.has(n)&&!otra.has(n)));
+  g.conjuros=g.conjuros.filter(n=>!(fuera.has(fold(n))&&g.magia.sp.includes(n)));g.dacj=(g.dacj||[]).filter(n=>!fuera.has(fold(n)));
+}
+const conjurosAjenos=g=>new Set([...(g.lin.ap||[]).filter(k=>k.includes(':cj:')).map(k=>k.split(':cj:')[1]),...g.dotes.flatMap(n=>((DOTE_EF[fold(n)]||{}).da||[]).flatMap(x=>(x.l||[]).map(y=>fold(y[0]))))]);
+/* Arma propia (monje): el arma que cuenta como arma de monje; se cambia tras cualquier descanso. */
+function armaPropia(f,n){const g=copia(f);if(!opcionalesDe(g).some(o=>opcionalN(o.n)==='arma propia'))return no('no_existe');n=txt(n,60);g.rasgos=g.rasgos.filter(r=>!fold(r.n).startsWith('arma propia: '));
+  return n?rasgoAnadir(g,{n:'Arma propia: '+n,txt:'Cuenta como arma de monje: usa Destreza y tu dado de Artes marciales si te conviene. Puedes elegir otra tras un descanso corto o largo.'}):ok(copia(g));}
+/* Versatilidad bárdica: la pericia de una habilidad pasa a otra en la que ya eres competente. */
+function periciaCambiar(f,sale,entra){const g=copia(f);if(g.habil[sale]!==2||g.habil[entra]!==1)return no('no_existe');g.habil[sale]=1;g.habil[entra]=2;delete g.dec['bardo-pericia'];return ok(g);}
 function recursosClase(f,datos){
   const out=[];
   for(const [c,lv] of Object.entries(clases(f))){
     const d=datos&&datos[c];if(!d)continue;
     const sk=d.subrec&&f.subclase?Object.keys(d.subrec).find(k=>fold(k)===fold(f.subclase)):'',   // recursos de la subclase elegida (x.subrec), p. ej. los dados de Guerrero de los dioses
-      lista=[...(Array.isArray(d.recursos)?d.recursos:[]),...(sk?d.subrec[sk]:[])];
+      ops=opcionalesDe(f).filter(o=>o.c===c),   // y los de los rasgos opcionales, menos los del rasgo al que reemplazan
+      lista=[...(Array.isArray(d.recursos)?d.recursos:[]).filter(r=>!ops.some(o=>o.x.quita===fold(r.n))),...(sk?d.subrec[sk]:[]),...ops.flatMap(o=>o.x.rec||[])];
     if(!lista.length)continue;
     const fila=d.prog&&d.prog.filas&&d.prog.filas[lv-1];
     for(const r of lista){
       if(lv<(r.nv||1)||!vale(f,r))continue;
       const max=recMax(r.max,lv,fila,f);if(!(max>0))continue;
       let rec=r.rec==='corto'?'corto':'largo';for(const [n,v] of Object.entries(r.recNv||{}))if(lv>=+n)rec=v==='corto'?'corto':'largo';
-      out.push({k:c+':'+r.id,n:r.n,max:Math.min(99,max),rec,cor:rec==='largo'?(r.cor||0):0});
+      out.push({k:c+':'+r.id,n:r.n,max:Math.min(999,max),rec,cor:rec==='largo'?(r.cor||0):0,tras:r.tras||0});
     }
   }
   return out;
 }
+/* Usos limitados que dan las dotes y las opciones de clase (invocaciones): [id, nombre, máximo ('pb' = bonificador por competencia), qué descanso los devuelve, id de f.eleg con el conjuro elegido].
+   Los del Iniciado en la magia van con su rasgo (aplicaPide y el creador). */
+const DOTE_REC={
+  'afortunado':[['suerte','Puntos de suerte','pb','largo']],
+  'azote de magos':[['mente','Mente robusta',1,'corto']],
+  'chef':[['tentempies','Tentempiés tonificantes','pb','largo']],
+  'influencia feerica':[['paso','Paso brumoso (Influencia feérica)',1,'largo'],['conj','Conjuro de Influencia feérica',1,'largo','inf_feerica']],
+  'influencia sombria':[['invis','Invisibilidad (Influencia sombría)',1,'largo'],['conj','Conjuro de Influencia sombría',1,'largo','inf_sombria']],
+  'lanzador ritual':[['rapido','Ritual rápido',1,'largo']],
+  'telepatico':[['pens','Detectar pensamientos (Telepático)',1,'largo']],
+  'don de la recuperacion':[['ultima','Última defensa',1,'largo'],['vitalidad','Recuperar vitalidad (d10)',10,'largo']],
+  'don del destino':[['destino','Mejorar el destino',1,'corto']],
+  'alta magia drow':[['levitar','Levitar (Alta magia drow)',1,'largo'],['disipar','Disipar magia (Alta magia drow)',1,'largo']],
+  'desvanecerse':[['desv','Desvanecerse',1,'corto']],
+  'furia orca':[['furia','Furia orca',1,'corto']],
+  'magia de los elfos de los bosques':[['zancada','Zancada prodigiosa (Magia de los elfos)',1,'largo'],['rastro','Pasar sin rastro (Magia de los elfos)',1,'largo']],
+  'segunda oportunidad':[['segunda','Segunda oportunidad',1,'corto']],
+  'teletransportacion feerica':[['tele','Paso brumoso (Teletransportación feérica)',1,'corto']],
+  'adepto de la metamagia':[['meta','Puntos de hechicería (solo metamagia)',2,'largo']],
+  'iniciado artifice':[['conj','Conjuro de Iniciado artífice',1,'largo','ini_artifice']]};
+const OPC_REC={
+  'don de las profundidades':[['prof','Respirar bajo el agua (Don de las profundidades)',1,'largo']],
+  'don de los protectores':[['prot','Don de los protectores',1,'largo']],
+  'capa de moscas':[['moscas','Capa de moscas',1,'corto']],
+  'huida sagaz':[['huida','Libertad de movimiento (Huida sagaz)',1,'largo']],
+  'mirada fantasmal':[['mirada','Mirada fantasmal',1,'corto']],
+  'tumba de levistus':[['tumba','Tumba de Levistus',1,'corto']],
+  'pacto del talisman':[['talisman','Pacto del talismán','pb','largo']],
+  'proteccion del talisman':[['proteccion','Protección del talismán','pb','largo']],
+  'vinculo del talisman':[['vinculo','Vínculo del talismán','pb','largo']],
+  'servidumbre eterna':[['servidumbre','Animar a los muertos (Servidumbre eterna)',1,'largo']]};
+/* La dote tal como la conocen las tablas de efectos: las reimpresas de 2020 son las del Manual con otro texto. */
+const DOTE_2020={'toque feerico':'influencia feerica','toque sombrio':'influencia sombria'};
+const doteClave=n=>{const k=fold(n||''),b=k.replace(/ \(2020\)$/,'');return b===k?k:DOTE_2020[b]||b;};
+function recursosDote(f){
+  const out=[],pon=(pre,k,L)=>{for(const [id,n,max,rec,el] of L||[])out.push({k:pre+':'+slugE(k)+'_'+id,n:txt(el&&f.eleg[el]?f.eleg[el]+' ('+n.replace(/^Conjuro de /,'')+')':n,60),max:max==='pb'?prof(f):max,rec,cor:0,tras:0});};
+  for(const k of new Set(f.dotes.map(doteClave)))pon('dote',k,DOTE_REC[k]);
+  for(const k of new Set(f.rasgos.map(x=>fold(x.n)).filter(n=>n.startsWith('invocacion: ')).map(n=>opcClave(n.slice(12)))))pon('opc',k,OPC_REC[k]);
+  return out;
+}
 function sincRecursos(f,datos){
-  const defs=recursosClase(f,datos),claves=new Set(defs.map(d=>d.k)),g=copia(f);
+  const defs=[...recursosClase(f,datos),...recursosDote(f)],claves=new Set(defs.map(d=>d.k)),g=copia(f);
   g.recursos=g.recursos.filter(r=>!r.a||claves.has(r.a)||r.a.startsWith('esp:'));   // los de especie los mantiene sincEspecie
   for(const d of defs){
     let r=g.recursos.find(x=>x.a===d.k);
     if(!r){   // un recurso manual con el mismo nombre se adopta en vez de duplicarlo
       r=g.recursos.find(x=>!x.a&&x.n.toLowerCase()===d.n.toLowerCase());
-      if(!r){if(g.recursos.length>=30)continue;r={id:'r'+Math.random().toString(36).slice(2,8),n:d.n,max:d.max,uso:0,rec:d.rec};g.recursos.push(r);}
+      if(!r){if(g.recursos.length>=30)continue;r={id:'r'+Math.random().toString(36).slice(2,8),n:d.n,max:d.max,uso:d.tras?Math.max(0,d.max-d.tras):0,rec:d.rec};g.recursos.push(r);}
     }
-    Object.assign(r,{a:d.k,n:d.n,max:d.max,uso:Math.min(r.uso||0,d.max),rec:d.rec,cor:d.cor});
+    Object.assign(r,{a:d.k,n:d.n,max:d.max,uso:Math.min(r.uso||0,d.max),rec:d.rec,cor:d.cor,tras:d.tras});   // tras: con cuántos usos se queda tras un descanso largo (las cargas del Mago de guerra empiezan en 1)
   }
+  sincCompas(g);
   g.bon=datos?derivados(g,datos).bon:g.bon;   // sin los datos de las clases no se sabe: se queda como estaba
   return norm(g);
 }
@@ -337,20 +476,23 @@ function sincRecursos(f,datos){
    datos = {clave:{n,prog:{filas:[{rasgos}]}}} (como recursosClase); textos = entradas {cls,sub,nv,tipo,base|n,d} (compList('rasgos')). Si el rasgo ya tiene un recurso de clase con su nombre, lo enlaza (r). */
 /* Fichas ya hechas: con «Orden primigenia: Guardián» (u otra opción) sobra el genérico con todas las opciones, y se quita la tabla de la página que arrastraba el texto (OCR). Se aplica al cargar la ficha. */
 function limpiaOrden(R){
-  const tabla=/\n?—Espacios de conjuro por cada nivel[\s\S]*$/,dup=r=>fold(r.n)==='orden primigenia'&&R.some(o=>fold(o.n).startsWith('orden primigenia: '));
+  const tabla=/\n?—Espacios de conjuro por cada nivel[\s\S]*$/,dup=r=>['orden primigenia','orden divina'].includes(fold(r.n))&&R.some(o=>fold(o.n).startsWith(fold(r.n)+': '));
   const resto=/\s*N\. de Daño por Maestría furias furia con armas[\d+)(\s]*$/;   // «Conocimiento primigenio» arrastraba el encabezado y las cifras de la tabla «Rasgos de bárbaro»
   if(!R.some(r=>dup(r)||tabla.test(r.txt)||resto.test(r.txt)))return R;
   return R.filter(r=>!dup(r)).map(r=>{let t=r.txt;if(tabla.test(t))t=t.replace(tabla,'').trim();if(resto.test(t))t=t.replace(resto,'').trim();return t!==r.txt?{...r,txt:t}:r;});
 }
 const inicial=s=>{s=String(s||'');return s.charAt(0).toUpperCase()+s.slice(1);};   // «subclase de bárbaro» (así viene del OCR en algunas clases) → «Subclase de bárbaro»
 const rasgoTxt=h=>String(h||'').replace(/<table[\s\S]*?<\/table>/gi,'').replace(/<b>(?:<i>)?([^<]*?)(?:<\/i>)?<\/b>/gi,'**$1**').replace(/<li>/gi,'- ').replace(/<\/(p|li|h\d|tr|div)>|<br\s*\/?>/gi,'\n').replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&').replace(/[ \t]+/g,' ').replace(/\s*\n\s*/g,'\n').trim();
+/* Rasgos de subclases de otros manuales que en 2024 da ya la clase a todos: «Golpes benditos» sustituye al Golpe divino y al Lanzamiento potente de los dominios. */
+const SUPLIDOS={clerigo:['golpe divino','lanzamiento potente']};
+const suplido=(c,n)=>(SUPLIDOS[c]||[]).includes(fold(n).replace(/\s*\(.*\)\s*$/,''));
 function rasgosNivel(f,datos,textos){
-  const g0=sincRecursos(f,datos),g=g0.rsinc===g0.niveles.length+'|'+(g0.subclase||'')?g0:daNiveles(g0,datos),hay=new Set(g.rasgos.map(r=>fold(r.n))),sc=fold(g.subclase||''),L=Array.isArray(textos)?textos:[],nuevos=[],rellenos=new Map();
+  const g0=sincRecursos(f,datos),alDia=g0.rsinc===g0.niveles.length+'|'+(g0.subclase||''),g=alDia&&!daFaltan(g0,datos).length?g0:daNiveles(g0,datos),hay=new Set(g.rasgos.map(r=>fold(r.n))),sc=fold(g.subclase||''),L=Array.isArray(textos)?textos:[],nuevos=[],rellenos=new Map();
   const limpio=rasgoTxt;
   const poner=(c,nm,e)=>{
     const k=fold(nm);
     if(k&&e&&hay.has(k)){const v=g.rasgos.find(r=>!r.txt&&fold(r.n)===k);if(v&&!rellenos.has(v.id))rellenos.set(v.id,limpio(e.d));}   // rasgo guardado sin texto (el compendio aún no lo traía): se completa
-    if(!k||hay.has(k)||g.rasgos.length+nuevos.length>=MAX_RASGOS)return;
+    if(!k||hay.has(k)||alDia||quitado(g,nm)||g.rasgos.length+nuevos.length>=MAX_RASGOS)return;   // al día: solo se completan textos y conjuros; un rasgo borrado a mano no vuelve
     if(g.rasgos.some(r=>fold(r.n).startsWith(k+': ')))return;   // «Orden primigenia: Guardián» ya es ese rasgo con la opción elegida: no se añade también el genérico con todas las opciones
     hay.add(k);
     const q=g.recursos.find(r=>r.a&&r.a.startsWith(c+':')&&fold(r.n)===k);
@@ -362,13 +504,22 @@ function rasgosNivel(f,datos,textos){
       const k2=fold(String(nm).replace(/\s*\(.*\)\s*$/,'')),   // «Acción súbita (un uso)» → texto de «Acción súbita»
         cand=L.filter(x=>x&&x.tipo==='Rasgo de clase'&&fold(x.cls||'')===dn&&[k,k2].includes(fold(x.base||x.n||'')));
       poner(c,nm,cand.find(x=>x.nv===i+1&&fold(x.base||x.n)===k)||cand.find(x=>fold(x.base||x.n)===k)||cand.find(x=>x.nv===i+1)||cand[0]);}
-    if(sc)for(const x of L.filter(x=>x&&x.tipo==='Rasgo de subclase'&&fold(x.cls||'')===dn&&fold(x.sub||'')===sc&&(+x.nv||0)<=lv).sort((a,b)=>(+a.nv||0)-(+b.nv||0)))poner(c,x.base||x.n,x);
+    if(sc){const deClase=new Set(d.prog.filas.slice(0,lv).flatMap(q=>q.rasgos||[]).map(n=>fold(n).replace(/\s*\(.*\)\s*$/,'')));   // un rasgo de la subclase con el nombre de uno de la clase («Canalizar divinidad») lleva la subclase detrás: son textos distintos
+      for(const x of L.filter(x=>x&&x.tipo==='Rasgo de subclase'&&fold(x.cls||'')===dn&&fold(x.sub||'')===sc&&(+x.nv||0)<=lv&&!suplido(c,x.base||x.n)).sort((a,b)=>(+a.nv||0)-(+b.nv||0))){const n=x.base||x.n;poner(c,deClase.has(fold(n))?n+' ('+g.subclase+')':n,x);}}
   }
   const key=g.niveles.length+'|'+(g.subclase||'');   // hasta qué nivel y subclase están al día los rasgos: así lo que se borra a mano no vuelve solo
+  for(const q of g.rasgos)if(!q.txt&&!rellenos.has(q.id)){const t=opcionTxt(L,g,datos,q.n);if(t)rellenos.set(q.id,t);}   // «Furia elemental: Golpe primordial»: el texto de esa opción
   const enlaces=new Map();   // rasgos ya guardados que tienen un recurso de clase o subclase con su nombre pero sin enlace (fichas anteriores)
   for(const r of g.rasgos)if(!r.r){const q=g.recursos.find(x=>x.a&&fold(x.n)===fold(r.n));if(q)enlaces.set(r.id,q.id);}
   if(!nuevos.length&&!rellenos.size&&!enlaces.size)return g.rsinc===key?g:norm({...g,rsinc:key});
   const h=copia(g);h.rasgos=h.rasgos.map(r=>rellenos.has(r.id)||enlaces.has(r.id)?{...r,...(rellenos.has(r.id)?{txt:rellenos.get(r.id)}:{}),...(enlaces.has(r.id)?{r:enlaces.get(r.id)}:{})}:r).concat(nuevos);h.rsinc=key;return norm(h);
+}
+/* El texto de una opción guardada como «Rasgo: Opción»: su párrafo dentro del rasgo que la da o, si el rasgo no lo parte por opciones, el rasgo entero. '' si no es de la clase ni de la subclase. */
+function opcionTxt(textos,f,datos,nombre){
+  const i=String(nombre).indexOf(': ');if(i<1)return '';const et=fold(nombre.slice(0,i)),op=fold(nombre.slice(i+2)),cl=Object.keys(clases(f)).map(c=>fold(datos&&datos[c]&&datos[c].n||c)),sc=fold(f.subclase||'');
+  const x=(Array.isArray(textos)?textos:[]).find(q=>q&&/^Rasgo de (sub)?clase$/.test(q.tipo||'')&&fold(q.base||q.n||'')===et&&cl.includes(fold(q.cls||''))&&(!q.sub||fold(q.sub)===sc));if(!x)return '';
+  const p=[...String(x.d||'').matchAll(/<p>\s*<b><i>([^<]*?)\.?\s*<\/i><\/b>([\s\S]*?)(?=<p>\s*<b><i>|$)/g)].find(m=>fold(m[1])===op);
+  return sinCtl(rasgoTxt(p?p[2]:x.d),2000);
 }
 /* ---- Eventos de nivel: qué da y qué pide cada nivel de cada clase y subclase ----
    Todo sale de los datos del compendio: la tabla de la clase (x.prog: rasgos, columnas, espacios), los recursos (x.recursos) y los eventos de tools/niveles-clase.json (x.niv de la clase y x.subniv de cada subclase).
@@ -406,23 +557,51 @@ const abLista=s=>[...new Set([...fold(s).matchAll(/fuerza|destreza|constitucion|
 const plano=h=>fold(String(h||'').replace(/<[^>]+>/g,' ')).replace(/\s+/g,' ');
 const DOTE_EF={
   'resiliente':{car:'salvac'},
+  'habilidoso':{pide:[{id:'dote.hh',t:'habherr',n:3,tit:'Habilidades o herramientas'}]},
+  'musico':{pide:[{id:'dote.herr',t:'herramienta',n:3,cat:'instrumento',tit:'Instrumentos musicales'}]},
+  'fabricante':{pide:[{id:'dote.herr',t:'herramienta',n:3,cat:'fabricante',tit:'Herramientas de artesano (tabla «Fabricación rápida»)'}]},
+  'iniciado en la magia':{lista:true},
   'experto en habilidades':{pide:[{id:'dote.hab',t:'habilidad',n:1,tit:'Habilidad nueva'},{id:'dote.per',t:'pericia',n:1,tit:'Pericia (habilidad con competencia)'}]},
   'mente aguda':{pide:[{id:'dote.hab',t:'habdote',n:1,de:['arcanos','historia','investigacion','naturaleza','religion'],tit:'Habilidad (competencia, o pericia si ya la tienes)'}]},
   'observador':{pide:[{id:'dote.hab',t:'habdote',n:1,de:['investigacion','percepcion','perspicacia'],tit:'Habilidad (competencia, o pericia si ya la tienes)'}]},
   'maestro de armas':{pide:[{id:'dote.mae',t:'maestria',n:1,tit:'Maestría con armas'}]},
-  'influencia feerica':{pide:[{id:'dote.cj',t:'conjuro',n:1,nivelMax:1,cls:'*',esc:['Adivinación','Encantamiento'],tit:'Conjuro de nivel 1 (adivinación o encantamiento)'}],da:[{t:'cj',l:[['Paso brumoso',2]]}]},
-  'influencia sombria':{pide:[{id:'dote.cj',t:'conjuro',n:1,nivelMax:1,cls:'*',esc:['Ilusionismo','Nigromancia'],tit:'Conjuro de nivel 1 (ilusionismo o nigromancia)'}],da:[{t:'cj',l:[['Invisibilidad',2]]}]},
+  'influencia feerica':{pide:[{id:'dote.cj',t:'conjuro',n:1,nivelMax:1,cls:'*',esc:['Adivinación','Encantamiento'],guarda:'inf_feerica',tit:'Conjuro de nivel 1 (adivinación o encantamiento)'}],da:[{t:'cj',l:[['Paso brumoso',2]]}]},
+  'influencia sombria':{pide:[{id:'dote.cj',t:'conjuro',n:1,nivelMax:1,cls:'*',esc:['Ilusionismo','Nigromancia'],guarda:'inf_sombria',tit:'Conjuro de nivel 1 (ilusionismo o nigromancia)'}],da:[{t:'cj',l:[['Invisibilidad',2]]}]},
   'telepatico':{da:[{t:'cj',l:[['Detectar pensamientos',2]]}]},
   'telequinetico':{da:[{t:'cj',l:[['Mano de mago',0]]}]},
   'lanzador ritual':{pide:[{id:'dote.cj',t:'conjuro',n:'pb',nivelMax:1,cls:'*',rit:true,tit:'Conjuros rituales de nivel 1'}]},
   'versado en un elemento':{pide:[{id:'dote.elem',t:'dotelem',n:1,ops:['Ácido','Frío','Fuego','Relámpago','Trueno'],tit:'Tipo de daño'}]},
+  'iniciado artifice':{pide:[{id:'dote.tr',t:'truco',n:1,cls:'Artífice',tit:'Truco de artífice'},{id:'dote.cj',t:'conjuro',n:1,nivelMax:1,cls:'Artífice',guarda:'ini_artifice',tit:'Conjuro de artífice de nivel 1'},{id:'dote.herr',t:'herramienta',n:1,cat:'artesano',tit:'Herramientas de artesano'}]},
+  'adepto de la metamagia':{pide:[{id:'dote.op',t:'lista',n:2,cls:'Hechicero',et:'Metamagia',nvc:0,fuera:['Conjuros de hechicero adicionales (nivel 1)','Opciones de metamagia (nivel 3)','Versatilidad hechicera (nivel 4)','Guía mágica (nivel 5)'],tit:'Opciones de metamagia'}]},
+  'alta magia drow':{da:[{t:'cj',l:[['Detectar magia',1],['Levitar',2],['Disipar magia',3]]}]},
+  'magia de los elfos de los bosques':{pide:[{id:'dote.tr',t:'truco',n:1,cls:'Druida',tit:'Truco de druida'}],da:[{t:'cj',l:[['Zancada prodigiosa',1],['Pasar sin rastro',2]]}]},
+  'teletransportacion feerica':{da:[{t:'cj',l:[['Paso brumoso',2]]}]},
+  'prodigio':{pide:[{id:'dote.hab',t:'habilidad',n:1,tit:'Habilidad nueva'},{id:'dote.herr',t:'herramienta',n:1,cat:'artins',tit:'Herramientas'},{id:'dote.idi',t:'idioma',n:1,tit:'Idioma'},{id:'dote.per',t:'pericia',n:1,tit:'Pericia (habilidad con competencia)'}]},
+  'adepto sobrenatural':{pide:[{id:'dote.op',t:'lista',n:1,cls:'Brujo',et:'Invocación',nvc:1,tit:'Invocación sobrenatural'}]},
+  'iniciado en combate':{pide:[{id:'dote.est',t:'estilo',n:1,tit:'Estilo de combate'}]},
   'don de la habilidad':{da:[{t:'comp',habil:'todas'}],pide:[{id:'dote.per',t:'pericia',n:1,todas:true,tit:'Pericia (cualquier habilidad)'}]}};
+/* Lo que piden o dan además algunas opciones de clase (invocaciones) al elegirlas: sus conjuros van siempre preparados. */
+const OPC_EF={
+  'pacto del grimorio':{pide:[{id:'opc.grtr',t:'truco',n:3,cls:'*',siempre:true,guarda:'grtr',tit:'Pacto del grimorio: trucos de cualquier clase'},{id:'opc.grri',t:'conjuro',n:2,nivelMax:1,cls:'*',rit:true,siempre:true,guarda:'grri',tit:'Pacto del grimorio: rituales de nivel 1'}]},
+  'pacto de la cadena':{da:[{t:'cj',l:[['Encontrar familiar',1]],fijo:true}]},
+  ...Object.fromEntries([['armadura de sombras','Armadura de mago',1],['mascara de los mil rostros','Disfrazarse',1],['visiones brumosas','Imagen silenciosa',1],['vigor infernal','Falsa vida',1],['salto sobrenatural','Salto',1],['paso ascendente','Levitar',2],
+    ['maestro de las formas innumerables','Alterar el propio aspecto',2],['uno con las sombras','Invisibilidad',2],['sudario de sombras','Invisibilidad',2],['susurros del sepulcro','Hablar con los muertos',3],['visiones de reinos remotos','Ojo arcano',4],
+    ['don de las profundidades','Respirar bajo el agua',3],['huida sagaz','Libertad de movimiento',4],['servidumbre eterna','Animar a los muertos',3]].map(([k,n,l])=>[k,{da:[{t:'cj',l:[[n,l]],fijo:true}]}])),
+  'lecciones de los primeros':{}};   // se elige una vez por cada dote de origen: «Lecciones de los primeros (Músico)»
+const LECCION={id:'opc.dote',t:'doteorigen',n:1,guarda:'lecciones',tit:'Lecciones de los primeros: dote de origen'},RE_LECCION=/^(?:Invocación: )?Lecciones de los primeros \((.+)\)$/i;
+const leccionDe=n=>(RE_LECCION.exec(String(n).trim())||[])[1]||'';   // la dote que da
+/* Una dote recién llegada que pide elegir algo (Habilidoso, Iniciado en la magia…) fuera de una subida: queda anotada en f.eleg y sale en «Decisiones» (claseFalta, doteElegir). */
+const DOTE_PEND=['dotepend','dotepend2','dotepend3'];
+function dotePend(g,n){const E=DOTE_EF[doteClave(n)],k=E&&(E.pide||E.lista||E.car)&&DOTE_PEND.find(x=>!g.eleg[x]);if(k)g.eleg[k]=txt(n,60);}
+/* Trucos que dan dos de los estilos de combate que no son dotes: el explorador (de druida) y el paladín (de clérigo). */
+const ESTILO_TRUCOS={'guerrero druidico':{n:'Guerrero druídico',c:'explorador',cls:'Druida'},'guerrero bendito':{n:'Guerrero bendito',c:'paladin',cls:'Clérigo'}};
+const ESTILOS=['combate con armas a dos manos','combate con armas arrojadizas','combate con dos armas','combate sin armas','defensa','duelo','intercepcion','lucha a ciegas','proteccion','tiro con arco',...Object.keys(ESTILO_TRUCOS)];
 /* Lo que dice una dote del compendio {n,cat,req,d}: características que puede subir (ab) y hasta dónde (tope), si se repite y sus requisitos. */
 function doteLeer(x){
   const t=plano(x&&x.d),r=fold(x&&x.req||''),o={ab:[],tope:20,rep:/repetible\./.test(t)||fold(x&&x.n||'')===fold(DOTE_MEJORA),req:{nv:0,car:null,rasgo:[],entr:''}};
-  let m=/aumenta una puntuacion de caracteristica de tu eleccion en 1, hasta un maximo (?:[a-z]+ )?de (\d+)/.exec(t);
+  let m=/aumentas? una puntuacion de caracteristica de tu eleccion en 1, hasta un maximo (?:[a-z]+ )?de (\d+)/.exec(t);
   if(m){o.ab=AB.slice();o.tope=+m[1];}
-  else if((m=/aumenta tu puntuacion de ([a-z, ]+?) en 1, hasta un maximo (?:[a-z]+ )?de (\d+)/.exec(t))){o.ab=abLista(m[1]);o.tope=+m[2];}
+  else if((m=/(?:aumenta|incrementa) tu puntuacion de ([a-z, ]+?) en 1, hasta un maximo (?:[a-z]+ )?de (\d+)/.exec(t))||(m=/tu puntuacion de ([a-z, ]+?) aumenta en 1, hasta un maximo (?:[a-z]+ )?de (\d+)/.exec(t))){o.ab=abLista(m[1]);o.tope=+m[2];}
   if((m=/nivel (\d+)/.exec(r)))o.req.nv=+m[1];
   if((m=/((?:(?:fuerza|destreza|constitucion|inteligencia|sabiduria|carisma)(?:, | o )?)+) 13 o ?mas/.exec(r)))o.req.car=abLista(m[1]);
   if((m=/rasgo (.+)$/.exec(r)))o.req.rasgo=m[1].split(/ o |, /).map(s=>s.trim()).filter(Boolean);
@@ -436,7 +615,7 @@ function doteOk(f,x,datos,nv){
   if(q.car&&!q.car.some(a=>f.car[a]>=13))falta.push(q.car.map(a=>ABN_ES[a]).join(' o ')+' 13');
   if(q.rasgo.length){
     const tabla=new Set();for(const c of cl){const d=datos&&datos[c];if(d&&d.prog&&d.prog.filas)for(let i=0;i<Math.min(nivelClase(f,c),20);i++)for(const n of (d.prog.filas[i]&&d.prog.filas[i].rasgos)||[])tabla.add(fold(n).replace(/\s*\(.*\)\s*$/,''));}
-    const lanza=q.rasgo.some(n=>/^(lanzamiento de conjuros|magia del pacto)$/.test(n))&&cl.some(c=>CLASES[c].cast||subCast(f,c));
+    const lanza=q.rasgo.some(n=>/^(lanzamiento de conjuros|magia del pacto)$/.test(n))&&cl.some(c=>castDe(f,c));
     if(!lanza&&!q.rasgo.some(n=>tabla.has(n)))falta.push('rasgo '+q.rasgo.join(' o '));}
   if(q.entr){
     const pat=/ligeras/.test(q.entr)?/ligera/:/medias/.test(q.entr)?/media/:/pesadas/.test(q.entr)?/pesada/:/escudos/;
@@ -445,33 +624,47 @@ function doteOk(f,x,datos,nv){
   return {ok:!falta.length,falta};
 }
 /* Lo que da y pide la dote x al subir al nivel de personaje nv: {n, ab, tope, pide:[…], da:[…]} (los ids de lo que pide empiezan por «dote.»). */
-function doteDa(f,x,nv){
-  const I=doteLeer(x),E=DOTE_EF[fold(x.n||'')]||{},pide=[],da=[];
+const MI_LISTAS=['Clérigo','Druida','Mago'],MI_APT=['int','sab','car'];   // Iniciado en la magia: la lista de la que salen sus conjuros (cada vez, una distinta) y su aptitud mágica
+const miLibres=f=>MI_LISTAS.filter(l=>!f.dotes.some(d=>fold(d)===fold('Iniciado en la magia ('+l+')'))&&!f.rasgos.some(r=>fold(r.n)===fold('Iniciado en la magia ('+l+')')));
+function doteDa(f,x,nv,pick){
+  const I=doteLeer(x),E=DOTE_EF[doteClave(x.n)]||{},pide=[],da=[];
+  if(E.lista){
+    const ops=miLibres(f),l=((pick||{})['dote.lista']||[])[0];
+    pide.push({id:'dote.lista',t:'dotelista',n:1,ops,tit:'Lista de conjuros',dote:true},{id:'dote.apt',t:'dotelista',n:1,ops:MI_APT,tit:'Aptitud mágica',dote:true});
+    if(ops.includes(l))pide.push({id:'dote.tr',t:'truco',n:2,cls:l,tit:'Trucos',dote:true},{id:'dote.cj',t:'conjuro',n:1,nivelMax:1,cls:l,tit:'Conjuro de nivel 1',dote:true});}
   if(E.car==='salvac'){const sv=salvas(f);pide.push({id:'dote.car',t:'dotecar',n:1,ops:AB.filter(a=>!sv.includes(a)&&f.car[a]<I.tope),tope:I.tope,salv:true,tit:'Característica (sube +1 y ganas su salvación)',dote:true});}
   else if(I.ab.length)pide.push({id:'dote.car',t:'dotecar',n:1,ops:I.ab.filter(a=>f.car[a]<I.tope),tope:I.tope,tit:'Característica que sube +1',dote:true});
   for(const p of E.pide||[])pide.push({...p,n:p.n==='pb'?2+Math.floor((Math.max(1,nv)-1)/4):p.n,dote:true});
   for(const g of E.da||[])da.push({...g,dote:true});
   return {n:x.n,ab:I.ab,tope:I.tope,pide,da};
 }
-/* Dotes que puede elegir ahora en vez de subir características: generales (y dones épicos desde el nivel 19) que cumple, sin repetir las que no se repiten y con alguna característica que pueda subir. */
+/* Dotes que puede elegir ahora en vez de subir características («u otra dote de tu elección para la que cumplas las condiciones»): generales, de origen y, desde el nivel 19, dones épicos;
+   las de estilo de combate, si la clase tiene ese rasgo; sin repetir las que no se repiten y con alguna característica que pueda subir. */
+/* Las dotes raciales de Xanathar: su requisito nombra la especie («Elfo (drow)», «Humano, semielfo o semiorco», «Enano o raza Pequeña») y, entre paréntesis, el linaje. */
+function dotePorEspecie(f,x){
+  const e=fold(f.especie||'').replace(/^orco$/,'semiorco'),r=fold(x.req||''),m=/\(([^)]+)\)/.exec(r),lin=fold((f.lin&&f.lin.v||{}).linaje||'');if(!e)return false;
+  if(/raza pequena/.test(r)&&(fold(f.tamano||'')==='pequeno'||e==='mediano'||e==='gnomo'))return true;
+  if(!r.replace(/\([^)]*\)/g,'').split(/,| o /).some(q=>q.trim()===e))return false;
+  return !m||!lin||fold(m[1]).replace(/^de los /,'').includes(lin.replace(/_/g,' ').replace(/^de los /,''));
+}
 function dotesElegibles(f,lista,datos,nv){
   const tiene=new Set(f.dotes.map(fold));
   return (Array.isArray(lista)?lista:[]).filter(x=>{
     if(!x||!x.n||fold(x.n)===fold(DOTE_MEJORA))return false;
-    const c=fold(x.cat||'');if(c!=='general'&&!(c==='don epico'&&nv>=19))return false;
+    const c=fold(x.cat||'');if(!['general','origen','estilo de combate'].includes(c)&&!(c==='don epico'&&nv>=19)&&!(c==='racial'&&dotePorEspecie(f,x)))return false;
     if(tiene.has(fold(x.n))&&!doteLeer(x).rep)return false;
     if(!doteOk(f,x,datos,nv).ok)return false;
-    return doteDa(f,x,nv).pide.every(p=>p.t!=='dotecar'||p.ops.length);
+    return doteDa(f,x,nv).pide.every(p=>!['dotecar','dotelista'].includes(p.t)||p.ops.length);
   }).map(x=>{const q=doteDa(f,x,nv);return {n:x.n,cat:x.cat,req:x.req||'',ab:q.ab,tope:q.tope};});
 }
 /* Todo lo que pasa al subir un nivel de la clase c (lo que sube, lo que da solo y lo que hay que elegir). sel = lo que ya se eligió en la ventana (subclase, eleg), textos = compList('rasgos').
    → {c,nc,sub,rasgos,cambia:[{id,n,de,a}],espacios,recursos:[{n,de,a}],da:[…],pide:[{id,t,n,…}]}  (null si la clase no tiene datos) */
 function nivelDa(f,c,datos,sel,textos,esp){
-  sel=sel||{};const d=datos&&datos[c];if(!d||!d.prog||!Array.isArray(d.prog.filas)||!Object.hasOwn(CLASES,c))return null;
+  sel=sel||{};esp=esp||sel.esp;const d=datos&&datos[c];if(!d||!d.prog||!Array.isArray(d.prog.filas)||!Object.hasOwn(CLASES,c))return null;
   const nc=nivelClase(f,c)+1,fila=d.prog.filas[nc-1],ant=d.prog.filas[nc-2];if(!fila)return null;
   const sub=sel.subclase||f.subclase||'',el={...(f.eleg||{}),...(sel.eleg||{})},C=CLASES[c];
-  const o={c,nc,sub,rasgos:fila.rasgos.filter(n=>fold(n)!=='rasgo de subclase'),cambia:[],espacios:null,recursos:[],da:[],pide:[]};
-  if(sub)for(const x of Array.isArray(textos)?textos:[])if(x&&x.tipo==='Rasgo de subclase'&&fold(x.cls||'')===fold(d.n||'')&&fold(x.sub||'')===fold(sub)&&((+x.nv||0)===nc||!f.subclase&&(+x.nv||0)<nc))o.rasgos.push(x.base||x.n);   // al elegirla llegan también los que un manual de 2014 daba a niveles 1 y 2
+  const o={c,nc,sub,rasgos:fila.rasgos.filter(n=>fold(n)!=='rasgo de subclase'),cambia:[],espacios:null,recursos:[],da:[],pide:[],dotes:[]};
+  if(sub)for(const x of Array.isArray(textos)?textos:[])if(x&&x.tipo==='Rasgo de subclase'&&fold(x.cls||'')===fold(d.n||'')&&fold(x.sub||'')===fold(sub)&&((+x.nv||0)===nc||!f.subclase&&(+x.nv||0)<nc)&&!suplido(c,x.base||x.n))o.rasgos.push(x.base||x.n);   // al elegirla llegan también los que un manual de 2014 daba a niveles 1 y 2
   const marca=!!fila.sub||fila.rasgos.some(n=>/^subclase de /.test(fold(n)));   // fila.sub: el rasgo tiene otro nombre («Especialista artífice»); «Subclase de druida»: el nivel en que se elige (los siguientes dicen «Rasgo de subclase»)
   const eligeSub=marca&&!f.subclase&&(!f.niveles.length||f.niveles[0].c===c);
   if(eligeSub)o.pide.push({id:'subclase',t:'subclase',n:1,ops:Array.isArray(d.sub)?d.sub.slice():[]});
@@ -488,37 +681,78 @@ function nivelDa(f,c,datos,sel,textos,esp){
   {const a=prepFormula(f,d,nc),b=nc>1?prepFormula(f,d,nc-1):0;   // preparados por fórmula: lo que sube el nivel (lo que añada una mejora de característica se prepara en la hoja)
     if(a!==null&&a>b&&maxLv>0){o.cambia.push({id:'preparados',n:'Conjuros preparados',de:b,a});o.pide.push({id:'preparados',t:'conjuro',n:a-b,cls:d.n,nivelMax:maxLv});}}
   const nuevo={...f,niveles:[...f.niveles,{c,hp:1}],subclase:sub||f.subclase},previo={...f,subclase:sub||f.subclase},e0=espacios(previo),e1=espacios(nuevo);
-  if(e0.slots.join()!==e1.slots.join()||JSON.stringify(e0.pact)!==JSON.stringify(e1.pact))o.espacios={antes:e0.slots,despues:e1.slots,pacto:e1.pact&&JSON.stringify(e0.pact)!==JSON.stringify(e1.pact)?{n:e1.pact.n,nv:e1.pact.nivel}:null};
+  if(e0.base.join()!==e1.base.join()||JSON.stringify(e0.pact)!==JSON.stringify(e1.pact))o.espacios={antes:e0.base,despues:e1.base,pacto:e1.pact&&JSON.stringify(e0.pact)!==JSON.stringify(e1.pact)?{n:e1.pact.n,nv:e1.pact.nivel}:null};
   const antes=recursosClase(f,datos),desp=recursosClase(nuevo,datos);
   for(const r of desp){const p=antes.find(x=>x.k===r.k);if(!p||p.max!==r.max)o.recursos.push({n:r.n,de:p?p.max:0,a:r.max,rec:r.rec});}
   o.especie=[];const lp=nivel(f)+1;
   if(esp&&lp>1)for(const it of espItems(f,esp)){const cj=((it.ef||{}).cj||[]).filter(x=>x[1]===lp).map(x=>x[0]);if(it.nv===lp||cj.length||(it.rec||[]).some(q=>q.nv===lp))o.especie.push({n:it.n,cj});}   // rasgos y conjuros de especie o linaje que llegan con este nivel de personaje
   const vistos={};
   for(const e of eventosNivel(d,sub,nc,el)){
-    for(const g of e.da||[])if(g.t!=='vdformas')o.da.push({...g,r:e.r||''});
+    for(const g of e.da||[])if(!['vdformas','listas'].includes(g.t))o.da.push({...g,r:e.r||''});
+    for(const g of e.da||[])if(g.repeSalv&&(g.salvac||[]).every(a=>salvas(f).includes(a)))o.pide.push(pideSalva(f,g));
+    for(const g of e.da||[])if(g.repe&&((g.otras||{}).herramientas||[]).every(n=>f.otras.herramientas.some(h=>fold(h)===fold(n))))o.pide.push({id:'herramienta-repe',t:'herramienta',n:1,cat:g.repe,cls:d.n,tit:'Ya tienes esa herramienta: elige otra'});
     for(const p of e.pide||[]){
       if(p.t==='opcion'&&(f.eleg||{})[p.id])continue;   // esa opción ya se eligió antes
-      const q={...p,oid:p.id,cls:p.cls||d.n,nvc:nc};if((p.t==='libro'||p.t==='conjuro')&&q.nivelMax==null)q.nivelMax=maxLv;if(p.t==='formas'){const t=formasTope(f,c,datos,nc,sub);q.vd=t.vd;q.vuelo=t.vuelo;}
+      let cu=p.n;   // competencias y pericias: nunca más de las que quedan por ganar (con todas ya aprendidas, la subida no se atasca)
+      if(p.t==='habilidad')cu=Math.min(cu,HABIL.filter(([h])=>!f.habil[h]&&(!p.de||p.de.includes(h))).length);
+      if(p.t==='pericia')cu=Math.min(cu,HABIL.filter(([h])=>f.habil[h]===1&&(!p.de||p.de.includes(h))).length+o.pide.filter(x=>x.t==='habilidad').reduce((s,x)=>s+x.n,0));
+      if(p.n&&!cu)continue;
+      const q={...p,n:cu,oid:p.id,cls:p.cls||d.n,nvc:nc};if((p.t==='libro'||p.t==='conjuro')&&q.nivelMax==null)q.nivelMax=maxLv;if(p.t==='formas'){const t=formasTope(f,c,datos,nc,sub);q.vd=t.vd;q.vuelo=t.vuelo;}
       vistos[p.t]=(vistos[p.t]||0)+1;q.id=p.t==='opcion'?'opcion:'+p.id:p.t+(vistos[p.t]>1?'#'+vistos[p.t]:'');o.pide.push(q);}
   }
   {const ex=conjurosExtra(d,sub,el);if(ex.length)for(const p of o.pide)if(p.t==='conjuro'&&p.cls===d.n)p.extra=ex;
-   const lx=listasExtra(d,sub,el);if(lx.length)for(const p of o.pide)if((p.t==='conjuro'||p.t==='truco')&&p.cls===d.n)p.cls=[d.n,...lx];}   // la lista ampliada de la subclase
+   const lx=listasExtra(d,sub,el);if(lx.length)for(const p of o.pide)if((p.t==='conjuro'||p.t==='truco')&&p.cls===d.n)p.cls=[d.n,...lx];   // la lista ampliada de la subclase
+   const ln=listasNivel(d,sub,nc,el);if(ln.length)for(const p of o.pide)if(p.t==='conjuro'&&[].concat(p.cls)[0]===d.n)p.cls=[...new Set([].concat(p.cls,ln))];}   // Secretos mágicos (bardo 10): los conjuros nuevos pueden ser de otras clases
+  pideOpciones(o,sel.pick);
   if(sel.dote&&Array.isArray(sel.dotes)&&o.pide.some(p=>p.t==='mejora')){   // la dote elegida en la mejora de característica: su +1 y lo que pide o da además
     const x=sel.dotes.find(y=>y&&fold(y.n||'')===fold(sel.dote));
-    if(x){const q=doteDa(f,x,nivel(f)+1);o.dote=q;o.pide.push(...q.pide);o.da.push(...q.da);}
+    if(x){const q=doteDa(f,x,nivel(f)+1,sel.pick);o.dotes.push({n:x.n,pre:'dote.'});o.pide.push(...q.pide);o.da.push(...q.da);}
   }
+  pideDoteOrigen(f,o,sel,nivel(f)+1);
+  huecosNivel(f,o,d,fila,maxLv,libro);
   return o;
+}
+/* Listas de otras clases que puede usar para sus conjuros a ese nivel de clase: da:[{t:'listas',cls:[…]}] en los eventos de ese nivel o de uno anterior. */
+function listasNivel(d,sub,nv,el){const s=new Set();for(let i=1;i<=nv;i++)for(const e of eventosNivel(d,sub,i,el))for(const x of e.da||[])if(x.t==='listas')x.cls.forEach(c=>s.add(c));return [...s];}
+/* Lo que piden además las opciones ya marcadas en la ventana: los trucos de Guerrero druídico y Guerrero bendito y lo que dan algunas invocaciones (OPC_EF). */
+const opcClave=n=>leccionDe(n)?'lecciones de los primeros':fold(n).replace(/( \([^)]*\))+$/,'');   // «Huida sagaz (nivel 7)» → «huida sagaz»
+function pideOpciones(o,pick){
+  for(const p of o.pide.slice()){
+    const l=((pick||{})[p.id]||[]).filter(Boolean);
+    if(p.t==='estilo')for(const n of l){const e=ESTILO_TRUCOS[fold(n)];if(e)o.pide.push({id:'estilo.tr',t:'truco',n:2,cls:e.cls,tit:e.n+': trucos de '+e.cls.toLowerCase()});}
+    if(p.t==='lista')for(const n of l){const e=OPC_EF[opcClave(n)];if(e){o.pide.push(...(e.pide||[]).map(x=>({...x})));o.da.push(...(e.da||[]));}}}
+}
+/* Las dotes de origen de Lecciones de los primeros: lo que cada una pide y da. Sus peticiones llevan su propio prefijo («dote.2.hh»), porque en el mismo nivel puede haber más de una dote. */
+function pideDoteOrigen(f,o,sel,nv){
+  const L=[...new Set(o.pide.filter(p=>p.t==='lista').flatMap(p=>(sel.pick||{})[p.id]||[]).map(leccionDe).filter(Boolean))];
+  L.forEach((n,i)=>{
+    const x=(sel.dotes||[]).find(y=>y&&fold(y.n||'')===fold(n)),pre='dote.'+(i+2)+'.';if(!x)return;
+    const q=doteDa(f,x,nv,Object.fromEntries(Object.entries(sel.pick||{}).filter(([k])=>k.startsWith(pre)).map(([k,v])=>['dote.'+k.slice(pre.length),v])));
+    o.dotes.push({n:x.n,pre});o.pide.push(...q.pide.map(p=>({...p,id:pre+p.id.slice(5),tit:(p.tit||'')+' ('+x.n+')'})));o.da.push(...q.da);});
+}
+/* Los conjuros que el nivel da siempre preparados (clase, subclase, especie o dote) no se ofrecen entre los elegibles y, si el personaje ya había elegido alguno, ese hueco vuelve a quedar libre:
+   «si otro rasgo te da conjuros siempre preparados, no cuentan para el total que puedes preparar». */
+function huecosNivel(f,o,d,fila,maxLv,libro){
+  const da=[...o.da.filter(x=>x.t==='cj').flatMap(x=>x.l.map(q=>q[0])),...o.especie.flatMap(x=>x.cj)];if(!da.length)return;
+  const son=new Set(da.map(fold)),suyos=f.conjuros.filter(n=>son.has(fold(n))&&!f.magia.sp.includes(n)),otro=o.da.filter(x=>x.t==='cj'&&x.otro).flatMap(x=>x.l).filter(([n])=>f.conjuros.some(y=>fold(y)===fold(n)&&f.magia.sp.includes(y))).length,   // otro: «si ya lo conoces, aprendes otro truco» (Ilusiones mejoradas), también si lo tenía por la especie
+    tr=suyos.filter(n=>!f.magia.niv[n]).length+otro,pr=suyos.filter(n=>f.magia.niv[n]&&f.magia.prep.includes(n)).length;
+  const mas=(id,t,n,x)=>{if(!n)return;const p=o.pide.find(q=>q.id===id);if(p){p.n+=n;p.libre=n;}else o.pide.push({id,t,n,libre:n,cls:d.n,...x});};
+  if(typeof (fila.v||{}).trucos==='number')mas('trucos','truco',tr,{});
+  if(typeof (fila.v||{}).preparados==='number'||d.prog.prep)mas('preparados','conjuro',maxLv>0?pr:0,{nivelMax:maxLv,...(libro?{desde:'libro'}:{})});
+  for(const p of o.pide)if(['truco','conjuro','libro','arcanum'].includes(p.t))p.no=da.filter(n=>!p.siempre||!o.da.some(x=>x.fijo&&x.l.some(q=>fold(q[0])===fold(n))));
 }
 /* ¿qué falta por decidir de lo que pide el nivel? sel = {subclase, eleg:{id:valor}, pick:{idDeLaPeticion:[nombres]}, mejora (lo comprueba subir)}. → lista de ids */
 function nivelFalta(nd,sel){
-  sel=sel||{};const out=[];
+  sel=sel||{};const out=[],cj=new Set(),lb=new Set();
   for(const p of nd.pide){
     if(p.t==='mejora')continue;
     if(p.t==='subclase'){if(!(p.ops||[]).some(x=>fold(x)===fold(sel.subclase||'')))out.push(p.id);continue;}
     if(p.t==='opcion'){if(!(p.ops||[]).some(o=>o.v===(sel.eleg||{})[p.oid]))out.push(p.id);continue;}
     const l=(sel.pick||{})[p.id];
     if(p.opc){const q=Array.isArray(l)?l.filter(Boolean):[];if(q.length>p.n||new Set(q.map(x=>fold(x))).size!==q.length)out.push(p.id);continue;}   // opcional: se puede dejar para después (queda en «Decisiones»), pero sin pasarse
-    if(!Array.isArray(l)||l.length!==p.n||l.some(x=>!txt(x,80))||new Set(l.map(x=>fold(x))).size!==l.length)out.push(p.id);
+    if(!Array.isArray(l)||l.length!==p.n||(p.no&&l.some(x=>p.no.some(y=>fold(y)===fold(x))))||(p.t==='dotelista'&&!p.ops.includes(l[0]))||l.some(x=>!txt(x,80))||new Set(l.map(x=>fold(x))).size!==l.length)out.push(p.id);
+    else if(['truco','conjuro','libro','arcanum'].includes(p.t)&&p.desde!=='libro'){if(l.some(x=>cj.has(fold(x))))out.push(p.id);l.forEach(x=>cj.add(fold(x)));}
+    else if(p.desde==='libro'||p.t==='libroSp'){if(l.some(x=>lb.has(fold(x))))out.push(p.id);l.forEach(x=>lb.add(fold(x)));}   // el mismo conjuro en dos apartados sería una elección perdida
   }
   return out;
 }
@@ -528,11 +762,21 @@ function subirNivel(f,op,sel,datos,textos,camp,ctx){
   sel={...(sel||{}),dote:op&&op.mejora&&op.mejora.dote?String(op.mejora.dote):''};   // la dote que se elige es la de la mejora de característica
   const dx=sel.dote&&Array.isArray(sel.dotes)?sel.dotes.find(y=>y&&fold(y.n||'')===fold(sel.dote)):null;
   if(dx){const v=doteOk(f,dx,datos,nivel(f)+1);if(!v.ok)return {ok:false,error:'dote_requisitos',faltan:v.falta};}
-  const nd=nivelDa(f,op&&op.c,datos,sel,textos);
+  const nd=nivelDa(f,op&&op.c,datos,sel,textos,sel.esp);
   if(nd){const falta=nivelFalta(nd,sel);if(falta.length)return {ok:false,error:'faltan_elecciones',faltan:falta};}
   const r=subir(f,op,camp,ctx);if(!r.ok||!nd)return r;
-  const g=copia(r.f),lv=sel.lv||{};
+  return aplicaPide(copia(r.f),nd,sel,datos);
+}
+/* Elecciones sueltas, fuera de una subida: las de nivel 1 del creador, la dote de origen y lo que quedó por elegir en fichas anteriores. nd = {pide, da, dote?}. */
+function elegir(f,nd,sel,datos){
+  nd={da:[],...nd};const falta=nivelFalta(nd,sel);if(falta.length)return {ok:false,error:'faltan_elecciones',faltan:falta};
+  return aplicaPide(copia(f),nd,sel||{},datos);
+}
+/* Deja en la ficha g lo que se ha elegido (sel) de lo que pide nd. */
+function aplicaPide(g,nd,sel,datos){
+  const lv=sel.lv||{};
   const anadeCj=(n,q,sp)=>{if(!g.conjuros.some(x=>fold(x)===fold(n))){if(g.conjuros.length>=200)return;g.conjuros.push(n);}const nom=g.conjuros.find(x=>fold(x)===fold(n));if(q)g.magia.niv[nom]=q;if(sp&&!g.magia.sp.includes(nom))g.magia.sp.push(nom);};
+  for(const x of nd.da)if(x.fijo&&x.t==='cj')for(const [n,q] of x.l)anadeCj(n,q,true);   // lo que da una invocación (Pacto de la cadena)
   for(const x of nd.da)if(x.dote){   // lo que la dote da sin preguntar: conjuros siempre preparados y habilidades
     if(x.t==='cj')for(const [n,q] of x.l)anadeCj(n,q,true);
     if(x.t==='comp'&&x.habil==='todas')for(const [h] of HABIL)if(!g.habil[h])g.habil[h]=1;}
@@ -540,13 +784,15 @@ function subirNivel(f,op,sel,datos,textos,camp,ctx){
   for(const [k,v] of Object.entries(sel.eleg||{}))if(nd.pide.some(p=>p.id==='opcion:'+k)&&/^[a-z0-9_]{1,24}$/.test(k))g.eleg[k]=txt(v,60);
   for(const p of [...nd.pide.filter(x=>x.desde!=='libro'),...nd.pide.filter(x=>x.desde==='libro')]){
     const l=((sel.pick||{})[p.id]||[]).map(x=>txt(x,80)).filter(Boolean);
+    if(p.t==='libroSp'){for(const [i,n] of l.entries()){const c=g.conjuros.find(x=>fold(x)===fold(n));if(!c)continue;if(!g.magia.sp.includes(c))g.magia.sp.push(c);if(p.guarda)g.eleg[p.guarda+(p.n>1?i+1:'')]=c;}continue;}   // del libro, siempre preparados (Maestría sobre conjuros, Conjuros característicos)
     if(p.desde==='libro'){for(const n of l){const c=g.conjuros.find(x=>fold(x)===fold(n));if(c&&!g.magia.prep.includes(c))g.magia.prep.push(c);}continue;}
     if(p.t==='formas')for(const n of l)if(!g.formas.some(x=>fold(x)===fold(n))&&g.formas.length<30)g.formas.push(n);
-    if(p.t==='truco'||p.t==='conjuro'||p.t==='libro')for(const n of l){
+    if(p.t==='truco'||p.t==='conjuro'||p.t==='libro')for(const [i,n] of l.entries()){
+      if(p.guarda)g.eleg[p.guarda+(p.n>1?i+1:'')]=n;   // se recuerda cuáles son, para poder cambiarlos luego (Descubrimientos mágicos)
       if(g.conjuros.some(x=>fold(x)===fold(n))||g.conjuros.length>=200)continue;
       g.conjuros.push(n);const q=int(lv[n],0,9);if(q)g.magia.niv[n]=q;
-      if(p.dote)g.magia.sp.push(n);   // el conjuro que da una dote va siempre preparado
-      else if(p.t==='conjuro'&&!g.magia.prep.includes(n))g.magia.prep.push(n);}
+      if(p.dote||p.siempre)g.magia.sp.push(n);   // el conjuro que da una dote (o un rasgo que lo diga) va siempre preparado
+      else if(p.t==='conjuro'&&q&&!g.magia.prep.includes(n))g.magia.prep.push(n);}
     if(p.t==='idioma')for(const n of l)if(!g.otras.idiomas.some(x=>fold(x)===fold(n))&&g.otras.idiomas.length<40)g.otras.idiomas.push(n);
     if(p.t==='herramienta')for(const n of l)if(!g.otras.herramientas.some(x=>fold(x)===fold(n))&&g.otras.herramientas.length<40)g.otras.herramientas.push(n);
     if(p.t==='maestria'){const cupo=maestriaCupo(g,datos);g.maestrias=g.maestrias||[];   // una maestría nueva por cada tipo de arma que da el nivel; las elegidas no se quitan
@@ -555,30 +801,68 @@ function subirNivel(f,op,sel,datos,textos,camp,ctx){
     if(p.t==='dotecar'&&l[0]&&(p.ops||[]).includes(l[0])){g.car[l[0]]=Math.min(p.tope||20,g.car[l[0]]+1);if(p.salv&&!g.salvac.includes(l[0]))g.salvac=AB.filter(a=>a===l[0]||g.salvac.includes(a));
       if(!g.magia.hab&&!g.niveles.some(n=>CLASES[n.c].hab||subCast(g,n.c))&&['int','sab','car'].includes(l[0])&&(nd.pide.some(q=>q.dote&&q.t==='conjuro')||nd.da.some(x=>x.dote&&x.t==='cj')))g.magia.hab=l[0];}   // sin clase que lance conjuros, la aptitud de los conjuros de la dote es la característica que sube
     if(p.t==='dotelem')for(const n of l)if((p.ops||[]).includes(n)){const nm=txt('Versado en un elemento: '+n,80);if(!g.rasgos.some(r=>fold(r.n)===fold(nm))&&g.rasgos.length<MAX_RASGOS)g.rasgos.push({id:'g'+Math.random().toString(36).slice(2,8),n:nm,txt:'Tus conjuros ignoran la resistencia al daño de tipo '+n.toLowerCase()+' y puedes tratar cualquier 1 en los dados de ese daño como un 2.',r:''});}
+    if(p.t==='habherr')for(const h of l){if(Object.hasOwn(HAB_AB,h)){if(!g.habil[h])g.habil[h]=1;}else if(!g.otras.herramientas.some(x=>fold(x)===fold(h))&&g.otras.herramientas.length<40)g.otras.herramientas.push(h);}
     if(p.t==='pericia')for(const h of l)if(g.habil[h]===1)g.habil[h]=2;
     if(p.t==='habilidad')for(const h of l)if(Object.hasOwn(HAB_AB,h)&&!g.habil[h])g.habil[h]=1;
     if(p.t==='arcanum')for(const n of l){if(g.conjuros.some(x=>fold(x)===fold(n))||g.conjuros.length>=200)continue;g.conjuros.push(n);const q=int(lv[n],0,9);if(q)g.magia.niv[n]=q;}   // Arcanum místico: se conoce, pero no cuenta como preparado (se lanza una vez por descanso largo)
     if(p.t==='lista'||p.t==='opcion'&&p.et){   // opción de rasgo con ficha propia (invocación, metamagia, maniobra…): se añade como rasgo con su texto
       const nom=p.t==='opcion'?[(p.ops||[]).find(o=>o.v===(sel.eleg||{})[p.oid])].filter(Boolean).map(o=>o.n):l;
-      for(const n of nom){const t=rasgoTxt((sel.txt||{})[n]||(p.ops||[]).find(o=>o.n===n&&o.d)?.d||'');const nm=txt((p.et||'')+': '+n,80);if(!g.rasgos.some(r=>fold(r.n)===fold(nm))&&g.rasgos.length<MAX_RASGOS)g.rasgos.push({id:'g'+Math.random().toString(36).slice(2,8),n:nm,txt:sinCtl(t,2000),r:''});
+      for(const n of nom){const t=rasgoTxt((sel.txt||{})[n]||(sel.txt||{})[n.replace(/ \([^)]*\)$/,'')]||(p.ops||[]).find(o=>o.n===n&&o.d)?.d||'');const nm=txt((p.et||'')+': '+n,80);if(!g.rasgos.some(r=>fold(r.n)===fold(nm))&&g.rasgos.length<MAX_RASGOS)g.rasgos.push({id:'g'+Math.random().toString(36).slice(2,8),n:nm,txt:sinCtl(t,2000),r:''});
+        const lec=p.et==='Invocación'&&leccionDe(n);if(lec&&g.dotes.length<30){g.dotes.push(lec);if(!(nd.dotes||[]).some(x=>fold(x.n)===fold(lec)))dotePend(g,lec);}
+        if(p.guarda)g.eleg[p.guarda]=txt(n,60);   // de qué rasgo opcional es
         if(p.comp==='armas'&&!g.otras.armas.some(x=>fold(x)===fold(n))&&g.otras.armas.length<40)g.otras.armas.push(txt(n,60));}}   // lista de armas (kensei): además da su competencia
+    if(p.t==='doteorigen')for(const n of l)if(g.dotes.length<30){g.dotes.push(n);if(p.guarda)g.eleg[p.guarda]=n;dotePend(g,n);}
+    if(p.t==='salva')for(const a of l)if(AB.includes(a))g.salvac=AB.filter(y=>y===a||g.salvac.includes(y));
     if(p.t==='estilo')for(const n of l)if(!g.dotes.some(x=>fold(x)===fold(n))&&g.dotes.length<30)g.dotes.push(n);
   }
+  for(const D of nd.dotes||[]){   // Iniciado en la magia: la dote queda anotada con su lista y un rasgo cuenta el uso diario del conjuro, como al crear el personaje
+    const q=k=>(sel.pick||{})[D.pre+k]||[],ml=q('lista')[0];if(!ml)continue;
+    const n='Iniciado en la magia ('+ml+')',i=g.dotes.map(fold).lastIndexOf(fold(D.n)),cj=q('cj')[0];if(i>=0)g.dotes[i]=n;
+    if(!g.magia.hab&&!g.niveles.some(x=>CLASES[x.c].hab||subCast(g,x.c)))g.magia.hab=q('apt')[0];
+    const x=rasgoAnadir(g,{n,txt:'Lista de conjuros: '+ml+'. Aptitud mágica: '+ABN_ES[q('apt')[0]]+'. Trucos: '+q('tr').join(', ')+'. Conjuro de nivel 1: '+cj+', siempre preparado; puedes lanzarlo una vez sin gastar espacio de conjuro y recuperas ese uso tras un descanso largo.',max:1,rec:'largo'});
+    if(x.ok)g=x.f;}
   return ok(norm(g));
 }
 /* Formas de Forma salvaje: se añaden hasta el cupo y se sustituyen una a una tras el descanso largo (nunca se quitan sin más). */
 function formaAnadir(f,n,cupo){const g=copia(f);n=txt(n,80);if(!n)return no('vacio');if(g.formas.some(x=>fold(x)===fold(n)))return no('ya_esta');if(g.formas.length>=(cupo||0))return no('sin_cupo');g.formas.push(n);return ok(g);}
 function formaSustituir(f,sale,entra){const g=copia(f),i=g.formas.findIndex(x=>fold(x)===fold(sale));if(i<0)return no('no_existe');entra=txt(entra,80);if(!entra||g.formas.some(x=>fold(x)===fold(entra)))return no('ya_esta');g.formas[i]=entra;return ok(g);}
+/* Los siempre preparados que no salen de la tabla: los de las invocaciones que tiene y los de los rasgos opcionales. */
+function daMas(f){
+  const out=[];
+  for(const r of f.rasgos){const n=fold(r.n);if(n.startsWith('invocacion: '))for(const x of (OPC_EF[opcClave(r.n.slice(12))]||{}).da||[])if(x.t==='cj')out.push(...x.l);}
+  for(const o of opcionalesDe(f))for(const [nv,n,q] of o.x.cj||[])if(o.lv>=nv)out.push([n,q]);
+  return out;
+}
+/* Los conjuros siempre preparados que dan la clase y la subclase hasta el nivel que tiene, con lo elegido en el (terreno…): [[nombre, nivel]] */
+function daConjuros(f,datos,el){
+  const out=[];
+  for(const [c,lv] of Object.entries(clases(f)))for(let i=1;i<=Math.min(lv,20);i++)for(const e of eventosNivel(datos&&datos[c],f.subclase,i,el||f.eleg||{}))for(const x of e.da||[])if(x.t==='cj'&&!quitado(f,e.r))out.push(...x.l);
+  return [...out,...daMas(f)];
+}
+/* Los que todavía no se le han dado nunca (f.dacj los recuerda): fichas hechas antes de que el módulo los trajera. Lo que ya se dio y se quitó a mano no vuelve por aquí. */
+const daFaltan=(f,datos)=>{const ya=new Set((f.dacj||[]).map(fold));return [...daConjuros(f,datos).filter(([n])=>!ya.has(fold(n))),...daCar(f,datos).map(x=>[x.k,0])];};
+/* Subidas fijas de característica que da un nivel (Campeón primordial, Cuerpo y mente): da:[{t:'car',car:['fue','con'],n:4,tope:25}]. Se aplican una vez; f.dacj guarda «*car:clase:nivel:fue=4,con=4»
+   con lo que subió de verdad, para deshacerlo al bajar de nivel. */
+function daCar(f,datos){
+  const out=[];for(const [c,lv] of Object.entries(clases(f)))for(let i=1;i<=Math.min(lv,20);i++)for(const e of eventosNivel(datos&&datos[c],f.subclase,i,f.eleg||{}))for(const x of e.da||[])if(x.t==='car'){
+    const k='*car:'+c+':'+i;if(!(f.dacj||[]).some(y=>y.startsWith(k+':')))out.push({k,...x});}
+  return out;
+}
+function carDeshacer(g){   // al bajar de nivel
+  g.dacj=(g.dacj||[]).filter(y=>{const m=/^\*car:(\w+):(\d+):(.*)$/.exec(y);if(!m||nivelClase(g,m[1])>=+m[2])return true;
+    for(const q of m[3].split(',')){const [a,v]=q.split('=');if(AB.includes(a))g.car[a]=Math.max(1,g.car[a]-(+v||0));}return false;});
+}
 /* Lo que da el nivel sin preguntar (hoy: conjuros siempre preparados de clase y subclase): se aplica una vez por nivel y subclase; lo que se quite a mano no vuelve solo. */
 function daNiveles(g,datos){
-  const h=copia(g),el=h.eleg||{};
+  const h=copia(g),el=h.eleg||{},ponCj=([n,q])=>{
+    if(!h.conjuros.some(y=>fold(y)===fold(n))){if(h.conjuros.length>=200)return;h.conjuros.push(n);}
+    const nom=h.conjuros.find(y=>fold(y)===fold(n));if(q)h.magia.niv[nom]=q;
+    if(!h.magia.sp.includes(nom))h.magia.sp.push(nom);};
+  daMas(h).forEach(ponCj);
   for(const [c,lv] of Object.entries(clases(h))){
     const d=datos&&datos[c];if(!d)continue;
     for(let i=1;i<=Math.min(lv,20);i++)for(const e of eventosNivel(d,h.subclase,i,el))for(const x of e.da||[]){
-      if(x.t==='cj')for(const [n,q] of x.l){
-        if(!h.conjuros.some(y=>fold(y)===fold(n))){if(h.conjuros.length>=200)continue;h.conjuros.push(n);}
-        const nom=h.conjuros.find(y=>fold(y)===fold(n));if(q)h.magia.niv[nom]=q;
-        if(!h.magia.sp.includes(nom))h.magia.sp.push(nom);}
+      if(x.t==='cj'){if(!quitado(h,e.r))x.l.forEach(ponCj);}
       else if(x.t==='comp'){   // competencias fijas que da el nivel: salvaciones, habilidades, armas, armaduras y herramientas
         for(const a of x.salvac||[])if(AB.includes(a)&&!h.salvac.includes(a))h.salvac=AB.filter(y=>y===a||h.salvac.includes(y));
         for(const hb of x.habil||[])if(Object.hasOwn(HAB_AB,hb)&&!h.habil[hb])h.habil[hb]=1;
@@ -586,6 +870,8 @@ function daNiveles(g,datos){
         for(const [k,l] of Object.entries(x.otras||{}))if(OTRAS.includes(k))for(const v of l)if(!h.otras[k].some(q=>fold(q)===fold(v))&&h.otras[k].length<40)h.otras[k].push(v);}
     }
   }
+  const marcas=daCar(h,datos).map(x=>{const pg=hpMax(h),l=x.car.map(a=>{const v=Math.max(h.car[a],Math.min(x.tope||20,h.car[a]+x.n)),d=v-h.car[a];h.car[a]=v;return a+'='+d;});if(h.hp>0)h.hp+=hpMax(h)-pg;return x.k+':'+l.join(',');});
+  h.dacj=[...new Set([...(h.dacj||[]),...daConjuros(h,datos).map(x=>x[0]),...marcas])];
   return norm(h);
 }
 /* Rasgos y elecciones de especie (x.rs y x.el de cada especie del compendio, generados por tools/especies-elecciones.mjs): la hoja no sabe nada de cada especie.
@@ -593,15 +879,17 @@ function daNiveles(g,datos){
    f.lin.v guarda lo elegido. Cada elección se hace una vez y no se puede cambiar (como la subclase): no hay «deshacer». */
 const slugE=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,20);
 const APT_N={int:'Inteligencia',sab:'Sabiduría',car:'Carisma'};
+const espPide=(e,L)=>!e.req||(e.reqv?L[e.req]===e.reqv:!!L[e.req]);   // ¿toca esta elección? req = otra elección hecha; reqv = con ese valor justo
 const espOpcion=(e,v)=>(Array.isArray(e&&e.ops)?e.ops:[]).find(o=>o.v===v)||null;
 const espEtiqueta=(e,v)=>{const o=espOpcion(e,v);return o?o.n:e.ef==='hab'?HAB_NOM[v]||v:e.ef==='apt'?APT_N[v]||v:v;};
 function espItems(f,esp){
   const out=[],L=(f.lin&&f.lin.v)||{};
   for(const r of Array.isArray(esp&&esp.rs)?esp.rs:[])out.push({k:'r',n:r.n,txt:r.d||'',nv:r.nv||1,act:r.act||'',rec:(r.rec||[]).map(q=>({...q,n:q.n||r.n})),ef:r});
   for(const e of Array.isArray(esp&&esp.el)?esp.el:[]){
-    const v=L[e.id];if(!v||(e.req&&!L[e.req]))continue;
+    const v=L[e.id];if(!v||!espPide(e,L))continue;
     const k='e:'+e.id,op=espOpcion(e,v);
     if(e.ef==='apt'||e.ef==='tam')out.push({k,n:e.n+': '+espEtiqueta(e,v),txt:'',nv:1,rec:[],ef:e.ef==='tam'?{tam:v}:{},sinRasgo:true});
+    else if(e.ef==='car')out.push({k,n:e.n+': '+espEtiqueta(e,v),txt:'',nv:1,rec:[],ef:AB.includes(v)?{car:v}:{},sinRasgo:true});   // +2 a esa característica (Linaje personalizado)
     else if(e.ef==='hab'||e.ef==='dote')out.push({k,n:e.n+': '+espEtiqueta(e,v),txt:e.d||'',nv:1,rec:[],ef:{[e.ef]:v}});
     else if(op){
       const apt=e.id==='linaje'&&L.apt?'\n**Aptitud mágica:** '+(APT_N[L.apt]||L.apt):'';
@@ -613,7 +901,7 @@ function sincEspecie(f,esp,lvDe){   // lvDe(nombre) → nivel del conjuro en el 
   if(!esp||(!Array.isArray(esp.rs)&&!Array.isArray(esp.el)))return f;
   const g=copia(f),lv=nivel(g);
   for(const e of Array.isArray(esp.el)?esp.el:[]){   // fichas del primer asistente: la opción ya estaba elegida como rasgo («Linaje élfico: Alto elfo»)
-    if(g.lin.v[e.id]||(e.req&&!g.lin.v[e.req]))continue;
+    if(g.lin.v[e.id]||!espPide(e,g.lin.v))continue;
     const nom=e.id==='apt'?'Aptitud mágica del linaje':e.n,op=(Array.isArray(e.ops)?e.ops:[]).find(o=>g.rasgos.some(r=>r.n.toLowerCase()===(nom+': '+o.n).toLowerCase()));
     if(op)g.lin.v[e.id]=op.v;}
   const items=espItems(g,esp).filter(i=>i.nv<=lv),vivas=new Set();
@@ -644,11 +932,13 @@ function sincEspecie(f,esp,lvDe){   // lvDe(nombre) → nivel del conjuro en el 
       if(ef.dote&&marca(pre+'dote:'+fold(ef.dote))&&!g.dotes.some(x=>x.toLowerCase()===ef.dote.toLowerCase())&&g.dotes.length<30)g.dotes.push(ef.dote);
       if(ef.vel&&marca(pre+'vel'))g.vel=ef.vel;
       if(ef.tam&&marca(pre+'tam'))g.tamano=ef.tam;
+      if(ef.car&&marca(pre+'car')){const pg=hpMax(g);g.car[ef.car]=Math.min(20,g.car[ef.car]+2);if(g.hp>0)g.hp+=hpMax(g)-pg;}
     }
     g.lin.ap=[...ap].slice(0,80);}
   if(g.lin.v.apt&&AB.includes(g.lin.v.apt)&&!g.magia.hab&&!g.niveles.some(n=>CLASES[n.c].hab||subCast(g,n.c)))g.magia.hab=g.lin.v.apt;   // sin clase que lance conjuros, la aptitud del linaje es la de sus conjuros
   for(const it of items)for(const [n,nv] of (it.ef||{}).cj||[]){   // lo que da la especie va siempre preparado (también en fichas anteriores, al cargarlas)
-    if(nv>lv)continue;const c=g.conjuros.find(x=>x.toLowerCase()===n.toLowerCase());if(c&&!g.magia.sp.includes(c))g.magia.sp.push(c);}
+    if(nv>lv)continue;const c=g.conjuros.find(x=>x.toLowerCase()===n.toLowerCase());if(!c)continue;if(!g.magia.sp.includes(c))g.magia.sp.push(c);
+    const q=!g.magia.niv[c]&&lvDe&&int(lvDe(n),0,9);if(q)g.magia.niv[c]=q;}
   return norm(g);
 }
 /* Efectos de los rasgos de clase (x.ef en los datos del compendio): la hoja los reúne con su origen sin saber nada de cada clase.
@@ -660,67 +950,88 @@ function efectosClase(f,datos){
   for(const [c,lv] of Object.entries(clases(f))){
     const d=datos&&datos[c];if(!d||!d.ef||!d.prog)continue;const vistos=new Set();
     for(let i=0;i<Math.min(lv,20);i++)for(const nm of (d.prog.filas[i]&&d.prog.filas[i].rasgos)||[]){
-      if(vistos.has(nm)||!Array.isArray(d.ef[nm]))continue;vistos.add(nm);
+      if(vistos.has(nm)||!Array.isArray(d.ef[nm])||quitado(f,nm))continue;vistos.add(nm);
       out.push({c,lv,nv:i+1,rasgo:nm,clase:d.n,fila:d.prog.filas[lv-1],ef:d.ef[nm]});}
     const sc=fold(f.subclase||'');
-    if(sc&&d.subef)for(const [sn,L] of Object.entries(d.subef))if(fold(sn)===sc)for(const r of L)if(lv>=r.nv)out.push({c,lv,nv:r.nv,rasgo:r.n,clase:sn,fila:d.prog.filas[lv-1],ef:r.ef});
+    if(sc&&d.subef)for(const [sn,L] of Object.entries(d.subef))if(fold(sn)===sc)for(const r of L)if(lv>=r.nv&&!suplido(c,r.n))out.push({c,lv,nv:r.nv,rasgo:r.n,clase:sn,fila:d.prog.filas[lv-1],ef:r.ef});
+    for(const o of opcionalesDe(f))if(o.c===c&&o.x.ef)out.push({c,lv,nv:o.x.nv,rasgo:o.n,clase:d.n,fila:d.prog.filas[lv-1],ef:o.x.ef});
   }
   return out;
 }
 function derivados(f,datos){
-  const r={ca:[],vel:[],ventaja:[],resiste:[],dano:[],avisos:[],estados:[],inmune:[],cd:[],valores:[],atq:[],cab:[],armas:[],bon:{ini:0,pg:0,hab:{}},artes:'',marciales:'',critico:20,ataques:0};
+  const r={ca:[],vel:[],ventaja:[],resiste:[],dano:[],avisos:[],estados:[],inmune:[],cd:[],valores:[],atq:[],cab:[],armas:[],cambios:[],bon:{ini:0,pg:0,hab:{}},artes:'',marciales:[],critico:20,ataques:0};
   const act=f.activos||{};
   // un valor: fijo, columna de la tabla {col}, escalones por nivel de clase {lv:{'3':'1d6'}} o suma {f:'lv+car',min?,por?} (lv = nivel de clase)
   const valor=(v,e)=>typeof v==='number'||typeof v==='string'?v:!v?null:v.col?(e.fila&&e.fila.v?e.fila.v[v.col]:null)
-    :v.lv?Object.entries(v.lv).reduce((r,[n,x])=>e.lv>=+n?x:r,null):v.f?Math.max(v.min??-99,sumaMod(f,String(v.f).replace(/\blv\b/g,e.lv))*(v.por||1)):null;
-  const pinta=(t,x,e)=>String(t||'').replace(/\{(\w+)\}/g,(_,k)=>{const v=valor(x.v&&typeof x.v==='object'&&k in x.v?x.v[k]:{col:k},e);return v==null?'—':v;});
+    :v.lv?Object.entries(v.lv).reduce((r,[n,x])=>e.lv>=+n?x:r,null):v.f?Math.max(v.min??-99,sumaMod(f,String(v.f).replace(/\blv\b/g,e.lv))*(v.por||1)):null,
+    entero=v=>typeof v==='number'?Math.floor(v+1e-9):v;   // las mitades se redondean hacia abajo, salvo las distancias (v.dec: 4,5 m)
+  const pinta=(t,x,e)=>String(t||'').replace(/\{(\w+)\}/g,(_,k)=>{const q=x.v&&typeof x.v==='object'&&k in x.v?x.v[k]:{col:k},v0=valor(q,e),v=q.dec&&typeof v0==='number'?String(v0).replace('.',','):entero(v0);return v==null?'—':v;});
   for(const e of efectosClase(f,datos)){
     const o=e.clase+' · '+e.rasgo;
     const aplica=(x,estado)=>{
       if(!vale(f,x))return;
       if(x.t==='ca')r.ca.push({v:sumaMod(f,x.f),f:x.f,o,sin:x.sin||'',cond:x.cond||''});
       else if(x.t==='vel'){const v=valor(x.v,e),n=typeof v==='number'?v:parseFloat(String(v||'').replace(',','.'));if(n)r.vel.push({v:n,o,sin:x.sin||'',cond:x.cond||''});}
-      else if(x.t==='artes'){const v=valor(x.v,e);if(v)r.artes=String(v);}
-      else if(x.t==='marciales')r.marciales=x.et||'';   // las armas elegidas en los rasgos «et: arma» usan Destreza y el dado de Artes marciales (kensei)
+      else if(x.t==='artes'){const v=valor(x.v,e);if(v){r.artes=String(v);r.artesSin=x.sin||'';r.artesArmas=!!x.armas;r.artesN=x.n||'Artes marciales';}}   // armas: el dado y la Destreza valen también para las armas de monje
+      else if(x.t==='marciales'){if(x.et)r.marciales.push(fold(x.et)+': ');}   // las armas elegidas en los rasgos «et: arma» usan Destreza y el dado de Artes marciales (kensei)
       else if(x.t==='valor')r.valores.push({n:x.n,v:Math.max(x.min||0,mod(f.car[x.f])),o});
       else if(x.t==='ventaja')for(const en of x.en||[])r.ventaja.push({en,o,cond:x.cond||'',estado:estado||''});
       else if(x.t==='resiste')r.resiste.push({tipos:x.tipos||[],o,estado:estado||''});
-      else if(x.t==='dano'){const v=valor(x.v,e);if(v!=null)r.dano.push({v,o,ab:x.ab||'',cond:x.cond||'',estado:estado||''});}
+      else if(x.t==='dano'){const v=entero(valor(x.v,e));if(v!=null)r.dano.push({v,o,ab:x.ab||'',cond:x.cond||'',estado:estado||''});}
       else if(x.t==='ataques')r.ataques=Math.max(r.ataques,x.n|0);
       else if(x.t==='critico')r.critico=Math.min(r.critico,x.v|0||20);
-      else if(x.t==='atq')r.atq.push({ab:x.ab,no:x.no||'',mag:!!x.mag,sa:!!x.sa,tipo:x.tipo||'',alc:x.alc||0});   // atacar con otra característica (mag: solo con armas mágicas; sa: solo sin armas, con su tipo de daño y su alcance)
+      else if(x.t==='atq')r.atq.push({ab:x.ab,no:x.no||'',mag:!!x.mag,sa:!!x.sa,tipo:x.tipo||'',alc:x.alc||0,sin:x.sin||''});   // atacar con otra característica (mag: solo con armas mágicas; sa: solo sin armas, con su tipo de daño y su alcance)
       else if(x.t==='cab')r.cab.push({v:Math.max(x.min??0,sumaMod(f,x.f)),o,sin:x.sin||''});   // bono a la CA (sin: 'media_escudo' = ni armadura media o pesada ni escudo; 'no_pesada' = solo con armadura pesada)
       else if(x.t==='bono'){   // bono fijo: a = 'ini' | 'pg' | 'hab' (en: habilidades); f suma como en los valores (lv = nivel de clase). No vale dentro de un estado
-        const v=estado?0:valor({f:x.f,min:x.min??0},e);
+        const v=estado?0:entero(valor({f:x.f,min:x.min??0,por:x.por},e));
         if(x.a==='hab')for(const h of x.en||[])r.bon.hab[h]=(r.bon.hab[h]||0)+v;else if(x.a==='ini'||x.a==='pg')r.bon[x.a]+=v;}
       else if(x.t==='arma'){const v=valor(x.dano,e);if(v)r.armas.push({n:x.n,dano:String(v),tipo:x.tipo||'',ab:x.ab||'fue',conj:!!x.conj,sinMod:!!x.sinMod,dist:!!x.dist,alc:x.alc||'1,5',props:x.props||[],o});}   // ataque que da el rasgo: arma natural, cuchilla psíquica o ataque de conjuro (conj)
       else if(x.t==='aviso')r.avisos.push({txt:pinta(x.txt,x,e),o,acc:x.acc||'',estado:estado||''});
-      else if(x.t==='inmune')r.inmune.push({estados:x.estados||[],o,estado:estado||x.si||''});
+      else if(x.t==='inmune')r.inmune.push({estados:[...(x.estados||[]),...(x.tipos||[])],o,estado:estado||x.si||''});
+      else if(x.t==='cambio')r.cambios.push({...x,o,lv:e.lv,paga:x.paga&&x.paga.rec?{...x.paga,rec:e.c+':'+x.paga.rec}:x.paga||null,da:x.da.rec?{...x.da,rec:e.c+':'+x.da.rec}:x.da,gasta:x.gasta?e.c+':'+x.gasta:''});
       else if(x.t==='cd')r.cd.push({n:x.n,v:sumaMod(f,x.f),o});
     };
     for(const x of e.ef){
       if(x.si&&!act[x.si]||!vale(f,x))continue;
       if(x.t==='estado'){
         const activo=!!act[x.id]&&!x.inst;
-        r.estados.push({id:x.id,n:x.n,gasta:x.gasta?e.c+':'+x.gasta:'',cond:pinta(x.cond,x,e),dur:pinta(x.dur,x,e),txt:pinta(x.txt,x,e),coste:x.coste||1,acc:x.acc||'libre',inst:!!x.inst,o,activo});
+        r.estados.push({id:x.id,n:x.n,gasta:x.gasta?e.c+':'+x.gasta:'',cond:pinta(x.cond,x,e),dur:pinta(x.dur,x,e),txt:pinta(x.txt,x,e),coste:x.coste||1,acc:x.acc||'libre',inst:!!x.inst,o,activo,si:x.si||'',grupo:x.grupo||'',sin:x.sin||'',
+          alt:x.alt&&e.lv>=(x.alt.nv||1)?{gasta:e.c+':'+x.alt.gasta,coste:x.alt.coste||1}:null,   // sin usos, se paga con otro recurso (Encarnación mágica: 2 puntos de hechicería)
+          ademas:x.ademas?{gasta:e.c+':'+x.ademas.gasta,coste:x.ademas.coste||1}:null,   // lo que gasta además de su uso (Mano de misericordia suprema: 5 puntos de concentración)
+          recupera:(x.recupera||[]).map(q=>({...q,rec:q.rec?e.c+':'+q.rec:'',n:q.n&&typeof q.n==='object'?entero(valor(q.n,e)):q.n})),   // usos de otros recursos que devuelve al usarlo: n ('todo' o cuántos) o hasta (que queden al menos tantos); pacto: espacios de pacto
+          cura:x.cura?{dado:String(valor(x.cura.dado,e)||''),mas:x.cura.mas?entero(valor(x.cura.mas,e)):0,temp:!!x.cura.temp}:null});   // la tirada de PG que hace al usarlo
         if(activo)for(const y of x.ef||[])aplica(y,x.id);
       }else aplica(x,'');
     }
+  }
+  for(const i of f.inventario){   // objetos imbuidos que lleva puestos (y sintonizados, si lo piden)
+    const q=infVale(f,i);if(!q||!i.eq)continue;const o='Infusión · '+i.imb;
+    if(q.res&&i.imbR)r.resiste.push({tipos:[i.imbR],o,estado:''});
+    if(q.vel)r.vel.push({v:q.vel,o,sin:'',cond:''});
+    if(q.ventaja)r.ventaja.push({en:q.ventaja,o,cond:'',estado:''});
+    if(q.arma)r.armas.push({...q.arma,conj:false,sinMod:false,dist:false,props:q.arma.props||[],mag:0,o});
+    if(i.parte==='arma'&&q.mag)for(const a of r.armas)if(/^(guantelete de trueno|lanzarrayos)$/.test(fold(a.n)))a.mag=porNivel(q.mag,nivelClase(f,'artifice'));
   }
   return r;
 }
 /* Equipo y statblock: de la clase (efectos) y del inventario equipado (armas y armaduras del compendio: x.arma / x.arm) sale una ficha con el formato de una criatura.
    eq(nombre) devuelve la entrada del compendio de objetos; sin ella el equipo no cuenta. */
+/* ¿Se puede usar ahora ese estado? (le quedan usos o tiene con qué pagar la alternativa) */
+function estadoPago(f,e){   // → {rec, coste} de lo que se gastaría, null si no gasta nada, false si no puede
+  if(e.ademas){const m=f.recursos.find(x=>x.a===e.ademas.gasta);if(!m||m.uso+e.ademas.coste>m.max)return false;}
+  if(!e.gasta)return null;const q=f.recursos.find(x=>x.a===e.gasta);if(q&&q.uso+(e.coste||1)<=q.max)return {rec:e.gasta,coste:e.coste||1};
+  const a=e.alt&&f.recursos.find(x=>x.a===e.alt.gasta);return a&&a.uso+e.alt.coste<=a.max?{rec:e.alt.gasta,coste:e.alt.coste,alt:a.n}:false;
+}
 function equipado(f,eq){
   const o={armadura:null,escudo:null,armas:[],bca:0};
   for(const i of f.inventario){
     const x=eq&&eq(i.n);if(!x)continue;
     const gast=x.arma&&((x.arma.cons&&i.q>0)||(x.arma.cgs&&i.uso>0&&i.ug<i.uso));   // objeto propio con ataque que se gasta (una bomba por cantidad, una varita por cargas): cuenta mientras quede algo
     if(!i.eq&&!gast)continue;   // lo equipado cuenta
-    const act=!x.s||i.sin,mag=act&&Number(x.mag)>0?Math.min(3,Math.round(Number(x.mag))):0;   // propiedades mágicas: si pide sintonización, solo con el objeto sintonizado
+    const act=!x.s||i.sin,im=infVale(f,i),mag=Math.max(act&&Number(x.mag)>0?Math.min(3,Math.round(Number(x.mag))):0,im&&im.mag?porNivel(im.mag,nivelClase(f,'artifice')):0,i.pac&&f.rasgos.some(r=>fold(r.n)==='invocacion: arma de pacto mejorada')?1:0);   // propiedades mágicas: si pide sintonización, solo con el objeto sintonizado
     if(i.eq&&act&&Number(x.bca)>0)o.bca+=Math.min(5,Math.round(Number(x.bca)));   // anillo, capa…: bonificador a la CA al llevarlo
     if(x.arm){const y=mag?{...x,_mag:mag}:x;if(x.arm.tipo==='escudo'){if(!o.escudo)o.escudo=y;}else if(!o.armadura)o.armadura=y;}
-    else if(x.arma)o.armas.push(x.arma.cons||x.arma.cgs||mag?{...x,_inv:x.arma.cons||x.arma.cgs?i.id:undefined,_mag:mag}:x);   // _inv: el objeto del inventario, para gastarlo desde Combate; _mag: bono mágico
+    else if(x.arma)o.armas.push(x.arma.cons||x.arma.cgs||mag||i.pac?{...x,_pac:!!i.pac,_pacT:i.pacT||'',_inv:x.arma.cons||x.arma.cgs?i.id:undefined,_mag:mag}:x);   // _pac: arma de pacto; _inv: el objeto del inventario, para gastarlo desde Combate; _mag: bono mágico
   }
   return o;
 }
@@ -740,23 +1051,24 @@ function armaduraCompetente(f,datos,a){
   const pat=a.tipo==='escudo'?/escudos/:a.tipo==='ligera'?/ligera/:a.tipo==='media'?/media/:/pesada/;
   return Object.keys(clases(f)).some(c=>pat.test(infoClase(datos,c,'Entrenamiento con armaduras')))||f.otras.armaduras.some(x=>pat.test(fold(x)));
 }
-/* Efectos de dotes sobre la hoja: Alerta suma la competencia a la iniciativa; Veloz suma 3 m a la velocidad (Duro está en hpMax). */
+/* Efectos de dotes sobre la hoja: Alerta suma la competencia a la iniciativa; Veloz suma 3 m a la velocidad y el Don de la velocidad, 9 (Duro y el Don de la fortaleza están en hpMax). */
 /* Cansancio (reglas 2024): −2 × nivel a toda tirada de d20 (pruebas, habilidades, salvaciones, ataques e iniciativa) y −1,5 m × nivel a la velocidad.
    La hoja enseña los modificadores normales: penTir se resta al final, en la tirada (botones con data-pen); la velocidad sí se muestra reducida.
    El daño, la pasiva, las CD y Ficha.mod no lo llevan. */
 const penTir=f=>-2*(f.agot||0);
 const penVel=f=>-1.5*(f.agot||0);
 const iniciativa=f=>mod(f.car.des)+(tieneDote(f,'alerta')?prof(f):0)+bonoDe(f,'ini');
-const bonoVel=f=>tieneDote(f,'veloz')?3:0;
+const bonoVel=f=>(tieneDote(f,'veloz')?3:0)+(tieneDote(f,'don de la velocidad')?9:0);
 const velTxt=f=>{const n=parseFloat(String(f.vel).replace(',','.')),b=bonoVel(f)+penVel(f);return b&&n?String(Math.max(0,n+b)).replace('.',',')+' m':f.vel;};
 const sg=n=>(n>=0?'+':'')+n;
 const VENT_NOM={'salv:des':'salvaciones de Destreza','salv:fue':'salvaciones de Fuerza','prueba:fue':'pruebas de Fuerza','ataque:fue':'ataques con Fuerza','ataque':'ataques','iniciativa':'iniciativa','prueba:atletismo':'Atletismo','salv:muerte':'salvaciones contra muerte'};
 const m1=n=>String(n).replace('.',',');
 function statblock(f,datos,eq,sp){
-  const d=derivados(f,datos),E=equipado(f,eq),pb=prof(f),m=a=>mod(f.car[a]);
+  const d=derivados(f,datos),E=equipado(f,eq),pb=prof(f),m=a=>mod(f.car[a]),libre=!E.armadura&&!E.escudo,vale1=x=>x.sin!=='armadura_escudo'||libre,artes=vale1({sin:d.artesSin})?d.artes:'',   // artes: el dado de Artes marciales, solo sin armadura ni escudo
+    armaduraArcana=nivelClase(f,'artifice')>=3&&/^armero\b/.test(fold(f.subclase||''));   // Armadura arcana: sin requisito de Fuerza
   // CA
   let ca,cao='',pesada=false,pen=0;
-  if(E.armadura){const a=E.armadura.arm;ca=a.ca+(E.armadura._mag||0)+(a.des?(a.desMax!=null?Math.min(m('des'),a.desMax):m('des')):0);cao=E.armadura.n;pesada=a.tipo==='pesada';if(a.fue&&f.car.fue<a.fue)pen=3;}
+  if(E.armadura){const a=E.armadura.arm;ca=a.ca+(E.armadura._mag||0)+(a.des?(a.desMax!=null?Math.min(m('des'),a.desMax):m('des')):0);cao=E.armadura.n;pesada=a.tipo==='pesada';if(a.fue&&f.car.fue<a.fue&&!armaduraArcana)pen=3;if(conEstilo(f,'defensa')){ca++;cao+=', defensa';}}
   else{
     ca=10+m('des');
     for(const x of d.ca){if(x.sin==='armadura_escudo'&&E.escudo)continue;if(x.v>ca){ca=x.v;cao=x.o.split(' · ')[1]||x.o;}}
@@ -767,7 +1079,7 @@ function statblock(f,datos,eq,sp){
   for(const x of d.cab){if(!x.v||x.sin==='media_escudo'&&(E.escudo||E.armadura&&E.armadura.arm.tipo!=='ligera')||x.sin==='no_pesada'&&!pesada)continue;ca+=x.v;cao=(cao?cao+', ':'')+(x.o.split(' · ')[1]||x.o).toLowerCase();}
   // velocidad
   let v=(parseFloat(String(f.vel).replace(',','.'))||9)+bonoVel(f);
-  for(const x of d.vel){if(pesada&&/pesada/.test(x.cond))continue;if(x.sin&&(E.armadura||(x.sin==='armadura_escudo'&&E.escudo)))continue;v+=x.v;}
+  for(const x of d.vel){if(pesada&&/pesada/.test(x.cond))continue;if(x.sin==='media_escudo'?E.escudo||E.armadura&&E.armadura.arm.tipo!=='ligera':x.sin&&(E.armadura||(x.sin==='armadura_escudo'&&E.escudo)))continue;v+=x.v;}
   v-=pen;
   if(f.agot)v=Math.max(0,v+penVel(f));   // cansancio: −1,5 m por nivel, nunca por debajo de 0
   // ataques
@@ -775,38 +1087,44 @@ function statblock(f,datos,eq,sp){
   const maesN=maestriaCupo(f,datos),maes=maesN>0,maesSel=new Set((f.maestrias||[]).map(fold));   // solo cuenta la maestría de las armas elegidas
   // bono de daño de un estado activo con Fuerza (Furia): va en el texto y en «dano» de autos (total), y aparte en «ext» ([{v,o}], con su origen) para que la tirada lo enseñe entre paréntesis;
   // «danoB» es el daño sin él (lo que tira el botón). Solo cuerpo a cuerpo con Fuerza: armas y ataque sin armas, nunca a distancia ni con Destreza
-  const rabL=d.dano.filter(x=>x.ab==='fue'&&x.estado).map(x=>({v:parseInt(x.v)||0,o:x.o.split(' · ')[1]||x.o})).filter(x=>x.v),rabia=rabL.reduce((s,x)=>s+x.v,0);
+  const rabL=d.dano.filter(x=>x.ab==='fue'&&x.estado&&!pesada).map(x=>({v:parseInt(x.v)||0,o:x.o.split(' · ')[1]||x.o})).filter(x=>x.v),rabia=rabL.reduce((s,x)=>s+x.v,0);
   const acciones=[],autos=[];
   if(d.ataques>1)acciones.push({n:'Multiataque',t:'Realiza '+d.ataques+' ataques cuando haces la acción de atacar.'});
-  const mc=d.marciales?new Set(f.rasgos.filter(r=>fold(r.n).startsWith(fold(d.marciales)+': ')).map(r=>fold(r.n).slice(d.marciales.length+2))):null,caras=q=>+(/^1d(\d+)$/.exec(q||'')||[])[1]||0;
+  const tieneInv=n=>f.rasgos.some(r=>fold(r.n)==='invocacion: '+n),pacN=tieneInv('hoja devoradora')?3:tieneInv('filo sediento')?2:1;
+  if(pacN>1&&E.armas.some(x=>x._pac))acciones.push({n:'Multiataque (arma de pacto)',t:'Realiza '+pacN+' ataques con tu arma de pacto cuando haces la acción de atacar.'});
+  const mc=d.marciales.length?new Set(d.marciales.flatMap(p=>f.rasgos.filter(r=>fold(r.n).startsWith(p)).map(r=>fold(r.n).slice(p.length)))):null,caras=q=>+(/^1d(\d+)$/.exec(q||'')||[])[1]||0;
   for(const x of E.armas){
-    const km=mc&&mc.has(fold(x.n)),sube=q=>km&&caras(q)&&caras(d.artes)>caras(q)?d.artes:q,a=km?{...x.arma,dano:sube(x.arma.dano),...(x.arma.versatil?{versatil:sube(x.arma.versatil)}:{})}:x.arma,pro=armaCompetente(f,datos,a,x.n),ab0=a.dist?'des':(km||a.props.includes('sutil'))&&m('des')>m('fue')?'des':'fue',
-      ab=d.atq.filter(q=>!q.sa&&(!q.mag||x._mag||x.r)&&!(q.no&&a.props.includes(q.no))).map(q=>q.ab).reduce((p,q)=>m(q)>m(p)?q:p,ab0);
+    const km=!!artes&&(!!mc&&mc.has(fold(x.n))||d.artesArmas&&!x.arma.dist&&(x.arma.cat==='sencilla'||x.arma.cat==='marcial'&&x.arma.props.includes('ligera'))),sube=q=>km&&caras(q)&&caras(artes)>caras(q)?artes:q,   // armas de monje: cuerpo a cuerpo sencillas o marciales ligeras, y las del kensei
+      a={...x.arma,...(km?{dano:sube(x.arma.dano),...(x.arma.versatil?{versatil:sube(x.arma.versatil)}:{})}:{}),...(x._pacT?{tipo:x._pacT}:{})},pro=!!x._pac||armaCompetente(f,datos,a,x.n),ab0=a.dist?'des':(km||a.props.includes('sutil'))&&m('des')>m('fue')?'des':'fue',
+      ab=d.atq.filter(q=>!q.sa&&(!q.mag||x._mag||x.r)&&!(q.no&&a.props.includes(q.no))).map(q=>q.ab).concat(x._pac?['car']:[]).reduce((p,q)=>m(q)>m(p)?q:p,ab0);   // el arma de pacto ataca con Carisma si es mejor
     if(a.sv){   // objeto propio que se resuelve con una salvación del objetivo (no se tira para acertar)
       const alcs='alcance '+(a.alc&&a.alc.length?a.alc.map(m1).join('/'):'1,5')+' m',mt=/^(\d+)d(\d+)$/.exec(a.dano||''),prom=mt?Math.floor(+mt[1]*(+mt[2]+1)/2):(parseInt(a.dano)||0);
       acciones.push({n:x.n,t:'Salvación de '+a.sv.toUpperCase()+' CD '+a.cd+', '+alcs+(a.dano?'. Fallo: '+prom+' ('+a.dano+') de daño '+(a.tipo||'')+'.':'.')});
       autos.push({inv:x._inv,n:x.n,sv:a.sv,cd:a.cd,b:0,tipo:a.tipo||'',alc:alcs,props:[],mae:'',sinComp:false,dist:true,dano:a.dano||'0'});continue;}
     const alc='alcance '+(a.dist?a.alc.map(m1).join('/'):a.props.includes('gran_alcance')?'3':'1,5')+' m';
-    const mg=x._mag||0,fijo=m(ab)+mg+(ab==='fue'&&!a.dist?rabia:0),mt=/^(\d+)d(\d+)$/.exec(a.dano),prom=(mt?Math.floor(+mt[1]*(+mt[2]+1)/2):+a.dano)+fijo;
-    const t='Tirada de ataque '+(a.dist?'a distancia':'cuerpo a cuerpo')+': '+sg(m(ab)+mg+(pro?pb:0))+', '+alc+'. Acierto: '+prom+' ('+a.dano+(fijo?(fijo>0?' + ':' - ')+Math.abs(fijo):'')+') de daño '+a.tipo+'.'
-      +(a.props.includes('arrojadiza')&&a.alc?' Arrojadiza ('+a.alc.map(m1).join('/')+' m).':'')+(a.versatil?' A dos manos: '+a.versatil+'.':'')+(a.mae&&maes&&maesSel.has(fold(x.n))?' Maestría: '+a.mae+'.':'')+crit+(pro?'':' (sin competencia)');
+    const mg=x._mag||0,arr=a.props.includes('arrojadiza')&&conEstilo(f,'combate con armas arrojadizas')?2:0,arco=a.dist&&conEstilo(f,'tiro con arco')?2:0,
+      duelo=!a.dist&&!a.props.includes('dos_manos')&&conEstilo(f,'duelo')&&E.armas.filter(q=>!q.arma.dist).length<2?2:0,   // Duelo: el arma en una mano y ninguna otra cuerpo a cuerpo equipada
+      fijo2=m(ab)+mg+(ab==='fue'&&!a.dist?rabia:0)+(a.dist?arr:0),fijo=fijo2+duelo,mt=/^(\d+)d(\d+)$/.exec(a.dano),prom=(mt?Math.floor(+mt[1]*(+mt[2]+1)/2):+a.dano)+fijo;
+    const t='Tirada de ataque '+(a.dist?'a distancia':'cuerpo a cuerpo')+': '+sg(m(ab)+mg+arco+(pro?pb:0))+', '+alc+'. Acierto: '+prom+' ('+a.dano+(fijo?(fijo>0?' + ':' - ')+Math.abs(fijo):'')+') de daño '+a.tipo+'.'
+      +(a.props.includes('arrojadiza')&&a.alc?' Arrojadiza ('+a.alc.map(m1).join('/')+' m'+(arr&&!a.dist?', +2 de daño al lanzarla':'')+').':'')+(a.versatil?' A dos manos: '+a.versatil+'.':'')+((a.versatil||a.props.includes('dos_manos')&&!a.dist)&&conEstilo(f,'combate con armas a dos manos')?' A dos manos, los 1 y 2 de los dados de daño cuentan como 3.':'')+(a.mae&&maes&&maesSel.has(fold(x.n))?' Maestría: '+a.mae+'.':'')+crit+(x._pac?' Arma de pacto'+(pacN>1?': '+pacN+' ataques con ella al atacar':'')+'.':'')+(pro?'':' (sin competencia)');
     acciones.push({n:x.n,t});
-    const fs=fijo?(fijo>0?'+':'-')+Math.abs(fijo):'',pr=(a.props||[]).filter(q=>q!=='versatil').map(q=>String(q).replace(/_/g,' ')),
-      rb=ab==='fue'&&!a.dist?rabia:0,fb=fijo-rb,fsb=fb?(fb>0?'+':'-')+Math.abs(fb):'',
-      base={inv:x._inv,n:x.n,ab,b:m(ab)+mg+(pro?pb:0),tipo:a.tipo,alc,props:pr,mae:a.mae&&maes&&maesSel.has(fold(x.n))?a.mae:'',sinComp:!pro,dist:!!a.dist,...(rb?{ext:rabL}:{})};
-    if(a.versatil){autos.push({...base,n:x.n+' · '+'una mano',dano:a.dano+fs,danoB:a.dano+fsb});autos.push({...base,n:x.n+' · '+'dos manos',dano:a.versatil+fs,danoB:a.versatil+fsb});}
+    const sig=n=>n?(n>0?'+':'-')+Math.abs(n):'',fs=sig(fijo),pr=(a.props||[]).filter(q=>q!=='versatil').map(q=>String(q).replace(/_/g,' ')),
+      rb=ab==='fue'&&!a.dist?rabia:0,fsb=sig(fijo-rb),
+      base={inv:x._inv,n:x.n,ab,b:m(ab)+mg+arco+(pro?pb:0),tipo:a.tipo,alc,props:pr,mae:a.mae&&maes&&maesSel.has(fold(x.n))?a.mae:'',sinComp:!pro,dist:!!a.dist,...(rb?{ext:rabL}:{})};
+    if(a.versatil){autos.push({...base,n:x.n+' · '+'una mano',dano:a.dano+fs,danoB:a.dano+fsb});autos.push({...base,n:x.n+' · '+'dos manos',dano:a.versatil+sig(fijo2),danoB:a.versatil+sig(fijo2-rb)});}
     else autos.push({...base,dano:a.dano+fs,danoB:a.dano+fsb});
   }
   {
-    const ab0=d.artes&&m('des')>m('fue')?'des':'fue',sa=d.atq.filter(q=>q.sa&&m(q.ab)>=m(ab0)).sort((p,q)=>m(q.ab)-m(p.ab))[0],ab=sa?sa.ab:ab0,tsa=sa&&sa.tipo||'contundente',asa=m1(sa&&sa.alc||1.5),mt=/^(\d+)d(\d+)$/.exec(d.artes||''),rb=ab==='fue'?rabia:0,fj=m(ab)+rb,fb=fj-rb;   // rb: la Furia también al golpe sin armas con Fuerza
-    const dano=mt?Math.floor(+mt[1]*(+mt[2]+1)/2)+fj+' ('+d.artes+(fj?(fj>0?' + ':' - ')+Math.abs(fj):'')+')':String(Math.max(1,1+m('fue'))+rb);
-    acciones.push({n:'Ataque sin armas',t:'Tirada de ataque cuerpo a cuerpo: '+sg(m(ab)+pb)+', alcance '+asa+' m. Acierto: '+dano+' de daño '+tsa+'.'+(d.artes?' Artes marciales.':'')});
-    autos.push({n:'Ataque sin armas',ab,b:m(ab)+pb,dano:mt?d.artes+(fj?(fj>0?'+':'-')+Math.abs(fj):''):String(Math.max(1,1+m('fue'))+rb),danoB:mt?d.artes+(fb?(fb>0?'+':'-')+Math.abs(fb):''):String(Math.max(1,1+m('fue'))),
+    const luch=conEstilo(f,'combate sin armas')?(E.armas.length||E.escudo?'1d6':'1d8'):'',dado=caras(luch)>caras(artes)?luch:artes,saL=d.atq.filter(q=>q.sa&&vale1(q)),con=saL.find(q=>q.tipo||q.alc)||{},   // con: el tipo de daño y el alcance que da el rasgo valen aunque se golpee con otra característica
+      ab0=artes&&m('des')>m('fue')?'des':'fue',sa=saL.filter(q=>m(q.ab)>=m(ab0)).sort((p,q)=>m(q.ab)-m(p.ab))[0],ab=sa?sa.ab:ab0,tsa=con.tipo||'contundente',asa=m1(con.alc||1.5),mt=/^(\d+)d(\d+)$/.exec(dado),rb=ab==='fue'?rabia:0,fj=m(ab)+rb,fb=fj-rb;   // rb: la Furia también al golpe sin armas con Fuerza
+    const dano=mt?Math.floor(+mt[1]*(+mt[2]+1)/2)+fj+' ('+dado+(fj?(fj>0?' + ':' - ')+Math.abs(fj):'')+')':String(Math.max(1,1+m('fue'))+rb);
+    acciones.push({n:'Ataque sin armas',t:'Tirada de ataque cuerpo a cuerpo: '+sg(m(ab)+pb)+', alcance '+asa+' m. Acierto: '+dano+' de daño '+tsa+'.'+(dado&&dado===artes?' '+d.artesN+'.':'')+(luch?' Combate sin armas: al empezar tu turno, 1d4 contundente a quien tengas agarrado.':'')});
+    autos.push({n:'Ataque sin armas',ab,b:m(ab)+pb,dano:mt?dado+(fj?(fj>0?'+':'-')+Math.abs(fj):''):String(Math.max(1,1+m('fue'))+rb),danoB:mt?dado+(fb?(fb>0?'+':'-')+Math.abs(fb):''):String(Math.max(1,1+m('fue'))),
       tipo:tsa,alc:'alcance '+asa+' m',props:[],mae:'',sinComp:false,dist:false,...(rb?{ext:rabL}:{})});
   }
   for(const a of d.armas){   // ataques que dan los rasgos (armas naturales, cuchillas psíquicas, ataques de conjuro de la subclase)
     const mgc=a.conj&&magia(f),ab=a.conj?(mgc&&mgc.hab)||'sab':a.ab==='sutil'?(m('des')>m('fue')?'des':'fue'):a.ab,rb=ab==='fue'&&!a.dist&&!a.conj?rabia:0,
-      fj=(a.sinMod?0:m(ab))+rb,fb=fj-rb,s=n=>n?(n>0?'+':'-')+Math.abs(n):'',mt=/^(\d+)d(\d+)$/.exec(a.dano),b=a.conj&&mgc?mgc.atq:m(ab)+pb;
+      fj=(a.sinMod?0:m(ab))+rb+(a.mag||0),fb=fj-rb,s=n=>n?(n>0?'+':'-')+Math.abs(n):'',mt=/^(\d+)d(\d+)$/.exec(a.dano),b=(a.conj&&mgc?mgc.atq:m(ab)+pb)+(a.mag||0);
     acciones.push({n:a.n,t:'Tirada de ataque '+(a.conj?'de conjuro ':'')+(a.dist?'a distancia':'cuerpo a cuerpo')+': '+sg(b)+', alcance '+a.alc+' m. Acierto: '+((mt?Math.floor(+mt[1]*(+mt[2]+1)/2):+a.dano||0)+fj)+' ('+a.dano+s(fj)+') de daño '+a.tipo+'.'+(a.conj?'':crit)});
     autos.push({n:a.n,ab,b,dano:a.dano+s(fj),danoB:a.dano+s(fb),tipo:a.tipo,alc:'alcance '+a.alc+' m',props:a.props,mae:'',sinComp:false,dist:a.dist,...(rb?{ext:rabL}:{})});
   }
@@ -824,6 +1142,7 @@ function statblock(f,datos,eq,sp){
     const it={n:nom(a.o),t:lim(a.txt)};
     if(a.acc==='adicional')adicionales.push(it);else if(a.acc==='reaccion')reacciones.push(it);else rasgos.push(it);
   }
+  for(const x of d.cambios)rasgos.push({n:x.n,t:inicial(x.cond||'')});
   for(const x of d.ventaja)if(!x.estado)rasgos.push({n:nom(x.o),t:'Ventaja en '+(VENT_NOM[x.en]||x.en)+(x.cond?' ('+x.cond+')':'')});
   for(const x of d.inmune)if(!x.estado)rasgos.push({n:nom(x.o),t:'Inmune a '+x.estados.join(', ')});
   for(const x of d.dano)if(!x.ab&&!x.estado)rasgos.push({n:nom(x.o),t:'Daño adicional '+x.v+(x.cond?' ('+x.cond+')':'')});
@@ -842,7 +1161,8 @@ function statblock(f,datos,eq,sp){
     rasgos.unshift({n:'Lanzamiento de conjuros',t:'Su aptitud mágica es '+HAB_ES[mg.hab]+' (CD '+mg.cd+', '+sg(mg.atq)+' al ataque). Puede lanzar los siguientes conjuros: '+L.join('. ')+'.'});
   }
   const avisos=[];
-  if(E.armadura&&E.armadura.arm.sig)avisos.push('Desventaja en Sigilo por la armadura');
+  if(pesada&&f.activos&&f.activos.furia)avisos.push('La Furia no funciona con armadura pesada: no da su daño ni sus resistencias');
+  if(E.armadura&&E.armadura.arm.sig&&!(armaduraArcana&&f.eleg.modelo==='infiltrador'))avisos.push('Desventaja en Sigilo por la armadura');
   if(pen)avisos.push('Fuerza insuficiente para la armadura: velocidad −3 m');
   if(E.armadura&&!armaduraCompetente(f,datos,E.armadura.arm))avisos.push('Sin competencia con la armadura: desventaja en pruebas, salvaciones y ataques de Fue/Des y no puede lanzar conjuros');
   if(E.escudo&&!armaduraCompetente(f,datos,E.escudo.arm))avisos.push('Sin competencia con el escudo');
@@ -858,32 +1178,82 @@ function statblock(f,datos,eq,sp){
     acciones,autos,adicionales,reacciones,libres,rasgos,avisos,
   };
 }
-function activar(f,id,datos,ctx){
-  const e=derivados(f,datos).estados.find(x=>x.id===id);if(!e)return no('no_existe');if(e.activo)return no('ya_activo');
-  const g=copia(f);
-  if(e.gasta){const q=g.recursos.find(x=>x.a===e.gasta),c=e.coste||1;if(!q)return no('no_existe');if(q.uso+c>q.max)return no('agotado');q.uso+=c;}
-  if(!e.inst)g.activos={...g.activos,[id]:true};return ok(anota(g,ctx,e.inst?'uso':'estado',e.n));
+/* eq (opcional): el equipo del compendio, para lo que no se puede usar con armadura pesada (la Furia). */
+function activar(f,id,datos,ctx,eq){
+  const D=derivados(f,datos).estados,e=D.find(x=>x.id===id);if(!e)return no('no_existe');if(e.activo)return no('ya_activo');
+  if(e.sin==='pesada'&&eq){const a=equipado(f,eq).armadura;if(a&&a.arm.tipo==='pesada')return no('armadura_pesada');}
+  const g=copia(f),p=estadoPago(f,e);if(p===false)return no(!e.gasta||g.recursos.some(x=>x.a===e.gasta)?'agotado':'no_existe');
+  if(p)g.recursos.find(x=>x.a===p.rec).uso+=p.coste;
+  if(e.ademas)g.recursos.find(x=>x.a===e.ademas.gasta).uso+=e.ademas.coste;
+  for(const q of e.recupera){
+    if(q.pacto){const n=espacios(g).pact;if(n)g.pactUsados=Math.max(0,g.pactUsados-(nivelClase(g,'brujo')>=20?n.n:Math.ceil(n.n/2)));continue;}   // Astucia mágica: la mitad de los espacios de pacto (todos, al nivel 20)
+    const r=g.recursos.find(x=>x.a===q.rec);if(r)r.uso=q.hasta!=null?Math.min(r.uso,Math.max(0,r.max-q.hasta)):q.n==='todo'?0:Math.max(0,r.uso-(+q.n||0));}
+  if(!e.inst){g.activos={...g.activos,[id]:true};if(e.grupo)for(const o of D)if(o.id!==id&&o.grupo===e.grupo)delete g.activos[o.id];}   // grupo: solo uno a la vez (oso, águila o lobo)
+  return ok(anota(g,ctx,e.inst?'uso':'estado',e.n+(p&&p.alt?' ('+p.coste+' de '+p.alt+')':'')));
 }
-function desactivar(f,id,ctx){
+/* Al terminar un estado terminan también los que dependen de él (la forma animal elegida en la Furia): hacen falta los datos de las clases para saberlo. */
+function desactivar(f,id,ctx,datos){
   if(!f.activos||!f.activos[id])return no('no_existe');
-  const g=copia(f);delete g.activos[id];return ok(anota(g,ctx,'estado terminado',id));
+  const g=copia(f);if(datos)for(const e of derivados(f,datos).estados)if(e.si===id)delete g.activos[e.id];delete g.activos[id];return ok(anota(g,ctx,'estado terminado',id));
+}
+/* Recuperación arcana (mago) y Recuperación natural (Círculo de la tierra): tras un descanso corto, espacios gastados de nivel 5 o menos que sumen hasta la mitad del nivel de clase, hacia arriba. */
+const REC_ESP={'mago-recuperacion':{c:'mago',rec:'mago:recuperacion_arcana'},'druida-recuperacion':{c:'druida',rec:'druida:recuperacion_esp'}};
+/* → {tope, gastados:[n1..n5], libre: le queda el uso} o null si no tiene ese rasgo */
+function recEspacios(f,id){
+  const q=REC_ESP[id],r=q&&f.recursos.find(x=>x.a===q.rec);if(!r)return null;
+  return {n:r.n,tope:Math.ceil(nivelClase(f,q.c)/2),gastados:f.slotsUsados.slice(0,5),libre:r.uso<r.max};
+}
+function recuperarEspacios(f,id,cuantos,ctx){   // cuantos = [de nivel 1, de nivel 2…]
+  const q=recEspacios(f,id);if(!q)return no('no_existe');if(!q.libre)return no('agotado');
+  const l=Array.from({length:5},(_,i)=>int((cuantos||[])[i],0,9,0)),suma=l.reduce((s,n,i)=>s+n*(i+1),0);
+  if(!suma||l.some((n,i)=>n>q.gastados[i])||(cuantos||[]).slice(5).some(Boolean))return no('nada_que_devolver');if(suma>q.tope)return no('demasiados_espacios');
+  const g=copia(f);l.forEach((n,i)=>{g.slotsUsados[i]-=n;});g.recursos.find(x=>x.a===REC_ESP[id].rec).uso++;delete g.dec[id];
+  return ok(anota(g,ctx,'espacios recuperados',l.map((n,i)=>n?n+' de nivel '+(i+1):'').filter(Boolean).join(', ')));
+}
+/* Intercambios entre usos de un rasgo y espacios de conjuro (efecto «cambio»): qué se puede hacer ahora → {ops:[v], no: por qué no}. v = nivel del espacio que se gasta, usos que se convierten o 0 si no hay nada que elegir. */
+function cambioOpciones(f,x){
+  const rec=k=>f.recursos.find(r=>r.a===k),e=espacios(f),lim=x.gasta&&rec(x.gasta),dr=x.da.rec&&rec(x.da.rec),pr=x.paga&&x.paga.rec&&rec(x.paga.rec);
+  if(lim&&lim.uso>=lim.max)return {ops:[],no:'Ya lo has usado: vuelve tras un descanso largo'};
+  if(x.da.rec&&(!dr||!dr.uso))return {ops:[],no:'No has gastado ningún uso'};
+  if(x.agotado&&dr.uso<dr.max)return {ops:[],no:'Aún te quedan usos'};
+  if(!x.paga)return {ops:[0]};
+  if(x.paga.esp){const ops=e.slots.map((n,i)=>i+1>=x.paga.esp&&f.slotsUsados[i]<n?i+1:0).filter(Boolean);return ops.length?{ops}:{ops,no:'No te quedan espacios de conjuro'};}
+  if(x.paga.pacto)return e.pact&&f.pactUsados<e.pact.n?{ops:[0]}:{ops:[],no:'No te quedan espacios de Magia del pacto'};
+  const quedan=pr?pr.max-pr.uso:0;if(!quedan)return {ops:[],no:'No te quedan usos'};
+  if(x.paga.tabla){const ops=x.paga.tabla.filter(([L,c,nv])=>x.lv>=nv&&quedan>=c).map(([L])=>L);return ops.length?{ops}:{ops,no:'No te quedan puntos para ningún espacio'};}   // [nivel del espacio, coste, nivel de clase mínimo]
+  if(x.da.rec)return quedan>=(x.paga.n||1)?{ops:[0]}:{ops:[],no:'No te quedan usos'};   // un uso de un rasgo por otro
+  if(x.da.gastado){const tope=Math.ceil(prof(f)/2),ops=f.slotsUsados.map((n,i)=>n&&i<tope?i+1:0).filter(Boolean);return ops.length?{ops}:{ops,no:'No has gastado ningún espacio de nivel '+tope+' o menos'};}   // Servirse del poder divino: solo devuelve uno ya gastado, hasta la mitad de la competencia
+  if(x.da.esp)return {ops:[0]};
+  const ops=[];for(let k=1;k<=quedan&&k*x.paga.por<=9;k++)ops.push(k);
+  return ops.length?{ops}:{ops,no:'No te quedan usos'};
+}
+function intercambiar(f,id,v,datos,ctx){
+  const x=derivados(f,datos).cambios.find(q=>q.id===id);if(!x)return no('no_existe');const o=cambioOpciones(f,x);if(!o.ops.includes(v))return no('agotado');
+  const g=copia(f),rec=k=>g.recursos.find(r=>r.a===k),tb=x.paga&&x.paga.tabla;
+  if(x.paga&&x.paga.esp)g.slotsUsados[v-1]++;else if(x.paga&&x.paga.pacto)g.pactUsados++;else if(tb)rec(x.paga.rec).uso+=tb.find(q=>q[0]===v)[1];else if(x.paga)rec(x.paga.rec).uso+=x.paga.n||(x.da.gastado?1:v)||1;
+  if(x.da.rec){const r=rec(x.da.rec);r.uso=Math.max(0,r.uso-(x.da.n==='nivel'?v:x.da.n||1));}   // n:'nivel' → tantos como el nivel del espacio gastado (Fuente de magia)
+  else{const L=tb||x.da.gastado?v:x.da.esp||v*x.paga.por;if(g.slotsUsados[L-1])g.slotsUsados[L-1]--;else{g.slotsMas=g.slotsMas||Array(9).fill(0);g.slotsMas[L-1]++;}}   // sin ninguno gastado de ese nivel, el espacio es uno más (hasta el descanso largo)
+  if(x.gasta)rec(x.gasta).uso++;
+  return ok(anota(g,ctx,'intercambio',x.n+(tb||x.da.gastado||x.paga&&x.paga.esp?' (espacio de nivel '+v+')':x.da.esp===0?' (espacio de nivel '+v*x.paga.por+')':'')));
 }
 function descansoCorto(f,dados,ctx){
   if(muerto(f))return no('muerto');const g=copia(f);let cura=0;
   for(const x of Array.isArray(dados)?dados:[]){const q=dg(g)[x&&x.c];if(!q||q.quedan<1)return no('sin_dados');const v=Number(x.v);if(!Number.isInteger(v)||v<1||v>q.d)return no('dado_invalido');
-    g.dgUsados[x.c]++;cura+=Math.max(0,v+mod(g.car.con));}
+    g.dgUsados[x.c]++;cura+=Math.max(1,v+mod(g.car.con));}   // cada dado recupera como mínimo 1
   g.hp=Math.min(hpMax(g),g.hp+cura);for(const i of g.inventario)if(i.uso&&i.rec==='corto')i.ug=0;   // cargas de descanso corto
-  g.pactUsados=0;for(const r of g.recursos){if(r.rec==='corto')r.uso=0;else if(r.cor)r.uso=Math.max(0,r.uso-r.cor);}g.activos={};
+  g.pactUsados=0;for(const r of g.recursos){if(r.rec==='corto')r.uso=0;else if(r.cor)r.uso=Math.max(0,r.uso-r.cor);else if(r.tras&&r.uso>=r.max)r.uso=Math.max(0,r.max-1);}g.activos={};   // tras: si no queda ninguna carga, el descanso corto da una
+  if(nivelClase(g,'explorador')>=10)g.agot=Math.max(0,g.agot-1);   // Infatigable: un nivel de cansancio menos
   decMarcar(g,'corto');
   return ok(anota(g,ctx,'descanso corto','+'+cura+' PG'));
 }
 function descansoLargo(f,ctx){
-  if(muerto(f))return no('muerto');const g=copia(f);g.hp=hpMax(g);let gasto=0;for(const q of Object.values(dg(g)))gasto+=q.usados;
-  let recup=Math.max(1,Math.floor(nivel(g)/2));
-  for(const c of Object.keys(g.dgUsados)){const r=Math.min(g.dgUsados[c],recup);g.dgUsados[c]-=r;recup-=r;}
-  g.slotsUsados=g.slotsUsados.map(()=>0);g.pactUsados=0;for(const r of g.recursos)if(r.rec)r.uso=0;g.agot=Math.max(0,g.agot-1);g.activos={};for(const i of g.inventario)if(i.uso&&i.rec)i.ug=0;   // las cargas que se recuperan con descanso corto o largo vuelven solas
+  if(muerto(f))return no('muerto');const g=copia(f);g.hp=hpMax(g);g.temp=0;for(const c of Object.keys(g.dgUsados))g.dgUsados[c]=0;   // todos los PG y todos los dados de golpe; los PG temporales se pierden
+  g.slotsUsados=g.slotsUsados.map(()=>0);delete g.slotsMas;g.pactUsados=0;for(const r of g.recursos)if(r.rec)r.uso=r.tras?Math.max(0,r.max-r.tras):0;g.agot=Math.max(0,g.agot-1);g.activos={};for(const i of g.inventario)if(i.uso&&i.rec)i.ug=0;   // las cargas que se recuperan con descanso corto o largo vuelven solas
   if(g.lin&&g.lin.insp)g.insp=true;   // Ingenioso (humano): inspiración heroica tras el descanso largo
+  g.inventario=g.inventario.filter(i=>!(i.tmp&&/^elixir experimental: /.test(fold(i.n))));   // los elixires del alquimista duran hasta el final del descanso largo
+  g.mnt=g.mnt.filter(m=>m.comp!=='canon'&&m.comp!=='canon_b');   // el cañón dura una hora
   g.maesCambio=1;   // Maestría con armas: tras el descanso largo se puede cambiar una de las elegidas
+  for(const q of DEC_REGLAS)if(q.mom.every(m=>m==='corto'))delete g.dec[q.id];   // lo que solo se decide tras un descanso corto ya no espera
   decMarcar(g,'largo');
   return ok(anota(g,ctx,'descanso largo',''));
 }
@@ -921,7 +1291,7 @@ function subir(f,op,camp,ctx){
   g.hp=Math.min(hpMax(g),g.hp+Math.max(1,hp+mod(g.car.con)));
   return ok(anota(g,ctx,'subida',op.c+' '+nc));
 }
-function bajar(f,ctx){if(f.origen==='campana')return no('bloqueado');if(!f.niveles.length)return no('sin_niveles');const g=copia(f);g.niveles.pop();g.hp=Math.min(g.hp,hpMax(g));return ok(anota(g,ctx,'bajada',''));}
+function bajar(f,ctx){if(f.origen==='campana')return no('bloqueado');if(!f.niveles.length)return no('sin_niveles');const g=copia(f);g.niveles.pop();carDeshacer(g);g.hp=Math.min(g.hp,hpMax(g));return ok(anota(g,ctx,'bajada',''));}
 const EDIT=['nombre','especie','trasfondo','notas','subclase','tamano'];
 const IDENT=['especie','trasfondo','subclase'];
 /* campos de la ficha que se tocan a mano; en campaña car/xp/niveles quedan bloqueados salvo xp para el máster */
@@ -1101,9 +1471,9 @@ function desdeRoliando(t,res){
      propuesta  → el cambio queda pendiente hasta que el máster lo acepte o lo rechace
      bloqueado  → solo el máster
    El jugador trabaja sobre la vista (valores aprobados + sus propuestas); el resto de la aplicación usa los valores aprobados. */
-const GRUPO_DE={muertes:'pg',hp:'pg',temp:'pg',agot:'pg',dgUsados:'gasto',bon:'gasto',slotsUsados:'gasto',pactUsados:'gasto',recursos:'gasto',activos:'gasto',maestrias:'gasto',maesCambio:'gasto',formas:'gasto',eleg:'progreso',dec:'gasto',nombre:'identidad',ret:'identidad',rsinc:'texto',especie:'identidad',trasfondo:'identidad',
+const GRUPO_DE={muertes:'pg',hp:'pg',temp:'pg',agot:'pg',dgUsados:'gasto',bon:'gasto',slotsUsados:'gasto',slotsMas:'gasto',pactUsados:'gasto',recursos:'gasto',activos:'gasto',maestrias:'gasto',maesCambio:'gasto',formas:'gasto',eleg:'gasto',dec:'gasto',nombre:'identidad',ret:'identidad',rsinc:'texto',especie:'identidad',trasfondo:'identidad',
   ca:'datos',vel:'datos',vis:'datos',notas:'texto',subclase:'identidad',tamano:'identidad',insp:'pg',muerte:'pg',inventario:'inventario',mnt:'inventario',mntImg:'identidad',libros:'texto',mon:'monedas',conjuros:'conjuros',niveles:'progreso',car:'progreso',dotes:'progreso',xp:'progreso',concedidas:'progreso',
-  habil:'progreso',salvac:'progreso',ataques:'datos',rasgos:'datos',otras:'datos',magia:'conjuros',defensas:'pg',pers:'texto',lin:'identidad',pgn:'progreso',esinc:'texto'};
+  habil:'progreso',salvac:'progreso',ataques:'datos',rasgos:'datos',otras:'datos',magia:'conjuros',defensas:'pg',pers:'texto',lin:'identidad',pgn:'progreso',esinc:'texto',dacj:'texto'};
 const POLITICAS=['libre','propuesta','bloqueado'];
 const POLITICAS_DEFECTO={pg:'libre',gasto:'libre',texto:'libre',identidad:'libre',inventario:'propuesta',monedas:'propuesta',conjuros:'propuesta',datos:'propuesta',progreso:'bloqueado'};
 const MAX_PEND=30;
@@ -1192,7 +1562,7 @@ const MON=['pc','pp','pe','po','ppt'];
 function pesoKg(v){v=Number(v);return Number.isFinite(v)?Math.round(Math.min(9999,Math.max(0,v))*1000)/1000:0;}
 function ubInv(i){return i.ub==='equipado'||i.ub==='mochila'?i.ub:i.eq?'equipado':'mochila';}
 function invAnadir(f,x){const g=copia(f),n=txt(x&&x.n,80);if(!n)return no('vacio');if(g.inventario.length>=200)return no('demasiados');
-  const lib=!!x.lib,e=lib?null:g.inventario.find(i=>!i.lib&&i.n.toLowerCase()===n.toLowerCase());const q=lib?1:int(x.q,1,99999,1);   // un libro (lib) es un ejemplar propio, con su texto: nunca se suma a otro del mismo nombre
+  const lib=!!x.lib,e=lib?null:g.inventario.find(i=>!i.lib&&!i.imb&&!i.pac&&!i.tmp&&i.n.toLowerCase()===n.toLowerCase());const q=lib?1:int(x.q,1,99999,1);   // un libro (lib) es un ejemplar propio, con su texto: nunca se suma a otro del mismo nombre
   if(e){e.q=Math.min(99999,e.q+q);if(!e.peso&&x.peso!=null)e.peso=pesoKg(x.peso);}else g.inventario.push({id:'i'+Math.random().toString(36).slice(2,8),n,q,nota:txt(x.nota,200),peso:pesoKg(x.peso),ub:ubInv(x),eq:ubInv(x)==='equipado',sint:!!x.sint,uso:int(x.uso,0,999,0),ug:0,rec:['alba','corto','largo'].includes(x.rec)?x.rec:'',mun:!!x.mun,...(lib?{lib:true}:{})});
   const pag=lib&&Array.isArray(x.pag)?x.pag:[];   // un libro que llega ya escrito (Mi contenido): cada ejemplar lleva su copia del texto
   if(pag.length){if(Object.keys(g.libros).length>=MAX_LIBROS)return no('demasiados');
@@ -1205,7 +1575,7 @@ function invUsar(f,id,delta){const g=copia(f),e=g.inventario.find(i=>i.id===id);
   if(!e.uso)return no('sin_usos');if(delta>0&&e.ug>=e.uso)return no('agotado');e.ug=Math.max(0,Math.min(e.uso,e.ug+delta));return ok(g);}
 function invRecargar(f,id){const g=copia(f),e=g.inventario.find(i=>i.id===id);if(!e)return no('no_existe');e.ug=0;return ok(g);}
 /* equipado / sintonizado: lo equipado y sintonizado se marca en la lista; caben 3 objetos sintonizados, y más en el Artífice (4 a nivel 10, 5 a nivel 14 y 6 a nivel 18) */
-const sintMax=f=>{const n=nivelClase(f,'artifice');return n>=18?6:n>=14?5:n>=10?4:3;};
+const sintMax=f=>{const n=nivelClase(f,'artifice');return n>=18?6:n>=14?5:n>=10||nivelClase(f,'picaro')>=13&&fold(f.subclase||'')==='ladron'?4:3;};   // el Ladrón, 4 desde el 13 (Usar objeto mágico)
 function invMarcar(f,id,campo,val){const g=copia(f),e=g.inventario.find(i=>i.id===id);if(!e||!['eq','sin'].includes(campo)||e.dia)return no('no_existe');
   if(campo==='sin'&&val&&!e.sin&&g.inventario.filter(i=>i.sin).length>=sintMax(g))return no('demasiados');e[campo]=!!val;if(campo==='eq')e.ub=val?'equipado':'mochila';return ok(g);}
 /* ubicación: 'equipado' o 'mochila' (mantiene eq al día) */
@@ -1272,7 +1642,7 @@ function monturaImg(f,id,url){const g=copia(f);if(!g.mnt.some(x=>x.id===id))retu
    opts.peso(i) = kg de una unidad (el del compendio, que manda sobre el copiado en la ficha). El diario y los contenedores con cosas dentro no se pasan. */
 function monturaPasar(f,id,itemId,q,dir,opts){const g=copia(f),m=g.mnt.find(x=>x.id===id);if(!m)return no('no_existe');
   if(dir==='a'){const e=g.inventario.find(i=>i.id===itemId);if(!e)return no('no_existe');if(e.dia)return no('simbolico');
-    if(e.lib||g.libros[itemId])return no('libro');   // su texto va con el objeto en la ficha, no en el inventario de la montura
+    if(e.imb||e.pac||e.tmp)return no('obra');if(e.lib||g.libros[itemId])return no('libro');   // su texto va con el objeto en la ficha, no en el inventario de la montura
     if(g.inventario.some(i=>i.en===itemId))return no('contiene');
     q=int(q,1,e.q,e.q);const peso=pesoKg(opts&&opts.peso?opts.peso(e):e.peso);
     if(monPeso(m)+peso*q>m.cap+1e-9)return no('montura_llena');
@@ -1339,7 +1709,89 @@ const DECISIONES=[
    cierra(g){g.maesCambio=0;}},
   {id:'formas',mom:['largo','nivel'],   // formas de Forma salvaje que faltan por elegir (fichas anteriores al asistente o que lo dejaron para después)
    pend(f,datos){const c=formasCupo(f,datos);if(!c.n)return null;const q=c.n-f.formas.length;return q>0?{n:'Formas de Forma salvaje',txt:'Te faltan '+q+(q===1?' forma':' formas')+' por elegir: bestias de VD '+vdTxt(c.vd)+' o menos'+(c.vuelo?'':', sin vuelo')+'.'}:null;},
-   cierra(g){}}];
+   cierra(g){}},
+  {id:'cj-faltan',mom:['largo','nivel'],   // huecos de conjuros y trucos sin usar: el elegido que pasó a ser siempre preparado, el cambio de terreno o una ficha anterior
+   pend(f,datos){if(f.dec['cj-omitidos'])return null;const q=conjurosFaltan(f,datos);if(!q)return null;
+     const p=[q.tr?q.tr+(q.tr===1?' truco':' trucos'):'',q.pr?q.pr+(q.pr===1?' conjuro preparado':' conjuros preparados'):''].filter(Boolean).join(' y ');return {n:'Conjuros por elegir',txt:'Te '+(q.tr+q.pr===1?'falta ':'faltan ')+p+' por elegir. Los que te dan la clase, la subclase o la especie no cuentan.'};},
+   cierra(g){g.dec['cj-omitidos']=1;}},
+  {id:'trasfondo-hab',mom:['nivel'],   // las habilidades de Soldado, Animador y Erudito se perdían al crear el personaje
+   pend(f){if(f.dec['tf-omitidos'])return null;const l=trasfondoFalta(f);return l.length?{n:'Habilidades del trasfondo',txt:'Tu trasfondo ('+f.trasfondo+') te da competencia en '+l.map(h=>HAB_NOM[h]).join(' y ')+' y no la tienes anotada.'}:null;},
+   cierra(g){g.dec['tf-omitidos']=1;}},
+  {id:'n1-faltan',mom:['nivel'],   // elecciones de clase que el creador no pedía (estilo de combate, pericia, invocación, orden divina…)
+   pend(f,datos){if(f.dec['n1-omitidos'])return null;const l=claseFalta(f,datos);return l.length?{n:'Elecciones de clase pendientes',txt:'Tu clase te deja elegir y aún no está en la hoja: '+l.map(p=>p.tit+(p.n>1?' ('+p.n+')':'')).join(', ')+'.'}:null;},
+   cierra(g){g.dec['n1-omitidos']=1;}}];
+const TRASFONDO_HAB={soldado:['atletismo','intimidacion'],animador:['acrobacias','interpretacion'],erudito:['arcanos','historia']};
+const trasfondoFalta=f=>(TRASFONDO_HAB[fold(f.trasfondo||'')]||[]).filter(h=>!f.habil[h]);
+function trasfondoHab(f){const g=copia(f);for(const h of trasfondoFalta(f))g.habil[h]=1;return ok(g);}
+/* Lo que las clases han pedido elegir hasta su nivel y no está en la hoja: [{id,t,n,cls,tit…}], con el mismo formato que las peticiones de nivel. Con varias clases se juntan las de todas. */
+function claseFalta(f,datos){
+  const out=[],L=new Map(),cl=Object.entries(clases(f)).filter(([c])=>datos&&datos[c]);let per=0,est=0,cls='';
+  for(const [c,lv] of cl){const d=datos[c],O=ORDENES[c];cls=cls||d.n;
+    if(O&&!f.rasgos.some(r=>fold(r.n).startsWith(fold(O.n)+': ')))out.push({id:out.some(p=>p.id==='orden')?'orden:'+c:'orden',t:'opcion',oid:'orden',n:1,et:O.n,tit:O.n,ops:O.ops});
+    for(let i=1;i<=lv;i++)for(const e of eventosNivel(d,f.subclase,i,f.eleg)){
+      for(const x of e.da||[])if(x.repeSalv&&salvaFalta(f))out.push(pideSalva(f,x));
+      for(const p of e.pide||[]){
+        if(p.opc)continue;if(p.t==='pericia'&&!p.de)per+=p.n;if(p.t==='estilo')est+=p.n;
+        if(p.t==='lista'){const q=L.get(p.et);L.set(p.et,{...p,n:p.n+(q?q.n:0),cls:p.cls||d.n,nvc:lv});}}}}
+  if(!cl.length)return out;
+  for(const o of opcionalesDe(f)){const p=o.x.pide;if(!p||f.eleg['op_'+p.id])continue;out.push({...p,cls:datos[o.c]&&datos[o.c].n||o.c,nvc:o.lv,guarda:'op_'+p.id});}   // la maniobra de Técnica superior va aparte de las de la subclase
+  const hay=HABIL.filter(([h])=>f.habil[h]===2).length,sin=HABIL.filter(([h])=>f.habil[h]===1).length;
+  if(per>hay&&sin)out.push({id:'pericia',t:'pericia',n:Math.min(per-hay,sin),cls,tit:'Pericia'});
+  const ne=f.dotes.filter(x=>ESTILOS.includes(fold(x).replace(/ \(20\d\d\)$/,''))).length;if(est>ne)out.push({id:'estilo',t:'estilo',n:est-ne,cls,tit:'Estilo de combate'});
+  {const E=estiloTrucos(f);if(E.length){const n=Math.min(2,trucosFalta(f,datos)-trucosCupo(f,datos));if(n>0)out.push({id:'estilo.tr',t:'truco',n,cls:E[0].cls,tit:E[0].n+': trucos'});}}
+  for(const [et,p] of L){const op=opcionalesDe(f).some(o=>o.x.pide&&o.x.pide.et===et&&f.eleg['op_'+o.x.pide.id])?1:0,n=p.n+op-f.rasgos.filter(r=>fold(r.n).startsWith(fold(et)+': ')).length;if(n>0)out.push({...p,id:'lista:'+slugE(et),n,tit:p.tit||et});}
+  for(const [k,x] of Object.entries(OPC_EF)){if(!x.pide||!f.rasgos.some(r=>{const n=fold(r.n);return n.startsWith('invocacion: ')&&opcClave(n.slice(12))===k;}))continue;   // lo que pide una invocación que ya tiene (también si ha llegado sustituyendo a otra)
+    for(const p of x.pide){const n=p.n>1?Array.from({length:p.n},(_,i)=>f.eleg[p.guarda+(i+1)]).filter(y=>!y||!f.conjuros.some(z=>fold(z)===fold(y))).length:f.eleg[p.guarda]?0:1;if(n===p.n)out.push({...p});}}
+  if(f.rasgos.some(r=>fold(r.n)==='invocacion: lecciones de los primeros'))out.push({...LECCION});   // elegida antes de que se pudiera decir qué dote da
+  for(const k of DOTE_PEND)if(f.eleg[k]){const g=doteGrupo(f,k);if(g)out.push(g);}
+  return out;
+}
+/* Mente de hierro: quien ya era competente en esa salvación gana otra. Se sabe por la cuenta: las de la primera clase no están en f.salvac y cada Resiliente suma una. */
+const pideSalva=(f,x)=>({id:'salva',t:'salva',n:1,ops:x.repeSalv.filter(a=>!salvas(f).includes(a)),tit:'Mente de hierro: ya eras competente en esa salvación, elige otra'});
+const salvaFalta=f=>{const b=f.niveles[0]?CLASES[f.niveles[0].c].sv:[];return f.salvac.filter(a=>!b.includes(a)).length<1+f.dotes.filter(d=>fold(d)==='resiliente').length;};
+/* Lo que pide una dote que llegó fuera de una subida, todo junto: {id,t:'grupo',tit,pide,da,dotes}. Iniciado en la magia pide primero la lista (f.eleg[k+'l']) y luego sus conjuros. */
+function doteGrupo(f,k){
+  const n=f.eleg[k],l=f.eleg[k+'l'],q=doteDa(f,{n},nivel(f),l?{'dote.lista':[l]}:{}),pide=(DOTE_EF[doteClave(n)]||{}).lista?q.pide.filter(p=>l?p.id!=='dote.lista':p.id==='dote.lista'):q.pide.filter(p=>p.n);
+  return pide.length?{id:k,t:'grupo',n:pide.reduce((s,p)=>s+p.n,0),tit:'Dote '+n,pide,da:q.da,dotes:[{n,pre:'dote.'}],l}:null;
+}
+function doteElegir(f,k,sel,datos){   // sel = {pick,lv}, como en elegir
+  const q=DOTE_PEND.includes(k)&&f.eleg[k]&&doteGrupo(f,k);if(!q)return no('no_existe');
+  if(nivelFalta(q,sel).length)return no('faltan_elecciones');
+  if(q.pide.some(p=>p.id==='dote.lista')){const g=copia(f);g.eleg[k+'l']=sel.pick['dote.lista'][0];return ok(g);}
+  const r=elegir(f,q,{...sel,pick:{...sel.pick,...(q.l?{'dote.lista':[q.l]}:{})}},datos);if(!r.ok)return r;
+  const g=copia(r.f);delete g.eleg[k];delete g.eleg[k+'l'];return ok(g);
+}
+const trucosMI=f=>new Set(f.rasgos.filter(r=>/^iniciado en la magia/.test(fold(r.n))).flatMap(r=>((/Trucos: ([^.]*)\./.exec(r.txt)||[])[1]||'').split(', ').map(fold)));   // los trucos del Iniciado en la magia no son de los de la clase
+/* Lo que cada clase del personaje deja llevar: [{c, n, lv, tr trucos, pr preparados (null si no se sabe), max nivel de conjuro más alto con esa clase sola, cls listas de donde salen, libro}] */
+function cupoClases(f,datos){
+  const out=[];
+  for(const [c,lv] of Object.entries(clases(f))){
+    const d=datos&&datos[c],fila=d&&d.prog&&d.prog.filas&&d.prog.filas[lv-1];if(!fila||!fila.v)continue;
+    const max=nivelConjMax({...f,niveles:f.niveles.filter(n=>n.c===c)}),o={c,n:d.n,lv,tr:typeof fila.v.trucos==='number'?fila.v.trucos:0,pr:typeof fila.v.preparados==='number'?fila.v.preparados:prepFormula(f,d,lv),max,cls:[d.n],libro:false};
+    if(o.pr!=null&&!max)o.pr=0;
+    if(o.tr&&(ORDENES[c]&&f.rasgos.some(r=>['orden primigenia: naturalista','orden divina: taumaturgo'].includes(fold(r.n))&&fold(r.n).startsWith(fold(ORDENES[c].n)))))o.tr++;
+    for(let i=1;i<=lv;i++)for(const e of eventosNivel(d,f.subclase,i,f.eleg))for(const p of e.pide||[]){
+      if(p.t==='libro')o.libro=true;else if(p.t==='truco'&&o.tr)o.tr+=p.n;else if(p.t==='conjuro'&&!p.siempre&&o.pr!=null&&!d.prog.prep)o.pr+=p.n;
+      if((p.t==='truco'||p.t==='conjuro')&&p.cls&&p.cls!=='*'&&!p.siempre)for(const k of [].concat(p.cls))if(!o.cls.includes(k))o.cls.push(k);}
+    if(o.tr||o.pr!=null)out.push(o);
+  }
+  return out;
+}
+/* Cuántos conjuros puede llevar preparados (los siempre preparados no cuentan) y cuántos lleva: {n, hay} o null si no se sabe (sin datos o sin conjuros). Con varias clases, la suma de todas. */
+function preparadosCupo(f,datos){
+  const L=cupoClases(f,datos).filter(o=>o.pr!=null);if(!L.length)return null;
+  return {n:L.reduce((s,o)=>s+o.pr,0),hay:f.conjuros.filter(x=>f.magia.niv[x]&&f.magia.prep.includes(x)&&!f.magia.sp.includes(x)).length};
+}
+const trucosCupo=(f,datos)=>cupoClases(f,datos).reduce((s,o)=>s+o.tr,0),estiloTrucos=f=>Object.entries(ESTILO_TRUCOS).filter(([k,x])=>nivelClase(f,x.c)&&tieneDote(f,k)).map(([,x])=>x);
+/* los trucos que faltan en total: los de las clases y los dos de Guerrero druídico o Guerrero bendito */
+function trucosFalta(f,datos){const mi=trucosMI(f);return trucosCupo(f,datos)+2*estiloTrucos(f).length-f.conjuros.filter(n=>!f.magia.sp.includes(n)&&!mi.has(fold(n))&&!f.magia.niv[n]).length;}
+/* Cuántos trucos y conjuros preparados puede elegir y aún no ha elegido: {tr,pr,de} o null si no falta ninguno. de = las clases de donde pueden salir (cupoClases).
+   Con varias clases no se sabe de cuál es cada conjuro: se mira el total. Los que preparan de un libro (mago) o según un modificador eligen cuáles en la hoja. */
+function conjurosFaltan(f,datos){
+  const de=cupoClases(f,datos);if(!de.length)return null;
+  const q=preparadosCupo(f,datos),tr=clamp(trucosFalta(f,datos),0,trucosCupo(f,datos)),pr=q&&(de.length>1||!de[0].libro)?Math.max(0,q.n-q.hay):0;
+  return tr||pr?{tr,pr,de}:null;
+}
 /* Decisiones que salen del manual (comprobadas con el texto de los rasgos del Manual del Jugador 2024): qué rasgo de clase da una elección y cuándo.
    [id, cuándo ('largo'|'corto'|'nivel' o varios), clase, nivel mínimo de esa clase, título, texto, pestaña de la hoja donde se hace, subclase (trozo del nombre), dote (trozo del nombre)].
    Al terminar ese descanso (o al subir de nivel en esa clase) la decisión queda anotada en f.dec hasta que se resuelva o se renuncie a ella. La hoja no modela todavía estas elecciones: el asistente avisa y lleva a la pestaña. */
@@ -1351,11 +1803,17 @@ const DEC_REGLAS=[
   ['cj-prep-explorador','largo','explorador',1,'Conjuros preparados','Tras el descanso largo puedes sustituir un conjuro de tu lista por otro de explorador para el que tengas espacios.','conjuros'],
   ['cj-prep-artifice','largo','artifice',1,'Conjuros preparados','Tras el descanso largo puedes cambiar los conjuros que tienes preparados por otros de la lista de artífice. Preparas tantos como tu modificador por Inteligencia más la mitad de tu nivel de artífice (mínimo 1).','conjuros'],
   ['artifice-imbuir','largo','artifice',2,'Imbuir objeto','Tras el descanso largo puedes tocar objetos no mágicos e imbuirlos con tus infusiones, sin pasar del máximo de objetos imbuidos de tu nivel.','rasgos'],
+  ['artifice-almacenado','largo','artifice',11,'Objeto con conjuro almacenado','Tras el descanso largo puedes guardar un conjuro de artífice de nivel 1 o 2 en un arma o un canalizador mágico.','rasgos'],
+  ['artifice-elixir','largo','artifice',3,'Elixires experimentales','Tras el descanso largo preparas tus elixires: tira un d6 por cada uno para ver qué hacen.','rasgos','alquimista'],
+  ['brujo-grimorio','corto,largo','brujo',1,'Libro de las sombras','Al terminar un descanso puedes conjurar otro libro con otros trucos y rituales.','conjuros'],
   ['artifice-armadura','corto,largo','artifice',3,'Modelo de armadura','Tras un descanso corto o largo puedes cambiar el modelo de tu Armadura arcana (Guardián o Infiltrador).','rasgos','armero'],
   ['truco-mago','largo','mago',1,'Truco de mago','Tras el descanso largo puedes sustituir uno de tus trucos por otro truco de mago.','conjuros'],
   ['mago-maestria-cj','largo','mago',18,'Maestría sobre conjuros','Tras el descanso largo puedes estudiar tu libro y sustituir uno de esos conjuros por otro del mismo nivel que cumpla los requisitos.','conjuros'],
   ['druida-formas','largo','druida',2,'Formas de Forma salvaje','Tras el descanso largo puedes reemplazar una de tus formas conocidas por otra que cumpla los requisitos.','rasgos'],
+  ['druida-terreno','largo','druida',3,'Terreno del círculo','Tras el descanso largo eliges el tipo de terreno: árido, polar, templado o tropical. Cambian tus conjuros de círculo.','conjuros','circulo de la tierra'],
   ['barbaro-aspecto','largo','barbaro',6,'Aspecto de lo salvaje','Tras el descanso largo puedes cambiar la opción elegida de Aspecto de lo salvaje.','rasgos','corazon salvaje'],
+  ['explorador-bestia','largo','explorador',3,'Compañero primigenio','Tras el descanso largo puedes invocar otra bestia primigenia: de tierra firme, de los mares o del cielo.','rasgos','senor de las bestias'],
+  ['barbaro-tormenta','nivel','barbaro',4,'Aura de tormenta','Al subir de nivel puedes cambiar el entorno de tu aura: desierto, mar o tundra.','rasgos','heraldo de las tormentas'],
   ['explorador-presa','corto,largo','explorador',3,'El cazador y la presa','Tras un descanso corto o largo puedes cambiar la opción elegida por la otra.','rasgos','cazador'],
   ['explorador-tacticas','corto,largo','explorador',7,'Tácticas defensivas','Tras un descanso corto o largo puedes cambiar la opción elegida por la otra.','rasgos','cazador'],
   ['mago-recuperacion','corto','mago',1,'Recuperación arcana','Tras el descanso corto puedes recuperar espacios de conjuro gastados (una vez al día).','combate'],
@@ -1368,8 +1826,8 @@ const DEC_REGLAS=[
   ['truco-druida','nivel','druida',2,'Truco de druida','Al subir de nivel puedes sustituir un truco por otro de la lista de druida.','conjuros'],
   ['truco-artifice','nivel','artifice',2,'Truco de artífice','Al subir de nivel puedes sustituir un truco por otro de la lista de artífice.','conjuros'],
   ['artifice-infusiones','nivel','artifice',3,'Infusiones de artífice','Al subir de nivel puedes sustituir una de tus infusiones por otra para la que cumplas los requisitos.','rasgos'],
-  ['mago-libro','nivel','mago',2,'Libro de conjuros','Al subir de nivel añade dos conjuros de mago a tu libro de conjuros.','conjuros'],
   ['brujo-invocaciones','nivel','brujo',2,'Invocaciones sobrenaturales','Al subir de nivel puedes sustituir una de tus invocaciones por otra para la que cumplas las condiciones.','rasgos'],
+  ['brujo-arcanum','nivel','brujo',12,'Arcanum místico','Al subir de nivel puedes sustituir un conjuro de arcanum por otro de brujo del mismo nivel.','conjuros'],
   ['hechicero-metamagia','nivel','hechicero',2,'Metamagia','Al subir de nivel puedes sustituir una opción de metamagia por otra que no conozcas.','rasgos'],
   ['guerrero-estilo','nivel','guerrero',2,'Estilo de combate','Al subir de nivel puedes sustituir la dote de estilo de combate elegida por otra.','rasgos'],
   ['guerrero-druidico','nivel','explorador',2,'Guerrero druídico','Al subir de nivel puedes sustituir uno de los trucos de druida de este estilo por otro.','conjuros','','guerrero druidico'],
@@ -1377,20 +1835,47 @@ const DEC_REGLAS=[
   ['bardo-descubrimientos','nivel','bardo',6,'Descubrimientos mágicos','Al subir de nivel puedes reemplazar uno de los conjuros elegidos por otro que cumpla los requisitos.','conjuros','conocimiento'],
   ['arcano-guerrero','nivel','guerrero',3,'Truco de Caballero arcano','Al subir de nivel puedes reemplazar uno de tus trucos por otro de la lista de mago.','conjuros','caballero arcano'],
   ['arcano-picaro','nivel','picaro',3,'Truco de Embaucador arcano','Al subir de nivel puedes sustituir uno de tus trucos (excepto mano de mago) por otro de mago.','conjuros','embaucador arcano'],
+  ['bardo-pericia','nivel','bardo',4,'Versatilidad bárdica','Puedes pasar la pericia de una de tus habilidades a otra en la que seas competente.','resumen','','','','versatilidad bardica'],
+  ['explorador-estilo','nivel','explorador',4,'Versatilidad marcial','Puedes sustituir tu estilo de combate por otro.','rasgos','','','','versatilidad marcial'],
+  ['paladin-estilo','nivel','paladin',4,'Versatilidad marcial','Puedes sustituir tu estilo de combate por otro.','rasgos','','','','versatilidad marcial'],
+  ['guerrero-maniobra','nivel','guerrero',4,'Versatilidad marcial','Puedes sustituir una de tus maniobras por otra.','rasgos','','','','versatilidad marcial'],
   ['truco-alto-elfo','largo','',0,'Truco del Alto elfo','Tras el descanso largo puedes sustituir el truco de tu linaje élfico por otro truco de la lista de mago.','conjuros','','','alto']   // de la especie, no de la clase: el 10.º dato es el linaje
-].map(([id,mom,cls,nv,n,txt,tab,sub,dote,lin])=>({id,mom:mom.split(','),cls,nv,n,txt,tab,sub:sub||'',dote:dote||'',lin:lin||''}));
-const decAplica=(f,r)=>nivelClase(f,r.cls)>=r.nv&&(!r.sub||fold(f.subclase||'').includes(r.sub))&&(!r.dote||f.dotes.some(d=>fold(d).includes(r.dote)))&&(!r.lin||(fold(f.especie||'')==='elfo'&&f.lin.v.linaje===r.lin));
+].map(([id,mom,cls,nv,n,txt,tab,sub,dote,lin,opc])=>({id,mom:mom.split(','),cls,nv,n,txt,tab,sub:sub||'',dote:dote||'',lin:lin||'',opc:opc||''}));   // opc: rasgo opcional que la da, solo en los niveles con mejora de característica
+const decAplica=(f,r)=>nivelClase(f,r.cls)>=r.nv&&(!r.sub||fold(f.subclase||'').includes(r.sub))&&(!r.dote||f.dotes.some(d=>fold(d).includes(r.dote)))&&(!r.lin||(fold(f.especie||'')==='elfo'&&f.lin.v.linaje===r.lin))&&(!r.opc||opcionalesDe(f).some(o=>o.c===r.cls&&opcionalN(o.n)===r.opc));
+const ESTILO_DEC=['guerrero-estilo','explorador-estilo','paladin-estilo'];
+const decSinUso=(f,id)=>{if(id==='artifice-elixir'){const q=f.recursos.find(x=>x.a==='artifice:elixir');return !q||q.uso>=q.max;}if(DEC_GUARDA[id]&&!DEC_GUARDA[id].some(k=>f.eleg[k]))return true;if(ESTILO_DEC.includes(id)&&!f.dotes.some(x=>ESTILOS.includes(fold(x))))return true;if(id==='guerrero-maniobra'&&!f.rasgos.some(x=>fold(x.n).startsWith('maniobra: ')))return true;const q=REC_ESP[id]&&recEspacios(f,id);return !!q&&(!q.libre||!q.gastados.some(Boolean));};   // recuperar espacios: ni con el uso gastado ni sin espacios que recuperar
 /* anota en g.dec las decisiones que se abren ahora: mom 'largo'|'corto' (todas las clases del personaje) o 'nivel' (solo la clase que sube, cls, y su nuevo nivel nc) */
 function decMarcar(g,mom,cls,nc){
-  for(const r of DEC_REGLAS){if(!r.mom.includes(mom)||!decAplica(g,r))continue;
-    if(mom==='nivel'&&(r.cls!==cls||nc<2||r.nv>nc))continue;
+  if(mom!=='corto')delete g.dec['cj-omitidos'];
+  for(const r of DEC_REGLAS){if(!r.mom.includes(mom)||!decAplica(g,r)||decSinUso(g,r.id))continue;
+    if(mom==='nivel'&&(r.cls!==cls||nc<2||r.nv>nc||r.opc&&!MEJ.includes(nc)&&!(CLASES[cls].mej||[]).includes(nc)))continue;
     g.dec[r.id]=1;}
 }
 function decisiones(f,datos,mom){const out=[];
   for(const d of DECISIONES){if(mom&&!d.mom.includes(mom))continue;const p=d.pend(f,datos);if(p)out.push({id:d.id,mom:d.mom,...p});}
-  for(const r of DEC_REGLAS){if(!f.dec||!f.dec[r.id]||(mom&&!r.mom.includes(mom))||!decAplica(f,r))continue;out.push({id:r.id,mom:r.mom,n:r.n,txt:r.txt,tab:r.tab});}
+  for(const r of DEC_REGLAS){if(!f.dec||!f.dec[r.id]||(mom&&!r.mom.includes(mom))||!decAplica(f,r)||decSinUso(f,r.id))continue;out.push({id:r.id,mom:r.mom,n:r.n,txt:r.txt,tab:r.tab});}
   return out;}
 function decisionCerrar(f,id){const d=DECISIONES.find(x=>x.id===id),r=DEC_REGLAS.find(x=>x.id===id);if(!d&&!r)return no('no_existe');const g=copia(f);if(d)d.cierra(g);else delete g.dec[id];return ok(g);}
+/* Conjuros elegidos por un rasgo y recordados en f.eleg, que se cambian uno a uno: decisión → [claves, sale del libro (mago)] */
+const DEC_GUARDA={'bardo-descubrimientos':['desc1','desc2'],'mago-maestria-cj':['maestria1','maestria2'],'brujo-grimorio':['grtr1','grtr2','grtr3','grri1','grri2']};
+/* Opciones de rasgo que se pueden cambiar al descansar: decisión → id de la opción en f.eleg */
+const DEC_OPCION={'druida-terreno':'terreno','barbaro-aspecto':'aspecto_salvaje','explorador-presa':'cazador_presa','explorador-tacticas':'tacticas','barbaro-tormenta':'tormenta','explorador-bestia':'bestia','artifice-armadura':'modelo'};
+function decOpcion(f,dec,datos){   // → {id, et, v: la elegida, ops:[{v,n}]} o null
+  const id=DEC_OPCION[dec];if(!id)return null;
+  for(const [c,lv] of Object.entries(clases(f)))for(let i=1;i<=lv;i++)for(const e of eventosNivel(datos&&datos[c],f.subclase,i,f.eleg))for(const p of e.pide||[])if(p.t==='opcion'&&p.id===id)return {id,et:p.et||'',v:f.eleg[id]||'',ops:p.ops};
+  return null;
+}
+/* Cambia la opción elegida: se van los conjuros que solo daba la anterior y llegan los de la nueva; el rasgo «Rasgo: Opción» pasa a decir la nueva. */
+function opcionCambiar(f,dec,v,datos,textos){
+  const q=decOpcion(f,dec,datos),o=q&&q.ops.find(x=>x.v===v);if(!o)return no('no_existe');
+  let g=copia(f);const antes=daConjuros(g,datos).map(x=>fold(x[0]));g.eleg[q.id]=v;const nuevos=daConjuros(g,datos),son=new Set(nuevos.map(x=>fold(x[0]))),otra=conjurosAjenos(g),   // los de la especie y los de una dote se quedan
+    fuera=new Set(antes.filter(n=>!son.has(n)&&!otra.has(n)));
+  g.conjuros=g.conjuros.filter(n=>!(fuera.has(fold(n))&&g.magia.sp.includes(n)));
+  for(const [n,lv] of nuevos){if(!g.conjuros.some(x=>fold(x)===fold(n)))g.conjuros.push(n);const c=g.conjuros.find(x=>fold(x)===fold(n));if(lv)g.magia.niv[c]=lv;if(!g.magia.sp.includes(c))g.magia.sp.push(c);}
+  g.dacj=[...new Set([...(g.dacj||[]),...nuevos.map(x=>x[0])])];
+  if(q.et){const r=g.rasgos.find(x=>fold(x.n).startsWith(fold(q.et)+': '));if(r){r.n=txt(q.et+': '+o.n,80);r.txt=opcionTxt(textos,g,datos,r.n);}}
+  delete g.dec[dec];return ok(copia(g));
+}
 function invCantidad(f,id,q){const g=copia(f),e=g.inventario.find(i=>i.id===id);if(!e)return no('no_existe');if(e.dia)return no('simbolico');q=int(q,0,99999,e.q);if(q===0){for(const i of g.inventario)if(i.en===id)i.en='';g.inventario=g.inventario.filter(i=>i.id!==id);delete g.libros[id];}else e.q=q;return ok(g);}
 /* ---- lo que usa el combate ---- */
 /* El combate escribe aquí los PG que tiene la criatura (sin dejar anotación: un golpe no es una edición). */
@@ -1400,8 +1885,17 @@ function fijarEspacios(f,lv,n){const g=copia(f),e=espacios(g);lv=int(lv,1,9);con
   n=int(n,0,total);const normales=Math.min(n,e.slots[lv-1]);g.slotsUsados[lv-1]=normales;if(pa)g.pactUsados=Math.min(pa,n-normales);return ok(g);}
 /* ---------- los dados de un conjuro ----------
    Salen de su texto: el daño («8d6 de daño de fuego») o la curación («recupera… 2d8 más tu modificador»), y lo que suben con un espacio mayor («aumenta en 1d6 por cada nivel por encima de 3»).
-   sp: el conjuro {lv, d}; o: {L: nivel del espacio, nv: nivel del personaje (los trucos), mod: su modificador por aptitud mágica}.
+   sp: el conjuro {lv, d}; o: {L: nivel del espacio, nv: nivel del personaje (los trucos), mod: su modificador por aptitud mágica, trucos: lo que suman sus rasgos (trucosMas)}.
    → {dado, dmg, cura, nota, otro, sube} o null si no hay nada que tirar. otro: {dado, dmg}, un segundo daño que es el que sube (Cuchillo de hielo); sube: si un espacio mayor cambia lo que se tira */
+/* Lo que suman al daño de un truco los rasgos de clase: Descarga agónica (+Carisma al truco elegido) y Lanzamiento potente del druida y del clérigo (+Sabiduría a los trucos de su lista).
+   → [{v, n: truco} | {v, cls: clase}], para conjuroDados (o.trucos) */
+const LANZ_POTENTE={druida:'furia_elemental',clerigo:'golpes_benditos'};
+function trucosMas(f){
+  const out=[];
+  for(const r of f.rasgos){const m=/^invocacion: descarga agonica(?: \((.+)\))?$/.exec(fold(r.n));if(m)out.push({v:mod(f.car.car),n:m[1]||'descarga sobrenatural'});}
+  for(const [c,k] of Object.entries(LANZ_POTENTE))if(nivelClase(f,c)>=7&&f.eleg[k]==='potente')out.push({v:mod(f.car.sab),cls:c});
+  return out.filter(x=>x.v);
+}
 const CONJ_CUANTOS={un:1,una:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6};
 function conjuroDados(sp,o={}){
   const lv=+(sp&&sp.lv)||0,txt0=String(sp&&sp.d||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' '),t=fold(txt0),mas=lv?Math.max(0,int(o.L,lv,9,lv)-lv):0,nv=int(o.nv,1,20,1),tier=nv>=17?4:nv>=11?3:nv>=5?2:1;
@@ -1416,6 +1910,7 @@ function conjuroDados(sp,o={}){
   else if((m=/(?:recupera\w*|restaura\w*)[^.]{0,60}?(\d+)d(\d+)(?:\s*\+\s*(\d+))?(\s*(?:mas|\+) tu modificador)?/.exec(t))){n=+m[1];c=+m[2];k=num(m[3])+(m[4]?mod:0);cura=true;}
   if(!n)return null;
   let nota='',otro=null,sube=false;
+  if(!lv&&!cura)for(const x of o.trucos||[])if(x.n?x.n===fold(sp.n||''):(sp.cls||[]).some(q=>fold(q)===x.cls))k+=x.v;
   if(!lv){if(/mejora de truco/.test(t)){if(/rayos a nivel/.test(t))nota=tier+(tier===1?' rayo':' rayos');else n*=tier;}}
   else{
     const p=/\b(dardo|rayo) adicional por cada nivel/.exec(t);
@@ -1444,18 +1939,20 @@ function conjuroAnadir(f,n,lv){const g=copia(f);n=txt(n,60);if(!n)return no('vac
   const q=int(lv,0,9),t=conjuroTope(g);if(q&&t!==null&&q>t)return no('nivel_superior');   // nunca un conjuro de un nivel que aún no puede lanzar (los trucos, siempre)
   g.conjuros.push(n);if(q)g.magia.niv[n]=q;return ok(g);}
 /* Nivel de conjuro más alto que puede añadirse a la hoja: el que puede lanzar (nivelConjMax); null si el personaje no lanza conjuros (entonces no hay tope). */
-function conjuroTope(f){return magia(f)?nivelConjMax(f):null;}
+function conjuroTope(f){return magia(f)&&!(Object.keys(clases(f)).some(c=>subCast(f,c)&&!castDe(f,c))&&!nivelConjMax(f))?nivelConjMax(f):null;}
 function conjuroQuitar(f,n){const g=copia(f);g.conjuros=g.conjuros.filter(x=>x!==n);return ok(copia(g));}   // copia: normaliza y limpia nivel y preparado del conjuro
 /* Habilidades, salvaciones y magia: todo se deriva de las características y la competencia. */
 const salvas=f=>{const c=f.niveles[0]?CLASES[f.niveles[0].c].sv:[];return AB.filter(a=>c.includes(a)||f.salvac.includes(a));};
-const salvBonus=(f,a)=>mod(f.car[a])+(salvas(f).includes(a)?prof(f):0)+(nivelClase(f,'artifice')>=20?f.inventario.filter(i=>i.sin).length:0);   // Alma de artífice: +1 por objeto sintonizado
+const salvBonus=(f,a)=>mod(f.car[a])+(salvas(f).includes(a)?prof(f):0)+(nivelClase(f,'artifice')>=20?f.inventario.filter(i=>i.sin).length:0)+(nivelClase(f,'paladin')>=6?Math.max(1,mod(f.car.car)):0);   // Alma de artífice: +1 por objeto sintonizado; Aura de protección del paladín: +Carisma (mínimo +1)
 /* Orden primigenia: Naturalista suma a Conocimiento arcano y Naturaleza el modificador por Sabiduría (mínimo +1). */
-const natBono=(f,h)=>(h==='arcanos'||h==='naturaleza')&&f.rasgos.some(r=>fold(r.n)==='orden primigenia: naturalista')?Math.max(1,mod(f.car.sab)):0;
-const habBonus=(f,h)=>mod(f.car[HAB_AB[h]])+prof(f)*(f.habil[h]||0)+natBono(f,h)+bonoDe(f,'hab',h);
+const natBono=(f,h)=>(h==='arcanos'||h==='naturaleza')&&f.rasgos.some(r=>fold(r.n)==='orden primigenia: naturalista')||(h==='arcanos'||h==='religion')&&f.rasgos.some(r=>fold(r.n)==='orden divina: taumaturgo')?Math.max(1,mod(f.car.sab)):0;   // y el Taumaturgo, a Conocimiento arcano y Religión
+const aprendiz=(f,h)=>!f.habil[h]&&nivelClase(f,'bardo')>=2?Math.floor(prof(f)/2):0;   // Aprendiz de mucho: media competencia donde no se tiene
+const habBonus=(f,h)=>mod(f.car[HAB_AB[h]])+prof(f)*(f.habil[h]||0)+aprendiz(f,h)+natBono(f,h)+bonoDe(f,'hab',h);
 const pasiva=(f,h)=>10+habBonus(f,h);
 function magia(f){   // null si el personaje no lanza conjuros
   let hab=f.magia.hab;if(!hab)for(const n of f.niveles){const h=CLASES[n.c].hab||(subCast(f,n.c)||{}).hab;if(h){hab=h;break;}}
-  if(!hab)return null;const pb=prof(f),m=mod(f.car[hab]);return {hab,cd:8+pb+m,atq:pb+m};
+  if(!hab)return null;const pb=prof(f),m=mod(f.car[hab]),inn=f.activos&&f.activos.innata&&nivelClase(f,'hechicero')?1:0,
+    can=f.inventario.reduce((t,i)=>{const q=i.eq&&infVale(f,i);return q&&q.cj?Math.max(t,porNivel(q.cj,nivelClase(f,'artifice'))):t;},0);return {hab,cd:8+pb+m+inn,atq:pb+m+can};   // Canalizador arcano mejorado: +1 o +2 a los ataques de conjuro.   // Hechicería innata activa: +1 a la CD
 }
 function habilidadSet(f,h,v){if(!Object.hasOwn(HAB_AB,h))return no('no_existe');const g=copia(f);v=int(v,0,2);if(v)g.habil[h]=v;else delete g.habil[h];return ok(g);}
 function salvacionSet(f,a,si){if(!AB.includes(a))return no('no_existe');const g=copia(f);g.salvac=AB.filter(x=>x===a?!!si:g.salvac.includes(x));return ok(g);}
@@ -1495,8 +1992,158 @@ function conjuroSustituir(f,viejo,nuevo,lv){const g=copia(f);nuevo=txt(nuevo,60)
   g.conjuros[i]=nuevo;delete g.magia.niv[viejo];if(q)g.magia.niv[nuevo]=q;
   g.magia.prep=g.magia.prep.filter(x=>x!==viejo);if(prep)g.magia.prep.push(nuevo);
   return ok(copia(g));}
+/* Cambia uno preparado por otro que ya está en la hoja (Memorizar conjuro: del libro del mago, que no pierde nada). */
+function conjuroCambiarPrep(f,sale,entra){const g=copia(f);if(!g.conjuros.includes(sale)||!g.conjuros.includes(entra))return no('no_existe');if(g.magia.sp.includes(sale))return no('siempre_preparado');
+  if(!g.magia.prep.includes(sale)||!g.magia.niv[entra]||g.magia.prep.includes(entra))return no('ya_esta');
+  g.magia.prep=g.magia.prep.filter(x=>x!==sale).concat(entra);return ok(copia(g));}
+/* Cambia un conjuro que eligió un rasgo y recuerda f.eleg[clave]: los del libro del mago siguen en él (sin su «siempre preparado»); los demás salen de la hoja. */
+function conjuroCambiarElegido(f,dec,clave,entra,lv){
+  const g=copia(f),L=DEC_GUARDA[dec],viejo=L&&L.includes(clave)&&g.conjuros.find(x=>fold(x)===fold(g.eleg[clave]||'')),libro=dec==='mago-maestria-cj';entra=txt(entra,60);
+  if(!viejo)return no('no_existe');if(!entra)return no('vacio');const ya=g.conjuros.find(x=>fold(x)===fold(entra));
+  if(libro?(!ya||g.magia.sp.includes(ya)||g.magia.niv[ya]!==g.magia.niv[viejo]):ya)return no(ya?'ya_esta':'no_existe');
+  g.magia.sp=g.magia.sp.filter(x=>x!==viejo);g.magia.prep=g.magia.prep.filter(x=>x!==viejo);
+  if(!libro){g.conjuros[g.conjuros.indexOf(viejo)]=entra;const q=int(lv,0,9);if(q)g.magia.niv[entra]=q;}
+  g.magia.sp.push(ya||entra);g.eleg[clave]=ya||entra;delete g.dec[dec];return ok(copia(g));}
+/* ---- Infusiones del artífice (Caldero de Tasha) ----
+   o: a qué se le puede poner (arma, arrojadiza, municion, armadura, tunica = armadura o túnica, escudo, defensa = armadura o escudo, o el nombre del objeto suelto que pide); sin: pide sintonización;
+   mag: bono mágico del arma, la armadura o el escudo; cj: a los ataques de conjuro; uso: cargas que vuelven al alba. Los bonos van por nivel de artífice: [[nivel, bono]…]. */
+const INFUS={'arma mejorada':{o:'arma',mag:[[2,1],[10,2]]},'arma radiante':{o:'arma',sin:1,mag:[[2,1]],uso:4},'arma bumeran':{o:'arrojadiza',mag:[[2,1]]},'tiro de repeticion':{o:'municion',sin:1,mag:[[2,1]]},
+  'armadura resistente':{o:'armadura',sin:1,res:1},'armadura de fuerza magica':{o:'armadura',sin:1,uso:6},'despejamentes':{o:'tunica',uso:4},
+  'armadura de propulsion arcana':{o:'armadura',sin:1,vel:1.5,arma:{n:'Guantelete de propulsión',dano:'1d8',tipo:'fuerza',ab:'fue',alc:'1,5',props:['arrojadiza']}},
+  'defensa mejorada':{o:'defensa',mag:[[2,1],[10,2]]},'escudo de repulsion':{o:'escudo',mag:[[2,1]],sin:1,uso:4},'canalizador arcano mejorado':{o:'Varita',re:/varita|baston|cetro/,sin:1,cj:[[2,1],[10,2]]},
+  'botas del sendero sinuoso':{o:'Botas',re:/bota/,sin:1,parte:'botas'},'yelmo de perspicacia':{o:'Casco',re:/casco|yelmo/,sin:1,parte:'casco',ventaja:'iniciativa'},
+  'anillo de recarga de conjuros':{o:'Anillo',re:/anillo/,sin:1,uso:1},'sirviente homunculo':{o:'Gema de 100 po',re:/gema|cristal|diamante|rubi|zafiro|esmeralda|perla/}};
+const RESIST_INF=['ácido','frío','fuego','fuerza','necrótico','psíquico','radiante','relámpago','trueno','veneno'];
+const porNivel=(L,nv)=>L.reduce((r,[n,v])=>nv>=n?v:r,0);
+const infVale=(f,i)=>{const q=i&&i.imb&&INFUS[fold(i.imb)];return q&&(!q.sin||i.sin)?q:null;};   // la infusión de un objeto, si está funcionando
+const infusiones=f=>f.rasgos.filter(r=>fold(r.n).startsWith('infusion: ')).map(r=>r.n.replace(/^[^:]*: /,''));
+/* → {n: objetos imbuidos a la vez, extra: los 2 más que solo valen para la Armadura arcana (Armero 9), hay, arm: cuántos de ellos son de la armadura} o null */
+function imbuirCupo(f,datos){
+  const lv=nivelClase(f,'artifice'),d=datos&&datos.artifice,fila=d&&d.prog&&d.prog.filas&&d.prog.filas[lv-1],n=fila&&fila.v&&+fila.v.imbuidos||0;if(!n)return null;
+  const L=f.inventario.filter(i=>i.imb);
+  return {n,extra:lv>=9&&/^armero\b/.test(fold(f.subclase||''))?2:0,hay:L.length,arm:L.filter(i=>i.parte||i.eq&&['armadura','tunica','defensa'].includes((INFUS[fold(i.imb)]||{}).o)).length};
+}
+/* Objetos del inventario a los que se les puede poner esa infusión: → {l:[objetos], crear: nombre del objeto suelto que se puede crear, partes:[trozos de la Armadura arcana], replica: nombre del objeto mágico} */
+function imbuirEn(f,inf,eq){
+  const m=/^replicar (.+)$/i.exec(inf);if(m)return {l:[],partes:[],replica:inicial(m[1])};
+  const q=INFUS[fold(inf)];if(!q)return {l:[],partes:[]};const libre=f.inventario.filter(i=>!i.dia&&!i.lib&&!i.imb&&!i.pac&&!i.tmp&&i.q>0),x=i=>eq&&eq(i.n)||{},llano=i=>!x(i).r&&!x(i).mag;
+  const son={arma:i=>x(i).arma,arrojadiza:i=>x(i).arma&&x(i).arma.props.includes('arrojadiza'),municion:i=>x(i).arma&&x(i).arma.props.includes('municion'),armadura:i=>x(i).arm&&x(i).arm.tipo!=='escudo',tunica:i=>x(i).arm&&x(i).arm.tipo!=='escudo'||/tunica/.test(fold(i.n)),
+    escudo:i=>x(i).arm&&x(i).arm.tipo==='escudo',defensa:i=>x(i).arm}[q.o]||(i=>q.re&&q.re.test(fold(i.n)));
+  const armero=nivelClase(f,'artifice')>=9&&/^armero\b/.test(fold(f.subclase||''));
+  return {l:libre.filter(i=>llano(i)&&son(i)),crear:q.re?q.o:'',partes:armero?(q.parte?[q.parte]:q.o==='arma'?['arma']:[]).filter(k=>!f.inventario.some(i=>i.parte===k)):[],replica:''};
+}
+/* Quita lo que un rasgo le puso a un objeto; lo que creó el propio rasgo desaparece y suelta lo que llevaba dentro. */
+function finObra(g,i){
+  const q=INFUS[fold(i.imb||'')];
+  if(i.tmp){for(const z of g.inventario)if(z.en===i.id)z.en='';g.inventario=g.inventario.filter(z=>z!==i);}
+  else{if(q&&q.sin){i.sin=false;i.sint=false;}if(q&&q.uso){i.uso=0;i.ug=0;i.rec='';}for(const k of ['imb','imbR','parte','pac','pacT'])delete i[k];}
+  if(q&&q===INFUS['sirviente homunculo'])g.mnt=g.mnt.filter(m=>m.comp!=='homunculo');
+}
+/* x: {inf, id (objeto del inventario) | crear:1 | parte | replica:{n,s,peso}, res (tipo de daño de Armadura resistente)} */
+function imbuir(f,x,datos,eq){
+  const g=copia(f),inf=infusiones(g).find(n=>fold(n)===fold(x&&x.inf||'')),cu=imbuirCupo(g,datos);if(!inf||!cu)return no('no_existe');
+  if(g.inventario.some(i=>fold(i.imb||'')===fold(inf)))return no('ya_imbuida');
+  const q=INFUS[fold(inf)]||{},en=imbuirEn(g,inf,eq),arm=!!x.parte||['armadura','tunica','defensa'].includes(q.o);
+  if(cu.hay>=cu.n+cu.extra||!(arm&&cu.extra)&&cu.hay-Math.min(cu.extra,cu.arm)>=cu.n)return no('sin_cupo_imb');
+  if(q.res&&!RESIST_INF.includes(x.res))return no('falta_tipo');
+  let i;const nuevo=(n,o)=>{if(g.inventario.length>=200)return null;const e={id:'i'+Math.random().toString(36).slice(2,8),n,q:1,nota:'',peso:0,ub:'equipado',eq:true,sin:false,sint:false,uso:0,ug:0,rec:'',mun:false,cq:null,en:'',tmp:1,...o};g.inventario.push(e);return e;};
+  if(en.replica)i=nuevo(txt(x.replica&&x.replica.n||en.replica,80),{sint:!!(x.replica&&x.replica.s),peso:pesoKg(x.replica&&x.replica.peso)});
+  else if(x.parte){if(!en.partes.includes(x.parte))return no('no_existe');i=nuevo(PARTES[x.parte],{parte:x.parte});}
+  else if(x.crear){if(!en.crear)return no('no_existe');i=nuevo(en.crear,{});}
+  else{i=en.l.some(z=>z.id===x.id)&&g.inventario.find(z=>z.id===x.id);if(!i)return no('no_existe');
+    if(i.q>1){i.q--;i=nuevo(i.n,{...i,id:'i'+Math.random().toString(36).slice(2,8),q:1});delete i.tmp;}}   // de un montón se imbuye uno
+  if(!i)return no('demasiados');
+  i.imb=inf;if(q.res)i.imbR=x.res;if(q.uso){i.uso=q.uso;i.ug=0;i.rec='alba';}
+  if(q.sin)i.sint=true;if(i.sint&&g.inventario.filter(z=>z.sin).length<sintMax(g))i.sin=true;   // al imbuirlo puede sintonizarse en el acto
+  if(q===INFUS['sirviente homunculo'])ponCompa(g,'homunculo');
+  return ok(copia(g));
+}
+function imbuirFin(f,id){const g=copia(f),i=g.inventario.find(x=>x.id===id&&x.imb);if(!i)return no('no_existe');finObra(g,i);return ok(copia(g));}
+/* ---- Elixires del alquimista ---- */
+const ELIXIRES=[['Curación',(f,m)=>'Quien lo bebe recupera 2d4'+(m?sg(m):'')+' PG'],['Rapidez',()=>'+3 m de velocidad caminando durante 1 hora'],['Resiliencia',()=>'+1 a la CA durante 10 minutos'],['Audacia',()=>'1d4 a cada ataque y salvación durante 1 minuto'],['Vuelo',()=>'Velocidad volando de 3 m durante 10 minutos'],['Transformación',()=>'Como alterar el propio aspecto, 10 minutos']];
+/* k: 0 a 5 (lo que sale en el d6, menos uno, o lo elegido); lv: el espacio que se gasta (0 = uno de los del descanso largo) */
+function elixirCrear(f,k,lv,ctx){
+  const e=ELIXIRES[k],q=f.recursos.find(x=>x.a==='artifice:elixir');if(!e||!q)return no('no_existe');let g=copia(f);
+  if(lv){const r=lanzar(g,lv,ctx);if(!r.ok)return r;g=r.f;}else{const r=g.recursos.find(x=>x.a===q.a);if(r.uso>=r.max)return no('agotado');r.uso++;if(r.uso>=r.max)delete g.dec['artifice-elixir'];}
+  if(g.inventario.length>=200)return no('demasiados');const m=mod(g.car.int),n='Elixir experimental: '+e[0],ya=g.inventario.find(i=>i.tmp&&i.n===n);
+  const nota=e[1](g,m)+(nivelClase(g,'artifice')>=9?', y 2d6'+(m>0?sg(m):'')+' PG temporales':'');
+  if(ya)ya.q++;else g.inventario.push({id:'i'+Math.random().toString(36).slice(2,8),n,q:1,nota,ub:'mochila',tmp:1});
+  return ok(copia(g));
+}
+/* ---- Objeto con conjuro almacenado: qué conjuro guarda y en qué ---- */
+function almacenar(f,n,objeto){const g=copia(f);if(nivelClase(g,'artifice')<11)return no('no_existe');n=txt(n,60);if(!n)return no('vacio');g.eleg.almacenado=n;const o=txt(objeto,60);if(o)g.eleg.almacenado_en=o;else delete g.eleg.almacenado_en;
+  const q=g.recursos.find(x=>x.a==='artifice:almacenado');if(q)q.uso=0;delete g.dec['artifice-almacenado'];return ok(copia(g));}
+/* ---- Compañeros que da la clase: CA, PG y ataques salen del nivel ----
+   → {id, n, ca, pg, vel, tam, carga, atq:[{n,b|cd,dado,tipo,x}]}. Se llevan entre las monturas (f.mnt, con comp = id) para tener sus PG y salir en el mapa. */
+const COMPAS={
+  defensor:{si:f=>nivelClase(f,'artifice')>=3&&/^herrero de batalla/.test(fold(f.subclase||'')),da:f=>{const n=nivelClase(f,'artifice'),m=mod(f.car.int),pb=prof(f),mg=magia(f);
+    return {n:'Defensor de acero',ca:15+(n>=15?2:0),pg:Math.max(1,2+m+5*n),vel:'12 m',tam:1,carga:105,atq:[{n:'Desgarro potenciado',b:mg.atq,dado:'1d8+'+pb,tipo:'fuerza',x:'alcance 1,5 m'},{n:'Reparar (3/día)',dado:'2d8+'+pb,cura:1,x:'a sí mismo, a un autómata o a un objeto a 1,5 m'},...(n>=15?[{n:'Desviar ataque',dado:'1d4'+(m?sg(m):''),tipo:'fuerza',x:'al atacante, con su reacción'}]:[])]};}},
+  homunculo:{si:f=>f.inventario.some(i=>fold(i.imb||'')==='sirviente homunculo'),da:f=>{const n=nivelClase(f,'artifice'),mg=magia(f);return {n:'Sirviente homúnculo',ca:13,pg:Math.max(1,1+mod(f.car.int)+n),vel:'6 m, volar 9 m',tam:1,carga:0,atq:[{n:'Golpe de fuerza',b:mg.atq,dado:'1d4+'+prof(f),tipo:'fuerza',x:'alcance 9 m'}]};}},
+  canon:{si:f=>nivelClase(f,'artifice')>=3&&/^artillero/.test(fold(f.subclase||'')),da:f=>{const n=nivelClase(f,'artifice'),d=(n>=9?3:2)+'d8',mg=magia(f),m=Math.max(1,mod(f.car.int));
+    return {n:'Cañón sobrenatural',ca:18,pg:5*n,vel:'4,5 m',tam:1,carga:0,atq:[{n:'Lanzallamas',cd:mg.cd,sv:'des',dado:d,tipo:'fuego',x:'cono de 4,5 m, mitad si la supera'},{n:'Balista de fuerza',b:mg.atq,dado:d,tipo:'fuerza',x:'a 36 m; empuja 1,5 m'},{n:'Protector',dado:'1d8+'+m,cura:1,x:'PG temporales a quien elijas a 3 m'},...(n>=9?[{n:'Detonar',cd:mg.cd,sv:'des',dado:'3d8',tipo:'fuerza',x:'a 6 m, mitad si la supera; destruye el cañón'}]:[])]};}},
+  canon_b:{si:f=>nivelClase(f,'artifice')>=15&&COMPAS.canon.si(f),da:f=>({...COMPAS.canon.da(f),n:'Cañón sobrenatural (2)'})},
+  bestia:{si:f=>nivelClase(f,'explorador')>=3&&fold(f.subclase||'')==='senor de las bestias'&&!!f.eleg.bestia,da:f=>{const n=nivelClase(f,'explorador'),s=mod(f.car.sab),k=fold(f.eleg.bestia),cielo=/cielo/.test(k),mar=/mar/.test(k),mg=magia(f);
+    return {n:cielo?'Bestia del cielo':mar?'Bestia de los mares':'Bestia de tierra firme',ca:13+s,pg:cielo?4+4*n:5+5*n,vel:cielo?'3 m, volar 18 m':mar?'1,5 m, nadar 18 m':'12 m, trepar 12 m',tam:1,carga:cielo?0:105,
+      atq:[{n:'Golpe de bestia',b:mg.atq,dado:(cielo?'1d4+'+(3+s):mar?'1d6+'+(2+s):'1d8+'+(2+s)),tipo:cielo?'cortante':'contundente',x:'alcance 1,5 m'}]};}},
+  familiar:{si:f=>f.rasgos.some(r=>fold(r.n)==='invocacion: pacto de la cadena'),da:()=>null}};   // la forma la elige la hoja: su perfil es el de la criatura
+const companeros=f=>Object.entries(COMPAS).filter(([,c])=>c.si(f)).map(([id,c])=>({id,...(c.da(f)||{}),lleva:(f.mnt.find(m=>m.comp===id)||{}).id||''}));
+/* Pone (o rehace, con todos sus PG) el compañero id en la ficha g; q: su perfil si no sale del nivel (el familiar). */
+function ponCompa(g,id,q){
+  const c=COMPAS[id],x=q||(c&&c.si(g)&&c.da(g));if(!x)return false;g.mnt=g.mnt.filter(m=>m.comp!==id);if(g.mnt.length>=MAX_MONTURAS)return false;
+  g.mnt.push({id:'m'+Math.random().toString(36).slice(2,8),comp:id,tipo:'',nombre:txt(x.n,60),cap:pesoKg(x.carga),desc:'',ca:int(x.ca,0,40,10),pg:int(x.pg,1,9999,1),pgMax:int(x.pg,1,9999,1),vel:txt(x.vel,30),tam:int(x.tam,1,6,1),plazas:0,inv:[]});return true;}
+function companeroLlevar(f,id,q){const g=copia(f);if(!COMPAS[id]||!COMPAS[id].si(g))return no('no_existe');const v=g.mnt.find(m=>m.comp===id);
+  if(v&&v.inv.length)for(const i of v.inv)if(!monMeter(g.inventario,200,i,i.q))return no('demasiados');
+  if(!ponCompa(g,id,id==='familiar'?q:null))return no('demasiados');return ok(copia(g));}
+/* Al subir de nivel, su CA y sus PG máximos se ponen al día; los que ya no toca tener se van (y sueltan lo que llevaban). */
+function sincCompas(g){
+  for(const m of g.mnt.filter(x=>x.comp)){const c=COMPAS[m.comp];if(!c||!c.si(g)){for(const i of m.inv)monMeter(g.inventario,200,i,i.q);g.mnt=g.mnt.filter(x=>x!==m);continue;}
+    const x=c.da(g);if(!x)continue;const lleno=m.pg>=m.pgMax;m.ca=x.ca;m.pgMax=x.pg;m.pg=lleno?x.pg:Math.min(m.pg,x.pg);}
+}
+/* Cañón sobrenatural: gasta su uso del descanso largo o, con lv, un espacio de conjuro; a nivel 15 se pueden tener dos y se crean los dos con la misma acción. */
+function canonCrear(f,lv,ctx){
+  let g=copia(f);const q=g.recursos.find(x=>x.a==='artifice:canon');if(!q||!COMPAS.canon.si(g))return no('no_existe');
+  if(lv){const r=lanzar(g,lv,ctx);if(!r.ok)return r;g=copia(r.f);}else{if(q.uso>=q.max)return no('agotado');q.uso++;}
+  if(!ponCompa(g,!g.mnt.some(m=>m.comp==='canon')||nivelClase(g,'artifice')<15?'canon':'canon_b'))return no('demasiados');
+  return ok(anota(copia(g),ctx,'uso','Cañón sobrenatural'+(lv?' (espacio de nivel '+lv+')':'')));
+}
+/* ---- Pacto del filo: el arma de pacto ----  x: {id (un arma del inventario) | n (la que se conjura), tipo ('' = el suyo, necrótico, psíquico o radiante)}; el vínculo anterior se rompe */
+function pactoArma(f,x){
+  const g=copia(f);if(!g.rasgos.some(r=>fold(r.n)==='invocacion: pacto del filo'))return no('no_existe');
+  const tipo=['necrótico','psíquico','radiante'].includes(x&&x.tipo)?x.tipo:'',ya=x&&x.id&&g.inventario.find(i=>i.id===x.id);
+  for(const i of g.inventario.filter(i=>i.pac&&i!==ya))finObra(g,i);
+  if(x&&x.id){if(!ya)return no('no_existe');ya.pac=1;ya.pacT=tipo;ya.eq=true;ya.ub='equipado';}
+  else if(x&&txt(x.n,80)){if(g.inventario.length>=200)return no('demasiados');g.inventario.push({id:'i'+Math.random().toString(36).slice(2,8),n:txt(x.n,80),q:1,ub:'equipado',pac:1,pacT:tipo,tmp:1});}
+  return ok(copia(g));   // sin id ni nombre: solo rompe el vínculo
+}
+/* Cambia una opción de clase elegida («Invocación: X», «Metamagia: X») por otra de su lista: el rasgo pasa a ser el nuevo, con su texto. */
+/* Quita la dote que daba una lección: también lo que le quedaba por elegir y, si era Iniciado en la magia, su rasgo, su uso diario y sus conjuros. */
+function doteFuera(g,n,fuera){
+  const k=fold(n),i=g.dotes.map(d=>fold(d)===k||k==='iniciado en la magia'&&fold(d).startsWith(k+' (')).lastIndexOf(true);if(i<0)return;
+  const d=g.dotes.splice(i,1)[0],p=DOTE_PEND.find(x=>fold(g.eleg[x]||'')===k);if(p){delete g.eleg[p];delete g.eleg[p+'l'];}
+  const r=k==='iniciado en la magia'&&g.rasgos.find(x=>fold(x.n)===fold(d));if(!r)return;
+  const c=/Trucos: ([^.]*)\..*?(?:Conjuro de nivel 1: ([^,]*),|$)/.exec(r.txt);if(c)for(const y of (c[1]+(c[2]?', '+c[2]:'')).split(', '))fuera.add(fold(y));
+  g.rasgos=g.rasgos.filter(x=>x!==r);g.recursos=g.recursos.filter(x=>x.id!==r.r);
+}
+function opcionSustituir(f,et,sale,entra,d){
+  const g=copia(f),i=g.rasgos.findIndex(r=>fold(r.n)===fold(et+': '+sale));entra=txt(entra,70);if(i<0)return no('no_existe');if(!entra)return no('vacio');
+  const nm=txt(et+': '+entra,80);if(g.rasgos.some(r=>fold(r.n)===fold(nm)))return no('ya_esta');
+  g.rasgos[i]={...g.rasgos[i],n:nm,txt:sinCtl(rasgoTxt(d||''),2000),r:''};
+  const va=OPC_EF[opcClave(sale)],vi=OPC_EF[opcClave(entra)],fuera=new Set();
+  if(va){for(const x of va.da||[])for(const [n] of x.l||[])fuera.add(fold(n));
+    for(const p of va.pide||[])for(const k of p.n>1?Array.from({length:p.n},(_,j)=>p.guarda+(j+1)):[p.guarda]){const y=g.eleg[k];if(!y)continue;delete g.eleg[k];fuera.add(fold(y));}
+    if(leccionDe(sale))doteFuera(g,leccionDe(sale),fuera);
+    g.conjuros=g.conjuros.filter(n=>!(fuera.has(fold(n))&&g.magia.sp.includes(n)));}
+  if(leccionDe(entra)&&g.dotes.length<30){g.dotes.push(leccionDe(entra));dotePend(g,leccionDe(entra));}
+  if(vi)for(const x of vi.da||[])for(const [n,q] of x.l||[]){if(!g.conjuros.some(z=>fold(z)===fold(n)))g.conjuros.push(n);const c=g.conjuros.find(z=>fold(z)===fold(n));if(q)g.magia.niv[c]=q;if(!g.magia.sp.includes(c))g.magia.sp.push(c);}
+  if(fold(et)==='infusion')for(const it of g.inventario.filter(z=>fold(z.imb||'')===fold(sale)))finObra(g,it);   // al dejar de conocer la infusión, desaparece del objeto
+  if(fold(sale)==='pacto del filo')for(const it of g.inventario.filter(z=>z.pac))finObra(g,it);
+  return ok(copia(g));}
+/* Cambia el estilo de combate elegido por otro (guerrero, al subir de nivel). */
+function estiloSustituir(f,sale,entra){const g=copia(f),i=g.dotes.findIndex(x=>fold(x)===fold(sale));if(i<0||!ESTILOS.includes(fold(sale)))return no('no_existe');if(!entra||g.dotes.some(x=>fold(x)===fold(entra)))return no('ya_esta');g.dotes[i]=txt(entra,60);for(const k of ESTILO_DEC)delete g.dec[k];return ok(copia(g));}
 function conjuroNivel(f,n,lv){const g=copia(f);if(!g.conjuros.includes(n))return no('no_existe');lv=int(lv,0,9);if(lv)g.magia.niv[n]=lv;else delete g.magia.niv[n];return ok(g);}
-function conjuroPreparar(f,n,si){const g=copia(f);if(!g.conjuros.includes(n))return no('no_existe');if(g.magia.sp.includes(n))return ok(g);   // un siempre preparado no se des/marca
+/* datos (opcional): los de las clases; con ellos no deja preparar más de los que permite la clase. */
+function conjuroPreparar(f,n,si,datos){const g=copia(f);if(!g.conjuros.includes(n))return no('no_existe');if(g.magia.sp.includes(n))return ok(g);
+  if(si&&datos&&!g.magia.prep.includes(n)){const q=preparadosCupo(g,datos);if(q&&q.hay>=q.n)return no('sin_cupo_prep');}   // un siempre preparado no se des/marca
   g.magia.prep=g.conjuros.filter(c=>c===n?!!si:g.magia.prep.includes(c));return ok(g);}
 /* Listas libres: defensas (estados, res, inm, vul) y otras (idiomas, armas, armaduras, herramientas). */
 function listaDe(f,campo,k){const t=campo==='defensas'?DEFS:campo==='otras'?OTRAS:null;return t&&t.includes(k)?f[campo][k]:null;}
@@ -1519,7 +2166,7 @@ function comoCombatiente(f){
   {const se=visTxt(visDe(f));if(se)o.se=se;if(f.vis)o.vis={...f.vis};}   // se: los sentidos que valen, como los de una criatura; vis: solo lo puesto a mano (manda sobre el texto)
   if(f.otras.idiomas.length)o.la=f.otras.idiomas.join(', ');
   if(f.ataques.length)o.a=f.ataques.map(a=>[a.n,'Ataque: '+(a.b>=0?'+':'')+a.b+(a.dano?'. Impacto: '+a.dano+(a.tipo?' de daño '+a.tipo:''):'')+(a.nota?'. '+a.nota:'')]);
-  if(lanza)o.spc={ab:hab?HAB_ES[hab]:'',dc:mg?mg.cd:null,atk:mg?mg.atq:null,slots,used:usados,list:f.conjuros.slice(),nv:nivel(f),mod:hab?mod(f.car[hab]):0};
+  if(lanza)o.spc={ab:hab?HAB_ES[hab]:'',dc:mg?mg.cd:null,atk:mg?mg.atq:null,slots,used:usados,list:f.conjuros.slice(),nv:nivel(f),mod:hab?mod(f.car[hab]):0,...(trucosMas(f).length?{trucos:trucosMas(f)}:{})};
   return o;
 }
 /* Un personaje se UNE a una campaña (o a un one-shot) SIN copiarse, y solo puede estar en una a la vez.
@@ -1564,5 +2211,5 @@ function sustituir(lista,idViejo,idNuevo,estadoViejo,ctx){
   const n2=copia(r2.f);n2.jugador=v.jugador;
   return {ok:true,lista:lista.map(x=>x.id===v.id?r1.f:x.id===n.id?n2:x)};
 }
-return {conjuroDados,conjuroNiveles,visNorm,visAuto,visDe,visTxt,monturaVis,monturaVisAuto,fijarPGMontura,MONTURAS,MAX_MONTURAS,monturaCarga,monturaAnadir,monturaEditar,monturaQuitar,monturaImg,monturaPasar,carga,sintonia,prepFormula,conSubclases,conjurosExtra,listasExtra,oroTotal,invUbicar,invPeso,pesoKg,desdeRoliando,conflictos,HAB_NOM,HABIL,PERS,OTRAS,DEFS,salvas,salvBonus,habBonus,pasiva,magia,habilidadSet,salvacionSet,ataqueAnadir,ataqueQuitar,rasgoAnadir,rasgoQuitar,retratoSet,retratoActual,conjuroNivel,conjuroPreparar,listaAnadir,listaQuitar,cambiar,vista,resolver,resolverTodos,retirar,invAnadir,invQuitar,invMarcar,invUsar,invRecargar,invCantidad,invContenido,maestriaCupo,maestriaSet,maestriaCambiar,sincDiario,libroEscribir,libroBorrar,tienePluma,MAX_LIBROS,MAX_ENT_LIBRO,MAX_X_LIBRO,MAX_TEXTO_LIBROS,invGuardar,decisiones,decisionCerrar,trucoLinaje,conjuroSustituir,normPoliticas,POLITICAS_DEFECTO,POLITICAS,GRUPO_DE,MON,unir,quitar,enCampana,cambiarEstado,sustituir,fijarPG,fijarEspacios,lanzar,conjuroAnadir,conjuroQuitar,comoCombatiente,AB,XP,CLASES,dmAnotar,dmQuitar,devolverSlot,devolverPact,devolverRecurso,nuevoRecurso,quitarRecurso,recursosClase,sincRecursos,rasgosNivel,iniciativa,velTxt,penTir,penVel,nivelDa,nivelFalta,subirNivel,doteLeer,doteOk,doteDa,dotesElegibles,formaValida,formasTope,formasCupo,formaAnadir,formaSustituir,crNum,vdTxt,espItems,sincEspecie,efectosClase,derivados,equipado,statblock,activar,desactivar,norm,mod,nivel,nivelClase,prof,clases,hpMax,dg,espacios,nivelConjMax,conjuroTope,dano,curar,salvMuerte,muerto,revivir,notaMuerte,temporales,usarSlot,usarPact,usarRecurso,descansoCorto,descansoLargo,puedeSubir,conceder,subir,bajar,editar,exportar,importar};
+return {trucosMas,opcionalesDe,opcionalesLibres,opcionalPoner,opcionalQuitar,OPCIONAL,armaPropia,periciaCambiar,doteElegir,espPide,ESTILO_DEC,sinEspacio,INFUS,RESIST_INF,PARTES,ELIXIRES,infusiones,imbuirCupo,imbuirEn,imbuir,imbuirFin,elixirCrear,almacenar,companeros,companeroLlevar,canonCrear,pactoArma,ORDENES,ESTILO_TRUCOS,DEC_GUARDA,trasfondoHab,claseFalta,preparadosCupo,listasNivel,pideOpciones,pideDoteOrigen,elegir,estadoPago,armaCompetente,conjuroCambiarPrep,conjuroCambiarElegido,opcionSustituir,estiloSustituir,conjuroDados,conjuroNiveles,visNorm,visAuto,visDe,visTxt,monturaVis,monturaVisAuto,fijarPGMontura,MONTURAS,MAX_MONTURAS,monturaCarga,monturaAnadir,monturaEditar,monturaQuitar,monturaImg,monturaPasar,carga,sintonia,prepFormula,conSubclases,conjurosExtra,listasExtra,oroTotal,invUbicar,invPeso,pesoKg,desdeRoliando,conflictos,HAB_NOM,HABIL,PERS,OTRAS,DEFS,salvas,salvBonus,habBonus,pasiva,magia,habilidadSet,salvacionSet,ataqueAnadir,ataqueQuitar,rasgoAnadir,rasgoQuitar,retratoSet,retratoActual,conjuroNivel,conjuroPreparar,listaAnadir,listaQuitar,cambiar,vista,resolver,resolverTodos,retirar,invAnadir,invQuitar,invMarcar,invUsar,invRecargar,invCantidad,invContenido,maestriaCupo,maestriaSet,maestriaCambiar,sincDiario,libroEscribir,libroBorrar,tienePluma,MAX_LIBROS,MAX_ENT_LIBRO,MAX_X_LIBRO,MAX_TEXTO_LIBROS,invGuardar,decisiones,decisionCerrar,trucoLinaje,conjuroSustituir,normPoliticas,POLITICAS_DEFECTO,POLITICAS,GRUPO_DE,MON,unir,quitar,enCampana,cambiarEstado,sustituir,fijarPG,fijarEspacios,lanzar,conjuroAnadir,conjuroQuitar,comoCombatiente,AB,XP,CLASES,dmAnotar,dmQuitar,devolverSlot,devolverPact,devolverRecurso,nuevoRecurso,quitarRecurso,recursosClase,sincRecursos,rasgosNivel,daFaltan,recEspacios,recuperarEspacios,cambioOpciones,intercambiar,conjurosFaltan,decOpcion,opcionCambiar,REC_ESP,iniciativa,velTxt,penTir,penVel,nivelDa,nivelFalta,subirNivel,doteLeer,doteOk,doteDa,dotesElegibles,formaValida,formasTope,formasCupo,formaAnadir,formaSustituir,crNum,vdTxt,espItems,sincEspecie,efectosClase,derivados,equipado,statblock,activar,desactivar,norm,mod,nivel,nivelClase,prof,clases,hpMax,dg,espacios,nivelConjMax,conjuroTope,dano,curar,salvMuerte,muerto,revivir,notaMuerte,temporales,usarSlot,usarPact,usarRecurso,descansoCorto,descansoLargo,puedeSubir,conceder,subir,bajar,editar,exportar,importar};
 })();

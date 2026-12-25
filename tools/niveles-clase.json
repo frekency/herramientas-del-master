@@ -588,6 +588,10 @@
     "da": [
      {
       "t": "comp",
+      "repeSalv": [
+       "int",
+       "car"
+      ],
       "salvac": [
        "sab"
       ]
@@ -1204,6 +1208,19 @@
   ]
  },
  "Druida": {
+  "1": [
+   {
+    "r": "Druídico",
+    "da": [
+     {
+      "t": "cj",
+      "l": [
+       "Hablar con los animales"
+      ]
+     }
+    ]
+   }
+  ],
   "2": [
    {
     "r": "Compañero salvaje",
@@ -1571,30 +1588,6 @@
  "Bárbaro > Senda del corazón salvaje": {
   "3": [
    {
-    "pide": [
-     {
-      "t": "opcion",
-      "id": "furia_salvaje",
-      "n": 1,
-      "et": "Furia de lo salvaje",
-      "ops": [
-       {
-        "v": "águila",
-        "n": "Águila"
-       },
-       {
-        "v": "lobo",
-        "n": "Lobo"
-       },
-       {
-        "v": "oso",
-        "n": "Oso"
-       }
-      ]
-     }
-    ]
-   },
-   {
     "da": [
      {
       "t": "cj",
@@ -1606,922 +1599,31 @@
     ]
    }
   ],
-  "6": [
-   {
-    "pide": [
-     {
-      "t": "opcion",
-      "id": "aspecto_salvaje",
-      "n": 1,
-      "et": "Aspecto de lo salvaje",
-      "ops": [
-       {
-        "v": "búho",
-        "n": "Búho"
-       },
-       {
-        "v": "pantera",
-        "n": "Pantera"
-       },
-       {
-        "v": "salmón",
-        "n": "Salmón"
-       }
-      ]
-     }
-    ]
-   }
-  ],
-  "14": [
-   {
-    "pide": [
-     {
-      "t": "opcion",
-      "id": "poder_salvaje",
-      "n": 1,
-      "et": "Poder de lo salvaje",
-      "ops": [
-       {
-        "v": "carnero",
-        "n": "Carnero"
-       },
-       {
-        "v": "halcón",
-        "n": "Halcón"
-       },
-       {
-        "v": "león",
-        "n": "León"
-       }
-      ]
-     }
-    ]
-   }
-  ],
-  "10": [
-   {
-    "da": [
-     {
-      "t": "cj",
-      "l": [
-       "Comunión con la naturaleza"
-      ]
-     }
-    ]
-   }
-  ]
+  "6": [{"pide":[{"t":"opcion","id":"aspecto_salvaje","n":1,"et":"Aspecto de lo salvaje","ops":[{"v":"búho","n":"Búho"},{"v":"pantera","n":"Pantera"},{"v":"salmón","n":"Salmón"}]}]}],
+  "10": [{"da":[{"t":"cj","l":["Comunión con la naturaleza"]}]}]
  },
  "Bardo": {
-  "2": [
-   {
-    "pide": [
-     {
-      "t": "pericia",
-      "n": 2
-     }
-    ]
-   }
-  ],
-  "9": [
-   {
-    "pide": [
-     {
-      "t": "pericia",
-      "n": 2
-     }
-    ]
-   }
-  ]
+  "2": [{"pide":[{"t":"pericia","n":2}]}],
+  "9": [{"pide":[{"t":"pericia","n":2}]}],
+  "10": [{"r":"Secretos mágicos","da":[{"t":"listas","cls":["Clérigo","Druida","Mago"]}]}],
+  "20": [{"r":"Palabras de creación","da":[{"t":"cj","l":["Palabra de poder: matar","Palabra de poder: sanar"]}]}]
  },
  "Bardo > Colegio del conocimiento": {
-  "3": [
-   {
-    "pide": [
-     {
-      "t": "habilidad",
-      "n": 3,
-      "tit": "Competencias adicionales"
-     }
-    ]
-   }
-  ],
-  "6": [
-   {
-    "pide": [
-     {
-      "t": "conjuro",
-      "n": 2,
-      "cls": [
-       "Clérigo",
-       "Druida",
-       "Mago"
-      ],
-      "nivelMax": 3,
-      "tit": "Descubrimientos mágicos"
-     }
-    ]
-   }
-  ]
+  "3": [{"pide":[{"t":"habilidad","n":3,"tit":"Competencias adicionales"}]}],
+  "6": [{"pide":[{"t":"conjuro","n":2,"cls":["Clérigo","Druida","Mago"],"nivelMax":3,"tit":"Descubrimientos mágicos","siempre":true,"trucos":true,"guarda":"desc"}]}]
  },
  "Brujo": {
-  "1": [
-   {
-    "pide": [
-     {
-      "t": "lista",
-      "id": "invocaciones",
-      "et": "Invocación",
-      "tit": "Invocaciones sobrenaturales",
-      "meta": {
-       "Castigo arcano": {
-        "min": 5,
-        "req": "Pacto del filo"
-       },
-       "Descarga agónica": {
-        "min": 2,
-        "truco": "dano"
-       },
-       "Descarga ahuyentadora": {
-        "min": 2,
-        "truco": "ataque"
-       },
-       "Devorador de vida": {
-        "min": 9,
-        "req": "Pacto del filo"
-       },
-       "Don de las profundidades": {
-        "min": 5
-       },
-       "Don de los protectores": {
-        "min": 9,
-        "req": "Pacto del grimorio"
-       },
-       "Filo sediento": {
-        "min": 5,
-        "req": "Pacto del filo"
-       },
-       "Hoja devoradora": {
-        "min": 12,
-        "req": "Filo sediento"
-       },
-       "Inversión del amo de las cadenas": {
-        "min": 5,
-        "req": "Pacto de la cadena"
-       },
-       "Lanza sobrenatural": {
-        "min": 2,
-        "truco": "dano"
-       },
-       "Lecciones de los primeros": {
-        "min": 2
-       },
-       "Maestro de las formas innumerables": {
-        "min": 5
-       },
-       "Máscara de los mil rostros": {
-        "min": 2
-       },
-       "Mirada de las dos mentes": {
-        "min": 5
-       },
-       "Paso ascendente": {
-        "min": 5
-       },
-       "Salto sobrenatural": {
-        "min": 2
-       },
-       "Susurros del sepulcro": {
-        "min": 7
-       },
-       "Uno con las sombras": {
-        "min": 5
-       },
-       "Vigor infernal": {
-        "min": 2
-       },
-       "Visión bruja": {
-        "min": 15
-       },
-       "Visiones brumosas": {
-        "min": 2
-       },
-       "Visiones de reinos remotos": {
-        "min": 9
-       },
-       "Vista del diablo": {
-        "min": 2
-       }
-      },
-      "n": 1
-     }
-    ]
-   }
-  ],
-  "2": [
-   {
-    "pide": [
-     {
-      "t": "lista",
-      "id": "invocaciones",
-      "et": "Invocación",
-      "tit": "Invocaciones sobrenaturales",
-      "meta": {
-       "Castigo arcano": {
-        "min": 5,
-        "req": "Pacto del filo"
-       },
-       "Descarga agónica": {
-        "min": 2,
-        "truco": "dano"
-       },
-       "Descarga ahuyentadora": {
-        "min": 2,
-        "truco": "ataque"
-       },
-       "Devorador de vida": {
-        "min": 9,
-        "req": "Pacto del filo"
-       },
-       "Don de las profundidades": {
-        "min": 5
-       },
-       "Don de los protectores": {
-        "min": 9,
-        "req": "Pacto del grimorio"
-       },
-       "Filo sediento": {
-        "min": 5,
-        "req": "Pacto del filo"
-       },
-       "Hoja devoradora": {
-        "min": 12,
-        "req": "Filo sediento"
-       },
-       "Inversión del amo de las cadenas": {
-        "min": 5,
-        "req": "Pacto de la cadena"
-       },
-       "Lanza sobrenatural": {
-        "min": 2,
-        "truco": "dano"
-       },
-       "Lecciones de los primeros": {
-        "min": 2
-       },
-       "Maestro de las formas innumerables": {
-        "min": 5
-       },
-       "Máscara de los mil rostros": {
-        "min": 2
-       },
-       "Mirada de las dos mentes": {
-        "min": 5
-       },
-       "Paso ascendente": {
-        "min": 5
-       },
-       "Salto sobrenatural": {
-        "min": 2
-       },
-       "Susurros del sepulcro": {
-        "min": 7
-       },
-       "Uno con las sombras": {
-        "min": 5
-       },
-       "Vigor infernal": {
-        "min": 2
-       },
-       "Visión bruja": {
-        "min": 15
-       },
-       "Visiones brumosas": {
-        "min": 2
-       },
-       "Visiones de reinos remotos": {
-        "min": 9
-       },
-       "Vista del diablo": {
-        "min": 2
-       }
-      },
-      "n": 2
-     }
-    ]
-   }
-  ],
-  "5": [
-   {
-    "pide": [
-     {
-      "t": "lista",
-      "id": "invocaciones",
-      "et": "Invocación",
-      "tit": "Invocaciones sobrenaturales",
-      "meta": {
-       "Castigo arcano": {
-        "min": 5,
-        "req": "Pacto del filo"
-       },
-       "Descarga agónica": {
-        "min": 2,
-        "truco": "dano"
-       },
-       "Descarga ahuyentadora": {
-        "min": 2,
-        "truco": "ataque"
-       },
-       "Devorador de vida": {
-        "min": 9,
-        "req": "Pacto del filo"
-       },
-       "Don de las profundidades": {
-        "min": 5
-       },
-       "Don de los protectores": {
-        "min": 9,
-        "req": "Pacto del grimorio"
-       },
-       "Filo sediento": {
-        "min": 5,
-        "req": "Pacto del filo"
-       },
-       "Hoja devoradora": {
-        "min": 12,
-        "req": "Filo sediento"
-       },
-       "Inversión del amo de las cadenas": {
-        "min": 5,
-        "req": "Pacto de la cadena"
-       },
-       "Lanza sobrenatural": {
-        "min": 2,
-        "truco": "dano"
-       },
-       "Lecciones de los primeros": {
-        "min": 2
-       },
-       "Maestro de las formas innumerables": {
-        "min": 5
-       },
-       "Máscara de los mil rostros": {
-        "min": 2
-       },
-       "Mirada de las dos mentes": {
-        "min": 5
-       },
-       "Paso ascendente": {
-        "min": 5
-       },
-       "Salto sobrenatural": {
-        "min": 2
-       },
-       "Susurros del sepulcro": {
-        "min": 7
-       },
-       "Uno con las sombras": {
-        "min": 5
-       },
-       "Vigor infernal": {
-        "min": 2
-       },
-       "Visión bruja": {
-        "min": 15
-       },
-       "Visiones brumosas": {
-        "min": 2
-       },
-       "Visiones de reinos remotos": {
-        "min": 9
-       },
-       "Vista del diablo": {
-        "min": 2
-       }
-      },
-      "n": 2
-     }
-    ]
-   }
-  ],
-  "7": [
-   {
-    "pide": [
-     {
-      "t": "lista",
-      "id": "invocaciones",
-      "et": "Invocación",
-      "tit": "Invocaciones sobrenaturales",
-      "meta": {
-       "Castigo arcano": {
-        "min": 5,
-        "req": "Pacto del filo"
-       },
-       "Descarga agónica": {
-        "min": 2,
-        "truco": "dano"
-       },
-       "Descarga ahuyentadora": {
-        "min": 2,
-        "truco": "ataque"
-       },
-       "Devorador de vida": {
-        "min": 9,
-        "req": "Pacto del filo"
-       },
-       "Don de las profundidades": {
-        "min": 5
-       },
-       "Don de los protectores": {
-        "min": 9,
-        "req": "Pacto del grimorio"
-       },
-       "Filo sediento": {
-        "min": 5,
-        "req": "Pacto del filo"
-       },
-       "Hoja devoradora": {
-        "min": 12,
-        "req": "Filo sediento"
-       },
-       "Inversión del amo de las cadenas": {
-        "min": 5,
-        "req": "Pacto de la cadena"
-       },
-       "Lanza sobrenatural": {
-        "min": 2,
-        "truco": "dano"
-       },
-       "Lecciones de los primeros": {
-        "min": 2
-       },
-       "Maestro de las formas innumerables": {
-        "min": 5
-       },
-       "Máscara de los mil rostros": {
-        "min": 2
-       },
-       "Mirada de las dos mentes": {
-        "min": 5
-       },
-       "Paso ascendente": {
-        "min": 5
-       },
-       "Salto sobrenatural": {
-        "min": 2
-       },
-       "Susurros del sepulcro": {
-        "min": 7
-       },
-       "Uno con las sombras": {
-        "min": 5
-       },
-       "Vigor infernal": {
-        "min": 2
-       },
-       "Visión bruja": {
-        "min": 15
-       },
-       "Visiones brumosas": {
-        "min": 2
-       },
-       "Visiones de reinos remotos": {
-        "min": 9
-       },
-       "Vista del diablo": {
-        "min": 2
-       }
-      },
-      "n": 1
-     }
-    ]
-   }
-  ],
-  "9": [
-   {
-    "pide": [
-     {
-      "t": "lista",
-      "id": "invocaciones",
-      "et": "Invocación",
-      "tit": "Invocaciones sobrenaturales",
-      "meta": {
-       "Castigo arcano": {
-        "min": 5,
-        "req": "Pacto del filo"
-       },
-       "Descarga agónica": {
-        "min": 2,
-        "truco": "dano"
-       },
-       "Descarga ahuyentadora": {
-        "min": 2,
-        "truco": "ataque"
-       },
-       "Devorador de vida": {
-        "min": 9,
-        "req": "Pacto del filo"
-       },
-       "Don de las profundidades": {
-        "min": 5
-       },
-       "Don de los protectores": {
-        "min": 9,
-        "req": "Pacto del grimorio"
-       },
-       "Filo sediento": {
-        "min": 5,
-        "req": "Pacto del filo"
-       },
-       "Hoja devoradora": {
-        "min": 12,
-        "req": "Filo sediento"
-       },
-       "Inversión del amo de las cadenas": {
-        "min": 5,
-        "req": "Pacto de la cadena"
-       },
-       "Lanza sobrenatural": {
-        "min": 2,
-        "truco": "dano"
-       },
-       "Lecciones de los primeros": {
-        "min": 2
-       },
-       "Maestro de las formas innumerables": {
-        "min": 5
-       },
-       "Máscara de los mil rostros": {
-        "min": 2
-       },
-       "Mirada de las dos mentes": {
-        "min": 5
-       },
-       "Paso ascendente": {
-        "min": 5
-       },
-       "Salto sobrenatural": {
-        "min": 2
-       },
-       "Susurros del sepulcro": {
-        "min": 7
-       },
-       "Uno con las sombras": {
-        "min": 5
-       },
-       "Vigor infernal": {
-        "min": 2
-       },
-       "Visión bruja": {
-        "min": 15
-       },
-       "Visiones brumosas": {
-        "min": 2
-       },
-       "Visiones de reinos remotos": {
-        "min": 9
-       },
-       "Vista del diablo": {
-        "min": 2
-       }
-      },
-      "n": 1
-     }
-    ]
-   }
-  ],
-  "11": [
-   {
-    "pide": [
-     {
-      "t": "arcanum",
-      "n": 1,
-      "nivel": 6,
-      "cls": "Brujo",
-      "id": "arcanum6",
-      "tit": "Arcanum místico (nivel 6)"
-     }
-    ]
-   }
-  ],
-  "12": [
-   {
-    "pide": [
-     {
-      "t": "lista",
-      "id": "invocaciones",
-      "et": "Invocación",
-      "tit": "Invocaciones sobrenaturales",
-      "meta": {
-       "Castigo arcano": {
-        "min": 5,
-        "req": "Pacto del filo"
-       },
-       "Descarga agónica": {
-        "min": 2,
-        "truco": "dano"
-       },
-       "Descarga ahuyentadora": {
-        "min": 2,
-        "truco": "ataque"
-       },
-       "Devorador de vida": {
-        "min": 9,
-        "req": "Pacto del filo"
-       },
-       "Don de las profundidades": {
-        "min": 5
-       },
-       "Don de los protectores": {
-        "min": 9,
-        "req": "Pacto del grimorio"
-       },
-       "Filo sediento": {
-        "min": 5,
-        "req": "Pacto del filo"
-       },
-       "Hoja devoradora": {
-        "min": 12,
-        "req": "Filo sediento"
-       },
-       "Inversión del amo de las cadenas": {
-        "min": 5,
-        "req": "Pacto de la cadena"
-       },
-       "Lanza sobrenatural": {
-        "min": 2,
-        "truco": "dano"
-       },
-       "Lecciones de los primeros": {
-        "min": 2
-       },
-       "Maestro de las formas innumerables": {
-        "min": 5
-       },
-       "Máscara de los mil rostros": {
-        "min": 2
-       },
-       "Mirada de las dos mentes": {
-        "min": 5
-       },
-       "Paso ascendente": {
-        "min": 5
-       },
-       "Salto sobrenatural": {
-        "min": 2
-       },
-       "Susurros del sepulcro": {
-        "min": 7
-       },
-       "Uno con las sombras": {
-        "min": 5
-       },
-       "Vigor infernal": {
-        "min": 2
-       },
-       "Visión bruja": {
-        "min": 15
-       },
-       "Visiones brumosas": {
-        "min": 2
-       },
-       "Visiones de reinos remotos": {
-        "min": 9
-       },
-       "Vista del diablo": {
-        "min": 2
-       }
-      },
-      "n": 1
-     }
-    ]
-   }
-  ],
-  "13": [
-   {
-    "pide": [
-     {
-      "t": "arcanum",
-      "n": 1,
-      "nivel": 7,
-      "cls": "Brujo",
-      "id": "arcanum7",
-      "tit": "Arcanum místico (nivel 7)"
-     }
-    ]
-   }
-  ],
-  "15": [
-   {
-    "pide": [
-     {
-      "t": "lista",
-      "id": "invocaciones",
-      "et": "Invocación",
-      "tit": "Invocaciones sobrenaturales",
-      "meta": {
-       "Castigo arcano": {
-        "min": 5,
-        "req": "Pacto del filo"
-       },
-       "Descarga agónica": {
-        "min": 2,
-        "truco": "dano"
-       },
-       "Descarga ahuyentadora": {
-        "min": 2,
-        "truco": "ataque"
-       },
-       "Devorador de vida": {
-        "min": 9,
-        "req": "Pacto del filo"
-       },
-       "Don de las profundidades": {
-        "min": 5
-       },
-       "Don de los protectores": {
-        "min": 9,
-        "req": "Pacto del grimorio"
-       },
-       "Filo sediento": {
-        "min": 5,
-        "req": "Pacto del filo"
-       },
-       "Hoja devoradora": {
-        "min": 12,
-        "req": "Filo sediento"
-       },
-       "Inversión del amo de las cadenas": {
-        "min": 5,
-        "req": "Pacto de la cadena"
-       },
-       "Lanza sobrenatural": {
-        "min": 2,
-        "truco": "dano"
-       },
-       "Lecciones de los primeros": {
-        "min": 2
-       },
-       "Maestro de las formas innumerables": {
-        "min": 5
-       },
-       "Máscara de los mil rostros": {
-        "min": 2
-       },
-       "Mirada de las dos mentes": {
-        "min": 5
-       },
-       "Paso ascendente": {
-        "min": 5
-       },
-       "Salto sobrenatural": {
-        "min": 2
-       },
-       "Susurros del sepulcro": {
-        "min": 7
-       },
-       "Uno con las sombras": {
-        "min": 5
-       },
-       "Vigor infernal": {
-        "min": 2
-       },
-       "Visión bruja": {
-        "min": 15
-       },
-       "Visiones brumosas": {
-        "min": 2
-       },
-       "Visiones de reinos remotos": {
-        "min": 9
-       },
-       "Vista del diablo": {
-        "min": 2
-       }
-      },
-      "n": 1
-     }
-    ]
-   },
-   {
-    "pide": [
-     {
-      "t": "arcanum",
-      "n": 1,
-      "nivel": 8,
-      "cls": "Brujo",
-      "id": "arcanum8",
-      "tit": "Arcanum místico (nivel 8)"
-     }
-    ]
-   }
-  ],
-  "17": [
-   {
-    "pide": [
-     {
-      "t": "arcanum",
-      "n": 1,
-      "nivel": 9,
-      "cls": "Brujo",
-      "id": "arcanum9",
-      "tit": "Arcanum místico (nivel 9)"
-     }
-    ]
-   }
-  ],
-  "18": [
-   {
-    "pide": [
-     {
-      "t": "lista",
-      "id": "invocaciones",
-      "et": "Invocación",
-      "tit": "Invocaciones sobrenaturales",
-      "meta": {
-       "Castigo arcano": {
-        "min": 5,
-        "req": "Pacto del filo"
-       },
-       "Descarga agónica": {
-        "min": 2,
-        "truco": "dano"
-       },
-       "Descarga ahuyentadora": {
-        "min": 2,
-        "truco": "ataque"
-       },
-       "Devorador de vida": {
-        "min": 9,
-        "req": "Pacto del filo"
-       },
-       "Don de las profundidades": {
-        "min": 5
-       },
-       "Don de los protectores": {
-        "min": 9,
-        "req": "Pacto del grimorio"
-       },
-       "Filo sediento": {
-        "min": 5,
-        "req": "Pacto del filo"
-       },
-       "Hoja devoradora": {
-        "min": 12,
-        "req": "Filo sediento"
-       },
-       "Inversión del amo de las cadenas": {
-        "min": 5,
-        "req": "Pacto de la cadena"
-       },
-       "Lanza sobrenatural": {
-        "min": 2,
-        "truco": "dano"
-       },
-       "Lecciones de los primeros": {
-        "min": 2
-       },
-       "Maestro de las formas innumerables": {
-        "min": 5
-       },
-       "Máscara de los mil rostros": {
-        "min": 2
-       },
-       "Mirada de las dos mentes": {
-        "min": 5
-       },
-       "Paso ascendente": {
-        "min": 5
-       },
-       "Salto sobrenatural": {
-        "min": 2
-       },
-       "Susurros del sepulcro": {
-        "min": 7
-       },
-       "Uno con las sombras": {
-        "min": 5
-       },
-       "Vigor infernal": {
-        "min": 2
-       },
-       "Visión bruja": {
-        "min": 15
-       },
-       "Visiones brumosas": {
-        "min": 2
-       },
-       "Visiones de reinos remotos": {
-        "min": 9
-       },
-       "Vista del diablo": {
-        "min": 2
-       }
-      },
-      "n": 1
-     }
-    ]
-   }
-  ]
+  "1": [{"pide":[{"t":"lista","id":"invocaciones","et":"Invocación","tit":"Invocaciones sobrenaturales","meta":{"Castigo arcano":{"min":5,"req":"Pacto del filo"},"Descarga agónica":{"min":2,"truco":"dano","rep":1},"Descarga ahuyentadora":{"min":2,"truco":"ataque","rep":1},"Devorador de vida":{"min":9,"req":"Pacto del filo"},"Don de las profundidades":{"min":5},"Don de los protectores":{"min":9,"req":"Pacto del grimorio"},"Filo sediento":{"min":5,"req":"Pacto del filo"},"Hoja devoradora":{"min":12,"req":"Filo sediento"},"Inversión del amo de las cadenas":{"min":5,"req":"Pacto de la cadena"},"Lanza sobrenatural":{"min":2,"truco":"lejos","rep":1},"Lecciones de los primeros":{"min":2},"Maestro de las formas innumerables":{"min":5},"Máscara de los mil rostros":{"min":2},"Mirada de las dos mentes":{"min":5},"Paso ascendente":{"min":5},"Salto sobrenatural":{"min":2},"Susurros del sepulcro":{"min":7},"Uno con las sombras":{"min":5},"Vigor infernal":{"min":2},"Visión bruja":{"min":15},"Visiones brumosas":{"min":2},"Visiones de reinos remotos":{"min":9},"Vista del diablo":{"min":2},"Capa de moscas (nivel 5)":{"min":5},"Huida sagaz (nivel 7)":{"min":7},"Maldición enloquecedora (nivel 5)":{"min":5},"Maldición implacable (nivel 7)":{"min":7},"Mirada fantasmal (nivel 7)":{"min":7},"Sudario de sombras (nivel 15)":{"min":15},"Tumba de Levistus (nivel 5)":{"min":5},"Escriba lejano":{"min":5,"req":"Pacto del grimorio"},"Aspecto de la luna":{"req":"Pacto del grimorio"},"Arma de pacto mejorada":{"req":"Pacto del filo"},"Don de los siempre vivos":{"req":"Pacto de la cadena"},"Servidumbre eterna":{"min":5},"Protección del talismán":{"min":7,"req":"Pacto del talismán"},"Repulsión del talismán":{"req":"Pacto del talismán"},"Vínculo del talismán":{"min":12,"req":"Pacto del talismán"}},"n":1,"fuera":["Conjuros de brujo adicionales (nivel 1)","Opción de beneficio del pacto (nivel 3)","Versatilidad sobrenatural (nivel 4)"]}]}],
+  "2": [{"pide":[{"t":"lista","id":"invocaciones","et":"Invocación","tit":"Invocaciones sobrenaturales","meta":{"Castigo arcano":{"min":5,"req":"Pacto del filo"},"Descarga agónica":{"min":2,"truco":"dano","rep":1},"Descarga ahuyentadora":{"min":2,"truco":"ataque","rep":1},"Devorador de vida":{"min":9,"req":"Pacto del filo"},"Don de las profundidades":{"min":5},"Don de los protectores":{"min":9,"req":"Pacto del grimorio"},"Filo sediento":{"min":5,"req":"Pacto del filo"},"Hoja devoradora":{"min":12,"req":"Filo sediento"},"Inversión del amo de las cadenas":{"min":5,"req":"Pacto de la cadena"},"Lanza sobrenatural":{"min":2,"truco":"lejos","rep":1},"Lecciones de los primeros":{"min":2},"Maestro de las formas innumerables":{"min":5},"Máscara de los mil rostros":{"min":2},"Mirada de las dos mentes":{"min":5},"Paso ascendente":{"min":5},"Salto sobrenatural":{"min":2},"Susurros del sepulcro":{"min":7},"Uno con las sombras":{"min":5},"Vigor infernal":{"min":2},"Visión bruja":{"min":15},"Visiones brumosas":{"min":2},"Visiones de reinos remotos":{"min":9},"Vista del diablo":{"min":2},"Capa de moscas (nivel 5)":{"min":5},"Huida sagaz (nivel 7)":{"min":7},"Maldición enloquecedora (nivel 5)":{"min":5},"Maldición implacable (nivel 7)":{"min":7},"Mirada fantasmal (nivel 7)":{"min":7},"Sudario de sombras (nivel 15)":{"min":15},"Tumba de Levistus (nivel 5)":{"min":5},"Escriba lejano":{"min":5,"req":"Pacto del grimorio"},"Aspecto de la luna":{"req":"Pacto del grimorio"},"Arma de pacto mejorada":{"req":"Pacto del filo"},"Don de los siempre vivos":{"req":"Pacto de la cadena"},"Servidumbre eterna":{"min":5},"Protección del talismán":{"min":7,"req":"Pacto del talismán"},"Repulsión del talismán":{"req":"Pacto del talismán"},"Vínculo del talismán":{"min":12,"req":"Pacto del talismán"}},"n":2,"fuera":["Conjuros de brujo adicionales (nivel 1)","Opción de beneficio del pacto (nivel 3)","Versatilidad sobrenatural (nivel 4)"]}]}],
+  "5": [{"pide":[{"t":"lista","id":"invocaciones","et":"Invocación","tit":"Invocaciones sobrenaturales","meta":{"Castigo arcano":{"min":5,"req":"Pacto del filo"},"Descarga agónica":{"min":2,"truco":"dano","rep":1},"Descarga ahuyentadora":{"min":2,"truco":"ataque","rep":1},"Devorador de vida":{"min":9,"req":"Pacto del filo"},"Don de las profundidades":{"min":5},"Don de los protectores":{"min":9,"req":"Pacto del grimorio"},"Filo sediento":{"min":5,"req":"Pacto del filo"},"Hoja devoradora":{"min":12,"req":"Filo sediento"},"Inversión del amo de las cadenas":{"min":5,"req":"Pacto de la cadena"},"Lanza sobrenatural":{"min":2,"truco":"lejos","rep":1},"Lecciones de los primeros":{"min":2},"Maestro de las formas innumerables":{"min":5},"Máscara de los mil rostros":{"min":2},"Mirada de las dos mentes":{"min":5},"Paso ascendente":{"min":5},"Salto sobrenatural":{"min":2},"Susurros del sepulcro":{"min":7},"Uno con las sombras":{"min":5},"Vigor infernal":{"min":2},"Visión bruja":{"min":15},"Visiones brumosas":{"min":2},"Visiones de reinos remotos":{"min":9},"Vista del diablo":{"min":2},"Capa de moscas (nivel 5)":{"min":5},"Huida sagaz (nivel 7)":{"min":7},"Maldición enloquecedora (nivel 5)":{"min":5},"Maldición implacable (nivel 7)":{"min":7},"Mirada fantasmal (nivel 7)":{"min":7},"Sudario de sombras (nivel 15)":{"min":15},"Tumba de Levistus (nivel 5)":{"min":5},"Escriba lejano":{"min":5,"req":"Pacto del grimorio"},"Aspecto de la luna":{"req":"Pacto del grimorio"},"Arma de pacto mejorada":{"req":"Pacto del filo"},"Don de los siempre vivos":{"req":"Pacto de la cadena"},"Servidumbre eterna":{"min":5},"Protección del talismán":{"min":7,"req":"Pacto del talismán"},"Repulsión del talismán":{"req":"Pacto del talismán"},"Vínculo del talismán":{"min":12,"req":"Pacto del talismán"}},"n":2,"fuera":["Conjuros de brujo adicionales (nivel 1)","Opción de beneficio del pacto (nivel 3)","Versatilidad sobrenatural (nivel 4)"]}]}],
+  "7": [{"pide":[{"t":"lista","id":"invocaciones","et":"Invocación","tit":"Invocaciones sobrenaturales","meta":{"Castigo arcano":{"min":5,"req":"Pacto del filo"},"Descarga agónica":{"min":2,"truco":"dano","rep":1},"Descarga ahuyentadora":{"min":2,"truco":"ataque","rep":1},"Devorador de vida":{"min":9,"req":"Pacto del filo"},"Don de las profundidades":{"min":5},"Don de los protectores":{"min":9,"req":"Pacto del grimorio"},"Filo sediento":{"min":5,"req":"Pacto del filo"},"Hoja devoradora":{"min":12,"req":"Filo sediento"},"Inversión del amo de las cadenas":{"min":5,"req":"Pacto de la cadena"},"Lanza sobrenatural":{"min":2,"truco":"lejos","rep":1},"Lecciones de los primeros":{"min":2},"Maestro de las formas innumerables":{"min":5},"Máscara de los mil rostros":{"min":2},"Mirada de las dos mentes":{"min":5},"Paso ascendente":{"min":5},"Salto sobrenatural":{"min":2},"Susurros del sepulcro":{"min":7},"Uno con las sombras":{"min":5},"Vigor infernal":{"min":2},"Visión bruja":{"min":15},"Visiones brumosas":{"min":2},"Visiones de reinos remotos":{"min":9},"Vista del diablo":{"min":2},"Capa de moscas (nivel 5)":{"min":5},"Huida sagaz (nivel 7)":{"min":7},"Maldición enloquecedora (nivel 5)":{"min":5},"Maldición implacable (nivel 7)":{"min":7},"Mirada fantasmal (nivel 7)":{"min":7},"Sudario de sombras (nivel 15)":{"min":15},"Tumba de Levistus (nivel 5)":{"min":5},"Escriba lejano":{"min":5,"req":"Pacto del grimorio"},"Aspecto de la luna":{"req":"Pacto del grimorio"},"Arma de pacto mejorada":{"req":"Pacto del filo"},"Don de los siempre vivos":{"req":"Pacto de la cadena"},"Servidumbre eterna":{"min":5},"Protección del talismán":{"min":7,"req":"Pacto del talismán"},"Repulsión del talismán":{"req":"Pacto del talismán"},"Vínculo del talismán":{"min":12,"req":"Pacto del talismán"}},"n":1,"fuera":["Conjuros de brujo adicionales (nivel 1)","Opción de beneficio del pacto (nivel 3)","Versatilidad sobrenatural (nivel 4)"]}]}],
+  "9": [{"r":"Contactar patrón","da":[{"t":"cj","l":["Contactar con otro plano"]}]},{"pide":[{"t":"lista","id":"invocaciones","et":"Invocación","tit":"Invocaciones sobrenaturales","meta":{"Castigo arcano":{"min":5,"req":"Pacto del filo"},"Descarga agónica":{"min":2,"truco":"dano","rep":1},"Descarga ahuyentadora":{"min":2,"truco":"ataque","rep":1},"Devorador de vida":{"min":9,"req":"Pacto del filo"},"Don de las profundidades":{"min":5},"Don de los protectores":{"min":9,"req":"Pacto del grimorio"},"Filo sediento":{"min":5,"req":"Pacto del filo"},"Hoja devoradora":{"min":12,"req":"Filo sediento"},"Inversión del amo de las cadenas":{"min":5,"req":"Pacto de la cadena"},"Lanza sobrenatural":{"min":2,"truco":"lejos","rep":1},"Lecciones de los primeros":{"min":2},"Maestro de las formas innumerables":{"min":5},"Máscara de los mil rostros":{"min":2},"Mirada de las dos mentes":{"min":5},"Paso ascendente":{"min":5},"Salto sobrenatural":{"min":2},"Susurros del sepulcro":{"min":7},"Uno con las sombras":{"min":5},"Vigor infernal":{"min":2},"Visión bruja":{"min":15},"Visiones brumosas":{"min":2},"Visiones de reinos remotos":{"min":9},"Vista del diablo":{"min":2},"Capa de moscas (nivel 5)":{"min":5},"Huida sagaz (nivel 7)":{"min":7},"Maldición enloquecedora (nivel 5)":{"min":5},"Maldición implacable (nivel 7)":{"min":7},"Mirada fantasmal (nivel 7)":{"min":7},"Sudario de sombras (nivel 15)":{"min":15},"Tumba de Levistus (nivel 5)":{"min":5},"Escriba lejano":{"min":5,"req":"Pacto del grimorio"},"Aspecto de la luna":{"req":"Pacto del grimorio"},"Arma de pacto mejorada":{"req":"Pacto del filo"},"Don de los siempre vivos":{"req":"Pacto de la cadena"},"Servidumbre eterna":{"min":5},"Protección del talismán":{"min":7,"req":"Pacto del talismán"},"Repulsión del talismán":{"req":"Pacto del talismán"},"Vínculo del talismán":{"min":12,"req":"Pacto del talismán"}},"n":1,"fuera":["Conjuros de brujo adicionales (nivel 1)","Opción de beneficio del pacto (nivel 3)","Versatilidad sobrenatural (nivel 4)"]}]}],
+  "11": [{"pide":[{"t":"arcanum","n":1,"nivel":6,"cls":"Brujo","id":"arcanum6","tit":"Arcanum místico (nivel 6)"}]}],
+  "12": [{"pide":[{"t":"lista","id":"invocaciones","et":"Invocación","tit":"Invocaciones sobrenaturales","meta":{"Castigo arcano":{"min":5,"req":"Pacto del filo"},"Descarga agónica":{"min":2,"truco":"dano","rep":1},"Descarga ahuyentadora":{"min":2,"truco":"ataque","rep":1},"Devorador de vida":{"min":9,"req":"Pacto del filo"},"Don de las profundidades":{"min":5},"Don de los protectores":{"min":9,"req":"Pacto del grimorio"},"Filo sediento":{"min":5,"req":"Pacto del filo"},"Hoja devoradora":{"min":12,"req":"Filo sediento"},"Inversión del amo de las cadenas":{"min":5,"req":"Pacto de la cadena"},"Lanza sobrenatural":{"min":2,"truco":"lejos","rep":1},"Lecciones de los primeros":{"min":2},"Maestro de las formas innumerables":{"min":5},"Máscara de los mil rostros":{"min":2},"Mirada de las dos mentes":{"min":5},"Paso ascendente":{"min":5},"Salto sobrenatural":{"min":2},"Susurros del sepulcro":{"min":7},"Uno con las sombras":{"min":5},"Vigor infernal":{"min":2},"Visión bruja":{"min":15},"Visiones brumosas":{"min":2},"Visiones de reinos remotos":{"min":9},"Vista del diablo":{"min":2},"Capa de moscas (nivel 5)":{"min":5},"Huida sagaz (nivel 7)":{"min":7},"Maldición enloquecedora (nivel 5)":{"min":5},"Maldición implacable (nivel 7)":{"min":7},"Mirada fantasmal (nivel 7)":{"min":7},"Sudario de sombras (nivel 15)":{"min":15},"Tumba de Levistus (nivel 5)":{"min":5},"Escriba lejano":{"min":5,"req":"Pacto del grimorio"},"Aspecto de la luna":{"req":"Pacto del grimorio"},"Arma de pacto mejorada":{"req":"Pacto del filo"},"Don de los siempre vivos":{"req":"Pacto de la cadena"},"Servidumbre eterna":{"min":5},"Protección del talismán":{"min":7,"req":"Pacto del talismán"},"Repulsión del talismán":{"req":"Pacto del talismán"},"Vínculo del talismán":{"min":12,"req":"Pacto del talismán"}},"n":1,"fuera":["Conjuros de brujo adicionales (nivel 1)","Opción de beneficio del pacto (nivel 3)","Versatilidad sobrenatural (nivel 4)"]}]}],
+  "13": [{"pide":[{"t":"arcanum","n":1,"nivel":7,"cls":"Brujo","id":"arcanum7","tit":"Arcanum místico (nivel 7)"}]}],
+  "15": [{"pide":[{"t":"lista","id":"invocaciones","et":"Invocación","tit":"Invocaciones sobrenaturales","meta":{"Castigo arcano":{"min":5,"req":"Pacto del filo"},"Descarga agónica":{"min":2,"truco":"dano","rep":1},"Descarga ahuyentadora":{"min":2,"truco":"ataque","rep":1},"Devorador de vida":{"min":9,"req":"Pacto del filo"},"Don de las profundidades":{"min":5},"Don de los protectores":{"min":9,"req":"Pacto del grimorio"},"Filo sediento":{"min":5,"req":"Pacto del filo"},"Hoja devoradora":{"min":12,"req":"Filo sediento"},"Inversión del amo de las cadenas":{"min":5,"req":"Pacto de la cadena"},"Lanza sobrenatural":{"min":2,"truco":"lejos","rep":1},"Lecciones de los primeros":{"min":2},"Maestro de las formas innumerables":{"min":5},"Máscara de los mil rostros":{"min":2},"Mirada de las dos mentes":{"min":5},"Paso ascendente":{"min":5},"Salto sobrenatural":{"min":2},"Susurros del sepulcro":{"min":7},"Uno con las sombras":{"min":5},"Vigor infernal":{"min":2},"Visión bruja":{"min":15},"Visiones brumosas":{"min":2},"Visiones de reinos remotos":{"min":9},"Vista del diablo":{"min":2},"Capa de moscas (nivel 5)":{"min":5},"Huida sagaz (nivel 7)":{"min":7},"Maldición enloquecedora (nivel 5)":{"min":5},"Maldición implacable (nivel 7)":{"min":7},"Mirada fantasmal (nivel 7)":{"min":7},"Sudario de sombras (nivel 15)":{"min":15},"Tumba de Levistus (nivel 5)":{"min":5},"Escriba lejano":{"min":5,"req":"Pacto del grimorio"},"Aspecto de la luna":{"req":"Pacto del grimorio"},"Arma de pacto mejorada":{"req":"Pacto del filo"},"Don de los siempre vivos":{"req":"Pacto de la cadena"},"Servidumbre eterna":{"min":5},"Protección del talismán":{"min":7,"req":"Pacto del talismán"},"Repulsión del talismán":{"req":"Pacto del talismán"},"Vínculo del talismán":{"min":12,"req":"Pacto del talismán"}},"n":1,"fuera":["Conjuros de brujo adicionales (nivel 1)","Opción de beneficio del pacto (nivel 3)","Versatilidad sobrenatural (nivel 4)"]}]},{"pide":[{"t":"arcanum","n":1,"nivel":8,"cls":"Brujo","id":"arcanum8","tit":"Arcanum místico (nivel 8)"}]}],
+  "17": [{"pide":[{"t":"arcanum","n":1,"nivel":9,"cls":"Brujo","id":"arcanum9","tit":"Arcanum místico (nivel 9)"}]}],
+  "18": [{"pide":[{"t":"lista","id":"invocaciones","et":"Invocación","tit":"Invocaciones sobrenaturales","meta":{"Castigo arcano":{"min":5,"req":"Pacto del filo"},"Descarga agónica":{"min":2,"truco":"dano","rep":1},"Descarga ahuyentadora":{"min":2,"truco":"ataque","rep":1},"Devorador de vida":{"min":9,"req":"Pacto del filo"},"Don de las profundidades":{"min":5},"Don de los protectores":{"min":9,"req":"Pacto del grimorio"},"Filo sediento":{"min":5,"req":"Pacto del filo"},"Hoja devoradora":{"min":12,"req":"Filo sediento"},"Inversión del amo de las cadenas":{"min":5,"req":"Pacto de la cadena"},"Lanza sobrenatural":{"min":2,"truco":"lejos","rep":1},"Lecciones de los primeros":{"min":2},"Maestro de las formas innumerables":{"min":5},"Máscara de los mil rostros":{"min":2},"Mirada de las dos mentes":{"min":5},"Paso ascendente":{"min":5},"Salto sobrenatural":{"min":2},"Susurros del sepulcro":{"min":7},"Uno con las sombras":{"min":5},"Vigor infernal":{"min":2},"Visión bruja":{"min":15},"Visiones brumosas":{"min":2},"Visiones de reinos remotos":{"min":9},"Vista del diablo":{"min":2},"Capa de moscas (nivel 5)":{"min":5},"Huida sagaz (nivel 7)":{"min":7},"Maldición enloquecedora (nivel 5)":{"min":5},"Maldición implacable (nivel 7)":{"min":7},"Mirada fantasmal (nivel 7)":{"min":7},"Sudario de sombras (nivel 15)":{"min":15},"Tumba de Levistus (nivel 5)":{"min":5},"Escriba lejano":{"min":5,"req":"Pacto del grimorio"},"Aspecto de la luna":{"req":"Pacto del grimorio"},"Arma de pacto mejorada":{"req":"Pacto del filo"},"Don de los siempre vivos":{"req":"Pacto de la cadena"},"Servidumbre eterna":{"min":5},"Protección del talismán":{"min":7,"req":"Pacto del talismán"},"Repulsión del talismán":{"req":"Pacto del talismán"},"Vínculo del talismán":{"min":12,"req":"Pacto del talismán"}},"n":1,"fuera":["Conjuros de brujo adicionales (nivel 1)","Opción de beneficio del pacto (nivel 3)","Versatilidad sobrenatural (nivel 4)"]}]}]
  },
  "Clérigo": {
   "7": [
@@ -2548,6 +1650,19 @@
   ]
  },
  "Explorador": {
+  "1": [
+   {
+    "r": "Enemigo predilecto",
+    "da": [
+     {
+      "t": "cj",
+      "l": [
+       "Marca del cazador"
+      ]
+     }
+    ]
+   }
+  ],
   "2": [
    {
     "pide": [
@@ -2649,89 +1764,10 @@
   ]
  },
  "Guerrero > Maestro del combate": {
-  "3": [
-   {
-    "pide": [
-     {
-      "t": "lista",
-      "id": "maniobras",
-      "et": "Maniobra",
-      "tit": "Maniobras",
-      "cls": "Guerrero",
-      "n": 3
-     }
-    ]
-   },
-   {
-    "r": "Estudioso de la guerra",
-    "pide": [
-     {
-      "t": "herramienta",
-      "n": 1,
-      "cat": "artesano",
-      "tit": "Estudioso de la guerra: herramientas de artesano"
-     },
-     {
-      "t": "habilidad",
-      "n": 1,
-      "tit": "Estudioso de la guerra: habilidad",
-      "de": [
-       "acrobacias",
-       "animales",
-       "atletismo",
-       "historia",
-       "intimidacion",
-       "percepcion",
-       "perspicacia",
-       "persuasion",
-       "supervivencia"
-      ]
-     }
-    ]
-   }
-  ],
-  "7": [
-   {
-    "pide": [
-     {
-      "t": "lista",
-      "id": "maniobras",
-      "et": "Maniobra",
-      "tit": "Maniobras",
-      "cls": "Guerrero",
-      "n": 2
-     }
-    ]
-   }
-  ],
-  "10": [
-   {
-    "pide": [
-     {
-      "t": "lista",
-      "id": "maniobras",
-      "et": "Maniobra",
-      "tit": "Maniobras",
-      "cls": "Guerrero",
-      "n": 2
-     }
-    ]
-   }
-  ],
-  "15": [
-   {
-    "pide": [
-     {
-      "t": "lista",
-      "id": "maniobras",
-      "et": "Maniobra",
-      "tit": "Maniobras",
-      "cls": "Guerrero",
-      "n": 2
-     }
-    ]
-   }
-  ]
+  "3": [{"pide":[{"t":"lista","id":"maniobras","et":"Maniobra","tit":"Maniobras","cls":"Guerrero","n":3,"fuera":["Opciones de estilo de combate (nivel 1)","Técnica superior","Versatilidad marcial (nivel 4)","Runa de las nubes","Runa del fuego","Runa de la escarcha","Runa de la piedra","Runa de las colinas (nivel 7)","Runa de las tormentas (nivel 7)"]}]},{"r":"Estudioso de la guerra","pide":[{"t":"herramienta","n":1,"cat":"artesano","tit":"Estudioso de la guerra: herramientas de artesano"},{"t":"habilidad","n":1,"tit":"Estudioso de la guerra: habilidad","de":["acrobacias","animales","atletismo","historia","intimidacion","percepcion","perspicacia","persuasion","supervivencia"]}]}],
+  "7": [{"pide":[{"t":"lista","id":"maniobras","et":"Maniobra","tit":"Maniobras","cls":"Guerrero","n":2,"fuera":["Opciones de estilo de combate (nivel 1)","Técnica superior","Versatilidad marcial (nivel 4)","Runa de las nubes","Runa del fuego","Runa de la escarcha","Runa de la piedra","Runa de las colinas (nivel 7)","Runa de las tormentas (nivel 7)"]}]}],
+  "10": [{"pide":[{"t":"lista","id":"maniobras","et":"Maniobra","tit":"Maniobras","cls":"Guerrero","n":2,"fuera":["Opciones de estilo de combate (nivel 1)","Técnica superior","Versatilidad marcial (nivel 4)","Runa de las nubes","Runa del fuego","Runa de la escarcha","Runa de la piedra","Runa de las colinas (nivel 7)","Runa de las tormentas (nivel 7)"]}]}],
+  "15": [{"pide":[{"t":"lista","id":"maniobras","et":"Maniobra","tit":"Maniobras","cls":"Guerrero","n":2,"fuera":["Opciones de estilo de combate (nivel 1)","Técnica superior","Versatilidad marcial (nivel 4)","Runa de las nubes","Runa del fuego","Runa de la escarcha","Runa de la piedra","Runa de las colinas (nivel 7)","Runa de las tormentas (nivel 7)"]}]}]
  },
  "Guerrero > Caballero arcano": {
   "3": [
@@ -3058,354 +2094,36 @@
   ]
  },
  "Pícaro": {
-  "6": [
-   {
-    "pide": [
-     {
-      "t": "pericia",
-      "n": 2
-     }
-    ]
-   }
-  ],
-  "15": [
-   {
-    "r": "Mente escurridiza",
-    "da": [
-     {
-      "t": "comp",
-      "salvac": [
-       "sab",
-       "car"
-      ]
-     }
-    ]
-   }
-  ]
+  "1": [{"pide":[{"t":"pericia","n":2}]}],
+  "6": [{"pide":[{"t":"pericia","n":2}]}],
+  "15": [{"r":"Mente escurridiza","da":[{"t":"comp","salvac":["sab","car"]}]}]
  },
  "Hechicero": {
-  "2": [
-   {
-    "pide": [
-     {
-      "t": "lista",
-      "id": "metamagia",
-      "et": "Metamagia",
-      "tit": "Metamagia",
-      "cls": "Hechicero",
-      "n": 2
-     }
-    ]
-   }
-  ],
-  "10": [
-   {
-    "pide": [
-     {
-      "t": "lista",
-      "id": "metamagia",
-      "et": "Metamagia",
-      "tit": "Metamagia",
-      "cls": "Hechicero",
-      "n": 2
-     }
-    ]
-   }
-  ],
-  "17": [
-   {
-    "pide": [
-     {
-      "t": "lista",
-      "id": "metamagia",
-      "et": "Metamagia",
-      "tit": "Metamagia",
-      "cls": "Hechicero",
-      "n": 2
-     }
-    ]
-   }
-  ]
+  "2": [{"pide":[{"t":"lista","id":"metamagia","et":"Metamagia","tit":"Metamagia","cls":"Hechicero","n":2,"fuera":["Conjuros de hechicero adicionales (nivel 1)","Opciones de metamagia (nivel 3)","Versatilidad hechicera (nivel 4)","Guía mágica (nivel 5)"]}]}],
+  "10": [{"pide":[{"t":"lista","id":"metamagia","et":"Metamagia","tit":"Metamagia","cls":"Hechicero","n":2,"fuera":["Conjuros de hechicero adicionales (nivel 1)","Opciones de metamagia (nivel 3)","Versatilidad hechicera (nivel 4)","Guía mágica (nivel 5)"]}]}],
+  "17": [{"pide":[{"t":"lista","id":"metamagia","et":"Metamagia","tit":"Metamagia","cls":"Hechicero","n":2,"fuera":["Conjuros de hechicero adicionales (nivel 1)","Opciones de metamagia (nivel 3)","Versatilidad hechicera (nivel 4)","Guía mágica (nivel 5)"]}]}]
  },
  "Mago": {
-  "1": [
-   {
-    "pide": [
-     {
-      "t": "libro",
-      "n": 6,
-      "cls": "Mago",
-      "nivelMax": 1,
-      "id": "libro",
-      "tit": "Libro de conjuros inicial"
-     }
-    ]
-   }
-  ],
-  "2": [
-   {
-    "pide": [
-     {
-      "t": "libro",
-      "n": 2,
-      "cls": "Mago",
-      "id": "libro",
-      "tit": "Conjuros para tu libro"
-     }
-    ]
-   },
-   {
-    "pide": [
-     {
-      "t": "pericia",
-      "n": 1,
-      "tit": "Académico",
-      "de": [
-       "arcanos",
-       "historia",
-       "investigacion",
-       "medicina",
-       "naturaleza",
-       "religion"
-      ]
-     }
-    ]
-   }
-  ],
-  "3": [
-   {
-    "pide": [
-     {
-      "t": "libro",
-      "n": 2,
-      "cls": "Mago",
-      "id": "libro",
-      "tit": "Conjuros para tu libro"
-     }
-    ]
-   }
-  ],
-  "4": [
-   {
-    "pide": [
-     {
-      "t": "libro",
-      "n": 2,
-      "cls": "Mago",
-      "id": "libro",
-      "tit": "Conjuros para tu libro"
-     }
-    ]
-   }
-  ],
-  "5": [
-   {
-    "pide": [
-     {
-      "t": "libro",
-      "n": 2,
-      "cls": "Mago",
-      "id": "libro",
-      "tit": "Conjuros para tu libro"
-     }
-    ]
-   }
-  ],
-  "6": [
-   {
-    "pide": [
-     {
-      "t": "libro",
-      "n": 2,
-      "cls": "Mago",
-      "id": "libro",
-      "tit": "Conjuros para tu libro"
-     }
-    ]
-   }
-  ],
-  "7": [
-   {
-    "pide": [
-     {
-      "t": "libro",
-      "n": 2,
-      "cls": "Mago",
-      "id": "libro",
-      "tit": "Conjuros para tu libro"
-     }
-    ]
-   }
-  ],
-  "8": [
-   {
-    "pide": [
-     {
-      "t": "libro",
-      "n": 2,
-      "cls": "Mago",
-      "id": "libro",
-      "tit": "Conjuros para tu libro"
-     }
-    ]
-   }
-  ],
-  "9": [
-   {
-    "pide": [
-     {
-      "t": "libro",
-      "n": 2,
-      "cls": "Mago",
-      "id": "libro",
-      "tit": "Conjuros para tu libro"
-     }
-    ]
-   }
-  ],
-  "10": [
-   {
-    "pide": [
-     {
-      "t": "libro",
-      "n": 2,
-      "cls": "Mago",
-      "id": "libro",
-      "tit": "Conjuros para tu libro"
-     }
-    ]
-   }
-  ],
-  "11": [
-   {
-    "pide": [
-     {
-      "t": "libro",
-      "n": 2,
-      "cls": "Mago",
-      "id": "libro",
-      "tit": "Conjuros para tu libro"
-     }
-    ]
-   }
-  ],
-  "12": [
-   {
-    "pide": [
-     {
-      "t": "libro",
-      "n": 2,
-      "cls": "Mago",
-      "id": "libro",
-      "tit": "Conjuros para tu libro"
-     }
-    ]
-   }
-  ],
-  "13": [
-   {
-    "pide": [
-     {
-      "t": "libro",
-      "n": 2,
-      "cls": "Mago",
-      "id": "libro",
-      "tit": "Conjuros para tu libro"
-     }
-    ]
-   }
-  ],
-  "14": [
-   {
-    "pide": [
-     {
-      "t": "libro",
-      "n": 2,
-      "cls": "Mago",
-      "id": "libro",
-      "tit": "Conjuros para tu libro"
-     }
-    ]
-   }
-  ],
-  "15": [
-   {
-    "pide": [
-     {
-      "t": "libro",
-      "n": 2,
-      "cls": "Mago",
-      "id": "libro",
-      "tit": "Conjuros para tu libro"
-     }
-    ]
-   }
-  ],
-  "16": [
-   {
-    "pide": [
-     {
-      "t": "libro",
-      "n": 2,
-      "cls": "Mago",
-      "id": "libro",
-      "tit": "Conjuros para tu libro"
-     }
-    ]
-   }
-  ],
-  "17": [
-   {
-    "pide": [
-     {
-      "t": "libro",
-      "n": 2,
-      "cls": "Mago",
-      "id": "libro",
-      "tit": "Conjuros para tu libro"
-     }
-    ]
-   }
-  ],
-  "18": [
-   {
-    "pide": [
-     {
-      "t": "libro",
-      "n": 2,
-      "cls": "Mago",
-      "id": "libro",
-      "tit": "Conjuros para tu libro"
-     }
-    ]
-   }
-  ],
-  "19": [
-   {
-    "pide": [
-     {
-      "t": "libro",
-      "n": 2,
-      "cls": "Mago",
-      "id": "libro",
-      "tit": "Conjuros para tu libro"
-     }
-    ]
-   }
-  ],
-  "20": [
-   {
-    "pide": [
-     {
-      "t": "libro",
-      "n": 2,
-      "cls": "Mago",
-      "id": "libro",
-      "tit": "Conjuros para tu libro"
-     }
-    ]
-   }
-  ]
+  "1": [{"pide":[{"t":"libro","n":6,"cls":"Mago","nivelMax":1,"id":"libro","tit":"Libro de conjuros inicial"}]}],
+  "2": [{"pide":[{"t":"libro","n":2,"cls":"Mago","id":"libro","tit":"Conjuros para tu libro"}]},{"pide":[{"t":"pericia","n":1,"tit":"Académico","de":["arcanos","historia","investigacion","medicina","naturaleza","religion"]}]}],
+  "3": [{"pide":[{"t":"libro","n":2,"cls":"Mago","id":"libro","tit":"Conjuros para tu libro"}]}],
+  "4": [{"pide":[{"t":"libro","n":2,"cls":"Mago","id":"libro","tit":"Conjuros para tu libro"}]}],
+  "5": [{"pide":[{"t":"libro","n":2,"cls":"Mago","id":"libro","tit":"Conjuros para tu libro"}]}],
+  "6": [{"pide":[{"t":"libro","n":2,"cls":"Mago","id":"libro","tit":"Conjuros para tu libro"}]}],
+  "7": [{"pide":[{"t":"libro","n":2,"cls":"Mago","id":"libro","tit":"Conjuros para tu libro"}]}],
+  "8": [{"pide":[{"t":"libro","n":2,"cls":"Mago","id":"libro","tit":"Conjuros para tu libro"}]}],
+  "9": [{"pide":[{"t":"libro","n":2,"cls":"Mago","id":"libro","tit":"Conjuros para tu libro"}]}],
+  "10": [{"pide":[{"t":"libro","n":2,"cls":"Mago","id":"libro","tit":"Conjuros para tu libro"}]}],
+  "11": [{"pide":[{"t":"libro","n":2,"cls":"Mago","id":"libro","tit":"Conjuros para tu libro"}]}],
+  "12": [{"pide":[{"t":"libro","n":2,"cls":"Mago","id":"libro","tit":"Conjuros para tu libro"}]}],
+  "13": [{"pide":[{"t":"libro","n":2,"cls":"Mago","id":"libro","tit":"Conjuros para tu libro"}]}],
+  "14": [{"pide":[{"t":"libro","n":2,"cls":"Mago","id":"libro","tit":"Conjuros para tu libro"}]}],
+  "15": [{"pide":[{"t":"libro","n":2,"cls":"Mago","id":"libro","tit":"Conjuros para tu libro"}]}],
+  "16": [{"pide":[{"t":"libro","n":2,"cls":"Mago","id":"libro","tit":"Conjuros para tu libro"}]}],
+  "17": [{"pide":[{"t":"libro","n":2,"cls":"Mago","id":"libro","tit":"Conjuros para tu libro"}]}],
+  "18": [{"pide":[{"t":"libro","n":2,"cls":"Mago","id":"libro","tit":"Conjuros para tu libro"}]},{"r":"Maestría sobre conjuros","pide":[{"t":"libroSp","n":1,"nivel":1,"ct":"accion","cls":"Mago","guarda":"maestria1","tit":"Maestría sobre conjuros (nivel 1)"},{"t":"libroSp","n":1,"nivel":2,"ct":"accion","cls":"Mago","guarda":"maestria2","tit":"Maestría sobre conjuros (nivel 2)"}]}],
+  "19": [{"pide":[{"t":"libro","n":2,"cls":"Mago","id":"libro","tit":"Conjuros para tu libro"}]}],
+  "20": [{"pide":[{"t":"libro","n":2,"cls":"Mago","id":"libro","tit":"Conjuros para tu libro"}]},{"r":"Conjuros característicos","pide":[{"t":"libroSp","n":2,"nivel":3,"cls":"Mago","guarda":"caracteristico","tit":"Conjuros característicos"}]}]
  },
  "Mago > Abjurador": {
   "3": [
@@ -3651,162 +2369,39 @@
   ]
  },
  "Mago > Evocador": {
-  "3": [
-   {
-    "pide": [
-     {
-      "t": "libro",
-      "n": 2,
-      "cls": "Mago",
-      "nivelMax": 2,
-      "esc": "Evocación",
-      "id": "libro",
-      "tit": "Experto en evocación"
-     }
-    ]
-   }
-  ]
+  "3": [{"pide":[{"t":"libro","n":2,"cls":"Mago","nivelMax":2,"esc":"Evocación","id":"libro","tit":"Experto en evocación"}]}],
+  "5": [{"pide":[{"t":"libro","n":1,"cls":"Mago","esc":"Evocación","id":"libro","tit":"Experto en evocación"}]}],
+  "7": [{"pide":[{"t":"libro","n":1,"cls":"Mago","esc":"Evocación","id":"libro","tit":"Experto en evocación"}]}],
+  "9": [{"pide":[{"t":"libro","n":1,"cls":"Mago","esc":"Evocación","id":"libro","tit":"Experto en evocación"}]}],
+  "11": [{"pide":[{"t":"libro","n":1,"cls":"Mago","esc":"Evocación","id":"libro","tit":"Experto en evocación"}]}],
+  "13": [{"pide":[{"t":"libro","n":1,"cls":"Mago","esc":"Evocación","id":"libro","tit":"Experto en evocación"}]}],
+  "15": [{"pide":[{"t":"libro","n":1,"cls":"Mago","esc":"Evocación","id":"libro","tit":"Experto en evocación"}]}],
+  "17": [{"pide":[{"t":"libro","n":1,"cls":"Mago","esc":"Evocación","id":"libro","tit":"Experto en evocación"}]}]
  },
  "Mago > Ilusionista": {
-  "3": [
-   {
-    "pide": [
-     {
-      "t": "libro",
-      "n": 2,
-      "cls": "Mago",
-      "nivelMax": 2,
-      "esc": "Ilusionismo",
-      "id": "libro",
-      "tit": "Experto en ilusionismo"
-     }
-    ]
-   },
-   {
-    "da": [
-     {
-      "t": "cj",
-      "l": [
-       "Ilusión menor"
-      ]
-     }
-    ]
-   }
-  ],
-  "5": [
-   {
-    "pide": [
-     {
-      "t": "libro",
-      "n": 1,
-      "cls": "Mago",
-      "esc": "Ilusionismo",
-      "id": "libro",
-      "tit": "Experto en ilusionismo"
-     }
-    ]
-   }
-  ],
-  "7": [
-   {
-    "pide": [
-     {
-      "t": "libro",
-      "n": 1,
-      "cls": "Mago",
-      "esc": "Ilusionismo",
-      "id": "libro",
-      "tit": "Experto en ilusionismo"
-     }
-    ]
-   }
-  ],
-  "9": [
-   {
-    "pide": [
-     {
-      "t": "libro",
-      "n": 1,
-      "cls": "Mago",
-      "esc": "Ilusionismo",
-      "id": "libro",
-      "tit": "Experto en ilusionismo"
-     }
-    ]
-   }
-  ],
-  "11": [
-   {
-    "pide": [
-     {
-      "t": "libro",
-      "n": 1,
-      "cls": "Mago",
-      "esc": "Ilusionismo",
-      "id": "libro",
-      "tit": "Experto en ilusionismo"
-     }
-    ]
-   }
-  ],
-  "13": [
-   {
-    "pide": [
-     {
-      "t": "libro",
-      "n": 1,
-      "cls": "Mago",
-      "esc": "Ilusionismo",
-      "id": "libro",
-      "tit": "Experto en ilusionismo"
-     }
-    ]
-   }
-  ],
-  "15": [
-   {
-    "pide": [
-     {
-      "t": "libro",
-      "n": 1,
-      "cls": "Mago",
-      "esc": "Ilusionismo",
-      "id": "libro",
-      "tit": "Experto en ilusionismo"
-     }
-    ]
-   }
-  ],
-  "17": [
-   {
-    "pide": [
-     {
-      "t": "libro",
-      "n": 1,
-      "cls": "Mago",
-      "esc": "Ilusionismo",
-      "id": "libro",
-      "tit": "Experto en ilusionismo"
-     }
-    ]
-   }
-  ],
-  "6": [
-   {
-    "da": [
-     {
-      "t": "cj",
-      "l": [
-       "Invocar bestia",
-       "Invocar feérico"
-      ]
-     }
-    ]
-   }
-  ]
+  "3": [{"pide":[{"t":"libro","n":2,"cls":"Mago","nivelMax":2,"esc":"Ilusionismo","id":"libro","tit":"Experto en ilusionismo"}]},{"da":[{"t":"cj","l":["Ilusión menor"],"otro":1}]}],
+  "5": [{"pide":[{"t":"libro","n":1,"cls":"Mago","esc":"Ilusionismo","id":"libro","tit":"Experto en ilusionismo"}]}],
+  "6": [{"da":[{"t":"cj","l":["Invocar bestia","Invocar feérico"]}]}],
+  "7": [{"pide":[{"t":"libro","n":1,"cls":"Mago","esc":"Ilusionismo","id":"libro","tit":"Experto en ilusionismo"}]}],
+  "9": [{"pide":[{"t":"libro","n":1,"cls":"Mago","esc":"Ilusionismo","id":"libro","tit":"Experto en ilusionismo"}]}],
+  "11": [{"pide":[{"t":"libro","n":1,"cls":"Mago","esc":"Ilusionismo","id":"libro","tit":"Experto en ilusionismo"}]}],
+  "13": [{"pide":[{"t":"libro","n":1,"cls":"Mago","esc":"Ilusionismo","id":"libro","tit":"Experto en ilusionismo"}]}],
+  "15": [{"pide":[{"t":"libro","n":1,"cls":"Mago","esc":"Ilusionismo","id":"libro","tit":"Experto en ilusionismo"}]}],
+  "17": [{"pide":[{"t":"libro","n":1,"cls":"Mago","esc":"Ilusionismo","id":"libro","tit":"Experto en ilusionismo"}]}]
  },
  "Paladín": {
   "2": [
+   {
+    "r": "Castigo de paladín",
+    "da": [
+     {
+      "t": "cj",
+      "l": [
+       "Castigo divino"
+      ]
+     }
+    ]
+   },
    {
     "pide": [
      {
@@ -3815,29 +2410,24 @@
      }
     ]
    }
-  ]
- },
- "Bárbaro": {
-  "3": [
+  ],
+  "5": [
    {
-    "r": "Conocimiento primigenio",
-    "pide": [
+    "r": "Corcel fiel",
+    "da": [
      {
-      "t": "habilidad",
-      "n": 1,
-      "tit": "Conocimiento primigenio",
-      "de": [
-       "animales",
-       "atletismo",
-       "intimidacion",
-       "naturaleza",
-       "percepcion",
-       "supervivencia"
+      "t": "cj",
+      "l": [
+       "Hallar corcel"
       ]
      }
     ]
    }
   ]
+ },
+ "Bárbaro": {
+  "3": [{"r":"Conocimiento primigenio","pide":[{"t":"habilidad","n":1,"tit":"Conocimiento primigenio","de":["animales","atletismo","intimidacion","naturaleza","percepcion","supervivencia"]}]}],
+  "20": [{"da":[{"t":"car","car":["fue","con"],"n":4,"tope":25}]}]
  },
  "Bardo > Colegio del valor": {
   "3": [
@@ -3900,24 +2490,8 @@
   ]
  },
  "Monje": {
-  "14": [
-   {
-    "r": "Superviviente disciplinado",
-    "da": [
-     {
-      "t": "comp",
-      "salvac": [
-       "fue",
-       "des",
-       "con",
-       "int",
-       "sab",
-       "car"
-      ]
-     }
-    ]
-   }
-  ]
+  "14": [{"r":"Superviviente disciplinado","da":[{"t":"comp","salvac":["fue","des","con","int","sab","car"]}]}],
+  "20": [{"r":"Cuerpo y mente","da":[{"t":"car","car":["des","sab"],"n":4,"tope":25}]}]
  },
  "Bardo > Colegio del glamour": {
   "3": [
@@ -4002,5 +2576,11 @@
     ]
    }
   ]
+ },
+ "Explorador > Señor de las bestias": {
+  "3": [{"r":"Compañero primigenio","pide":[{"t":"opcion","id":"bestia","n":1,"et":"Compañero primigenio","ops":[{"v":"tierra","n":"Bestia de tierra firme"},{"v":"mar","n":"Bestia de los mares"},{"v":"cielo","n":"Bestia del cielo"}]}]}]
+ },
+ "Guerrero": {
+  "1": [{"pide":[{"t":"estilo","n":1}]}]
  }
 }

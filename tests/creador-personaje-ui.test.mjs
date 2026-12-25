@@ -109,7 +109,9 @@ const TAIL=`<script>
     ok('el resumen recoge la lista y la aptitud del Iniciado en la magia',miTf.lista==='Clérigo'&&miTf.aptN==='Sabiduría'&&pjwResumen(PJW).bloques.some(x=>x[0]==='Iniciado en la magia'&&x[1].includes('Clérigo (Sabiduría)'))&&pjwResumen(PJW).origen.some(l=>l.includes('Iniciado en la magia (Clérigo')));
     ok('el Acólito ofrece su equipo o 50 po: hay que elegir y mientras tanto no se puede seguir',q('[data-bl="eqt"]').classList.contains('act')&&sig().disabled&&document.querySelectorAll('[data-w="eqt"]').length===2&&q('.pjw-falta').textContent.includes('Equipo del trasfondo'));
     await click(op('eqt','A'));
-    ok('con el equipo del trasfondo elegido el paso queda completo y puede seguir',!sig().disabled&&pjwEqSel(PJW,'t').po===8&&pjwEqSel(PJW,'t').items.some(i=>i.n==='Suministros de calígrafo'));
+    ok('con el equipo del trasfondo elegido faltan las elecciones de nivel 1: el guerrero, su estilo de combate',sig().disabled&&q('[data-bl="pk"]').classList.contains('act')&&q('[data-pjw="pk"][value="Defensa"]')&&!q('[data-pjw="pk"][value="Alerta"]'));
+    await click('[data-pjw="pk"][value="Defensa"]');
+    ok('con el estilo elegido el paso queda completo y puede seguir',!sig().disabled&&pjwEqSel(PJW,'t').po===8&&pjwEqSel(PJW,'t').items.some(i=>i.n==='Suministros de calígrafo'));
     await click('[data-w="sig"]');
     ok('paso 4: sin asignar no avanza',sig().disabled);
     const orden=['fue','con','des','sab','car','int'];
@@ -147,11 +149,12 @@ const TAIL=`<script>
     ok('características: reparto + trasfondo',f.car.fue===15&&f.car.con===14&&f.car.des===13&&f.car.sab===14&&f.car.car===11&&f.car.int===8);
     ok('competencias de clase, trasfondo y especie (Diestro)',f.habil.atletismo===1&&f.habil.percepcion===1&&f.habil.perspicacia===1&&f.habil.religion===1&&f.habil.historia===1);
     ok('las elecciones de la especie quedan en la ficha, con sus rasgos',f.lin.v.diestro==='historia'&&f.lin.v.versatil==='Alerta'&&['Ingenioso','Diestro: Historia','Versátil: Alerta'].every(n=>f.rasgos.some(r=>r.n===n)));
-    ok('salvaciones del guerrero, dotes (la del trasfondo y la Versátil) y alineamiento',f.salvac.join()==='fue,con'&&f.dotes.length===2&&f.dotes[0].includes('Iniciado en la magia')&&f.dotes[1]==='Alerta'&&f.pers.alineamiento==='Legal bueno'&&f.pers.ideales==='Honor'&&f.pers.vinculos==='Mi hermana'&&f.pers.defectos==='Terca'&&f.pers.historia==='Soldado retirado'&&f.pers.personalidad==='Directa y leal');
+    ok('salvaciones del guerrero, dotes (la del trasfondo, la Versátil y su estilo de combate) y alineamiento',f.salvac.join()==='fue,con'&&f.dotes.length===3&&f.dotes[2]==='Defensa'&&f.dotes[0].includes('Iniciado en la magia')&&f.dotes[1]==='Alerta'&&f.pers.alineamiento==='Legal bueno'&&f.pers.ideales==='Honor'&&f.pers.vinculos==='Mi hermana'&&f.pers.defectos==='Terca'&&f.pers.historia==='Soldado retirado'&&f.pers.personalidad==='Directa y leal');
     ok('la ficha trae los rasgos de clase del nivel 1 con su texto (Estilo de combate, Maestría con armas, Tomar aliento) además de los de especie',['estilo de combate','maestria con armas','tomar aliento'].every(n=>f.rasgos.some(r=>fold(r.n)===n&&r.txt.length>20)));
     ok('el registro guarda el desglose',f.registro.length>=8&&f.registro.some(r=>r.d.includes('trasfondo Acólito')));
     ok('la ficha lleva los 2 trucos y el conjuro del Iniciado en la magia, con el de nivel 1 de nivel 1 y siempre preparado',f.conjuros.length===3&&f.conjuros.filter(n=>!f.magia.niv[n]).length===2&&Object.values(f.magia.niv).join()==='1'&&f.magia.prep.length===1&&f.conjuros.includes(f.magia.prep[0]));
     ok('el guerrero no lanza conjuros por clase: la aptitud mágica es la de la dote (Sabiduría) y queda un rasgo con su uso diario',f.magia.hab==='sab'&&f.rasgos.some(r=>r.n==='Iniciado en la magia (Clérigo)'&&r.txt.includes('Sabiduría')&&r.r)&&f.recursos.some(q=>q.n==='Iniciado en la magia (Clérigo)'&&q.max===1&&q.rec==='largo'));
+    ok('la armadura inicial sale equipada; las armas y lo demás, en la mochila',f.inventario.filter(i=>i.eq).map(i=>i.n).join()==='Armadura de cuero tachonado');
     ok('el equipo inicial elegido pasa al inventario y el oro a la bolsa (guerrero B más Acólito A)',f.inventario.some(i=>i.n==='Arco largo')&&f.inventario.some(i=>i.n==='Espada corta')&&f.inventario.some(i=>i.n==='Suministros de calígrafo'&&/trasfondo Acólito/.test(i.nota))&&f.mon.po===19);
     ok('se abre la hoja del personaje',location.hash==='#personajes/'+f.id);
   }catch(e){(window.__err=window.__err||[]).push('flujo: '+e+' '+(e.stack||'').split('\\n')[1]);}

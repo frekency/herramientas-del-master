@@ -56,13 +56,13 @@ test('descanso corto: gasta dados de golpe y recupera lo suyo',()=>{
   assert.equal(F.descansoCorto(f,[{c:'barbaro',v:1}]).error,'sin_dados');
 });
 
-test('descanso largo: PG, mitad de dados, espacios, recursos y un nivel de agotamiento',()=>{
+test('descanso largo: PG, todos los dados, espacios, recursos y un nivel de agotamiento',()=>{
   let f=sube(base({recursos:[{id:'r',n:'R',max:2,uso:2,rec:'largo'}],agot:2}),3);
   f=F.usarSlot(f,1).f;f=F.dano(f,6).f;
   f=F.descansoCorto(f,[{c:'mago',v:3},{c:'mago',v:3},{c:'mago',v:3}]).f;
   assert.equal(f.dgUsados.mago,3);
   f=F.descansoLargo(f).f;
-  assert.equal(f.hp,F.hpMax(f));assert.equal(f.dgUsados.mago,1);   // nivel 4: recupera 2 de 3
+  assert.equal(f.hp,F.hpMax(f));assert.equal(f.dgUsados.mago,0);assert.equal(f.temp,0);   // Manual del Jugador 2024: vuelven todos los dados
   assert.equal(f.slotsUsados[0],0);assert.equal(f.recursos[0].uso,0);assert.equal(f.agot,1);
 });
 
@@ -235,10 +235,9 @@ test('nivel de conjuro más alto que puede lanzar: espacios, medios y terceros l
 });
 
 test('decisiones de conjuros: la lista y el manejador solo dejan entrar conjuros que puede lanzar (los trucos, sin tope)',()=>{
-  assert.match(PAGE,/const pjDecTope=\(f,id\)=>Math\.min\(Ficha\.nivelConjMax\(f\),PJ_DEC_TOPE\[id\]\|\|9\);/);
-  assert.match(PAGE,/const PJ_DEC_TOPE=\{'mago-maestria-cj':2\};/,'Maestría sobre conjuros: de nivel 1 y 2');
-  assert.match(PAGE,/const tope=pjDecTope\(f,id\),op=truco=>SPELL_LIST\.filter\(s=>\(truco\?!s\.lv:s\.lv>0&&s\.lv<=tope\)/);
-  assert.match(PAGE,/if\(p!=='truco'\)\{const tope=pjDecTope\(s\.f,k\.slice\(0,k\.lastIndexOf\('-'\)\)\);[^\n]*\n\s*if\(\+sp\.lv>tope\)\{toast\(tope\?T\('Tu personaje solo puede lanzar conjuros hasta el nivel'\)/);
+  assert.match(PAGE,/const pjDecTope=f=>Ficha\.nivelConjMax\(f\);/);
+  assert.match(PAGE,/const tope=pjDecTope\(f\),op=truco=>SPELL_LIST\.filter\(s=>\(truco\?!s\.lv:s\.lv>0&&s\.lv<=tope\)/);
+  assert.match(PAGE,/if\(p!=='truco'\)\{const tope=pjDecTope\(s\.f\);[^\n]*\n\s*if\(\+sp\.lv>tope\)\{toast\(tope\?T\('Tu personaje solo puede lanzar conjuros hasta el nivel'\)/);
 });
 
 // título del personaje (decisión del Sr. Soto, Grimorio): vacío = el lema de la clase. En campaña solo lo cambia el máster (como la

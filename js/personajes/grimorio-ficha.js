@@ -218,7 +218,7 @@ function grPaneles(f,o){
     +pg('conjuros','apt',T(mg?'Aptitud mágica y espacios':'Espacios de conjuro'),o.pDupEsp+P.res+'<p class="pcsub">'+esc(T('Lo que lances en el combate gasta los espacios de esta ficha.'))+'</p>');
   // Rasgos: los bloques por nivel de siempre, repartidos (el título de cada página dice qué niveles lleva)
   const ras=pg('rasgos','ras',T('Rasgos'),pend('rasgos')+pjRasHTML(f),{dyn:'ras'})+pg('rasgos','rec',T('Recursos'),o.pRecursos,{sinh3:1})
-    +(o.pFormas?pg('rasgos','for',T('Forma salvaje'),'<div class="pjbox"><h3>'+esc(T('Forma salvaje'))+'</h3>'+o.pFormas+'</div>',{sinh3:1}):'')+pg('rasgos','dot',T('Dotes'),pjDotesHTML(f));
+    +(o.pFormas?pg('rasgos','for',T('Forma salvaje'),'<div class="pjbox"><h3>'+esc(T('Forma salvaje'))+'</h3>'+o.pFormas+'</div>',{sinh3:1}):'')+o.pClase.map(c=>pg('rasgos',c.id,T(c.t),'<div class="pjbox"><h3>'+esc(T(c.t))+'</h3>'+c.h+'</div>',{sinh3:1})).join('')+pg('rasgos','dot',T('Dotes'),pjDotesHTML(f));
   // Inventario
   const I=pjInventarioHTML(f,true);
   const inv=pg('inventario','eq',T('Equipo'),I.orden+I.encima+I.mochila)+pg('inventario','bol',T('Carga y monedas'),I.bolsa)+pg('inventario','alta',T('Añadir objetos'),I.alta);

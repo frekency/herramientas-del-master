@@ -6,7 +6,7 @@ import {fold,SPELL_LIST} from '../compendio/conjuros-datos.js';
 import {compList} from '../compendio/compendio.js';
 import {ABK,CLSC,CLSN,pjClasesElegibles} from './personajes-motor.js';
 import {pjRender} from './personajes.js';
-import {_set_PJW,PJW,PJW_ALIN,PJW_APT,PJW_COSTE,PJW_IDI_STD,PJW_MI,PJW_PASOS,PJW_PUNTOS,PJW_STD,PJW_TABLA,pjwCjAjusta,pjwCjCupo,pjwCjPool,pjwComp,pjwCrear,pjwDefs,pjwEqClave,pjwEqOps,pjwFalta,pjwFicha,pjwGastado,pjwHabAjusta,pjwHabClase,pjwHabKey,pjwHerr,pjwIdiomas,pjwMi,pjwMiCupo,pjwMiFuentes,pjwMiPool,pjwNuevo,pjwOpcTf,pjwPaso,pjwPend,pjwValido,pjwCampAct,pjDondeCampos,pjwResumen,pjwBase,pjwFinal,PJW_ABN} from './creador-personaje.js';
+import {_set_PJW,PJW,PJW_ALIN,PJW_APT,PJW_COSTE,PJW_IDI_STD,PJW_MI,PJW_PASOS,PJW_PUNTOS,PJW_STD,PJW_TABLA,pjwCjAjusta,pjwCjCupo,pjwCjPool,pjwComp,pjwCrear,pjwDefs,pjwEqClave,pjwEqOps,pjwFalta,pjwFicha,pjwGastado,pjwHabAjusta,pjwHabTf,pjwArmasSel,pjwArmasL,pjwHabClase,pjwHabKey,pjwHerr,pjwIdiomas,pjwMi,pjwMiCupo,pjwMiFuentes,pjwMiPool,pjwNuevo,pjwOpcTf,pjwPaso,pjwPk,pjwPend,pjwValido,pjwCampAct,pjDondeCampos,pjwResumen,pjwBase,pjwFinal,PJW_ABN} from './creador-personaje.js';
 import {_set_pjTab,pjSheetHTML,pjTab} from './ficha-completa.js';
 import {anillosOn} from '../nucleo/descansos-bloqueo-y-aspecto.js';
 import {dadosBandeja,dadosBandejaOn} from '../dados/dados-bandeja.js';
@@ -40,7 +40,7 @@ function pjwAuto(w,p,rnd){
   const tf=pjwComp('trasfondos',w.tf);if(!w.cls||!w.esp||!tf)return w;
   w.met='tabla';w.tfm='21';   // características: la distribución recomendada de la clase
   const sc=a=>(PJW_TABLA[w.cls]||[])[Ficha.AB.indexOf(a)]||0,op=pjwOpcTf(tf).sort((a,b)=>sc(b)-sc(a));w.tfa=[op[0]||'',op[1]||''];
-  const h=pjwHabClase(w.cls);w.sk=pick((p.sk||[]).map(pjwHabKey).filter(Boolean),h.op,h.n);
+  const h=pjwHabClase(w.cls);const yaTf=pjwHabTf(w);w.sk=pick((p.sk||[]).map(pjwHabKey).filter(Boolean),h.op.filter(k=>!yaTf.includes(k)),h.n);   // sin las que ya da el trasfondo
   for(const amb of ['c','e'])for(let i=0;i<10;i++){   // elecciones de rasgos de clase y especie (unas dependen de otras)
     const pe=pjwPend(w,amb)[0];if(!pe)break;const ops=(pe.ops||[]).filter(x=>!(x&&x.ya)).map(x=>x&&typeof x==='object'?x.v:x).filter(x=>x!==undefined&&x!=='');if(!ops.length)break;
     w.el[amb+':'+pe.id]=rnd?ops[Math.floor(Math.random()*ops.length)]:ops[0];pjwCjAjusta(w);}
@@ -55,7 +55,10 @@ function pjwAuto(w,p,rnd){
     const c=pjwCjCupo(w);
     if(c){w.tr=pick(p.tr,pjwCjPool(w,0),c.tr);w.cp=pick(p.cp,pjwCjPool(w,1),c.n1);w.pp=c.libro?pick((p.pp||[]).filter(n=>w.cp.includes(n)),w.cp,c.pr):[];}
   }
+  for(let i=0;i<12;i++){const x=pjwPk(w).L.find(y=>y.sel.length<y.p.n);if(!x)break;   // estilo, pericia, invocación, dote de origen…
+    w.pk={...w.pk,[x.k]:{...(w.pk||{})[x.k],[x.p.id]:pick(p.pk||x.p.sug,x.cand.map(c=>c.v),x.p.n)}};}
   for(const k of ['c','t']){const o=pjwEqOps(w,k).filter(x=>x.items.length||x.po);if(o.length)w[pjwEqClave(k)]=(rnd?o[Math.floor(Math.random()*o.length)]:o[0]).k;}
+  {const o=pjwEqOps(w,'c').find(x=>x.k===w.eqc);w.arm=o?pick(null,pjwArmasL(),pjwArmasSel(w,o).length):[];}   // las armas sencillas a elegir (artífice)
   return w;
 }
 /* Crea la ficha con lo rellenado; si algo no se pudo completar (por ejemplo, conjuros aún sin cargar), abre el asistente con lo ya elegido. */
@@ -157,7 +160,7 @@ function pjwAct(b){
   const w=PJW,a=b.dataset.w,v=b.dataset.v;if(!w)return;const p0=w.paso;
   if(a==='bl'){w.ab=w.ab===v?'':v;}
   else if(a==='eqc'||a==='eqt'){w[a]=v;}
-  else if(a==='cls'){if(w.cls!==v){w.cls=v;w.eqc='';w.cm=null;w.hc=[];w.sk=[];w.tr=[];w.cp=[];w.pp=[];w.idi=[];for(const k of Object.keys(w.el))if(k[0]==='c')delete w.el[k];}}
+  else if(a==='cls'){if(w.cls!==v){w.cls=v;w.eqc='';w.arm=[];w.cm=null;w.hc=[];w.sk=[];w.tr=[];w.cp=[];w.pp=[];w.idi=[];w.pk={};for(const k of Object.keys(w.el))if(k[0]==='c')delete w.el[k];}}
   else if(a==='esp'){if(w.esp!==v){w.esp=v;for(const k of Object.keys(w.el))if(k[0]==='e')delete w.el[k];pjwCjAjusta(w);}}
   else if(a==='tf'){if(w.tf!==v){w.tf=v;w.eqt='';w.ht=[];w.tfa=['',''];pjwHabAjusta(w);pjwCjAjusta(w);}}
   else if(a==='tfm'){w.tfm=v==='111'?'111':'21';}
@@ -174,7 +177,9 @@ function pjwAct(b){
 }
 function pjwCambio(el){
   const w=PJW,k=el.dataset.pjw;if(!w)return false;
-  if(k==='el'){const d=el.dataset.k;w.el[d]=el.value;if(d==='e:linaje'&&!pjwDefs(w,'e').some(x=>x.id==='apt'))delete w.el['e:apt'];pjwCjAjusta(w);}   // la especie y la clase pueden dar trucos o dotes que cambian lo que cabe y lo que se ofrece
+  if(k==='el'){const d=el.dataset.k;w.el[d]=el.value;if(d==='e:linaje'&&!pjwDefs(w,'e').some(x=>x.id==='apt'))delete w.el['e:apt'];
+    for(let i=0;i<2;i++)for(const amb of ['c','e']){const D=pjwDefs(w,amb);for(const y of Object.keys(w.el))if(y.startsWith(amb+':')){const x=D.find(z=>amb+':'+z.id===y);if(!x||x.ops.length&&!x.ops.some(o=>o.v===w.el[y]))delete w.el[y];}}   // fuera lo que ya no toca (la habilidad del linaje al elegir visión en la oscuridad)
+    pjwCjAjusta(w);}   // la especie y la clase pueden dar trucos o dotes que cambian lo que cabe y lo que se ofrece
   else if(k==='mil'||k==='mia'||k==='mitr'||k==='mic'){
     const fu=pjwMiFuentes(w),x=fu.find(y=>y.k===el.dataset.f);if(!x)return false;
     const m=pjwMi(w,x.k);
@@ -191,9 +196,13 @@ function pjwCambio(el){
     if(el.checked&&i<0&&L.length<max&&pjwCjPool(w,k==='tr'?0:1).some(s=>s.n===el.value)&&(k!=='pp'||w.cp.includes(el.value)))L.push(el.value);
     else if(!el.checked&&i>=0){L.splice(i,1);if(k==='cp'){const j=w.pp.indexOf(el.value);if(j>=0)w.pp.splice(j,1);}}
   }
+  else if(k==='arm'){w.arm=w.arm||[];w.arm[+el.dataset.i]=el.value;}   // las armas sencillas del equipo inicial
   else if(k==='hc'||k==='ht'){const e=pjwHerr(w).elec.find(x=>x.k===k);if(!e)return false;const L=w[k]=w[k]||[],i=L.indexOf(el.value);if(el.checked&&i<0&&L.length<e.n&&e.pool.includes(el.value))L.push(el.value);else if(!el.checked&&i>=0)L.splice(i,1);}
+  else if(k==='pk'){const x=pjwPk(w).L.find(y=>y.k===el.dataset.f&&y.p.id===el.dataset.k);if(!x)return false;const L=x.sel.slice(),i=L.indexOf(el.value);
+    if(el.checked&&i<0&&L.length<x.p.n&&x.cand.some(c=>c.v===el.value))L.push(el.value);else if(!el.checked&&i>=0)L.splice(i,1);w.pk={...w.pk,[x.k]:{...(w.pk||{})[x.k],[x.p.id]:L}};}
   else if(k==='idi'){const I=pjwIdiomas(w),i=w.idi.indexOf(el.value);if(el.checked&&i<0&&w.idi.length<I.n)w.idi.push(el.value);else if(!el.checked&&i>=0)w.idi.splice(i,1);}
   else if(k==='sk'){const i=w.sk.indexOf(el.value);if(el.checked&&i<0)w.sk.push(el.value);else if(!el.checked&&i>=0)w.sk.splice(i,1);pjwHabAjusta(w);}
+  else if(k==='skr'){const i=w.sk.indexOf(el.dataset.k);if(i<0||w.sk.includes(el.value)||!pjwHabClase(w.cls).op.includes(el.value))return false;w.sk[i]=el.value;pjwHabAjusta(w);}   // otra en vez de la que repite el trasfondo
   else if(k==='met'){w.met=el.value;w.asig={};w.pool=el.value==='std'?PJW_STD.slice():w.pool;if(el.value==='dados'&&w.pool===PJW_STD)w.pool=PJW_STD.slice();}
   else if(k==='asig')w.asig[el.dataset.a]=+el.value;
   else if(k==='alin'){w.alin=el.value;return true;}

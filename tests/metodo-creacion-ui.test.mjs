@@ -41,6 +41,17 @@ const TAIL=`<script>
       ok('el prefabricado '+p.nombre+' se crea completo',PJ.length+PJC.length===antes+1&&f.nombre===p.nombre&&f.metodo==='prefab'&&f.niveles.length===1&&f.inventario.some(x=>!x.dia));
       pjEdit='new';
     }
+    {const rep=prefabs.filter(i=>pjwHabRep(pjwPrefabW(i)).length);ok('ningún prefabricado gasta una habilidad de clase en una que ya da su trasfondo',!rep.length);}
+    ok('un objeto en plural se reconoce por su singular',['Dagas','Hachas de mano','Jabalinas','Flechas','Disfraces'].map(n=>(pjEq(n)||{}).n).join()==='Daga,Hacha de mano,Jabalina,Flecha,Disfraz');
+    {const w=pjwPrefabW(PJ_PREFAB.findIndex(p=>p.cls==='picaro'));w.eqc=w.eqt='A';ok('las dagas del equipo entran con su nombre del compendio y suman las del trasfondo',pjwFicha(w).inventario.some(i=>i.n==='Daga'&&i.q===4)&&!pjwFicha(w).inventario.some(i=>i.n==='Dagas'));}
+    {const w=pjwPrefabW(PJ_PREFAB.findIndex(p=>p.cls==='guerrero'));w.sk=['atletismo','historia'];
+      ok('si el trasfondo repite una habilidad de clase no se puede seguir hasta cambiarla',!pjwValido(w,1)&&pjwFalta(w,1).includes('Habilidades repetidas'));
+      PJW=w;w.paso=1;pjMetodo='std';pjEdit='new';pjRender();const s=document.querySelector('[data-pjw="skr"][data-k="atletismo"]'),op=s?[...s.options].map(o=>o.value):[];
+      ok('se ofrece otra de la lista de la clase, sin las que ya tiene',op.length>3&&!op.includes('atletismo')&&!op.includes('intimidacion')&&!op.includes('historia'));
+      if(s){s.value='percepcion';s.dispatchEvent(new Event('change',{bubbles:true}));await wait(100);}
+      ok('al elegirla queda resuelto y el soldado tiene cuatro habilidades',PJW.sk.join()==='percepcion,historia'&&pjwValido(PJW,1)&&!document.querySelector('[data-bl="skr"]')&&Object.keys(pjwFicha(PJW).habil).filter(k=>['atletismo','intimidacion','percepcion','historia'].includes(k)).length===4);
+      w.cls='mago';w.tf='Artesano';w.pk={};w.sk=['arcanos','historia'];w.ht=['Herramientas de joyero'];const x=pjwPk(w).L.find(y=>y.p.id==='dote.herr');
+      ok('Fabricante solo ofrece las ocho herramientas de su tabla',!!x&&x.cand.length===8&&!x.cand.some(c=>/cartógrafo|joyero|Suministros/.test(c.n)));PJW=null;}
     for(const k of elegibles){
       const antes=PJ.length+PJC.length,ids0=new Set([...PJ,...PJC].map(x=>x.id));PJW=null;pjMetodo='rapido';pjEdit='new';PJM.cls=k;PJM.esp=compList('especies')[0].n;PJM.tf=compList('trasfondos')[0].n;PJM.donde='libre';pjwRapido();await wait(100);
       const f=[...PJ,...PJC].find(x=>!ids0.has(x.id));   // la nueva (en libres o en campaña, no siempre la última)

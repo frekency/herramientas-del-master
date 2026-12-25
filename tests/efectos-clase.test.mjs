@@ -174,19 +174,19 @@ test('decisiones pendientes: la maestría aparece al elegir/cambiar, se ofrece a
   const d=F.descansoLargo(f,{}).f;assert.match(F.decisiones(d,datos)[0].txt,/cambiar una/);
   assert.deepEqual(ids(F.decisionCerrar(d,'maestria').f),[]);                   // «mantener como está» renuncia al cambio
   assert.equal(F.decisionCerrar(d,'no-existe').ok,false);
-  assert.deepEqual(F.decisiones(F.norm({id:'m',nombre:'M',niveles:[{c:'mago',hp:6}]}),datos),[]);   // sin maestría de clase no hay decisión
+  assert.deepEqual(ids(F.norm({id:'m',nombre:'M',niveles:[{c:'mago',hp:6}]})),['cj-faltan']);   // sin maestría de clase no hay decisión de maestría; sí la de los trucos que no ha elegido
 });
 
 test('decisiones por rasgo: el descanso corto, el largo y la subida de nivel anotan lo que el manual deja decidir',()=>{
   const mk=(c,n,x={})=>F.norm({id:'a',nombre:'X',niveles:Array.from({length:n},()=>({c,hp:7})),...x});
-  const ids=(f,m)=>F.decisiones(f,datos,m).map(d=>d.id);
+  const ids=(f,m)=>F.decisiones(f,datos,m).map(d=>d.id).filter(id=>id!=='cj-faltan');   // estas fichas no tienen conjuros: lo que falta por elegir se prueba en druida-completo
   const mago=mk('mago',5);
   assert.deepEqual(ids(F.descansoLargo(mago,{}).f,'largo'),['cj-prep-mago','truco-mago']);
   assert.deepEqual(ids(F.descansoCorto(mago,[],{}).f,'corto'),['mago-recuperacion','mago-memorizar']);
   assert.deepEqual(ids(mk('guerrero',3),'largo'),['maestria']);                     // solo la maestría con armas, que se puede cambiar tras un descanso largo
   const s=F.subir(mk('clerigo',2),{c:'clerigo',hp:5},null,{});
-  assert.deepEqual(ids(s.f,'nivel'),['truco-clerigo']);
-  assert.deepEqual(ids(F.decisionCerrar(s.f,'truco-clerigo').f),[]);                // «hecho» lo quita
+  assert.deepEqual(ids(s.f,'nivel'),['n1-faltan','truco-clerigo']);   // esta ficha no tiene elegida su Orden divina
+  assert.deepEqual(ids(F.decisionCerrar(F.decisionCerrar(s.f,'truco-clerigo').f,'n1-faltan').f),[]);                // «hecho» lo quita
   assert.deepEqual(ids(F.descansoCorto(mk('explorador',4,{subclase:'Cazador'}),[],{}).f,'corto'),['explorador-presa']);   // solo con esa subclase
   assert.deepEqual(ids(F.descansoCorto(mk('explorador',4),[],{}).f,'corto'),[]);
   assert.deepEqual(ids(F.subir(mk('bardo',0),{c:'bardo',hp:8},null,{}).f),[]);       // el nivel 1 no es «subir»: nada que sustituir
@@ -281,7 +281,8 @@ test('Paladín, Hechicero, Brujo, Clérigo, Explorador y Mago: efectos y estados
   const br=sb('brujo',11,{car:16},'Patrón infernal');
   assert.ok(br.libres.some(a=>/Arcanum místico \(nivel 6\)/.test(a.n)));
   const cl=sb('clerigo',10,{sab:16},'Dominio de la vida');
-  assert.ok(cl.acciones.some(a=>/Canalizar divinidad/.test(a.n)));assert.ok(cl.acciones.some(a=>/Intercesión divina/.test(a.n)));assert.ok(cl.acciones.some(a=>/Preservar vida/.test(a.n)));
+  for(const n of ['Chispa divina','Expulsar muertos vivientes'])assert.ok(cl.acciones.some(a=>a.n.startsWith(n+' (3/3')),n);   // cada uso de Canalizar divinidad, con los usos que comparten
+  assert.ok(cl.acciones.some(a=>/Intercesión divina/.test(a.n)));assert.ok(cl.acciones.some(a=>/Preservar vida/.test(a.n)));
   const ex=sb('explorador',14,{sab:16},'Cazador');
   assert.ok(ex.adicionales.some(a=>/Marca del cazador/.test(a.n)));assert.ok(ex.adicionales.some(a=>/Velo de la naturaleza/.test(a.n)));assert.equal(ex.vel,'12 m');
   const mg=sb('mago',6,{int:16},'Evocador');assert.ok(mg.libres.some(a=>/Recuperación arcana/.test(a.n)));
