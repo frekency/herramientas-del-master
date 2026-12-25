@@ -31,6 +31,8 @@ import vistaEncuentros from '../campana/plantilla-vista-encuentros.js';
 import vistaFicha from '../compendio/plantilla-vista-ficha.js';
 import vistaGenerador from '../mapas/plantilla-vista-generador.js';
 import vistaGeneradorPnj from '../generadores/plantilla-vista-generador-pnj.js';
+import vistaMinijuegos from '../generadores/plantilla-vista-minijuegos.js';
+import vistaPuzles from '../puzles/plantilla-vista-puzles.js';
 import vistaMapas from '../mapas/plantilla-vista-mapas.js';
 import vistaHomebrew from '../compendio/plantilla-vista-homebrew.js';
 import vistaInicio from '../portada/plantilla-vista-inicio.js';
@@ -67,6 +69,8 @@ const PLANTILLAS={
   'vista-ficha':vistaFicha,
   'vista-generador':vistaGenerador,
   'vista-generador-pnj':vistaGeneradorPnj,
+  'vista-minijuegos':vistaMinijuegos,
+  'vista-puzles':vistaPuzles,
   'vista-mapas':vistaMapas,
   'vista-homebrew':vistaHomebrew,
   'vista-inicio':vistaInicio,

@@ -18,6 +18,13 @@ dialog.ask.mando-dlg{width:min(700px,calc(100% - 24px));max-height:calc(100dvh -
 .mando-pan p{flex:1 1 180px;min-width:0;overflow-wrap:anywhere}
 .mando-pan span{color:var(--muted)}
 .mando-pan .btn{min-height:44px}
+/* qué se conecta: una ventana de mesa o el móvil de un jugador */
+dialog.ask.mando-elige{width:min(520px,calc(100% - 24px))}
+.mando-elige h3{margin:0 0 12px}
+.mando-elige>.btn{display:flex;align-items:center;justify-content:flex-start;gap:14px;width:100%;height:auto;margin-bottom:10px;padding:14px 16px;text-align:left;white-space:normal}
+.mando-elige>.btn svg{flex:none;width:28px;height:28px}
+.mando-elige>.btn :is(b,small){display:block}
+.mando-elige>.btn small{margin-top:3px;font-weight:400;line-height:1.4;color:var(--muted)}
 /* el editor de las pantallas del dispositivo (js/solo-app/mandos-pantallas.js): dos columnas, cada una con su desplazamiento */
 dialog.ask.mando-pant{width:min(1040px,calc(100% - 24px));height:min(780px,calc(100dvh - 24px));overflow:hidden}
 dialog.ask.mando-pant[open]{display:flex;flex-direction:column}

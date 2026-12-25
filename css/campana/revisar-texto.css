@@ -1,0 +1,15 @@
+/* ===== «Revisar»: el repaso de Claude a los textos del máster (js/campana/revisar-texto.js) ===== */
+.rv-btn{display:block;width:fit-content;margin:4px 0 0 auto}
+dialog.ask.rv-dlg{width:min(720px,calc(100% - 24px));max-height:calc(100dvh - 32px);box-sizing:border-box}
+dialog.ask.rv-dlg[open]{display:flex;flex-direction:column;gap:10px}
+.rv-dlg h2,.rv-dlg p{margin:0}
+.rv-dlg h2{font-family:var(--f-display);font-size:20px}
+.rv-modos{display:flex;gap:6px}
+.rv-modos[hidden]{display:none}
+.rv-modos .btn[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+.rv-tx{flex:0 1 auto;min-height:0;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2)}
+.rv-tx:empty{display:none}
+.rv-tx ins{text-decoration:none;background:color-mix(in srgb,#4f9a5b 32%,transparent);border-radius:3px}
+.rv-tx del{color:var(--muted);text-decoration-color:#c0584a}
+.rv-av{margin:0;padding-left:18px}
+.rv-av:empty{display:none}

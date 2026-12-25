@@ -1,0 +1,11 @@
+/* ===== El tomo de la campaña (SOLO la app; js/solo-app/tomo.js). El libro en sí lleva su propio estilo, en tomo-core.js ===== */
+dialog.ask.to-dlg{width:min(480px,calc(100% - 24px));max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box}
+.to-dlg h2{margin:0 0 8px;font-family:var(--f-display);font-size:20px}
+.to-dlg fieldset{border:0;margin:14px 0 0;padding:0}
+.to-dlg legend{padding:0;margin-bottom:4px;font-weight:600}
+.to-dlg .chk{display:flex;align-items:center;gap:8px;padding:4px 0}
+.to-est{min-height:1.4em;margin:12px 0 0}
+.to-ls{margin-top:14px}
+.to-ls summary{cursor:pointer;font-weight:600}
+.to-ls ul{list-style:none;margin:6px 0 0;padding:0;max-height:32vh;overflow-y:auto}
+.to-ls li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid var(--line)}

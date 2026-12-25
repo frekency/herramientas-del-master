@@ -4,6 +4,7 @@ import {fold} from '../compendio/conjuros-datos.js';
 import {_set_pjModo,pjSel} from './personajes-motor.js';
 import {pjCommit,pjGet} from './personajes.js';
 import {pjModal} from './ficha-ventanas.js';
+import {compFind} from '../compendio/bestiario.js';
 /* ---------- libros del inventario: se consultan y se escriben ----------
    Un libro es un objeto del inventario de la categoría «Libro» (compendio o «+ Nuevo objeto»; también el «Libro» del Manual del Jugador: pjEsLibro, en ficha-inventario.js). Lo escrito vive en
    f.libros[id del objeto] = [{id,t,x}] (ficha-core), no dentro del inventario: así escribir no es una propuesta al máster por cada línea (grupo «texto»).
@@ -19,7 +20,7 @@ function pjLibroHTML(){
     +(e.x?'<small class="pcsub noi18n">'+esc(e.x.replace(/\s+/g,' ').slice(0,70))+'</small>':'')+'</button></li>';
   const indice='<div class="pjlib-ind"><div class="pjrow"><input type="search" id="pjlib-q" data-pjlibq maxlength="80" placeholder="'+esc(T('Buscar en el libro'))+'" aria-label="'+esc(T('Buscar en el libro'))+'"'+(L.length?'':' disabled')+'>'
     +'<button type="button" class="btn primary" data-act="pjlibnueva"'+dis+'>+ '+esc(T('Nueva entrada'))+'</button></div>'
-    +(L.length?'<ul class="pjlib-l">'+L.map(fila).join('')+'</ul><p class="pcsub pjlib-sin" hidden>'+esc(T('Nada coincide con la búsqueda.'))+'</p>':'<p class="pcsub">'+esc(T('Todavía no hay nada escrito.'))+'</p>')+'</div>';
+    +(L.length?'<ul class="pjlib-l">'+L.map(fila).join('')+'</ul><p class="pcsub pjlib-sin" hidden>'+esc(T('Nada coincide con la búsqueda.'))+'</p>'+(window.__Tomo?'<div class="pjrow"><button type="button" class="btn sm" data-act="pjlibpdf">Guardar en PDF…</button></div>':''):'<p class="pcsub">'+esc(T('Todavía no hay nada escrito.'))+'</p>')+'</div>';
   let pag;
   if(PJLIB.ed){const e=PJLIB.ent&&sel;
     pag='<div class="pjlib-pag"><label>'+esc(T('Título'))+'<input id="pjlib-t" maxlength="80" value="'+esc(e?e.t:'')+'" placeholder="'+esc(T('Una canción, un recuerdo, un hechizo…'))+'"></label>'
@@ -39,7 +40,9 @@ function pjLibroAbrir(id){
 const pjLibroPinta=()=>{const m=$('#pjmodal'),b=$('#pjm-body');if(m&&b&&!m.hidden)b.innerHTML=pjLibroHTML();};
 /* Acciones data-act de la ventana (las despacha js/nucleo/acciones.js); b = el botón pulsado */
 function pjLibroAcc(act,b){
+  if(act==='pjlibpdf'&&b.dataset.n){const x=compFind('objetos',b.dataset.n);if(x&&window.__Tomo)window.__Tomo.libro({titulo:x.n,autor:'',ents:x.pag});return;}   // un libro ya escrito del compendio
   const s=pjGet(pjSel);if(!s)return;
+  if(act==='pjlibpdf'){const it=s.f.inventario.find(i=>i.id===PJLIB.id);if(it&&window.__Tomo)window.__Tomo.libro({titulo:it.n,autor:s.f.nombre||'',ents:s.f.libros[it.id]||[]});return;}   // solo la app (js/solo-app/tomo.js)
   if(act==='pjlibabrir')return pjLibroAbrir(b.dataset.id);
   if(act==='pjlibsel'){PJLIB={...PJLIB,ent:b.dataset.id,ed:false,borrar:false};}
   else if(act==='pjlibnueva'){PJLIB={...PJLIB,ent:'',ed:true,borrar:false};}

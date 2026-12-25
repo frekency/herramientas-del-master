@@ -12,7 +12,7 @@ import {CM_RES,cmTab} from '../compendio/compendio.js';
 import {addFromTpl,gvAct} from '../compendio/compendio-dar.js';
 import {pjCambiarEstado,pjGet,pjUnirHTML,pjQuitar} from '../personajes/personajes.js';
 import {PARTY} from '../compendio/conjuros-datos.js';
-import {prtHoja,prtImprimir} from './impresion.js';
+import {pjVistaPDF} from '../personajes/hojas/pdf-personaje.js';
 /* ---------- menús de clic derecho del juego (solo app de escritorio) ----------
    En la app, el clic derecho sobre una criatura del combate o sobre una fila del Bestiario abre un menú con lo que se hace a diario, sin desplegar nada.
    Cada opción reutiliza una acción que ya existe: para las del combate se pulsa un botón «virtual» (data-act) dentro de la fila, así pasan por el mismo código
@@ -51,6 +51,7 @@ function opcionesCriatura(fila){
     {txt:'Bajar en el orden',run:()=>pulsa(id,'down')},
     {txt:'Duplicar',run:()=>pulsa(id,'dup')},
     ...(!isPC(c)?[{txt:c.oculto?'Mostrar a los jugadores':'Ocultar a los jugadores',run:()=>pulsa(id,'oculto')}]:[]),
+    ...(window.__Momentos?[{txt:c.oculto?'Mostrar y presentar en la mesa':'Presentar en la mesa',run:()=>pulsa(id,'presenta')}]:[]),
     ...(m&&!c.fid&&!c.pcId?[{txt:'Editar la ficha de esta criatura',run:()=>pulsa(id,'editinst')}]:[]),
     {txt:'Copiar el nombre',run:()=>copia(c.name)},
     'sep',
@@ -79,7 +80,7 @@ function opcionesPersonaje(fila,jug){
     ...(activo?[{txt:'Añadir al combate',run:()=>{
       if(todasCriaturas().some(c=>c.fid===id)){toast(f.nombre+' ya está en el combate');return;}
       commit(()=>{addPJ(id);},'Añadir '+f.nombre);toast(f.nombre+' entra en el combate',1800);}}]:[]),
-    {txt:'Imprimir la hoja',run:()=>prtImprimir('<section class="prts">'+prtHoja(f)+'</section>')},
+    {txt:'Imprimir o guardar en PDF',run:()=>pjVistaPDF(f)},
     {txt:'Copiar el nombre',run:()=>copia(f.nombre)},
     ...(camp?['sep',...(activo?[estado('retirado','Marcar como retirado'),estado('caido','Marcar como caído',`¿Marcar a ${f.nombre} como caído?`)]:[estado('activo','Reactivar')])]:[]),
     ...(pjUnirHTML(f).includes('pjquitar')?['sep',{txt:'Quitar de la campaña',peligro:true,run:async()=>{if(await Dlg.si(`¿Quitar a ${f.nombre} de la campaña? Vuelve a «Mis personajes» con su progreso.`,{peligro:true,aceptar:'Quitar'}))pjQuitar(id);}}]:[]),

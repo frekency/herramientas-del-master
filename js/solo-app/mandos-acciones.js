@@ -4,9 +4,11 @@
    deshace igual, se apunta en el registro igual y la app se repinta sola. ejecuta(a) devuelve {ok, txt, dat}: txt es lo que se enseña en el dispositivo; dat, lo que se buscaba.
    Nada de lo que llega se da por bueno: los ids tienen que existir, los números se acotan y una acción desconocida no hace nada. */
 import {CLABEL} from '../nucleo/utilidades-iniciales.js';
-import {state} from '../combate/estado-combate.js';
+import {save,state} from '../combate/estado-combate.js';
 import {applyHP,commit,get,log,next,prev} from '../combate/combate.js';
 import {condAlterna,undo} from '../combate/combate-acciones.js';
+import {render} from '../combate/combate-render.js';
+import {xpPaso} from '../combate/mapa-exploracion.js';
 import {esAmb,_set_mesaIni,cuentaAct,CUL,mesaEst,mesaFichaMueve,mesaPanelRender,mesaTelon,mesaVent,mesaViva1,mesaVivaEdita,mesaSonidoGen,mesaSonidoPon,MS,MS_DEF,msEstado,msId,msNorm,msPonerEnVentana} from '../mesa/mesa-estudio.js';
 import {AMB_CAMPOS} from '../mesa/mesa-estudio-inspector.js';
 import {mesaEnvia} from '../mesa/mesa-envio.js';
@@ -14,6 +16,7 @@ import {PJERR} from '../personajes/personajes-motor.js';
 import {pjCommit,pjCtx,pjGet} from '../personajes/personajes.js';
 import {DADOS_LADOS,dadosBandeja,dadosBandejaOn,dadosCierra,dadosCuenta} from '../dados/dados-bandeja.js';
 import {tiradaDeDados} from '../dados/historial-tiradas.js';
+import {pzToca} from '../puzles/puzles-datos.js';
 import {busca,elemento,esPublica,quienes,tieneArte} from './mandos-datos.js';
 
 const NO=txt=>({ok:false,txt}),SI=(txt='')=>({ok:true,txt});
@@ -79,7 +82,14 @@ const HAZ={
   legend:a=>crea(a,c=>{const k=a.q==='lr'?'lr':'la',n=ent(a.n,0,20);commit(()=>{const antes=c[k];c[k]=n;if(n<antes)log(k==='lr'?`${c.name} usa Resistencia legendaria (${n} restantes)`:`${c.name} usa una acción legendaria (${n} restantes)`);});return SI();}),
   recarga:a=>crea(a,c=>{const n=String(a.a||'').slice(0,120);if(!n)return NO('');commit(()=>{if(c.used[n]){delete c.used[n];log(`${c.name}: ${n} recargada a mano`);}else{c.used[n]=true;log(`${c.name} usa ${n}`);}});return SI();}),
   usodia:a=>crea(a,c=>{const n=String(a.a||'').slice(0,120),v=ent(a.n,0,20);if(!n||v===null)return NO('');commit(()=>{c.uses[n]=v;});return SI();}),
+  /* en el mapa táctico que está en foco: un paso de una casilla, y elegir una ficha (se ve su alcance en la app) */
+  paso:a=>crea(a,c=>{const dx=ent(a.dx,-1,1),dy=ent(a.dy,-1,1);if(!dx&&!dy)return NO('');const mal=xpPaso(c.id,dx,dy);return mal?NO(mal):SI();}),
+  elige:a=>crea(a,c=>{if(!c.pos)return NO('Esa ficha no está en el mapa');if(state.expanded!==c.id){state.expanded=c.id;save();render();}return SI();}),
   tira,
+  /* un jugador toca su nombre en una tirada pedida. a.id, el personaje; a.p, la petición */
+  pidetira:a=>window.__Pedir?window.__Pedir.desde(String(a.id||''),String(a.p||''),{v:vent(a)}):NO('Ahora no se puede'),
+  /* un puzle: una zona de su tablero. a.id, la capa; quién es el puzle lo dice la escena */
+  puzle:a=>{const V=mesaViva1(vent(a)),c=V&&V.capas.find(x=>x.id===a.id&&x.tipo==='puzle'&&x.visible);if(!c)return NO('Ese puzle ya no está en la mesa');pzToca(c.pid,String(a.z||'').slice(0,4));return SI();},
   dadosquita:()=>{dadosCierra();return SI();},
   /* ---- personajes ---- */
   pj:a=>pj(a,(f,x)=>{const n=ent(a.n,1,9999)||0;return a.m==='dmg'?Ficha.dano(f,n,x):a.m==='heal'?Ficha.curar(f,n,x):a.m==='temp'?Ficha.temporales(f,n,x):{ok:false,error:'invalido'};}),

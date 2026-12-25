@@ -1,0 +1,24 @@
+/* ===== «Anteriormente en…»: el guion de la apertura (SOLO la app; js/solo-app/anteriormente.js) ===== */
+dialog.ask.an-dlg{width:min(760px,calc(100% - 24px));max-height:calc(100dvh - 32px);box-sizing:border-box}
+dialog.ask.an-dlg[open]{display:flex;flex-direction:column;gap:12px}
+.an-dlg header{display:flex;align-items:center;gap:12px}
+.an-dlg h2{margin:0;flex:1;font-family:var(--f-display);font-size:20px}
+.an-dlg .pcsub{margin:0}
+.an-tot{color:var(--muted);font-variant-numeric:tabular-nums}
+.an-ver{flex:none;width:min(100%,calc(44dvh*16/9));margin:0 auto;aspect-ratio:16/9;background:#000;border-radius:8px;overflow:hidden}
+.an-ver[hidden]{display:none}
+.an-ver iframe{display:block;width:100%;height:100%;border:0}
+.an-lista{flex:1 1 auto;min-height:120px;overflow:auto;list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.an-li{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:12px;align-items:start;padding:10px 4px;border-bottom:1px solid var(--line)}
+.an-li.on{background:color-mix(in srgb,var(--accent) 16%,transparent)}
+.an-lista[inert] .an-li:not(.on){opacity:.6}
+.an-mini{display:grid;place-items:center;height:64px;border-radius:6px;overflow:hidden;background:var(--surface-2);color:var(--muted)}
+.an-mini img{width:100%;height:100%;object-fit:cover}
+.an-mini .ic{width:28px;height:28px}
+.an-c{display:grid;gap:6px;min-width:0}
+.an-c small{color:var(--muted)}
+.an-c p{margin:0}
+.an-c textarea{width:100%;box-sizing:border-box;resize:vertical;font:inherit}
+.an-c select{max-width:100%;justify-self:start}
+.an-nada{padding:18px 4px;color:var(--muted)}
+.an-man{flex-wrap:wrap}

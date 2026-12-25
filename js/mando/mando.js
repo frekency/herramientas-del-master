@@ -2,12 +2,13 @@
    La abre un móvil o un iPad al escanear el código QR de una ventana de mesa. No tiene datos ni reglas: pinta lo que manda la app de escritorio
    (js/solo-app/mandos.js) y le pide los cambios, que la app comprueba y hace (js/solo-app/mandos-acciones.js). No importa nada de la interfaz de la app:
    solo el canal cifrado (canal.js), las claves públicas del proyecto, el repintado (pintar.js) y los bloques sin acciones propias (bloques.js).
-   Dos modos, que decide la app: «master» (lo maneja) y «ver» (los jugadores: solo miran).
+   Dos modos, que decide la app: «master» (lo maneja) y «ver» (los jugadores: miran, y tiran cuando el máster se lo pide).
    La app manda en «pant» las pantallas del dispositivo; cada una es la ventana de mesa, una escena guardada o una lista de bloques. Solo llegan los datos de la que se está viendo. */
 import {SB_URL,SB_KEY} from '../cuenta/claves-cuenta.js';
 import {abreCanal,nuevoId,valeSecreto} from './canal.js';
 import {esc,ic,ac,ui,sig,vacio,ESPERA,foto,pon,olvida} from './pintar.js';
 import {nota,notas,galeria,arte,enviar,visor,dados,DADOS,MAX_DADOS,unD20,cuantos,cuentas,late,desfase,texto} from './bloques.js';
+import '../libro/tiras.js';   // la flecha de las filas que se deslizan
 
 const $=s=>document.querySelector(s);
 const lee=(k,d)=>{try{return localStorage.getItem(k)??d;}catch{return d;}},guarda=(k,v)=>{try{localStorage.setItem(k,v);}catch{}};
@@ -42,7 +43,7 @@ function llega(o){
   if(o.t==='pausa'){ult=0;tapa();return;}
   if(o.para!==YO)return;
   if(o.t==='est'){
-    if(o.todo){if(SES!==o.s){IMG.clear();IMGP.clear();dadoVisto=undefined;for(const B of BUS.values())B.l=null;}for(const B of BUS.values())B.mal=false;S={};SES=o.s;N=o.n;todo=false;}
+    if(o.todo){if(SES!==o.s){IMG.clear();IMGP.clear();dadoVisto=momVisto=undefined;for(const B of BUS.values())B.l=null;}for(const B of BUS.values())B.mal=false;S={};SES=o.s;N=o.n;todo=false;}
     else{
       if(o.s!==SES||o.n!==N+(Object.keys(o.p).length?1:0)){todo=true;if(Date.now()-saludo>700)saluda();return;}   // se ha perdido algo: todo otra vez
       N=o.n;}
@@ -91,6 +92,9 @@ function vidaPanel(quien,k){
 }
 const pips=(max,libres,a,d)=>max>8?`${ac(a(1),'bt mini','−',`aria-label="Gastar: ${esc(d)}"`)}<b class="num">${libres}/${max}</b>${ac(a(-1),'bt mini','+',`aria-label="Recuperar: ${esc(d)}"`)}`
   :`<span class="pips">${Array.from({length:max},(_,i)=>ac(a(i<libres?1:-1),'pip'+(i<libres?' on':''),'',`aria-label="${esc(d)}: ${i<libres?'gastar':'recuperar'} uno"`)).join('')}</span>`;
+/* mover una ficha por el mapa, casilla a casilla. x: {id, cas (su casilla), and (lo andado en su turno)} */
+const RUMBOS=[[-1,-1,'arriba a la izquierda',315],[0,-1,'arriba',0],[1,-1,'arriba a la derecha',45],[-1,0,'a la izquierda',270],null,[1,0,'a la derecha',90],[-1,1,'abajo a la izquierda',225],[0,1,'abajo',180],[1,1,'abajo a la derecha',135]];
+const cruz=x=>`<div class="cruz" role="group" aria-label="Mover en el mapa">${RUMBOS.map(r=>r?ac({k:'paso',id:x.id,dx:r[0],dy:r[1]},'bt',ic('flecha'),`aria-label="Mover ${r[2]}" style="--g:${r[3]}deg"`):`<p role="status"><b>${esc(x.cas)}</b>${x.and?`<small${x.and.pasa?' class="pasa"':''}>${esc(x.and.t)}</small>`:''}</p>`).join('')}</div>`;
 const NADIE=vacio('No hay nadie en el combate. Añade criaturas en la app.');
 const toca=c=>c.lista.find(x=>x.id===c.turno);
 const sigue=c=>{const i=c.lista.findIndex(x=>x.id===c.turno),r=[...c.lista.slice(i+1),...c.lista.slice(0,i)];return i<0?null:r.find(x=>!x.mu&&(x.pj||!x.cae))||null;};
@@ -118,7 +122,7 @@ function pgCombate(b){
 }
 function panelCr(x){
   const tiene=new Set((x.con||[]).map(k=>k.k)),ago=(x.con||[]).find(k=>k.k==='agotamiento');
-  return `<div class="panel">${vidaPanel(x.id,'pg')}
+  return `<div class="panel">${vidaPanel(x.id,'pg')}${x.cas?cruz(x):''}
     ${x.pj&&x.cae&&!x.mu?`<div class="lin"><span>Muerte: éxitos</span>${[1,2,3].map(n=>ac({k:'muerte',id:x.id,q:'ds',n:x.ds===n?n-1:n},'pip'+(n<=x.ds?' on':''),'',`aria-label="${n} éxitos"`)).join('')}<span>fallos</span>${[1,2,3].map(n=>ac({k:'muerte',id:x.id,q:'df',n:x.df===n?n-1:n},'pip mal'+(n<=x.df?' on':''),'',`aria-label="${n} fallos"`)).join('')}</div>`:''}
     ${x.la?`<div class="lin"><span>Acciones legendarias</span>${pipsN(x.la,n=>({k:'legend',id:x.id,q:'la',n}),'Acciones legendarias')}</div>`:''}
     <div class="dos">${conFicha()?ui('verficha',x.id,'bt',ic('scroll')+' Ver ficha'):''}${ac({k:'oculto',id:x.id},'bt',x.oc?'Mostrar a los jugadores':'Ocultar')}</div>
@@ -175,8 +179,8 @@ let mover=false;
 /* los mandos de una ventana de mesa. marco: se está viendo encima, así que se pueden mover sus elementos con el dedo */
 function pgEscena(marco){
   const e=S.escena;if(!e)return ESPERA;
-  const w=e.vents.find(x=>x.n===e.v),v=e.v;
-  return ventanas(e.vents,v)+`<div class="dos">${ac({k:'telon',v,on:!(w&&w.telon)},'bt',w&&w.telon?'Subir el telón':'Bajar el telón')}${ac({k:'limpiar',v},'bt','Limpiar')}</div>
+  const w=e.vents.find(x=>x.n===e.v),v=e.v,M=marco&&e.mv&&e.mv.l.length?e.mv:null,s=M&&M.sel;
+  return ventanas(e.vents,v)+(M?`<div class="mueve"><label class="de">Mover a <select data-c="elige">${s?'':'<option value="">Elige una ficha</option>'}${M.l.map(([id,n])=>`<option value="${esc(id)}"${s&&s.id===id?' selected':''}>${esc(n)}</option>`).join('')}</select></label>${s?cruz(s):''}</div>`:'')+`<div class="dos">${ac({k:'telon',v,on:!(w&&w.telon)},'bt',w&&w.telon?'Subir el telón':'Bajar el telón')}${ac({k:'limpiar',v},'bt','Limpiar')}</div>
     ${e.capas.length?`${marco?`<div class="dos">${ui('mover',1,'bt',mover?'Terminar de mover':'Mover elementos',`aria-pressed="${mover}"`)}</div>`:''}<h3>Elementos</h3><ul class="els">${e.capas.map(c=>`<li data-key="${esc(c.id)}"><span>${esc(c.n)}</span>${ac({k:'ver',v,id:c.id,on:!c.on},'bt',c.on?'Visible':'Oculto',`aria-pressed="${c.on}" aria-label="${esc(c.n)}: visible"`)}</li>`).join('')}</ul>`:vacio('Esta ventana no tiene ninguna escena puesta.')}
     ${e.bor?`<div class="dos">${ac({k:'borrador',v},'bt','Enviar la escena preparada en la app')}</div>`:''}
     ${e.pl.length?`<h3>Escenas guardadas</h3><div class="conds">${e.pl.map(p=>ac({k:'plantilla',v,id:p.id},'bt',esc(p.n))).join('')}</div>`:''}
@@ -252,12 +256,15 @@ function pinta(){
   else if(P&&bl.length){monta(P,bl);for(const b of bl)pon(CAJAS.get(b.id).lastChild,PINTA[b.t](b),x=>x===arrastra);}
   else{if(ESTR){ESTR='';olvida();}pon($('#pag'),S.pant?vacio('Esta pantalla está vacía. Añádele bloques en la app.'):todo?ESPERA:vacio('La app del ordenador es de una versión anterior a esta página. Actualízala para verla.'));}
   $('#nav').hidden=!nav;
+  $('#escena').classList.toggle('toca',ver&&tocaMesa());
   if(nav)pon($('#nav'),S.pant.map(p=>ui('pag',p.id,'',ic(ICO[p.t==='bloques'?((p.bl||[]).find(vale)||{}).t:p.t]||'pantalla')+`<span>${esc(p.n||TIT[((p.bl||[])[0]||{}).t]||'Pantalla')}</span>`,`data-key="${esc(p.id)}"${U.pag===p.id?' aria-current="page"':''}`)).join(''));
   const c=S.combate,T=!ver&&hay('turno','orden','ficha')&&c&&c.act;
   $('#turnos').hidden=!T;
   if(T){const q=!hay('turno')&&toca(c);pon($('#turnos'),ac({k:'turno',d:-1},'bt',ic('prev'),'aria-label="Turno anterior"')+ac({k:'deshacer'},'bt',ic('undo'),`aria-label="Deshacer el último cambio"${c.des?'':' disabled'}`)+ac({k:'turno',d:1},'bt lat',`<span>${q?`<small>Turno de ${esc(q.n)}</small>`:''}Siguiente</span>`+ic('next')));}
   pregunta(ver?null:c&&c.dlg);pintaVis();fotos();
 }
+/* en la mesa hay nombres que se pueden tocar para tirar (sin eso, en el móvil de los jugadores la mesa no recibe toques) */
+const tocaMesa=()=>{const P=pantalla();return !!P&&P.t==='ventana'&&!!S.mesa&&(S.mesa.capas||[]).some(c=>c.tipo==='pide'&&c.tj&&(c.gente||[]).some(g=>!g.s));};
 /* la pantalla actual, a la vista en la barra de abajo */
 function navAlaVista(){const n=$('#nav'),b=n.querySelector('[aria-current]');if(b)n.scrollLeft=b.offsetLeft-(n.clientWidth-b.offsetWidth)/2;}
 /* una imagen en grande */
@@ -275,7 +282,7 @@ function pregunta(d){
 }
 
 /* ---------- la escena: la misma página que enseña la mesa (mesa.html), en un marco ---------- */
-let MARCO=null,marcoListo=false,dadoVisto;const IMG=new Map(),IMGP=new Map(),EN_MARCO=new Set();let imgT=0;   // imágenes: las que han llegado, las pedidas {t,n} y las que espera el marco
+let MARCO=null,marcoListo=false,dadoVisto,momVisto;const IMG=new Map(),IMGP=new Map(),EN_MARCO=new Set();let imgT=0;   // imágenes: las que han llegado, las pedidas {t,n} y las que espera el marco
 function marco(){
   if(MARCO||!modo)return;marcoListo=false;mover=false;
   MARCO=document.createElement('iframe');MARCO.title='Lo que enseña la ventana';MARCO.src='mesa.html?mando='+(modo==='ver'?'ver':'1');$('#marco').append(MARCO);
@@ -313,18 +320,21 @@ function alMarco(p){   // p: las partes que han cambiado; null, todas
   if(va('mesa'))aMarco(conImagenes(S.mesa));
   if(va('ini')&&S.ini)aMarco(conImagenes(S.ini));
   if(S.dado!==undefined){const id=S.dado?S.dado.id:'';if(dadoVisto!==undefined&&id&&id!==dadoVisto)aMarco({tipo:'dados',notacion:S.dado.notacion});dadoVisto=id;}   // la que ya estaba al entrar no se repite
+  if(S.mom!==undefined){const m=S.mom,id=m?m.id:'';   // un momento del combate: igual, y espera a su retrato
+    if(momVisto!==undefined&&id&&id!==momVisto){if(m.src&&!IMG.has(m.src)){EN_MARCO.add(m.src);pideImgs(new Set([m.src]));return;}aMarco({tipo:'momento',q:m.q,n:m.n,sub:m.sub,src:m.src?IMG.get(m.src):''});}momVisto=id;}
 }
 addEventListener('message',e=>{
   if(!MARCO||e.source!==MARCO.contentWindow||e.origin!==location.origin||!e.data)return;const d=e.data;
   if(d.mesaListo){marcoListo=true;alMarco(null);if(mover)aMarco({tipo:'mover',on:true});}
   else if(d.mesaAccion&&modo==='master'){if((pantalla()||{}).t!=='ventana'){alMarco(null);return;}   // una escena guardada se mira, no se toca
     pide({...d.mesaAccion,v:S.escena?S.escena.v:U.v},ok=>{if(!ok)alMarco(null);});}   // si no se ha podido, cada cosa vuelve a su sitio
+  else if(d.mesaAccion&&modo==='ver'&&d.mesaAccion.k==='pidetira'){if((pantalla()||{}).t==='ventana')pide({k:'pidetira',id:String(d.mesaAccion.id||''),p:String(d.mesaAccion.p||'')},ok=>{if(!ok)alMarco(null);});}   // un jugador toca su nombre
   else if(d.mesaResultado&&S.dado)canal.manda({t:'dado',c:YO,s:SES,id:S.dado.id,r:d.mesaResultado});
 });
 
 /* ---------- lo que se pulsa ---------- */
 const HACE={
-  pag:v=>{if(v===U.pag){scrollTo(0,0);return;}U.pag=v;U.abre='';U.elige=null;guarda(PAG,v);dadoVisto=undefined;if(mover){mover=false;aMarco({tipo:'mover',on:false});}
+  pag:v=>{if(v===U.pag){scrollTo(0,0);return;}U.pag=v;U.abre='';U.elige=null;guarda(PAG,v);dadoVisto=momVisto=undefined;if(mover){mover=false;aMarco({tipo:'mover',on:false});}
     for(const B of BUS.values())if(Date.now()-B.t>30000)B.l=null;   // al volver a un buscador, la lista al día
     scrollTo(0,0);saluda();setTimeout(navAlaVista);},
   abre:v=>{U.abre=U.abre===v?'':v;U.n='';},
@@ -372,6 +382,7 @@ document.addEventListener('input',e=>{const t=e.target,d=t.dataset;olvida();
   else if(d.c==='bus'){const b=d.b;bus(b).q=t.value.slice(0,80);clearTimeout(busT);busT=setTimeout(()=>{busca(b);pinta();},300);}});
 document.addEventListener('change',e=>{const t=e.target,d=t.dataset,ya=()=>{if(arrastra===t)arrastra=null;olvida();pinta();};
   if(d.c==='de'){U.ficha=t.value;saluda();pinta();}
+  else if(d.c==='elige'){if(t.value)pide({k:'elige',id:t.value},ya);}
   else if(d.c==='vent'){U.v=+t.value;saluda();}
   else if(d.c==='quien')U.tira.quien=t.value;
   else if(d.volgen!==undefined)pide({k:'volgen',n:+t.value},ya);

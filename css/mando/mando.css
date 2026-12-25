@@ -38,6 +38,10 @@ h3{font-size:17px;color:var(--laton);margin:18px 0 8px}
 .lin{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-height:46px}.lin>span:first-child{flex:1;min-width:120px;color:var(--suave)}
 .pips{display:inline-flex;flex-wrap:wrap}
 .pip{width:44px;height:46px;border:0;background:none;padding:0;display:inline-grid;place-items:center}.pip::before{content:"";width:22px;height:22px;border-radius:50%;border:2px solid var(--laton)}.pip.on::before{background:var(--laton)}.pip.mal::before{border-color:var(--mal)}.pip.mal.on::before{background:var(--mal)}
+/* mover una ficha por el mapa */
+.cruz{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;max-width:300px;margin:14px auto 0;user-select:none;-webkit-user-select:none}.cruz .bt{min-height:56px;padding:0}.cruz .ic{transform:rotate(var(--g))}
+.cruz p{display:grid;place-content:center;text-align:center;line-height:1.2;font-variant-numeric:tabular-nums}.cruz p b{font-size:20px}.cruz p small{font-size:13px;color:var(--suave)}.cruz p .pasa{color:#ffb3ab}
+.mueve{margin-bottom:16px}.mueve .de{margin:0}
 /* combate */
 .ronda{padding:2px 4px 10px;color:var(--suave)}.ronda b{color:var(--laton);font-size:20px}
 .orden{display:grid;gap:8px}
@@ -81,6 +85,7 @@ dl{margin-top:8px}dl div{padding:3px 0}dt{display:inline;font-weight:700}dt::aft
 #escena.solo{display:flex;align-items:stretch}#escena.solo #marco{position:relative;top:0;flex:1}#escena.solo iframe{position:absolute;inset:0;height:100%;max-height:none;aspect-ratio:auto;pointer-events:none}
 .lleno #escena.solo{position:fixed;inset:0 0 calc(var(--nav) + var(--navsb,0px))}
 #escena.espera #marco{opacity:.3}
+#escena.solo.toca iframe{pointer-events:auto}
 /* turno */
 .trn{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 12px;padding:14px;background:var(--papel);border:1px solid var(--laton);border-radius:10px}.trn p{grid-column:1/-1;color:var(--suave)}.trn p b{color:var(--fg)}.trn h2{font-size:24px;line-height:1.2;overflow-wrap:anywhere}.trn .pgb,.trn .chs,.trn .bt{grid-column:1/-1}.trn .chs{margin:2px 0}
 .lat{background:var(--laton);border-color:var(--laton);color:#1d1813}.lat:active{background:var(--fg)}
@@ -121,3 +126,4 @@ img.carga{background:var(--alto);animation:late 1s ease-in-out infinite alternat
 @media (max-height:500px){.con-nav{--nav:46px}#nav button{flex-direction:row;gap:6px;flex-basis:112px}#nav .ic{width:20px;height:20px}#cab{padding-top:calc(env(safe-area-inset-top,0px) + 4px);padding-bottom:4px}#turnos{padding-top:5px}.con-nav #turnos{padding-bottom:5px}#turnos .bt{min-height:46px}#turnos .lat{font-size:16px}#turnos .lat small{display:inline;margin-right:10px}#turnos .lat span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #vis[open]{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) auto;column-gap:16px}#vis figure{grid-area:1/1/3/2}#vis .env{grid-template-columns:200px;max-height:none;align-content:start}#vis .visb{grid-area:1/2}}
 @media (max-width:380px){.cant .bt{padding-inline:4px;font-size:15px}}
+@media (max-width:340px){.cant .bt{font-size:14px;padding-inline:2px}}

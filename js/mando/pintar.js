@@ -35,7 +35,7 @@ function casa(e,n,fijo){
 }
 function atributos(y,x){
   const im=y.nodeName==='IMG'&&y.dataset.i&&y.dataset.i===x.dataset.i;   // la misma imagen: no se vuelve a cargar
-  for(const a of [...y.attributes])if(!x.hasAttribute(a.name)&&!(im&&(a.name==='src'||a.name==='class')))y.removeAttribute(a.name);
+  for(const a of [...y.attributes])if(!x.hasAttribute(a.name)&&a.name!=='data-tira'&&!(im&&(a.name==='src'||a.name==='class')))y.removeAttribute(a.name);
   for(const a of x.attributes)if(y.getAttribute(a.name)!==a.value)y.setAttribute(a.name,a.value);
 }
 export {esc,ic,ac,ui,sig,vacio,ESPERA,foto,pon,olvida};

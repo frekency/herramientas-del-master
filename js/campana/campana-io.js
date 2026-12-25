@@ -103,10 +103,11 @@ const cioOpcHTML=()=>'<p class="pcsub">'+esc(T('Un archivo .json con toda la cam
   +'<label class="chk"><input type="checkbox" id="cio-img" checked> '+esc(T('Incluir imágenes y mapas (el archivo pesa bastante más)'))+'</label>'
   +'<p class="pcsub">'+esc(T('Lleva también lo que solo ve el máster: no se lo pases a los jugadores. Las fichas completas de los personajes no van dentro; se exportan desde cada hoja.'))+'</p>'
   +'<div class="cpopcbot"><button type="button" class="btn primary" data-act="cioexporta">'+esc(T('Exportar campaña'))+'</button></div>'
+  +(window.__Tomo?'<h3>El tomo de la campaña</h3><p class="pcsub">La crónica, los mapas y los personajes en un PDF maquetado como libro. Solo lleva lo publicado.</p><div class="cpopcbot"><button type="button" class="btn" data-act="ciotomo">Crear el PDF…</button></div>':'')
   +'<h3>'+esc(T('Importar'))+'</h3>'
   +'<p class="pcsub">'+esc(T('Añade lo del archivo a la campaña abierta. Lo que ya existe con el mismo nombre se conserva. Si lo quieres aparte, crea antes una campaña nueva y ábrela.'))+'</p>'
   +'<div class="cpopcbot"><button type="button" class="btn" data-act="cioabre">'+esc(T('Importar campaña…'))+'</button></div>';
-function cioAct(act){if(act==='cioexporta')cioExporta();else if(act==='cioabre')cioAbre();else if(act==='ciorevisa')cioRevisa();else if(act==='cioimporta')cioImporta();}
+function cioAct(act){if(act==='ciotomo')window.__Tomo.abre();else if(act==='cioexporta')cioExporta();else if(act==='cioabre')cioAbre();else if(act==='ciorevisa')cioRevisa();else if(act==='cioimporta')cioImporta();}
 /* La campaña abierta, como un módulo más, arriba del todo en Módulos */
 function cioModuloHTML(){
   if(esJug()||!Store.campaigns.activeName())return '';

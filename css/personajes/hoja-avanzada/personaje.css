@@ -1,0 +1,200 @@
+/* La hoja avanzada: hoja principal, combate, detalles, progresión y tabla de clase (js/personajes/hojas/avanzada-personaje.js). Todo cuelga de .ha y lleva el prefijo pe- */
+/* las cifras sueltas van en Germania, más contundentes que las de Alegreya */
+.ha .pe-h{flex:none;width:100%;border:0;border-top:.35mm solid var(--raya);margin:3.2mm 0}
+.pe ul{list-style:none}
+.ha .pe-r{flex:none;font:400 11pt/1.15 var(--f-r);text-align:center}
+.pe-c{position:relative;min-width:0;padding:1.6mm 2.4mm}
+.pe-c>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.pe-c>svg path{fill:none;stroke:var(--tinta);stroke-width:.3mm;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.ha.pergamino .pe-c>svg path{fill:#fff6e6;fill-opacity:.14}
+.pe-c>*{position:relative}
+.pe-c>svg{position:absolute}
+.pe-col{display:flex;flex-direction:column;gap:2.5mm;min-width:0}
+.pe-tx{font-size:9.5pt;line-height:1.25;overflow-wrap:anywhere}
+.pe-tx i{font:400 9.5pt/1 var(--f-r)}
+.pe-rs{flex:1 1 0;min-height:0;overflow:hidden}
+.pe-rs i{display:block;height:7.2mm;border-bottom:.2mm solid var(--raya);opacity:.7}
+.pe-d{flex:none;display:flex;align-items:baseline;gap:1.5mm;border-bottom:.25mm solid var(--raya);min-width:0}
+.pe-d>small{flex:none;font:400 10pt/1.2 var(--f-r)}
+.pe-d>span{flex:1;min-width:0;font-weight:700;font-size:10pt;line-height:1.15;overflow-wrap:anywhere}
+.pe-un{white-space:nowrap;font-weight:700}
+.pe-un b{display:inline-block;min-width:9mm;border-bottom:.25mm solid var(--tinta);text-align:center;margin-right:1mm}
+.ha .ha-fl.pe-fijo{flex:none;height:auto;column-fill:balance}
+.pe-notas{flex:1 1 0;min-height:32mm;margin-top:5mm;display:flex;flex-direction:column;padding:2.8mm 4mm 3mm}
+
+/* 1 · principal */
+.pe-cab{flex:none;display:grid;grid-template-columns:1fr 66mm 23mm;gap:5mm;align-items:end}
+.pe-nom b{display:block;font:400 21pt/1.05 var(--f-t);border-bottom:.35mm solid var(--tinta);padding-bottom:.8mm;overflow-wrap:anywhere}
+.pe-nom b.m{font-size:16pt}
+.pe-nom b.l{font-size:12pt}
+.pe-nom small,.pe-niv small{font:400 9.5pt/1.3 var(--f-r)}
+.pe-ids{display:grid;gap:1.4mm}
+.pe-niv{position:relative;text-align:center}
+.pe-niv svg{display:block;width:21mm;height:21mm;margin:auto}
+.pe-niv path{fill:none;stroke:var(--tinta);stroke-width:.35}
+.pe-niv b{position:absolute;left:0;right:0;top:0;font:400 22pt/21mm var(--f-t)}
+.pe-fila{flex:none;display:grid;grid-template-columns:repeat(3,1fr) 1.2fr repeat(3,1fr);gap:2.2mm;margin-top:4.5mm}
+.pe-s{height:23mm;padding:1.3mm .8mm;display:flex;flex-direction:column;align-items:center;text-align:center}
+.ha .pe-s .pe-r{font-size:9.5pt;line-height:1}
+.pe-s .pe-v{flex:1;display:flex;flex-wrap:wrap;align-content:center;align-items:center;justify-content:center;column-gap:1.2mm;font:400 20pt/1 var(--f-t)}
+.pe-s.t .pe-v{font-size:14pt}
+.pe-s.t2 .pe-v{font-size:11pt}
+.pe-s.gr .pe-v{font-size:25pt}
+.pe-s small{font:400 8.5pt/1 var(--f-r);white-space:nowrap}
+.pe-ins{width:8mm;height:8mm;border:.35mm solid var(--tinta);transform:rotate(45deg) scale(.85)}
+.pe-ins.on{background:var(--tinta)}
+.pe-car{flex:none;display:grid;grid-template-columns:repeat(6,1fr);gap:1.6mm}
+.pe-car>div{min-width:0}
+.pe-ab{height:27mm;margin:0 .6mm;padding:1.5mm;display:flex;flex-direction:column}
+.pe-mod{flex:1;display:grid;place-items:center;font:400 27pt/1 var(--f-t)}
+.pe-pl{display:flex;border:.3mm solid var(--tinta);border-radius:1mm;font:400 11pt/6mm var(--f-t);text-align:center}
+.pe-pl span{flex:1.2;border-right:.3mm solid var(--tinta)}
+.pe-pl em{flex:1;font:400 11pt/6mm var(--f-t)}
+.pe-car ul{margin:1.8mm 1.2mm 0 0}
+.pe-car li{display:flex;align-items:center;gap:.8mm;font:400 8.6pt/1.06 var(--f-r);margin-bottom:1mm}
+.pe-car li span{flex:1;min-width:0}
+.pe-car li b{font:400 9.5pt/1 var(--f-t)}
+.pe-dc{flex:none;width:3.8mm;height:3.8mm;align-self:center}
+.pe-dc circle{fill:none;stroke:var(--tinta);stroke-width:3}
+.pe-dc .on{fill:var(--tinta)}
+.pe-ley{padding-top:.4mm}
+.pe-car .pe-ley li{font-size:9pt;color:var(--suave);gap:1.8mm;margin-bottom:1.5mm}
+.pe-bajo{flex:1;min-height:0;display:grid;grid-template-columns:43mm 1fr;gap:5mm}
+.pe-izq{border-right:.35mm solid var(--raya);padding-right:4mm;display:flex;flex-direction:column}
+.pe-sal{flex:6;display:flex;flex-direction:column;justify-content:space-around}
+.pe-sal li{display:flex;align-items:center;gap:2.2mm;font:400 10.5pt/1 var(--f-r)}
+.pe-sal b{width:12.5mm;text-align:center;font:400 12pt/6.4mm var(--f-t)}
+.pe-pas{flex:5;display:flex;flex-direction:column;justify-content:space-around}
+.pe-pas li{display:flex;align-items:center;justify-content:space-between;font:400 10.5pt/1 var(--f-r)}
+.pe-pas .pe-c{width:16mm;height:13.5mm;padding:0;display:grid;place-items:center;font:400 16pt/1 var(--f-t)}
+.pe-pas b{font-weight:400}
+.pe-dch{display:flex;flex-direction:column;min-width:0}
+.pe-der1{flex:1 0 auto;display:grid;grid-template-columns:54mm 1fr;gap:3.5mm}
+.pe-eq{padding:2mm 3mm}
+.pe-eq ul{margin:1.8mm 0 1.6mm}
+.pe-eq li{display:flex;align-items:center;gap:2mm;font:400 10.5pt/1 var(--f-r);height:6.6mm}
+.pe-eq .ha-o{width:3.6mm;height:3.6mm}
+.pe-der1 .pe-col>.pe-c{flex:1 0 auto}
+.pe-der1 .pe-col>.pe-c:first-child{flex-grow:2}
+.ha .pe-der1 .pe-r{font-size:10.5pt;margin-bottom:1mm}
+.pe-bajo.m .pe-tx{font-size:8.5pt}
+.pe-bajo.s .pe-tx,.pe-bajo.s .pe-tx i{font-size:7.5pt;line-height:1.1}
+.pe-pg{flex:none;display:grid;grid-template-columns:1fr 43mm;gap:3.5mm;height:56mm}
+.pe-pg .pe-c{display:flex;flex-direction:column;align-items:center}
+.pe-pg .pe-col:first-child .pe-c:first-child{flex:4}
+.pe-pg .pe-col:first-child .pe-c:last-child{flex:3}
+.pe-pg .pe-c>b{flex:1;display:grid;place-items:center;font:400 24pt/1 var(--f-t)}
+.ha .pe-pg .pe-r{font-size:10pt}
+.pe-pg .pe-col:last-child .pe-c:first-child{flex:1}
+.pe-mu{flex:none;gap:.8mm}
+.pe-mu small{font:400 9.5pt/1 var(--f-r)}
+.pe-tr{display:flex;position:relative;gap:5mm}
+.pe-tr::before{content:"";position:absolute;left:2mm;right:2mm;top:50%;border-top:.3mm solid var(--tinta)}
+.pe-tr .ha-o{position:relative;width:5.6mm;height:5.6mm;background:#fff}
+.ha.pergamino .pe-tr .ha-o{background:#dcc7a4}
+.ha .pe-tr .ha-o.on{background:var(--tinta)}
+
+/* 2 · combate */
+.pe-cond{flex:1 0 44mm;display:flex;flex-direction:column;padding:2.8mm 4mm 3mm}
+.pe-cond.b{flex-basis:26mm}
+.pe-cond .pe-tx{flex:none;margin-top:1mm}
+.pe-mag{flex:none;display:flex;justify-content:space-between;align-items:center;gap:7mm}
+.pe-esp{flex:0 1 auto}
+.pe-esp:first-child{flex:1}
+.pe-esp>div{display:flex;justify-content:space-evenly;gap:3.4mm;margin-top:1.4mm}
+.pe-esp>div>div{display:flex;flex-direction:column;align-items:center;gap:1.4mm}
+.pe-esp b{font:400 14pt/1 var(--f-t)}
+.pe-esp .ha-us{flex-direction:column;gap:1.2mm}
+.pe-esp .ha-o{width:5mm;height:5mm}
+.pe-esp .pe-un b{min-width:6mm;font:700 9pt/1 var(--f)}
+.pe-con{display:flex;gap:4mm;margin-left:auto;text-align:center}
+.pe-con:first-child{margin:auto;gap:12mm}
+.pe-con small{display:block;font:400 10pt/1.2 var(--f-r)}
+.pe-con .pe-c{width:17mm;height:15mm;margin:auto;padding:0;display:grid;place-items:center;font:400 17pt/1 var(--f-t)}
+.pe-con b{font-weight:400}
+.pe-ats{flex:none}
+.pe-at{flex:none;display:grid;grid-template-columns:1fr 24mm 30mm 32mm;gap:2mm;margin-bottom:1.3mm}
+.pe-at>div{border:.3mm solid var(--tinta);border-radius:.9mm;min-height:8.4mm;padding:.5mm 1.6mm;display:grid;align-content:center;justify-items:center;text-align:center;font-weight:700;font-size:10pt;line-height:1.08;overflow-wrap:anywhere}
+.pe-at>div:first-child{justify-items:start;text-align:left}
+.pe-at>.pe-nu{font:400 11pt/1.08 var(--f-t)}
+.pe-at small{font-weight:400;font-size:8pt;line-height:1.1}
+.pe-atc{font:400 11pt/1.1 var(--f-r);text-align:center;margin-bottom:.8mm}
+.pe-cus{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:2.5mm 3mm}
+.pe-cu{height:23.5mm;padding:1.4mm 1.5mm;display:grid;grid-template-columns:9mm 1fr;align-items:center}
+.pe-cu h3{writing-mode:vertical-rl;transform:rotate(180deg);font:400 9.5pt/4.2mm var(--f-t);text-align:center;height:20mm;text-transform:uppercase;justify-self:center}
+.pe-cu>div{text-align:center;min-width:0}
+.pe-cu p{display:flex;justify-content:center;gap:1.2mm}
+.pe-q{display:flex;flex-direction:column;align-items:center;min-width:14mm}
+.pe-q b{width:10.5mm;font:400 13pt/8.6mm var(--f-t);text-align:center}
+.pe-q small{font:400 8.5pt/1.15 var(--f-r)}
+.pe-cu.x p{gap:.5mm}
+.pe-cu.x .pe-q{min-width:11.6mm}
+.pe-cu.x .pe-q b{width:9.4mm}
+.pe-cu.x .pe-q small{font-size:7.5pt}
+.pe-op{font:400 13pt/8.6mm var(--f-t)}
+.pe-cu>div>small{display:block;font:italic 400 8pt/1.1 var(--f);margin-top:.8mm}
+.pe-recs{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:0 7mm}
+.pe-rec{display:flex;align-items:center;justify-content:space-between;gap:2mm;border-bottom:.2mm solid var(--raya);padding:1mm 0;font-weight:700;font-size:9.5pt;line-height:1.1}
+.pe-rec small{font:400 9pt/1 var(--f-r);white-space:nowrap}
+.pe-rec .ha-us{flex:none;flex-wrap:nowrap}
+
+/* 3 · detalles */
+.pe-dn{margin-bottom:4mm}
+.pe-arr{flex:none;display:grid;grid-template:minmax(0,1fr)/82mm 1fr;gap:4mm;height:124mm}
+.pe-ret{display:flex;flex-direction:column;justify-content:flex-end}
+.pe-ret>img{position:absolute;z-index:0;left:1.6mm;top:1.6mm;width:calc(100% - 3.2mm);height:calc(100% - 3.2mm);object-fit:cover}
+.pe-arr .pe-col{gap:1.6mm;min-height:0}
+.pe-arr .pe-col .pe-ct{flex:1;min-height:0;margin-top:2mm}
+.pe-ct{display:flex;flex-direction:column;min-height:0;padding:2.2mm 3.5mm 2.5mm}
+.pe-ct .pe-tx{flex:0 1 auto;min-height:0;overflow:hidden;font-size:10.5pt;line-height:1.25}
+.pe-ct .pe-tx p{margin:0 0 .8mm}
+.pe-ct .pe-tx.b{font-size:9.5pt}
+.pe-ct .pe-tx.c{font-size:9pt}
+.pe-ct .pe-tx.d{font-size:8.2pt}
+.pe-ct .pe-tx.e{font-size:7.5pt;line-height:1.2}
+.pe-ct .pe-tx.pe-sinfin1{flex:1 1 0}
+.pe-sinfin{height:9000mm}
+.pe-sig{flex:none;font:400 9pt/1.1 var(--f-r);text-align:right}
+.pe-cuatro{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(2,minmax(0,1fr));gap:3.5mm 4mm;margin-top:4mm}
+.pe-largo{font-size:10pt;line-height:1.35}
+.ha .pe-largo .pe-r{text-align:left;font-size:13pt;margin:2mm 0 1mm}
+
+/* 4 · progresión */
+.pe-n{display:grid;grid-template-columns:18mm 22mm 1fr;align-items:center;text-align:center}
+.pe-n.multi{grid-template-columns:18mm 28mm 22mm 1fr}
+.pe-nc{flex:none;font:400 11pt/1.1 var(--f-r);padding:0 2.4mm 1mm}
+.pe-ns{flex:none;display:flex;flex-direction:column;gap:1.6mm}
+.pe-ns:not(:has(~.pe-notas)){flex:1 0 auto}
+.pe-ns>.pe-c{flex:1 0 auto;min-height:20.6mm;padding-top:1.8mm;padding-bottom:1.8mm}
+.pe-nn{font:400 20pt/1 var(--f-t)}
+.pe-cl{font:400 11pt/1.1 var(--f-r)}
+.pe-bc{font:400 14pt/1 var(--f-t)}
+.pe-n>div{text-align:left;font-size:10pt;line-height:1.2}
+.pe-n ul{display:flex;flex-wrap:wrap;gap:.6mm 5mm}
+.pe-n>div:last-child{padding:.6mm 0}
+.pe-n li{display:flex;align-items:center;gap:1.5mm;font-weight:700}
+.ha .pe-n p{margin-top:.8mm}
+.pe-n p i{font:400 10pt/1 var(--f-r)}
+.pe-n p+ul li{font-weight:400}
+.pe-n .pe-nada{color:var(--suave);font-style:italic}
+.pe-sigue{flex:none;font:400 11pt/1.2 var(--f-r);text-align:center;margin-top:3mm!important}
+
+/* 5 · tabla de clase */
+.pe-tcl{flex:none}
+.ha .pe-tc{font:400 13pt/1.1 var(--f-r);margin:0 0 1.5mm}
+.pe-inf{display:grid;gap:.9mm;font-size:9.5pt;line-height:1.25;margin-bottom:5mm}
+.pe-tab{width:100%;border-collapse:collapse;font-size:9.5pt;line-height:1.12}
+.pe-tab th{font:400 9.5pt/1.05 var(--f-r);vertical-align:bottom;padding:.6mm 1mm;border-bottom:.35mm solid var(--tinta)}
+.pe-tab tr:first-child:not(:last-child) th{border:0}
+.pe-tab td{text-align:center;padding:1.05mm 1mm;border-bottom:.2mm solid var(--raya)}
+.pe-tab td:not(.i){font-family:var(--f-t);min-width:6.2mm;white-space:nowrap}
+.pe-tab .i{text-align:left;width:60%}
+.pe-tab th:nth-child(2){white-space:nowrap}
+.pe-tab th+th,.pe-tab td+td{border-left:.2mm solid var(--raya)}
+.pe-tab .ya td{font-weight:800;background:#0000001c;border-top:.5mm solid var(--tinta);border-bottom:.5mm solid var(--tinta)}
+.pe-pt{font:italic 400 8.5pt/1.2 var(--f);margin-top:2mm!important}
+.g .pe-tab,.g .pe-inf{font-size:10.5pt}
+.g .pe-tab td{padding-top:1.45mm;padding-bottom:1.45mm}
+.g .pe-inf{gap:1.4mm}
+.p .pe-tab,.p .pe-inf,.p .pe-tab th{font-size:8.5pt}
+.p .pe-tab td{padding-top:.6mm;padding-bottom:.6mm}

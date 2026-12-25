@@ -100,9 +100,17 @@ window.Notas=(()=>{
   /* clase de referencia de un PNJ: clase + nivel + características + equipo; de ahí sale su statblock */
   const refc=v=>{v=v&&typeof v==='object'?v:{};const n=(x,a,b,d)=>{if(x===''||x==null)return d;const y=Math.round(+x);return Number.isFinite(y)?Math.min(b,Math.max(a,y)):d;},car=Array.isArray(v.car)?v.car:[];
     return {c:/^[a-z]{0,20}$/.test(v.c||'')?(v.c||''):'',n:n(v.n,1,20,1),sub:str(v.sub,80),car:[0,1,2,3,4,5].map(i=>n(car[i],1,30,null)),hab:str(v.hab,400),eq:str(v.eq,600)};};
+  /* la hora de una sesión («20:30») y la zona horaria en la que se puso */
+  const horaOk=v=>typeof v==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(v)?v:'';
+  const zonaOk=v=>typeof v==='string'&&v.length<=60&&/^[A-Za-z][A-Za-z0-9_+-]*(\/[A-Za-z0-9_+-]+)*$/.test(v)?v:'';
+  const zonaAqui=()=>{try{return zonaOk(Intl.DateTimeFormat().resolvedOptions().timeZone);}catch{return '';}};
+  /* pone o quita la hora de una sesión (cambia sus campos): con la zona de este equipo */
+  function ponHora(campos,v){const h=horaOk(v);if(h){campos.hora=h;campos.zona=zonaAqui();if(!campos.zona)delete campos.zona;}else{delete campos.hora;delete campos.zona;}return campos;}
+  /* para leerla: «20:30», o «20:30 (hora de Canary)» si se puso en otra zona horaria */
+  function horaTxt(x){const h=horaOk(x&&x.hora);if(!h)return '';const z=zonaOk(x.zona);return h+(z&&z!==zonaAqui()?' (hora de '+z.split('/').pop().replace(/_/g,' ')+')':'');}
   /* campos permitidos por tipo y cómo se limpian */
   const CAMPOS={
-    sesion:{fecha:'s',estado:'e',escenas:'x',encuentros:'d',inicio:'s',fin:'s',publico:'r',resumen:'r',paso:'s',extras:'d',lectura:'r',fm:'f',fmFin:'f',auto:'s',arco:'r',objetivos:'c',pnj:'d',lugares:'d',pendientes:'c',minutos:'n',pausa:'s',pausado:'s'},   // arco/objetivos/pnj/lugares/pendientes/minutos: planificador (fase 4b; pnj y lugares = ids de nota; minutos = tiempo jugado acumulado, 0-100000; no salen nunca en scPub). fm/fmFin: fecha del mundo al empezar y al terminar; auto: «combates» = sesión creada sola para guardar combates sin sesión en curso. pausa/pausado: la pausa de la sesión (marca de tiempo en ms de cuando empezó la pausa actual, vacía si no está en pausa, y ms de pausa ya acumulados al reanudar); tampoco salen en scPub
+    sesion:{fecha:'s',hora:'l',zona:'l',estado:'e',escenas:'x',encuentros:'d',inicio:'s',fin:'s',publico:'r',resumen:'r',paso:'s',extras:'d',lectura:'r',fm:'f',fmFin:'f',auto:'s',arco:'r',objetivos:'c',pnj:'d',lugares:'d',pendientes:'c',minutos:'n',pausa:'s',pausado:'s'},   // hora (HH:MM, opcional) y zona (la del equipo donde se puso, p. ej. «Europe/Madrid»): a qué hora se juega; sin ella, los dos campos no existen. arco/objetivos/pnj/lugares/pendientes/minutos: planificador (fase 4b; pnj y lugares = ids de nota; minutos = tiempo jugado acumulado, 0-100000; no salen nunca en scPub). fm/fmFin: fecha del mundo al empezar y al terminar; auto: «combates» = sesión creada sola para guardar combates sin sesión en curso. pausa/pausado: la pausa de la sesión (marca de tiempo en ms de cuando empezó la pausa actual, vacía si no está en pausa, y ms de pausa ya acumulados al reanudar); tampoco salen en scPub
     diario:{fecha:'s',sesion:'s'},
     npc:{rol:'s',lugar:'s',actitud:'s',aspecto:'s',quiere:'s',secreto:'s',criatura:'s',equipo:'s',eventos:'c',publico:'p',stats:'t',ref:'k',inventario:'i',acompana:'b',estado:'w',vercron:'b',relaciones:'y'},   // estado: el actual (PNJ_EST o ''); vercron: «Mostrar en La Crónica»
     lugar:{clase:'s',padre:'s',pines:'m',publico:'p',conocido:'b',vermapa:'b',principal:'b',combate:'b',cuadricula:'u',generado:'z',plano:'h',relaciones:'y'},   // cuadricula: la del mapa táctico de este lugar (solo máster; scPub no la publica), ver cuadr(). generado: con qué se hizo su mapa en el Generador de mapas, ver genm(). plano: sus paredes, puertas y luz (la sección «Mapas»), ver plan(); también en un handout que sirve de mapa
@@ -121,9 +129,10 @@ window.Notas=(()=>{
     const t=x.tipo,c={},src=x.campos&&typeof x.campos==='object'?x.campos:{};
     for(const [k,k2] of Object.entries(CAMPOS[t])){
       const v=src[k];
-      c[k]=k2==='f'?fm(v):k2==='v'?(EV_TIPOS.includes(v)?v:''):k2==='w'?(PNJ_EST.includes(v)?v:''):k2==='g'?(GRP_EST.includes(v)?v:''):k2==='q'?str(v,400):k2==='j'?(idOk(v)?v:''):k2==='y'?rels(v):k2==='a'?aparte(v):k2==='k'?refc(v):k2==='t'?stat(v):k2==='b'?!!v:k2==='n'?minu(v):k2==='m'?pines(v):k2==='u'?cuadr(v):k2==='z'?genm(v):k2==='h'?plan(v):k2==='o'?tran(v):k2==='x'?escs(v):k2==='p'?str(v,5000):k2==='r'?str(v,MAX.texto):k2==='c'?checks(v):k2==='d'?ids(v):k2==='i'?inv(v):k2==='e'?(ESTADOS[t].includes(v)?v:ESTADOS[t][0]):str(v,MAX.campo);
+      c[k]=k2==='l'?(k==='hora'?horaOk(v):zonaOk(v)):k2==='f'?fm(v):k2==='v'?(EV_TIPOS.includes(v)?v:''):k2==='w'?(PNJ_EST.includes(v)?v:''):k2==='g'?(GRP_EST.includes(v)?v:''):k2==='q'?str(v,400):k2==='j'?(idOk(v)?v:''):k2==='y'?rels(v):k2==='a'?aparte(v):k2==='k'?refc(v):k2==='t'?stat(v):k2==='b'?!!v:k2==='n'?minu(v):k2==='m'?pines(v):k2==='u'?cuadr(v):k2==='z'?genm(v):k2==='h'?plan(v):k2==='o'?tran(v):k2==='x'?escs(v):k2==='p'?str(v,5000):k2==='r'?str(v,MAX.texto):k2==='c'?checks(v):k2==='d'?ids(v):k2==='i'?inv(v):k2==='e'?(ESTADOS[t].includes(v)?v:ESTADOS[t][0]):str(v,MAX.campo);
     }
     for(const k of ['cuadricula','plano','transportes'])if(k in c&&!c[k])delete c[k];   // sin cuadrícula, sin paredes o sin transportes, el campo no existe (las notas de siempre no cambian)
+    if(t==='sesion'){if(!c.hora)c.zona='';for(const k of ['hora','zona'])if(!c[k])delete c[k];}   // sin hora, las sesiones de siempre no cambian
     if(t==='lugar'&&!c.generado)delete c.generado;   // lo mismo sin mapa generado
     if(t==='evento'&&!c.fecha)c.fin=null;   // sin inicio no hay rango
     const img=typeof x.img==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(x.img)&&x.img.length<=(t==='handout'?MAX.mapa:MAX.img)?x.img:null;
@@ -257,7 +266,7 @@ window.Notas=(()=>{
     /* si se sabe cuándo es la siguiente, queda planeada en el calendario (salvo que ya haya una planeada ese día) */
     let proxima=null;const pf=typeof op.proxima==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(op.proxima)?op.proxima:'';
     if(pf&&!out.some(i=>i.tipo==='sesion'&&i.campos.estado==='planeada'&&i.campos.fecha===pf)&&out.length<MAX.items){
-      proxima=norm({tipo:'sesion',nombre:'Sesión '+(sesiones(out).length+1),campos:{estado:'planeada',fecha:pf}});out=[...out,proxima];
+      proxima=norm({tipo:'sesion',nombre:'Sesión '+(sesiones(out).length+1),campos:ponHora({estado:'planeada',fecha:pf},op.proximaHora)});out=[...out,proxima];
     }
     return {ok:true,items:out,sesion:fin,diario,proxima,minutos:Math.max(0,Math.round((ahora-(+it.campos.inicio||ahora)-pausado)/60000))};
   }
@@ -335,5 +344,5 @@ window.Notas=(()=>{
     return {ses:out,hoy:h?{lugar:h,nuevo:!(u&&!u.oculto&&u.lugar===h)}:null};
   };
   const encsDe=it=>{const l=[...(it.campos.encuentros||[])];for(const e of it.campos.escenas||[])for(const id of e.enc||[])if(!l.includes(id))l.push(id);return l;};
-  return {PIN_ICONOS,PIN_COLORES,pinA,ANOT_COLORES,ANOT_MAX,ANOT_TXT,anotLugarOk,anotNorm,lugaresDentro,ruta,lugarConocido,lugarDePin,lugarPadre,lugarPadreConocido,lugarPublico,lugaresOcultos,LUGAR_X,viaje,pinConocido,pinesConocidos,encsDe,referenciados,calendario,sesionDeHoy,estadisticas,fechaDe,activa,enPausa,msPausado,iniciarSesion,nuevaSesion,pausarSesion,reanudarSesion,finalizarSesion,minutosDe,VIS,TIPOS,OCULTOS,EV_TIPOS,PNJ_EST,GRP_EST,SING,ESTADOS,CAMPOS,norm,nuevo,cargar,guardar,porNombre,enlaces,retroenlaces,md,buscar,href,uid,menciona};
+  return {horaOk,zonaAqui,ponHora,horaTxt,PIN_ICONOS,PIN_COLORES,pinA,ANOT_COLORES,ANOT_MAX,ANOT_TXT,anotLugarOk,anotNorm,lugaresDentro,ruta,lugarConocido,lugarDePin,lugarPadre,lugarPadreConocido,lugarPublico,lugaresOcultos,LUGAR_X,viaje,pinConocido,pinesConocidos,encsDe,referenciados,calendario,sesionDeHoy,estadisticas,fechaDe,activa,enPausa,msPausado,iniciarSesion,nuevaSesion,pausarSesion,reanudarSesion,finalizarSesion,minutosDe,VIS,TIPOS,OCULTOS,EV_TIPOS,PNJ_EST,GRP_EST,SING,ESTADOS,CAMPOS,norm,nuevo,cargar,guardar,porNombre,enlaces,retroenlaces,md,buscar,href,uid,menciona};
 })();

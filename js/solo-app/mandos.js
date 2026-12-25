@@ -1,6 +1,8 @@
 /* ===== Ventanas en un dispositivo: código QR (SOLO la app de escritorio; la pide js/nucleo/arranque.js con cargaSoloApp('mandos',{css:true})) =====
    Una ventana de mesa (1 a 8) puede abrirse en un móvil o un iPad en vez de en un monitor: se escanea el QR y se abre mando.html (js/mando/mando.js), sin cuenta ni instalación.
-   Dos clases: «master» (lo maneja el máster: combate, grupo, fichas, escenas y sonido) y «ver» (para los jugadores: solo lo publicado o enviado a la mesa, sin tocar nada).
+   Dos clases: «master» (lo maneja el máster: combate, grupo, fichas, escenas y sonido) y «ver» (para los jugadores: solo lo publicado o enviado a la mesa; lo único que pueden
+   tocar es su tirada, cuando el máster la pide con js/solo-app/pedir.js).
+   Es para una pantalla que mira toda la mesa; el móvil de cada jugador, con su personaje y lo que es solo para él, es otra cosa (js/solo-app/moviles.js).
    - La app manda: tiene los datos, los enseña y hace los cambios (js/solo-app/mandos-acciones.js). El dispositivo solo pide.
    - Un dispositivo tiene varias PANTALLAS (js/solo-app/pantallas-core.js; se eligen en js/solo-app/mandos-pantallas.js) y solo recibe lo que necesita la que tiene delante.
      Si la app se cierra, el dispositivo no ve nada.
@@ -11,7 +13,7 @@ import {$,AB,CLABEL,ic,mod,SECS,SIZE,sgn,tr,TYPE} from '../nucleo/utilidades-ini
 import {cTpl,laMax,lrMax,vars} from '../compendio/bestiario-datos.js';
 import {state,undoStack} from '../combate/estado-combate.js';
 import {esPer,fac,fueraCb,get,muerta,sinTurno,toast} from '../combate/combate.js';
-import {esAmb,CUL,mesaEst,mesaGrupoData,mesaPanelRender,mesaVent,mesaIniData,mesaSonidoGen,mesaViva1,MS,msEscenaDe,msEstado,msGrupoOn,msLoad,msNom,msVentana,msVentLista,msVentTabs} from '../mesa/mesa-estudio.js';
+import {esAmb,CUL,mesaEst,mesaGrupoData,mesaPanelRender,mesaVent,mesaIniData,mesaSonidoGen,mesaViva1,MS,msEscenaDe,msEstado,msGrupoOn,msLoad,msNom,msVentana,msVentLista,msVentTabs,tacId} from '../mesa/mesa-estudio.js';
 import {ambLibCarga} from '../mesa/mesa-estudio-inspector.js';
 import {mesaResultado} from '../mesa/mesa-estudio-acciones.js';
 import {mesaAlDado,mesaDispPon,mesaEsDisp,mesaEsMonitor,mesaUltimo,mesaVersion} from '../mesa/mesa-envio.js';
@@ -21,7 +23,8 @@ import {esJug} from '../nucleo/jugador.js';
 import {nombreCampVisible,SB,SB_USER} from '../cuenta/campanas-cuentas-y-sincronizacion.js';
 import {WEB_URL} from '../cuenta/claves-cuenta.js';
 import {abreCanal,nuevoId,nuevoSecreto,valeSecreto} from '../mando/canal.js';
-import {mtFijaId} from '../combate/mapas-tacticos.js';
+import {mtCoord,mtFijaId} from '../combate/mapas-tacticos.js';
+import {xpAndado} from '../combate/mapa-exploracion.js';
 import {dialogo,ejecuta} from './mandos-acciones.js';
 import {cada,esPublica,IMGS,pArte,pCuentas,pDados,pNotas,pOrdenj,reducida,ref} from './mandos-datos.js';
 import {abrePantallas} from './mandos-pantallas.js';
@@ -35,18 +38,20 @@ const enlace=m=>WEB_URL+'/mando.html#k='+m.secreto;
 const guarda=()=>{try{localStorage.setItem(CLAVE,JSON.stringify(L.map(({id,vent,nombre,modo,secreto,pant})=>({id,vent,nombre,modo,secreto,pant}))));}catch{}};
 const lee=()=>{try{const l=JSON.parse(localStorage.getItem(CLAVE)||'[]'),v=new Set();
   return (Array.isArray(l)?l:[]).filter(m=>m&&valeSecreto(m.secreto)&&Number.isInteger(m.vent)&&m.vent>=1&&m.vent<=8&&!v.has(m.vent)&&v.add(m.vent)).map(m=>nuevo(m.vent,m));}catch{return [];}};
-const nuevo=(vent,o={})=>({id:String(o.id||nuevoId(6)).slice(0,20),vent,nombre:String(o.nombre||'').slice(0,40),modo:o.modo==='ver'?'ver':'master',secreto:o.secreto||nuevoSecreto(),pant:norm(o.pant,o.modo),canal:null,cli:new Map(),dado:null});
+const nuevo=(vent,o={})=>({id:String(o.id||nuevoId(6)).slice(0,20),vent,nombre:String(o.nombre||'').slice(0,40),modo:o.modo==='ver'?'ver':'master',secreto:o.secreto||nuevoSecreto(),pant:norm(o.pant,o.modo),canal:null,cli:new Map(),dado:null,mom:null});
 const de=n=>L.find(m=>m.vent===n)||null;
 const vivos=m=>[...m.cli.values()];
 
 /* ---------- lo que se ve: un trozo de estado por página ---------- */
 const pausado=()=>esJug()?'La app está en la vista de jugador.':!$('#lockscr').hidden?'La app está bloqueada. Desbloquéala para seguir.':'';
 const conds=c=>(c.conds||[]).map(x=>({k:x.key,t:(CLABEL[x.key]||x.label||'')+(x.lvl?' '+x.lvl:''),r:x.rounds??null}));
+/* dónde está en el mapa y lo que lleva andado en su turno; sin casilla, nada: el dispositivo no le pone los botones de moverla */
+const enMapa=c=>c.pos&&state.mapa?{cas:mtCoord(c.pos.x,c.pos.y),and:xpAndado(c)}:{};
 function pCombate(){
   const d=dialogo();
   return {act:!!state.active,ronda:state.round,turno:state.active?state.order[state.turnIdx]||'':'',des:undoStack.length>0,per:esPer(),dlg:d?{txt:d.txt,bot:d.bot}:null,
     lista:state.order.map(id=>{const c=get(id);if(!c||fueraCb(c)||sinTurno(c))return null;const m=c.fid?null:cTpl(c);
-      return {id,n:c.name,pg:c.hp,max:c.maxHp,tmp:c.temp||0,ca:c.ac??null,ini:c.init??null,col:fac(c.factionId).color,oc:!!c.oculto,cae:c.hp<=0,mu:muerta(c),con:conds(c),pj:!!(c.fid||c.pcId),ds:c.ds||0,df:c.df||0,la:m&&laMax(m)?[c.la,laMax(m)]:null};}).filter(Boolean)};
+      return {id,n:c.name,pg:c.hp,max:c.maxHp,tmp:c.temp||0,ca:c.ac??null,ini:c.init??null,col:fac(c.factionId).color,oc:!!c.oculto,cae:c.hp<=0,mu:muerta(c),con:conds(c),pj:!!(c.fid||c.pcId),ds:c.ds||0,df:c.df||0,la:m&&laMax(m)?[c.la,laMax(m)]:null,...enMapa(c)};}).filter(Boolean)};
 }
 function pGrupo(){
   const L0=mesaGrupoData().lista;
@@ -68,9 +73,15 @@ function pFicha(id){
 }
 const QUE={escena:'Escena',nada:'Vacía',iniciativa:'Orden de iniciativa',imagen:'Imagen',aviso:'Aviso'};
 const ventanas=()=>(mesaEst.abiertas||[]).map(n=>{const v=mesaVent(n);return {n,t:v.que==='escena'||v.que==='imagen'?v.titulo||QUE[v.que]:QUE[v.que]||'',telon:!!v.telon,disp:mesaEsDisp(n)};});
+/* si la ventana enseña el mapa táctico que está en foco, las fichas que se pueden mover: la elegida en la app o, sin elegir, la del turno */
+function pFichas(v,e){
+  if(!state.mapa||!e||!e.capas.some(c=>c.visible&&c.tipo==='mapa'&&c.mt&&tacId(c,v)===state.mapaFoco))return null;
+  const L=state.creatures.filter(c=>c.pos),de=id=>L.find(c=>c.id===id),s=de(state.expanded)||state.active&&de(state.order[state.turnIdx])||null;
+  return {l:L.map(c=>[c.id,c.name]),sel:s?{id:s.id,...enMapa(s)}:null};
+}
 function pEscena(v){
   const e=mesaViva1(v),b=v===MS.vent?MS:MS.otros[v];
-  return {v,vents:ventanas(),capas:e?[...e.capas].reverse().map(c=>({id:c.id,tipo:c.tipo,n:msNom(c),on:c.visible})):[],
+  return {v,vents:ventanas(),mv:pFichas(v,e),capas:e?[...e.capas].reverse().map(c=>({id:c.id,tipo:c.tipo,n:msNom(c),on:c.visible})):[],
     cu:CUL.map(c=>({id:c.id,n:c.n,corre:!!c.corre})),pl:MS.pl.map(p=>({id:p.id,n:p.nombre})),bor:!!(b&&b.capas.length)};
 }
 function pSonido(){
@@ -82,13 +93,15 @@ function pSonido(){
    Las imágenes no van en el mensaje: van sus nombres y el dispositivo pide, reducidas, las que no tiene (ref e IMGS, js/solo-app/mandos-datos.js) */
 const listaIni=p=>({...p,lista:(p.lista||[]).map(e=>e.oculto?{n:'Enemigo oculto',actual:e.actual,caido:false,color:'#888888',tok:'',oculto:true}:{...e,tok:ref(e.tok,96)})});
 const HTTPS=/^https:\/\/[^\s"'<>\\]{4,480}$/,ES_IMG=/\.(?:gif|webp|png|jpe?g|avif|apng)(?:[?#].*)?$/i;
+// los vídeos de un mapa: a un dispositivo solo le llegan los de un enlace; los de la carpeta del equipo no salen de él, y queda la imagen del mapa
+const medEnlace=m=>({...m,...Object.fromEntries(['fondo','medio','sobre'].map(k=>[k,(m[k]||[]).filter(i=>HTTPS.test(i.src))]))});
 function limpia(p){
   if(p.tipo==='imagen')return {tipo:'imagen',titulo:p.titulo||'',src:ref(p.src,1400)};
   if(p.tipo==='iniciativa')return listaIni(p);
   if(p.tipo!=='escena')return p;
   return {...p,fsrc:ref(p.fsrc,1400),capas:p.capas.filter(c=>c.visible!==false).map(c=>{
     if(c.tipo==='imagen')return {...c,src:ref(c.src,1400)};
-    if(c.tipo==='mapa')return {...c,src:c.tac&&HTTPS.test(c.src||'')?c.src:ref(c.src,1400),...(c.areas?{areas:ref(c.areas,1400)}:{}),...(c.imgs&&c.imgs.length?{imgs:c.imgs.map(i=>({...i,src:HTTPS.test(i.src)?i.src:ref(i.src,256)}))}:{}),tokens:(c.tokens||[]).filter(t=>!t.oculto).map(t=>({...t,src:ref(t.src,96)}))};
+    if(c.tipo==='mapa')return {...c,src:c.tac&&HTTPS.test(c.src||'')?c.src:ref(c.src,1400),...(c.areas?{areas:ref(c.areas,1400)}:{}),...(c.imgs&&c.imgs.length?{imgs:c.imgs.map(i=>({...i,src:HTTPS.test(i.src)?i.src:ref(i.src,256)}))}:{}),...(c.med?{med:medEnlace(c.med)}:{}),tokens:(c.tokens||[]).filter(t=>!t.oculto).map(t=>({...t,src:ref(t.src,96)}))};
     if(esAmb(c)){const u=c.visual==='url'&&HTTPS.test(c.vurl||'')?c.vurl:'';return {tipo:c.tipo,id:c.id,x:c.x,y:c.y,w:c.w,h:c.h,op:c.op,visible:true,mezcla:c.mezcla,vsrc:u,vtipo:ES_IMG.test(u)?'imagen':'video',...(c.tipo==='carga'?{src:ref(c.src,1400),t:c.t,mov:c.mov,dado:c.dado}:{})};}   // el sonido suena en la mesa, no en el dispositivo
     return typeof c.src==='string'?{...c,src:ref(c.src,1400)}:c;})};
 }
@@ -122,7 +135,7 @@ function partes(m,c){
   const PON={
     mesa:()=>{if(pt.t==='escena')Object.assign(p,pEscenaDe(pt.pl,v));
       else{Object.assign(p,pMesa(v));p.grp=msGrupoOn()?JSON.stringify({tipo:'grupo',lista:mesaGrupoData().lista}):'null';}
-      p.dado=JSON.stringify(m.dado);},
+      p.dado=JSON.stringify(m.dado);p.mom=JSON.stringify(m.mom?{...m.mom,src:ref(m.mom.src,1000)}:null);},
     cat:()=>{p.cat=CAT;},
     combate:()=>{p.combate=JSON.stringify(pCombate());},
     ficha:()=>{p.ficha=JSON.stringify(pFicha(c.ficha));},
@@ -178,9 +191,9 @@ async function llega(m,o){
   /* una orden puede llegar dos veces (el dispositivo insiste si no le contestan): se hace una y se repite la respuesta */
   if(c.hechas.has(o.id)){const r=c.hechas.get(o.id);if(r)m.canal.manda(r);return;}
   c.hechas.set(o.id,null);if(c.hechas.size>200)c.hechas.delete(c.hechas.keys().next().value);
-  const veto=m.modo==='ver'?'Este dispositivo solo puede mirar':pausado();
+  const a=o.a&&typeof o.a==='object'?o.a:null,suya=m.modo==='ver'&&!!a&&a.k==='pidetira',veto=m.modo==='ver'&&!suya?'Este dispositivo solo puede mirar':pausado();
   m.canal.manda({t:'rec',para:c.id,s:SES,id:o.id});   // recibida: una tirada puede tardar en caer
-  const r=veto?{ok:false,txt:veto}:await ejecuta(o.a&&typeof o.a==='object'?{...o.a,v:o.a.v??(c.v||m.vent)}:null);
+  const r=veto?{ok:false,txt:veto}:suya?await ejecuta({k:'pidetira',id:a.id,p:a.p,v:m.vent}):await ejecuta(a?{...a,v:a.v??(c.v||m.vent)}:null);
   const res={t:'res',para:c.id,s:SES,id:o.id,ok:r.ok,txt:r.txt||'',...(r.dat?{dat:r.dat}:{})};c.hechas.set(o.id,res);m.canal.manda(res);
   for(const x of L)for(const y of vivos(x))pone(x,y);   // el cambio, sin esperar al siguiente repaso
 }
@@ -202,6 +215,21 @@ function crea(){
   if(document.documentElement.classList.contains('mm-pantalla')&&$('#ms-bar').innerHTML)msVentana(n);
   abreDlg(m);
 }
+/* al conectar un dispositivo, dos cosas distintas y cada una con su código: una ventana de mesa más, o el móvil de un jugador con su personaje (js/solo-app/moviles.js) */
+function elige(){
+  if(!window.__Moviles){crea();return;}
+  const d=document.createElement('dialog');d.className='ask mando-elige';d.setAttribute('aria-labelledby','mando-e');
+  const op=(k,i,t,x)=>'<button type="button" class="btn" data-x="'+k+'">'+ic(i)+'<span><b>'+t+'</b><small>'+x+'</small></span></button>';
+  d.innerHTML='<h3 id="mando-e">¿Qué quieres conectar?</h3>'
+    +op('ventana','pantalla','Una ventana de mesa','Un iPad, una tableta o un móvil enseña lo que envíes a esa ventana, para toda la mesa o para manejar tú la partida.')
+    +op('jugador','movil','El móvil de un jugador','Cada uno entra con su personaje en su propio móvil: su hoja, tus notas privadas y las tiradas que le pidas. El código es el mismo para todos.')
+    +'<div class="inline askrow"><button type="button" class="btn sm" data-x="nada">Cancelar</button></div>';
+  d.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;const a=b.dataset.x;d.close();
+    if(a==='ventana')crea();
+    else if(a==='jugador'){window.__Moviles.abre();const v=$('#movilespanel [data-mv="verqr"][aria-expanded="false"]');if(v)v.click();}});   // con el código a la vista
+  d.addEventListener('close',()=>d.remove());
+  document.body.append(d);d.showModal();
+}
 function quita(n){
   const m=de(n);if(!m)return;
   L=L.filter(x=>x!==m);corta(m);guarda();mesaDispPon(n,false);if(DLG&&DLG.m===m)DLG.d.close();
@@ -222,7 +250,7 @@ function abreDlg(m){
     +'<p>Escanea el código con la cámara del móvil o del iPad. No hace falta cuenta ni instalar nada.</p>'
     +'<label class="f">Nombre<input type="text" maxlength="40" data-nom placeholder="Ej.: Mi iPad"></label>'
     +'<fieldset><legend>Quién lo usa</legend><label class="chk"><input type="radio" name="mando-m" value="master"> <span><b>Yo, para manejar la partida</b><small>Turnos, vida, fichas, notas, dados, escenas y sonido. Enseña datos del máster.</small></span></label>'
-    +'<label class="chk"><input type="radio" name="mando-m" value="ver"> <span><b>Los jugadores, solo para mirar</b><small>Lo que envíes a esta ventana y las pantallas que elijas. No puede tocar nada.</small></span></label></fieldset>'
+    +'<label class="chk"><input type="radio" name="mando-m" value="ver"> <span><b>Los jugadores, para ver la mesa</b><small>Lo que envíes a esta ventana y las pantallas que elijas. Solo pueden tocar su nombre para hacer la tirada que pidas a la vista. Para que cada uno tenga su personaje, conecta el móvil de un jugador.</small></span></label></fieldset>'
     +'<div class="mando-pan"><p><b>Qué enseña</b> <span data-pan></span></p><button type="button" class="btn" data-x="pant">'+ic('sliders')+' Elegir las pantallas</button></div>'
     +'<p class="mando-est" data-est role="status"></p></div></div>'
     +'<p class="hint">Quien tenga este código puede entrar mientras la app esté abierta. Si lo ha visto quien no debe, cámbialo.</p>'
@@ -266,10 +294,12 @@ function inicia(){
   L=lee();
   if(L.length)carga();
   for(const m of L)mesaDispPon(m.vent,true);
-  document.addEventListener('hdm-mando-nuevo',crea);
+  document.addEventListener('hdm-mando-nuevo',elige);
   document.addEventListener('hdm-mando-qr',e=>{const m=de(e.detail);if(m)abreDlg(m);});
   document.addEventListener('hdm-mando-quita',e=>quita(e.detail));
-  mesaAlDado((n,p)=>{const m=de(n);if(!m)return;if(!m.cli.size){toast('No hay ningún dispositivo conectado a la ventana '+n,4000);return;}m.dado={id:nuevoId(6),notacion:p.notacion};});
+  mesaAlDado((n,p)=>{const m=de(n);if(!m)return;
+    if(p.tipo==='momento'){const x=m.mom={id:nuevoId(6),q:p.q,n:p.n,sub:p.sub,src:p.src||''};setTimeout(()=>{if(m.mom===x)m.mom=null;},12000);return;}   // un momento del combate: quien se conecte después ya no lo ve
+    if(!m.cli.size){toast('No hay ningún dispositivo conectado a la ventana '+n,4000);return;}m.dado={id:nuevoId(6),notacion:p.notacion};});
   porDefecto();
   const S=window.__AppShell.mesa;
   if(S.onAccion)S.onAccion(async x=>{if(!x||!x.accion||pausado())return;if(!MS_CARGADO)carga();const r=await ejecuta({...x.accion,v:x.ventana});if(!r.ok&&r.txt)toast(r.txt,4000);});   // lo que se toca en una ventana de un monitor
@@ -277,4 +307,4 @@ function inicia(){
   addEventListener('pagehide',()=>{for(const m of L)if(m.canal)m.canal.manda({t:'pausa'});});
   window.__Mandos={info,carga,lista:()=>L,abre:n=>{const m=de(n);if(m)abreDlg(m);},enlace:n=>{const m=de(n);return m?enlace(m):'';}};
 }
-export {inicia};
+export {inicia,qrSVG};

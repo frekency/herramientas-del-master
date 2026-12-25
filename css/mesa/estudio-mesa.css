@@ -49,7 +49,7 @@
 .ms-add{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .ms-add .btn{flex-direction:column;justify-content:center;gap:5px;min-height:58px;padding:6px 4px;line-height:1.15;text-align:center;white-space:normal}
 .ms-add .btn .ic{width:20px;height:20px;color:var(--accent)}
-.ms-add .btn[data-t=carga]{grid-column:1/-1;flex-direction:row;min-height:44px}
+.ms-add .btn:is([data-t=carga],[data-t=botin],[data-t=pide]){grid-column:span 2;flex-direction:row;min-height:44px}
 /* «Mapa»: cuál (msMapaEl) */
 .ms-mapael{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:14px 18px;padding:12px;border:1px solid var(--line);border-radius:8px}
 .ms-mapael[hidden]{display:none}
@@ -397,4 +397,9 @@ a.wl.nuevo{border-bottom:1px dashed var(--accent);text-decoration:none;opacity:.
 .nostat{display:flex;flex-direction:column;gap:6px;font-size:14px}
 .nostat div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px dashed var(--line);padding:4px 0}
 .nostat div:last-child{border-bottom:0}
-.nostat span{color:var(--muted)}
+.nostat span{color:var(--muted)}/* «Momentos del combate» en el panel de ventanas de mesa (js/solo-app/momentos.js) */
+.mpmom{border-top:1px solid var(--line);padding-top:8px}
+.mpmom summary{cursor:pointer;font-weight:700;font-size:15px;padding:4px 0}
+.mpmom[open]{display:grid;gap:10px}
+.mpmomf{border:0;margin:0;padding:0;display:grid;gap:8px}
+.mpmomf legend{padding:0 0 4px;font-size:13px;font-weight:600}

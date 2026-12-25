@@ -1,7 +1,7 @@
 import './dados-bandeja.js';
 import {$,DMG,esc,sgn,tr} from '../nucleo/utilidades-iniciales.js';
 import {state} from '../combate/estado-combate.js';
-import {commit,d20,get,log,roll,sortInto,toast} from '../combate/combate.js';
+import {commit,d20,ganchos,get,log,roll,sortInto,toast} from '../combate/combate.js';
 import {pjVentaja} from '../compendio/ficha-criatura.js';
 import {dadosBandeja,dadosBandejaOn,dadosCuenta,dadosExpr,dadosTxt} from './dados-bandeja.js';
 import {MS,msVivo} from '../mesa/mesa-estudio.js';
@@ -37,11 +37,12 @@ function tiradaPubPon(v){
   try{if(v&&typeof v==='object')Store.set(PUBKEY,JSON.stringify(v));else Store.remove(PUBKEY);}catch{}
   histRepinta();
 }
-/* la puerta única: normaliza, añade al final (de más antigua a más reciente), recorta y guarda. Devuelve la entrada o null */
+/* e.priv: nunca pública, aunque lo sean las tiradas nuevas (lo que el máster calla al pedir una tirada, js/solo-app/pedir.js).
+   la puerta única: normaliza, añade al final (de más antigua a más reciente), recorta y guarda. Devuelve la entrada o null */
 function tiradaRegistra(e){
   try{
     if(!e||!Number.isFinite(+e.total))return null;
-    const x=Tiradas.norm({id:histId(),t:Date.now(),quien:e.quien,etq:e.etq,det:e.det,total:+e.total,nat20:e.nat20,nat1:e.nat1,tipo:e.tipo,marcas:e.marcas,pub:histPublicasOn()});
+    const x=Tiradas.norm({id:histId(),t:Date.now(),quien:e.quien,etq:e.etq,det:e.det,total:+e.total,nat20:e.nat20,nat1:e.nat1,tipo:e.tipo,marcas:e.marcas,pub:!e.priv&&histPublicasOn()});
     if(!x)return null;
     histGuarda(Tiradas.anade(histBloque(),histCamp(),x));
     histRepinta();   // con su página a la vista, la tirada aparece sola
@@ -55,7 +56,7 @@ function tiradaDeDados(p,g,R){
     if(p.elige==='max')mc.push('ventaja');else if(p.elige==='min')mc.push('desventaja');
     if((+p.pen||0)<0)mc.push('cansancio');
     for(const m of p.marcas||[])if(!mc.includes(m))mc.push(m);
-    return tiradaRegistra({quien:p.quien||'',etq:p.etq||'',det:R.det,total:R.total,nat20:R.nat20,nat1:R.nat1,tipo:p.tipo||(es20?'d20':'otra'),marcas:mc});
+    return tiradaRegistra({quien:p.quien||'',etq:p.etq||'',det:R.det,total:R.total,nat20:R.nat20,nat1:R.nat1,tipo:p.tipo||(es20?'d20':'otra'),marcas:mc,priv:p.priv});
   }catch{return null;}
 }
 /* tirada sin bandeja hecha con roll() ({v,txt}): el mismo desglose que la bandeja («2d6: 4 + 5 + 3») si es una expresión de dados */
@@ -187,6 +188,7 @@ function doRoll(b){
       const msg=`${who} · ${act}: ${tot} (d20 ${dice} ${sgn(md)}${pn?' − '+(-pn)+' '+T('cansancio'):''})${note}`;
       const ci=ini?get(cid):null;
       commit(()=>{log(msg);if(ci){ci.init=tot;sortInto(state);log(`${ci.name}: iniciativa fijada en ${tot}`);}});
+      if(k==='hit'&&nat===20&&ganchos.critico)ganchos.critico(who,cid);   // el crítico, en la mesa (js/solo-app/momentos.js)
       if(bd)return;   // con la bandeja, el historial ya lo apuntó ella
       {const p={mod:md,pen:pn,elige:adv>0?'max':adv<0?'min':'',quien:who,etq:act,tipo:'d20'},g=[{qty:adv?2:1,sides:20}];tiradaDeDados(p,g,dadosCuenta(p,g,[adv?[a,bb]:[a]]));}
       toast(ci?`${msg} · fijada para ${ci.name}`:msg,4200);

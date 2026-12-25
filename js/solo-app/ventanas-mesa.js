@@ -52,7 +52,7 @@ function pintaFlota(){
   const t=(v.telon?'Telón bajado · ':'')+mesaQue(n);if(q.textContent!==t)q.textContent=t;
   flota.setAttribute('aria-label',nombre(n)+': lo que ven los jugadores');
   const A=flota.querySelector('.mf-act');if(A.contains(document.activeElement))return;   // eligiendo en el desplegable
-  pon(A,mpPonHTML(n)+msCargasHTML(n,id=>'data-mf="carga" data-id="'+esc(id)+'"')+b('telon',v.telon?'Subir el telón':'Bajar el telón',!!v.telon)+b('frente',d?'Ver el QR':'Traer al frente')+b('prepara','Preparar la escena')+b('cierra','Cerrar la ventana'));
+  pon(A,mpPonHTML(n)+msCargasHTML(n,id=>'data-mf="carga" data-id="'+esc(id)+'"')+(window.__Botin?window.__Botin.mandos(n):'')+(window.__Pedir?window.__Pedir.mandos(n):'')+b('telon',v.telon?'Subir el telón':'Bajar el telón',!!v.telon)+b('frente',d?'Ver el QR':'Traer al frente')+b('prepara','Preparar la escena')+b('cierra','Cerrar la ventana'));
 }
 function abre(k){
   if(k===n){cierra();return;}

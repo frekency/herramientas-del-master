@@ -28,6 +28,10 @@ const MASTER=`try{
   await hasta(()=>/^20/.test(q('.cr .pgn').textContent));
   ok('al llegar un cambio siguen el campo, el foco y la cantidad',q('[data-c="cant"]')===c&&document.activeElement===c&&c.value==='12'&&qq('.cr').length===4);
   await clic('.vp [data-pg="dmg"]');ok('Daño con esa cantidad, y el campo queda vacío',ultima()==='{"k":"pg","id":"p1","m":"dmg","n":12}'&&c.value==='',ultima()+c.value);
+  // mover por el mapa
+  ok('la criatura abierta trae ocho direcciones y su casilla',qq('.cruz button').length===8&&/C4/.test(q('.cruz p').textContent)&&estrecha());
+  await clic('.cruz [aria-label="Mover arriba a la derecha"]');ok('cada dirección pide un paso',ultima()==='{"k":"paso","id":"p1","dx":1,"dy":-1}',ultima());
+  await clic('[data-key="c2"] .fila');ok('quien no está en el mapa no los tiene',!!q('[data-key="c2"] .panel')&&!q('.cruz'));
   // notas
   await ir('m4','.nl');ok('sin combate en la pantalla no hay botones de turno',q('#turnos').hidden);
   ok('lista de notas, de 40 en 40, con los tipos',qq('.nl').length===40&&qq('.tipos button').length===6);
@@ -55,6 +59,8 @@ const MASTER=`try{
   await clic('[data-a*="mudo"]');ok('silencio',ultima()==='{"k":"mudo","on":true}');await clic('[data-a*="silencio"]');ok('parar todo',ultima()==='{"k":"silencio"}');
   // la ventana y una escena guardada
   await ir('m3','#esctl [data-a]');ok('la ventana trae sus mandos',!q('#escena').hidden&&q('#pag').hidden&&!!q('[data-u="mover"]'));
+  ok('y, con el mapa del combate puesto, los botones de la ficha elegida',qq('#esctl .cruz button').length===8&&/F7.*6 m de 9 m/.test(q('#esctl .cruz p').textContent)&&q('[data-c="elige"]').value==='c2');
+  {const s=q('[data-c="elige"]');s.value='p1';s.dispatchEvent(new Event('change',{bubbles:true}));await wait(150);ok('elegir otra la elige en la app',ultima()==='{"k":"elige","id":"p1"}',ultima());}
   await ir('m8');ok('la escena guardada, sin mandos',!q('#escena').hidden&&q('#esctl').hidden&&q('#marco iframe').clientHeight>300,q('#marco iframe').clientHeight);
   // varios bloques y las cuentas atrás
   await ir('m9','.cta');ok('cada bloque en su sitio; una imagen que ya no está se salta',qq('.blq').length===5&&qq('.mnt').length===2&&estrecha());
@@ -94,4 +100,4 @@ async function corre(modo,pasos,tam){
 }
 const skip=!BROWSER&&'no hay Edge ni Chrome';
 testNav('dispositivo del máster: pantallas, bloques, buscadores, dados y sonido',{skip},()=>corre('master',MASTER,'390,844'));
-testNav('dispositivo de los jugadores: solo mira',{skip},()=>corre('ver',VER,'1180,820'));
+testNav('dispositivo de los jugadores: solo mira si no se le pide nada',{skip},()=>corre('ver',VER,'1180,820'));

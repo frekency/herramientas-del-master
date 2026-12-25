@@ -3,7 +3,7 @@ window.Plano=(()=>{
    Se DEFINE en la sección «Mapas» (js/mapas/gestor-mapas.js) y se guarda con el mapa (campos.plano de su nota, ver Notas); al usar el mapa pasa al campo opcional `plano` del mapa táctico
    (js/combate/mapas-tacticos-core.js), que es el que cambia en la partida (puertas abiertas, luces apagadas). Las coordenadas van en CASILLAS desde la esquina de A1.
 
-   {m, z, l, e?, im?, fx?, quieto?, amb, vent?, cono?, dib?, viva?, est?, ley?, leyno?}
+   {m, z, l, e?, im?, fx?, vid?, enc?, quieto?, amb, vent?, cono?, dib?, viva?, est?, ley?, leyno?}
      m: [[tipo, x1, y1, x2, y2, estado]…], los tramos. tipo: 'm' pared, 'p' puerta, 's' puerta secreta (los jugadores ven pared), 'v' ventana.
         estado (puertas y ventanas): 0 cerrada, 1 abierta, 2 con llave (puerta) o con los postigos echados (ventana). Una ventana cerrada deja ver y no pasar.
         estado (paredes; el 0 no se guarda): 1 traspasable (se cruza y no se ve al otro lado), 2 baja (se ve y no se cruza). PAREDES
@@ -13,16 +13,19 @@ window.Plano=(()=>{
      e: [{k, x, y, t, g?, oc?, n?, b?, lz?, so?}], los objetos dibujados encima (ELEMENTOS): x, y su centro; t, casillas de lado; g, el giro en grados; oc, solo lo ve el máster; n, el texto de un rótulo o de una letra (conTexto).
         b, qué corta: 0 nada, 1 el paso, 2 la vista, 3 las dos cosas; si falta, lo de su clase: los macizos (una columna, una estatua) las dos, como una pared, y los demás nada (bloqueo).
         so, el sonido que hace (ObjetosMapa.sonidoOk). lz:true, la luz de su sitio es suya aunque no sea un fuego: van juntos (luzDe). Se cambian con configura. Los que tienen fuego (`luz`) se dibujan apagados si la luz que hay en su sitio está apagada (apagado)
-     im: {id: {n, g, t, u}}, los objetos que son una imagen de internet (los del máster, ObjetosMapa.propioOk) y que usa este mapa: así va completo aunque cambien de catálogo
+     im: {id: {n, g, t, u, v?}}, los objetos que son una imagen o un vídeo del máster (ObjetosMapa.propioOk) y que usa este mapa: así va completo aunque cambien de catálogo
      fx: [{k, c, n?, col?}], los efectos en casillas (EFECTOS, js/combate/mapa-vivo-core.js): k, cuál; c, sus casillas, cada una y*LADO+x; n, de qué es (un conjuro, una habilidad); col, su color '#rrggbb'.
         Solo se dibujan: ni cortan la vista ni el paso ni hacen daño. El fuego alumbra (luces)
-     quieto:true, nada se mueve: el dibujo de siempre
+     vid: {u, v?}, el fondo en movimiento: un vídeo (v:1 si su dirección no lo dice) o una imagen animada del mismo mapa, justo encima de su imagen, que sigue valiendo para todo lo demás (la miniatura, la
+        cuadrícula, cuando el vídeo no llega). enc: [{u, v?, n, o?, m?, b?}], los efectos que cubren el mapa entero, de abajo arriba: n, su nombre; o, su opacidad (5 a 100; 100 si falta); m:'pantalla', aclara lo de
+        debajo; b:true, por debajo de las fichas. u es siempre una dirección de ObjetosMapa.medioOk. Los dibuja MapaVideo (js/combate/mapa-video-core.js) con lo que prepara medios
+     quieto:true, nada se mueve: el dibujo de siempre, sin vid ni enc
      amb: la luz del mapa, 0, 1 o 2 · vent: a cuántas casillas hay que estar de una ventana para ver por ella (VENT si falta; 0, desde cualquier sitio) · cono: los grados que abarca la vista de quien
      mira hacia un lado (CONO si falta; 360, alrededor) · dib:true: las paredes se dibujan también en la mesa (el dibujo del mapa no las trae) · est:'color': los objetos y, en la mesa, las paredes y las puertas se dibujan en color; sin él, a tinta (ESTILOS) · ley: la esquina de la leyenda, si no es la de abajo a la derecha (ESQUINAS) · leyno: quién NO la ve, 'yo' (el máster), 'mesa' (los jugadores) o 'todos' · viva:false: lo explorado se sigue viendo entero aunque ya no lo mire nadie
 
    QUIÉN VE QUÉ (vista): hace falta línea de visión (paredes, puertas cerradas y postigos la cortan, y las ventanas a quien está lejos), que quede delante, y además luz o penumbra, o visión en la oscuridad que llegue. La oscuridad mágica (el
    conjuro) solo la atraviesan la visión ciega y la verdadera, que tampoco dependen de hacia dónde se mire. La luz cruza las ventanas desde cualquier distancia. QUIÉN CRUZA QUÉ (distancias, camino): de casilla en casilla, sin atravesar tramos que no dejen pasar ni cortar sus esquinas. */
-const MAX={m:2500,z:120,l:80,e:300,fx:60,c:6000},LADO=200,E=1e-7,VENT=3,CONO=180;
+const MAX={m:2500,z:120,l:80,e:300,fx:60,c:6000,enc:6},LADO=200,E=1e-7,VENT=3,CONO=180;
 const TIPOS=['m','p','s','v'],PUERTAS=['p','s'];
 const PAREDES=[{e:0,n:'Normal',d:'Ni se ve ni se pasa al otro lado'},{e:1,n:'Traspasable',d:'Se cruza, pero no se ve al otro lado: una cortina, follaje, un muro ilusorio'},{e:2,n:'Baja',d:'Se ve por encima, pero no se cruza: un murete, una verja, un barranco'}];
 /* radios en casillas de 1,5 m: b, luz brillante; p, la penumbra que añade; a, los grados que abarca si no alumbra alrededor */
@@ -64,7 +67,12 @@ function elemOk(e){
 const deClase=k=>elemento(k).s?3:0,bloqueo=e=>e.b??deClase(e.k);
 function hace(e){const so=window.ObjetosMapa.sonidoOk(e.so),b=[0,1,2,3].includes(e.b)?e.b:null;return {...(b!==null&&b!==deClase(e.k)?{b}:{}),...(e.lz?{lz:true}:{}),...(so?{so}:{})};}
 // lo que hay que saber de las imágenes de internet que usan esos objetos
-function imDe(L){const im={};for(const e of L){const x=elemento(e.k);if(x.propio)im[e.k]={n:x.n,g:x.g,t:x.t,u:x.u,...(x.z?{z:x.z}:{}),...(x.dx?{dx:x.dx}:{}),...(x.dy?{dy:x.dy}:{})};}return Object.keys(im).length?{im}:{};}
+function imDe(L){const im={};for(const e of L){const x=elemento(e.k);if(x.propio)im[e.k]={n:x.n,g:x.g,t:x.t,u:x.u,...(x.v?{v:1}:{}),...(x.z?{z:x.z}:{}),...(x.dx?{dx:x.dx}:{}),...(x.dy?{dy:x.dy}:{})};}return Object.keys(im).length?{im}:{};}
+// un archivo animado: su dirección y, si hace falta decirlo, que es un vídeo
+const medio=o=>obj(o)&&window.ObjetosMapa.medioOk(o.u)?{u:o.u,...(o.v?{v:1}:{})}:null;
+function encOk(L){
+  return (Array.isArray(L)?L:[]).map(o=>{const q=medio(o),op=obj(o)?ent(o.o??100,5,100,100):100;return q&&{...q,n:linea(o.n)||'Efecto',...(op<100?{o:op}:{}),...(o.m==='pantalla'?{m:o.m}:{}),...(o.b===true?{b:true}:{})};}).filter(Boolean).slice(0,MAX.enc);
+}
 // las zonas con efecto: casillas enteras, sin repetir y en orden
 function efectosOk(L){
   const r=[];let n=0;for(const f of Array.isArray(L)?L:[]){if(r.length>=MAX.fx||n>=MAX.c)break;if(!obj(f)||!efecto(f.k)||!Array.isArray(f.c))continue;
@@ -78,11 +86,11 @@ function norm(p){
   const z=[];for(const e of L(p.z)){if(z.length>=MAX.z)break;if(!obj(e))continue;const x=ent(e.x,0,LADO-1,0),y=ent(e.y,0,LADO-1,0);
     z.push({n:linea(e.n),x,y,w:ent(e.w,1,LADO-x,1),h:ent(e.h,1,LADO-y,1),luz:nivel(e.luz)?e.luz:''});}
   if(obj(p.im))for(const k of Object.keys(p.im).slice(0,MAX.e))window.ObjetosMapa.registra(k,p.im[k]);
-  const e=L(p.e).map(elemOk).filter(Boolean).slice(0,MAX.e),fx=efectosOk(p.fx),vent=dado(p.vent)?num(p.vent,0,40)??VENT:VENT,cono=dado(p.cono)?ent(p.cono,30,360,CONO):CONO;
-  return {m:L(p.m).map(tramo).filter(Boolean).slice(0,MAX.m),z,l:L(p.l).map(luzOk).filter(Boolean).slice(0,MAX.l),...(e.length?{e,...imDe(e)}:{}),...(fx.length?{fx}:{}),...(p.quieto===true?{quieto:true}:{}),amb:nivel(p.amb)?p.amb:2,...(vent!==VENT?{vent}:{}),...(cono!==CONO?{cono}:{}),...(p.dib===true?{dib:true}:{}),...(p.viva===false?{viva:false}:{}),...(p.est==='color'?{est:'color'}:{}),...(['so','ne','no'].includes(p.ley)?{ley:p.ley}:{}),...(['yo','mesa','todos'].includes(p.leyno)?{leyno:p.leyno}:{})};
+  const e=L(p.e).map(elemOk).filter(Boolean).slice(0,MAX.e),fx=efectosOk(p.fx),vid=medio(p.vid),enc=encOk(p.enc),vent=dado(p.vent)?num(p.vent,0,40)??VENT:VENT,cono=dado(p.cono)?ent(p.cono,30,360,CONO):CONO;
+  return {m:L(p.m).map(tramo).filter(Boolean).slice(0,MAX.m),z,l:L(p.l).map(luzOk).filter(Boolean).slice(0,MAX.l),...(e.length?{e,...imDe(e)}:{}),...(fx.length?{fx}:{}),...(vid?{vid}:{}),...(enc.length?{enc}:{}),...(p.quieto===true?{quieto:true}:{}),amb:nivel(p.amb)?p.amb:2,...(vent!==VENT?{vent}:{}),...(cono!==CONO?{cono}:{}),...(p.dib===true?{dib:true}:{}),...(p.viva===false?{viva:false}:{}),...(p.est==='color'?{est:'color'}:{}),...(['so','ne','no'].includes(p.ley)?{ley:p.ley}:{}),...(['yo','mesa','todos'].includes(p.leyno)?{leyno:p.leyno}:{})};
 }
-const hay=p=>!!p&&(p.m.length>0||p.l.length>0||cosas(p).length>0||efectos(p).length>0||p.amb!==2||p.cono!=null||p.z.some(z=>z.luz!==''));   // ¿cambia algo respecto a un mapa sin plano?
-const cosas=p=>p.e||[],efectos=p=>p.fx||[];
+const hay=p=>!!p&&(p.m.length>0||p.l.length>0||cosas(p).length>0||efectos(p).length>0||!!p.vid||encima(p).length>0||p.amb!==2||p.cono!=null||p.z.some(z=>z.luz!==''));   // ¿cambia algo respecto a un mapa sin plano?
+const cosas=p=>p.e||[],efectos=p=>p.fx||[],encima=p=>p.enc||[];
 /* ---------- las capas: lo que hay en el plano, por clases ---------- */
 /* Cada capa es una clase de elemento: las del plano y, de los objetos, una por grupo (ObjetosMapa.GRUPOS). No se guardan: salen de lo que hay, así que aparecen al poner lo primero y se van
    al quitar lo último. capas(p): [{id: su nombre, n: cuántos, oc: cuántos ocultos a los jugadores, ob: es de objetos, tipos: [{k, n: su nombre, L: sus índices, oc}]}] */
@@ -507,20 +515,20 @@ function svg(m,{pulsa}={}){
   });
   return a+b+h;
 }
-/* los objetos en SVG, en casillas. todos:true, también los que solo ve el máster; visto(x, y), solo los de una casilla que ya conocen; como(objeto): 'no', no se dibuja; otro texto, su clase. vivo:true, los dibuja el lienzo (vivo): aquí solo queda su sitio, para señalarlos. Cada dibujo va una vez en <defs> y se repite con <use>. Los ocultos a los jugadores llevan un marco a rayas y un ojo tachado (data-ojo) */
+/* los objetos en SVG, en casillas. todos:true, también los que solo ve el máster; visto(x, y), solo los de una casilla que ya conocen; como(objeto): 'no', no se dibuja; otro texto, su clase. vivo:true, los dibuja el lienzo (vivo) y medios:true, los que son un vídeo los pone MapaVideo: aquí solo queda su sitio, para señalarlos. Cada dibujo va una vez en <defs> y se repite con <use>. Los ocultos a los jugadores llevan un marco a rayas y un ojo tachado (data-ojo) */
 const estilo=p=>p.est==='color'?'color':'tinta';
 const OJO='<circle r=".21"/><path d="M-.13 0Q0 -.13 .13 0Q0 .13 -.13 0M-.11 .11L.11 -.11"/>',ojo=(e,i)=>{const [w,h]=mide(e);return `<rect class="pl-oco" x="${r3(e.x-w/2)}" y="${r3(e.y-h/2)}" width="${r3(w)}" height="${r3(h)}"/><g class="pl-ojo" data-ojo="${i}" transform="translate(${r3(e.x+w/2-.1)} ${r3(e.y-h/2+.1)})">${OJO}</g>`;};
 const escribe=t=>t.replace(/[&<>"]/g,q=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[q]);
 const letra=(n,est)=>`<g class="pl-le t-${est}"><circle r=".42"/><text font-size="${[.6,.48,.35][Math.min(n.length,LETRAS)-1]}">${escribe(n)}</text></g>`;
-function svgCosas(p,{todos,visto,como,vivo:vv}={}){
+function svgCosas(p,{todos,visto,como,vivo:vv,medios:mm}={}){
   const est=estilo(p),D=new Set(),o=cosas(p).map((e,i)=>{if(e.oc&&!todos||visto&&!visto(Math.floor(e.x),Math.floor(e.y)))return '';const cl=como?como(e):'';if(cl==='no')return '';const c='pl-o'+(e.oc?' oc':'')+(vv&&!conTexto(e.k)?' pl-vv':'')+(cl?' '+cl:''),fin=e.oc&&!cl?ojo(e,i):'';
     if(e.k==='texto')return `<text class="${c} t-${est}" data-ob="${i}" x="${e.x}" y="${e.y}" font-size="${r3(e.t*.5)}">${escribe(e.n)}</text>`+fin;
     if(e.k==='letra')return `<g class="${c}" data-ob="${i}" transform="translate(${e.x} ${e.y}) scale(${e.t})">${letra(e.n,est)}</g>`+fin;
-    if(elemento(e.k).propio)return `<g class="${c.replace(' pl-vv','')}" data-ob="${i}" transform="translate(${e.x} ${e.y})${e.g?` rotate(${e.g})`:''} scale(${e.t})">${window.ObjetosMapa.imagen(elemento(e.k))}</g>`+fin;
+    if(elemento(e.k).propio)return `<g class="${c.replace(' pl-vv','')}" data-ob="${i}" transform="translate(${e.x} ${e.y})${e.g?` rotate(${e.g})`:''} scale(${e.t})">${mm&&window.ObjetosMapa.esVideo(elemento(e.k))?'<rect x="-.5" y="-.5" width="1" height="1" fill="none"/>':window.ObjetosMapa.imagen(elemento(e.k))}</g>`+fin;
     const k=e.k+(apagado(p,e)?'-x':'');D.add(k);return `<use class="${c}" data-ob="${i}" href="#ob-${est}-${k}" transform="translate(${e.x} ${e.y})${e.g?` rotate(${e.g})`:''} scale(${e.t})"/>`+fin;}).join('');
   return (D.size?`<defs>${[...D].map(k=>`<g id="ob-${est}-${k}" class="ob-${est}">${window.ObjetosMapa.dibujo(...(k.endsWith('-x')?[k.slice(0,-2),est,'-o']:[k,est]))}</g>`).join('')}</defs>`:'')+o;
 }
-/* ¿hace falta el lienzo de lo que se mueve? Con él, todos los objetos van en el lienzo, también los quietos: así se tapan unos a otros en su orden. Las imágenes de internet no caben en él y van encima, sueltas (imagenes): con una, los demás también van al lienzo, para que en la mesa quede como aquí */
+/* ¿hace falta el lienzo de lo que se mueve? Con él, todos los objetos van en el lienzo, también los quietos: así se tapan unos a otros en su orden. Las imágenes y los vídeos del máster no caben en él y van encima, sueltos (imagenes y medios): con una, los demás también van al lienzo, para que en la mesa quede como aquí */
 const anima=p=>efectos(p).length>0||cosas(p).some(e=>elemento(e.k).propio)||!p.quieto&&cosas(p).some(e=>vive(e.k)&&!apagado(p,e));
 /* la escena para MapaVivo: los objetos y los efectos que tocan, o null. Mismas opciones que svgCosas. Lo que va a los jugadores no lleva los nombres de los efectos ni lo que tapa la niebla */
 function vivo(p,{todos,visto,como}={}){
@@ -529,10 +537,23 @@ function vivo(p,{todos,visto,como}={}){
   for(const f of efectos(p)){const c=celdas(f).filter(q=>!visto||visto(...q)).flat();if(c.length)fx.push([f.k,c,...(f.col?[f.col]:[])]);}
   return ob.length||fx.length?{est:estilo(p),...(p.quieto?{q:1}:{}),ob,fx}:null;
 }
-/* las imágenes de internet que ven los jugadores, para la mesa, cada una una vez: [{src, o: [[x, y, tamaño, giro]…]}], ya con el ajuste de su dibujo (z, dx, dy): x, y y tamaño son los de la imagen, no los del hueco */
+/* los objetos que son una imagen o un vídeo del máster, con el sitio de su dibujo ya ajustado (z, dx, dy): [{x: el objeto del catálogo, k, o: [x, y, tamaño, giro] en casillas, a: su opacidad}]. Mismas opciones que svgCosas */
+function colocadas(p,{visto,todos,como}={}){
+  return cosas(p).flatMap(e=>{const x=elemento(e.k);if(!x.propio||e.oc&&!todos||visto&&!visto(Math.floor(e.x),Math.floor(e.y)))return [];const c=como?como(e):'';if(c==='no')return [];
+    const a=(e.g||0)*Math.PI/180,X=(x.dx||0)*e.t,Y=(x.dy||0)*e.t;return [{x,k:e.k,o:[r3(e.x+X*Math.cos(a)-Y*Math.sin(a)),r3(e.y+X*Math.sin(a)+Y*Math.cos(a)),r3(e.t*(x.z||1)),e.g||0],a:(c?.3:1)*(e.oc?.75:1)}];});
+}
+/* las imágenes que ven los jugadores, para la mesa, cada una una vez: [{src, o: [[x, y, tamaño, giro]…]}]. x, y y tamaño son los de la imagen, no los del hueco. Los vídeos van en medios */
 function imagenes(p,visto){
-  const M=new Map();for(const e of cosas(p)){const x=elemento(e.k);if(!x.propio||e.oc||visto&&!visto(Math.floor(e.x),Math.floor(e.y)))continue;if(!M.has(e.k))M.set(e.k,{src:window.ObjetosMapa.fuente(x),o:[]});const a=(e.g||0)*Math.PI/180,X=(x.dx||0)*e.t,Y=(x.dy||0)*e.t;M.get(e.k).o.push([r3(e.x+X*Math.cos(a)-Y*Math.sin(a)),r3(e.y+X*Math.sin(a)+Y*Math.cos(a)),r3(e.t*(x.z||1)),e.g||0]);}
+  const M=new Map();for(const {x,k,o} of colocadas(p,{visto})){if(window.ObjetosMapa.esVideo(x))continue;if(!M.has(k))M.set(k,{src:x.c||x.u,o:[]});M.get(k).o.push(o);}
   return [...M.values()];
+}
+/* lo que pone MapaVideo, por alturas: {fondo, medio, sobre, q?}, o null si no hay nada. d: {W, H, X, Y}, lo que mide la imagen del mapa en casillas y dónde cae A1 en ella; y las mismas opciones que
+   svgCosas. Cada pieza, en tanto por ciento del mapa. Con niebla (tapa:true) los efectos van todos bajo las fichas: así la niebla los tapa donde no se ha descubierto */
+function medios(p,{W,H,X=0,Y=0,tapa,...o}){
+  const esV=window.ObjetosMapa.esVideo,pc=v=>r3(v*100),obs=colocadas(p,o).filter(c=>esV(c.x)).map(({x,o:[cx,cy,t,g],a})=>({src:x.u,v:1,x:pc((X+cx-t/2)/W),y:pc((Y+cy-t/2)/H),w:pc(t/W),h:pc(t/H),...(g?{g}:{}),...(a<1?{o:r3(a)}:{}),f:'contain',rep:1}));
+  const todo=(q,f)=>({src:q.u,...(esV(q)?{v:1}:{}),x:0,y:0,w:100,h:100,...(q.o?{o:q.o/100}:{}),...(q.m?{m:q.m}:{}),f}),E=p.quieto?[]:encima(p),bajo=q=>!!q.b||!!tapa;
+  const r={fondo:p.vid&&!p.quieto?[todo(p.vid,'fill')]:[],medio:[...obs,...E.filter(bajo).map(q=>todo(q,'cover'))],sobre:E.filter(q=>!bajo(q)).map(q=>todo(q,'cover')),...(p.quieto?{q:1}:{})};
+  return r.fondo.length||r.medio.length||r.sobre.length?r:null;
 }
 /* lo que llega a la mesa como imagen: los objetos (si alguno se mueve van aparte, en `vivo`) y los tramos, con el estilo del plano. En la app, los tramos van siempre con sus colores de trabajo (svg), que se distinguen de un vistazo */
 function svgMesa(p,visto){const t=svg(publico(p,visto).filter(s=>p.dib||s[0]!=='m'));return svgCosas(p,{visto,como:anima(p)?e=>conTexto(e.k)?'':'no':null})+(t&&estilo(p)==='tinta'?`<g class="pl-tinta">${t}</g>`:t);}
@@ -584,6 +605,6 @@ const CSS=`.pl-b,.pl-m,.pl-t,.pl-tb,.pl-w,.pl-wb,.pl-p,.pl-pb,.pl-s,.pl-sb,.pl-v
   +`.pl-tinta .pl-v{stroke:#22313d;stroke-width:.05}.pl-tinta .pl-vp,.pl-tinta .pl-j{stroke:#22313d}.pl-tinta .pl-k{fill:#22313d;stroke:none}`
   +`.pl-o.oc{opacity:.75}.pl-o.pl-vv{opacity:0}.pl-o.pl-vv.avisa{opacity:1}.pl-oco{fill:none;stroke:#b3261e;stroke-width:.05;stroke-dasharray:.14 .1}.pl-ojo circle{fill:#b3261e;stroke:#fff;stroke-width:.03}.pl-ojo path{fill:none;stroke:#fff;stroke-width:.045;stroke-linecap:round}.pl-iz{fill:none;stroke:#22313d;stroke-width:.06;stroke-dasharray:.12 .08}.pl-il{fill:#ffcf5c;stroke:#22313d;stroke-width:.06}.pl-il.osc{fill:#3a1a5e}.pl-ley{font:26px Georgia,serif;fill:#22313d;dominant-baseline:central}`+window.ObjetosMapa.CSS
   +`text.pl-o{font-family:Georgia,serif;font-weight:700;text-anchor:middle;dominant-baseline:central;fill:#fff8e6;stroke:#1d140a;stroke-width:.09;paint-order:stroke}text.pl-o.t-tinta{fill:#22313d;stroke:#fdfbf3}.pl-le circle{fill:#1d140a;stroke:#fff8e6;stroke-width:.05}.pl-le text{font-family:Georgia,serif;font-weight:700;font-variant-numeric:lining-nums;text-anchor:middle;dominant-baseline:central;fill:#fff8e6}.pl-le.t-tinta circle{fill:#fdfbf3;stroke:#22313d}.pl-le.t-tinta text{fill:#22313d}`;
-return {bloqueo,configura,suenan,EFECTOS,efecto,efectos,celdas,ponEfecto,borraEfecto,quitaEfecto,cambiaEfecto,efectoEn,flamea,luzDe,fuegoDe,luces,anima,vivo,imagenes,CSS,CAPAS,capas,capaT,tipoT,capaO,ocultaCosas,quitaTipo,conTexto,LETRAS,icono,leyenda,leyendaEn,svgLeyenda,ESQUINAS,esquina,veLeyenda,ponLeyenda,ELEMENTOS,ESTILOS,elemento,estilo,svgMesa,cosas,ponCosa,cambiaCosa,quitaCosa,cosaEn,mide,svgCosas,MAX,VENT,CONO,FUENTES,LUCES,PUERTAS,PAREDES,fuente,radios,vacio,norm,hay,dejaPasar,dejaVer,pon,trazo,parteEn,mueveVertice,vertices,corta,quita,tapia,cambia,habitacion,ponLuz,cambiaLuz,quitaLuz,cambiaZona,quitaZona,cerca,luzEn,lado,hueco,borraEn,
+return {bloqueo,configura,suenan,EFECTOS,efecto,efectos,celdas,ponEfecto,borraEfecto,quitaEfecto,cambiaEfecto,efectoEn,flamea,luzDe,fuegoDe,luces,anima,vivo,imagenes,medios,encima,CSS,CAPAS,capas,capaT,tipoT,capaO,ocultaCosas,quitaTipo,conTexto,LETRAS,icono,leyenda,leyendaEn,svgLeyenda,ESQUINAS,esquina,veLeyenda,ponLeyenda,ELEMENTOS,ESTILOS,elemento,estilo,svgMesa,cosas,ponCosa,cambiaCosa,quitaCosa,cosaEn,mide,svgCosas,MAX,VENT,CONO,FUENTES,LUCES,PUERTAS,PAREDES,fuente,radios,vacio,norm,hay,dejaPasar,dejaVer,pon,trazo,parteEn,mueveVertice,vertices,corta,quita,tapia,cambia,habitacion,ponLuz,cambiaLuz,quitaLuz,cambiaZona,quitaZona,cerca,luzEn,lado,hueco,borraEn,
   reescala,fusiona,deGenerador,niveles,vista,poligono,distancias,camino,publico,svg};
 })();

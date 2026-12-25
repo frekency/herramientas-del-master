@@ -176,6 +176,11 @@ export default String.raw`
               <p class="pcsub" id="ac-sync" style="margin:0"></p>
               <p class="hint" style="display:block;margin:0">Tus personajes, criaturas, encuentros, tablas, módulos y el combate en curso se guardan en tu cuenta y te siguen a cualquier dispositivo donde entres.</p>
               <div class="inline"><button type="button" class="btn" data-act="acapis" id="ac-apis-btn" hidden>Claves de APIs</button><button type="button" class="btn" data-act="acsync">Sincronizar ahora</button><button type="button" class="btn" data-act="openio">Copias de seguridad</button><button type="button" class="btn" data-act="acgo" data-to="newpass">Cambiar contraseña</button><button type="button" class="btn danger" data-act="acout">Cerrar sesión</button></div>
+              <section class="acpane" id="mm-calendario" aria-labelledby="cal-h">
+                <h4 id="cal-h" style="margin:0">Calendario de partidas</h4>
+                <p class="hint" style="display:block;margin:0">Un enlace con las próximas sesiones de tus campañas, para verlas en Google Calendar, iCloud, Outlook o cualquier calendario que se suscriba por dirección. Salen las que tienen fecha y se actualizan solas; sin hora, ocupan el día entero.</p>
+                <div id="cal-cuerpo" style="display:grid;gap:10px"></div>
+              </section>
             </div>
             <div class="acpane mm-acsin" id="mm-cuenta-sin" hidden>
               <p style="margin:0">No has entrado en tu cuenta.</p>
@@ -196,7 +201,7 @@ export default String.raw`
               <div class="pf-izq">
               <div id="upd-box" style="display:grid;gap:8px">
                 <h4 data-solo-app>Actualizaciones de la app</h4>
-                <p class="pf-nov">Novedades · <a href="#cambios" class="navver" title="Historial de cambios">v1.173</a></p>
+                <p class="pf-nov">Novedades · <a href="#cambios" class="navver" title="Historial de cambios">v1.174</a></p>
                 <p class="pcsub" id="pf-arranque" hidden></p>
                 <p class="pcsub" id="upd-msg" data-solo-app></p>
                 <div class="inline" data-solo-app><button type="button" class="btn" data-act="updbuscar">Buscar actualizaciones</button><button type="button" class="btn primary" data-act="updinstalar" hidden>Reiniciar e instalar</button><button type="button" class="btn" data-act="updabrir" hidden>Ver la versión</button></div>
@@ -253,6 +258,17 @@ export default String.raw`
             <h3 class="mm-h" id="mm-novedades-h">Novedades</h3>
             <p class="pcsub mm-sub" id="cl-count"></p>
   <ol class="changelog" id="changelog-full">
+    <li><h3>v1.174 <span>25 dic 2026</span></h3><ul>
+      <li><b>Los jugadores, con su móvil.</b> Con un código QR cada uno ve su personaje y recibe notas solo para él.</li>
+      <li><b>Pide tiradas y votos.</b> En la mesa, en su móvil o en secreto, y con relojes de progreso.</li>
+      <li><b>Puzles, minijuegos y botín.</b> Todo listo para enseñarlo en la ventana de mesa.</li>
+      <li><b>Mapas con vídeo.</b> Fondos animados y efectos con transparencia.</li>
+      <li><b>Más espectáculo.</b> Presenta a un jefe, celebra la victoria y abre la sesión con «Anteriormente en…».</li>
+      <li><b>Más PDF.</b> Hoja avanzada, cartas de conjuro, el tomo de la campaña y los libros del inventario.</li>
+      <li><b>Calendario de partidas.</b> En «Cuenta», un enlace para tus próximas sesiones, que ahora pueden llevar hora.</li>
+      <li><b>Mejor en el móvil.</b> Páginas a todo el ancho y botones para mover las fichas.</li>
+      <li><b>Actualiza la app.</b> La web y la app de escritorio tienen que ser de la misma versión para que la mesa y los móviles funcionen bien.</li>
+    </ul></li>
     <li><h3>v1.173 <span>25 dic 2026</span></h3><ul>
       <li><b>Las 13 clases, revisadas del 1 al 20.</b> Recursos, rasgos, conjuros y descansos corregidos con el Manual, también en las especies y los trasfondos.</li>
       <li><b>Páginas propias en la hoja.</b> Artífice, brujo y explorador tienen la suya.</li>
@@ -273,7 +289,7 @@ export default String.raw`
       <li><b>Actualiza la app.</b> La web y la app de escritorio tienen que ser de la misma versión para que la mesa se vea bien.</li>
     </ul></li>
     <li><h3>v1.170 <span>24 dic 2026</span></h3><ul>
-      <li><b>Objetos de internet en tus mapas.</b> En «Mapas» › «Objeto» › «Añadir de internet…», pega el enlace de un PNG o un GIF. Queda en tu catálogo, en su categoría, para todas las campañas, y los GIF se mueven también en la mesa.</li>
+      <li><b>Objetos de internet en tus mapas.</b> En «Mapas» › «Objeto» › «Añadir imagen o vídeo…», pega el enlace de un PNG, un GIF o un vídeo. Queda en tu catálogo, en su categoría, para todas las campañas, y los GIF se mueven también en la mesa.</li>
       <li><b>Copia opcional.</b> Guarda una versión reducida en tu cuenta por si el enlace deja de funcionar.</li>
       <li><b>Actualiza la app.</b> La web y la app de escritorio tienen que ser de la misma versión para que la mesa se vea bien.</li>
     </ul></li>

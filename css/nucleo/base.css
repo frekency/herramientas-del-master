@@ -24,7 +24,8 @@
   color-scheme:light}}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.4}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.4;
+  padding-top:env(safe-area-inset-top,0px)}   /* el hueco de la barra de estado (app instalada en iPhone y iPad): sin él, la cabecera y la placa quedan debajo de la hora o tapan lo que sigue */
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
 body.modal-open{overflow:hidden}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -468,7 +469,7 @@ dialog::backdrop{background:transparent;overflow:hidden;overscroll-behavior:cont
 .itgrp[open] summary{margin-bottom:8px}
 .itgrp .egrid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
 @media (max-width:420px){.egrid .w2{grid-column:1/-1}}
-.esec{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;margin-top:10px}
+.esec{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:10px;margin-top:10px}
 .mfoot{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;padding:12px 14px;border-top:1px solid var(--line)}
 .toast{inset:auto;margin:0;border:0;position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);opacity:0;background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:10px;box-shadow:var(--shadow);font-weight:500;transition:.2s;pointer-events:none;max-width:calc(100% - 32px);z-index:40}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}

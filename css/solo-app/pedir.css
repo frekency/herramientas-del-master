@@ -1,0 +1,41 @@
+/* ===== Pedir a los jugadores: el panel del máster (SOLO la app; js/solo-app/pedir.js). Lo que ven los jugadores está en desktop/mesa.html ===== */
+.pedirpanel{position:fixed;left:14px;bottom:calc(var(--bb-alto,0px) + 12px);z-index:2147483001;width:min(560px,calc(100vw - 28px));max-height:calc(100dvh - var(--bb-alto,0px) - 24px);box-sizing:border-box;overflow:auto;overscroll-behavior:contain;
+  display:flex;flex-direction:column;gap:12px;padding:12px 16px 0;background:var(--surface);color:var(--fg);border:1px solid var(--base-control,var(--line));border-radius:10px;box-shadow:0 12px 34px rgb(0 0 0/.5)}
+.pt-cab{display:flex;align-items:center;justify-content:space-between}
+.pt-cab h3{margin:0}
+.pt-tabs{display:flex;gap:6px}
+.pt-tabs .btn{flex:1;justify-content:center;text-align:center}
+.pedirpanel [aria-pressed=true]:not(.primary){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 24%,var(--surface));font-weight:700}
+.pt-on{display:inline-block;width:8px;height:8px;margin-left:4px;border-radius:50%;background:var(--accent)}
+.pt-rap,.pt-acc{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.pt-rap .chip{min-height:28px;padding:2px 11px;font-size:13px;cursor:pointer}
+.pt-dos,.pt-tres{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end}
+.pt-tres{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) 84px}
+.pedirpanel .f{display:flex;flex-direction:column;gap:4px;min-width:0;margin:0;font-size:13px;color:var(--muted)}
+.pedirpanel :is(select,input:not([type=checkbox])){min-width:0;min-height:36px;box-sizing:border-box}
+.pedirpanel .f :is(select,input){width:100%}
+.pedirpanel .chk{display:flex;align-items:center;gap:8px;margin:0;min-width:0}
+.pt-chk{display:flex;align-items:center;min-height:36px}
+.pt-pj,.pt-op,.pt-rel{display:flex;flex-direction:column;margin:0;padding:0;list-style:none}
+.pt-pj li{display:grid;grid-template-columns:minmax(0,1fr) 34px 78px 38px 44px;align-items:center;gap:8px;min-height:36px;padding:4px 0;border-top:1px solid var(--line)}
+.pt-pj .no{opacity:.65}
+.pt-q{display:flex;align-items:center;gap:8px;min-width:0}
+.pt-con{display:inline-flex;color:var(--accent)}
+.pt-mod,.pedirpanel input[type=number],.pt-v output{font-variant-numeric:tabular-nums}
+.pt-mod{text-align:right;color:var(--muted)}
+.pt-r{font-size:13px;font-weight:700}
+.pt-r.si{color:var(--accent)}
+.pt-r.no{color:var(--crit);opacity:1}
+.pt-op,.pt-rel{gap:8px}
+.pt-op li,.pt-rel li{display:flex;align-items:center;gap:6px}
+.pt-op li>input,.pt-rel li>input{flex:1}
+.pt-rel li>label{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--muted)}
+.pt-rel li>label input{width:56px}
+.pt-v{display:flex;align-items:center;gap:4px}
+.pt-v output{min-width:2.4em;text-align:center;font-weight:700}
+.pt-pie{position:sticky;bottom:0;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:0 -16px;padding:10px 16px 12px;border-top:1px solid var(--line);background:var(--surface-2)}
+.pt-pie p{flex:1 1 180px;margin:0;font-size:13.5px;line-height:1.35;color:var(--muted)}
+body.modal-open .pedirpanel{z-index:6}
+@media (max-width:560px){.pt-dos,.pt-tres{grid-template-columns:minmax(0,1fr)}.pt-rel li{flex-wrap:wrap}.pt-rel li>input{flex:1 1 100%}}
+@media (pointer:coarse){.pedirpanel :is(.btn,select,input:not([type=checkbox])){min-height:44px}}
+@media print{.pedirpanel{display:none!important}}

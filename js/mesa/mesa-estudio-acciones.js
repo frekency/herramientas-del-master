@@ -1,5 +1,6 @@
 import './mesa-estudio-inspector.js';
 import {$} from '../nucleo/utilidades-iniciales.js';
+import {pzLista} from '../puzles/puzles-datos.js';
 import {cTpl} from '../compendio/bestiario-datos.js';
 import {state} from '../combate/estado-combate.js';
 import {commit,fac,toast} from '../combate/combate.js';
@@ -50,7 +51,7 @@ function msAct(a,b){
   else if(a==='vent')msVentana(+b.dataset.n);
   else if(a==='quitarwin')msQuitarVent();
   else if(a==='ventmas'){const L=msVentLista();let n=1;while(L.includes(n))n++;if(n<=8)msVentana(n);}
-  else if(a==='add'){const t=b.dataset.t,n=msAnade(t,t==='texto'?{t:T('Escribe aquí el texto')}:t==='cuentas'?{nombre:T('Cuenta atrás'),min:5}:undefined);if(n&&t==='cuentas'){msCuenta(n);msCambio();cuentasMesa();msInsp();}else if(n&&t==='nota')msPick('nota');else if(n&&(t==='retrato'||t==='carga'))msElegirImg();}
+  else if(a==='add'){const t=b.dataset.t,n=msAnade(t,t==='texto'?{t:T('Escribe aquí el texto')}:t==='cuentas'?{nombre:T('Cuenta atrás'),min:5}:t==='puzle'?{pid:(pzLista()[0]||{}).id}:t==='botin'&&window.__Botin?{bid:window.__Botin.actual()}:undefined);if(n&&t==='cuentas'){msCuenta(n);msCambio();cuentasMesa();msInsp();}else if(n&&t==='nota')msPick('nota');else if(n&&(t==='retrato'||t==='carga'))msElegirImg();}
   else if(a==='elnota'&&c&&c.tipo==='nota')msPick('nota');
   else if(a==='crmas'){MS.crN+=60;msBiblio();}
   else if(a==='libt'){MS.libT=b.dataset.t;msBiblio();}

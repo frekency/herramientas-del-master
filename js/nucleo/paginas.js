@@ -11,7 +11,7 @@ import {_set_tbBorr,TABLES} from '../compendio/tablas.js';
 import '../compendio/modulos-pantalla.js';
 import {_set_cmTab,CM_TABS,cmTab,LIBROS_CM} from '../compendio/compendio.js';
 import {GK,GK_PROPIAS,gkPropia,gkTab} from '../compendio/compendio-libros.js';
-import {_set_catSec,_set_catVista,grEstanteria,libroMide} from '../portada/portada-estanteria.js';
+import {barraMide,_set_catSec,_set_catVista,grEstanteria,libroMide} from '../portada/portada-estanteria.js';
 import {grBarra} from '../portada/portada-barra-y-vida.js';
 import {fillSpellFilters} from '../compendio/compendio-conjuros.js';
 import {CTABS,route,slugOf,viewOf} from '../compendio/compendio-rutas.js';
@@ -25,6 +25,8 @@ import {xeRuta} from '../combate/exploracion.js';
 import {genRuta,genSale} from '../mapas/generador-mapas.js';
 import {gesRuta,gesSale} from '../mapas/gestor-mapas.js';
 import {gpnRuta} from '../generadores/generador-pnj.js';
+import {mjRuta,mjSale} from '../generadores/minijuegos.js';
+import {pzRuta,pzSale} from '../puzles/puzles.js';
 import {mmNombre,mmPuede,mmRuta,mmSale} from '../mesa/mesa-master.js';
 import {_set_pjAutoNuevo,pjRoute} from '../personajes/personajes.js';
 import {renderCampana} from '../campana/campana.js';
@@ -67,7 +69,7 @@ function showView(){
   // B6: el jugador sin personaje unido a la campaña activa no ve Campaña, Jugar, Grupo, su diario ni La Crónica: va a Campañas del catálogo, donde su libro
   // lleva el aviso «une uno de tus personajes» (sin página aparte)
   if(JUG_CAMP.includes(v2)&&jugSinPj()){_set_catSec('camp');_set_catVista('indice');location.replace('#inicio');return;}
-  const pages=['inicio','campana','jugadores','encuentros','personajes','criaturas','conjuros','compendio','ficha','referencia','homebrew','armas','mesa-master','diario','cronica','mapa','generador','mapas','generador-pnj'],isPage=pages.includes(v2);   // D8: sin 'tablas' (su pantalla es el libro de #view-compendio); sin 'cambios', 'modulos', 'revision', 'cambios-jugadores' ni 'mesa' (páginas de #view-mesa-master)
+  const pages=['inicio','campana','jugadores','encuentros','personajes','criaturas','conjuros','compendio','ficha','referencia','homebrew','armas','mesa-master','diario','cronica','mapa','generador','mapas','generador-pnj','minijuegos','puzles'],isPage=pages.includes(v2);   // D8: sin 'tablas' (su pantalla es el libro de #view-compendio); sin 'cambios', 'modulos', 'revision', 'cambios-jugadores' ni 'mesa' (páginas de #view-mesa-master)
   for(const id of pages)$('#view-'+id).hidden=v2!==id;
   if(r.page==='campana')renderCampana();
   $('main.wrap').hidden=isPage;
@@ -85,7 +87,7 @@ function showView(){
   // T4: al cambiar de página la barra puede aparecer, desaparecer (portada) o cambiar de alto (combate); --barh se escribe ya (el ResizeObserver
   // lo hace un fotograma después), para que esta vista se pinte con la barra que se ve y la tapa no salte al cambiar de libro. Dentro de la
   // misma página (pestañas, entradas) no se mide: no fuerza el cálculo de la maqueta en cada paso
-  if(paginaAntes!==document.documentElement.dataset.page){const b=document.querySelector('header.bar');if(b){const h=b.offsetHeight+'px',st=document.documentElement.style;if(st.getPropertyValue('--barh')!==h)st.setProperty('--barh',h);}}
+  if(paginaAntes!==document.documentElement.dataset.page)barraMide();
   if(v2==='inicio')renderHome();
   if(v2==='jugadores')renderParty();
   if(v2==='personajes')pjRoute(r.slug);else _set_pjAutoNuevo(false);
@@ -96,6 +98,8 @@ function showView(){
   if(v2==='mapas')gesRuta(r.slug);else gesSale();   // la sección «Mapas» (solo máster)
   if(v2==='generador')genRuta();else genSale();   // el Generador de mapas (solo máster: JUG_NO)
   if(v2==='generador-pnj')gpnRuta();   // el Generador de PNJ (solo máster: JUG_NO)
+  if(v2==='minijuegos')mjRuta();else mjSale();   // los Minijuegos (solo máster: JUG_NO)
+  if(v2==='puzles')pzRuta(r.slug);else pzSale();   // los Puzles (solo máster: JUG_NO)
   if(r.page!=='campana')_set_cpBorr(null);if(!(r.page==='compendio'&&r.tab==='tablas'&&r.slug))_set_tbBorr(null);   // D6: los borradores de nota y de tabla no sobreviven a otra vista (D8: la de Tablas es su libro)
   if(r.page==='compendio'){if(v2==='conjuros')fillSpellFilters();refreshCompView(gkSigue);}
   if(v2==='referencia'||v2==='homebrew')gkPropia(r,gkSigue);   // libros de Referencia y Homebrew (C5); sin la zona, renderRef y renderHB
@@ -107,7 +111,7 @@ function showView(){
 /* el título de la vista en la barra de una fila (T4): el nombre de la pantalla; en el compendio, el del libro abierto */
 const BAR_TIT={inicio:'Inicio',campana:'Campaña',jugadores:'Grupo',encuentros:'Encuentros',personajes:'Personajes',compendio:'Compendio',
   ficha:'Compendio',referencia:'Referencia',homebrew:'Homebrew',
-  diario:'Diario',cronica:'La Crónica',mapa:'Mapa',generador:'Generador de mapas',mapas:'Mapas','generador-pnj':'Generador de PNJ'};
+  diario:'Diario',cronica:'La Crónica',mapa:'Mapa',generador:'Generador de mapas',mapas:'Mapas','generador-pnj':'Generador de PNJ',minijuegos:'Minijuegos',puzles:'Puzles'};
 function barTitulo(r,v2,isPage){
   if(!isPage)return v2==='explorar'?'Exploración':'Combate';
   if(v2==='mesa-master')return mmNombre();   // «Mesa del máster» o, para el jugador, «Mi mesa»

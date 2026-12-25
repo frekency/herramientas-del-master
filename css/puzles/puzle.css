@@ -1,0 +1,80 @@
+/* ===== El tablero de un puzle (js/puzles/puzles-dibujo-core.js): el mismo en el libro #puzles, en la ventana de mesa y en los dispositivos =====
+   Se adapta a su caja (container): el dibujo ocupa lo que dejan el enunciado y el mensaje. Los cuatro temas solo cambian colores. El estado nunca va solo en el color: lo encendido
+   brilla y lleva su halo, lo elegido su marco grueso, y el orden su número. */
+.pz{--pz-fondo:radial-gradient(ellipse at 50% 35%,#2b3238,#12161a 78%);--pz-losa:#6d757b;--pz-canto:#3d4449;--pz-hueco:#23282c;--pz-luz:#8fe3ff;--pz-tinta:#f1ede2;--pz-suave:#c3cbd0;--pz-mal:#ff8d7a;--pz-boton:#2f383e;
+  position:absolute;inset:0;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2cqmin;padding:3.4cqmin;container-type:size;overflow:hidden;color:var(--pz-tinta);background:var(--pz-fondo);font-family:Georgia,"Times New Roman",serif}
+.pz.pz-laton{--pz-fondo:radial-gradient(ellipse at 50% 35%,#4a3020,#1d120b 80%);--pz-losa:#a07f41;--pz-canto:#5d4520;--pz-hueco:#2c1d10;--pz-luz:#ffe08a;--pz-tinta:#f8eed6;--pz-suave:#dcc9a0;--pz-boton:#4a3220}
+.pz.pz-bosque{--pz-fondo:radial-gradient(ellipse at 50% 35%,#29402c,#0f1a12 80%);--pz-losa:#71795b;--pz-canto:#3a4630;--pz-hueco:#1d291c;--pz-luz:#c9f58a;--pz-tinta:#f0f2e0;--pz-suave:#c5d0b0;--pz-boton:#2b3f2a}
+.pz.pz-infernal{--pz-fondo:radial-gradient(ellipse at 50% 40%,#43190f,#130807 80%);--pz-losa:#8a7772;--pz-canto:#41312e;--pz-hueco:#210f0c;--pz-luz:#ffab57;--pz-tinta:#fbe9dc;--pz-suave:#ddbfae;--pz-mal:#ff9c9c;--pz-boton:#4a2018}
+.pz.libre{background:none}
+.pz-cab{flex:none;max-width:92%;text-align:center}
+.pz-cab h2{margin:0;font-size:clamp(14px,5cqmin,64px);line-height:1.15;font-weight:700;color:var(--pz-luz);text-wrap:balance;overflow-wrap:anywhere}
+.pz-cab p{margin:.3em 0 0;font-size:clamp(12px,3.5cqmin,44px);line-height:1.35;text-wrap:balance;overflow-wrap:anywhere;white-space:pre-line}
+.pz.libre :is(.pz-cab,.pz-fin){text-shadow:0 0 .4em #000,0 0 .15em #000}
+.pz-m{flex:1 1 0;min-height:0;width:100%;display:grid;grid-template:100%/100%}
+.pz-m>svg{grid-area:1/1;width:100%;height:100%;overflow:visible}
+.pz-d{user-select:none;-webkit-user-select:none}
+.pz-fin{flex:none;margin:0;max-width:92%;font-size:clamp(14px,4.8cqmin,60px);line-height:1.25;font-weight:700;text-align:center;color:var(--pz-luz);text-wrap:balance;overflow-wrap:anywhere}
+.pz-d text{font-family:Georgia,"Times New Roman",serif;font-variant-numeric:lining-nums;fill:var(--pz-tinta)}
+/* los intentos que quedan */
+.pz-in{flex:none;display:flex;align-items:center;gap:.6em;margin:0;font-size:clamp(12px,3.3cqmin,40px);color:var(--pz-suave)}.pz-in svg{height:1.7em;width:auto}.pz-in.uno,.pz-in.cero{color:var(--pz-mal);font-weight:700}
+.pz-ve rect{fill:none;stroke:var(--pz-suave);stroke-width:1.5}.pz-ve.on rect{fill:#efe2c0;stroke:none}.pz-ve path{fill:#ffb648}
+.pz.ko .pz-m{filter:grayscale(.85) brightness(.5)}.pz.ko .pz-fin{color:var(--pz-mal)}
+/* la losa y el símbolo tallado: un hueco oscuro con su canto de luz */
+.pz-l .so{fill:rgb(0 0 0/.5)}.pz-l .ca{fill:var(--pz-canto)}.pz-l .fr{fill:var(--pz-losa)}
+.pz-l.off .fr{fill:color-mix(in srgb,var(--pz-losa) 68%,#000)}
+.pz-g path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.pz-g .ha{display:none}.pz-g .hu{stroke:rgb(255 255 255/.3);stroke-width:9;transform:translate(1.5px,2.5px)}.pz-g .tr{stroke:#15110d;stroke-width:8}
+.pz-d .pz-gt{font-weight:700}.pz-d .pz-gt .hu{fill:rgb(255 255 255/.3);stroke:none;transform:translate(1px,2px)}.pz-d .pz-gt .tr{fill:#15110d;stroke:none}
+.pz-d .pz-no{fill:var(--pz-suave)}.pz-l~.pz-no{fill:#fff;paint-order:stroke;stroke:rgb(0 0 0/.75);stroke-width:4px;stroke-linejoin:round}
+/* encendida */
+.pz-l.on .ca{fill:var(--pz-luz)}.pz-l.on .fr{fill:var(--pz-hueco)}
+.pz-l.on~.pz-g :is(.hu,.tr){stroke:var(--pz-luz)}.pz-l.on~.pz-g .ha{display:inline;stroke:var(--pz-luz);stroke-width:22;opacity:.25}
+.pz-l.on~.pz-gt :is(.hu,.tr){fill:var(--pz-luz);stroke:none}.pz-l.on~.pz-gt .ha{fill:none;stroke-width:14}
+.pz-br{fill:none;stroke:var(--pz-luz);stroke-width:2;opacity:.55}
+/* los huecos y los botones */
+.pz-h{fill:var(--pz-hueco);stroke:var(--pz-luz);stroke-width:4;stroke-dasharray:12 9}.pz-d .pz-q{fill:var(--pz-luz)}
+.pz-l.pues .ca{fill:var(--pz-luz)}.pz-r{stroke:var(--pz-suave);stroke-opacity:.5;stroke-width:2}
+.mal .pz-l .ca{fill:var(--pz-mal)}
+.bo{fill:var(--pz-boton);stroke:var(--pz-suave);stroke-width:2}.pz-f{fill:none;stroke:var(--pz-tinta);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.pz-prueba text{font-weight:700}.pz-prueba .bo{stroke:var(--pz-luz);stroke-width:3}
+.pz-c{fill:var(--pz-luz)}.pz-d .pz-cn{fill:#15110d;font-weight:700}
+.pz-pu2{fill:none;stroke:var(--pz-suave);stroke-width:3}.pz-pu2.on{fill:var(--pz-luz);stroke:var(--pz-luz)}
+/* los intentos de la combinación */
+.pz-d .pz-ti{fill:var(--pz-luz);font-weight:700}.pz-t{opacity:.72}.pz-t.ult{opacity:1}.pz-t .pz-g .hu{display:none}.pz-t .pz-g .tr{stroke:var(--pz-tinta)}.pz-d .pz-t .pz-gt .tr{fill:var(--pz-tinta);stroke:none}
+.si{fill:var(--pz-luz)}.ca2{fill:none;stroke:var(--pz-luz);stroke-width:2.5}
+/* la imagen en piezas */
+.pz-marco{fill:var(--pz-hueco);stroke:var(--pz-canto);stroke-width:6}.pz-p .mc{fill:none;stroke:rgb(0 0 0/.55);stroke-width:2}.pz-p.sel .mc{stroke:var(--pz-luz);stroke-width:9}.pz.ok .pz-p .mc{stroke:none}
+/* los anillos */
+.pz-an{fill:var(--pz-losa);stroke:var(--pz-canto);stroke-width:5}.pz-an.par{fill:color-mix(in srgb,var(--pz-losa) 82%,#000)}.pz-ra{stroke:var(--pz-canto);stroke-width:2;opacity:.6}
+.pz-nu{fill:var(--pz-hueco);stroke:var(--pz-canto);stroke-width:5}.pz-nu~.pz-g .hu{display:none}.pz-nu~.pz-g .tr{stroke:var(--pz-luz)}.pz-d .pz-nu~.pz-gt .tr{fill:var(--pz-luz);stroke:none}
+/* color-dodge: aclara la piedra y deja la runa como está */.pz-ml{fill:var(--pz-luz);opacity:.3;mix-blend-mode:color-dodge;pointer-events:none}.pz-mr{fill:none;stroke:var(--pz-luz);stroke-width:4;pointer-events:none}.pz-mf{fill:var(--pz-luz)}.pz-me{fill:transparent}.pz-gi .pz-f{opacity:.85;stroke-width:8}
+.pz.ok .pz-mr{stroke-width:8}
+/* la madera, el hierro y los cerrojos: la puerta con palancas, la cerradura y lo que se abre */
+.pz-mad{fill:#6b4526;stroke:#2a190c;stroke-width:5}.pz-mad2{fill:var(--pz-losa);stroke:var(--pz-canto);stroke-width:5}.pz-tab{fill:none;stroke:#2a190c;stroke-width:3;opacity:.75}.pz-her{fill:none;stroke:#2b2b2e;stroke-width:15}
+.pz-gui{fill:#2b2b2e}.pz-cer{fill:#8d9299;stroke:#1d1f22;stroke-width:3}.pz-cer.on{fill:var(--pz-luz)}.pz-ran{fill:#0d0b09}.pz-man{fill:var(--pz-tinta);stroke:#15110d;stroke-width:3}
+.pz-cam{fill:var(--pz-hueco)}.pz-mue{fill:none;stroke:var(--pz-suave);stroke-width:4;opacity:.7}.pz-per{fill:#a9aeb4;stroke:#1d1f22;stroke-width:3}.pz-per.on{fill:var(--pz-luz)}.pz-lin{stroke:var(--pz-luz);stroke-width:3;stroke-dasharray:4 7}.mal .pz-per{fill:var(--pz-mal)}
+/* los canales y la balanza */
+.pz-cau,.pz-agu{fill:none;stroke-width:30;stroke:#1a1c1e}.pz-agu{stroke-width:17;stroke:#5cc4f2}.pz-agc{fill:#5cc4f2}.pz-laton .pz-agu,.pz-infernal .pz-agu{stroke:var(--pz-luz)}.pz-laton .pz-agc,.pz-infernal .pz-agc{fill:var(--pz-luz)}
+.pz-pil,.pz-pla{fill:var(--pz-losa);stroke:var(--pz-canto);stroke-width:4}.pz-bra{stroke:var(--pz-losa);stroke-width:16;stroke-linecap:round}.pz-cue{fill:none;stroke:var(--pz-suave);stroke-width:3}
+.pz-pie{fill:#b9b2a4;stroke:#2a2620;stroke-width:4}.pz-pie.fijo{fill:#8f8778}.pz-pie.on{fill:var(--pz-luz)}.pz-d .pz-pes{fill:#15110d;font-weight:700}.pz-dor{fill:none;stroke:var(--pz-suave);stroke-width:4;opacity:.55}
+/* lo que se abre: el tablero deja sitio a la hoja, que queda abierta */
+.pz.abre .pz-d{opacity:0}.pz-pi{fill:var(--pz-losa);stroke:var(--pz-canto);stroke-width:7}.pz-tab2{fill:none;stroke:var(--pz-canto);stroke-width:4}.pz-esc{fill:#3a1f0a;fill-opacity:.38}.pz-ani{fill:none;stroke:#1d1f22;stroke-width:6}.pz-ani2{fill:#c9a54e;stroke:#5d4520;stroke-width:4}
+.pz-rej{fill:none;stroke:#34373b;stroke-width:14}.pz-pun{fill:#34373b}.pz-oro{fill:#f2c659;stroke:#8a6320;stroke-width:3}
+.pz-ho{transform-box:fill-box}.pz-ho.iz{transform-origin:0 50%;transform:scaleX(.2) skewY(9deg)}.pz-ho.de{transform-origin:100% 50%;transform:scaleX(.2) skewY(-9deg)}.pz-ho.ta{transform-origin:50% 0;transform:scaleY(-.42)}.pz-ho.re{transform:translateY(-82%)}.pz-ho.co{transform-origin:50% 100%;transform:translateY(-52px) scaleY(.5)}
+/* se puede tocar */
+.pz.manda .pz-z[data-z]{cursor:pointer;outline:0}
+.pz.manda .pz-z:hover :is(.fr,.bo,.pz-per,.pz-pie){filter:brightness(1.16)}.pz.manda .pz-z:hover .mc{stroke:var(--pz-luz);stroke-width:4}.pz.manda .pz-p.sel:hover .mc{stroke-width:9}.pz.manda .pz-gi:hover .pz-me{fill:var(--pz-luz);fill-opacity:.12}.pz.manda .pz-gi:hover .pz-f{stroke:var(--pz-luz);opacity:1}
+.pz.manda .pz-z:active :is(.fr,.bo){filter:brightness(.86)}
+.pz.manda .pz-z:focus-visible :is(.fr,.bo,.mc,.pz-me,.pz-per,.pz-pie){stroke:var(--pz-luz);stroke-width:6}
+@media (prefers-reduced-motion:no-preference){
+.pz.tiembla :is(.mal){animation:pz-tiembla .45s}
+.pz.gana .pz-d{animation:pz-luce 1.1s ease-out}.pz.pierde .pz-m{animation:pz-tiembla .45s}.pz.pierde .pz-fin{animation:pz-sale .7s .15s ease-out both}
+.pz.gana.abre .pz-d{animation:pz-luce 1s ease-out,pz-va .5s 1s both}.pz.gana .pz-ab{animation:pz-viene .5s 1s both}.pz.gana.abre .pz-fin{animation-delay:2.6s}
+.pz.gana .pz-ho{animation:pz-abre 1.5s 1.5s cubic-bezier(.5,0,.3,1) both}.pz.gana :is(.pz-bri,.pz-oro){animation:pz-viene .8s 2.1s both}
+@keyframes pz-va{from{opacity:1}to{opacity:0}}@keyframes pz-viene{from{opacity:0}}@keyframes pz-abre{from{transform:none}}.pz.gana .pz-fin{animation:pz-sale .7s .15s ease-out both}
+@keyframes pz-tiembla{20%{translate:-9px 0}40%{translate:8px 0}60%{translate:-6px 0}80%{translate:4px 0}}
+@keyframes pz-luce{0%{filter:brightness(1)}25%{filter:brightness(1.7)}100%{filter:brightness(1)}}
+@keyframes pz-sale{from{opacity:0;translate:0 .6em}}
+}
+@media print{.pz{position:relative;min-height:16cm;print-color-adjust:exact;-webkit-print-color-adjust:exact}}

@@ -16,7 +16,7 @@ const BROWSERS=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Appli
 const BROWSER=BROWSERS.find(b=>existsSync(b));
 
 const STORE={'camp-notes-v1':{v:1,items:[{id:'s1',tipo:'sesion',nombre:'La cripta',texto:'Hablan con [[Ana la herrera]].',campos:{estado:'planeada',fecha:'2026-12-01',escenas:[{t:'Abrir la puerta',ok:false}],encuentros:['e1'],arco:'El grupo descubre la traición del alcalde.',objetivos:[{t:'Encontrar la llave',ok:true},{t:'Salir vivos',ok:false}],pendientes:[{t:'Imprimir el mapa de la cripta',ok:false}]}},{id:'s2',tipo:'sesion',nombre:'El puerto',texto:'',campos:{estado:'planeada',fecha:'2026-12-08',escenas:[{t:'Llegar al muelle',ok:false}]}},{id:'n1',tipo:'npc',nombre:'Ana la herrera',texto:'Fuerte y callada.',campos:{rol:'Herrera'}}]},'combat-presets-v1':[{id:'e1',n:'Emboscada',items:[{name:'Goblin 1',tpl:'x'}]}],'camp-fichas-v1':[{v:1,id:'c1',nombre:'Lyra',origen:'campana',campana:'local',car:{fue:8,des:14,con:14,int:16,sab:10,car:10},niveles:[{c:'mago',hp:6},{c:'mago',hp:4},{c:'mago',hp:4},{c:'mago',hp:4},{c:'mago',hp:4}],habil:{arcanos:2}}]};
-const head=`<script>window.__err=[];addEventListener('error',e=>__err.push(e.message));addEventListener('unhandledrejection',e=>__err.push(String(e.reason)));
+const head=`<script>window.__err=[];addEventListener('error',e=>{if(!/ResizeObserver loop/.test(e.message))__err.push(e.message);});addEventListener('unhandledrejection',e=>__err.push(String(e.reason)));
 localStorage.clear();for(const[k,v]of Object.entries(${JSON.stringify(STORE)}))localStorage.setItem(k,JSON.stringify(v));</script>`;
 const TAIL=`<script>
 (async()=>{
@@ -54,11 +54,17 @@ const TAIL=`<script>
     location.hash='#personajes/c1';await wait(500);
     await click('[data-act="pjprint"]');
     ok('la hoja se ve primero en la vista previa',!!document.querySelector('#prtprev iframe')&&/class="hoja|hs-pg|class="hs/.test(document.querySelector('#prtprev iframe').srcdoc));
-    await click('[data-act="prtvgo"]');
+    await click('[data-act="pdfimprime"]');
     ok('la hoja de un personaje se imprime rellena',d.querySelector('.hoja')&&d.textContent.includes('Lyra')&&d.textContent.includes('Conocimiento arcano')&&d.textContent.includes('+6'));
+    const armas=[...d.querySelectorAll('.hn-tab tbody tr')].map(r=>r.cells[0].textContent).filter(Boolean);
+    ok('la tabla de armas lleva los ataques calculados, no solo los puestos a mano',armas.includes('Ataque sin armas'));
+    ok('la competencia es un círculo relleno; la pericia, otro con su aro en el mismo hueco',[...d.querySelectorAll('.hn-lg .hn-b')].map(b=>b.querySelectorAll('circle').length).join()==='1,2');
+    ok('sin monturas no hay hoja de monturas',!d.querySelector('.hs4'));
+    {const g=JSON.parse(JSON.stringify(PJC.find(x=>x.id==='c1')));g.mnt=Ficha.norm({...g,mnt:[{id:'m1',tipo:'Mula',nombre:'Terca',inv:[{n:'Barril de cerveza',q:2,peso:30}]}]}).mnt;const x=document.createElement('div');x.innerHTML=prtHoja(g);const h=x.querySelector('.hs4');
+      ok('las monturas salen en su propia hoja, con lo que cargan',!!h&&x.querySelectorAll('.hs-mt').length===1&&/Terca/.test(h.textContent)&&/Barril de cerveza/.test(h.textContent)&&/60 kg de 210 kg/.test(h.textContent));}
     location.hash='#personajes';await wait(400);
     await click('[data-act="pjprintblank"]');
-    ok('la hoja en blanco no lleva datos',d.querySelector('.hoja')&&!d.textContent.includes('Lyra')&&d.textContent.includes('Tirada de salvación'));
+    ok('la hoja en blanco no lleva datos',d.querySelector('.hoja')&&!d.textContent.includes('Lyra')&&d.textContent.includes('Tirada de salvación')&&d.querySelectorAll('.hoja').length===2&&d.querySelectorAll('.hn-spt tbody tr').length===30);
   }catch(e){(window.__err=window.__err||[]).push('flujo: '+e+' '+(e.stack||'').split('\\n')[1]);}
   R.err=window.__err||[];
   const pre=document.createElement('pre');pre.id='__res';pre.textContent=JSON.stringify(R);document.body.append(pre);

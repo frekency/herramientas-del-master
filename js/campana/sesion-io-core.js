@@ -9,7 +9,7 @@ window.SesionIO=(()=>{
   const FORMATO='hdm-sesion',VERSION=1,MAX_ITEMS=2000;
   const SECCIONES=[['pnj','npc'],['lugares','lugar'],['tiendas','tienda'],['misiones','mision'],['puzzles','puzzle'],['documentos','handout'],['notas','nota']];
   const K_RAIZ=['formato','version','sesion','encuentros',...SECCIONES.map(s=>s[0])];
-  const K_SESION=['nombre','fecha','estado','plan','introduccion','resumen','resumenJugadores','escenas','encuentros','fechaMundo','fechaMundoFin'];   // fechaMundo(Fin): opcionales, {a,m,d} o {a,f} (fiesta)
+  const K_SESION=['nombre','fecha','hora','estado','plan','introduccion','resumen','resumenJugadores','escenas','encuentros','fechaMundo','fechaMundoFin'];   // fechaMundo(Fin): opcionales, {a,m,d} o {a,f} (fiesta)
   const K_ESCENA=['titulo','tipo','lugar','pnj','textoJugadores','plan','resumenJugadores','mostrarResumen','hecha','encuentros'];
   const K_ITEM=['nombre','texto','visibilidad','campos','img','mapa','tok'];
   const K_ENC=['nombre','criaturas','eventos'];
@@ -115,6 +115,7 @@ window.SesionIO=(()=>{
     if(!s(S.nombre,120).trim())avisos.push('sesion: sin «nombre»; se llama «'+nombre+'»');
     let fecha=s(S.fecha,10);
     if(!/^\d{4}-\d{2}-\d{2}$/.test(fecha)){avisos.push('sesion: '+(S.fecha?'la fecha «'+S.fecha+'» no es AAAA-MM-DD':'sin «fecha»')+'; se pone '+(ctx.hoy||'ninguna'));fecha=ctx.hoy||'';}
+    const hora=N.horaOk(S.hora);if(S.hora&&!hora)avisos.push('sesion: la hora «'+S.hora+'» no es HH:MM; se ignora');
     let estado=S.estado==null?'planeada':String(S.estado);
     if(!ESTADOS.includes(estado)){avisos.push('sesion: el estado «'+estado+'» no vale ('+ESTADOS.join(', ')+'); queda «planeada»');estado='planeada';}
     const resuelve=(lista,w)=>{
@@ -142,7 +143,7 @@ window.SesionIO=(()=>{
       escenas.push({t:titulo||('Escena '+(i+1)),tipo,lugar,pnj,l:s(e.textoJugadores,4000),d:s(e.plan,4000),r:s(e.resumenJugadores,2000),pub:!!e.mostrarResumen,ok:!!e.hecha,enc:resuelve(e.encuentros,w)});
     });
     if(items.length+nuevos.length+1>MAX_ITEMS)errores.push('La campaña no tiene sitio: el máximo es '+MAX_ITEMS+' elementos y esto añadiría '+(nuevos.length+1));
-    const sesion=N.norm({tipo:'sesion',nombre,texto:s(S.plan,100000),campos:{fecha,estado,escenas,encuentros:resuelve(S.encuentros,'sesion'),publico:s(S.resumenJugadores,100000),resumen:s(S.resumen,100000),lectura:s(S.introduccion,100000),fm:S.fechaMundo,fmFin:S.fechaMundoFin}});
+    const sesion=N.norm({tipo:'sesion',nombre,texto:s(S.plan,100000),campos:{...N.ponHora({fecha},hora),estado,escenas,encuentros:resuelve(S.encuentros,'sesion'),publico:s(S.resumenJugadores,100000),resumen:s(S.resumen,100000),lectura:s(S.introduccion,100000),fm:S.fechaMundo,fmFin:S.fechaMundoFin}});
     if(!sesion)errores.push('sesion: no se ha podido leer');
     else for(const [k,c] of [['fechaMundo','fm'],['fechaMundoFin','fmFin']]){
       if(S[k]==null)continue;

@@ -419,7 +419,7 @@ function cpImage(file,it,hecho){
   const det=$('#cp-det');
   det.addEventListener('input',e=>{
     const it=cpGet(cpSel);if(!it)return;const t=e.target;
-    if(t.dataset.cpf){cpSet(it,t.dataset.cpf,t.type==='checkbox'?t.checked:t.value);if(t.dataset.cpf==='nombre'||t.dataset.cpf.startsWith('campos.'))cpRenderList();
+    if(t.dataset.cpf){cpSet(it,t.dataset.cpf,t.type==='checkbox'?t.checked:t.value);if(it.tipo==='sesion'&&t.dataset.cpf==='campos.hora')Notas.ponHora(it.campos,t.value);if(t.dataset.cpf==='nombre'||t.dataset.cpf.startsWith('campos.'))cpRenderList();
       if(it.tipo==='sesion'&&t.dataset.cpf==='campos.estado'&&t.value==='jugada'&&!it.campos.fmFin){const m=sesMundo();   // jugada a mano y sin fin del mundo: el del reloj (como al finalizarla)
         if(m){it.campos.fmFin=m;cpSoon();const fs=det.querySelector('[data-cpfm="fmFin"]');if(fs){fs.outerHTML=cpFmCampo('fmFin',m);cpFmRevisa(it);}toast(T('Fecha del mundo al terminar: la del reloj'));}}
       if(it.tipo==='evento'){if(t.dataset.cpf==='campos.sesion'){it.campos.escena='';const x=det.querySelector('.cpevesc');if(x)x.outerHTML=cpEvEscSel(it);}cpEvVisRefresca(it);}}

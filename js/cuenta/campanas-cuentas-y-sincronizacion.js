@@ -585,8 +585,8 @@ function scPub(i,ctx){
   const c=i.campos,pu=String(c.publico||'').trim();
   if(i.tipo==='evento')return CronicaDatos.pubEvento(i,ctx&&typeof ctx==='object'?ctx:scPubCtx(CP));   // nunca «notas»; lo futuro, solo anunciado
   if(i.tipo==='sesion'){
-    /* Las próximas sesiones (con fecha) y la que está en curso se enseñan sin más que el nombre y la fecha: ni plan ni escenas. */
-    if(c.estado==='en curso'||c.estado==='en pausa'||(c.estado==='planeada'&&c.fecha&&c.fecha>=cpToday()))return {nombre:i.nombre,fecha:c.fecha||'',estado:c.estado,publico:'',escenas:[]};
+    /* Las próximas sesiones (con fecha) y la que está en curso se enseñan sin más que el nombre, la fecha y la hora: ni plan ni escenas. */
+    if(c.estado==='en curso'||c.estado==='en pausa'||(c.estado==='planeada'&&c.fecha&&c.fecha>=cpToday()))return {nombre:i.nombre,fecha:c.fecha||'',...(c.hora?{hora:c.hora,zona:c.zona||''}:{}),estado:c.estado,publico:'',escenas:[]};
     if(c.estado!=='jugada')return null;   // los jugadores solo ven el resumen cuando la sesión ha terminado
     const es=(c.escenas||[]).filter(e=>e.pub&&e.t&&!e.cb).map(e=>({t:e.t,tipo:e.tipo||'',r:e.r||'',lugar:Notas.lugarPublico(CP,e.lugar),ok:!!e.ok}));   // un lugar que los jugadores no conocen sale como «Lugar desconocido»
     const todos=CronicaDatos.analizar(pu).publico;   // lo de todos: los bloques «:::para …» salen como una marca; su texto viaja aparte (scReservadas)
@@ -640,7 +640,7 @@ function pzHash(t,sal){let h1=0xdeadbeef^0,h2=0x41c6ce57^0;const x=String(sal)+'
 function scPubNota(id,v){
   const tp=Notas.TIPOS.some(x=>x[0]===v.tipo)||Notas.OCULTOS.includes(v.tipo)?v.tipo:'sesion';   // los tipos sin pestaña (evento) no se degradan a sesión
   if(tp==='evento')return Notas.norm(CronicaDatos.copiaEvento(id,v));
-  if(tp==='sesion')return Notas.norm({id:'pub_'+id,tipo:'sesion',nombre:v.nombre,texto:CronicaDatos.componer(v.publico,scMisReservadas(id)),visibilidad:'jugadores',campos:{fecha:v.fecha,estado:v.estado,fm:v.fm,fmFin:v.fmFin,escenas:(Array.isArray(v.escenas)?v.escenas:[]).map(e=>({t:e.t,tipo:e.tipo,lugar:e.lugar,ok:e.ok,r:e.r||e.d||'',pub:true}))}});
+  if(tp==='sesion')return Notas.norm({id:'pub_'+id,tipo:'sesion',nombre:v.nombre,texto:CronicaDatos.componer(v.publico,scMisReservadas(id)),visibilidad:'jugadores',campos:{fecha:v.fecha,hora:v.hora,zona:v.zona,estado:v.estado,fm:v.fm,fmFin:v.fmFin,escenas:(Array.isArray(v.escenas)?v.escenas:[]).map(e=>({t:e.t,tipo:e.tipo,lugar:e.lugar,ok:e.ok,r:e.r||e.d||'',pub:true}))}});
   return Notas.norm({id:'pub_'+id,tipo:tp,nombre:v.nombre,texto:v.publico,visibilidad:'jugadores',img:v.img||null,tok:v.tok||undefined,mapa:v.mapa||undefined,campos:{pistas:(v.pistas||[]).map(t=>({t,ok:true})),jugable:!!v.jugable,hash:v.hash,clase:v.clase,padre:v.padre,principal:!!v.principal,pines:v.pines,inventario:v.inventario,oro:v.oro,descuento:v.descuento,estado:v.estado,objetivos:v.objetivos,verobj:!!v.verobj,acompana:!!v.acompana,vercron:!!v.vercron,grupo:v.grupo,lugar:v.lugar,destino:v.destino,transporte:v.transporte,transportes:v.transportes,aparte:v.aparte,relaciones:Array.isArray(v.relaciones)?v.relaciones:undefined}});
 }
 /* La Crónica: lo PÚBLICO de la campaña, ya montado para el libro (forma en CronicaDatos.libro). El jugador lo saca de sus copias «pub_<id>»;

@@ -128,6 +128,22 @@ function mueve(id,x,y,libre,suelta){   // suelta: se ha soltado con el puntero (
   commit(()=>{for(const k of L)MapasTacticos.colocar(state,state.mapaFoco,k.id,k.pos.x+dx,k.pos.y+dy,mtTam(k));},`Se mueven ${cuantas(E.length)}`);
   return true;
 }
+/* ---------- mover con botones, desde un dispositivo (js/solo-app/mandos-acciones.js) ---------- */
+/* un paso de una casilla; montado, lo da la montura, y si la ficha está en la selección van todas. Al andar pasa a ser la elegida, como al pulsarla. Devuelve '' o por qué no se ha movido */
+function unPaso(id,dx,dy){
+  const c=get(id),m=state.mapa;if(esJug()||!m||!c||!c.pos)return 'Esa ficha ya no está en el mapa';
+  const k=quienMueve(c),n=MapasTacticos.limitar(m,k.pos.x+dx,k.pos.y+dy,mtTam(k)),{x,y}=k.pos;if(n.x===x&&n.y===y)return 'Ahí se acaba el mapa';
+  const D=pasos(k,k.pos),PARED='Hay una pared o una puerta cerrada';if(D&&D[n.y*m.cols+n.x]!==1)return PARED;   // aunque se pueda llegar dando un rodeo
+  const grupo=marca.has(id)&&marca.size>1;if(!grupo)marca.clear();
+  state.expanded=id;const ok=grupo?mueve(id,c.pos.x+dx,c.pos.y+dy):mueve(k.id,n.x,n.y),q=get(k.id);
+  return !ok?PARED:q&&q.pos&&q.pos.x===x&&q.pos.y===y?'Ahí no caben todas las elegidas':'';
+}
+/* lo que lleva andado en su turno quien lo tiene: {t: «6 m de 9 m», pasa}; null si no es su turno */
+function andado(c){
+  const t=state.active?get(state.order[state.turnIdx]):null,k=t&&t.id===c.id&&c.pos&&state.mapa?quienMueve(c):null;if(!k||!k._ini)return null;
+  const D=pasos(k,k._ini),n=D?D[k.pos.y*state.mapa.cols+k.pos.x]:Math.max(Math.abs(k.pos.x-k._ini.x),Math.abs(k.pos.y-k._ini.y)),v=velocidad(k).cas;
+  return n<0?null:{t:`${metros(n)} de ${metros(v)}`,pasa:n>v};
+}
 /* ---------- la niebla ---------- */
 const pon=(niebla,lbl,mira)=>commit(()=>{MapasTacticos.ponerMapa(state,state.mapaFoco,{niebla});if(mira&&plano())MapasTacticos.mira(state,mtD(state.mapaFoco));},lbl);
 // alrededor de cada personaje; con plano, lo pone `mira`: lo que ven de verdad
@@ -184,11 +200,11 @@ document.addEventListener('change',e=>{const t=e.target;if(!vivo()||!t.closest)r
   else if(t.id==='mp-suena'){PREFS.mapaCallado=!t.checked;Store.set(PREFKEY,JSON.stringify(PREFS));sonidosMapa();}
   else if(t.closest('#mpfxlista'))cambiaP(p=>Plano.cambiaEfecto(p,+t.dataset.i,{n:t.value}),'Nombre del efecto');});
 /* ---------- el plano en el tablero: paredes, puertas, objetos y luz ---------- */
-let planoP=null,planoF='',verComo='',lienzoV=null;
+let planoP=null,planoF='',verComo='',lienzoV=null,medV=null;
 const cambiaP=(f,lbl)=>commit(()=>{MapasTacticos.cambiaPlano(state,state.mapaFoco,f);},lbl);
 function planoPinta(t){
   leyendaPinta();const m=state.mapa,p=m.plano;let s=$('#mpplano'),k=$('#mpsombra');
-  if(!p){if(s)s.remove();if(k)k.remove();if(lienzoV){lienzoV.cv.remove();lienzoV.l.fin();lienzoV=null;}planoP=null;return;}
+  if(!p){if(s)s.remove();if(k)k.remove();if(lienzoV){lienzoV.cv.remove();lienzoV.l.fin();lienzoV=null;}if(medV){medV.quita();medV=null;}planoP=null;return;}
   if(!$('#pl-css')){const c=document.createElement('style');c.id='pl-css';c.textContent=Plano.CSS;document.head.append(c);}
   if(!s){t.insertAdjacentHTML('beforeend','<svg id="mpplano" class="mp-plano nou" preserveAspectRatio="none" aria-hidden="true"></svg>');s=$('#mpplano');planoP=null;}
   const f=[m.casilla,m.offx,m.offy,m.w,m.h,m.cols,m.filas].join();
@@ -197,7 +213,11 @@ function planoPinta(t){
     const W=MapasTacticos.anchoPx(m)/c,H=MapasTacticos.altoPx(m)/c,v=Plano.vivo(p,{todos:true});   // con algo que se mueva, los objetos los dibuja el lienzo
     if(!v){if(lienzoV){lienzoV.cv.remove();lienzoV.l.fin();lienzoV=null;}}
     else{if(!lienzoV){const cv=document.createElement('canvas');cv.id='mpvivo';cv.className='mp-vivo nou';lienzoV={cv,l:MapaVivo.crea(cv,{quieto:()=>PREFS.efectos===false})};}if(!lienzoV.cv.isConnected)t.insertBefore(lienzoV.cv,s);lienzoV.l.pon(v,{w:W,h:H,x:o.x/c,y:o.y/c});}
-    s.innerHTML=Plano.svgCosas(p,{todos:true,vivo:!!v})+Plano.svg(p.m,{pulsa:true})+p.l.map((l,i)=>`<circle class="mp-luz${l.off?' off':''}${Plano.fuegoDe(p,l)>=0?' ll':''}" data-luz="${i}" cx="${l.x}" cy="${l.y}" r=".22"><title>${Plano.fuente(l.k).n}${l.off?' (apagada)':''}</title></circle>`).join('')+Plano.leyendaEn(p,-o.x/c,-o.y/c,MapasTacticos.anchoPx(m)/c,MapasTacticos.altoPx(m)/c);}
+    const med=Plano.medios(p,{W,H,X:o.x/c,Y:o.y/c,todos:true});   // los vídeos: el fondo sobre la imagen, los objetos bajo el plano y los efectos sobre las fichas
+    if(!med){if(medV){medV.quita();medV=null;}}
+    else{if(!medV)medV=MapaVideo.estratos({quieto:()=>PREFS.efectos===false||!!(plano()||{}).quieto});const el=medV.el,im=t.querySelector('.mp-img');
+      if(!el.medio.isConnected||el.medio.parentNode!==t){if(im)im.after(el.fondo);else t.prepend(el.fondo);t.insertBefore(el.medio,s);t.append(el.sobre);}medV.pon(med);}
+    s.innerHTML=Plano.svgCosas(p,{todos:true,vivo:!!v,medios:true})+Plano.svg(p.m,{pulsa:true})+p.l.map((l,i)=>`<circle class="mp-luz${l.off?' off':''}${Plano.fuegoDe(p,l)>=0?' ll':''}" data-luz="${i}" cx="${l.x}" cy="${l.y}" r=".22"><title>${Plano.fuente(l.k).n}${l.off?' (apagada)':''}</title></circle>`).join('')+Plano.leyendaEn(p,-o.x/c,-o.y/c,MapasTacticos.anchoPx(m)/c,MapasTacticos.altoPx(m)/c);}
   // la luz de cada casilla o, con «Ver lo que ve», solo lo que alcanza a ver esa criatura
   const d=mtD(state.mapaFoco),c=verComo&&get(verComo),{todo:niv}=MapasTacticos.vista(state,d),v=c&&c.pos?MapasTacticos.veDe(d,c,niv):null;if(!v)verComo='';
   if(!v&&!niv.some(n=>n<2)){if(k)k.remove();return;}
@@ -495,4 +515,4 @@ document.addEventListener('change',e=>{if(e.target.id==='mp-vision'&&vivo()&&sta
 const enMarca=id=>marca.has(id);
 const enPantalla=(x,y)=>{const r=$('#mptab').getBoundingClientRect(),m=state.mapa,o=MapasTacticos.origen(m);return {x:r.left+(o.x+x*m.casilla)/MapasTacticos.anchoPx(m)*r.width,y:r.top+(o.y+y*m.casilla)/MapasTacticos.altoPx(m)*r.height};};   // un punto del tablero, en casillas
 const luzOps=()=>fuentes().map(f=>({id:f.id,t:fTxt(f)}));
-export {efectosOps as xpEfectos,ponEfecto as xpPonEfecto,elegidas as xpElegidas,punto as xpPunto,sitio as xpSitio,metros as xpMetros,cadaUna as xpCadaUna,luzOps as xpFuentes,enPantalla as xpEnPantalla,llega as xpLlega,sentidos as xpSentidos,pinta as xpPinta,rangoPinta as xpRango,destinoTxt as xpDestino,clicFicha as xpClic,mueve as xpMueve,enMarca as xpMarcada,tapada as xpTapada,velocidad as xpVelocidad,iniciaCombate as xpIniciaCombate,entraCombate as xpEntraCombate,saleCombate as xpSaleCombate};
+export {efectosOps as xpEfectos,ponEfecto as xpPonEfecto,elegidas as xpElegidas,punto as xpPunto,sitio as xpSitio,metros as xpMetros,cadaUna as xpCadaUna,luzOps as xpFuentes,enPantalla as xpEnPantalla,llega as xpLlega,sentidos as xpSentidos,pinta as xpPinta,rangoPinta as xpRango,destinoTxt as xpDestino,clicFicha as xpClic,mueve as xpMueve,unPaso as xpPaso,andado as xpAndado,enMarca as xpMarcada,tapada as xpTapada,velocidad as xpVelocidad,iniciaCombate as xpIniciaCombate,entraCombate as xpEntraCombate,saleCombate as xpSaleCombate};

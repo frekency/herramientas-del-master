@@ -1,0 +1,40 @@
+/* ===== El botín de la mesa: la ventana que lo prepara y lo reparte (SOLO la app; js/solo-app/botin.js). El cofre y la bolsa que ven los jugadores están en desktop/mesa.html ===== */
+dialog.ask.bt-dlg{width:min(980px,calc(100% - 24px));max-height:calc(100dvh - 24px);box-sizing:border-box;overflow:auto;overscroll-behavior:contain}
+.bt-cab{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.bt-cab h3{margin:0 6px 0 0}
+.bt-cab>span{flex:1}
+.bt-cab select{max-width:260px}
+.bt-mesa{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:12px 0 16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2)}
+.bt-mesa p{flex:1 1 220px;margin:0;font-size:14px;line-height:1.35;color:var(--muted)}
+.bt-cols{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:22px;align-items:start}
+.bt-den{display:flex;flex-direction:column;gap:12px;min-width:0}
+.bt-ops{display:grid;grid-template-columns:130px minmax(0,1fr);gap:12px}
+.bt-dlg .f{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:13px;color:var(--muted)}
+.bt-dlg :is(select,input:not([type=checkbox])){min-width:0;min-height:38px;box-sizing:border-box}
+.bt-mon{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.bt-mon label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+.bt-mon label::first-letter{text-transform:uppercase}
+.bt-mon input{width:100%;font-variant-numeric:tabular-nums}
+.bt-mas{display:flex;gap:8px;margin:0}
+.bt-mas>:first-child{flex:1}
+.bt-obj{display:flex;flex-direction:column;margin:0;padding:0;list-style:none}
+.bt-obj li{display:grid;grid-template-columns:36px minmax(0,1fr) 62px 84px 150px 36px;align-items:center;gap:6px;padding:6px 0;border-top:1px solid var(--line)}
+.bt-obj li.oculto>input{opacity:.65}
+.bt-obj .ib{display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:8px;background:none;color:var(--muted);cursor:pointer}
+.bt-obj .ib:hover{color:var(--fg);background:var(--surface-2)}
+.bt-obj .ib:focus-visible{outline:2px solid var(--accent);outline-offset:-1px}
+.bt-ok{margin:0;font-size:13.5px;font-weight:600;line-height:1.3;color:var(--accent);overflow-wrap:anywhere}
+.bt-rep{display:flex;flex-direction:column;gap:10px;padding-left:22px;border-left:1px solid var(--line)}
+.bt-rep h4,.bt-rep p{margin:0}
+.bt-entre{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;border:0}
+.bt-entre legend{padding:0 0 4px;font-size:13px;color:var(--muted)}
+.bt-cada{font-size:15px;line-height:1.4}
+.bt-dlg .chk{display:flex;align-items:center;gap:8px}
+@media (max-width:860px){
+.bt-cols{grid-template-columns:minmax(0,1fr)}
+.bt-rep{padding:16px 0 0;border-left:0;border-top:1px solid var(--line)}
+.bt-obj li{grid-template-columns:36px minmax(0,1fr) 62px 36px}
+.bt-obj li>:nth-child(4){grid-area:2/3/auto/5}.bt-obj li>:nth-child(5){grid-area:2/2}.bt-obj li>:nth-child(6){grid-area:1/4}
+.bt-mon{grid-template-columns:repeat(auto-fit,minmax(90px,1fr))}
+}
+@media (pointer:coarse){.bt-dlg :is(.btn,select,input:not([type=checkbox])){min-height:44px}}

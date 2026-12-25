@@ -28,7 +28,7 @@
                   evs: eventos de la sesión entera o que caen en sus fechas del mundo; escenas[].evs: los vinculados a esa escena;
                   pausaEvs: los que caen entre la sesión anterior y esta («Mientras tanto»).
         trasfondo [evento]  los anteriores a la primera sesión («Antes de la Crónica»)
-        proximas  [{id, nombre, fecha, estado}]  en curso primero y luego planeadas con fecha ≥ hoy, por fecha. Solo nombre y fecha.
+        proximas  [{id, nombre, fecha, estado, hora?, zona?}]  en curso primero y luego planeadas con fecha ≥ hoy, por fecha y hora. Solo nombre, fecha y hora.
         futura    la primera de proximas o null
         limite    fecha del mundo hasta la que ha llegado el grupo (o null)
         eventos   [evento] todos los recibidos (también los anunciados), por fecha del mundo (Harptos.fmOrdenar)
@@ -48,6 +48,7 @@ const fmN=v=>fmOk(v)?H().fmNorm(v):null;
 const fmCmp=(a,b)=>H().fmCmp(a,b);
 const evTipoOk=t=>!!N()&&Array.isArray(N().EV_TIPOS)&&N().EV_TIPOS.includes(t);
 const PNJ_EST=()=>N()&&Array.isArray(N().PNJ_EST)?N().PNJ_EST:[];
+const conHora=c=>txt(c.hora)?{hora:txt(c.hora),zona:txt(c.zona)}:{};   // la hora de la partida, si la tiene
 const esSesion=x=>!x.tipo||x.tipo==='sesion';
 const sinPub=id=>String(id||'').replace(/^pub_/,'');
 
@@ -89,7 +90,7 @@ function desdeCopias(items){
   for(const x of lista(items)){
     if(!String(x.id||'').startsWith('pub_'))continue;
     const id=sinPub(x.id),c=x.campos&&typeof x.campos==='object'?x.campos:{};
-    if(x.tipo==='sesion')out.push({id,nombre:txt(x.nombre),fecha:txt(c.fecha),estado:txt(c.estado),publico:txt(x.texto).trim(),
+    if(x.tipo==='sesion')out.push({id,nombre:txt(x.nombre),fecha:txt(c.fecha),...conHora(c),estado:txt(c.estado),publico:txt(x.texto).trim(),
       escenas:lista(c.escenas).filter(e=>e.t).map(e=>({t:txt(e.t),tipo:txt(e.tipo),r:txt(e.r),lugar:txt(e.lugar),ok:!!e.ok})),fm:fmN(c.fm),fmFin:fmN(c.fmFin)});
     else if(x.tipo==='npc')out.push({id,tipo:'npc',nombre:txt(x.nombre),publico:txt(x.texto).trim(),img:x.img||null,tok:x.tok||null,estado:txt(c.estado),acompana:!!c.acompana,vercron:!!c.vercron});
     else if(x.tipo==='mision'){const v=!!c.verobj;out.push({id,tipo:'mision',nombre:txt(x.nombre),publico:txt(x.texto).trim(),img:x.img||null,tok:x.tok||null,verobj:v,estado:v?txt(c.estado):'',objetivos:v?lista(c.objetivos):[]});}
@@ -109,8 +110,8 @@ function libro(pubs,op){
       escenas:lista(s.escenas).map(e=>({t:txt(e.t),tipo:txt(e.tipo),r:txt(e.r),lugar:txt(e.lugar),ok:!!e.ok,evs:[]})),fm:fmN(s.fm),fmFin:fmN(s.fmFin),evs:[],pausaEvs:[]}));
   const abierta=s=>s.estado==='en curso'||s.estado==='en pausa';   // la sesión que se está jugando, también en pausa
   const proximas=ses.filter(s=>abierta(s)||(s.estado==='planeada'&&s.fecha&&s.fecha>=hoy))
-    .map(s=>({id:s.id,nombre:txt(s.nombre),fecha:txt(s.fecha),estado:s.estado}))
-    .sort((a,b)=>abierta(b)-abierta(a)||(a.fecha||'9999').localeCompare(b.fecha||'9999')||a.id.localeCompare(b.id));
+    .map(s=>({id:s.id,nombre:txt(s.nombre),fecha:txt(s.fecha),...conHora(s),estado:s.estado}))
+    .sort((a,b)=>abierta(b)-abierta(a)||(a.fecha||'9999').localeCompare(b.fecha||'9999')||(a.hora||'99').localeCompare(b.hora||'99')||a.id.localeCompare(b.id));
   const {limite}=contexto(caps.map(c=>({...c,estado:'jugada'})));
   const eventos=H()?H().fmOrdenar(L.filter(x=>x.tipo==='evento'&&fmOk(x.fecha)&&x.nombre).map(x=>({id:x.id,tipo:'evento',nombre:txt(x.nombre),fecha:fmN(x.fecha),
     fin:x.anuncio?null:fmN(x.fin),ev:txt(x.ev),publico:x.anuncio?'':txt(x.publico).trim(),sesion:x.anuncio?'':txt(x.sesion),escena:x.anuncio?'':txt(x.escena),anuncio:!!x.anuncio})),e=>e.fecha):[];

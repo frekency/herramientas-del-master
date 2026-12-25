@@ -31,6 +31,7 @@ Un archivo `.json` con una sesión completa: la sesión con sus escenas, los PNJ
 |---|---|
 | `nombre` | Nombre (si falta, «Sesión N»). |
 | `fecha` | `AAAA-MM-DD` (si falta o es inválida, hoy). Es la fecha de la mesa (cuándo se juega). |
+| `hora` | Opcional. Hora a la que se juega, `HH:MM` en 24 horas, en la zona horaria de quien importa. |
 | `fechaMundo` | Opcional. Fecha **dentro del juego** al empezar la sesión, en el calendario de Harptos (abajo). La Crónica coloca la sesión en su línea del tiempo con ella. Si falta, se rellena sola con el reloj de la campaña al iniciar la sesión. |
 | `fechaMundoFin` | Opcional. Fecha dentro del juego al terminar (misma forma). Si falta, se rellena al finalizarla. El fin de la última sesión jugada y publicada marca hasta dónde ha llegado el grupo en la Crónica. |
 | `estado` | `planeada` (por defecto), `jugada` o `cancelada`. No se puede importar «en curso». |

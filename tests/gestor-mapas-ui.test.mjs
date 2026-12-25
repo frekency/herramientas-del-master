@@ -38,7 +38,7 @@ const TAIL=`<script>
     // ---- la lista y un mapa de los de la app
     location.hash='#mapas';await wait(900);
     ok('abre su propio libro, distinto del generador',curView()==='mapas'&&!V.hidden&&$g('.gk-libro[data-gklibro="mapas"]'));
-    ok('se pueden traer del ordenador, de internet, de la app o generarlos',['pc','web','app','generar'].every(k=>$g('[data-gs="'+k+'"]'))&&$g('.gs-file').accept==='image/*');
+    ok('se pueden traer del ordenador, de internet, de la app o generarlos',['pc','web','app','generar'].every(k=>$g('[data-gs="'+k+'"]'))&&$g('.gs-file').accept==='image/*,video/mp4,video/webm');
     $g('[data-gs="app"]').click();await wait(200);menu().find(b=>/Losas/.test(b.textContent)).click();await dlg('Crear');for(let i=0;i<50&&!G().id;i++)await wait(100);await wait(600);
     const id=G().id;ok('queda guardado como nota, abierto y en su dirección',id&&cpGet(id)&&location.hash==='#mapas/'+id);
 
@@ -61,7 +61,7 @@ const TAIL=`<script>
       capa('capabl','Muebles').click();await herr('borra');await traza([16.5,3.5]);ok('una capa bloqueada no se toca',n()===2);capa('capabl','Muebles').click();
       t.value='Luces|';t.dispatchEvent(new Event('change',{bubbles:true}));await traza([16.5,3.5]);ok('«Tocar solo» un tipo deja lo demás quieto',n()===2&&!$g('.gs-solo').hidden);$g('.gs-solo').click();
       capa('capave','Muebles').click();ok('el ojo aparta la capa de la vista del máster y no cambia el mapa',!$g('.gs-plano [data-ob="0"]')&&n()===2&&!G().plano.e[0].oc);capa('capave','Muebles').click();
-      ok('las capas salen plegadas y los apartados, de uno en uno',!capa('jug','Muebles','cofre')&&$$g('.gs-se').length===5&&$$g('.gs-se[open]').map(d=>d.dataset.gse).join()==='mapa');capa('pliega','Muebles').click();
+      ok('las capas salen plegadas y los apartados, de uno en uno',!capa('jug','Muebles','cofre')&&$$g('.gs-se').length===6&&$$g('.gs-se[open]').map(d=>d.dataset.gse).join()==='mapa');capa('pliega','Muebles').click();
       capa('jug','Muebles','cofre').click();await wait(80);ok('ocultar a los jugadores desde la leyenda, con su marca',G().plano.e[0].oc===true&&$$g('.gs-plano .pl-ojo[data-ojo]').length===2);capa('jug','Muebles','cofre').click();await wait(80);}
     {const n=G().plano.e.length,b=k=>$$g('.gs-capas [data-gs="quitatipo"]').find(x=>x.dataset.k===k);await objeto('letra');await traza([13.5,3.5]);await traza([14.5,3.5]);$$g('.gs-capas [data-gs="pliega"]').find(x=>x.dataset.c==='Señales').click();
       ok('letra o número: al ponerlos pasa al siguiente',G().plano.e.slice(n).map(e=>e.n).join()==='1,2'&&$g('[data-go="cosa.n"]').value==='3');
@@ -108,6 +108,13 @@ const TAIL=`<script>
       $g('[data-gs="quitaojo"]').click();ok('y se quita',!G().ojo&&$g('.gs-panel').hidden);
       pon($g('[data-gvi="cono"]'),'90');pon($g('[data-gvi="vent"]'),'0');await wait(60);ok('ángulo de visión y distancia de las ventanas',P0().cono===90&&P0().vent===0);}
 
+    // ---- movimiento y efectos
+    {const P0=()=>G().plano,sev=()=>$g('[data-gsev="mov"]').textContent,abre=async s=>{$g(s).click();for(let i=0;i<30&&!document.querySelector('dialog.op-dlg');i++)await wait(50);return document.querySelector('dialog.op-dlg');};
+      const d=await abre('.gs-mov>[data-gs="enc"]'),u=d.querySelector('[name="u"]');u.value='http://x.y/a.gif';u.dispatchEvent(new Event('input',{bubbles:true}));await wait(400);
+      ok('un efecto solo admite un enlace seguro',d.querySelector('[type=submit]').disabled&&/https/.test(d.querySelector('[data-av]').textContent));d.querySelector('[data-no]').click();await wait(50);
+      ok('y sin nada no se añade',!document.querySelector('dialog.op-dlg')&&!P0().enc&&$g('[data-gv="med"]').closest('label').hidden);
+      $g('[data-gp="anima"]').click();await wait(60);ok('el mapa se puede parar',P0().quieto===true&&sev()==='Parado');$g('[data-gp="anima"]').click();await wait(60);ok('y animar otra vez',!P0().quieto);}
+
     // ---- un mapa que ya trae su cuadrícula dibujada
     location.hash='#mapas';await wait(500);
     const cv=document.createElement('canvas');cv.width=900;cv.height=630;{const x=cv.getContext('2d');x.fillStyle='#9a9484';x.fillRect(0,0,900,630);x.fillStyle='#6f7f5a';x.beginPath();x.arc(300,250,140,0,7);x.arc(700,480,90,0,7);x.fill();x.fillStyle='#4a463c';for(let i=0;i<=20;i++)x.fillRect(i*45,0,2,630);for(let j=0;j<=14;j++)x.fillRect(0,j*45,900,2);}
@@ -148,6 +155,6 @@ testNav('Mapas: traer uno, sus paredes, puertas, luces y objetos, jugarlo y juga
     const R=JSON.parse(m[1].replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&'));
     assert.deepEqual(R.err,[],'errores de JavaScript');
     assert.deepEqual(R.c.filter(c=>!c[1]).map(c=>c[0]),[],'comprobaciones que fallan');
-    assert.ok(R.c.length>=34,'el flujo se quedó a medias ('+R.c.length+')');
+    assert.ok(R.c.length>=38,'el flujo se quedó a medias ('+R.c.length+')');
   }finally{srv.close();try{rmSync(prof,{recursive:true,force:true});}catch{}}
 });

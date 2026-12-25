@@ -21,13 +21,23 @@ contextBridge.exposeInMainWorld('__AppShell', {
     rendimiento: () => ipcRenderer.invoke('shell:rendimiento'),
     onZoom: cb => ipcRenderer.on('shell:zoom-cambiado', (_e, z) => cb(Number(z))),
   },
+  // El tomo de la campaña en PDF (desktop/tomo.js): pide dónde guardarlo y devuelve {ok, paginas}, {cancelado} o {error}
+  pdf: { guardar: d => ipcRenderer.invoke('shell:tomo', { html: String(d.html), secs: d.secs, nombre: String(d.nombre || '') }) },
+  // Atajos globales (desktop/atajos.js): {on, teclas, ocupadas}. pausa(true) los suelta un momento, para poder pulsar la combinación nueva
+  atajos: {
+    leer: () => ipcRenderer.invoke('shell:atajos'),
+    guardar: c => ipcRenderer.invoke('shell:atajos', { on: !!(c && c.on), teclas: (c && c.teclas) || {} }),
+    revisa: t => ipcRenderer.invoke('shell:atajos-revisa', String(t)),
+    pausa: v => ipcRenderer.send('shell:atajos-pausa', v === true),
+    alPulsar: cb => ipcRenderer.on('shell:atajo', (_e, k) => cb(String(k))),
+  },
   // Carpeta de imágenes de criaturas (tokens y ambientaciones)
   imagenes: {
     carpeta: () => ipcRenderer.invoke('imagenes:carpeta'),
     elegir: () => ipcRenderer.invoke('imagenes:elegir'),
   },
-  // Una imagen de internet para la sección «Mapas»: {ok, tipo, datos: ArrayBuffer} o {ok: false, error}. La página no puede leerla sola: casi ningún sitio lo permite
-  mapas: { bajar: url => ipcRenderer.invoke('mapas:bajar', String(url)) },
+  // Una imagen de internet (o un vídeo, con video:true) para la sección «Mapas»: {ok, tipo, datos: ArrayBuffer} o {ok: false, error}. La página no puede leerla sola: casi ningún sitio lo permite
+  mapas: { bajar: (url, video) => ipcRenderer.invoke('mapas:bajar', String(url), video === true) },
   // Carpeta de sonidos del usuario (sonido de ambiente de la mesa)
   audios: {
     carpeta: () => ipcRenderer.invoke('audios:carpeta'),

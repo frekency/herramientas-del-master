@@ -56,7 +56,7 @@ test('la web compilada lleva mando.html y mesa.html, y todo lo que enlaza mando.
   const d=mkdtempSync(path.join(os.tmpdir(),'hdm-mando-'));
   try{
     const o=path.join(d,'web');compilaWeb(o,ROOT,{minificar:false});
-    for(const f of ['mando.html','mesa.html','js/mando/mando.js','js/mando/canal.js','js/cuenta/claves-cuenta.js'])assert.ok(existsSync(path.join(o,f)),f);
-    for(const m of read('mando.html').matchAll(/(?:href|src)="((?:css|js|icons)\/[^"]+)"/g))assert.ok(existsSync(path.join(o,m[1])),m[1]);
+    for(const f of ['mando.html','jugador.html','mesa.html','js/mando/mando.js','js/mando/jugador.js','js/mando/llave.js','js/mando/canal.js','js/cuenta/claves-cuenta.js'])assert.ok(existsSync(path.join(o,f)),f);
+    for(const m of (read('mando.html')+read('jugador.html')).matchAll(/(?:href|src)="((?:css|js|icons)\/[^"]+)"/g))assert.ok(existsSync(path.join(o,m[1])),m[1]);
   }finally{rmSync(d,{recursive:true,force:true});}
 });

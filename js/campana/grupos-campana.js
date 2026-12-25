@@ -20,6 +20,7 @@ import {cpCrOptions,cpRenderDet} from './sesion-en-juego.js';
 import {jugCrearCuenta,jugadoresDM,SB,SB_DM,SB_NAME,SB_USER,scPub} from '../cuenta/campanas-cuentas-y-sincronizacion.js';
 import {pjsCompaneros} from '../personajes/personajes-sync.js';
 import {relRenombra} from '../notas/relaciones-editor.js';
+import {barraMide} from '../portada/portada-estanteria.js';
 /* El personaje de campaña que lleva un miembro jugador. Con cuenta (uid): la ficha activa cuyo dueño es esa cuenta (o, si aún no se migró, la de
    su pj antiguo). Sin cuenta: la asignada en pj. todos: también la asignada caída o retirada (para enseñarla y darla por caída). */
 function pjDeMiembro(m,todos){
@@ -483,7 +484,7 @@ document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.datas
    ResizeObserver solo avisa y se escribe --barh en el siguiente fotograma, y solo si cambió: --barh da el alto del libro del combate, que puede hacer
    aparecer la barra de desplazamiento y cambiar el ancho de la propia barra; hacerlo dentro de la entrega daba «ResizeObserver loop» */
 try{const b=document.querySelector('.bar');if(b&&window.ResizeObserver){let raf=0;
-  new ResizeObserver(()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;const h=b.offsetHeight+'px',st=document.documentElement.style;if(st.getPropertyValue('--barh')!==h)st.setProperty('--barh',h);});}).observe(b);}}catch{}
+  new ResizeObserver(()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;barraMide();});}).observe(b);}}catch{}
 $('#pc-invin').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addPcInv();}});
 $('#pcform').addEventListener('submit',e=>{
   e.preventDefault();

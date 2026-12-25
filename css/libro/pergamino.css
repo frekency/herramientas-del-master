@@ -1,0 +1,143 @@
+/* ===== Móvil: el pergamino (hasta 680 px) =====
+   1) EL PERGAMINO. En una pantalla estrecha un libro abierto no cabe: la cubierta de cuero, las cantoneras y el doble marco de cada página se comían
+      más de 100 px de ancho. Hasta 680 px cada libro es una sola hoja de pergamino a todo el ancho, enrollada arriba y abajo: la pinta la cubierta de
+      siempre (.X-cuero, o .pjhoja en la hoja del personaje) y las páginas van encima, una detrás de otra, sin fondo ni marco y separadas por un adorno.
+      No cambia el HTML ni lo que hace cada libro. Los bordes comidos son un dibujo que se repite (sin máscara: en una hoja muy larga un iPhone
+      tendría que guardar entera la capa).
+   2) LA CABECERA, en una sola fila baja: «Inicio», el título, la lupa, el combate en curso y la cuenta, como iconos de 44 px.
+   Las tiras que se deslizan de lado (la flecha de latón) están en tiras.css.
+   Va la última de las hojas de los libros. Solo en pantalla. :is(#pg#pg,…) da peso a la regla sin repetir los ámbitos de cada libro ===== */
+@media screen{
+@media (max-width:680px){
+/* —— 2) la cabecera: una fila —— */
+html[data-base="cuero"]:root .bar{padding:4px 0 0}
+html[data-base="cuero"]:root .bar .bar-in{flex-wrap:nowrap;gap:4px;min-height:0;padding:4px 8px;border-radius:12px}
+html[data-base="cuero"]:root .bar .bar-in::after{inset:3px;border-bottom:1px dashed var(--gr-costura);border-radius:9px}
+html[data-base="cuero"]:root .bar .brand a{box-sizing:border-box;justify-content:center;width:44px;min-width:44px;min-height:44px;padding:0;gap:0;font-size:0}   /* solo el libro; «Inicio» sigue para el lector */
+html[data-base="cuero"]:root .bar .brand a::before{width:22px;height:22px;margin:0}
+html[data-base="cuero"]:root .bar .bar-tit{flex:1 1 0;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:15px}
+html[data-base="cuero"]:root:not([data-page="combate"]) .bar .nav{flex:none;flex-wrap:nowrap;gap:3px}
+@media (max-width:359px){html[data-base="cuero"]:root:not([data-page="combate"]) .bar .bar-tit{color:transparent;text-shadow:none}}   /* no cabe entero: el título está en la propia hoja */
+html[data-base="cuero"]:root:not([data-page="combate"]) .bar .nav>:is(#nav-cbpill,#acct-btn):not([hidden]){position:relative;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:0;flex:none;width:44px;min-width:44px;max-width:44px;height:44px;min-height:44px;padding:0;overflow:hidden;font-size:0;line-height:0}
+html[data-base="cuero"]:root .bar .nav>#acct-btn .ic{width:20px;height:20px;margin:0}
+html[data-base="cuero"]:root .bar .nav>#nav-cbpill::before{width:22px;height:22px;margin:0;border-radius:0;background:#fff;-webkit-mask:var(--pg-espadas) center/contain no-repeat;mask:var(--pg-espadas) center/contain no-repeat}
+/* el historial de tiradas, en la cabecera: el botón flotante tapaba el texto y los controles del borde derecho (en el combate ya va en la barra de abajo) */
+html[data-base="cuero"]:root:not([data-page="combate"]) .bar .nav #histbtn{display:inline-flex}
+:root{--pg-espadas:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 4l12 12M20 4 8 16M13.5 18.5l5-5M5.5 13.5l5 5M17 17l3 3M7 17l-3 3'/%3E%3C/svg%3E")}
+/* el combate: «Inicio», la ronda, el turno y quién actúa, en la misma fila */
+html[data-base="cuero"]:root[data-page="combate"] .bar .counters{flex:none;gap:10px}
+html[data-base="cuero"]:root[data-page="combate"] .bar .now{flex:1 1 0;min-width:0;margin:0;padding:0;border:0}
+html[data-base="cuero"]:root[data-page="combate"] .bar .now :is(small,.who){display:block;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+html[data-base="cuero"]:root[data-page="combate"] .bar .now .who{width:fit-content;font-size:16px;line-height:1.25}
+html[data-base="cuero"]:root[data-page="combate"] .bar .now .nx{display:none}   /* «Después» ya va bajo el turno actual */
+/* el título de la vista ya está en la cabecera: no se repite encima de la hoja (sigue para el lector) */
+:is(#pg#pg,#view-campana,#view-jugadores,#view-encuentros,#view-personajes,#view-diario)>.vhead>:not(#gd-cerrar,#pj-max[aria-pressed="true"]){position:absolute;width:1px;height:1px;min-height:0;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+html:not(.ficha-max) :is(#pg#pg,#view-personajes)>.vhead>#pj-max{display:none}   /* la hoja ya ocupa la pantalla */
+:is(#pg#pg,#view-campana,#view-jugadores,#view-encuentros,#view-personajes,#view-diario)>.vhead{min-height:0;margin:0;padding:0}
+/* sin botones flotantes: «Pantalla completa» y el historial tienen además su renglón en el catálogo (Mesa) */
+html[data-base="cuero"]:root :is(.histfab,#pant-comp.histfab){display:none}
+
+/* —— 1) el pergamino —— */
+html[data-base="cuero"]{--pg-hoja:#2c2419;
+  --pg-izq:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='260' viewBox='0 0 10 260' preserveAspectRatio='none'%3E%3Cpath id='a' d='M10 0H4C2 14 6 22 4 36S1 58 3 72s4 12 2 27-4 18-2 33 4 14 1 30 0 20 2 33-3 21-2 35 2 20 0 30h6z' fill='%232c2419'/%3E%3Cpath d='M4 0C2 14 6 22 4 36S1 58 3 72s4 12 2 27-4 18-2 33 4 14 1 30 0 20 2 33-3 21-2 35 2 20 0 30' fill='none' stroke='%23b08a4e' stroke-width='1.4' stroke-opacity='.75'/%3E%3C/svg%3E");
+  --pg-der:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='260' viewBox='0 0 10 260' preserveAspectRatio='none'%3E%3Cg transform='matrix(-1 0 0 1 10 0)'%3E%3Cpath d='M10 0H4C2 14 6 22 4 36S1 58 3 72s4 12 2 27-4 18-2 33 4 14 1 30 0 20 2 33-3 21-2 35 2 20 0 30h6z' fill='%232c2419'/%3E%3Cpath d='M4 0C2 14 6 22 4 36S1 58 3 72s4 12 2 27-4 18-2 33 4 14 1 30 0 20 2 33-3 21-2 35 2 20 0 30' fill='none' stroke='%23b08a4e' stroke-width='1.4' stroke-opacity='.75'/%3E%3C/g%3E%3C/svg%3E");
+  /* el rollo: el pergamino enrollado sobre sí mismo, con su espiral en cada punta */
+  --pg-rollo:linear-gradient(#6d5230,#d9bd86 18%,#f0dcae 34%,#cda970 58%,#8d6a3d 82%,#4a3520);
+  --pg-punta:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='24' viewBox='0 0 14 24'%3E%3Cellipse cx='7' cy='12' rx='6.3' ry='11.3' fill='%23b8925a' stroke='%234a3520' stroke-width='1.2'/%3E%3Cpath d='M7 4.5c3 0 4 4 4 7.500s-1.500 6.500-3.800 6.500S4 15.500 4 12.500 5 8 7 8s2 2.500 2 4-.8 2.700-1.800 2.700' fill='none' stroke='%235f4526' stroke-width='1.300' stroke-linecap='round'/%3E%3C/svg%3E");
+  --pg-papel:var(--pg-punta) left top/14px 24px no-repeat,var(--pg-punta) right top/14px 24px no-repeat,var(--pg-punta) left bottom/14px 24px no-repeat,var(--pg-punta) right bottom/14px 24px no-repeat,
+    var(--pg-rollo) center top/calc(100% - 14px) 24px no-repeat,var(--pg-rollo) center bottom/calc(100% - 14px) 24px no-repeat,
+    linear-gradient(rgb(0 0 0/.5),transparent) center 24px/calc(100% - 20px) 14px no-repeat,linear-gradient(transparent,rgb(0 0 0/.42)) center bottom 24px/calc(100% - 20px) 14px no-repeat,
+    linear-gradient(90deg,rgb(176 138 78/.2),transparent 9px,transparent calc(100% - 9px),rgb(176 138 78/.2)) center/calc(100% - 20px) 100% no-repeat,
+    var(--pg-izq) left 2px top 12px/10px 260px repeat-y,var(--pg-der) right 2px top 12px/10px 260px repeat-y,
+    linear-gradient(var(--pg-hoja),var(--pg-hoja)) center/calc(100% - 22px) 100% no-repeat;
+  --pg-adorno:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='16' viewBox='0 0 200 16' fill='none' stroke='%23b08a4e' stroke-width='1.300'%3E%3Cpath d='M2 8h78M120 8h78M100 2l6 6-6 6-6-6zM86 8c3-4 5-4 8 0-3 4-5 4-8 0zM106 8c3-4 5-4 8 0-3 4-5 4-8 0z'/%3E%3C/svg%3E")}
+/* la vista, sin márgenes propios: la hoja llega a los 8 px de la pantalla */
+:is(#pg#pg,#view-campana,#view-jugadores,#view-encuentros,#view-personajes,#view-diario,#view-cronica,#view-compendio,#view-conjuros,#view-criaturas,#view-armas,#view-referencia,#view-homebrew,#view-mesa-master,#view-generador,#view-mapas,#view-generador-pnj,#view-minijuegos).vpage{width:100%;padding:10px 0 72px;border-radius:0;background:none;box-shadow:none}
+/* la cubierta es ahora la hoja */
+:is(#pg#pg,.cat-cuero,.pl-cuero,.cl-cuero,.gk-cuero,.gc-cuero,.gd-cuero,.cr-cuero){inset:0;border:0;border-radius:0;background:var(--pg-papel);background-blend-mode:normal;box-shadow:none;filter:none}
+:is(#pg#pg,.cat-cuero,.pl-cuero,.cl-cuero,.gk-cuero,.gc-cuero,.gd-cuero,.cr-cuero)::before,:is(#pg#pg,.cat-cuero,.pl-cuero,.cl-cuero,.gk-cuero,.gc-cuero,.gd-cuero,.cr-cuero)::after{content:none}
+:is(#pg#pg,.cat-cuero,.pl-cuero,.cl-cuero,.gk-cuero,.gc-cuero,.gd-cuero,.cr-cuero)>*{display:none}   /* cantoneras */
+:is(#pg#pg,.pl-pliego,.cl-pliego,.gk-pliego,.gc-pliego,.gd-pliego){margin:24px 0;padding:0}
+:is(#pg#pg,.pl-pagina,.cl-pagina,.gk-pagina,.gc-pagina,.gd-pagina){margin:0;border:0;border-radius:0;background:none;box-shadow:none;outline:0}
+:is(#pg#pg,.pl-pagina,.cl-pagina,.gk-pagina,.gc-pagina){padding:20px 18px 18px}
+:is(#pg#pg,.gd-int){padding:20px 18px 18px}
+:is(#pg#pg,.pl-pagina,.cl-pagina,.gk-pagina,.gc-pagina,.gd-pagina,.gd-int)::before,:is(#pg#pg,.pl-pagina,.cl-pagina,.gk-pagina,.gc-pagina,.gd-pagina,.gd-int)::after{content:none}
+:is(#pg#pg,.pl-esquina,.gk-esquina,.gc-esquina,.gd-esquina){display:none}
+/* Personajes y el creador: las cintas, encima del rollo como en los demás */
+:is(#pg#pg,.pl-libro)>.pl-cuero{top:46px}
+:is(#pg#pg,.pl-cintas){padding:4px 14px 0}
+:is(#pg#pg,.pl-libro)>.pl-pliego{margin-top:18px}
+:is(#pg#pg,.cl-libro):has(>.cl-cintas)>.cl-cuero{top:52px}
+/* la segunda página sigue a la primera, tras el adorno */
+:is(#pg#pg,.pl-der,.cl-der,.gk-der,.gc-der,.gd-der){padding-top:34px;background:var(--pg-adorno) center 8px/200px 16px no-repeat}
+:is(#pg#pg,.gd-der)>.gd-int{padding-top:0}
+:is(#pg#pg,.gd-libro[data-gdmodo="entrada"]) .gd-pagina{padding-top:0;background:none}
+:is(#pg#pg,.gd-libro[data-gdmodo="entrada"]) .gd-pagina>.gd-int{padding-top:20px}
+:is(#pg#pg,.gk-libro,.gk-libro[data-gkent]){margin:0}
+:is(#pg#pg,.gc-libro,.gd-libro){margin:52px 0 0}
+:is(#pg#pg,.gk-cuerpo,.gk-scroll,.gc-cuerpo,.gc-scroll){margin-inline:0;padding-inline:0}
+:is(#pg#pg,.gk-acciones){background:var(--pg-hoja)}   /* fija arriba al bajar: tapa lo que pasa por debajo */
+:is(#pg#pg,.cat-cintas,.gc-cintas,.gd-cintas,.cr-cintas){left:14px;right:14px}
+/* el catálogo: la hoja ocupa el alto que hay y su lista se desplaza dentro */
+:is(#pg#pg,#gr-estanteria){padding-inline:0}
+:is(#pg#pg,.cat-pliego){margin:30px 12px 26px}
+:is(#pg#pg,.cat-pagina){border-radius:0;background:none;box-shadow:none}
+:is(#pg#pg,.cat-pagina)::before,:is(#pg#pg,.cat-pagina)::after{content:none}
+:is(#pg#pg,.cat-int){padding:6px 8px 8px}
+/* el combate */
+html[data-base="cuero"][data-page="combate"]:not(.ficha-max) :is(#pg#pg,main.wrap){width:100%;margin-top:52px;padding:32px 10px 34px}
+:is(#pg#pg,.cb-cuero){inset:0;border-radius:0;background:var(--pg-papel);background-blend-mode:normal;box-shadow:none}
+:is(#pg#pg,.cb-cuero)::before,:is(#pg#pg,.cb-cuero)::after{content:none}
+html[data-page="combate"] :is(#pg#pg,main.wrap)>.cb-cantonera{display:none}
+html[data-page="combate"]:not(.ficha-max) :is(#pg#pg,main.wrap)>:is(section,.side){padding:0 6px;border-radius:0;background:none;box-shadow:none;outline:0}
+html[data-page="combate"] :is(#pg#pg,main.wrap) .mtt [role="tab"]{min-width:76px;max-width:120px;padding-inline:8px}
+html[data-page="combate"] :is(#pg#pg,main.wrap) .mtbar{top:-44px}
+html[data-page="combate"] :is(#pg#pg,main.wrap) #curpanel{margin-top:10px}
+/* la Crónica: una página por vez, ya con su paginador */
+:is(#pg#pg,.cr-pliego){inset:26px 6px}
+:is(#pg#pg,.cr-pag){border-radius:0;background:none;box-shadow:none}
+:is(#pg#pg,.cr-pag)::before,:is(#pg#pg,.cr-int)::before,:is(#pg#pg,.cr-int)::after{content:none}
+/* la hoja del personaje: las cintas arriba y el pergamino debajo */
+:is(#pg#pg,#pj-body>.pjsheet){--gr-superficie:var(--pg-hoja);padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+:is(#pg#pg,#pj-body>.pjsheet)::before,:is(#pg#pg,#pj-body>.pjsheet)::after,:is(#pg#pg,#pj-body>.pjsheet)>.pjhoja::after{content:none}
+:is(#pg#pg,#pj-body>.pjsheet)>.pjtabs{margin:0 10px;padding:8px 0 0;background:none}
+:is(#pg#pg,#pj-body>.pjsheet)>.pjhoja{margin:-2px 0 0;padding:40px 18px 40px;border:0;border-radius:0;background:var(--pg-papel);box-shadow:none}
+:is(#pg#pg,#pj-body>.pjsheet) .pjvida{background-color:var(--pg-hoja)}
+}
+
+/* —— ajustes de cada pantalla en el móvil —— */
+@media (max-width:680px){
+/* hoja del personaje: el nombre no se sale ni pasa bajo el sello, y las tres acciones de PG caben sin tocar el borde */
+:is(#pg#pg,#pj-body>.pjsheet) .pjname{overflow-wrap:anywhere;hyphens:auto;font-size:clamp(22px,7vw,28px);line-height:1.2}
+:is(#pg#pg,#pj-body>.pjsheet) .grsello{display:none}   /* «De campaña» tapaba el nombre; en el móvil lo dice la lista de personajes */
+:is(#pg#pg,#pj-body>.pjsheet) .pjvida .btn{min-width:0;padding-inline:8px;font-size:13px}
+/* equipo: «Ordenar por» en su propia fila, no encima del título */
+:is(#pg#pg,#pj-body>.pjsheet) .grsp[data-grpk="eq"]>.grst{padding-right:0}
+:is(#pg#pg,#pj-body>.pjsheet) .grsp[data-grpk="eq"]>.grcu>.pjinvo{position:static}
+/* campaña: grupo */
+:is(#pg#pg,.gc-grpizq) .inline{justify-content:flex-start!important}   /* gana al style del botón «Módulos» */
+/* cabecera de un libro: solo su nombre, entero (el rótulo «Compendio ›», «Mesa del máster» le quitaba el sitio) */
+:is(#pg#pg,.gk-cab) .gk-rotulo{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* las acciones de una entrada, solo con su icono: la hoja es ahora más ancha, pero cuatro con texto no caben */
+:is(#pg#pg,.gk-acciones) .btn>.gk-bt{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* la Crónica: su nombre y sus botones en una fila, y el aviso de la vista previa debajo */
+:is(#pg#pg,.cr-barra){padding:6px 10px;gap:6px}
+:is(#pg#pg,.cr-barra)>.cr-barra-herr{display:contents}
+:is(#pg#pg,.cr-barra)>.cr-marca{flex:1 1 90px}
+:is(#pg#pg,.cr-barra) :is(.cr-marca-camp,.cr-marca>svg){display:none}   /* la campaña ya se lee en la portada del libro */
+:is(#pg#pg,.cr-barra) .cr-dm{order:9;flex:1 1 100%;box-sizing:border-box;justify-content:center;min-height:0;padding-block:5px}
+/* campaña: los apartados, en una sola fila que se desliza (en «Preparar» eran nueve filas a 320 px) */
+:is(#pg#pg,.gc-apartados){flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin-inline:-6px;padding:2px 6px}
+:is(#pg#pg,.gc-apartados)::-webkit-scrollbar{display:none}
+:is(#pg#pg,.gc-apartados)>a{flex:none}
+}
+}
+/* el combate en tableta (dos páginas estrechas) y con el dedo: los botones de 44 px pisaban los PG; van en su propia línea */
+@media screen and (min-width:681px) and (max-width:899px) and (pointer:coarse){
+html[data-page="combate"]:not(.ficha-max) :is(#pg#pg,main.wrap) .row:not(.selrow)>.rmain{grid-template-areas:"i n n a" "i h h h" "q q q q"}
+}
+/* el catálogo con la pantalla tumbada: la nota «Hoy» no parte su texto debajo del botón */
+@media screen and (max-width:899px) and (min-width:560px){
+:is(#pg#pg,.cat-hoy:not(.cat-hoy-2)) p{flex:1 1 0}
+:is(#pg#pg,.cat-hoy:not(.cat-hoy-2)) .cat-btn{flex:none;width:auto}
+}

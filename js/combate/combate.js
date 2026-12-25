@@ -17,7 +17,7 @@ const get=id=>state.creatures.find(c=>c.id===id);
    al evaluarse; lo que está antes en la cadena (render, acciones, mapas tácticos) los llama sin importarlo. Sin persecución cargada, todos son null. */
 const tipoFoco=()=>{const m=state&&Array.isArray(state.mapasTacticos)?state.mapasTacticos.find(x=>x.id===state.mapaFoco):null;return m?m.tipo:'combate';};
 const esPer=()=>tipoFoco()==='persecucion';
-const ganchos={pinta:null,cabecera:null,rail:null,siguiente:null,terminar:null,railgo:null,quita:null,empezar:null,entra:null,libro:null,vuelta:null,explorarNuevo:null};
+const ganchos={pinta:null,cabecera:null,rail:null,siguiente:null,terminar:null,railgo:null,quita:null,empezar:null,entra:null,libro:null,vuelta:null,explorarNuevo:null,momentos:null,critico:null};
 // la criatura en cualquier mapa táctico (primero el que está en foco): las fichas del mapa de la mesa la siguen aunque esté en otro
 const getAny=id=>get(id)||mtDatos().map(d=>(d.creatures||[]).find(c=>c.id===id)).find(Boolean);
 // «Hay un combate en curso» en cualquier mapa táctico: n = mapas tácticos activos; ronda = la del que está en foco si está activo, si no la del primero activo

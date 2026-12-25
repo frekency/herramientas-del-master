@@ -118,8 +118,8 @@ test('scPub y scPubNota (interfaz): rama de eventos por CronicaDatos, tipos ocul
   assert.match(src,/escenas:es,fm:c\.fm\|\|null,fmFin:c\.fmFin\|\|null\}/,'la sesión jugada no publica su fecha del mundo');
   assert.match(src,/fm:v\.fm,fmFin:v\.fmFin/,'la copia de la sesión no guarda la fecha del mundo');
   assert.match(src,/const m=\{\},ctx=scPubCtx\(CP\);/);assert.match(src,/scPub\(il,ctx\)/);
-  // en curso o planeadas: solo nombre y fecha (sin fecha del mundo)
-  assert.match(src,/return \{nombre:i\.nombre,fecha:c\.fecha\|\|'',estado:c\.estado,publico:'',escenas:\[\]\};/);
+  // en curso o planeadas: solo nombre y fecha, con su hora si la tiene (sin fecha del mundo)
+  assert.match(src,/return \{nombre:i\.nombre,fecha:c\.fecha\|\|'',\.\.\.\(c\.hora\?\{hora:c\.hora,zona:c\.zona\|\|''\}:\{\}\),estado:c\.estado,publico:'',escenas:\[\]\};/);
 });
 
 /* scPub y scPubNota de verdad (sacados del módulo de la interfaz) con lo mínimo alrededor: así se prueba lo que viaja de un PNJ */

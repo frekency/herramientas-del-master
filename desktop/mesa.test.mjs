@@ -151,6 +151,16 @@ test('mapa táctico: los objetos que son una imagen entran por enlace https o in
   assert.ok(!('imgs' in capa('x')));
 });
 
+test('mapa táctico: los vídeos del mapa entran por enlace https o de la carpeta, y con sitio y mezcla acotados', () => {
+  const tac = { w: 2800, h: 1960, casilla: 70, ox: 0, oy: 0, cols: 40, filas: 28, x0: 0, y0: 0, x1: 1, y1: 1, real: false };
+  const capa = med => validar({ tipo: 'escena', capas: [{ tipo: 'mapa', id: 'm', x: 0, y: 0, w: 100, h: 100, tac, tokens: [], med }] }).capas[0];
+  const m = capa({ fondo: [{ src: 'https://x.y/a.mp4', v: 1, x: 0, y: 0, w: 100, h: 100, f: 'fill', n: 'secreto' }], medio: [{ src: 'a:mi hoguera.webm', v: 1, x: 'x', y: 9999, w: 0, h: 5, g: 90, o: 7, f: 'otra', m: 'otra', rep: 1 }], sobre: [{ src: 'https://x.y/l.gif', o: 0.5, m: 'pantalla', f: 'cover' }], q: 1 }).med;
+  assert.deepEqual(m, { fondo: [{ src: 'https://x.y/a.mp4', v: 1, x: 0, y: 0, w: 100, h: 100, g: 0, o: 1, f: 'fill' }], medio: [{ src: 'app://local/__audios/mi%20hoguera.webm', v: 1, x: 0, y: 400, w: 0.05, h: 5, g: 90, o: 1, f: 'contain', rep: 1 }],
+    sobre: [{ src: 'https://x.y/l.gif', x: 0, y: 0, w: 100, h: 100, g: 0, o: 0.5, m: 'pantalla', f: 'cover' }], q: 1 });
+  for (const src of ['http://x.y/a.mp4', 'javascript:alert(1)', 'a:../x.mp4', 'a:.oculto.mp4', 'a:programa.exe', 'data:video/mp4;base64,AAAA', 5]) assert.ok(!('med' in capa({ fondo: [{ src }] })), String(src));
+  assert.ok(!('med' in capa('x')) && !('med' in capa(null)));
+});
+
 test('iniciativa: tope de filas y ronda acotada', () => {
   const v = validar({ tipo: 'iniciativa', ronda: 1e9, lista: Array.from({ length: 500 }, (_, i) => ({ n: 'c' + i })) });
   assert.equal(v.lista.length, 80);

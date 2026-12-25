@@ -239,6 +239,7 @@ function ponerMapa(s,id,cambios){
   if(('nid' in cambios||'url' in cambios)&&!('w' in cambios)&&(q.nid!==(prev.nid||null)||q.url!==(prev.url||null))){q.w=0;q.h=0;}
   if(!('propia' in cambios)&&['nid','url','plant'].some(k=>(q[k]||null)!==(prev[k]||null)))delete q.propia;   // era del dibujo que se va
   if(prev.plano&&!('plano' in cambios)&&(prev.nid||prev.url||prev.plant)&&['nid','url','plant'].some(k=>(q[k]||null)!==(prev[k]||null))&&!(q.w&&q.w===prev.w&&q.h===prev.h))delete q.plano;   // las paredes eran del dibujo que se va (con las mismas medidas vale: es otra versión del mismo mapa)
+  if(q.plano&&q.plano.vid&&!('plano' in cambios)&&['nid','url','plant'].some(k=>(q[k]||null)!==(prev[k]||null))){q.plano={...q.plano};delete q.plano.vid;}   // pero su fondo animado taparía el dibujo nuevo
   const m=normMapa(q,{ids:new Set(s.mapasTacticos.map(x=>x.id)),aqui:id});
   if(m.plano&&prev.plano&&!('plano' in cambios)&&prev.w&&m.w===prev.w&&m.h===prev.h)m.plano=Plano.reescala(m.plano,prev,m);   // se ajusta la cuadrícula: las paredes siguen sobre el dibujo
   d.mapa=m;limitarPos(d);return {ok:true,mapa:m};

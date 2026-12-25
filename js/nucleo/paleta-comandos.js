@@ -185,7 +185,7 @@ function muestra(tab,ref){
   return Flota.enSesion()&&Flota.abre(tab,ref);
 }
 const Paleta=(()=>{
-  const MAX=50,VISTAS=[['combate','Combate'],['explorar','Exploración: el mapa sin combate'],['campana','Campaña'],['personajes','Personajes'],['compendio','Compendio'],['mapas','Mapas: paredes, puertas, luces y objetos'],['generador','Generador de mapas'],['generador-pnj','Generador de PNJ']];   // el Generador, solo el máster (JUG_NO); tanda 4: sin «Utilidades» (ya no es una pantalla; la Mesa del máster y sus páginas salen con mmPaleta)
+  const MAX=50,VISTAS=[['combate','Combate'],['explorar','Exploración: el mapa sin combate'],['campana','Campaña'],['personajes','Personajes'],['compendio','Compendio'],['mapas','Mapas: paredes, puertas, luces y objetos'],['generador','Generador de mapas'],['generador-pnj','Generador de PNJ'],['minijuegos','Minijuegos: taberna, cartas, dados…'],['puzles','Puzles: runas, cerraduras, puertas, imágenes…']];   // el Generador, solo el máster (JUG_NO); tanda 4: sin «Utilidades» (ya no es una pantalla; la Mesa del máster y sus páginas salen con mmPaleta)
   const VERBO={dano:'dmg',danar:'dmg',curar:'heal',cura:'heal',temporales:'temp',temp:'temp'},ETQ={dmg:'Daño',heal:'Curar',temp:'PG temporales'};
   const sinPG=s=>String(s||'').replace(/\s*\(\d+ a PG temporales\)/g,'').replace(/\s*→\s*\d+\/\d+/g,'');   // modo seguro: sin los PG que deja el registro
   let items=[],act=-1,tmr=0;
@@ -195,6 +195,10 @@ const Paleta=(()=>{
     c.push({tag:'Comando',n:'Grafo de relaciones',sub:'Alt+Mayús+G',run:()=>{if(window.__Grafo)window.__Grafo.abre();}});
     if(esJug())return c;   // nada de combate para el jugador
     if(undoStack.length){const l=undoLbls[undoLbls.length-1]||'';c.push({tag:'Comando',n:'Deshacer',sub:safe()?sinPG(l):l,run:()=>undo()});}
+    if(window.__Anteriormente&&!esJug())c.push({tag:'Mesa',n:'Anteriormente en…',sub:'La apertura de la sesión en la ventana de los jugadores',run:()=>window.__Anteriormente.abre()});
+    if(window.__Pedir)c.push({tag:'Mesa',n:'Pedir una tirada a los jugadores',sub:'Sale en la ventana de mesa',run:()=>window.__Pedir.abre('tirada')},{tag:'Mesa',n:'Decisión del grupo',sub:'Una pregunta con opciones y votos, en la ventana de mesa',run:()=>window.__Pedir.abre('decision')},{tag:'Mesa',n:'Relojes de progreso',sub:'La guardia que llega, el ritual que avanza…',run:()=>window.__Pedir.abre('relojes')});
+    if(window.__Moviles)c.push({tag:'Mesa',n:'Mandar una nota a un jugador',sub:'Le aparece solo a él, en su móvil',run:()=>window.__Moviles.abre()});
+    if(window.__Tomo)c.push({tag:'Campaña',n:'El tomo de la campaña',sub:'La crónica en un PDF para imprimir',run:()=>window.__Tomo.abre()});
     if(state.active)c.push({tag:'Combate',n:'Siguiente turno',sub:'→ o espacio',run:()=>next()},{tag:'Combate',n:'Turno anterior',sub:'←',run:()=>prev()});
     return c;
   }

@@ -1,0 +1,107 @@
+/* ===== Libro «Minijuegos» (#view-minijuegos, solo máster): lo suyo. La tela, las páginas y los controles gm- son los del Generador de mapas (css/mapas/generador-mapas.css).
+   Izquierda, la lista; derecha, el minijuego: normas, fase con sus tiradas, participantes y ventana de mesa, o su editor ===== */
+@media screen{
+#view-minijuegos .mj-lista{margin:6px 0 0;padding:0;list-style:none}
+#view-minijuegos .mj-item{display:flex;align-items:baseline;justify-content:space-between;gap:12px;width:100%;min-height:44px;padding:10px 8px;border:0;border-bottom:1px solid var(--gk-linea);border-radius:0;background:none;color:var(--gk-tinta);text-align:left;cursor:pointer}
+#view-minijuegos .mj-item b{min-width:0;overflow-wrap:anywhere;font:700 17px/1.3 var(--gr-serif,Georgia,serif)}
+#view-minijuegos .mj-item small{flex:none;font-size:13px;color:var(--gk-tinta-suave)}
+#view-minijuegos .mj-item:hover{background:color-mix(in srgb,var(--gk-acento) 10%,transparent)}
+#view-minijuegos .mj-item[aria-current]{background:color-mix(in srgb,var(--gk-acento) 16%,transparent)}
+#view-minijuegos .mj-item[aria-current] b{color:var(--gk-acento)}
+#view-minijuegos :is(.mj-item,.mj-b,.mj-chip,.mj-quien,.mj-normas summary):focus-visible{outline:2px solid var(--gk-acento);outline-offset:-1px}
+/* —— la hoja —— */
+#view-minijuegos .mj-hoja{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:14px;padding:2px 8px 14px 2px;outline:0;font-family:var(--gk-sans,system-ui,sans-serif);color:var(--gk-tinta);scrollbar-width:thin;scrollbar-color:var(--gk-linea) transparent}
+#view-minijuegos .mj-hoja>*{flex:none}
+#view-minijuegos .mj-hoja p{margin:0;overflow-wrap:anywhere}
+#view-minijuegos .mj-cab{padding-bottom:8px;border-bottom:3px double color-mix(in srgb,var(--gk-metal-pag) 70%,transparent)}
+#view-minijuegos .mj-nom{margin:0;overflow-wrap:anywhere;color:var(--gk-acento);font:700 clamp(23px,2.1vw,31px)/1.25 var(--gr-serif,Georgia,serif)}
+#view-minijuegos .mj-sub{font-size:14px;color:var(--gk-tinta-suave)}
+#view-minijuegos .mj-normas summary{padding:4px 0;font:700 16px var(--gr-serif,Georgia,serif);color:var(--gk-tinta-suave);cursor:pointer}
+#view-minijuegos .mj-normas p,#view-minijuegos .mj-lee p{font-size:15.5px;line-height:1.5}
+#view-minijuegos :is(.mj-normas,.mj-lee) p+p{margin-top:8px}
+#view-minijuegos .mj-lee{font-family:var(--gr-serif,Georgia,serif)}
+#view-minijuegos .mj-lee p{font-size:17px}
+#view-minijuegos .mj-normas dl{margin:8px 0 0}
+#view-minijuegos .mj-normas dl>div{display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px;padding:5px 0;border-top:1px solid var(--gk-linea);font-size:14.5px;line-height:1.45}
+#view-minijuegos .mj-normas dt{font-weight:600;color:var(--gk-tinta-suave)}
+#view-minijuegos .mj-normas dd{margin:0;overflow-wrap:anywhere}
+#view-minijuegos .mj-fcab{display:flex;align-items:end;justify-content:space-between;gap:10px}
+#view-minijuegos .mj-fcab>.gm-campo{flex:1;min-width:0}
+#view-minijuegos .mj-ronda{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--gk-tinta-suave)}
+#view-minijuegos .mj-paso{display:inline-flex;align-items:center;gap:2px}
+#view-minijuegos .mj-paso output{min-width:30px;text-align:center;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--gk-tinta)}
+#view-minijuegos .mj-b{display:grid;place-items:center;width:32px;height:32px;padding:0;border:1px solid var(--gk-control);border-radius:8px;background:none;color:var(--gk-tinta);font:600 16px var(--gk-sans,system-ui,sans-serif);cursor:pointer}
+#view-minijuegos .mj-b:hover:not(:disabled){border-color:var(--gk-acento);color:var(--gk-acento)}
+#view-minijuegos .mj-b:disabled{opacity:.4;cursor:default}
+#view-minijuegos .mj-fases{display:flex;flex-wrap:wrap;gap:6px}
+#view-minijuegos .mj-chip{min-height:36px;padding:0 13px;border:1px solid var(--gk-control);border-radius:18px;background:none;color:var(--gk-tinta);font:400 14.5px var(--gr-serif,Georgia,serif);cursor:pointer}
+#view-minijuegos .mj-chip:hover{border-color:var(--gk-acento);color:var(--gk-acento)}
+#view-minijuegos [aria-pressed="true"]:is(.mj-chip,.gm-b){border-color:var(--gk-acento);background:var(--gk-acento);color:var(--gk-acento-on)}
+#view-minijuegos .mj-fn{margin:0;font:700 18px var(--gr-serif,Georgia,serif)}
+/* una tirada: qué es, su CD y el botón; debajo, cada participante con lo que suma y lo que ha sacado */
+#view-minijuegos .mj-tirada{padding:10px 12px;border:1px solid var(--gk-linea);border-radius:8px;background:color-mix(in srgb,var(--gk-papel) 82%,#000)}
+#view-minijuegos .mj-tcab{display:flex;align-items:center;gap:12px}
+#view-minijuegos .mj-tcab>div{flex:1;min-width:0}
+#view-minijuegos .mj-tcab h4{margin:0;font-size:16px;line-height:1.3;overflow-wrap:anywhere}
+#view-minijuegos .mj-que{font-size:13.5px;color:var(--gk-tinta-suave)}
+#view-minijuegos .mj-cd{flex:none;font:700 24px/1 var(--gr-serif,Georgia,serif);color:var(--gk-acento);font-variant-numeric:tabular-nums}
+#view-minijuegos .mj-cd small{font-size:13px;letter-spacing:.04em}
+#view-minijuegos .mj-res{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0;padding:0;list-style:none}
+#view-minijuegos .mj-res li{display:flex;align-items:center;max-width:100%;border:1px solid var(--gk-control);border-radius:8px}
+#view-minijuegos .mj-quien{display:flex;align-items:baseline;gap:7px;min-width:0;min-height:36px;padding:7px 10px;border:0;border-radius:7px;background:none;color:var(--gk-tinta);font:400 14.5px var(--gk-sans,system-ui,sans-serif);text-align:left;cursor:pointer}
+#view-minijuegos .mj-quien span{min-width:0;overflow-wrap:anywhere}
+#view-minijuegos .mj-quien small{font-size:13px;color:var(--gk-tinta-suave);font-variant-numeric:tabular-nums}
+#view-minijuegos .mj-quien:hover{background:color-mix(in srgb,var(--gk-acento) 14%,transparent)}
+#view-minijuegos .mj-tot{display:flex;align-items:center;gap:4px;padding:0 10px 0 2px;font-size:16px;font-variant-numeric:tabular-nums}
+#view-minijuegos .mj-tot .ic{width:15px;height:15px}
+#view-minijuegos .mj-tot i{font-style:normal;font-size:14px}
+#view-minijuegos .mj-tot.si{color:#a6d99a}
+#view-minijuegos .mj-tot.no{color:#f0a797}
+#view-minijuegos .mj-fuera :is(.mj-quien span,.mj-gn b){text-decoration:line-through;color:var(--gk-tinta-suave)}
+#view-minijuegos .mj-sal{margin-top:8px!important;font-size:14px;line-height:1.45;color:var(--gk-tinta-suave)}
+#view-minijuegos .mj-sal+.mj-sal{margin-top:3px!important}
+#view-minijuegos .mj-sal.on{color:var(--gk-tinta)}
+#view-minijuegos .mj-sigue{display:flex}
+#view-minijuegos .mj-sigue .gm-b{flex:1}
+#view-minijuegos .mj-fin{text-align:center;font:700 20px var(--gr-serif,Georgia,serif);color:var(--gk-acento)}
+#view-minijuegos .mj-fin:empty{display:none}
+/* —— participantes y mesa —— */
+#view-minijuegos .mj-gente{margin:0;padding:0;list-style:none}
+#view-minijuegos .mj-gente>li{display:flex;flex-wrap:wrap;align-items:end;gap:6px 10px;padding:9px 0;border-bottom:1px solid var(--gk-linea)}
+#view-minijuegos .mj-gn{flex:1 1 80px;min-width:0;align-self:center}
+#view-minijuegos .mj-gn b{font-size:15.5px;overflow-wrap:anywhere}
+#view-minijuegos .mj-gn small{margin-left:8px;font-size:13px;font-weight:600;color:#f0a797}
+#view-minijuegos .mj-c{display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+#view-minijuegos .mj-c>span:first-child:not(.mj-paso){font-size:12.5px;color:var(--gk-tinta-suave)}
+#view-minijuegos .mj-c em{min-height:32px;display:flex;align-items:center;font-size:14px}
+#view-minijuegos .mj-c :is(input,select){min-height:32px;box-sizing:border-box;padding:0 6px;border:1px solid var(--gk-control);border-radius:8px;background:color-mix(in srgb,var(--gk-papel) 70%,#000);color:var(--gk-tinta);font:400 14px var(--gk-sans,system-ui,sans-serif)}
+#view-minijuegos .mj-c input{width:58px}
+#view-minijuegos .mj-mas{display:flex;flex-wrap:wrap;align-items:end;gap:8px}
+#view-minijuegos .mj-mas .gm-campo{flex:1 1 150px}
+#view-minijuegos .mj-mas .mj-num{flex:0 0 70px}
+#view-minijuegos :is(.gm-campo input,.gm-campo textarea){width:100%;min-height:40px;box-sizing:border-box;padding:0 10px;border:1px solid var(--gk-control);border-radius:8px;background:color-mix(in srgb,var(--gk-papel) 70%,#000);color:var(--gk-tinta);font:400 15px var(--gk-sans,system-ui,sans-serif)}
+#view-minijuegos .gm-campo textarea{display:block;padding:8px 10px;line-height:1.45;resize:vertical;field-sizing:content;max-height:320px}
+#view-minijuegos .gm-campo select{width:100%;flex:none}
+#view-minijuegos .gm-campo small{font-weight:400}
+#view-minijuegos .gm-campo input::placeholder{color:var(--gk-tinta-suave);opacity:1}
+#view-minijuegos :is(input,textarea,select):focus-visible{outline:2px solid var(--gk-acento);outline-offset:1px;border-color:var(--gk-acento)}
+#view-minijuegos .mj-mesa,#view-minijuegos .mj-mesaop{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px}
+#view-minijuegos .mj-mesa{gap:8px}
+#view-minijuegos .gm-prim .ic{color:inherit}
+#view-minijuegos .gm-sub a{color:var(--gk-acento)}
+#view-minijuegos .mj-pie .gm-b:not(.gm-prim){flex:1 1 auto}
+/* —— editar —— */
+#view-minijuegos .mj-edita{display:flex;flex-direction:column;gap:12px}
+#view-minijuegos .mj-fila{display:flex;flex-wrap:wrap;align-items:end;gap:10px 12px}
+#view-minijuegos .mj-fila>.gm-campo{flex:1 1 150px;min-width:0}
+#view-minijuegos .mj-fila>.mj-corto{flex:0 1 92px}
+#view-minijuegos fieldset{display:flex;flex-direction:column;gap:10px;min-width:0;margin:0;padding:0;border:0}
+#view-minijuegos .mj-fase{padding-top:8px;border-top:3px double color-mix(in srgb,var(--gk-metal-pag) 70%,transparent)}
+#view-minijuegos .mj-fase>legend{float:left;width:100%;padding:0;font:700 18px var(--gr-serif,Georgia,serif);color:var(--gk-acento)}
+#view-minijuegos .mj-te{padding:10px 12px;border:1px solid var(--gk-linea);border-radius:8px;background:color-mix(in srgb,var(--gk-papel) 82%,#000)}
+#view-minijuegos .mj-te>legend{float:left;padding:0;font-size:14px;font-weight:700;color:var(--gk-tinta-suave)}
+#view-minijuegos .mj-mv{display:flex;gap:4px;padding-bottom:4px}
+}
+@media screen and (max-width:899px){#view-minijuegos .mj-hoja{overflow:visible}}
+@media (pointer:coarse){#view-minijuegos .mj-b{width:44px;height:44px}#view-minijuegos :is(.mj-chip,.mj-quien,.mj-c input,.mj-c select){min-height:44px}}
+@media print{#view-minijuegos :is(.gk-izq,.gm-pie,.mj-sigue,.mj-mas,.mj-b){display:none}}

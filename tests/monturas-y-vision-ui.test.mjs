@@ -55,6 +55,10 @@ const TAIL=`<script>
     Q('#cbp-mapa').click();await wait(200);const f=id=>Q('#mpfichas .mtk[data-id="'+id+'"]');
     ok('las cuatro fichas, el jinete encima',!!f('a1')&&!!f('q1')&&f('a1').classList.contains('monta')&&+getComputedStyle(f('a1')).zIndex>+(getComputedStyle(f('q1')).zIndex||0));
     {const u=undoStack.length;xpMueve('a1',10,5);ok('mover al jinete mueve la montura, en un paso',get('a1').mont==='q1'&&pos('q1')==='10,5'&&undoStack.length===u+1,[pos('a1'),pos('q1'),undoStack.length-u]);}
+    /* ---- los botones de un dispositivo */
+    {const [x,y]=pos('q1').split(',').map(Number),u=undoStack.length,r=xpPaso('a1',1,1);ok('un paso del jinete lo da la montura y queda elegido',r===''&&pos('q1')===(x+1)+','+(y+1)&&state.expanded==='a1'&&undoStack.length===u+1,[r,pos('q1')]);undo();}
+    {const p=pos('a2');get('a2').pos={x:23,y:0};const u=undoStack.length,r=xpPaso('a2',1,0);ok('en el borde no se mueve y lo dice',/acaba el mapa/.test(r)&&pos('a2')==='23,0'&&undoStack.length===u,r);const [x,y]=p.split(',').map(Number);get('a2').pos={x,y};}
+    {const a=state.mapa.plano,[x,y]=pos('a2').split(',').map(Number);state.mapa.plano=Plano.norm({m:[['m',x+1,y-1,x+1,y+2]],l:[]},24,13);const r=xpPaso('a2',1,0);ok('una pared corta el paso aunque haya rodeo',/pared/.test(r)&&pos('a2')===x+','+y,[r,pos('a2')]);if(a)state.mapa.plano=a;else delete state.mapa.plano;}
     state.expanded='a2';render();delete get('a2').dir;tecla('e');tecla('e');ok('E gira la elegida 45° cada vez',get('a2').dir===90,get('a2').dir);tecla('q');ok('Q, al otro lado',get('a2').dir===45,get('a2').dir);ok('y su muesca lo enseña',f('a2').classList.contains('mira'));
     ok('sin plano, «Visión» no se puede pulsar',Q('#mp-verb').disabled);
     Q('#mpluv button[data-luv]').click();await wait(50);ok('el botón del panel crea el plano vacío',!!state.mapa.plano&&!Q('#mp-verb').disabled);

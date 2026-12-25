@@ -74,7 +74,7 @@ dialog.ask.op-dlg{width:min(560px,calc(100% - 24px))}
 .op-dlg .op-ve{position:relative;height:240px;overflow:hidden;border-radius:8px;cursor:grab;touch-action:none;background:repeating-conic-gradient(#c9c2b0 0 25%,#ece6d6 0 50%) 0 0/20px 20px}   /* los cuadros enseñan si es transparente */
 .op-dlg .op-ve:active{cursor:grabbing}
 .op-dlg .op-ve:focus-visible{outline:2px solid currentColor;outline-offset:2px}
-.op-dlg .op-ve img{position:absolute;max-width:none;object-fit:contain;pointer-events:none}
+.op-dlg .op-ve :is(img,video){position:absolute;max-width:none;object-fit:contain;pointer-events:none}
 /* el hueco que ocupa, con sus casillas */
 .op-dlg .op-hueco{position:absolute;inset:25%;outline:2px dashed #b3261e;pointer-events:none;background:linear-gradient(#22313d66 1px,#0000 1px) 0 0/calc(100%/var(--n)) calc(100%/var(--n)),linear-gradient(90deg,#22313d66 1px,#0000 1px) 0 0/calc(100%/var(--n)) calc(100%/var(--n))}
 /* lo que hace un objeto: su luz, si es un obstáculo y su sonido */
@@ -91,6 +91,21 @@ dialog.ask.op-hace{width:min(400px,calc(100% - 24px))}
 #view-mapas .gs-oye{fill:none;stroke:#2f6f8f;stroke-width:.06;stroke-dasharray:.3 .2;pointer-events:none}
 #view-mapas .gs-oc{position:absolute;top:4px;right:4px;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#b3261e;color:#fff}
 #view-mapas .gs-oc svg{width:14px;height:14px}
+.op-dlg .askrow{margin-top:14px}
+.op-dlg .op-ve.op-entero{cursor:default}
+.op-dlg .op-entero>:is(img,video){inset:0;width:100%;height:100%}
+.op-dlg .op-carp{display:flex;align-items:end;gap:8px;margin-top:10px}
+.op-dlg .op-carp .op-c{flex:1;min-width:0}
+/* —— los vídeos del mapa (js/combate/mapa-video-core.js) y su apartado —— */
+#view-mapas video.gs-mini{object-fit:contain}
+#view-mapas .gs-enc{list-style:none;margin:0;padding:0}
+#view-mapas .gs-enc>li{display:flex;align-items:center;gap:6px;padding:3px 0}
+#view-mapas .gs-enc>li+li{border-top:1px solid var(--gk-linea)}
+#view-mapas .gs-enc .gs-nom>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#view-mapas .gs-mov{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+#view-mapas .gs-mov .gs-enc{align-self:stretch}
+#view-mapas .gs-mov .gs-enc .gm-b{flex:none;min-width:40px;min-height:36px;padding:0}
+#view-mapas .gs-mov h4{margin:6px 0 0;font:600 14px var(--gk-sans,system-ui,sans-serif)}
 /* —— las capas, que son también la leyenda —— */
 #view-mapas .gs-tipo{box-sizing:border-box;width:100%;min-height:40px;padding:0 10px;border:1px solid var(--gk-control);border-radius:8px;background:color-mix(in srgb,var(--gk-papel) 70%,#000);color:var(--gk-tinta);font:400 15px var(--gk-sans,system-ui,sans-serif)}
 /* los apartados de la página izquierda */

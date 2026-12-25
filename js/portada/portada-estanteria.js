@@ -87,8 +87,11 @@ let libroCabRef={k:'',h:0};
 // html.libro-placa: desde 900 px y con un libro abierto; el CSS (libro-placa.css) restila la cabecera como la placa
 // al quitarla, --barh se vuelve a medir en el acto: la que había era la de la placa (showView mide antes de libroMide) y el ResizeObserver
 // la corrige un fotograma después (o nunca, si no llega a pintarse un fotograma), con la cabecera tapando lo de arriba mientras tanto
+// --barh: hasta dónde tapa la cabecera fija (su alto más el hueco de la barra de estado, que el body deja como relleno); solo se escribe si cambió
+function barraMide(){const b=document.querySelector('header.bar');if(!b)return;
+  const h=b.offsetHeight+(parseFloat(getComputedStyle(document.body).paddingTop)||0)+'px',st=document.documentElement.style;if(st.getPropertyValue('--barh')!==h)st.setProperty('--barh',h);}
 function libroPlacaPon(on){const R=document.documentElement;if(R.classList.contains('libro-placa')===on)return;R.classList.toggle('libro-placa',on);
-  if(!on){const b=document.querySelector('header.bar');if(b){const h=b.offsetHeight+'px';if(R.style.getPropertyValue('--barh')!==h)R.style.setProperty('--barh',h);}}}
+  if(!on)barraMide();}
 function libroActual(){
   if(document.documentElement.classList.contains('ficha-max'))return null;   // a pantalla completa la hoja tiene sus medidas
   for(const s of ['#view-inicio:not([hidden]) #gr-estanteria .cat-libro','.vpage:not([hidden]) .gc-libro','.vpage:not([hidden]) .gk-libro','#view-diario:not([hidden]) .gd-libro:not([hidden])','#view-cronica:not([hidden]) .cr-vista','#view-personajes:not([hidden]) #pj-body>.pjsheet','#view-personajes:not([hidden]) #pj-body>.pl-libro','#view-personajes:not([hidden]) #pj-body>.cl-libro','html[data-base="cuero"][data-page="combate"] main.wrap:not([hidden])']){
@@ -239,8 +242,8 @@ function catMetal(k){return ['guerrero','paladin','barbaro','picaro','monje','ex
 /* tanda 4: la cinta de la mesa, por los grupos del índice del libro Mesa del máster, con su rótulo (como los capítulos del compendio); la paleta y la
    pantalla completa, con los ajustes */
 const CAT_MESA_GRUPOS=[['sesion','Sesión'],['revisar','Revisar'],['registro','Registro'],['ajustes','Cuenta y ajustes']];
-const CAT_MESA_G={pantalla:'sesion',mapas:'sesion',generador:'sesion','generador-pnj':'sesion',ventana:'sesion',dados:'sesion',cambios:'revisar',modulos:'revisar',revision:'revisar',historial:'registro',novedades:'registro',cuenta:'ajustes',efectos:'ajustes',paleta:'ajustes',pantcomp:'ajustes'};
-const CAT_MESA_ORDEN=['pantalla','mapas','generador','generador-pnj','ventana','dados','cambios','modulos','revision','historial','novedades','cuenta','efectos','paleta','pantcomp'];   // la cinta de la mesa (catLibros, al final)
+const CAT_MESA_G={pantalla:'sesion',mapas:'sesion',generador:'sesion','generador-pnj':'sesion',minijuegos:'sesion',puzles:'sesion',ventana:'sesion',dados:'sesion',cambios:'revisar',modulos:'revisar',revision:'revisar',historial:'registro',novedades:'registro',cuenta:'ajustes',efectos:'ajustes',paleta:'ajustes',pantcomp:'ajustes'};
+const CAT_MESA_ORDEN=['pantalla','mapas','generador','generador-pnj','minijuegos','puzles','ventana','dados','cambios','modulos','revision','historial','novedades','cuenta','efectos','paleta','pantcomp'];   // la cinta de la mesa (catLibros, al final)
 function catLibros(){
   const jug=esJug(),C=Store.campaigns,act=C.active(),ve=h=>!(jug&&JUG_NO.includes(h)),L=[];
   const sinPj=jug&&jugSinPj();   // B6: el jugador sin personaje unido a la campaña activa: de ella solo el nombre y «Unir personaje»
@@ -330,6 +333,14 @@ function catLibros(){
   if(ve('generador-pnj'))L.push({id:'generador-pnj',s:'mesa',obj:'generador-pnj',em:'personas',t:'Generador de PNJ',d:'nombre, oficio y secretos',dl:'personajes no jugadores a partir de tus tablas',rot,
     desc:'Un PNJ al momento: nombre, oficio, aspecto, manías, qué quiere y qué esconde. Sale de tus tablas aleatorias y de las de tus módulos, y se guarda en la campaña.',
     el:{href:'#generador-pnj',attrs:' data-grobj="generador-pnj"'},abrir:'Abrir el generador'});
+  // los Minijuegos (#minijuegos, js/generadores/minijuegos.js): solo del máster
+  if(ve('minijuegos'))L.push({id:'minijuegos',s:'mesa',obj:'minijuegos',em:'dado',t:'Minijuegos',d:'taberna, cartas y dados',dl:'juegos de taberna con sus fases, tiradas y CD',rot,
+    desc:'Beber hasta caer, cartas, pulsos, puntería o los que te inventes: con sus normas, fases, tiradas y CD, listos para jugar. Sirven en todas tus campañas.',
+    el:{href:'#minijuegos',attrs:' data-grobj="minijuegos"'},abrir:'Abrir los minijuegos'});
+  // los Puzles (#puzles, js/puzles/puzles.js): solo del máster
+  if(ve('puzles'))L.push({id:'puzles',s:'mesa',obj:'puzles',em:'chispa',t:'Puzles',d:'runas, cerraduras y puertas',dl:'acertijos que se ven y se resuelven en la mesa',rot,
+    desc:'Runas que ordenar, series, cerraduras, palancas, balanzas o una imagen rota: salen hechos con su solución, con intentos y sonidos, y los jugadores los ven en la ventana de mesa.',
+    el:{href:'#puzles',attrs:' data-grobj="puzles"'},abrir:'Abrir los puzles'});
   if(ve('mesa'))L.push({id:'ventana',s:'mesa',obj:'pantalla',em:'pantalla',t:'Pantalla del máster',d:'ventana de mesa',dl:'ventana de mesa para la tele o el proyector',rot,
     desc:'La ventana de mesa: lo que ven los jugadores en la tele o el proyector, en otra ventana.',el:{href:'#mesa-master/pantalla',attrs:' data-grobj="ventana"'},abrir:'Abrir la pantalla'});   // la página «Pantalla del máster» del libro Mesa del máster (tanda 3)
   if(ve('tablas'))L.push({id:'dados',s:'mesa',obj:'dados',em:'dado',t:'Dados rápidos',d:'d2 a d100',dl:'cualquier dado de d2 a d100 o una tabla al azar',rot,dados:true,
@@ -448,4 +459,4 @@ export function _set_catQ(v){return catQ=v;}
 export function _set_catSec(v){return catSec=v;}
 export function _set_catVista(v){return catVista=v;}
 export function _set_grEstUlt(v){return grEstUlt=v;}
-export {CAT_MESA_GRUPOS,grEstUlt,catSec,catPorId,catVis,catSel,catQ,catOrden,catVista,catDado,catL,grEstanteria,catClaveFoco,LIBRO_MIN,LIBRO_MAX,LIBRO_HUECO,LIBRO_PIE,LIBRO_APP,LIBRO_BLOQUES,LIBRO_RATIO,LIBRO_RATIO_MIN,LIBRO_ANCHO_MIN,LIBRO_PLACA_ALTO,LIBRO_PLACA_ARRIBA,LIBRO_PLACA_HUECO,libroPlacaPon,placaCatalogo,libroActual,libroCabecera,libroMide,libroTableroPon,LIBRO_TAB,catMide,catAppH,catAjusta,CAT_SECC,CAT_GRUPOS,CAT_ROMANOS,CAT_IC,CAT_EM,catEm,CAT_COMP,CAT_ORDEN,CAT_CAMP,catLum,catMezcla,catMetal,catLibros,catNombreSec,catElegido,catAtrs,catMini,catRenglon,catHoyHTML,catNoModsHTML,catPortada};
+export {barraMide,CAT_MESA_GRUPOS,grEstUlt,catSec,catPorId,catVis,catSel,catQ,catOrden,catVista,catDado,catL,grEstanteria,catClaveFoco,LIBRO_MIN,LIBRO_MAX,LIBRO_HUECO,LIBRO_PIE,LIBRO_APP,LIBRO_BLOQUES,LIBRO_RATIO,LIBRO_RATIO_MIN,LIBRO_ANCHO_MIN,LIBRO_PLACA_ALTO,LIBRO_PLACA_ARRIBA,LIBRO_PLACA_HUECO,libroPlacaPon,placaCatalogo,libroActual,libroCabecera,libroMide,libroTableroPon,LIBRO_TAB,catMide,catAppH,catAjusta,CAT_SECC,CAT_GRUPOS,CAT_ROMANOS,CAT_IC,CAT_EM,catEm,CAT_COMP,CAT_ORDEN,CAT_CAMP,catLum,catMezcla,catMetal,catLibros,catNombreSec,catElegido,catAtrs,catMini,catRenglon,catHoyHTML,catNoModsHTML,catPortada};

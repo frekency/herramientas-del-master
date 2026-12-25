@@ -245,6 +245,10 @@ html[data-base="cuero"][data-page="combate"]:not(.ficha-max) main.wrap[data-cbpa
 .mp-luz.ll:not(.off){fill-opacity:0;stroke:#ffcf5c;stroke-dasharray:.1 .08}   /* sobre su fuego: se ve la llama */
 /* lo que se mueve (js/combate/mapa-vivo-core.js), justo debajo del plano */
 .mp-vivo{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:8}
+/* los vídeos del mapa (js/combate/mapa-video-core.js): los objetos, con lo que se mueve; los efectos de todo el mapa, encima de las fichas. La altura va en cada pieza y no en su caja, para que «Aclara» se mezcle con el mapa */
+.mv-capa{position:absolute;inset:0;pointer-events:none}
+.mp-tab .mv-medio>.mv-m{z-index:8}
+.mp-tab .mv-sobre>.mv-m{z-index:29}
 .mp-plano .mp-fx-aqui{fill:rgb(255 255 255/.4);stroke:#fff;stroke-width:.08}
 .mp-caja.fx{background:rgb(255 178 92/.35)}
 .mp-paleta{display:flex;flex-wrap:wrap;gap:6px}

@@ -1,0 +1,55 @@
+/* ===== Libro «Puzles» (#view-puzles, solo máster): lo suyo. La tela, las páginas y los controles son los del Generador de mapas (css/mapas/generador-mapas.css); el tablero, css/puzles/puzle.css ===== */
+@media screen{
+#view-puzles .gm-campo :is(input,textarea){box-sizing:border-box;width:100%;min-height:40px;padding:0 10px;border:1px solid var(--gk-control);border-radius:8px;background:color-mix(in srgb,var(--gk-papel) 70%,#000);color:var(--gk-tinta);font:400 15px/1.4 var(--gk-sans,system-ui,sans-serif)}
+#view-puzles .gm-campo textarea{padding:8px 10px;resize:vertical;field-sizing:content;min-height:64px;max-height:220px}
+#view-puzles .gm-campo ::placeholder{color:var(--gk-tinta-suave);opacity:1}
+#view-puzles .gm-campo :is(input,textarea):focus-visible{outline:2px solid var(--gk-acento);outline-offset:1px;border-color:var(--gk-acento)}
+#view-puzles .pzl-dos{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}
+/* los seis tipos */
+#view-puzles .pzl-tipos{display:grid;gap:6px}
+#view-puzles .pzl-tipo{display:flex;align-items:center;gap:12px;width:100%;padding:9px 12px;border:1px solid var(--gk-control);border-radius:8px;background:color-mix(in srgb,var(--gk-papel) 70%,#000);color:var(--gk-tinta);text-align:left;font-family:inherit;cursor:pointer}
+#view-puzles .pzl-tipo .ic{flex:none;width:30px;height:30px;fill:none;stroke:var(--gk-acento);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+#view-puzles .pzl-tipo b{display:block;font:700 16px/1.25 var(--gr-serif,Georgia,serif)}
+#view-puzles .pzl-tipo small{display:block;margin-top:2px;font-size:13px;line-height:1.35;color:var(--gk-tinta-suave)}
+#view-puzles .pzl-tipo:hover{border-color:var(--gk-acento);background:color-mix(in srgb,var(--gk-acento) 14%,var(--gk-papel))}
+#view-puzles :is(.pzl-tipo,.pzl-lista a,.pzl-atras,.pzl-s,.pzl-pal button,summary):focus-visible{outline:2px solid var(--gk-acento);outline-offset:1px}
+#view-puzles .pzl-lista{margin:0;padding:0;list-style:none}
+#view-puzles .pzl-lista li{border-bottom:1px solid var(--gk-linea)}
+#view-puzles .pzl-lista a{display:block;padding:9px 6px;color:var(--gk-tinta);text-decoration:none;border-radius:6px}
+#view-puzles .pzl-lista a:hover{background:color-mix(in srgb,var(--gk-acento) 12%,transparent)}
+#view-puzles .pzl-lista b{display:block;font:700 16px/1.3 var(--gr-serif,Georgia,serif);overflow-wrap:anywhere}
+#view-puzles .pzl-lista small{font-size:13px;color:var(--gk-tinta-suave)}
+/* los ajustes */
+#view-puzles .pzl-atras{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;min-height:32px;color:var(--gk-acento);font-size:14px;text-decoration:none;border-radius:6px}
+#view-puzles .pzl-atras .ic{width:16px;height:16px}#view-puzles .pzl-atras:hover{text-decoration:underline}
+#view-puzles .pzl-que{margin-top:-6px;color:var(--gk-tinta)}
+#view-puzles .pzl-det{border-top:1px solid var(--gk-linea);padding-top:6px}
+#view-puzles .pzl-det summary{display:flex;align-items:center;gap:8px;min-height:38px;font:700 17px var(--gr-serif,Georgia,serif);letter-spacing:.06em;text-transform:uppercase;color:var(--gk-tinta-suave);list-style:none;cursor:pointer}
+#view-puzles .pzl-det summary::-webkit-details-marker{display:none}
+#view-puzles .pzl-det summary::before{content:"";width:7px;height:7px;border:solid var(--gk-acento);border-width:0 2px 2px 0;rotate:-45deg}#view-puzles .pzl-det[open] summary::before{rotate:45deg}
+#view-puzles .pzl-det>div{display:flex;flex-direction:column;gap:12px;padding:4px 0 10px}
+#view-puzles .pzl-det .gm-nota{margin:0;font-size:14px;color:var(--gk-tinta)}
+#view-puzles .pzl-sol{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
+#view-puzles .pzl-sol li{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:46px;max-width:76px}
+#view-puzles .pzl-sol small{font-size:12px;color:var(--gk-tinta-suave);text-align:center}
+#view-puzles .pzl-s{display:grid;place-items:center;box-sizing:border-box;min-width:46px;height:54px;padding:6px;border:1px solid var(--gk-linea);border-radius:8px;background:none;color:var(--gk-tinta);font:700 21px var(--gr-serif,Georgia,serif)}
+#view-puzles button.pzl-s{border-color:var(--gk-control);cursor:pointer}#view-puzles button.pzl-s:hover{border-color:var(--gk-acento);color:var(--gk-acento)}
+#view-puzles .hue .pzl-s{border:2px dashed var(--gk-acento)}
+#view-puzles .pzl-sim{height:34px;width:auto;fill:none;stroke:currentColor;stroke-width:8;stroke-linecap:round;stroke-linejoin:round}
+#view-puzles .pzl-hue{display:flex;align-items:center;gap:4px;min-height:26px;font-size:12px;cursor:pointer}#view-puzles .pzl-hue input{width:16px;height:16px;margin:0;accent-color:var(--gk-acento)}
+#view-puzles .pzl-mas{display:flex;flex-wrap:wrap;gap:8px}
+#view-puzles .pzl-pal{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:5px;padding:8px;border:1px solid var(--gk-control);border-radius:8px}
+#view-puzles .pzl-pal button{display:grid;place-items:center;height:46px;padding:0;border:1px solid transparent;border-radius:6px;background:none;color:var(--gk-tinta);cursor:pointer}
+#view-puzles .pzl-pal button:hover{border-color:var(--gk-acento);color:var(--gk-acento)}#view-puzles .pzl-pal button[aria-pressed="true"]{border-color:var(--gk-acento);background:var(--gk-acento);color:var(--gk-acento-on)}
+#view-puzles .gm-b:disabled{cursor:default}
+/* el tablero */
+#view-puzles .pzl-tablero{flex:1 1 auto;position:relative;min-height:0;overflow:hidden;border:2px solid var(--gk-metal-pag);border-radius:4px;background:#14110d}
+#view-puzles .pzl-vacio{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;padding:24px;text-align:center;font:400 17px/1.4 var(--gr-serif,Georgia,serif);color:var(--gk-tinta-suave)}
+#view-puzles .pzl-vacio p{margin:0;max-width:30ch;text-wrap:balance}#view-puzles .pzl-vacio .ic{width:64px;height:64px;color:var(--gk-metal-pag)}
+#view-puzles .pzl-estado{flex:none;margin:0;min-height:20px;font:400 14px var(--gk-sans,system-ui,sans-serif);color:var(--gk-tinta-suave);font-variant-numeric:tabular-nums}
+#view-puzles .pzl-pie .gm-prim{flex:1 1 220px}#view-puzles .pzl-pie .gm-b:not(.gm-prim){flex:1 1 auto}
+#view-puzles .gm-prim .ic{color:inherit}
+}
+@media screen and (max-width:899px){#view-puzles .pzl-tablero{flex:none;height:min(76vh,620px)}}
+@media (pointer:coarse){#view-puzles :is(.pzl-atras,.pzl-hue,.pzl-det summary){min-height:44px}}
+@media print{#view-puzles :is(.gk-izq,.pzl-pie,.pzl-estado){display:none}}

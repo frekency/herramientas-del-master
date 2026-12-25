@@ -4,6 +4,7 @@ import {save,state} from '../combate/estado-combate.js';
 import {toast} from '../combate/combate.js';
 import {render} from '../combate/combate-render.js';
 import {objetoPropio,objetosPropios} from './objetos-propios.js';
+import {enCarpeta,fotograma,medioNombre,pideMedio,seMueve} from './medios-mapa.js';
 import {pideHace,pideHaceDe} from './propiedades-objeto.js';
 import {mtD,mtMenuAbre} from '../combate/mapas-tacticos.js';
 import {mpIcono,mpSvgCuad,mpUsarLugar} from '../combate/mapa-tactico.js';
@@ -17,7 +18,7 @@ import {sesCarga} from '../campana/sesiones-y-reloj.js';
 /* ---------- La sección «Mapas»: #mapas (solo máster) ----------
    Todos los mapas de la campaña en un sitio, para explorar y para el combate, y su editor. #mapas/<id> abre ese mapa. El Generador de mapas (#generador) los crea y el mapa táctico
    (#explorar y #combate) los juega; aquí se guardan, se preparan y se cambian.
-   - La lista: los mapas de los lugares y las imágenes de la Galería que son mapas (msMapaDe). Se añaden del ordenador (elegir, arrastrar o pegar), de internet (la dirección de una imagen),
+   - La lista: los mapas de los lugares y las imágenes de la Galería que son mapas (msMapaDe). Se añaden del ordenador (elegir, arrastrar o pegar), de internet (la dirección de una imagen o de un vídeo),
      de la propia app (suelos con cuadrícula) o con el Generador. Los añadidos son un «handout» de la Galería con el tipo «Mapa». Se pueden duplicar y borrar.
    - El editor: habitaciones, paredes, puertas, ventanas, luces y objetos (js/combate/plano-core.js) y la cuadrícula. Se guarda solo en la nota (campos.plano y campos.cuadricula) y los mapas
      tácticos que ya usan esa imagen reciben el cambio sin perder lo que pasó en la partida (Plano.fusiona).
@@ -28,13 +29,15 @@ import {sesCarga} from '../campana/sesiones-y-reloj.js';
      cambian lo que ven los jugadores. Eso lo decide cada objeto (`oc`), de uno en uno o por tipos y capas enteras. La papelera de cada tipo sí quita del mapa (quitaDe), y se deshace.
    - Lo que se mueve (fuego, árboles, agua, efectos en casillas) lo dibuja un lienzo debajo del plano (MapaVivo). Un objeto con fuego y la luz de su sitio van juntos: al ponerlo se pone su luz
      («Con su luz»), se mueven y se quitan a la vez, y si la luz se apaga, el fuego también.
+   - Un mapa puede ser un vídeo (MP4, WebM) o una imagen animada: de él se guarda un fotograma como imagen y su dirección como fondo animado (`vid` del plano). «Movimiento y efectos» lo cambia o lo
+     quita y pone los efectos que cubren el mapa entero (`enc`): lluvia, niebla, ceniza… Los dibuja MapaVideo, igual que en el tablero y en la mesa. El vídeo no se sube a la cuenta: js/mapas/medios-mapa.js.
    En Explorar y en Combate esto se usa (abrir puertas, encender luces, enseñar una trampa); se define aquí. */
 const LADO=2048,LIM=880000,HIST=60;   // el tope de las imágenes de la Galería (cpImage)
 const V=()=>$('#view-mapas'),q=s=>V()&&V().querySelector(s),qa=s=>V()?[...V().querySelectorAll(s)]:[];
 const ic=i=>`<svg class="ic" aria-hidden="true"><use href="#i-${i}"/></svg>`;
 const coma=n=>String(Math.round(n*100)/100).replace('.',','),met=n=>coma(n*1.5)+' m';
 const O={sala:{luz:'',paredes:true},pared:{e:0,modo:'recta'},puerta:{t:'p',e:0,n:1},ventana:{e:0,n:1},luz:{k:'antorcha',b:4,p:4},cosa:{k:'mesa',t:1,oc:false,g:0,luz:true,lz:'',b:0,so:null},efecto:{k:'fuego',modo:'pon'}};   // las opciones de cada herramienta
-let listo=false,pide='',busca='',E=null,g=null,tg=0,verLuz=true,verCuad=true;
+let listo=false,pide='',busca='',E=null,g=null,tg=0,verLuz=true,verCuad=true,verMed=true;
 const VISTA=new Map();   // por mapa, mientras dura la sesión: {no: capas que no se ven, bl: bloqueadas, pl: las desplegadas (salen todas plegadas), f: lo único que se toca, [capa, tipo] ('' toda la capa) o null}
 const vis=()=>{let v=VISTA.get(E.id);if(!v)VISTA.set(E.id,v={no:new Set(),bl:new Set(),pl:new Set(),f:null});return v;};
 const fuera=(c,k)=>{const f=vis().f;return !!f&&(f[0]!==c||!!f[1]&&f[1]!==k);},puede=(c,k)=>!vis().no.has(c)&&!vis().bl.has(c)&&!fuera(c,k);
@@ -70,7 +73,7 @@ function resumen(it){
   const c=it.campos.cuadricula,p=it.campos.plano,t=[it.tipo==='lugar'?'Lugar':'Galería'];
   if(c){const m=MapasTacticos.normMapa(c);t.push(`${m.cols} × ${m.filas} casillas`);}
   const n=f=>p.m.filter(f).length;
-  if(p){const pu=n(s=>Plano.PUERTAS.includes(s[0]));t.push(n(s=>s[0]==='m')?'con paredes':'',pu?`${pu} ${pu===1?'puerta':'puertas'}`:'',p.l.length?`${p.l.length} ${p.l.length===1?'luz':'luces'}`:'',Plano.cosas(p).length?`${Plano.cosas(p).length} ${Plano.cosas(p).length===1?'objeto':'objetos'}`:'',p.amb===0?'a oscuras':'');}else t.push('sin paredes');
+  if(p){const pu=n(s=>Plano.PUERTAS.includes(s[0]));t.push(n(s=>s[0]==='m')?'con paredes':'',pu?`${pu} ${pu===1?'puerta':'puertas'}`:'',p.l.length?`${p.l.length} ${p.l.length===1?'luz':'luces'}`:'',Plano.cosas(p).length?`${Plano.cosas(p).length} ${Plano.cosas(p).length===1?'objeto':'objetos'}`:'',p.amb===0?'a oscuras':'',p.vid?'animado':'');}else t.push('sin paredes');
   return t.filter(Boolean).join(' · ');
 }
 function lista(){
@@ -113,26 +116,45 @@ async function sube(blob,nombre,cuadro){
     CP.push(it);_set_cpDirty(true);cpFlush();return it;
   }finally{URL.revokeObjectURL(u);}
 }
+// su fondo animado
+const ponVid=(it,vid)=>{it.campos.plano={...Plano.vacio(),...it.campos.plano,vid};_set_cpDirty(true);cpFlush();};
+const FIJO='Se ha guardado un fotograma, sin movimiento: el archivo no cabe en la cuenta. Para que se mueva, ponlo en tu carpeta de ambientes (en la app) o en internet y elígelo en «Movimiento y efectos» › «Poner un fondo animado…»';
 async function subeVarios(F){
-  let ult=null,n=0;for(const f of F){const it=await sube(f,f.name,true);if(it){ult=it;n++;}}
-  if(ult){ve(ult.id);toast(n>1?`${n} mapas añadidos a la campaña`:`«${cpName(ult)}» ya está en la campaña${traida(ult)}`);}
+  let ult=null,n=0,fijo=false;
+  for(const f of F){
+    const video=f.type.startsWith('video/');let b=f;
+    if(video){const o=URL.createObjectURL(f),r=await fotograma(o);URL.revokeObjectURL(o);b=r&&r.b;if(!b){toast(`No se ha podido leer el vídeo «${f.name}»`);continue;}}
+    const it=await sube(b,f.name,true);if(!it)continue;ult=it;n++;
+    if(video||await seMueve(f)){const u=await enCarpeta(f.name);if(u)ponVid(it,{u});else fijo=true;}}
+  if(ult){ve(ult.id);toast((n>1?`${n} mapas añadidos a la campaña`:`«${cpName(ult)}» ya está en la campaña${traida(ult)}`)+(fijo?'. '+FIJO:''),fijo?14000:undefined);}
+}
+/* el mapa que es un vídeo de internet: {b: su imagen, vid, fijo: true si su web no deja sacarla}, o null si no se puede abrir */
+async function traeVideo(url){
+  const S=window.__AppShell&&window.__AppShell.mapas;let r=await fotograma(url,true);
+  if((!r||!r.b)&&S){const d=await S.bajar(url,true);if(d&&d.ok&&/^video\//.test(d.tipo)){const o=URL.createObjectURL(new Blob([d.datos],{type:d.tipo}));r=await fotograma(o)||r;URL.revokeObjectURL(o);}}
+  r=r||await fotograma(url);if(!r)return null;
+  const vid={u:url,v:1};if(r.b)return {b:r.b,vid};
+  const cv=document.createElement('canvas');cv.width=r.w;cv.height=r.h;const x=cv.getContext('2d');x.fillStyle='#4a463d';x.fillRect(0,0,r.w,r.h);   // al menos, su forma
+  return {b:await new Promise(ok=>cv.toBlob(ok,'image/png')),vid,fijo:true};
 }
 const NO_WEB='Ese sitio no deja que otra página lea sus imágenes. Copia la imagen (clic derecho, «Copiar imagen») y pégala aquí con Ctrl+V, o descárgala y usa «Del ordenador»';
-const ERR={url:'Pega la dirección de una imagen: empieza por https://',red:'No se ha podido descargar: revisa la dirección y la conexión',servicio:'Ese sitio no ha dado la imagen',pagina:'Esa dirección es de una página, no de la imagen: clic derecho sobre el mapa y «Copiar dirección de la imagen»',tipo:'En esa dirección no hay una imagen PNG, JPG o WebP',grande:'La imagen pasa de 40 MB'};
+const ERR={url:'Pega la dirección de una imagen o de un vídeo: empieza por https://',red:'No se ha podido descargar: revisa la dirección y la conexión',servicio:'Ese sitio no ha dado la imagen',pagina:'Esa dirección es de una página, no de la imagen: clic derecho sobre el mapa y «Copiar dirección de la imagen»',tipo:'En esa dirección no hay una imagen PNG, JPG o WebP ni un vídeo MP4 o WebM',grande:'La imagen pasa de 40 MB'};
 let bajando=false;
 async function deInternet(url){
   url=String(url||'').trim();if(!/^https:\/\/\S+$/i.test(url)){toast(ERR.url);return;}
   if(bajando)return;bajando=true;toast('Descargando el mapa…');
   try{
-    let b=null,e='';const S=window.__AppShell&&window.__AppShell.mapas;
-    if(S){const r=await S.bajar(url);if(r&&r.ok)b=new Blob([r.datos],{type:r.tipo});else e=ERR[r&&r.error]||ERR.red;}
-    else try{const r=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer'});b=await r.blob();if(!r.ok){b=null;e=ERR.servicio;}else if(/^text\/html/.test(b.type)){b=null;e=ERR.pagina;}}catch{e=NO_WEB;}
+    let b=null,e='',vid=null,fijo=false,esV=ObjetosMapa.esVideo({u:url});const S=window.__AppShell&&window.__AppShell.mapas;
+    if(esV);else if(S){const r=await S.bajar(url);if(r&&r.ok)b=new Blob([r.datos],{type:r.tipo});else{e=ERR[r&&r.error]||ERR.red;esV=!!r&&r.error==='tipo';}}
+    else try{const r=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer'});b=await r.blob();if(!r.ok){b=null;e=ERR.servicio;}else if(/^text\/html/.test(b.type)){b=null;e=ERR.pagina;}else if(b.type.startsWith('video/')){b=null;esV=true;}}catch{e=NO_WEB;}
+    if(!b&&esV){const r=await traeVideo(url);if(r)({b,vid,fijo}=r);else e=e||'No se ha podido abrir el vídeo: tiene que ser MP4 o WebM, y esa web tiene que dejar enlazarlo';}
+    else if(b&&await seMueve(b))vid={u:url};
     if(!b){toast(e,9000);return;}
     let n='';try{n=new URL(url).pathname.split('/').pop();}catch{}
-    const it=await sube(b,n,true);if(it){ve(it.id);toast(`«${cpName(it)}» ya está en la campaña${traida(it)}`);}
+    const it=await sube(b,n,true),ok=!!vid&&ObjetosMapa.medioOk(vid.u);if(it){if(ok)ponVid(it,vid);ve(it.id);toast(`«${cpName(it)}» ya está en la campaña${ok?', con su movimiento':''}${traida(it)}`+(fijo?'. Esa web no deja sacar una imagen del vídeo: donde no llegue, se verá un fondo liso':''),fijo?9000:undefined);}
   }finally{bajando=false;}
 }
-async function pideUrl(){const v=await Dlg.texto('Dirección de la imagen del mapa. En el navegador: clic derecho sobre el mapa y «Copiar dirección de la imagen»',{valor:'https://',aceptar:'Descargar'});if(v!==null)deInternet(v);}
+async function pideUrl(){const v=await Dlg.texto('Dirección de la imagen o del vídeo del mapa. En el navegador: clic derecho sobre el mapa y «Copiar dirección de la imagen» (o del vídeo)',{valor:'https://',aceptar:'Descargar'});if(v!==null)deInternet(v);}
 async function deLaApp(p){
   let cols=30,filas=20;
   if(!p.fija){
@@ -159,8 +181,8 @@ async function abre(id){
   pide=id;const im=await abreImg(src);if(pide!==id)return;   // entretanto se ha abierto otro, o se ha salido
   if(!im){toast('No se ha podido leer la imagen del mapa');return;}
   const w=im.naturalWidth,h=im.naturalHeight,k=it.campos.cuadricula,ok=k&&k.w===w&&k.h===h,n=MapasTacticos.normMapa({w,h,...(ok?k:{})});
-  E={id,src,im,w,h,c:{casilla:n.casilla,offx:n.offx,offy:n.offy,propia:!!n.propia},p:ok&&it.campos.plano||null,herr:'mano',cam:null,atras:[],adelante:[],sel:-1,ob:-1,t:-1,v:null,pts:[],ojo:null,sucio:false};
-  let auto=false;
+  E={id,src,im,w,h,c:{casilla:n.casilla,offx:n.offx,offy:n.offy,propia:!!n.propia},p:(ok||!k)&&it.campos.plano||null,herr:'mano',cam:null,atras:[],adelante:[],sel:-1,ob:-1,t:-1,v:null,pts:[],ojo:null,sucio:false};
+  let auto=false;if(!k&&E.p){E.sucio=true;guarda();}   // recién traído con su fondo animado: con la cuadrícula de siempre, ya se puede jugar
   if(!E.p&&ok&&it.campos.generado){E.p=paredesGeneradas(it);auto=!!E.p;}   // los guardados antes de que hubiera paredes
   if(!E.p)E.p=Plano.vacio();
   editor();if(auto){E.sucio=true;guarda();toast('Paredes, puertas y salas sacadas del generador');}
@@ -213,8 +235,9 @@ function editor(){
       <label class="gm-campo">Cuánto abarca la vista<select class="gs-tipo" data-gvi="cono"></select></label><p class="gm-nota">Cada uno ve hacia donde mira; a su espalda queda la niebla. Una ficha puede tener su propio ángulo.</p>
       <label class="gm-campo">Se ve por una ventana<select class="gs-tipo" data-gvi="vent"></select></label><p class="gm-nota">Hay que acercarse para mirar por ella. La luz la cruza siempre.</p>`)
     +sec('dib','Dibujo y leyenda',`<fieldset class="gm-seg"><legend class="gm-sr">Tema del mapa</legend>${Plano.ESTILOS.map(s=>`<label><input type="radio" name="gs-est" value="${s.id}"><span>${s.n}</span></label>`).join('')}</fieldset><p class="gm-nota">Cómo se dibuja lo que pones encima: a pluma, como en los manuales antiguos, o a color.</p>
-      <label class="gm-chk" title="El fuego, los árboles, el agua y los efectos se mueven, y la luz del fuego parpadea"><input type="checkbox" data-gp="anima">Animar el mapa</label><label class="gm-chk" title="Quítalo si la imagen ya las trae: a los jugadores les sobran"><input type="checkbox" data-gp="dib">Dibujar las paredes en la mesa</label><label class="gm-chk"><input type="checkbox" data-gley="mesa">Los jugadores ven la leyenda</label>
+      <label class="gm-chk" title="Quítalo si la imagen ya las trae: a los jugadores les sobran"><input type="checkbox" data-gp="dib">Dibujar las paredes en la mesa</label><label class="gm-chk"><input type="checkbox" data-gley="mesa">Los jugadores ven la leyenda</label>
       <label class="gm-campo">Dónde va la leyenda<select class="gs-tipo" data-gl>${Plano.ESQUINAS.map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select></label>`)
+    +sec('mov','Movimiento y efectos',`<label class="gm-chk" title="El fondo, los efectos, el fuego, los árboles y el agua se mueven, y la luz del fuego parpadea"><input type="checkbox" data-gp="anima">Animar el mapa</label><div class="gs-mov"></div>`)
     +sec('cuad','Cuadrícula',`<p class="gm-nota">Si el dibujo ya trae cuadrícula, cada cuadro suyo será una casilla.</p>
       <div class="gs-alta"><button type="button" class="gm-b" data-gs="detecta">${ic('search')}Detectar la del dibujo</button><button type="button" class="gm-b" data-gs="h" data-h="cuad" aria-pressed="false">${ic('area')}Marcar un cuadro a mano</button></div>
       <label class="gm-chk"><input type="checkbox" data-gc="propia">El dibujo ya trae su cuadrícula</label><p class="gm-nota">La de la app se ve muy suave aquí y en Combate, y nada en la mesa.</p>
@@ -224,7 +247,7 @@ function editor(){
   q('[data-gs-der]').innerHTML=`<div class="gs-barra" role="toolbar" aria-label="Herramientas del plano">${HERR.filter(x=>x[0]!=='efecto').map(([k,n,d,s],i)=>`<button type="button" class="gm-b gs-h" data-gs="h" data-h="${k}" aria-pressed="false" title="${esc(n+(i<9?' ('+(i+1)+')':'')+'. '+d)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${s}"/></svg><span>${n}</span></button>`).join('')}</div>
     <div class="gs-op"></div><div class="gs-cat" popover role="dialog" aria-label="Objetos y efectos"></div>
     <div class="gm-vista gs-lienzo" tabindex="0" role="application" aria-label="El mapa: rueda para acercar, botón central o Espacio para moverlo, 1 a 9 para las herramientas, flechas para mover lo elegido o el punto donde se dibuja, Espacio para ponerlo, R para girar, Ctrl+Z para deshacer"><div class="gs-hoja nou" style="width:${E.w}px;height:${E.h}px"><img alt="" draggable="false" src="${esc(E.src)}"><canvas class="gs-luz"></canvas><canvas class="gs-vivo"></canvas><div class="gs-cuad"></div><svg class="gs-plano" aria-hidden="true"></svg></div><div class="gs-panel" role="group" hidden></div></div>
-    <div class="gm-bajo"><p class="gm-medidas gs-med" aria-live="polite"></p><button type="button" class="gm-b gs-solo" data-gs="todo" title="Volver a tocarlo todo" hidden></button><label class="gm-chk"><input type="checkbox" data-gv="cuad"${verCuad?' checked':''}>Cuadrícula</label><label class="gm-chk"><input type="checkbox" data-gv="luz"${verLuz?' checked':''}>Ver la luz</label><label class="gm-chk"><input type="checkbox" data-gley="yo">Leyenda</label>
+    <div class="gm-bajo"><p class="gm-medidas gs-med" aria-live="polite"></p><button type="button" class="gm-b gs-solo" data-gs="todo" title="Volver a tocarlo todo" hidden></button><label class="gm-chk"><input type="checkbox" data-gv="cuad"${verCuad?' checked':''}>Cuadrícula</label><label class="gm-chk"><input type="checkbox" data-gv="luz"${verLuz?' checked':''}>Ver la luz</label><label class="gm-chk"><input type="checkbox" data-gley="yo">Leyenda</label><label class="gm-chk" title="El fondo animado y los efectos de todo el mapa. Solo cambia lo que ves tú"><input type="checkbox" data-gv="med"${verMed?' checked':''}>Efectos</label>
       <div class="gm-zoom" role="group" aria-label="Deshacer y zoom"><button type="button" class="gm-b" data-gs="des" aria-label="Deshacer" title="Deshacer (Ctrl+Z)">${ic('undo')}</button><button type="button" class="gm-b gs-re" data-gs="reh" aria-label="Rehacer" title="Rehacer (Ctrl+Y)">${ic('undo')}</button>
       <button type="button" class="gm-b" data-gs="menos" aria-label="Alejar" title="Alejar (−)">−</button><button type="button" class="gm-b" data-gs="mas" aria-label="Acercar" title="Acercar (+)">+</button><button type="button" class="gm-b" data-gs="ajusta" title="Ver el mapa entero (0)">Ajustar</button></div></div>`;
   lienzo(q('.gs-lienzo'));herr('mano');pinta();requestAnimationFrame(ajusta);
@@ -286,6 +309,35 @@ function anima(){
   cv.hidden=!v;if(v)lienzoV.l.pon(v,{w:E.w/c,h:E.h/c,x:E.c.offx/c,y:E.c.offy/c});else{lienzoV.l.fin();lienzoV=null;}
   return !!v;
 }
+/* los vídeos: el fondo, sobre la imagen del mapa; los objetos y los efectos, sobre el lienzo de lo que se mueve */
+let medV=null;
+function videos(){
+  const h=q('.gs-hoja'),c=E.c.casilla,m=Plano.medios(verMed?E.p:{...E.p,vid:null,enc:null},{W:E.w/c,H:E.h/c,X:E.c.offx/c,Y:E.c.offy/c,todos:true,como});
+  q('[data-gv="med"]').closest('label').hidden=!E.p.vid&&!Plano.encima(E.p).length;
+  if(medV&&(medV.h!==h||!m)){medV.e.quita();medV=null;}if(!m)return;
+  if(!medV){medV={h,e:MapaVideo.estratos({quieto:()=>PREFS.efectos===false||!E||!!E.p.quieto})};const {fondo,medio,sobre}=medV.e.el;h.querySelector('img').after(fondo);h.querySelector('.gs-vivo').after(medio,sobre);}
+  medV.e.pon(m);
+}
+/* su apartado: el fondo animado y los efectos de todo el mapa, de abajo arriba */
+function movs(){
+  const u=q('.gs-mov'),{vid}=E.p,L=Plano.encima(E.p),nom=x=>esc(medioNombre(x.u)||'Vídeo');
+  const fila=(a,n,d,i)=>`<li><button type="button" class="gs-nom" data-gs="${a}" data-i="${i}" title="Cambiar"><span class="noi18n">${n}</span>${d?` <small>${d}</small>`:''}</button><button type="button" class="gm-b" data-gs="quita${a}" data-i="${i}" aria-label="Quitar: ${n}" title="Quitar">${ic('trash')}</button></li>`;
+  const h=`<h4>Fondo animado</h4>${vid?`<ul class="gs-enc">${fila('fondo',nom(vid),'',0)}</ul>`:`<p class="gm-nota">Un vídeo o un GIF del mismo mapa, encima de su imagen.</p><button type="button" class="gm-b" data-gs="fondo">Poner un fondo animado…</button>`}
+    <h4>Efectos sobre todo el mapa</h4>${L.length?`<ul class="gs-enc">${L.map((x,i)=>fila('enc',esc(x.n),[x.b?'bajo las fichas':'',x.o?x.o+' %':''].filter(Boolean).join(' · '),i)).join('')}</ul>`:'<p class="gm-nota">Lluvia, niebla, ceniza… con un GIF o un vídeo con transparencia.</p>'}
+    <button type="button" class="gm-b" data-gs="enc"${L.length>=Plano.MAX.enc?` disabled title="Como mucho, ${Plano.MAX.enc}"`:''}>Añadir un efecto…</button>`;
+  if(u._h!==h){const f=u.contains(document.activeElement);u._h=h;u.innerHTML=h;if(f)u.querySelector('button').focus({preventScroll:true});}
+}
+// los dos abren la ventana de medios-mapa.js; mientras tanto el mapa puede haber cambiado
+async function pideFondo(){
+  const id=E.id,x=E.p.vid,r=await pideMedio(x?'Cambiar el fondo animado':'Poner un fondo animado',x);if(!r||!E||E.id!==id)return;
+  verMed=true;q('[data-gv="med"]').checked=true;cambio(Plano.norm({...E.p,vid:{u:r.u,v:r.v}}));
+  if(Math.abs(r.w/r.h/(E.w/E.h)-1)>.03)toast('Ese vídeo no tiene la misma forma que el mapa: se estira para taparlo entero, y las paredes y la cuadrícula pueden no cuadrar',9000);
+}
+async function pideEfecto(b){
+  const id=E.id,i=b.dataset.i===undefined?-1:+b.dataset.i,x=Plano.encima(E.p)[i],r=await pideMedio(x?'Cambiar el efecto':'Añadir un efecto a todo el mapa',x,{ef:true});if(!r||!E||E.id!==id)return;
+  const L=[...Plano.encima(E.p)],n={u:r.u,v:r.v,n:r.n,o:r.o,m:r.m,b:r.b};if(x)L[i]=n;else L.push(n);
+  verMed=true;q('[data-gv="med"]').checked=true;cambio(Plano.norm({...E.p,enc:L}));
+}
 function pinta(){
   if(!E||!q('.gs-hoja'))return;
   const m=tab(),c=E.c.casilla,s=q('.gs-plano'),mov=g&&g.mvt;
@@ -293,7 +345,7 @@ function pinta(){
   s.setAttribute('viewBox',`${-E.c.offx/c} ${-E.c.offy/c} ${E.w/c} ${E.h/c}`);
   const no=vis().no,fl=(c,k)=>fuera(c,k)?' gs-flojo':'',T=(mov?mov.quietas:E.p.m).filter(t=>!no.has(Plano.capaT(t))),lejos=t=>fuera(Plano.capaT(t),Plano.tipoT(t));   // las paredes de un vértice que se arrastra van aparte (encima)
   s.innerHTML=(no.has('Habitaciones')?[]:E.p.z).map((z,i)=>`<g class="gs-z${z.luz===''?'':' l'+z.luz}${fl('Habitaciones','z')}"><rect x="${z.x}" y="${z.y}" width="${z.w}" height="${z.h}"/><text x="${z.x+z.w/2}" y="${z.y+z.h/2}" font-size="${Math.min(.8,z.w/Math.max(4,z.n.length)*1.5)}">${esc(z.n||String(i+1))}</text></g>`).join('')
-    +Plano.svgCosas(E.p,{todos:true,vivo:anima(),como})+`<g class="gs-flojo">${Plano.svg(T.filter(lejos))}</g>`+Plano.svg(T.filter(t=>!lejos(t)))
+    +Plano.svgCosas(E.p,{todos:true,vivo:anima(),medios:true,como})+`<g class="gs-flojo">${Plano.svg(T.filter(lejos))}</g>`+Plano.svg(T.filter(t=>!lejos(t)))
     +'<g class="gs-g-luz"></g>'+(g&&g.foto?'':Plano.leyendaEn(E.p,-E.c.offx/c,-E.c.offy/c,E.w/c,E.h/c))+'<g class="gs-g-sel"></g><g class="gs-g-pre"></g>';
   vivo();
   const pu=E.p.m.filter(t=>Plano.PUERTAS.includes(t[0])).length,ve=E.p.m.filter(t=>t[0]==='v').length,L=E.p.l.length;
@@ -308,7 +360,8 @@ function pinta(){
   q('[data-gc="propia"]').checked=E.c.propia;
   const nc=m.cols+' × '+m.filas,cono=E.p.cono??Plano.CONO,nl=E.p.l.length+E.p.z.length+E.p.m.length+Plano.cosas(E.p).length+Plano.efectos(E.p).length;
   for(const [k,v] of [['mapa',nl||'Vacío'],['salas',E.p.z.length||'Ninguna'],['luz',Plano.LUCES[E.p.amb]+' · '+(cono===360?'Alrededor':cono+'°')],['dib',Plano.ESTILOS.find(x=>x.id===Plano.estilo(E.p)).n],['cuad',nc]])q(`[data-gsev="${k}"]`).textContent=v;
-  salas();capas();
+  const en=Plano.encima(E.p).length;q('[data-gsev="mov"]').textContent=E.p.quieto?'Parado':[E.p.vid?'Fondo':'',en?`${en} ${en===1?'efecto':'efectos'}`:''].filter(Boolean).join(' · ');
+  videos();movs();salas();capas();
 }
 // lo que va encima del plano (las luces, lo elegido y lo que se va a poner), sin volver a dibujar el resto
 function encima(){
@@ -407,10 +460,10 @@ function salas(){
 }
 const sel=(k,v,L,et)=>`<label>${et}<select data-go="${k}">${L.map(([x,n])=>`<option value="${x}"${String(x)===String(v)?' selected':''}>${n}</option>`).join('')}</select></label>`;
 /* el catálogo de objetos: los dibujos por grupos, con el estilo del mapa, y un buscador. Un popover: Esc o pulsar fuera lo cierran */
-const muestra=k=>k==='texto'?'<span class="gs-aa" aria-hidden="true">Aa</span>':`<svg class="gs-mini" viewBox="-.56 -.56 1.12 1.12" aria-hidden="true">${Plano.icono(k,Plano.estilo(E.p),true)}</svg>`;
+const muestra=k=>k==='texto'?'<span class="gs-aa" aria-hidden="true">Aa</span>':ObjetosMapa.esVideo(Plano.elemento(k))&&ObjetosMapa.direccion(Plano.elemento(k).u)?`<video class="gs-mini" muted playsinline preload="metadata" aria-hidden="true" src="${esc(ObjetosMapa.direccion(Plano.elemento(k).u))}#t=0.1"></video>`:`<svg class="gs-mini" viewBox="-.56 -.56 1.12 1.12" aria-hidden="true">${Plano.icono(k,Plano.estilo(E.p),true)}</svg>`;
 function catalogo(b){
   const c=q('.gs-cat'),r=b.getBoundingClientRect(),MIOS=objetosPropios();
-  c.innerHTML=`<label class="gm-campo">Buscar un objeto<input type="search" class="gs-busca" data-gs-catb autocomplete="off"></label><button type="button" class="gm-b gs-prop" data-gs="ponprop">Añadir de internet…</button>`+ObjetosMapa.GRUPOS.map(g=>`<section><h4>${g}</h4><div>${MIOS.filter(x=>x.g===g).map(x=>`<div class="gs-mio"><button type="button" class="gs-ob" data-gs="ponob" data-k="${x.id}" data-t="${esc(sinAcentos(x.n))}" aria-pressed="${E.herr!=='efecto'&&x.id===O.cosa.k}">${muestra(x.id)}<span class="noi18n">${esc(x.n)}</span></button><button type="button" class="gs-mio-c" data-gs="ponprop" data-k="${x.id}" aria-label="Cambiar o quitar: ${esc(x.n)}" title="Cambiar o quitar">⋯</button></div>`).join('')+Plano.ELEMENTOS.filter(x=>x.g===g).map(x=>`<button type="button" class="gs-ob" data-gs="ponob" data-k="${x.id}" data-t="${esc(sinAcentos(x.n))}" aria-pressed="${E.herr!=='efecto'&&x.id===O.cosa.k}"${x.s?' title="Macizo: tapa la vista y el paso"':x.oc?' title="Nace oculto a los jugadores: solo lo ves tú"':''}>${muestra(x.id)}${x.oc?`<i class="gs-oc">${mpIcono.oculto}</i>`:''}<span>${x.n}</span></button>`).join('')}</div></section>`).join('')+`<section><h4>Efectos en casillas</h4><div>${Plano.EFECTOS.map(x=>`<button type="button" class="gs-ob" data-gs="ponfx" data-k="${x.id}" data-t="efecto ${esc(sinAcentos(x.n))}" aria-pressed="${E.herr==='efecto'&&x.id===O.efecto.k}">${muestra(x.id)}<span>${x.n}</span></button>`).join('')}</div></section>`+'<p class="gm-nota" data-gs-catn hidden>Ningún objeto se llama así.</p>';
+  c.innerHTML=`<label class="gm-campo">Buscar un objeto<input type="search" class="gs-busca" data-gs-catb autocomplete="off"></label><button type="button" class="gm-b gs-prop" data-gs="ponprop">Añadir imagen o vídeo…</button>`+ObjetosMapa.GRUPOS.map(g=>`<section><h4>${g}</h4><div>${MIOS.filter(x=>x.g===g).map(x=>`<div class="gs-mio"><button type="button" class="gs-ob" data-gs="ponob" data-k="${x.id}" data-t="${esc(sinAcentos(x.n))}" aria-pressed="${E.herr!=='efecto'&&x.id===O.cosa.k}">${muestra(x.id)}<span class="noi18n">${esc(x.n)}</span></button><button type="button" class="gs-mio-c" data-gs="ponprop" data-k="${x.id}" aria-label="Cambiar o quitar: ${esc(x.n)}" title="Cambiar o quitar">⋯</button></div>`).join('')+Plano.ELEMENTOS.filter(x=>x.g===g).map(x=>`<button type="button" class="gs-ob" data-gs="ponob" data-k="${x.id}" data-t="${esc(sinAcentos(x.n))}" aria-pressed="${E.herr!=='efecto'&&x.id===O.cosa.k}"${x.s?' title="Macizo: tapa la vista y el paso"':x.oc?' title="Nace oculto a los jugadores: solo lo ves tú"':''}>${muestra(x.id)}${x.oc?`<i class="gs-oc">${mpIcono.oculto}</i>`:''}<span>${x.n}</span></button>`).join('')}</div></section>`).join('')+`<section><h4>Efectos en casillas</h4><div>${Plano.EFECTOS.map(x=>`<button type="button" class="gs-ob" data-gs="ponfx" data-k="${x.id}" data-t="efecto ${esc(sinAcentos(x.n))}" aria-pressed="${E.herr==='efecto'&&x.id===O.efecto.k}">${muestra(x.id)}<span>${x.n}</span></button>`).join('')}</div></section>`+'<p class="gm-nota" data-gs-catn hidden>Ningún objeto se llama así.</p>';
   c.showPopover();const w=c.offsetWidth;c.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left))+'px';c.style.top=r.bottom+6+'px';c.style.maxHeight=Math.max(240,innerHeight-r.bottom-90)+'px';
   c.querySelector('input').focus();
 }
@@ -717,7 +770,7 @@ async function desdeTablero(id){
 function portada(){   // sin mapa abierto: la lista
   if(!V())return;
   q('[data-gs-pie]').innerHTML='';q('[data-gs-izq]').innerHTML=plantIzq();lista();
-  q('[data-gs-der]').innerHTML=`<div class="gs-vacio"><p><b>Elige un mapa</b> para definir sus paredes, puertas, ventanas, luces y objetos, o añade uno.</p><p>También puedes soltar aquí una imagen o pegarla con Ctrl+V.</p></div>`;
+  q('[data-gs-der]').innerHTML=`<div class="gs-vacio"><p><b>Elige un mapa</b> para definir sus paredes, puertas, ventanas, luces y objetos, o añade uno.</p><p>También puedes soltar aquí una imagen o un vídeo, o pegarlos con Ctrl+V.</p></div>`;
 }
 function duplica(id){
   const it=cpGet(id);if(!it)return;const c=it.campos,n=Notas.norm({tipo:'handout',nombre:`${cpName(it)} (copia)`.slice(0,80),img:imagenDe(it),campos:{doc:'Mapa',cuadricula:c.cuadricula,plano:c.plano}});
@@ -738,6 +791,7 @@ const ACC={
   pc:()=>q('.gs-file').click(),web:pideUrl,app:b=>mtMenuAbre(b,'¿Qué suelo quieres?',PlantillasMapa.LISTA.map(p=>({t:p.n,img:PlantillasMapa.mini(p.id),fn:()=>deLaApp(p)}))),generar:()=>{location.hash='#generador';},menu:menuMapa,quitaluz:()=>{quitaElegido();q('.gs-lienzo').focus({preventScroll:true});},sincolor:()=>cambio(Plano.cambiaLuz(E.p,E.sel,{c:null})),quitaojo:()=>{E.ojo=null;if(E.herr==='ojo')herr('mano');else vivo();q('.gs-lienzo').focus({preventScroll:true});},gira:()=>{O.cosa.g=(O.cosa.g+45)%360;toast(`Girado ${O.cosa.g}°`);},
   pliega:b=>pasa(vis().pl,b.dataset.c),capave:b=>pasa(vis().no,b.dataset.c),capabl:b=>pasa(vis().bl,b.dataset.c),halla:b=>halla(b.dataset.c,b.dataset.k),jug:b=>jugadores(b.dataset.c,b.dataset.k),quitatipo:quitaDe,todo:()=>{vis().f=null;pinta();},
   catalogo,nacecon:naceCon,suobjeto:()=>{const i=Plano.fuegoDe(E.p,E.p.l[E.sel]),o=Plano.cosas(E.p)[i];if(o){elige({ob:i});setTimeout(()=>{if(E)menu({ob:i},enPantalla(o.x,o.y));});}},ponob:b=>eligeObjeto(b.dataset.k),ponprop:propio,ponfx:b=>eligeEfecto(b.dataset.k),abre:b=>ve(b.dataset.id),cierra,h:b=>herr(E.herr===b.dataset.h?'mano':b.dataset.h),des:()=>deshace(),reh:()=>deshace(true),mas:()=>zoom(1.4),menos:()=>zoom(1/1.4),ajusta,detecta,
+  fondo:pideFondo,quitafondo:()=>cambio(Plano.norm({...E.p,vid:null})),enc:pideEfecto,quitaenc:b=>cambio(Plano.norm({...E.p,enc:Plano.encima(E.p).filter((_,i)=>i!==+b.dataset.i)})),
   quitasala:b=>cambio(Plano.quitaZona(E.p,+b.dataset.i)),explora:()=>usa(true),combate:()=>usa(false),
 };
 function opcion(t){
@@ -770,18 +824,18 @@ function engancha(){
     if(t.dataset.go)return opcion(t);
     if(t.dataset.gx)return delPanel(t);
     if(t.dataset.gvi)return cambio(Plano.norm({...E.p,[t.dataset.gvi]:+t.value}));
-    if(t.dataset.gv){if(t.dataset.gv==='luz')verLuz=t.checked;else verCuad=t.checked;return pinta();}
+    if(t.dataset.gv){if(t.dataset.gv==='luz')verLuz=t.checked;else if(t.dataset.gv==='med')verMed=t.checked;else verCuad=t.checked;return pinta();}
     if(t.dataset.gz){const [k,i]=t.dataset.gz.split('.');return cambio(Plano.cambiaZona(E.p,+i,{[k]:k==='luz'&&t.value!==''?+t.value:t.value}));}
     if(t.dataset.gc==='propia')return cambio(E.p,{...E.c,propia:t.checked});
     if(t.dataset.gc){const v=Number(t.value),k=t.dataset.gc;if(t.value.trim()===''||!Number.isFinite(v)||v<0)return pinta();
       cambio(E.p,k==='cols'?{...E.c,casilla:(E.w-E.c.offx)/Math.max(1,Math.min(200,Math.round(v)))}:{...E.c,[k]:v});}});
   const sirve=e=>!esJug()&&e.dataTransfer&&[...e.dataTransfer.types].some(t=>t==='Files'||t==='text/uri-list');
   R.addEventListener('dragover',e=>{if(sirve(e)){e.preventDefault();e.dataTransfer.dropEffect='copy';}});
-  R.addEventListener('drop',e=>{if(!sirve(e))return;e.preventDefault();const F=[...e.dataTransfer.files].filter(f=>f.type.startsWith('image/'));
-    if(F.length)subeVarios(F);else{const u=(e.dataTransfer.getData('text/uri-list')||'').split(/\r?\n/).find(x=>x&&x[0]!=='#');if(u)deInternet(u);else toast('Suelta una imagen PNG, JPG o WebP');}});
+  R.addEventListener('drop',e=>{if(!sirve(e))return;e.preventDefault();const F=[...e.dataTransfer.files].filter(f=>/^(?:image|video)\//.test(f.type));
+    if(F.length)subeVarios(F);else{const u=(e.dataTransfer.getData('text/uri-list')||'').split(/\r?\n/).find(x=>x&&x[0]!=='#');if(u)deInternet(u);else toast('Suelta una imagen PNG, JPG o WebP, o un vídeo MP4 o WebM');}});
   document.addEventListener('paste',e=>{
     if(curView()!=='mapas'||esJug()||e.target.closest&&e.target.closest('input,textarea,dialog'))return;
-    const F=[...(e.clipboardData&&e.clipboardData.files||[])].filter(f=>f.type.startsWith('image/')),t=e.clipboardData&&e.clipboardData.getData('text/plain').trim();
+    const F=[...(e.clipboardData&&e.clipboardData.files||[])].filter(f=>/^(?:image|video)\//.test(f.type)),t=e.clipboardData&&e.clipboardData.getData('text/plain').trim();
     if(F.length){e.preventDefault();subeVarios(F.map(f=>new File([f],f.name==='image.png'?'Mapa pegado.png':f.name,{type:f.type})));}else if(/^https:\/\/\S+$/i.test(t||'')){e.preventDefault();deInternet(t);}});
   document.addEventListener('keydown',e=>{   // deshacer aquí es del plano, no del combate
     if(!E||curView()!=='mapas'||!(e.ctrlKey||e.metaKey)||e.altKey||!/^[zy]$/i.test(e.key)||e.target.closest&&e.target.closest('input[type=text],input[type=search],input[type=number],textarea,dialog'))return;

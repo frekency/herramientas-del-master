@@ -44,6 +44,13 @@ function pjLlenaCont(f,x){
     if(id){r=Ficha.invGuardar(f,id,cid,{cap,peso:i=>i.peso});if(r.ok)f=r.f;}}
   return f;
 }
+/* Mete en la ficha q unidades de un objeto del compendio, con su peso, sus cargas y lo que lleva dentro si es un contenedor. x: el del compendio o solo {n}, un objeto propio. Devuelve lo que Ficha.invAnadir */
+function pjMeteComp(f,x,q){
+  const mu=/munici/i.test((x.t||'')+' '+x.n)||/^(flecha|virote)$/i.test(x.n),cg=/(\d+)\s+cargas/i.exec(String(x.d||'').replace(/<[^>]+>/g,' '));
+  const ya=f.inventario.some(i=>i.n.toLowerCase()===String(x.n).toLowerCase()),r=Ficha.invAnadir(f,{n:x.n,q,nota:[x.t,x.r].filter(Boolean).join(', ').slice(0,200),peso:objPeso(x)||0,sint:!!x.s,uso:x.uso!=null&&+x.uso>0?Math.min(999,+x.uso):cg?+cg[1]:0,rec:x.rec,mun:mu||!!x.cons,lib:objEsLibro(x),pag:x.pag});   // un libro es un ejemplar propio con su texto: nunca se suma a otro igual
+  if(r.ok&&!ya&&Array.isArray(x.cont)&&x.cont.length&&q===1)r.f=pjLlenaCont(r.f,x);   // un contenedor nuevo llega con lo que lleva dentro
+  return r;
+}
 function pjContDe(i){const x=compFind('objetos',i.n);if(!x)return null;
   if(Number(x.cap)>0)return {cap:Number(x.cap),red:Math.min(100,Math.max(0,Number(x.red)||0))};
   const m=/soporta hasta ([\d.,]+)\s*kg/i.exec(String(x.d||'').replace(/<[^>]+>/g,' '));return m?{cap:parseFloat(m[1].replace(',','.')),red:0}:null;}
@@ -168,4 +175,4 @@ function pjRestHTML(f,dg){
    +'<div class="pjrow"><button type="button" class="btn sm primary" data-act="pjshortdone">'+esc(T('Terminar descanso'))+'</button><button type="button" class="btn sm ghost" data-act="pjshortcancel">'+esc(T('Cancelar'))+'</button></div></div>';
 }
 export function _set_pjMontSel(v){return pjMontSel=v;}
-export {objEsLibro,pjEsLibro,PJ_INV_ORD,PJ_MON_ORO,pjInvOrd,pjInvOrdSet,pjPrecioOro,pjInvOrdenar,pjLlenaCont,pjContDe,pjMontSel,pjPesoDe,pjMonturasHTML,pjInvDiaFila,pjInventarioHTML,pjRestHTML};
+export {objEsLibro,pjEsLibro,PJ_INV_ORD,PJ_MON_ORO,pjInvOrd,pjInvOrdSet,pjPrecioOro,pjInvOrdenar,pjLlenaCont,pjMeteComp,pjContDe,pjMontSel,pjPesoDe,pjMonturasHTML,pjInvDiaFila,pjInventarioHTML,pjRestHTML};

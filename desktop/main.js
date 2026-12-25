@@ -1,4 +1,4 @@
-const { app, BrowserWindow, protocol, net, shell, Menu, ipcMain, dialog, clipboard, session, powerSaveBlocker, screen } = require('electron');
+const { app, BrowserWindow, protocol, net, shell, Menu, ipcMain, dialog, clipboard, session, powerSaveBlocker, screen, globalShortcut } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const { Readable } = require('node:stream');
@@ -7,7 +7,9 @@ const { validar, validarAccion } = require('./mesa');
 const auth = require('./auth');
 const actualizador = require('./updater');
 const ajustes = require('./ajustes');
+const atajos = require('./atajos');
 const menus = require('./menus');
+const tomo = require('./tomo');
 const monitores = require('./monitores');
 
 const APP_DIR = path.join(__dirname, 'app');
@@ -136,6 +138,34 @@ ipcMain.handle('shell:despierto', (e, v) => {
   return ajustesApp.despierto;
 });
 
+// El tomo de la campaña: se pide antes dónde guardarlo y, al acabar, se abre con el visor de PDF del equipo
+let componiendo = false;
+ipcMain.handle('shell:tomo', async (e, d) => {
+  if (!delMaster(e) || !d || componiendo) return { error: 'ocupado' };
+  componiendo = true;
+  try {
+    const r = await dialog.showSaveDialog(master, { title: 'Guardar en PDF', defaultPath: path.join(app.getPath('documents'), tomo.nombreArchivo(d.nombre)), filters: [{ name: 'PDF', extensions: ['pdf'] }] });
+    if (r.canceled || !r.filePath) return { cancelado: true };
+    const pdf = await tomo.componer(d, BrowserWindow);
+    try { fs.writeFileSync(r.filePath, pdf); } catch (err) { return { error: ['EBUSY', 'EPERM', 'EACCES'].includes(err.code) ? 'abierto' : 'guardar' }; }
+    shell.openPath(r.filePath);
+    return { ok: true, paginas: tomo.paginas(pdf) };
+  } catch (err) { console.error('tomo:', err.message); return { error: 'pdf' }; } finally { componiendo = false; }
+});
+
+// Atajos globales: aunque la app no esté delante. Aquí solo se registran; qué hace cada uno lo decide la página del máster (js/solo-app/atajos.js)
+let teclasOcupadas = [];
+const teclas = atajos.crea(globalShortcut, k => { if (master && !master.isDestroyed()) master.webContents.send('shell:atajo', k); });
+const ponerAtajos = () => { teclasOcupadas = teclas.pon(ajustesApp.atajos); };
+ipcMain.handle('shell:atajos', (e, c) => {
+  if (!delMaster(e)) return null;
+  if (c && typeof c === 'object') { ajustesApp.atajos = atajos.normaliza(c); ajustes.guardar(cfgAjustes(), ajustesApp); ponerAtajos(); }
+  return { ...ajustesApp.atajos, ocupadas: teclasOcupadas };
+});
+ipcMain.handle('shell:atajos-revisa', (_e, t) => atajos.revisa(t));
+ipcMain.on('shell:atajos-pausa', (e, v) => { if (delMaster(e)) { if (v === true) teclas.quita(); else ponerAtajos(); } });
+app.on('will-quit', () => teclas.quita());
+
 ipcMain.handle('shell:mesa', (e, v) => {
   if (!delMaster(e)) return ajustesApp.mesa;
   ajustesApp.mesa = v === true;
@@ -261,6 +291,11 @@ function registrarMesa() {
     if (v.tipo === 'dados') {
       // una tirada es un hecho puntual: no sustituye lo que se está viendo ni se recuerda al reabrir la ventana
       mandar(mesas.get(id), v);
+      return;
+    }
+    if (v.tipo === 'momento') {
+      // la presentación de un jefe, un crítico, la victoria: igual, un instante. Solo en ventanas ya abiertas
+      for (const i of destinos) { const m = mesas.get(i); if (m) mandar(m, v); }
       return;
     }
     if (v.tipo === 'telon') {
@@ -406,7 +441,7 @@ function registrarSonidosWeb() {
 }
 // Un mapa de internet para la sección «Mapas»
 function registrarMapas() {
-  ipcMain.handle('mapas:bajar', (e, url) => (delMaster(e) ? bajarMapa.bajar(url, fetch) : { ok: false, error: 'origen' }));
+  ipcMain.handle('mapas:bajar', (e, url, video) => (delMaster(e) ? bajarMapa.bajar(url, fetch, video === true) : { ok: false, error: 'origen' }));
 }
 const TIPOS_AUDIO = { '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.oga': 'audio/ogg', '.opus': 'audio/ogg', '.wav': 'audio/wav', '.m4a': 'audio/mp4', '.aac': 'audio/aac', '.flac': 'audio/flac',
   '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.webm': 'video/webm', '.ogv': 'video/ogg', '.gif': 'image/gif', '.webp': 'image/webp', '.png': 'image/png', '.apng': 'image/apng', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.avif': 'image/avif' };
@@ -457,6 +492,7 @@ app.whenReady().then(() => {
 
   ajustesApp = ajustes.leer(cfgAjustes());
   aplicarDespierto();
+  ponerAtajos();
   monitores.leerMonitores().then(l => { fichas = l; avisarMedidas(); });
   // Corrector en español donde el sistema lo ofrezca (en macOS lo decide el sistema)
   try { const s = session.defaultSession; if (s.availableSpellCheckerLanguages.includes('es-ES')) s.setSpellCheckerLanguages(['es-ES']); } catch { /* sin corrector */ }

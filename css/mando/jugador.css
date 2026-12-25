@@ -1,0 +1,28 @@
+/* El móvil de un jugador (jugador.html). Encima de css/mando/mando.css: misma paleta de cuero y latón */
+#pag{max-width:640px;gap:20px}
+#pag h2{font-size:24px;line-height:1.2;overflow-wrap:anywhere}#pag h3{margin:0 0 8px}
+.jel ul{display:grid;gap:10px;margin-top:16px}
+.jpj{width:100%;min-height:64px;justify-content:space-between;text-align:left;border-color:var(--c)}
+.jpj b,.jpj small{display:block;overflow-wrap:anywhere}.jpj b{font-size:18px}.jpj small{color:var(--suave);font-weight:500}.jpj em{flex:none;font-style:normal;font-size:14px;color:var(--laton)}
+.jesp{margin-top:12px;padding:10px 12px;border:1px solid var(--laton);border-radius:8px}
+.jcab{display:flex;align-items:center;gap:14px}.jcab img{width:76px;height:76px;flex:none;object-fit:cover;object-position:top;border-radius:10px;border:2px solid var(--c);background:var(--papel)}.jcab p{color:var(--suave)}
+.jvida{display:grid;gap:8px}.jvida b{font-size:34px;line-height:1;font-variant-numeric:tabular-nums}.jvida em{font-style:normal;color:#8fc0ff}.jvida .pgb{height:12px;border-radius:6px}.jvida .chs{margin:0}
+.jnotas{display:grid;gap:8px}.jnotas .bt{width:100%;justify-content:flex-start;text-align:left}.jnotas .bt span{flex:1;min-width:0;overflow-wrap:anywhere}.jnotas small{color:var(--laton)}
+.jdat{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:12px 16px}.jdat dt{display:block;font-size:14px;font-weight:500;color:var(--suave)}.jdat dt::after{content:none}.jdat dd{display:block;color:var(--fg);font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.jcar{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.jcar th,.jcar td{height:40px;text-align:center;border-bottom:1px solid var(--linea)}.jcar thead th{height:auto;padding-bottom:4px;font-size:14px;font-weight:500;color:var(--suave)}.jcar tbody th{text-align:left}
+.jusos li,.jhab li{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px;border-bottom:1px solid var(--linea)}.jusos span,.jhab span{min-width:0;overflow-wrap:anywhere}.jusos b,.jhab b{font-variant-numeric:tabular-nums}.jusos small{color:var(--suave)}
+.jhab{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));column-gap:24px}.jhab+.nota{margin-top:8px}.si,.si b{color:var(--laton);font-weight:700}
+#nota{width:100%;max-width:none;height:100dvh;max-height:none;margin:0;padding:calc(env(safe-area-inset-top,0px) + 20px) calc(var(--sd) + 18px) calc(var(--sb) + 16px) calc(var(--si) + 18px);border:0;background:#15110d;color:var(--fg)}
+#nota[open]{display:flex;flex-direction:column;gap:14px}
+#nota>.bt{flex:none;width:100%;max-width:640px;min-height:56px;margin:0 auto;background:var(--laton);color:#1d1813;border-color:var(--laton);font-size:18px}
+.jn{flex:1;min-height:0;overflow:auto;width:100%;max-width:640px;margin:0 auto}.jn h2{font-size:26px;line-height:1.2;color:var(--laton);text-wrap:balance;outline:none;overflow-wrap:anywhere}.jn p{margin-top:12px;font-size:19px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}.jn img{display:block;max-width:100%;max-height:60dvh;margin:14px auto 0;border-radius:8px}
+.jn.tapada{display:grid;place-content:center;justify-items:center;text-align:center}.jn.tapada .ic{width:72px;height:72px;margin-bottom:16px;color:var(--laton);stroke-width:1.2}
+/* la tirada que pide el máster */
+#pide{position:sticky;bottom:0;z-index:5;display:grid;gap:10px;justify-items:center;width:min(100%,640px);max-height:70dvh;margin:0 auto;padding:16px calc(var(--sd) + 16px) calc(var(--sb) + 16px) calc(var(--si) + 16px);overflow:auto;text-align:center;background:var(--papel);border:1px solid var(--laton);border-radius:12px 12px 0 0;box-shadow:0 -10px 30px rgb(0 0 0/.55)}
+#pide h2{font-size:24px;line-height:1.2;color:var(--laton);overflow-wrap:anywhere;text-wrap:balance}.pi-t{font-size:18px;overflow-wrap:anywhere}.pi-d{color:var(--suave)}.pi-s{padding:2px 12px;border-radius:6px;background:#6e2a24;font-weight:700}
+#pide .lat{width:100%;min-height:60px;font-size:20px}#pide .rueda{margin:0;min-height:60px}
+.pi-r{display:grid;justify-items:center;gap:2px;font-weight:700}.pi-r strong{font-size:60px;line-height:1;font-variant-numeric:tabular-nums}.pi-r.si span{color:#a5e3b8}.pi-r.no span{color:#ffb3ab}
+.jent{margin-top:18px}.jent a{color:var(--laton)}
+#nota>.otro{background:none;color:var(--fg);border-color:var(--linea)}
+.jresp{margin-top:24px;padding-top:4px;border-top:1px solid var(--linea)}.jops{display:grid;gap:8px}.jop{width:100%;min-height:54px;justify-content:flex-start;text-align:left;overflow-wrap:anywhere}
+.jresp label{display:block;margin-top:14px;color:var(--suave)}.jresp textarea{display:block;width:100%;margin-top:6px;padding:10px;background:var(--papel);color:var(--fg);border:1px solid var(--suave);border-radius:8px;font:inherit;font-size:17px}.jresp .nota{font-size:14px;margin-top:10px}

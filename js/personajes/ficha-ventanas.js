@@ -315,7 +315,7 @@ function pjExportHTML(){
    +'<label>'+esc(T('Formato'))+'<select data-pjx="formato"><option value="md"'+(o.formato==='md'?' selected':'')+'>Markdown</option><option value="json"'+(o.formato==='json'?' selected':'')+'>JSON ('+esc(T('para importar'))+')</option></select></label>'
    +(o.formato==='json'?'<label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" data-pjx="registro"'+(o.registro?' checked':'')+'> '+esc(T('Incluir el registro de cambios'))+'</label>':'')+'</div>'
    +'<textarea readonly id="pjx-txt" aria-label="'+esc(T('Exportar'))+'">'+esc(Ficha.exportar(s.f,o))+'</textarea>'
-   +'<div class="pjrow"><button type="button" class="btn primary" data-act="pjcopy">'+esc(T('Copiar'))+'</button><button type="button" class="btn" data-act="pjdl">'+esc(T('Descargar'))+'</button></div>';
+   +'<div class="pjrow"><button type="button" class="btn primary" data-act="pjcopy">'+esc(T('Copiar'))+'</button><button type="button" class="btn" data-act="pjdl">'+esc(T('Descargar'))+'</button><button type="button" class="btn" data-act="pjprint">'+esc(T('Hoja en PDF'))+'…</button></div>';
 }
 var pjExp={idioma:'es',formato:'md',registro:false};
 function pjImportHTML(){

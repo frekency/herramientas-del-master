@@ -1,0 +1,23 @@
+/* ===== Tiras que se deslizan de lado (a cualquier ancho; en la app y en mando.html) =====
+   Una fila de pestañas o de marcas que no cabe se desliza, y se ve: un velo y un botón de latón con la flecha en el lado donde queda algo.
+   js/libro/tiras.js pone data-tira="izq", "der" o "izq der". En las tablas anchas la flecha es un elemento aparte (.tira-f).
+   :is(#pg#pg,…) da peso a la regla sin repetir los ámbitos de cada libro ===== */
+@media screen{
+:is(#pg#pg,[data-tira])::before,:is(#pg#pg,[data-tira])::after{content:"";position:sticky;z-index:5;flex:0 0 34px;align-self:center;width:34px;height:44px;pointer-events:none;opacity:0;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Ccircle cx='13' cy='13' r='12' fill='%23d4b06a' stroke='%236b5630' stroke-width='1.5'/%3E%3Cpath d='M10.5 7.5 16 13l-5.5 5.5' fill='none' stroke='%232a1f0c' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 1px center/24px 24px no-repeat,
+    linear-gradient(90deg,transparent,rgb(24 18 12/.92) 62%)}
+:is(#pg#pg,[data-tira])::after{right:0;margin-left:calc(-34px - var(--tira-hueco,4px))}   /* sin ocupar sitio: ni su ancho ni el hueco (gap) de la tira */
+:is(#pg#pg,[data-tira])::before{left:0;margin-right:calc(-34px - var(--tira-hueco,4px));transform:scaleX(-1)}
+:is(#pg#pg,.gc-apartados,.cpt,.gk-chips){--tira-hueco:6px}
+:is(#pg#pg,.gk-acciones,.tipos){--tira-hueco:8px}
+:is(#pg#pg,#nav[data-tira]){--tira-hueco:0px}
+:is(#pg#pg,.mtlist){--tira-hueco:3px}
+:is(#pg#pg,[data-tira~="der"])::after,:is(#pg#pg,[data-tira~="izq"])::before{opacity:1}
+.tira-f{position:absolute;z-index:4;display:grid;place-items:center;width:30px;height:44px;margin:0;padding:0;border:0;background:none;cursor:pointer}
+.tira-f[hidden]{display:none}
+.tira-f::before{content:"";width:26px;height:26px;border-radius:50%;box-shadow:0 2px 6px rgb(0 0 0/.6);
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Ccircle cx='13' cy='13' r='12' fill='%23d4b06a' stroke='%236b5630' stroke-width='1.5'/%3E%3Cpath d='M10.5 7.5 16 13l-5.5 5.5' fill='none' stroke='%232a1f0c' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/26px no-repeat}
+.tira-f.izq::before{transform:scaleX(-1)}
+}
+@media print{.tira-f{display:none}}

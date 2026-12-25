@@ -3,6 +3,7 @@ import {$,esc,sgn} from '../nucleo/utilidades-iniciales.js';
 import {cleanList,MY} from './bestiario-datos.js';
 import {toast} from '../combate/combate.js';
 import {rich} from './ficha-criatura.js';
+import {separaPerfil} from './perfil-conjuro.js';
 import {activeMods,EKEY,importModule,LBKEY,lsGet,lsSet,mods,offFold,PKEY,SCHOOLS,SKEY} from './modulos.js';
 import {GRP,grpSync} from '../campana/grupos-campana.js';
 import {mdRef,TABLES} from './tablas.js';
@@ -138,16 +139,18 @@ $('#md-urlform').addEventListener('submit',e=>{
     .catch(err=>toast(/fetch|network|Failed/i.test(err.message)?'No he podido descargarlo (el sitio no lo permite). Descárgalo y usa «Cargar archivo».':'No he podido leerlo: '+err.message));
 });
 const spLevel=lv=>lv?T(`Nivel ${lv}`):T('Truco');
+/* cada línea del texto, un párrafo; las filas de una tabla («| a | b |») y las viñetas seguidas van juntas, que si no rich() haría una tabla o una lista de cada una */
+const parrafos=t=>String(t||'').replace(/^• ?/gm,'- ').replace(/\n+/g,'\n\n').replace(/\|\n\n(?=\|)/g,'|\n').replace(/^(- .*)\n\n(?=- )/gm,'$1\n').replace(/\|\n(?=(\|[^\n]*\|)\n\|(?: -{3,} \|)+)/g,'|\n\n').replace(/^\| (\d+)–(\d+) \|/gm,'| $1\u2060–\u2060$2 |');   // «9–10» no se parte
 function spellBody(s,dc){
   if(!s)return '<p class="hint" style="display:block">Este conjuro no está en ningún módulo activo. Actívalo o añade tu copia del libro en <a href="#modulos"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg> Módulos</a> para ver la descripción.</p>';
-  const use=s.use||'',tds=use.match(/TdS\s*(\w+)/i);
+  const {texto,perfil}=separaPerfil(s.d,rich),use=s.use||'',tds=use.match(/TdS\s*(\w+)/i);
   return `${pendBar('conjuros',s)}${s.fl?`<p class="spfl">${esc(s.fl)}</p>`:''}
     <div class="spmeta">${[['Lanzamiento',s.ct,'lanz'],['Alcance',s.rg,'alc'],['Duración',s.dur,'dur'],['Componentes',s.comp,'comp'],['Escuela',SCHOOLS[s.sch],'esc'],['Clases',s.cls.join(', '),'cls'],['Fuente',spellSrcFull(s),'fu']].filter(x=>x[1]).map(([l,v,k])=>k==='fu'
       // la fuente no se parte: «p. 239» con espacio duro; en el libro, si la columna es estrecha, sale la sigla del módulo (spellSrcLabel) y el nombre completo queda en title
       ?`<span data-sp="fu" title="${esc(v)}"><b>${l}</b> <span class="sp-fu-l">${esc(v).replace(/ p\. /g,' p.&nbsp;')}</span><span class="sp-fu-c">${esc(spellSrcLabel(s)).replace(/ p\. /g,' p.&nbsp;')}</span></span>`
       :`<span data-sp="${k}"><b>${l}</b> ${esc(v)}</span>`).join('')}
     ${tds?`<span data-sp="ts"><b>Salvación</b> ${esc(tds[1])}${dc?` · <span class="dc">CD ${dc}</span>`:''}</span>`:''}</div>
-    <div class="spdesc">${rich(s.d.replace(/\n+/g,'\n\n'))}</div>`;
+    <div class="spdesc">${rich(parrafos(texto)).replace(/<\/table>\s*<br>/g,'</table>')}${perfil}</div>`;
 }
 /* Con qué espacio se lanzó el último conjuro de cada personaje: {id → {n, L}}. Mientras dura la sesión de la app, los dados de ese conjuro son los de su espacio, hasta que lance otro o recupere
    el espacio en un descanso (usados: los gastados por nivel) */

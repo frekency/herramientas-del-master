@@ -99,6 +99,7 @@ document.addEventListener('click',e=>{
     case 'up':case 'down':commit(()=>{const o=state.order,i=o.indexOf(c.id),j=act==='up'?i-1:i+1;if(j<0||j>=o.length)return;const curId=o[state.turnIdx];[o[i],o[j]]=[o[j],o[i]];state.turnIdx=o.indexOf(curId);});break;
     case 'origenx':if(!c||!c.origen)break;commit(()=>{MapasTacticos.quitarOrigen(state,c.id);log(`${c.name} ya no lleva la marca de origen`);},'Quitar la marca de origen');break;
     case 'oculto':commit(()=>{c.oculto=!c.oculto;if(!c.oculto&&state.mapa)MapasTacticos.mira(state,state);log(c.oculto?`${c.name} se oculta a los jugadores`:`${c.name} se muestra a los jugadores`);});break;
+    case 'presenta':if(window.__Momentos)window.__Momentos.presenta(c.id);break;   // su entrada en la mesa, con retrato y nombre: solo la app
     case 'reroll':{const id=c.id;tiraIniciativas([false],{quien:c.name,boton:b},([r])=>{const x=get(id);if(x)commit(()=>{x.init=r+(x.initBonus||0);log(`${x.name} tira iniciativa: ${r} → ${x.init}`);});});break;}
     case 'dup':{if(c.mnt){toast('Cada montura y cada transporte sale al mapa una sola vez');break;}const id=c.id,x=hpDados(cTpl(c));   /* la vida por dados de la copia sale de la bandeja; la criatura se copia al parar los dados, tal como esté entonces */
       tiraCriaturas([{hp:x}],{quien:c.name,boton:b},([r])=>{const o=get(id);if(!o)return;

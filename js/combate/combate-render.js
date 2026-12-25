@@ -209,6 +209,7 @@ function renderTodo(){
     if(typeof msMapaCombate==='function'&&msMapaCombate())msCambio();
     mtMesaSync();
   }
+  if(ganchos.momentos)ganchos.momentos();   // la victoria en la mesa (js/solo-app/momentos.js)
   if(ganchos.pinta)ganchos.pinta();   // persecución: pista, turno, participantes y opciones
   evCheck();evRender();
   cbPinta();

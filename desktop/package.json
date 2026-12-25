@@ -1,6 +1,6 @@
 {
   "name": "herramientas-del-master-desktop",
-  "version": "1.173.0",
+  "version": "1.174.0",
   "description": "Herramientas del Máster: app de escritorio para dirigir partidas de D&D 2024",
   "actualizaciones": {
     "provider": "github",
@@ -16,8 +16,8 @@
     "dist:win": "node prepare.mjs --minificar && electron-builder --win",
     "dist:mac": "node prepare.mjs --minificar && electron-builder --mac",
     "dist": "node prepare.mjs --minificar && electron-builder --win --mac",
-    "test": "node --test mesa.test.mjs auth.test.mjs updater.test.mjs ajustes.test.mjs menus.test.mjs monitores.test.mjs bajar-mapa.test.mjs",
-    "test:mac": "node --require ./simular-darwin.cjs --test mesa.test.mjs auth.test.mjs updater.test.mjs ajustes.test.mjs menus.test.mjs monitores.test.mjs bajar-mapa.test.mjs"
+    "test": "node --test mesa.test.mjs auth.test.mjs updater.test.mjs ajustes.test.mjs menus.test.mjs monitores.test.mjs bajar-mapa.test.mjs atajos.test.mjs",
+    "test:mac": "node --require ./simular-darwin.cjs --test mesa.test.mjs auth.test.mjs updater.test.mjs ajustes.test.mjs menus.test.mjs monitores.test.mjs bajar-mapa.test.mjs atajos.test.mjs"
   },
   "devDependencies": {
     "electron": "45.4.1",
@@ -41,6 +41,8 @@
       "sonidos-web.js",
       "bajar-mapa.js",
       "ajustes.js",
+      "atajos.js",
+      "tomo.js",
       "menus.js",
       "monitores.js",
       "package.json",

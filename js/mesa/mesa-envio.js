@@ -21,13 +21,13 @@ function apunta(p){   // el mismo reparto que hace desktop/main.js con las venta
   else if(p.tipo==='iniciativa'){
     if(concreta)ult(num(p.ventana)).ini=p;else COMUN.ini=p;
     if(p.abrir)ult(num(p.ventana)).mesa=p;}
-  else if(p.tipo!=='dados'&&p.tipo!=='sonidogen')for(const n of dest){const u=ult(n);u.mesa=p;if(p.tipo==='limpiar')u.ini=null;}
+  else if(!['dados','sonidogen','momento'].includes(p.tipo))for(const n of dest){const u=ult(n);u.mesa=p;if(p.tipo==='limpiar')u.ini=null;}
 }
 function mesaEnvia(p){
   const S=shell();if(!S||!p)return;
   apunta(p);
   if(p.ventana!=='todas'&&DISP.has(num(p.ventana))){   // solo para un dispositivo: Electron no debe abrir una ventana
-    if(p.tipo==='dados'&&alDado)alDado(num(p.ventana),p);
+    if((p.tipo==='dados'||p.tipo==='momento')&&alDado)alDado(num(p.ventana),p);
     return;}
   S.enviar(p);
 }

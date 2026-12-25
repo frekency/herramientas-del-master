@@ -28,6 +28,14 @@
 .spmeta b{color:var(--sb-rule)}
 .spmeta .sp-fu-c{display:none}   /* sigla de la fuente: solo en el libro de conjuros, si la columna es estrecha */
 .spdesc{line-height:1.5}
+.spdesc .cmtab :is(th,td){overflow-wrap:normal;word-break:normal}/* .sb parte por donde sea, y en las columnas estrechas cortaba «Percance» o «1d10» */
+/* el perfil de criatura de un conjuro (js/compendio/perfil-conjuro.js): toma la tinta de donde esté */
+.cj-perfil{margin:12px 0 0;padding:10px 0;border-block:2px solid var(--accent)}
+.cj-perfil :is(h4,h5){margin:0;color:var(--accent);font-family:var(--f-display)}.cj-perfil h4{font-size:1.25em}
+.cj-perfil h5{margin:10px 0 4px;font-size:1.05em;border-bottom:1px solid currentColor}
+.cj-perfil p{margin:0 0 4px}
+.cj-pcar{border-collapse:collapse;margin:8px 0;font-variant-numeric:tabular-nums}
+.cj-pcar :is(th,td){padding:2px 6px;border:0;background:none;text-align:center}.cj-pcar thead th{font-size:.75em;font-weight:400}.cj-pcar tbody th{text-align:right;color:var(--accent)}
 .enclist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .enclist li{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:6px 8px 6px 10px}
 .vpage{max-width:1320px;margin:0 auto;padding-block:14px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
@@ -296,7 +304,7 @@
 /* en la barra de arriba, los grupos van separados por una raya; los rótulos se ven en el móvil */
 .rvpg{display:inline-flex;align-items:center;gap:6px;font-size:13px}
 .rvpg input{width:68px}
-.vistabar{position:sticky;top:0;z-index:60;display:flex;gap:12px;align-items:center;justify-content:center;padding:6px 12px;background:var(--accent);color:var(--accent-fg);font-size:14px}
+.vistabar{position:sticky;top:env(safe-area-inset-top,0px);z-index:60;display:flex;gap:12px;align-items:center;justify-content:center;padding:6px 12px;background:var(--accent);color:var(--accent-fg);font-size:14px}
 .vistabar .btn{color:inherit}
 #vistabar .btn,#vistabar select{min-height:30px;padding:3px 12px;border:1px solid currentColor;border-radius:8px;background:rgb(255 255 255/.38);color:var(--accent-fg);font:600 13px/1.2 Inter,system-ui,sans-serif;cursor:pointer}   /* con id: gana a los .btn del tema de cuero, que los dejaban como texto suelto */
 #vistabar .btn:hover,#vistabar select:hover{background:rgb(255 255 255/.6)}

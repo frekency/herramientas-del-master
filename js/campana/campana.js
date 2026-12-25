@@ -257,7 +257,7 @@ function renderCampana(){
 let cpLoaded=false;
 /* A7: filas como las del prototipo: título, debajo la fecha real (sesiones) o lo de siempre (cpMeta), y a la derecha las marcas (acompaña,
    visibilidad) y el chip de estado de la sesión. En una búsqueda, el subtítulo dice además de qué tipo es */
-const gcSubFila=i=>cpQ?T(Notas.SING[i.tipo])+(cpMeta(i)?' · '+cpMeta(i):''):i.tipo==='sesion'?(gcFechaCorta(i.campos.fecha)||T('Sin fecha')):cpMeta(i);
+const gcSubFila=i=>cpQ?T(Notas.SING[i.tipo])+(cpMeta(i)?' · '+cpMeta(i):''):i.tipo==='sesion'?[gcFechaCorta(i.campos.fecha)||T('Sin fecha'),Notas.horaTxt(i.campos)].filter(Boolean).join(' · '):cpMeta(i);
 const gcEstFila=(i,ctx)=>{
   if(i.tipo==='evento'){const s=cpEvEstado(i,ctx);return '<span class="gc-est" data-gcest="ev-'+s.k+'" title="'+esc(s.txt)+'">'+(s.k==='oculto'||s.k==='incompleto'?ic('warn')+' ':'')+esc(s.l)+'</span>';}   // La Crónica: privado, publicado, anunciado o aviso
   const e=i.tipo==='sesion'?String(i.campos.estado||''):'';return e?'<span class="gc-est" data-gcest="'+esc(e.replace(' ','-'))+'">'+esc(T(cpCap(e)))+'</span>':'';};
@@ -363,7 +363,7 @@ function gcResRender(){
   }else if(k==='sesiones'){
     h+='<ul class="cpres noi18n">'+tj('Jugadas',st.jugadas)+tj('Planeadas',st.planeadas)
       +(st.conTiempo?tj('Tiempo total',sesDur(st.minutos),n(st.conTiempo,['sesión con tiempo','sesiones con tiempo']))+tj('Media',sesDur(st.media))+tj('La más larga',sesDur(st.maxima)):'')
-      +tj('Próxima sesión',prox?cpName(prox):T('Sin planear'),prox?(gcFechaCorta(prox.campos.fecha)||T('Sin fecha')):'','ancha')+'</ul>'
+      +tj('Próxima sesión',prox?cpName(prox):T('Sin planear'),prox?[gcFechaCorta(prox.campos.fecha)||T('Sin fecha'),Notas.horaTxt(prox.campos)].filter(Boolean).join(' · '):'','ancha')+'</ul>'
       +(st.conTiempo||jug?'':'<p class="pcsub">'+esc(T('El tiempo de juego solo cuenta en las sesiones iniciadas y finalizadas con los botones.'))+'</p>');
   }else if(k==='campana'){
     if(rl){const fi=Harptos.fecha(Math.floor(rl.inicio/1440));
@@ -470,6 +470,7 @@ function cpField(i,[k,lbl0,kind]){
   if(kind==='gest')return `<label class="f">${T(lbl)}<select data-cpf="campos.${k}"><option value="">—</option>${Notas.GRP_EST.map(o=>`<option value="${o}"${o===v?' selected':''}>${esc(T(cpCap(o)))}</option>`).join('')}</select></label>`;   // estado del grupo (Notas.GRP_EST)
   if(kind==='area'){const sec=/solo máster|secreto/i.test(lbl);return `<label class="f cparea${sec?' cpsecreto':''}"><span>${T(lbl)}${sec?` <em class="cpsolo">${ic('lock')} ${esc(T('solo tú'))}</em>`:''}</span><textarea rows="3" data-cpf="campos.${k}"${pha}>${esc(v)}</textarea></label>`;}
   if(kind==='date')return `<label class="f">${T(lbl)}<input type="date" data-cpf="campos.${k}" value="${esc(v)}"></label>`;
+  if(kind==='time')return `<label class="f">${T(lbl)}<input type="time" data-cpf="campos.${k}" value="${esc(v)}"></label>`;
   if(kind.startsWith('link:')){
     const t=kind.slice(5),hit=Notas.porNombre(CP,v);
     return `<label class="f">${T(lbl)}<span class="cplink"><input type="text" list="cp-dl-${t}" data-cpf="campos.${k}" value="${esc(v)}" placeholder="${esc(T(Notas.SING[t]))}">${hit?`<a class="wl" href="${esc(Notas.href(hit))}" title="${esc(T('Abrir'))}">↗</a>`:''}</span></label>`;

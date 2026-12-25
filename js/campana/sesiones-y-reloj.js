@@ -27,6 +27,7 @@ function cpSesNuevaHTML(){
    +'<label class="f">'+esc(T('Nombre'))+' <small>'+esc(T('(opcional)'))+'</small><input id="ses-nn" maxlength="120" class="noi18n" placeholder="'+esc(T('Sesión')+' '+n)+'"></label>'
    +'<label class="f">'+esc(T('Fecha de la sesión'))+'<input type="date" id="ses-nf" required value="'+cpToday()+'" aria-describedby="ses-nf-a"></label>'
    +'<small class="pcsub" id="ses-nf-a">'+esc(T('Fecha de la próxima sesión'))+'</small>'
+   +'<label class="f">'+esc(T('Hora'))+' <small>'+esc(T('(opcional)'))+'</small><input type="time" id="ses-nh"></label>'
    +'<div class="inline"><button type="button" class="btn primary" data-act="cpsesnueva">'+esc(T('Crear sesión'))+'</button><button type="button" class="btn ghost" data-act="sesclose">'+esc(T('Cancelar'))+'</button></div>'
    +'<hr><p class="pcsub">'+esc(T('¿Tienes la sesión completa en un archivo .json?'))+'</p><div class="inline"><button type="button" class="btn" data-act="sesimport">'+esc(T('Importar sesión desde un archivo'))+'</button></div>';
 }
@@ -91,7 +92,7 @@ function gcResumenTxt(k){
     const st=Notas.estadisticas(CP);
     if(!jug)return n(st.jugadas,['jugada','jugadas'])+' · '+n(st.planeadas,['planeada','planeadas'])+(st.conTiempo?' · '+sesDur(st.minutos)+' '+T('de juego')+' · '+T('media')+' '+sesDur(st.media):'');
     const hoy=cpToday(),p=CP.filter(i=>i.tipo==='sesion'&&i.campos.estado==='planeada'&&(i.campos.fecha||'')>=hoy).sort((a,b)=>(a.campos.fecha||'').localeCompare(b.campos.fecha||''))[0];
-    return n(st.jugadas,['jugada','jugadas'])+(p?' · '+T('próxima')+': '+cpName(p)+(p.campos.fecha?', '+gcFechaCorta(p.campos.fecha):''):'');
+    return n(st.jugadas,['jugada','jugadas'])+(p?' · '+T('próxima')+': '+cpName(p)+(p.campos.fecha?', '+[gcFechaCorta(p.campos.fecha),Notas.horaTxt(p.campos)].filter(Boolean).join(' · '):''):'');
   }
   if(k==='encuentros')return n(PRESETS.length,['encuentro','encuentros']);
   if(k==='opciones'){const a=Notas.activa(CP);return a?T(Notas.enPausa(a)?'Sesión en pausa':'Sesión en curso')+': '+cpName(a):T('Sin sesión activa');}
@@ -137,6 +138,7 @@ function sesFinHTML(a){
   return '<p class="pcsub noi18n"><b>'+esc(cpName(a))+'</b> · '+esc(sesDur(Notas.minutosDe(a,sesAhora())))+'</p>'
    +'<label class="f">'+esc(T('Resumen de lo ocurrido (opcional)'))+'<textarea id="ses-res" rows="7" maxlength="20000" placeholder="'+esc(T('Se guarda en la sesión. Déjalo vacío si no hace falta.'))+'"></textarea></label>'
    +'<label class="f">'+esc(T('Fecha de la próxima sesión (opcional)'))+'<input type="date" id="ses-next" min="'+Notas.fechaDe(sesAhora())+'"></label>'
+   +'<label class="f">'+esc(T('Hora de la próxima sesión (opcional)'))+'<input type="time" id="ses-nexth"></label>'
    +'<label class="chk"><input type="checkbox" id="ses-pub"> '+esc(T('Compartir el resumen con los jugadores'))+'</label>'
    +(relLoad()?'<label class="f">'+esc(T('Días que han pasado en el juego durante la sesión (opcional)'))+'<input type="number" id="ses-dias" min="0" max="3650" value="0" style="width:100px"></label>':'')
    +'<div class="inline"><button type="button" class="btn primary" data-act="sesfin">'+esc(T('Finalizar sesión'))+'</button><button type="button" class="btn ghost" data-act="sesclose">'+esc(T('Seguir jugando'))+'</button></div>';
@@ -163,7 +165,7 @@ function sesActuar(act,id0){
   else if(act==='sesfin'){
     const a=Notas.activa(CP);if(!a){sesCierra();return;}
     const dj=$('#ses-dias')?Math.max(0,Math.floor(+$('#ses-dias').value||0)):0,rl=relLoad(),rf=dj&&rl?Harptos.sumar(rl,dj*1440,'Fin de sesión'):rl;   // fmFin: el reloj con los días que han pasado
-    const r=Notas.finalizarSesion(CP,a.id,{resumen:$('#ses-res').value,compartir:$('#ses-pub').checked,proxima:$('#ses-next').value,ahora:sesAhora(),mundo:sesMundo(rf)});
+    const r=Notas.finalizarSesion(CP,a.id,{resumen:$('#ses-res').value,compartir:$('#ses-pub').checked,proxima:$('#ses-next').value,proximaHora:$('#ses-nexth').value,ahora:sesAhora(),mundo:sesMundo(rf)});
     if(!r.ok){toast(T('No se ha podido finalizar la sesión'));return;}
     if(dj&&rl)relPon(rf);
     sesGuarda(r.items);sesCierra();toast(T($('#ses-res').value.trim()?'Sesión finalizada. El resumen está en la sesión':'Sesión finalizada')+(r.proxima?' · '+T('Próxima sesión planeada'):''));

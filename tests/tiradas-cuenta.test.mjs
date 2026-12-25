@@ -233,7 +233,7 @@ test('historial: modo de visibilidad por campaña en el bloque de tiradas (priva
   assert.match(h,/const histPublicasOn=\(\)=>histEsDM\(\)&&Tiradas\.modo\(histBloque\(\),histCamp\(\)\);/,'el modo sale del bloque de tiradas; sin elegir nada, privadas');
   assert.match(h,/histGuarda\(Tiradas\.ponModo\(histBloque\(\),histCamp\(\),p\)\);/,'cambiar el modo se guarda en el bloque de tiradas, no en las preferencias');
   assert.doesNotMatch(h,/PREFS|SYNC_KEYS\.preferencias|tiradasPub\[/,'el modo ya no viaja con las preferencias');
-  assert.match(h,/pub:histPublicasOn\(\)\}\);/,'cada tirada nueva lleva su visibilidad');
+  assert.match(h,/pub:!e\.priv&&histPublicasOn\(\)\}\);/,'cada tirada nueva lleva su visibilidad, y la que se pide en secreto nunca es pública');
   assert.match(h,/function histModo\(p\)\{\s*if\(!histEsDM\(\)\)return;/);
   assert.match(h,/function histVisAlterna\(id\)\{\s*if\(!histEsDM\(\)\)return;/);
   assert.match(h,/const histCamp=\(\)=>\{const C=Store\.campaigns;return C\.remote\(C\.active\(\)\)\|\|C\.active\(\);\};/,'la clave de campaña es la de la cuenta (igual en todos los dispositivos)');

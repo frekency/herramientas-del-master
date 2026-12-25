@@ -10,6 +10,7 @@ import {loadCatalog} from '../cuenta/catalogo-comunidad.js';
 import {cjRender} from '../personajes/personajes.js';
 import {msRender} from './mesa-estudio-inspector.js';
 import {updRefresca} from '../cuenta/copias.js';
+import {calPinta} from '../cuenta/enlace-calendario.js';
 import {lkPrefs,PREFS} from '../nucleo/descansos-bloqueo-y-aspecto.js';
 /* ---------- El libro «Mesa del máster» («Mi mesa» para el jugador), tanda 1 ----------
    Lo que colgaba de la cinta «Mesa del máster» del catálogo pasa a ser UN libro con la carcasa común (las clases gk- de los libros del compendio,
@@ -104,6 +105,7 @@ function mmPinta(id){
     try{renderAcct();}catch(e){console.warn('renderAcct',e);}
     const con=!!SB_USER,me=$('#mm-cuenta-me'),sin=$('#mm-cuenta-sin');if(me)me.hidden=!con;if(sin)sin.hidden=con;
     const b=$('#ac-apis-btn');if(b)b.hidden=!(window.__AppShell&&window.__AppShell.sonidosWeb)||campNoCrea();   // lo que hacía acOpen: las claves de APIs, solo en la app y solo la cuenta de DM
+    calPinta();
     pfPinta();
   }
   else if(id==='campanas'){try{renderCamps();}catch(e){console.warn('renderCamps',e);}}   // tanda 4: el gestor de campañas

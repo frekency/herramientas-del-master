@@ -5,7 +5,7 @@
 // de solo-app con cargaSoloApp(); en la web no se pide nada, así que no faltan archivos ni salen errores.
 //
 // Qué hace:
-//   · copia index.html, mando.html (con mesa.html, que vive en desktop/), sw.js, manifest.webmanifest, _headers, icons/, vendor/, css/ y js/;
+//   · copia index.html, jugador.html, mando.html (con mesa.html, que vive en desktop/), sw.js, manifest.webmanifest, _headers, icons/, vendor/, css/ y js/;
 //   · deja fuera css/solo-app/ y js/solo-app/;
 //   · quita de index.html lo que esté entre <!--solo-app--> y <!--/solo-app--> (maquetación que solo existe en la app);
 //   · comprueba que nada de la web importa en estático un archivo de solo-app (se rompería la web) y que lo que enlazan index.html y el service worker existe.
@@ -20,7 +20,7 @@ import {fileURLToPath} from 'node:url';
 import {minificaCarpeta, resumen} from './minificar.mjs';
 
 const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const ARCHIVOS = ['index.html', 'mando.html', 'sw.js', 'manifest.webmanifest', '_headers'];
+const ARCHIVOS = ['index.html', 'mando.html', 'jugador.html', 'sw.js', 'manifest.webmanifest', '_headers'];
 const CARPETAS = ['icons', 'vendor', 'css', 'js'];
 const SOLO_APP = ['css/solo-app', 'js/solo-app'];
 

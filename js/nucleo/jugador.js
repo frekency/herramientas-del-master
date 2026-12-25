@@ -29,7 +29,7 @@ function navCombat(){const d=$('#nav-cbpill');if(!d)return;const w=$('main.wrap'
   // con un solo combate en curso, como siempre (la criatura en turno solo si es el mapa táctico en foco); con dos o más, cuántos
   // tanda 5: la píldora va en la cabecera (la placa de latón desde 900 px, también en el móvil), ya no en la barra de secciones ni con el punto rojo
   d.hidden=!en;if(en){const c=state.active?state.creatures[state.turnIdx]:null;d.textContent=cb.n>1?cb.n+' combates en curso':T('Combate')+' · '+T('R')+cb.ronda+(c?' · '+c.name:'');d.title=T('Volver al combate')+' (C)';}}
-const JUG_NO=['combate','explorar','encuentros','mesa','tablas','modulos','revision','cambios-jugadores','generador','mapas','generador-pnj'];   // pantallas que no son para el jugador (mesa, modulos, revision y cambios-jugadores ya son páginas del libro Mesa del máster: siguen aquí para esconderle sus enlaces y su ruta vieja)
+const JUG_NO=['combate','explorar','encuentros','mesa','tablas','modulos','revision','cambios-jugadores','generador','mapas','generador-pnj','minijuegos','puzles'];   // pantallas que no son para el jugador (mesa, modulos, revision y cambios-jugadores ya son páginas del libro Mesa del máster: siguen aquí para esconderle sus enlaces y su ruta vieja)
 const ctabs=()=>esJug()?CTABS.filter(x=>x[0]!=='tablas'):CTABS;   // el jugador ve Criaturas (la ficha, censurada: crCensurada) pero no Tablas
 function jugNav(){   // tanda 5: sin la barra de secciones, lo que depende del rol en la cabecera es la píldora del combate (y los avisos, navRev)
   try{navCombat();}catch{}   // la píldora del combate tampoco es para el jugador

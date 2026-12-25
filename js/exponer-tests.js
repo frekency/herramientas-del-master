@@ -90,8 +90,13 @@ import * as m84 from './mapas/objetos-propios.js';
 import * as m85 from './mapas/webp-animado.js';
 import * as m86 from './combate/sonidos-mapa.js';
 import * as m87 from './mapas/propiedades-objeto.js';
+import * as m88 from './mapas/medios-mapa.js';
+import * as m89 from './generadores/minijuegos.js';
+import * as m90 from './campana/revisar-texto.js';
+import * as m91 from './puzles/puzles.js';
+import * as m92 from './puzles/puzles-datos.js';
 if(window.__HDM_EXPONER===true){
-  for(const m of [m0,m1,m2,m3,m4,m5,m6,m7,m8,m9,m10,m11,m12,m13,m14,m15,m16,m17,m18,m19,m20,m21,m22,m23,m24,m25,m26,m27,m28,m29,m30,m31,m32,m33,m34,m35,m36,m37,m38,m39,m40,m41,m42,m43,m44,m45,m46,m47,m48,m49,m50,m51,m52,m53,m54,m55,m56,m57,m58,m59,m60,m61,m62,m63,m64,m65,m66,m67,m68,m69,m70,m71,m72,m73,m74,m75,m76,m77,m78,m79,m80,m81,m82,m83,m84,m85,m86,m87])for(const n of Object.keys(m)){
+  for(const m of [m0,m1,m2,m3,m4,m5,m6,m7,m8,m9,m10,m11,m12,m13,m14,m15,m16,m17,m18,m19,m20,m21,m22,m23,m24,m25,m26,m27,m28,m29,m30,m31,m32,m33,m34,m35,m36,m37,m38,m39,m40,m41,m42,m43,m44,m45,m46,m47,m48,m49,m50,m51,m52,m53,m54,m55,m56,m57,m58,m59,m60,m61,m62,m63,m64,m65,m66,m67,m68,m69,m70,m71,m72,m73,m74,m75,m76,m77,m78,m79,m80,m81,m82,m83,m84,m85,m86,m87,m88,m89,m90,m91,m92])for(const n of Object.keys(m)){
     if(n.startsWith('_set_')||(Object.prototype.hasOwnProperty.call(window,n)&&!PUENTE_NOMBRES.has(n)))continue;
     const s=m['_set_'+n];
     Object.defineProperty(window,n,{get:()=>m[n],set:typeof s==='function'?v=>{s(v);}:undefined,configurable:true});

@@ -6,10 +6,12 @@ import {PREFKEY} from '../nucleo/impresion.js';
 import {SB,SB_USER} from '../cuenta/campanas-cuentas-y-sincronizacion.js';
 import {webpAnimado} from './webp-animado.js';
 import {camposHace,mandosHace} from './propiedades-objeto.js';
-/* ---------- los objetos del máster: imágenes de internet (PNG, GIF, WebP) en el catálogo de objetos de los mapas ----------
+import {campoMedio,mandosMedio,medioNombre as nombreDe} from './medios-mapa.js';
+/* ---------- los objetos del máster: imágenes (PNG, GIF, WebP) y vídeos (WebM, MP4), de internet o de la carpeta de ambientes de la app, en el catálogo de objetos de los mapas ----------
    - El catálogo (nombre, clase, casillas que ocupa, ajuste del dibujo dentro de ellas, enlace y con qué nace: luz, obstáculo y sonido) va en las preferencias de la cuenta (PREFS.objetos): sale en todas las campañas y dispositivos. Solo se guarda el enlace; la imagen la carga
      quien la enseña. Cada mapa lleva además lo suyo de los que usa (`im` del plano), así que quitar uno del catálogo no lo quita de los mapas.
-   - «Guardar una copia» (opcional): la imagen reducida, por si el enlace deja de ir. Van aparte, en el bloque «objetos» de la cuenta ({id: data URL}; supabase/objetos.sql). Con copia, se usa la
+   - Un vídeo lo reproduce MapaVideo (js/combate/mapa-video-core.js); una imagen, el propio navegador.
+   - «Guardar una copia» (opcional, solo imágenes de un enlace): la imagen reducida, por si el enlace deja de ir. Van aparte, en el bloque «objetos» de la cuenta ({id: data URL}; supabase/objetos.sql). Con copia, se usa la
      copia. Un GIF se convierte en un WebP animado: menos peso y se mueve igual en la mesa y en los dispositivos. No pasa de COPIA caracteres, que es lo que un dispositivo recibe sin volver a comprimir
      (reducida, js/solo-app/mandos-datos.js).
    Quien dibuja no sabe nada de esto: pregunta a ObjetosMapa.elemento, que los conoce desde ObjetosMapa.cuenta. */
@@ -25,7 +27,7 @@ document.addEventListener('error',e=>{const t=e.target;if(t&&t.classList&&t.clas
 addEventListener('online',()=>{for(const t of document.querySelectorAll('image.pl-img')){const x=ObjetosMapa.elemento(t.dataset.k);if(x)t.setAttribute('href',ObjetosMapa.fuente(x));}});
 
 /* ---------- la copia ---------- */
-const ERR={url:'Pega la dirección de una imagen: empieza por https://',pagina:'Esa dirección es de una página, no de la imagen: clic derecho sobre ella y «Copiar dirección de la imagen»',grande:'La imagen pesa demasiado',red:'No se ha podido descargar'};
+const ERR={pagina:'Esa dirección es de una página, no de la imagen: clic derecho sobre ella y «Copiar dirección de la imagen»',grande:'La imagen pesa demasiado',red:'No se ha podido descargar'};
 async function bytes(u){
   const S=window.__AppShell&&window.__AppShell.mapas;
   if(S){const r=await S.bajar(u);if(!r||!r.ok)throw new Error(ERR[r&&r.error]||ERR.red);return new Blob([r.datos],{type:r.tipo});}
@@ -70,7 +72,6 @@ function ponCopia(id,d){
 }
 
 /* ---------- añadir y cambiar ---------- */
-const nombreDe=u=>{try{return decodeURIComponent(new URL(u).pathname.split('/').pop()).replace(/\.\w{2,5}$/,'').replace(/[-_+]+/g,' ').replace(/\s+/g,' ').trim();}catch{return '';}};
 const TAM=[[.5,'0,75 m'],[1,'1,5 m'],[2,'3 m'],[3,'4,5 m'],[4,'6 m'],[6,'9 m'],[8,'12 m']];
 /* la ventana para añadir uno (o cambiar el que se diga). Primero solo el enlace; lo demás sale cuando la imagen ha cargado. En la vista previa, el recuadro es el hueco que ocupa:
    la imagen se agranda con la barra (o la rueda) y se arrastra (o con las flechas) para que lo que se ve llene ese hueco aunque traiga bordes transparentes. Uno que solo está en un mapa vuelve al catálogo. → el objeto, o null si se cancela o se quita */
@@ -78,9 +79,8 @@ function objetoPropio(id){
   const suyo=id&&lista().find(o=>o.id===id),x=suyo||(id?ObjetosMapa.elemento(id):null),C=copias(),A={z:x&&x.z||1,dx:x&&x.dx||0,dy:x&&x.dy||0};
   return new Promise(res=>{
     const d=document.createElement('dialog');d.className='ask op-dlg';d.setAttribute('aria-labelledby','op-t');
-    d.innerHTML=`<form><p class="askt" id="op-t">${x?'Cambiar el objeto':'Añadir un objeto de internet'}</p>
-      <label class="op-c">Dirección de la imagen (PNG, GIF o WebP)<input type="url" name="u" class="askin noi18n" maxlength="480" autocomplete="off" placeholder="https://…" value="${x?esc(x.u):''}"></label>
-      <p class="hint" data-av role="status">Clic derecho sobre la imagen, «Copiar dirección de la imagen», y pégala aquí.</p>
+    d.innerHTML=`<form><p class="askt" id="op-t">${x?'Cambiar el objeto':'Añadir un objeto tuyo'}</p>
+      ${campoMedio(x?x.u:'')}
       <div class="op-mas" hidden><div class="op-pre"><div class="op-ve" tabindex="0" role="group" aria-label="Vista previa: arrastra o usa las flechas para mover el dibujo dentro del hueco"><img alt="" draggable="false" referrerpolicy="no-referrer"><i class="op-hueco"></i></div>
         <label class="op-c"><span>Tamaño del dibujo <output data-z></output></span><input type="range" name="z" aria-label="Tamaño del dibujo, en tanto por ciento" min="25" max="${ObjetosMapa.ZOOM*100}" step="5"></label>
         <p class="hint">El recuadro es lo que ocupa. Arrastra el dibujo para centrarlo.</p><button type="button" class="btn ghost" data-op="reaj">Volver al 100 %</button></div><div class="op-ds">
@@ -90,8 +90,8 @@ function objetoPropio(id){
         <label class="chk" title="Una versión reducida en tu cuenta, por si el enlace deja de funcionar"><input type="checkbox" name="c"${x&&C[x.id]?' checked':''}> Guardar una copia</label></div>
         <details class="op-det"${x&&(x.b||x.lz||x.so)?' open':''}><summary>Luz, obstáculo y sonido</summary><div class="op-ds">${camposHace(x?{luz:x.lz,b:x.b,so:x.so}:{})}<p class="hint">Así nacen los que pongas desde ahora. Los que ya están en un mapa se cambian pulsándolos.</p></div></details></div>
       <div class="inline askrow">${suyo?'<button type="button" class="btn ghost" data-op="quita">Quitar del catálogo</button>':''}<button type="button" class="btn ghost" data-op="no">Cancelar</button><button type="submit" class="btn primary" disabled>${x?'Guardar':'Añadir'}</button></div></form>`;
-    const f=d.firstElementChild,e=f.elements,im=d.querySelector('img'),av=d.querySelector('[data-av]'),mas=d.querySelector('.op-mas'),si=d.querySelector('[type=submit]');
-    let hecho=false,turno=0,url='',tocado=!!x,ocupado=false;
+    const f=d.firstElementChild,e=f.elements,av=d.querySelector('[data-av]'),mas=d.querySelector('.op-mas'),si=d.querySelector('[type=submit]');
+    let im=d.querySelector('.op-ve img'),hecho=false,url='',esV=false,tocado=!!x,ocupado=false;
     // el ajuste del dibujo, sobre un hueco de la mitad de la vista
     const ve=d.querySelector('.op-ve'),hu=d.querySelector('.op-hueco'),tope=(v,a,b)=>Math.round(Math.min(b,Math.max(a,v))*100)/100;
     const ajusta=o=>{Object.assign(A,o);A.z=tope(A.z,.25,ObjetosMapa.ZOOM);A.dx=tope(A.dx,-2,2);A.dy=tope(A.dy,-2,2);const p=A.z*50;
@@ -104,24 +104,22 @@ function objetoPropio(id){
       ve.addEventListener('pointermove',mv);ve.addEventListener('pointerup',ya);ve.addEventListener('pointercancel',ya);});
     ajusta();const H=mandosHace(f);
     const fin=v=>{if(hecho)return;hecho=true;H.fin();res(v);d.close();d.remove();};
-    const prueba=()=>{
-      const u=e.u.value.trim(),t=++turno;url='';si.disabled=true;mas.hidden=true;if(!u){av.textContent='';return;}
-      if(!ObjetosMapa.ENLACE.test(u)){av.textContent=ERR.url;return;}
-      av.textContent='Cargando…';im.onload=()=>{if(t!==turno)return;url=u;av.textContent='';mas.hidden=false;si.disabled=false;if(!tocado)e.n.value=nombreDe(u).slice(0,40);};
-      im.onerror=()=>{if(t===turno)av.textContent=navigator.onLine===false?'No hay conexión':'No se puede cargar: o es la dirección de una página y no de la imagen, o esa web no deja enlazarla';};im.src=u;};
-    e.u.addEventListener('input',prueba);e.n.addEventListener('input',()=>{tocado=true;});
+    // la copia es de una imagen de un enlace: un vídeo no cabe en la cuenta y lo de la carpeta ya está en el equipo
+    const M=mandosMedio(f,(r,u)=>{url=r?u:'';mas.hidden=si.disabled=!r;if(!r)return;esV=r.v;r.el.setAttribute('alt','');im.replaceWith(r.el);im=r.el;ajusta();if(esV)im.play().catch(()=>{});
+      const no=esV||u.startsWith('a:');e.c.disabled=no;if(no)e.c.checked=false;e.c.closest('label').title=no?'Solo para las imágenes que vienen de un enlace':'Una versión reducida en tu cuenta, por si el enlace deja de funcionar';if(!tocado)e.n.value=nombreDe(u);});
+    e.n.addEventListener('input',()=>{tocado=true;});
     d.addEventListener('click',ev=>{const b=ev.target.closest('[data-op]');if(!b)return;if(b.dataset.op==='reaj'){ajusta({z:1,dx:0,dy:0});return;}if(b.dataset.op==='quita'){guarda(lista().filter(o=>o.id!==x.id));try{ponCopia(x.id,null);}catch{}toast(`«${x.n}» ya no está en el catálogo. Los mapas que lo usan lo conservan`);}fin(null);});
     d.addEventListener('cancel',()=>fin(null));d.addEventListener('close',()=>fin(null));
     f.addEventListener('submit',async ev=>{
       ev.preventDefault();if(!url||ocupado)return;const h=H.lee();if(!h){d.querySelector('.op-det').open=true;return;}
-      const o=ObjetosMapa.propioOk({id:x?x.id:ObjetosMapa.idDe(url),n:e.n.value.trim()||'Objeto',g:e.g.value,t:+e.t.value,u:url,...A,b:h.b,lz:h.luz,so:h.so}),L=lista(),i=L.findIndex(q=>q.id===o.id);
+      const o=ObjetosMapa.propioOk({id:x?x.id:ObjetosMapa.idDe(url),n:e.n.value.trim()||'Objeto',g:e.g.value,t:+e.t.value,u:url,v:esV?1:0,...A,b:h.b,lz:h.luz,so:h.so}),L=lista(),i=L.findIndex(q=>q.id===o.id);
       if(i<0&&L.length>=MAX){av.textContent=`Como mucho, ${MAX} objetos`;return;}
       const quiere=e.c.checked,hay=!!C[o.id]&&!!x&&x.u===url;let copia=null,mal='';
       if(quiere&&!hay){ocupado=true;si.disabled=true;av.textContent='Haciendo la copia…';try{await admite();copia=await copiaDe(url);}catch(q){mal=q.message||ERR.red;}ocupado=false;if(hecho)return;}
       try{if(copia)ponCopia(o.id,copia);else if(!hay||!quiere)ponCopia(o.id,null);}catch(q){mal=q.message;}
       if(i<0)L.push(o);else L[i]=o;guarda(L);fin(o);
       if(mal)toast(`«${o.n}» se ha guardado con su enlace, sin copia. ${mal}`,9000);});
-    document.body.append(d);d.showModal();e.u.focus();if(x)prueba();
+    document.body.append(d);d.showModal();e.u.focus();if(x)M.mira();
   });
 }
 export {COPIASKEY,objetoPropio,lista as objetosPropios,copiaDe as opCopiaDe};

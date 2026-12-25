@@ -32,7 +32,7 @@ import {cjRender,pjAbrirNuevo,pjCambiarEstado,pjCommit,pjCriterio,pjCtx,pjEntreg
 import {_set_PJW,pjwNuevo} from '../personajes/creador-personaje.js';
 import {_set_pjMetodo,pjMetodo,pjRecBloq,PJV,pjVista,pjVistaCierra,pjwAct,pjwPrefab,pjwRapido} from '../personajes/creador-metodo.js';
 import {_set_grTabElegida,_set_pjTab,PJ_ABIERTO,pjEspecieDe,pjFormasCupo,pjMaesCupo,pjPrepSoloNivel,pjTab,pjTabs} from '../personajes/ficha-completa.js';
-import {_set_pjMontSel,objEsLibro,pjInvOrd,pjInvOrdSet,pjLlenaCont,pjPesoDe} from '../personajes/ficha-inventario.js';
+import {_set_pjMontSel,pjInvOrd,pjInvOrdSet,pjMeteComp,pjPesoDe} from '../personajes/ficha-inventario.js';
 import {pjLibroAcc} from '../personajes/ficha-libro.js';
 import {_set_pjIncSalta,pjCerrar,pjDecAbrir,pjDecTope,pjExp,pjExportHTML,pjFin,pjImportHTML,pjLevelAbrir,pjLevelHTML,pjLvCand,pjLvND,pjLvSel,pjModal,pjReplicaComunes,pjmPinta,pjNuevaCopia,pjFaltanPool,pjGuardaPool,pjListaPide,pjN1Faltan,PJ_DEC_LISTA,pjRecEspHTML} from '../personajes/ficha-ventanas.js';
 import {evCarta,evManual,evReloj} from '../campana/eventos.js';
@@ -41,6 +41,7 @@ import {cpEvDesdeEscena,cpFmQuita,cpFmReloj,cpNew,cpRenderDet,juegoAct,juegoNota
 import {hbAct} from '../compendio/reglas.js';
 import {itAct} from '../compendio/crear-contenido.js';
 import {campMarca,campModDe,campModSuelta} from '../compendio/modulo-campana.js';
+import {pdfAccion,pjVistaPDF} from '../personajes/hojas/pdf-personaje.js';
 import {prtGen,prtHoja,prtImprimir,prtOpciones,prtSesion,prtVista,prtVistaCierra} from './impresion.js';
 import {audAnadir,audCarga,audGuarda,audRender,bkBajar} from '../cuenta/copias.js';
 import {cpSesNuevaHTML,pjRelojPregunta,sesMundo,sesAbre,sesActuar,sesCierra,simCopia,simHTML,simImporta} from '../campana/sesiones-y-reloj.js';
@@ -139,7 +140,7 @@ function extraAct(act,b,c,e){
     case 'sesclose':sesCierra();break;
     case 'sesimport':if(!esJug())sesAbre('Importar sesión',simHTML());break;
     case 'simgo':simImporta();break;
-    case 'cioexporta':case 'cioabre':case 'ciorevisa':case 'cioimporta':cioAct(act);break;   // importar y exportar la campaña (campana-io.js)
+    case 'ciotomo':case 'cioexporta':case 'cioabre':case 'ciorevisa':case 'cioimporta':cioAct(act);break;   // importar y exportar la campaña (campana-io.js)
     case 'simcopia':simCopia();break;
     case 'simej':bkBajar(JSON.stringify(SesionIO.ejemplo(),null,2),'sesion-ejemplo.json');break;
     case 'simabrir':{sesCierra();location.hash=Notas.href({tipo:'sesion',id:b.dataset.id});break;}
@@ -155,8 +156,8 @@ function extraAct(act,b,c,e){
       prtVista('Imprimir la sesión',prtOpciones(it),()=>{const sel={};document.querySelectorAll('[data-prts]').forEach(c=>{sel[c.dataset.prts]=c.checked&&!c.disabled;});return prtSesion(it,sel,+($('#prts-n')||{}).value);});}break;}
     case 'sesprintgo':{const it=cpGet(b.dataset.id);if(!it)break;const sel={};document.querySelectorAll('[data-prts]').forEach(c=>{sel[c.dataset.prts]=c.checked&&!c.disabled;});
       const h=prtSesion(it,sel,+($('#prts-n')||{}).value);prtVistaCierra();sesCierra();if(!h){toast(T('No hay nada que imprimir'));break;}prtImprimir(h);break;}
-    case 'pjprint':{const s=pjGet(pjSel);if(s){const h='<section class="prts">'+prtHoja(s.f)+'</section>';
-      prtVista('Vista previa','<div class="inline"><button type="button" class="btn primary" data-act="prtvgo">'+esc(T('Imprimir'))+'</button><button type="button" class="btn ghost" data-act="prtvclose">'+esc(T('Cancelar'))+'</button></div>',()=>h);}break;}
+    case 'pjprint':{const s=pjGet(pjSel);if(s){pjCerrar();pjVistaPDF(s.f);}break;}
+    case 'pdfimprime':case 'pdfguarda':pdfAccion(act,b);break;
     case 'prtvgo':{const h=prtGen&&prtGen();prtVistaCierra();if(h)prtImprimir(h);break;}
     case 'prtvclose':prtVistaCierra();break;
     case 'pjprintblank':prtImprimir('<section class="prts">'+prtHoja(null)+'</section>');break;
@@ -164,7 +165,7 @@ function extraAct(act,b,c,e){
       if(esJug())break;   // el jugador no planea sesiones
       const f=($('#ses-nf')||{}).value||'';if(!/^\d{4}-\d{2}-\d{2}$/.test(f)){toast(T('Indica la fecha de la sesión'));try{$('#ses-nf').focus();}catch{}break;}
       const nom=(($('#ses-nn')||{}).value||'').trim()||'Sesión '+(CP.filter(i=>i.tipo==='sesion').length+1);
-      const it=cpNew('sesion',nom);it.campos.fecha=f;_set_cpDirty(true);cpFlush();sesCierra();_set_cpFocus(true);_set_cpEdit(true);location.hash=Notas.href(it);break;}
+      const it=cpNew('sesion',nom);it.campos.fecha=f;Notas.ponHora(it.campos,($('#ses-nh')||{}).value);_set_cpDirty(true);cpFlush();sesCierra();_set_cpFocus(true);_set_cpEdit(true);location.hash=Notas.href(it);break;}
     case 'safetoggle':{try{Store.set('modo-seguro',Store.get('modo-seguro')==='1'?'':'1');}catch(e){}safeApply();toast(safe()?'Modo seguro activado: se ocultan PG, CA y estadísticas de las criaturas':'Modo seguro desactivado');break;}
     case 'lock':lkBloquear();break;
     case 'audopen':audRender();$('#audmodal').hidden=false;syncModalOpen();break;
@@ -386,12 +387,9 @@ function extraAct(act,b,c,e){
       pjCommit(r,s);break;}
     case 'pjinvrec':{const s=pjGet(pjSel);if(s)pjCommit(Ficha.invRecargar(s.f,b.dataset.id),s);break;}
     case 'pjinvcomp':{const s=pjGet(pjSel),c=$('#pji-c');if(!s||!c)break;const x=compFind('objetos',c.value);if(!x){toast(T('No está en el compendio'));break;}
-      const mu=/munici/i.test((x.t||'')+' '+x.n)||/^(flecha|virote)$/i.test(x.n),cg=/(\d+)\s+cargas/i.exec(String(x.d||'').replace(/<[^>]+>/g,' '));
-      const q0=Math.max(1,Math.min(99999,Math.floor(+$('#pji-q')?.value)||1));   // cantidad que se da (una bomba suele venir en varias)
-      const ya=s.f.inventario.some(i=>i.n.toLowerCase()===String(x.n).toLowerCase()),r=Ficha.invAnadir(s.f,{n:x.n,q:q0,nota:[x.t,x.r].filter(Boolean).join(', ').slice(0,200),peso:objPeso(x)||0,sint:!!x.s,uso:x.uso!=null&&+x.uso>0?Math.min(999,+x.uso):cg?+cg[1]:0,rec:x.rec,mun:mu||!!x.cons,lib:objEsLibro(x),pag:x.pag});   // un libro es un ejemplar propio con su texto: nunca se suma a otro igual
-      if(r.ok&&!ya&&Array.isArray(x.cont)&&x.cont.length&&q0===1)r.f=pjLlenaCont(r.f,x);   // un contenedor nuevo llega con lo que lleva dentro
+      const r=pjMeteComp(s.f,x,Math.max(1,Math.min(99999,Math.floor(+$('#pji-q')?.value)||1)));   // la cantidad que se da (una bomba suele venir en varias)
       if(pjCommit(r,s))toast(T('Añadido')+': '+x.n);break;}
-    case 'pjlibabrir':case 'pjlibsel':case 'pjlibnueva':case 'pjlibeditar':case 'pjlibcancelar':case 'pjlibpreborrar':case 'pjlibborrar':case 'pjlibguardar':pjLibroAcc(act,b);break;   // libros del inventario (ficha-libro.js)
+    case 'pjlibpdf':case 'pjlibabrir':case 'pjlibsel':case 'pjlibnueva':case 'pjlibeditar':case 'pjlibcancelar':case 'pjlibpreborrar':case 'pjlibborrar':case 'pjlibguardar':pjLibroAcc(act,b);break;   // libros del inventario (ficha-libro.js)
     case 'diaabrir':{const id=b.dataset.id||pjSel;if(id)location.hash='#diario/'+encodeURIComponent(id);break;}   // el libro del diario (vista propia)
     case 'pjdmdel':{const s=pjGet(pjSel);if(s)pjCommit(Ficha.dmQuitar(s.f,b.dataset.id,pjCtx()),s);break;}
     case 'pjspadd':{const s=pjGet(pjSel),v=$('#pj-spin')?.value.trim();if(!s||!v)break;const sp=SPELLS[v.toLowerCase()];if(!sp){toast(T('Ese conjuro no está en el compendio: elígelo de la lista (hace falta un módulo con conjuros)'));break;}

@@ -17,7 +17,7 @@ let cpTab='plan';
 let CP=[],cpTipo='sesion',cpSel=null,cpEdit=false,cpQ='',cpLastSel=null,cpTimer=0,cpDirty=false,cpFocus=false;
 const CPKEY='camp-notes-v1';
 const CPF={
-  sesion:[['fecha','Fecha','date'],['estado','Estado','sel']],
+  sesion:[['fecha','Fecha','date'],['hora','Hora (opcional)','time'],['estado','Estado','sel']],
   diario:[['fecha','Fecha','date'],['sesion','Sesión','link:sesion']],
   npc:[['rol','Rol o papel','area'],['lugar','Lugar','link:lugar'],['actitud','Actitud hacia los jugadores','act'],['aspecto','Aspecto y voz','area'],['quiere','Qué quiere','area'],['secreto','Secreto (solo máster)','area']],
   lugar:[['clase','Tipo de lugar','text'],['padre','Dentro de','link:lugar']],
@@ -422,7 +422,7 @@ const cpToday=()=>Notas.fechaDe(Date.now());   // la fecha de aquí, no la UTC
 const cpCap=s=>s?s[0].toUpperCase()+s.slice(1):'';
 function cpMeta(i){
   const c=i.campos;
-  if(i.tipo==='sesion')return [c.estado&&T(cpCap(c.estado)),c.fecha].filter(Boolean).join(' · ');
+  if(i.tipo==='sesion')return [c.estado&&T(cpCap(c.estado)),c.fecha,Notas.horaTxt(c)].filter(Boolean).join(' · ');
   if(i.tipo==='diario')return c.fecha||'';
   if(i.tipo==='npc')return c.rol||'';
   if(i.tipo==='handout')return c.doc||'';

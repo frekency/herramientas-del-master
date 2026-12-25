@@ -35,3 +35,10 @@ test('una página, un error del sitio, un archivo enorme o la red caída se dist
   assert.equal((await bajar('https://a.es/enorme', f)).error, 'grande');
   assert.equal((await bajar('https://a.es/x', async () => { throw new Error('sin red'); })).error, 'red');
 });
+test('un vídeo solo se baja si se pide, y solo WebM o MP4', async () => {
+  const webm = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 0, 0, 0, 0, 0, 0, 0, 0, 0]), mp4 = new Uint8Array([0, 0, 0, 24, ...Buffer.from('ftypisom'), 0]);
+  const { f } = web({ 'https://a.es/w': imagen(webm), 'https://a.es/m': imagen(mp4), 'https://a.es/txt': imagen('hola, esto no es un vídeo') });
+  assert.deepEqual(await bajar('https://a.es/w', f), { ok: false, error: 'tipo' });
+  assert.deepEqual([(await bajar('https://a.es/w', f, true)).tipo, (await bajar('https://a.es/m', f, true)).tipo], ['video/webm', 'video/mp4']);
+  assert.deepEqual(await bajar('https://a.es/txt', f, true), { ok: false, error: 'tipo' });
+});

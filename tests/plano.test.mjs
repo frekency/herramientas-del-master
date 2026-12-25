@@ -93,6 +93,20 @@ test('el plano se sanea, y sanearlo otra vez no lo cambia',()=>{
   assert.deepEqual(p,{m:[['m',0,0,3,0],['p',0,0,1,0,2]],z:[{n:'a b',x:1,y:1,w:2,h:2,luz:''}],l:[{x:1,y:1,k:'antorcha'}],amb:2});
   assert.deepEqual(P.norm(p),p);
 });
+test('vídeos: el fondo y los efectos de todo el mapa se sanean, cuentan como plano y no salen con el mapa parado',()=>{
+  const v='https://x.y/mapa.mp4',l='https://x.y/lluvia.webm',p=P.norm({vid:{u:v,otro:1},enc:[{u:l,n:'Lluvia',o:70,m:'pantalla'},{u:'a:niebla baja.webm',b:true},{u:'http://x.y/a.gif',n:'no'},{u:'a:../fuera.gif'},{u:'https://x.y/sin-terminacion',v:1,n:'S',o:100,m:'otra'}]});
+  assert.deepEqual(plano(p.vid),{u:v});assert.deepEqual(plano(p.enc),[{u:l,n:'Lluvia',o:70,m:'pantalla'},{u:'a:niebla baja.webm',n:'Efecto',b:true},{u:'https://x.y/sin-terminacion',v:1,n:'S'}]);
+  assert.deepEqual(P.norm(p),p);assert.ok(P.hay(P.norm({vid:{u:v}}))&&P.hay(P.norm({enc:[{u:l}]})));assert.ok(!('vid' in P.norm({vid:{u:'javascript:alert(1)'}})));
+  assert.equal(P.norm({enc:Array(20).fill({u:l})}).enc.length,P.MAX.enc);
+  const m=plano(P.medios(p,{W:10,H:5}));assert.deepEqual([m.fondo.length,m.medio.length,m.sobre.length],[1,1,2]);assert.deepEqual(m.sobre[0],{src:l,v:1,x:0,y:0,w:100,h:100,o:.7,m:'pantalla',f:'cover'});
+  const n=P.medios(p,{W:10,H:5,tapa:true});assert.deepEqual([n.medio.length,n.sobre.length],[3,0]);   // con niebla, todos por debajo de ella
+  assert.equal(P.medios(P.norm({...p,quieto:true}),{W:10,H:5}),null);assert.equal(P.medios(P.vacio(),{W:10,H:5}),null);
+});
+test('vídeos: un objeto que es un vídeo lo pone MapaVideo en su sitio, y los ocultos no llegan a los jugadores',()=>{
+  const u='https://x.y/hoguera.webm',id=W.ObjetosMapa.idDe(u),p=P.norm({im:{[id]:{n:'Hoguera',g:'Muebles',t:2,u}},e:[{k:id,x:5,y:2,t:2,g:90},{k:id,x:1,y:1,t:1,oc:true}]});
+  const m=plano(P.medios(p,{W:10,H:5}));assert.deepEqual(m.medio,[{src:u,v:1,x:40,y:20,w:20,h:40,g:90,f:'contain',rep:1}]);assert.equal(P.medios(p,{W:10,H:5,todos:true}).medio.length,2);
+  assert.deepEqual(plano(P.imagenes(p)),[]);assert.doesNotMatch(P.svgCosas(p,{todos:true,medios:true}),/<image/);assert.match(P.svgCosas(p,{todos:true,medios:true}),/data-ob="0"/);
+});
 test('borrar quita una casilla de pared; al cambiar la cuadrícula, las paredes siguen sobre el dibujo',()=>{
   assert.deepEqual(P.borraEn(P.pon(P.vacio(),['m',0,0,6,0]),2.5,0).m,[['m',0,0,2,0],['m',3,0,6,0]]);
   const a={casilla:50,offx:0,offy:0},b={casilla:25,offx:25,offy:0},p=P.reescala(casa(0),a,b);

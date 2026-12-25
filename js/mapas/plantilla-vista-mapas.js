@@ -11,7 +11,7 @@ export default String.raw`
         <div class="gk-cab"><div class="gk-cabin"><span class="gk-emblema"><svg class="ic" aria-hidden="true"><use href="#i-map"/></svg></span><div class="gk-cabt"><p class="gk-rotulo">Mesa del máster</p><h2 class="gk-titulo">Mapas</h2></div></div></div>
         <div class="gk-cuerpo gm-opciones" data-gs-izq></div>
         <div class="gm-pie" data-gs-pie></div>
-        <input type="file" class="gs-file" accept="image/*" multiple hidden>
+        <input type="file" class="gs-file" accept="image/*,video/mp4,video/webm" multiple hidden>
       </div>
       <div class="gk-pagina gk-der gm-der" role="region" aria-label="El mapa" data-gs-der></div>
     </div>

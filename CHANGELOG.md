@@ -4,6 +4,27 @@ Todas las versiones de «Herramientas del Máster». El formato sigue [Keep a Ch
 
 Artifact publicado: https://claude.ai/artifact/N4KWLLNZUVYXCYNriSYwtP
 
+## [1.174.0] - 2026-12-25
+### Añadido
+- **Móviles de los jugadores:** con un código QR, cada uno ve su personaje en su móvil y recibe notas solo para él, que puede contestar en secreto.
+- **Pedir a los jugadores:** tiradas en la mesa, en su móvil o en secreto, votaciones del grupo y relojes de progreso.
+- **Puzles:** 12 tipos para la ventana de mesa, con intentos, sonidos y puertas que se abren.
+- **Minijuegos:** 9 preparados y los que se creen, con normas, fases, tiradas y CD, y su cartel en la mesa.
+- **Botín en la mesa:** un cofre o una bolsa que se abre, reparto de monedas y entrega a las fichas o al inventario del grupo. El cofre puede ser un mímico.
+- **Mapas con vídeo:** fondo animado, efectos con transparencia y objetos en vídeo.
+- **Momentos del combate:** presentar a un jefe, crítico y victoria en la ventana de mesa.
+- **«Anteriormente en…»:** apertura de la sesión con lo publicado y el mapa con la ruta.
+- **Atajos globales** en la app de escritorio, apagados de fábrica: turno, escena guardada, telón, silencio y crítico.
+- **PDF:** hoja avanzada, cartas de conjuro, tomo de la campaña y libros del inventario.
+- **Calendario de partidas:** en «Cuenta», un enlace para ver las próximas sesiones en Google Calendar, iCloud u Outlook. Las sesiones admiten hora.
+- **«Revisar»:** propuesta de Claude para los textos del máster, que se acepta o se descarta. Necesita la clave de Anthropic en Supabase; sin ella, el botón avisa.
+- **Mover fichas desde el móvil del máster** con botones de dirección.
+### Cambiado
+- **Móvil:** los libros son una hoja de pergamino a todo el ancho, con la cabecera en una fila y flechas en lo que se desliza de lado.
+- Web y app tienen que ser de la misma versión: cambia lo que se envía a la mesa y a los dispositivos.
+### Corregido
+- En la app instalada en iPhone y iPad, la cabecera ya no queda bajo la barra de estado.
+
 ## [1.173.0] - 2026-12-25
 ### Añadido
 - **Páginas propias en la hoja** para el artífice, el brujo y el explorador.

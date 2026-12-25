@@ -142,15 +142,21 @@ function rayado({p},z,paso=.05){
 }
 const HECHOS=new Map(),mapa=new Map(LISTA.map(e=>[e.id,e]));
 /* ---------- los que añade el máster ----------
-   Una imagen de internet: {id: 'u-…' (sale de su enlace), n, g, t, u: el enlace, z?, dx?, dy?}. `t` es lo que ocupa, como en los demás; z, dx y dy solo cambian lo que se ve: cuántas veces ese
+   Una imagen o un vídeo suyos: {id: 'u-…' (sale de su dirección), n, g, t, u: su dirección, v?: 1 si es un vídeo y su dirección no lo dice, z?, dx?, dy?}. La dirección (medioOk) es un enlace https o 'a:' y un
+   archivo de la carpeta de ambientes de la app; direccion(u) la da lista para usar, o '' si aquí no se puede (la web no tiene esa carpeta). `t` es lo que ocupa, como en los demás; z, dx y dy solo cambian lo que se ve: cuántas veces ese
    hueco mide la imagen (1) y cuánto se aparta de su centro, en huecos (0). Se conocen por dos caminos: los de su catálogo (cuenta, js/mapas/objetos-propios.js), que mandan, y los que trae un
    mapa (registra, al sanear su plano). elemento(id) los da como a los demás, con propio:true y, si hay copia guardada, c: esa imagen. No tienen dibujo por capas: son una imagen (fuente) */
 const ZOOM=4,ENLACE=/^https:\/\/[^\s"'<>\\]{4,480}$/,PROPIO=/^u-[a-z0-9]{1,16}$/,propios=new Map(),deMapas=new Map();
+const LOCAL=/^a:(?!\.)(?!.*\.\.)[^\\/:*?"<>|\u0000-\u001f]{1,120}\.(?:mp4|webm|ogv|m4v|gif|webp|png|jpe?g|apng|avif)$/i,VIDEO=/\.(?:mp4|webm|ogv|m4v|mov)(?:[?#].*)?$/i;
+const medioOk=u=>typeof u==='string'&&(ENLACE.test(u)||LOCAL.test(u)),direccion=u=>u.startsWith('a:')?window.__AppShell&&window.__AppShell.audios?'/__audios/'+encodeURIComponent(u.slice(2)):'':u;
+const esVideo=o=>!!o&&!o.c&&(!!o.v||VIDEO.test(o.u||''));
 const REPUESTO='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96"><rect x="8" y="14" width="80" height="68" rx="6" fill="#efe5ca" stroke="#22313d" stroke-width="5"/><circle cx="32" cy="37" r="8" fill="#22313d"/><path d="M14 74L42 48L56 62L68 50L82 66V76H14Z" fill="#22313d"/></svg>');
+// lo que se enseña de un vídeo donde solo cabe un dibujo (la leyenda, el que se va a poner)
+const CINE='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96"><rect x="8" y="18" width="80" height="60" rx="6" fill="#efe5ca" stroke="#22313d" stroke-width="5"/><path d="M39 34L62 48L39 62Z" fill="#22313d"/></svg>');
 const idDe=u=>{let a=5381,b=52711;for(let i=0;i<u.length;i++){const c=u.charCodeAt(i);a=Math.imul(a,33)^c;b=Math.imul(b,31)^c;}return 'u-'+(a>>>0).toString(36)+(b>>>0).toString(36);};
 function propioOk(o){
-  if(!o||typeof o!=='object'||!PROPIO.test(o.id)||typeof o.u!=='string'||!ENLACE.test(o.u))return null;const t=Number(o.t),en=(v,a,b,d)=>{v=Number(v??d);return Number.isFinite(v)?Math.round(Math.min(b,Math.max(a,v))*100)/100:d;},z=en(o.z,.25,ZOOM,1),dx=en(o.dx,-2,2,0),dy=en(o.dy,-2,2,0);
-  return {id:o.id,n:String(o.n??'').replace(/[\u0000-\u001f\u007f<>&"]/g,' ').replace(/\s+/g,' ').trim().slice(0,40)||'Objeto',g:GRUPOS.includes(o.g)?o.g:GRUPOS[0],t:t>=.25&&t<=12?t:1,u:o.u,...(z!==1?{z}:{}),...(dx?{dx}:{}),...(dy?{dy}:{}),...([1,2,3].includes(o.b)?{b:o.b}:{}),...(/^[a-z]{2,12}$/.test(o.lz)?{lz:o.lz}:{}),...(sonidoOk(o.so)?{so:sonidoOk(o.so)}:{})};
+  if(!o||typeof o!=='object'||!PROPIO.test(o.id)||!medioOk(o.u))return null;const t=Number(o.t),en=(v,a,b,d)=>{v=Number(v??d);return Number.isFinite(v)?Math.round(Math.min(b,Math.max(a,v))*100)/100:d;},z=en(o.z,.25,ZOOM,1),dx=en(o.dx,-2,2,0),dy=en(o.dy,-2,2,0);
+  return {id:o.id,n:String(o.n??'').replace(/[\u0000-\u001f\u007f<>&"]/g,' ').replace(/\s+/g,' ').trim().slice(0,40)||'Objeto',g:GRUPOS.includes(o.g)?o.g:GRUPOS[0],t:t>=.25&&t<=12?t:1,u:o.u,...(o.v?{v:1}:{}),...(z!==1?{z}:{}),...(dx?{dx}:{}),...(dy?{dy}:{}),...([1,2,3].includes(o.b)?{b:o.b}:{}),...(/^[a-z]{2,12}$/.test(o.lz)?{lz:o.lz}:{}),...(sonidoOk(o.so)?{so:sonidoOk(o.so)}:{})};
 }
 /* ---------- lo que hace un objeto, además de verse ----------
    El sonido: {s, v, r}. s, de dónde sale: uno de SONIDOS (los hace la app, js/combate/sonidos-mapa.js), un enlace https o 'a:' y el nombre de un archivo de la carpeta de sonidos del equipo;
@@ -173,7 +179,7 @@ function cuenta(L,copias={}){for(const [k,o] of propios)if(!deMapas.has(k))deMap
   for(const o of L){const c=copias[o.id];propios.set(o.id,vivoP(o,typeof c==='string'&&COPIA.test(c)?c:''));}}
 function registra(id,o){if(mapa.has(id))return;o=propioOk({...o,id});if(o)deMapas.set(id,vivoP(o));}
 const elemento=k=>mapa.get(k)||propios.get(k)||deMapas.get(k)||null;
-const fuente=x=>x.c||x.u,atr=s=>s.replace(/&/g,'&amp;');
+const fuente=x=>x.c||(esVideo(x)?CINE:direccion(x.u)||REPUESTO),atr=s=>s.replace(/&/g,'&amp;');
 // la imagen de uno en SVG, sin deformarla: en su cuadro de 1×1, o más grande o pequeña si se ha ajustado. entera:true, siempre en el cuadro (el catálogo y la leyenda)
 const imagen=(e,entera)=>{const z=entera?1:e.z||1,x=entera?0:e.dx||0,y=entera?0:e.dy||0;return `<image class="pl-img" data-k="${e.id}" href="${atr(fuente(e))}" x="${r3(x-z/2)}" y="${r3(y-z/2)}" width="${z}" height="${z}"/>`;};
 /* el dibujo de un objeto en SVG, en su cuadro de 1×1: siempre el mismo para el mismo objeto y estilo. El color y el grosor los pone CSS. capas: '-o,l', sin esas clases; '+so', solo esas ('so', la
@@ -193,5 +199,5 @@ function dibujo(id,est='tinta',capas=''){
 const CSS='.ob-color path,.ob-tinta path{stroke-linejoin:round;stroke-linecap:round}.ob-color path{stroke:#1d140a;stroke-width:.03}.ob-color .f{fill:#c08f55}.ob-color .p{fill:#b0a898}.ob-color .m{fill:#8f98a1}.ob-color .b{fill:#ece0c4}.ob-color .g{fill:#5b4630}.ob-color .v{fill:#6d9450}.ob-color .a{fill:#5f9dbd}'
   +'.ob-color .o{fill:#ec8a32}.ob-color .r{fill:#d9654f}.ob-color .k{fill:#1d140a;stroke-width:.01}.ob-color .l{fill:none;stroke-width:.022}'
   +'.ob-tinta path{stroke:#22313d;stroke-width:.032;fill:#fdfbf3}.ob-tinta .g{fill:#d5dce0}.ob-tinta .a{fill:#dfe8ec}.ob-tinta .k{fill:#22313d;stroke-width:.012}.ob-tinta .l{fill:none;stroke-width:.022}.ob-tinta .ra{fill:none;stroke-width:.017}.ob-tinta .so{fill:#22313d;fill-opacity:.34;stroke:none}';
-return {SONIDOS,sonidoOk,huella,LISTA,GRUPOS,ESTILOS,elemento,dibujo,CSS,ZOOM,ENLACE,REPUESTO,idDe,propioOk,cuenta,registra,fuente,imagen};
+return {SONIDOS,sonidoOk,huella,LISTA,GRUPOS,ESTILOS,elemento,dibujo,CSS,ZOOM,ENLACE,REPUESTO,medioOk,direccion,esVideo,idDe,propioOk,cuenta,registra,fuente,imagen};
 })();

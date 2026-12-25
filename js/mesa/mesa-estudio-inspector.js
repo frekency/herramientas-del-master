@@ -1,5 +1,6 @@
 import './mesa-estudio.js';
 import {mesaMedida} from './mesa-envio.js';
+import {pzDe,pzLista,pzNombre} from '../puzles/puzles-datos.js';
 import {$,esc,ic} from '../nucleo/utilidades-iniciales.js';
 import {getAny,toast} from '../combate/combate.js';
 import {esAmb,esCarga,mesaSonidoGen,msNotaPublica,msSonidoHTML,TAC,tacCaja,mesaTactiza,msMapaDe,msMarcaMapa,msTactizable,tacId,MS,MS_DEF,msApp,msCambio,msCombate,msCuenta,msEj,msEstado,msEstV,msGrupoResumen,msId,msLoad,msNom,msNorm,msNormTok,msNum,msPlSel,msPrev,msSelC,msSrc,msVer} from './mesa-estudio.js';
@@ -17,7 +18,7 @@ import {audCarga,IMGIDX} from '../cuenta/copias.js';
    - derecha, la ventana elegida: sus pestañas (#ms-vents), la vista previa con el manejo directo (.ms-stage; #ms-ver cambia entre lo que se prepara y lo que ven los jugadores, msVer), las acciones de la capa elegida (#ms-selb) y las de la ventana (#ms-under).
    MS.det recuerda qué renglones están abiertos (se repintan a menudo); de los dos de arriba, solo uno a la vez (name). */
 const MS_FUND=[[0,'Corte seco'],[400,'Fundido rápido'],[1000,'Fundido suave'],[2000,'Fundido lento']];
-const MS_IC={imagen:'image',texto:'scroll',iniciativa:'sword',grupo:'people',cuentas:'hourglass',mapa:'map',ambiente:'wind',dados:'d20',nota:'book',retrato:'user',turno:'next',tiradas:'list',carga:'compass'};
+const MS_IC={imagen:'image',texto:'scroll',iniciativa:'sword',grupo:'people',cuentas:'hourglass',mapa:'map',ambiente:'wind',dados:'d20',nota:'book',retrato:'user',turno:'next',tiradas:'list',carga:'compass',botin:'box',puzle:'puzle',pide:'d20'};
 const msDet=(k,tit,cuerpo,res='')=>'<details class="ms-det" data-msdet="'+k+'"'+(res?' name="ms-bar"':'')+(MS.det[k]?' open':'')+'><summary><span class="ms-det-t">'+esc(T(tit))+'</span>'+res+'</summary><div class="ms-det-c">'+cuerpo+'</div></details>';
 /* lo que se lee con los ajustes plegados: el fondo (con su muestra), la proporción y la transición */
 function msResumen(){
@@ -143,7 +144,7 @@ function msLibHTML(){
   $('#ms-add').innerHTML='<h4>'+esc(T('Añadir a la escena'))+'</h4><div class="ms-add">'
    +an('imagen','Imagen','Zona de imágenes')+an('texto','Texto','Un texto o un título')+an('iniciativa','Iniciativa','Orden de iniciativa del combate')+an('grupo','Grupo','Resumen del grupo: vida, espacios y recursos')
    +'<button type="button" class="btn sm" data-ms="mapael" id="ms-mapab" aria-expanded="'+MS.mapaEl+'" aria-controls="ms-mapael" title="'+esc(T('Un mapa normal o el mapa táctico del combate'))+'">'+ic(MS_IC.mapa)+'<span>'+esc(T('Mapa'))+'</span></button>'+an('cuentas','Cuenta atrás','Una cuenta atrás: trampa, puzle…')+an('ambiente','Ambiente','Vídeo y sonido de ambiente')+an('dados','Dados','Bandeja de dados')
-   +an('nota','Nota','El texto de una nota o un documento de la campaña')+an('retrato','Retrato','Un PNJ, un lugar o cualquier imagen, con su nombre si quieres')+an('turno','Turno','De quién es el turno y quién va después')+an('tiradas','Tiradas','Las últimas tiradas públicas')+an('carga','Pantalla de carga','Una imagen con texto, animación y sonido para narrar un viaje u otra transición')+'</div><div id="ms-mapael" class="ms-mapael"'+(MS.mapaEl?'':' hidden')+'></div>';
+   +an('nota','Nota','El texto de una nota o un documento de la campaña')+an('retrato','Retrato','Un PNJ, un lugar o cualquier imagen, con su nombre si quieres')+an('turno','Turno','De quién es el turno y quién va después')+an('tiradas','Tiradas','Las últimas tiradas públicas')+an('carga','Pantalla de carga','Una imagen con texto, animación y sonido para narrar un viaje u otra transición')+an('puzle','Puzle','Un puzle de los tuyos: se ve y se resuelve en la mesa')+(window.__Botin?an('botin','Botín','Un cofre o una bolsa que se abre y se reparte'):'')+(window.__Pedir?an('pide','Pedir a los jugadores','Una tirada, una decisión del grupo o los relojes de progreso'):'')+'</div><div id="ms-mapael" class="ms-mapael"'+(MS.mapaEl?'':' hidden')+'></div>';
   msMapaEl(MS.mapaEl);
   $('#ms-lib').innerHTML='<h4 id="ms-libt"></h4><div class="ms-busca"><input type="search" data-msq value="'+esc(MS.q)+'"><label class="btn sm">'+ic('image')+' <span data-msupt></span><input type="file" accept="image/*" data-msup hidden></label></div>'
    +'<div class="ms-acts ms-libf" id="ms-libf" role="group" aria-label="'+esc(T('Qué se enseña'))+'"></div><div class="ms-acts" id="ms-libm" hidden><button type="button" class="btn sm" data-ms="picktodo">'+esc(T('Ver toda la Galería'))+'</button><button type="button" class="btn sm ghost" data-ms="pickno">'+esc(T('Cancelar'))+'</button></div>'
@@ -158,7 +159,7 @@ function msLibHTML(){
 /* capa de edición sobre la vista previa: cajas que se arrastran y se redimensionan */
 function msBox(c){
   const sel=c.id===MS.sel;
-  return '<div class="msb t-'+c.tipo+(sel?' sel':'')+(c.tipo==='imagen'&&!msSrc(c.nid)||(c.tipo==='nota'||c.tipo==='retrato'||esCarga(c))&&!cpGet(c.nid)?' vacia':'')+'" data-id="'+esc(c.id)+'" tabindex="0" role="button" aria-label="'+esc(msNom(c))+'" style="'+msPos(c)+'">'
+  return '<div class="msb t-'+c.tipo+(sel?' sel':'')+(c.tipo==='imagen'&&!msSrc(c.nid)||(c.tipo==='nota'||c.tipo==='retrato'||esCarga(c))&&!cpGet(c.nid)||c.tipo==='puzle'&&!pzDe(c.pid)?' vacia':'')+'" data-id="'+esc(c.id)+'" tabindex="0" role="button" aria-label="'+esc(msNom(c))+'" style="'+msPos(c)+'">'
    +'<span class="msb-tag">'+esc(msNom(c))+'</span>'+['nw','ne','sw','se'].map(h=>'<i class="msb-h '+h+'" data-h="'+h+'"></i>').join('')+'</div>';
 }
 const msPos=c=>'left:'+c.x+'%;top:'+c.y+'%;width:'+c.w+'%;height:'+c.h+'%';
@@ -215,6 +216,8 @@ function msInsp(){
     if(c.tipo==='retrato')p+=msRetInsp(c,sl,ck);
     if(c.tipo==='turno')p+='<p class="hint">'+esc(T('Quién juega ahora y quién va después, según el combate en curso. Nunca enseña PG ni CA, y una criatura oculta sale como «Enemigo oculto». Sin combate, los jugadores no ven nada.'))+'</p>'
       +sl('sig',T('Quién va después'),[[0,T('No enseñarlo')],[1,T('El siguiente')],[2,T('Los 2 siguientes')],[3,T('Los 3 siguientes')]])+ck('tokens',T('Mostrar los tokens'))+ck('ronda',T('Mostrar la ronda'));
+    if(c.tipo==='puzle'){const L=pzLista(),x=pzDe(c.pid);p+=(L.length?sl('pid',T('Qué puzle'),[...(x?[]:[['',T('— elige uno —')]]),...L.map(q=>[q.id,pzNombre(q)])]):'<p class="hint">'+esc(T('Aún no has creado ninguno.'))+'</p>')
+      +ck('titulo',T('Con su nombre'))+ck('texto',T('Con el enunciado'))+ck('fondo',T('Con su fondo'))+'<div class="ms-acts"><a class="btn sm'+(L.length?'':' primary')+'" href="#puzles'+(x?'/'+x.id:'')+'">'+esc(T(x?'Abrir el puzle':'Crear un puzle'))+'</a></div>';}
     if(c.tipo==='tiradas')p+='<p class="hint">'+esc(T('Solo salen tus tiradas públicas, la más nueva arriba. Se hacen públicas en el Historial de tiradas, una a una o todas las nuevas.'))+'</p>'
       +n('n',T('Cuántas'),1,10)+ck('det',T('Con el desglose de los dados'))+'<div class="ms-acts"><a class="btn sm" href="#mesa-master/historial">'+esc(T('Abrir el historial'))+'</a></div>';
     if(c.tipo==='mapa')p+=c.mt?msTacInsp(c):msMapaInsp(c,n,sl,ck);
@@ -225,6 +228,8 @@ function msInsp(){
         +'<button type="button" class="btn sm" data-act="audopen">'+esc(T('Mis enlaces de audio'))+'</button></div>'
       +'<p class="hint">'+esc(T('¿Prefieres grabaciones reales? Abre Tabletop Audio (ambientes pensados para rol, gratis) en el navegador y déjalo sonando por los altavoces. Desactiva aquí el sonido para que no se mezclen. No se puede incrustar en la mesa ni se silencia con el telón.'))+'</p>';
     if(esCarga(c))p+=msCargaInsp(c,sl,ck);
+    if(c.tipo==='botin'&&window.__Botin)p+=window.__Botin.inspector(c)+ck('velo',T('Oscurecer lo que tiene debajo'));
+    if(c.tipo==='pide'&&window.__Pedir)p+=window.__Pedir.inspector(c);
     if(c.tipo==='dados')p+='<p class="hint">'+esc(T('Aquí caen los dados, con física real: no pueden salirse del recuadro. Tira desde «Tirar en la bandeja».'))+'</p>'
       +'<label class="chk"><input type="checkbox" data-ms="confondo"'+(c.fondo?' checked':'')+'> '+esc(T('Con tablero (si no, los dados caen sobre la escena)'))+'</label>'
       +'<div class="ms-geo">'+(c.fondo?'<label class="f">'+esc(T('Tablero'))+'<input type="color" data-msf="fondo" value="'+esc(c.fondo)+'"></label>':'')+'<label class="f">'+esc(T('Dados'))+'<input type="color" data-msf="color" value="'+esc(c.color)+'"></label></div>'

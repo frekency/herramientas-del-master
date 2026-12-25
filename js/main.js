@@ -1,5 +1,5 @@
 /* Interfaz (módulos ES): la carga js/entrada.js (el único <script type="module"> de index.html) cuando ya ha bajado la cuenta y ha cargado idioma.js.
-   Importa los 88 archivos de las zonas js/<zona>/ (y, antes que ellos, js/plantillas/inyectar.js) en el orden de siempre (los otros cuatro, como relaciones.js o grafo-relaciones.js, los
+   Importa los 90 archivos de las zonas js/<zona>/ (y, antes que ellos, js/plantillas/inyectar.js) en el orden de siempre (los otros cuatro, como relaciones.js o grafo-relaciones.js, los
    importa otro módulo).
    Orden de evaluación: un módulo se evalúa DESPUÉS de los que importa, así que con importaciones cruzadas el orden cambiaría (y habría
    constantes usadas antes de existir). Por eso cada archivo importa primero al anterior («cadena») y aquí se empieza por el ÚLTIMO:
@@ -42,6 +42,7 @@ import './compendio/compendio-criaturas.js';
 import './compendio/compendio-conjuros.js';
 import './libro/libro-hoja.js';
 import './libro/libro-transiciones.js';
+import './libro/tiras.js';   // las filas de pestañas y las tablas que se deslizan de lado: cuándo enseñar la flecha
 import './compendio/compendio-rutas.js';
 import './nucleo/jugador.js';
 import './nucleo/paleta-comandos.js';
@@ -78,6 +79,7 @@ import './cuenta/control-versiones.js';
 import './cuenta/invitaciones-y-acceso.js';
 import './cuenta/datos-personales.js';
 import './cuenta/marcas.js';
+import './cuenta/enlace-calendario.js';   // el enlace para suscribirse a las próximas partidas (página «Cuenta»)
 import './cuenta/catalogo-comunidad.js';
 import './cronica/cronica.js';
 import './combate/combate-cronica.js';
@@ -92,10 +94,15 @@ import './mapas/consultar-mapa.js';   // Consultar mapa (#mapa): los lugares de 
 import './mapas/generador-mapas.js';   // el Generador de mapas (#generador, solo máster): un libro a todo lo ancho
 import './combate/sonidos-mapa.js';   // el sonido de los objetos del mapa en juego
 import './mapas/propiedades-objeto.js';   // la luz, el obstáculo y el sonido de un objeto: sus campos y su ventana
+import './mapas/medios-mapa.js';   // los vídeos y las imágenes animadas de un mapa: de dónde salen y su ventana
 import './mapas/objetos-propios.js';   // los objetos de mapa del máster: imágenes de internet en su catálogo
 import './mapas/gestor-mapas.js';   // la sección «Mapas» (#mapas, solo máster): todos los mapas de la campaña, con sus paredes, puertas, luces y objetos
 import './generadores/tirar-tabla.js';   // «Tirar en una tabla»: las tablas aleatorias por categorías en la Pantalla del máster y en la campaña (botín, nombres, encuentros…)
 import './generadores/generador-pnj.js';   // el Generador de PNJ (#generador-pnj, solo máster)
+import './generadores/minijuegos.js';   // los Minijuegos (#minijuegos, solo máster)
+import './campana/revisar-partes.js';   // «Revisar»: partir el texto, juntarlo y comparar (puro)
+import './campana/revisar-texto.js';   // «Revisar»: el repaso de Claude a los textos del máster (función revisar-texto de Supabase)
+import './puzles/puzles.js';   // los Puzles (#puzles, solo máster), que se enseñan y se juegan en la ventana de mesa
 import './nucleo/menu-escritorio.js';   // Esc abre el menú de la app de escritorio (cerrar, bloquear, pantalla completa)
 import './nucleo/menu-contextual.js';   // clic derecho del juego (criatura del combate, Bestiario) en la app de escritorio
 import './mesa/mesa-master.js';   // el libro «Mesa del máster» («Mi mesa» para el jugador): cuenta, historial de tiradas y novedades

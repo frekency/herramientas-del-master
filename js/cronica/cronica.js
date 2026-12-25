@@ -349,7 +349,7 @@ function htmlFinal(top){
   const f=M.futura;let tarj;
   if(f&&f.estado==='en curso')tarj=`<span class="cr-encurso">Sesión en curso</span><b>${esc(f.nombre)}</b>El grupo la está jugando ahora mismo. Su capítulo aparecerá aquí cuando el máster publique el resumen.`;
   else if(f&&f.estado==='en pausa')tarj=`<span class="cr-encurso">Sesión en pausa</span><b>${esc(f.nombre)}</b>El grupo ha parado un momento. Su capítulo aparecerá aquí cuando el máster publique el resumen.`;
-  else if(f)tarj=`Próxima sesión · ${esc(cuentaAtras(f))}<b>${esc(f.nombre)}</b>${esc(mayus(fLarga(f.fecha)))}`;
+  else if(f)tarj=`Próxima sesión · ${esc(cuentaAtras(f))}<b>${esc(f.nombre)}</b>${esc(conHora(mayus(fLarga(f.fecha)),f))}`;
   else tarj=`<b>Fin de lo escrito</b>El máster aún no ha fijado la próxima sesión.`;
   const ult=M.caps[M.caps.length-1];
   return `<div class="cr-b cr-final${top}"><span class="cr-nodo cr-nodo-fin" aria-hidden="true"></span>${orla()}<h2>Continuará…</h2>
@@ -634,7 +634,7 @@ function filaCap(c){
 function filaFutura(){
   const f=M.futura;
   if(!f)return `<li><div class="cr-fila futura"><span class="cr-num" aria-hidden="true">…</span><span class="cr-fcu"><b>Continuará…</b><small>Sin próxima sesión programada</small></span><span class="cr-fder"></span></div></li>`;
-  return `<li><button type="button" class="cr-fila futura" data-cr="irFinal" id="cr-fi-futura"><span class="cr-num" aria-hidden="true">…</span><span class="cr-fcu"><b>${esc(f.nombre)}</b><small>${f.estado==='en curso'?'En curso ahora':'Próxima: '+esc(fCorta(f.fecha))}</small></span><span class="cr-fder"><span>${f.estado==='en curso'?'En curso':'Próxima'}</span><span>pág. ${PG.pages.length}</span></span></button></li>`;
+  return `<li><button type="button" class="cr-fila futura" data-cr="irFinal" id="cr-fi-futura"><span class="cr-num" aria-hidden="true">…</span><span class="cr-fcu"><b>${esc(f.nombre)}</b><small>${f.estado==='en curso'?'En curso ahora':'Próxima: '+esc(conHora(fCorta(f.fecha),f))}</small></span><span class="cr-fder"><span>${f.estado==='en curso'?'En curso':'Próxima'}</span><span>pág. ${PG.pages.length}</span></span></button></li>`;
 }
 function pintaIndice(){
   repagina();
@@ -763,7 +763,7 @@ function pintaTiempo(){
   const sinFm=V.soloEv?[]:M.linea.filter(s=>!s.fm);   // sin fecha del mundo: al final, aparte
   if(sinFm.length)lista.push(`<li class="cr-tl-mes">Sin fecha del mundo</li>`,...sinFm.map(s=>liSes({k:'ses',s,evs:[]})));
   const f=M.futura;
-  if(!V.soloEv)lista.push(`<li class="cr-tl-it futura"><button type="button" class="cr-tl-btn" data-cr="irFinal" id="cr-tl-futura"><span class="cr-tl-nodo" aria-hidden="true">…</span><span class="cr-tl-cu"><b>${f?esc(f.nombre):'Continuará…'}</b><small>${f?(f.estado==='en curso'?'En la mesa: en curso ahora':'En la mesa: '+esc(fCorta(f.fecha))):'Sin próxima sesión programada'}</small></span><span class="cr-tl-est"></span></button></li>`);
+  if(!V.soloEv)lista.push(`<li class="cr-tl-it futura"><button type="button" class="cr-tl-btn" data-cr="irFinal" id="cr-tl-futura"><span class="cr-tl-nodo" aria-hidden="true">…</span><span class="cr-tl-cu"><b>${f?esc(f.nombre):'Continuará…'}</b><small>${f?(f.estado==='en curso'?'En la mesa: en curso ahora':'En la mesa: '+esc(conHora(fCorta(f.fecha),f))):'Sin próxima sesión programada'}</small></span><span class="cr-tl-est"></span></button></li>`);
   const nEv=M.ejeEv.filter(e=>!e.anuncio).length;
   const mandos=`<div class="cr-tl-modo"><span class="cr-chips" role="group" aria-label="Escala del calendario">${ESCALAS.map(([k,l])=>`<button type="button" class="cr-chip" style="--c:var(--cr-plata)" data-cr="tlEsc" data-k="${k}" id="cr-esc-${k}" aria-pressed="${escala===k}">${l}</button>`).join('')}</span>
     <button type="button" class="cr-chip" style="--c:var(--cr-h-revelacion)" data-cr="tlSolo" id="cr-tlSolo" aria-pressed="${V.soloEv}">${svg('h-revelacion','')}Solo eventos <small>${nEv}</small></button></div>`;
@@ -859,7 +859,8 @@ function pintaPNJ(){
   else pon(paginaAlbum(V.npcPag),'',{hI:cab,fI:`${ant}<span class="cr-centro"><span class="cr-folio">${V.npcPag+1}</span> de ${tot}</span>${sig}`,aI:`Álbum de PNJ, página ${V.npcPag+1} de ${tot}`});
 }
 
-/* —— Próximas sesiones: solo nombre y fecha (en curso, o planeadas con fecha de hoy o futura) —— */
+/* —— Próximas sesiones: solo nombre, fecha y hora (en curso, o planeadas con fecha de hoy o futura) —— */
+const conHora=(t,s)=>[t,Notas.horaTxt(s)].filter(Boolean).join(' · ');
 function cuentaAtras(s){
   if(s.estado==='en curso')return 'en curso ahora';
   if(s.estado==='en pausa')return 'en pausa';
@@ -875,7 +876,7 @@ function tarjetaProx(s,i){
   const dia=d?d.getDate():'?',mes=d?d.toLocaleDateString('es-ES',{month:'short'}).replace('.',''):'';
   return `<li class="cr-prox${curso?' curso':hoy?' hoy':''}${i===0?' primera':''}">
     <span class="cr-prox-dia" aria-hidden="true"><b>${dia}</b><small>${esc(mes)}</small></span>
-    <span class="cr-prox-cu"><b>${esc(s.nombre)}</b><small>${esc(s.fecha?mayus(fLarga(s.fecha)):'Sin fecha')}</small></span>
+    <span class="cr-prox-cu"><b>${esc(s.nombre)}</b><small>${esc(conHora(s.fecha?mayus(fLarga(s.fecha)):'Sin fecha',s))}</small></span>
     <span class="cr-prox-cuenta">${curso?'<span class="cr-encurso">'+(s.estado==='en pausa'?'En pausa':'En curso ahora')+'</span>':esc(mayus(cuentaAtras(s)))}</span></li>`;
 }
 function pintaProximas(){
@@ -887,7 +888,7 @@ function pintaProximas(){
   const der=`<h3 class="cr-sec">Para llegar a punto</h3>
     ${ult?`<div class="cr-tarj" style="margin:0 0 10px"><p class="cr-rotulo" style="margin:0">Lo último que pasó · Sesión ${ult.n}</p><p class="cr-grande">${esc(ult.nombre)}</p><p>${esc(ult.fecha?mayus(fLarga(ult.fecha)):'')}</p><div class="cr-fila-acc"><button type="button" class="cr-btn" data-cr="irCap" data-id="${esc(ult.id)}" id="cr-proxUlt">${svg('i-libro')}Releer el capítulo</button></div></div>`:''}
     <div class="cr-tarj" style="margin:0 0 10px"><p class="cr-grande">${nMis?(nMis===1?'1 misión pendiente':nMis+' misiones pendientes'):'Sin misiones pendientes'}</p><div class="cr-fila-acc"><button type="button" class="cr-btn" data-cr="cinta" data-k="misiones" id="cr-proxMis">${svg('i-bandera')}Ver misiones</button></div></div>
-    ${esDM()?'<p class="cr-nota-p">Tus jugadores solo ven una sesión planeada cuando tiene fecha de hoy o futura, y de ella solo el nombre y la fecha.</p>':''}`;
+    ${esDM()?'<p class="cr-nota-p">Tus jugadores solo ven una sesión planeada cuando tiene fecha de hoy o futura, y de ella solo el nombre, la fecha y la hora.</p>':''}`;
   if(dos())pon(izq,`<p class="cr-rotulo">Mientras tanto</p><h2 class="cr-titulo">Antes de la sesión</h2>`+der,{scroll:true,hI:'<span>Próximas sesiones</span>',hD:'<span>Antes de la sesión</span>',fD:btnLeer(),aI:'Próximas sesiones',aD:'Antes de la sesión'});
   else pon(izq+der,'',{scroll:true,hI:'<span>Próximas sesiones</span>',fI:btnLeer(),aI:'Próximas sesiones'});
 }

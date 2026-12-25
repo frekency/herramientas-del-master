@@ -1,4 +1,4 @@
-import '../generadores/generador-pnj.js';   // cadena de evaluación (js/main.js): va tras el Generador de PNJ
+import '../puzles/puzles.js';   // cadena de evaluación (js/main.js): va tras los Puzles
 import {lkActivo,lkBloquear} from './descansos-bloqueo-y-aspecto.js';
 import {acBloqueado} from '../cuenta/campanas-cuentas-y-sincronizacion.js';
 import {toast} from '../combate/combate.js';
@@ -26,6 +26,7 @@ const opciones=(full,aj)=>[
     {tipo:'interruptor',txt:'Mantener la pantalla encendida',valor:aj.despierto,alterna:v=>S.ajustes.despierto(v)},
     {tipo:'interruptor',txt:'Abrir la ventana de mesa al iniciar',valor:aj.mesa,alterna:v=>S.ajustes.mesa(v)},
   ]:[]),
+  ...(window.__Atajos&&!esJug()?[{txt:'Atajos globales…',run:()=>window.__Atajos.abre()}]:[]),
   {txt:'Cerrar la aplicación',tecla:'Ctrl+Q',peligro:true,run:()=>{try{S.salir();}catch{}}},
 ];
 const accion=o=>{menu&&menu.cierra();o.run();};

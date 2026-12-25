@@ -5,7 +5,7 @@ const COLOR = /^#[0-9a-f]{3,8}$/i;
 const MAX_IMG = 6_000_000;
 
 // ---- escenas: capas con posición y tamaño relativos (en %) sobre un lienzo 16:9 ----
-const CAPAS = ['imagen', 'texto', 'iniciativa', 'cuentas', 'dados', 'mapa', 'ambiente', 'grupo', 'nota', 'retrato', 'turno', 'tiradas', 'carga'];
+const CAPAS = ['imagen', 'texto', 'iniciativa', 'cuentas', 'dados', 'mapa', 'ambiente', 'grupo', 'nota', 'retrato', 'turno', 'tiradas', 'carga', 'relato', 'puzle', 'botin', 'pide'];
 // ambiente: vídeo o imagen animada en bucle y, aparte, un sonido; ambos de un enlace https o de la carpeta de ambientes del usuario
 const URL_AUDIO = /^https:\/\/[^\s"'<>\\]{4,480}$/;
 const ARCHIVO_AUDIO = /^[^\\/:*?"<>|\u0000-\u001f]{1,120}\.(?:mp3|ogg|oga|opus|wav|m4a|aac|flac)$/i;
@@ -33,7 +33,6 @@ const txt = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
 
 // ambiente (también el de una pantalla de carga): rellena en `o` el vídeo o la imagen animada y el sonido de `c`
 function ambienteDe(c, o) {
-  const sano = n => typeof n === 'string' && !n.startsWith('.') && !n.includes('..');
   const vu = c.visual === 'url' && typeof c.vurl === 'string' && URL_AUDIO.test(c.vurl);
   const va = c.visual === 'archivo' && sano(c.varchivo) && ARCHIVO_VISUAL.test(c.varchivo);
   o.visual = vu ? 'url' : va ? 'archivo' : '';
@@ -48,6 +47,20 @@ function ambienteDe(c, o) {
   o.volumen = num(c.volumen, 0, 100, 40);
 }
 
+// un puzle (js/puzles/puzles-core.js, Puzles.vista): su dibujo son números, símbolos cortos y listas de ellos; nada más pasa
+const PUZLES = ['piezas', 'serie', 'orden', 'codigo', 'anillos', 'luces', 'palancas', 'ganzua', 'canal', 'balanza', 'parejas', 'desliza'];
+function datosPuzle(d) {
+  if (!d || typeof d !== 'object' || Array.isArray(d)) return null;
+  let quedan = 1500;
+  const de = (v, n) => {
+    quedan--;
+    if (Array.isArray(v)) return n && quedan > 0 ? v.slice(0, 100).map(x => de(x, n - 1)) : [];
+    return typeof v === 'string' ? v.slice(0, 24) : typeof v === 'boolean' ? v : num(typeof v === 'number' ? v : 0, -1e6, 1e6, 0);
+  };
+  const o = {};
+  for (const [k, v] of Object.entries(d).slice(0, 12)) if (/^[A-Za-z]{1,8}$/.test(k)) o[k] = de(v, 3);
+  return quedan > 0 ? o : null;
+}
 function validarCapa(c, i) {
   if (!c || typeof c !== 'object' || !CAPAS.includes(c.tipo)) return null;
   const o = {
@@ -77,6 +90,59 @@ function validarCapa(c, i) {
     o.mov = ['acercar', 'izq', 'der'].includes(c.mov) ? c.mov : '';
     o.dado = c.dado === true;
     o.unavez = c.unavez === true;   // el sonido, sin repetirse
+    return o;
+  }
+  if (c.tipo === 'relato') {
+    // un paso de «Anteriormente en…» (js/solo-app/anteriormente.js): una imagen, un rótulo y un texto; o un trozo de mapa con el camino recorrido (paradas en % de la imagen)
+    o.src = typeof c.src === 'string' && c.src.length <= MAX_IMG && IMG.test(c.src) ? c.src : '';
+    o.cab = txt(c.cab, 160);
+    o.t = txt(c.t, 400);
+    o.gr = c.gr === true;
+    o.mov = ['acercar', 'izq', 'der'].includes(c.mov) ? c.mov : '';
+    o.ms = num(c.ms, 1000, 60000, 8000);
+    o.pts = o.src && Array.isArray(c.pts) ? c.pts.filter(Array.isArray).slice(0, 14).map(p => [num(p[0], 0, 100, 50), num(p[1], 0, 100, 50), txt(p[2], 60)]) : [];
+    return o;
+  }
+  if (c.tipo === 'botin') {
+    // un cofre o una bolsa (js/solo-app/botin.js). Cerrado, nada de lo que hay dentro
+    o.k = typeof c.k === 'string' && /^[\w-]{1,40}$/.test(c.k) ? c.k : '';
+    o.cont = c.cont === 'bolsa' ? 'bolsa' : 'cofre';
+    o.n = txt(c.n, 60);
+    o.abierto = c.abierto === true;
+    o.velo = c.velo !== false;
+    o.mim = o.abierto && o.cont === 'cofre' && c.mim === true;   // un mímico: enseña los dientes, no el botín
+    const ve = o.abierto && !o.mim;
+    o.rep = ve ? txt(c.rep, 120) : '';
+    o.mon = (ve && Array.isArray(c.mon) ? c.mon : []).filter(m => Array.isArray(m) && ['ppt', 'po', 'pe', 'pp', 'pc'].includes(m[0]) && Number.isFinite(m[1]) && m[1] > 0).slice(0, 5).map(m => [m[0], Math.trunc(num(m[1], 1, 9999999, 1))]);
+    o.obj = (ve && Array.isArray(c.obj) ? c.obj : []).filter(x => x && typeof x === 'object' && txt(x.n, 80)).slice(0, 40).map((x, k) => ({
+      id: typeof x.id === 'string' && /^[\w-]{1,40}$/.test(x.id) ? x.id : 'o' + k, n: txt(x.n, 80), q: Math.trunc(num(x.q, 1, 99999, 1)), p: txt(x.p, 30),
+      para: txt(x.para, 60), col: typeof x.col === 'string' && COLOR.test(x.col) ? x.col : '', dado: x.dado === true,
+    }));
+    return o;
+  }
+  if (c.tipo === 'pide') {
+    // lo que se pide a los jugadores (js/solo-app/pedir-core.js): una tirada, una decisión o los relojes de progreso. Lo que el máster se calla no llega aquí
+    const L = (v, n) => (Array.isArray(v) ? v : []).filter(x => x && typeof x === 'object').slice(0, n), id = (x, k) => (typeof x.id === 'string' && /^[\w-]{1,60}$/.test(x.id) ? x.id : 'p' + k), ent = (v, a, b) => Math.trunc(num(v, a, b, a));
+    o.q = ['decision', 'relojes'].includes(c.q) ? c.q : 'tirada';
+    o.k = typeof c.k === 'string' && /^[\w-]{1,60}$/.test(c.k) ? c.k : '';
+    if (o.q === 'relojes') {
+      o.rel = L(c.rel, 8).map((r, k) => { const tot = ent(r.tot, 2, 12); return { id: id(r, k), n: txt(r.n, 60), tot, va: ent(r.va, 0, tot), mal: r.mal === true }; });
+      return o.rel.length ? o : null;
+    }
+    o.n = txt(c.n, 160);
+    if (o.q === 'decision') {
+      o.op = L(c.op, 6).map((x, k) => ({ id: id(x, k), t: txt(x.t, 80), v: ent(x.v, 0, 99) }));
+      o.fin = o.op.some(x => x.id === c.fin) ? c.fin : '';
+      return o;
+    }
+    o.que = txt(c.que, 60);
+    o.t = txt(c.t, 160);
+    o.cd = ent(c.cd, 0, 60);
+    o.v = txt(c.v, 60);
+    o.tj = c.tj === true;   // los jugadores pueden tirar tocando su nombre
+    o.gente = L(c.gente, 12).map((g, k) => ({ id: id(g, k), n: txt(g.n, 60), col: typeof g.col === 'string' && COLOR.test(g.col) ? g.col : '', s: ['ya', 'si', 'no', 'rueda'].includes(g.s) ? g.s : '', x: typeof g.x === 'string' && /^-?\d{1,3}$/.test(g.x) ? g.x : '' }));
+    o.fin = ['si', 'no'].includes(c.fin) ? c.fin : '';
+    o.ft = txt(c.ft, 200);
     return o;
   }
   if (c.tipo === 'grupo') {
@@ -120,6 +186,19 @@ function validarCapa(c, i) {
       .map(r => ({ quien: txt(r.quien, 60), etq: txt(r.etq, 80), det: txt(r.det, 160), total: Math.trunc(num(r.total, -99999, 99999, 0)), nat20: r.nat20 === true, nat1: r.nat1 === true }));
     return o;
   }
+  if (c.tipo === 'puzle') {
+    o.d = PUZLES.includes(c.k) ? datosPuzle(c.d) : null;
+    if (!o.d) return null;
+    o.k = c.k;
+    o.n = txt(c.n, 80);
+    o.t = txt(c.t, 600);
+    o.fin = txt(c.fin, 200);
+    o.ok = c.ok === true;
+    o.tema = typeof c.tema === 'string' && /^[a-z]{1,12}$/.test(c.tema) ? c.tema : 'piedra';
+    o.fondo = c.fondo !== false;
+    o.src = typeof c.src === 'string' && c.src.length <= MAX_IMG && IMG.test(c.src) ? c.src : '';
+    return o;
+  }
   if (c.tipo === 'iniciativa') {
     o.orient = c.orient === 'h' ? 'h' : 'v';   // v = lista en columna, h = tarjetas en fila
     o.tokens = c.tokens !== false;
@@ -151,6 +230,7 @@ function validarCapa(c, i) {
       o.areas = typeof c.areas === 'string' && c.areas.length <= MAX_IMG && IMG.test(c.areas) ? c.areas : '';
       const viv = validarVivo(c.vivo); if (viv) o.vivo = viv;
       const ims = validarImgs(c.imgs); if (ims.length) o.imgs = ims;
+      const med = validarMedios(c.med); if (med) o.med = med;
       o.leyenda = typeof c.leyenda === 'string' && c.leyenda.length <= MAX_IMG && IMG.test(c.leyenda) ? c.leyenda : '';
       o.leyEn = ['se', 'so', 'ne', 'no'].includes(c.leyEn) ? c.leyEn : 'se';
       o.titulo = txt(c.titulo, 200);
@@ -161,7 +241,7 @@ function validarCapa(c, i) {
       n: txt(t.n, 40),
       color: typeof t.color === 'string' && COLOR.test(t.color) ? t.color : '#888888',
       src: typeof t.src === 'string' && t.src.length <= MAX_TOK && IMG.test(t.src) ? t.src : '',
-      ...(z ? { ini: txt(t.ini, 3), hueco: t.hueco === true, caido: t.caido === true, turno: t.turno === true,
+      ...(z ? { ini: txt(t.ini, 3), hueco: t.hueco === true, caido: t.caido === true, turno: t.turno === true, ...(t.herido === true ? { herido: true } : {}),   // malherida: solo un tinte
         ...(Number.isFinite(t.dir) ? { dir: ((Math.round(t.dir) % 360) + 360) % 360 } : {}),   // hacia dónde mira
         ...(['m', 't'].includes(t.mnt) ? { mnt: t.mnt } : {}) } : {}),   // montura o transporte: va debajo de quien la monta
     }));   // las fichas ocultas no llegan nunca a la ventana de los jugadores
@@ -200,10 +280,29 @@ function validarVivo(v) {
   return ob.length || fx.length ? { est: v.est === 'color' ? 'color' : 'tinta', ...(v.q ? { q: 1 } : {}), ob, fx } : null;
 }
 
-/* los objetos que son una imagen de internet (Plano.imagenes): cada imagen, por enlace https o incrustada, y dónde sale [x, y, tamaño, giro] */
+// la dirección de un archivo del máster: un enlace https o «a:» y el nombre de uno de su carpeta de ambientes. '' si no vale
+const sano = n => typeof n === 'string' && !n.startsWith('.') && !n.includes('..');
+function medioDe(u) {
+  if (typeof u !== 'string') return '';
+  if (URL_AUDIO.test(u)) return u;
+  return u.startsWith('a:') && sano(u.slice(2)) && ARCHIVO_VISUAL.test(u.slice(2)) ? 'app://local/__audios/' + encodeURIComponent(u.slice(2)) : '';
+}
+/* los vídeos y las imágenes animadas del mapa (Plano.medios): el fondo, lo que va bajo las fichas y lo que va encima. Cada pieza, en tanto por ciento del mapa */
+function validarMedios(m) {
+  if (!m || typeof m !== 'object') return null;
+  const L = (l, n) => (Array.isArray(l) ? l : []).slice(0, n).map(i => {
+    const src = i && typeof i === 'object' ? medioDe(i.src) : '';
+    return src && { src, ...(i.v ? { v: 1 } : {}), x: num(i.x, -400, 400, 0), y: num(i.y, -400, 400, 0), w: num(i.w, 0.05, 1200, 100), h: num(i.h, 0.05, 1200, 100), g: num(i.g, 0, 360, 0), o: num(i.o, 0, 1, 1),
+      ...(i.m === 'pantalla' ? { m: i.m } : {}), f: ['fill', 'cover'].includes(i.f) ? i.f : 'contain', ...(i.rep ? { rep: 1 } : {}) };
+  }).filter(Boolean);
+  const r = { fondo: L(m.fondo, 1), medio: L(m.medio, 310), sobre: L(m.sobre, 10), ...(m.q ? { q: 1 } : {}) };
+  return r.fondo.length || r.medio.length || r.sobre.length ? r : null;
+}
+
+/* los objetos que son una imagen del máster (Plano.imagenes): cada imagen, por enlace https, de su carpeta o incrustada, y dónde sale [x, y, tamaño, giro] */
 function validarImgs(L) {
-  return (Array.isArray(L) ? L : []).filter(i => i && typeof i === 'object' && typeof i.src === 'string' && (URL_AUDIO.test(i.src) || (i.src.length <= MAX_SOMBRA && IMG.test(i.src))) && Array.isArray(i.o)).slice(0, 100)
-    .map(i => ({ src: i.src, o: i.o.filter(Array.isArray).slice(0, 300).map(e => [num(e[0], -40, 440, 0), num(e[1], -40, 440, 0), num(e[2], 0.05, 48, 1), num(e[3], 0, 360, 0)]) })).filter(i => i.o.length);
+  return (Array.isArray(L) ? L : []).filter(i => i && typeof i === 'object' && typeof i.src === 'string' && (medioDe(i.src) || (i.src.length <= MAX_SOMBRA && IMG.test(i.src))) && Array.isArray(i.o)).slice(0, 100)
+    .map(i => ({ src: medioDe(i.src) || i.src, o: i.o.filter(Array.isArray).slice(0, 300).map(e => [num(e[0], -40, 440, 0), num(e[1], -40, 440, 0), num(e[2], 0.05, 48, 1), num(e[3], 0, 360, 0)]) })).filter(i => i.o.length);
 }
 
 function validarEscena(p) {
@@ -247,6 +346,12 @@ function validar(p) {
     if (!notacionValida(p.notacion)) return null;
     return { tipo: 'dados', notacion: p.notacion, etiqueta: typeof p.etiqueta === 'string' ? p.etiqueta.slice(0, 60) : '' };
   }
+  if (p.tipo === 'momento') {
+    // un instante del combate (js/solo-app/momentos.js): un título, una línea y, si acaso, un retrato
+    if (!['jefe', 'critico', 'victoria'].includes(p.q)) return null;
+    const linea = (v, n) => txt(v, n).replace(/\s+/g, ' ').trim(), n = linea(p.n, 80);
+    return n ? { tipo: 'momento', q: p.q, n, sub: linea(p.sub, 120), src: typeof p.src === 'string' && p.src.length <= MAX_IMG && IMG.test(p.src) ? p.src : '' } : null;
+  }
   if (p.tipo === 'telon') return { tipo: 'telon', activo: p.activo === true, texto: typeof p.texto === 'string' ? p.texto.replace(/[ -]/g, ' ').trim().slice(0, 80) : '' };
   if (p.tipo === 'sonidogen') return { tipo: 'sonidogen', vol: Math.round(num(p.vol, 0, 100, 100)), mudo: p.mudo === true };   // volumen general y silencio de los ambientes
   if (p.tipo === 'cuentas') {
@@ -288,6 +393,7 @@ function validar(p) {
         color: oculto ? '#888888' : e && typeof e.color === 'string' && COLOR.test(e.color) ? e.color : '#888888',
         tok: !oculto && e && typeof e.tok === 'string' && e.tok.length <= MAX_TOK && IMG.test(e.tok) ? e.tok : '',
         oculto,
+        ...(!oculto && e && e.herido === true ? { herido: true } : {}),   // malherida: solo un tinte, nunca la cifra
       };
     }).filter(e => e.n);
     const r = Math.trunc(Number(p.ronda));
@@ -304,7 +410,7 @@ function validar(p) {
 
 // Lo que se toca en una ventana de mesa (pasar turno, mover una ficha o una capa, la vida de un personaje…). Aquí solo se comprueba la forma: un objeto plano y
 // corto, con una acción de la lista; quién es quién y si se puede lo decide la página del máster (js/solo-app/mandos-acciones.js).
-const ACCIONES = ['turno', 'telon', 'limpiar', 'capa', 'ver', 'ficha', 'cuenta', 'pj', 'pjslot', 'pjpact', 'pjrec'];
+const ACCIONES = ['turno', 'telon', 'limpiar', 'capa', 'ver', 'ficha', 'cuenta', 'pj', 'pjslot', 'pjpact', 'pjrec', 'puzle', 'pidetira'];
 function validarAccion(a) {
   if (!a || typeof a !== 'object' || !ACCIONES.includes(a.k)) return null;
   const o = {};

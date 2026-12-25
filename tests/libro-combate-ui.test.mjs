@@ -201,7 +201,7 @@ const TAMANO=`
  tabs[0].focus();ok('foco visible en la cinta (contorno de 3 px)',getComputedStyle(tabs[0]).outlineStyle!=='none'&&parseFloat(getComputedStyle(tabs[0]).outlineWidth)>=3,getComputedStyle(tabs[0]).outline);
  if(!libro){
    // sin cubierta común: cubierta propia, hojas apiladas y sin alto fijo
-   ok('la cubierta de cuero y las cantoneras se ven; el lomo, las cintas de páginas y el paginador no',vis(Q('main.wrap>.cb-cuero'))&&QA('main.wrap>.cb-cantonera').every(vis)&&!vis(Q('.cb-lomo'))&&!vis(Q('#cbpags'))&&!vis(Q('.cb-pie'))&&!vis(Q('.cb-cab')));
+   ok('el pergamino se ve, sin cantoneras hasta 680 px; el lomo, las cintas de páginas y el paginador no',vis(Q('main.wrap>.cb-cuero'))&&QA('main.wrap>.cb-cantonera').every(c=>vis(c)===(ancho>680))&&!vis(Q('.cb-lomo'))&&!vis(Q('#cbpags'))&&!vis(Q('.cb-pie'))&&!vis(Q('.cb-cab')));
    ok('la cubierta cubre main.wrap',Math.abs(caja(Q('main.wrap>.cb-cuero')).height-caja(W).height)<=1&&Math.abs(caja(Q('main.wrap>.cb-cuero')).width-caja(W).width)<=1);
    ok('hojas apiladas: la derecha va debajo de la lista, sin alto fijo ni desplazamiento propio',caja(side).top>=caja(sec).bottom-1&&getComputedStyle(Q('#cbscroll')).display==='contents'&&getComputedStyle(side).overflowY!=='auto'&&caja(W).height>caja(sec).height);
    ok('las hojas caben en la cubierta',[sec,side].every(h=>caja(h).left>=caja(W).left&&caja(h).right<=caja(W).right+0.5));
