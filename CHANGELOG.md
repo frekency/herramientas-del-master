@@ -4,7 +4,7 @@ Todas las versiones de «Herramientas del Máster». El formato sigue [Keep a Ch
 
 Artifact publicado: https://claude.ai/artifact/N4KWLLNZUVYXCYNriSYwtP
 
-## [Sin publicar]
+## [1.176.0] - 2026-12-25
 ### Cambiado
 - **Entrar sin contraseña:** escribes tu correo, te llega un código y con él giras la llave. La sesión sigue abierta en cada dispositivo, como hasta ahora.
 - **Cuentas de jugador:** el máster las crea con el correo del jugador, que entra con su código. Ya no hay contraseña provisional.
