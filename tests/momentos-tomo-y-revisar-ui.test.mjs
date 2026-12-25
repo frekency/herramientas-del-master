@@ -33,7 +33,8 @@ localStorage.clear();for(const[k,v]of Object.entries(${JSON.stringify(STORE)}))l
 const TAIL=`<script>
 (async()=>{
   const R={c:[]},wait=ms=>new Promise(r=>setTimeout(r,ms)),ok=(n,v)=>R.c.push([n,!!v]),$1=s=>document.querySelector(s);
-  const hasta=async(f,n=60)=>{for(let i=0;i<n;i++){if(f())return true;await wait(100);}return false;};
+  // con tiempo virtual los temporizadores corren más que el navegador (el «close» de un diálogo llega en tiempo real): el fetch de cada vuelta (un 404) frena el reloj
+  const hasta=async(f,n=60)=>{for(let i=0;i<n*10;i++){if(f())return true;await fetch('/__espera').catch(()=>{});await wait(10);}return false;};
   const manda=q=>__env.filter(p=>p.tipo==='momento'&&(!q||p.q===q)),limpio=x=>!/SECRETO|Traidor|ESPIA/.test(JSON.stringify(x));
   try{
     ok('los módulos de la app cargan',await hasta(()=>window.__Momentos&&window.__Anteriormente&&window.__Tomo&&window.__Atajos&&window.__est));
@@ -62,13 +63,13 @@ const TAIL=`<script>
     /* el tomo y los libros */
     __Tomo.abre();ok('el tomo se prepara',await hasta(()=>$1('.to-dlg [data-to=ok]')));$1('[data-to=ok]').click();await wait(300);
     ok('el tomo lleva el capítulo, el grupo y el PNJ',__pdf.length===1&&__pdf[0].secs.includes('cap1')&&__pdf[0].secs.includes('grupo')&&__pdf[0].secs.includes('pnj')&&/Un caballero/.test(__pdf[0].html));
-    ok('y nada que no esté publicado',limpio(__pdf));ok('ni lo que un personaje escribe en sus libros',!/balada/i.test(__pdf[0].html));ok('al guardarlo se cierra',!$1('.to-dlg'));
+    ok('y nada que no esté publicado',limpio(__pdf));ok('ni lo que un personaje escribe en sus libros',!/balada/i.test(__pdf[0].html));ok('al guardarlo se cierra',await hasta(()=>!$1('.to-dlg')));
     location.hash='#personajes/f1';ok('la hoja abre con su libro',await hasta(()=>$1('[data-act=pjlibabrir]')));$1('[data-act=pjlibabrir]').click();await wait(200);$1('[data-act=pjlibpdf]').click();await wait(200);$1('[data-to=ok]').click();await wait(300);
     ok('un libro del inventario sale en su PDF',__pdf.length===2&&/class="ve"/.test(__pdf[1].html)&&__pdf[1].nombre==='Cancionero');$1('#pjmodal [data-act=pjclose]').click();
     /* Revisar */
     window.__pide=[];window.SB={functions:{invoke:async(f,o)=>{__pide.push([f,o.body]);return __resp(o.body);}}};window.SB_USER={id:'u'};
     location.hash='#campana/sesion/s1';const pes=()=>[...document.querySelectorAll('#cp-det button')].find(b=>/^Para los jugadores/.test(b.textContent.trim()));ok('la sesión abre',await hasta(pes),location.hash+' '+[...document.querySelectorAll('#cp-det button')].map(b=>b.textContent.trim()).join('|').slice(0,300));pes().click();await wait(300);
-    const ta=()=>$1('#cp-det textarea[data-cpf="campos.publico"]'),abre=async r=>{await hasta(()=>!$1('.rv-dlg'));window.__resp=r;ta().blur();ta().focus();await hasta(()=>$1('.rv-btn'));$1('.rv-btn').click();await hasta(()=>$1('.rv-dlg')&&!$1('.rv-dlg').hasAttribute('aria-busy'));},est=()=>$1('.rv-est').textContent,antes=ta().value;
+    const ta=()=>$1('#cp-det textarea[data-cpf="campos.publico"]'),abre=async r=>{await hasta(()=>!$1('.rv-dlg'));window.__resp=r;await hasta(()=>{const t=ta();if(!t)return false;t.blur();t.focus();return $1('.rv-btn');});$1('.rv-btn').click();await hasta(()=>$1('.rv-dlg')&&!$1('.rv-dlg').hasAttribute('aria-busy'));},est=()=>$1('.rv-est').textContent,antes=ta().value;
     await abre(()=>({error:{context:new Response('',{status:404})}}));ok('sin desplegar, dice qué falta y no deja aceptar',/Falta conectar/.test(est())&&$1('[data-rv=ok]').disabled);$1('[data-rv=x]').click();await wait(50);
     await abre(b=>({data:{partes:b.partes.map(p=>p.toUpperCase())}}));ok('avisa de un enlace cambiado',/Se han perdido enlaces: \\[\\[Sildar\\]\\]/.test($1('.rv-av').textContent));$1('[data-rv=x]').click();await wait(50);
     ok('descartar no cambia nada',ta().value===antes&&cpGet('s1').campos.publico===antes);
