@@ -1,4 +1,4 @@
-// Permisos y cambios propuestos en la hoja de personaje, en el navegador: el jugador propone, el máster acepta y los bloqueos se respetan.
+// La cuenta en el navegador: entrar con el correo y el código que llega a él, dar de alta a un jugador con el suyo y las campañas de la cuenta.
 // Necesita Edge o Chrome (variable BROWSER para indicar otro); si no hay ninguno, el test se salta.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -30,51 +30,59 @@ const TAIL=`<script>
     ${ACCESO_JS}await (window.__acEsperar?window.__acEsperar():wait(250));   // el acceso obligatorio se abre al arrancar la cuenta: se espera y se cierra
     {const ac=document.getElementById('acctmodal');if(ac&&!ac.hidden){ac.hidden=true;syncModalOpen();}const it=document.getElementById('intro');if(it)it.hidden=true;await wait(100);}
     if(window.__acObs)window.__acObs.disconnect();   // el observador del acceso cerraría también el diálogo que abre este test más abajo
-    const calls=[];let sesion=null,respuesta={};
+    const calls=[],respuesta={};
+    const DE={select:()=>({eq:()=>({maybeSingle:async()=>({data:null}),then:f=>f({data:[],error:null})})})};
     SB={auth:{
-      signInWithPassword:async a=>{calls.push(['in',a.email,a.password]);if(!respuesta.in)SB_USER={id:'u0',email:a.email};return respuesta.in||{data:{},error:null};},
-      signUp:async a=>{calls.push(['up',a.email,a.options.data.usuario]);return respuesta.up||{data:{session:null,user:{identities:[{}]}},error:null};},
-      resetPasswordForEmail:async e=>{calls.push(['rs',e]);return {error:null};},
-      updateUser:async a=>{calls.push(['np',a.password]);return {error:null};}},
-      rpc:async()=>({data:true}),from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:null})})})})};
-    const rellena=(id,v)=>{document.getElementById(id).value=v;};
+      signInWithOtp:async a=>{calls.push(['otp',a.email,a.options&&a.options.shouldCreateUser]);return respuesta.otp||{data:{},error:null};},
+      verifyOtp:async a=>{calls.push(['ver',a.email,a.token,a.type]);if(!respuesta.ver)SB_USER={id:'u0',email:a.email};return respuesta.ver||{data:{},error:null};}},
+      functions:{invoke:async(n,o)=>{calls.push([n,o.body.usuario,o.body.email]);return respuesta.fn||{data:{ok:true,usuario:o.body.usuario,user_id:'u9'},error:null};}},
+      rpc:async()=>({data:true}),from:()=>DE};
+    const el=id=>document.getElementById(id),rellena=(id,v)=>{el(id).value=v;};
     const envia=async pane=>{document.querySelector('#acctmodal form[data-pane="'+pane+'"]').requestSubmit();await wait(250);};
-    const visible=()=>[...document.querySelectorAll('#acctmodal [data-pane]')].filter(e=>!e.hidden).map(e=>e.dataset.pane)[0];
-    const msg=()=>document.getElementById('ac-msg').textContent;
-    document.getElementById('acct-btn').hidden=false;
-    document.querySelector('[data-act="acopen"]').click();await wait(150);
-    ok('al abrir la cuenta se ve el formulario de correo y contraseña',visible()==='in'&&!!document.getElementById('ac-in-mail'));
-    // entrar: el acceso obligatorio es el libro con llave (sbInit pone gate-web); la llave envía el panel «in» (laEntra). Primero una contraseña mala
-    respuesta.in={data:{},error:{message:'Invalid login credentials'}};rellena('ac-in-mail','ana@ejemplo.com');rellena('ac-in-pass','mala');await envia('in');await wait(3500);
-    ok('credenciales incorrectas muestran un aviso claro',calls.some(c=>c[0]==='in'&&c[1]==='ana@ejemplo.com'&&c[2]==='mala')&&msg()==='Correo o contraseña incorrectos'&&visible()==='in');
-    // y luego la buena: el libro se abre y se cierra el acceso (el simulador deja la sesión puesta, como hace la cuenta)
-    respuesta.in=null;rellena('ac-in-pass','secreta123');await envia('in');await wait(9000);
-    ok('entrar llama a signInWithPassword con lo escrito',calls.some(c=>c[0]==='in'&&c[1]==='ana@ejemplo.com'&&c[2]==='secreta123')&&document.getElementById('acctmodal').hidden);
-    SB_USER=null;document.querySelector('[data-act="acopen"]').click();await wait(150);
-    // crear cuenta
-    document.querySelector('[data-act="acgo"][data-to="signup"]').click();await wait(100);
-    ok('se puede pasar a crear una cuenta',visible()==='signup');
-    rellena('ac-su-user','Ana_DM');rellena('ac-su-mail','ana@ejemplo.com');rellena('ac-su-pass','secreta123');rellena('ac-su-pass2','otra-distinta');await envia('signup');
-    ok('contraseñas distintas no crean la cuenta',msg()==='Las contraseñas no coinciden'&&!calls.some(c=>c[0]==='up'));
-    rellena('ac-su-pass2','secreta123');await envia('signup');
-    ok('crear cuenta envía correo y nombre de usuario',calls.some(c=>c[0]==='up'&&c[1]==='ana@ejemplo.com'&&c[2]==='Ana_DM'));
-    ok('sin sesión inmediata se pide confirmar el correo',visible()==='in'&&msg().startsWith('Te hemos enviado un correo')&&document.getElementById('ac-in-mail').value==='ana@ejemplo.com');
-    // correo ya registrado
-    document.querySelector('[data-act="acgo"][data-to="signup"]').click();await wait(100);
-    respuesta.up={data:{session:null,user:{identities:[]}},error:null};
-    rellena('ac-su-user','Ana_DM');rellena('ac-su-mail','ana@ejemplo.com');rellena('ac-su-pass','secreta123');rellena('ac-su-pass2','secreta123');await envia('signup');
-    ok('un correo ya registrado se avisa',msg()==='Ese correo ya tiene una cuenta');
-    // contraseña olvidada
-    document.querySelector('[data-act="acgo"][data-to="in"]').click();await wait(100);
-    document.querySelector('[data-act="acgo"][data-to="reset"]').click();await wait(100);
-    rellena('ac-rs-mail','ana@ejemplo.com');await envia('reset');
-    ok('recuperar contraseña envía el enlace y no revela si existe la cuenta',calls.some(c=>c[0]==='rs'&&c[1]==='ana@ejemplo.com')&&visible()==='in'&&msg().startsWith('Si ese correo tiene cuenta'));
-    // contraseña nueva (llegada desde el enlace del correo)
-    acOpen('newpass');await wait(100);
-    rellena('ac-np-pass','nueva-clave-1');rellena('ac-np-pass2','nueva-clave-2');await envia('newpass');
-    ok('la contraseña nueva debe repetirse igual',!calls.some(c=>c[0]==='np')&&msg()==='Las contraseñas no coinciden');
-    rellena('ac-np-pass2','nueva-clave-1');await envia('newpass');
-    ok('la contraseña nueva se guarda',calls.some(c=>c[0]==='np'&&c[1]==='nueva-clave-1')&&msg()==='Contraseña cambiada');
+    const visible=()=>[...document.querySelectorAll('#acctmodal [data-pane]')].filter(e=>!e.hidden).map(e=>e.dataset.pane).join();
+    const msg=()=>el('ac-msg').textContent,n=t=>calls.filter(c=>c[0]===t).length;
+    el('acct-btn').hidden=false;
+    await click('[data-act="acopen"]');
+    ok('al abrir la cuenta solo se pide el correo',visible()==='in'&&!document.querySelector('#acctmodal [data-pane="in"] input:not(#ac-in-mail)'));
+    // primer paso: el correo
+    rellena('ac-in-mail','ana');await envia('in');
+    ok('un correo mal escrito se avisa sin pedir nada',msg()==='Escribe un correo válido'&&!calls.length&&visible()==='in');
+    respuesta.otp={data:{},error:{message:'Signups not allowed for otp'}};rellena('ac-in-mail','nadie@ejemplo.com');await envia('in');
+    ok('un correo sin cuenta se avisa y no pasa al código',msg()==='Ese correo no tiene cuenta. Pide que te den de alta.'&&visible()==='in');
+    respuesta.otp=null;rellena('ac-in-mail','Ana@Ejemplo.com');await envia('in');
+    ok('el código se pide a ese correo, sin crear cuentas',calls.some(c=>c[0]==='otp'&&c[1]==='ana@ejemplo.com'&&c[2]===false));
+    ok('pasa al código, dice a qué correo ha ido y deja el foco puesto',visible()==='codigo'&&el('ac-cod-correo').textContent==='ana@ejemplo.com'&&document.activeElement===el('ac-cod'));
+    // segundo paso: el código. Al volver a abrir (el móvil puede recargar la app al ir a mirar el correo) no se empieza de nuevo
+    rellena('ac-in-mail','');await click('[data-act="acopen"]');
+    ok('al volver a abrir sigue pidiendo el código de ese correo',visible()==='codigo'&&el('ac-in-mail').value==='ana@ejemplo.com'&&n('otp')===2);
+    respuesta.otp={data:{},error:{message:'For security purposes, you can only request this after 37 seconds.'}};rellena('ac-cod','12');await click('[data-act="acreenviar"]');
+    ok('pedir otro demasiado pronto dice cuánto falta y no borra lo escrito',msg().includes('espera 37 segundos')&&el('ac-cod').value==='12'&&visible()==='codigo');
+    respuesta.otp=null;await click('[data-act="acreenviar"]');
+    ok('se puede pedir otro código',msg()==='Te hemos mandado otro código'&&el('ac-cod').value==='');
+    await envia('codigo');
+    ok('sin código no se gira la llave',msg()==='Escribe el código que te ha llegado'&&!n('ver'));
+    respuesta.ver={data:{},error:{message:'Token has expired or is invalid'}};rellena('ac-cod','00000000');await envia('codigo');await wait(3500);
+    ok('un código malo se avisa y se puede corregir',msg()==='El código no es correcto o ha caducado'&&visible()==='codigo'&&el('ac-cod').value==='00000000'&&!el('la-llave').disabled);
+    await click('[data-act="acotro"]');
+    ok('«Cambiar correo» vuelve al primer paso con el correo puesto',visible()==='in'&&el('ac-in-mail').value==='ana@ejemplo.com');
+    // el bueno: el libro se abre y se cierra el acceso (el simulador deja la sesión puesta, como hace la cuenta)
+    await envia('in');respuesta.ver=null;rellena('ac-cod','Tu código: 1234 5678');await envia('codigo');await wait(9000);
+    ok('entra con el código, aunque se pegue con espacios o texto',calls.some(c=>c[0]==='ver'&&c[1]==='ana@ejemplo.com'&&c[2]==='12345678'&&c[3]==='email')&&el('acctmodal').hidden);
+    SB_USER=null;await click('[data-act="acopen"]');
+    ok('ya dentro se olvida el código pedido: la próxima vez empieza por el correo',visible()==='in');
+    el('acctmodal').hidden=true;syncModalOpen();
+    // el máster da de alta a un jugador con su correo
+    SB_USER={id:'u0',email:'ana@ejemplo.com'};SB_DM=true;location.hash='#jugadores';await wait(600);
+    const jugador=async(n,u,e)=>{rellena('jg-n',n);rellena('jg-u',u);rellena('jg-e',e);el('jugform').requestSubmit();await wait(300);},cuentas=()=>[...document.querySelectorAll('#grp-body .pccuenta')].map(e=>e.textContent.trim());
+    await click('[data-act="pcnew"]');await jugador('Bruno','','');
+    ok('sin correo se guarda el jugador, sin cuenta',!n('crear-jugador')&&cuentas().some(t=>t.startsWith('Sin cuenta')));
+    await click('[data-act="grpcuenta"]');
+    ok('«Crear cuenta» abre su ficha en el correo',!el('jugmodal').hidden&&el('jg-n').value==='Bruno'&&document.activeElement===el('jg-e'));
+    respuesta.fn={data:null,error:{message:'x',context:{json:async()=>({error:'ese correo ya tiene cuenta'})}}};await jugador('Bruno','','bruno@ejemplo.com');
+    ok('si la cuenta no se puede crear, el jugador sigue sin ella',n('crear-jugador')===1&&cuentas().some(t=>t.startsWith('Sin cuenta')));
+    respuesta.fn=null;await click('[data-act="grpcuenta"]');await jugador('Bruno Ñu','','bruno@ejemplo.com');
+    ok('con su correo se crea, con el nombre sin acentos ni espacios como usuario',calls.some(c=>c[0]==='crear-jugador'&&c[1]==='BrunoNu'&&c[2]==='bruno@ejemplo.com')&&cuentas().includes('Cuenta: BrunoNu'));
+    SB_DM=null;
     // campañas de la cuenta: al iniciar sesión se añaden solas, salvo las que se quitaron a propósito
     SB_USER={id:'u1'};
     SB.from=()=>({select:()=>({eq:async()=>({data:[{campana_id:'11111111-1111-1111-1111-111111111111',rol:'jugador',campanas:{nombre:'Faro'}},{campana_id:'22222222-2222-2222-2222-222222222222',rol:'jugador',campanas:{nombre:'Cripta'}}],error:null})})});
@@ -107,7 +115,7 @@ function serve(){
   return new Promise(ok=>srv.listen(0,'127.0.0.1',()=>ok(srv)));
 }
 
-testNav('inicio de sesión con correo y contraseña: entrar, crear cuenta y recuperar',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},async()=>{
+testNav('la cuenta: entrar con el correo y un código, alta de un jugador con el suyo y campañas',{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},async()=>{
   const srv=await serve(),port=srv.address().port,prof=mkdtempSync(path.join(os.tmpdir(),'hdm-mail-'));
   try{
     const dom=await new Promise((ok,ko)=>execEdge(['--headless','--disable-gpu','--no-first-run','--no-default-browser-check',
@@ -117,6 +125,6 @@ testNav('inicio de sesión con correo y contraseña: entrar, crear cuenta y recu
     const R=JSON.parse(m[1].replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&'));
     assert.deepEqual(R.err,[],'errores de JavaScript');
     assert.deepEqual(R.c.filter(c=>!c[1]).map(c=>c[0]),[],'comprobaciones que fallan');
-    assert.ok(R.c.length>=14,'el flujo se quedó a medias ('+R.c.length+')');
+    assert.ok(R.c.length>=23,'el flujo se quedó a medias ('+R.c.length+')');
   }finally{srv.close();try{rmSync(prof,{recursive:true,force:true});}catch{}}
 });

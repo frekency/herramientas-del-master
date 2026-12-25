@@ -1,5 +1,5 @@
 // Herramientas del Máster · función «crear-jugador» (Supabase Edge Function)
-// Un DM crea la cuenta de un jugador que no tiene: usuario + contraseña provisional (la app le obliga a cambiarla al entrar).
+// Un DM crea la cuenta de un jugador que no tiene, con su correo: entra con el código que le llega ahí, sin contraseña.
 // Despliegue: ver supabase/README-funciones.md. Solo acepta a quien tenga la marca DM (supabase/dm.sql) y usa jugadores_dm (supabase/modulos-dm.sql).
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 
@@ -10,14 +10,6 @@ const CORS = {
 };
 const json = (o: unknown, status = 200) =>
   new Response(JSON.stringify(o), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
-
-// Mismo dominio inventado que usa la app para entrar con «usuario» en vez de correo. Nunca se envía correo a esa dirección.
-const DOMINIO = 'jugadores.herramientas.local';
-const provisional = () => {
-  const abc = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  const b = crypto.getRandomValues(new Uint8Array(10));
-  return Array.from(b, (x) => abc[x % abc.length]).join('');
-};
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
@@ -41,9 +33,9 @@ Deno.serve(async (req) => {
   const usuario = String(b.usuario ?? '').trim();
   if (!/^[A-Za-z0-9_.-]{3,24}$/.test(usuario)) return json({ error: 'usuario no válido (3 a 24: letras, números, punto, guion, guion bajo)' }, 400);
 
-  // correo real (opcional): así el jugador puede recuperar su contraseña; si no, uno inventado que nunca se usa
+  // sin correo no podría entrar: ahí le llega el código
   const correo = String(b.email ?? '').trim().toLowerCase();
-  if (correo && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo)) return json({ error: 'correo no válido' }, 400);
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo)) return json({ error: 'hace falta un correo válido: ahí le llega el código para entrar' }, 400);
 
   const admin = createClient(url, service, { auth: { persistSession: false } });
   const { data: libre } = await admin.rpc('usuario_libre', { u: usuario });
@@ -60,16 +52,15 @@ Deno.serve(async (req) => {
     }
   }
 
-  // 4) la cuenta
-  const pass = provisional();
+  // 4) la cuenta, ya confirmada: si no, Supabase no le mandaría el código
   const { data: nuevo, error } = await admin.auth.admin.createUser({
-    email: correo || `${usuario.toLowerCase()}@${DOMINIO}`,
-    password: pass,
+    email: correo,
     email_confirm: true,
-    user_metadata: { usuario, cambiar_pass: true, creado_por: u.user.id },
+    user_metadata: { usuario, creado_por: u.user.id },
   });
+  if (error?.code === 'email_exists') return json({ error: 'ese correo ya tiene cuenta: pásale un código de invitación de la campaña' }, 409);
   if (error || !nuevo?.user) return json({ error: error?.message ?? 'no se pudo crear' }, 400);
-  // 5) la campaña: si falla, la cuenta ya existe y se devuelve igual (con su contraseña), pero con un aviso para el DM
+  // 5) la campaña: si falla, la cuenta ya existe y se devuelve igual, pero con un aviso para el DM
   let aviso: string | undefined;
   if (cid) {
     const { error: eMiembro } = await admin.from('miembros_campana').insert({ campana_id: cid, user_id: nuevo.user.id, rol: 'jugador' });
@@ -83,5 +74,5 @@ Deno.serve(async (req) => {
     aviso = aviso ? `${aviso}; además, ${m}` : `la cuenta se ha creado, pero ${m}`;
   }
 
-  return json({ ok: true, usuario, password: pass, user_id: nuevo.user.id, ...(aviso ? { aviso } : {}) });
+  return json({ ok: true, usuario, user_id: nuevo.user.id, ...(aviso ? { aviso } : {}) });
 });

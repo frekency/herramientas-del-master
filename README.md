@@ -55,12 +55,15 @@ Versionado semántico. Cada cambio actualiza `VERSION`, `CHANGELOG.md`, el histo
 Los manuales son contenido con copyright de Wizards of the Coast: se usan solo de forma personal y nunca se suben al repositorio ni se empaquetan en el instalador.
 ## Cuentas y catálogo (Supabase)
 
-El acceso es **solo por invitación**, con correo y contraseña (sin Discord). La app (web y escritorio) pide la cuenta la primera vez en cada equipo y trabaja siempre con ella: los datos viven en la cuenta y hace falta conexión a internet para entrar.
+El acceso es **solo por invitación y sin contraseñas**: se escribe el correo, llega un código y con él se entra. La app (web y escritorio) pide la cuenta la primera vez en cada equipo y trabaja siempre con ella: los datos viven en la cuenta y hace falta conexión a internet para entrar.
 
 1. En Supabase → **SQL Editor**, ejecuta `supabase/schema.sql` (se puede repetir sin problema).
-2. En **Authentication → Sign In / Providers**, deja activo Email y **desactiva «Allow new users to sign up»**. Invita a cada persona desde **Authentication → Users → Invite user**.
-3. En Cloudflare, quita la protección de Access de la web (el acceso lo controla la propia app con Supabase).
-4. En **Authentication → URL Configuration**, pon la dirección de Cloudflare (`https://herramientas-del-master.sotoaeduardo.workers.dev`) como Site URL y añádela (con `/**`) a Redirect URLs.
-5. La URL y la clave publicable del proyecto están en `index.html` (`SB_URL`, `SB_KEY`). Nunca pongas ahí la clave `service_role`/secret.
+2. En **Authentication → Sign In / Providers**, deja activo Email y **desactiva «Allow new users to sign up»**: solo recibe códigos quien ya tiene cuenta.
+3. En **Authentication → Emails → SMTP Settings**, activa «Enable custom SMTP», porque el correo de Supabase solo escribe a los miembros de la organización. Con Gmail: servidor `smtp.gmail.com`, puerto `465`, tu dirección como usuario y remitente, y una contraseña de aplicación de tu cuenta de Google (pide tener la verificación en dos pasos). Sin esto no llega ningún código y nadie puede entrar en un equipo nuevo. Después comprueba en **Authentication → Rate Limits** que «Rate limit for sending emails» sea 30 por hora: con los 2 de serie, el tercero en pedir código se queda sin él.
+4. En **Authentication → Emails → Templates → Magic link or OTP**, pega `supabase/emails/codigo.html` y pon de asunto `{{ .Token }} es tu código para entrar en Herramientas del Máster`. La plantilla de serie manda un enlace en vez del código, y con él no se entra.
+5. Da de alta a cada persona con su correo. A un jugador, desde la app (Jugadores → «Nuevo jugador»), con la función `crear-jugador` de `supabase/README-funciones.md`. A otro máster, en **Authentication → Users → Add user → Create new user** con «Auto confirm user?» marcado (la contraseña que pide no se usa) y la marca de DM de `supabase/dm.sql`.
+6. En Cloudflare, quita la protección de Access de la web (el acceso lo controla la propia app con Supabase).
+7. En **Authentication → URL Configuration**, pon la dirección de Cloudflare (`https://herramientas-del-master.sotoaeduardo.workers.dev`) como Site URL y añádela (con `/**`) a Redirect URLs.
+8. La URL y la clave publicable del proyecto están en `index.html` (`SB_URL`, `SB_KEY`). Nunca pongas ahí la clave `service_role`/secret.
 
 Para ocultar un módulo del catálogo, pon `oculto = true` en la tabla `modulos_publicos`; las denuncias llegan a la tabla `denuncias`.

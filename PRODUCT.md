@@ -30,7 +30,7 @@ Reúne en una sola página web las herramientas que un máster necesita para dir
 
 - Se usa en directo, con los jugadores delante. Las acciones frecuentes (siguiente turno, daño o curación, aplicar estados, tirar dados) tienen que ser rápidas e inequívocas.
 - Mismo uso en portátil, tablet y móvil.
-- Los datos viven en la cuenta (Supabase, correo y contraseña): una sola fuente en web y escritorio. Hace falta conexión para entrar.
+- Los datos viven en la cuenta (Supabase; se entra con el correo y un código que llega a él, sin contraseña): una sola fuente en web y escritorio. Hace falta conexión para entrar.
 - Se publica en GitHub Pages (`index.html`) y como app de escritorio.
 
 ## Capabilities and Constraints

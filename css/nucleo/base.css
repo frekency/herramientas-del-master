@@ -228,14 +228,12 @@ button.tag.used{background:var(--sb-rule);color:var(--surface);text-decoration:l
 .opts{display:flex;flex-direction:column;gap:6px;font-size:14px}
 .opts label{display:flex;gap:8px;align-items:center}/* ventanas *//* web alojada: va directa a la cuenta, así que no se enseña nada de sincronizar */
 html:not(.app-escritorio) #upd-box{display:none}/* las actualizaciones son cosa de la app de escritorio */
-html.web-nube #camp-list .chip,html.web-nube #camp-list [data-act="scvinc"],html.web-nube #camp-sc,html.web-nube #ac-sync,html.web-nube #acctmodal [data-act="acsync"]{display:none}/* web privada: sin sesión solo se ve el acceso, sin crear cuenta ni Discord (entra solo quien tiene invitación) */
-html.gate-web #acctmodal [data-to="signup"]{display:none}
+html.web-nube #camp-list .chip,html.web-nube #camp-list [data-act="scvinc"],html.web-nube #camp-sc,html.web-nube #ac-sync,html.web-nube #acctmodal [data-act="acsync"]{display:none}
 /* Acceso obligatorio: el libro cerrado con llave (prototipos/acceso-libro-con-llave.html). Solo con #acctmodal.la-on, que pone laMonta() con
    html.gate-web y sin sesión, y que sigue puesta hasta que el libro termina de abrirse aunque la sesión ya haya entrado (sin parpadeos).
-   La hoja de la tapa es la .mbox real (paneles «in» y «reset», #ac-msg); la llave es el botón de enviar del panel «in».
+   La hoja de la tapa es la .mbox real (paneles «in», el correo, y «codigo», con #ac-msg); la llave es el botón de enviar del panel «codigo».
    Todo se mide en --u (1 % del ancho del libro). Sin .la-on, el libro no existe y el diálogo es el de siempre. */
 #acctmodal .la-raiz,#acctmodal .la-solo{display:none}
-.acojo{display:contents}
 html.gate-web #acctmodal.la-on{--la-mesa:#251c19;--la-cuero-a:#5b4333;--la-cuero-b:#32241a;--la-costura:rgb(226 200 156/.42);--la-crema:#f3e6c8;--la-crema-suave:#dccaa6;--la-tinta-cuero:#2a1f14;
   --la-guia:#8a7b60;--la-tinta:#efe6d3;--la-tinta-suave:#c8bca5;--la-laton:#d4b06a;--la-laton-os:#6b5630;--la-laton-brillo:#f1deae;--la-rubrica:#e0906a;--la-peligro:#f2836f;--la-ok:#9cc27a;--la-foco:#ffd88a;
   --la-serif:Georgia,Palatino,"Palatino Linotype",serif;--la-sans:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;--la-mano:"Segoe Script","Brush Script MT",cursive,Georgia,serif;
@@ -319,38 +317,34 @@ html.gate-web #acctmodal.la-on .mbox{--r:max(7px,calc(var(--u)*1.6));position:st
   box-shadow:0 calc(var(--u)*.6) calc(var(--u)*1.8) rgb(0 0 0/.55),inset 0 0 0 1px rgb(255 235 200/.06)}
 html.gate-web #acctmodal.la-on .mbox::after{content:none}
 html.gate-web #acctmodal.la-on .acbody{position:static;display:flex;flex-direction:column;gap:calc(var(--u)*1.8);padding:max(16px,calc(var(--u)*3.4)) max(14px,calc(var(--u)*4)) max(14px,calc(var(--u)*2.4));overflow:visible;background:none;border-radius:0;color:var(--la-tinta)}
-html.gate-web #acctmodal.la-on :is(.mhead,[data-pane="in"]>p,[data-pane="in"]>.btn.primary){display:none}
-html.gate-web #acctmodal.la-on [data-pane="in"]:not([hidden]){display:contents}/* sus hijos se ordenan con #ac-msg: campos, aviso, sin conexión y «Olvidé» */
-html.gate-web #acctmodal.la-on [data-pane="in"]>:is(label,.acojo){order:1}
+html.gate-web #acctmodal.la-on :is(.mhead,[data-pane="in"]>p,[data-pane="codigo"]>.btn.primary){display:none}/* el código no lleva «Entrar»: se gira la llave */
+html.gate-web #acctmodal.la-on :is([data-pane="in"],[data-pane="codigo"]):not([hidden]){display:contents}/* sus hijos se ordenan con #ac-msg: campo, aviso y «Enviar código» o los enlaces */
+html.gate-web #acctmodal.la-on :is([data-pane="in"],[data-pane="codigo"])>label{order:1}
 html.gate-web #acctmodal.la-on #ac-msg{order:2}
-html.gate-web #acctmodal.la-on #ac-sinred{order:3;text-align:center}
-html.gate-web #acctmodal.la-on .la-contenido:has(#ac-sinred:not([hidden])) :is(.la-medallon,.la-enc,.la-pista,[data-pane="in"]>:is(.inline,label,.acojo),.la-llave){display:none}/* sin conexión no se puede entrar: solo el aviso y «Reintentar» (ni campos, ni llave, ni otra contraseña) */
-html.gate-web #acctmodal.la-on [data-pane="in"]>.inline{order:4;display:flex;justify-content:center}
+html.gate-web #acctmodal.la-on #ac-sinred{text-align:center}
+html.gate-web #acctmodal.la-on .la-contenido:has(#ac-sinred:not([hidden])) :is(.la-medallon,[data-pane],#ac-msg){display:none}/* sin conexión no se puede entrar: solo el aviso y «Reintentar» */
+html.gate-web #acctmodal.la-on [data-pane="in"]>.btn.primary{order:3;align-self:center}
+html.gate-web #acctmodal.la-on [data-pane="codigo"]>.inline{order:3;display:flex;flex-wrap:wrap;justify-content:center;gap:0 10px}
 html.gate-web #acctmodal.la-on .la-enc{display:block;text-align:center;font:600 max(13px,calc(var(--u)*3))/1.2 var(--la-serif);font-variant:small-caps;letter-spacing:.24em;color:var(--la-crema-suave)}
-html.gate-web #acctmodal.la-on .la-pista{display:block;margin-top:calc(var(--u)*-.6);text-align:center;font:max(13px,calc(var(--u)*2.7))/1.35 var(--la-sans);color:var(--la-tinta-suave)}
+html.gate-web #acctmodal.la-on .la-pista{display:block;margin-top:calc(var(--u)*-.6)}
+html.gate-web #acctmodal.la-on :is(.la-pista,#ac-cod-dest){text-align:center;text-wrap:balance;font:max(13px,calc(var(--u)*2.7))/1.35 var(--la-sans);color:var(--la-tinta-suave)}
+html.gate-web #acctmodal.la-on #ac-cod-correo{color:var(--la-crema);overflow-wrap:anywhere}
 html.gate-web #acctmodal.la-on .acpane{gap:calc(var(--u)*1.8)}
 html.gate-web #acctmodal.la-on .acpane label.f{display:grid;gap:4px;font:600 13px/1.2 var(--la-sans);font-variant:small-caps;letter-spacing:.1em;color:var(--la-tinta-suave)}
 html.gate-web #acctmodal.la-on .acpane label.f input{width:100%;height:44px;padding:0 12px;font:400 max(16px,calc(var(--u)*3.1))/1.2 var(--la-sans);font-variant:normal;letter-spacing:normal;color:var(--la-tinta);background:rgb(0 0 0/.32);border:1px solid var(--la-guia);border-radius:6px}
 html.gate-web #acctmodal.la-on .acpane label.f input:focus{outline:2px solid transparent;border-color:var(--la-laton);box-shadow:0 0 0 3px rgb(255 216 138/.45)}
-html.gate-web #acctmodal.la-on .acojo{display:block;position:relative}/* el ojo va fuera de la etiqueta (no se suma al nombre del campo), encima del campo */
-html.gate-web #acctmodal.la-on .acojo input{padding-right:48px}
-html.gate-web #acctmodal.la-on .la-ver{position:absolute;right:0;bottom:0;width:44px;height:44px;display:grid;place-items:center;padding:0;background:none;border:0;border-radius:6px;color:var(--la-tinta-suave)}
-html.gate-web #acctmodal.la-on .la-ver:hover{color:var(--la-laton-brillo)}
-html.gate-web #acctmodal.la-on .la-ver svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-html.gate-web #acctmodal.la-on .la-ver .la-tachon{display:none}
-html.gate-web #acctmodal.la-on .la-ver[aria-pressed="true"] .la-tachon{display:inline}
+html.gate-web #acctmodal.la-on .acpane label.f #ac-cod{text-align:center;font-size:max(19px,calc(var(--u)*4.2));font-variant-numeric:tabular-nums;letter-spacing:.18em;text-indent:.18em}
 html.gate-web #acctmodal.la-on .acmsg{margin:0;min-height:1.4em;text-align:center;font:600 13.5px/1.35 var(--la-sans);color:var(--la-peligro)}
 html.gate-web #acctmodal.la-on .acmsg.ok{color:var(--la-ok)}
 html.gate-web #acctmodal.la-on #ac-sinred p{font:13px/1.35 var(--la-sans);color:var(--la-tinta-suave)}
-html.gate-web #acctmodal.la-on [data-pane="reset"]>p{text-align:center;font:max(13px,calc(var(--u)*2.7))/1.35 var(--la-sans);color:var(--la-tinta-suave)}
 html.gate-web #acctmodal.la-on .acpane .btn{justify-self:center;justify-content:center;box-shadow:none}
-html.gate-web #acctmodal.la-on :is(#ac-sinred .btn,[data-pane="reset"] .btn.primary){min-height:44px;padding:0 16px;border-radius:999px;font:600 13.5px/1 var(--la-sans);color:var(--la-crema);background:rgb(0 0 0/.3);border:1px solid rgb(226 200 156/.5)}
-html.gate-web #acctmodal.la-on :is(#ac-sinred .btn,[data-pane="reset"] .btn.primary):hover{border-color:var(--la-laton)}
-html.gate-web #acctmodal.la-on .acpane .btn.ghost{min-height:44px;padding:0 8px;background:none;border:0;font:500 13px/1 var(--la-sans);color:var(--la-tinta-suave);text-decoration:underline;text-underline-offset:3px}
+html.gate-web #acctmodal.la-on :is(#ac-sinred .btn,[data-pane="in"] .btn.primary){min-height:44px;padding:0 16px;border-radius:999px;font:600 13.5px/1 var(--la-sans);color:var(--la-crema);background:rgb(0 0 0/.3);border:1px solid rgb(226 200 156/.5)}
+html.gate-web #acctmodal.la-on :is(#ac-sinred .btn,[data-pane="in"] .btn.primary):hover{border-color:var(--la-laton)}
+html.gate-web #acctmodal.la-on .acpane .btn.ghost{min-height:44px;padding:0 4px;background:none;border:0;font:500 13px/1 var(--la-sans);color:var(--la-tinta-suave);text-decoration:underline;text-underline-offset:3px}
 html.gate-web #acctmodal.la-on .acpane .btn.ghost:hover{color:var(--la-laton-brillo)}
 html.gate-web #acctmodal.la-on :is(button,input):focus-visible{outline:3px solid var(--la-foco);outline-offset:3px}
-/* la llave: el botón de enviar del panel «in», al pie de la tapa; al entrar viaja al cierre (--dx/--dy, laGira) y gira */
-html.gate-web #acctmodal.la-on .la-llave{position:absolute;left:0;right:0;bottom:0;width:max-content;margin-inline:auto;display:flex;align-items:center;gap:calc(var(--u)*2);min-height:48px;padding:0 calc(var(--u)*1);background:none;border:0;border-radius:10px;color:inherit;cursor:pointer}
+/* la llave: el botón de enviar del panel «codigo», al pie de la tapa; al entrar viaja al cierre (--dx/--dy, laGira) y gira */
+html.gate-web #acctmodal.la-on .la-llave{position:absolute;left:0;right:0;bottom:0;width:max-content;margin-inline:auto;display:flex;align-items:center;gap:calc(var(--u)*2);min-height:48px;padding:0 calc(var(--u)*1);background:none;border:0;border-radius:10px;color:inherit;cursor:pointer;animation:la-llega .6s cubic-bezier(.2,.7,.2,1) backwards}/* aparece al llegar el código */
 html.gate-web #acctmodal.la-on .la-llave:disabled{cursor:progress}
 html.gate-web #acctmodal.la-on .la-llave:focus-visible{outline-offset:2px}
 html.gate-web #acctmodal.la-on .la-vuelo{position:relative;z-index:6;width:calc(var(--u)*30);transform-origin:14.7% 50%;transform:rotate(-9deg);transition:transform .75s cubic-bezier(.3,.75,.25,1);filter:drop-shadow(0 calc(var(--u)*.5) calc(var(--u)*.7) rgb(0 0 0/.55))}

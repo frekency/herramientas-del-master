@@ -20,7 +20,7 @@ import {lkPrefs,PREFS} from '../nucleo/descansos-bloqueo-y-aspecto.js';
      derecho (desde 900 px): una por página, del color de su grupo. Sin página elegida, la derecha es la portadilla.
    - Página derecha: la página elegida. Son los nodos de siempre, movidos a index.html con sus ids y sus data-act (mismos oyentes):
        cuenta     Cuenta y preferencias: el panel «me» que vivía en #acctmodal (#ac-user, #ac-via, #ac-sync, #ac-apis-btn, acsync, openio, acout…).
-                  El acceso con llave y los paneles in/signup/reset/newpass/name/apis siguen en #acctmodal; acOpen()/acPane('me') con la
+                  El acceso con llave y los paneles in/codigo/name/apis siguen en #acctmodal; acOpen()/acPane('me') con la
                   sesión iniciada traen aquí (acMeIr). Los avisos de la cuenta con el diálogo cerrado salen en #ac-msg-cuenta (acMsg).
                   Tanda 3b: debajo, desplegadas, las Preferencias (lo que era el diálogo #prefmodal: #mm-prefs, con #pf-dist, #pf-view,
                   #pf-peso, #upd-box, #hs-app, #pf-pantalla con #safe-btn y #pf-dados, #pf-lock). pfPinta las rellena al abrir la página

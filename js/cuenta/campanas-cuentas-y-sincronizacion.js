@@ -204,10 +204,10 @@ const SB_REF=(()=>{try{return new URL(SB_URL).hostname.split('.')[0];}catch(e){r
 const LICS=['CC-BY-4.0','CC-BY-SA-4.0','CC0','Todos los derechos reservados'];
 const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(q=>[q,x[q]])):x);
 const lsRaw=k=>{try{return Store.root.get(k);}catch{return null;}};   // la cuenta sincroniza la campaña «local»
-const AC_ERR=[[/invalid login credentials/i,'Correo o contraseña incorrectos'],[/email not confirmed/i,'Aún no has confirmado el correo: abre el mensaje que te enviamos'],[/password.*(least|short|weak)|should be at least/i,'La contraseña es demasiado corta o débil'],[/already registered|already been registered/i,'Ese correo ya tiene una cuenta'],[/invalid.*email|email.*invalid|unable to validate email/i,'Ese correo no es válido'],[/same password|different from the old/i,'La contraseña nueva tiene que ser distinta de la anterior'],[/signups? not allowed|signup.*disabled/i,'El registro con correo no está activado todavía'],[/rate limit|too many/i,'Demasiados intentos seguidos; espera un minuto y vuelve a probar'],[/duplicate|unique/i,'Ese nombre de usuario ya está cogido'],[/fetch|network/i,'No hay conexión con el servidor']];
+const AC_ERR=[[/signups? not allowed|user not found/i,'Ese correo no tiene cuenta. Pide que te den de alta.'],[/token has expired|otp.*invalid/i,'El código no es correcto o ha caducado'],[/error sending|not authorized/i,'No se ha podido mandar el correo: hay que revisar el envío (SMTP) en Supabase'],[/invalid.*email|email.*invalid|unable to validate email/i,'Ese correo no es válido'],[/rate limit|too many|security purposes/i,'Demasiados intentos seguidos; espera unos minutos y vuelve a probar'],[/duplicate|unique/i,'Ese nombre de usuario ya está cogido'],[/fetch|network|load failed/i,'No hay conexión con el servidor']];
 const acErr=e=>{const m=(AC_ERR.find(([r])=>r.test(e?.message||''))||[])[1];return m?T(m):'Error: '+(e?.message||e);};
 /* El libro del acceso obligatorio (ver laMonta): abre = la sesión ya entró y el libro se está abriendo (acOpen, acPane, acMsg y acClose
-   esperan); ocupado = la llave está en marcha; pend/msg = lo que se pidió mientras tanto; foco = enfocar el correo al acabar la intro;
+   esperan); ocupado = la llave está en marcha; pend/msg = lo que se pidió mientras tanto; foco = enfocar el campo al acabar la intro;
    fin = la promesa de la apertura en curso (laAbre); listo = el aviso de que acSignedIn ha bajado los datos de la cuenta (laListo, solo web). */
 var LA={abre:false,ocupado:false,pend:null,msg:null,foco:false,fin:null,listo:null};
 var LA_TECLADO={listo:false,on:false};   // teclado en pantalla del acceso (laTecladoMide)
@@ -224,13 +224,14 @@ function acMeIr(){
 }
 function acPane(p){
   if(LA.abre)return;   // a media apertura del libro no se cambia de panel (acOpen lo deja para el final)
-  if(p==='me'){if(!acBloqueado()){acMeIr();return;}p=acDebeCambiar()?'newpass':'in';}   // sin poder salir del diálogo (acceso obligatorio o contraseña provisional), su panel
+  if(p==='me'){if(!acBloqueado()){acMeIr();return;}p='in';}   // sin poder salir del diálogo (acceso obligatorio), su panel
+  if(p==='in'&&codPedido()){$('#ac-in-mail').value=codPedido();p='codigo';}   // con un código ya pedido, el segundo paso
+  if(p==='codigo')$('#ac-cod-correo').textContent=$('#ac-in-mail').value;
   acMsg('');for(const el of document.querySelectorAll('#acctmodal [data-pane]'))el.hidden=el.dataset.pane!==p;
-  {const v=$('#ac-np-volver');if(v)v.hidden=acDebeCambiar();}   // con contraseña provisional no hay vuelta atrás: hay que cambiarla
-  $('#ac-h').textContent=T({in:'Entrar',signup:'Crear una cuenta',reset:'Contraseña olvidada',newpass:'Contraseña nueva',name:'Tu nombre de usuario',me:'Tu cuenta',apis:'Claves de APIs'}[p]);
+  $('#ac-h').textContent=T({in:'Entrar',codigo:'Entrar',name:'Tu nombre de usuario',me:'Tu cuenta',apis:'Claves de APIs'}[p]);
   if(p==='apis'&&campNoCrea()){acPane(SB_USER?'me':'in');return;}   // cuenta de jugador: sin claves de APIs
   if(p==='apis')acApisPintar();
-  const f=document.querySelector(`#acctmodal [data-pane="${p}"] input`);if(f){if(p==='in'&&laOn())laFoco();else setTimeout(()=>f.focus(),30);}
+  const f=document.querySelector(`#acctmodal [data-pane="${p}"] input`);if(f){if(laOn())laFoco();else setTimeout(()=>f.focus(),30);}
   renderAcct();
 }
 /* ---- claves de APIs de sonido (Cuenta → APIs): las guarda la app de escritorio, nunca la página ---- */
@@ -255,19 +256,39 @@ async function acApiGuardar(p,valor){
 }
 function acOpen(p){if(LA.abre){LA.pend=p||'me';return;}   // el libro se está abriendo: se abre al terminar
   if((p||(SB_USER?'me':'in'))==='me'&&!acBloqueado()){acMeIr();return;}   // la cuenta iniciada: su página del libro Mesa del máster
-  if(laToca())laMonta();else laDesmonta();
+  if(acBloqueado())laMonta();else laDesmonta();
   $('#acctmodal').hidden=false;syncModalOpen();acPane(p||(SB_USER?'me':'in'));
   {const b=$('#ac-apis-btn');if(b)b.hidden=!(window.__AppShell&&window.__AppShell.sonidosWeb)||campNoCrea();}   // las claves de APIs son de la cuenta de DM: la de jugador no las ve
 }
 /* El acceso se pide la primera vez en cada equipo (después la sesión queda guardada). Los datos viven en la cuenta: sin conexión no se entra. */
-const acBloqueado=()=>acDebeCambiar()||(document.documentElement.classList.contains('gate-web')&&!SB_USER);
-/* Las cuentas que crea el DM para un jugador entran con «usuario» y una contraseña provisional: el correo es inventado y nunca se usa. */
-const JUG_DOMINIO='jugadores.herramientas.local';
-const acCorreo=t=>{t=String(t||'').trim();return t.includes('@')?t:t.toLowerCase()+'@'+JUG_DOMINIO;};
-const acDebeCambiar=()=>!!(SB_USER&&SB_USER.user_metadata&&SB_USER.user_metadata.cambiar_pass===true);
-/* El DM da de alta a un jugador sin cuenta (función de Supabase «crear-jugador», que solo acepta a un DM). Devuelve {usuario,password}
-   y, si la cuenta se creó pero no entró en la campaña, {aviso} con el motivo (la cuenta y la contraseña valen igual). */
-async function jugCrearCuenta(usuario,campanaRid,email){
+const acBloqueado=()=>document.documentElement.classList.contains('gate-web')&&!SB_USER;
+/* ---- Entrar con el correo y un código, sin contraseña ----
+   acPideCodigo() manda el código al correo escrito en el panel «in» (solo si ya tiene cuenta: las crea el máster) y pasa al panel «codigo», donde la llave
+   lo comprueba (laEntra). El correo se recuerda en el dispositivo hasta entrar, elegir otro o caducar el código: en el móvil, ir a mirar el correo puede
+   recargar la app, y así vuelve a pedir el código en vez de empezar de nuevo (pedir otro anula el que se acaba de leer). */
+const COD_KEY='hdm-codigo-pedido',COD_CADUCA=36e5;
+function codPedido(){try{const c=JSON.parse(Store.native.get(COD_KEY)||'null');return c&&typeof c.correo==='string'&&Date.now()-c.t<COD_CADUCA?c.correo:'';}catch{return '';}}
+const codRecuerda=correo=>{try{Store.native.set(COD_KEY,correo?JSON.stringify({correo,t:Date.now()}):'');}catch{}};   // '' = olvidarlo
+/* sin respuesta en 20 s, como sin conexión */
+function acRed(p){let tm=0;return Promise.race([p,new Promise((_,ko)=>{tm=setTimeout(()=>ko(new Error('network: el servidor no responde')),20000);})]).finally(()=>clearTimeout(tm));}
+async function acPideCodigo(){
+  const mail=$('#ac-in-mail'),correo=mail.value.trim().toLowerCase(),paso=document.querySelector('#acctmodal form:not([hidden])');
+  if(!mail.checkValidity()){acMsg('Escribe un correo válido');mail.focus();return;}
+  if(!SB){acSinRed();return;}   // supabase-js no llegó a cargar: sin conexión no se entra
+  acMsg('Enviando el código…',true);
+  let error;try{({error}=await acRed(SB.auth.signInWithOtp({email:correo,options:{shouldCreateUser:false}})));}catch(e){error=e;}
+  if(LA.ocupado||paso.hidden)return;   // mientras tanto se ha girado la llave o se ha ido a «Cambiar correo»
+  const espera=(/after (\d+) seconds/.exec(error&&error.message||'')||[])[1];   // la cuenta deja un minuto entre un código y el siguiente: el que se mandó sigue valiendo
+  if(error&&!espera){acMsg(acErr(error));paso.querySelector('input').focus();return;}
+  const otro=paso.dataset.pane==='codigo',cod=$('#ac-cod');
+  mail.value=correo;codRecuerda(correo);acPane('codigo');
+  if(espera)acMsg('Te acabamos de mandar uno. Para pedir otro, espera '+espera+' segundos.',true);
+  else{cod.value='';if(otro)acMsg('Te hemos mandado otro código',true);}
+  cod.focus({preventScroll:true});   // en el acto: así, en el móvil, no se cierra el teclado que ya estaba abierto
+}
+/* El máster da de alta a un jugador con su correo (función de Supabase «crear-jugador», que solo acepta a un DM): entrará con el código que le llegue ahí.
+   Devuelve {usuario,user_id} y, si la cuenta se creó pero no entró en la campaña, {aviso} con el motivo (la cuenta vale igual). */
+async function jugCrearCuenta(usuario,email,campanaRid){
   if(!SB||!SB_USER)throw new Error(T('Entra con tu cuenta'));
   if(campanaRid){   // la campaña vinculada tiene que existir en la cuenta y ser de quien está conectado; si no, se explica o se revincula en vez de fallar con «no es suya»
     const {data:cm}=await SB.from('campanas').select('id,master_id').eq('id',campanaRid).maybeSingle();
@@ -280,7 +301,7 @@ async function jugCrearCuenta(usuario,campanaRid,email){
       toast(T('La campaña ya no existía en la cuenta: se ha vuelto a vincular'),5000);
     }else if(cm.master_id!==SB_USER.id)throw new Error(T('Esta campaña pertenece a otra cuenta. Entra con la cuenta que la creó o crea una campaña nueva desde esta'));
   }
-  const {data,error}=await SB.functions.invoke('crear-jugador',{body:{usuario,campana_id:campanaRid||undefined,email:email||undefined}});
+  const {data,error}=await SB.functions.invoke('crear-jugador',{body:{usuario,email,campana_id:campanaRid||undefined}});
   if(error){let m=error.message;try{const j=await error.context.json();if(j&&j.error)m=j.error;}catch{}throw new Error(m);}
   jugDmCarga();   // la cuenta nueva ya cuenta como jugador suyo: se le puede entregar un personaje aunque no esté en ninguna campaña
   return data;
@@ -301,10 +322,9 @@ function acSinRed(){const b=$('#ac-sinred');if(b)b.hidden=false;acMsg('');}
 function acClose(){if(LA.abre||acBloqueado())return;laDesmonta();$('#acctmodal').hidden=true;syncModalOpen();}   // a media apertura del libro, lo cierra laAbre al terminar
 /* ---- Acceso obligatorio: el libro cerrado con llave (prototipos/acceso-libro-con-llave.html) ----
    Con html.gate-web y sin sesión, laMonta() mete la .mbox (paneles, campos y #ac-msg) en la hoja de la tapa y laDesmonta() la devuelve.
-   La llave (#la-llave) envía el panel «in»: entra en la cerradura mientras se comprueba la contraseña; si vale, gira, la tapa se abre,
+   La llave (#la-llave) llega con el código y envía el panel «codigo»: entra en la cerradura mientras se comprueba; si vale, gira, la tapa se abre,
    saluda y el libro se acerca y se desvanece sobre la app, que ya carga debajo. Si no, tintinea y vuelve a su sitio. */
 const laOn=()=>$('#acctmodal').classList.contains('la-on');
-const laToca=()=>document.documentElement.classList.contains('gate-web')&&!SB_USER;
 const laRaiz=()=>$('#libro-acceso');
 /* quieto: el sistema pide menos movimiento o «Efectos» está apagado (grMovOn); entonces ni giros ni zoom (.la-quieto) y pausas cortas */
 const laReduce=()=>typeof grMovOn==='function'?!grMovOn():!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -314,27 +334,24 @@ function laMonta(){
   const d=$('#acctmodal');d.classList.toggle('la-quieto',laReduce());
   if(laOn())return;
   d.classList.remove('la-tras-intro');$('#la-hueco').append(d.querySelector('.mbox'));d.classList.add('la-on');
-  d.querySelector('[data-pane="in"]').noValidate=true;   // los campos vacíos los avisa la hoja, sin el globo del navegador
   laTecladoInicia();
 }
 function laReinicia(){
   const r=laRaiz();r.dataset.tapa='cerrada';r.dataset.llave='reposo';delete r.dataset.vista;delete r.dataset.traba;delete r.dataset.espera;$('#la-pie').textContent='Abriendo el libro…';r.style.removeProperty('--dx');r.style.removeProperty('--dy');
-  $('#la-frente').inert=false;$('#la-llave').disabled=false;$('#acctmodal [data-pane="in"]').removeAttribute('aria-busy');$('#la-estado').textContent='';
-  $('#ac-in-pass').type='password';$('#acctmodal .la-ver').setAttribute('aria-pressed','false');laTecladoLimpia();
+  $('#la-frente').inert=false;$('#la-llave').disabled=false;$('#acctmodal [data-pane="codigo"]').removeAttribute('aria-busy');$('#la-estado').textContent='';laTecladoLimpia();
 }
 function laDesmonta(){
   if(!laOn())return;const d=$('#acctmodal');
-  d.append(d.querySelector('.mbox'));d.classList.remove('la-on','la-tras-intro','la-quieto');document.documentElement.classList.remove('cargando');
-  d.querySelector('[data-pane="in"]').noValidate=false;laReinicia();
+  d.append(d.querySelector('.mbox'));d.classList.remove('la-on','la-tras-intro','la-quieto');document.documentElement.classList.remove('cargando');laReinicia();
 }
-/* foco al correo cuando el libro se ve (tras la intro); solo con ratón: en el móvil no se abre el teclado solo */
+/* foco al campo (el correo o el código) cuando el libro se ve (tras la intro); solo con ratón: en el móvil no se abre el teclado solo */
 function laFoco(){setTimeout(()=>{
   if(!laOn()||$('#acctmodal').hidden||!(window.matchMedia&&matchMedia('(pointer: fine)').matches))return;
   const it=$('#intro');if(it&&!it.hidden){LA.foco=true;return;}
-  $('#ac-in-mail').focus({preventScroll:true});},30);}
+  const c=document.querySelector('#acctmodal form:not([hidden]) input');if(c)c.focus({preventScroll:true});},30);}
 function laIntroFin(){if(LA.foco){LA.foco=false;laFoco();}}
 /* Teclado en pantalla (móvil): sale encima de la página y se come media pantalla. Mientras está abierto, el libro mide solo lo que queda a la vista
-   (visualViewport: --la-vv-top, --la-vv-h y --la-alto, que el CSS usa para el tamaño del libro) y se desplaza hasta el campo con foco y la llave. Sin
+   (visualViewport: --la-vv-top, --la-vv-h y --la-alto, que el CSS usa para el tamaño del libro) y se desplaza hasta el campo con foco y su botón. Sin
    teclado (o con el viewport que ya se encoge, interactive-widget=resizes-content) no hace nada. Solo el acceso: el resto de la app no se toca. */
 function laTecladoMide(){
   const r=laRaiz(),v=window.visualViewport;if(!r||!v)return;
@@ -349,11 +366,11 @@ function laTecladoLimpia(){
   const r=laRaiz();if(!r)return;
   delete r.dataset.teclado;for(const p of ['--la-vv-top','--la-vv-h','--la-alto'])r.style.removeProperty(p);LA_TECLADO.on=false;
 }
-function laTecladoVe(){   // con el libro ya a la medida (un instante después: el diseño se asienta): el campo con foco y, debajo, la llave a la vista
+function laTecladoVe(){   // con el libro ya a la medida (un instante después: el diseño se asienta): el campo con foco y, debajo, «Enviar código» o la llave a la vista
   setTimeout(()=>{
     const r=laRaiz(),f=document.activeElement;if(!r||!laOn()||!LA_TECLADO.on)return;
     if(f&&f!==document.body&&r.contains(f)&&f.matches('input'))f.scrollIntoView({block:'nearest'});
-    const k=$('#la-llave');if(k&&k.offsetParent)k.scrollIntoView({block:'nearest'});
+    const k=[...r.querySelectorAll('form button:not([type=button])')].find(b=>b.offsetParent);if(k)k.scrollIntoView({block:'nearest'});
   },60);
 }
 function laTecladoInicia(){
@@ -390,40 +407,38 @@ const LA_SON=(()=>{
 function laGira(){
   const a=$('#la-ancla').getBoundingClientRect(),o=$('#la-ojo').getBoundingClientRect(),r=laRaiz();   // primero se mide; los avisos, después
   LA.ocupado=true;LA.abre=true;$('#acctmodal').classList.toggle('la-quieto',laReduce());
-  $('#acctmodal [data-pane="in"]').setAttribute('aria-busy','true');$('#la-llave').disabled=true;
+  $('#acctmodal [data-pane="codigo"]').setAttribute('aria-busy','true');$('#la-llave').disabled=true;
   r.style.setProperty('--dx',(o.left-a.left)+'px');r.style.setProperty('--dy',(o.top-a.top)+'px');
   r.dataset.llave='dentro';LA_SON.mete();
 }
-/* si algo inesperado corta la secuencia, el libro no se queda bloqueado: se cierra con llave y vuelve a pedir la contraseña */
+/* si algo inesperado corta la secuencia, el libro no se queda bloqueado: se cierra con llave y vuelve a pedir el código */
 function laRescate(e){LA.abre=LA.ocupado=false;LA.pend=LA.msg=LA.listo=null;if(laOn())laReinicia();acMsg(acErr(e));}
 async function laEntra(){
   if(LA.ocupado)return;
-  const mail=$('#ac-in-mail'),pass=$('#ac-in-pass'),correo=mail.value.trim();
-  if(!correo||!pass.value){acMsg('Escribe tu correo y tu contraseña');(correo?pass:mail).focus();return;}
-  if(!SB){acSinRed();return;}   // supabase-js no llegó a cargar: sin conexión no se entra
+  const cod=$('#ac-cod'),token=cod.value.replace(/\D/g,'');   // vale pegado con espacios o con texto alrededor
+  if(!token){acMsg('Escribe el código que te ha llegado');cod.focus();return;}
+  if(!SB){acSinRed();return;}
   acMsg('');
   try{
     laGira();LA.listo=WEB_NUBE?laListo():null;   // en la web, la app no se enseña hasta que acSignedIn baja los datos (ver laEsperaDatos)
-    const pausa=laT(850);let error=null,tm=0;
-    try{const r=await Promise.race([SB.auth.signInWithPassword({email:acCorreo(correo),password:pass.value}),
-        new Promise((_,ko)=>{tm=setTimeout(()=>ko(new Error('network: el servidor no responde')),20000);})]);   // sin respuesta en 20 s, como sin conexión
-      error=r&&r.error;}catch(e){error=e;}
-    clearTimeout(tm);await pausa;
+    const pausa=laT(850);let error;
+    try{({error}=await acRed(SB.auth.verifyOtp({email:$('#ac-in-mail').value,token,type:'email'})));}catch(e){error=e;}
+    await pausa;
     if(error){await laFallo(error);return;}
-    pass.value='';
-    const tarde=await laAbre(()=>SB_NAME||(SB_USER&&SB_USER.user_metadata&&SB_USER.user_metadata.usuario)||(correo.includes('@')?'':correo));
+    cod.value='';codRecuerda('');
+    const tarde=await laAbre(()=>SB_NAME||(SB_USER&&SB_USER.user_metadata&&SB_USER.user_metadata.usuario));
     if(tarde)toast('Tus datos están tardando en llegar: la mesa se abre y se irán cargando cuando responda la cuenta.',7000);else toast(T('Has entrado'));
   }catch(e){laRescate(e);}
 }
-/* la llave no abre: tintinea, el cierre tiembla, vuelve a su sitio y se pide otra vez la contraseña */
+/* la llave no abre: tintinea, el cierre tiembla, vuelve a su sitio y se pide otra vez el código */
 async function laFallo(err){
   const r=laRaiz();LA.abre=false;LA.pend=LA.msg=LA.listo=null;
   r.dataset.traba='1';LA_SON.traba();await laT(650);delete r.dataset.traba;
-  const enIn=!$('#acctmodal [data-pane="in"]').hidden;   // si mientras tanto se fue a «Olvidé mi contraseña», el aviso no va ahí
-  if(enIn)acMsg(acErr(err));
+  const pane=$('#acctmodal [data-pane="codigo"]');
+  if(!pane.hidden)acMsg(acErr(err));   // si mientras tanto se fue a «Cambiar correo», el aviso no va ahí
   r.dataset.llave='reposo';await laT(750);
-  $('#la-llave').disabled=false;$('#acctmodal [data-pane="in"]').removeAttribute('aria-busy');LA.ocupado=false;
-  const p=$('#ac-in-pass');p.value='';if(enIn)p.focus();
+  $('#la-llave').disabled=false;pane.removeAttribute('aria-busy');LA.ocupado=false;
+  if(!pane.hidden){const c=$('#ac-cod');c.focus();c.select();}   // seleccionado: se corrige una cifra o se pega otro encima
 }
 /* la llave gira, la tapa se abre, la primera página saluda y el libro se acerca y se desvanece. Al final siempre se desmonta y se cierra.
    LA.fin es la promesa en curso: acSignedIn la espera antes de recargar la página para no cortar la animación. */
@@ -436,7 +451,7 @@ const LA_TOPE=15000;   // si la cuenta no responde, la mesa se abre igual a los 
    y 'tope' si la cuenta no ha respondido a tiempo (laEntra lo avisa) */
 async function laEsperaDatos(r){
   const l=LA.listo;LA.listo=null;
-  if(!l||!SB_USER||!(l.empezado||l.hecho))return false;   // sin acSignedIn en marcha (contraseña provisional…) no hay nada que esperar
+  if(!l||!SB_USER||!(l.empezado||l.hecho))return false;   // sin acSignedIn en marcha no hay nada que esperar
   if(!l.hecho){
     r.dataset.espera='1';$('#la-pie').textContent='Cargando tus datos…';$('#la-estado').textContent='Cargando tus datos.';
     let tm=0;const tope=new Promise(ok=>{tm=setTimeout(()=>ok('tope'),LA_TOPE);});
@@ -463,14 +478,13 @@ async function laAbre0(nombre){
   }catch{}
   finally{
     if(recarga)return;   // acSignedIn recarga en cuanto acaba esta promesa (LA.fin): no se desmonta nada
-    for(let i=0;i<30&&laToca();i++)await laPausa(100);   // la sesión la confirma onAuthStateChange
+    for(let i=0;i<30&&acBloqueado();i++)await laPausa(100);   // la sesión la confirma onAuthStateChange
     LA.abre=LA.ocupado=false;
     const pend=LA.pend,msg=LA.msg;LA.pend=LA.msg=null;
-    if(laToca()){laReinicia();acMsg('No se ha podido abrir el libro');}   // sin sesión no se entra: el libro vuelve a cerrarse
+    if(acBloqueado()){laReinicia();acMsg('No se ha podido abrir el libro');}   // sin sesión no se entra: el libro vuelve a cerrarse
     else{
-      laDesmonta();acClose();   // con contraseña provisional acClose no cierra (acBloqueado): se pasa a elegir la nueva
-      const p=pend||(acDebeCambiar()?'newpass':null);
-      if(p){acOpen(p);if(msg)acMsg(msg[0],msg[1]);}   // lo que se pidió a media apertura (contraseña nueva, elegir usuario…)
+      laDesmonta();acClose();
+      if(pend){acOpen(pend);if(msg)acMsg(msg[0],msg[1]);}   // lo que se pidió a media apertura (elegir usuario…)
     }
   }
   return tarde;   // true: se abrió por el tope, sin los datos de la cuenta
@@ -489,19 +503,14 @@ async function sbInit(){
   document.documentElement.classList.add('gate-web');   // acceso obligatorio (web y escritorio): solo entra quien tiene cuenta
   /* En la web (y el escritorio), js/entrada.js ya cargó supabase-js y creó EL cliente (window.__SB) antes de cargar la interfaz: aquí se reutiliza.
      Nunca dos clientes: dos GoTrueClient compiten al refrescar el token. Sin entrada (http de desarrollo y tests) o si no llegó a crearlo, se hace aquí. */
-  const ENT=window.__ENTRADA||null;
   if(!window.supabase)try{await new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js';s.integrity='sha384-2zrRDgDHSYB/GN3nFW3fsZXoxEhKIr3N2h63Tc6DEOB9JJdFIu8xMJT2Cph/gBil';s.crossOrigin='anonymous';s.onload=ok;s.onerror=ko;document.head.append(s);});}catch{loadDone(true);setTimeout(()=>{acOpen('in');acSinRed();},0);return;}   // sin internet no se entra: aviso y «Reintentar», sin abrir la app
-  const INVITADO=/type=(invite|recovery)/.test(ENT&&typeof ENT.hash==='string'?ENT.hash:location.hash)||new URLSearchParams(location.search).get('tipo')==='recovery';   // el enlace del correo de invitación: hay que elegir contraseña
   window.__ORIGEN=window.__ORIGEN||('t'+Date.now().toString(36)+Math.random().toString(36).slice(2,10));   // id de esta pestaña (cabecera x-hdm-origen, ver js/entrada.js y marcas.js)
   SB=window.__SB||window.supabase.createClient(SB_URL,SB_KEY,{auth:{flowType:'pkce',detectSessionInUrl:true},global:{headers:{'x-hdm-origen':window.__ORIGEN}}});
-  const yaArranco=!!window.__SB&&SB===window.__SB;   // el cliente arrancó en la entrada: el SIGNED_IN o PASSWORD_RECOVERY del enlace se emitió antes de suscribirse aquí (solo llega INITIAL_SESSION)
   if(new URLSearchParams(location.search).has('error_description')){const m=new URLSearchParams(location.search).get('error_description');history.replaceState(null,'',location.pathname+location.hash);toast('No se ha podido entrar: '+m);}
   renderAcct();if(location.hash==='#mesa-master/modulos'){renderMods();loadCatalog();}
   SB.auth.onAuthStateChange((ev,session)=>{
     const u=session?.user||null,was=SB_USER?.id;SB_USER=u;document.documentElement.classList.toggle('con-sesion',!!u);
-    if(ev==='PASSWORD_RECOVERY'||(INVITADO&&u&&ev==='SIGNED_IN')||acDebeCambiar()){setTimeout(()=>acOpen('newpass'),0);return;}
     if(!u){loadDone(acBloqueado());SB_NAME='';renderAcct();if(acBloqueado()){setTimeout(()=>{acOpen('in');introPlay();},0);}if(location.hash==='#mesa-master/modulos')renderMods();return;}
-    if(INVITADO&&yaArranco&&ev==='INITIAL_SESSION'){setTimeout(()=>acOpen('newpass'),0);return;}   // el enlace de invitación o de nueva contraseña, con la sesión ya abierta por la entrada: como el SIGNED_IN de antes, sin bajar nada con el diálogo abierto
     if(laOn()&&!LA.abre)setTimeout(()=>{if(laOn()&&!LA.abre){laDesmonta();acClose();}},0);   // la sesión entró por otro lado (otra pestaña) con el libro quieto: se quita
     if(u.id!==was&&acEntradaNueva()){setTimeout(acSignedIn,0);return;}   // web: se entra ahora (se abrió sin sesión): acSignedIn solo recarga y la entrada baja la cuenta en la carga siguiente
     if(u.id!==was){SB_DM=null;JUG_DM.l=[];AR_TAREAS.dm=dmCarga();setTimeout(acSignedIn,0);MDB.listo=false;AR_TAREAS.mdb=new Promise(ok=>setTimeout(()=>{mdbBajar().then(ok,ok);},0));}   // fuera del callback, como pide supabase-js; las promesas, para que el arranque las espere
@@ -1151,4 +1160,4 @@ export function _set_SB_DM(v){return SB_DM=v;}   // solo los tests de navegador
 export function _set_CAT(v){return CAT=v;}
 export function _set_SB_NAME(v){return SB_NAME=v;}
 export function _set_SB_USER(v){return SB_USER=v;}
-export {AR_TAREAS,SB_DM,SB,SB_USER,SB_NAME,MARCAS,CAT,dmCarga,renderCamps,campNoCrea,campVisibles,nombreCampVisible,campDistintivos,campSoloLectura,campInfoCambio,campCerrar,campPinta,scAvisoSoloLectura,scInfoRemota,campVacia,campPrimeraVista,campPrimera,campOpen,APP_CONFIG,SB_URL,SB_KEY,SB_REF,SYNC_KEYS,LICS,canon,lsRaw,AC_ERR,acErr,LA,acMsg,acPane,acApisHTML,acApisPintar,acApiGuardar,acOpen,acMeIr,AC_PAGINA,acBloqueado,JUG_DOMINIO,acCorreo,acDebeCambiar,jugCrearCuenta,jugadoresDM,jugDmCarga,introPlay,acSinRed,acClose,laOn,laToca,laRaiz,laReduce,laT,laPausa,laMonta,laReinicia,laDesmonta,laFoco,laIntroFin,LA_SON,laGira,laRescate,laEntra,laFallo,laAbre,laAbre0,LA_TOPE,SB_STORED,renderAcct,acStatus,sbInit,SCKEY,SC,scAvisoVeto,scAvisoGrande,scDisparador,scAvisoPisadas,scRechazos,scLoad,scSave,scClone,scPubCtx,scPub,scPubVista,scReservables,pzNorm,pzHash,scPubNota,scCronica,scSnapshot,scDetect,scApply,scEscribir,MC_TIPOS,mcSlug,mcHash,mcCompartidos,MDM_PUB,mdmReducida,mdmOficial,MDM,mdmLista,mdmFilas,mdmPuedeSubir,mdmSubirPronto,mdmSubir,mdmBajar,MDB,mdbOn,mdbSlug,mdbCfg,mdbConImg,mdbFilas,mdbSubirPronto,mdbSubir,mdbBajar,mdbVigila,scEstado,scRun,scVincular,scSoltadas,scSoltar,scRemotas};
+export {AR_TAREAS,SB_DM,SB,SB_USER,SB_NAME,MARCAS,CAT,dmCarga,renderCamps,campNoCrea,campVisibles,nombreCampVisible,campDistintivos,campSoloLectura,campInfoCambio,campCerrar,campPinta,scAvisoSoloLectura,scInfoRemota,campVacia,campPrimeraVista,campPrimera,campOpen,APP_CONFIG,SB_URL,SB_KEY,SB_REF,SYNC_KEYS,LICS,canon,lsRaw,AC_ERR,acErr,LA,acMsg,acPane,acApisHTML,acApisPintar,acApiGuardar,acOpen,acMeIr,AC_PAGINA,acBloqueado,codRecuerda,acPideCodigo,jugCrearCuenta,jugadoresDM,jugDmCarga,introPlay,acSinRed,acClose,laOn,laRaiz,laReduce,laT,laPausa,laMonta,laReinicia,laDesmonta,laFoco,laIntroFin,LA_SON,laGira,laRescate,laEntra,laFallo,laAbre,laAbre0,LA_TOPE,SB_STORED,renderAcct,acStatus,sbInit,SCKEY,SC,scAvisoVeto,scAvisoGrande,scDisparador,scAvisoPisadas,scRechazos,scLoad,scSave,scClone,scPubCtx,scPub,scPubVista,scReservables,pzNorm,pzHash,scPubNota,scCronica,scSnapshot,scDetect,scApply,scEscribir,MC_TIPOS,mcSlug,mcHash,mcCompartidos,MDM_PUB,mdmReducida,mdmOficial,MDM,mdmLista,mdmFilas,mdmPuedeSubir,mdmSubirPronto,mdmSubir,mdmBajar,MDB,mdbOn,mdbSlug,mdbCfg,mdbConImg,mdbFilas,mdbSubirPronto,mdbSubir,mdbBajar,mdbVigila,scEstado,scRun,scVincular,scSoltadas,scSoltar,scRemotas};

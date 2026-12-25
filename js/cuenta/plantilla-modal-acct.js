@@ -71,15 +71,19 @@ export default String.raw`
   <div class="mbox" style="width:min(440px,100%)">
     <div class="mhead"><h2 id="ac-h">Tu cuenta</h2><button class="btn ghost" data-act="acclose" aria-label="Cerrar">✕</button></div>
     <div class="mbody acbody">
-      <form class="acpane" data-pane="in">
+      <!-- entrar, en dos pasos: el correo («in») y el código que llega a ese correo («codigo»). Sin contraseñas -->
+      <form class="acpane" data-pane="in" novalidate>
         <p style="margin:0">Entra para que tus personajes, criaturas, encuentros, tablas y módulos se guarden en tu cuenta y te sigan a cualquier dispositivo, y para poder publicar módulos en el catálogo.</p>
         <div class="la-solo la-enc">Solo con llave</div>
-        <div class="la-solo la-pista">Escribe tu correo y tu contraseña, y gira la llave.</div>
-        <label class="f">Correo o usuario<input id="ac-in-mail" type="text" autocomplete="username" required maxlength="120" autocapitalize="none" spellcheck="false"></label>
-        <div class="acojo"><label class="f">Contraseña<input id="ac-in-pass" type="password" autocomplete="current-password" required maxlength="72"></label><button type="button" class="la-solo la-ver" data-act="acver" aria-controls="ac-in-pass" aria-pressed="false" aria-label="Mostrar contraseña"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="la-tachon" d="M4 4l16 16"/></svg></button></div>
+        <div class="la-solo la-pista">Escribe tu correo y te mandamos un código para entrar.</div>
+        <label class="f">Correo<input id="ac-in-mail" type="email" autocomplete="email" required maxlength="120" autocapitalize="none" spellcheck="false" enterkeyhint="send"></label>
+        <button class="btn primary">Enviar código</button>
+      </form>
+      <form class="acpane" data-pane="codigo" novalidate hidden>
+        <p style="margin:0" id="ac-cod-dest">Te hemos mandado un código a <b class="noi18n" id="ac-cod-correo"></b>. Mira también en spam.</p>
+        <label class="f">Código<input id="ac-cod" type="text" inputmode="numeric" autocomplete="one-time-code" required maxlength="40" autocapitalize="none" spellcheck="false" enterkeyhint="go" aria-describedby="ac-cod-dest"></label>
         <button class="btn primary">Entrar</button>
-        <div id="ac-sinred" hidden><p class="hint" style="display:block;margin:0 0 6px">Hace falta conexión a internet para entrar.</p><button type="button" class="btn" data-act="acreintentar">Reintentar</button></div>
-        <div class="inline"><button type="button" class="btn ghost sm" data-act="acgo" data-to="signup">Crear una cuenta</button><button type="button" class="btn ghost sm" data-act="acgo" data-to="reset">Olvidé mi contraseña</button></div>
+        <div class="inline"><button type="button" class="btn ghost sm" data-act="acreenviar" aria-label="Enviar otro código">Enviar otro</button><button type="button" class="btn ghost sm" data-act="acotro">Cambiar correo</button></div>
         <!-- la llave del libro: envía este formulario (solo se ve con el libro montado) -->
         <button type="submit" class="la-solo la-llave" id="la-llave" aria-label="Girar la llave para entrar">
           <span class="la-vuelo" aria-hidden="true">
@@ -94,28 +98,6 @@ export default String.raw`
           <span class="la-leyenda" aria-hidden="true">Girar la llave</span>
         </button>
       </form>
-      <form class="acpane" data-pane="signup" hidden>
-        <p style="margin:0">Crea tu cuenta con un correo y una contraseña. Te enviaremos un mensaje para confirmar el correo.</p>
-        <label class="f">Nombre de usuario<input id="ac-su-user" autocomplete="username" required minlength="3" maxlength="24" pattern="[A-Za-z0-9_.\-]{3,24}" title="De 3 a 24 letras, números, punto, guion o guion bajo"></label>
-        <label class="f">Correo<input id="ac-su-mail" type="email" autocomplete="email" required maxlength="120"></label>
-        <label class="f">Contraseña (mínimo 8 caracteres)<input id="ac-su-pass" type="password" autocomplete="new-password" required minlength="8" maxlength="72"></label>
-        <label class="f">Repite la contraseña<input id="ac-su-pass2" type="password" autocomplete="new-password" required minlength="8" maxlength="72"></label>
-        <button class="btn primary">Crear cuenta</button>
-        <button type="button" class="btn ghost sm" data-act="acgo" data-to="in">← Ya tengo cuenta</button>
-      </form>
-      <form class="acpane" data-pane="reset" hidden>
-        <p style="margin:0">Escribe tu correo y te enviaremos un enlace para elegir una contraseña nueva. El enlace se abre en el navegador.</p>
-        <label class="f">Correo<input id="ac-rs-mail" type="email" autocomplete="email" required maxlength="120"></label>
-        <button class="btn primary">Enviar el enlace</button>
-        <button type="button" class="btn ghost sm" data-act="acgo" data-to="in">← Volver</button>
-      </form>
-      <form class="acpane" data-pane="newpass" hidden>
-        <p style="margin:0">Elige tu contraseña nueva.</p>
-        <label class="f">Contraseña nueva (mínimo 8 caracteres)<input id="ac-np-pass" type="password" autocomplete="new-password" required minlength="8" maxlength="72"></label>
-        <label class="f">Repite la contraseña<input id="ac-np-pass2" type="password" autocomplete="new-password" required minlength="8" maxlength="72"></label>
-        <button class="btn primary">Guardar contraseña</button>
-        <button type="button" class="btn ghost sm" id="ac-np-volver" data-act="acgo" data-to="me">← Volver</button>
-      </form>
       <form class="acpane" data-pane="name" hidden>
         <p style="margin:0">Elige tu nombre de usuario. Es el que firma los módulos que publiques.</p>
         <label class="f">Nombre de usuario<input id="ac-nm-user" autocomplete="username" required minlength="3" maxlength="24" pattern="[A-Za-z0-9_.\-]{3,24}" title="De 3 a 24 letras, números, punto, guion o guion bajo"></label>
@@ -129,6 +111,7 @@ export default String.raw`
       <!-- el panel «me» (la cuenta ya iniciada) es ahora la página «Cuenta y copias» del libro Mesa del máster (#mm-cuenta): acOpen y acPane
            llevan a #mesa-master/cuenta en vez de enseñarlo aquí -->
       <p class="acmsg" id="ac-msg" aria-live="polite"></p>
+      <div id="ac-sinred" hidden><p class="hint" style="display:block;margin:0 0 6px">Hace falta conexión a internet para entrar.</p><button type="button" class="btn" data-act="acreintentar">Reintentar</button></div>
     </div>
   </div>
 `;

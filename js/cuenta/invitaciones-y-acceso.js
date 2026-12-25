@@ -6,7 +6,7 @@ import {renderMods} from '../compendio/modulos-pantalla.js';
 import {soloAppListo} from '../nucleo/utilidades-iniciales.js';
 import {showView} from '../nucleo/paginas.js';
 import {cpDirty} from '../campana/campana-datos.js';
-import {_set_SB_NAME,_set_SB_USER,acApiGuardar,AR_TAREAS,acClose,acCorreo,acDebeCambiar,acErr,acMsg,acOpen,acPane,LA,LA_TOPE,laEntra,laOn,MARCAS,renderAcct,renderCamps,SB,SB_NAME,SB_USER,SC,scRemotas,scRun} from './campanas-cuentas-y-sincronizacion.js';
+import {_set_SB_NAME,acApiGuardar,AR_TAREAS,acClose,acErr,acMsg,acOpen,acPane,acPideCodigo,codRecuerda,LA,LA_TOPE,laEntra,MARCAS,renderAcct,renderCamps,SB,SB_NAME,SB_USER,SC,scRemotas,scRun} from './campanas-cuentas-y-sincronizacion.js';
 import {SP,spFresca,syncPull,syncPush} from './datos-personales.js';
 /* ---- invitaciones: el máster da un código (caduca a los 7 días, 10 usos) y el jugador lo canjea en «Unirme con un código» ---- */
 const SC_INV={l:[]};
@@ -166,24 +166,8 @@ $('#acctmodal').addEventListener('submit',async e=>{
   e.preventDefault();const p=e.target.dataset.pane,v=id=>$(id).value.trim(),btn=e.target.querySelector('button:not([type=button])');
   if(btn)btn.disabled=true;
   try{
-    const web=/^https?:$/.test(location.protocol),vuelta=web?{emailRedirectTo:location.origin+location.pathname}:{};
-    if(p==='in'&&laOn()){await laEntra();return;}   // acceso obligatorio: la llave del libro
-    if(p==='in'){const {error}=await SB.auth.signInWithPassword({email:acCorreo(v('#ac-in-mail')),password:$('#ac-in-pass').value});if(error)throw error;$('#ac-in-pass').value='';acClose();toast(T('Has entrado'));}
-    else if(p==='signup'){const u=v('#ac-su-user'),pw=$('#ac-su-pass').value;
-      if(!/^[A-Za-z0-9_.-]{3,24}$/.test(u)){acMsg(T('El usuario debe tener de 3 a 24 letras, números, punto, guion o guion bajo'));return;}
-      if(pw.length<8){acMsg(T('La contraseña debe tener al menos 8 caracteres'));return;}
-      if(pw!==$('#ac-su-pass2').value){acMsg(T('Las contraseñas no coinciden'));return;}
-      let libre=true;try{const r=await SB.rpc('usuario_libre',{u});if(r.data===false)libre=false;}catch{}
-      if(!libre){acMsg(T('Ese nombre de usuario ya está cogido'));return;}
-      const {data,error}=await SB.auth.signUp({email:v('#ac-su-mail'),password:pw,options:{data:{usuario:u},...vuelta}});if(error)throw error;
-      if(data.session){acClose();toast(T('Cuenta creada'));}
-      else if(data.user&&Array.isArray(data.user.identities)&&!data.user.identities.length){acMsg(T('Ese correo ya tiene una cuenta'));}
-      else{$('#ac-in-mail').value=v('#ac-su-mail');$('#ac-su-pass').value=$('#ac-su-pass2').value='';acPane('in');acMsg(T('Te hemos enviado un correo para confirmar la cuenta. Ábrelo y después entra aquí.'),true);}}
-    else if(p==='reset'){const {error}=await SB.auth.resetPasswordForEmail(v('#ac-rs-mail'),web?{redirectTo:location.origin+location.pathname+'?tipo=recovery'}:{});if(error)throw error;acPane('in');acMsg(T('Si ese correo tiene cuenta, te hemos enviado un enlace para elegir otra contraseña.'),true);}
-    else if(p==='newpass'){const pw=$('#ac-np-pass').value;
-      if(pw.length<8){acMsg(T('La contraseña debe tener al menos 8 caracteres'));return;}
-      if(pw!==$('#ac-np-pass2').value){acMsg(T('Las contraseñas no coinciden'));return;}
-      const {data:ud,error}=await SB.auth.updateUser(acDebeCambiar()?{password:pw,data:{cambiar_pass:false}}:{password:pw});if(error)throw error;if(ud&&ud.user)_set_SB_USER(ud.user);$('#ac-np-pass').value=$('#ac-np-pass2').value='';acPane(SB_USER?'me':'in');acMsg(T('Contraseña cambiada'),true);}
+    if(p==='in')await acPideCodigo();
+    else if(p==='codigo')await laEntra();   // la llave del libro
     else if(p==='name'){const u=v('#ac-nm-user');if(!/^[A-Za-z0-9_.-]{3,24}$/.test(u)){acMsg('El usuario debe tener de 3 a 24 letras, números, punto, guion o guion bajo');return;}
       const {data:free}=await SB.rpc('usuario_libre',{u});if(free===false){acMsg('Ese nombre de usuario ya está cogido');return;}
       const {error}=await SB.from('perfiles').insert({user_id:SB_USER.id,usuario:u});if(error)throw error;_set_SB_NAME(u);renderAcct();acPane('me');acMsg('Listo, ya tienes tu cuenta',true);}
@@ -192,11 +176,11 @@ $('#acctmodal').addEventListener('submit',async e=>{
 async function acAct(act,b){
   switch(act){
     case 'acopen':acOpen();break;
-    case 'acver':{const i=$('#ac-in-pass'),ver=i.type==='password';i.type=ver?'text':'password';b.setAttribute('aria-pressed',String(ver));break;}   // «Mostrar contraseña» pulsado o no
+    case 'acreenviar':b.disabled=true;await acPideCodigo();b.disabled=false;break;
+    case 'acotro':codRecuerda('');acPane('in');break;   // al primer paso, con el correo que había para corregirlo
     case 'acclose':acClose();break;
-    case 'acgo':if($('#acctmodal').hidden)acOpen(b.dataset.to);else acPane(b.dataset.to);break;   // desde la página «Cuenta y copias» (Mesa del máster), el diálogo con ese panel
     case 'acapis':if($('#acctmodal').hidden)acOpen('apis');else acPane('apis');break;
-    case 'acapisback':if(SB_USER&&!acDebeCambiar())acClose();else acPane(SB_USER?'me':'in');break;   // con sesión, «Volver» cierra el diálogo y deja donde se estaba (la página de la cuenta o la ventana de mesa)
+    case 'acapisback':if(SB_USER)acClose();else acPane('in');break;   // con sesión, «Volver» cierra el diálogo y deja donde se estaba (la página de la cuenta o la ventana de mesa)
     case 'acapisave':{const i=document.querySelector('[data-apik="'+b.dataset.p+'"]');acApiGuardar(b.dataset.p,i?i.value:'');break;}
     case 'acapidel':acApiGuardar(b.dataset.p,'');break;
     case 'acreintentar':location.reload();break;   // sin conexión al abrir: se vuelve a intentar cargar la cuenta

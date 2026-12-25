@@ -23,7 +23,7 @@ Inventario de los iconos que la app dibuja con código (SVG propios, sin librer�
 
 Dónde viven: `index.html` (sprite `i-…`), `js/cronica/cronica.js` (`ICONOS`), `js/diario/diario-datos.js` (`DIA_GLIFOS`) `js/diario/diario-libro.js` (`GD_ICO`), `js/mapas/consultar-mapa.js` (`IC`) y `js/portada/portada-estanteria.js` (`CAT_EM`); los sueltos de la sección 8, cada uno en el archivo que indica su tabla. Los iconos de la aplicación están en `desktop/icono/*.svg` e `icons/icon.svg`.
 
-**Cuenta rápida:** 82 iconos generales + 4 de la barra baja + 12 de clase + 17 de la Crónica (+6 tipos de sesión y 8 hitos) + 16 glifos y 10 de interfaz del Diario + 27 de Consultar mapa + 17 emblemas de la portada + 8 sueltos + 2 iconos de aplicación = 209 dibujos, más 74 objetos de mapa y 6 puertas y ventanas en dos estilos. Muchos se repiten entre secciones (lupa, cerrar, papelera, filtro, flechas, más, check, libro, mapa, persona, ojo, escudo, corazón, luna…): se dibujan una vez y se copian.
+**Cuenta rápida:** 82 iconos generales + 4 de la barra baja + 12 de clase + 17 de la Crónica (+6 tipos de sesión y 8 hitos) + 16 glifos y 10 de interfaz del Diario + 27 de Consultar mapa + 17 emblemas de la portada + 7 sueltos + 2 iconos de aplicación = 208 dibujos, más 74 objetos de mapa y 6 puertas y ventanas en dos estilos. Muchos se repiten entre secciones (lupa, cerrar, papelera, filtro, flechas, más, check, libro, mapa, persona, ojo, escudo, corazón, luna…): se dibujan una vez y se copian.
 
 ---
 
@@ -287,13 +287,12 @@ Design note: these are stamped on leather book covers, so they are seen both sma
 
 ---
 
-## 8. Iconos sueltos (8)
+## 8. Iconos sueltos (7)
 
 | id | Dónde | Sujeto |
 |---|---|---|
 | `s-marca` | Junto a «Inicio» en la cabecera (`css/nucleo/estilo-cuero.css`) | open book with text lines on one page |
 | `s-dado` | Pantalla de acceso (`js/cuenta/plantilla-modal-acct.js`) | twenty-sided die, engraved |
-| `s-ver` | Mostrar la contraseña (mismo archivo) | open eye; the slash is added by code |
 | `s-inspiracion` | Inspiración del personaje (`js/personajes/ficha-completa.js`) | single drop, solid silhouette, 24×30 |
 | `s-guardado` | Objeto guardado en un contenedor (`js/personajes/ficha-inventario.js`) | small travel bag with a handle |
 | `s-equipado` | Objeto equipado (mismo archivo) | plain heater shield |

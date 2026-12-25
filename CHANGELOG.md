@@ -4,6 +4,12 @@ Todas las versiones de «Herramientas del Máster». El formato sigue [Keep a Ch
 
 Artifact publicado: https://claude.ai/artifact/N4KWLLNZUVYXCYNriSYwtP
 
+## [Sin publicar]
+### Cambiado
+- **Entrar sin contraseña:** escribes tu correo, te llega un código y con él giras la llave. La sesión sigue abierta en cada dispositivo, como hasta ahora.
+- **Cuentas de jugador:** el máster las crea con el correo del jugador, que entra con su código. Ya no hay contraseña provisional.
+- Hace falta un SMTP propio y la plantilla del código en Supabase (pasos 3 y 4 de «Cuentas y catálogo» en el README).
+
 ## [1.175.0] - 2026-12-25
 ### Añadido
 - **Ejemplar único:** casilla al crear un objeto propio. Si se da otra vez, la app avisa al máster de quién lo tiene ya.

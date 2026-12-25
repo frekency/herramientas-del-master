@@ -1,5 +1,6 @@
 // El acceso (el libro cerrado con llave) con el teclado en pantalla del móvil: el teclado se pone encima de la página y se come media pantalla, así que el libro mide
-// lo que queda a la vista (visualViewport) y se desplaza hasta el campo con foco y la llave (laTecladoMide en js/cuenta/campanas-cuentas-y-sincronizacion.js).
+// lo que queda a la vista (visualViewport) y se desplaza hasta el campo con foco y su botón: «Enviar código» en el primer paso y la llave en el segundo
+// (laTecladoMide en js/cuenta/campanas-cuentas-y-sincronizacion.js).
 // El navegador sin cabeza no tiene teclado: se simula un visualViewport que se encoge por abajo, como en Chrome y Safari de móvil. La ventana no baja de ~492 px de
 // ancho, pero el alto es el que cuenta. Necesita Edge o Chrome (variable BROWSER); si no hay ninguno, el test se salta.
 import assert from 'node:assert/strict';
@@ -26,11 +27,13 @@ const tail=KB=>`<script>
     ok('el libro de acceso está montado',document.getElementById('acctmodal').classList.contains('la-on'));
     ok('sin teclado el libro no se ajusta',!raiz.hasAttribute('data-teclado'));
     v.height=innerHeight-${KB};v.dispatchEvent(new Event('resize'));   // sale el teclado
-    q('#ac-in-pass').focus();await wait(900);
+    q('#ac-in-mail').focus();await wait(900);
     ok('con el teclado el libro ocupa solo la ventana visual',raiz.hasAttribute('data-teclado')&&Math.abs(raiz.getBoundingClientRect().height-v.height)<=1);
-    const dentro=s=>{const b=q(s).getBoundingClientRect();return b.top>=-1&&b.bottom<=v.height+1;};
+    const dentro=s=>{const b=q(s).getBoundingClientRect();return b.height>0&&b.top>=-1&&b.bottom<=v.height+1;};
     ok('el correo queda a la vista sobre el teclado',dentro('#ac-in-mail'));
-    ok('la contraseña queda a la vista sobre el teclado',dentro('#ac-in-pass'));
+    ok('«Enviar código» queda a la vista sobre el teclado',dentro('#acctmodal [data-pane="in"] .btn.primary'));
+    q('#ac-in-mail').value='ana@ejemplo.com';acPane('codigo');q('#ac-cod').focus({preventScroll:true});await wait(900);   // como acPideCodigo al mandarlo: el teclado sigue abierto
+    ok('el código queda a la vista sobre el teclado',dentro('#ac-cod'));
     ok('la llave queda a la vista sobre el teclado',dentro('#la-llave'));
     v.height=innerHeight;v.dispatchEvent(new Event('resize'));await wait(400);   // se cierra
     ok('al cerrarse el teclado el libro vuelve a su medida',!raiz.hasAttribute('data-teclado')&&!raiz.style.getPropertyValue('--la-vv-h')&&!raiz.style.getPropertyValue('--la-alto'));
@@ -62,9 +65,9 @@ async function corre(W,H,KB){
     const R=JSON.parse(m[1].replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&'));
     assert.deepEqual(R.err,[],'errores de JavaScript');
     assert.deepEqual(R.c.filter(c=>!c[1]).map(c=>c[0]),[],'comprobaciones que fallan');
-    assert.ok(R.c.length>=8,'el flujo se quedó a medias ('+R.c.length+')');
+    assert.ok(R.c.length>=9,'el flujo se quedó a medias ('+R.c.length+')');
   }finally{srv.close();try{rmSync(prof,{recursive:true,force:true});}catch{}}
 }
 
 for(const [W,H,KB] of [[390,844,300],[375,667,260],[360,640,280]])
-  testNav(`acceso con teclado en pantalla de ${KB} px en un móvil de ${W}×${H}: correo, contraseña y llave a la vista`,{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},()=>corre(W,H,KB));
+  testNav(`acceso con teclado en pantalla de ${KB} px en un móvil de ${W}×${H}: correo, código y llave a la vista`,{skip:!BROWSER&&'no hay Edge ni Chrome',timeout:120000},()=>corre(W,H,KB));

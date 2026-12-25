@@ -1,7 +1,7 @@
 # Funciones de Supabase (Edge Functions)
 
 ## crear-jugador
-Un DM crea la cuenta de un jugador (usuario + contraseña provisional que debe cambiar al entrar).
+Un DM crea la cuenta de un jugador con su correo. El jugador entra con el código que le llega ahí, sin contraseña (el envío se configura como dice el `README.md`, en «Cuentas y catálogo»).
 
 Despliegue, una vez (necesita la CLI de Supabase: `npm i -g supabase`, y `supabase login`):
 

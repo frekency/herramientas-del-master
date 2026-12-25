@@ -19,7 +19,7 @@ const marca=n=>{try{performance.mark(n);}catch{}};   // tiempos del arranque (pe
 /* Id aleatorio de esta pestaña: el cliente lo manda en la cabecera x-hdm-origen y los disparadores de supabase/marcas.sql lo guardan en la marca.
    Así js/cuenta/marcas.js no reacciona a sus propios cambios. sbInit genera el mismo si no hay entrada (http de desarrollo y tests). */
 window.__ORIGEN=window.__ORIGEN||('t'+Date.now().toString(36)+Math.random().toString(36).slice(2,10));
-const E=window.__ENTRADA={nube:typeof WEB_NUBE!=='undefined'&&WEB_NUBE===true,sesion:null,hecho:false,u:'',hash:location.hash,lista:null};   // hash: tal como llegó (el cliente puede limpiarlo; sbInit lo mira para el enlace de invitación)
+const E=window.__ENTRADA={nube:typeof WEB_NUBE!=='undefined'&&WEB_NUBE===true,sesion:null,hecho:false,u:'',lista:null};
 let lista;E.lista=new Promise(ok=>{lista=ok;});   // se cumple con la interfaz ya evaluada (los tests de navegador que cargan index.html tal cual la esperan)
 let cancelada=false;   // pasado el tope ya no se escribe nada: la interfaz se está evaluando
 
@@ -77,11 +77,14 @@ async function cuenta(){
   if(nuevo&&n)try{sessionStorage.setItem('sync-fresca',JSON.stringify({t:Date.now(),u:u.id,n}));}catch{}   // acFresca: la cuenta ya está bajada
 }
 
+/* El enlace de una invitación de Supabase (Authentication → Users) vuelve aquí con la sesión en el hash. El cliente (pkce) no la acepta y, además, borra la que haya
+   guardada en cada carga mientras siga en la dirección: se quita. La cuenta ya ha quedado confirmada y se entra con el código, como siempre */
+if(/[#&](access_token|error_description)=/.test(location.hash))history.replaceState(null,'',location.pathname+location.search);
 /* Sin token guardado de supabase-js ni retorno de un enlace o de OAuth en la dirección no hay sesión que buscar: ni SDK ni getSession, directo a la
    interfaz (el libro del acceso; al entrar, acSignedIn recarga y esta entrada baja la cuenta) */
 const conAuth=()=>{let ref='';try{ref=new URL(SB_URL).hostname.split('.')[0];}catch{}
   let tok=false;try{tok=!!Store.native.get('sb-'+ref+'-auth-token');}catch{}
-  return tok||/[?&](code|error_description)=/.test(location.search)||/access_token=|refresh_token=|error_description=|type=(invite|recovery|signup|magiclink|email_change)/.test(E.hash);};
+  return tok||/[?&](code|error_description)=/.test(location.search);};
 // acceso obligatorio (sbInit lo vuelve a poner: classList.add no duplica). Ya aquí, en web y en http, para que la pantalla de carga (loadHold de
 // idioma.js) siga hasta que arranque la interfaz y se sepa si hay sesión
 document.documentElement.classList.add('gate-web');

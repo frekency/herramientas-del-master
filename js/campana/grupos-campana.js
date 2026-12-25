@@ -344,18 +344,7 @@ function grpAct(act,b){
     case 'grpvistasalir':{Store.campaigns.verComo(null);location.hash='#jugadores';recarga();break;}
     case 'grpvercomo':{if(Store.campaigns.rol()==='jugador')break;grpEntraComo(b.dataset.id);break;}
     case 'grpvercomoelige':grpVerComoElige();break;
-    case 'grpcuenta':{
-      const m=GRP.flatMap(x=>x.miembros).find(x=>x.id===b.dataset.id);if(!m||m.usuario)break;
-      const base=String(m.n||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9_.-]+/g,'').slice(0,24);
-      Dlg.texto(T('Usuario para entrar (3 a 24: letras, números, punto, guion)'),{aceptar:T('Crear cuenta')}).then(async u=>{
-        u=String(u||'').trim()||base;if(!u)return;
-        try{
-          const r=await jugCrearCuenta(u,Store.campaigns.remote(Store.campaigns.active()));
-          m.usuario=r.usuario;if(r.user_id)m.uid=String(r.user_id);grpSave();renderParty();   // con uid, el personaje que lleva sale del dueño de la ficha (grpSync migra su pj)
-          const NL=String.fromCharCode(10)+String.fromCharCode(10);
-          if(await Dlg.si((r.aviso?T('Aviso')+': '+r.aviso+NL:'')+T('Cuenta creada. Dale al jugador estos datos; la contraseña solo se muestra ahora y tendrá que cambiarla al entrar.')+NL+T('Usuario')+': '+r.usuario+String.fromCharCode(10)+T('Contraseña')+': '+r.password,{aceptar:T('Copiar contraseña'),cancelar:T('Cerrar')})){try{await navigator.clipboard.writeText(r.password);toast(T('Copiada'));}catch{}}
-        }catch(err){toast(T('No se ha podido crear la cuenta')+': '+(err&&err.message||err),6000);}
-      });break;}
+    case 'grpcuenta':{const m=GRP.flatMap(x=>x.miembros).find(x=>x.id===b.dataset.id);if(m)openJug(m.ref,true);break;}
     case 'grpmuere':{
       if(!pjCargado)pjLoad();
       const m=GRP.flatMap(x=>x.miembros).find(x=>x.id===b.dataset.id),f=pjDeMiembro(m,true);if(!f)break;
@@ -415,23 +404,25 @@ function renderPcSpells(){
   $('#pc-splist').innerHTML=pcSpells.length?pcSpells.map((n,i)=>{const s=SPELLS[n.toLowerCase()];return `<button type="button" class="chip" data-act="pcsprm" data-i="${i}" title="Quitar">${esc(n)} <span class="r">${s?(s.lv?'N'+s.lv:'T'):'?'}</span> ×</button>`;}).join(''):'<span class="pcsub">Sin conjuros.</span>';
   $('#pc-sphint').textContent=SPELL_LIST.length?`${SPELL_LIST.length} conjuros disponibles para buscar.`:'Aún no hay conjuros: activa un módulo; también puedes escribirlos a mano.';
 }
-/* Alta y edición de un jugador (la persona): nombre, nick y, si se quiere, su cuenta. Sus personajes van aparte. */
+/* Alta y edición de un jugador (la persona): nombre, nick y, si se escribe su correo, su cuenta (entra con el código que le llega ahí). Sus personajes van aparte. */
 let jugEditId=null;
-function openJug(id){
+function openJug(id,cuenta){   // cuenta: viene de «Crear cuenta», el foco va al correo
   const p=id?PARTY.find(x=>x.id===id):null;jugEditId=p?p.id:null;
   $('#jg-h').textContent=p?T('Editar jugador')+' · '+p.n:T('Nuevo jugador');
   $('#jg-n').value=p?p.n:'';$('#jg-u').value=p&&p.nick||'';$('#jg-e').value='';
   const m=p&&GRP.flatMap(x=>x.miembros).find(x=>x.k==='jugador'&&x.ref===p.id),puede=!!(SB&&SB_USER&&SB_DM!==false&&Store.campaigns.rol()!=='jugador'&&!(m&&m.usuario));
-  $('#jg-cw').hidden=$('#jg-ew').hidden=!puede;$('#jg-c').checked=puede&&!p;
+  $('#jg-ew').hidden=!puede;
   const gs=GRP.filter(g=>g.tipo==='jugadores'),act=m&&GRP.find(g=>g.miembros.some(y=>y.id===m.id));
   $('#jg-g').innerHTML=gs.map(g=>`<option value="${esc(g.id)}">${esc(g.n)}</option>`).join('');$('#jg-g').value=act?act.id:(gs[0]?gs[0].id:'');$('#jg-gw').hidden=gs.length<2;
-  $('#jugmodal').hidden=false;syncModalOpen();setTimeout(()=>$('#jg-n').focus(),0);
+  $('#jugmodal').hidden=false;syncModalOpen();setTimeout(()=>$(cuenta&&puede?'#jg-e':'#jg-n').focus(),0);
 }
 $('#jugform').addEventListener('submit',async e=>{
   e.preventDefault();
-  const n=$('#jg-n').value.trim(),nick=$('#jg-u').value.trim(),mail=$('#jg-e').value.trim(),crear=$('#jg-c').checked&&!$('#jg-cw').hidden;
+  const n=$('#jg-n').value.trim(),nick=$('#jg-u').value.trim(),mail=$('#jg-ew').hidden?'':$('#jg-e').value.trim();
   if(!n){toast(T('Ponle un nombre'));return;}
   if(nick&&!/^[A-Za-z0-9_.-]{3,24}$/.test(nick)){toast(T('El nick debe tener de 3 a 24 letras, números, punto, guion o guion bajo'));return;}
+  const usuario=nick||n.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9_.-]+/g,'').slice(0,24);
+  if(mail&&usuario.length<3){toast(T('Para crear la cuenta hace falta un nick de al menos 3 caracteres'));return;}
   const old=jugEditId?PARTY.find(x=>x.id===jugEditId):null,p=old||{id:uid(),hp:10,cur:10,ab:[10,10,10,10,10,10],sv:[0,0,0,0,0,0],in:0};
   p.n=n;if(nick)p.nick=nick;else delete p.nick;p.tyl=pcSub(p);
   if(!old)PARTY.push(p);
@@ -440,15 +431,12 @@ $('#jugform').addEventListener('submit',async e=>{
    if(gid&&mm&&act&&act.id!==gid&&GRP.some(g=>g.id===gid&&g.tipo==='jugadores')){const r=Grupos.mover(GRP,mm.id,gid);if(r.ok){GRP=r.lista;grpSave();}}}
   $('#jugmodal').hidden=true;syncModalOpen();renderParty();
   toast(`«${p.n}» ${T(old?'guardado':'añadido a la campaña')}`);
-  if(crear){
+  if(mail){
     const m=GRP.flatMap(x=>x.miembros).find(x=>x.k==='jugador'&&x.ref===p.id);if(!m)return;
-    const base=n.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9_.-]+/g,'').slice(0,24),u=nick||(base.length>=3?base:'');
-    if(!u){toast(T('Para crear la cuenta hace falta un nick de al menos 3 caracteres'));return;}
     try{
-      const r=await jugCrearCuenta(u,Store.campaigns.remote(Store.campaigns.active()),mail);
-      m.usuario=r.usuario;if(r.user_id)m.uid=String(r.user_id);grpSave();renderParty();
-      const NL=String.fromCharCode(10);
-      if(await Dlg.si((r.aviso?T('Aviso')+': '+r.aviso+NL+NL:'')+T('Cuenta creada. Dale al jugador estos datos; la contraseña solo se muestra ahora y tendrá que cambiarla al entrar.')+NL+NL+T('Usuario')+': '+r.usuario+(mail?NL+T('Correo')+': '+mail:'')+NL+T('Contraseña')+': '+r.password,{aceptar:T('Copiar contraseña'),cancelar:T('Cerrar')})){try{await navigator.clipboard.writeText(r.password);toast(T('Copiada'));}catch{}}
+      const r=await jugCrearCuenta(usuario,mail,Store.campaigns.remote(Store.campaigns.active()));
+      m.usuario=r.usuario;if(r.user_id)m.uid=String(r.user_id);grpSave();renderParty();   // con uid, el personaje que lleva sale del dueño de la ficha (grpSync migra su pj)
+      toast(r.aviso?T('Aviso')+': '+r.aviso:'Cuenta creada: «'+p.n+'» entra con '+mail+' y el código que le llegue ahí',8000);
     }catch(err){toast(T('El jugador se ha guardado, pero no se ha podido crear la cuenta')+': '+(err&&err.message||err),7000);}
   }
 });

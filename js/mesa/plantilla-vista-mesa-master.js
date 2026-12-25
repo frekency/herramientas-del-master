@@ -175,7 +175,7 @@ export default String.raw`
               <p style="margin:0">Has entrado como <b id="ac-user"></b> <span class="pcsub" id="ac-via"></span></p>
               <p class="pcsub" id="ac-sync" style="margin:0"></p>
               <p class="hint" style="display:block;margin:0">Tus personajes, criaturas, encuentros, tablas, módulos y el combate en curso se guardan en tu cuenta y te siguen a cualquier dispositivo donde entres.</p>
-              <div class="inline"><button type="button" class="btn" data-act="acapis" id="ac-apis-btn" hidden>Claves de APIs</button><button type="button" class="btn" data-act="acsync">Sincronizar ahora</button><button type="button" class="btn" data-act="openio">Copias de seguridad</button><button type="button" class="btn" data-act="acgo" data-to="newpass">Cambiar contraseña</button><button type="button" class="btn danger" data-act="acout">Cerrar sesión</button></div>
+              <div class="inline"><button type="button" class="btn" data-act="acapis" id="ac-apis-btn" hidden>Claves de APIs</button><button type="button" class="btn" data-act="acsync">Sincronizar ahora</button><button type="button" class="btn" data-act="openio">Copias de seguridad</button><button type="button" class="btn danger" data-act="acout">Cerrar sesión</button></div>
               <section class="acpane" id="mm-calendario" aria-labelledby="cal-h">
                 <h4 id="cal-h" style="margin:0">Calendario de partidas</h4>
                 <p class="hint" style="display:block;margin:0">Un enlace con las próximas sesiones de tus campañas, para verlas en Google Calendar, iCloud, Outlook o cualquier calendario que se suscriba por dirección. Salen las que tienen fecha y se actualizan solas; sin hora, ocupan el día entero.</p>
