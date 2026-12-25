@@ -396,7 +396,10 @@ function fondoPinta(){
 function fondoEfectos(){const f=$('#fondo');if(f)f.classList.toggle('fm-anima',grMovOn());fmMarcha();}
 /* El fondo animado, a unos 4 fotogramas por segundo con un reloj propio (el motivo, en css/nucleo/estilo-cuero.css). Solo se mueve cuando no se está trabajando:
    con la pantalla bloqueada, durante la carga o en reposo (30 s sin tocar nada), y además con la ventana a la vista y con foco,
-   los efectos encendidos y sin «menos movimiento»; en el uso normal la carta se queda quieta, sin gastar nada; al pararse deja la carta quieta. Mismos tiempos que tenía en CSS: ruta 48 s, rosa 16 s de ida y 16 de vuelta, marcas 3,6 s */
+   los efectos encendidos y sin «menos movimiento»; en el uso normal la carta se queda quieta, sin gastar nada; al pararse deja la carta quieta. Mismos tiempos que tenía en CSS: ruta 48 s, rosa 16 s de ida y 16 de vuelta, marcas 3,6 s.
+   En iPhone, iPad, Safari y pantallas táctiles no se mueve nunca (FM_QUIETA): WebKit vuelve a pintar la carta entera, con sus filtros, en cada paso
+   (0,3-0,7 s medidos) y se veía parpadear; separar las capas con will-change no lo evita */
+const FM_QUIETA='GestureEvent' in window||matchMedia('(pointer:coarse)').matches;
 let fmReloj=0,fmUlt=performance.now();const FM_REPOSO=30000;
 function fmPinta(){
   const t=performance.now()/1000,f=document.getElementById('fondo');if(!f)return;
@@ -408,7 +411,7 @@ function fmPinta(){
 function fmMarcha(){
   const f=document.getElementById('fondo');
   const quieto=lkActivo()||document.documentElement.classList.contains('cargando')||performance.now()-fmUlt>FM_REPOSO;   // bloqueada, cargando o en reposo
-  const on=!!f&&f.classList.contains('fm-anima')&&quieto&&!document.hidden&&document.hasFocus()&&!matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const on=!FM_QUIETA&&!!f&&f.classList.contains('fm-anima')&&quieto&&!document.hidden&&document.hasFocus()&&!matchMedia('(prefers-reduced-motion:reduce)').matches;
   if(on&&!fmReloj){fmReloj=setInterval(fmPinta,250);fmPinta();}
   else if(!on&&fmReloj){clearInterval(fmReloj);fmReloj=0;if(f)for(const e of f.querySelectorAll('.fm-ruta,.fm-rosa,.fm-marca'))e.removeAttribute('style');}
 }

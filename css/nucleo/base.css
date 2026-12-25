@@ -253,6 +253,7 @@ html.gate-web #acctmodal.la-on .la-fondo{position:fixed;inset:0;background:radia
 html.gate-web #acctmodal.la-on .la-vela{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse 60% 55% at 50% 40%,rgb(255 200 120/.12),transparent 70%),radial-gradient(ellipse at center,transparent 45%,rgb(0 0 0/.6));animation:la-vela 6s ease-in-out infinite alternate;transition:opacity .7s .15s ease-in}
 html.gate-web #acctmodal.la-on .la-raiz[data-vista="app"] :is(.la-fondo,.la-vela){opacity:0;animation:none}
 @keyframes la-vela{to{opacity:.82}}
+@media (pointer:coarse){html.gate-web #acctmodal.la-on .la-vela{animation:none}}   /* iPhone, iPad y táctiles: la vela repintaba la pantalla entera, con la carta debajo, en cada paso, y parpadeaba (ver FM_QUIETA) */
 html.gate-web #acctmodal.la-on .la-sr{position:absolute;top:0;left:0;margin:-1px;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 /* escena y libro */
 html.gate-web #acctmodal.la-on .la-escena{--w:max(300px,min(92vw,520px,calc((var(--la-alto,100dvh) - 84px)*.714)));--u:calc(var(--w)/100);position:relative;width:var(--w);height:calc(var(--u)*140);perspective:2600px;transition:transform .85s cubic-bezier(.5,0,.75,0),opacity .7s ease-in;animation:la-llega .9s cubic-bezier(.2,.7,.2,1) backwards}

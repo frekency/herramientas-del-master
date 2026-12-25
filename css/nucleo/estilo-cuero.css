@@ -293,7 +293,7 @@ html[data-base="cuero"] .libro-tapa-tit::before{content:"";position:absolute;ins
    NO se anima con keyframes de CSS: animar un SVG despierta a la página en cada refresco de la pantalla (60-240 Hz) y repinta la carta entera; medido
    en un PC con 240 Hz, ese fondo gastaba entre el 75 y el 120 % de un núcleo de la CPU, y en el Mac antiguo sería peor. Lo mueve un reloj propio
    a unos 4 fotogramas por segundo (fmMarcha, en descansos-bloqueo-y-aspecto.js): la ruta avanza, la rosa oscila y las marcas laten con los
-   mismos tiempos de antes (48 s, 16 s y 3,6 s). Solo se mueve con la pantalla bloqueada, cargando o en reposo (30 s sin tocar nada); sin foco, tapada o con «menos movimiento» queda quieta —— */
+   mismos tiempos de antes (48 s, 16 s y 3,6 s). Solo se mueve con la pantalla bloqueada, cargando o en reposo (30 s sin tocar nada); sin foco, tapada, con «menos movimiento» o en iPhone, iPad y pantallas táctiles (FM_QUIETA) queda quieta —— */
 html[data-base="cuero"] #fondo .fm-rosa{transform-box:fill-box;transform-origin:center}
 html[data-base="cuero"] #view-inicio{max-width:none;padding:0}
    /* la nota «Hoy» va en el libro */
