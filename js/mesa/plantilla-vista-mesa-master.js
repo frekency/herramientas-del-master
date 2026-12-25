@@ -196,7 +196,7 @@ export default String.raw`
               <div class="pf-izq">
               <div id="upd-box" style="display:grid;gap:8px">
                 <h4 data-solo-app>Actualizaciones de la app</h4>
-                <p class="pf-nov">Novedades · <a href="#cambios" class="navver" title="Historial de cambios">v1.172</a></p>
+                <p class="pf-nov">Novedades · <a href="#cambios" class="navver" title="Historial de cambios">v1.173</a></p>
                 <p class="pcsub" id="pf-arranque" hidden></p>
                 <p class="pcsub" id="upd-msg" data-solo-app></p>
                 <div class="inline" data-solo-app><button type="button" class="btn" data-act="updbuscar">Buscar actualizaciones</button><button type="button" class="btn primary" data-act="updinstalar" hidden>Reiniciar e instalar</button><button type="button" class="btn" data-act="updabrir" hidden>Ver la versión</button></div>
@@ -253,6 +253,12 @@ export default String.raw`
             <h3 class="mm-h" id="mm-novedades-h">Novedades</h3>
             <p class="pcsub mm-sub" id="cl-count"></p>
   <ol class="changelog" id="changelog-full">
+    <li><h3>v1.173 <span>25 dic 2026</span></h3><ul>
+      <li><b>Las 13 clases, revisadas del 1 al 20.</b> Recursos, rasgos, conjuros y descansos corregidos con el Manual, también en las especies y los trasfondos.</li>
+      <li><b>Páginas propias en la hoja.</b> Artífice, brujo y explorador tienen la suya.</li>
+      <li><b>Reglas opcionales de Tasha.</b> Rasgos opcionales de clase y Linaje personalizado.</li>
+      <li><b>Vuelve a importar los libros.</b> Manual, Tasha, Xanathar, «(2017)» y «(2020)» traen parte de estos cambios.</li>
+    </ul></li>
     <li><h3>v1.172 <span>24 dic 2026</span></h3><ul>
       <li><b>Conjuros a nivel superior.</b> Pulsa «Lanzar» en la hoja o en el combate y elige el espacio: verás los dados de cada nivel y cuántos te quedan.</li>
       <li><b>Curaciones con su tirada.</b> Los conjuros que curan ya tiran sus dados, con tu modificador.</li>

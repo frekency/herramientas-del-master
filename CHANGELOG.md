@@ -4,6 +4,19 @@ Todas las versiones de «Herramientas del Máster». El formato sigue [Keep a Ch
 
 Artifact publicado: https://claude.ai/artifact/N4KWLLNZUVYXCYNriSYwtP
 
+## [1.173.0] - 2026-12-25
+### Añadido
+- **Páginas propias en la hoja** para el artífice, el brujo y el explorador.
+- **Reglas opcionales:** rasgos opcionales de clase de Tasha, Linaje personalizado, lecciones repetidas, espacios por encima del máximo y elecciones pendientes en multiclase.
+- **Creador:** elecciones de nivel 1 de cada clase, y otra habilidad a elegir cuando la clase y el trasfondo dan la misma.
+### Cambiado
+- La armadura del equipo inicial entra ya equipada.
+- Hay que volver a importar el Manual, Tasha, Xanathar y los módulos «(2017)» y «(2020)» para tener todos los cambios.
+### Corregido
+- **Las 13 clases del nivel 1 al 20**, las especies y los trasfondos, revisados contra el Manual: recursos, rasgos, conjuros y descansos.
+- Las armas en plural del equipo inicial («Dagas», «Hachas de mano») ya tienen su ataque.
+- El constructor rápido termina el artífice, y el rasgo Fabricante ofrece solo las herramientas de su tabla.
+
 ## [1.172.0] - 2026-12-24
 ### Añadido
 - **Lanzar conjuros a nivel superior:** «Lanzar», en la hoja y en el combate, deja elegir el nivel del espacio, con los dados de cada uno y los espacios que quedan. Gasta ese espacio y los dados del conjuro pasan a ser los de ese nivel.
