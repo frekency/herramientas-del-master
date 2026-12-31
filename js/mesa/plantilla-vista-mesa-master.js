@@ -201,7 +201,7 @@ export default String.raw`
               <div class="pf-izq">
               <div id="upd-box" style="display:grid;gap:8px">
                 <h4 data-solo-app>Actualizaciones de la app</h4>
-                <p class="pf-nov">Novedades · <a href="#cambios" class="navver" title="Historial de cambios">v1.176</a></p>
+                <p class="pf-nov">Novedades · <a href="#cambios" class="navver" title="Historial de cambios">v1.177</a></p>
                 <p class="pcsub" id="pf-arranque" hidden></p>
                 <p class="pcsub" id="upd-msg" data-solo-app></p>
                 <div class="inline" data-solo-app><button type="button" class="btn" data-act="updbuscar">Buscar actualizaciones</button><button type="button" class="btn primary" data-act="updinstalar" hidden>Reiniciar e instalar</button><button type="button" class="btn" data-act="updabrir" hidden>Ver la versión</button></div>
@@ -258,6 +258,10 @@ export default String.raw`
             <h3 class="mm-h" id="mm-novedades-h">Novedades</h3>
             <p class="pcsub mm-sub" id="cl-count"></p>
   <ol class="changelog" id="changelog-full">
+    <li><h3>v1.177 <span>31 dic 2026</span></h3><ul>
+      <li><b>Mapas pintados.</b> El Generador de mapas estrena el tema «Pintado», con texturas, sombras y volumen.</li>
+      <li><b>Objetos pintados.</b> Los objetos del mapa también lo tienen: se elige en «Mapas», en «Dibujo y leyenda».</li>
+    </ul></li>
     <li><h3>v1.176 <span>25 dic 2026</span></h3><ul>
       <li><b>Entra sin contraseña.</b> Escribes tu correo, te llega un código y con él giras la llave.</li>
       <li><b>Cuentas de jugador.</b> Se crean con el correo del jugador, que entra con su propio código.</li>

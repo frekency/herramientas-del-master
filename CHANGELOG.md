@@ -4,6 +4,11 @@ Todas las versiones de «Herramientas del Máster». El formato sigue [Keep a Ch
 
 Artifact publicado: https://claude.ai/artifact/N4KWLLNZUVYXCYNriSYwtP
 
+## [1.177.0] - 2026-12-31
+### Añadido
+- **Mapas pintados:** un tema nuevo en el Generador de mapas, «Pintado», con texturas, sombras y volumen. Vale para mazmorras, cuevas, campamentos y asentamientos. Los otros tres temas siguen igual.
+- **Objetos pintados:** todos los objetos del mapa tienen también su dibujo «Pintado». Se elige en «Mapas», en «Dibujo y leyenda».
+
 ## [1.176.0] - 2026-12-25
 ### Cambiado
 - **Entrar sin contraseña:** escribes tu correo, te llega un código y con él giras la llave. La sesión sigue abierta en cada dispositivo, como hasta ahora.
