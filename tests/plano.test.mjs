@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {read} from './lib.mjs';
 
 const W={};
-new Function('window',read('js/combate/objetos-mapa-core.js'))(W);
+new Function('window',read('js/combate/objetos-pintado-core.js'))(W);new Function('window',read('js/combate/objetos-mapa-core.js'))(W);
 new Function('window',read('js/combate/mapa-vivo-core.js'))(W);new Function('window',read('js/combate/plano-core.js'))(W);globalThis.Plano=W.Plano;   // en la página, los núcleos se ven entre sí por window
 new Function('window',read('js/combate/niebla-core.js'))(W);globalThis.Niebla=W.Niebla;
 new Function('window',read('js/combate/mapas-tacticos-core.js'))(W);
@@ -71,13 +71,15 @@ test('objetos: lo que hacen se conserva en la partida al corregir el mapa, salvo
   const a=P.ponCosa(P.vacio(),{k:'mesa',x:3.5,y:2.5}),vivo=P.configura(a,0,{b:1,so:{s:'agua'}});
   assert.equal(P.fusiona({...a,amb:1},vivo,a).e[0].b,1);assert.equal(P.fusiona({...a,amb:1},vivo,a).e[0].so.s,'agua');assert.equal(P.fusiona(P.configura(a,0,{b:2}),vivo,a).e[0].b,2);
 });
-test('objetos: todos tienen dibujo en los dos estilos, siempre el mismo, y están en el encargo para la IA de imágenes',()=>{
+test('objetos: todos tienen dibujo en los tres estilos, siempre el mismo, y están en el encargo para la IA de imágenes',()=>{
   const O=W.ObjetosMapa,doc=read('iconos-para-ia.md');assert.equal(new Set(O.LISTA.map(e=>e.id)).size,O.LISTA.length);
   for(const e of O.LISTA){assert.ok(O.GRUPOS.includes(e.g),e.id);if(P.conTexto(e.id))continue;
-    for(const {id} of O.ESTILOS){const d=O.dibujo(e.id,id);assert.match(d,/^<path/,e.id);assert.doesNotMatch(d,/NaN|undefined/,e.id);}
+    for(const {id} of O.ESTILOS){const d=O.dibujo(e.id,id);assert.match(d,id==='pintado'?/^<g class="(so|f)"/:/^<path/,e.id);assert.doesNotMatch(d,/NaN|undefined/,e.id);}
+    assert.ok(W.ObjetosPintado[e.id],e.id+' falta en objetos-pintado-core.js: node tools/objetos-pintados.mjs');assert.doesNotMatch(O.dibujo(e.id,'pintado'),/url\(| id=/,e.id);
     assert.ok(doc.includes('| `'+e.id+'` | '+e.n+' |'),e.id+' falta en iconos-para-ia.md');}
   const p=P.ponCosa(P.ponCosa(P.vacio(),{k:'mesa',x:1,y:1}),{k:'mesa',x:3,y:3});
-  assert.equal(P.svgCosas(p).match(/<g id=/g).length,1,'el dibujo repetido va una vez');assert.match(P.svgCosas(p),/#ob-tinta-mesa/);assert.match(P.svgCosas(P.norm({...p,est:'color'})),/#ob-color-mesa/);
+  assert.equal(P.svgCosas(p).match(/<g id=/g).length,1,'el dibujo repetido va una vez');assert.match(P.svgCosas(p),/#ob-tinta-mesa/);assert.match(P.svgCosas(P.norm({...p,est:'color'})),/#ob-color-mesa/);assert.match(P.svgCosas(P.norm({...p,est:'pintado'})),/#ob-pintado-mesa/);
+  assert.doesNotMatch(O.dibujo('hoguera','pintado','-o'),/class="o"/);assert.match(O.dibujo('arbol','pintado','+so'),/^<g class="so">/);assert.equal(O.dibujo('arbol','pintado','+l,k'),'');
   assert.match(P.svgMesa(casa(0)),/pl-tinta/);assert.doesNotMatch(P.svgMesa({...casa(0),est:'color'}),/pl-tinta/);
 });
 test('a los jugadores no les llega una puerta secreta cerrada, una trampa del máster ni lo que tapa la niebla',()=>{

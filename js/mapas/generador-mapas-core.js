@@ -32,7 +32,8 @@ window.GenMapas=(()=>{
         cuadricula:{w, h, casilla, offx, offy} (en píxeles, como la cuadrícula de un lugar o el mapa propio del combate; vale tal cual
         con pie:false, que deja la imagen sin franja)}
    GenMapas.svg(modelo, opciones)       → cadena '<svg …>'. viewBox en metros. opciones:
-       estilo    el tema: 'esquematico' (Pergamino, por defecto) | 'tinta' (Clásico) | 'ilustrado' (Moderno)
+       estilo    el tema: 'esquematico' (Pergamino, por defecto) | 'tinta' (Clásico) | 'ilustrado' (Moderno) | 'pintado' (Pintado, con `fondo`)
+       fondo     solo con 'pintado': la dirección de su imagen, que hace js/mapas/generador-mapas-pintado.js. Sin ella, sale el Moderno
        rejilla   true: dibuja las casillas de casilla_m (o pasa el resultado de GenMapas.rejilla); falso u omitido: sin rejilla
        casilla_m 1.5 | 3 | 6 (por defecto 1.5)
        colorear  true: tiñe cada casilla con el color de su tipo (GenMapas.COLORES), para revisar la clasificación

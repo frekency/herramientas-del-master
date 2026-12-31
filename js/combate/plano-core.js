@@ -21,7 +21,7 @@ window.Plano=(()=>{
         debajo; b:true, por debajo de las fichas. u es siempre una dirección de ObjetosMapa.medioOk. Los dibuja MapaVideo (js/combate/mapa-video-core.js) con lo que prepara medios
      quieto:true, nada se mueve: el dibujo de siempre, sin vid ni enc
      amb: la luz del mapa, 0, 1 o 2 · vent: a cuántas casillas hay que estar de una ventana para ver por ella (VENT si falta; 0, desde cualquier sitio) · cono: los grados que abarca la vista de quien
-     mira hacia un lado (CONO si falta; 360, alrededor) · dib:true: las paredes se dibujan también en la mesa (el dibujo del mapa no las trae) · est:'color': los objetos y, en la mesa, las paredes y las puertas se dibujan en color; sin él, a tinta (ESTILOS) · ley: la esquina de la leyenda, si no es la de abajo a la derecha (ESQUINAS) · leyno: quién NO la ve, 'yo' (el máster), 'mesa' (los jugadores) o 'todos' · viva:false: lo explorado se sigue viendo entero aunque ya no lo mire nadie
+     mira hacia un lado (CONO si falta; 360, alrededor) · dib:true: las paredes se dibujan también en la mesa (el dibujo del mapa no las trae) · est:'color' o 'pintado': los objetos y, en la mesa, las paredes y las puertas se dibujan en color o pintados; sin él, a tinta (ESTILOS) · ley: la esquina de la leyenda, si no es la de abajo a la derecha (ESQUINAS) · leyno: quién NO la ve, 'yo' (el máster), 'mesa' (los jugadores) o 'todos' · viva:false: lo explorado se sigue viendo entero aunque ya no lo mire nadie
 
    QUIÉN VE QUÉ (vista): hace falta línea de visión (paredes, puertas cerradas y postigos la cortan, y las ventanas a quien está lejos), que quede delante, y además luz o penumbra, o visión en la oscuridad que llegue. La oscuridad mágica (el
    conjuro) solo la atraviesan la visión ciega y la verdadera, que tampoco dependen de hacia dónde se mire. La luz cruza las ventanas desde cualquier distancia. QUIÉN CRUZA QUÉ (distancias, camino): de casilla en casilla, sin atravesar tramos que no dejen pasar ni cortar sus esquinas. */
@@ -87,7 +87,7 @@ function norm(p){
     z.push({n:linea(e.n),x,y,w:ent(e.w,1,LADO-x,1),h:ent(e.h,1,LADO-y,1),luz:nivel(e.luz)?e.luz:''});}
   if(obj(p.im))for(const k of Object.keys(p.im).slice(0,MAX.e))window.ObjetosMapa.registra(k,p.im[k]);
   const e=L(p.e).map(elemOk).filter(Boolean).slice(0,MAX.e),fx=efectosOk(p.fx),vid=medio(p.vid),enc=encOk(p.enc),vent=dado(p.vent)?num(p.vent,0,40)??VENT:VENT,cono=dado(p.cono)?ent(p.cono,30,360,CONO):CONO;
-  return {m:L(p.m).map(tramo).filter(Boolean).slice(0,MAX.m),z,l:L(p.l).map(luzOk).filter(Boolean).slice(0,MAX.l),...(e.length?{e,...imDe(e)}:{}),...(fx.length?{fx}:{}),...(vid?{vid}:{}),...(enc.length?{enc}:{}),...(p.quieto===true?{quieto:true}:{}),amb:nivel(p.amb)?p.amb:2,...(vent!==VENT?{vent}:{}),...(cono!==CONO?{cono}:{}),...(p.dib===true?{dib:true}:{}),...(p.viva===false?{viva:false}:{}),...(p.est==='color'?{est:'color'}:{}),...(['so','ne','no'].includes(p.ley)?{ley:p.ley}:{}),...(['yo','mesa','todos'].includes(p.leyno)?{leyno:p.leyno}:{})};
+  return {m:L(p.m).map(tramo).filter(Boolean).slice(0,MAX.m),z,l:L(p.l).map(luzOk).filter(Boolean).slice(0,MAX.l),...(e.length?{e,...imDe(e)}:{}),...(fx.length?{fx}:{}),...(vid?{vid}:{}),...(enc.length?{enc}:{}),...(p.quieto===true?{quieto:true}:{}),amb:nivel(p.amb)?p.amb:2,...(vent!==VENT?{vent}:{}),...(cono!==CONO?{cono}:{}),...(p.dib===true?{dib:true}:{}),...(p.viva===false?{viva:false}:{}),...(p.est==='color'||p.est==='pintado'?{est:p.est}:{}),...(['so','ne','no'].includes(p.ley)?{ley:p.ley}:{}),...(['yo','mesa','todos'].includes(p.leyno)?{leyno:p.leyno}:{})};
 }
 const hay=p=>!!p&&(p.m.length>0||p.l.length>0||cosas(p).length>0||efectos(p).length>0||!!p.vid||encima(p).length>0||p.amb!==2||p.cono!=null||p.z.some(z=>z.luz!==''));   // ¿cambia algo respecto a un mapa sin plano?
 const cosas=p=>p.e||[],efectos=p=>p.fx||[],encima=p=>p.enc||[];
@@ -516,7 +516,7 @@ function svg(m,{pulsa}={}){
   return a+b+h;
 }
 /* los objetos en SVG, en casillas. todos:true, también los que solo ve el máster; visto(x, y), solo los de una casilla que ya conocen; como(objeto): 'no', no se dibuja; otro texto, su clase. vivo:true, los dibuja el lienzo (vivo) y medios:true, los que son un vídeo los pone MapaVideo: aquí solo queda su sitio, para señalarlos. Cada dibujo va una vez en <defs> y se repite con <use>. Los ocultos a los jugadores llevan un marco a rayas y un ojo tachado (data-ojo) */
-const estilo=p=>p.est==='color'?'color':'tinta';
+const estilo=p=>p.est==='color'||p.est==='pintado'?p.est:'tinta';
 const OJO='<circle r=".21"/><path d="M-.13 0Q0 -.13 .13 0Q0 .13 -.13 0M-.11 .11L.11 -.11"/>',ojo=(e,i)=>{const [w,h]=mide(e);return `<rect class="pl-oco" x="${r3(e.x-w/2)}" y="${r3(e.y-h/2)}" width="${r3(w)}" height="${r3(h)}"/><g class="pl-ojo" data-ojo="${i}" transform="translate(${r3(e.x+w/2-.1)} ${r3(e.y-h/2+.1)})">${OJO}</g>`;};
 const escribe=t=>t.replace(/[&<>"]/g,q=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[q]);
 const letra=(n,est)=>`<g class="pl-le t-${est}"><circle r=".42"/><text font-size="${[.6,.48,.35][Math.min(n.length,LETRAS)-1]}">${escribe(n)}</text></g>`;
@@ -587,7 +587,7 @@ function cajaLeyenda(p,o={}){
   const cols=Math.ceil(L.length/14),filas=Math.ceil(L.length/cols),an=Math.max(...L.map(x=>x.n.length))*13.5+F+34,w=Math.round(cols*an+42),h=filas*F+52,tinta='#22313d';
   const adorno=(x,y,a,b)=>`<path transform="translate(${x} ${y}) scale(${a} ${b})" d="M0 0H22Q12 3 11 11Q3 12 0 22Z" fill="${tinta}"/>`;
   return {w,h,g:`<rect x="2" y="2" width="${w-4}" height="${h-4}" fill="#e8dcbd" stroke="${tinta}" stroke-width="4"/><rect x="9" y="9" width="${w-18}" height="${h-18}" fill="#efe5ca" stroke="${tinta}" stroke-width="1.5"/>${adorno(9,9,1,1)+adorno(w-9,9,-1,1)+adorno(9,h-9,1,-1)+adorno(w-9,h-9,-1,-1)}${
-    L.map((x,i)=>{const cx=26+Math.floor(i/filas)*an,cy=26+(i%filas)*F;return `<rect x="${cx}" y="${cy}" width="${F}" height="${F}" fill="${est==='color'?'#c9bd9c':'#dccfab'}" stroke="${tinta}" stroke-width="2.5"/><g transform="translate(${cx+F/2} ${cy+F/2}) scale(43)">${icono(x.k,est,o.todos)}</g>${
+    L.map((x,i)=>{const cx=26+Math.floor(i/filas)*an,cy=26+(i%filas)*F;return `<rect x="${cx}" y="${cy}" width="${F}" height="${F}" fill="${est==='tinta'?'#dccfab':'#c9bd9c'}" stroke="${tinta}" stroke-width="2.5"/><g transform="translate(${cx+F/2} ${cy+F/2}) scale(43)">${icono(x.k,est,o.todos)}</g>${
       x.oc?`<g class="pl-ojo" transform="translate(${cx+F-9} ${cy+10}) scale(42)">${OJO}</g>`:''}<text class="pl-ley" x="${cx+F+14}" y="${cy+F/2}">${x.n}</text>`;}).join('')}`};
 }
 // suelta, como imagen para la mesa: {w, h, svg}

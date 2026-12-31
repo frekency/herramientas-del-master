@@ -3,7 +3,7 @@ window.MapaVivo=(()=>{
    12 fotogramas por segundo: parece animación dibujada y no carga el equipo. Lo usan la sección «Mapas», el tablero y la página de la mesa (desktop/mesa.html), que lo carga suelto: solo necesita
    ObjetosMapa (js/combate/objetos-mapa-core.js), ni Plano ni el `state`. Todo va en CASILLAS desde la esquina de A1.
 
-   La escena (Plano.vivo la prepara): {est: 'tinta' | 'color', q: 1 si va quieta, ob: [[k, x, y, t, g, a, off]…], fx: [[k, [x, y, x, y…], color]…]}
+   La escena (Plano.vivo la prepara): {est: 'tinta' | 'color' | 'pintado', q: 1 si va quieta, ob: [[k, x, y, t, g, a, off]…], fx: [[k, [x, y, x, y…], color]…]}
      ob: todos los objetos menos los rótulos, en su orden; a, su opacidad; off:1, un fuego apagado · fx: cada zona, con sus casillas seguidas
    MapaVivo.pinta(g, escena, seg, {ve}) dibuja un fotograma en un contexto 2D ya escalado a casillas · crea(canvas, {quieto}) → {pon(escena, {w, h, x, y, max}), fin()}, el que se repinta solo
    MapaVivo.late(el, fn(seg)) llama a fn en cada fotograma mientras `el` siga en la página y a la vista; vale para que las luces parpadeen: brillo(semilla, seg)
@@ -45,7 +45,7 @@ function estampa(k,est,px,capas){
 }
 const pon=(g,k,est,px,capas)=>{const c=estampa(k,est,px,capas);if(c)g.drawImage(c,-CAJA/2,-CAJA/2,CAJA,CAJA);};
 /* ---------- el fuego ---------- */
-const FUEGO={color:{b:'#3a1206',C:['#e2571e','#f79a2e','#ffe08a'],s:'#ffb84d'},tinta:{b:'#22313d',C:['#efa069','#f7cf94','#fdf6e0'],s:'#c8602c'}};
+const FUEGO={color:{b:'#3a1206',C:['#e2571e','#f79a2e','#ffe08a'],s:'#ffb84d'},tinta:{b:'#22313d',C:['#efa069','#f7cf94','#fdf6e0'],s:'#c8602c'}};FUEGO.pintado=FUEGO.color;
 // una lengua de fuego con la base en (x, y), ancho w y alto h; la punta se va `d` a un lado
 const lengua=(g,x,y,w,h,d)=>{g.moveTo(x,y);g.bezierCurveTo(x+w*1.1,y,x+w*.95,y-h*.42,x+w*.42+d*.4,y-h*.62);g.quadraticCurveTo(x+w*.2+d*.7,y-h*.8,x+d,y-h);g.quadraticCurveTo(x-w*.12+d*.5,y-h*.72,x-w*.5+d*.3,y-h*.52);g.bezierCurveTo(x-w*1.02,y-h*.3,x-w*1.05,y,x,y);};
 function llama(g,x,y,k,s,t,est){
@@ -74,7 +74,7 @@ function objeto(g,[k,x,y,t,gi,a,off],est,s,u){
     g.transform(1+.012*w,.008*w,.022*w,1-.01*w,.02*w*t,.01*w*t);g.rotate(.018*w);gira();pon(g,k,est,px,'-so,l,k');g.translate(.016*w,.008*w);g.rotate(.03*w);pon(g,k,est,px,'+l,k');
   }else if(k in AGUAS){
     gira();pon(g,k,est,px,'');const R=AGUAS[k];g.lineWidth=.016;
-    for(let i=0;i<3;i++){const q=(s*.28+i/3+sem)%1,c=Math.floor(s*.28+i/3+sem),r=R*(.08+.5*q),X=R*.5*(az(c,i,1)-.5),Y=R*.5*(az(c,i,2)-.5);g.strokeStyle=est==='color'?`rgb(236 248 255/${.85*(1-q)})`:`rgb(34 49 61/${.7*(1-q)})`;g.beginPath();g.ellipse(X,Y,r,r*.8,0,0,T);g.stroke();}
+    for(let i=0;i<3;i++){const q=(s*.28+i/3+sem)%1,c=Math.floor(s*.28+i/3+sem),r=R*(.08+.5*q),X=R*.5*(az(c,i,1)-.5),Y=R*.5*(az(c,i,2)-.5);g.strokeStyle=est!=='tinta'?`rgb(236 248 255/${.85*(1-q)})`:`rgb(34 49 61/${.7*(1-q)})`;g.beginPath();g.ellipse(X,Y,r,r*.8,0,0,T);g.stroke();}
   }else if(k in MAGIA){
     const p=.5+.5*Math.sin(s*1.6+sem*6),c=MAGIA[k];gira();const q=g.createRadialGradient(0,0,.1,0,0,.6);q.addColorStop(0,c+(.04+.1*p)+')');q.addColorStop(.72,c+(.16+.24*p)+')');q.addColorStop(1,c+'0)');
     g.save();if(k==='circulo')g.rotate(s*.12);pon(g,k,est,px,'');g.restore();g.fillStyle=q;g.beginPath();g.arc(0,0,.6,0,T);g.fill();
@@ -166,10 +166,10 @@ const PINTA={
 /* ---------- un fotograma ---------- */
 /* ve: [x0, y0, x1, y1], lo que está a la vista (casillas): lo de fuera no se dibuja. u: píxeles por casilla */
 function pinta(g,v,t,{ve=null,u=64}={}){
-  const est=v.est==='color'?'color':'tinta',dentro=(x,y,r)=>!ve||x+r>ve[0]&&y+r>ve[1]&&x-r<ve[2]&&y-r<ve[3];
+  const est=v.est==='color'||v.est==='pintado'?v.est:'tinta',fx=est==='tinta'?est:'color',dentro=(x,y,r)=>!ve||x+r>ve[0]&&y+r>ve[1]&&x-r<ve[2]&&y-r<ve[3];
   for(const o of v.ob||[])if(dentro(o[1],o[2],o[3]))objeto(g,o,est,t,u);
   for(const [k,c,col] of v.fx||[]){const e=efecto(k);if(!e||!c.length)continue;const z=zona(c),V=ve?z.L.filter(([x,y])=>dentro(x+.5,y+.5,1.2)):z.L;if(!V.length)continue;
-    g.save();PINTA[k](g,z,t,est,u,V,col||e.c);g.restore();g.save();borde(g,z,col||e.c,.9);g.restore();}
+    g.save();PINTA[k](g,z,t,fx,u,V,col||e.c);g.restore();g.save();borde(g,z,col||e.c,.9);g.restore();}
 }
 const mueve=v=>!v.q&&((v.fx||[]).length>0||(v.ob||[]).some(o=>vive(o[0])));
 /* ---------- el reloj, uno para todos ---------- */

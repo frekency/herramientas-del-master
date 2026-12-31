@@ -267,3 +267,17 @@ test('SVG: la rejilla es una capa encima, la rosa va en la franja del pie con el
   assert.ok(a.includes('id="gm2-marco"')&&a.includes('url(#gm2-i-difuso)')&&!a.includes('id="mp-'),'el prefijo no llega a los id');
   assert.ok(GM.svg(m,{prefijo:'"><x'}).includes('id="mp-marco"'),'un prefijo no válido se ignora');
 });
+
+test('tema Pintado: el mismo dibujo con la misma semilla, sin tocar el modelo; encima van los números y el nombre, y sin su imagen sale el Moderno',async()=>{
+  const A=await import('../vendor/battlemat-atlas/atlas.min.js'),antes=globalThis.window;globalThis.window={GenMapas:GM};
+  try{
+    const {svgPintado}=await import('../js/mapas/generador-mapas-pintado.js');
+    for(const [t,P] of [['mazmorra',{}],['mazmorra',{estilo:'cueva'}],['campamento',{rio:'si',terreno:'elevado',ancho:25,alto:25}],['campamento',{rio:'no',alrededor:'despejado',ancho:15,alto:15}],['asentamiento',{escala:'aldea',muralla:true,rio:true}],['asentamiento',{escala:'pueblo'}]])for(const s of [1,2]){
+      const m=GM.generar(t,P,s),j=JSON.stringify(m),et=t+' '+JSON.stringify(P)+' '+s,d=svgPintado(m,A);
+      assert.ok(d.startsWith('<svg')&&d.trimEnd().endsWith('</svg>'),et);assert.doesNotMatch(d,/NaN|undefined/,et);assert.equal(d,svgPintado(m,A),et+': no es determinista');assert.equal(JSON.stringify(m),j,et+': cambia el modelo');
+      const F='data:image/jpeg;base64,AAAA',v=GM.svg(m,{estilo:'pintado',fondo:F});
+      assert.equal(v.split(F).length,2,et);if(t==='mazmorra')assert.ok((v.match(/font-size="1.32"/g)||[]).length===m.salas.length,et+': los números de sala');if(t==='asentamiento')assert.ok(v.includes(' edificios</text>'),et);
+      assert.equal(GM.svg(m,{estilo:'pintado'}),GM.svg(m,{estilo:'ilustrado'}),et+': sin imagen');
+    }
+  }finally{if(antes===undefined)delete globalThis.window;else globalThis.window=antes;}
+});

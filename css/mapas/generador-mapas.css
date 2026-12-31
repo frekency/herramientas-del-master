@@ -72,6 +72,8 @@ html[data-estilo~="grimorio-compendio"] :is(#view-generador,#view-mapas,#view-ge
 :is(#view-generador,#view-mapas,#view-generador-pnj,#view-minijuegos,#view-puzles) .gm-vista.arr{cursor:grabbing}
 :is(#view-generador,#view-mapas,#view-generador-pnj,#view-minijuegos,#view-puzles) .gm-vista:focus-visible{border-color:var(--gk-acento);box-shadow:0 0 0 3px var(--gk-acento)}
 :is(#view-generador,#view-mapas,#view-generador-pnj,#view-minijuegos,#view-puzles) .gm-vista>svg{position:absolute;inset:0;display:block;width:100%;height:100%}
+/* el tema Pintado se está haciendo: mientras, se ve el Moderno */
+#view-generador .gm-vista[aria-busy=true]::after{content:'Pintando el mapa…';position:absolute;left:50%;bottom:14px;transform:translateX(-50%);padding:6px 14px;border-radius:999px;background:rgb(20 15 9/.88);color:#f3ead2;font:600 14px/1.4 var(--gk-sans,system-ui,sans-serif);pointer-events:none}
 :is(#view-generador,#view-mapas,#view-generador-pnj,#view-minijuegos,#view-puzles) .gm-bajo{flex:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}
 :is(#view-generador,#view-mapas,#view-generador-pnj,#view-minijuegos,#view-puzles) .gm-medidas{margin:0;font-family:var(--gk-sans,system-ui,sans-serif);font-size:14px;font-variant-numeric:tabular-nums;color:var(--gk-tinta-suave)}
 :is(#view-generador,#view-mapas,#view-generador-pnj,#view-minijuegos,#view-puzles) .gm-zoom{display:flex;gap:6px}

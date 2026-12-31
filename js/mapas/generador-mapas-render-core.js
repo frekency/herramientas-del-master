@@ -2,7 +2,8 @@ Object.assign(window.GenMapas,(()=>{
 /* Dibujo en SVG de los mapas generados. Puro: modelo → cadena SVG, sin DOM. Estilo de mapa de mesa: papel, tinta parda, rayado alrededor
    de los muros; ese es el tema «Pergamino» ('esquematico'). Hay otros dos, con el mismo trazado: «Clásico» ('tinta', pluma
    azulada sobre blanco, como los mapas de los manuales antiguos: roca rayada a mano) y «Moderno» ('ilustrado', a color: suelos de losas,
-   puertas de madera, hierba; en los asentamientos, vista cenital pintada). Se carga detrás de
+   puertas de madera, hierba; en los asentamientos, vista cenital pintada). Un cuarto, «Pintado» ('pintado'), no se dibuja aquí: su imagen la
+   hace generador-mapas-pintado.js, llega en `fondo` y encima van la cuadrícula, los números y los nombres; sin ella sale el Moderno. Se carga detrás de
    generador-mapas-core.js y de los generadores, y añade a GenMapas (ver la API en la cabecera de generador-mapas-core.js):
      svg(modelo, opciones)            el mapa, con rejilla, rosa de los vientos y franja del pie con barra de escala si se piden
      rosa(cx, cy, r, op)              la rosa de los vientos suelta
@@ -148,7 +149,7 @@ Object.assign(window.GenMapas,(()=>{
 
   /* --------------------------------------------------------------------------------------------------------------- MAZMORRA */
   function mazmorra(m, R, tema) {
-    const tinta = tema === 'tinta', color = tema === 'ilustrado';
+    const tinta = tema === 'tinta', pintado = tema === 'pintado', color = tema === 'ilustrado' || pintado;
     const K = GM.CASILLA_TRAZADO, W = m.ancho, H = m.alto, suelo = i => m.celdas[i] !== 0;   // K: metros por casilla del trazado
     const at = (x, y) => (x < 0 || y < 0 || x >= W || y >= H ? 0 : m.celdas[y * W + x]);
     const salaDe = (x, y) => (x < 0 || y < 0 || x >= W || y >= H ? -1 : m.sala[y * W + x]);
@@ -230,7 +231,7 @@ Object.assign(window.GenMapas,(()=>{
       o += `<g fill="#8c7a5c" opacity=".7">${g}</g>`;
     }
     return { capa: o, despues: () => {
-      let d = cueva ? `<path d="${dSuelo}" stroke="${TINTA}" stroke-width=".3" stroke-linejoin="round" fill="none"/>`
+      let d = pintado ? '' : cueva ? `<path d="${dSuelo}" stroke="${TINTA}" stroke-width=".3" stroke-linejoin="round" fill="none"/>`
         : color ? `<path d="${muros}" stroke="#2b2019" stroke-width=".46" stroke-linecap="square" fill="none"/><path d="${muros}" stroke="#a08c72" stroke-width=".22" stroke-linecap="square" fill="none"/>`
         : tinta ? `<path d="${muroTinta(muros)}" stroke="${TINTA}" stroke-width=".25" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`
           : `<path d="${muros}" stroke="${TINTA}" stroke-width=".27" stroke-linecap="square" fill="none"/>`;
@@ -239,10 +240,10 @@ Object.assign(window.GenMapas,(()=>{
         const vertical = a.x1 !== a.x2;   // el lado común es vertical
         const ex = (Math.max(a.x1, a.x2)) * K, ey = (Math.max(a.y1, a.y2)) * K;
         const cx = vertical ? ex : (a.x1 + 0.5) * K, cy = vertical ? (a.y1 + 0.5) * K : ey;
-        if (a.tipo === 'puerta') d += `<rect x="${f(cx - (vertical ? 0.21 : 0.51))}" y="${f(cy - (vertical ? 0.51 : 0.21))}" width="${vertical ? 0.42 : 1.02}" height="${vertical ? 1.02 : 0.42}" fill="${color ? '#b9742f' : SUELO}" stroke="${TINTA}" stroke-width=".14"/>`;
+        if (a.tipo === 'puerta') { if (!pintado) d += `<rect x="${f(cx - (vertical ? 0.21 : 0.51))}" y="${f(cy - (vertical ? 0.51 : 0.21))}" width="${vertical ? 0.42 : 1.02}" height="${vertical ? 1.02 : 0.42}" fill="${color ? '#b9742f' : SUELO}" stroke="${TINTA}" stroke-width=".14"/>`; }
         else if (a.tipo === 'secreta') d += `<text x="${f(cx)}" y="${f(cy + 0.33)}" font-size=".9" font-family="Georgia,serif" font-weight="700" text-anchor="middle" fill="${TINTA}" stroke="${SUELO}" stroke-width=".15" paint-order="stroke">S</text>`;
       }
-      for (const c of m.columnas) {
+      if (!pintado) for (const c of m.columnas) {
         if (!cueva && tinta) {   // columna rayada, con su sombra
           const x = (c.x + .5) * K, y = (c.y + .5) * K; let h = '';
           for (let t = -.36; t < .4; t += .15) { const l = Math.sqrt(.2 - t * t) * .92, u = Math.SQRT1_2; h += ruta([[x + t * u - l * u, y + t * u + l * u], [x + t * u + l * u, y + t * u - l * u]]); }
@@ -258,10 +259,10 @@ Object.assign(window.GenMapas,(()=>{
       const escalera = (s, txt) => {
         if (cueva && !s.escalera) return '';
         const x = cueva ? (s.escalera.x + 0.5) * K : (s.x + 0.5) * K, y = cueva ? (s.escalera.y + 0.5) * K : (s.y + s.h - 1.5) * K;
-        let e = `<rect x="${f(x - 0.75)}" y="${f(y - 0.75)}" width="3" height="1.5" fill="${color ? '#b3aa98' : SUELO}" stroke="${TINTA}" stroke-width=".12"/>`;
+        let e = pintado ? '' : `<rect x="${f(x - 0.75)}" y="${f(y - 0.75)}" width="3" height="1.5" fill="${color ? '#b3aa98' : SUELO}" stroke="${TINTA}" stroke-width=".12"/>`;
         if (tinta) for (let i = 0; i < 11; i++) { const l = .68 * (1 - i / 12); e += `<path d="M${f(x - 0.6 + i * .26)} ${f(y - l)}v${f(l * 2)}" stroke="${TINTA}" stroke-width=".07"/>`; }   // peldaños que se estrechan hacia abajo
-        else for (let i = 1; i < 6; i++) e += `<path d="M${f(x - 0.75 + i * 3 / 6)} ${f(y - 0.75)}v1.5" stroke="${TINTA}" stroke-width=".09"/>`;
-        return e + `<text x="${f(x + 0.75)}" y="${f(y - 1.02)}" font-size=".78" text-anchor="middle" font-family="Georgia,serif" font-style="italic" fill="${TINTA}">${txt}</text>`;
+        else if (!pintado) for (let i = 1; i < 6; i++) e += `<path d="M${f(x - 0.75 + i * 3 / 6)} ${f(y - 0.75)}v1.5" stroke="${TINTA}" stroke-width=".09"/>`;
+        return e + `<text x="${f(x + 0.75)}" y="${f(y - 1.02)}" font-size=".78" text-anchor="middle" font-family="Georgia,serif" font-style="italic" fill="${TINTA}"${pintado ? ` stroke="${SUELO}" stroke-width=".18" paint-order="stroke"` : ''}>${txt}</text>`;
       };
       // números de sala: desde la entrada, por cercanía en el grafo
       const ady = m.salas.map(() => []);
@@ -522,12 +523,13 @@ Object.assign(window.GenMapas,(()=>{
     }
     o += `<g fill="#0f1a12" opacity=".5" filter="url(#${pre}-i-difuso)">${somb}</g>`;
     o += `<g fill="#2c5644" stroke="#16291f" stroke-width=".25">${base}</g><g fill="#3c7258">${medio}</g><g fill="#5c977a" opacity=".85">${luz}</g>`;
-    // cartela
+    return { capa: o + cartela(m) + `<rect width="${S}" height="${m.alto}" fill="none" stroke="#1c2a20" stroke-width="${f(S * 0.006)}"/>`, defs };
+  }
+  // el nombre del asentamiento y cuántos edificios tiene, arriba a la izquierda
+  function cartela(m) {
     const t = m.escala.charAt(0).toUpperCase() + m.escala.slice(1);
-    o += `<g font-family="Georgia,serif" fill="#2a1d12"><text x="${m.ancho * 0.04}" y="${m.alto * 0.06}" font-size="${f(m.ancho * 0.03)}" font-weight="700" font-style="italic" stroke="#f3ead2" stroke-width="${f(m.ancho * 0.006)}" paint-order="stroke">${esc(m.nombre)}</text>`;
-    o += `<text x="${m.ancho * 0.04}" y="${m.alto * 0.06 + m.ancho * 0.025}" font-size="${f(m.ancho * 0.016)}" stroke="#f3ead2" stroke-width="${f(m.ancho * 0.004)}" paint-order="stroke">${t} · ${m.edificios.length} edificios</text></g>`;
-    o += `<rect width="${S}" height="${m.alto}" fill="none" stroke="#1c2a20" stroke-width="${f(S * 0.006)}"/>`;
-    return { capa: o, defs };
+    return `<g font-family="Georgia,serif" fill="#2a1d12"><text x="${m.ancho * 0.04}" y="${m.alto * 0.06}" font-size="${f(m.ancho * 0.03)}" font-weight="700" font-style="italic" stroke="#f3ead2" stroke-width="${f(m.ancho * 0.006)}" paint-order="stroke">${esc(m.nombre)}</text>`
+      + `<text x="${m.ancho * 0.04}" y="${m.alto * 0.06 + m.ancho * 0.025}" font-size="${f(m.ancho * 0.016)}" stroke="#f3ead2" stroke-width="${f(m.ancho * 0.004)}" paint-order="stroke">${t} · ${m.edificios.length} edificios</text></g>`;
   }
 
   /* --------------------------------------------------------------------------------------------------------------- CAMPAMENTO */
@@ -671,7 +673,7 @@ Object.assign(window.GenMapas,(()=>{
        esquemático: anillo sencillo, 4 puntas de dos tonos (la del norte en rojo) y las letras N, E, S, O.
        ilustrado:   doble anillo con 32 marcas, 4 puntas largas y 4 intermedias más cortas; letras NE, SE, SO, NO si se pide. */
   function rosa(cx, cy, r, op = {}) {
-    const ilu = op.estilo === 'ilustrado', ROJO = '#8b2a1a', CLARO = ilu ? '#efe3c4' : PAPEL;
+    const ilu = op.estilo === 'ilustrado' || op.estilo === 'pintado', ROJO = '#8b2a1a', CLARO = ilu ? '#efe3c4' : PAPEL;
     const P = (ang, d) => [cx + d * Math.sin(ang), cy - d * Math.cos(ang)];   // ángulo desde el norte, en el sentido del reloj
     const pt = p => `${f4(p[0])} ${f4(p[1])}`, g = Math.PI / 180, sw = r * (ilu ? 0.035 : 0.04);
     let o = `<g class="${op.clase || 'mp-rosa'}" font-family="Georgia,serif" stroke-linejoin="round">`;
@@ -705,9 +707,11 @@ Object.assign(window.GenMapas,(()=>{
 
   function svg(m, op = {}) {
     const pre = /^[A-Za-z][\w-]{0,30}$/.test(op.prefijo || '') ? op.prefijo : 'mp';
-    const estilo = ['tinta', 'ilustrado'].includes(op.estilo) ? op.estilo : 'esquematico';
+    // el pintado sin su imagen (aún se está haciendo) es el Moderno
+    const pintado = op.estilo === 'pintado' && !!op.fondo, estilo = op.estilo === 'pintado' ? 'ilustrado' : ['tinta', 'ilustrado'].includes(op.estilo) ? op.estilo : 'esquematico';
     const R = RNG.crear('render:' + m.tipo + ':' + m.semilla);
-    const dib = m.tipo === 'mazmorra' ? mazmorra(m, R, estilo)
+    const dib = m.tipo === 'mazmorra' ? mazmorra(m, R, pintado ? 'pintado' : estilo)
+      : pintado ? { capa: '', despues: m.tipo === 'asentamiento' ? () => cartela(m) : null }
       : m.tipo === 'asentamiento' ? (estilo === 'ilustrado' ? asentamientoIlustrado(m, pre) : asentamiento(m)) : campamento(m, R);
     const T = op.rejilla ? (op.rejilla.celdas ? op.rejilla : GM.rejilla(m, op.casilla_m)) : null;
     const Lz = lienzo(m, op), ancho = Lz.ancho, alto = Lz.mapa, total = Lz.alto;
@@ -715,7 +719,7 @@ Object.assign(window.GenMapas,(()=>{
     let o = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${ancho} ${f(total)}" width="${f(ancho * k)}" height="${f(total * k)}">`;
     o += `<defs><clipPath id="${pre}-marco"><rect width="${ancho}" height="${alto}"/></clipPath>${dib.recorte ? `<clipPath id="${pre}-suelo"><path d="${dib.recorte}" clip-rule="evenodd"/></clipPath>` : ''}${dib.defs || ''}</defs>`;
     o += `<rect width="${ancho}" height="${f(total)}" fill="${PAPEL}"/>`;
-    o += `<g clip-path="url(#${pre}-marco)">` + (estilo === 'ilustrado' && m.tipo === 'campamento' ? aColor(dib.capa) : dib.capa);
+    o += `<g clip-path="url(#${pre}-marco)">` + (pintado ? `<image href="${esc(op.fondo)}" width="${ancho}" height="${alto}" preserveAspectRatio="none"/>` : estilo === 'ilustrado' && m.tipo === 'campamento' ? aColor(dib.capa) : dib.capa);
     // la rejilla es una capa encima del dibujo (en la mazmorra, recortada al suelo): no cambia el mapa
     if (T) o += `<g class="mp-rejilla" data-casilla-m="${T.casilla_m}"${dib.recorte && !op.colorear ? ` clip-path="url(#${pre}-suelo)"` : ''}>${op.colorear ? colores(T) : ''}${lineas(T)}</g>`;
     if (dib.despues) o += dib.despues();

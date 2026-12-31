@@ -68,7 +68,7 @@ window.Notas=(()=>{
     const src=v.parametros&&typeof v.parametros==='object'&&!Array.isArray(v.parametros)?v.parametros:{},p={};
     for(const [k,x] of Object.entries(src).slice(0,30))if(/^[A-Za-z]{1,20}$/.test(k)&&(typeof x==='boolean'||(typeof x==='number'&&Number.isFinite(x))||(typeof x==='string'&&x.length<=20)))p[k]=x;
     const L=Number(v.casilla_m);
-    return {tipo:v.tipo,semilla:str(v.semilla,80),parametros:p,casilla_m:[1.5,3,6].includes(L)?L:1.5,estilo:['ilustrado','tinta'].includes(v.estilo)?v.estilo:'esquematico'};};
+    return {tipo:v.tipo,semilla:str(v.semilla,80),parametros:p,casilla_m:[1.5,3,6].includes(L)?L:1.5,estilo:['ilustrado','tinta','pintado'].includes(v.estilo)?v.estilo:'esquematico'};};
   /* Las paredes, puertas, ventanas, habitaciones y luz de un mapa (js/combate/plano-core.js), en casillas de su `cuadricula`. Solo del máster (scPub no lo publica) */
   const plan=v=>{const p=window.Plano?window.Plano.norm(v):null;return p&&(window.Plano.hay(p)||p.z.length||p.dib)?p:null;};
   /* Los transportes de un grupo (carro, barco…) con su perfil para el mapa: ver TRANSPORTES en js/campana/grupos-core.js */

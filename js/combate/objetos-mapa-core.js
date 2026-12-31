@@ -1,14 +1,15 @@
 window.ObjetosMapa=(()=>{
-/* Los objetos que se ponen encima de un mapa (js/combate/plano-core.js los coloca; se eligen en la sección «Mapas») y su dibujo en los dos temas de mapa. Puro: no toca el DOM ni el `state`.
+/* Los objetos que se ponen encima de un mapa (js/combate/plano-core.js los coloca; se eligen en la sección «Mapas») y su dibujo en los tres temas de mapa. Puro: no toca el DOM ni el `state`.
    - tinta (tema Clásico): a pluma, como los mapas de los manuales antiguos: el trazo tiembla un poco, lo oscuro va rayado y el relleno es papel. Es el de siempre si el plano no dice otra cosa
    - color (tema Moderno): las mismas figuras, limpias y con relleno plano
+   - pintado (tema Pintado): con volumen, veta y sombra, ya hechos en js/combate/objetos-pintado-core.js, que se carga antes (lo genera tools/objetos-pintados.mjs). Sin él, salen los de color
    LISTA: {id, n, g, d, t?, s?, oc?, luz?, plano?}
      n, el nombre · g, su grupo (GRUPOS) · t, las casillas de lado con que nace (1) · s, [ancho, alto] de lo que tapa si es macizo (corta la vista y el paso) · oc, nace solo para el máster
      luz, la fuente que alumbra con su fuego (Plano.FUENTES)
      plano:true, está en el suelo y no hace sombra
      d: capas [clase, ...figuras] en un cuadro de 1×1 con el centro en (0, 0), de abajo arriba. Una figura es {p: [[x, y]…], c: cerrada}. Clases: f madera · p piedra · m metal · b tela o papel ·
         v planta · a agua · o fuego · r aviso · g oscuro (rayado) · k tinta maciza · l línea sin relleno
-   Los mismos `id` están en el encargo para una IA de imágenes (iconos-para-ia.md, «Objetos de los mapas»): al añadir uno, añádelo allí. */
+   Los mismos `id` están en el encargo para una IA de imágenes (iconos-para-ia.md, «Objetos de los mapas»): al añadir uno, añádelo allí y vuelve a pasar tools/objetos-pintados.mjs. */
 const T=Math.PI*2,r3=v=>Math.round(v*1000)/1000;
 /* ---------- las figuras ---------- */
 const pares=a=>{const r=[];for(let i=0;i<a.length;i+=2)r.push([a[i],a[i+1]]);return r;};
@@ -121,7 +122,7 @@ const LISTA=[
     ['marca','Marca',[['r',P(-.34,-.2,-.2,-.34,0,-.14,.2,-.34,.34,-.2,.14,0,.34,.2,.2,.34,0,.14,-.2,.34,-.34,.2,-.14,0)]],{plano:true}],
     ['letra','Letra o número',[],{plano:true}],['texto','Rótulo',[]]])];   // sin figuras: los escribe Plano (conTexto)
 /* ---------- los estilos ---------- */
-const ESTILOS=[{id:'tinta',n:'Clásico'},{id:'color',n:'Moderno'}];
+const ESTILOS=[{id:'tinta',n:'Clásico'},{id:'color',n:'Moderno'},{id:'pintado',n:'Pintado'}];
 const camino=(p,c)=>p.map(([x,y],i)=>(i?'L':'M')+r3(x)+' '+r3(y)).join('')+(c?'z':'');
 // el trazo a mano: la figura, partida en trocitos que se apartan un pelo de su sitio
 function mano({p,c},z){
@@ -187,7 +188,10 @@ const imagen=(e,entera)=>{const z=entera?1:e.z||1,x=entera?0:e.dx||0,y=entera?0:
 function dibujo(id,est='tinta',capas=''){
   const k=est+id+capas;if(HECHOS.has(k))return HECHOS.get(k);const e=elemento(id);if(!e)return '';
   const C=new Set(capas.slice(1).split(',')),si=c=>!capas||C.has(c)===(capas[0]==='+'),z=azar(id),tra=(c,d)=>d&&si(c==='ra'?'g':c)?`<path class="${c}" d="${d}"/>`:'';let o='';
-  if(est==='color')o=e.d.map(([c,...F])=>tra(c,F.map(f=>camino(f.p,f.c)).join(''))).join('');
+  if(est==='pintado'){   // sus partes: la sombra, el cuerpo entero (lo de las demás clases, también las líneas) y el fuego
+    const D=(window.ObjetosPintado||{})[id];if(!D)o=e.d.length?`<g class="ob-color">${dibujo(id,'color',capas)}</g>`:'';
+    else for(const [c,s] of [['so',D.s],['f',D.c],['o',D.o]])if(s&&si(c))o+=`<g class="${c}">${s}</g>`;
+  }else if(est==='color')o=e.d.map(([c,...F])=>tra(c,F.map(f=>camino(f.p,f.c)).join(''))).join('');
   else{
     const cuerpo=e.plano?null:e.d.find(([c])=>c!=='l'&&c!=='k');
     if(cuerpo)o+=tra('so',cuerpo.slice(1).map(f=>camino(f.p.map(([x,y])=>[x+.035,y+.045]),true)).join(''));
@@ -195,7 +199,7 @@ function dibujo(id,est='tinta',capas=''){
   }
   HECHOS.set(k,o);return o;
 }
-/* cada estilo, con su clase en el grupo del objeto: ob-tinta, ob-color */
+/* cada estilo, con su clase en el grupo del objeto: ob-tinta, ob-color. El pintado (ob-pintado) trae sus colores puestos */
 const CSS='.ob-color path,.ob-tinta path{stroke-linejoin:round;stroke-linecap:round}.ob-color path{stroke:#1d140a;stroke-width:.03}.ob-color .f{fill:#c08f55}.ob-color .p{fill:#b0a898}.ob-color .m{fill:#8f98a1}.ob-color .b{fill:#ece0c4}.ob-color .g{fill:#5b4630}.ob-color .v{fill:#6d9450}.ob-color .a{fill:#5f9dbd}'
   +'.ob-color .o{fill:#ec8a32}.ob-color .r{fill:#d9654f}.ob-color .k{fill:#1d140a;stroke-width:.01}.ob-color .l{fill:none;stroke-width:.022}'
   +'.ob-tinta path{stroke:#22313d;stroke-width:.032;fill:#fdfbf3}.ob-tinta .g{fill:#d5dce0}.ob-tinta .a{fill:#dfe8ec}.ob-tinta .k{fill:#22313d;stroke-width:.012}.ob-tinta .l{fill:none;stroke-width:.022}.ob-tinta .ra{fill:none;stroke-width:.017}.ob-tinta .so{fill:#22313d;fill-opacity:.34;stroke:none}';

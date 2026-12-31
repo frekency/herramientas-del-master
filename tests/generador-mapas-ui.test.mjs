@@ -75,7 +75,12 @@ const TAIL=`<script>
     ok('con casilla de 3 m cambian las casillas y no el mapa',E().casilla===3&&E().modelo===m0&&med()==='72 × 54 m · 24 × 18 casillas de 3 m');
     await cambia('[name="gm-casilla"][value="1.5"]');
     await cambia('[name="gm-rejilla"]',false);ok('sin cuadrícula, el mismo mapa',E().modelo===m0);await cambia('[name="gm-rejilla"]',true);
-    ok('los tres temas valen para todos los mapas',[...V.querySelectorAll('[name="gm-estilo"]')].map(x=>x.value+x.disabled).join()==='tintafalse,ilustradofalse,esquematicofalse');
+    ok('los cuatro temas valen para todos los mapas',[...V.querySelectorAll('[name="gm-estilo"]')].map(x=>x.value+x.disabled).join()==='tintafalse,ilustradofalse,pintadofalse,esquematicofalse');
+    {const v=$g('[data-gm-vista]'),fin=async()=>{for(let i=0;i<10000&&v.hasAttribute('aria-busy');i++)await fetch('/__espera').catch(()=>{});};   // pintar cuesta un segundo de verdad: con un fetch pendiente el reloj virtual no se adelanta
+      await cambia('[name="gm-estilo"][value="pintado"]');await fin();const im=v.querySelector('svg image'),u=im&&im.getAttribute('href');
+      ok('el tema Pintado pone su imagen debajo, con los números de sala encima',/^blob:/.test(u||'')&&v.querySelectorAll('svg text').length>3&&E().modelo===m0);
+      await cambia('[name="gm-rejilla"]',false);ok('la cuadrícula no obliga a pintarlo otra vez',!v.hasAttribute('aria-busy')&&v.querySelector('svg image').getAttribute('href')===u);
+      await cambia('[name="gm-rejilla"]',true);await cambia('[name="gm-estilo"][value="esquematico"]');ok('y al dejarlo, el de siempre',!v.querySelector('svg image'));}
     await cambia('[name="estilo"][value="cueva"]');
     ok('la cueva no lleva puertas',E().P.estilo==='cueva'&&[...V.querySelectorAll('[data-gm-solo="construida"]')].every(e=>e.hidden));
     await cambia('[name="estilo"][value="construida"]');
@@ -165,6 +170,6 @@ testNav('generador de mapas: libro, vista previa, guardar como lugar y jugador',
     const R=JSON.parse(m[1].replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&'));
     assert.deepEqual(R.err,[],'errores de JavaScript');
     assert.deepEqual(R.c.filter(c=>!c[1]).map(c=>c[0]),[],'comprobaciones que fallan');
-    assert.ok(R.c.length>=33,'el flujo se quedó a medias ('+R.c.length+')');
+    assert.ok(R.c.length>=36,'el flujo se quedó a medias ('+R.c.length+')');
   }finally{srv.close();try{rmSync(prof,{recursive:true,force:true});}catch{}}
 });
