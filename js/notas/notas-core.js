@@ -73,6 +73,8 @@ window.Notas=(()=>{
   const plan=v=>{const p=window.Plano?window.Plano.norm(v):null;return p&&(window.Plano.hay(p)||p.z.length||p.dib)?p:null;};
   /* Los transportes de un grupo (carro, barco…) con su perfil para el mapa: ver TRANSPORTES en js/campana/grupos-core.js */
   const tran=v=>{const l=window.Grupos?window.Grupos.normTransportes(v):[];return l.length?l:null;};
+  /* Las rutas planeadas de un grupo y la escala de un mapa: ver js/campana/viaje-core.js */
+  const ruts=v=>{const l=window.Viajes?window.Viajes.normRutas(v):[];return l.length?l:null;},esca=v=>window.Viajes?window.Viajes.normEscala(v):null;
   /* Anotaciones del máster sobre un mapa de «Consultar mapa»: SOLO del máster. No van dentro de la nota del lugar (una ficha compartida viaja entera a los jugadores en «nota:<id>»),
      sino en su propio almacén local y su propia fila «anm:<id del lugar>» de la campaña, que la política de lectura de los jugadores no deja leer. Una por punto del mapa:
      {id, x, y en %, t texto de hasta 300 caracteres con saltos de línea, c color de ANOT_COLORES, s tamaño 0,7-2,5}; como mucho ANOT_MAX por mapa. Sin texto, no existe */
@@ -113,13 +115,13 @@ window.Notas=(()=>{
     sesion:{fecha:'s',hora:'l',zona:'l',estado:'e',escenas:'x',encuentros:'d',inicio:'s',fin:'s',publico:'r',resumen:'r',paso:'s',extras:'d',lectura:'r',fm:'f',fmFin:'f',auto:'s',arco:'r',objetivos:'c',pnj:'d',lugares:'d',pendientes:'c',minutos:'n',pausa:'s',pausado:'s'},   // hora (HH:MM, opcional) y zona (la del equipo donde se puso, p. ej. «Europe/Madrid»): a qué hora se juega; sin ella, los dos campos no existen. arco/objetivos/pnj/lugares/pendientes/minutos: planificador (fase 4b; pnj y lugares = ids de nota; minutos = tiempo jugado acumulado, 0-100000; no salen nunca en scPub). fm/fmFin: fecha del mundo al empezar y al terminar; auto: «combates» = sesión creada sola para guardar combates sin sesión en curso. pausa/pausado: la pausa de la sesión (marca de tiempo en ms de cuando empezó la pausa actual, vacía si no está en pausa, y ms de pausa ya acumulados al reanudar); tampoco salen en scPub
     diario:{fecha:'s',sesion:'s'},
     npc:{rol:'s',lugar:'s',actitud:'s',aspecto:'s',quiere:'s',secreto:'s',criatura:'s',equipo:'s',eventos:'c',publico:'p',stats:'t',ref:'k',inventario:'i',acompana:'b',estado:'w',vercron:'b',relaciones:'y'},   // estado: el actual (PNJ_EST o ''); vercron: «Mostrar en La Crónica»
-    lugar:{clase:'s',padre:'s',pines:'m',publico:'p',conocido:'b',vermapa:'b',principal:'b',combate:'b',cuadricula:'u',generado:'z',plano:'h',relaciones:'y'},   // cuadricula: la del mapa táctico de este lugar (solo máster; scPub no la publica), ver cuadr(). generado: con qué se hizo su mapa en el Generador de mapas, ver genm(). plano: sus paredes, puertas y luz (la sección «Mapas»), ver plan(); también en un handout que sirve de mapa
+    lugar:{clase:'s',padre:'s',pines:'m',publico:'p',conocido:'b',vermapa:'b',principal:'b',combate:'b',cuadricula:'u',generado:'z',plano:'h',escala:'1',relaciones:'y'},   // cuadricula: la del mapa táctico de este lugar (solo máster; scPub no la publica), ver cuadr(). generado: con qué se hizo su mapa en el Generador de mapas, ver genm(). plano: sus paredes, puertas y luz (la sección «Mapas»), ver plan(); también en un handout que sirve de mapa
     tienda:{dueno:'s',lugar:'s',oro:'s',descuento:'s',mision:'s',inventario:'i',publico:'p',verinv:'b',relaciones:'y'},
     mision:{estado:'e',encargo:'s',recompensa:'s',objetivos:'c',publico:'p',verobj:'b',relaciones:'y'},
     puzzle:{estado:'e',clase:'s',lugar:'s',reglas:'r',solucion:'r',fallo:'r',recompensa:'s',pistas:'c',respuesta:'s',hash:'s',jugable:'b',publico:'p',relaciones:'y'},
     handout:{doc:'s',cuadricula:'u',plano:'h'},
     nota:{relaciones:'y'},
-    grupo:{grupo:'j',estado:'g',lugar:'s',destino:'s',transporte:'s',transportes:'o',inventario:'i',publico:'p',ver:'b',relaciones:'y',aparte:'a'},   // aparte: jugadores del grupo que están en otro lugar (ver aparte arriba). grupo: id del grupo de la campaña (grupos-core; camp-grupos-v1) al que pertenece la nota; estado: GRP_EST o ''; ver: «Mostrar a los jugadores ubicación, estado, transporte e inventario». El texto de la nota son las notas del máster
+    grupo:{grupo:'j',estado:'g',lugar:'s',destino:'s',transporte:'s',transportes:'o',inventario:'i',publico:'p',ver:'b',relaciones:'y',aparte:'a',rutas:'2'},   // rutas: viajes planeados (solo máster; scPub no las publica). aparte: jugadores del grupo que están en otro lugar (ver aparte arriba). grupo: id del grupo de la campaña (grupos-core; camp-grupos-v1) al que pertenece la nota; estado: GRP_EST o ''; ver: «Mostrar a los jugadores ubicación, estado, transporte e inventario». El texto de la nota son las notas del máster
     /* evento de la Crónica: tipo, fecha del mundo y fin opcional (rangos), texto breve para los jugadores, publicar, anunciar antes de que
        llegue, sesión (id) y escena (título) vinculadas, y notas privadas del máster (nunca salen de «nota:<id>») */
     evento:{tipo:'v',fecha:'f',fin:'f',publico:'q',pub:'b',anuncia:'b',sesion:'j',escena:'s',notas:'r'}
@@ -129,9 +131,9 @@ window.Notas=(()=>{
     const t=x.tipo,c={},src=x.campos&&typeof x.campos==='object'?x.campos:{};
     for(const [k,k2] of Object.entries(CAMPOS[t])){
       const v=src[k];
-      c[k]=k2==='l'?(k==='hora'?horaOk(v):zonaOk(v)):k2==='f'?fm(v):k2==='v'?(EV_TIPOS.includes(v)?v:''):k2==='w'?(PNJ_EST.includes(v)?v:''):k2==='g'?(GRP_EST.includes(v)?v:''):k2==='q'?str(v,400):k2==='j'?(idOk(v)?v:''):k2==='y'?rels(v):k2==='a'?aparte(v):k2==='k'?refc(v):k2==='t'?stat(v):k2==='b'?!!v:k2==='n'?minu(v):k2==='m'?pines(v):k2==='u'?cuadr(v):k2==='z'?genm(v):k2==='h'?plan(v):k2==='o'?tran(v):k2==='x'?escs(v):k2==='p'?str(v,5000):k2==='r'?str(v,MAX.texto):k2==='c'?checks(v):k2==='d'?ids(v):k2==='i'?inv(v):k2==='e'?(ESTADOS[t].includes(v)?v:ESTADOS[t][0]):str(v,MAX.campo);
+      c[k]=k2==='l'?(k==='hora'?horaOk(v):zonaOk(v)):k2==='f'?fm(v):k2==='v'?(EV_TIPOS.includes(v)?v:''):k2==='w'?(PNJ_EST.includes(v)?v:''):k2==='g'?(GRP_EST.includes(v)?v:''):k2==='q'?str(v,400):k2==='j'?(idOk(v)?v:''):k2==='y'?rels(v):k2==='a'?aparte(v):k2==='k'?refc(v):k2==='t'?stat(v):k2==='b'?!!v:k2==='n'?minu(v):k2==='m'?pines(v):k2==='u'?cuadr(v):k2==='z'?genm(v):k2==='h'?plan(v):k2==='o'?tran(v):k2==='1'?esca(v):k2==='2'?ruts(v):k2==='x'?escs(v):k2==='p'?str(v,5000):k2==='r'?str(v,MAX.texto):k2==='c'?checks(v):k2==='d'?ids(v):k2==='i'?inv(v):k2==='e'?(ESTADOS[t].includes(v)?v:ESTADOS[t][0]):str(v,MAX.campo);
     }
-    for(const k of ['cuadricula','plano','transportes'])if(k in c&&!c[k])delete c[k];   // sin cuadrícula, sin paredes o sin transportes, el campo no existe (las notas de siempre no cambian)
+    for(const k of ['cuadricula','plano','transportes','escala','rutas'])if(k in c&&!c[k])delete c[k];   // sin cuadrícula, sin paredes o sin transportes, el campo no existe (las notas de siempre no cambian)
     if(t==='sesion'){if(!c.hora)c.zona='';for(const k of ['hora','zona'])if(!c[k])delete c[k];}   // sin hora, las sesiones de siempre no cambian
     if(t==='lugar'&&!c.generado)delete c.generado;   // lo mismo sin mapa generado
     if(t==='evento'&&!c.fecha)c.fin=null;   // sin inicio no hay rango

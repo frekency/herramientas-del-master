@@ -229,6 +229,7 @@ window.CampanaIO=(()=>{
         if(g.miembros.length>=G.MAX_M||(k!=='jugador'&&g.miembros.some(q=>q.k===k&&q.ref===ref)))continue;
         const mm=G.normMiembro({k,ref,n,cant:m.cantidad});if(mm){g.miembros.push(mm);if(m.id)mIds.set(String(m.id),mm.id);}}
       const c=obj(x.campos)?copia(x.campos):{};for(const k of Object.keys(c))if(!(k in N.CAMPOS.grupo)||k==='grupo'){avisos.push(w+'.campos: «'+k+'» no existe en «grupos»; se ignora');delete c[k];}
+      if(c.rutas)c.rutas=lista(c.rutas).filter(obj).map(r=>({...r,mapa:refNota(String(r.mapa||''),'lugar'),p:lista(r.p).filter(obj).map(({id:v,...q})=>{const n=v?refNota(String(v),'lugar'):'';return n?{...q,id:n}:q;})})).filter(r=>r.mapa);   // los lugares pueden entrar con otro id
       if(c.aparte)c.aparte=lista(c.aparte).filter(obj).map(a=>({...a,m:mIds.get(String(a.m))||''}));
       const antes=G.notaDe(items,g.id),lleno=v=>Array.isArray(v)?v.length>0:v!==''&&v!=null&&v!==false;
       if(!antes){const base=G.notaNueva(g),it=N.norm({...base,texto:x.texto,campos:{...base.campos,...c,grupo:g.id}});if(it)nuevos.push(it);}

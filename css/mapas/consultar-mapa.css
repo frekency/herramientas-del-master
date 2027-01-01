@@ -221,6 +221,40 @@ html[data-page].libro-placa:not(.barra-baja) #view-mapa.vpage:not([hidden]){--mp
 #view-mapa .mp-cuadr .mp-rg{gap:6px}
 #view-mapa .mp-arb ul{list-style:none;margin:0;padding:0}
 #view-mapa .mp-arb ul ul{margin-left:20px;padding-left:6px;border-left:1px solid var(--mp-linea)}
+/* planear un viaje (solo máster; js/mapas/planear-viaje.js): la página de la izquierda y su trazo, en el SVG del recorrido. Cada tramo lleva el color de su terreno; las demás rutas del mapa, atenuadas; los puntos claros son las noches */
+#view-mapa .mp-ruta .pt{stroke-width:4.5}
+#view-mapa .mp-ruta .pa{stroke:rgb(246 236 205/.8);stroke-width:2.5;stroke-dasharray:7 7}
+#view-mapa .mp-ruta .pa.o{stroke:rgb(20 16 10/.45);stroke-width:5;stroke-dasharray:none}
+#view-mapa .mp-ruta .pp{fill:var(--mp-rub);stroke:var(--mp-crema);stroke-width:2}
+#view-mapa .mp-ruta .pn{fill:#fff6d8;stroke:#1c1610;stroke-width:2}
+#view-mapa .mp-ruta path.pm{stroke:#ffd88a;stroke-width:4}
+#view-mapa .mp-ruta circle.pm{fill:#ffd88a;stroke:#1c1610;stroke-width:2}
+#view-mapa.mp-conplan .mp-esc{cursor:crosshair}
+#view-mapa.mp-conplan .mp-esc.mueve{cursor:grabbing}
+#view-mapa .mp-plan .mp-det{margin:16px 0}
+#view-mapa .mp-plgr{display:flex;align-items:baseline;gap:14px;font:700 24px/1.2 var(--mp-serif)}
+#view-mapa .mp-plgr span{font-weight:400}
+#view-mapa .mp-plf{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:0 10px;align-items:end}
+#view-mapa .mp-plf>.mp-b{margin-bottom:10px;justify-content:center}
+#view-mapa .mp-plink{min-height:32px;padding:0;border:0;background:none;color:#21432f;font-weight:600;text-align:left;text-decoration:underline;text-underline-offset:3px}
+#view-mapa .mp-pltw{overflow-x:auto}
+#view-mapa .mp-plt{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+#view-mapa .mp-plt :is(th,td){padding:5px 6px;border-bottom:1px solid var(--mp-linea);text-align:right;color:var(--mp-tinta);background:none}
+#view-mapa .mp-plt :is(th,td):first-child{padding-left:0;text-align:left;overflow-wrap:anywhere;min-width:52px}
+#view-mapa .mp-plt thead th{color:var(--mp-tinta-2);font-size:12.5px;font-weight:600;vertical-align:bottom}
+#view-mapa .mp-plt tbody th{font-weight:600}
+#view-mapa .mp-plt tr.on :is(th,td){background:#2b524026}
+#view-mapa .mp-plt tr.on>th{padding-left:6px}
+#view-mapa .mp-plav{color:#8d2715}
+#view-mapa .mp-plbar{display:flex;height:12px;margin:8px 0;border-radius:6px;overflow:hidden;border:1px solid #8a6f3c}
+#view-mapa .mp-plbar i{min-width:3px}
+#view-mapa .mp-plco{display:inline-block;width:11px;height:11px;margin-right:6px;border-radius:50%;border:1px solid #0006}
+#view-mapa .mp-pltr{min-width:0;margin:0 0 14px;padding:0;border:0;border-bottom:1px solid var(--mp-linea)}
+#view-mapa .mp-pltr legend{padding:0;font:700 16px/1.3 var(--mp-serif)}
+#view-mapa .mp-plj :is(p,.mp-fila){margin:6px 0}
+#view-mapa .mp-pld6 .mp-b[data-mp=plod6]{min-width:42px;justify-content:center}
+#view-mapa .mp-plj{margin:0 0 10px;padding:0;list-style:none}
+#view-mapa .mp-plj li{padding:5px 0;border-bottom:1px solid var(--mp-linea)}
 @media (max-width:760px){
   html[data-page] #view-mapa.vpage:not([hidden]){--mp-pag:calc(100% - 16px)}
   #view-mapa:is(.mp-conind,.mp-confic) .mp-cab,#view-mapa.mp-conind.mp-confic .mp-cab{left:14px;max-width:calc(100% - 28px)}
@@ -235,7 +269,8 @@ html[data-page].libro-placa:not(.barra-baja) #view-mapa.vpage:not([hidden]){--mp
   #view-mapa .mp-cron.baja h2{font-size:21px;margin-bottom:0}
   #view-mapa .mp-cron.baja .mp-x{top:8px}
   #view-mapa .mp-cron.baja{top:auto;left:8px;right:8px;width:auto;height:44%;bottom:8px}   /* con algo elegido, la cronología baja a media altura y deja ver el mapa */
-  #view-mapa.mp-crbaja .mp-zoom{right:12px;bottom:calc(44% + 16px)}
+  #view-mapa .mp-plan{top:auto;left:8px;right:8px;width:auto;height:44%;bottom:8px}
+  #view-mapa:is(.mp-crbaja,.mp-conplan) .mp-zoom{right:12px;bottom:calc(44% + 16px)}
   #view-mapa .mp-hoja{padding:14px 16px}
   #view-mapa .mp-cab .mp-t,#view-mapa .mp-ce .mp-t{display:none}
   #view-mapa .mp-cab{flex-wrap:nowrap;gap:6px}
