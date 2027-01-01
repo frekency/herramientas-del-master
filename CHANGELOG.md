@@ -4,6 +4,13 @@ Todas las versiones de «Herramientas del Máster». El formato sigue [Keep a Ch
 
 Artifact publicado: https://claude.ai/artifact/N4KWLLNZUVYXCYNriSYwtP
 
+## [1.178.0] - 2027-01-01
+### Añadido
+- **Planear viaje:** en «Consultar mapa», el máster traza la ruta del grupo sobre el mapa, pone el terreno de cada tramo y compara alternativas. Calcula los días, las raciones y el agua, también para los animales, a pie, a caballo o en carro.
+- **Orientarse en el viaje:** en los tramos sin camino se anota la tirada hecha a mano o se tira en la app. Si el grupo se pierde, se recalculan los días y los suministros.
+### Corregido
+- Las tablas anchas del compendio caben en su página.
+
 ## [1.177.0] - 2026-12-31
 ### Añadido
 - **Mapas pintados:** un tema nuevo en el Generador de mapas, «Pintado», con texturas, sombras y volumen. Vale para mazmorras, cuevas, campamentos y asentamientos. Los otros tres temas siguen igual.
